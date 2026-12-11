@@ -6,6 +6,8 @@
   TYPE    Space Grotesk headings, Inter body, JetBrains Mono for values and code.
   LAYOUT  Sticky top bar, curriculum sidebar, one readable column; instruments go full width.
 */
+[hidden] { display: none !important; }
+
 :root {
   color-scheme: light dark;
   --font-head: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
