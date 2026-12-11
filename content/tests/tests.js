@@ -113,15 +113,33 @@ EL.test({
   title: 'Memory',
   category: 'digital',
   subcategory: 'memory',
-  description: 'Memory organisation and capacity, ROM types, read and write cycles, building larger memories, memory maps, SRAM and DRAM cells, sense amplifiers and refresh.',
-  count: 15, minutes: 20, pass: 70,
+  description: 'Memory organisation and capacity, ROM types, read and write cycles, building larger memories, memory maps, SRAM and DRAM cells, sense amplifiers and refresh, the memory hierarchy, caches and virtual memory.',
+  count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['memory'], perExercise: 1 },
+});
+EL.test({
+  id: 'computer-design-test',
+  title: 'Computer design',
+  category: 'digital',
+  subcategory: 'computer',
+  description: 'Register transfers and buses, the datapath and ALU, control units, a simple processor and its instruction cycle, instruction sets and addressing modes, pipelining, input/output and interrupts.',
+  count: 25, minutes: 35, pass: 70,
+  sources: { subcategories: ['computer'], perExercise: 1 },
+});
+EL.test({
+  id: 'hdl-fpga-test',
+  title: 'HDL and FPGAs',
+  category: 'digital',
+  subcategory: 'hdl-fpga',
+  description: 'VHDL and Verilog, concurrent and sequential code, testbenches, FPGA architecture, synthesis and timing, and clock domain crossing.',
+  count: 25, minutes: 35, pass: 70,
+  sources: { subcategories: ['hdl-fpga'], perExercise: 1 },
 });
 EL.test({
   id: 'digital-final',
   title: 'Digital track — comprehensive exam',
   category: 'digital',
   description: 'A long mixed exam across every digital lesson written so far.',
-  count: 60, minutes: 90, pass: 70,
-  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory'], perExercise: 1 },
+  count: 70, minutes: 100, pass: 70,
+  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory', 'computer', 'hdl-fpga'], perExercise: 1 },
 });
