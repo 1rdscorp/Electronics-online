@@ -604,6 +604,13 @@ endmodule`;
         title: 'The register and the counter in Verilog',
         md: 'For comparison, the same two designs in Verilog — the [Verilog basics](#lesson-verilog-basics) lesson explains them line by line:\n\n```verilog\n' + REG_VLOG + '\n```\n\n```verilog\n' + CNT_VLOG + '\n```',
       },
+      { type: 'text', md: '## Try it: run VHDL in the simulator\n\nThe [HDL simulator](#hdl) runs VHDL and Verilog right in the browser. Below it holds a 4-bit counter like the one above, with a testbench that clocks it and checks every value. Press **Run** and read the waveform. Then break the design on purpose (make it count by 2) and run again: the testbench, which still expects 0, 1, 2, …, reports each wrong value in the console. Catching that is its whole job. The [Testbenches](#lesson-testbenches) lesson explains how the testbench half works.' },
+      {
+        type: 'sim',
+        id: 'hdl-sim',
+        params: { example: 'counter4', lang: 'vhdl' },
+        caption: 'A counter and its self-checking testbench. Edit the Design tab and press Run; the full simulator is on the Tools page.',
+      },
       {
         type: 'keypoints',
         items: [

@@ -472,6 +472,13 @@ endmodule`;
         ],
         answer: 'GREEN, YELLOW, RED, RED, RED, GREEN; after the last edge light = **001** (green).',
       },
+      { type: 'text', md: '## Try it: run Verilog in the simulator\n\nThe [HDL simulator](#hdl) runs Verilog and VHDL right in the browser. Below it holds another small state machine, one that spots the pattern 1-0-1 in a stream of bits (overlaps count, so 1-0-1-0-1 holds two), with a testbench that feeds it bits and checks the output. Press **Run** and read the waveform. Then break it on purpose: change the `GOT101` line to `GOT101: state <= IDLE;` and run again. The detector now misses the second 1-0-1 hidden in 1-0-1-0-1, and the testbench reports each miss in the console. Catching that is its whole job. The [Testbenches](#lesson-testbenches) lesson explains how the testbench half works.' },
+      {
+        type: 'sim',
+        id: 'hdl-sim',
+        params: { example: 'fsm', lang: 'verilog' },
+        caption: 'A Moore state machine and its testbench. Edit the Design tab and press Run; the full simulator is on the Tools page.',
+      },
       {
         type: 'keypoints',
         items: [
