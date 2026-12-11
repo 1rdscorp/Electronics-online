@@ -1,2 +1,15 @@
 EL.include([
+  'kit.js',
+  'sim-state-partition.js',
+  'sim-implication-chart.js',
+  'sim-state-assignment.js',
+  'sim-async-race.js',
+  'sim-hazard-scope.js',
+  'sim-factoring.js',
+  'lesson-state-minimisation.js',
+  'lesson-asynchronous-circuits.js',
+  'lesson-multilevel-synthesis.js',
+  'labs.js',
+  'exercises.js',
+  'glossary.js',
 ], 'content/digital/optimise/');

@@ -474,7 +474,7 @@ endmodule`;
       {
         type: 'text',
         md:
-          'An ASM chart can be turned into gates without any state table at all if you give the controller **one flip-flop per state** — exactly one flip-flop is 1 at any time (a *one-hot* code; see [state assignment](#lesson-state-minimisation) for the trade-offs). Then each element of the chart has its own piece of hardware:\n\n' +
+          'An ASM chart can be turned into gates without any state table at all if you give the controller **one flip-flop per state** — exactly one flip-flop is 1 at any time (a [[One-hot encoding|one-hot]] code; see [state assignment](#lesson-state-minimisation) for the trade-offs). Then each element of the chart has its own piece of hardware:\n\n' +
           '* **State box** → one D flip-flop. Its Q output *is* the state signal, and its Moore outputs are wired directly to it.\n' +
           '* **Decision box** → splits a path into two: an AND gate with the condition and an AND gate with its complement.\n' +
           '* **Paths joining** before a state box → an OR gate in front of that flip-flop’s D input.\n' +
