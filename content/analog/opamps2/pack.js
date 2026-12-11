@@ -1,2 +1,15 @@
 EL.include([
+  'kit.js',
+  'sim-summing.js',
+  'sim-difference.js',
+  'sim-schmitt.js',
+  'sim-window.js',
+  'sim-integrator.js',
+  'sim-intdiff.js',
+  'summing-difference.js',
+  'comparators.js',
+  'integrator-differentiator.js',
+  'labs.js',
+  'exercises.js',
+  'glossary.js',
 ], 'content/analog/opamps2/');
