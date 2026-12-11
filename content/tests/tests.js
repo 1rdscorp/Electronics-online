@@ -51,7 +51,7 @@ EL.test({
   title: 'Transistor amplifiers',
   category: 'analog',
   subcategory: 'amplifiers',
-  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers and power amplifier classes.',
+  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers, power amplifier classes and the differential pair.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['amplifiers'], perExercise: 1 },
 });
@@ -60,25 +60,34 @@ EL.test({
   title: 'Operational amplifiers',
   category: 'analog',
   subcategory: 'op-amps',
-  description: 'The ideal op-amp, negative feedback and amplifier gain.',
-  count: 10, minutes: 15, pass: 70,
-  sources: { subcategories: ['op-amps'], perExercise: 2 },
+  description: 'The ideal op-amp and negative feedback, inverting, non-inverting, summing and difference amplifiers, comparators and Schmitt triggers, integrators and differentiators, active filters, oscillators, voltage regulators, real op-amp limits and instrumentation amplifiers.',
+  count: 25, minutes: 40, pass: 70,
+  sources: { subcategories: ['op-amps'], perExercise: 1 },
+});
+EL.test({
+  id: 'conversion-test',
+  title: 'Data conversion and measurement',
+  category: 'analog',
+  subcategory: 'conversion',
+  description: 'DAC resolution and the R-2R ladder, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors and signal conditioning.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['conversion'], perExercise: 1 },
 });
 EL.test({
   id: 'analog-final',
   title: 'Analog track — comprehensive exam',
   category: 'analog',
   description: 'A long mixed exam across every analog lesson written so far.',
-  count: 50, minutes: 75, pass: 70,
-  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps'], perExercise: 1 },
+  count: 60, minutes: 90, pass: 70,
+  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps', 'conversion'], perExercise: 1 },
 });
 EL.test({
   id: 'numbers-logic-test',
   title: 'Numbers, gates and Boolean algebra',
   category: 'digital',
   subcategory: 'logic',
-  description: 'Binary, hex and codes, two’s complement, gates and NAND/NOR logic, Boolean algebra, Karnaugh maps, CMOS, gate timing and programmable logic.',
-  count: 20, minutes: 25, pass: 70,
+  description: 'Binary, hex and codes, two’s complement, fixed and floating point, gates and NAND/NOR logic, Boolean algebra, Karnaugh maps, multilevel synthesis, CMOS, gate timing and programmable logic.',
+  count: 25, minutes: 30, pass: 70,
   sources: { subcategories: ['numbers', 'logic', 'logic-families'], perExercise: 1 },
 });
 EL.test({
@@ -86,15 +95,33 @@ EL.test({
   title: 'Combinational and sequential circuits',
   category: 'digital',
   subcategory: 'sequential',
-  description: 'Multiplexers, decoders, adders, comparators, latches, flip-flops, counters, shift registers and timing.',
-  count: 20, minutes: 25, pass: 70,
+  description: 'Multiplexers, decoders, adders, carry-lookahead adders and multipliers, comparators, latches, flip-flops, counters, shift registers and timing.',
+  count: 25, minutes: 30, pass: 70,
   sources: { subcategories: ['combinational', 'sequential'], perExercise: 1 },
+});
+EL.test({
+  id: 'state-machines-test',
+  title: 'Finite state machines',
+  category: 'digital',
+  subcategory: 'state-machines',
+  description: 'Moore and Mealy machines, state diagrams and tables, the design procedure, state minimisation and assignment, ASM charts, asynchronous circuits, races and hazards.',
+  count: 20, minutes: 30, pass: 70,
+  sources: { subcategories: ['state-machines'], perExercise: 1 },
+});
+EL.test({
+  id: 'memory-test',
+  title: 'Memory',
+  category: 'digital',
+  subcategory: 'memory',
+  description: 'Memory organisation and capacity, ROM types, read and write cycles, building larger memories, memory maps, SRAM and DRAM cells, sense amplifiers and refresh.',
+  count: 15, minutes: 20, pass: 70,
+  sources: { subcategories: ['memory'], perExercise: 1 },
 });
 EL.test({
   id: 'digital-final',
   title: 'Digital track — comprehensive exam',
   category: 'digital',
   description: 'A long mixed exam across every digital lesson written so far.',
-  count: 50, minutes: 75, pass: 70,
-  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential'], perExercise: 1 },
+  count: 60, minutes: 90, pass: 70,
+  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory'], perExercise: 1 },
 });

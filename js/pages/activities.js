@@ -83,7 +83,7 @@
       const p = EL.progress.practice(x.id);
       return h('a.card.ex-card', { href: '#practice-' + x.id },
         h('div.card-top', h('span.card-ic', { html: EL.icon('pencil') }), h('span.stars', { title: 'Difficulty ' + x.difficulty, html: '★'.repeat(x.difficulty) + '<span class="dim">' + '★'.repeat(Math.max(0, 3 - x.difficulty)) + '</span>' })),
-        h('h3', x.title), x.description ? h('p', x.description) : null,
+        h('h3', x.title), x.description ? h('p', { html: EL.inlinePlain(x.description) }) : null,
         h('div.lc-meta', p.attempts ? h('span', p.correct + '/' + p.attempts + ' correct') : h('span', 'Not tried yet'), p.best ? h('span', { html: EL.icon('fire') + 'best streak ' + p.best }) : null));
     }, 'No practice sets yet.');
   };
@@ -108,7 +108,7 @@
     const cat = pool[0].category;
     view.classList.add('cat-' + cat);
     view.appendChild(h('nav.crumbs', h('a', { href: '#practice' }, 'Practice'), R.subcategories[subId] ? h('a', { href: '#sub-' + subId }, R.subcategories[subId].title) : null, h('span', title)));
-    view.appendChild(h('header.page-head', h('h1', title), pool.length === 1 && pool[0].description ? h('p.lead', pool[0].description) : null));
+    view.appendChild(h('header.page-head', h('h1', title), pool.length === 1 && pool[0].description ? h('p.lead', { html: EL.inline(pool[0].description) }) : null));
     const box = h('div.practice');
     const scoreRow = h('div.practice-score');
     const stage = h('div.practice-stage');
@@ -206,7 +206,7 @@
       const poolN = buildPool(t).length;
       return h('a.card.test-card', { href: '#test-' + t.id },
         h('div.card-top', h('span.card-ic', { html: EL.icon('clipboard') }), best != null ? h('span.badge' + (best >= t.pass ? '.badge-good' : ''), 'best ' + best + '%') : h('span.badge', 'not taken')),
-        h('h3', t.title), t.description ? h('p', t.description) : null,
+        h('h3', t.title), t.description ? h('p', { html: EL.inlinePlain(t.description) }) : null,
         h('div.lc-meta', h('span', Math.min(t.count, poolN) + ' questions'), h('span', { html: EL.icon('clock') + t.minutes + ' min' }), h('span', 'pass ' + t.pass + '%')));
     }, 'No tests yet.');
   };
@@ -226,7 +226,7 @@
       const pool = buildPool(T);
       const count = Math.min(T.count, pool.length);
       const hist = EL.progress.tests(T.id);
-      box.appendChild(h('header.page-head', h('h1', T.title), T.description ? h('p.lead', T.description) : null));
+      box.appendChild(h('header.page-head', h('h1', T.title), T.description ? h('p.lead', { html: EL.inline(T.description) }) : null));
       const facts = h('div.test-facts',
         fact(count, 'questions'), fact(EL.settings.get('testTimer') ? T.minutes + ' min' : 'untimed', 'time limit'), fact(T.pass + '%', 'to pass'), fact(pool.length, 'in the question pool'));
       box.appendChild(facts);
@@ -377,9 +377,14 @@
       groupBy(Object.values(R.sims).filter((s) => !s.hidden && (filter === 'all' || s.kind === filter)), out, (s) =>
         h('a.card.sim-card', { href: '#sim-' + s.id },
           h('div.card-top', h('span.card-ic', { html: EL.icon(s.kind === 'tool' ? 'grid' : s.kind === 'animation' ? 'wave' : s.kind === 'bench' ? 'flask' : 'chip') }), h('span.sim-kind.kind-' + s.kind, { animation: 'Animation', interactive: 'Interactive', tool: 'Tool', bench: 'Lab bench' }[s.kind] || s.kind)),
-          h('h3', s.title), h('p', s.description || '')), 'Nothing here yet.');
+          h('h3', s.title), h('p', { html: EL.inlinePlain(s.description || '') })), 'Nothing here yet.');
     }
     draw();
+  };
+
+  /** #builder: the logic circuit builder as a full page (same as #sim-logic-builder). */
+  P.builder = function (view) {
+    P.sim(view, 'logic-builder');
   };
 
   P.sim = function (view, id) {
@@ -388,7 +393,7 @@
     view.dataset.title = S.title;
     view.classList.add('cat-' + (S.category || 'analog'));
     view.appendChild(h('nav.crumbs', h('a', { href: '#sims' }, 'Simulators'), h('span', S.title)));
-    view.appendChild(h('header.page-head', h('h1', S.title), S.description ? h('p.lead', S.description) : null));
+    view.appendChild(h('header.page-head', h('h1', S.title), S.description ? h('p.lead', { html: EL.inline(S.description) }) : null));
     const stage = h('div.sim-page');
     view.appendChild(stage);
     EL.simHost.mount(stage, id, { hideHead: false });

@@ -6,7 +6,7 @@
   const terms = [
     { term: 'Series-parallel circuit', see: 'series-parallel', aliases: ['series-parallel circuits', 'series-parallel network', 'compound circuit'],
       def: 'A circuit in which some parts are in series and others in parallel, often with groups nested inside groups. It is solved by reducing it step by step to one equivalent resistance and then working back out.' },
-    { term: 'Ladder network', see: 'series-parallel', aliases: ['ladder networks', 'resistor ladder', 'R-2R ladder', 'ladder circuit'],
+    { term: 'Ladder network', see: 'series-parallel', aliases: ['ladder networks', 'resistor ladder', 'ladder circuit'],
       def: 'A chain of sections, each a series “rail” resistor followed by a shunt “rung” resistor to the common line. It is reduced starting from the far end. A ladder with rails $R$ and rungs $2R$ halves the voltage at every node.' },
     { term: 'Node voltage', see: 'series-parallel', aliases: ['node voltages'],
       def: 'The voltage of a node measured from the chosen reference node (ground). The voltage across any component is the difference between the node voltages at its two ends.' },
@@ -34,7 +34,7 @@
       def: 'Four resistors forming two voltage dividers across one source, with a detector between the two midpoints. At balance the detector reads zero and an unknown arm follows from the other three: $R_x = R_3 R_1/R_2$.' },
     { term: 'Balanced bridge', see: 'wheatstone-bridge', aliases: ['bridge balance', 'balance condition', 'null method', 'null measurement'],
       def: 'A bridge whose two midpoints are at the same voltage, so no current flows in the detector. The products of opposite arms are then equal. Measuring by adjusting for zero (a null method) makes the result independent of the supply and of the detector’s calibration.' },
-    { term: 'Gauge factor', see: 'wheatstone-bridge', aliases: ['GF', 'gage factor'],
+    { term: 'Gauge factor', see: 'sensors-and-measurement', aliases: ['GF', 'gage factor'],
       def: 'The sensitivity of a strain gauge: the fractional change in resistance divided by the strain, $GF = (\\Delta R/R)/\\varepsilon$. Metal-foil gauges have a gauge factor of about 2.' },
     { term: 'Decade box', see: 'wheatstone-bridge', aliases: ['decade resistance box', 'resistance box', 'decade resistor'],
       def: 'An adjustable precision resistor made of switched decades (×1000, ×100, ×10, ×1 Ω…), so that the resistance can be set and read digit by digit. Used as the adjustable arm of a bridge.' },
@@ -44,9 +44,9 @@
   const shared = [
     { term: 'Galvanometer', see: 'wheatstone-bridge', aliases: ['galvanometers', 'null detector'],
       def: 'A very sensitive current meter, often with the zero in the middle of the scale so it can show current in either direction. In a bridge it detects balance; a shunt across it reduces its sensitivity while the bridge is far from balance.' },
-    { term: 'Strain gauge', see: 'wheatstone-bridge', aliases: ['strain gauges', 'strain gage', 'quarter bridge', 'microstrain'],
+    { term: 'Strain gauge', see: 'sensors-and-measurement', aliases: ['strain gauges', 'strain gage', 'quarter bridge', 'microstrain'],
       def: 'A fine metal-foil or wire pattern bonded to a part. When the part stretches or compresses, the gauge’s resistance changes in proportion to the strain ($\\Delta R/R = GF \\cdot \\varepsilon$). The changes are tiny, so gauges are read with a bridge and an amplifier.' },
-    { term: 'Thermistor', see: 'wheatstone-bridge', aliases: ['thermistors', 'NTC thermistor', 'PTC thermistor', 'NTC'],
+    { term: 'Thermistor', see: 'sensors-and-measurement', aliases: ['thermistors', 'NTC thermistor', 'PTC thermistor', 'NTC'],
       def: 'A resistor made to change strongly with temperature. An NTC thermistor’s resistance falls as it warms (roughly exponentially); a PTC rises. Used for temperature measurement, in bridges and dividers, and for inrush and overcurrent protection.' },
   ];
   const G = (EL.registry && EL.registry.glossary) || {};

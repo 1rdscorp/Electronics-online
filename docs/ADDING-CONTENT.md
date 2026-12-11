@@ -111,6 +111,9 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
 * `==highlight==`.
 * HTML is shown as text, never interpreted: write subscripts as `$C_{in}$`, not `<sub>`.
 * `\$` for a literal dollar sign (a plain `$` always starts a formula). Inside a JavaScript string write `'\\$'`.
+* Inline markup (formulas, bold, italic) also works in titles of blocks and steps, lesson summaries,
+  sim / exercise / test descriptions, subcategory blurbs, and segmented-control labels. Text inside a
+  card that is itself a link shows glossary and other links as plain words.
 
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
 `\overline{A+B}` (logic complement), `\text{mA}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
@@ -147,6 +150,12 @@ Optional: `hint`, `figure` (inline SVG).
   and anything with its own prefix or unit is converted (`2.5m`, `0.0025 A` and `2500 µA` all count).
   The same rules apply to readings recorded in labs.
   `tolerance` is relative (0.02 = 2 %), default 2 %; `tolerance: 0` asks for the exact value.
+  Powers of ten and other powers are understood: `1.5e-3`, `1.5 × 10^-3`, `1.5 × 10⁻³`, `2^-23`, `2⁻²³`,
+  `10^6`. Hex is not parsed: ask for hex or binary as a `text` answer. Exact integer answers are shown in
+  full in the feedback (65536, not 65540).
+* `text` answers ignore case (unless `caseSensitive: true`) and extra spaces. Answers made only of digits,
+  hex letters, x and z (bit strings, codes, hex) also ignore inner spaces, commas and underscores, so
+  `1011 0101`, `1011,0101` and `10110101` all match.
 * In `match` questions the right-hand side is shown in a drop-down, so formulas there appear as plain text.
 * Tests draw from lesson quizzes automatically, so good quizzes make good tests.
 
@@ -247,14 +256,157 @@ Rules of thumb:
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
 * `const g = ctx.group('Channel 1')` makes a labelled group; pass `group: g` to `ctx.slider` / `toggle` /
   `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
-  `readout.label('$V_{pp}$')` changes a readout's label later.
+  `readout.label('$V_{pp}$')` changes a readout's label later. Segmented-control buttons carry
+  `data-value` (the option's value), so scripts can click `button[data-value="lp"]`.
 * A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
-Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
+Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}` and `10^{3}` / `10^−4`; `_x` subscripts one character only, so write `V_{out}`), `wire`, `dot`, `flow` (moving charges along a
 path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
+`opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
+the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
-returns pin positions), `led`, `levelColor`, `timing` (timing diagrams), `axes` + `plot`, `roundRect`,
+returns pin positions), `led`, `levelColor`, `timing` (timing diagrams),
+`state` and `transition` (state diagrams: `const A = D.state(g, x, y, {label: 'S_0', sub: 'z = 1', active,
+initial: true, double})` returns the bubble; `D.transition(g, A, B, {label: '1/0', bend: 0.2, active})` draws an
+arrow between two bubbles, curved when `bend` is set, a self-loop when both are the same bubble, with
+`loop` giving its direction in radians), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
+
+### The logic circuit builder (`logic-builder`)
+
+A drag-and-drop editor and gate-level simulator for digital circuits (folder `content/digital/builder/`,
+namespace `EL.builder`). It opens full-width at `#sim-logic-builder` and can be embedded in any lesson
+or lab like other sims.
+
+#### Embedding in a lesson
+
+```js
+{ type: 'sim', id: 'logic-builder', params: { preset: 'sr-latch-nor', height: 380 }, caption: 'Set and reset the latch.' }
+```
+
+| param | default | meaning |
+|---|---|---|
+| `preset` | `''` | id of a preset to load (`'empty'` = blank grid). See *Presets* below. |
+| `circuit` | `null` | a circuit (object or JSON string, format below) to load instead of a preset. Invalid input falls back to the starter circuit with a note; it never throws. |
+| `palette` | all parts | restrict the parts palette, e.g. `['AND', 'OR', 'NOT', 'SWITCH', 'LED']` (an array or a comma-separated string; aliases such as `INPUT`, `D`, `JK`, `T`, `7SEG` work). |
+| `readOnly` | `false` | no palette, inspector or editing; switches, buttons and the clock controls still work. |
+| `height` | auto | canvas height in px (min 220). Auto: 400–560 depending on width. |
+| `panels` | `['truth', 'timing']` | analysis panels to show; `[]` or `false` hides them. |
+| `speed` | `'normal'` | `'slow'` (4 gate delays/s, wave fronts visible), `'normal'` (24/s) or `'fast'` (240/s). |
+
+Only the full-page builder (`#sim-logic-builder` with no `preset`/`circuit` param) keeps an autosave
+(`localStorage` key `el-builder-autosave`) and named saves (`el-builder-saves`). Embedded copies work
+in memory only; their *Open in builder* button hands the current circuit to the full page
+(`el-builder-handoff`), where Undo brings back the user's previous work.
+
+#### state() — what labs can check
+
+| key | example | notes |
+|---|---|---|
+| `parts`, `wires`, `gates`, `flipflops` | `6`, `6`, `2`, `0` | counts |
+| `types` | `{SWITCH: 2, XOR: 1, AND: 1, LED: 2}` | part count per type |
+| `inputs` | `{A: 1, B: 0}` | switches and buttons by label (0/1) |
+| `outputs` | `{S: 1, C: 0}` | LEDs by label (0, 1 or `null` = unknown) |
+| `clocks`, `hex` | `{CLK: 0}`, `{count: 'A'}` | clock levels; hex displays (digit or `null`) |
+| `inputOrder`, `outputOrder` | `['A', 'B', 'Cin']` | labels sorted as in the truth table: alphabetical, numbered names high to low (D3 D2 D1 D0); first = MSB |
+| `truth` | `{S: '01101001', Cout: '00010111'}` | combinational circuits with ≤ 6 inputs: one character per row 0 … 2ⁿ−1 (`X` = unknown, `~` = never settles); `{}` for sequential circuits |
+| `sop` | `{C: 'AB', Cout: 'B·Cin + A·Cin + A·B'}` | minimal sum of products (≤ 4 inputs) as text; `'` marks a complement, `·` separates names longer than one letter |
+| `sequential` | `true` | has a flip-flop, a clock or a feedback loop |
+| `trace` | `{Q1: '01100110', Q0: '10101010'}` | sequential circuits with a clock: every LED (and hex display, one hex digit) after each of the next 8 rising edges of the first clock, starting from reset (all flip-flops 0) with the switches as they are now. Computed on a copy, so it does not disturb the live circuit. |
+| `oscillating`, `settled` | `false`, `true` | some gate output keeps changing with no input change / no events pending |
+| `running`, `edges` | `true`, `12` | clock running; rising edges of the first clock since the last reset |
+| `preset`, `speed`, `t` | `'half-adder'`, `'normal'`, `523` | current preset id (or `null`), speed, simulated time in gate delays |
+
+#### set(patch)
+
+`{preset: 'full-adder'}`, `{circuit: {...}}` (undoable), `{inputs: {A: 1, Cin: 0}}` (settles at once),
+`{reset: true}` (flip-flops to 0, clock low, `edges` to 0), `{running: false}`, `{step: true}` or
+`{step: 3}` (that many clock pulses, settled; pauses the clock), `{speed: 'slow'}`, `{fit: true}`.
+Several keys may be combined; they apply in the order preset → circuit → speed → reset → inputs →
+running → step.
+
+#### Checking a circuit in a lab
+
+```js
+sim: { id: 'logic-builder', params: { preset: 'empty' } },
+steps: [
+  { title: 'Wire the half adder', md: '…',
+    check: (s) => !!s.truth && s.truth.S === '0110' && s.truth.C === '0001',
+    apply: { circuit: HALF_ADDER } },                        // "Do it for me" loads a finished circuit
+  { title: 'Bit 0 toggles', md: '…',
+    check: (s) => !!s.trace && s.trace.Q0 === '10101010',
+    apply: { circuit: COUNTER_BIT0 } },
+  { title: 'Reset and three pulses', md: '…',
+    check: (s) => s.edges === 3 && s.outputs.Q1 === 1 && s.outputs.Q0 === 1,
+    apply: { reset: true, step: 3 } },
+]
+```
+
+Check behaviour, not wiring: compare `truth` (combinational) or `trace` (sequential) strings, and
+tell the student which labels to use — the checks find signals by label. Switch labels default to
+A, B, C …, LEDs to Y, Z, X …, clocks to CLK; students rename them in the inspector.
+See `content/digital/builder/labs.js` (`build-full-adder-lab`, `build-counter-lab`) for complete
+examples.
+
+#### Circuit JSON (version 1)
+
+```json
+{ "v": 1, "name": "Half adder",
+  "parts": [
+    {"id": "A",  "type": "SWITCH", "x": 4,  "y": 4,  "label": "A", "value": 0},
+    {"id": "B",  "type": "SWITCH", "x": 4,  "y": 15, "label": "B"},
+    {"id": "x1", "type": "XOR",    "x": 16, "y": 4},
+    {"id": "a1", "type": "AND",    "x": 16, "y": 13, "inputs": 2},
+    {"id": "S",  "type": "LED",    "x": 30, "y": 5,  "label": "S"},
+    {"id": "C",  "type": "LED",    "x": 30, "y": 14, "label": "C"}
+  ],
+  "wires": [
+    {"from": "A", "to": "x1.in0"}, {"from": "B", "to": "x1.in1"},
+    {"from": "A", "to": "a1.in0"}, {"from": "B", "to": "a1.in1"},
+    {"from": "x1.out", "to": "S.in"}, {"from": "a1.out", "to": "C.in"}
+  ] }
+```
+
+- `x`, `y`: grid units of 10 px (top-left of the part); optional `rot` 0–3 (90° steps clockwise).
+- Part types and pins (inputs → outputs):
+  `SWITCH`, `BUTTON` (momentary), `CONST` (`value` 0/1) → `out`;
+  `CLOCK` (`period` in gate delays, even, default 24 = 1 Hz at normal speed) → `out`;
+  `AND OR NAND NOR XOR XNOR` (`inputs` 2–4) `in0 … in3` → `out`; `NOT`, `BUF` `in0` → `out`;
+  `DFF` `D, CLK`; `JKFF` `J, CLK, K`; `TFF` `T, CLK` → `Q, nQ` (add `"reset": true` for an
+  asynchronous, active-high `R` input); `LED` `in`; `HEX` `b3 b2 b1 b0`; `SEG7` `a … g`;
+  `NOTE` (`text`, no pins).
+- A wire goes from an output to an input, written `"partId.pin"`; a bare `"partId"` means the part's
+  first output. An output may feed many inputs; an input takes one wire.
+- Labels (≤ 12 characters, no spaces) name the signals. Display formatting is automatic: one to three letters
+  followed by a number, or a capital followed by `in`/`out`, get a subscript (D0 → D₀, Cin → C_in), and a
+  leading `~` draws an overbar (`~Q`). Keep labels plain so that `state()` keys stay simple.
+- Inside a feedback loop the gate listed first is evaluated first at power-up, which fixes the state
+  a latch wakes up in.
+- `EL.builder.validate(input)` returns `{ok, circuit, errors, warnings}`: unknown types, bad ids and
+  dangling wires are dropped with a warning; only unreadable input fails.
+
+#### Public API
+
+- `EL.builder.addPreset(id, {title, description, group, circuit})` — adds (or replaces) a preset; it
+  appears in the builder's *Presets* menu under `group` and can be loaded with `params.preset`.
+  A pack that loads **before** the builder pack can queue presets instead:
+  `(EL.builderQueue = EL.builderQueue || []).push([id, def])`.
+- `EL.builder.presets` — read-only list `[{id, title, description, group}]`;
+  `EL.builder.getPreset(id)` — a copy including the circuit.
+- `EL.builder.validate`, `analyse(circuit)` (inputs, outputs, truth, sop), `trace(circuit, n)`,
+  `createSim(circuit)` — usable without the UI, e.g. to check a circuit in an exercise.
+
+Built-in presets: `half-adder`, `full-adder`, `mux-2to1`, `decoder-2to4`, `majority-voter`,
+`sr-latch-nor`, `gated-d-latch`, `counter-2bit`, `ring-oscillator`, `moore-110-detector`,
+`ripple-counter-hex` (plus `empty`).
+
+#### Simulation model (for writing text about it)
+
+Every gate and flip-flop has a delay of one gate delay τ; values are 0, 1 or unknown (an unconnected
+input and whatever it feeds). Flip-flops act on the rising clock edge, sampling their inputs as they
+were just before it. A gate output that keeps changing long after the last input change is flagged as
+oscillating (warning colour), and the simulator caps the work per frame so a runaway circuit never
+freezes the page.
 
 ## 7. Guided labs
 
@@ -279,6 +431,14 @@ EL.lab({
 ```
 
 A step may combine `check`, `record` and `question`; *Next* unlocks only when all of them are done.
+
+A check is live: if the sim leaves the required state, the tick goes away again. For a state that
+flickers (a count that changes every sweep, a value that ripples) give the step `latch: true` so the
+tick stays once it has been reached. The smoke test reads each `expect` as soon as the check passes,
+so a check should require a settled state.
+
+A reading's `tolerance` is relative (0.05 = ±5 %); for a reading that can be zero or near it, add
+`tolAbs` (an absolute tolerance in the reading's unit).
 
 Readings in one `record` list are checked in order, so an `expect` may use a reading recorded
 earlier in the same list (it is in `d`). A `plot` draws the readings as points with a

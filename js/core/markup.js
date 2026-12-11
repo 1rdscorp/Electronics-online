@@ -53,6 +53,7 @@
     return [s.slice(i + 1), s.length];
   }
 
+  let scriptLevel = 0; // > 0 while rendering a sub- or superscript
   function fxInner(s, upright) {
     let out = '';
     let i = 0;
@@ -64,6 +65,13 @@
         i += m[0].length;
         if (FUNCS.has(name)) {
           out += '<span class="fx-fn">' + name + '</span>';
+        } else if ((name === 'frac' || name === 'tfrac' || name === 'dfrac') && scriptLevel > 0) {
+          // in a sub- or superscript a stacked fraction is unreadable: write it inline as a/b
+          const [a, i2] = group(s, skipWs(s, i));
+          const [b, i3] = group(s, skipWs(s, i2));
+          i = i3;
+          const wrap = (raw) => (/[+\-−\s]|\\frac/.test(raw.trim()) ? '(' + fxInner(raw, upright) + ')' : fxInner(raw, upright));
+          out += wrap(a) + '/' + wrap(b);
         } else if (name === 'frac' || name === 'tfrac' || name === 'dfrac') {
           const [a, i2] = group(s, skipWs(s, i));
           const [b, i3] = group(s, skipWs(s, i2));
@@ -116,7 +124,12 @@
         const [a, i2] = group(s, i + 1);
         i = i2;
         const tag = c === '_' ? 'sub' : 'sup';
-        out += '<' + tag + '>' + fxInner(a, c === '_' ? true : upright) + '</' + tag + '>';
+        scriptLevel++;
+        try {
+          out += '<' + tag + '>' + fxInner(a, c === '_' ? true : upright) + '</' + tag + '>';
+        } finally {
+          scriptLevel--;
+        }
       } else if (c === '{' || c === '}') {
         // bare grouping braces
         if (c === '{') {
@@ -201,7 +214,9 @@
   };
 
   /* --------------------------------------------------------------- markdown */
-  function inline(text) {
+  function inline(text, o) {
+    // o.plain: no links (for text inside a card that is itself a link) — glossary and other links keep their label.
+    const plain = !!(o && o.plain);
     // Protect formulas and code spans first.
     const stash = [];
     const keep = (html) => '\u0000' + (stash.push(html) - 1) + '\u0000';
@@ -212,11 +227,12 @@
     t = esc(t);
     t = t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, term, label) => {
       const key = term.trim();
+      if (plain) return label || key;
       return '<a class="gloss" href="#glossary" data-term="' + key + '">' + (label || key) + '</a>';
     });
     t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
       const u = url.replace(/&amp;/g, '&');
-      if (!/^(https?:\/\/|#|mailto:)/i.test(u)) return label;
+      if (plain || !/^(https?:\/\/|#|mailto:)/i.test(u)) return label;
       const ext = /^https?:/i.test(u);
       return '<a href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
     });
@@ -227,6 +243,8 @@
     return t;
   }
   EL.inline = inline;
+  /** Inline markup without links, for text inside a link card. */
+  EL.inlinePlain = (text) => inline(text, { plain: true });
 
   function table(lines) {
     const split = (l) =>

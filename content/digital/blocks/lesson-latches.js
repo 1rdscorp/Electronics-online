@@ -215,6 +215,13 @@
         title: 'Why FPGA designers avoid latches',
         md: 'In FPGA and ASIC design, latches are almost never used on purpose. Their transparency makes timing hard to analyse, and in a hardware description language an incomplete `if` or `case` in combinational code silently *infers* a latch — a classic bug that synthesis tools warn about. FPGA designs store bits in edge-triggered flip-flops instead, and a push button is usually debounced with a **counter** that checks that the input has been stable for some milliseconds. Merrick’s book builds exactly such a debouncer as a project.',
       },
+      { type: 'text', md: '## Build it yourself' },
+      {
+        type: 'sim',
+        id: 'logic-builder',
+        params: { preset: 'sr-latch-nor', height: 380, panels: ['timing'] },
+        caption: 'The NOR latch in the logic circuit builder, simulated gate by gate. Pulse S and R and watch the two gates hold each other in place; set both to 1 and release them together to see why that input is forbidden. Choose *Slow* to watch the change travel round the loop.',
+      },
       {
         type: 'keypoints',
         items: [

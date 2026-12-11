@@ -60,7 +60,7 @@
       def: 'The voltage across a component caused by current through it, $V = IR$ for a resistor. The end where conventional current enters is the more positive end.' },
     { term: 'Potentiometer', see: 'voltage-dividers', aliases: ['pot', 'potentiometers'],
       def: 'A variable resistor with three terminals: the two ends of a resistive track and a sliding **wiper**. Used as an adjustable voltage divider.' },
-    { term: 'Comparator', see: 'op-amp-basics', aliases: ['voltage comparator', 'comparators'],
+    { term: 'Comparator', see: 'comparators', aliases: ['voltage comparator', 'comparators'],
       def: 'A circuit whose output switches to one of two levels depending on which input is higher. An op-amp without feedback acts as a simple comparator.' },
     { term: 'Input impedance', see: 'inverting-noninverting', aliases: ['input resistance'],
       def: 'The resistance (impedance) a circuit presents to whatever drives it: input voltage divided by input current. High input impedance means it draws little current and loads the source very little.' },

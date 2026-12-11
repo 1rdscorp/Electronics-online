@@ -5,9 +5,9 @@
     // special-purpose diodes
     { term: 'Zener voltage', see: 'special-diodes', aliases: ['Zener breakdown voltage', 'V_Z'],
       def: 'The reverse breakdown voltage at which a Zener diode regulates, specified at a test current $I_{ZT}$ (for example 5.1 V at 20 mA). Once past the knee, the voltage stays close to this value over a wide range of current.' },
-    { term: 'Line regulation', see: 'special-diodes', aliases: ['input regulation'],
+    { term: 'Line regulation', see: 'voltage-regulators', aliases: ['input regulation'],
       def: 'How much a regulator’s output changes when its input voltage changes: $\\Delta V_{out}/\\Delta V_{in}$, usually given in per cent (or %/V). Smaller is better.' },
-    { term: 'Load regulation', see: 'special-diodes', aliases: ['output regulation'],
+    { term: 'Load regulation', see: 'voltage-regulators', aliases: ['output regulation'],
       def: 'How much a regulator’s output falls between no load and full load: $(V_{NL} - V_{FL})/V_{FL} \\times 100\\%$. Smaller is better; an ideal regulator has 0 %.' },
     { term: 'Band gap', see: 'special-diodes', aliases: ['bandgap', 'energy gap', 'band-gap'],
       def: 'The energy needed to lift an electron from the valence band (bound in a bond) to the conduction band (free to move): about 1.12 eV for silicon, 1.42 eV for GaAs, 2.7 eV for blue InGaN. In an LED it sets the photon energy and so the colour: $\\lambda \\approx 1240/E_g$ nm.' },

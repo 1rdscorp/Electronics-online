@@ -237,6 +237,13 @@
           '      count <= count + 1;\n' +
           'endmodule',
       },
+      { type: 'text', md: '## Build it yourself' },
+      {
+        type: 'sim',
+        id: 'logic-builder',
+        params: { preset: 'counter-2bit', height: 400, panels: ['timing'] },
+        caption: 'A 2-bit synchronous counter from two D flip-flops in the logic circuit builder. Step the clock and follow Q1 Q0 through 00, 01, 10, 11 on the timing view; then try making it count down. The guided lab [Build a 2-bit synchronous counter](#lab-build-counter-lab) takes it step by step.',
+      },
       {
         type: 'keypoints',
         items: [

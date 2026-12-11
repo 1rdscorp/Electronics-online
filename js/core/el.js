@@ -156,19 +156,20 @@
     if (notation === 'scientific') {
       const e = Math.floor(Math.log10(a));
       const m = U.sig(v / 10 ** e, digits);
-      return (e === 0 ? m : m + ' × 10^' + e).replace('-', '−') + sp + unit;
+      return (e === 0 ? m : m + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
     }
     if (notation === 'plain' || !unit) {
-      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace('-', '−') + sp + unit;
+      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
     }
-    // squared or cubed units (m², cm³) and units that already carry a prefix (mA, kΩ) get no SI prefix
-    if (/[²³]|\^/.test(unit) || U.unitScale(unit)) {
-      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace('-', '−') + sp + unit;
+    // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ, ms/kΩ, V/µs) and units that
+    // never take one (%, ppm, dB, °, °C) get no SI prefix; kΩ/V and kV/s still work
+    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || unit.split('/').some((part) => U.unitScale(part))) {
+      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
       const e = Math.floor(Math.log10(a));
-      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace('-', '−') + sp + unit;
+      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
     }
     for (const [f, p] of PREFIX) {
-      if (a >= f * 0.9995) return U.sig(v / f, digits).replace('-', '−') + sp + p + unit;
+      if (a >= f * 0.9995) return U.sig(v / f, digits).replace(/-/g, '−') + sp + p + unit;
     }
     return U.sig(v, digits) + sp + unit;
   };
@@ -193,6 +194,7 @@
     return { scale: PREFIX_VAL[p], base: u.slice(1) };
   };
 
+  const SUPER = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   U.parseNum = (str, unit = '') => {
     if (typeof str === 'number') return str;
     // Answers asked for in a prefixed unit (mA, kΩ…): a bare number is taken in that unit;
@@ -208,8 +210,13 @@
     }
     let s = String(str || '').trim().replace(/−/g, '-').replace(/\s+/g, ' ');
     if (!s) return NaN;
+    // superscript exponents: "10⁻⁹" → "10^-9", "2³" → "2^3"
+    s = s.replace(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (e) => '^' + e.replace(/./g, (c) => SUPER[c]));
+    // a leading power such as "2^-23", "10^6" or "10^-3 s": evaluate it, keep any unit after it
+    const pw = s.match(/^([-+]?\d+(?:\.\d+)?)\s*\^\s*\(?([-+]?\d+)\)?(.*)$/);
+    if (pw) s = String(Math.pow(parseFloat(pw[1]), parseInt(pw[2], 10))) + pw[3];
     if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
-    s = s.replace(/×\s*10\^?/g, 'e').replace(/x\s*10\^/gi, 'e');
+    s = s.replace(/\s*[×·]\s*10\s*\^?\s*/g, 'e').replace(/\s*[x*]\s*10\s*\^\s*/gi, 'e');
     const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
     if (!m) return NaN;
     let num = parseFloat(m[1]);

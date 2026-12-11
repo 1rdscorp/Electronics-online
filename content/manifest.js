@@ -24,6 +24,11 @@ EL.manifest = [
   'content/analog/ac2/pack.js',
   'content/analog/devices2/pack.js',
   'content/analog/amplifiers/pack.js',
+  // Analog, stage 3
+  'content/analog/opamps2/pack.js',
+  'content/analog/opamps3/pack.js',
+  'content/analog/diffamps/pack.js',
+  'content/analog/conversion/pack.js',
 
   // Digital track
   'content/digital/logic/pack.js',
@@ -31,6 +36,12 @@ EL.manifest = [
   // Digital, stage 2
   'content/digital/logic2/pack.js',
   'content/digital/blocks2/pack.js',
+  // Digital, stage 4
+  'content/digital/arith/pack.js',
+  'content/digital/optimise/pack.js',
+  'content/digital/fsm/pack.js',
+  'content/digital/memory/pack.js',
+  'content/digital/builder/pack.js',
 
   // Tests (draw questions from the lessons above)
   'content/tests/tests.js',

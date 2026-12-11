@@ -90,7 +90,7 @@
     const card = h('article.track.cat-' + cat.id);
     const pct = EL.progress.pctFor('cat', cat.id);
     card.appendChild(h('div.track-head',
-      h('div', h('span.track-kicker', cat.kicker || cat.title), h('h2', h('a', { href: '#cat-' + cat.id }, cat.title)), h('p', cat.blurb || '')),
+      h('div', h('span.track-kicker', cat.kicker || cat.title), h('h2', h('a', { href: '#cat-' + cat.id }, cat.title)), h('p', { html: EL.inline(cat.blurb || '') })),
       EL.ui.ring(pct, 56, 'Completed')
     ));
     const ul = h('ul.track-subs');
@@ -117,7 +117,7 @@
     view.dataset.title = cat.title;
     view.classList.add('cat-' + cat.id);
     view.appendChild(h('nav.crumbs', h('a', { href: '#learn' }, 'Courses'), h('span', cat.title)));
-    view.appendChild(h('header.page-head.cat-head', h('div', h('h1', cat.title), h('p.lead', cat.blurb || '')), EL.ui.ring(EL.progress.pctFor('cat', cat.id), 72, 'Completed')));
+    view.appendChild(h('header.page-head.cat-head', h('div', h('h1', cat.title), h('p.lead', { html: EL.inline(cat.blurb || '') })), EL.ui.ring(EL.progress.pctFor('cat', cat.id), 72, 'Completed')));
     cat.subcategories.forEach((sub) => view.appendChild(subSection(sub, true)));
   };
 
@@ -128,7 +128,7 @@
     view.dataset.title = sub.title;
     view.classList.add('cat-' + sub.category);
     view.appendChild(h('nav.crumbs', h('a', { href: '#learn' }, 'Courses'), h('a', { href: '#cat-' + cat.id }, cat.title), h('span', sub.title)));
-    view.appendChild(h('header.page-head', h('h1', sub.title), h('p.lead', sub.blurb || ''), h('p.muted', statLine(sub))));
+    view.appendChild(h('header.page-head', h('h1', sub.title), h('p.lead', { html: EL.inline(sub.blurb || '') }), h('p.muted', statLine(sub))));
     view.appendChild(subSection(sub, false));
   };
 
@@ -136,7 +136,7 @@
     const sec = h('section.sub-section');
     if (withHead) {
       sec.appendChild(h('div.sub-head',
-        h('div', h('h2', h('a', { href: '#sub-' + sub.id }, sub.title)), h('p.muted', sub.blurb || '')),
+        h('div', h('h2', h('a', { href: '#sub-' + sub.id }, sub.title)), h('p.muted', { html: EL.inline(sub.blurb || '') })),
         h('span.muted.small', statLine(sub))));
     }
     const grid = h('div.lesson-grid');
@@ -150,7 +150,7 @@
         grid.appendChild(h('a.lesson-card' + (done ? '.done' : ''), { href: '#lesson-' + lesson.id },
           h('div.lc-top', h('span.lc-n', String(n).padStart(2, '0')), done ? h('span.lc-done', { html: EL.icon('check') + 'Done' }) : EL.ui.levelBadge(lesson.level)),
           h('h3', lesson.title),
-          h('p', lesson.summary || ''),
+          h('p', { html: EL.inlinePlain(lesson.summary || '') }),
           h('div.lc-meta', h('span', { html: EL.icon('clock') + (lesson.minutes || 15) + ' min' }),
             lesson.blocks.some((b) => b.type === 'sim') ? h('span', { html: EL.icon('wave') + 'animated' }) : null,
             qz ? h('span', { html: EL.icon('star') + 'quiz ' + qz.best + '%' }) : null)
@@ -182,7 +182,7 @@
     art.appendChild(h('nav.crumbs', h('a', { href: '#cat-' + cat.id }, cat.title), h('a', { href: '#sub-' + sub.id }, sub.title), h('span', L.title)));
     const head = h('header.lesson-head');
     head.appendChild(h('h1', L.title));
-    if (L.summary) head.appendChild(h('p.lead', L.summary));
+    if (L.summary) head.appendChild(h('p.lead', { html: EL.inline(L.summary) }));
     head.appendChild(h('div.lesson-meta',
       EL.ui.levelBadge(L.level),
       h('span', { html: EL.icon('clock') + (L.minutes || 15) + ' min' }),

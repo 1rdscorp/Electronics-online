@@ -101,9 +101,12 @@
       }
       case 'text': {
         const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+        // bit strings and codes: "1011 0101", "1011,0101" and "10110101" are the same answer
+        const bits = (s) => (/^[\s,_0-9a-fA-FxXzZ]+$/.test(s) ? s.replace(/[\s,_]/g, '') : null);
         const ans = [].concat(q.answer);
         const v = norm(value);
-        return ans.some((a) => (q.caseSensitive ? norm(a) === v : norm(a).toLowerCase() === v.toLowerCase()));
+        const same = (a, b) => (q.caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase());
+        return ans.some((a) => same(norm(a), v) || (bits(norm(a)) != null && bits(v) != null && same(bits(norm(a)), bits(v))));
       }
       case 'order':
         return Array.isArray(value) && value.join('\u0001') === q.items.join('\u0001');
@@ -122,10 +125,13 @@
       case 'tf': return q.answer ? 'True' : 'False';
       case 'numeric': {
         const v = Number(q.answer);
-        if (U.unitScale(q.unit)) return U.sig(v, 4) + ' ' + q.unit;
+        // exact integers (addresses, counts, capacities) are shown in full, not rounded to 4 figures
+        const whole = Number.isInteger(v) && Math.abs(v) < 1e9;
+        if (U.unitScale(q.unit)) return (whole ? String(v) : U.sig(v, 4)) + ' ' + q.unit;
         if (q.unit) return U.fmt(v, q.unit, { digits: 4 });
         // no unit: a plain number (no SI prefix); very large or small ones in powers of ten
         const a = Math.abs(v);
+        if (whole) return String(v);
         if (!isFinite(v) || v === 0 || (a >= 1e-4 && a < 1e7)) return U.sig(v, 4);
         const e = Math.floor(Math.log10(a));
         return '$' + U.sig(v / Math.pow(10, e), 4) + ' \\times 10^{' + e + '}$';

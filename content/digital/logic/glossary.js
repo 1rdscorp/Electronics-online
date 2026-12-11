@@ -83,7 +83,7 @@
   const shared = [
     { term: 'Gray code', see: 'karnaugh-maps', aliases: ['reflected binary code', 'Gray order'],
       def: 'A binary code in which consecutive values differ in exactly one bit (00, 01, 11, 10 for two bits). Used on Karnaugh-map axes and in position encoders.' },
-    { term: 'Look-up table', see: 'logic-gates', aliases: ['LUT', 'lookup table', 'look-up tables', 'LUTs'],
+    { term: 'Look-up table', see: 'programmable-logic', aliases: ['LUT', 'lookup table', 'look-up tables', 'LUTs'],
       def: 'A small memory that stores the output column of a truth table; the inputs act as the address. A k-input LUT can implement any function of k inputs, which is how FPGAs build logic.' },
     { term: 'Propagation delay', see: 'cmos-logic', aliases: ['propagation delays', 'gate delay', 't_pd', 'tpd'],
       def: 'The time from an input change of a gate (at 50 % of its swing) to the resulting output change (at 50 %). Quoted as t_PLH for a rising output and t_PHL for a falling one; it grows with the load capacitance the gate drives.' },

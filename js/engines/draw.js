@@ -29,20 +29,22 @@
     g.restore();
   };
 
-  /** Text with optional _{sub} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}) */
+  /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}).
+   *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise. */
   D.label = function (g, text, x, y, o = {}) {
     const t = T();
     const size = o.size || 13;
     const fam = o.mono ? t.mono : t.font;
     const weight = o.bold ? '600 ' : '';
-    const parts = [];
-    String(text).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, b, c) => {
-      if (a) parts.push([a, false]);
-      else parts.push([b != null ? b : c, true]);
+    const parts = []; // [text, kind] kind: 0 normal, 1 subscript, 2 superscript
+    String(text).replace(/_\{([^}]*)\}|_(.)|\^\{([^}]*)\}|\^([−-]?[0-9.]+)|([^_^]+|[_^])/g, (m, sb, sc, pb, pd, a) => {
+      if (a != null) parts.push([a, 0]);
+      else if (sb != null || sc != null) parts.push([sb != null ? sb : sc, 1]);
+      else parts.push([pb != null ? pb : pd, 2]);
     });
     g.save();
-    const widths = parts.map(([s, sub]) => {
-      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
+    const widths = parts.map(([s, k]) => {
+      g.font = weight + (k ? size * 0.72 : size) + 'px ' + fam;
       return g.measureText(s).width;
     });
     const total = widths.reduce((a, b) => a + b, 0);
@@ -58,10 +60,10 @@
     g.fillStyle = o.color || t.ink;
     g.textBaseline = base;
     g.textAlign = 'left';
-    parts.forEach(([s, sub], k) => {
-      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
-      g.fillText(s, sx, sub ? y + size * 0.3 : y);
-      sx += widths[k];
+    parts.forEach(([s, k], i) => {
+      g.font = weight + (k ? size * 0.72 : size) + 'px ' + fam;
+      g.fillText(s, sx, k === 1 ? y + size * 0.3 : k === 2 ? y - size * 0.38 : y);
+      sx += widths[i];
     });
     g.restore();
     return total;
@@ -434,6 +436,49 @@
     return m;
   };
 
+  /** Op-amp (or comparator) triangle. (x, y) = middle of the left edge; o.w, o.h size it (defaults 80 × 76).
+   *  o.flip puts + on top; o.supplies:false hides the supply stubs; o.vcc labels them (+V / −V, a number
+   *  means volts); o.label writes a name inside (e.g. 'U1'); o.fill / o.color override the theme.
+   *  Returns pin positions { inM, inP, out, vPos, vNeg } (vPos / vNeg are the ends of the supply stubs). */
+  D.opamp = function (g, x, y, o = {}) {
+    const t = T();
+    const w = o.w || 80, h = o.h || 76;
+    g.save();
+    g.beginPath();
+    g.moveTo(x, y - h / 2);
+    g.lineTo(x + w, y);
+    g.lineTo(x, y + h / 2);
+    g.closePath();
+    g.fillStyle = o.fill || t.panel;
+    g.fill();
+    g.strokeStyle = o.color || t.ink;
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.restore();
+    const yTop = y - h / 4, yBot = y + h / 4;
+    const yM = o.flip ? yBot : yTop, yP = o.flip ? yTop : yBot;
+    const sz = Math.max(13, Math.min(18, h / 4.2));
+    D.label(g, '−', x + 12, yM, { align: 'center', size: sz, bold: true, color: t.neg });
+    D.label(g, '+', x + 12, yP, { align: 'center', size: sz - 1, bold: true, color: t.pos });
+    if (o.label) D.label(g, o.label, x + w * 0.36, y, { align: 'center', size: 11, color: t.muted });
+    const f = 0.42, stub = o.stub || 14;
+    const top = [x + f * w, y - (h / 2) * (1 - f)];
+    const bot = [x + f * w, y + (h / 2) * (1 - f)];
+    const vPos = [top[0], top[1] - stub], vNeg = [bot[0], bot[1] + stub];
+    if (o.supplies !== false) {
+      D.wire(g, [top, vPos], { width: 2 });
+      D.wire(g, [bot, vNeg], { width: 2 });
+      if (o.vcc != null) {
+        const lab = (s, v) => (typeof v === 'number' ? s + v + ' V' : String(v));
+        const vp = Array.isArray(o.vcc) ? o.vcc[0] : o.vcc, vn = Array.isArray(o.vcc) ? o.vcc[1] : o.vcc;
+        D.label(g, lab('+', vp), vPos[0] + 6, vPos[1] - 2, { size: 11, mono: true, color: t.pos });
+        if (vn !== null && vn !== 0) D.label(g, lab('−', vn), vNeg[0] + 6, vNeg[1] + 2, { size: 11, mono: true, color: t.neg });
+      }
+    }
+    return { inM: [x, yM], inP: [x, yP], out: [x + w, y], vPos, vNeg };
+  };
+
   D.ground = function (g, x, y, o = {}) {
     g.save();
     g.strokeStyle = o.color || T().wire;
@@ -739,6 +784,123 @@
     }
     g.restore();
     return { slotWidth: sw, labelWidth: lw };
+  };
+
+  /**
+   * State-diagram bubble centred on (x, y). Returns {x, y, r} for D.transition.
+   * o: {r = 26, label ('S_0', 'idle'), sub (second line, e.g. a Moore output 'Z = 1'), active (accent
+   *    highlight), dim, double (double ring, e.g. a final state), initial (angle in radians of a short
+   *    entry arrow, true = from the left), color, fill, size}
+   */
+  D.state = function (g, x, y, o = {}) {
+    const t = T();
+    const r = o.r || 26;
+    const col = o.active ? t.accent : o.color || t.ink;
+    g.save();
+    if (o.dim) g.globalAlpha = 0.45;
+    if (o.active) {
+      g.shadowColor = t.accent;
+      g.shadowBlur = 12;
+    }
+    g.fillStyle = o.fill || t.panel;
+    g.strokeStyle = col;
+    g.lineWidth = o.active ? 3 : 2;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+    g.stroke();
+    if (o.double) {
+      g.beginPath();
+      g.arc(x, y, r - 5, 0, Math.PI * 2);
+      g.stroke();
+    }
+    if (o.initial != null && o.initial !== false) {
+      const a = o.initial === true ? Math.PI : o.initial;
+      const L = Math.max(18, r * 0.9);
+      D.arrow(g, x + Math.cos(a) * (r + L), y + Math.sin(a) * (r + L), x + Math.cos(a) * (r + 1), y + Math.sin(a) * (r + 1), { color: col, width: 2, head: 8 });
+    }
+    const size = o.size || Math.max(11, Math.min(15, r * 0.52));
+    if (o.label != null) D.label(g, String(o.label), x, o.sub != null ? y - size * 0.45 : y, { align: 'center', size, bold: true, color: col });
+    if (o.sub != null) D.label(g, String(o.sub), x, y + size * 0.72, { align: 'center', size: size * 0.82, mono: true, color: o.active ? t.accent : t.muted });
+    g.restore();
+    return { x, y, r };
+  };
+
+  /**
+   * Transition arrow between two bubbles a and b ({x, y, r}, as D.state returns). A self-loop when a === b
+   * (or same centre). Returns {lx, ly}, the label position.
+   * o: {label ('1/0', 'x'), bend (0 = straight; ±0.1..0.6 curves to the left/right of a → b),
+   *    loop (self-loop direction in radians, default −π/2 = above), active, dim, color, labelColor,
+   *    labelSide (±1, straight arrows), size, dash, width}
+   */
+  D.transition = function (g, a, b, o = {}) {
+    const t = T();
+    const col = o.active ? t.accent : o.color || t.muted;
+    const width = o.width || (o.active ? 3 : 2);
+    const size = o.size || 12;
+    const lcol = o.labelColor || (o.active ? t.accent : t.ink);
+    g.save();
+    if (o.dim) g.globalAlpha = 0.45;
+    g.strokeStyle = g.fillStyle = col;
+    g.lineWidth = width;
+    if (o.dash) g.setLineDash(o.dash);
+    let lx, ly, tip, dir;
+    if (a === b || (a.x === b.x && a.y === b.y)) {
+      const ang = o.loop == null ? -Math.PI / 2 : o.loop;
+      const s0 = ang - 0.42, s1 = ang + 0.42;
+      const p0 = [a.x + Math.cos(s0) * a.r, a.y + Math.sin(s0) * a.r];
+      const p3 = [a.x + Math.cos(s1) * a.r, a.y + Math.sin(s1) * a.r];
+      const k = a.r * 2.7;
+      const c1 = [a.x + Math.cos(ang - 0.62) * k, a.y + Math.sin(ang - 0.62) * k];
+      const c2 = [a.x + Math.cos(ang + 0.62) * k, a.y + Math.sin(ang + 0.62) * k];
+      g.beginPath();
+      g.moveTo(p0[0], p0[1]);
+      g.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p3[0], p3[1]);
+      g.stroke();
+      tip = p3;
+      dir = Math.atan2(p3[1] - c2[1], p3[0] - c2[0]);
+      const apex = (2 * a.r * Math.cos(0.42) + 6 * k * Math.cos(0.62)) / 8; // distance of the loop's tip
+      const far = apex + size * 0.75 + 2;
+      lx = a.x + Math.cos(ang) * far;
+      ly = a.y + Math.sin(ang) * far;
+    } else {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L; // left normal of a → b (screen coordinates)
+      const bend = o.bend || 0;
+      const cx = (a.x + b.x) / 2 + nx * bend * L, cy = (a.y + b.y) / 2 + ny * bend * L;
+      const aa = Math.atan2(cy - a.y, cx - a.x), ab = Math.atan2(cy - b.y, cx - b.x);
+      const p0 = [a.x + Math.cos(aa) * a.r, a.y + Math.sin(aa) * a.r];
+      const p2 = [b.x + Math.cos(ab) * b.r, b.y + Math.sin(ab) * b.r];
+      dir = Math.atan2(p2[1] - cy, p2[0] - cx);
+      const head = 9;
+      const end = [p2[0] - Math.cos(dir) * head * 0.8, p2[1] - Math.sin(dir) * head * 0.8];
+      g.beginPath();
+      g.moveTo(p0[0], p0[1]);
+      if (bend) g.quadraticCurveTo(cx, cy, end[0], end[1]);
+      else g.lineTo(end[0], end[1]);
+      g.stroke();
+      tip = p2;
+      const mx = 0.25 * p0[0] + 0.5 * cx + 0.25 * p2[0], my = 0.25 * p0[1] + 0.5 * cy + 0.25 * p2[1];
+      const side = bend ? Math.sign(bend) : o.labelSide || 1;
+      const off = size * 0.9 + 4;
+      lx = mx + nx * off * side;
+      ly = my + ny * off * side;
+    }
+    g.setLineDash([]);
+    const head = 9;
+    g.beginPath();
+    g.moveTo(tip[0], tip[1]);
+    g.lineTo(tip[0] - head * Math.cos(dir - 0.42), tip[1] - head * Math.sin(dir - 0.42));
+    g.lineTo(tip[0] - head * Math.cos(dir + 0.42), tip[1] - head * Math.sin(dir + 0.42));
+    g.closePath();
+    g.fill();
+    if (o.label != null && o.label !== '') {
+      D.label(g, String(o.label), lx, ly, { align: 'center', size, mono: true, bold: !!o.active, color: lcol, bg: t.simBg || t.panel, pad: 2 });
+    }
+    g.restore();
+    return { lx, ly };
   };
 
   /** Plot axes with ticks; returns mapping functions. */
