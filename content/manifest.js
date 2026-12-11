@@ -17,10 +17,20 @@ EL.manifest = [
   'content/analog/dc/pack.js',
   'content/analog/ac/pack.js',
   'content/analog/semiconductors/pack.js',
+  // Analog, stage 2
+  'content/analog/basics2/pack.js',
+  'content/analog/networks/pack.js',
+  'content/analog/magnetism/pack.js',
+  'content/analog/ac2/pack.js',
+  'content/analog/devices2/pack.js',
+  'content/analog/amplifiers/pack.js',
 
   // Digital track
   'content/digital/logic/pack.js',
   'content/digital/blocks/pack.js',
+  // Digital, stage 2
+  'content/digital/logic2/pack.js',
+  'content/digital/blocks2/pack.js',
 
   // Tests (draw questions from the lessons above)
   'content/tests/tests.js',

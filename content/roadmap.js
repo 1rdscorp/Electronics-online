@@ -2,7 +2,7 @@
 EL.roadmap = [
   {
     title: 'Stage 1 — Platform and core lessons',
-    status: 'current',
+    status: 'done',
     md:
       'The complete learning platform: course catalogue with Analog and Digital categories and subcategories, lesson engine, animations and interactive simulators, guided labs, practice generators, quizzes, timed tests, glossary, progress tracking, settings menu and the Content Studio for adding material.\n\n' +
       '**Analog:** electricity fundamentals, DC circuits, capacitors, the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs and the first op-amp lessons.\n\n' +
@@ -10,7 +10,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 2 — The rest of the analog foundation and digital basics',
-    status: 'planned',
+    status: 'current',
     md: 'Series-parallel networks, Thevenin/Norton and superposition, meters, magnetism and induction, inductive reactance, phasors and impedance, resonance, passive filters and decibels, transformers and the oscilloscope. Special diodes, transistor biasing, JFETs, thyristors and transistor amplifiers. On the digital side: codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers and timing. New labs: oscilloscope, resonance, rectifier and transistor switch.',
   },
   {
