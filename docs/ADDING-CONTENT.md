@@ -18,7 +18,10 @@ You can add material in two ways:
   animations and guided labs, which need code.
 
 After adding files, run the smoke test: `node tools/smoke-test.js` (needs Playwright). It visits
-every route and reports errors, missing simulations and malformed questions.
+every route and reports errors, missing simulations and malformed questions. Name routes to check
+only those (`node tools/smoke-test.js lesson-ohms-law lab-ohms-law-lab`); the quiz, formula and
+glossary-link checks then cover only the lessons, labs, practice sets and sims you named (add
+`glossary` to check the glossary), so "All good." means those routes are clean.
 
 ---
 
@@ -120,6 +123,8 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
 * `variants` shows one design in several languages behind tabs (put VHDL first). The learner's choice
   is remembered across the site, and every tabbed listing on the page switches with it. An optional
   `label` on a variant overrides the tab text.
+* `defaultLang: 'verilog'` on a `variants` block picks the tab shown until the learner has chosen a
+  language (without it, the first variant). Once the learner clicks a tab anywhere, their choice wins.
 * Assembly highlighting expects: `;` comments, `label:` at the start of a line, mnemonic then
   operands, registers `R0`–`R15`/`SP`/`PC`, immediates `#5`, numbers `12`, `0x1F`, `$1F`, `%1010`,
   directives starting with `.`.
@@ -130,6 +135,11 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
 
 Markdown supports `## headings`, `**bold**`, `*italic*`, `` `code` ``, lists, `> quotes`,
 tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)` and:
+
+* Code that contains a backtick: wrap it in two backticks, ``` ``a `b` c`` ```. One space just inside
+  each end is dropped, so ``` `` `default_nettype `` ``` shows `` `default_nettype ``.
+* In a table, a `|` inside `[[term|label]]`, inside a code span or inside `$…$` does not start a new
+  cell. Write `\|` for a literal `|` anywhere in a row (inside a JavaScript string: `'\\|'`).
 
 * `$...$` inline formula, `$$...$$` display formula.
 * `[[term]]` or `[[term|label]]` — links to the glossary and shows a pop-up definition.
@@ -156,7 +166,9 @@ red and the smoke test reports it.
 ## 4. Questions (quizzes, quick checks, tests)
 
 Every question has `q` (markdown), and should have `explain` (markdown shown after answering).
-Optional: `hint`, `figure` (inline SVG).
+Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the grey
+example in the empty answer box (default "e.g. 4.7k or 0.0047" / "Type your answer"), e.g.
+`placeholder: 'e.g. 1011 0010'`. Template exercises take `placeholder` in `template` too.
 
 ```js
 { type: 'mcq',     q: '...', choices: ['A', 'B', 'C', 'D'], answer: 2, explain: '...' }
@@ -176,8 +188,12 @@ Optional: `hint`, `figure` (inline SVG).
   The same rules apply to readings recorded in labs.
   `tolerance` is relative (0.02 = 2 %), default 2 %; `tolerance: 0` asks for the exact value.
   Powers of ten and other powers are understood: `1.5e-3`, `1.5 × 10^-3`, `1.5 × 10⁻³`, `2^-23`, `2⁻²³`,
-  `10^6`. Hex is not parsed: ask for hex or binary as a `text` answer. Exact integer answers are shown in
-  full in the feedback (65536, not 65540).
+  `10^6`. Hex `0x1F`, binary `0b1010` and octal `0o17` are read as numbers too (any case, `_` allowed
+  between digits: `0b1010_0101`, `1_000_000`; spaces between groups of three: `86 400`), so a numeric answer of 31 also accepts `0x1F`. To insist
+  on the hex or binary *form*, ask a `text` question. Exact integer answers are shown in full in the
+  feedback (65536, not 65540).
+* Times in seconds never get a prefix above 1: the feedback and `{x|fmt:s}` show `86 400 s` or
+  `6.3 × 10⁹ s`, never `86.4 ks` or `6.3 Gs`; `ms`, `µs`, `ns` and `ps` are kept.
 * `text` answers ignore case (unless `caseSensitive: true`) and extra spaces. Answers made only of digits,
   hex letters, x and z (bit strings, codes, hex) also ignore inner spaces, commas and underscores, so
   `1011 0101`, `1011,0101` and `10110101` all match.
@@ -209,7 +225,8 @@ EL.exercise({
 });
 ```
 
-Placeholders: `{name}` (4 significant figures), `{name|fmt:Ω}` (engineering prefix + unit), `{name|sig:3}`.
+Placeholders: `{name}` (4 significant figures), `{name|fmt:Ω}` (engineering prefix + unit; with `s`,
+times of a second or more get no prefix: `86 400 s`, `6.3 × 10⁹ s`), `{name|sig:3}`.
 
 **Code (full control):**
 
@@ -257,7 +274,7 @@ EL.sim('capacitor-charging', {
       ro.set(ctx.fmt(5 / R, 'A'));
       ctx.emit({ R, I: 5 / R });               // tell guided labs the state changed
     });
-    ctx.playbar(loop, { reset: () => {} });    // play/pause/step/reset/speed
+    ctx.playbar(loop, { reset: () => {} });    // play/pause/step/restart/speed (options below)
     ctx.note('Narration text (markdown) shown under the stage.');
     return {
       state: () => ({ R, I: 5 / R }),           // read by labs
@@ -278,6 +295,20 @@ Rules of thumb:
 * Pointer input: `c.cv.addEventListener('pointerdown', e => { const p = c.pos(e); ... })` (`c.pos` returns drawing coordinates).
 * Tools that only change when the learner does something can use `ctx.loop(fn, { autoplay: false })` and call
   `loop.redraw()` after each change.
+* `loop.redraw()` runs your draw function at once, before it returns (the loop's own first frame comes
+  just after `create` returns). So if the draw function uses the object you return, as in
+  `ctx.emit(api.state())`, declare `const api = {…}` before anything in `create` that can call
+  `loop.redraw()` (a `set()` or control callback you call during set-up, or a second `ctx.canvas()`
+  made after `ctx.loop()`, which redraws paused loops), or you get "Cannot access 'api' before
+  initialization".
+* `ctx.playbar(loop, {reset, stepDt, restartPauses})`: Restart calls `reset()`, sets `loop.t` to 0 and
+  redraws. A running animation keeps running, which suits "press Restart to watch it again". Give
+  `restartPauses: true` when Restart should also pause, for a sim whose steps start from a known state
+  ("cycle 0, paused"). `stepDt` is the time one Step advances (default 1/15 s).
+* `ctx.emit(state)` replaces the state that labs see, so keys from an earlier mode do not linger: emit
+  the whole state each time (usually `ctx.emit(api.state())`). A sim that reports only what changed can
+  pass `ctx.emit({V}, { merge: true })`. What labs read is the last emitted state with the sim's own
+  `state()` on top.
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
 * `const g = ctx.group('Channel 1')` makes a labelled group; pass `group: g` to `ctx.slider` / `toggle` /
   `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
@@ -285,8 +316,9 @@ Rules of thumb:
   `data-value` (the option's value), so scripts can click `button[data-value="lp"]`.
 * A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
-Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}` and `10^{3}` / `10^−4`; `_x` subscripts one character only, so write `V_{out}`), `wire`, `dot`, `flow` (moving charges along a
-path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
+Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, `wire`, `dot`, `flow` (moving charges along a
+path), `arrow` (`D.arrow(g, x1, y1, x2, y2, {color, width, head, dash})`: four numbers, not two points),
+`resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
 the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
@@ -296,6 +328,33 @@ initial: true, double})` returns the bubble; `D.transition(g, A, B, {label: '1/0
 arrow between two bubbles, curved when `bend` is set, a self-loop when both are the same bubble, with
 `loop` giving its direction in radians), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
+
+#### Canvas text
+
+`D.label(g, text, x, y, {size, color, align, baseline, bold, mono, raw, bg, pad})` draws one line and
+returns its width. It reads a small markup:
+
+| you write | you get |
+|---|---|
+| `V_{CE}`, `V_{out}` | subscript of everything inside the braces |
+| `I_C`, `R_1` | subscript of the **one** character after `_` (`V_out` gives V with a subscript o, then "ut") |
+| `10^{3}`, `2^{n}` | superscript of everything inside the braces |
+| `10^3`, `10^−4` | superscript of the digits (and sign) after `^`; a letter needs braces, `2^{n}` |
+
+* `raw: true` draws the text exactly as written, for names that contain `_` or `^`: `state_idle`,
+  `y_reg`, `count_next`, a file name. `D.state`, `D.transition` and timing-diagram signals
+  (`{name, values, raw: true}`) pass `raw` on to their labels.
+* `D.label` has no overline markup. On the canvas write the bar into the text with a combining
+  macron, `'Q\u0304'` (or the character itself, `'Q̄'`), as the digital sims do.
+* `mono: true` sets the text in the code font, never with programming ligatures (`<=` stays two
+  characters; JetBrains Mono would otherwise draw `<=`, `=>`, `->`, `!=`, `==`, `//` as single symbols).
+  Raw `g.fillText` cannot switch ligatures off, so for monospace text drawn without `D.label` use
+  `D.fillMono(g, text, x, y)`: it draws like `g.fillText` with the current font, alignment and colour,
+  and returns the width.
+* SVG figures built with `EL.fsmKit.svg.text(x, y, text, o)` (also `EL.hdlKit.svg`) read `_x`, `_{…}`
+  for subscripts and `~X` or `~{…}` for an overbar (`'~Q_1'` is Q̄₁). Pass `raw: true` to switch that
+  off, and `pre: true` to keep runs of spaces (code lines); `EL.hdlKit.svg.mono(x, y, text, o)` does
+  both. Any element whose inline style uses `var(--font-mono)` gets no ligatures.
 
 ### The logic circuit builder (`logic-builder`)
 
@@ -775,6 +834,10 @@ EL.lab({
 ```
 
 A step may combine `check`, `record` and `question`; *Next* unlocks only when all of them are done.
+
+`apply` is the patch that *Do it for me* passes to the sim's `set()` (the smoke test uses it too). When
+the order of changes matters, give an array of patches; they are applied one after another:
+`apply: [{ en: 1, d: 1 }, { en: 0 }, { d: 0 }]` closes a latch before d falls.
 
 A check is live: if the sim leaves the required state, the tick goes away again. For a state that
 flickers (a count that changes every sweep, a value that ripples) give the step `latch: true` so the

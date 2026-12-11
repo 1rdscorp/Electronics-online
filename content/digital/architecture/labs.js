@@ -198,7 +198,7 @@
     steps: [
       {
         title: 'Prepare',
-        md: 'Switch **Automatic key presses** off, pause the animation and press **Restart** in the play bar. The CPU is at cycle 0, about to run `LOAD R1, [R4]` at 0x0100.',
+        md: 'Switch **Automatic key presses** off and press **Restart** in the play bar. The animation stops with the CPU at cycle 0, about to run `LOAD R1, [R4]` at 0x0100.',
         check: (s) => s.auto === false && s.served === 0 && s.cycle <= 5,
         apply: { reset: true, auto: false },
       },

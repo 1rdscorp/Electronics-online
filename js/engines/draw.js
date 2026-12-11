@@ -29,15 +29,53 @@
     g.restore();
   };
 
-  /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}).
-   *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise. */
+  /**
+   * Monospace text on a canvas without programming ligatures. Coding fonts such as JetBrains Mono draw
+   * <=, =>, ->, !=, ==, //, {{ … as joined symbols, and a canvas cannot switch that off with CSS, so every
+   * run of two or more ASCII punctuation characters is drawn one character at a time (a monospace font
+   * puts each glyph exactly where the whole string would). Honours g.textAlign; returns the width.
+   */
+  const LIG_RUN = /[!-/:-@[-`{-~]{2,}/g;
+  D.fillMono = function (g, text, x, y) {
+    const s = String(text);
+    LIG_RUN.lastIndex = 0;
+    if (!LIG_RUN.test(s)) {
+      g.fillText(s, x, y);
+      return g.measureText(s).width;
+    }
+    const pieces = [];
+    let last = 0;
+    s.replace(LIG_RUN, (run, at) => {
+      if (at > last) pieces.push(s.slice(last, at));
+      for (const ch of run) pieces.push(ch);
+      last = at + run.length;
+      return run;
+    });
+    if (last < s.length) pieces.push(s.slice(last));
+    const widths = pieces.map((p) => g.measureText(p).width);
+    const total = widths.reduce((a, b) => a + b, 0);
+    const align = g.textAlign;
+    let xx = align === 'center' ? x - total / 2 : align === 'right' || align === 'end' ? x - total : x;
+    g.textAlign = 'left';
+    pieces.forEach((p, i) => {
+      g.fillText(p, xx, y);
+      xx += widths[i];
+    });
+    g.textAlign = align;
+    return total;
+  };
+
+  /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, raw, bg}).
+   *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise.
+   *  raw: true draws the text as it is (state_idle, a file name, 2^n). Mono text is drawn without ligatures. */
   D.label = function (g, text, x, y, o = {}) {
     const t = T();
     const size = o.size || 13;
     const fam = o.mono ? t.mono : t.font;
     const weight = o.bold ? '600 ' : '';
     const parts = []; // [text, kind] kind: 0 normal, 1 subscript, 2 superscript
-    String(text).replace(/_\{([^}]*)\}|_(.)|\^\{([^}]*)\}|\^([−-]?[0-9.]+)|([^_^]+|[_^])/g, (m, sb, sc, pb, pd, a) => {
+    if (o.raw) parts.push([String(text), 0]);
+    else String(text).replace(/_\{([^}]*)\}|_(.)|\^\{([^}]*)\}|\^([−-]?[0-9.]+)|([^_^]+|[_^])/g, (m, sb, sc, pb, pd, a) => {
       if (a != null) parts.push([a, 0]);
       else if (sb != null || sc != null) parts.push([sb != null ? sb : sc, 1]);
       else parts.push([pb != null ? pb : pd, 2]);
@@ -62,7 +100,9 @@
     g.textAlign = 'left';
     parts.forEach(([s, k], i) => {
       g.font = weight + (k ? size * 0.72 : size) + 'px ' + fam;
-      g.fillText(s, sx, k === 1 ? y + size * 0.3 : k === 2 ? y - size * 0.38 : y);
+      const yy = k === 1 ? y + size * 0.3 : k === 2 ? y - size * 0.38 : y;
+      if (o.mono) D.fillMono(g, s, sx, yy);
+      else g.fillText(s, sx, yy);
       sx += widths[i];
     });
     g.restore();
@@ -718,7 +758,7 @@
   };
 
   /**
-   * Timing diagram. signals: [{name, values:[0,1,...] (one per slot) , color, bus: false}]
+   * Timing diagram. signals: [{name, values:[0,1,...] (one per slot) , color, bus: false, raw (name drawn as typed)}]
    * o: {slots, cursor (slot index, fractional ok), labelWidth, clockEdges: true}
    */
   D.timing = function (g, r, signals, o = {}) {
@@ -740,7 +780,7 @@
     signals.forEach((s, k) => {
       const top = r.y + k * rowH + rowH * 0.2;
       const bot = r.y + (k + 1) * rowH - rowH * 0.2;
-      D.label(g, s.name, r.x + 4, (top + bot) / 2, { size: 12, bold: true, mono: true, color: s.color || t.ink });
+      D.label(g, s.name, r.x + 4, (top + bot) / 2, { size: 12, bold: true, mono: true, raw: !!s.raw, color: s.color || t.ink });
       g.strokeStyle = s.color || t.trace2;
       g.lineWidth = 2.2;
       if (s.bus) {
@@ -788,7 +828,7 @@
 
   /**
    * State-diagram bubble centred on (x, y). Returns {x, y, r} for D.transition.
-   * o: {r = 26, label ('S_0', 'idle'), sub (second line, e.g. a Moore output 'Z = 1'), active (accent
+   * o: {r = 26, label ('S_0', 'idle'), sub (second line, e.g. a Moore output 'Z = 1'), raw (label and sub as typed), active (accent
    *    highlight), dim, double (double ring, e.g. a final state), initial (angle in radians of a short
    *    entry arrow, true = from the left), color, fill, size}
    */
@@ -821,8 +861,8 @@
       D.arrow(g, x + Math.cos(a) * (r + L), y + Math.sin(a) * (r + L), x + Math.cos(a) * (r + 1), y + Math.sin(a) * (r + 1), { color: col, width: 2, head: 8 });
     }
     const size = o.size || Math.max(11, Math.min(15, r * 0.52));
-    if (o.label != null) D.label(g, String(o.label), x, o.sub != null ? y - size * 0.45 : y, { align: 'center', size, bold: true, color: col });
-    if (o.sub != null) D.label(g, String(o.sub), x, y + size * 0.72, { align: 'center', size: size * 0.82, mono: true, color: o.active ? t.accent : t.muted });
+    if (o.label != null) D.label(g, String(o.label), x, o.sub != null ? y - size * 0.45 : y, { align: 'center', size, bold: true, raw: o.raw, color: col });
+    if (o.sub != null) D.label(g, String(o.sub), x, y + size * 0.72, { align: 'center', size: size * 0.82, mono: true, raw: o.raw, color: o.active ? t.accent : t.muted });
     g.restore();
     return { x, y, r };
   };
@@ -830,7 +870,7 @@
   /**
    * Transition arrow between two bubbles a and b ({x, y, r}, as D.state returns). A self-loop when a === b
    * (or same centre). Returns {lx, ly}, the label position.
-   * o: {label ('1/0', 'x'), bend (0 = straight; ±0.1..0.6 curves to the left/right of a → b),
+   * o: {label ('1/0', 'x'; raw: true draws it as typed), bend (0 = straight; ±0.1..0.6 curves to the left/right of a → b),
    *    loop (self-loop direction in radians, default −π/2 = above), active, dim, color, labelColor,
    *    labelSide (±1, straight arrows), size, dash, width}
    */
@@ -897,7 +937,7 @@
     g.closePath();
     g.fill();
     if (o.label != null && o.label !== '') {
-      D.label(g, String(o.label), lx, ly, { align: 'center', size, mono: true, bold: !!o.active, color: lcol, bg: t.simBg || t.panel, pad: 2 });
+      D.label(g, String(o.label), lx, ly, { align: 'center', size, mono: true, raw: o.raw, bold: !!o.active, color: lcol, bg: t.simBg || t.panel, pad: 2 });
     }
     g.restore();
     return { lx, ly };

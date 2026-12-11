@@ -6,7 +6,8 @@
  *     { title, md, hint,
  *       check: (state, data) => bool  |  {key:'V', op:'approx', value:5, tol:0.05}  |  {all:[...]} ,
  *       latch: true,                               // once the check passes, keep it ticked (for flickering states)
- *       apply: { ...patch for sim.set() }          // optional "Do it for me" button
+ *       apply: { ...patch for sim.set() }          // optional "Do it for me" button; an array of patches
+ *                                                  // is applied one after another ([{en: 1}, {d: 1}])
  *       record: [{ key:'I1', label:'Current at 5 V', unit:'mA', expect:(s,d)=>number | 'expr', tolerance:0.05, tolAbs }],
  *                                                  // tolerance is relative; tolAbs (in the reading's unit) also accepts |given − expected| ≤ tolAbs
  *       question: { quiz question },
@@ -141,6 +142,15 @@
 
   EL.labRunner = {};
 
+  /** Apply a step's "Do it for me" patch: one patch object, or an array of patches applied in order. */
+  function applyPatch(sim, patch) {
+    if (!sim || !patch) return;
+    [].concat(patch).forEach((p) => {
+      if (p) sim.set(p);
+    });
+  }
+  EL.labRunner.apply = applyPatch;
+
   EL.labRunner.render = function (container, lab) {
     const saved = EL.progress.lab(lab.id);
     const data = Object.assign({}, saved.data || {});
@@ -257,7 +267,7 @@
         EL.ui.onCleanup(() => clearInterval(iv));
         setTimeout(test, 50);
       }
-      if (s.apply && sim) actions.appendChild(EL.ui.button('Do it for me', () => sim.set(s.apply), 'small ghost'));
+      if (s.apply && sim) actions.appendChild(EL.ui.button('Do it for me', () => applyPatch(sim, s.apply), 'small ghost'));
 
       if (s.record) {
         const form = h('div.ls-record');
@@ -379,6 +389,7 @@
     EL.labRunner.active = {
       lab, sim, data,
       state: getState,
+      apply: (patch) => applyPatch(sim, patch),
       step: () => current,
       advance: () => advance(),
       check: (c) => evalCheck(c, getState(), data),

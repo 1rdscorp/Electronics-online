@@ -29,7 +29,7 @@
     motion: [['full', 'Play automatically'], ['reduced', 'Start paused (reduced motion)']],
     animSpeed: [[0.25, '0.25×'], [0.5, '0.5×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']],
     currentFlow: [['conventional', 'Conventional current (+ → −)'], ['electron', 'Electron flow (− → +)']],
-    notation: [['engineering', 'Engineering (4.7 kΩ)'], ['scientific', 'Scientific (4.7 × 10^3)'], ['plain', 'Plain (4700)']],
+    notation: [['engineering', 'Engineering (4.7 kΩ)'], ['scientific', 'Scientific (4.7 × 10³)'], ['plain', 'Plain (4700)']],
     quizFeedback: [['instant', 'After each question'], ['end', 'At the end of the quiz']],
   };
 

@@ -36,14 +36,14 @@
         title: 'Open the latch',
         md: 'Set **en = 1** and **d = 1** (click the input pads or use the buttons). The latch is transparent: q follows d. Record q.',
         check: all(eq('snippet', 'if'), eq('fixed', false), eq('en', 1), eq('d', 1), eq('q', 1)),
-        apply: { seq: [{ en: 1 }, { d: 1 }] },
+        apply: [{ en: 1 }, { d: 1 }],
         record: [{ key: 'qOpen', label: 'q with en = 1, d = 1', unit: '', expect: (s) => s.q, tolerance: 0, tolAbs: 0.01 }],
       },
       {
         title: 'Close it, then change d',
         md: 'Now set **en = 0** first, and only then change **d to 0**. Watch q. Record it.',
         check: all(eq('snippet', 'if'), eq('fixed', false), eq('en', 0), eq('d', 0), eq('holding', true)),
-        apply: { seq: [{ en: 1, d: 1 }, { en: 0 }, { d: 0 }] },
+        apply: [{ en: 1, d: 1 }, { en: 0 }, { d: 0 }],
         record: [{ key: 'qHeld', label: 'q with en = 0 after d fell to 0', unit: '', expect: (s) => s.q, tolerance: 0, tolAbs: 0.01 }],
         question: {
           type: 'mcq',
@@ -88,7 +88,7 @@
         title: 'Make the case latch hold',
         md: 'Set **d2 = 1** and **sel = 10**, so y = 1. Then step sel on to **11** and set **d2 back to 0**. Record y.',
         check: all(eq('snippet', 'case'), eq('fixed', false), eq('sel', 3), eq('d2', 0), eq('holding', true), eq('y', 1)),
-        apply: { seq: [{ d2: 1, sel: 2 }, { sel: 3 }, { d2: 0 }] },
+        apply: [{ d2: 1, sel: 2 }, { sel: 3 }, { d2: 0 }],
         record: [{ key: 'yHeld', label: 'y with sel = 11, held', unit: '', expect: (s) => s.y, tolerance: 0, tolAbs: 0.01 }],
       },
       {
@@ -115,7 +115,7 @@
         title: 'Clock it',
         md: 'Set **d = 1** and give **one clock pulse**; q takes the 1. Then set **d = 0** without a clock pulse. Record q.',
         check: all(eq('snippet', 'clocked'), { key: 'edges', op: 'gte', value: 1 }, eq('d', 0), eq('q', 1)),
-        apply: { seq: [{ d: 1 }, { clock: 1 }, { d: 0 }] },
+        apply: [{ d: 1 }, { clock: 1 }, { d: 0 }],
         record: [{ key: 'qFF', label: 'flip-flop q after d fell, no new edge', unit: '', expect: (s) => s.q, tolerance: 0, tolAbs: 0.01 }],
       },
       {

@@ -531,7 +531,7 @@
         }
         tt = S.cycle + 0.02;
       }
-      ctx.playbar(loop, { reset: () => reset(), stepDt: 1 });
+      ctx.playbar(loop, { reset: () => reset(), stepDt: 1, restartPauses: true }); // Restart leaves the CPU at cycle 0, paused
       const gK = ctx.group('Keyboard');
       ctx.button('Press a key (raise IRQ)', () => { raiseIRQ(S.cycle + 1); K.kick(loop); loop.redraw(); }, 'small primary', null, gK);
       const tgM = ctx.toggle({ label: 'Keyboard interrupt enabled', value: !masked, group: gK, onChange: (v) => { masked = !v; loop.redraw(); } });

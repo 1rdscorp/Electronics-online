@@ -33,11 +33,8 @@
     S.rect(x, y, w, h, { r: o.r == null ? 8 : o.r, col: o.col || 'var(--c-ink)', fill: o.fill, dash: o.dash, w: o.w }) +
     S.text(x + w / 2, y + h / 2 + (sub ? -3 : 4.5), title, { anchor: 'middle', size: o.size || 13, w: 700, col: o.tcol || 'var(--c-ink)' }) +
     (sub ? S.text(x + w / 2, y + h / 2 + 14, sub, { anchor: 'middle', size: o.subSize || 11.5, w: 500, col: 'var(--c-muted)', mono: o.mono }) : '');
-  /** Plain monospace text (no subscript parsing). */
-  S.mono = (x, y, s, o = {}) =>
-    '<text x="' + x + '" y="' + y + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
-    ' style="font:' + (o.w || 600) + ' ' + (o.size || 12) + 'px var(--font-mono);white-space:pre;font-variant-ligatures:none;font-feature-settings:\'liga\' 0,\'calt\' 0;fill:' + (o.col || 'var(--c-ink)') + '">' +
-    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</text>';
+  /** Plain monospace text: no subscript parsing, spaces kept (code lines). */
+  S.mono = (x, y, s, o = {}) => S.text(x, y, s, Object.assign({}, o, { mono: true, raw: true, pre: true }));
   /** Rounded box with a monospace title (type and signal names: no subscript parsing) and a second line. */
   S.boxMono = (x, y, w, h, title, sub, o = {}) =>
     S.rect(x, y, w, h, { r: o.r == null ? 8 : o.r, col: o.col || 'var(--c-ink)', fill: o.fill }) +
@@ -57,26 +54,8 @@
   };
 
   /* ------------------------------------------------------------------ canvas text */
-  /** Monospace fonts with programming ligatures draw <= as ≤ on a canvas. Runs of operator characters are
-   *  therefore drawn one character at a time. Returns the width. */
-  const LIG = /[<>=!:\-|&/*.~^+]{2,}/;
-  H.fillMono = function (g, s, x, y) {
-    s = String(s);
-    if (!LIG.test(s)) {
-      g.fillText(s, x, y);
-      return g.measureText(s).width;
-    }
-    const align = g.textAlign;
-    const total = g.measureText(s).width;
-    let xx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
-    g.textAlign = 'left';
-    for (const ch of s) {
-      g.fillText(ch, xx, y);
-      xx += g.measureText(ch).width;
-    }
-    g.textAlign = align;
-    return total;
-  };
+  /** Monospace canvas text without ligatures (<= stays <=); returns the width. See EL.draw.fillMono. */
+  H.fillMono = (g, s, x, y) => D.fillMono(g, s, x, y);
   /** Plain canvas text. o: {size, mono, bold, color, align ('left'|'center'|'right'), baseline}. Returns the width. */
   H.text = function (g, s, x, y, o = {}) {
     const t = TH();

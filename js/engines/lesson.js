@@ -13,6 +13,7 @@
  *   {type:'compare', items:[{title, md}, {title, md}]}   side-by-side comparison
  *   {type:'keypoints', items:[md]}                       summary list
  *   {type:'code', lang, code, caption}                   HDL / code listing
+ *   {type:'code', variants:[{lang, code}], defaultLang}  the same design in several languages, behind tabs
  *   {type:'table', head:[...], rows:[[...]], caption}    data table (cells are inline markdown)
  */
 (function () {
@@ -147,8 +148,9 @@
     return el;
   };
 
-  /* {type:'code', lang, code, mark, caption}  or  {type:'code', variants:[{lang, code, mark, label}], caption}
-   * Variants show as tabs (VHDL | Verilog…); the learner's choice is remembered site-wide. */
+  /* {type:'code', lang, code, mark, caption}  or  {type:'code', variants:[{lang, code, mark, label}], defaultLang, caption}
+   * Variants show as tabs (VHDL | Verilog…); the learner's choice is remembered site-wide. Until the learner
+   * has chosen, the tab named by defaultLang (else the first) is shown. */
   R.code = (b) => {
     const variants = (b.variants && b.variants.length ? b.variants : [{ lang: b.lang, code: b.code, mark: b.mark, label: b.label }])
       .map((v) => Object.assign({}, v, { lang: String(v.lang || ''), code: String(v.code || '') }));
@@ -190,7 +192,8 @@
     } else headLeft = h('span', variants[0].label || EL.codeLangName(variants[0].lang));
     const pick = (lang) => variants.findIndex((v) => v.lang.toLowerCase() === lang);
     const pref = pick(String(EL.store.get('codeLang', '') || ''));
-    show(pref >= 0 ? pref : 0);
+    const dflt = pick(String(b.defaultLang || '').toLowerCase());
+    show(pref >= 0 ? pref : dflt >= 0 ? dflt : 0);
     const el = h('figure.blk-code', h('div.code-head', headLeft, copy), pre);
     if (variants.length > 1) {
       const onLang = (e) => {

@@ -206,7 +206,7 @@
           D.label(g, ctx.fmt(C, 'F'), xC + 22, midY + 8, { size: 11, mono: true, color: T.muted });
           D.label(g, 'L ' + ctx.fmt(L, 'H'), xL - 18, (yT + ym) / 2, { align: 'right', size: 11.5, bold: true, color: T.field });
           D.label(g, 'r ' + EL.util.ohm(rs), xL - 18, (ym + yB) / 2 + 2, { align: 'right', size: 11, mono: true, color: T.analog });
-          K.tag(g, 'I_line = ' + ctx.fmt(K.abs(m.I), 'A'), xs + 8, yB + 16, { size: 11, mono: true, color: T.accent });
+          K.tag(g, 'I_{line} = ' + ctx.fmt(K.abs(m.I), 'A'), xs + 8, yB + 16, { size: 11, mono: true, color: T.accent });
           K.tag(g, 'I_L ≈ I_C = ' + ctx.fmt(K.abs(m.IC), 'A'), b.x + b.w - 10, yB + 16, { align: 'right', size: 11, mono: true, color: T.field });
           if (ITp > 0 && ILp / ITp > 3) K.tag(g, 'circulating ' + K.num(ILp / ITp, 2) + '× the line current', (xC + xL) / 2, yT - 16, { align: 'center', size: 10.5, color: T.muted });
         }

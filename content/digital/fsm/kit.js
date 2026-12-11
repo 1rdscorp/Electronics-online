@@ -483,9 +483,11 @@
     return out;
   };
   SV.open = (W, H, label) => '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + esc(label) + '">';
+  /** SVG text. o: {anchor, size, w (weight), mono, col, raw (no _ / ~ parsing: state_idle stays as typed),
+   *  pre (keep runs of spaces, for code)}. Mono text never shows ligatures (css/main.css). */
   SV.text = (x, y, s, o = {}) =>
     '<text x="' + x + '" y="' + y + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
-    ' style="font:' + (o.w || 600) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.col || 'var(--c-ink)') + '">' + SV.rich(s) + '</text>';
+    ' style="font:' + (o.w || 600) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + (o.pre ? ';white-space:pre' : '') + ';fill:' + (o.col || 'var(--c-ink)') + '">' + (o.raw ? esc(s) : SV.rich(s)) + '</text>';
   SV.line = (pts, o = {}) =>
     '<polyline points="' + pts.map((p) => p[0] + ',' + p[1]).join(' ') + '" style="fill:none;stroke:' + (o.col || 'var(--c-ink)') +
     ';stroke-width:' + (o.w || 1.8) + ';stroke-linejoin:round' + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';

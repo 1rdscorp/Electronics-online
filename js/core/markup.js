@@ -214,6 +214,51 @@
   };
 
   /* --------------------------------------------------------------- markdown */
+  /**
+   * The code span that starts at s[i] (a run of n backticks), CommonMark style: it ends at the next run of
+   * exactly n backticks, so ``a `b` c`` can hold single backticks. Returns {code, end} or null (no closer:
+   * the backticks are plain text). One leading and one trailing space are stripped when both are there
+   * and the code is not all spaces, so `` `x` `` shows `x`.
+   */
+  function codeSpanAt(s, i) {
+    let n = 0;
+    while (s[i + n] === '`') n++;
+    for (let j = i + n; j < s.length; j++) {
+      if (s[j] !== '`') continue;
+      let k = 0;
+      while (s[j + k] === '`') k++;
+      if (k === n) {
+        let code = s.slice(i + n, j);
+        if (/^ [\s\S]* $/.test(code) && /[^ ]/.test(code)) code = code.slice(1, -1);
+        return { code, end: j + k };
+      }
+      j += k - 1;
+    }
+    return null;
+  }
+  /** Replace every code span in s by fn(code); unmatched backticks stay as they are. */
+  function codeSpans(s, fn) {
+    let out = '';
+    let i = 0;
+    while (i < s.length) {
+      if (s[i] === '`') {
+        const m = codeSpanAt(s, i);
+        if (m) {
+          out += fn(m.code);
+          i = m.end;
+          continue;
+        }
+        let n = 0;
+        while (s[i + n] === '`') n++;
+        out += s.slice(i, i + n);
+        i += n;
+        continue;
+      }
+      out += s[i++];
+    }
+    return out;
+  }
+
   function inline(text, o) {
     // o.plain: no links (for text inside a card that is itself a link) — glossary and other links keep their label.
     const plain = !!(o && o.plain);
@@ -221,7 +266,7 @@
     const stash = [];
     const keep = (html) => '\u0000' + (stash.push(html) - 1) + '\u0000';
     let t = String(text);
-    t = t.replace(/`([^`]+)`/g, (_, c) => keep('<code>' + esc(c) + '</code>'));
+    t = codeSpans(t, (c) => keep('<code>' + esc(c) + '</code>'));
     t = t.replace(/\\\$/g, () => keep('$')); // \$ = a literal dollar sign
     t = t.replace(/\$([^$]+)\$/g, (_, f) => keep(EL.fx(f)));
     t = esc(t);
@@ -246,9 +291,46 @@
   /** Inline markup without links, for text inside a link card. */
   EL.inlinePlain = (text) => inline(text, { plain: true });
 
+  /**
+   * Split a table row at its | separators. A | inside [[term|label]], a `code span` or a $formula$ does not
+   * split the cell, and \| is a literal | anywhere in the row (also inside code, as in GitHub markdown).
+   */
+  function splitRow(line) {
+    let s = line.trim();
+    if (s[0] === '|') s = s.slice(1);
+    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+    const cells = [];
+    let cur = '';
+    let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === '\\' && s[i + 1] === '|') { cur += '|'; i += 2; continue; }
+      if (c === '\\' && s[i + 1] === '$') { cur += '\\$'; i += 2; continue; }
+      if (c === '`') {
+        const m = codeSpanAt(s, i);
+        const end = m ? m.end : i + s.slice(i).match(/^`+/)[0].length;
+        cur += s.slice(i, end).replace(/\\\|/g, '|');
+        i = end;
+        continue;
+      }
+      if (c === '[' && s[i + 1] === '[') {
+        const end = s.indexOf(']]', i + 2);
+        if (end > 0) { cur += s.slice(i, end + 2); i = end + 2; continue; }
+      }
+      if (c === '$') {
+        const end = s.indexOf('$', i + 1);
+        if (end > i + 1) { cur += s.slice(i, end + 1).replace(/\\\|/g, '|'); i = end + 1; continue; }
+      }
+      if (c === '|') { cells.push(cur.trim()); cur = ''; i++; continue; }
+      cur += c;
+      i++;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+
   function table(lines) {
-    const split = (l) =>
-      l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    const split = splitRow;
     const head = split(lines[0]);
     const aligns = split(lines[1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : ''));
     const body = lines.slice(2).map(split);

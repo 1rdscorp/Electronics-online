@@ -517,11 +517,6 @@
           return st;
         },
         set(p) {
-          // {seq: [patch, patch, …]} applies several patches in order (inputs changed one after another)
-          if (Array.isArray(p.seq)) {
-            p.seq.forEach((q) => api.set(q));
-            return;
-          }
           if (p.snippet != null && p.snippet !== snip) setSnip(p.snippet);
           if (p.lang === 'vhdl' || p.lang === 'verilog') { lang = p.lang; segL.set(lang); }
           if (p.fixed != null) { fixed = !!p.fixed; settleLatch(); }

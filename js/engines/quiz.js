@@ -1,6 +1,7 @@
 /* Electronics Online — question renderer, quiz runner and exercise generators.
  *
- * Question shapes (all accept: q (markdown), explain (markdown), hint, figure (inline SVG string)):
+ * Question shapes (all accept: q (markdown), explain (markdown), hint, figure (inline SVG string);
+ * numeric and text also take placeholder, the grey example text in the empty answer box):
  *   {type:'mcq',     choices:[...], answer: 1}
  *   {type:'multi',   choices:[...], answer: [0,2]}
  *   {type:'tf',      answer: true}
@@ -64,6 +65,7 @@
         choices: T.choices && T.choices.map((c) => U.fill(c, v)),
         solution: (T.solution || []).map((s) => U.fill(s, v)),
         hint: T.hint,
+        placeholder: T.placeholder,
       };
     } else p = { q: 'This exercise has no generator.', type: 'tf', answer: true };
     p.type = p.type || 'numeric';
@@ -193,7 +195,7 @@
         inputmode: q.type === 'numeric' ? 'decimal' : 'text',
         autocomplete: 'off',
         spellcheck: 'false',
-        placeholder: q.type === 'numeric' ? 'e.g. 4.7k or 0.0047' : 'Type your answer',
+        placeholder: q.placeholder != null ? String(q.placeholder) : q.type === 'numeric' ? 'e.g. 4.7k or 0.0047' : 'Type your answer',
         'aria-label': 'Your answer',
       });
       inp.addEventListener('input', () => {

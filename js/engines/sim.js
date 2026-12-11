@@ -9,13 +9,15 @@
  *   ctx.loop(fn(dt, t), {autoplay}) animation loop (respects speed, pause, reduced motion, visibility);
  *                                 autoplay:false = draw on demand with loop.redraw()
  *   canvas height may also be a function of the drawing width: {height: (w) => w < 500 ? 360 : 280}
- *   ctx.playbar(loop, {reset})    play / pause / step / reset / speed buttons
+ *   ctx.playbar(loop, {reset, stepDt, restartPauses})   play / pause / step / restart / speed buttons;
+ *                                 restartPauses: Restart also pauses a running animation
  *   ctx.slider / toggle / select / segmented / button   controls added to the control row
  *   ctx.readout(label)            live value display  -> .set(text)
  *   ctx.note(md)                  narration text under the stage (markdown)
  *   ctx.theme()                   palette read from CSS (updates with light/dark)
  *   ctx.flow()                    +1 conventional current, −1 electron flow (learner setting)
- *   ctx.emit(state)               tell listeners (guided labs) the state changed
+ *   ctx.emit(state)               tell listeners (guided labs) the state changed; the emitted object
+ *                                 replaces the previous one ({merge: true} as 2nd argument adds to it)
  *   ctx.onSettings(fn) / ctx.onCleanup(fn)
  */
 (function () {
@@ -293,6 +295,7 @@
         if (o.reset) {
           const rs = h('button.icon-btn', { type: 'button', 'aria-label': 'Restart', title: 'Restart', html: EL.icon('reset') });
           rs.addEventListener('click', () => {
+            if (o.restartPauses) loop.pause(); // a sim whose steps start from a known state asks for this
             o.reset();
             loop.t = 0;
             loop.redraw();
@@ -339,8 +342,10 @@
         note.innerHTML = md ? EL.md(md) : '';
         note.style.display = md ? '' : 'none';
       },
-      emit(state) {
-        lastState = Object.assign({}, lastState, state || {});
+      emit(state, eo) {
+        // the emitted state replaces the last one, so keys of an earlier mode do not linger;
+        // a sim that reports only the keys that changed passes {merge: true}
+        lastState = Object.assign({}, eo && eo.merge ? lastState : {}, state || {});
         listeners.forEach((f) => f(lastState));
       },
       onSettings(fn) {

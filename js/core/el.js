@@ -156,7 +156,7 @@
     if (notation === 'scientific') {
       const e = Math.floor(Math.log10(a));
       const m = U.sig(v / 10 ** e, digits);
-      return (e === 0 ? m : m + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
+      return (e === 0 ? m : m + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
     }
     if (notation === 'plain' || !unit) {
       if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
@@ -166,7 +166,14 @@
     if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || unit.split('/').some((part) => U.unitScale(part))) {
       if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
       const e = Math.floor(Math.log10(a));
-      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
+      return (U.sig(v / 10 ** e, digits) + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
+    }
+    // seconds take ms, µs, ns, ps but never ks, Ms or Gs: 86 400 s, 6.3 × 10⁹ s
+    if (unit === 's' && a >= 0.9995) {
+      const r = Number(U.sig(v, digits));
+      if (Math.abs(r) < 1e6) return U.group(String(r)).replace(/-/g, '−') + sp + unit;
+      const e = Math.floor(Math.log10(Math.abs(r)));
+      return (U.sig(r / 10 ** e, digits) + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
     }
     for (const [f, p] of PREFIX) {
       if (a >= f * 0.9995) return U.sig(v / f, digits).replace(/-/g, '−') + sp + p + unit;
@@ -174,13 +181,16 @@
     return U.sig(v, digits) + sp + unit;
   };
 
+  /** Superscript an exponent: 9 -> "⁹", -12 -> "⁻¹²". */
+  const SUP_CHARS = { '-': '⁻', '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  U.sup = (n) => String(n).replace(/[-−0-9]/g, (c) => SUP_CHARS[c]);
+
+  /** Group the digits of a plain number string in threes with thin spaces: "86400" -> "86 400" (4-digit numbers stay whole). */
+  U.group = (s) => String(s).replace(/^([-+−]?)(\d{5,})/, (m, sign, d) => sign + d.replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009'));
+
   /** Shorthand for resistor values: 4700 -> "4.7 kΩ". */
   U.ohm = (v) => U.fmt(v, 'Ω', { notation: 'engineering' });
 
-  /**
-   * Parse what a learner types: "4.7k", "2.5 mA", "3e-3", "1,5", "−2".
-   * Returns a Number or NaN. Unit letters after the prefix are ignored.
-   */
   /**
    * If a unit carries an SI prefix ("mA", "kΩ", "µF", "ms"), return {scale, base}; otherwise null.
    * U.unitScale('mA') -> {scale: 0.001, base: 'A'}
@@ -195,8 +205,26 @@
   };
 
   const SUPER = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+  const RADIX = { x: [16, /^[0-9a-f]+$/i], b: [2, /^[01]+$/], o: [8, /^[0-7]+$/] };
+  /** "0x1F" -> "31", "0b1010_0101" -> "165", "0o17" -> "15", "1_000" and "1 000" -> "1000"; anything after the number is kept. */
+  function radixToDecimal(s) {
+    s = String(s == null ? '' : s).trim();
+    const m = s.match(/^([-+−]?)0([xXbBoO])([0-9a-fA-F]+(?:_[0-9a-fA-F]+)*)(?![\w.])(.*)$/);
+    if (m) {
+      const [base, ok] = RADIX[m[2].toLowerCase()];
+      const digits = m[3].replace(/_/g, '');
+      if (ok.test(digits)) return (m[1] === '-' || m[1] === '−' ? '-' : '') + parseInt(digits, base) + m[4];
+    }
+    // 1_000_000 and 86 400 (space or thin space before each group of three digits) group digits
+    return s.replace(/(\d)_(?=\d)/g, '$1').replace(/(\d)[ \u2009\u202f](?=\d{3}(?:[ \u2009\u202f]\d{3})*(?!\d))/g, '$1');
+  }
+  /**
+   * Parse what a learner types: "4.7k", "2.5 mA", "3e-3", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
+   * Returns a Number or NaN. Unit letters after the prefix are ignored.
+   */
   U.parseNum = (str, unit = '') => {
     if (typeof str === 'number') return str;
+    str = radixToDecimal(str);
     // Answers asked for in a prefixed unit (mA, kΩ…): a bare number is taken in that unit;
     // anything with its own prefix or unit ("18.5m", "0.0185 A", "18500 µA") is converted.
     const us = U.unitScale(unit);

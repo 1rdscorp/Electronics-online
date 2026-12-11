@@ -6,6 +6,8 @@
  *
  *   node tools/smoke-test.js              # test everything
  *   node tools/smoke-test.js lesson-ohms-law sim-pn-junction   # test only these routes
+ *       (the quiz, formula and glossary-link checks then cover only the lessons, labs, practice sets and
+ *        sims named; content warnings only those that mention a named id; `glossary` checks the glossary)
  *   SHOTS=1 node tools/smoke-test.js ...   # also save screenshots to tools/shots/
  *   THEME=dark SHOTS=1 node tools/smoke-test.js ...   # same, in dark mode (shots get a -dark suffix)
  *   WIDTH=390 SHOTS=1 node tools/smoke-test.js ...    # phone-sized viewport
@@ -29,7 +31,7 @@ async function autoplayLab(page) {
       const A = EL.labRunner.active;
       const s = A.lab.steps[i];
       if (A.step() !== i) return { err: 'expected to be on step ' + (i + 1) + ', runner is on ' + (A.step() + 1) };
-      if (s.check && s.apply && A.sim) A.sim.set(s.apply);
+      if (s.check && s.apply && A.sim) A.apply(s.apply);
       return { check: !!s.check, apply: !!s.apply };
     }, i);
     if (r.err) return r.err;
@@ -94,7 +96,7 @@ async function autoplayLab(page) {
   let routes = only.length
     ? only
     : ['home', 'learn', 'labs', 'practice', 'tests', 'sims', 'glossary', 'progress', 'prefs', 'about', 'studio', 'search']
-        .concat(['cat-analog', 'cat-digital', 'tools', 'builder'])
+        .concat(['cat-analog', 'cat-digital', 'tools', 'builder', 'review', 'certificate-electricity-fundamentals'])
         .concat(info.sims.includes('cpu-sim') ? ['cpu'] : [])
         .concat(info.sims.includes('hdl-sim') ? ['hdl'] : [])
         .concat(info.lessons.map((x) => 'lesson-' + x))
@@ -112,6 +114,7 @@ async function autoplayLab(page) {
       document.querySelectorAll('.sim-missing').forEach((s) => out.push('missing/broken sim: ' + s.dataset.sim));
       document.querySelectorAll('.blk-unknown').forEach((s) => out.push('bad block: ' + s.textContent));
       if (document.querySelector('.view .empty h2') && /went wrong/.test(document.querySelector('.view .empty h2').textContent)) out.push('page crashed');
+      if (document.querySelector('.view .empty h2') && /not found/i.test(document.querySelector('.view .empty h2').textContent)) out.push('page not found');
       return out;
     });
     bad.forEach((b) => errors.push('[' + r + '] ' + b));
@@ -135,10 +138,20 @@ async function autoplayLab(page) {
     }
     if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
   }
+  // Site-wide checks below cover everything on a full run, and only the named routes on a filtered run.
+  const scope = only.length
+    ? {
+        lessons: only.filter((r) => r.startsWith('lesson-')).map((r) => r.slice(7)),
+        labs: only.filter((r) => r.startsWith('lab-')).map((r) => r.slice(4)),
+        exercises: only.filter((r) => r.startsWith('practice-')).map((r) => r.slice(9)),
+        sims: only.filter((r) => r.startsWith('sim-')).map((r) => r.slice(4)),
+        glossary: only.includes('glossary'),
+      }
+    : null;
   // validate quiz questions
-  const qerr = await page.evaluate(() => {
+  const qerr = await page.evaluate((scope) => {
     const out = [];
-    Object.values(EL.registry.lessons).forEach((l) => (l.quiz || []).forEach((q, i) => {
+    Object.values(EL.registry.lessons).filter((l) => !scope || scope.lessons.includes(l.id)).forEach((l) => (l.quiz || []).forEach((q, i) => {
       const where = l.id + ' quiz #' + (i + 1);
       if (!q.q && q.type !== 'gen') out.push(where + ': no question text');
       if (q.type === 'mcq' && (!Array.isArray(q.choices) || typeof q.answer !== 'number' || q.answer >= q.choices.length)) out.push(where + ': bad mcq answer');
@@ -149,11 +162,12 @@ async function autoplayLab(page) {
       if (!['mcq', 'multi', 'tf', 'numeric', 'text', 'order', 'match', 'gen'].includes(q.type)) out.push(where + ': unknown type ' + q.type);
     }));
     return out;
-  });
+  }, scope);
   qerr.forEach((e) => errors.push('[quiz] ' + e));
   // scan all content text for unknown formula commands and [[glossary]] links without an entry
-  const textErr = await page.evaluate(() => {
+  const textErr = await page.evaluate((scope) => {
     const out = new Set();
+    const pick = (list, key) => (scope ? list.filter((x) => scope[key].includes(x.id)) : list);
     const R = EL.registry;
     const SKIP = { code: 1, svg: 1, id: 1, type: 1, source: 1, sim: 1, exercise: 1, lesson: 1, subcategory: 1, category: 1, book: 1, vars: 1, derived: 1, expect: 1, key: 1 };
     const probe = document.createElement('div');
@@ -173,18 +187,22 @@ async function autoplayLab(page) {
       }
       if (typeof v === 'object') for (const k in v) walk(where, v[k], k);
     }
-    Object.values(R.lessons).forEach((x) => walk('lesson ' + x.id, x, ''));
-    Object.values(R.labs).forEach((x) => walk('lab ' + x.id, x, ''));
-    Object.values(R.exercises).forEach((x) => walk('exercise ' + x.id, x, ''));
-    Object.values(R.sims).forEach((x) => walk('sim ' + x.id, { description: x.description, howto: x.howto }, ''));
-    Object.entries(R.glossary).forEach(([k, g]) => !g.alias && walk('glossary ' + g.term, { def: g.def }, ''));
+    pick(Object.values(R.lessons), 'lessons').forEach((x) => walk('lesson ' + x.id, x, ''));
+    pick(Object.values(R.labs), 'labs').forEach((x) => walk('lab ' + x.id, x, ''));
+    pick(Object.values(R.exercises), 'exercises').forEach((x) => walk('exercise ' + x.id, x, ''));
+    pick(Object.values(R.sims), 'sims').forEach((x) => walk('sim ' + x.id, { description: x.description, howto: x.howto }, ''));
+    if (!scope || scope.glossary) Object.entries(R.glossary).forEach(([k, g]) => !g.alias && walk('glossary ' + g.term, { def: g.def }, ''));
     return Array.from(out);
-  });
+  }, scope);
   textErr.forEach((e) => errors.push('[text] ' + e));
-  info.warnings.forEach((w) => errors.push('[content warning] ' + w));
+  const named = only.map((r) => r.replace(/^(lesson|lab|sim|practice|test|cat|certificate)-/, ''));
+  // a warning belongs to a named route when it mentions that id as a whole word
+  info.warnings
+    .filter((w) => !scope || named.some((id) => w.split(/[\s"'“”,:;()]+/).includes(id)))
+    .forEach((w) => errors.push('[content warning] ' + w));
   await browser.close();
   console.log('Lessons: ' + info.lessons.length + ', labs: ' + info.labs.length + ', sims: ' + info.sims.length + ', exercises: ' + info.exercises.length + ', tests: ' + info.tests.length);
-  console.log('Routes checked: ' + routes.length);
+  console.log('Routes checked: ' + routes.length + (scope ? ' (site-wide checks limited to these routes)' : ''));
   if (errors.length) {
     console.log('\n' + errors.length + ' problem(s):');
     errors.forEach((e) => console.log(' - ' + e));
