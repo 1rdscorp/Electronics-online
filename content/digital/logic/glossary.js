@@ -57,7 +57,7 @@
       def: 'An AND term containing every variable of a function exactly once (plain or complemented). It is 1 for exactly one input combination; $m_i$ is the minterm of row i. A function is the OR of its minterms: $F = \\Sigma m(\\ldots)$.' },
     { term: 'Maxterm', see: 'boolean-algebra', aliases: ['maxterms'],
       def: 'An OR term containing every variable of a function exactly once. It is 0 for exactly one input combination; $M_i = \\overline{m_i}$. A function is the AND of the maxterms of its 0 rows: F = ΠM(…).' },
-    { term: 'Canonical form', see: 'boolean-algebra', aliases: ['canonical SOP', 'canonical POS', 'standard form'],
+    { term: 'Canonical form', see: 'boolean-algebra', aliases: ['canonical SOP', 'canonical POS'],
       def: 'A unique way of writing a function directly from its truth table: the sum of all its minterms (canonical SOP) or the product of all its maxterms (canonical POS).' },
     { term: 'Karnaugh map', see: 'karnaugh-maps', aliases: ['K-map', 'Kmap', 'Karnaugh maps', 'K-maps'],
       def: 'A truth table drawn as a grid in Gray-code order so that neighbouring cells differ in one variable. Looping groups of 1, 2, 4, 8 … adjacent 1s gives the terms of a minimal sum of products.' },

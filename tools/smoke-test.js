@@ -38,7 +38,7 @@ async function autoplayLab(page) {
         ok = await page.evaluate((i) => EL.labRunner.active.check(EL.labRunner.active.lab.steps[i].check), i);
         if (!ok) await page.waitForTimeout(200);
       }
-      if (!ok) return r.apply ? 'step ' + (i + 1) + ': check not met after "Do it for me"' : '';
+      if (!ok) return 'step ' + (i + 1) + ': ' + (r.apply ? 'check not met after "Do it for me"' : 'check not met and the step has no apply, so "Do it for me" cannot finish it');
     }
     const rec = await page.evaluate((i) => {
       const A = EL.labRunner.active;

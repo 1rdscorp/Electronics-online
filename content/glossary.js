@@ -2,7 +2,7 @@
  * Fields: term, def (markdown), symbol (formula), unit, category ('analog'|'digital'), see (lesson id), aliases. */
 EL.glossary([
   { term: 'Charge', symbol: 'Q', unit: 'coulomb (C)', category: 'analog', see: 'charge-voltage-current', def: 'A property of particles such as electrons (negative) and protons (positive). One coulomb is the charge of about 6.25 × 10¹⁸ electrons.' },
-  { term: 'Voltage', symbol: 'V', unit: 'volt (V)', category: 'analog', see: 'charge-voltage-current', aliases: ['potential difference', 'emf'], def: 'The energy given to each unit of charge, measured between two points. One volt is one joule per coulomb. Voltage is what pushes current around a circuit.' },
+  { term: 'Voltage', symbol: 'V', unit: 'volt (V)', category: 'analog', see: 'charge-voltage-current', aliases: ['potential difference'], def: 'The energy given to each unit of charge, measured between two points. One volt is one joule per coulomb. Voltage is what pushes current around a circuit.' },
   { term: 'Current', symbol: 'I', unit: 'ampere (A)', category: 'analog', see: 'charge-voltage-current', def: 'The rate at which charge flows past a point: one ampere is one coulomb per second.' },
   { term: 'Resistance', symbol: 'R', unit: 'ohm (Ω)', category: 'analog', see: 'resistance-and-resistors', def: 'Opposition to current. A resistance of one ohm lets one ampere flow when one volt is applied across it.' },
   { term: 'Conductance', symbol: 'G', unit: 'siemens (S)', category: 'analog', def: 'The reciprocal of resistance, $G = 1/R$. It measures how easily current flows.' },

@@ -489,7 +489,13 @@
       const old = R.glossary[g.term.toLowerCase()];
       if (old && !old.alias && currentSource === 'built-in' && old.def !== g.def) warn('Glossary term "' + g.term + '" is defined twice; the later definition wins');
       R.glossary[g.term.toLowerCase()] = Object.assign({}, g, { source: currentSource });
-      (g.aliases || []).forEach((a) => (R.glossary[a.toLowerCase()] = Object.assign({ alias: true }, g)));
+      (g.aliases || []).forEach((a) => {
+        const k = a.toLowerCase();
+        const cur = R.glossary[k];
+        if (cur && !cur.alias) return; // a term defined under this exact name wins over an alternative name
+        if (cur && cur.term !== g.term && currentSource === 'built-in') warn('Glossary alternative name "' + a + '" is used by both "' + cur.term + '" and "' + g.term + '"; the later one wins');
+        R.glossary[k] = Object.assign({ alias: true }, g);
+      });
     });
   };
 
