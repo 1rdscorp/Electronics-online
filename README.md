@@ -64,7 +64,7 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | --- | --- |
 | 1 (done) | The whole platform and Content Studio, plus the core lessons. Analog: electricity fundamentals, DC circuits, capacitors and the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs, first op-amp lessons. Digital: number systems, logic gates, Boolean algebra, Karnaugh maps, CMOS gates, multiplexers, decoders, adders, latches, flip-flops, counters |
 | 2 (done) | The rest of the analog foundation (sources and meters, network theorems, magnetism, impedance, resonance, filters, transformers, the oscilloscope, special diodes, biasing, JFETs, thyristors, transistor amplifiers) and more digital basics (codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers, sequential timing) |
-| 3 (in progress) | Operational amplifier circuits, oscillators, regulators, DACs and ADCs |
+| 3 (done) | Op-amp circuits (summing and difference amplifiers, comparators and Schmitt triggers, integrators, active filters, oscillators, linear and switching regulators), real op-amp limits, differential and instrumentation amplifiers, DACs, ADCs, sensors and measurement |
 | 4 | Advanced digital design: state machines, asynchronous circuits, arithmetic circuits, memory, and a drag-and-drop logic circuit builder |
 | 5 | Computers, VHDL/Verilog and FPGAs |
 | 6 | Offline install, spaced-repetition review, certificates, more languages, optional accounts |

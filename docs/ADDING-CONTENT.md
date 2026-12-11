@@ -250,7 +250,8 @@ Rules of thumb:
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
 * `const g = ctx.group('Channel 1')` makes a labelled group; pass `group: g` to `ctx.slider` / `toggle` /
   `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
-  `readout.label('$V_{pp}$')` changes a readout's label later.
+  `readout.label('$V_{pp}$')` changes a readout's label later. Segmented-control buttons carry
+  `data-value` (the option's value), so scripts can click `button[data-value="lp"]`.
 * A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
 Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}` and `10^{3}` / `10^−4`; `_x` subscripts one character only, so write `V_{out}`), `wire`, `dot`, `flow` (moving charges along a
@@ -289,6 +290,9 @@ A check is live: if the sim leaves the required state, the tick goes away again.
 flickers (a count that changes every sweep, a value that ripples) give the step `latch: true` so the
 tick stays once it has been reached. The smoke test reads each `expect` as soon as the check passes,
 so a check should require a settled state.
+
+A reading's `tolerance` is relative (0.05 = ±5 %); for a reading that can be zero or near it, add
+`tolAbs` (an absolute tolerance in the reading's unit).
 
 Readings in one `record` list are checked in order, so an `expect` may use a reading recorded
 earlier in the same list (it is in `d`). A `plot` draws the readings as points with a

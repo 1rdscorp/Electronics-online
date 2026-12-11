@@ -18,8 +18,12 @@ EL.roadmap = [
   },
   {
     title: 'Stage 3 — Operational amplifiers and data conversion',
-    status: 'current',
-    md: 'Summing and difference amplifiers, comparators and Schmitt triggers, integrators and differentiators, active filters, oscillators, voltage regulators, non-ideal op-amp behaviour, instrumentation and log amplifiers, the differential amplifier, DACs and ADCs (weighted, R-2R, flash, tracking, dual-slope, successive approximation).',
+    status: 'done',
+    md:
+      '**Op-amp circuits:** summing, averaging and difference amplifiers, transimpedance amplifiers, comparators, Schmitt triggers and window comparators, integrators and differentiators, active filters (Sallen-Key, Butterworth, Bessel and Chebyshev, band-pass and notch), oscillators (Wien bridge, phase shift, LC and crystal, relaxation and function generators), and linear and switching voltage regulators.\n\n' +
+      '**Real devices:** the differential pair and CMRR, offset and bias currents, gain–bandwidth, slew rate and full-power bandwidth, instrumentation, log and antilog amplifiers, precision rectifiers.\n\n' +
+      '**Data conversion & measurement:** DACs (binary-weighted and R-2R), sampling, aliasing and quantization, flash, tracking, dual-slope and successive-approximation ADCs, sensors (thermocouples, RTDs, thermistors, strain gauges, encoders) and the 4–20 mA loop.\n\n' +
+      '**New labs** include the difference amplifier, Schmitt trigger, integrator, active-filter Bode plot, relaxation oscillator, series regulator, differential pair, gain–bandwidth, slew rate, instrumentation amplifier, DAC testing, a successive-approximation ADC, aliasing and the thermocouple.',
   },
   {
     title: 'Stage 4 — Advanced digital design',

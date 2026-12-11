@@ -300,8 +300,8 @@
     let value = opts.value;
     const btns = opts.options.map(([v, l]) => {
       const b = typeof l === 'string' && l.includes('$')
-        ? h('button', { type: 'button', 'aria-pressed': String(String(v) === String(value)), html: EL.inline(l) })
-        : h('button', { type: 'button', 'aria-pressed': String(String(v) === String(value)) }, l);
+        ? h('button', { type: 'button', 'data-value': String(v), 'aria-pressed': String(String(v) === String(value)), html: EL.inline(l) })
+        : h('button', { type: 'button', 'data-value': String(v), 'aria-pressed': String(String(v) === String(value)) }, l);
       b.addEventListener('click', () => {
         value = v;
         btns.forEach((x, k) => x.setAttribute('aria-pressed', String(String(opts.options[k][0]) === String(v))));

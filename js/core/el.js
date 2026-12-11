@@ -161,9 +161,9 @@
     if (notation === 'plain' || !unit) {
       if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
     }
-    // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ) and units that never take
-    // one (%, ppm, dB, °, °C) get no SI prefix
-    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || U.unitScale(unit)) {
+    // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ, ms/kΩ, V/µs) and units that
+    // never take one (%, ppm, dB, °, °C) get no SI prefix; kΩ/V and kV/s still work
+    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || unit.split('/').some((part) => U.unitScale(part))) {
       if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
       const e = Math.floor(Math.log10(a));
       return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace(/-/g, '−') + sp + unit;

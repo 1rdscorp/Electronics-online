@@ -7,7 +7,8 @@
  *       check: (state, data) => bool  |  {key:'V', op:'approx', value:5, tol:0.05}  |  {all:[...]} ,
  *       latch: true,                               // once the check passes, keep it ticked (for flickering states)
  *       apply: { ...patch for sim.set() }          // optional "Do it for me" button
- *       record: [{ key:'I1', label:'Current at 5 V', unit:'mA', expect:(s,d)=>number | 'expr', tolerance:0.05 }],
+ *       record: [{ key:'I1', label:'Current at 5 V', unit:'mA', expect:(s,d)=>number | 'expr', tolerance:0.05, tolAbs }],
+ *                                                  // tolerance is relative; tolAbs (in the reading's unit) also accepts |given − expected| ≤ tolAbs
  *       question: { quiz question },
  *       plot: { x:['V1','V2'], y:['I1','I2'], xLabel:'V (V)', yLabel:'I (mA)' },
  *       table: { rows:[['Label','key','unit'], ...] } }
@@ -285,7 +286,8 @@
                 msg.textContent = 'Fix the reading above first';
                 return;
               }
-              if (isFinite(exp) && !U.numEqual(n, exp, r.tolerance == null ? 0.05 : r.tolerance)) {
+              const near = r.tolAbs != null && Math.abs(n - exp) <= r.tolAbs; // absolute tolerance, for readings near 0
+              if (isFinite(exp) && !near && !U.numEqual(n, exp, r.tolerance == null ? 0.05 : r.tolerance)) {
                 allOk = false;
                 msg.className = 'rec-msg bad';
                 msg.textContent = 'Check the reading again';
