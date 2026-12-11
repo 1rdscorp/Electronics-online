@@ -321,6 +321,7 @@ a.lesson-card:hover, a.card:hover { border-color: var(--cat); box-shadow: var(--
 .md-table th { background: var(--panel); font-weight: 600; }
 .md-table td.num, .num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
 .md-table.compact th, .md-table.compact td { padding: 5px 9px; font-size: .88rem; }
+.md-table code { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
 pre.code { margin: 0 0 1em; padding: 14px 16px; background: #0c1424; color: #dbe6f5; border-radius: 10px; overflow-x: auto; font: .86rem/1.55 var(--font-mono); }
 pre.code code { background: none; padding: 0; color: inherit; }
 .blk-code { margin: 0 0 22px; }
