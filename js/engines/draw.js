@@ -405,6 +405,35 @@
     return m;
   };
 
+  /** Current source: circle with an arrow showing the current direction, from (x1,y1) towards (x2,y2) unless o.flip. */
+  D.currentSource = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const r = o.r || 16;
+    const m = between(g, x1, y1, x2, y2, r * 2, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.fillStyle = o.color || t.wire;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(b / 2, 0, r, 0, Math.PI * 2);
+      g.stroke();
+      const d = o.flip ? -1 : 1;
+      const a0 = b / 2 - d * r * 0.6, a1 = b / 2 + d * r * 0.62;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(a0, 0);
+      g.lineTo(a1 - d * 7, 0);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(a1, 0);
+      g.lineTo(a1 - d * 8, -5);
+      g.lineTo(a1 - d * 8, 5);
+      g.closePath();
+      g.fill();
+    }, o);
+    labelNear(g, m, o, r + 14);
+    return m;
+  };
+
   D.ground = function (g, x, y, o = {}) {
     g.save();
     g.strokeStyle = o.color || T().wire;

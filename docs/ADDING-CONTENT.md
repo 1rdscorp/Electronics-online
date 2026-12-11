@@ -247,7 +247,7 @@ Rules of thumb:
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
 
 Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
-path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`,
+path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
 returns pin positions), `led`, `levelColor`, `timing` (timing diagrams), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
