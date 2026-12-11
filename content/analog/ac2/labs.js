@@ -410,8 +410,8 @@
       fStep(5000, '5 kHz', '5'),
       {
         title: 'Plot the response',
-        md: 'Your readings, output voltage against frequency on linear scales. Note how the output falls gently below $f_c$ and then keeps falling ever more slowly in volts — which is why filter curves are usually drawn on log scales (a Bode plot, as in the sim).',
-        plot: { x: ['f01', 'f1', 'fc', 'f3', 'f5'], y: ['v01', 'v1', 'vc', 'v3', 'v5'], xLabel: 'f (kHz)', yLabel: 'V_out (V)', fit: false },
+        md: 'Your readings: output voltage against frequency, with frequency on a logarithmic scale (each grid step is ten times the last), as on a Bode plot. The output is almost flat well below $f_c$, is down to 0.707 of the input at $f_c$, and keeps falling above it. The sim’s Bode plot also puts the voltage in decibels, which turns that fall into a straight line.',
+        plot: { x: ['f01', 'f1', 'fc', 'f3', 'f5'], y: ['v01', 'v1', 'vc', 'v3', 'v5'], xLabel: 'f (kHz)', yLabel: 'V_{out} (V)', fit: false, xLog: true },
       },
       {
         title: 'Gain one decade up: 10 kHz',

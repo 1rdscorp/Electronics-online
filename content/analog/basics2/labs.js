@@ -86,8 +86,8 @@
           { key: 'P6', label: 'Load 6, power $P_L$', unit: 'mW', expect: () => boxP(100) * 1000, tolerance: 0.03 },
         ] },
       { title: 'Plot and read the curve',
-        md: 'Here are your six readings: load power against load resistance.',
-        plot: { x: ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], y: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'], xLabel: 'R_L (Ω)', yLabel: 'P_L (mW)', fit: false },
+        md: 'Here are your six readings: load power against load resistance, with resistance on a logarithmic scale so the small and large loads both get room.',
+        plot: { x: ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], y: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'], xLabel: 'R_L (Ω)', yLabel: 'P_L (mW)', fit: false, xLog: true },
         question: { type: 'mcq', q: 'Look at your table and plot. Which statement fits the data?',
           choices: [
             'The power peaks at about 15 Ω (= r), and falls off on both sides',

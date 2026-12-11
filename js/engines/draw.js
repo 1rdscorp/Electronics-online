@@ -761,8 +761,9 @@
     g.strokeStyle = t.muted;
     g.lineWidth = 1.5;
     g.beginPath();
-    const ax = Math.max(r.x, Math.min(r.x + r.w, X(0)));
-    const ay = Math.max(r.y, Math.min(r.y + r.h, Y(0)));
+    // the axes cross at (0, 0) unless o.crossX / o.crossY say otherwise (a log axis has no zero)
+    const ax = Math.max(r.x, Math.min(r.x + r.w, X(o.crossX != null ? o.crossX : 0)));
+    const ay = Math.max(r.y, Math.min(r.y + r.h, Y(o.crossY != null ? o.crossY : 0)));
     g.moveTo(r.x, ay); g.lineTo(r.x + r.w, ay);
     g.moveTo(ax, r.y); g.lineTo(ax, r.y + r.h);
     g.stroke();

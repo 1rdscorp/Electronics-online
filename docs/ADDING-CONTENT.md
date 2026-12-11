@@ -279,7 +279,9 @@ A step may combine `check`, `record` and `question`; *Next* unlocks only when al
 Readings in one `record` list are checked in order, so an `expect` may use a reading recorded
 earlier in the same list (it is in `d`). A `plot` draws the readings as points with a
 least-squares line through the origin (`fit: false` hides it, which suits readings that are not
-proportional); each axis starts at 0 unless a value is negative, and then covers the data.
+proportional); each axis starts at 0 unless a value is negative, and then covers the data in round
+1-2-5 steps. `xLog: true` puts x on a logarithmic scale (decades, for frequency sweeps) and joins the
+points in order (`line: false` leaves them unjoined).
 
 Declarative checks (plain data, no functions needed): `{key, op, value, tol}` with `op` one of
 `eq approx gt gte lt lte between truthy`, and `{all:[...]}` / `{any:[...]}`. `expect` can also be a
