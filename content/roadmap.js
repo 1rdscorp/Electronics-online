@@ -27,8 +27,13 @@ EL.roadmap = [
   },
   {
     title: 'Stage 4 — Advanced digital design',
-    status: 'current',
-    md: 'Finite state machines (Moore and Mealy, state assignment, minimisation, ASM charts), asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, memory cells and arrays. A drag-and-drop logic circuit builder with simulation.',
+    status: 'done',
+    md:
+      '**State machines:** Moore and Mealy machines, state diagrams and tables, analysing a clocked circuit, the step-by-step design procedure with D, JK and T flip-flops, state minimisation (partitioning and implication charts), state assignment (binary, Gray, one-hot), and ASM and ASMD charts with a one-hot controller.\n\n' +
+      '**Asynchronous circuits and optimisation:** fundamental mode, flow tables, races and hazards (static, dynamic, essential) and how consensus terms remove them; multilevel synthesis by factoring and decomposition.\n\n' +
+      '**Arithmetic and memory:** carry-lookahead and carry-select adders, array and shift-and-add multipliers, fixed-point (Q format) and IEEE 754 floating point; ROM types, RAM organisation and timing, memory maps, and the SRAM and DRAM cells with sense amplifiers and refresh.\n\n' +
+      '**The logic circuit builder** (*Builder* in the menu): drag-and-drop gates, switches, clocks, flip-flops and displays, live simulation with gate delays, truth tables with the minimal SOP, a timing view, saving and JSON export. Lessons and labs can embed it with a ready-made circuit.\n\n' +
+      '**New labs** include a Moore/Mealy sequence detector, designing a state machine, running an ASM chart, state minimisation, hazards, multilevel logic, adder delays, a shift-and-add multiplier, IEEE 754, SRAM read/write, DRAM refresh, memory timing, and building an adder and a counter in the builder.',
   },
   {
     title: 'Stage 5 — Computers, HDL and FPGAs',

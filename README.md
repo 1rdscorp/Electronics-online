@@ -5,6 +5,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Lessons** written in plain language, with formulas, worked examples you reveal step by step, quick checks and an end-of-lesson quiz
 - **Animations of what happens inside components**: electrons drifting in a wire, a capacitor charging, a PN junction forming its depletion region, a MOSFET channel opening, a flip-flop catching a clock edge, and more
 - **Interactive simulators** you can play with: a bench supply and meters, an oscilloscope, gate playgrounds, Karnaugh maps
+- **A logic circuit builder** (the *Builder* tab): drag gates, switches, clocks, flip-flops and displays onto a grid, wire them up and watch the circuit simulate live, with a truth table, the minimal sum of products and a timing view; circuits are saved in the browser and can be exported as JSON
 - **Guided labs**: step-by-step experiments on a virtual bench, with readings to record, plots and questions
 - **Practice sets** that make new problems with fresh numbers every time
 - **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history
@@ -65,6 +66,6 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 1 (done) | The whole platform and Content Studio, plus the core lessons. Analog: electricity fundamentals, DC circuits, capacitors and the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs, first op-amp lessons. Digital: number systems, logic gates, Boolean algebra, Karnaugh maps, CMOS gates, multiplexers, decoders, adders, latches, flip-flops, counters |
 | 2 (done) | The rest of the analog foundation (sources and meters, network theorems, magnetism, impedance, resonance, filters, transformers, the oscilloscope, special diodes, biasing, JFETs, thyristors, transistor amplifiers) and more digital basics (codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers, sequential timing) |
 | 3 (done) | Op-amp circuits (summing and difference amplifiers, comparators and Schmitt triggers, integrators, active filters, oscillators, linear and switching regulators), real op-amp limits, differential and instrumentation amplifiers, DACs, ADCs, sensors and measurement |
-| 4 (in progress) | Advanced digital design: state machines, asynchronous circuits, arithmetic circuits, memory, and a drag-and-drop logic circuit builder |
+| 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimisation and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
 | 5 | Computers, VHDL/Verilog and FPGAs |
 | 6 | Offline install, spaced-repetition review, certificates, more languages, optional accounts |
