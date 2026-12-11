@@ -64,6 +64,7 @@
     ['learn', 'Learn', 'book'],
     ['labs', 'Labs', 'flask'],
     ['practice', 'Practice', 'pencil'],
+    ['review', 'Review', 'repeat'],
     ['tests', 'Tests', 'clipboard'],
     ['sims', 'Simulators', 'chip'],
     ['tools', 'Tools', 'tools'],

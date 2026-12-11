@@ -241,7 +241,7 @@
       if (hist.length) {
         const t = h('table.md-table.compact', h('thead', h('tr', h('th', 'Date'), h('th', 'Score'), h('th', 'Time'), h('th', 'Result'))));
         const tb = h('tbody');
-        hist.slice().reverse().slice(0, 10).forEach((r) => tb.appendChild(h('tr', h('td', new Date(r.at).toLocaleString()), h('td.num', r.score + '/' + r.total + ' (' + r.pct + '%)'), h('td.num', U.fmtTime(r.time || 0)), h('td', r.pct >= T.pass ? 'Pass' : 'Not yet'))));
+        hist.slice().reverse().slice(0, 10).forEach((r) => tb.appendChild(h('tr', h('td', new Date(r.at).toLocaleString()), h('td.num', r.score + '/' + r.total + ' (' + r.pct + '%)'), h('td.num', U.fmtTime(r.time || 0)), h('td', (r.pass != null ? r.pass : r.pct >= T.pass) ? 'Pass' : 'Not yet'))));
         t.appendChild(tb);
         box.appendChild(h('section.test-history', h('h2', 'Your attempts'), h('div.table-wrap', t)));
       }
@@ -325,7 +325,7 @@
         const score = correct.filter(Boolean).length;
         const pct = Math.round((score / list.length) * 100);
         const time = Math.round((Date.now() - t0) / 1000);
-        EL.progress.recordTest(T.id, { score, total: list.length, pct, time });
+        EL.progress.recordTest(T.id, { score, total: list.length, pct, time, pass: pct >= T.pass });
         list.forEach((q, i) => EL.quiz.emitResult(q, correct[i], q._lesson != null ? { kind: 'test', test: T.id, lesson: q._lesson, i: q._qi } : q._tq != null ? { kind: 'test', test: T.id, tq: q._tq } : { kind: 'test', test: T.id }));
         results(list, renders, correct, score, pct, time, timeUp);
       }
