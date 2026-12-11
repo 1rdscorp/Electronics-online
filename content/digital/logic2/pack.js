@@ -1,2 +1,17 @@
 EL.include([
+  'kit.js',
+  'sim-gray-encoder.js',
+  'sim-code-explorer.js',
+  'sim-nand-builder.js',
+  'sim-propagation-delay.js',
+  'sim-noise-margin.js',
+  'sim-fpga-lut.js',
+  'sim-pla-array.js',
+  'lesson-digital-codes.js',
+  'lesson-universal-gates.js',
+  'lesson-gate-timing.js',
+  'lesson-programmable-logic.js',
+  'labs.js',
+  'exercises.js',
+  'glossary.js',
 ], 'content/digital/logic2/');
