@@ -382,6 +382,11 @@
     draw();
   };
 
+  /** #builder: the logic circuit builder as a full page (same as #sim-logic-builder). */
+  P.builder = function (view) {
+    P.sim(view, 'logic-builder');
+  };
+
   P.sim = function (view, id) {
     const S = R.sims[id];
     if (!S) return P.notfound(view, 'sim-' + id);

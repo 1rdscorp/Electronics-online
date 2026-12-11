@@ -10,7 +10,7 @@
    * Routes are plain hashes (#lesson-ohms-law) so links work everywhere,
    * including hosts that only pass simple #names through. */
   const PREFIXES = ['lesson', 'lab', 'test', 'practice', 'sim', 'cat', 'sub', 'studio'];
-  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
+  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', builder: 'Logic circuit builder', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
 
   function parse(hash) {
     const raw = decodeURIComponent(String(hash || '').replace(/^#/, '')) || 'home';
@@ -63,6 +63,7 @@
     ['practice', 'Practice', 'pencil'],
     ['tests', 'Tests', 'clipboard'],
     ['sims', 'Simulators', 'chip'],
+    ['builder', 'Builder', 'gate'],
     ['glossary', 'Glossary', 'list'],
   ];
   const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice' };
@@ -85,7 +86,7 @@
     menuBtn.onclick = () => document.body.classList.toggle('drawer-open');
     const brand = h('a.brand', { href: '#home', html: logo() + '<span class="brand-name">Electronics <b>Online</b></span>' });
     const nav = h('nav.mainnav', { 'aria-label': 'Main' });
-    NAV.forEach(([id, label, ic]) => nav.appendChild(h('a', { href: '#' + id, 'data-nav': id, html: EL.icon(ic) + '<span>' + label + '</span>' })));
+    NAV.forEach(([id, label, ic]) => nav.appendChild(h('a', { href: '#' + id, 'data-nav': id, title: label, 'aria-label': label, html: EL.icon(ic) + '<span>' + label + '</span>' })));
     const search = h('form.search', { role: 'search' });
     const sInput = h('input', { type: 'search', placeholder: 'Search lessons, labs, terms…', 'aria-label': 'Search' });
     search.append(h('span.search-ic', { html: EL.icon('search') }), sInput);

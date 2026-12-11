@@ -689,7 +689,7 @@ p.ctl-help { margin: -4px 0 6px; }
 .toast-bad .icon { color: #f87171; }
 
 /* ------------------------------------------------------------- responsive */
-@media (max-width: 1180px) {
+@media (max-width: 1300px) {
   .mainnav a span { display: none; }
   .mainnav a { padding: 8px 10px; }
   .mainnav a .icon { opacity: 1; }

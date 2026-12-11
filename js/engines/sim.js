@@ -381,6 +381,7 @@
       },
     };
     EL.ui.onCleanup(api.destroy);
+    wrap.simApi = api; // lets test scripts and the console reach state() / set() of a mounted sim
     return api;
   };
 })();
