@@ -27,10 +27,6 @@
       def: 'A signed-number code in which a negative number is the positive one with every bit inverted. It has two zeros (all 0s and all 1s) and needs an end-around carry when adding, so it is rarely used for arithmetic today.' },
     { term: 'Sign-magnitude', see: 'signed-numbers', aliases: ['sign and magnitude', 'signed magnitude'],
       def: 'A signed-number code in which the MSB is the sign (1 = negative) and the remaining bits are the size of the number, like writing a minus sign. It has two zeros and is awkward for adders.' },
-    { term: 'Carry', see: 'signed-numbers', aliases: ['carry bit', 'carry out', 'carry in'],
-      def: 'The bit passed to the next more significant column when a column total is 2 or more in binary addition (1 + 1 = 10₂ writes 0 and carries 1). The carry out of the MSB marks unsigned overflow.' },
-    { term: 'Overflow', see: 'signed-numbers', aliases: ['arithmetic overflow', 'signed overflow'],
-      def: 'A result that does not fit in the available bits, so the stored bits are wrong. For two’s complement numbers it occurs when two operands of the same sign give a result of the opposite sign — equivalently, when the carries into and out of the MSB differ.' },
     { term: 'Sign extension', see: 'signed-numbers', aliases: ['sign-extend', 'sign extend'],
       def: 'Widening a two’s complement number by copying its sign bit into all the new upper bits, which keeps its value unchanged (−5 = 1011 becomes 1111 1011).' },
 
