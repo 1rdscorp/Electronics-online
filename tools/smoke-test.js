@@ -46,9 +46,11 @@ async function autoplayLab(page) {
       const s = A.lab.steps[i];
       if (!s.record) return '';
       const inputs = document.querySelectorAll('.lab-step.active .ls-record input');
+      // one field at a time, as the lab does, so a reading may depend on an earlier one in the same step
       s.record.forEach((r, k) => {
         const v = r.expect != null ? A.expect(r.expect) : 1;
         if (inputs[k]) inputs[k].value = isFinite(v) ? String(v) : '1';
+        A.data[r.key] = isFinite(v) ? v : 1;
       });
       const btn = Array.from(document.querySelectorAll('.lab-step.active .ls-record button')).find((b) => /Record/.test(b.textContent));
       if (!btn) return 'no Record button';

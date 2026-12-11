@@ -120,7 +120,16 @@
       case 'mcq': return q.choices[q.answer];
       case 'multi': return q.answer.map((i) => q.choices[i]).join('; ');
       case 'tf': return q.answer ? 'True' : 'False';
-      case 'numeric': return U.unitScale(q.unit) ? U.sig(Number(q.answer), 4) + ' ' + q.unit : U.fmt(Number(q.answer), q.unit || '', { digits: 4 });
+      case 'numeric': {
+        const v = Number(q.answer);
+        if (U.unitScale(q.unit)) return U.sig(v, 4) + ' ' + q.unit;
+        if (q.unit) return U.fmt(v, q.unit, { digits: 4 });
+        // no unit: a plain number (no SI prefix); very large or small ones in powers of ten
+        const a = Math.abs(v);
+        if (!isFinite(v) || v === 0 || (a >= 1e-4 && a < 1e7)) return U.sig(v, 4);
+        const e = Math.floor(Math.log10(a));
+        return '$' + U.sig(v / Math.pow(10, e), 4) + ' \\times 10^{' + e + '}$';
+      }
       case 'text': return [].concat(q.answer)[0];
       case 'order': return q.items.join(' → ');
       case 'match': return q.pairs.map((p) => p[0] + ' = ' + p[1]).join('; ');

@@ -78,13 +78,24 @@
         const f = v / e;
         return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
       };
-      const maxX = nice(Math.max(1e-9, ...pts.map((p) => p[0])) * 1.08);
-      const maxY = nice(Math.max(1e-9, ...pts.map((p) => p[1])) * 1.08);
-      const map = EL.draw.axes(g, { x: 48, y: 20, w: W - 64, h: H - 60 }, { x: [0, maxX], y: [0, maxY], xLabel: step.plot.xLabel, yLabel: step.plot.yLabel });
+      // each axis starts at 0 unless the data goes negative; then it spans the data in nice steps
+      const range = (vals, ticks) => {
+        const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+        if (lo >= 0) return { r: [0, nice(Math.max(1e-9, hi) * 1.08)], ticks };
+        const st = nice(Math.max(1e-9, hi - lo) * 1.08 / ticks);
+        const a = Math.floor(lo / st) * st, b = Math.max(a + st, Math.ceil(hi / st) * st);
+        return { r: [a, b], ticks: Math.max(1, Math.round((b - a) / st)) };
+      };
+      const rx = range(pts.map((p) => p[0]), 5), ry = range(pts.map((p) => p[1]), 4);
+      const [minX, maxX] = rx.r;
+      const map = EL.draw.axes(g, { x: 48, y: 20, w: W - 64, h: H - 60 }, { x: rx.r, y: ry.r, ticksX: rx.ticks, ticksY: ry.ticks, xLabel: step.plot.xLabel, yLabel: step.plot.yLabel });
       if (pts.length > 1 && step.plot.fit !== false) {
         // least-squares line through the origin: y = k x
         const k = pts.reduce((a, p) => a + p[0] * p[1], 0) / Math.max(1e-12, pts.reduce((a, p) => a + p[0] * p[0], 0));
-        EL.draw.plot(g, map, [[0, 0], [maxX, k * maxX]], { color: t.muted, dash: [5, 4], width: 1.5 });
+        g.save();
+        g.beginPath(); g.rect(48, 20, W - 64, H - 60); g.clip();
+        EL.draw.plot(g, map, [[minX, k * minX], [maxX, k * maxX]], { color: t.muted, dash: [5, 4], width: 1.5 });
+        g.restore();
         // bottom-right of the plot area: below a rising fit line, clear of it
         EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3), W - 24, H - 52, { align: 'right', size: 12, color: t.muted, mono: true });
       }
