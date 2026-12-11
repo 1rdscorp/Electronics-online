@@ -1,2 +1,18 @@
 EL.include([
+  'kit.js',
+  'sim-r2r.js',
+  'sim-dac-bench.js',
+  'sim-sampling.js',
+  'sim-sar.js',
+  'sim-flash.js',
+  'sim-dual-slope.js',
+  'sim-temp-sensors.js',
+  'sim-strain-bridge.js',
+  'sim-encoder.js',
+  'lesson-dac.js',
+  'lesson-adc.js',
+  'lesson-sensors.js',
+  'labs.js',
+  'exercises.js',
+  'glossary.js',
 ], 'content/analog/conversion/');
