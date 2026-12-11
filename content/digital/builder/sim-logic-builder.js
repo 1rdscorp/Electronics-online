@@ -328,7 +328,8 @@
         tabs.appendChild(b);
       });
       const anaTitle = h('span.lb-tt', 'Analysis');
-      anaHead.append(anaTitle, panelsWanted.length > 1 ? tabs : null);
+      anaHead.append(anaTitle);
+      if (panelsWanted.length > 1) anaHead.append(tabs);
       const tw = panelsWanted.includes('timing') ? ctx.canvas({ parent: twHost, height: () => timingHeight() }) : null;
 
       /* ======================================================== helpers */

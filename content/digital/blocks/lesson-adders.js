@@ -257,6 +257,13 @@
           '  assign {cout, s} = a + b + cin;\n' +
           'endmodule',
       },
+      { type: 'text', md: '## Build it yourself' },
+      {
+        type: 'sim',
+        id: 'logic-builder',
+        params: { preset: 'half-adder', height: 380, panels: ['truth'] },
+        caption: 'A half adder in the logic circuit builder. Click A and B, then add an OR gate and a second half adder to turn it into a full adder — the truth table shows when your circuit is right. *Open in builder* takes it to the full page; the guided lab [Build an adder from gates](#lab-build-full-adder-lab) walks you through it.',
+      },
       {
         type: 'keypoints',
         items: [
