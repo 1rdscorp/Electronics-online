@@ -22,7 +22,7 @@ EL.glossary([
     def: 'The bit passed from one column of an addition to the next more significant column when the column total is too large for one digit (in binary: when it is 2 or 3, so 1 + 1 = 10₂ writes 0 and carries 1). The carry out of the most significant bit marks unsigned overflow.' },
   { term: 'Ripple-carry adder', category: 'digital', see: 'adders', aliases: ['ripple carry adder', 'ripple carry', 'ripple-carry'],
     def: 'A multi-bit adder made of full adders in a chain, each carry-out feeding the next carry-in. Simple, but the carry may have to travel through every stage, so its delay grows with the number of bits.' },
-  { term: 'Carry lookahead', category: 'digital', see: 'adders', aliases: ['carry-lookahead', 'carry-lookahead adder'],
+  { term: 'Carry lookahead', category: 'digital', see: 'fast-adders', aliases: ['carry-lookahead', 'carry-lookahead adder'],
     def: 'A faster way to add: the carries are computed directly from generate (Aᵢ·Bᵢ) and propagate (Aᵢ ⊕ Bᵢ) signals instead of waiting for each carry to ripple through the previous stage.' },
   { term: 'Overflow', category: 'digital', see: 'adders', aliases: ['overflow flag', 'arithmetic overflow', 'signed overflow'],
     def: 'The condition in which the result of an arithmetic operation is too large (or too negative) for the number of bits available, so the stored bits are wrong. In two’s-complement addition it happens when two operands of the same sign give a result of the opposite sign; equivalently, when the carries into and out of the most significant bit differ (V = Cₙ ⊕ Cₙ₋₁).' },
