@@ -434,6 +434,49 @@
     return m;
   };
 
+  /** Op-amp (or comparator) triangle. (x, y) = middle of the left edge; o.w, o.h size it (defaults 80 × 76).
+   *  o.flip puts + on top; o.supplies:false hides the supply stubs; o.vcc labels them (+V / −V, a number
+   *  means volts); o.label writes a name inside (e.g. 'U1'); o.fill / o.color override the theme.
+   *  Returns pin positions { inM, inP, out, vPos, vNeg } (vPos / vNeg are the ends of the supply stubs). */
+  D.opamp = function (g, x, y, o = {}) {
+    const t = T();
+    const w = o.w || 80, h = o.h || 76;
+    g.save();
+    g.beginPath();
+    g.moveTo(x, y - h / 2);
+    g.lineTo(x + w, y);
+    g.lineTo(x, y + h / 2);
+    g.closePath();
+    g.fillStyle = o.fill || t.panel;
+    g.fill();
+    g.strokeStyle = o.color || t.ink;
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.restore();
+    const yTop = y - h / 4, yBot = y + h / 4;
+    const yM = o.flip ? yBot : yTop, yP = o.flip ? yTop : yBot;
+    const sz = Math.max(13, Math.min(18, h / 4.2));
+    D.label(g, '−', x + 12, yM, { align: 'center', size: sz, bold: true, color: t.neg });
+    D.label(g, '+', x + 12, yP, { align: 'center', size: sz - 1, bold: true, color: t.pos });
+    if (o.label) D.label(g, o.label, x + w * 0.36, y, { align: 'center', size: 11, color: t.muted });
+    const f = 0.42, stub = o.stub || 14;
+    const top = [x + f * w, y - (h / 2) * (1 - f)];
+    const bot = [x + f * w, y + (h / 2) * (1 - f)];
+    const vPos = [top[0], top[1] - stub], vNeg = [bot[0], bot[1] + stub];
+    if (o.supplies !== false) {
+      D.wire(g, [top, vPos], { width: 2 });
+      D.wire(g, [bot, vNeg], { width: 2 });
+      if (o.vcc != null) {
+        const lab = (s, v) => (typeof v === 'number' ? s + v + ' V' : String(v));
+        const vp = Array.isArray(o.vcc) ? o.vcc[0] : o.vcc, vn = Array.isArray(o.vcc) ? o.vcc[1] : o.vcc;
+        D.label(g, lab('+', vp), vPos[0] + 6, vPos[1] - 2, { size: 11, mono: true, color: t.pos });
+        if (vn !== null && vn !== 0) D.label(g, lab('−', vn), vNeg[0] + 6, vNeg[1] + 2, { size: 11, mono: true, color: t.neg });
+      }
+    }
+    return { inM: [x, yM], inP: [x, yP], out: [x + w, y], vPos, vNeg };
+  };
+
   D.ground = function (g, x, y, o = {}) {
     g.save();
     g.strokeStyle = o.color || T().wire;

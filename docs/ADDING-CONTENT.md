@@ -252,6 +252,8 @@ Rules of thumb:
 
 Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
 path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
+`opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
+the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
 returns pin positions), `led`, `levelColor`, `timing` (timing diagrams), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
