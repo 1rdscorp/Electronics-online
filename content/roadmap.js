@@ -18,7 +18,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 3 — Operational amplifiers and data conversion',
-    status: 'planned',
+    status: 'current',
     md: 'Summing and difference amplifiers, comparators and Schmitt triggers, integrators and differentiators, active filters, oscillators, voltage regulators, non-ideal op-amp behaviour, instrumentation and log amplifiers, the differential amplifier, DACs and ADCs (weighted, R-2R, flash, tracking, dual-slope, successive approximation).',
   },
   {

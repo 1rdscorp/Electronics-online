@@ -24,6 +24,11 @@ EL.manifest = [
   'content/analog/ac2/pack.js',
   'content/analog/devices2/pack.js',
   'content/analog/amplifiers/pack.js',
+  // Analog, stage 3
+  'content/analog/opamps2/pack.js',
+  'content/analog/opamps3/pack.js',
+  'content/analog/diffamps/pack.js',
+  'content/analog/conversion/pack.js',
 
   // Digital track
   'content/digital/logic/pack.js',
