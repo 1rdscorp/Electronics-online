@@ -156,19 +156,20 @@
     if (notation === 'scientific') {
       const e = Math.floor(Math.log10(a));
       const m = U.sig(v / 10 ** e, digits);
-      return (e === 0 ? m : m + ' × 10^' + e).replace('-', '−') + sp + unit;
+      return (e === 0 ? m : m + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
     }
     if (notation === 'plain' || !unit) {
-      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace('-', '−') + sp + unit;
+      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
     }
-    // squared or cubed units (m², cm³) and units that already carry a prefix (mA, kΩ) get no SI prefix
-    if (/[²³]|\^/.test(unit) || U.unitScale(unit)) {
-      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace('-', '−') + sp + unit;
+    // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ) and units that never take
+    // one (%, ppm, dB, °, °C) get no SI prefix
+    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || U.unitScale(unit)) {
+      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
       const e = Math.floor(Math.log10(a));
-      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace('-', '−') + sp + unit;
+      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace(/-/g, '−') + sp + unit;
     }
     for (const [f, p] of PREFIX) {
-      if (a >= f * 0.9995) return U.sig(v / f, digits).replace('-', '−') + sp + p + unit;
+      if (a >= f * 0.9995) return U.sig(v / f, digits).replace(/-/g, '−') + sp + p + unit;
     }
     return U.sig(v, digits) + sp + unit;
   };
@@ -209,7 +210,7 @@
     let s = String(str || '').trim().replace(/−/g, '-').replace(/\s+/g, ' ');
     if (!s) return NaN;
     if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
-    s = s.replace(/×\s*10\^?/g, 'e').replace(/x\s*10\^/gi, 'e');
+    s = s.replace(/\s*[×·]\s*10\s*\^?\s*/g, 'e').replace(/\s*[x*]\s*10\s*\^\s*/gi, 'e');
     const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
     if (!m) return NaN;
     let num = parseFloat(m[1]);
