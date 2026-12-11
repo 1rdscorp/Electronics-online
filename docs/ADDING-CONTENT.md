@@ -245,6 +245,10 @@ Rules of thumb:
 * Tools that only change when the learner does something can use `ctx.loop(fn, { autoplay: false })` and call
   `loop.redraw()` after each change.
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
+* `const g = ctx.group('Channel 1')` makes a labelled group; pass `group: g` to `ctx.slider` / `toggle` /
+  `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
+  `readout.label('$V_{pp}$')` changes a readout's label later.
+* A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
 Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
 path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,

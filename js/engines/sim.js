@@ -181,8 +181,9 @@
     document.addEventListener('visibilitychange', onVis);
     cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
 
-    const addCtl = (node) => {
-      controls.appendChild(node);
+    // o.group (from ctx.group()) puts a control inside that group instead of the main row
+    const addCtl = (node, group) => {
+      (group || controls).appendChild(node);
       return node;
     };
 
@@ -310,11 +311,11 @@
         return bar;
       },
 
-      slider: (o) => addCtl(EL.ui.slider(o)),
-      toggle: (o) => addCtl(EL.ui.toggle(o)),
-      select: (o) => addCtl(EL.ui.select(o)),
-      segmented: (o) => addCtl(EL.ui.segmented(o)),
-      button: (label, fn, kind, icon) => addCtl(EL.ui.button(label, fn, kind || 'small', icon)),
+      slider: (o) => addCtl(EL.ui.slider(o), o.group),
+      toggle: (o) => addCtl(EL.ui.toggle(o), o.group),
+      select: (o) => addCtl(EL.ui.select(o), o.group),
+      segmented: (o) => addCtl(EL.ui.segmented(o), o.group),
+      button: (label, fn, kind, icon, group) => addCtl(EL.ui.button(label, fn, kind || 'small', icon), group),
       group(label) {
         const g = h('div.ctl-group', label ? h('span.ctl-group-label', label) : null);
         controls.appendChild(g);
@@ -322,7 +323,11 @@
       },
       readout(label, o = {}) {
         const v = h('b', o.value || '—');
-        const r = h('div.readout' + (o.big ? '.big' : ''), /\$/.test(String(label)) ? h('span', { html: EL.inline(String(label)) }) : h('span', label), v);
+        const lab = h('span');
+        const setLabel = (t) => (/\$/.test(String(t)) ? (lab.innerHTML = EL.inline(String(t))) : (lab.textContent = t));
+        setLabel(label);
+        const r = h('div.readout' + (o.big ? '.big' : ''), lab, v);
+        r.label = setLabel; // change the label later, e.g. when a mode switches
         if (o.color) r.style.setProperty('--ro', o.color);
         readouts.appendChild(r);
         r.set = (txt) => {
