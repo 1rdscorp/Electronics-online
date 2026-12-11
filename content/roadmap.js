@@ -37,7 +37,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 5 — Computers, HDL and FPGAs',
-    status: 'planned',
+    status: 'current',
     md: 'Register transfers, datapaths and ALUs, control units, a simple processor you can step through, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. VHDL and Verilog side by side, testbenches with a waveform viewer, FPGA architecture, synthesis, timing and clock-domain crossing.',
   },
   {

@@ -42,6 +42,13 @@ EL.manifest = [
   'content/digital/fsm/pack.js',
   'content/digital/memory/pack.js',
   'content/digital/builder/pack.js',
+  // Digital, stage 5
+  'content/digital/computer/pack.js',
+  'content/digital/cpu/pack.js',
+  'content/digital/architecture/pack.js',
+  'content/digital/hdl/pack.js',
+  'content/digital/hdlsim/pack.js',
+  'content/digital/fpga/pack.js',
 
   // Tests (draw questions from the lessons above)
   'content/tests/tests.js',
