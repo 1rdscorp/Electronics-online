@@ -161,6 +161,12 @@
     if (notation === 'plain' || !unit) {
       if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace('-', '−') + sp + unit;
     }
+    // squared or cubed units (m², cm³) and units that already carry a prefix (mA, kΩ) get no SI prefix
+    if (/[²³]|\^/.test(unit) || U.unitScale(unit)) {
+      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace('-', '−') + sp + unit;
+      const e = Math.floor(Math.log10(a));
+      return (U.sig(v / 10 ** e, digits) + ' × 10^' + e).replace('-', '−') + sp + unit;
+    }
     for (const [f, p] of PREFIX) {
       if (a >= f * 0.9995) return U.sig(v / f, digits).replace('-', '−') + sp + p + unit;
     }

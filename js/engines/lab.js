@@ -119,7 +119,7 @@
     const stepCol = h('div.lab-steps');
     root.append(simCol, stepCol);
 
-    const sim = lab.sim ? EL.simHost.mount(simCol, lab.sim.id, { params: lab.sim.params, title: lab.sim.title }) : null;
+    const sim = lab.sim ? EL.simHost.mount(simCol, lab.sim.id, { params: lab.sim.params, title: lab.sim.title, keepRunning: true }) : null;
     const getState = () => (sim ? sim.state() : {});
     let currentTest = null;
     if (sim) sim.on(() => currentTest && currentTest());

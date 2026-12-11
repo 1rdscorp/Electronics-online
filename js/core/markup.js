@@ -84,6 +84,12 @@
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
           out += '<span class="fx-text">' + esc(a) + '</span>';
+        } else if (name === 'mathcal') {
+          // script capitals (ℛ for reluctance, ℒ ...); other characters pass through
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          const odd = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ' };
+          out += '<span class="fx-sym">' + Array.from(a).map((c) => odd[c] || (/[A-Z]/.test(c) ? String.fromCodePoint(0x1d49c + c.charCodeAt(0) - 65) : esc(c))).join('') + '</span>';
         } else if (name === 'mathbf' || name === 'bold') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;

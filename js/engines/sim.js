@@ -166,8 +166,8 @@
     document.addEventListener('keydown', onKey);
     cleanups.push(() => document.removeEventListener('keydown', onKey));
 
-    // pause when scrolled off-screen
-    if ('IntersectionObserver' in window) {
+    // pause when scrolled off-screen (not for a lab's bench, whose steps may wait on an animation)
+    if ('IntersectionObserver' in window && !opts.keepRunning) {
       const io = new IntersectionObserver((ents) => {
         ents.forEach((en) => {
           sim.visible = en.isIntersecting;
