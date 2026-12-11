@@ -1,0 +1,759 @@
+/* Electronics Online — canvas drawing kit shared by all simulations.
+ * All coordinates are CSS pixels. Colours default to the current theme (EL.theme()).
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const D = (EL.draw = {});
+  const T = () => EL.theme();
+
+  D.roundRect = function (g, x, y, w, h, r = 6) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  };
+
+  D.grid = function (g, x, y, w, h, step = 20, color) {
+    g.save();
+    g.strokeStyle = color || T().grid;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let gx = x; gx <= x + w + 0.5; gx += step) { g.moveTo(Math.round(gx) + 0.5, y); g.lineTo(Math.round(gx) + 0.5, y + h); }
+    for (let gy = y; gy <= y + h + 0.5; gy += step) { g.moveTo(x, Math.round(gy) + 0.5); g.lineTo(x + w, Math.round(gy) + 0.5); }
+    g.stroke();
+    g.restore();
+  };
+
+  /** Text with optional _{sub} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}) */
+  D.label = function (g, text, x, y, o = {}) {
+    const t = T();
+    const size = o.size || 13;
+    const fam = o.mono ? t.mono : t.font;
+    const weight = o.bold ? '600 ' : '';
+    const parts = [];
+    String(text).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, b, c) => {
+      if (a) parts.push([a, false]);
+      else parts.push([b != null ? b : c, true]);
+    });
+    g.save();
+    const widths = parts.map(([s, sub]) => {
+      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
+      return g.measureText(s).width;
+    });
+    const total = widths.reduce((a, b) => a + b, 0);
+    let sx = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
+    const base = o.baseline || 'middle';
+    if (o.bg) {
+      const pad = o.pad == null ? 3 : o.pad;
+      g.fillStyle = o.bg;
+      const top = base === 'middle' ? y - size * 0.62 : base === 'top' ? y - 1 : y - size;
+      D.roundRect(g, sx - pad, top - pad + 1, total + pad * 2, size * 1.24 + pad * 2 - 2, 4);
+      g.fill();
+    }
+    g.fillStyle = o.color || t.ink;
+    g.textBaseline = base;
+    g.textAlign = 'left';
+    parts.forEach(([s, sub], k) => {
+      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
+      g.fillText(s, sx, sub ? y + size * 0.3 : y);
+      sx += widths[k];
+    });
+    g.restore();
+    return total;
+  };
+
+  D.wire = function (g, pts, o = {}) {
+    g.save();
+    g.strokeStyle = o.color || T().wire;
+    g.lineWidth = o.width || 2.5;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    if (o.dash) g.setLineDash(o.dash);
+    g.beginPath();
+    pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+    g.stroke();
+    g.restore();
+  };
+
+  D.dot = function (g, x, y, r = 3, color) {
+    g.save();
+    g.fillStyle = color || T().wire;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  };
+
+  /** Length of a polyline. */
+  D.pathLength = (pts) => {
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return L;
+  };
+  /** Point at distance d along a polyline. */
+  D.pointAt = (pts, d) => {
+    for (let i = 1; i < pts.length; i++) {
+      const sl = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (d <= sl || i === pts.length - 1) {
+        const f = sl ? Math.min(1, d / sl) : 0;
+        return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f, Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])];
+      }
+      d -= sl;
+    }
+    return [pts[0][0], pts[0][1], 0];
+  };
+
+  /**
+   * Moving charge carriers along a path. phase grows with time (px travelled).
+   * o: {spacing, dir (+1 along path, −1 against), kind:'electron'|'conventional'|'auto', r, closed}
+   * With kind 'auto' (default) the learner's current-flow setting decides:
+   *   conventional → '+' marks moving along the path; electron flow → '−' dots moving against it.
+   */
+  D.flow = function (g, pts, phase, o = {}) {
+    const t = T();
+    const L = D.pathLength(pts);
+    if (L <= 0) return;
+    const spacing = o.spacing || 22;
+    let kind = o.kind || 'auto';
+    let dir = o.dir == null ? 1 : o.dir;
+    if (kind === 'auto') {
+      kind = EL.settings.get('currentFlow') === 'electron' ? 'electron' : 'conventional';
+      if (kind === 'electron') dir = -dir;
+    }
+    const r = o.r || 3.6;
+    const color = o.color || (kind === 'electron' ? t.electron : t.analog);
+    let off = ((phase * dir) % spacing + spacing) % spacing;
+    g.save();
+    for (let d = off; d < L; d += spacing) {
+      const [x, y, ang] = D.pointAt(pts, d);
+      if (kind === 'electron') {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = t.simBg;
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(x - r * 0.55, y);
+        g.lineTo(x + r * 0.55, y);
+        g.stroke();
+      } else {
+        // small chevron pointing in the direction of travel
+        g.save();
+        g.translate(x, y);
+        g.rotate(ang + (dir < 0 ? Math.PI : 0));
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(r * 1.4, 0);
+        g.lineTo(-r, -r * 1.1);
+        g.lineTo(-r * 0.3, 0);
+        g.lineTo(-r, r * 1.1);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
+    }
+    g.restore();
+  };
+
+  /** Arrow from (x1,y1) to (x2,y2). o: {color, width, head, dash} */
+  D.arrow = function (g, x1, y1, x2, y2, o = {}) {
+    const head = o.head || 9;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    g.save();
+    g.strokeStyle = g.fillStyle = o.color || T().ink;
+    g.lineWidth = o.width || 2;
+    if (o.dash) g.setLineDash(o.dash);
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.lineTo(x2 - Math.cos(ang) * head * 0.8, y2 - Math.sin(ang) * head * 0.8);
+    g.stroke();
+    g.setLineDash([]);
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+    g.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+    g.closePath();
+    g.fill();
+    g.restore();
+  };
+
+  /* Components are drawn between two terminals (x1,y1)->(x2,y2) at any angle.
+   * Leads are drawn as wire; the body occupies `len` px in the middle. */
+  function between(g, x1, y1, x2, y2, len, body, o) {
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const b = Math.min(len, L);
+    const lead = (L - b) / 2;
+    D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
+    D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], o);
+    g.save();
+    g.translate(x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead);
+    g.rotate(ang);
+    body(b);
+    g.restore();
+    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang };
+  }
+  function labelNear(g, m, o, offset = 18) {
+    if (!o.label) return;
+    const nx = -Math.sin(m.ang), ny = Math.cos(m.ang);
+    const side = o.labelSide || -1;
+    D.label(g, o.label, m.mx + nx * offset * side, m.my + ny * offset * side, { align: 'center', size: o.labelSize || 13, color: o.labelColor, bold: true });
+    if (o.value) D.label(g, o.value, m.mx + nx * (offset + 15) * side, m.my + ny * (offset + 15) * side, { align: 'center', size: 12, color: T().muted, mono: true });
+  }
+
+  D.resistor = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const m = between(g, x1, y1, x2, y2, o.len || 56, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.lineWidth = o.width || 2.5;
+      g.lineJoin = 'round';
+      if (o.box) {
+        g.strokeRect(0, -8, b, 16);
+        if (o.fill) { g.fillStyle = o.fill; g.fillRect(0, -8, b, 16); }
+        return;
+      }
+      if (o.glow) {
+        g.shadowColor = o.glow;
+        g.shadowBlur = 14;
+      }
+      g.beginPath();
+      g.moveTo(0, 0);
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        g.lineTo(((i + 0.25) * b) / n, i % 2 ? 8 : -8);
+        g.lineTo(((i + 0.75) * b) / n, i % 2 ? -8 : 8);
+      }
+      g.lineTo(b, 0);
+      g.stroke();
+    }, o);
+    labelNear(g, m, o, 20);
+    return m;
+  };
+
+  D.capacitor = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const gap = o.gap || 10;
+    const m = between(g, x1, y1, x2, y2, gap, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.lineWidth = 3;
+      const ph = o.plate || 15;
+      g.beginPath();
+      g.moveTo(0, -ph); g.lineTo(0, ph);
+      if (o.polar) { g.stroke(); g.beginPath(); g.arc(b + 8, 0, ph * 1.1, Math.PI * 0.78, Math.PI * 1.22); }
+      else { g.moveTo(b, -ph); g.lineTo(b, ph); }
+      g.stroke();
+      if (o.charge) {
+        // little +/− marks proportional to charge (0..1)
+        const n = Math.round(Math.abs(o.charge) * 5);
+        g.font = '600 11px ' + t.font;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (let k = 0; k < n; k++) {
+          const yy = -ph + ((k + 0.5) * 2 * ph) / 5;
+          g.fillStyle = o.charge > 0 ? t.pos : t.neg;
+          g.fillText(o.charge > 0 ? '+' : '−', -7, yy);
+          g.fillStyle = o.charge > 0 ? t.neg : t.pos;
+          g.fillText(o.charge > 0 ? '−' : '+', b + 7, yy);
+        }
+      }
+    }, o);
+    labelNear(g, m, o, 24);
+    return m;
+  };
+
+  D.inductor = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const m = between(g, x1, y1, x2, y2, o.len || 60, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.lineWidth = 2.5;
+      const n = o.turns || 4;
+      const w = b / n;
+      g.beginPath();
+      for (let i = 0; i < n; i++) g.arc(w * i + w / 2, 0, w / 2, Math.PI, 0, false);
+      g.stroke();
+      if (o.core) {
+        g.beginPath();
+        g.moveTo(0, -w * 0.75); g.lineTo(b, -w * 0.75);
+        g.moveTo(0, -w * 0.95); g.lineTo(b, -w * 0.95);
+        g.stroke();
+      }
+    }, o);
+    labelNear(g, m, o, 22);
+    return m;
+  };
+
+  D.diode = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const m = between(g, x1, y1, x2, y2, o.len || 26, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.fillStyle = o.on ? (o.onColor || t.warn) : o.fill || 'transparent';
+      g.lineWidth = 2.5;
+      const s = 11;
+      g.beginPath();
+      g.moveTo(0, -s); g.lineTo(0, s); g.lineTo(b * 0.8, 0); g.closePath();
+      if (o.on || o.fill) g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(b * 0.8, -s); g.lineTo(b * 0.8, s);
+      if (o.zener) { g.moveTo(b * 0.8, -s); g.lineTo(b * 0.8 - 5, -s - 4); g.moveTo(b * 0.8, s); g.lineTo(b * 0.8 + 5, s + 4); }
+      g.stroke();
+      g.beginPath();
+      g.moveTo(b * 0.8, 0); g.lineTo(b, 0);
+      g.stroke();
+      if (o.led) {
+        g.lineWidth = 1.6;
+        for (const dx of [2, 9]) {
+          g.beginPath();
+          g.moveTo(dx, -14); g.lineTo(dx + 8, -24);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(dx + 8, -24); g.lineTo(dx + 3, -22); g.lineTo(dx + 7, -19); g.closePath();
+          g.fillStyle = g.strokeStyle; g.fill();
+        }
+      }
+    }, o);
+    labelNear(g, m, o, 22);
+    return m;
+  };
+
+  /** Switch between two terminals; o.closed */
+  D.switch = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const m = between(g, x1, y1, x2, y2, o.len || 40, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.fillStyle = t.simBg;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(3, 0);
+      if (o.closed) g.lineTo(b - 3, 0);
+      else g.lineTo(b - 5, -14);
+      g.stroke();
+      for (const xx of [0, b]) {
+        g.beginPath();
+        g.arc(xx, 0, 3.2, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+    }, o);
+    labelNear(g, m, o, 20);
+    return m;
+  };
+
+  /** DC source (battery) between terminals; the + plate faces (x1,y1) unless o.flip. */
+  D.battery = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const m = between(g, x1, y1, x2, y2, 14, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      const long = 17, short = 9;
+      const plates = o.cells || 1;
+      const flip = !!o.flip;
+      const step = b / Math.max(1, plates * 2 - 1);
+      for (let k = 0; k < plates * 2; k++) {
+        const xx = Math.min(b, k * step);
+        const isLong = flip ? k % 2 === 1 : k % 2 === 0;
+        g.lineWidth = isLong ? 2.5 : 4;
+        g.beginPath();
+        g.moveTo(xx, -(isLong ? long : short));
+        g.lineTo(xx, isLong ? long : short);
+        g.stroke();
+      }
+      g.fillStyle = t.pos;
+      g.font = '600 13px ' + t.font;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('+', flip ? b + 9 : -9, -15);
+    }, o);
+    labelNear(g, m, o, 30);
+    return m;
+  };
+
+  /** AC source: circle with a sine. */
+  D.acSource = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const r = o.r || 16;
+    const m = between(g, x1, y1, x2, y2, r * 2, (b) => {
+      g.strokeStyle = o.color || t.wire;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(b / 2, 0, r, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let k = 0; k <= 20; k++) {
+        const xx = b / 2 - r * 0.6 + (k / 20) * r * 1.2;
+        const yy = -Math.sin((k / 20) * Math.PI * 2) * r * 0.35;
+        k ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+      }
+      g.stroke();
+    }, o);
+    labelNear(g, m, o, r + 14);
+    return m;
+  };
+
+  D.ground = function (g, x, y, o = {}) {
+    g.save();
+    g.strokeStyle = o.color || T().wire;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(x, y - 8); g.lineTo(x, y);
+    g.moveTo(x - 12, y); g.lineTo(x + 12, y);
+    g.moveTo(x - 7, y + 5); g.lineTo(x + 7, y + 5);
+    g.moveTo(x - 2.5, y + 10); g.lineTo(x + 2.5, y + 10);
+    g.stroke();
+    g.restore();
+  };
+
+  /** Lamp with glow; brightness 0..1. */
+  D.lamp = function (g, x, y, r, brightness = 0, o = {}) {
+    const t = T();
+    g.save();
+    if (brightness > 0.02) {
+      const gr = g.createRadialGradient(x, y, r * 0.2, x, y, r * (2 + brightness * 2));
+      gr.addColorStop(0, 'rgba(255,214,90,' + (0.75 * brightness) + ')');
+      gr.addColorStop(1, 'rgba(255,214,90,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(x, y, r * (2 + brightness * 2), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = brightness > 0.02 ? 'rgba(255,220,120,' + (0.35 + 0.65 * brightness) + ')' : t.panel;
+    g.strokeStyle = o.color || t.wire;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(x - r * 0.7, y - r * 0.7); g.lineTo(x + r * 0.7, y + r * 0.7);
+    g.moveTo(x + r * 0.7, y - r * 0.7); g.lineTo(x - r * 0.7, y + r * 0.7);
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.restore();
+  };
+
+  /** Round meter symbol with a letter (V, A, Ω). */
+  D.meterSymbol = function (g, x, y, letter, o = {}) {
+    const t = T();
+    const r = o.r || 15;
+    g.save();
+    g.fillStyle = t.simBg;
+    g.strokeStyle = o.color || t.accent;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+    D.label(g, letter, x, y + 0.5, { align: 'center', bold: true, color: o.color || t.accent, size: 14 });
+  };
+
+  /** Seven-segment style LCD readout box (digital multimeter display). */
+  D.lcd = function (g, x, y, w, h, text, o = {}) {
+    const t = T();
+    g.save();
+    D.roundRect(g, x, y, w, h, 6);
+    g.fillStyle = o.bg || (t.dark ? '#0f2418' : '#dfe9d2');
+    g.fill();
+    g.strokeStyle = t.line;
+    g.lineWidth = 1;
+    g.stroke();
+    g.restore();
+    D.label(g, text, x + w - 8, y + h / 2 + 1, { align: 'right', mono: true, bold: true, size: o.size || Math.min(22, h * 0.55), color: o.color || (t.dark ? '#7df0a8' : '#1d3b22') });
+    if (o.caption) D.label(g, o.caption, x + 8, y + h / 2, { size: 11, color: t.dark ? '#7df0a8' : '#1d3b22' });
+  };
+
+  /**
+   * Oscilloscope screen.
+   * D.scope(g, {x,y,w,h}, { divX:10, divY:8, traces:[{ fn:(t)=>v | points:[[t,v]], color, label }],
+   *   tSpan: seconds across the screen, vPerDiv: [volts/div per trace or one number], offsetDiv, cursorT, title })
+   */
+  D.scope = function (g, r, o = {}) {
+    const t = T();
+    const divX = o.divX || 10;
+    const divY = o.divY || 8;
+    g.save();
+    D.roundRect(g, r.x, r.y, r.w, r.h, 8);
+    g.fillStyle = t.scopeBg;
+    g.fill();
+    g.clip();
+    // grid
+    g.strokeStyle = t.scopeGrid;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let i = 0; i <= divX; i++) {
+      const x = Math.round(r.x + (i * r.w) / divX) + 0.5;
+      g.moveTo(x, r.y); g.lineTo(x, r.y + r.h);
+    }
+    for (let j = 0; j <= divY; j++) {
+      const y = Math.round(r.y + (j * r.h) / divY) + 0.5;
+      g.moveTo(r.x, y); g.lineTo(r.x + r.w, y);
+    }
+    g.stroke();
+    g.strokeStyle = t.scopeText;
+    g.globalAlpha = 0.5;
+    g.beginPath();
+    g.moveTo(r.x, r.y + r.h / 2 + 0.5); g.lineTo(r.x + r.w, r.y + r.h / 2 + 0.5);
+    g.moveTo(r.x + r.w / 2 + 0.5, r.y); g.lineTo(r.x + r.w / 2 + 0.5, r.y + r.h);
+    g.stroke();
+    g.globalAlpha = 1;
+    const tSpan = o.tSpan || 1;
+    const t0 = o.t0 || 0;
+    (o.traces || []).forEach((tr, k) => {
+      const vpd = Array.isArray(o.vPerDiv) ? o.vPerDiv[k] : tr.vPerDiv || o.vPerDiv || 1;
+      const off = (tr.offsetDiv || 0) * (r.h / divY);
+      const toY = (v) => r.y + r.h / 2 - off - (v / vpd) * (r.h / divY);
+      g.strokeStyle = tr.color || [t.trace1, t.trace2, t.trace3, t.trace4][k % 4];
+      g.lineWidth = tr.width || 2.2;
+      g.shadowColor = g.strokeStyle;
+      g.shadowBlur = t.dark ? 6 : 3;
+      g.beginPath();
+      if (tr.fn) {
+        const N = Math.max(60, Math.floor(r.w / (tr.res || 1.5)));
+        const limit = tr.until == null ? 1 : Math.max(0, Math.min(1, (tr.until - t0) / tSpan));
+        for (let i = 0; i <= N * limit; i++) {
+          const tt = t0 + (i / N) * tSpan;
+          const x = r.x + (i / N) * r.w;
+          const y = toY(tr.fn(tt));
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+      } else if (tr.points) {
+        tr.points.forEach(([tt, v], i) => {
+          const x = r.x + ((tt - t0) / tSpan) * r.w;
+          const y = toY(v);
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        });
+      }
+      g.stroke();
+      g.shadowBlur = 0;
+      if (tr.label) D.label(g, tr.label, r.x + 8, r.y + 12 + k * 16, { size: 11, color: g.strokeStyle, mono: true, bold: true });
+    });
+    if (o.cursorT != null) {
+      const x = r.x + ((o.cursorT - t0) / tSpan) * r.w;
+      g.strokeStyle = t.scopeText;
+      g.setLineDash([4, 4]);
+      g.beginPath();
+      g.moveTo(x, r.y); g.lineTo(x, r.y + r.h);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.restore();
+    if (o.footer) D.label(g, o.footer, r.x + r.w - 8, r.y + r.h - 10, { align: 'right', size: 11, mono: true, color: t.scopeText });
+  };
+
+  /**
+   * Logic gate symbol. type: AND OR NOT BUF NAND NOR XOR XNOR. (x,y) is the top-left of a w×h box.
+   * Returns pin positions {ins:[[x,y]...], out:[x,y]}. o: {inputs, fill, color, out (0/1 to colour the output)}
+   */
+  D.gate = function (g, type, x, y, w = 70, h = 50, o = {}) {
+    const t = T();
+    type = String(type).toUpperCase();
+    const n = o.inputs || (type === 'NOT' || type === 'BUF' ? 1 : 2);
+    const inv = /^(NOT|NAND|NOR|XNOR)$/.test(type);
+    const base = type.replace(/^N(?=AND|OR)/, '').replace('XNOR', 'XOR').replace('NOT', 'BUF');
+    const bw = inv ? w - 10 : w; // body width without bubble
+    g.save();
+    g.lineWidth = 2.5;
+    g.strokeStyle = o.color || t.ink;
+    g.fillStyle = o.fill || t.panel;
+    g.beginPath();
+    if (base === 'AND') {
+      g.moveTo(x, y);
+      g.lineTo(x + bw - h / 2, y);
+      g.arc(x + bw - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
+      g.lineTo(x, y + h);
+      g.closePath();
+    } else if (base === 'OR' || base === 'XOR') {
+      const xo = base === 'XOR' ? 7 : 0;
+      g.moveTo(x + xo, y);
+      g.quadraticCurveTo(x + xo + bw * 0.55, y, x + bw, y + h / 2);
+      g.quadraticCurveTo(x + xo + bw * 0.55, y + h, x + xo, y + h);
+      g.quadraticCurveTo(x + xo + bw * 0.25, y + h / 2, x + xo, y);
+      g.closePath();
+    } else {
+      g.moveTo(x, y);
+      g.lineTo(x + bw, y + h / 2);
+      g.lineTo(x, y + h);
+      g.closePath();
+    }
+    g.fill();
+    g.stroke();
+    if (base === 'XOR') {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + bw * 0.25, y + h / 2, x, y + h);
+      g.stroke();
+    }
+    if (inv) {
+      g.beginPath();
+      g.arc(x + bw + 5, y + h / 2, 5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+    const ins = [];
+    for (let i = 0; i < n; i++) {
+      const yy = n === 1 ? y + h / 2 : y + (h * (i + 1)) / (n + 1);
+      let xx = x;
+      if (base === 'OR' || base === 'XOR') {
+        // point on the curved back edge (quadratic Bézier, control at 25 % of the body width)
+        const f = (yy - y) / h;
+        xx = x + (base === 'XOR' ? 7 : 0) + 2 * f * (1 - f) * bw * 0.25;
+      }
+      ins.push([xx, yy]);
+    }
+    if (o.label) D.label(g, o.label, x + w / 2 - 6, y + h + 14, { align: 'center', size: 11, color: t.muted });
+    return { ins, out: [x + w, y + h / 2] };
+  };
+
+  /** Logic level wire colouring helper: returns colour for 0/1/undefined. */
+  D.levelColor = (v) => (v === 1 || v === true ? T().high : v === 0 || v === false ? T().low : T().muted);
+
+  /** Small round LED indicator. */
+  D.led = function (g, x, y, r, on, color) {
+    const t = T();
+    const c = color || t.high;
+    g.save();
+    if (on) {
+      g.shadowColor = c;
+      g.shadowBlur = 14;
+    }
+    g.fillStyle = on ? c : t.dark ? '#26303f' : '#d5dae3';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.shadowBlur = 0;
+    g.strokeStyle = t.line;
+    g.lineWidth = 1;
+    g.stroke();
+    g.restore();
+  };
+
+  /**
+   * Timing diagram. signals: [{name, values:[0,1,...] (one per slot) , color, bus: false}]
+   * o: {slots, cursor (slot index, fractional ok), labelWidth, clockEdges: true}
+   */
+  D.timing = function (g, r, signals, o = {}) {
+    const t = T();
+    const lw = o.labelWidth || 58;
+    const slots = o.slots || Math.max(...signals.map((s) => s.values.length));
+    const rowH = r.h / signals.length;
+    const sw = (r.w - lw) / slots;
+    g.save();
+    // slot grid
+    g.strokeStyle = t.grid;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let i = 0; i <= slots; i++) {
+      const xx = Math.round(r.x + lw + i * sw) + 0.5;
+      g.moveTo(xx, r.y); g.lineTo(xx, r.y + r.h);
+    }
+    g.stroke();
+    signals.forEach((s, k) => {
+      const top = r.y + k * rowH + rowH * 0.2;
+      const bot = r.y + (k + 1) * rowH - rowH * 0.2;
+      D.label(g, s.name, r.x + 4, (top + bot) / 2, { size: 12, bold: true, mono: true, color: s.color || t.ink });
+      g.strokeStyle = s.color || t.trace2;
+      g.lineWidth = 2.2;
+      if (s.bus) {
+        for (let i = 0; i < s.values.length; i++) {
+          const x0 = r.x + lw + i * sw, x1 = x0 + sw;
+          const changed = i === 0 || s.values[i] !== s.values[i - 1];
+          const ends = i === s.values.length - 1 || s.values[i + 1] !== s.values[i];
+          g.beginPath();
+          g.moveTo(x0 + (changed ? 4 : 0), top);
+          g.lineTo(x1 - (ends ? 4 : 0), top);
+          if (ends) g.lineTo(x1, (top + bot) / 2);
+          g.moveTo(x0 + (changed ? 4 : 0), bot);
+          g.lineTo(x1 - (ends ? 4 : 0), bot);
+          if (ends) g.lineTo(x1, (top + bot) / 2);
+          if (changed) { g.moveTo(x0, (top + bot) / 2); g.lineTo(x0 + 4, top); g.moveTo(x0, (top + bot) / 2); g.lineTo(x0 + 4, bot); }
+          g.stroke();
+          if (changed && s.values[i] != null) D.label(g, String(s.values[i]), x0 + 7, (top + bot) / 2, { size: 11, mono: true, color: s.color || t.trace2 });
+        }
+        return;
+      }
+      g.beginPath();
+      s.values.forEach((v, i) => {
+        const x0 = r.x + lw + i * sw;
+        const yy = v ? top : bot;
+        if (v == null) return;
+        if (i === 0) g.moveTo(x0, yy);
+        else g.lineTo(x0, yy);
+        g.lineTo(x0 + sw, yy);
+      });
+      g.stroke();
+    });
+    if (o.cursor != null) {
+      const xx = r.x + lw + o.cursor * sw;
+      g.strokeStyle = t.accent;
+      g.lineWidth = 1.5;
+      g.setLineDash([4, 3]);
+      g.beginPath();
+      g.moveTo(xx, r.y); g.lineTo(xx, r.y + r.h);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.restore();
+    return { slotWidth: sw, labelWidth: lw };
+  };
+
+  /** Plot axes with ticks; returns mapping functions. */
+  D.axes = function (g, r, o = {}) {
+    const t = T();
+    const [x0, x1] = o.x || [0, 1];
+    const [y0, y1] = o.y || [0, 1];
+    const X = (v) => r.x + ((v - x0) / (x1 - x0)) * r.w;
+    const Y = (v) => r.y + r.h - ((v - y0) / (y1 - y0)) * r.h;
+    g.save();
+    if (o.grid !== false) {
+      g.strokeStyle = t.grid;
+      g.lineWidth = 1;
+      g.beginPath();
+      const nx = o.ticksX || 5, ny = o.ticksY || 4;
+      for (let i = 0; i <= nx; i++) { const xx = Math.round(r.x + (i * r.w) / nx) + 0.5; g.moveTo(xx, r.y); g.lineTo(xx, r.y + r.h); }
+      for (let j = 0; j <= ny; j++) { const yy = Math.round(r.y + (j * r.h) / ny) + 0.5; g.moveTo(r.x, yy); g.lineTo(r.x + r.w, yy); }
+      g.stroke();
+    }
+    g.strokeStyle = t.muted;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    const ax = Math.max(r.x, Math.min(r.x + r.w, X(0)));
+    const ay = Math.max(r.y, Math.min(r.y + r.h, Y(0)));
+    g.moveTo(r.x, ay); g.lineTo(r.x + r.w, ay);
+    g.moveTo(ax, r.y); g.lineTo(ax, r.y + r.h);
+    g.stroke();
+    g.restore();
+    const nx = o.ticksX || 5, ny = o.ticksY || 4;
+    if (o.tickLabels !== false) {
+      for (let i = 0; i <= nx; i++) {
+        const v = x0 + ((x1 - x0) * i) / nx;
+        D.label(g, o.fmtX ? o.fmtX(v) : EL.util.sig(v, 3), r.x + (i * r.w) / nx, r.y + r.h + 12, { align: 'center', size: 10.5, color: t.muted, mono: true });
+      }
+      for (let j = 0; j <= ny; j++) {
+        const v = y0 + ((y1 - y0) * j) / ny;
+        D.label(g, o.fmtY ? o.fmtY(v) : EL.util.sig(v, 3), r.x - 5, r.y + r.h - (j * r.h) / ny, { align: 'right', size: 10.5, color: t.muted, mono: true });
+      }
+    }
+    if (o.xLabel) D.label(g, o.xLabel, r.x + r.w, r.y + r.h + 27, { align: 'right', size: 12, color: t.muted });
+    if (o.yLabel) D.label(g, o.yLabel, r.x + 2, r.y - 10, { size: 12, color: t.muted });
+    return { X, Y };
+  };
+
+  /** Plot a function or point list inside axes mapping. */
+  D.plot = function (g, map, pts, o = {}) {
+    g.save();
+    g.strokeStyle = o.color || T().accent;
+    g.lineWidth = o.width || 2.2;
+    if (o.dash) g.setLineDash(o.dash);
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(map.X(x), map.Y(y)) : g.moveTo(map.X(x), map.Y(y))));
+    g.stroke();
+    g.restore();
+  };
+})();

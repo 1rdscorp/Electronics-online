@@ -1,0 +1,207 @@
+/* Electronics Online — lesson block renderer.
+ *
+ * Block types (each is an object in lesson.blocks):
+ *   {type:'text', md}                                   markdown paragraph(s)
+ *   {type:'formula', tex, caption, where:[['V','voltage, volts'], ...]}
+ *   {type:'callout', kind:'tip'|'note'|'warning'|'key'|'book', title, md}
+ *   {type:'sim', id, params, caption}                    animation / interactive (see sim.js)
+ *   {type:'example', title, problem, steps:[md], answer}  worked example revealed step by step
+ *   {type:'check', question:{...}}                       inline quick-check question
+ *   {type:'figure', svg, caption}                        inline SVG drawing
+ *   {type:'steps', title, items:[{title, md}]}           numbered process (e.g. how a cap charges)
+ *   {type:'reveal', title, md}                           collapsible "dig deeper"
+ *   {type:'compare', items:[{title, md}, {title, md}]}   side-by-side comparison
+ *   {type:'keypoints', items:[md]}                       summary list
+ *   {type:'code', lang, code, caption}                   HDL / code listing
+ *   {type:'table', head:[...], rows:[[...]], caption}    data table (cells are inline markdown)
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const { h } = EL.util;
+
+  const R = (EL.blocks = {});
+
+  R.text = (b) => h('div.blk-text.prose', { html: EL.md(b.md) });
+
+  R.formula = (b) => {
+    const el = h('div.blk-formula');
+    el.appendChild(h('div.fx-block', { html: EL.fx(b.tex, true) }));
+    if (b.caption) el.appendChild(h('div.fx-caption', { html: EL.inline(b.caption) }));
+    if (b.where && b.where.length) {
+      const dl = h('dl.fx-where');
+      b.where.forEach(([sym, desc]) => {
+        dl.appendChild(h('dt', { html: EL.fx(sym) }));
+        dl.appendChild(h('dd', { html: EL.inline(desc) }));
+      });
+      el.appendChild(dl);
+    }
+    return el;
+  };
+
+  const CALLOUT = { tip: ['bulb', 'Tip'], note: ['info', 'Note'], warning: ['warn', 'Careful'], key: ['key', 'Key idea'], book: ['book', 'In the books'], safety: ['warn', 'Safety'] };
+  R.callout = (b) => {
+    const [ic, def] = CALLOUT[b.kind] || CALLOUT.note;
+    return h('aside.blk-callout.callout-' + (b.kind || 'note'),
+      h('div.callout-head', { html: EL.icon(ic) + '<span>' + EL.util.esc(b.title || def) + '</span>' }),
+      h('div.prose', { html: EL.md(b.md) }));
+  };
+
+  R.sim = (b) => {
+    const el = h('div.blk-sim');
+    // mount after insertion so the canvas can measure its width
+    el._mount = () => EL.simHost.mount(el, b.id, { params: b.params, caption: b.caption, title: b.title });
+    return el;
+  };
+
+  R.example = (b) => {
+    const el = h('div.blk-example');
+    el.appendChild(h('div.ex-head', { html: EL.icon('pencil') + '<span>' + EL.util.esc(b.title || 'Worked example') + '</span>' }));
+    el.appendChild(h('div.ex-problem.prose', { html: EL.md(b.problem) }));
+    const steps = h('ol.ex-steps');
+    (b.steps || []).forEach((s) => {
+      const li = h('li.prose', { html: EL.md(s) });
+      li.hidden = true;
+      steps.appendChild(li);
+    });
+    el.appendChild(steps);
+    const ans = h('div.ex-answer.prose', { html: b.answer ? '<b>Answer:</b> ' + EL.inline(b.answer) : '' });
+    ans.hidden = true;
+    el.appendChild(ans);
+    const btns = h('div.ex-btns');
+    let shown = 0;
+    const total = (b.steps || []).length;
+    const next = EL.ui.button(total ? 'Show first step' : 'Show answer', () => {
+      if (shown < total) {
+        steps.children[shown].hidden = false;
+        shown++;
+      } else ans.hidden = false;
+      if (shown >= total) {
+        if (!ans.hidden || !b.answer) { next.hidden = true; all.hidden = true; }
+        else next.querySelector('span').textContent = 'Show answer';
+      } else next.querySelector('span').textContent = 'Next step (' + (shown + 1) + ' of ' + total + ')';
+    }, 'small');
+    const all = EL.ui.button('Show all', () => {
+      Array.from(steps.children).forEach((c) => (c.hidden = false));
+      ans.hidden = false;
+      next.hidden = true;
+      all.hidden = true;
+    }, 'small ghost');
+    btns.append(next, all);
+    el.appendChild(btns);
+    el.appendChild(h('p.ex-try.muted', 'Try it yourself first, then reveal one step at a time.'));
+    return el;
+  };
+
+  R.check = (b) => {
+    const el = h('div.blk-check');
+    el.appendChild(h('div.check-head', { html: EL.icon('target') + '<span>Quick check</span>' }));
+    const q = EL.quiz.resolve(b.question || b);
+    const r = EL.quiz.render(q, { instant: true });
+    el.appendChild(r.el);
+    const btn = EL.ui.button('Check', () => r.answered() && (r.grade(), (btn.hidden = true)), 'small primary');
+    btn.disabled = true;
+    r.el.addEventListener('qchange', () => (btn.disabled = !r.answered()));
+    r.el.addEventListener('qsubmit', () => btn.click());
+    if (q.type === 'mcq' || q.type === 'tf') btn.hidden = true; // instant on click
+    el.appendChild(btn);
+    return el;
+  };
+
+  R.figure = (b) => {
+    const el = h('figure.blk-figure');
+    const art = h('div.fig-art', { html: b.source === 'custom' ? EL.sanitizeSvg(b.svg) : b.svg || '' });
+    el.appendChild(art);
+    if (b.caption) el.appendChild(h('figcaption', { html: EL.inline(b.caption) }));
+    return el;
+  };
+
+  R.steps = (b) => {
+    const el = h('div.blk-steps');
+    if (b.title) el.appendChild(h('h4', b.title));
+    const ol = h('ol.step-list');
+    (b.items || []).forEach((it, i) => {
+      ol.appendChild(h('li', h('span.step-n', String(i + 1)), h('div', it.title ? h('b', it.title) : null, h('div.prose', { html: EL.md(it.md) }))));
+    });
+    el.appendChild(ol);
+    return el;
+  };
+
+  R.reveal = (b) => h('details.blk-reveal', h('summary', { html: EL.icon('chevron') + '<span>' + EL.util.esc(b.title || 'Dig deeper') + '</span>' }), h('div.prose', { html: EL.md(b.md) }));
+
+  R.compare = (b) => {
+    const el = h('div.blk-compare');
+    (b.items || []).forEach((it) => el.appendChild(h('div.cmp-col', h('h4', { html: EL.inline(it.title || '') }), h('div.prose', { html: EL.md(it.md) }))));
+    return el;
+  };
+
+  R.keypoints = (b) => {
+    const el = h('div.blk-keypoints');
+    el.appendChild(h('div.kp-head', { html: EL.icon('key') + '<span>' + EL.util.esc(b.title || 'Key points') + '</span>' }));
+    el.appendChild(h('ul', (b.items || []).map((t) => h('li', { html: EL.inline(t) }))));
+    return el;
+  };
+
+  R.code = (b) => {
+    const pre = h('pre.code', { 'data-lang': b.lang || '' }, h('code', b.code || ''));
+    const copy = h('button.icon-btn.code-copy', { type: 'button', 'aria-label': 'Copy code', title: 'Copy', html: EL.icon('copy') });
+    copy.onclick = () => EL.ui.copy(b.code || '');
+    const el = h('figure.blk-code', h('div.code-head', h('span', (b.lang || 'code').toUpperCase()), copy), pre);
+    if (b.caption) el.appendChild(h('figcaption', { html: EL.inline(b.caption) }));
+    return el;
+  };
+
+  R.table = (b) => {
+    const t = h('table.md-table');
+    if (b.head) t.appendChild(h('thead', h('tr', b.head.map((c) => h('th', { html: EL.inline(String(c)) })))));
+    t.appendChild(h('tbody', (b.rows || []).map((r) => h('tr', r.map((c) => h('td', { html: EL.inline(String(c)) }))))));
+    const el = h('figure.blk-table', h('div.table-wrap', t));
+    if (b.caption) el.appendChild(h('figcaption', { html: EL.inline(b.caption) }));
+    return el;
+  };
+
+  /** Render all blocks of a lesson into container; mounts sims after insertion. */
+  EL.renderBlocks = function (container, blocks, source) {
+    const mounts = [];
+    (blocks || []).forEach((b, i) => {
+      const fn = R[b.type];
+      let el;
+      try {
+        el = fn ? fn(Object.assign({ source }, b)) : h('div.blk-unknown', 'Unknown block type: ' + b.type);
+      } catch (e) {
+        console.error('Block ' + i + ' failed', e);
+        el = h('div.blk-unknown', 'This part of the lesson could not be shown (' + e.message + ').');
+      }
+      el.classList.add('blk');
+      container.appendChild(el);
+      if (el._mount) mounts.push(el._mount);
+    });
+    mounts.forEach((m) => m());
+  };
+
+  /** Glossary tooltips: clicking a [[term]] link shows the definition. */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a.gloss');
+    if (!a) return;
+    e.preventDefault();
+    const term = a.dataset.term;
+    const g = EL.registry.glossary[term.toLowerCase()];
+    document.querySelectorAll('.gloss-pop').forEach((p) => p.remove());
+    const pop = h('div.gloss-pop', { role: 'tooltip' });
+    pop.innerHTML = g
+      ? '<b>' + EL.util.esc(g.term) + '</b><div>' + EL.md(g.def) + '</div><a href="#glossary" class="small">Open glossary</a>'
+      : '<b>' + EL.util.esc(term) + '</b><div class="muted">No glossary entry yet.</div>';
+    document.body.appendChild(pop);
+    const r = a.getBoundingClientRect();
+    const pw = Math.min(320, window.innerWidth - 24);
+    pop.style.width = pw + 'px';
+    pop.style.left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + window.scrollX)) + 'px';
+    pop.style.top = r.bottom + window.scrollY + 6 + 'px';
+    const close = (ev) => {
+      if (ev.target.closest && ev.target.closest('.gloss-pop') && !ev.target.closest('a')) return;
+      pop.remove();
+      document.removeEventListener('mousedown', close, true);
+    };
+    setTimeout(() => document.addEventListener('mousedown', close, true), 0);
+  });
+})();

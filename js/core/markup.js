@@ -1,0 +1,266 @@
+/* Electronics Online — formula renderer (EL.fx) and mini-markdown (EL.md).
+ * Both escape all HTML first, so content can never inject scripts.
+ *
+ * Formula syntax (a small LaTeX subset):
+ *   X_C = \frac{1}{2\pi f C}      subscripts  _x  _{xy}   superscripts ^2 ^{-3}
+ *   \sqrt{R^2 + X^2}  \overline{A+B}  \text{ mA}  \Omega \mu \pi \tau \theta ...
+ *   \times \cdot \approx \neq \le \ge \pm \to \angle \deg \infty \parallel
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const esc = EL.util.esc;
+
+  const SYM = {
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', varepsilon: 'ε', eta: 'η',
+    theta: 'θ', Theta: 'Θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', Sigma: 'Σ', tau: 'τ',
+    phi: 'φ', Phi: 'Φ', omega: 'ω', Omega: 'Ω', chi: 'χ', psi: 'ψ',
+    times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', approx: '≈', neq: '≠', ne: '≠', le: '≤', leq: '≤',
+    ge: '≥', geq: '≥', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', leftrightarrow: '↔',
+    infty: '∞', angle: '∠', deg: '°', circ: '°', parallel: '∥', propto: '∝', sum: 'Σ', int: '∫',
+    oplus: '⊕', odot: '⊙', partial: '∂', cdots: '⋯', ldots: '…', quad: ' ', ',': ' ', ' ': ' ',
+    land: '∧', lor: '∨', neg: '¬', uparrow: '↑', downarrow: '↓', star: '⋆', prime: '′', percent: '%',
+  };
+
+  /** Parse a brace group starting at s[i] === '{'. Returns [content, nextIndex]. */
+  function group(s, i) {
+    if (s[i] !== '{') {
+      // single token
+      if (s[i] === '\\') {
+        const m = s.slice(i).match(/^\\([A-Za-z]+|.)/);
+        return [m[0], i + m[0].length];
+      }
+      return [s[i] || '', i + 1];
+    }
+    let depth = 0;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === '{') depth++;
+      else if (s[j] === '}') {
+        depth--;
+        if (depth === 0) return [s.slice(i + 1, j), j + 1];
+      }
+    }
+    return [s.slice(i + 1), s.length];
+  }
+
+  function fxInner(s, upright) {
+    let out = '';
+    let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === '\\') {
+        const m = s.slice(i).match(/^\\([A-Za-z]+|.)/);
+        const name = m[1];
+        i += m[0].length;
+        if (name === 'frac') {
+          const [a, i2] = group(s, skipWs(s, i));
+          const [b, i3] = group(s, skipWs(s, i2));
+          i = i3;
+          out += '<span class="fx-frac"><span class="fx-num">' + fxInner(a, upright) + '</span><span class="fx-den">' + fxInner(b, upright) + '</span></span>';
+        } else if (name === 'sqrt') {
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          out += '<span class="fx-sqrt"><span class="fx-rad">√</span><span class="fx-sq">' + fxInner(a, upright) + '</span></span>';
+        } else if (name === 'overline' || name === 'bar' || name === 'not') {
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          out += '<span class="fx-ovl">' + fxInner(a, upright) + '</span>';
+        } else if (name === 'text' || name === 'mathrm' || name === 'mathrm' || name === 'unit') {
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          out += '<span class="fx-text">' + esc(a) + '</span>';
+        } else if (name === 'mathbf' || name === 'bold') {
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          out += '<b>' + fxInner(a, upright) + '</b>';
+        } else if (name === 'color') {
+          const [col, i2] = group(s, skipWs(s, i));
+          const [a, i3] = group(s, skipWs(s, i2));
+          i = i3;
+          const safe = /^[a-z]+$|^#[0-9a-f]{3,6}$/i.test(col) ? col : 'inherit';
+          const cls = /^(analog|digital|good|bad|warn|accent)$/.test(col) ? ' class="fx-c-' + col + '"' : ' style="color:' + safe + '"';
+          out += '<span' + cls + '>' + fxInner(a, upright) + '</span>';
+        } else if (name === 'left' || name === 'right') {
+          // \left( \right) — just output the delimiter
+        } else if (name in SYM) {
+          out += '<span class="fx-sym">' + SYM[name] + '</span>';
+        } else if (name === '{' || name === '}' || name === '\\' || name === '_' || name === '^' || name === '$' || name === '%' || name === '&' || name === '#') {
+          out += esc(name);
+        } else {
+          out += esc('\\' + name);
+        }
+      } else if (c === '_' || c === '^') {
+        const [a, i2] = group(s, i + 1);
+        i = i2;
+        const tag = c === '_' ? 'sub' : 'sup';
+        out += '<' + tag + '>' + fxInner(a, c === '_' ? true : upright) + '</' + tag + '>';
+      } else if (c === '{' || c === '}') {
+        // bare grouping braces
+        if (c === '{') {
+          const [a, i2] = group(s, i);
+          i = i2;
+          out += fxInner(a, upright);
+        } else i++;
+      } else if (/[A-Za-z]/.test(c)) {
+        const m = s.slice(i).match(/^[A-Za-z]+/)[0];
+        i += m.length;
+        if (!upright && m.length === 1) out += '<i>' + m + '</i>';
+        else out += m;
+      } else if (c === '*') {
+        out += '<span class="fx-sym">·</span>';
+        i++;
+      } else if (c === '-') {
+        out += '−';
+        i++;
+      } else if (c === '=' || c === '+' || c === '<' || c === '>') {
+        out += '<span class="fx-op">' + esc(c) + '</span>';
+        i++;
+      } else if (c === '~') {
+        out += '&nbsp;';
+        i++;
+      } else {
+        out += esc(c);
+        i++;
+      }
+    }
+    return out;
+  }
+  function skipWs(s, i) {
+    while (s[i] === ' ') i++;
+    return i;
+  }
+
+  /** Render a formula string to HTML. */
+  EL.fx = function (tex, display) {
+    return '<span class="fx' + (display ? ' fx-display' : '') + '">' + fxInner(String(tex || ''), false) + '</span>';
+  };
+
+  /* --------------------------------------------------------------- markdown */
+  function inline(text) {
+    // Protect formulas and code spans first.
+    const stash = [];
+    const keep = (html) => '\u0000' + (stash.push(html) - 1) + '\u0000';
+    let t = String(text);
+    t = t.replace(/`([^`]+)`/g, (_, c) => keep('<code>' + esc(c) + '</code>'));
+    t = t.replace(/\$([^$]+)\$/g, (_, f) => keep(EL.fx(f)));
+    t = esc(t);
+    t = t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, term, label) => {
+      const key = term.trim();
+      return '<a class="gloss" href="#glossary" data-term="' + key + '">' + (label || key) + '</a>';
+    });
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+      const u = url.replace(/&amp;/g, '&');
+      if (!/^(https?:\/\/|#|mailto:)/i.test(u)) return label;
+      const ext = /^https?:/i.test(u);
+      return '<a href="' + esc(u) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + label + '</a>';
+    });
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>');
+    t = t.replace(/==([^=]+)==/g, '<mark>$1</mark>');
+    t = t.replace(/\u0000(\d+)\u0000/g, (_, n) => stash[+n]);
+    return t;
+  }
+  EL.inline = inline;
+
+  function table(lines) {
+    const split = (l) =>
+      l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+    const head = split(lines[0]);
+    const aligns = split(lines[1]).map((c) => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : ''));
+    const body = lines.slice(2).map(split);
+    const cell = (tag, c, k) => '<' + tag + (aligns[k] ? ' style="text-align:' + aligns[k] + '"' : '') + '>' + inline(c) + '</' + tag + '>';
+    return (
+      '<div class="table-wrap"><table class="md-table"><thead><tr>' +
+      head.map((c, k) => cell('th', c, k)).join('') +
+      '</tr></thead><tbody>' +
+      body.map((r) => '<tr>' + r.map((c, k) => cell('td', c, k)).join('') + '</tr>').join('') +
+      '</tbody></table></div>'
+    );
+  }
+
+  /** Render a markdown string (subset) to HTML. */
+  EL.md = function (src) {
+    if (src == null) return '';
+    const lines = String(src).replace(/\r/g, '').split('\n');
+    let out = '';
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^\s*$/.test(line)) { i++; continue; }
+      // fenced code
+      const fence = line.match(/^```\s*(\w*)/);
+      if (fence) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+        i++;
+        out += '<pre class="code" data-lang="' + esc(fence[1]) + '"><code>' + esc(buf.join('\n')) + '</code></pre>';
+        continue;
+      }
+      // display formula
+      if (/^\s*\$\$/.test(line)) {
+        let f = line.replace(/^\s*\$\$/, '');
+        if (/\$\$\s*$/.test(f)) f = f.replace(/\$\$\s*$/, '');
+        else {
+          i++;
+          while (i < lines.length && !/\$\$\s*$/.test(lines[i])) f += ' ' + lines[i++];
+          if (i < lines.length) f += ' ' + lines[i].replace(/\$\$\s*$/, '');
+        }
+        i++;
+        out += '<div class="fx-block">' + EL.fx(f.trim(), true) + '</div>';
+        continue;
+      }
+      const hd = line.match(/^(#{2,4})\s+(.*)$/);
+      if (hd) {
+        const lvl = Math.min(4, hd[1].length + 1);
+        out += '<h' + lvl + '>' + inline(hd[2]) + '</h' + lvl + '>';
+        i++;
+        continue;
+      }
+      if (/^\s*\|/.test(line) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+        const buf = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) buf.push(lines[i++]);
+        out += table(buf);
+        continue;
+      }
+      if (/^\s*>\s?/.test(line)) {
+        const buf = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/, ''));
+        out += '<blockquote>' + EL.md(buf.join('\n')) + '</blockquote>';
+        continue;
+      }
+      if (/^\s*([-*]|\d+[.)])\s+/.test(line)) {
+        const ordered = /^\s*\d+[.)]\s+/.test(line);
+        const items = [];
+        while (i < lines.length && /^\s*([-*]|\d+[.)])\s+/.test(lines[i])) {
+          let item = lines[i].replace(/^\s*([-*]|\d+[.)])\s+/, '');
+          i++;
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+[.)])\s+/.test(lines[i])) item += ' ' + lines[i++].trim();
+          items.push(item);
+        }
+        const tag = ordered ? 'ol' : 'ul';
+        out += '<' + tag + '>' + items.map((it) => '<li>' + inline(it) + '</li>').join('') + '</' + tag + '>';
+        continue;
+      }
+      if (/^---+\s*$/.test(line)) { out += '<hr>'; i++; continue; }
+      // paragraph
+      const buf = [line];
+      i++;
+      while (
+        i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{2,4})\s/.test(lines[i]) && !/^```/.test(lines[i]) &&
+        !/^\s*([-*]|\d+[.)])\s+/.test(lines[i]) && !/^\s*\|/.test(lines[i]) && !/^\s*>/.test(lines[i]) && !/^\s*\$\$/.test(lines[i])
+      ) buf.push(lines[i++]);
+      out += '<p>' + inline(buf.join(' ')) + '</p>';
+    }
+    return out;
+  };
+
+  /** Remove scripts and event handlers from an SVG/HTML string written in Studio. */
+  EL.sanitizeSvg = function (s) {
+    return String(s || '')
+      .replace(/<\s*(script|iframe|object|embed|foreignObject)[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+      .replace(/<\s*(script|iframe|object|embed)[^>]*>/gi, '')
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src)\s*=\s*("|')\s*javascript:[^"']*\2/gi, '');
+  };
+})();

@@ -1,0 +1,372 @@
+/* Electronics Online — simulation host.
+ *
+ * A sim is registered with EL.sim(id, { title, kind, category, subcategory, description,
+ *   create(root, params, ctx) { ...; return { state(), set(patch), destroy() } } })
+ *
+ * The ctx object gives every sim the same toolkit:
+ *   ctx.canvas({height, aspect})  HiDPI canvas that tracks its container width
+ *   ctx.loop(fn(dt, t))           animation loop (respects speed, pause, reduced motion, visibility)
+ *   ctx.playbar(loop, {reset})    play / pause / step / reset / speed buttons
+ *   ctx.slider / toggle / select / segmented / button   controls added to the control row
+ *   ctx.readout(label)            live value display  -> .set(text)
+ *   ctx.note(md)                  narration text under the stage (markdown)
+ *   ctx.theme()                   palette read from CSS (updates with light/dark)
+ *   ctx.flow()                    +1 conventional current, −1 electron flow (learner setting)
+ *   ctx.emit(state)               tell listeners (guided labs) the state changed
+ *   ctx.onSettings(fn) / ctx.onCleanup(fn)
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const { h } = EL.util;
+
+  /* ------------------------------------------------------------ palette */
+  const VARS = [
+    'bg', 'panel', 'ink', 'muted', 'line', 'grid', 'accent', 'analog', 'digital', 'good', 'bad', 'warn', 'wire',
+    'electron', 'hole', 'pos', 'neg', 'field', 'copper', 'metal', 'silicon', 'ntype', 'ptype', 'oxide', 'glow',
+    'trace1', 'trace2', 'trace3', 'trace4', 'high', 'low', 'scopeBg', 'scopeGrid', 'scopeText', 'simBg',
+  ];
+  let palette = null;
+  function readPalette() {
+    const cs = getComputedStyle(document.documentElement);
+    const p = {};
+    VARS.forEach((v) => {
+      const name = '--c-' + v.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
+      p[v] = cs.getPropertyValue(name).trim() || '#888';
+    });
+    p.dark = EL.settings.isDark();
+    p.font = cs.getPropertyValue('--font-body').trim() || 'system-ui, sans-serif';
+    p.mono = cs.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace';
+    return p;
+  }
+  EL.theme = () => (palette = palette || readPalette());
+  EL.on('theme', () => (palette = null));
+  EL.on('settings', () => (palette = null));
+
+  /* ---------------------------------------------------------- the loop */
+  function makeLoop(fn, sim) {
+    let raf = 0;
+    let last = 0;
+    let running = false;
+    let t = 0;
+    let localSpeed = 1;
+    const subs = [];
+    const schedule = () => {
+      if (running && sim.visible && !document.hidden && !raf) raf = requestAnimationFrame(tick);
+    };
+    function tick(ts) {
+      raf = 0;
+      if (!running) return;
+      const dt = Math.min(0.05, Math.max(0, (ts - last) / 1000)) * EL.settings.get('animSpeed') * localSpeed;
+      last = ts;
+      t += dt;
+      try {
+        fn(dt, t);
+      } catch (e) {
+        console.error(e);
+        running = false;
+        return;
+      }
+      schedule();
+    }
+    const loop = {
+      get running() { return running; },
+      get t() { return t; },
+      set t(v) { t = v; },
+      get speed() { return localSpeed; },
+      set speed(v) { localSpeed = v; },
+      play() {
+        if (running) return;
+        running = true;
+        last = performance.now();
+        schedule();
+        subs.forEach((f) => f(true));
+      },
+      pause() {
+        running = false;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        subs.forEach((f) => f(false));
+      },
+      toggle() {
+        running ? loop.pause() : loop.play();
+      },
+      step(dt = 1 / 30) {
+        t += dt;
+        fn(dt, t);
+      },
+      redraw() {
+        fn(0, t);
+      },
+      wake() {
+        last = performance.now();
+        schedule();
+      },
+      onState(f) {
+        subs.push(f);
+      },
+    };
+    return loop;
+  }
+
+  /* ------------------------------------------------------------ mounting */
+  EL.simHost = {};
+
+  /**
+   * Mount sim `id` into `container`. opts: {params, compact, title, caption, hideHead}
+   * Returns the instance: {el, state(), set(patch), on(fn), destroy()}
+   */
+  EL.simHost.mount = function (container, id, opts = {}) {
+    const def = EL.registry.sims[id];
+    const wrap = h('figure.sim' + (opts.compact ? '.compact' : ''), { 'data-sim': id });
+    container.appendChild(wrap);
+    if (!def) {
+      wrap.classList.add('sim-missing');
+      wrap.innerHTML =
+        '<div class="sim-missing-box">' + EL.icon('chip') +
+        '<div><b>Interactive "' + EL.util.esc(id) + '" is not available yet.</b><br>' +
+        '<span class="muted">It is planned for a later stage of the course. The text above still covers the idea.</span></div></div>';
+      return { el: wrap, state: () => ({}), set() {}, on() {}, destroy() {} };
+    }
+    const params = Object.assign({}, def.defaults || {}, opts.params || {});
+    const kindLabel = { animation: 'Animation', interactive: 'Interactive', tool: 'Tool', bench: 'Lab bench' }[def.kind] || 'Interactive';
+    const head = h('div.sim-head');
+    const title = h('span.sim-title', opts.title || def.title || id);
+    const kind = h('span.sim-kind.kind-' + (def.kind || 'interactive'), kindLabel);
+    const maxBtn = h('button.icon-btn.sim-max-btn', { type: 'button', 'aria-label': 'Enlarge', title: 'Enlarge' });
+    maxBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    head.append(kind, title, maxBtn);
+    if (opts.hideHead) head.style.display = 'none';
+    const stage = h('div.sim-stage');
+    const note = h('div.sim-note');
+    const readouts = h('div.sim-readouts');
+    const controls = h('div.sim-controls');
+    wrap.append(head, stage, note, readouts, controls);
+    if (opts.caption) wrap.appendChild(h('figcaption', { html: EL.inline(opts.caption) }));
+
+    const cleanups = [];
+    const listeners = [];
+    const sim = { visible: true, loops: [], resizers: [] };
+    let inst = null;
+    let lastState = {};
+
+    maxBtn.addEventListener('click', () => {
+      const on = !wrap.classList.contains('sim-maxed');
+      wrap.classList.toggle('sim-maxed', on);
+      document.body.classList.toggle('has-maxed', on);
+      maxBtn.setAttribute('aria-label', on ? 'Restore size' : 'Enlarge');
+      setTimeout(() => sim.resizers.forEach((f) => f()), 30);
+    });
+    const onKey = (e) => {
+      if (e.key === 'Escape' && wrap.classList.contains('sim-maxed')) maxBtn.click();
+    };
+    document.addEventListener('keydown', onKey);
+    cleanups.push(() => document.removeEventListener('keydown', onKey));
+
+    // pause when scrolled off-screen
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((ents) => {
+        ents.forEach((en) => {
+          sim.visible = en.isIntersecting;
+          if (sim.visible) sim.loops.forEach((l) => l.wake());
+        });
+      });
+      io.observe(wrap);
+      cleanups.push(() => io.disconnect());
+    }
+    const onVis = () => !document.hidden && sim.loops.forEach((l) => l.wake());
+    document.addEventListener('visibilitychange', onVis);
+    cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
+
+    const addCtl = (node) => {
+      controls.appendChild(node);
+      return node;
+    };
+
+    const ctx = {
+      id,
+      params,
+      root: wrap,
+      stage,
+      controlsEl: controls,
+      settings: EL.settings,
+      util: EL.util,
+      draw: EL.draw,
+      theme: () => EL.theme(),
+      flow: () => (EL.settings.get('currentFlow') === 'electron' ? -1 : 1),
+      fmt: EL.util.fmt,
+
+      canvas(o = {}) {
+        const cv = h('canvas.sim-canvas');
+        const host = o.parent || stage;
+        host.appendChild(cv);
+        const g = cv.getContext('2d');
+        const box = { cv, g, W: 300, H: o.height || 260, dpr: 1 };
+        const fns = [];
+        const fit = () => {
+          const w = Math.max(200, host.clientWidth || 600);
+          let hh = o.aspect ? w / o.aspect : o.height || 260;
+          if (o.maxHeight) hh = Math.min(hh, o.maxHeight);
+          if (o.minHeight) hh = Math.max(hh, o.minHeight);
+          if (wrap.classList.contains('sim-maxed')) hh = Math.min(window.innerHeight * 0.62, w / (o.aspect || w / hh));
+          const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+          if (box.W === w && box.H === hh && box.dpr === dpr) return;
+          box.W = w;
+          box.H = hh;
+          box.dpr = dpr;
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(hh * dpr);
+          cv.style.height = hh + 'px';
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fns.forEach((f) => f(box));
+          sim.loops.forEach((l) => !l.running && l.redraw());
+        };
+        box.onResize = (f) => fns.push(f);
+        box.fit = fit;
+        box.clear = (color) => {
+          g.save();
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          if (color) {
+            g.fillStyle = color;
+            g.fillRect(0, 0, cv.width, cv.height);
+          } else g.clearRect(0, 0, cv.width, cv.height);
+          g.restore();
+        };
+        /** Pointer position in CSS px relative to the canvas. */
+        box.pos = (e) => {
+          const r = cv.getBoundingClientRect();
+          const p = e.touches ? e.touches[0] : e;
+          return { x: p.clientX - r.left, y: p.clientY - r.top };
+        };
+        sim.resizers.push(fit);
+        if ('ResizeObserver' in window) {
+          const ro = new ResizeObserver(() => fit());
+          ro.observe(host);
+          cleanups.push(() => ro.disconnect());
+        } else {
+          window.addEventListener('resize', fit);
+          cleanups.push(() => window.removeEventListener('resize', fit));
+        }
+        fit();
+        return box;
+      },
+
+      loop(fn) {
+        const l = makeLoop(fn, sim);
+        sim.loops.push(l);
+        cleanups.push(() => l.pause());
+        // initial frame, then autoplay unless the learner prefers reduced motion
+        setTimeout(() => {
+          if (!wrap.isConnected) return;
+          l.redraw();
+          if (EL.settings.get('motion') !== 'reduced' && opts.autoplay !== false && def.autoplay !== false) l.play();
+        }, 0);
+        return l;
+      },
+
+      playbar(loop, o = {}) {
+        const bar = h('div.playbar');
+        const play = h('button.icon-btn.pb-play', { type: 'button', 'aria-label': 'Play' });
+        const sync = () => {
+          play.innerHTML = EL.icon(loop.running ? 'pause' : 'play');
+          play.setAttribute('aria-label', loop.running ? 'Pause' : 'Play');
+        };
+        play.addEventListener('click', () => loop.toggle());
+        loop.onState(sync);
+        sync();
+        const step = h('button.icon-btn', { type: 'button', 'aria-label': 'Step forward', title: 'Step', html: EL.icon('step') });
+        step.addEventListener('click', () => {
+          loop.pause();
+          loop.step(o.stepDt || 1 / 15);
+        });
+        bar.append(play, step);
+        if (o.reset) {
+          const rs = h('button.icon-btn', { type: 'button', 'aria-label': 'Restart', title: 'Restart', html: EL.icon('reset') });
+          rs.addEventListener('click', () => {
+            o.reset();
+            loop.t = 0;
+            loop.redraw();
+          });
+          bar.appendChild(rs);
+        }
+        const sp = h('select.pb-speed', { 'aria-label': 'Animation speed' });
+        [[0.1, '0.1×'], [0.25, '0.25×'], [0.5, '0.5×'], [1, '1×'], [2, '2×'], [4, '4×']].forEach(([v, l]) => {
+          const op = h('option', { value: v }, l);
+          if (v === 1) op.selected = true;
+          sp.appendChild(op);
+        });
+        sp.addEventListener('change', () => (loop.speed = Number(sp.value)));
+        bar.appendChild(sp);
+        controls.insertBefore(bar, controls.firstChild);
+        return bar;
+      },
+
+      slider: (o) => addCtl(EL.ui.slider(o)),
+      toggle: (o) => addCtl(EL.ui.toggle(o)),
+      select: (o) => addCtl(EL.ui.select(o)),
+      segmented: (o) => addCtl(EL.ui.segmented(o)),
+      button: (label, fn, kind, icon) => addCtl(EL.ui.button(label, fn, kind || 'small', icon)),
+      group(label) {
+        const g = h('div.ctl-group', label ? h('span.ctl-group-label', label) : null);
+        controls.appendChild(g);
+        return g;
+      },
+      readout(label, o = {}) {
+        const v = h('b', o.value || '—');
+        const r = h('div.readout' + (o.big ? '.big' : ''), h('span', label), v);
+        if (o.color) r.style.setProperty('--ro', o.color);
+        readouts.appendChild(r);
+        r.set = (txt) => {
+          if (v.textContent !== String(txt)) v.textContent = txt;
+        };
+        return r;
+      },
+      note(md) {
+        note.innerHTML = md ? EL.md(md) : '';
+        note.style.display = md ? '' : 'none';
+      },
+      emit(state) {
+        lastState = Object.assign({}, lastState, state || {});
+        listeners.forEach((f) => f(lastState));
+      },
+      onSettings(fn) {
+        const off = EL.on('settings', fn);
+        const off2 = EL.on('theme', fn);
+        cleanups.push(off, off2);
+      },
+      onCleanup: (fn) => cleanups.push(fn),
+    };
+    note.style.display = 'none';
+
+    try {
+      inst = def.create(stage, params, ctx) || {};
+    } catch (e) {
+      console.error('Sim ' + id + ' failed:', e);
+      wrap.classList.add('sim-missing');
+      stage.innerHTML = '<div class="sim-missing-box">' + EL.icon('warn') + '<div><b>This interactive could not start.</b><br><span class="muted">' + EL.util.esc(e.message) + '</span></div></div>';
+      inst = {};
+    }
+    // redraw paused loops on theme / settings change
+    const offT = EL.on('theme', () => sim.loops.forEach((l) => !l.running && l.redraw()));
+    const offS = EL.on('settings', () => sim.loops.forEach((l) => !l.running && l.redraw()));
+    cleanups.push(offT, offS);
+
+    const api = {
+      el: wrap,
+      def,
+      ctx,
+      state: () => Object.assign({}, lastState, inst.state ? inst.state() : {}),
+      set: (patch) => inst.set && inst.set(patch),
+      on: (fn) => listeners.push(fn),
+      destroy() {
+        try { inst.destroy && inst.destroy(); } catch (e) { console.error(e); }
+        cleanups.forEach((f) => {
+          try { f(); } catch (e) { /* ignore */ }
+        });
+        document.body.classList.remove('has-maxed');
+      },
+    };
+    EL.ui.onCleanup(api.destroy);
+    return api;
+  };
+})();

@@ -1,0 +1,514 @@
+/* Electronics Online — core namespace, utilities, storage and content registry.
+ * Every other script attaches to window.EL. Content files only need the
+ * registration functions at the bottom of this file (EL.lesson, EL.lab, ...).
+ */
+(function () {
+  'use strict';
+  const EL = (window.EL = window.EL || {});
+  EL.version = '1.0.0';
+
+  /* ------------------------------------------------------------------ utils */
+  const U = (EL.util = {});
+
+  U.esc = (s) =>
+    String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  /** h('div.card#id', {attrs}, children...) — tiny DOM builder. */
+  U.h = function (sel, attrs, ...kids) {
+    const m = String(sel).match(/^([a-z0-9-]+)?((?:[.#][\w-]+)*)$/i) || [];
+    const node = document.createElement(m[1] || 'div');
+    (m[2] || '').replace(/([.#])([\w-]+)/g, (_, t, v) => {
+      if (t === '.') node.classList.add(v);
+      else node.id = v;
+    });
+    if (attrs && (typeof attrs !== 'object' || attrs instanceof Node || Array.isArray(attrs))) {
+      kids.unshift(attrs);
+      attrs = null;
+    }
+    if (attrs) {
+      for (const k in attrs) {
+        const v = attrs[k];
+        if (v == null || v === false) continue;
+        if (k === 'html') node.innerHTML = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k === 'class') node.className += (node.className ? ' ' : '') + v;
+        else if (k === 'style' && typeof v === 'object') Object.assign(node.style, v);
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else if (k === 'dataset') Object.assign(node.dataset, v);
+        else node.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    const add = (k) => {
+      if (k == null || k === false) return;
+      if (Array.isArray(k)) return k.forEach(add);
+      node.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+    };
+    kids.forEach(add);
+    return node;
+  };
+
+  U.clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  U.lerp = (a, b, t) => a + (b - a) * t;
+  U.uid = (p = 'id') => p + '-' + Math.random().toString(36).slice(2, 9);
+  U.debounce = (fn, ms = 150) => {
+    let t;
+    return (...a) => {
+      clearTimeout(t);
+      t = setTimeout(() => fn(...a), ms);
+    };
+  };
+  U.slug = (s) =>
+    String(s)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60);
+  U.shuffle = (arr, rng) => {
+    const a = arr.slice();
+    const r = rng ? () => rng.next() : Math.random;
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  U.today = () => {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  U.fmtTime = (sec) => {
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  };
+
+  /** Seeded random generator: rng.next() in [0,1), int(a,b), pick(arr), range(a,b,step). */
+  U.rng = function (seed) {
+    let s = (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) >>> 0 || 1;
+    const next = () => {
+      // mulberry32
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const api = {
+      seed: s,
+      next,
+      int: (a, b) => a + Math.floor(next() * (b - a + 1)),
+      pick: (arr) => arr[Math.floor(next() * arr.length)],
+      bool: (p = 0.5) => next() < p,
+      range: (a, b, step = 1) => a + step * Math.floor(next() * (Math.floor((b - a) / step) + 1)),
+      shuffle: (arr) => U.shuffle(arr, api),
+      /** A standard E-series resistor value in [min,max] ohms. */
+      resistor: (min = 100, max = 100000, series = 'E12') => {
+        const base = U.E[series] || U.E.E12;
+        const opts = [];
+        for (let dec = 1; dec <= 1e7; dec *= 10) base.forEach((b) => {
+          const v = Math.round(b * dec * 100) / 100;
+          if (v >= min && v <= max) opts.push(v);
+        });
+        return opts[Math.floor(next() * opts.length)];
+      },
+    };
+    return api;
+  };
+  U.E = {
+    E6: [1.0, 1.5, 2.2, 3.3, 4.7, 6.8],
+    E12: [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2],
+    E24: [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1],
+  };
+
+  /* -------------------------------------------- engineering number handling */
+  const PREFIX = [
+    [1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''],
+    [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f'],
+  ];
+  const PREFIX_VAL = { T: 1e12, G: 1e9, M: 1e6, k: 1e3, K: 1e3, '': 1, m: 1e-3, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6, n: 1e-9, p: 1e-12, f: 1e-15 };
+
+  /** Round to n significant figures and strip trailing zeros. */
+  U.sig = (v, n = 3) => {
+    if (!isFinite(v)) return String(v);
+    if (v === 0) return '0';
+    const r = Number(v.toPrecision(n));
+    return String(r);
+  };
+
+  /**
+   * Format a value with an SI prefix: U.fmt(0.0047,'F') -> "4.7 mF".
+   * Respects the "notation" setting unless opts.notation is given.
+   */
+  U.fmt = (v, unit = '', opts = {}) => {
+    const digits = opts.digits || 3;
+    const notation = opts.notation || (EL.settings && EL.settings.get('notation')) || 'engineering';
+    if (v == null || Number.isNaN(v)) return '—';
+    if (!isFinite(v)) return (v > 0 ? '∞' : '−∞') + (unit ? ' ' + unit : '');
+    const sp = unit ? ' ' : '';
+    if (v === 0) return '0' + sp + unit;
+    const a = Math.abs(v);
+    if (notation === 'scientific') {
+      const e = Math.floor(Math.log10(a));
+      const m = U.sig(v / 10 ** e, digits);
+      return (e === 0 ? m : m + ' × 10^' + e).replace('-', '−') + sp + unit;
+    }
+    if (notation === 'plain' || !unit) {
+      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace('-', '−') + sp + unit;
+    }
+    for (const [f, p] of PREFIX) {
+      if (a >= f * 0.9995) return U.sig(v / f, digits).replace('-', '−') + sp + p + unit;
+    }
+    return U.sig(v, digits) + sp + unit;
+  };
+
+  /** Shorthand for resistor values: 4700 -> "4.7 kΩ". */
+  U.ohm = (v) => U.fmt(v, 'Ω', { notation: 'engineering' });
+
+  /**
+   * Parse what a learner types: "4.7k", "2.5 mA", "3e-3", "1,5", "−2".
+   * Returns a Number or NaN. Unit letters after the prefix are ignored.
+   */
+  U.parseNum = (str, unit = '') => {
+    if (typeof str === 'number') return str;
+    let s = String(str || '').trim().replace(/−/g, '-').replace(/\s+/g, ' ');
+    if (!s) return NaN;
+    if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    s = s.replace(/×\s*10\^?/g, 'e').replace(/x\s*10\^/gi, 'e');
+    const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
+    if (!m) return NaN;
+    let num = parseFloat(m[1]);
+    let rest = m[2].trim();
+    if (!rest) return num;
+    const u = String(unit || '').trim();
+    if (u && rest === u) return num;
+    if (u && rest.toLowerCase() === u.toLowerCase() && rest.length > 1) return num;
+    const p = rest[0];
+    if (p in PREFIX_VAL) {
+      const after = rest.slice(1).trim();
+      // "m" alone when the unit itself is "m" (metres) is not a prefix
+      if (!(u === p && after === '')) {
+        if (!after || !u || after === u || after.toLowerCase() === u.toLowerCase() || /^[a-zΩω°%]+$/i.test(after)) return num * PREFIX_VAL[p];
+      }
+    }
+    if (/^(ohms?|Ω|v|volts?|a|amps?|hz|f|h|w|s|%)$/i.test(rest)) return num;
+    return num;
+  };
+
+  /** Compare a learner's numeric answer with the expected value. */
+  U.numEqual = (given, expected, tolerance = 0.02) => {
+    if (!isFinite(given)) return false;
+    if (expected === 0) return Math.abs(given) <= (tolerance < 1 ? 1e-9 + tolerance * 0.01 : tolerance);
+    return Math.abs(given - expected) <= Math.abs(expected) * tolerance + 1e-12;
+  };
+
+  /* ---------------------------------------------- safe expression evaluator */
+  /**
+   * U.evalExpr("V/R*1000", {V:5,R:1000}) -> 5. Supports + - * / ^ ( ),
+   * unary minus, constants pi and e, functions sqrt abs sin cos tan asin acos
+   * atan log (base 10) ln exp round floor ceil min max pow. No eval() is used.
+   */
+  U.evalExpr = function (expr, vars = {}) {
+    const src = String(expr);
+    let i = 0;
+    const peek = () => src[i];
+    const skip = () => {
+      while (i < src.length && /\s/.test(src[i])) i++;
+    };
+    const FN = {
+      sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+      asin: Math.asin, acos: Math.acos, atan: Math.atan, log: Math.log10, log10: Math.log10,
+      ln: Math.log, exp: Math.exp, round: Math.round, floor: Math.floor, ceil: Math.ceil,
+      min: Math.min, max: Math.max, pow: Math.pow, deg: (r) => (r * 180) / Math.PI, rad: (d) => (d * Math.PI) / 180,
+    };
+    const CONST = { pi: Math.PI, PI: Math.PI, e: Math.E };
+    function primary() {
+      skip();
+      const c = peek();
+      if (c === '(') {
+        i++;
+        const v = expr0();
+        skip();
+        if (peek() !== ')') throw new Error('Missing )');
+        i++;
+        return v;
+      }
+      if (c === '-') { i++; return -power(); }
+      if (c === '+') { i++; return power(); }
+      const num = src.slice(i).match(/^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i);
+      if (num) { i += num[0].length; return parseFloat(num[0]); }
+      const id = src.slice(i).match(/^[A-Za-z_][\w]*/);
+      if (id) {
+        i += id[0].length;
+        const name = id[0];
+        skip();
+        if (peek() === '(' && FN[name]) {
+          i++;
+          const args = [];
+          skip();
+          if (peek() !== ')') {
+            do { args.push(expr0()); skip(); } while (peek() === ',' && ++i);
+          }
+          if (peek() !== ')') throw new Error('Missing ) after ' + name);
+          i++;
+          return FN[name](...args);
+        }
+        if (name in vars) return Number(vars[name]);
+        if (name in CONST) return CONST[name];
+        throw new Error('Unknown name: ' + name);
+      }
+      throw new Error('Unexpected "' + (c || 'end') + '"');
+    }
+    function power() {
+      const b = primary();
+      skip();
+      if (peek() === '^') { i++; return Math.pow(b, unary()); }
+      return b;
+    }
+    function unary() {
+      skip();
+      if (peek() === '-') { i++; return -unary(); }
+      return power();
+    }
+    function term() {
+      let v = unary();
+      for (;;) {
+        skip();
+        const c = peek();
+        if (c === '*') { i++; v *= unary(); } else if (c === '/') { i++; v /= unary(); } else return v;
+      }
+    }
+    function expr0() {
+      let v = term();
+      for (;;) {
+        skip();
+        const c = peek();
+        if (c === '+') { i++; v += term(); } else if (c === '-') { i++; v -= term(); } else return v;
+      }
+    }
+    const v = expr0();
+    skip();
+    if (i < src.length) throw new Error('Unexpected "' + src[i] + '"');
+    return v;
+  };
+
+  /** Replace {name} or {name|fmt:unit} placeholders in a template string. */
+  U.fill = (tpl, vars) =>
+    String(tpl).replace(/\{([A-Za-z_]\w*)(?:\|([^}]*))?\}/g, (m, k, f) => {
+      if (!(k in vars)) return m;
+      const v = vars[k];
+      if (f == null) return typeof v === 'number' ? U.sig(v, 4) : v;
+      if (f.startsWith('fmt')) return U.fmt(v, f.split(':')[1] || '');
+      if (f.startsWith('sig')) return U.sig(v, Number(f.split(':')[1] || 3));
+      return v;
+    });
+
+  /* ---------------------------------------------------------------- storage */
+  const mem = {};
+  EL.store = {
+    get(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem('el.' + key);
+        if (raw == null) return key in mem ? mem[key] : fallback;
+        return JSON.parse(raw);
+      } catch (e) {
+        return key in mem ? mem[key] : fallback;
+      }
+    },
+    set(key, val) {
+      mem[key] = val;
+      try {
+        window.localStorage.setItem('el.' + key, JSON.stringify(val));
+      } catch (e) {
+        /* storage may be unavailable (private mode, sandbox) — keep in memory */
+      }
+    },
+    remove(key) {
+      delete mem[key];
+      try { window.localStorage.removeItem('el.' + key); } catch (e) { /* ignore */ }
+    },
+  };
+
+  /* --------------------------------------------------------------- events */
+  const listeners = {};
+  EL.on = (ev, fn) => {
+    (listeners[ev] = listeners[ev] || []).push(fn);
+    return () => EL.off(ev, fn);
+  };
+  EL.off = (ev, fn) => {
+    listeners[ev] = (listeners[ev] || []).filter((f) => f !== fn);
+  };
+  EL.emit = (ev, data) => (listeners[ev] || []).slice().forEach((f) => {
+    try { f(data); } catch (e) { console.error(e); }
+  });
+
+  /* ------------------------------------------------------- content registry */
+  const R = (EL.registry = {
+    categories: [],       // [{id,title,...,subcategories:[...]}]
+    subcategories: {},    // id -> subcategory
+    lessons: {},          // id -> lesson
+    labs: {},
+    tests: {},
+    exercises: {},
+    sims: {},
+    glossary: {},         // lowercase term -> {term, def, see}
+    books: {},
+    warnings: [],
+  });
+
+  function warn(msg) {
+    R.warnings.push(msg);
+    console.warn('[content] ' + msg);
+  }
+  EL.warn = warn;
+
+  /** Mark where a definition came from (built-in file vs Studio/custom). */
+  let currentSource = 'built-in';
+  EL._setSource = (s) => (currentSource = s);
+
+  EL.books = function (defs) {
+    for (const id in defs) R.books[id] = Object.assign({ id }, defs[id]);
+  };
+
+  /**
+   * Define or extend the curriculum tree.
+   * EL.curriculum({ categories:[{ id, title, blurb, color, subcategories:[{ id, title, blurb, topics:[{id,title,stage}] }] }] })
+   */
+  EL.curriculum = function (def) {
+    (def.categories || []).forEach((c) => {
+      let cat = R.categories.find((x) => x.id === c.id);
+      if (!cat) {
+        cat = Object.assign({ subcategories: [] }, c, { subcategories: [] });
+        R.categories.push(cat);
+      } else Object.assign(cat, c, { subcategories: cat.subcategories });
+      (c.subcategories || []).forEach((s) => EL.subcategory(cat.id, s));
+    });
+  };
+
+  EL.subcategory = function (catId, s) {
+    const cat = R.categories.find((x) => x.id === catId);
+    if (!cat) return warn('Unknown category "' + catId + '" for subcategory ' + s.id);
+    let sub = R.subcategories[s.id];
+    if (!sub) {
+      sub = Object.assign({ topics: [] }, s, { category: catId, topics: [] });
+      R.subcategories[s.id] = sub;
+      cat.subcategories.push(sub);
+    } else Object.assign(sub, s, { topics: sub.topics, category: catId });
+    (s.topics || []).forEach((t) => {
+      if (!sub.topics.find((x) => x.id === t.id)) sub.topics.push(Object.assign({ stage: 1 }, t));
+    });
+    return sub;
+  };
+
+  function ensureTopic(sub, item) {
+    if (!sub) return;
+    if (!sub.topics.find((t) => t.id === item.id)) sub.topics.push({ id: item.id, title: item.title, stage: item.stage || 1, order: item.order });
+  }
+
+  EL.lesson = function (def) {
+    if (!def || !def.id) return warn('Lesson without id');
+    if (R.lessons[def.id] && currentSource === 'built-in') warn('Duplicate lesson id ' + def.id);
+    const sub = R.subcategories[def.subcategory];
+    if (!sub) warn('Lesson ' + def.id + ' refers to unknown subcategory ' + def.subcategory);
+    def = Object.assign({ blocks: [], quiz: [], objectives: [], level: 'beginner', minutes: 15 }, def);
+    def.category = def.category || (sub && sub.category);
+    def.source = def.source || currentSource;
+    R.lessons[def.id] = def;
+    ensureTopic(sub, def);
+    return def;
+  };
+
+  EL.lab = function (def) {
+    if (!def || !def.id) return warn('Lab without id');
+    def = Object.assign({ steps: [], objectives: [], equipment: [] }, def);
+    const sub = R.subcategories[def.subcategory];
+    def.category = def.category || (sub && sub.category);
+    def.source = def.source || currentSource;
+    R.labs[def.id] = def;
+    return def;
+  };
+
+  EL.test = function (def) {
+    if (!def || !def.id) return warn('Test without id');
+    def.source = def.source || currentSource;
+    R.tests[def.id] = Object.assign({ count: 15, minutes: 20, pass: 70 }, def);
+    return R.tests[def.id];
+  };
+
+  EL.exercise = function (def) {
+    if (!def || !def.id) return warn('Exercise without id');
+    const sub = R.subcategories[def.subcategory];
+    def.category = def.category || (sub && sub.category);
+    def.source = def.source || currentSource;
+    R.exercises[def.id] = Object.assign({ difficulty: 1 }, def);
+    return R.exercises[def.id];
+  };
+
+  /** Register a simulation / animation / interactive widget. */
+  EL.sim = function (id, def) {
+    if (R.sims[id]) warn('Duplicate sim id ' + id);
+    R.sims[id] = Object.assign({ id, kind: 'animation' }, def);
+    return R.sims[id];
+  };
+
+  EL.glossary = function (list) {
+    (list || []).forEach((g) => {
+      if (!g || !g.term) return;
+      R.glossary[g.term.toLowerCase()] = Object.assign({}, g, { source: currentSource });
+      (g.aliases || []).forEach((a) => (R.glossary[a.toLowerCase()] = Object.assign({ alias: true }, g)));
+    });
+  };
+
+  /* -------------------------------------------------------- query helpers */
+  EL.q = {
+    lessonsIn(subId) {
+      const sub = R.subcategories[subId];
+      if (!sub) return [];
+      const ls = Object.values(R.lessons).filter((l) => l.subcategory === subId);
+      const order = sub.topics.map((t) => t.id);
+      return ls.sort((a, b) => {
+        const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || (a.order || 0) - (b.order || 0);
+      });
+    },
+    /** Topics of a subcategory with their lesson (if written) — includes planned ones. */
+    topicsIn(subId) {
+      const sub = R.subcategories[subId];
+      if (!sub) return [];
+      return sub.topics
+        .slice()
+        .sort((a, b) => (a.order != null && b.order != null ? a.order - b.order : 0))
+        .map((t) => ({ topic: t, lesson: R.lessons[t.id] || null }));
+    },
+    lessonsInCategory(catId) {
+      const cat = R.categories.find((c) => c.id === catId);
+      if (!cat) return [];
+      return cat.subcategories.flatMap((s) => EL.q.lessonsIn(s.id));
+    },
+    allLessonsOrdered() {
+      return R.categories.flatMap((c) => EL.q.lessonsInCategory(c.id));
+    },
+    labsIn(subId) {
+      return Object.values(R.labs).filter((l) => l.subcategory === subId);
+    },
+    exercisesIn(subId) {
+      return Object.values(R.exercises).filter((e) => e.subcategory === subId);
+    },
+    simsIn(subId) {
+      return Object.values(R.sims).filter((s) => s.subcategory === subId);
+    },
+    category(id) {
+      return R.categories.find((c) => c.id === id);
+    },
+    neighbours(lessonId) {
+      const all = EL.q.allLessonsOrdered();
+      const i = all.findIndex((l) => l.id === lessonId);
+      return { prev: all[i - 1] || null, next: all[i + 1] || null };
+    },
+  };
+})();

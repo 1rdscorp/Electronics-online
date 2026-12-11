@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electronics Online</title>
+<meta name="claude:search" content="An interactive electronics course website with Analog and Digital tracks split into subcategories. Learners read short lessons, watch animations of what happens inside components such as capacitors, diodes, transistors and flip-flops, work through guided virtual labs, practise with randomly generated problems, and take quizzes and timed tests. Includes a glossary, progress tracking, a settings menu and a content studio for adding lessons.">
+<meta name="description" content="Learn analog and digital electronics with animations, guided labs, practice problems, quizzes and tests.">
+<meta name="theme-color" content="#1240e0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='38' height='38' rx='10' fill='%23101a33'/%3E%3Cpath d='M6 21c3-9 6-9 9 0' fill='none' stroke='%23ff8a4c' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M15 21h3v-8h6v8h3v-8h7' fill='none' stroke='%235b8cff' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header id="topbar" class="topbar"></header>
+<div id="drawer-back" class="drawer-back"></div>
+<div class="layout">
+  <nav id="sidebar" class="sidebar" aria-label="Curriculum"></nav>
+  <main id="view" class="view" tabindex="-1">
+    <div id="boot" class="boot">
+      <div class="boot-box">
+        <b>Electronics Online</b>
+        <div class="boot-track"><span id="boot-bar"></span></div>
+        <span id="boot-label" class="muted small">Starting…</span>
+        <noscript><p>This course needs JavaScript to run its animations and exercises.</p></noscript>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+<!-- core -->
+<script src="js/core/el.js"></script>
+<script src="js/core/markup.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/progress.js"></script>
+<!-- engines -->
+<script src="js/engines/draw.js"></script>
+<script src="js/engines/sim.js"></script>
+<script src="js/engines/quiz.js"></script>
+<script src="js/engines/lesson.js"></script>
+<script src="js/engines/lab.js"></script>
+<!-- pages -->
+<script src="js/app.js"></script>
+<script src="js/pages/learn.js"></script>
+<script src="js/pages/activities.js"></script>
+<script src="js/pages/more.js"></script>
+<script src="js/pages/studio.js"></script>
+<!-- content (see content/manifest.js) -->
+<script src="content/manifest.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

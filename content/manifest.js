@@ -1,0 +1,27 @@
+/* Electronics Online — content manifest.
+ *
+ * Every file listed here is loaded in order when the site starts. A "pack" file may load more
+ * files itself with EL.include([...], 'its/folder/'). To add new material, create a .js file
+ * (see docs/ADDING-CONTENT.md) and add its path here or to the pack of the area it belongs to.
+ */
+EL.manifest = [
+  // course structure and reference data
+  'content/books.js',
+  'content/curriculum.js',
+  'content/roadmap.js',
+  'content/glossary.js',
+  'content/sims/core.js',
+
+  // Analog track
+  'content/analog/basics/pack.js',
+  'content/analog/dc/pack.js',
+  'content/analog/ac/pack.js',
+  'content/analog/semiconductors/pack.js',
+
+  // Digital track
+  'content/digital/logic/pack.js',
+  'content/digital/blocks/pack.js',
+
+  // Tests (draw questions from the lessons above)
+  'content/tests/tests.js',
+];
