@@ -6,6 +6,9 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Animations of what happens inside components**: electrons drifting in a wire, a capacitor charging, a PN junction forming its depletion region, a MOSFET channel opening, a flip-flop catching a clock edge, and more
 - **Interactive simulators** you can play with: a bench supply and meters, an oscilloscope, gate playgrounds, Karnaugh maps
 - **A logic circuit builder** (on the *Tools* page, or `#builder`): drag gates, switches, clocks, flip-flops and displays onto a grid, wire them up and watch the circuit simulate live, with a truth table, the minimal sum of products and a timing view; circuits are saved in the browser and can be exported as JSON
+- **A CPU simulator** (on the *Tools* page, or `#cpu`): EO-8, an original 8-bit teaching processor. Write assembly, assemble it and watch every clock cycle move through the datapath, with registers, memory, switches, LEDs, a display, breakpoints, interrupts and example programs
+- **An HDL simulator** (on the *Tools* page, or `#hdl`): write a design and a testbench in VHDL or Verilog and run them in the browser, with a waveform viewer, a console and examples in both languages
+- **Code in VHDL and Verilog side by side**: every HDL listing has both languages, and the site remembers which one you prefer
 - **Guided labs**: step-by-step experiments on a virtual bench, with readings to record, plots and questions
 - **Practice sets** that make new problems with fresh numbers every time
 - **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history
@@ -67,5 +70,5 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 2 (done) | The rest of the analog foundation (sources and meters, network theorems, magnetism, impedance, resonance, filters, transformers, the oscilloscope, special diodes, biasing, JFETs, thyristors, transistor amplifiers) and more digital basics (codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers, sequential timing) |
 | 3 (done) | Op-amp circuits (summing and difference amplifiers, comparators and Schmitt triggers, integrators, active filters, oscillators, linear and switching regulators), real op-amp limits, differential and instrumentation amplifiers, DACs, ADCs, sensors and measurement |
 | 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimisation and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
-| 5 (in progress) | Computers, VHDL/Verilog and FPGAs |
+| 5 (done) | Computer design: register transfers, datapaths and ALUs, hardwired and microprogrammed control, a simple processor (EO-8) with a CPU simulator, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. HDL and FPGAs: VHDL and Verilog side by side, testbenches with an in-browser HDL simulator, FPGA architecture, synthesis and timing, clock-domain crossing |
 | 6 | Offline install, spaced-repetition review, certificates, more languages, optional accounts |

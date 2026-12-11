@@ -190,7 +190,7 @@ end`;
     objectives: [
       'Explain what a simulator does with HDL code and why every design is simulated before it is built',
       'Write a testbench: instantiate the DUT, generate a clock and a reset, apply stimulus at safe moments and work with time units and the Verilog timescale',
-      'Make a testbench check itself with expected values, assert / report or $display, and an error count',
+      'Make a testbench check itself with expected values, assert / report or `$display`, and an error count',
       'Compare exhaustive, directed and random testing and estimate how long an exhaustive test takes',
       'Debug a design by reading waveforms, and tell simulation-only code from code that synthesizes',
     ],
@@ -405,7 +405,7 @@ end`;
       },
       {
         type: 'code',
-        caption: 'Repeatable pseudo-random inputs. VHDL designers often use an LFSR (or the uniform procedure of ieee.math_real); Verilog has $random with a seed variable.',
+        caption: 'Repeatable pseudo-random inputs. VHDL designers often use an LFSR (or the uniform procedure of ieee.math_real); Verilog has `$random` with a seed variable.',
         variants: [
           { lang: 'vhdl', code: RAND_VHDL, mark: [3, 5, 6] },
           { lang: 'verilog', code: RAND_VLOG, mark: [1, 4] },
@@ -471,7 +471,7 @@ end`;
           'Simulation is **event-driven**: time jumps from event to event; same-time updates are ordered in delta cycles. VHDL writes time with units (10 ns); Verilog’s `#10` means 10 time units of the timescale (unit/precision).',
           'A clock generator toggles every half period: $T = 2t_{\\text{half}}$, $f = 1/T$. Give the clock a known starting value, and change inputs and check outputs away from the active edge.',
           'In a waveform, red means unknown (U/X) and mid-level means Z. Use the cursor, the radix and the DUT’s internal signals.',
-          'A **self-checking** testbench compares with expected values (assert…report…severity, or if/$display with `!==`), counts the errors and prints a summary.',
+          'A **self-checking** testbench compares with expected values (assert…report…severity, or `if`/`$display` with `!==`), counts the errors and prints a summary.',
           '**Exhaustive** testing needs $2^{n}$ vectors and only works for small blocks; **directed** tests target corner cases; **random** tests with a seed find the unexpected. Delays, waits, messages and (mostly) initial blocks are **simulation-only**.',
         ],
       },

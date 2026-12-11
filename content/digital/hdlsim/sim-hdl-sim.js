@@ -145,7 +145,7 @@
       '* Click or tap the waves to place the **cursor**: the values at that moment appear next to the names. Arrow keys move it from change to change.\n' +
       '* **Zoom** with the buttons, with Ctrl + mouse wheel or with two fingers; drag the scroll bar (or Shift + wheel) to move along. Faint lines mark the rising edges of the clock.\n' +
       '* Click a vector\'s **name** to choose binary, hex, unsigned or signed. Click a block name (like *dut*) to open the signals inside the design.\n' +
-      '* The **console** lists the messages from report, assert and $display with their times: click one to move the cursor there.',
+      '* The **console** lists the messages from `report`, `assert` and `$display` with their times: click one to move the cursor there.',
     defaults: { example: 'counter4', lang: 'vhdl', code: null, tb: null, height: 0, panels: null, autorun: true, time: 0, signals: null },
     create(root, params, ctx) {
       css();

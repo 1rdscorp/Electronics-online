@@ -37,8 +37,13 @@ EL.roadmap = [
   },
   {
     title: 'Stage 5 — Computers, HDL and FPGAs',
-    status: 'current',
-    md: 'Register transfers, datapaths and ALUs, control units, a simple processor you can step through, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. VHDL and Verilog side by side, testbenches with a waveform viewer, FPGA architecture, synthesis, timing and clock-domain crossing.',
+    status: 'done',
+    md:
+      '**Computer design:** register transfer notation and buses; the datapath with its register file, ALU, status flags and barrel shifter, driven by control words; hardwired and microprogrammed control units, built around a small square-root processor in VHDL and Verilog; pipelining with hazards, forwarding, stalls and branch prediction; I/O interfaces, handshaking, polling, interrupts with daisy-chain and encoder priority, and DMA; the memory hierarchy, caches and virtual memory.\n\n' +
+      '**EO-8 and the CPU simulator** (on the *Tools* page): an original 8-bit teaching processor with 36 instructions. Write assembly, assemble it, and watch each clock cycle move through the datapath, with breakpoints, memory-mapped switches, LEDs and a display, interrupts and 11 example programs. Two lessons cover the processor, instruction sets, addressing modes and the stack.\n\n' +
+      '**HDL and FPGAs:** what an HDL is; VHDL and Verilog side by side, where every listing comes in both languages with a switch that remembers your choice; testbenches; FPGA architecture (LUTs, carry chains, routing, block RAM, DSP slices, PLLs); synthesis, static timing analysis and timing closure; and clock-domain crossing with synchronizers, Gray code and asynchronous FIFOs.\n\n' +
+      '**The HDL simulator** (on the *Tools* page): write a design and a testbench in VHDL or Verilog, run them in the browser and read the waveforms and the console. It comes with eleven examples in both languages, and its results match GHDL and Icarus Verilog.\n\n' +
+      '**New labs** include bus transfers, programming a datapath with control words, a microprogrammed controller, the fetch–execute cycle, loop timing, subroutines and the stack, pipeline hazards, interrupts, a cache, latch inference, blocking and non-blocking assignments, std_logic resolution, writing and debugging testbenches, a PLL, timing closure and clock-domain crossing. There are new tests on computer design and on HDL and FPGAs.',
   },
   {
     title: 'Stage 6 — Polish and reach',

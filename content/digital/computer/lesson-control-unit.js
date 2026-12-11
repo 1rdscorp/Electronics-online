@@ -242,9 +242,9 @@
       },
       {
         type: 'formula',
-        tex: R`1 + 3 + 5 + \dots + (2k-1) = k^{2} \qquad R = \lfloor \sqrt{N} \rfloor = \text{number of odd numbers that fit into } N`,
+        tex: R`1 + 3 + 5 + \dots + (2k-1) = k^{2} \qquad R = \lfloor \sqrt{N} \rfloor`,
         caption: 'Integer square root by subtracting odd numbers',
-        where: [['N', 'the 8-bit input, 0 to 255'], ['k', 'how many odd numbers have been subtracted'], ['R', 'the result, 0 to 15']],
+        where: [['N', 'the 8-bit input, 0 to 255'], ['k', 'how many odd numbers have been subtracted'], ['R', 'the result, 0 to 15: the number of odd numbers 1, 3, 5, … that can be taken from N in turn']],
       },
       {
         type: 'text',
@@ -305,9 +305,9 @@
       },
       {
         type: 'formula',
-        tex: R`\text{four states: } 2R + 3 \text{ cycles} \qquad \text{two states: } R + 2 \text{ cycles}`,
+        tex: R`T_{4} = 2R + 3 \qquad T_{2} = R + 2`,
         caption: 'Clock cycles from the edge that samples Start to the return to WAIT',
-        where: [['R', 'the result ⌊√N⌋, at most 15 for 8 bits']],
+        where: [[R`T_{4}`, 'cycles with the four-state controller'], [R`T_{2}`, 'cycles with the two-state controller'], ['R', 'the result ⌊√N⌋, at most 15 for 8 bits']],
       },
       {
         type: 'sim',
