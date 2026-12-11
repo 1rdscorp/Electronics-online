@@ -337,6 +337,7 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .fx-ovl + .fx-ovl { margin-left: .16em; }
 .fx-unknown { color: var(--bad); font-family: var(--font-mono); font-size: .8em; }
 .fx-text { font-family: var(--font-body); font-style: normal; font-size: .92em; }
+.fx-fn { font-style: normal; margin: 0 .16em 0 .06em; }
 .fx-c-analog { color: var(--analog); } .fx-c-digital { color: var(--digital); } .fx-c-good { color: var(--good); } .fx-c-bad { color: var(--bad); } .fx-c-accent { color: var(--accent); } .fx-c-warn { color: var(--warn); }
 .fx-display { font-size: 1.45rem; }
 .blk-formula { padding: 18px 20px; border-radius: var(--radius); background: var(--panel); border-left: 5px solid var(--cat); }

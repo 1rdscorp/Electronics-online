@@ -203,6 +203,15 @@
     if (!o.label) return;
     const nx = -Math.sin(m.ang), ny = Math.cos(m.ang);
     const side = o.labelSide || -1;
+    if (Math.abs(nx) > 0.7) {
+      // vertical part: stack name and value beside it, aligned away from the symbol
+      const dir = nx * side > 0 ? 1 : -1;
+      const x = m.mx + dir * (offset - 6);
+      const align = dir > 0 ? 'left' : 'right';
+      D.label(g, o.label, x, m.my - (o.value ? 8 : 0), { align, size: o.labelSize || 13, color: o.labelColor, bold: true });
+      if (o.value) D.label(g, o.value, x, m.my + 9, { align, size: 12, color: T().muted, mono: true });
+      return;
+    }
     D.label(g, o.label, m.mx + nx * offset * side, m.my + ny * offset * side, { align: 'center', size: o.labelSize || 13, color: o.labelColor, bold: true });
     if (o.value) D.label(g, o.value, m.mx + nx * (offset + 15) * side, m.my + ny * (offset + 15) * side, { align: 'center', size: 12, color: T().muted, mono: true });
   }

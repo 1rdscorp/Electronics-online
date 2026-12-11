@@ -29,6 +29,9 @@
     triangle: '△', square: '□', checkmark: '✓', updownarrow: '↕', sqcap: '⊓',
   };
 
+  // \sin, \log… are set upright like in LaTeX
+  const FUNCS = new Set(['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'ln', 'log', 'lg', 'exp', 'max', 'min', 'lim', 'det', 'mod', 'arg', 'sgn']);
+
   /** Parse a brace group starting at s[i] === '{'. Returns [content, nextIndex]. */
   function group(s, i) {
     if (s[i] !== '{') {
@@ -59,7 +62,9 @@
         const m = s.slice(i).match(/^\\([A-Za-z]+|.)/);
         const name = m[1];
         i += m[0].length;
-        if (name === 'frac') {
+        if (FUNCS.has(name)) {
+          out += '<span class="fx-fn">' + name + '</span>';
+        } else if (name === 'frac' || name === 'tfrac' || name === 'dfrac') {
           const [a, i2] = group(s, skipWs(s, i));
           const [b, i3] = group(s, skipWs(s, i2));
           i = i3;

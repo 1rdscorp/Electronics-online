@@ -211,8 +211,8 @@
         };
         EL.ui.onCleanup(() => clearInterval(iv));
         setTimeout(test, 50);
-        if (s.apply && sim) actions.appendChild(EL.ui.button('Do it for me', () => sim.set(s.apply), 'small ghost'));
       }
+      if (s.apply && sim) actions.appendChild(EL.ui.button('Do it for me', () => sim.set(s.apply), 'small ghost'));
 
       if (s.record) {
         const form = h('div.ls-record');
