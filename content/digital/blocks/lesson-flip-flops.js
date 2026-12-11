@@ -225,19 +225,44 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
-        caption: 'A rising-edge D flip-flop with an asynchronous active-low clear, in Verilog.',
-        code:
-          'module dff (\n' +
-          '  input  wire clk,\n' +
-          '  input  wire clr_n,   // asynchronous clear, active low\n' +
-          '  input  wire d,\n' +
-          '  output reg  q\n' +
-          ');\n' +
-          '  always @(posedge clk or negedge clr_n)\n' +
-          '    if (!clr_n) q <= 1\'b0;   // acts at once, no clock needed\n' +
-          '    else        q <= d;      // otherwise: sample D at the rising edge\n' +
-          'endmodule',
+        caption: 'A rising-edge D flip-flop with an asynchronous active-low clear.',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            '\n' +
+            'entity dff is\n' +
+            '  port (\n' +
+            '    clk   : in  std_logic;\n' +
+            '    clr_n : in  std_logic;  -- asynchronous clear, active low\n' +
+            '    d     : in  std_logic;\n' +
+            '    q     : out std_logic\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of dff is\n' +
+            'begin\n' +
+            '  process (clk, clr_n)\n' +
+            '  begin\n' +
+            '    if clr_n = \'0\' then\n' +
+            '      q <= \'0\';             -- acts at once, no clock needed\n' +
+            '    elsif rising_edge(clk) then\n' +
+            '      q <= d;               -- otherwise: sample D at the edge\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module dff (\n' +
+            '  input  wire clk,\n' +
+            '  input  wire clr_n,   // asynchronous clear, active low\n' +
+            '  input  wire d,\n' +
+            '  output reg  q\n' +
+            ');\n' +
+            '  always @(posedge clk or negedge clr_n)\n' +
+            '    if (!clr_n) q <= 1\'b0;   // acts at once, no clock needed\n' +
+            '    else        q <= d;      // otherwise: sample D at the rising edge\n' +
+            'endmodule' },
+        ],
       },
       {
         type: 'keypoints',

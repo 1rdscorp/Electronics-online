@@ -223,18 +223,39 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
-        caption: 'A 4-to-1 multiplexer in Verilog. The conditional operator chain is turned into mux hardware by the synthesis tool.',
-        code:
-          'module mux4 (\n' +
-          '  input  wire [1:0] sel,\n' +
-          '  input  wire       d0, d1, d2, d3,\n' +
-          '  output wire       y\n' +
-          ');\n' +
-          '  assign y = (sel == 2\'d0) ? d0 :\n' +
-          '             (sel == 2\'d1) ? d1 :\n' +
-          '             (sel == 2\'d2) ? d2 : d3;\n' +
-          'endmodule',
+        caption: 'A 4-to-1 multiplexer. The selected signal assignment in VHDL and the conditional operator chain in Verilog both become multiplexer hardware in synthesis.',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            '\n' +
+            'entity mux4 is\n' +
+            '  port (\n' +
+            '    sel            : in  std_logic_vector(1 downto 0);\n' +
+            '    d0, d1, d2, d3 : in  std_logic;\n' +
+            '    y              : out std_logic\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of mux4 is\n' +
+            'begin\n' +
+            '  with sel select\n' +
+            '    y <= d0 when "00",\n' +
+            '         d1 when "01",\n' +
+            '         d2 when "10",\n' +
+            '         d3 when others;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module mux4 (\n' +
+            '  input  wire [1:0] sel,\n' +
+            '  input  wire       d0, d1, d2, d3,\n' +
+            '  output wire       y\n' +
+            ');\n' +
+            '  assign y = (sel == 2\'d0) ? d0 :\n' +
+            '             (sel == 2\'d1) ? d1 :\n' +
+            '             (sel == 2\'d2) ? d2 : d3;\n' +
+            'endmodule' },
+        ],
       },
       {
         type: 'keypoints',

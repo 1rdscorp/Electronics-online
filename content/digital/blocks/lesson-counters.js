@@ -220,22 +220,52 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
-        caption: 'The exact 1 Hz blinker of the example in Verilog: a synchronous mod-25 000 000 counter and a toggle flip-flop.',
-        code:
-          'module blink (\n' +
-          '  input  wire clk,          // 50 MHz board clock\n' +
-          '  output reg  led = 1\'b0\n' +
-          ');\n' +
-          '  localparam HALF = 25_000_000;   // clock cycles per half period\n' +
-          '  reg [24:0] count = 0;\n' +
-          '  always @(posedge clk)\n' +
-          '    if (count == HALF - 1) begin\n' +
-          '      count <= 0;          // synchronous reset: modulo HALF\n' +
-          '      led   <= ~led;       // T flip-flop: toggle once per wrap\n' +
-          '    end else\n' +
-          '      count <= count + 1;\n' +
-          'endmodule',
+        caption: 'The exact 1 Hz blinker of the example: a synchronous mod-25 000 000 counter and a toggle flip-flop.',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            '\n' +
+            'entity blink is\n' +
+            '  port (\n' +
+            '    clk : in  std_logic;    -- 50 MHz board clock\n' +
+            '    led : out std_logic\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of blink is\n' +
+            '  constant HALF : natural := 25_000_000;  -- cycles per half period\n' +
+            '  signal count  : natural range 0 to HALF - 1 := 0;\n' +
+            '  signal t      : std_logic := \'0\';\n' +
+            'begin\n' +
+            '  process (clk)\n' +
+            '  begin\n' +
+            '    if rising_edge(clk) then\n' +
+            '      if count = HALF - 1 then\n' +
+            '        count <= 0;         -- synchronous reset: modulo HALF\n' +
+            '        t     <= not t;     -- T flip-flop: toggle once per wrap\n' +
+            '      else\n' +
+            '        count <= count + 1;\n' +
+            '      end if;\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            '  led <= t;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module blink (\n' +
+            '  input  wire clk,          // 50 MHz board clock\n' +
+            '  output reg  led = 1\'b0\n' +
+            ');\n' +
+            '  localparam HALF = 25_000_000;   // clock cycles per half period\n' +
+            '  reg [24:0] count = 0;\n' +
+            '  always @(posedge clk)\n' +
+            '    if (count == HALF - 1) begin\n' +
+            '      count <= 0;          // synchronous reset: modulo HALF\n' +
+            '      led   <= ~led;       // T flip-flop: toggle once per wrap\n' +
+            '    end else\n' +
+            '      count <= count + 1;\n' +
+            'endmodule' },
+        ],
       },
       { type: 'text', md: '## Build it yourself' },
       {

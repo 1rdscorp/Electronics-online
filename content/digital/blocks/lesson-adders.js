@@ -245,17 +245,39 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
         caption: 'In an HDL you simply write “+”; the synthesis tool builds the adder (on an FPGA, using the carry chain). The 5-bit result keeps the carry-out.',
-        code:
-          'module add4 (\n' +
-          '  input  wire [3:0] a, b,\n' +
-          '  input  wire       cin,\n' +
-          '  output wire [3:0] s,\n' +
-          '  output wire       cout\n' +
-          ');\n' +
-          '  assign {cout, s} = a + b + cin;\n' +
-          'endmodule',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            'use ieee.numeric_std.all;\n' +
+            '\n' +
+            'entity add4 is\n' +
+            '  port (\n' +
+            '    a, b : in  unsigned(3 downto 0);\n' +
+            '    cin  : in  std_logic;\n' +
+            '    s    : out unsigned(3 downto 0);\n' +
+            '    cout : out std_logic\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of add4 is\n' +
+            '  signal sum : unsigned(4 downto 0);  -- 5 bits keep the carry\n' +
+            'begin\n' +
+            '  sum  <= (\'0\' & a) + b + cin;\n' +
+            '  s    <= sum(3 downto 0);\n' +
+            '  cout <= sum(4);\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module add4 (\n' +
+            '  input  wire [3:0] a, b,\n' +
+            '  input  wire       cin,\n' +
+            '  output wire [3:0] s,\n' +
+            '  output wire       cout\n' +
+            ');\n' +
+            '  assign {cout, s} = a + b + cin;\n' +
+            'endmodule' },
+        ],
       },
       { type: 'text', md: '## Build it yourself' },
       {

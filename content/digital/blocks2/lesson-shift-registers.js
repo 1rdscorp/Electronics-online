@@ -288,7 +288,7 @@
         ],
         answer: '0100, 0010, 1001, 1100, 0110 — part of a maximal-length cycle of 15 states.',
       },
-      { type: 'text', md: '## More uses, and a register in Verilog' },
+      { type: 'text', md: '## More uses, and a register in VHDL and Verilog' },
       {
         type: 'text',
         md:
@@ -299,27 +299,65 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
-        caption: 'A 4-bit universal shift register in Verilog: hold, shift right, shift left or load, chosen by s.',
-        code:
-          'module shift4 (\n' +
-          '  input  wire       clk,\n' +
-          '  input  wire       clr,     // synchronous clear\n' +
-          '  input  wire [1:0] s,       // 00 hold, 01 right, 10 left, 11 load\n' +
-          '  input  wire       sr_in,   // enters q[3] when shifting right\n' +
-          '  input  wire       sl_in,   // enters q[0] when shifting left\n' +
-          '  input  wire [3:0] d,       // parallel data\n' +
-          '  output reg  [3:0] q\n' +
-          ');\n' +
-          '  always @(posedge clk)\n' +
-          '    if (clr) q <= 4\'b0000;\n' +
-          '    else case (s)\n' +
-          '      2\'b00: q <= q;                 // hold\n' +
-          '      2\'b01: q <= {sr_in, q[3:1]};   // shift right: q[0] drops out\n' +
-          '      2\'b10: q <= {q[2:0], sl_in};   // shift left:  q[3] drops out\n' +
-          '      2\'b11: q <= d;                 // parallel load\n' +
-          '    endcase\n' +
-          'endmodule',
+        caption: 'A 4-bit universal shift register: hold, shift right, shift left or load, chosen by s.',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            '\n' +
+            'entity shift4 is\n' +
+            '  port (\n' +
+            '    clk   : in  std_logic;\n' +
+            '    clr   : in  std_logic;  -- synchronous clear\n' +
+            '    s     : in  std_logic_vector(1 downto 0);\n' +
+            '                            -- 00 hold, 01 right, 10 left, 11 load\n' +
+            '    sr_in : in  std_logic;  -- enters q(3) when shifting right\n' +
+            '    sl_in : in  std_logic;  -- enters q(0) when shifting left\n' +
+            '    d     : in  std_logic_vector(3 downto 0);  -- parallel data\n' +
+            '    q     : out std_logic_vector(3 downto 0)\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of shift4 is\n' +
+            '  signal r : std_logic_vector(3 downto 0) := "0000";\n' +
+            'begin\n' +
+            '  process (clk)\n' +
+            '  begin\n' +
+            '    if rising_edge(clk) then\n' +
+            '      if clr = \'1\' then\n' +
+            '        r <= "0000";\n' +
+            '      else\n' +
+            '        case s is\n' +
+            '          when "00"   => null;                       -- hold\n' +
+            '          when "01"   => r <= sr_in & r(3 downto 1); -- right\n' +
+            '          when "10"   => r <= r(2 downto 0) & sl_in; -- left\n' +
+            '          when others => r <= d;                     -- load\n' +
+            '        end case;\n' +
+            '      end if;\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            '  q <= r;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module shift4 (\n' +
+            '  input  wire       clk,\n' +
+            '  input  wire       clr,     // synchronous clear\n' +
+            '  input  wire [1:0] s,       // 00 hold, 01 right, 10 left, 11 load\n' +
+            '  input  wire       sr_in,   // enters q[3] when shifting right\n' +
+            '  input  wire       sl_in,   // enters q[0] when shifting left\n' +
+            '  input  wire [3:0] d,       // parallel data\n' +
+            '  output reg  [3:0] q\n' +
+            ');\n' +
+            '  always @(posedge clk)\n' +
+            '    if (clr) q <= 4\'b0000;\n' +
+            '    else case (s)\n' +
+            '      2\'b00: q <= q;                 // hold\n' +
+            '      2\'b01: q <= {sr_in, q[3:1]};   // shift right: q[0] drops out\n' +
+            '      2\'b10: q <= {q[2:0], sl_in};   // shift left:  q[3] drops out\n' +
+            '      2\'b11: q <= d;                 // parallel load\n' +
+            '    endcase\n' +
+            'endmodule' },
+        ],
       },
       {
         type: 'keypoints',

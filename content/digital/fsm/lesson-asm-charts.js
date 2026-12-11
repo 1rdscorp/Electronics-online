@@ -514,8 +514,60 @@ endmodule`;
       },
       {
         type: 'code',
-        lang: 'verilog',
-        code: VERILOG,
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            'use ieee.numeric_std.all;\n' +
+            '\n' +
+            'entity gcd is\n' +
+            '  port (\n' +
+            '    clk, reset, start : in  std_logic;\n' +
+            '    a_in, b_in        : in  unsigned(5 downto 0);\n' +
+            '    ready, done       : out std_logic;\n' +
+            '    a, b              : out unsigned(5 downto 0)\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of gcd is\n' +
+            '  type state_t is (S_IDLE, S_TEST, S_DONE);\n' +
+            '  signal state  : state_t := S_IDLE;\n' +
+            '  signal ra, rb : unsigned(5 downto 0);\n' +
+            'begin\n' +
+            '  ready <= \'1\' when state = S_IDLE else \'0\';  -- Moore outputs:\n' +
+            '  done  <= \'1\' when state = S_DONE else \'0\';  -- state boxes\n' +
+            '  a <= ra;\n' +
+            '  b <= rb;\n' +
+            '\n' +
+            '  process (clk)              -- one ASM block per clock cycle\n' +
+            '  begin\n' +
+            '    if rising_edge(clk) then\n' +
+            '      if reset = \'1\' then\n' +
+            '        state <= S_IDLE;\n' +
+            '      else\n' +
+            '        case state is\n' +
+            '          when S_IDLE =>\n' +
+            '            if start = \'1\' then          -- decision box\n' +
+            '              ra <= a_in;  rb <= b_in;   -- conditional box (LoadAB)\n' +
+            '              state <= S_TEST;\n' +
+            '            end if;\n' +
+            '          when S_TEST =>\n' +
+            '            if ra = rb then\n' +
+            '              state <= S_DONE;\n' +
+            '            elsif ra > rb then\n' +
+            '              ra <= ra - rb;             -- conditional box (SubA)\n' +
+            '            else\n' +
+            '              rb <= rb - ra;             -- conditional box (SubB)\n' +
+            '            end if;\n' +
+            '          when S_DONE =>\n' +
+            '            state <= S_IDLE;\n' +
+            '        end case;\n' +
+            '      end if;\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code: VERILOG },
+        ],
         caption: 'The GCD machine in Verilog. Compare each branch of the case statement with an ASM block of the chart.',
       },
       {

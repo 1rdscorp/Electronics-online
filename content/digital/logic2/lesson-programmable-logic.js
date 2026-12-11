@@ -324,18 +324,42 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
         caption: 'A registered 2-out-of-3 majority voter. Synthesis turns the assign statement into a single 3-input LUT, and the always block into one flip-flop.',
-        code:
-          'module vote3 (\n' +
-          '  input  wire clk,\n' +
-          '  input  wire a, b, c,\n' +
-          '  output reg  y\n' +
-          ');\n' +
-          '  wire m = (a & b) | (a & c) | (b & c);  // one LUT\n' +
-          '  always @(posedge clk)\n' +
-          '    y <= m;                              // one flip-flop\n' +
-          'endmodule',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            '\n' +
+            'entity vote3 is\n' +
+            '  port (\n' +
+            '    clk     : in  std_logic;\n' +
+            '    a, b, c : in  std_logic;\n' +
+            '    y       : out std_logic\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of vote3 is\n' +
+            '  signal m : std_logic;\n' +
+            'begin\n' +
+            '  m <= (a and b) or (a and c) or (b and c);  -- one LUT\n' +
+            '  process (clk)\n' +
+            '  begin\n' +
+            '    if rising_edge(clk) then\n' +
+            '      y <= m;                                -- one flip-flop\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module vote3 (\n' +
+            '  input  wire clk,\n' +
+            '  input  wire a, b, c,\n' +
+            '  output reg  y\n' +
+            ');\n' +
+            '  wire m = (a & b) | (a & c) | (b & c);  // one LUT\n' +
+            '  always @(posedge clk)\n' +
+            '    y <= m;                              // one flip-flop\n' +
+            'endmodule' },
+        ],
       },
       { type: 'text', md: '## FPGA, microcontroller or ASIC?' },
       {

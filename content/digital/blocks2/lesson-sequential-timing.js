@@ -377,26 +377,63 @@
       },
       {
         type: 'code',
-        lang: 'verilog',
-        caption: 'A synchronizer and a counter debouncer in Verilog. With a 50 MHz clock, 2¹⁹ cycles are about 10.5 ms.',
-        code:
-          'module debounce #(parameter N = 19) (\n' +
-          '  input  wire clk,\n' +
-          '  input  wire btn_async,      // raw button: asynchronous and bouncing\n' +
-          '  output reg  btn = 1\'b0     // clean level, synchronous to clk\n' +
-          ');\n' +
-          '  reg s1 = 1\'b0, s2 = 1\'b0;   // two-flip-flop synchronizer\n' +
-          '  reg [N-1:0] cnt = 0;\n' +
-          '  always @(posedge clk) begin\n' +
-          '    s1 <= btn_async;\n' +
-          '    s2 <= s1;\n' +
-          '    if (s2 == btn) cnt <= 0;            // nothing new: keep the counter at 0\n' +
-          '    else begin\n' +
-          '      cnt <= cnt + 1\'b1;               // input differs: measure for how long\n' +
-          '      if (&cnt) btn <= s2;              // all ones: stable long enough, accept\n' +
-          '    end\n' +
-          '  end\n' +
-          'endmodule',
+        caption: 'A synchronizer and a counter debouncer. With a 50 MHz clock, 2¹⁹ cycles are about 10.5 ms.',
+        variants: [
+          { lang: 'vhdl', code:
+            'library ieee;\n' +
+            'use ieee.std_logic_1164.all;\n' +
+            'use ieee.numeric_std.all;\n' +
+            '\n' +
+            'entity debounce is\n' +
+            '  generic (N : positive := 19);\n' +
+            '  port (\n' +
+            '    clk       : in  std_logic;\n' +
+            '    btn_async : in  std_logic;  -- raw button: asynchronous, bouncing\n' +
+            '    btn       : out std_logic   -- clean level, synchronous to clk\n' +
+            '  );\n' +
+            'end entity;\n' +
+            '\n' +
+            'architecture rtl of debounce is\n' +
+            '  signal s1, s2 : std_logic := \'0\';  -- two-flip-flop synchronizer\n' +
+            '  signal cnt    : unsigned(N-1 downto 0) := (others => \'0\');\n' +
+            '  signal clean  : std_logic := \'0\';\n' +
+            'begin\n' +
+            '  process (clk)\n' +
+            '  begin\n' +
+            '    if rising_edge(clk) then\n' +
+            '      s1 <= btn_async;\n' +
+            '      s2 <= s1;\n' +
+            '      if s2 = clean then\n' +
+            '        cnt <= (others => \'0\');  -- nothing new: counter stays at 0\n' +
+            '      else\n' +
+            '        cnt <= cnt + 1;          -- input differs: measure how long\n' +
+            '        if cnt = 2**N - 1 then   -- all ones: stable long enough\n' +
+            '          clean <= s2;           -- accept the new level\n' +
+            '        end if;\n' +
+            '      end if;\n' +
+            '    end if;\n' +
+            '  end process;\n' +
+            '  btn <= clean;\n' +
+            'end architecture;' },
+          { lang: 'verilog', code:
+            'module debounce #(parameter N = 19) (\n' +
+            '  input  wire clk,\n' +
+            '  input  wire btn_async,      // raw button: asynchronous and bouncing\n' +
+            '  output reg  btn = 1\'b0     // clean level, synchronous to clk\n' +
+            ');\n' +
+            '  reg s1 = 1\'b0, s2 = 1\'b0;   // two-flip-flop synchronizer\n' +
+            '  reg [N-1:0] cnt = 0;\n' +
+            '  always @(posedge clk) begin\n' +
+            '    s1 <= btn_async;\n' +
+            '    s2 <= s1;\n' +
+            '    if (s2 == btn) cnt <= 0;            // nothing new: keep the counter at 0\n' +
+            '    else begin\n' +
+            '      cnt <= cnt + 1\'b1;               // input differs: measure for how long\n' +
+            '      if (&cnt) btn <= s2;              // all ones: stable long enough, accept\n' +
+            '    end\n' +
+            '  end\n' +
+            'endmodule' },
+        ],
       },
       {
         type: 'keypoints',
