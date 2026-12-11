@@ -31,7 +31,7 @@
     if (b.where && b.where.length) {
       const dl = h('dl.fx-where');
       b.where.forEach(([sym, desc]) => {
-        dl.appendChild(h('dt', { html: EL.fx(sym) }));
+        dl.appendChild(h('dt', { html: EL.fx(String(sym).replace(/^\s*\$(.*)\$\s*$/, '$1')) })); // tolerate $…$ around the symbol
         dl.appendChild(h('dd', { html: EL.inline(desc) }));
       });
       el.appendChild(dl);

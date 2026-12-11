@@ -335,6 +335,7 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .fx-sq { border-top: 1.4px solid currentColor; padding: 0 .1em; margin-top: .14em; }
 .fx-ovl { border-top: 1.4px solid currentColor; padding-top: .02em; }
 .fx-ovl + .fx-ovl { margin-left: .16em; }
+.fx-ovl-2, .fx-ovl-3, .fx-ovl-4 { display: inline-block; } .fx-ovl-2 { padding-top: .1em; } .fx-ovl-3 { padding-top: .32em; } .fx-ovl-4 { padding-top: .54em; }
 .fx-unknown { color: var(--bad); font-family: var(--font-mono); font-size: .8em; }
 .fx-text { font-family: var(--font-body); font-style: normal; font-size: .92em; }
 .fx-fn { font-style: normal; margin: 0 .16em 0 .06em; }

@@ -76,7 +76,10 @@
         } else if (name === 'overline' || name === 'bar' || name === 'not') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
-          out += '<span class="fx-ovl">' + fxInner(a, upright) + '</span>';
+          // a bar over an expression that already has bars sits higher, so nesting stays readable
+          const inner = fxInner(a, upright);
+          const depth = /fx-ovl-3/.test(inner) ? 4 : /fx-ovl-2/.test(inner) ? 3 : /fx-ovl/.test(inner) ? 2 : 1;
+          out += '<span class="fx-ovl' + (depth > 1 ? ' fx-ovl-' + Math.min(depth, 4) : '') + '">' + inner + '</span>';
         } else if (name === 'text' || name === 'mathrm' || name === 'mathrm' || name === 'unit') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
