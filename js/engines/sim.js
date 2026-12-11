@@ -4,8 +4,11 @@
  *   create(root, params, ctx) { ...; return { state(), set(patch), destroy() } } })
  *
  * The ctx object gives every sim the same toolkit:
- *   ctx.canvas({height, aspect})  HiDPI canvas that tracks its container width
- *   ctx.loop(fn(dt, t))           animation loop (respects speed, pause, reduced motion, visibility)
+ *   ctx.canvas({height, aspect, minHeight, maxHeight, minHeightNarrow, parent})  HiDPI canvas that tracks its container width
+ *                                 (minHeightNarrow applies when the drawing is narrower than 560 px)
+ *   ctx.loop(fn(dt, t), {autoplay}) animation loop (respects speed, pause, reduced motion, visibility);
+ *                                 autoplay:false = draw on demand with loop.redraw()
+ *   canvas height may also be a function of the drawing width: {height: (w) => w < 500 ? 360 : 280}
  *   ctx.playbar(loop, {reset})    play / pause / step / reset / speed buttons
  *   ctx.slider / toggle / select / segmented / button   controls added to the control row
  *   ctx.readout(label)            live value display  -> .set(text)
@@ -201,13 +204,17 @@
         const host = o.parent || stage;
         host.appendChild(cv);
         const g = cv.getContext('2d');
-        const box = { cv, g, W: 300, H: o.height || 260, dpr: 1 };
+        const box = { cv, g, W: 300, H: typeof o.height === 'number' ? o.height : 260, dpr: 1 };
         const fns = [];
         const fit = () => {
-          const w = Math.max(200, host.clientWidth || 600);
-          let hh = o.aspect ? w / o.aspect : o.height || 260;
+          // drawing width = the host's content box (clientWidth includes padding)
+          const cs = window.getComputedStyle(host);
+          const inner = host.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+          const w = Math.max(200, Math.floor(inner) || 600);
+          let hh = o.aspect ? w / o.aspect : typeof o.height === 'function' ? o.height(w) : o.height || 260;
           if (o.maxHeight) hh = Math.min(hh, o.maxHeight);
           if (o.minHeight) hh = Math.max(hh, o.minHeight);
+          if (o.minHeightNarrow && w < 560) hh = Math.max(hh, o.minHeightNarrow);
           if (wrap.classList.contains('sim-maxed')) hh = Math.min(window.innerHeight * 0.62, w / (o.aspect || w / hh));
           const dpr = Math.min(2.5, window.devicePixelRatio || 1);
           if (box.W === w && box.H === hh && box.dpr === dpr) return;
@@ -235,8 +242,10 @@
         /** Pointer position in CSS px relative to the canvas. */
         box.pos = (e) => {
           const r = cv.getBoundingClientRect();
-          const p = e.touches ? e.touches[0] : e;
-          return { x: p.clientX - r.left, y: p.clientY - r.top };
+          const p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+          const sx = r.width ? box.W / r.width : 1;
+          const sy = r.height ? box.H / r.height : 1;
+          return { x: (p.clientX - r.left) * sx, y: (p.clientY - r.top) * sy };
         };
         sim.resizers.push(fit);
         if ('ResizeObserver' in window) {
@@ -251,7 +260,7 @@
         return box;
       },
 
-      loop(fn) {
+      loop(fn, lo = {}) {
         const l = makeLoop(fn, sim);
         sim.loops.push(l);
         cleanups.push(() => l.pause());
@@ -259,7 +268,7 @@
         setTimeout(() => {
           if (!wrap.isConnected) return;
           l.redraw();
-          if (EL.settings.get('motion') !== 'reduced' && opts.autoplay !== false && def.autoplay !== false) l.play();
+          if (EL.settings.get('motion') !== 'reduced' && opts.autoplay !== false && def.autoplay !== false && lo.autoplay !== false) l.play();
         }, 0);
         return l;
       },
@@ -313,7 +322,7 @@
       },
       readout(label, o = {}) {
         const v = h('b', o.value || '—');
-        const r = h('div.readout' + (o.big ? '.big' : ''), h('span', label), v);
+        const r = h('div.readout' + (o.big ? '.big' : ''), /\$/.test(String(label)) ? h('span', { html: EL.inline(String(label)) }) : h('span', label), v);
         if (o.color) r.style.setProperty('--ro', o.color);
         readouts.appendChild(r);
         r.set = (txt) => {

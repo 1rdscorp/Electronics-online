@@ -174,8 +174,32 @@
    * Parse what a learner types: "4.7k", "2.5 mA", "3e-3", "1,5", "−2".
    * Returns a Number or NaN. Unit letters after the prefix are ignored.
    */
+  /**
+   * If a unit carries an SI prefix ("mA", "kΩ", "µF", "ms"), return {scale, base}; otherwise null.
+   * U.unitScale('mA') -> {scale: 0.001, base: 'A'}
+   */
+  const BASE_UNITS = /^(A|V|Ω|ohm|ohms|W|Wh|VA|var|F|H|Hz|s|J|C|S|m|g|T|Wb|bps|B|b|lm|cd)$/;
+  U.unitScale = (unit) => {
+    const u = String(unit || '').trim();
+    if (u.length < 2) return null;
+    const p = u[0];
+    if (!(p in PREFIX_VAL) || p === '' || !BASE_UNITS.test(u.slice(1))) return null;
+    return { scale: PREFIX_VAL[p], base: u.slice(1) };
+  };
+
   U.parseNum = (str, unit = '') => {
     if (typeof str === 'number') return str;
+    // Answers asked for in a prefixed unit (mA, kΩ…): a bare number is taken in that unit;
+    // anything with its own prefix or unit ("18.5m", "0.0185 A", "18500 µA") is converted.
+    const us = U.unitScale(unit);
+    if (us) {
+      const t = String(str || '').trim().replace(/\s+/g, ' ');
+      const m0 = t.match(/^[-+−]?(?:\d+[.,]?\d*|[.,]\d+)(?:e[-+]?\d+)?\s*(.*)$/i);
+      const rest0 = m0 ? m0[1].trim() : '';
+      if (!rest0 || rest0 === unit || rest0.toLowerCase() === String(unit).toLowerCase()) return U.parseNum(t.slice(0, t.length - rest0.length).trim(), '');
+      const base = U.parseNum(t, us.base);
+      return isFinite(base) ? base / us.scale : NaN;
+    }
     let s = String(str || '').trim().replace(/−/g, '-').replace(/\s+/g, ' ');
     if (!s) return NaN;
     if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
@@ -425,6 +449,7 @@
 
   EL.lab = function (def) {
     if (!def || !def.id) return warn('Lab without id');
+    if (R.labs[def.id] && currentSource === 'built-in') warn('Duplicate lab id ' + def.id);
     def = Object.assign({ steps: [], objectives: [], equipment: [] }, def);
     const sub = R.subcategories[def.subcategory];
     def.category = def.category || (sub && sub.category);
@@ -435,6 +460,7 @@
 
   EL.test = function (def) {
     if (!def || !def.id) return warn('Test without id');
+    if (R.tests[def.id] && currentSource === 'built-in') warn('Duplicate test id ' + def.id);
     def.source = def.source || currentSource;
     R.tests[def.id] = Object.assign({ count: 15, minutes: 20, pass: 70 }, def);
     return R.tests[def.id];
@@ -442,6 +468,7 @@
 
   EL.exercise = function (def) {
     if (!def || !def.id) return warn('Exercise without id');
+    if (R.exercises[def.id] && currentSource === 'built-in') warn('Duplicate exercise id ' + def.id);
     const sub = R.subcategories[def.subcategory];
     def.category = def.category || (sub && sub.category);
     def.source = def.source || currentSource;

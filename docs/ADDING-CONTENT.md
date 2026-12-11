@@ -93,7 +93,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
 | `sim` | `id`, `params`, `caption`, `title` | An animation or interactive (section 6) |
 | `example` | `title`, `problem`, `steps: [md...]`, `answer` | Worked example revealed one step at a time |
 | `check` | `question: {...}` | One inline quick-check question with instant feedback |
-| `figure` | `svg` (inline SVG string), `caption` | A static drawing |
+| `figure` | `svg` (inline SVG string), `caption`, optional `svgNarrow` | A static drawing; `svgNarrow` replaces it on screens under 600 px |
 | `steps` | `title`, `items: [{title, md}]` | A numbered process |
 | `reveal` | `title`, `md` | Collapsible "dig deeper" section |
 | `compare` | `items: [{title, md}, {title, md}]` | Side-by-side comparison |
@@ -109,12 +109,15 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
 * `$...$` inline formula, `$$...$$` display formula.
 * `[[term]]` or `[[term|label]]` — links to the glossary and shows a pop-up definition.
 * `==highlight==`.
+* `\$` for a literal dollar sign (a plain `$` always starts a formula). Inside a JavaScript string write `'\\$'`.
 
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
 `\overline{A+B}` (logic complement), `\text{mA}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
-`\times \cdot \approx \neq \le \ge \pm \to \angle \infty \parallel \oplus`, and
+`\times \cdot \approx \neq \le \ge \pm \to \angle \infty \parallel \oplus \gg \ll \equiv \dots \quad \qquad`, and
 `\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for colour.
-Single letters are set in italic as variables; write units with `\text{ V}`.
+Single letters are set in italic as variables; a run of letters (`IR`) is read as one upright word,
+so write products as `I \cdot R` or `I R`. Write units with `\text{ V}`. An unknown command shows in
+red and the smoke test reports it.
 
 ## 4. Questions (quizzes, quick checks, tests)
 
@@ -133,8 +136,12 @@ Optional: `hint`, `figure` (inline SVG).
 ```
 
 * Choices are shuffled automatically (add `fixedOrder: true` to keep them, e.g. for "all of the above").
-* `numeric` answers are in base units (`0.0025` with unit `A`); learners may type `2.5m`, `2.5 mA` or `0.0025`.
-  `tolerance` is relative (0.02 = 2 %), default 2 %.
+* `numeric` answers are in the given `unit`. With a base unit (`answer: 0.0025, unit: 'A'`) learners may type
+  `2.5m`, `2.5 mA` or `0.0025`. With a prefixed unit (`answer: 2.5, unit: 'mA'`) a bare number is read in mA,
+  and anything with its own prefix or unit is converted (`2.5m`, `0.0025 A` and `2500 µA` all count).
+  The same rules apply to readings recorded in labs.
+  `tolerance` is relative (0.02 = 2 %), default 2 %; `tolerance: 0` asks for the exact value.
+* In `match` questions the right-hand side is shown in a drop-down, so formulas there appear as plain text.
 * Tests draw from lesson quizzes automatically, so good quizzes make good tests.
 
 ## 5. Practice generators
@@ -197,7 +204,8 @@ EL.sim('capacitor-charging', {
   howto: 'Optional markdown shown under the sim on its own page.',
   defaults: { R: 1000 },      // params can be overridden per use: {type:'sim', id, params:{...}}
   create(root, params, ctx) {
-    const c = ctx.canvas({ aspect: 16 / 9, maxHeight: 420 });   // or { height: 300 }
+    const c = ctx.canvas({ aspect: 16 / 9, maxHeight: 420 });   // or { height: 300 }, or { height: (w) => w < 500 ? 380 : 300 }
+                                                                // minHeightNarrow: taller minimum when narrower than 560 px
     const g = c.g;
     let R = params.R;
     ctx.slider({ label: 'Resistance', min: 100, max: 10000, step: 100, value: R, unit: 'Ω', onInput: (v) => { R = v; loop.redraw(); } });
@@ -226,7 +234,10 @@ Rules of thumb:
 * Re-read `ctx.theme()` inside the draw function so light/dark switches work.
 * Respect `ctx.flow()` (+1 conventional current, −1 electron flow) or use `EL.draw.flow`, which does it for you.
 * Animations start paused for learners who chose reduced motion; always draw a meaningful first frame.
-* Pointer input: `c.cv.addEventListener('pointerdown', e => { const p = c.pos(e); ... })`.
+* Pointer input: `c.cv.addEventListener('pointerdown', e => { const p = c.pos(e); ... })` (`c.pos` returns drawing coordinates).
+* Tools that only change when the learner does something can use `ctx.loop(fn, { autoplay: false })` and call
+  `loop.redraw()` after each change.
+* Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
 
 Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
 path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`,
@@ -255,6 +266,8 @@ EL.lab({
   conclusion: 'Markdown shown when the lab is finished.',
 });
 ```
+
+A step may combine `check`, `record` and `question`; *Next* unlocks only when all of them are done.
 
 Declarative checks (plain data, no functions needed): `{key, op, value, tol}` with `op` one of
 `eq approx gt gte lt lte between truthy`, and `{all:[...]}` / `{any:[...]}`. `expect` can also be a

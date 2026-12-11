@@ -73,14 +73,20 @@
       const g = cv.getContext('2d');
       g.scale(dpr, dpr);
       const t = EL.theme();
-      const maxX = Math.max(1e-9, ...pts.map((p) => p[0])) * 1.15;
-      const maxY = Math.max(1e-9, ...pts.map((p) => p[1])) * 1.15;
+      const nice = (v) => {
+        const e = Math.pow(10, Math.floor(Math.log10(v)));
+        const f = v / e;
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+      };
+      const maxX = nice(Math.max(1e-9, ...pts.map((p) => p[0])) * 1.08);
+      const maxY = nice(Math.max(1e-9, ...pts.map((p) => p[1])) * 1.08);
       const map = EL.draw.axes(g, { x: 48, y: 20, w: W - 64, h: H - 60 }, { x: [0, maxX], y: [0, maxY], xLabel: step.plot.xLabel, yLabel: step.plot.yLabel });
       if (pts.length > 1 && step.plot.fit !== false) {
         // least-squares line through the origin: y = k x
         const k = pts.reduce((a, p) => a + p[0] * p[1], 0) / Math.max(1e-12, pts.reduce((a, p) => a + p[0] * p[0], 0));
         EL.draw.plot(g, map, [[0, 0], [maxX, k * maxX]], { color: t.muted, dash: [5, 4], width: 1.5 });
-        EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3), W - 20, 30, { align: 'right', size: 12, color: t.muted, mono: true });
+        // bottom-right of the plot area: below a rising fit line, clear of it
+        EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3), W - 24, H - 52, { align: 'right', size: 12, color: t.muted, mono: true });
       }
       pts.forEach((p) => {
         EL.draw.dot(g, map.X(p[0]), map.Y(p[1]), 5, t.accent);
@@ -175,25 +181,26 @@
       b.appendChild(h('div.prose', { html: EL.md(s.md || '') }));
       const actions = h('div.ls-actions');
       const next = EL.ui.button(i === lab.steps.length - 1 ? 'Finish lab' : 'Next step', () => advance(), 'primary', 'arrowRight');
-      let ready = true;
+      // a step may combine a bench check, readings and a question: Next needs all of them
+      const parts = { check: !s.check, record: !s.record, question: !s.question };
+      const sync = () => (next.disabled = !(parts.check && parts.record && parts.question));
 
       if (s.check) {
-        ready = false;
         const status = h('div.ls-status.waiting', { html: '<span class="pulse"></span><span>Waiting for you to do this on the bench…</span>' });
         b.appendChild(status);
         const test = () => {
           const ok = evalCheck(s.check, getState(), data);
-          if (ok && !ready) {
-            ready = true;
+          if (ok && !parts.check) {
+            parts.check = true;
             status.className = 'ls-status ok';
             status.innerHTML = EL.icon('check') + '<span>' + (s.okText || 'Done — nice.') + '</span>';
-            next.disabled = false;
+            sync();
             EL.ui.beep(true);
-          } else if (!ok && ready && !s.latch) {
-            ready = false;
+          } else if (!ok && parts.check && !s.latch) {
+            parts.check = false;
             status.className = 'ls-status waiting';
             status.innerHTML = '<span class="pulse"></span><span>Waiting for you to do this on the bench…</span>';
-            next.disabled = true;
+            sync();
           }
         };
         currentTest = test;
@@ -208,7 +215,6 @@
       }
 
       if (s.record) {
-        ready = false;
         const form = h('div.ls-record');
         const fields = s.record.map((r) => {
           const id = U.uid('rec');
@@ -242,24 +248,21 @@
           });
           drawTable();
           save();
-          if (allOk) {
-            ready = true;
-            next.disabled = false;
-            EL.ui.beep(true);
-          } else EL.ui.beep(false);
+          parts.record = allOk;
+          sync();
+          EL.ui.beep(allOk);
         }, 'small');
         form.appendChild(rec);
         b.appendChild(form);
       }
 
       if (s.question) {
-        ready = false;
         const q = EL.quiz.resolve(s.question);
         const r = EL.quiz.render(q, {
           instant: true,
           onAnswer: () => {
-            ready = true;
-            next.disabled = false;
+            parts.question = true;
+            sync();
           },
         });
         b.appendChild(r.el);
@@ -284,7 +287,7 @@
         hb.onclick = () => (ht.hidden = !ht.hidden);
         b.appendChild(h('div.q-hint-wrap', hb, ht));
       }
-      next.disabled = !ready;
+      sync();
       actions.insertBefore(next, actions.firstChild);
       if (i > 0) actions.appendChild(EL.ui.button('Back', () => { current = i - 1; save(); renderStep(current); }, 'small ghost'));
       b.appendChild(actions);
@@ -319,6 +322,16 @@
     }
 
     renderStep(current);
+    // Hook for automated tests (tools/smoke-test.js) — not used by the page itself.
+    EL.labRunner.active = {
+      lab, sim, data,
+      state: getState,
+      step: () => current,
+      advance: () => advance(),
+      check: (c) => evalCheck(c, getState(), data),
+      expect: (e) => val(e, getState(), data),
+    };
+    EL.ui.onCleanup(() => { if (EL.labRunner.active && EL.labRunner.active.lab === lab) EL.labRunner.active = null; });
     return { sim, data };
   };
 })();

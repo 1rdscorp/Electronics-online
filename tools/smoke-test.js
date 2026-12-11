@@ -1,6 +1,8 @@
 /* Electronics Online — smoke test.
  * Opens the site in headless Chromium, visits every route (lessons, labs, sims, practice, tests, pages)
  * and reports JavaScript errors and content warnings. Exit code 1 when anything fails.
+ * It also steps through every guided lab (using each step's "Do it for me" patch and expected
+ * readings) and scans all text for unknown formula commands and [[glossary]] links without an entry.
  *
  *   node tools/smoke-test.js              # test everything
  *   node tools/smoke-test.js lesson-ohms-law sim-pn-junction   # test only these routes
@@ -13,6 +15,53 @@
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
+
+/** Step through the lab on screen using its own "Do it for me" patches and expected readings. */
+async function autoplayLab(page) {
+  const steps = await page.evaluate(() => {
+    const A = EL.labRunner.active;
+    return A ? A.lab.steps.length : -1;
+  });
+  if (steps < 0) return 'lab runner did not start';
+  for (let i = 0; i < steps; i++) {
+    const r = await page.evaluate((i) => {
+      const A = EL.labRunner.active;
+      const s = A.lab.steps[i];
+      if (A.step() !== i) return { err: 'expected to be on step ' + (i + 1) + ', runner is on ' + (A.step() + 1) };
+      if (s.check && s.apply && A.sim) A.sim.set(s.apply);
+      return { check: !!s.check, apply: !!s.apply };
+    }, i);
+    if (r.err) return r.err;
+    if (r.check) {
+      let ok = false;
+      for (let t = 0; t < 25 && !ok; t++) {
+        ok = await page.evaluate((i) => EL.labRunner.active.check(EL.labRunner.active.lab.steps[i].check), i);
+        if (!ok) await page.waitForTimeout(200);
+      }
+      if (!ok) return r.apply ? 'step ' + (i + 1) + ': check not met after "Do it for me"' : '';
+    }
+    const rec = await page.evaluate((i) => {
+      const A = EL.labRunner.active;
+      const s = A.lab.steps[i];
+      if (!s.record) return '';
+      const inputs = document.querySelectorAll('.lab-step.active .ls-record input');
+      s.record.forEach((r, k) => {
+        const v = r.expect != null ? A.expect(r.expect) : 1;
+        if (inputs[k]) inputs[k].value = isFinite(v) ? String(v) : '1';
+      });
+      const btn = Array.from(document.querySelectorAll('.lab-step.active .ls-record button')).find((b) => /Record/.test(b.textContent));
+      if (!btn) return 'no Record button';
+      btn.click();
+      const bad = document.querySelector('.lab-step.active .rec-msg.bad');
+      return bad ? 'reading rejected: ' + bad.textContent : '';
+    }, i);
+    if (rec) return 'step ' + (i + 1) + ': ' + rec;
+    await page.evaluate(() => EL.labRunner.active.advance());
+    await page.waitForTimeout(60);
+  }
+  const fin = await page.evaluate(() => !!document.querySelector('.lab-finish'));
+  return fin ? '' : 'lab did not reach its finish screen';
+}
 
 (async () => {
   const root = path.resolve(__dirname, '..');
@@ -61,7 +110,11 @@ const { chromium } = require('playwright');
       return out;
     });
     bad.forEach((b) => errors.push('[' + r + '] ' + b));
-    if (r.startsWith('practice-')) {
+    if (r.startsWith('lab-')) {
+      const msg = await autoplayLab(page);
+      if (msg) errors.push('[' + r + '] ' + msg);
+    }
+    if (r.startsWith('practice-') && (await page.evaluate((id) => !!EL.registry.exercises[id], r.slice(9)))) {
       // generate a few problems to exercise the generator
       for (let k = 0; k < 5; k++) {
         const ok = await page.evaluate((id) => {
@@ -93,6 +146,36 @@ const { chromium } = require('playwright');
     return out;
   });
   qerr.forEach((e) => errors.push('[quiz] ' + e));
+  // scan all content text for unknown formula commands and [[glossary]] links without an entry
+  const textErr = await page.evaluate(() => {
+    const out = new Set();
+    const R = EL.registry;
+    const SKIP = { code: 1, svg: 1, id: 1, type: 1, source: 1, sim: 1, exercise: 1, lesson: 1, subcategory: 1, category: 1, book: 1, vars: 1, derived: 1, expect: 1, key: 1 };
+    const probe = document.createElement('div');
+    function test(where, html) {
+      probe.innerHTML = html;
+      probe.querySelectorAll('.fx-unknown').forEach((u) => out.add(where + ': unknown formula command ' + u.textContent));
+      probe.querySelectorAll('a.gloss').forEach((a) => {
+        if (!R.glossary[String(a.dataset.term).toLowerCase()]) out.add(where + ': no glossary entry for [[' + a.dataset.term + ']]');
+      });
+    }
+    function walk(where, v, key) {
+      if (v == null || SKIP[key] || typeof v === 'function') return;
+      if (typeof v === 'string') return test(where, key === 'tex' ? EL.fx(v, true) : EL.md(v));
+      if (Array.isArray(v)) {
+        if (key === 'where') return v.forEach((w) => Array.isArray(w) && (test(where, EL.fx(String(w[0]))), test(where, EL.md(String(w[1] || '')))));
+        return v.forEach((x) => walk(where, x, ''));
+      }
+      if (typeof v === 'object') for (const k in v) walk(where, v[k], k);
+    }
+    Object.values(R.lessons).forEach((x) => walk('lesson ' + x.id, x, ''));
+    Object.values(R.labs).forEach((x) => walk('lab ' + x.id, x, ''));
+    Object.values(R.exercises).forEach((x) => walk('exercise ' + x.id, x, ''));
+    Object.values(R.sims).forEach((x) => walk('sim ' + x.id, { description: x.description, howto: x.howto }, ''));
+    Object.entries(R.glossary).forEach(([k, g]) => !g.alias && walk('glossary ' + g.term, { def: g.def }, ''));
+    return Array.from(out);
+  });
+  textErr.forEach((e) => errors.push('[text] ' + e));
   info.warnings.forEach((w) => errors.push('[content warning] ' + w));
   await browser.close();
   console.log('Lessons: ' + info.lessons.length + ', labs: ' + info.labs.length + ', sims: ' + info.sims.length + ', exercises: ' + info.exercises.length + ', tests: ' + info.tests.length);

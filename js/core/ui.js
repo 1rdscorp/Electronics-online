@@ -242,6 +242,10 @@
   };
 
   /** Labelled range slider. opts: {label, min, max, step, value, unit, fmt, onInput} */
+  /** Control label; text with $formula$ is rendered as a formula (e.g. '$V_{CE}$'). */
+  const ctlLabel = (t) => (/\$/.test(String(t || '')) ? h('span.ctl-label', { html: EL.inline(String(t)) }) : h('span.ctl-label', t));
+  ui.ctlLabel = ctlLabel;
+
   ui.slider = function (opts) {
     const id = EL.util.uid('sl');
     const out = h('output', { for: id });
@@ -253,7 +257,7 @@
       opts.onInput && opts.onInput(Number(inp.value));
     });
     show();
-    const wrap = h('label.ctl.ctl-slider', { for: id }, h('span.ctl-label', opts.label), out, inp);
+    const wrap = h('label.ctl.ctl-slider', { for: id }, ctlLabel(opts.label), out, inp);
     wrap.input = inp;
     wrap.set = (v) => {
       inp.value = v;
@@ -272,7 +276,7 @@
       sel.appendChild(o);
     });
     sel.addEventListener('change', () => opts.onChange && opts.onChange(sel.value));
-    const wrap = h('label.ctl.ctl-select', { for: id }, h('span.ctl-label', opts.label), sel);
+    const wrap = h('label.ctl.ctl-select', { for: id }, ctlLabel(opts.label), sel);
     wrap.input = sel;
     return wrap;
   };
@@ -283,7 +287,7 @@
     const inp = h('input', { type: 'checkbox', id, role: 'switch' });
     inp.checked = !!opts.value;
     inp.addEventListener('change', () => opts.onChange && opts.onChange(inp.checked));
-    const wrap = h('label.ctl.ctl-toggle', { for: id }, inp, h('span.switch'), h('span.ctl-label', opts.label));
+    const wrap = h('label.ctl.ctl-toggle', { for: id }, inp, h('span.switch'), ctlLabel(opts.label));
     wrap.input = inp;
     return wrap;
   };
@@ -291,7 +295,7 @@
   /** Segmented buttons. opts: {label, options:[[v,l]], value, onChange} */
   ui.segmented = function (opts) {
     const wrap = h('div.ctl.ctl-seg', { role: 'group', 'aria-label': opts.label || '' });
-    if (opts.label) wrap.appendChild(h('span.ctl-label', opts.label));
+    if (opts.label) wrap.appendChild(ctlLabel(opts.label));
     const row = h('div.seg');
     let value = opts.value;
     const btns = opts.options.map(([v, l]) => {

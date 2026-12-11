@@ -334,6 +334,8 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .fx-sqrt { display: inline-flex; align-items: flex-start; }
 .fx-sq { border-top: 1.4px solid currentColor; padding: 0 .1em; margin-top: .14em; }
 .fx-ovl { border-top: 1.4px solid currentColor; padding-top: .02em; }
+.fx-ovl + .fx-ovl { margin-left: .16em; }
+.fx-unknown { color: var(--bad); font-family: var(--font-mono); font-size: .8em; }
 .fx-text { font-family: var(--font-body); font-style: normal; font-size: .92em; }
 .fx-c-analog { color: var(--analog); } .fx-c-digital { color: var(--digital); } .fx-c-good { color: var(--good); } .fx-c-bad { color: var(--bad); } .fx-c-accent { color: var(--accent); } .fx-c-warn { color: var(--warn); }
 .fx-display { font-size: 1.45rem; }
@@ -384,6 +386,8 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .blk-figure { margin: 0 0 22px; text-align: center; }
 .fig-art { display: flex; justify-content: center; padding: 14px; background: var(--c-sim-bg); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
 .fig-art svg { max-width: 100%; height: auto; }
+.fig-narrow { display: none; }
+@media (max-width: 600px) { .fig-art.fig-wide { display: none; } .fig-narrow { display: flex; } }
 .blk-unknown { padding: 12px; border: 1px dashed var(--bad); border-radius: 8px; color: var(--bad); }
 
 /* -------------------------------------------------------------- sims */

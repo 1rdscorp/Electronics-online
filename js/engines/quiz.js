@@ -32,6 +32,19 @@
   }
 
   /** Build a concrete question from an exercise definition. */
+  function tolHelp(t) {
+    if (t === 0) return ' The exact value is needed.';
+    const pct = t == null ? 2 : t * 100;
+    if (pct < 0.01) return ' The exact value is needed.';
+    return ' Within ' + (+pct.toPrecision(2)) + ' % counts as correct.';
+  }
+  /** Text-only version of inline markup, for places that cannot hold HTML (select options). */
+  const plain = (s) => {
+    const d = document.createElement('div');
+    d.innerHTML = EL.inline(String(s));
+    return d.textContent;
+  };
+
   Q.generate = function (ex, seed) {
     const rng = U.rng(seed);
     let p;
@@ -107,7 +120,7 @@
       case 'mcq': return q.choices[q.answer];
       case 'multi': return q.answer.map((i) => q.choices[i]).join('; ');
       case 'tf': return q.answer ? 'True' : 'False';
-      case 'numeric': return U.fmt(Number(q.answer), q.unit || '', { digits: 4 }) + (q.unit ? '' : '');
+      case 'numeric': return U.unitScale(q.unit) ? U.sig(Number(q.answer), 4) + ' ' + q.unit : U.fmt(Number(q.answer), q.unit || '', { digits: 4 });
       case 'text': return [].concat(q.answer)[0];
       case 'order': return q.items.join(' → ');
       case 'match': return q.pairs.map((p) => p[0] + ' = ' + p[1]).join('; ');
@@ -177,7 +190,7 @@
       });
       const row = h('div.q-input-row', inp, q.unit ? h('span.q-unit', q.unit) : null);
       body.appendChild(row);
-      if (q.type === 'numeric') body.appendChild(h('p.q-help', { html: 'Prefixes work: <code>4.7k</code>, <code>2.5m</code>, <code>10u</code>, <code>3e-3</code>.' + (q.tolerance != null && q.tolerance > 0 ? '' : ' Within 2 % counts as correct.') }));
+      if (q.type === 'numeric') body.appendChild(h('p.q-help', { html: 'Prefixes work: <code>4.7k</code>, <code>2.5m</code>, <code>10u</code>, <code>3e-3</code>.' + tolHelp(q.tolerance) }));
     } else if (q.type === 'order') {
       let items = rng.shuffle(q.items.slice());
       if (items.join() === q.items.join() && items.length > 1) items = items.slice(1).concat(items[0]);
@@ -203,9 +216,9 @@
       value = q.pairs.map(() => null);
       const tbl = h('div.match-grid');
       q.pairs.forEach((p, i) => {
-        const sel = h('select', { 'aria-label': 'Match for ' + p[0] });
+        const sel = h('select', { 'aria-label': 'Match for ' + plain(p[0]) });
         sel.appendChild(h('option', { value: '' }, 'Choose…'));
-        rights.forEach((r) => sel.appendChild(h('option', { value: r }, r)));
+        rights.forEach((r) => sel.appendChild(h('option', { value: r }, plain(r))));
         sel.addEventListener('change', () => {
           value[i] = sel.value || null;
           changed();

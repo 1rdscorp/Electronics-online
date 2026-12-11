@@ -20,6 +20,13 @@
     infty: '∞', angle: '∠', deg: '°', circ: '°', parallel: '∥', propto: '∝', sum: 'Σ', int: '∫',
     oplus: '⊕', odot: '⊙', partial: '∂', cdots: '⋯', ldots: '…', quad: ' ', ',': ' ', ' ': ' ',
     land: '∧', lor: '∨', neg: '¬', uparrow: '↑', downarrow: '↓', star: '⋆', prime: '′', percent: '%',
+    dots: '…', vdots: '⋮', qquad: '  ', ';': ' ', ':': ' ', '!': '', gg: '≫', ll: '≪', sim: '∼', simeq: '≃',
+    equiv: '≡', cong: '≅', Pi: 'Π', prod: 'Π', Lambda: 'Λ', Psi: 'Ψ', Gamma: 'Γ', kappa: 'κ', nu: 'ν',
+    xi: 'ξ', zeta: 'ζ', iota: 'ι', upsilon: 'υ', varphi: 'φ', vartheta: 'θ', ell: 'ℓ', hbar: 'ħ', nabla: '∇',
+    in: '∈', notin: '∉', cup: '∪', cap: '∩', vee: '∨', wedge: '∧', lnot: '¬', Leftrightarrow: '⇔', iff: '⇔',
+    implies: '⇒', mapsto: '↦', longrightarrow: '⟶', ast: '∗', bullet: '•', mid: '|', lt: '<', gt: '>',
+    lvert: '|', rvert: '|', langle: '⟨', rangle: '⟩', degree: '°', ohm: 'Ω', micro: 'µ', forall: '∀', exists: '∃',
+    triangle: '△', square: '□', checkmark: '✓', updownarrow: '↕', sqcap: '⊓',
   };
 
   /** Parse a brace group starting at s[i] === '{'. Returns [content, nextIndex]. */
@@ -87,7 +94,7 @@
         } else if (name === '{' || name === '}' || name === '\\' || name === '_' || name === '^' || name === '$' || name === '%' || name === '&' || name === '#') {
           out += esc(name);
         } else {
-          out += esc('\\' + name);
+          out += '<span class="fx-unknown" title="Unknown formula command">' + esc('\\' + name) + '</span>';
         }
       } else if (c === '_' || c === '^') {
         const [a, i2] = group(s, i + 1);
@@ -142,6 +149,7 @@
     const keep = (html) => '\u0000' + (stash.push(html) - 1) + '\u0000';
     let t = String(text);
     t = t.replace(/`([^`]+)`/g, (_, c) => keep('<code>' + esc(c) + '</code>'));
+    t = t.replace(/\\\$/g, () => keep('$')); // \$ = a literal dollar sign
     t = t.replace(/\$([^$]+)\$/g, (_, f) => keep(EL.fx(f)));
     t = esc(t);
     t = t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, term, label) => {

@@ -112,6 +112,11 @@
     const el = h('figure.blk-figure');
     const art = h('div.fig-art', { html: b.source === 'custom' ? EL.sanitizeSvg(b.svg) : b.svg || '' });
     el.appendChild(art);
+    if (b.svgNarrow) {
+      // optional phone layout: shown instead of svg on narrow screens
+      art.classList.add('fig-wide');
+      el.appendChild(h('div.fig-art.fig-narrow', { html: b.source === 'custom' ? EL.sanitizeSvg(b.svgNarrow) : b.svgNarrow }));
+    }
     if (b.caption) el.appendChild(h('figcaption', { html: EL.inline(b.caption) }));
     return el;
   };
