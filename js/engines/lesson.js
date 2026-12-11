@@ -26,7 +26,7 @@
 
   R.formula = (b) => {
     const el = h('div.blk-formula');
-    el.appendChild(h('div.fx-block', { html: EL.fx(b.tex, true) }));
+    el.insertAdjacentHTML('beforeend', EL.fxBlock(b.tex));
     if (b.caption) el.appendChild(h('div.fx-caption', { html: EL.inline(b.caption) }));
     if (b.where && b.where.length) {
       const dl = h('dl.fx-where');

@@ -342,6 +342,7 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .fx-display { font-size: 1.45rem; }
 .blk-formula { padding: 18px 20px; border-radius: var(--radius); background: var(--panel); border-left: 5px solid var(--cat); }
 .fx-block { overflow-x: auto; padding: 4px 0; }
+.fx-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2.2em; row-gap: .5em; }
 .fx-caption { color: var(--ink-2); font-size: .92rem; margin-top: 6px; }
 .fx-where { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; font-size: .92rem; }
 .fx-where dt { text-align: right; }
@@ -730,6 +731,9 @@ p.ctl-help { margin: -4px 0 6px; }
   .fx-display { font-size: 1.2rem; }
   table { font-size: 13px; }
   .ctl-slider { max-width: none; }
+}
+@media (max-width: 440px) {
+  .fx-display { font-size: 1.08rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

@@ -105,7 +105,7 @@
         type: 'text',
         md:
           'The amplifiers in the earlier lessons handled small signals — millivolts and milliamps, where the transistor barely moves from its Q-point and heat is no concern. A **power amplifier** is the last stage, the one that drives the loudspeaker, motor or antenna. It swings across most of its load line, handles amperes, and turns a good fraction of its supply power into heat. Two new questions take centre stage: how much of the supply power reaches the load — the [[efficiency]] — and how to get rid of the rest.\n\n' +
-          'Power amplifiers are classified by how long each transistor conducts during a cycle of the signal, measured as an angle out of 360°: the **conduction angle**.',
+          'Power amplifiers are classified by how long each transistor conducts during a cycle of the signal, measured as an angle out of 360°: the **[[conduction angle]]**.',
       },
       {
         type: 'table',

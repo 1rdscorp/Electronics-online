@@ -118,6 +118,9 @@ Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sq
 `\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for colour,
 upright function names `\sin \cos \tan \ln \log \exp \arctan \max \min`, `\lceil \rceil \lfloor \rfloor`,
 and `\\` for a line break inside a long display formula (useful on phones).
+In a display formula, equations separated by `\quad` or `\qquad` (outside any `{...}`) sit side
+by side on wide screens and wrap onto separate lines on phones; a piece with no `=`, `\approx`,
+`\le` … in it (such as `\text{for}`) stays with the equation after it.
 Single letters are set in italic as variables; a run of letters (`IR`) is read as one upright word,
 so write products as `I \cdot R` or `I R`. Write units with `\text{ V}`. An unknown command shows in
 red and the smoke test reports it.

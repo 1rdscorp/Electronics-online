@@ -145,6 +145,48 @@
   }
 
   /** Render a formula string to HTML. */
+  /** Split a formula at \quad / \qquad spacing that is outside every {group}; returns [{tex, sep}]. */
+  function splitTopLevel(tex) {
+    const out = [];
+    let depth = 0, start = 0, sep = '';
+    for (let i = 0; i < tex.length; i++) {
+      const c = tex[i];
+      if (c === '\\') {
+        const m = depth === 0 && tex.slice(i).match(/^\\(qquad|quad)(?![A-Za-z])/);
+        if (m) {
+          out.push({ tex: tex.slice(start, i), sep });
+          sep = m[0];
+          i += m[0].length - 1;
+          start = i + 1;
+        } else i++; // skip the escaped character
+      } else if (c === '{') depth++;
+      else if (c === '}') depth--;
+    }
+    out.push({ tex: tex.slice(start), sep });
+    return out.filter((p) => p.tex.trim());
+  }
+  const RELATION = /=|<|>|\\(approx|ge|le|geq|leq|ne|neq|equiv|propto|sim|simeq|to|Rightarrow|iff|gg|ll)(?![A-Za-z])/;
+
+  /**
+   * A display-formula block. Equations set side by side with \quad or \qquad wrap onto separate
+   * lines on narrow screens; a piece with no relation in it (such as "\text{for}") stays with the next.
+   */
+  EL.fxBlock = function (tex) {
+    const raw = splitTopLevel(tex);
+    const parts = [];
+    let carry = '';
+    raw.forEach((p, k) => {
+      const t = (carry ? carry + ' ' + p.sep + ' ' : '') + p.tex.trim();
+      if (!RELATION.test(p.tex) && k < raw.length - 1) { carry = t; return; }
+      carry = '';
+      if (!RELATION.test(p.tex) && parts.length) parts[parts.length - 1] += ' ' + p.sep + ' ' + t;
+      else parts.push(t);
+    });
+    return parts.length > 1
+      ? '<div class="fx-block fx-row">' + parts.map((p) => EL.fx(p, true)).join('') + '</div>'
+      : '<div class="fx-block">' + EL.fx(tex, true) + '</div>';
+  };
+
   EL.fx = function (tex, display) {
     return '<span class="fx' + (display ? ' fx-display' : '') + '">' + fxInner(String(tex || ''), false) + '</span>';
   };
@@ -222,7 +264,7 @@
           if (i < lines.length) f += ' ' + lines[i].replace(/\$\$\s*$/, '');
         }
         i++;
-        out += '<div class="fx-block">' + EL.fx(f.trim(), true) + '</div>';
+        out += EL.fxBlock(f.trim());
         continue;
       }
       const hd = line.match(/^(#{2,4})\s+(.*)$/);
