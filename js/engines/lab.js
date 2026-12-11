@@ -5,6 +5,7 @@
  *   steps: [
  *     { title, md, hint,
  *       check: (state, data) => bool  |  {key:'V', op:'approx', value:5, tol:0.05}  |  {all:[...]} ,
+ *       latch: true,                               // once the check passes, keep it ticked (for flickering states)
  *       apply: { ...patch for sim.set() }          // optional "Do it for me" button
  *       record: [{ key:'I1', label:'Current at 5 V', unit:'mA', expect:(s,d)=>number | 'expr', tolerance:0.05 }],
  *       question: { quiz question },

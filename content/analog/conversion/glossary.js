@@ -16,7 +16,7 @@
       def: 'The largest output of a DAC (all bits 1), equal to $V_{ref}(1 - 2^{-n})$, one step below the reference. For an ADC, the input range it can convert.' },
     { term: 'Resolution', see: 'dac', aliases: ['converter resolution', 'bits of resolution'],
       def: 'How finely a converter divides its range, given as a number of bits $n$ or as the step size $V_{ref}/2^n$, or as a percentage of full scale. More resolution does not by itself mean more accuracy.' },
-    { term: 'R-2R DAC', see: 'dac', aliases: ['R-2R ladder DAC', 'R/2R DAC', 'R-2R converter'],
+    { term: 'R-2R DAC', see: 'dac', aliases: ['R-2R ladder', 'R-2R ladder DAC', 'R/2R DAC', 'R-2R converter'],
       def: 'A DAC built from a ladder that uses only two resistor values, R and 2R. Each rung halves the current, giving binary weights from just two values that are easy to match on a chip.' },
     { term: 'Binary-weighted DAC', see: 'dac', aliases: ['weighted-resistor DAC', 'binary-weighted resistor DAC', 'binary weighted DAC'],
       def: 'A DAC whose input resistors double from bit to bit (R, 2R, 4R, 8R…) into a summing amplifier. Simple, but the resistor values spread too widely for more than a few bits.' },

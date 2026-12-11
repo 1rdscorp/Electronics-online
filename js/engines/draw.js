@@ -29,20 +29,22 @@
     g.restore();
   };
 
-  /** Text with optional _{sub} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}) */
+  /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, bg}).
+   *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise. */
   D.label = function (g, text, x, y, o = {}) {
     const t = T();
     const size = o.size || 13;
     const fam = o.mono ? t.mono : t.font;
     const weight = o.bold ? '600 ' : '';
-    const parts = [];
-    String(text).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, b, c) => {
-      if (a) parts.push([a, false]);
-      else parts.push([b != null ? b : c, true]);
+    const parts = []; // [text, kind] kind: 0 normal, 1 subscript, 2 superscript
+    String(text).replace(/_\{([^}]*)\}|_(.)|\^\{([^}]*)\}|\^([−-]?[0-9.]+)|([^_^]+|[_^])/g, (m, sb, sc, pb, pd, a) => {
+      if (a != null) parts.push([a, 0]);
+      else if (sb != null || sc != null) parts.push([sb != null ? sb : sc, 1]);
+      else parts.push([pb != null ? pb : pd, 2]);
     });
     g.save();
-    const widths = parts.map(([s, sub]) => {
-      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
+    const widths = parts.map(([s, k]) => {
+      g.font = weight + (k ? size * 0.72 : size) + 'px ' + fam;
       return g.measureText(s).width;
     });
     const total = widths.reduce((a, b) => a + b, 0);
@@ -58,10 +60,10 @@
     g.fillStyle = o.color || t.ink;
     g.textBaseline = base;
     g.textAlign = 'left';
-    parts.forEach(([s, sub], k) => {
-      g.font = weight + (sub ? size * 0.72 : size) + 'px ' + fam;
-      g.fillText(s, sx, sub ? y + size * 0.3 : y);
-      sx += widths[k];
+    parts.forEach(([s, k], i) => {
+      g.font = weight + (k ? size * 0.72 : size) + 'px ' + fam;
+      g.fillText(s, sx, k === 1 ? y + size * 0.3 : k === 2 ? y - size * 0.38 : y);
+      sx += widths[i];
     });
     g.restore();
     return total;

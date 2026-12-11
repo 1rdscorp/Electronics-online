@@ -194,7 +194,7 @@
 
   EL.exercise({
     id: 'divider-bias-ic-vce', subcategory: 'semiconductors', lesson: 'bjt-biasing',
-    title: 'Voltage-divider bias: $I_C$ and $V_{CE}$',
+    title: 'Voltage-divider bias: collector current and voltage',
     description: 'Use the stiff-divider approximation to find the collector current or the collector–emitter voltage.',
     difficulty: 2,
     generate(rng, { fmt, ohm }) {

@@ -43,7 +43,7 @@
   R.callout = (b) => {
     const [ic, def] = CALLOUT[b.kind] || CALLOUT.note;
     return h('aside.blk-callout.callout-' + (b.kind || 'note'),
-      h('div.callout-head', { html: EL.icon(ic) + '<span>' + EL.util.esc(b.title || def) + '</span>' }),
+      h('div.callout-head', { html: EL.icon(ic) + '<span>' + EL.inline(b.title || def) + '</span>' }),
       h('div.prose', { html: EL.md(b.md) }));
   };
 
@@ -56,7 +56,7 @@
 
   R.example = (b) => {
     const el = h('div.blk-example');
-    el.appendChild(h('div.ex-head', { html: EL.icon('pencil') + '<span>' + EL.util.esc(b.title || 'Worked example') + '</span>' }));
+    el.appendChild(h('div.ex-head', { html: EL.icon('pencil') + '<span>' + EL.inline(b.title || 'Worked example') + '</span>' }));
     el.appendChild(h('div.ex-problem.prose', { html: EL.md(b.problem) }));
     const steps = h('ol.ex-steps');
     (b.steps || []).forEach((s) => {
@@ -123,16 +123,16 @@
 
   R.steps = (b) => {
     const el = h('div.blk-steps');
-    if (b.title) el.appendChild(h('h4', b.title));
+    if (b.title) el.appendChild(h('h4', { html: EL.inline(b.title) }));
     const ol = h('ol.step-list');
     (b.items || []).forEach((it, i) => {
-      ol.appendChild(h('li', h('span.step-n', String(i + 1)), h('div', it.title ? h('b', it.title) : null, h('div.prose', { html: EL.md(it.md) }))));
+      ol.appendChild(h('li', h('span.step-n', String(i + 1)), h('div', it.title ? h('b', { html: EL.inline(it.title) }) : null, h('div.prose', { html: EL.md(it.md) }))));
     });
     el.appendChild(ol);
     return el;
   };
 
-  R.reveal = (b) => h('details.blk-reveal', h('summary', { html: EL.icon('chevron') + '<span>' + EL.util.esc(b.title || 'Dig deeper') + '</span>' }), h('div.prose', { html: EL.md(b.md) }));
+  R.reveal = (b) => h('details.blk-reveal', h('summary', { html: EL.icon('chevron') + '<span>' + EL.inline(b.title || 'Dig deeper') + '</span>' }), h('div.prose', { html: EL.md(b.md) }));
 
   R.compare = (b) => {
     const el = h('div.blk-compare');
@@ -142,7 +142,7 @@
 
   R.keypoints = (b) => {
     const el = h('div.blk-keypoints');
-    el.appendChild(h('div.kp-head', { html: EL.icon('key') + '<span>' + EL.util.esc(b.title || 'Key points') + '</span>' }));
+    el.appendChild(h('div.kp-head', { html: EL.icon('key') + '<span>' + EL.inline(b.title || 'Key points') + '</span>' }));
     el.appendChild(h('ul', (b.items || []).map((t) => h('li', { html: EL.inline(t) }))));
     return el;
   };

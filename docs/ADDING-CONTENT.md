@@ -111,6 +111,9 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
 * `==highlight==`.
 * HTML is shown as text, never interpreted: write subscripts as `$C_{in}$`, not `<sub>`.
 * `\$` for a literal dollar sign (a plain `$` always starts a formula). Inside a JavaScript string write `'\\$'`.
+* Inline markup (formulas, bold, italic) also works in titles of blocks and steps, lesson summaries,
+  sim / exercise / test descriptions, subcategory blurbs, and segmented-control labels. Text inside a
+  card that is itself a link shows glossary and other links as plain words.
 
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
 `\overline{A+B}` (logic complement), `\text{mA}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
@@ -250,7 +253,7 @@ Rules of thumb:
   `readout.label('$V_{pp}$')` changes a readout's label later.
 * A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
-Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}`), `wire`, `dot`, `flow` (moving charges along a
+Drawing kit (`EL.draw`): `grid`, `label` (supports `V_{CE}` and `10^{3}` / `10^−4`; `_x` subscripts one character only, so write `V_{out}`), `wire`, `dot`, `flow` (moving charges along a
 path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
 the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
@@ -281,6 +284,11 @@ EL.lab({
 ```
 
 A step may combine `check`, `record` and `question`; *Next* unlocks only when all of them are done.
+
+A check is live: if the sim leaves the required state, the tick goes away again. For a state that
+flickers (a count that changes every sweep, a value that ripples) give the step `latch: true` so the
+tick stays once it has been reached. The smoke test reads each `expect` as soon as the check passes,
+so a check should require a settled state.
 
 Readings in one `record` list are checked in order, so an `expect` may use a reading recorded
 earlier in the same list (it is in `d`). A `plot` draws the readings as points with a

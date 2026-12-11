@@ -51,7 +51,7 @@ EL.test({
   title: 'Transistor amplifiers',
   category: 'analog',
   subcategory: 'amplifiers',
-  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers and power amplifier classes.',
+  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers, power amplifier classes and the differential pair.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['amplifiers'], perExercise: 1 },
 });
@@ -60,17 +60,26 @@ EL.test({
   title: 'Operational amplifiers',
   category: 'analog',
   subcategory: 'op-amps',
-  description: 'The ideal op-amp, negative feedback and amplifier gain.',
-  count: 10, minutes: 15, pass: 70,
-  sources: { subcategories: ['op-amps'], perExercise: 2 },
+  description: 'The ideal op-amp and negative feedback, inverting, non-inverting, summing and difference amplifiers, comparators and Schmitt triggers, integrators and differentiators, active filters, oscillators, voltage regulators, real op-amp limits and instrumentation amplifiers.',
+  count: 25, minutes: 40, pass: 70,
+  sources: { subcategories: ['op-amps'], perExercise: 1 },
+});
+EL.test({
+  id: 'conversion-test',
+  title: 'Data conversion and measurement',
+  category: 'analog',
+  subcategory: 'conversion',
+  description: 'DAC resolution and the R-2R ladder, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors and signal conditioning.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['conversion'], perExercise: 1 },
 });
 EL.test({
   id: 'analog-final',
   title: 'Analog track — comprehensive exam',
   category: 'analog',
   description: 'A long mixed exam across every analog lesson written so far.',
-  count: 50, minutes: 75, pass: 70,
-  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps'], perExercise: 1 },
+  count: 60, minutes: 90, pass: 70,
+  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps', 'conversion'], perExercise: 1 },
 });
 EL.test({
   id: 'numbers-logic-test',
