@@ -36,6 +36,12 @@ EL.manifest = [
   // Digital, stage 2
   'content/digital/logic2/pack.js',
   'content/digital/blocks2/pack.js',
+  // Digital, stage 4
+  'content/digital/arith/pack.js',
+  'content/digital/optimise/pack.js',
+  'content/digital/fsm/pack.js',
+  'content/digital/memory/pack.js',
+  'content/digital/builder/pack.js',
 
   // Tests (draw questions from the lessons above)
   'content/tests/tests.js',

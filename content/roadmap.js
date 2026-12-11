@@ -27,7 +27,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 4 — Advanced digital design',
-    status: 'planned',
+    status: 'current',
     md: 'Finite state machines (Moore and Mealy, state assignment, minimisation, ASM charts), asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, memory cells and arrays. A drag-and-drop logic circuit builder with simulation.',
   },
   {
