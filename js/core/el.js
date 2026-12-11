@@ -486,6 +486,8 @@
   EL.glossary = function (list) {
     (list || []).forEach((g) => {
       if (!g || !g.term) return;
+      const old = R.glossary[g.term.toLowerCase()];
+      if (old && !old.alias && currentSource === 'built-in' && old.def !== g.def) warn('Glossary term "' + g.term + '" is defined twice; the later definition wins');
       R.glossary[g.term.toLowerCase()] = Object.assign({}, g, { source: currentSource });
       (g.aliases || []).forEach((a) => (R.glossary[a.toLowerCase()] = Object.assign({ alias: true }, g)));
     });

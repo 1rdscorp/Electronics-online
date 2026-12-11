@@ -109,13 +109,15 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
 * `$...$` inline formula, `$$...$$` display formula.
 * `[[term]]` or `[[term|label]]` — links to the glossary and shows a pop-up definition.
 * `==highlight==`.
+* HTML is shown as text, never interpreted: write subscripts as `$C_{in}$`, not `<sub>`.
 * `\$` for a literal dollar sign (a plain `$` always starts a formula). Inside a JavaScript string write `'\\$'`.
 
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
 `\overline{A+B}` (logic complement), `\text{mA}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
 `\times \cdot \approx \neq \le \ge \pm \to \angle \infty \parallel \oplus \gg \ll \equiv \dots \quad \qquad`, and
 `\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for colour,
-and upright function names `\sin \cos \tan \ln \log \exp \arctan \max \min`.
+upright function names `\sin \cos \tan \ln \log \exp \arctan \max \min`, `\lceil \rceil \lfloor \rfloor`,
+and `\\` for a line break inside a long display formula (useful on phones).
 Single letters are set in italic as variables; a run of letters (`IR`) is read as one upright word,
 so write products as `I \cdot R` or `I R`. Write units with `\text{ V}`. An unknown command shows in
 red and the smoke test reports it.

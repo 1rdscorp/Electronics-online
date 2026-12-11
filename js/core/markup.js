@@ -18,15 +18,15 @@
     times: '×', cdot: '·', div: '÷', pm: '±', mp: '∓', approx: '≈', neq: '≠', ne: '≠', le: '≤', leq: '≤',
     ge: '≥', geq: '≥', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', leftrightarrow: '↔',
     infty: '∞', angle: '∠', deg: '°', circ: '°', parallel: '∥', propto: '∝', sum: 'Σ', int: '∫',
-    oplus: '⊕', odot: '⊙', partial: '∂', cdots: '⋯', ldots: '…', quad: ' ', ',': ' ', ' ': ' ',
+    oplus: '⊕', odot: '⊙', partial: '∂', cdots: '⋯', ldots: '…', quad: '\u2003', ',': ' ', ' ': ' ',
     land: '∧', lor: '∨', neg: '¬', uparrow: '↑', downarrow: '↓', star: '⋆', prime: '′', percent: '%',
-    dots: '…', vdots: '⋮', qquad: '  ', ';': ' ', ':': ' ', '!': '', gg: '≫', ll: '≪', sim: '∼', simeq: '≃',
+    dots: '…', vdots: '⋮', qquad: '\u2003\u2003', ';': ' ', ':': ' ', '!': '', gg: '≫', ll: '≪', sim: '∼', simeq: '≃',
     equiv: '≡', cong: '≅', Pi: 'Π', prod: 'Π', Lambda: 'Λ', Psi: 'Ψ', Gamma: 'Γ', kappa: 'κ', nu: 'ν',
     xi: 'ξ', zeta: 'ζ', iota: 'ι', upsilon: 'υ', varphi: 'φ', vartheta: 'θ', ell: 'ℓ', hbar: 'ħ', nabla: '∇',
     in: '∈', notin: '∉', cup: '∪', cap: '∩', vee: '∨', wedge: '∧', lnot: '¬', Leftrightarrow: '⇔', iff: '⇔',
     implies: '⇒', mapsto: '↦', longrightarrow: '⟶', ast: '∗', bullet: '•', mid: '|', lt: '<', gt: '>',
     lvert: '|', rvert: '|', langle: '⟨', rangle: '⟩', degree: '°', ohm: 'Ω', micro: 'µ', forall: '∀', exists: '∃',
-    triangle: '△', square: '□', checkmark: '✓', updownarrow: '↕', sqcap: '⊓',
+    triangle: '△', lceil: '⌈', rceil: '⌉', lfloor: '⌊', rfloor: '⌋', square: '□', checkmark: '✓', updownarrow: '↕', sqcap: '⊓',
   };
 
   // \sin, \log… are set upright like in LaTeX
@@ -96,7 +96,9 @@
           // \left( \right) — just output the delimiter
         } else if (name in SYM) {
           out += '<span class="fx-sym">' + SYM[name] + '</span>';
-        } else if (name === '{' || name === '}' || name === '\\' || name === '_' || name === '^' || name === '$' || name === '%' || name === '&' || name === '#') {
+        } else if (name === '\\') {
+          out += '<br>'; // \\ = line break in a long display formula
+        } else if (name === '{' || name === '}' || name === '_' || name === '^' || name === '$' || name === '%' || name === '&' || name === '#') {
           out += esc(name);
         } else {
           out += '<span class="fx-unknown" title="Unknown formula command">' + esc('\\' + name) + '</span>';
