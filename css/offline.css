@@ -1,1 +1,16 @@
-/* Electronics Online — offline install status (Stage 6). */
+/* Electronics Online — offline install status (Stage 6). The "Offline and install" section in
+ * Settings (page and gear drawer), built by js/core/offline.js. */
+.off-box { display: grid; gap: 10px; }
+.off-status { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.off-icon { flex: none; display: inline-flex; width: 22px; height: 22px; margin-top: 1px; color: var(--muted); }
+.off-icon .icon { width: 22px; height: 22px; }
+.off-good .off-icon { color: var(--good); }
+.off-accent .off-icon { color: var(--accent); }
+.off-warn .off-icon { color: var(--warn); }
+.off-count { font-variant-numeric: tabular-nums; }
+.off-box .off-bar { flex: none; margin-left: 32px; }
+.off-detail, .off-note { margin: 0 0 0 32px; font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.off-actions { margin-left: 32px; gap: 8px; }
+@media (max-width: 520px) {
+  .off-box .off-bar, .off-detail, .off-note, .off-actions { margin-left: 0; }
+}

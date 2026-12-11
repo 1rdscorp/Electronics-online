@@ -35,6 +35,7 @@
       document.body.classList.remove('drawer-open', 'has-maxed');
       const view = document.getElementById('view');
       view.innerHTML = '';
+      delete view.dataset.title;
       view.className = 'view page-' + r.page;
       const fn = EL.pages[r.page];
       try {
