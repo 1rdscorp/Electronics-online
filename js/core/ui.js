@@ -54,6 +54,7 @@
     shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
     external: '<path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
   };
+  EL.icons = P;   // modules may add icons: EL.icons.name = '<path .../>' (24×24, stroked)
   EL.icon = (name, cls = '') =>
     '<svg class="icon ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (P[name] || P.info) + '</svg>';
   EL.iconEl = (name, cls) => {
@@ -164,23 +165,46 @@
   };
 
   /** Try to download a file; some hosts block downloads, so callers also offer Copy. */
-  ui.download = function (filename, text, type = 'application/json') {
+  /* Inside the Claude artifact viewer a page cannot start a download itself;
+   * it asks the viewer through the 'downloads' capability instead. The
+   * capability answers some time after load (or never, elsewhere), so ask
+   * once at start-up and use it if it has arrived by the time of a click. */
+  let viewerDownloads = null;
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      Promise.resolve(window.claude.use('downloads')).then((d) => { viewerDownloads = d || null; }, () => {});
+    }
+  } catch (e) { /* not in the viewer */ }
+  const VIEWER_EXT = /\.(png|jpe?g|gif|webp|svg|txt|json|md|csv|html|pdf|zip)$/i;
+
+  /**
+   * Offer a file to the learner. data: a string or a Blob. Returns false only
+   * when the browser refused outright; in the artifact viewer the learner is
+   * asked to confirm, and a refusal shows a toast.
+   */
+  ui.download = function (filename, data, type = 'application/json') {
+    if (viewerDownloads && VIEWER_EXT.test(filename)) {
+      viewerDownloads.save({ filename, data }).catch((e) => {
+        const code = e && e.code;
+        if (code !== 'declined') ui.toast(code === 'host_unavailable' ? 'This app cannot save files. Open the course in a browser to save it.' : 'Could not save the file here. Use Copy instead.', 'bad', 4000);
+      });
+      return true;
+    }
     try {
-      const blob = new Blob([text], { type });
+      const blob = data instanceof Blob ? data : new Blob([data], { type });
       const a = h('a', { href: URL.createObjectURL(blob), download: filename });
       document.body.appendChild(a);
       a.click();
       setTimeout(() => {
         URL.revokeObjectURL(a.href);
         a.remove();
-      }, 500);
+      }, 1500);
       return true;
     } catch (e) {
       return false;
     }
   };
 
-  /** Show text in a dialog with Copy and Download buttons. */
   ui.exportDialog = function (title, filename, text, note) {
     const ta = h('textarea.code-area', { readonly: true, rows: 14, spellcheck: 'false' });
     ta.value = text;
