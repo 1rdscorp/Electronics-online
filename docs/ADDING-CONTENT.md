@@ -98,8 +98,30 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
 | `reveal` | `title`, `md` | Collapsible "dig deeper" section |
 | `compare` | `items: [{title, md}, {title, md}]` | Side-by-side comparison |
 | `keypoints` | `title`, `items: [md...]` | Summary list (end every lesson with one) |
-| `code` | `lang`, `code`, `caption` | Code listing with a Copy button (VHDL, Verilog…) |
+| `code` | `lang`, `code`, `mark`, `caption` — or `variants`, `caption` | Code listing with syntax highlighting and a Copy button; `variants` puts the same design in several languages behind tabs (see *Code listings* below) |
 | `table` | `head: [...]`, `rows: [[...]]`, `caption` | Data table; cells accept inline markdown |
+
+### Code listings
+
+```js
+{ type: 'code', lang: 'asm', code: 'loop:  ADD R0, R1   ; total\n        JNZ loop', mark: [1] }
+{ type: 'code', caption: 'A 4-bit counter.', variants: [
+    { lang: 'vhdl', code: '…', mark: [12, 13] },
+    { lang: 'verilog', code: '…', mark: [7] },
+] }
+```
+
+* Syntax highlighting for `vhdl`, `verilog` (also `v`, `sv`), `asm` and `js`; other languages are shown
+  plain. Fenced code in markdown (```` ```vhdl ````) is highlighted the same way.
+* `mark` highlights whole lines (1-based) — use it to point at the lines the text is talking about.
+* `variants` shows one design in several languages behind tabs (put VHDL first). The learner's choice
+  is remembered across the site, and every tabbed listing on the page switches with it. An optional
+  `label` on a variant overrides the tab text.
+* Assembly highlighting expects: `;` comments, `label:` at the start of a line, mnemonic then
+  operands, registers `R0`–`R15`/`SP`/`PC`, immediates `#5`, numbers `12`, `0x1F`, `$1F`, `%1010`,
+  directives starting with `.`.
+* `EL.highlight(code, lang, {mark})` returns the safe HTML, for sims that show code themselves.
+* Code fonts never use ligatures on this site (`<=` must read as `<=`, not `≤`).
 
 ### Markdown and formulas
 

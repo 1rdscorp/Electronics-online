@@ -382,17 +382,56 @@
     draw();
   };
 
-  /** #builder: the logic circuit builder as a full page (same as #sim-logic-builder). */
-  P.builder = function (view) {
-    P.sim(view, 'logic-builder');
+  /* --------------------------------------------------------------- tools */
+  /** The big workbenches, each with its own route (#builder, #cpu, #hdl) and a card on #tools. */
+  const WORKBENCHES = [
+    { route: 'builder', sim: 'logic-builder', icon: 'gate', title: 'Logic circuit builder',
+      blurb: 'Drag gates, switches, clocks, flip-flops and displays onto a grid, wire them up and watch the circuit run.',
+      points: ['Live simulation with gate delays', 'Truth table and the minimal sum of products', 'Timing view; save and export your circuits'] },
+    { route: 'cpu', sim: 'cpu-sim', icon: 'cpu', title: 'CPU simulator',
+      blurb: 'Write a program in assembly for a small processor and step through it one clock cycle at a time.',
+      points: ['See the datapath, registers and memory change', 'Fetch, decode and execute in register transfers', 'Example programs; save your own'] },
+    { route: 'hdl', sim: 'hdl-sim', icon: 'code', title: 'HDL simulator',
+      blurb: 'Write VHDL or Verilog and a testbench, run the simulation and read the waveforms.',
+      points: ['VHDL and Verilog side by side', 'Waveform viewer with cursor and radix', 'Example designs and testbenches'] },
+  ];
+
+  P.tools = function (view) {
+    view.appendChild(h('header.page-head', h('h1', 'Tools'), h('p.lead', 'Workbenches for building and running your own designs, plus the calculators and explorers from the lessons.')));
+    const grid = h('div.tool-grid');
+    WORKBENCHES.filter((w) => R.sims[w.sim]).forEach((w) =>
+      grid.appendChild(h('a.card.tool-card', { href: '#' + w.route },
+        h('span.tool-ic', { html: EL.icon(w.icon) }),
+        h('h2', w.title),
+        h('p', w.blurb),
+        h('ul', w.points.map((t) => h('li', t))),
+        h('span.tool-open', 'Open', h('span', { html: EL.icon('chevron') })))));
+    view.appendChild(grid);
+    const big = new Set(WORKBENCHES.map((w) => w.sim));
+    const rest = Object.values(R.sims).filter((s) => !s.hidden && s.kind === 'tool' && !big.has(s.id));
+    if (rest.length) {
+      view.appendChild(h('h2.tool-more', 'Calculators and explorers'));
+      groupBy(rest, view, (s) =>
+        h('a.card.sim-card', { href: '#sim-' + s.id },
+          h('div.card-top', h('span.card-ic', { html: EL.icon('grid') }), h('span.sim-kind.kind-tool', 'Tool')),
+          h('h3', s.title), h('p', { html: EL.inlinePlain(s.description || '') })), '');
+    }
   };
 
-  P.sim = function (view, id) {
+  WORKBENCHES.forEach((w) => {
+    /* #builder, #cpu, #hdl: the workbench as a full page (same as #sim-<id>, filed under Tools). */
+    P[w.route] = function (view) {
+      P.sim(view, w.sim, { crumb: ['#tools', 'Tools'] });
+    };
+  });
+
+  P.sim = function (view, id, opts) {
     const S = R.sims[id];
     if (!S) return P.notfound(view, 'sim-' + id);
+    const crumb = (opts && opts.crumb) || ['#sims', 'Simulators'];
     view.dataset.title = S.title;
     view.classList.add('cat-' + (S.category || 'analog'));
-    view.appendChild(h('nav.crumbs', h('a', { href: '#sims' }, 'Simulators'), h('span', S.title)));
+    view.appendChild(h('nav.crumbs', h('a', { href: crumb[0] }, crumb[1]), h('span', S.title)));
     view.appendChild(h('header.page-head', h('h1', S.title), S.description ? h('p.lead', { html: EL.inline(S.description) }) : null));
     const stage = h('div.sim-page');
     view.appendChild(stage);

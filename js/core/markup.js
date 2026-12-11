@@ -278,7 +278,8 @@
         i++;
         while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
         i++;
-        out += '<pre class="code" data-lang="' + esc(fence[1]) + '"><code>' + esc(buf.join('\n')) + '</code></pre>';
+        const body = EL.highlight ? EL.highlight(buf.join('\n'), fence[1]) : esc(buf.join('\n'));
+        out += '<pre class="code" data-lang="' + esc(fence[1]) + '"><code>' + body + '</code></pre>';
         continue;
       }
       // display formula

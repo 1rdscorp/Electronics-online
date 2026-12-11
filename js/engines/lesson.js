@@ -147,11 +147,59 @@
     return el;
   };
 
+  /* {type:'code', lang, code, mark, caption}  or  {type:'code', variants:[{lang, code, mark, label}], caption}
+   * Variants show as tabs (VHDL | Verilog…); the learner's choice is remembered site-wide. */
   R.code = (b) => {
-    const pre = h('pre.code', { 'data-lang': b.lang || '' }, h('code', b.code || ''));
+    const variants = (b.variants && b.variants.length ? b.variants : [{ lang: b.lang, code: b.code, mark: b.mark, label: b.label }])
+      .map((v) => Object.assign({}, v, { lang: String(v.lang || ''), code: String(v.code || '') }));
+    const pre = h('pre.code');
+    const codeEl = h('code');
+    pre.appendChild(codeEl);
     const copy = h('button.icon-btn.code-copy', { type: 'button', 'aria-label': 'Copy code', title: 'Copy', html: EL.icon('copy') });
-    copy.onclick = () => EL.ui.copy(b.code || '');
-    const el = h('figure.blk-code', h('div.code-head', h('span', (b.lang || 'code').toUpperCase()), copy), pre);
+    let cur = 0;
+    const show = (i) => {
+      cur = i;
+      const v = variants[i];
+      pre.setAttribute('data-lang', v.lang);
+      codeEl.innerHTML = EL.highlight(v.code, v.lang, { mark: v.mark });
+      tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; });
+    };
+    copy.onclick = () => EL.ui.copy(variants[cur].code);
+    let tabs = [];
+    let headLeft;
+    if (variants.length > 1) {
+      headLeft = h('div.code-tabs', { role: 'tablist', 'aria-label': 'Language' });
+      tabs = variants.map((v, i) => {
+        const t = h('button.code-tab', { type: 'button', role: 'tab' }, v.label || EL.codeLangName(v.lang));
+        t.onclick = () => {
+          show(i);
+          EL.store.set('codeLang', v.lang.toLowerCase());
+          document.dispatchEvent(new CustomEvent('el-code-lang', { detail: v.lang.toLowerCase() }));
+        };
+        t.onkeydown = (e) => {
+          const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          const k = (i + d + variants.length) % variants.length;
+          tabs[k].click();
+          tabs[k].focus();
+        };
+        headLeft.appendChild(t);
+        return t;
+      });
+    } else headLeft = h('span', variants[0].label || EL.codeLangName(variants[0].lang));
+    const pick = (lang) => variants.findIndex((v) => v.lang.toLowerCase() === lang);
+    const pref = pick(String(EL.store.get('codeLang', '') || ''));
+    show(pref >= 0 ? pref : 0);
+    const el = h('figure.blk-code', h('div.code-head', headLeft, copy), pre);
+    if (variants.length > 1) {
+      const onLang = (e) => {
+        if (!el.isConnected) { document.removeEventListener('el-code-lang', onLang); return; }
+        const k = pick(e.detail);
+        if (k >= 0 && k !== cur) show(k);
+      };
+      document.addEventListener('el-code-lang', onLang);
+    }
     if (b.caption) el.appendChild(h('figcaption', { html: EL.inline(b.caption) }));
     return el;
   };

@@ -256,6 +256,17 @@ body.wide-view .view, html.no-sidebar .view { max-width: 1240px; margin: 0 auto;
 .sub-head h2 { margin: 0 0 .2em; font-size: 1.3rem; }
 .sub-head h2 a { color: var(--ink); text-decoration: none; }
 .sub-head p { margin: 0; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 0 0 28px; }
+.card.tool-card { gap: 8px; padding: 20px; border-top: 4px solid var(--c-digital, var(--accent)); }
+.tool-card h2 { margin: 2px 0 0; font-size: 1.2rem; }
+.tool-card p { margin: 0; color: var(--ink-2); }
+.tool-card ul { margin: 4px 0 6px; padding-left: 1.1em; color: var(--muted); font-size: .92rem; }
+.tool-card li { margin: 2px 0; }
+.tool-ic { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; background: var(--panel); color: var(--c-digital, var(--accent)); }
+.tool-ic .icon { width: 26px; height: 26px; }
+.tool-open { margin-top: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--accent); }
+.tool-open .icon { width: 16px; height: 16px; }
+h2.tool-more { margin: 8px 0 4px; }
 .lesson-grid, .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; }
 .lesson-card, .card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); text-decoration: none; transition: border-color .12s, box-shadow .12s, transform .12s; }
 a.lesson-card:hover, a.card:hover { border-color: var(--cat); box-shadow: var(--shadow); transform: translateY(-1px); }
@@ -316,6 +327,23 @@ pre.code code { background: none; padding: 0; color: inherit; }
 .code-head { display: flex; justify-content: space-between; align-items: center; background: #16213a; color: #8fb3d9; padding: 2px 4px 2px 14px; border-radius: 10px 10px 0 0; font: 600 .75rem var(--font-mono); }
 .code-head .icon-btn { color: #8fb3d9; width: 34px; height: 34px; }
 .blk-code pre.code { border-radius: 0 0 10px 10px; }
+.code-tabs { display: flex; gap: 2px; margin-left: -10px; }
+.code-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: #8fb3d9; font: 600 .78rem var(--font-mono); padding: 9px 12px 7px; cursor: pointer; min-height: 34px; }
+.code-tab:hover { color: #dbe6f5; }
+.code-tab[aria-selected="true"] { color: #fff; border-bottom-color: #ffd166; }
+.code-tab:focus-visible { outline: 2px solid #ffd166; outline-offset: -2px; border-radius: 6px; }
+pre.code .code-lines { display: inline-block; min-width: 100%; }
+pre.code .ln { display: block; margin: 0 -16px; padding: 0 16px; }
+pre.code .ln.mark { background: rgba(255, 209, 102, .13); box-shadow: inset 3px 0 0 #ffd166; }
+.tok-kw { color: #82aaff; }
+.tok-type { color: #c792ea; }
+.tok-fn { color: #ffcb6b; }
+.tok-str { color: #c3e88d; }
+.tok-num { color: #f78c6c; }
+.tok-com { color: #8394ab; font-style: italic; }
+.tok-attr, .tok-dir { color: #89ddff; }
+.tok-lbl { color: #ffcb6b; font-weight: 600; }
+.tok-reg { color: #c792ea; }
 figcaption { font-size: .88rem; color: var(--muted); margin-top: 8px; }
 a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: help; }
 .gloss-pop { position: absolute; z-index: 60; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; font-size: .92rem; line-height: 1.5; }
@@ -790,3 +818,7 @@ p.ctl-help { margin: -4px 0 6px; }
   .studio-item-btns { justify-content: flex-start; }
   .studio-card { padding: 14px; }
 }
+
+/* Coding fonts turn <= and => into arrows (ligatures): never in this course, where <= is an HDL
+ * assignment. !important because the `font` shorthand (in CSS or inline styles) resets the property. */
+code, pre, kbd, samp, textarea, .mono, .code-area { font-variant-ligatures: none !important; font-feature-settings: 'liga' 0, 'calt' 0, 'dlig' 0 !important; }
