@@ -122,10 +122,13 @@
       case 'tf': return q.answer ? 'True' : 'False';
       case 'numeric': {
         const v = Number(q.answer);
-        if (U.unitScale(q.unit)) return U.sig(v, 4) + ' ' + q.unit;
+        // exact integers (addresses, counts, capacities) are shown in full, not rounded to 4 figures
+        const whole = Number.isInteger(v) && Math.abs(v) < 1e9;
+        if (U.unitScale(q.unit)) return (whole ? String(v) : U.sig(v, 4)) + ' ' + q.unit;
         if (q.unit) return U.fmt(v, q.unit, { digits: 4 });
         // no unit: a plain number (no SI prefix); very large or small ones in powers of ten
         const a = Math.abs(v);
+        if (whole) return String(v);
         if (!isFinite(v) || v === 0 || (a >= 1e-4 && a < 1e7)) return U.sig(v, 4);
         const e = Math.floor(Math.log10(a));
         return '$' + U.sig(v / Math.pow(10, e), 4) + ' \\times 10^{' + e + '}$';
