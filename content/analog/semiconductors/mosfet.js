@@ -65,7 +65,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 30, sections 30-1 JFETs and Their Characteristics, 30-4 MOSFETs and Their Characteristics and 30-6 Handling MOSFETs' },
-      { book: 'floyd', where: 'Chapter 16, section 16-5 DC Operation of Field-Effect Transistors (FETs)' },
+      { book: 'floyd', where: 'Chapter 17, section 17-5 DC Operation of Field-Effect Transistors (FETs)' },
       { book: 'brown', where: 'Appendix B, section B.1 Transistor Switches (NMOS and PMOS transistors as switches)' },
     ],
     tags: ['MOSFET', 'FET', 'threshold voltage', 'inversion layer', 'pinch-off', 'ESD', 'JFET'],

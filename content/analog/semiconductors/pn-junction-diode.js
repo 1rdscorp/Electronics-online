@@ -51,7 +51,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 27, sections 27-2 The p-n Junction Diode, 27-3 Volt-Ampere Characteristic Curve, 27-4 Diode Approximations, 27-5 Diode Ratings' },
-      { book: 'floyd', where: 'Chapter 15, sections 15-2 The Diode and 15-3 Diode Characteristics' },
+      { book: 'floyd', where: 'Chapter 16, sections 16-2 The Diode and 16-3 Diode Characteristics' },
     ],
     tags: ['diode', 'pn junction', 'depletion region', 'barrier potential', 'forward bias', 'reverse bias', 'LED'],
     blocks: [

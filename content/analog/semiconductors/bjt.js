@@ -64,7 +64,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 28, sections 28-1 Transistor Construction to 28-5 Checking a Transistor with an Ohmmeter' },
-      { book: 'floyd', where: 'Chapter 16, sections 16-1 DC Operation of Bipolar Junction Transistors and 16-4 The Bipolar Junction Transistor as a Switch' },
+      { book: 'floyd', where: 'Chapter 17, sections 17-1 DC Operation of Bipolar Junction Transistors and 17-4 The Bipolar Junction Transistor as a Switch' },
     ],
     tags: ['transistor', 'BJT', 'NPN', 'PNP', 'beta', 'saturation', 'cutoff', 'switch'],
     blocks: [

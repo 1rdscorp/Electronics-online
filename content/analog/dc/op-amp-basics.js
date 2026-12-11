@@ -44,7 +44,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 33, Operational Amplifiers (sections 33-1 to 33-3)' },
-      { book: 'floyd', where: 'Chapter 17, The Operational Amplifier (sections 17-1 to 17-4); Chapter 18, section 18-1 Comparators' },
+      { book: 'floyd', where: 'Chapter 18, The Operational Amplifier (sections 18-1 to 18-4); Chapter 19, section 19-1 Comparators' },
       { book: 'terrell', where: 'Chapter 1, Overview, ideal and practical op amps (1.1–1.4); Chapter 3, Voltage Comparators (3.1–3.2)' },
     ],
     tags: ['op-amp', 'open-loop gain', 'comparator', 'negative feedback', 'virtual short'],
