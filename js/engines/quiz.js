@@ -332,8 +332,26 @@
   };
 
   /**
+   * Announce a graded question: EL.emit('question', {q, correct, source}).
+   * `source` says where the question lives so it can be shown again later (e.g. by the review deck):
+   *   {kind:'lesson-quiz', lesson, i}          i = index in the lesson's quiz
+   *   {kind:'test', test, lesson, i}            a lesson-quiz question drawn into a test
+   *   {kind:'test', test, tq}                   tq = index in the test's own `questions`
+   *   {kind:'practice', exercise}               a generated practice problem
+   * A generated question (q.exercise set) can always be rebuilt as a fresh problem from its exercise.
+   */
+  Q.emitResult = function (q, correct, source, index) {
+    if (!source) return;
+    const src = Object.assign({}, source);
+    if (index != null && src.i == null && src.kind === 'lesson-quiz') src.i = index;
+    if (q && q.exercise && !src.exercise) src.exercise = q.exercise;
+    EL.emit('question', { q, correct: !!correct, source: src });
+  };
+
+  /**
    * Run a set of questions one at a time.
-   * opts: {title, feedback:'instant'|'end', shuffle, onFinish({score,total,pct,items}), intro, retry:true}
+   * opts: {title, feedback:'instant'|'end', shuffle, onFinish({score,total,pct,items}), intro, retry:true,
+   *        source: {kind:'lesson-quiz', lesson} — tags EL 'question' events (see Q.emitResult)}
    */
   Q.run = function (container, questions, opts = {}) {
     const wrap = h('div.quiz');
@@ -343,7 +361,12 @@
     function start() {
       wrap.innerHTML = '';
       const rng = U.rng();
-      let list = questions.map((q, i) => Q.resolve(q, rng.int(1, 1e9) + i));
+      const origin = new Map(); // resolved question -> index in `questions` (for EL 'question' events)
+      let list = questions.map((q, i) => {
+        const r = Q.resolve(q, rng.int(1, 1e9) + i);
+        origin.set(r, i);
+        return r;
+      });
       if (opts.shuffle !== false && EL.settings.get('shuffleQuestions')) list = rng.shuffle(list);
       if (opts.limit) list = list.slice(0, opts.limit);
       const results = [];
@@ -374,6 +397,7 @@
             if (r.locked()) return;
             const ok = r.grade();
             results[idx] = { q, value: r.value(), correct: ok };
+            Q.emitResult(q, ok, opts.source, origin.get(q));
             dots.children[idx].classList.add(ok ? 'right' : 'wrong');
             checkBtn.hidden = true;
             nextBtn.hidden = false;
@@ -381,6 +405,7 @@
           } else {
             const ok = Q.check(q, r.value());
             results[idx] = { q, value: r.value(), correct: ok };
+            Q.emitResult(q, ok, opts.source, origin.get(q));
             dots.children[idx].classList.add('done');
             advance();
           }

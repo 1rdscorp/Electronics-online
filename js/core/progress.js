@@ -105,8 +105,13 @@
       if (!ls.length) return 0;
       return (ls.filter((l) => EL.progress.isDone(l.id)).length / ls.length) * 100;
     },
+    /* Modules that keep their own records add them to the backup through the
+     * 'progressExport' (backup object), 'progressImport' (backup object) and
+     * 'progressReset' hooks. */
     export() {
-      return JSON.stringify({ app: 'electronics-online', kind: 'progress', version: 1, exported: new Date().toISOString(), progress: P, settings: EL.settings.all() }, null, 2);
+      const d = { app: 'electronics-online', kind: 'progress', version: 1, exported: new Date().toISOString(), progress: P, settings: EL.settings.all() };
+      EL.ext.run('progressExport', d);
+      return JSON.stringify(d, null, 2);
     },
     import(text) {
       const d = JSON.parse(text);
@@ -114,10 +119,12 @@
       P = Object.assign(empty(), d.progress);
       save();
       if (d.settings) EL.settings.set(d.settings);
+      EL.ext.run('progressImport', d);
     },
     reset() {
       P = empty();
       save();
+      EL.ext.run('progressReset');
     },
   };
 })();

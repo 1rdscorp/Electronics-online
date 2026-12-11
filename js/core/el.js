@@ -384,6 +384,29 @@
     try { f(data); } catch (e) { console.error(e); }
   });
 
+  /* ------------------------------------------------------ extension points
+   * Optional modules add to shared pages without editing them:
+   *   EL.ext.add('home', (view) => view.appendChild(...));
+   * Hooks run in the order added; a failing hook is logged and skipped.
+   * Names in use: 'home' (view), 'progress' (view), 'prefs' (form),
+   * 'testResult' (box, {test, score, total, pct, pass, time}),
+   * 'menu' (items: [[route, label, icon], ...], mutate in place),
+   * 'drawerLinks' (footer, close), 'progressExport' / 'progressImport'
+   * (backup object), 'progressReset' (). */
+  const hooks = {};
+  EL.ext = {
+    add(name, fn) {
+      (hooks[name] = hooks[name] || []).push(fn);
+      return () => { hooks[name] = (hooks[name] || []).filter((f) => f !== fn); };
+    },
+    run(name, ...args) {
+      (hooks[name] || []).slice().forEach((f) => {
+        try { f(...args); } catch (e) { console.error('EL.ext ' + name + ':', e); }
+      });
+    },
+    has: (name) => !!(hooks[name] && hooks[name].length),
+  };
+
   /* ------------------------------------------------------- content registry */
   const R = (EL.registry = {
     categories: [],       // [{id,title,...,subcategories:[...]}]

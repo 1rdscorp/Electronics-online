@@ -73,6 +73,7 @@
       statBox(solved, 'practice problems solved'),
       statBox(testsTaken, 'tests taken'),
       statBox(EL.progress.streak(), 'day streak')));
+    EL.ext.run('progress', view);
 
     R.categories.forEach((cat) => {
       const sec = h('section.prog-cat.cat-' + cat.id, h('h2', { html: '<span class="cat-chip"></span>' + esc(cat.title) }));
@@ -168,6 +169,7 @@
     sec('Quizzes, practice and tests', EL.ui.select({ label: 'Show quiz feedback', options: O.quizFeedback, value: S.get('quizFeedback'), onChange: (v) => S.set('quizFeedback', v) }),
       tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'));
     sec('Course content', tog('showPlanned', 'Show topics planned for later stages'), tog('showStudio', 'Show the Content Studio (add your own lessons)'));
+    EL.ext.run('prefs', form, { sec, tog, seg });
     form.appendChild(h('div.btn-row', EL.ui.button('Restore default settings', async () => {
       if (await EL.ui.confirm('Restore defaults?', 'All settings go back to their original values. Your progress is not affected.', 'Restore')) {
         S.reset();
@@ -198,8 +200,10 @@
       document.removeEventListener('keydown', onKey);
     };
     const onKey = (e) => e.key === 'Escape' && close();
+    const foot = h('div.ds-foot', h('a.btn.btn-small', { href: '#progress', onclick: close }, 'Progress & backup'), h('a.btn.btn-small', { href: '#about', onclick: close }, 'About & roadmap'));
+    EL.ext.run('drawerLinks', foot, close);
     panel.append(h('div.ds-head', h('h2', 'Settings'), h('button.icon-btn', { type: 'button', 'aria-label': 'Close settings', html: EL.icon('x'), onclick: close })), settingsForm(),
-      h('div.ds-foot', h('a.btn.btn-small', { href: '#progress', onclick: close }, 'Progress & backup'), h('a.btn.btn-small', { href: '#about', onclick: close }, 'About & roadmap')));
+      foot);
     back.onclick = close;
     document.body.append(back, panel);
     document.addEventListener('keydown', onKey);

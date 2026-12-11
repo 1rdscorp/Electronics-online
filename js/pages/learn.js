@@ -53,6 +53,7 @@
       stat(EL.progress.streak(), 'day streak', 'fire')
     );
     view.appendChild(stats);
+    EL.ext.run('home', view);
 
     // two tracks
     const tracks = h('section.tracks');
@@ -223,6 +224,7 @@
       EL.quiz.run(qs, L.quiz, {
         title: L.title,
         intro: null,
+        source: { kind: 'lesson-quiz', lesson: L.id },
         onFinish: (r) => {
           EL.progress.recordQuiz(L.id, r.score, r.total);
           if (r.pct >= 70 && !EL.progress.isDone(L.id)) {

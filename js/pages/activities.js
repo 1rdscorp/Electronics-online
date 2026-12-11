@@ -144,6 +144,7 @@
         session.n++;
         if (ok) { session.right++; session.streak++; } else session.streak = 0;
         EL.progress.recordPractice(ex.id, ok);
+        EL.quiz.emitResult(q, ok, { kind: 'practice', exercise: ex.id });
         drawScore();
         check.hidden = true;
         give.hidden = true;
@@ -155,6 +156,7 @@
         session.n++;
         session.streak = 0;
         EL.progress.recordPractice(ex.id, false);
+        EL.quiz.emitResult(q, false, { kind: 'practice', exercise: ex.id });
         drawScore();
         check.hidden = true;
         give.hidden = true;
@@ -184,7 +186,7 @@
     lessons.forEach((lid) => {
       const L = R.lessons[lid];
       if (!L) return;
-      (L.quiz || []).forEach((q) => pool.push(Object.assign({ _lesson: lid, _sub: L.subcategory }, q)));
+      (L.quiz || []).forEach((q, i) => pool.push(Object.assign({ _lesson: lid, _qi: i, _sub: L.subcategory }, q)));
     });
     const exs = new Set(S.exercises || []);
     (S.exerciseSubcategories || S.subcategories || []).forEach((sid) => S.includeExercises !== false && EL.q.exercisesIn(sid).forEach((x) => exs.add(x.id)));
@@ -193,7 +195,7 @@
       if (!x) return;
       for (let k = 0; k < (S.perExercise || 1); k++) pool.push({ type: 'gen', exercise: xid, _sub: x.subcategory });
     });
-    (T.questions || []).forEach((q) => pool.push(Object.assign({ _sub: T.subcategory }, q)));
+    (T.questions || []).forEach((q, i) => pool.push(Object.assign({ _sub: T.subcategory, _tq: i }, q)));
     return pool;
   }
   EL.testPool = buildPool;
@@ -251,7 +253,7 @@
     function start() {
       const rng = U.rng();
       const pool = rng.shuffle(buildPool(T));
-      const list = pool.slice(0, Math.min(T.count, pool.length)).map((q, i) => Object.assign(EL.quiz.resolve(q, rng.int(1, 1e9) + i), { _sub: q._sub, _lesson: q._lesson }));
+      const list = pool.slice(0, Math.min(T.count, pool.length)).map((q, i) => Object.assign(EL.quiz.resolve(q, rng.int(1, 1e9) + i), { _sub: q._sub, _lesson: q._lesson, _qi: q._qi, _tq: q._tq }));
       const answers = list.map(() => undefined);
       const flags = list.map(() => false);
       let idx = 0;
@@ -324,6 +326,7 @@
         const pct = Math.round((score / list.length) * 100);
         const time = Math.round((Date.now() - t0) / 1000);
         EL.progress.recordTest(T.id, { score, total: list.length, pct, time });
+        list.forEach((q, i) => EL.quiz.emitResult(q, correct[i], q._lesson != null ? { kind: 'test', test: T.id, lesson: q._lesson, i: q._qi } : q._tq != null ? { kind: 'test', test: T.id, tq: q._tq } : { kind: 'test', test: T.id }));
         results(list, renders, correct, score, pct, time, timeUp);
       }
       show();
@@ -351,6 +354,7 @@
         bd.appendChild(h('div.bd-row', h('a', { href: s ? '#sub-' + k : '#tests' }, s ? s.title : 'Other'), EL.ui.progressBar(p), h('span.num', by[k].ok + '/' + by[k].n)));
       });
       box.appendChild(h('section', h('h2', 'By topic'), bd));
+      EL.ext.run('testResult', box, { test: T, score, total: list.length, pct, pass, time });
       const rev = h('div.quiz-review');
       list.forEach((q, i) => {
         const r = EL.quiz.render(q, { number: i + 1, review: true });

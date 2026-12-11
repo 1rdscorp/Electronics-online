@@ -20,6 +20,9 @@
 
   EL.router = {
     current: null,
+    prefixes: PREFIXES,   // modules may push a new 'name' for #name-<arg> routes
+    titles: TITLES,       // page -> document title
+    groups: null,         // page -> header nav item to highlight (set below)
     go(hash) {
       if (('#' + hash).replace('##', '#') === location.hash) EL.router.render();
       else location.hash = hash;
@@ -67,6 +70,7 @@
     ['glossary', 'Glossary', 'list'],
   ];
   const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice', builder: 'tools', cpu: 'tools', hdl: 'tools' };
+  EL.router.groups = NAV_GROUP;
 
   function logo() {
     return (
@@ -161,7 +165,9 @@
     side.innerHTML = '';
     // mobile copy of main nav
     const mnav = h('nav.side-mainnav', { 'aria-label': 'Sections' });
-    [['home', 'Home', 'home']].concat(NAV, [['progress', 'My progress', 'chart'], ['studio', 'Content Studio', 'plus'], ['prefs', 'Settings', 'gear'], ['about', 'About & roadmap', 'info']]).forEach(([id, label, ic]) =>
+    const items = [['home', 'Home', 'home']].concat(NAV, [['progress', 'My progress', 'chart'], ['studio', 'Content Studio', 'plus'], ['prefs', 'Settings', 'gear'], ['about', 'About & roadmap', 'info']]);
+    EL.ext.run('menu', items);
+    items.forEach(([id, label, ic]) =>
       mnav.appendChild(h('a', { href: '#' + id, 'data-nav': id, class: id === 'studio' ? 'studio-link' : '', html: EL.icon(ic) + '<span>' + label + '</span>' }))
     );
     side.appendChild(mnav);

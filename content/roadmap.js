@@ -47,7 +47,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 6 — Polish and reach',
-    status: 'planned',
-    md: 'Offline install (PWA), spaced-repetition review of missed questions, printable certificates for passed tests, more languages, and optional accounts so progress follows you between devices.',
+    status: 'current',
+    md: 'Install the course as an app and use it offline. Review the questions you missed with spaced repetition. Print a certificate for each test you pass. Fix small problems in the engines that were noted in earlier stages. Progress still stays in your browser; the backup file moves it to another device.',
   },
 ];
