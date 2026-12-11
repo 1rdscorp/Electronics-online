@@ -170,7 +170,7 @@
   EL.codeLangName = function (lang) {
     const k = String(lang || '').toLowerCase();
     return { vhdl: 'VHDL', vhd: 'VHDL', verilog: 'Verilog', v: 'Verilog', sv: 'SystemVerilog', systemverilog: 'SystemVerilog',
-      asm: 'Assembly', assembly: 'Assembly', js: 'JavaScript', javascript: 'JavaScript', json: 'JSON', rtl: 'RTL' }[k] || (k ? k.toUpperCase() : 'Code');
+      asm: 'Assembly', assembly: 'Assembly', js: 'JavaScript', javascript: 'JavaScript', json: 'JSON', rtl: 'RTL', tcl: 'Tcl', sdc: 'SDC (Tcl)', xdc: 'XDC (Tcl)' }[k] || (k ? k.toUpperCase() : 'Code');
   };
 
   EL.highlight = function (code, lang, opts) {

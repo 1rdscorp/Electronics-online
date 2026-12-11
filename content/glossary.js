@@ -26,6 +26,6 @@ EL.glossary([
   { term: 'Clock', category: 'digital', see: 'flip-flops', def: 'A periodic square-wave signal that tells synchronous circuits when to update. Most flip-flops change state on one edge of the clock.' },
   { term: 'Analog signal', category: 'analog', def: 'A signal that can take any value within a range and changes smoothly, such as a microphone voltage.' },
   { term: 'Digital signal', category: 'digital', def: 'A signal restricted to a few discrete levels — usually two, representing 0 and 1.' },
-  { term: 'FPGA', category: 'digital', see: 'programmable-logic', aliases: ['field-programmable gate array'], def: 'A chip containing thousands of small look-up tables, flip-flops and routing that can be configured to implement almost any digital circuit.' },
+  { term: 'FPGA', category: 'digital', see: 'fpga-architecture', aliases: ['field-programmable gate array'], def: 'A chip containing thousands of small look-up tables, flip-flops and routing that can be configured to implement almost any digital circuit.' },
   { term: 'HDL', category: 'digital', see: 'hdl-intro', aliases: ['hardware description language'], def: 'A language such as VHDL or Verilog for describing digital hardware as text, which tools then simulate or turn into real circuits.' },
 ]);
