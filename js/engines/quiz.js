@@ -101,9 +101,12 @@
       }
       case 'text': {
         const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+        // bit strings and codes: "1011 0101", "1011,0101" and "10110101" are the same answer
+        const bits = (s) => (/^[\s,_0-9a-fA-FxXzZ]+$/.test(s) ? s.replace(/[\s,_]/g, '') : null);
         const ans = [].concat(q.answer);
         const v = norm(value);
-        return ans.some((a) => (q.caseSensitive ? norm(a) === v : norm(a).toLowerCase() === v.toLowerCase()));
+        const same = (a, b) => (q.caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase());
+        return ans.some((a) => same(norm(a), v) || (bits(norm(a)) != null && bits(v) != null && same(bits(norm(a)), bits(v))));
       }
       case 'order':
         return Array.isArray(value) && value.join('\u0001') === q.items.join('\u0001');

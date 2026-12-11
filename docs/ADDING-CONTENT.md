@@ -150,6 +150,12 @@ Optional: `hint`, `figure` (inline SVG).
   and anything with its own prefix or unit is converted (`2.5m`, `0.0025 A` and `2500 µA` all count).
   The same rules apply to readings recorded in labs.
   `tolerance` is relative (0.02 = 2 %), default 2 %; `tolerance: 0` asks for the exact value.
+  Powers of ten and other powers are understood: `1.5e-3`, `1.5 × 10^-3`, `1.5 × 10⁻³`, `2^-23`, `2⁻²³`,
+  `10^6`. Hex is not parsed: ask for hex or binary as a `text` answer. Exact integer answers are shown in
+  full in the feedback (65536, not 65540).
+* `text` answers ignore case (unless `caseSensitive: true`) and extra spaces. Answers made only of digits,
+  hex letters, x and z (bit strings, codes, hex) also ignore inner spaces, commas and underscores, so
+  `1011 0101`, `1011,0101` and `10110101` all match.
 * In `match` questions the right-hand side is shown in a drop-down, so formulas there appear as plain text.
 * Tests draw from lesson quizzes automatically, so good quizzes make good tests.
 
