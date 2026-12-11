@@ -660,6 +660,13 @@
         title: 'Nested interrupts, and interrupts in a pipeline',
         md: '* A long ISR can execute EI early, so that more urgent devices may interrupt it. It first sets the mask so that devices of its own or lower priority stay blocked. Each level of nesting needs more stack.\n* In a pipelined processor (see [Pipelining, RISC and CISC](#lesson-pipelining)) several instructions are in flight when a request arrives. Processors make interrupts **precise**: all instructions before some point complete, everything after it is flushed like the wrong path of a branch, and the saved PC is the first instruction that did not complete.\n* The EO-8 in the [CPU simulator](#sim-cpu-sim) has a single interrupt with a fixed vector at address `FF`; its program *Interrupts: IRQ button* shows the same push-PC, push-flags, RETI sequence in an 8-bit machine.',
       },
+      { type: 'text', md: '## Try it on EO-8\n\nThe [CPU simulator](#cpu) has the same mechanism in a smaller form. EO-8 keeps the handler address at FF (its one-entry vector table), saves PC and the flags on the stack when it accepts a request, clears IE so the handler is not interrupted again, and returns with RETI. Below, the main loop counts on the LEDs. Press **Run** (▷), then the **IRQ** button a few times: each press runs the handler once and adds one to the display. Watch SP drop by two while the handler runs and come back after RETI.' },
+      {
+        type: 'sim',
+        id: 'cpu-sim',
+        params: { program: 'interrupt', panels: ['code', 'registers', 'memory', 'io'], mode: 'instruction', speed: 10 },
+        caption: 'EO-8 with an interrupt handler. Run it, then press IRQ: the handler counts the presses on the display.',
+      },
       {
         type: 'keypoints',
         items: [
