@@ -194,6 +194,7 @@
       const next = EL.ui.button(i === lab.steps.length - 1 ? 'Finish lab' : 'Next step', () => advance(), 'primary', 'arrowRight');
       // a step may combine a bench check, readings and a question: Next needs all of them
       const parts = { check: !s.check, record: !s.record, question: !s.question };
+      let plotEl = null; // a plot on this step is redrawn after Record
       const sync = () => (next.disabled = !(parts.check && parts.record && parts.question));
 
       if (s.check) {
@@ -246,6 +247,12 @@
             }
             if (r.expect != null) {
               const exp = val(r.expect, getState(), data);
+              if (!isFinite(exp) && !allOk) {
+                // this reading is worked out from one above it that was not accepted
+                msg.className = 'rec-msg bad';
+                msg.textContent = 'Fix the reading above first';
+                return;
+              }
               if (isFinite(exp) && !U.numEqual(n, exp, r.tolerance == null ? 0.05 : r.tolerance)) {
                 allOk = false;
                 msg.className = 'rec-msg bad';
@@ -258,6 +265,7 @@
             msg.textContent = '✓';
           });
           drawTable();
+          if (plotEl) { const np = miniPlot(s, data); plotEl.replaceWith(np); plotEl = np; }
           save();
           parts.record = allOk;
           sync();
@@ -284,7 +292,7 @@
         }
       }
 
-      if (s.plot) b.appendChild(miniPlot(s, data));
+      if (s.plot) b.appendChild((plotEl = miniPlot(s, data)));
       if (s.table) {
         const t = h('table.md-table.compact');
         t.appendChild(h('tbody', s.table.rows.map(([label, key, unit]) => h('tr', h('td', { html: EL.inline(label) }), h('td.num', data[key] == null ? '—' : U.sig(data[key], 4) + ' ' + (unit || ''))))));

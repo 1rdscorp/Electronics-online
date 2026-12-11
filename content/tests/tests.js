@@ -6,7 +6,7 @@ EL.test({
   title: 'Electricity fundamentals',
   category: 'analog',
   subcategory: 'basics',
-  description: 'Units and prefixes, charge, voltage, current, resistance, Ohm’s law and power.',
+  description: 'Units and prefixes, charge, voltage, current, resistance, Ohm’s law and power, conductors, switches and fuses, and batteries.',
   count: 15, minutes: 20, pass: 70,
   sources: { subcategories: ['basics'], perExercise: 1 },
 });
@@ -15,17 +15,26 @@ EL.test({
   title: 'DC circuits',
   category: 'analog',
   subcategory: 'dc-circuits',
-  description: 'Series and parallel circuits, dividers and Kirchhoff’s laws.',
-  count: 15, minutes: 25, pass: 70,
+  description: 'Series, parallel and series-parallel circuits, dividers, Kirchhoff’s laws, network theorems, bridges and meters.',
+  count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['dc-circuits'], perExercise: 1 },
+});
+EL.test({
+  id: 'magnetism-test',
+  title: 'Magnetism and electromagnetism',
+  category: 'analog',
+  subcategory: 'magnetism',
+  description: 'Magnetic fields and flux, electromagnets and the B-H curve, induction, relays, motors and generators.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['magnetism'], perExercise: 1 },
 });
 EL.test({
   id: 'ac-reactive-test',
   title: 'AC and reactive components',
   category: 'analog',
   subcategory: 'ac-circuits',
-  description: 'Sine waves, capacitors, inductors, time constants and reactance.',
-  count: 15, minutes: 25, pass: 70,
+  description: 'Sine waves, capacitors, inductors, reactance, phasors and impedance, resonance, filters, transformers and the oscilloscope.',
+  count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['ac-circuits'], perExercise: 1 },
 });
 EL.test({
@@ -33,9 +42,18 @@ EL.test({
   title: 'Semiconductor devices',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'Doping, PN junctions, diodes, rectifiers, BJTs and MOSFETs.',
-  count: 15, minutes: 25, pass: 70,
+  description: 'Doping, PN junctions, diodes and rectifiers, special diodes, BJTs and their biasing, MOSFETs, JFETs and thyristors.',
+  count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['semiconductors'], perExercise: 1 },
+});
+EL.test({
+  id: 'amplifiers-test',
+  title: 'Transistor amplifiers',
+  category: 'analog',
+  subcategory: 'amplifiers',
+  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers and power amplifier classes.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['amplifiers'], perExercise: 1 },
 });
 EL.test({
   id: 'op-amps-test',
@@ -51,15 +69,15 @@ EL.test({
   title: 'Analog track — comprehensive exam',
   category: 'analog',
   description: 'A long mixed exam across every analog lesson written so far.',
-  count: 40, minutes: 60, pass: 70,
-  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'ac-circuits', 'semiconductors', 'op-amps'], perExercise: 1 },
+  count: 50, minutes: 75, pass: 70,
+  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps'], perExercise: 1 },
 });
 EL.test({
   id: 'numbers-logic-test',
   title: 'Numbers, gates and Boolean algebra',
   category: 'digital',
   subcategory: 'logic',
-  description: 'Binary and hex, two’s complement, gates, Boolean algebra, Karnaugh maps and CMOS.',
+  description: 'Binary, hex and codes, two’s complement, gates and NAND/NOR logic, Boolean algebra, Karnaugh maps, CMOS, gate timing and programmable logic.',
   count: 20, minutes: 25, pass: 70,
   sources: { subcategories: ['numbers', 'logic', 'logic-families'], perExercise: 1 },
 });
@@ -68,7 +86,7 @@ EL.test({
   title: 'Combinational and sequential circuits',
   category: 'digital',
   subcategory: 'sequential',
-  description: 'Multiplexers, decoders, adders, latches, flip-flops and counters.',
+  description: 'Multiplexers, decoders, adders, comparators, latches, flip-flops, counters, shift registers and timing.',
   count: 20, minutes: 25, pass: 70,
   sources: { subcategories: ['combinational', 'sequential'], perExercise: 1 },
 });
@@ -77,6 +95,6 @@ EL.test({
   title: 'Digital track — comprehensive exam',
   category: 'digital',
   description: 'A long mixed exam across every digital lesson written so far.',
-  count: 40, minutes: 60, pass: 70,
+  count: 50, minutes: 75, pass: 70,
   sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential'], perExercise: 1 },
 });
