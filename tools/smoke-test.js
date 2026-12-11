@@ -9,6 +9,7 @@
  *   SHOTS=1 node tools/smoke-test.js ...   # also save screenshots to tools/shots/
  *   THEME=dark SHOTS=1 node tools/smoke-test.js ...   # same, in dark mode (shots get a -dark suffix)
  *   WIDTH=390 SHOTS=1 node tools/smoke-test.js ...    # phone-sized viewport
+ *   FULL=1 SHOTS=1 node tools/smoke-test.js ...      # whole-page screenshots (sims pause off screen)
  *
  * Needs Playwright (npm i -D playwright) — or any environment where require('playwright') works.
  */
@@ -128,7 +129,7 @@ async function autoplayLab(page) {
         if (ok) { errors.push('[' + r + '] generator: ' + ok); break; }
       }
     }
-    if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: false });
+    if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
   }
   // validate quiz questions
   const qerr = await page.evaluate(() => {
