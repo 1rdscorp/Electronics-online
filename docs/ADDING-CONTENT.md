@@ -35,6 +35,9 @@ content/
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
   tests/tests.js         test definitions
+tools/
+  smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
+  gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
 ```
 
 A pack file looks like this:
@@ -608,6 +611,146 @@ A compact embed hides the file dialog and shows an "Open in simulator" button. T
 | `cpi-timing` | interactive | program, tMem, tAlu, tDec, n, cycles, cpi, tSingle, tMulti, slowest, timeSingle, timeMulti, speedup | program (add, sum-array, multiply, shift-multiply, fibonacci, subroutine), tMem, tAlu, tDec |
 | `addressing-modes` | interactive | mode, a, r2, ea, operand, accesses, r2After, pointer | mode (immediate, register, direct, indirect, regind, autoinc, indexed, relative), a (0–63), r2 (0–63) |
 | `stack-call` | animation | program, pc, sp, regs{R0,R1}, depth, stack[], instructions, halted, next, display, leds | program ('nested', 'recursion'), reset, step:n (instructions) |
+
+### The HDL simulator (`hdl-sim`)
+
+Folder: `content/digital/hdlsim/` · namespace `EL.hdl` · sim id **`hdl-sim`** (kind `tool`, category
+`digital`, subcategory `hdl-fpga`). The `#hdl` route opens it as a full page.
+
+A VHDL / Verilog editor and simulator that runs entirely in the browser. Learner code is lexed and
+parsed by hand-written recursive-descent parsers, elaborated into one common model and run by an
+event-driven kernel with delta cycles. **Learner text is never evaluated as JavaScript** and is
+always escaped (`EL.highlight`, `textContent`) when shown.
+
+#### Files (load order in `pack.js`)
+
+| File | What it holds |
+|---|---|
+| `hdl-core.js` | `HdlError`, 4-state values `{a,b,u}` (up to 32 bits), the kernel `H.simulate`, waveform history and formatting (`H.textAt`, `H.numAt`, `H.valueAt`, `H.defaultRadix`), `H.verilogRandom` (IEEE 1364 `$random`) |
+| `hdl-elab.js` | elaborator: hierarchy, types, expressions, processes → kernel instructions; `H.build(files, lang)`, `H.run(files, lang, {limit})` |
+| `hdl-verilog.js` | Verilog lexer + parser (and the shared `TokenStream`) |
+| `hdl-vhdl.js` | VHDL lexer + parser |
+| `hdl-examples.js` | example library, **generated** by `node tools/gen-hdl-examples.js` from `tools/hdl-examples/<id>/{design.vhd,tb.vhd,design.v,tb.v}`: edit the sources and regenerate; never edit this file by hand |
+| `sim-hdl-sim.js` | the tool UI (editor, waveform canvas, console) |
+| `sim-testbench-anatomy.js` | animation `testbench-anatomy` for the lesson |
+| `lesson-testbenches.js`, `labs.js`, `exercises.js`, `glossary.js` | course content |
+
+Node use (tests): load the first five files with `vm.runInThisContext` after defining a global `EL = {}`;
+`H.run([{name:'design', text}, {name:'tb', text}], 'vhdl'|'verilog', {limit: ps})` returns
+`{ok, errors[], warnings[], model, run:{endTime(ps), reason, messages[{t,text,sev,fail}], failures, error}}`.
+
+#### Embedding
+
+Lesson block:
+
+```js
+{ type: 'sim', id: 'hdl-sim', params: { example: 'counter4', lang: 'vhdl', panels: ['wave', 'console'] },
+  caption: '…' }
+```
+
+Lab (state is read on every emit and every 400 ms):
+
+```js
+sim: { id: 'hdl-sim', params: { example: 'buggy', lang: 'vhdl', autorun: false } },
+steps: [{ check: (s) => s.ran && s.ok && !s.stale && s.failures === 0,
+          apply: { code: { vhdl: FIXED_VHDL, verilog: FIXED_V }, run: true }, … }]
+```
+
+Give `code` / `tb` as `{vhdl, verilog}` so “Do it for me” works in whichever language the learner
+picked. Inside a lab and whenever `code`/`tb` params are given, nothing is saved to localStorage.
+
+#### Params
+
+| Param | Default | Meaning |
+|---|---|---|
+| `example` | `'counter4'` | example id (list below) |
+| `lang` | `'vhdl'` | `'vhdl'`, `'verilog'` or `'both'` (side-by-side read-only view of both, waveform of one) |
+| `code`, `tb` | `null` | replace the design / testbench: a string (for `lang`) or `{vhdl, verilog}` |
+| `time` | example’s | run length in ns (max 1 000 000) |
+| `panels` | `['editor','wave','console']` | any subset, as array or `'wave console'` |
+| `height` | `0` | editor height in px (0 = automatic) |
+| `autorun` | `true` | run once on load |
+| `signals` | `null` | list of signal names to show (default: all top-level signals + a `dut` group) |
+
+Full page (`#hdl` / `#sim-hdl-sim`) with no params restores the last example, language and the
+learner’s edited code per `example|lang` (localStorage key `el-hdlsim-v1`); *Reset example* (click twice
+when edited) brings back the original.
+
+#### `state()` keys
+
+`example, lang, layout ('edit'|'both'), edited, designEdited, tbEdited, stale` (editor differs from the
+last run), `code, tb` (current language), `time` (ns), `ran, ok` (built and ran without a run-time
+error), `errors` (count), `errorList` (“Design line 7: …”), `errorLines`, `messages` (“120 ns: text”),
+`messageText`, `failures`, `failTimes` (ns), `simTime` (ns at the end), `reason`
+(`finish|stop|failure|limit|idle|error`), `signals` (full names, e.g. `count`, `dut.cnt`), `values`
+(name → text at the end), `cursor` (ns or null), `cursorValues`, `radix` (name → radix set by the
+learner), `open` (expanded group paths), `zoom` ([t0, t1] ns or null) and functions
+`value(name, tNs?, radix?)` → text, `num(name, tNs?, signed?)` → number or NaN if any bit is unknown,
+`changes(name, radix?)` → `[{t, v, n}]`, one per time step at which the shown value changed.
+Signal names are case-insensitive for VHDL.
+
+#### `set()` keys
+
+`example`, `lang` (`vhdl|verilog|both`), `layout` (`edit|both`), `tab` (`design|tb`), `code`, `tb`
+(string or `{vhdl, verilog}`), `reset` (original code of the current language), `time` (ns),
+`signals`, `open` (group path or list, e.g. `'dut'`), `run` (true), `radix` (string for all vectors,
+or `{name: 'bin'|'hex'|'unsigned'|'signed'}`), `cursor` (ns), `zoom` ([a, b] ns). Changing code, time,
+example or language re-runs. Every change calls `ctx.emit(state())`.
+
+#### Examples (each in VHDL and Verilog, same signal names)
+
+`gates` (and/or/xor/not, 50 ns) · `mux4` (self-checking, 100) · `adder4` (exhaustive, 512 vectors,
+5200) · `dff` (sync reset, 100) · `counter4` (enable, wrap, checker, 260) · `shift4` (120) · `fsm`
+(101 detector, enum states, 200) · `blinker` (generic/parameter HALF, 250) · `buggy` (decade counter that
+compares with 10 — fix: 9; 300) · `swap` (signals vs variables / blocking vs non-blocking, 80) ·
+`tristate` (shared bus, Z and X, 60).
+
+#### Language subset
+
+**VHDL (2008 flavour):** `library/use` (ieee.std_logic_1164, numeric_std, std.env), entity with
+generics and ports (`in/out/inout/buffer`), architectures, signals, constants, variables, enum types,
+subtypes, integer ranges; types `std_logic/std_ulogic(_vector)`, `unsigned/signed`, `bit(_vector)`,
+`boolean`, `integer/natural/positive`, `character`, `string` (constants/messages), `time`.
+Concurrent: assignments with `after`, `when … else`, `with … select`, processes (sensitivity list,
+`all`, or `wait`), component and `entity work.x` instances with port/generic maps, concurrent assert.
+Sequential: `if/elsif`, `case` (with `|`, ranges, `others`), `for`/`while`/plain loops with
+`exit`/`next`, `wait for/until/on`, `wait`, `null`, `report`, `assert … report … severity`,
+`std.env.stop/finish`, `transport` delays. Operators: logic, relational, `+ - * / mod
+rem abs **`, `&`, shifts `sll srl sla sra rol ror`, aggregates (`others =>`), slices. Functions:
+`rising_edge/falling_edge`, `to_unsigned/to_signed/to_integer/resize/shift_left/right/rotate_*`,
+`std_logic_vector()`, `unsigned()`, `to_string`, `to_hstring`; attributes `'event 'last_value
+'length 'range 'reverse_range 'high 'low 'left 'right 'image 'pos 'val 'succ 'pred`.
+Not supported (friendly error with line): `generate`, functions, procedures, packages, records,
+array types/memories, files, access types, aliases, shared variables, block, configuration, real,
+user physical types, `reject`, `'value`, character literals in string concatenation (write `" "`, not `' '`).
+
+**Verilog (2001 + a little SystemVerilog):** `` `timescale ``, modules with ANSI or non-ANSI ports,
+`parameter/localparam`, `#(.N(…))` overrides, `wire/reg/integer` (scalar or `[m:n]` up to 32 bits,
+`signed`), `logic`, declaration initialisers, `assign` (with delay), `always` (`@(…)`, `@*`, posedge/
+negedge, `always_comb/always_ff`), `initial`, `begin/end`, `if`, `case/casez/casex`, `for`, `while`,
+`repeat`, `forever`, `#delay`, `@event`, `wait(…)`, blocking and non-blocking (with intra-assignment
+delay on `<=`), gate primitives (`and or not nand nor xor xnor buf`), named or
+ordered instance connections, all operators incl. reduction, `=== !==`, shifts, `?:`, concatenation
+and replication. System tasks: `$display $write $strobe $monitor $monitoroff $finish $stop $time
+$stime $realtime $random [(seed)] $urandom $urandom_range $signed $unsigned $error $warning $info
+$fatal $timeformat $printtimescale`; `$dump*` are accepted and ignored (the waveform is always
+recorded). Not supported: `generate/genvar`, functions, tasks, memories (`reg [7:0] m [0:15]`),
+`real/time` variables, `fork/join`, `disable`, named events, `defparam`, UDPs, `specify`, gate delays,
+`wand/wor`, `bufif/notif` primitives, vectors wider than 32 bits.
+
+#### Limits
+
+1000 delta cycles per time step (then “oscillation” error with the signals involved), 200 000
+activations per step, 1 000 000 instructions per activation without a wait (“loop without a wait”),
+30 M instructions per run, 400 000 waveform changes, ~4 s wall clock, 5000 console lines.
+
+#### Known, intentional differences from ghdl / iverilog
+
+* Verilog `%t` prints in ns; VHDL `time'image` prints `5 ns` (ghdl prints fs). Enum `'image` is lower case.
+* ghdl’s numeric_std “metavalue detected” warnings are not printed.
+* Otherwise every example, every lab variant (36 runs) and the engine's feature tests give
+  identical waveforms (VCD) and console output; `$random` / `$random(seed)` give the same numbers as
+  iverilog 12.
 
 ## 7. Guided labs
 
