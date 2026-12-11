@@ -264,7 +264,7 @@
       {
         type: 'text',
         md:
-          'A processor makes decisions in two steps. An ALU instruction sets the flags — **Z** if the result is zero, **N** if its top bit is 1, **C** for a carry out (or a borrow in a subtraction), **V** for signed [[overflow]] — and a conditional branch then tests one flag. `CMP R0, #10` is a subtraction that only sets the flags: R0 keeps its value.',
+          'A processor makes decisions in two steps. An ALU instruction sets the flags — **Z** if the result is zero, **N** if its top bit is 1, **C** for a carry out (or a borrow in a subtraction: on EO-8, as on x86, C = 1 means a borrow happened, the opposite of the convention in [Datapaths, ALUs and shifters](#lesson-datapath-alu)), **V** for signed [[overflow]] — and a conditional branch then tests one flag. `CMP R0, #10` is a subtraction that only sets the flags: R0 keeps its value.',
       },
       {
         type: 'table',

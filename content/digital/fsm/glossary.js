@@ -30,7 +30,7 @@ EL.glossary([
     def: 'The diamond of an ASM chart that tests an input or status condition and has one exit path for each result (usually 1 and 0). It takes no time of its own: all decision boxes in an ASM block are evaluated in the same clock cycle.' },
   { term: 'Conditional output box', category: 'digital', see: 'asm-charts', aliases: ['conditional output boxes', 'conditional box', 'condition box', 'conditional output'],
     def: 'The rounded box of an ASM chart, placed on an exit path of a decision box. The outputs or register transfers written in it are active only when that path is taken — they are Mealy outputs, depending on the state and the inputs.' },
-  { term: 'Datapath', category: 'digital', see: 'asm-charts', aliases: ['datapaths', 'data path', 'data unit'],
+  { term: 'Datapath', category: 'digital', see: 'datapath-alu', aliases: ['datapaths', 'data path', 'data unit'],
     def: 'The part of a digital system that stores and processes data — registers, adders, comparators, multiplexers. A controller (a state machine) tells it what to do with control signals and reads status signals such as A = B from it.' },
   { term: 'Serial adder', category: 'digital', see: 'fsm-design', aliases: ['serial adders', 'bit-serial adder'],
     def: 'An adder that receives two numbers one bit pair per clock cycle, least significant bit first, and outputs one sum bit per cycle. It is a two-state Mealy machine: the state is the carry, and the sum bit is A ⊕ B ⊕ carry.' },
