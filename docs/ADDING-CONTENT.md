@@ -23,6 +23,11 @@ only those (`node tools/smoke-test.js lesson-ohms-law lab-ohms-law-lab`); the qu
 glossary-link checks then cover only the lessons, labs, practice sets and sims you named (add
 `glossary` to check the glossary), so "All good." means those routes are clean.
 
+Before committing or deploying new or removed files, also run `node tools/gen-sw.js`. It refreshes the
+list of files the site saves for offline use (in `sw.js`), so learners who installed the course get
+the new files in their offline copy and are offered an update. Changes show online without it: the
+site always asks the server first, and a file missing from the list is saved the first time it loads.
+
 ---
 
 ## 1. Where things live
@@ -41,6 +46,10 @@ content/
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
+  gen-sw.js              writes the offline file list and version into sw.js
+  gen-icons.js           redraws the app icons in assets/icons/ from the logo
+sw.js                    service worker: the offline copy (used only when served over http(s))
+manifest.webmanifest     app name, colours and icons for installing the course
 ```
 
 A pack file looks like this:
@@ -199,6 +208,27 @@ example in the empty answer box (default "e.g. 4.7k or 0.0047" / "Type your answ
   `1011 0101`, `1011,0101` and `10110101` all match.
 * In `match` questions the right-hand side is shown in a drop-down, so formulas there appear as plain text.
 * Tests draw from lesson quizzes automatically, so good quizzes make good tests.
+
+### Questions in the review deck
+
+A question a learner gets wrong goes into their review deck (`#review`) and comes back after 1, 3, 7,
+14 and then 30 days. The deck stores only where the question came from, and rebuilds it from the
+current content each time, so generated questions get fresh numbers. Cards are keyed like this:
+
+* `L:<lessonId>:<i>`: question `i` of a lesson's quiz. Tests draw from lesson quizzes, so a miss in a
+  test and a miss in the lesson share one card.
+* `T:<testId>:<n>`: a test's own extra question `n`.
+* `X:<exerciseId>`: a practice set, or a generated test question with no lesson behind it.
+
+So that learners keep their cards when you edit content:
+
+* Keep lesson, test and exercise ids. A renamed id drops its cards.
+* Changing what the learner answers (`q`, `type`, `choices`, `answer`, `items`, `pairs`, `unit`,
+  `tolerance`, `exercise`, `figure`) makes it a new question: the old card is dropped, and the review
+  page says so in one line. `explain`, `hint`, `solution` and `placeholder` can change freely.
+* Adding, removing or reordering other questions in the same list is fine: a card follows its question.
+
+Quick checks inside lessons don't feed the deck.
 
 ## 5. Practice generators
 
@@ -872,6 +902,13 @@ EL.test({
 The pool is every quiz question of the lessons in `sources` plus `perExercise` generated problems
 from each practice generator of those subcategories. Each sitting draws `count` at random.
 
+A learner who reaches the `pass` mark (in %) can open a certificate for the test
+(`#certificate-<testId>`): their name, the test `title`, their best passing score and its date, and
+the topics covered (the titles of the subcategories or lessons in `sources`). It prints on one A4
+landscape page or saves as a PNG, and says that it records self-study and is not an accredited
+qualification. Each attempt stores whether it passed, so raising `pass` later does not take away a
+certificate already earned.
+
 ## 9. Glossary
 
 ```js
@@ -888,3 +925,37 @@ EL.glossary([
 * Use the learner's settings: say "current" and let animations show the chosen direction.
 * Every lesson: objectives → explanation with at least one animation/interactive → worked example →
   quick check → key points → quiz (6–10 questions with explanations).
+
+## 11. Extending the app
+
+New features can plug into the shared pages without editing them.
+
+* **Hooks.** `EL.ext.add(name, fn)` adds a hook; hooks run in the order added, and one that throws is
+  logged and skipped.
+
+  | hook | called with | where |
+  |---|---|---|
+  | `home` | `(view)` | home page, after the stats row |
+  | `progress` | `(view)` | My progress page, after the stats row |
+  | `prefs` | `(form, {sec, tog, seg})` | the settings form (Settings page and gear drawer); `sec(title, ...elements)` adds a section |
+  | `testResult` | `(box, {test, score, total, pct, pass, time})` | test results page |
+  | `menu` | `(items)`: `[route, label, icon]` entries, change the array in place | sidebar and phone menu |
+  | `drawerLinks` | `(footer, close)` | footer of the gear settings drawer |
+  | `progressExport` / `progressImport` | `(backup)` | add or restore your own field in the progress backup |
+  | `progressReset` | `()` | "Reset all progress" |
+
+* **Pages and routes.** `EL.pages.name = (view, arg) => { … }` serves `#name`. For `#name-<arg>`, push
+  `'name'` onto `EL.router.prefixes`. `EL.router.titles.name` sets the tab title, and
+  `EL.router.groups.name = 'tests'` highlights a header item.
+* **Icons.** `EL.icons.name = '<path …/>'` (24 × 24, stroked) makes `EL.icon('name')` available.
+* **Settings.** Add a default with `EL.settings.DEFAULTS.key = value` (and `EL.settings.OPTIONS.key`
+  for a segmented control); read it with `EL.settings.get(key)`.
+* **Question results.** Every graded question emits
+  `EL.on('question', ({q, correct, source}) => …)`. `source` says where it came from:
+  `{kind: 'lesson-quiz', lesson, i}`, `{kind: 'test', test, lesson, i}`, `{kind: 'test', test, tq}`,
+  `{kind: 'practice', exercise}`; generated questions also carry `exercise`. The review deck
+  (`js/core/review.js`) is built on this.
+* **Files.** `EL.ui.download(filename, textOrBlob, mime)` saves a file. Inside the Claude artifact
+  viewer it goes through the viewer, which asks the learner to confirm. There, only common types
+  (png, jpg, svg, txt, json, md, csv, html, pdf, zip) can be saved.
+

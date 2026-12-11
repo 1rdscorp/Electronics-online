@@ -12,6 +12,9 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Guided labs**: step-by-step experiments on a virtual bench, with readings to record, plots and questions
 - **Practice sets** that make new problems with fresh numbers every time
 - **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history
+- **A review deck**: questions you miss in quizzes, tests and practice come back after 1, 3, 7, 14 and 30 days until you know them, with fresh numbers for calculated problems
+- **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
+- **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
 - **A glossary**, global search, progress tracking (streaks, activity, completion) and a backup / restore of your progress
 - **Settings**: light / dark theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
@@ -25,24 +28,30 @@ The site is plain HTML, CSS and JavaScript with no build step and no dependencie
 - **Locally:** open `index.html` in a browser (double-click works), or serve the folder with any static server, for example `python3 -m http.server`, and go to `http://localhost:8000`.
 - **GitHub Pages:** in the repository settings choose *Pages → Deploy from a branch*, pick the branch and the root folder. The site works from any sub-path.
 
-Progress, settings and Studio content are saved in the browser's local storage.
+Progress, settings, the review deck and Studio content are saved in the browser's local storage. *My progress → Backup and restore* moves them to another browser or device as a file.
+
+**Offline and install.** Served over http(s) (GitHub Pages, or `python3 -m http.server` on your own computer), the course saves its files for offline use and the browser can install it as an app: see *Settings → Offline and install*. This is not available when `index.html` is opened directly from disk, or inside the Claude artifact viewer.
 
 ## Project layout
 
 ```
 index.html              page shell; loads the scripts in order
-css/main.css            all styles (light and dark themes)
-js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress
+css/main.css            styles (light and dark themes); review.css and offline.css for those features
+js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress,
+                        review deck, offline install
 js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines
 js/pages/               the pages: home, courses, lessons, labs, practice, tests, simulators,
-                        glossary, progress, settings, about, Content Studio
+                        glossary, progress, settings, about, Content Studio, review, certificates
 js/app.js, js/boot.js   router, header and sidebar, search; script loader
 content/manifest.js     the list of content files to load
 content/curriculum.js   categories, subcategories and planned topics
 content/<area>/...      lessons, labs, simulations, exercises and glossary terms, by subject
 content/tests/          test definitions
 docs/ADDING-CONTENT.md  how to add new material
+sw.js                   service worker: the offline copy of the course
+manifest.webmanifest    app name, colours and icons (assets/icons/) for installing
 tools/smoke-test.js     headless browser test of every page
+tools/gen-sw.js         writes the offline file list into sw.js
 ```
 
 ## Adding new material
@@ -60,6 +69,14 @@ node tools/smoke-test.js
 
 It opens every page in headless Chromium (needs Playwright) and reports script errors, broken references and content warnings.
 
+Before deploying new or removed files, refresh the offline file list too:
+
+```bash
+node tools/gen-sw.js
+```
+
+New content shows online without it; it only makes sure installed copies get the new files offline.
+
 ## Stages
 
 The course is being built in stages. The live roadmap is on the site's *About & roadmap* page and in `content/roadmap.js`.
@@ -71,4 +88,4 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 3 (done) | Op-amp circuits (summing and difference amplifiers, comparators and Schmitt triggers, integrators, active filters, oscillators, linear and switching regulators), real op-amp limits, differential and instrumentation amplifiers, DACs, ADCs, sensors and measurement |
 | 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimisation and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
 | 5 (done) | Computer design: register transfers, datapaths and ALUs, hardwired and microprogrammed control, a simple processor (EO-8) with a CPU simulator, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. HDL and FPGAs: VHDL and Verilog side by side, testbenches with an in-browser HDL simulator, FPGA architecture, synthesis and timing, clock-domain crossing |
-| 6 | Offline install, spaced-repetition review, certificates, more languages, optional accounts |
+| 6 (done) | Install as an app and use offline, a spaced-repetition review deck of missed questions, printable certificates for passed tests, and engine polish (tables, number entry, labels without ligatures, lab and sim options) |

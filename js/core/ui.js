@@ -168,14 +168,27 @@
   /* Inside the Claude artifact viewer a page cannot start a download itself;
    * it asks the viewer through the 'downloads' capability instead. The
    * capability answers some time after load (or never, elsewhere), so ask
-   * once at start-up and use it if it has arrived by the time of a click. */
-  let viewerDownloads = null;
-  try {
-    if (window.claude && typeof window.claude.use === 'function') {
-      Promise.resolve(window.claude.use('downloads')).then((d) => { viewerDownloads = d || null; }, () => {});
-    }
-  } catch (e) { /* not in the viewer */ }
+   * early and again on load, and wait for the answer at the first save. */
+  let dlAsk = null;          // promise of the capability, once asked
+  let dlCap;                 // its answer: namespace, or null (undefined while waiting)
+  function askViewer() {
+    if (dlAsk) return dlAsk;
+    try {
+      if (window.claude && typeof window.claude.use === 'function') {
+        dlAsk = Promise.resolve(window.claude.use('downloads')).then((d) => (dlCap = d || null), () => (dlCap = null));
+      }
+    } catch (e) { /* not in the viewer */ }
+    return dlAsk;
+  }
+  askViewer();
+  window.addEventListener('load', askViewer);
   const VIEWER_EXT = /\.(png|jpe?g|gif|webp|svg|txt|json|md|csv|html|pdf|zip)$/i;
+  function viewerSave(d, filename, data) {
+    d.save({ filename, data }).catch((e) => {
+      const code = e && e.code;
+      if (code !== 'declined') ui.toast(code === 'host_unavailable' ? 'This app cannot save files. Open the course in a browser to save it.' : 'Could not save the file here. Use Copy instead.', 'bad', 4000);
+    });
+  }
 
   /**
    * Offer a file to the learner. data: a string or a Blob. Returns false only
@@ -183,13 +196,18 @@
    * asked to confirm, and a refusal shows a toast.
    */
   ui.download = function (filename, data, type = 'application/json') {
-    if (viewerDownloads && VIEWER_EXT.test(filename)) {
-      viewerDownloads.save({ filename, data }).catch((e) => {
-        const code = e && e.code;
-        if (code !== 'declined') ui.toast(code === 'host_unavailable' ? 'This app cannot save files. Open the course in a browser to save it.' : 'Could not save the file here. Use Copy instead.', 'bad', 4000);
-      });
-      return true;
+    const asked = askViewer();
+    if (asked && VIEWER_EXT.test(filename)) {
+      if (dlCap) { viewerSave(dlCap, filename, data); return true; }
+      if (dlCap === undefined) {
+        // still waiting for the viewer: save when it answers, or fall back to a plain download
+        asked.then(() => (dlCap ? viewerSave(dlCap, filename, data) : plainDownload(filename, data, type)));
+        return true;
+      }
     }
+    return plainDownload(filename, data, type);
+  };
+  function plainDownload(filename, data, type) {
     try {
       const blob = data instanceof Blob ? data : new Blob([data], { type });
       const a = h('a', { href: URL.createObjectURL(blob), download: filename });

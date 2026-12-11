@@ -212,7 +212,7 @@
 
   /* --------------------------------------------------------------- about */
   P.about = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online is built in stages. Stage 1 delivers the full learning platform and the core of both tracks; later stages fill in the rest of the curriculum mapped from the books.')));
+    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in six stages, all delivered: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates. The course keeps growing as new material is added.')));
     const stages = EL.roadmap || [];
     const rm = h('ol.roadmap');
     stages.forEach((s) => rm.appendChild(h('li.rm-' + (s.status || 'planned'), h('div.rm-head', h('b', s.title), h('span.badge' + (s.status === 'done' ? '.badge-good' : s.status === 'current' ? '.badge-accent' : ''), s.status === 'done' ? 'Delivered' : s.status === 'current' ? 'In progress' : 'Planned')), h('div.prose', { html: EL.md(s.md) }))));
