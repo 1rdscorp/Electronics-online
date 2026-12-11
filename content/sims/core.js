@@ -18,7 +18,7 @@ EL.sim('hero-signal', {
       const pad = 18;
       const mid = W * 0.5;
       const top = pad + 10;
-      const plotH = H * 0.56;
+      const plotH = Math.max(80, H - top - 68);
       // sample clock
       const fs = 16; // samples across the width
       const sig = (x) => 0.5 + 0.42 * Math.sin((x / W) * Math.PI * 2.2 - t * 1.4) + 0.06 * Math.sin((x / W) * Math.PI * 9 - t * 2.3);

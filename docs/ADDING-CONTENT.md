@@ -6,10 +6,13 @@ terms — is plain JavaScript data registered with a few functions. There is no 
 You can add material in two ways:
 
 * **Content Studio (no code).** Open the site, click **+** in the top bar (or *Content Studio* in the
-  menu). Write lessons with text, formulas, callouts, worked examples, quick checks and quizzes; add
-  template-based practice problems. Work is saved in your browser. **Export** gives you a `.js` file
-  you can drop into `content/custom/` and list in `content/manifest.js` to make it part of the site
-  for everyone.
+  menu). Write lessons with text, formulas, callouts, worked examples, quick checks, tables, SVG
+  figures, any existing simulator, and quizzes; add template-based practice sets; build tests from
+  any subcategories. To change a built-in lesson, open it and choose *Edit a copy in the Studio*:
+  your copy replaces it in your browser until you delete the copy. Work is saved in your browser.
+  **Export** gives you a `.js` file you can drop into `content/custom/` and list in
+  `content/manifest.js` to make it part of the site for everyone; **Import** loads such a file (or
+  a Studio export from another browser) back into the Studio.
 * **Files (full power).** Create a `.js` file under `content/`, and list it either in
   `content/manifest.js` or in the `pack.js` of the area it belongs to. Files can also register
   animations and guided labs, which need code.
@@ -253,7 +256,7 @@ EL.lab({
 });
 ```
 
-Declarative checks (usable from the Studio): `{key, op, value, tol}` with `op` one of
+Declarative checks (plain data, no functions needed): `{key, op, value, tol}` with `op` one of
 `eq approx gt gte lt lte between truthy`, and `{all:[...]}` / `{any:[...]}`. `expect` can also be a
 string expression over the sim state and recorded data, e.g. `'V/R*1000'`.
 
