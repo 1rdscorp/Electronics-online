@@ -259,7 +259,11 @@ path), `arrow`, `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `
 `opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
 the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
-returns pin positions), `led`, `levelColor`, `timing` (timing diagrams), `axes` + `plot`, `roundRect`,
+returns pin positions), `led`, `levelColor`, `timing` (timing diagrams),
+`state` and `transition` (state diagrams: `const A = D.state(g, x, y, {label: 'S_0', sub: 'z = 1', active,
+initial: true, double})` returns the bubble; `D.transition(g, A, B, {label: '1/0', bend: 0.2, active})` draws an
+arrow between two bubbles, curved when `bend` is set, a self-loop when both are the same bubble, with
+`loop` giving its direction in radians), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
 
 ## 7. Guided labs
