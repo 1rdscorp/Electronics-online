@@ -219,7 +219,7 @@
       const qs = h('section.lesson-quiz');
       qs.appendChild(h('h2', 'Lesson quiz'));
       const best = EL.progress.lesson(L.id).quiz;
-      qs.appendChild(h('p.muted', L.quiz.length + ' questions.' + (best ? ' Your best so far: ' + best.best + '%.' : ' Score 70 % or more to complete the lesson.')));
+      qs.appendChild(h('p.muted', L.quiz.length + (L.quiz.length === 1 ? ' question.' : ' questions.') + (best ? ' Your best so far: ' + best.best + '%.' : ' Score 70 % or more to complete the lesson.')));
       EL.quiz.run(qs, L.quiz, {
         title: L.title,
         intro: null,
