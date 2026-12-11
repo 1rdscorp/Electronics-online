@@ -430,6 +430,185 @@ were just before it. A gate output that keeps changing long after the last input
 oscillating (warning colour), and the simulator caps the work per frame so a runaway circuit never
 freezes the page.
 
+### The CPU simulator (`cpu-sim`) and the EO-8 processor
+
+Folder: `content/digital/cpu/`. Namespace: `EL.cpu`.
+
+The pack loads in this order: engine, programs, sim-cpu, sims-concepts, the two lessons, labs, exercises, glossary.
+
+- `engine.js` holds the ISA, the two-pass assembler, the disassembler and the machine model. It has no DOM, so it also runs in node.
+- `programs.js` holds the 11 example programs.
+- `sim-cpu.js` is the tool (UI only; it calls the engine).
+
+EO-8 is an original teaching processor. It is not Mano's, Hwang's or Brown's.
+
+#### Machine
+
+- **Data and memory:** 8-bit data and 8-bit addresses, with 256 bytes of von Neumann memory (code and data share it).
+- **Registers:**
+  - R0–R3, PC, IR (the first byte), MDR (the second byte or the data);
+  - SP starts at F0, grows down and points at the last item pushed;
+  - flags N, Z, C, V, plus IE (interrupt enable).
+- **Memory-mapped I/O:**
+  - F0 `SW`: read the 8 switches;
+  - F1 `LEDS`: 8 LEDs;
+  - F2 `DISP`: 2-digit hex display;
+  - FF `VEC`: interrupt vector, holding the handler address.
+- **Reset** sets PC = 00, SP = F0 and clears the registers, flags and IE. Memory is kept.
+- **Multi-cycle control.** Every instruction starts with the same fetch: `IR ← M[PC], PC ← PC+1`. Decode then reads the second byte into MDR if there is one. Execute takes 0–2 more steps.
+
+#### Instruction set (36 mnemonics; aliases BZ/BNZ/BLO/BHS = BEQ/BNE/BCS/BCC)
+
+Fields: `dd` = destination, `ss` = source, `aa` = address register, `rr` = register, `n` = constant, `a` = address, `r` = signed branch offset.
+
+| Form | Encoding | Bytes | Cycles | RTL |
+|---|---|---|---|---|
+| `op Rd, Rs` (MOV ADD ADC SUB CMP AND OR XOR, ooo = 0–7) | `1ooo ddss` | 1 | 3 | Rd ← Rd op Rs |
+| `LD Rd, #n` / `op Rd, #n` (ooo = 000 is LD #) | `011o oodd`, n | 2 | 3 | Rd ← n / Rd op n |
+| `INC DEC NOT SHL SHR ASR ROL ROR Rd` (uuu = 0–7) | `010u uudd` | 1 | 3 | Rd ← f(Rd) |
+| `LD Rd, [Ra]` | `0010 ddaa` | 1 | 3 | Rd ← M[Ra] |
+| `ST Rs, [Ra]` | `0011 ssaa` | 1 | 3 | M[Ra] ← Rs |
+| `LD Rd, a` | `0001 00dd`, a | 2 | 3 | Rd ← M[a] |
+| `ST Rs, a` | `0001 01ss`, a | 2 | 3 | M[a] ← Rs |
+| `PUSH Rs` | `0001 10ss` | 1 | 4 | SP ← SP−1; M[SP] ← Rs |
+| `POP Rd` | `0001 11dd` | 1 | 3 | Rd ← M[SP]; SP ← SP+1 |
+| `HLT` / `NOP` | `00` / `01` | 1 | 2 | stop / nothing |
+| `RET` | `02` | 1 | 3 | PC ← M[SP]; SP ← SP+1 |
+| `RETI` | `03` | 1 | 4 | F ← M[SP]; SP+1; PC ← M[SP]; SP+1 |
+| `EI` / `DI` | `04` / `05` | 1 | 3 | IE ← 1 / 0 |
+| `JMP a` | `06`, a | 2 | 3 | PC ← a |
+| `CALL a` | `07`, a | 2 | 4 | SP ← SP−1; M[SP] ← PC; PC ← a |
+| `Bcc r` | `0000 1ffc`, r | 2 | 3 taken / 2 not | if cc: PC ← PC + r |
+
+**Branches:**
+- Codes: 08 BEQ (Z=1), 09 BNE, 0A BCS (C=1), 0B BCC, 0C BMI (N=1), 0D BPL, 0E BVS (V=1), 0F BVC.
+- Offset r = target − (address of the branch + 2), modulo 256. The range is −128..+127.
+
+**Flags:**
+
+| Operations | Flags changed | Notes |
+|---|---|---|
+| ADD, ADC | N Z C V | C = carry out |
+| SUB, CMP | N Z C V | C = borrow (1 when Rd < operand, unsigned) |
+| AND, OR, XOR, NOT | N Z | C and V are cleared |
+| INC, DEC | N Z V | C is unchanged |
+| Shifts and rotates | N Z C | C = the bit shifted out; V is cleared |
+| Data transfers | none | |
+
+**Interrupts (optional, implemented).**
+- **Request:** the IRQ button or `set({irq:true})` raises a request. It is taken at an instruction boundary when IE = 1, even after HLT.
+- **Entry sequence**, 4 cycles:
+  1. SP−1;
+  2. M[SP] ← PC, then SP−1;
+  3. M[SP] ← F, where the flag byte is `000 IE N Z C V`, and IE ← 0;
+  4. PC ← M[FF].
+- **Return:** the handler ends with `RETI`, which pops F and then PC.
+- **Example:** the `interrupt` example program.
+
+**Verified encodings.** ADD R2,#20 = 66 14 · SUB R1,R3 = B7 · LD R3,[R1] = 2D · ST R0,0x80 = 14 80 · PUSH R2 = 1A · POP R2 = 1E · CALL 0x40 = 07 40 · RET = 02 · INC R1 = 41 · CMP R0,#10 = 70 0A · MOV R1,R0 = 84 · BNE back 4 = 09 FC.
+
+#### Assembler syntax
+
+- **Lines:** `label:` optional, then a mnemonic and operands separated by commas; `;` starts a comment. Case-insensitive.
+- **Registers:** `R0`–`R3`.
+- **Constants:** `#5`, `#0x1F`, `#$1F`, `#1Fh`, `#%1010`, `#'A'`. Labels and built-in names can be used as constants (`#list`).
+- **Addresses:** a number or a label without `#`. `[R1]` is register-indirect. There is no indexed form: `[R1+2]` is reported with a suggestion.
+- **Directives:**
+  - `.org a`
+  - `.byte v, v, …`
+  - `.fill n, v`
+  - `.equ NAME, v`
+- **Built-in names:** `SW`, `LEDS`, `DISP`, `VEC`.
+- **Two passes.** Pass 1 builds the symbol table; pass 2 encodes.
+- **Errors** carry a line number and a reason, for example:
+  - unknown mnemonic (with a "did you mean"),
+  - undefined label,
+  - value out of range,
+  - branch too far,
+  - wrong operand kind,
+  - overlapping `.org`,
+  - a label that is a register or mnemonic name.
+- **Engine API:**
+  - `C.assemble(src)` returns `{ok, errors[{line,msg}], bytes[256], used, listing[{line,addr,bytes,src,label}], symbols, lineAddr, addrLine, size}`.
+  - `C.disasm(mem, addr)` returns `{addr,size,bytes,mn,ops,text}`.
+  - `C.machine()` returns a machine with `peek / clock / step / reset / load / atBoundary`.
+  - `C.run(srcOrAsm, {maxCycles, switches, irqAt})` returns the machine.
+
+The tool never runs learner text as JavaScript. It is parsed by the assembler, and all displayed text is escaped.
+
+#### The tool (kind `tool`, category digital, subcategory computer)
+
+Routes: `#cpu` opens the full page; `#sim-cpu-sim` also works.
+
+**Params** (defaults in brackets):
+- `program`: an example id, or assembly text. ['', which restores the last browser autosave or uses `count`]
+- `source`: assembly text; it takes precedence over `program`.
+- `panels`: any of `code`, `datapath`, `registers`, `memory`, `io`, in any order. [all] Aliases: `editor` / `listing` → code, `regs`, `mem`.
+- `height`: datapath canvas height in px. [auto]
+- `mode`: `'cycle'` | `'instruction'`. This is what Run advances per tick. ['cycle']
+- `speed`: Hz, snapped to 0.5 1 2 4 10 30 100 500 2000. [2]
+- `autorun` [false]
+- `examples`: true/false shows the Examples menu. [shown with code, or on the full page]
+- `breakpoints`: an array of addresses.
+
+**Example programs** (11):
+- count, add, sum-array, multiply, shift-multiply, find-max, copy-block, subroutine, switches, fibonacci, interrupt.
+
+**Saving:** the program autosaves in localStorage. The *Programs* dialog on the full page has named saves, open, and .asm download.
+
+**`state()` keys:**
+- **Registers and flags:** `pc, ir, mdr, sp, regs{R0..R3}, flags{N,Z,C,V}, ie`.
+- **Counters:** `cycles, instructions, cpi`.
+- **Next micro-step:**
+  - `phase` is the next micro-step's phase: fetch, decode, execute, memory, interrupt, or halted.
+  - `step` is that step's label and `rtl` its RTL.
+  - `lastRtl` and `lastPhase` describe the step just done.
+  - `atBoundary, insAddr, mnemonic` locate the current instruction.
+- **Run state:** `halted, running, irq`.
+- **I/O:** `out` (LEDs), `display`, `switches`.
+- **Memory:** `mem` (256-byte copy), `lastRead, lastWrite`.
+- **Program:** `errors` (count), `assembled, dirty, size`, and `program` (an example id or `'custom'`).
+- **Settings:** `breakpoints, mode, speed`.
+
+**`set()` keys**, applied in this order:
+1. `program` (an example id or source text) and `source`;
+2. `mode`, `speed`, `breakpoints`, `switches` (a 0–255 byte);
+3. `reset`;
+4. `regs{R0..}`, `pc`, `mem{addr: byte}`;
+5. `irq`;
+6. `clock` (n cycles), `step` (n instructions), `finish` (true, or a cycle limit; it stops at breakpoints);
+7. `pause`, `run`, `running`.
+
+Every change calls `ctx.emit`.
+
+**Keyboard:**
+- Ctrl+Enter assembles; Tab in the editor indents.
+- Buttons, tabs and selects are native controls.
+- Listing rows can be focused: Enter or Space toggles a breakpoint.
+- Memory bytes can be changed with the Address/value form.
+
+**Theme:** colours come from `ctx.theme()` and CSS variables, and the tool redraws when settings change.
+
+**Width:** checked at 1360 and 390 px. Below about 640 px it uses a vertical datapath layout.
+
+#### Embedding in a lesson
+
+```js
+{ type: 'sim', id: 'cpu-sim', params: { program: 'add', panels: ['datapath', 'registers'], mode: 'cycle' } }
+{ type: 'sim', id: 'cpu-sim', params: { program: 'subroutine', panels: ['code', 'registers', 'memory'], mode: 'instruction' } }
+```
+
+A compact embed hides the file dialog and shows an "Open in simulator" button. That button hands the current program to `#cpu`.
+
+#### Concept sims (sims-concepts.js)
+
+| id | kind | state() keys | set() |
+|---|---|---|---|
+| `instruction-cycle` | animation | program, phase, rtl, pc, ir, mdr, regs{R0,R1}, cycles, instructions, halted | program ('load-add-store', 'countdown', 'registers'), reset, step:n (cycles) |
+| `cpi-timing` | interactive | program, tMem, tAlu, tDec, n, cycles, cpi, tSingle, tMulti, slowest, timeSingle, timeMulti, speedup | program (add, sum-array, multiply, shift-multiply, fibonacci, subroutine), tMem, tAlu, tDec |
+| `addressing-modes` | interactive | mode, a, r2, ea, operand, accesses, r2After, pointer | mode (immediate, register, direct, indirect, regind, autoinc, indexed, relative), a (0–63), r2 (0–63) |
+| `stack-call` | animation | program, pc, sp, regs{R0,R1}, depth, stack[], instructions, halted, next, display, leds | program ('nested', 'recursion'), reset, step:n (instructions) |
+
 ## 7. Guided labs
 
 ```js
