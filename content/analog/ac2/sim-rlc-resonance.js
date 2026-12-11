@@ -179,7 +179,8 @@
           D.label(g, ctx.fmt(L, 'H'), xL - 18, midY + 8, { align: 'right', size: 11, mono: true, color: T.muted });
           D.label(g, 'C = ' + ctx.fmt(C, 'F'), xC, yB + 24, { align: 'center', size: 11.5, bold: true, color: T.good });
           K.tag(g, 'V_L = ' + ctx.fmt(K.abs(m.VL), 'V'), xL - 18, midY + 30, { align: 'right', size: 11, mono: true, color: T.field });
-          K.tag(g, 'V_C = ' + ctx.fmt(K.abs(m.VC), 'V'), xC, yB - 30, { align: 'center', size: 11, mono: true, color: T.good });
+          // on a narrow panel the V_C tag moves left, clear of the V_L tag beside the inductor
+          K.tag(g, 'V_C = ' + ctx.fmt(K.abs(m.VC), 'V'), b.w < 420 ? (xs + xC) / 2 + 4 : xC, yB - 30, { align: 'center', size: 11, mono: true, color: T.good });
           K.tag(g, 'I = ' + ctx.fmt(K.abs(m.I), 'A'), (xR2 + xL) / 2, yT + 18, { align: 'center', size: 11, mono: true, color: T.accent });
         } else {
           const xC = b.x + b.w * 0.52;

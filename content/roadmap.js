@@ -10,8 +10,11 @@ EL.roadmap = [
   },
   {
     title: 'Stage 2 — The rest of the analog foundation and digital basics',
-    status: 'current',
-    md: 'Series-parallel networks, Thevenin/Norton and superposition, meters, magnetism and induction, inductive reactance, phasors and impedance, resonance, passive filters and decibels, transformers and the oscilloscope. Special diodes, transistor biasing, JFETs, thyristors and transistor amplifiers. On the digital side: codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers and timing. New labs: oscilloscope, resonance, rectifier and transistor switch.',
+    status: 'done',
+    md:
+      '**Analog:** conductors, switches and fuses, batteries and internal resistance, multimeters, series-parallel networks, Thevenin/Norton, superposition and the Wheatstone bridge, magnetism, electromagnetism and induction, relays, motors and generators, transformers, inductive reactance, phasors and impedance, resonance, passive filters and decibels, the oscilloscope, Zener/LED/special diodes, transistor biasing, JFETs, thyristors, and transistor amplifiers (common-emitter, followers, FET amplifiers, power amplifier classes).\n\n' +
+      '**Digital:** BCD, Gray code, ASCII and parity, NAND/NOR logic, propagation delay, noise margins and power, PLAs, CPLDs and FPGAs, magnitude comparators, registers and shift registers, setup/hold timing and metastability.\n\n' +
+      '**New labs** include the oscilloscope, resonance, filters, Thevenin equivalents, the Wheatstone bridge, internal resistance and meter loading, induction and the transformer, the Zener regulator, transistor switch and rectifier filter, the CE amplifier and push-pull stage, NAND-only logic, gate delay, shift registers and the timing budget.',
   },
   {
     title: 'Stage 3 — Operational amplifiers and data conversion',

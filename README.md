@@ -62,8 +62,8 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 
 | Stage | Content |
 | --- | --- |
-| 1 (current) | The whole platform and Content Studio, plus the core lessons. Analog: electricity fundamentals, DC circuits, capacitors and the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs, first op-amp lessons. Digital: number systems, logic gates, Boolean algebra, Karnaugh maps, CMOS gates, multiplexers, decoders, adders, latches, flip-flops, counters |
-| 2 | The rest of the analog foundation (network theorems, magnetism, impedance, resonance, filters, transformers, transistor amplifiers) and more digital basics (codes, gate timing, programmable logic, shift registers) |
+| 1 (done) | The whole platform and Content Studio, plus the core lessons. Analog: electricity fundamentals, DC circuits, capacitors and the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs, first op-amp lessons. Digital: number systems, logic gates, Boolean algebra, Karnaugh maps, CMOS gates, multiplexers, decoders, adders, latches, flip-flops, counters |
+| 2 (done) | The rest of the analog foundation (sources and meters, network theorems, magnetism, impedance, resonance, filters, transformers, the oscilloscope, special diodes, biasing, JFETs, thyristors, transistor amplifiers) and more digital basics (codes, NAND/NOR logic, gate timing, programmable logic, comparators, shift registers, sequential timing) |
 | 3 | Operational amplifier circuits, oscillators, regulators, DACs and ADCs |
 | 4 | Advanced digital design: state machines, asynchronous circuits, arithmetic circuits, memory, and a drag-and-drop logic circuit builder |
 | 5 | Computers, VHDL/Verilog and FPGAs |
