@@ -362,6 +362,22 @@ arrow between two bubbles, curved when `bend` is set, a self-loop when both are 
 `loop` giving its direction in radians), `axes` + `plot`, `roundRect`,
 `pathLength`, `pointAt`.
 
+**Symbols or real components.** The learner chooses how circuit diagrams draw their parts: schematic
+symbols (the default) or pictures of the real parts (setting `parts`: `'schematic'` or `'real'`). The choice is in
+Settings and in a *Symbols | Real* switch in the header of every sim that draws a part. `resistor`, `capacitor`,
+`inductor`, `diode` (with `led` and `zener`), `switch`, `battery`, `acSource`, `lamp`, `meterSymbol` and `opamp`
+switch by themselves, between the same terminals, with the same labels and options. Ground, current sources,
+gates and `led` stay as they are. Your sim needs no code for this:
+
+* The header switch appears once the sim draws one of those parts, and a paused sim redraws when it changes.
+* A real resistor shows the colour code of its value. The kit reads the value from `o.ohms` (a number), or else
+  from `o.value` or the label ("R1 = 4.7 kΩ", "4k7"). A label with no value gives a plain resistor. A ceramic
+  capacitor prints its code ("104") when `o.value` holds a capacitance.
+* A real battery is at least 40 px long, plus 34 px for each extra cell. When the span you give is shorter, it reaches over the
+  wire on each side, so leave room along the wire next to a battery.
+* A part you draw yourself can follow the choice too: `D.realParts(g)` returns true when real parts are wanted,
+  and it also tells the header to show the switch. `D.resistorBands(ohms)` gives `[digit, digit, power of ten]`.
+
 #### Canvas text
 
 `D.label(g, text, x, y, {size, color, align, baseline, bold, mono, raw, bg, pad})` draws one line and

@@ -227,13 +227,18 @@
 
   /* Components are drawn between two terminals (x1,y1)->(x2,y2) at any angle.
    * Leads are drawn as wire; the body occupies `len` px in the middle. */
-  function between(g, x1, y1, x2, y2, len, body, o) {
+  /* minLen (real parts): a part given a shorter span than this is drawn this long anyway, centred on
+   * the span, over the wire that continues past its ends, so a battery drawn between two close
+   * terminals still looks like a battery. */
+  function between(g, x1, y1, x2, y2, len, body, o, minLen) {
     const L = Math.hypot(x2 - x1, y2 - y1);
     const ang = Math.atan2(y2 - y1, x2 - x1);
-    const b = Math.min(len, L);
+    const b = Math.max(Math.min(len, L), Math.min(len, minLen || 0));
     const lead = (L - b) / 2;
-    D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
-    D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], o);
+    if (lead > 0) {
+      D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
+      D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], o);
+    }
     g.save();
     g.translate(x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead);
     g.rotate(ang);
@@ -258,9 +263,513 @@
     if (o.value) D.label(g, o.value, m.mx + nx * (offset + 15) * side, m.my + ny * (offset + 15) * side, { align: 'center', size: 12, color: T().muted, mono: true });
   }
 
+  /* ------------------------------------------------------- real components
+   * The learner can see circuits drawn with schematic symbols (the default) or with pictures of the
+   * real parts: setting `parts` ('schematic' | 'real'), also switched from the header of any sim that
+   * draws parts. The part functions below (resistor, capacitor, inductor, diode and LED, switch,
+   * battery, AC source, lamp, meter, op-amp) draw either one between the same terminals, with the
+   * same labels, so sims need no changes. Ground, current sources and logic gates stay symbols.
+   * Every part function marks its canvas (event 'el-parts'), so the sim host knows to offer the switch.
+   * A sim that draws its own parts can call D.realParts(g) to follow the setting too. */
+  function real(g) {
+    const c = g && g.canvas;
+    if (c && !c.__elParts && c.isConnected) {
+      c.__elParts = true;
+      try { c.dispatchEvent(new CustomEvent('el-parts', { bubbles: true })); } catch (e) { /* old browsers */ }
+    }
+    return !!(EL.settings && EL.settings.get('parts') === 'real');
+  }
+  D.realParts = real;
+
+  const BAND = ['#1b1b1b', '#7a3e1c', '#d32f2f', '#f07c12', '#f6c21c', '#2e8b3a', '#1f5fc8', '#7e3fb0', '#8f8f8f', '#f4f4f4'];
+  const GOLD = '#c9a227', SILVER = '#c3c7cc';
+  /** Colour code of a resistance, 2 significant figures: [digit, digit, power of ten], or null. */
+  function bandsOf(ohms) {
+    if (!(ohms > 0) || !isFinite(ohms)) return null;
+    let e = Math.floor(Math.log10(ohms)) - 1;
+    let d = Math.round(ohms / Math.pow(10, e));
+    if (d >= 100) {
+      d = Math.round(d / 10);
+      e++;
+    }
+    if (e < -2 || e > 9) return null;
+    return [Math.floor(d / 10), d % 10, e];
+  }
+  D.resistorBands = bandsOf;
+  const multColor = (e) => (e === -1 ? GOLD : e === -2 ? SILVER : BAND[e]);
+  /** Ceramic capacitor code ("104" = 10 × 10⁴ pF), or null. */
+  function capCode(farads) {
+    const pF = farads * 1e12;
+    if (!(pF >= 10) || !isFinite(pF)) return null;
+    let e = Math.floor(Math.log10(pF)) - 1;
+    let d = Math.round(pF / Math.pow(10, e));
+    if (d >= 100) {
+      d = Math.round(d / 10);
+      e++;
+    }
+    return e >= 0 && e <= 9 ? String(d) + e : null;
+  }
+  /** A value written on or beside a part ("4.7 kΩ", "R1 = 4.7 × 10³ Ω", "4k7", 4700) in its base unit, or NaN. */
+  function valueOf(v, unit) {
+    if (typeof v === 'number') return v;
+    if (typeof v !== 'string' || !/\d/.test(v)) return NaN;
+    const u = unit === 'Ω' ? '[ΩΩ]' : unit;
+    let m = v.match(new RegExp('(\\d+(?:[.,]\\d+)?(?:\\s*×\\s*10[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?\\s*[pnuµμmkKMG]?\\s*)' + u));
+    if (!m && unit === 'Ω') {
+      // resistor code such as 4k7 or 2R2
+      const c = v.match(/(\d+)([RkKM])(\d+)/);
+      if (c) return parseFloat(c[1] + '.' + c[3]) * ({ R: 1, k: 1e3, K: 1e3, M: 1e6 })[c[2]];
+    }
+    if (!m) return NaN;
+    try { return EL.util.parseNum(m[1].replace(/μ/g, 'µ').replace(/K/g, 'k').trim() + ' ' + unit, unit); } catch (e) { return NaN; }
+  }
+  /** Text kept upright on a part drawn at an angle (the canvas is turned along the part). */
+  function upright(g, text, x, y) {
+    const m = g.getTransform();
+    g.save();
+    g.translate(x, y);
+    g.rotate(-Math.atan2(m.b, m.a));
+    g.fillText(text, 0, 0);
+    g.restore();
+  }
+  /** Shading across a part lying along the x axis: light just above the middle, dark below. */
+  function shade(g, h, top, mid, bot, y0 = 0) {
+    const gr = g.createLinearGradient(0, y0 - h, 0, y0 + h);
+    gr.addColorStop(0, mid);
+    gr.addColorStop(0.3, top);
+    gr.addColorStop(0.65, mid);
+    gr.addColorStop(1, bot);
+    return gr;
+  }
+  /** The part's own tinned leads, along the axis. */
+  function leads(g, b) {
+    g.strokeStyle = '#9aa1ab';
+    g.lineWidth = 2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(b, 0);
+    g.stroke();
+  }
+  function outline(g, o, color) {
+    g.strokeStyle = o.color || color;
+    g.lineWidth = o.color ? 2.6 : 1.2;
+    g.stroke();
+  }
+  /** Small +/− marks beside a capacitor, proportional to its charge (−1..1), at x = a and x = z. */
+  function chargeMarks(g, a, z, ph, charge, t) {
+    if (!charge) return;
+    const n = Math.round(Math.abs(charge) * 5);
+    g.font = '600 11px ' + t.font;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (let k = 0; k < n; k++) {
+      const yy = -ph + ((k + 0.5) * 2 * ph) / 5;
+      g.fillStyle = charge > 0 ? t.pos : t.neg;
+      g.fillText(charge > 0 ? '+' : '−', a, yy);
+      g.fillStyle = charge > 0 ? t.neg : t.pos;
+      g.fillText(charge > 0 ? '−' : '+', z, yy);
+    }
+  }
+
+  /* Each painter draws one part along the x axis from 0 to b (the body), centred on y = 0. */
+  const RP = {
+    resistor(g, b, o) {
+      leads(g, b);
+      const x0 = b * 0.1, x1 = b * 0.9, L = x1 - x0;
+      const H = Math.min(8.5, Math.max(4.5, L * 0.19)), Hm = H * 0.78, cap = Math.min(L * 0.24, H * 1.9);
+      const shapes = [[x0, -H, cap, 2 * H, H * 0.85], [x1 - cap, -H, cap, 2 * H, H * 0.85], [x0 + cap * 0.6, -Hm, L - cap * 1.2, 2 * Hm, 1]];
+      const each = (fn) => shapes.forEach((s) => { D.roundRect(g, s[0], s[1], s[2], s[3], s[4]); fn(); });
+      if (o.glow) {
+        g.save();
+        g.shadowColor = o.glow;
+        g.shadowBlur = 16;
+        g.fillStyle = o.glow;
+        each(() => g.fill());
+        g.restore();
+      }
+      g.strokeStyle = o.color || '#7d6140';
+      g.lineWidth = o.color ? 3 : 1.6;
+      each(() => g.stroke());
+      g.fillStyle = shade(g, H, '#f6e4bd', '#dcc08c', '#a9875a');
+      each(() => g.fill());
+      let ohms = o.ohms;
+      if (!(ohms > 0)) ohms = valueOf(o.value, 'Ω');
+      if (!(ohms > 0)) ohms = valueOf(o.label, 'Ω');
+      const bd = bandsOf(ohms);
+      const bw = Math.max(2.4, L * 0.075);
+      const band = (x, color) => {
+        const inCap = x - bw / 2 < x0 + cap * 0.8 || x + bw / 2 > x1 - cap * 0.8;
+        const hh = inCap ? H : Hm;
+        g.fillStyle = color;
+        g.fillRect(x - bw / 2, -hh + 0.7, bw, 2 * hh - 1.4);
+      };
+      if (bd) {
+        band(x0 + L * 0.2, BAND[bd[0]]);
+        band(x0 + L * 0.36, BAND[bd[1]]);
+        band(x0 + L * 0.52, multColor(bd[2]));
+      }
+      band(x0 + L * 0.8, GOLD);
+      g.fillStyle = 'rgba(255,255,255,0.2)';
+      g.fillRect(x0 + cap * 0.6, -Hm + 1.4, L - cap * 1.2, Hm * 0.42);
+    },
+
+    capacitor(g, b, o, t) {
+      leads(g, b);
+      let a, z;
+      if (o.polar) {
+        // aluminium electrolytic, lying down: the stripe marks the − lead (the curved plate's side)
+        const r = Math.min(10, Math.max(6, b * 0.3));
+        D.roundRect(g, 0, -r, b, 2 * r, r * 0.45);
+        g.fillStyle = shade(g, r, '#5b73d6', '#2c3f96', '#18235a');
+        g.fill();
+        outline(g, o, t.dark ? '#7484c4' : '#101634');
+        const s0 = b * 0.64, s1 = b * 0.88;
+        g.fillStyle = shade(g, r, '#eef2fc', '#c5cfeb', '#8f9cc4');
+        g.fillRect(s0, -r + 0.7, s1 - s0, 2 * r - 1.4);
+        g.fillStyle = '#22306a';
+        g.fillRect((s0 + s1) / 2 - 2.5, -r * 0.5 - 0.8, 5, 1.6);
+        g.fillRect((s0 + s1) / 2 - 2.5, r * 0.5 - 0.8, 5, 1.6);
+        g.fillStyle = '#c9ced6';
+        g.fillRect(1.2, -r * 0.68, 1.6, r * 1.36);
+        g.fillRect(b - 2.8, -r * 0.68, 1.6, r * 1.36);
+        a = 0;
+        z = b;
+      } else {
+        // ceramic disc with its value code
+        const r = 11.5, cx = b / 2;
+        g.beginPath();
+        g.arc(cx, 0, r, 0, Math.PI * 2);
+        const gr = g.createRadialGradient(cx - r * 0.35, -r * 0.35, r * 0.1, cx, 0, r);
+        gr.addColorStop(0, '#f6c07e');
+        gr.addColorStop(0.6, '#e09a4e');
+        gr.addColorStop(1, '#b8692c');
+        g.fillStyle = gr;
+        g.fill();
+        outline(g, o, '#8a4a1c');
+        const code = capCode(valueOf(o.value, 'F'));
+        if (code) {
+          g.fillStyle = '#4a2a10';
+          g.font = '700 8.5px ' + t.mono;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          upright(g, code, cx, 0.5);
+        }
+        a = cx - r;
+        z = cx + r;
+      }
+      chargeMarks(g, a - 7, z + 7, 12, o.charge, t);
+    },
+
+    inductor(g, b, o, t) {
+      leads(g, b);
+      const x0 = b * 0.06, x1 = b * 0.94, hc = 6.5;
+      D.roundRect(g, x0, -hc, x1 - x0, 2 * hc, 3);
+      g.fillStyle = o.core ? shade(g, hc, '#c3c8d0', '#8d939d', '#5f646d') : shade(g, hc, '#6a6b74', '#3e3f46', '#24252a');
+      g.fill();
+      g.strokeStyle = t.dark ? '#80838d' : '#1e1f24';
+      g.lineWidth = 1.2;
+      g.stroke();
+      const n = Math.max(5, Math.round((o.turns || 4) * 2.5));
+      const w0 = x0 + 4, w1 = x1 - 4, step = (w1 - w0) / n;
+      for (let i = 0; i < n; i++) {
+        const x = w0 + step * (i + 0.5);
+        g.strokeStyle = o.color || '#b8662a';
+        g.lineWidth = Math.min(3.2, step * 0.72);
+        g.beginPath();
+        g.ellipse(x, 0, 1.5, hc + 3, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.strokeStyle = 'rgba(255,214,170,0.8)';
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.moveTo(x - 0.6, -hc - 2);
+        g.lineTo(x - 0.6, -hc + 1.5);
+        g.stroke();
+      }
+    },
+
+    diode(g, b, o, t) {
+      leads(g, b);
+      if (o.led) return RP.led(g, b, o, t);
+      // anode at x = 0, cathode at x = b: the band is at the cathode end
+      const x0 = b * 0.12, x1 = b * 0.88, r = Math.min(6.5, Math.max(4.5, b * 0.2));
+      const glass = !!o.zener;
+      D.roundRect(g, x0, -r, x1 - x0, 2 * r, r * 0.6);
+      if (o.on) {
+        g.shadowColor = o.onColor || t.warn;
+        g.shadowBlur = 12;
+      }
+      g.fillStyle = glass ? shade(g, r, 'rgba(255,196,128,0.97)', 'rgba(232,120,52,0.92)', 'rgba(170,70,24,0.97)') : shade(g, r, '#5c5c5c', '#2a2a2a', '#101010');
+      g.fill();
+      g.shadowBlur = 0;
+      g.shadowColor = 'transparent';
+      outline(g, o, glass ? '#8a3c12' : t.dark ? '#80858f' : '#000');
+      const c0 = x0 + (x1 - x0) * 0.7, cw = Math.max(2.5, (x1 - x0) * 0.13);
+      g.fillStyle = glass ? '#1b1b1b' : shade(g, r, '#f2f4f6', '#c9cdd2', '#8e949b');
+      g.fillRect(c0, -r + 0.6, cw, 2 * r - 1.2);
+    },
+
+    /** A 5 mm LED seen from above: the flat side of its rim is the cathode (x = b side). */
+    led(g, b, o) {
+      const cx = b / 2, r = 8.5, col = o.onColor || '#e53935';
+      if (o.on) {
+        const gl = g.createRadialGradient(cx, 0, r * 0.4, cx, 0, r * 3.2);
+        gl.addColorStop(0, col);
+        gl.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = 0.55;
+        g.fillStyle = gl;
+        g.beginPath();
+        g.arc(cx, 0, r * 3.2, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      const R = r + 1.6, a = Math.acos(Math.min(0.95, (r * 0.85) / R));
+      g.beginPath();
+      g.arc(cx, 0, R, a, Math.PI * 2 - a);
+      g.closePath();
+      g.globalAlpha = o.on ? 1 : 0.6;
+      g.fillStyle = col;
+      g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = o.color || 'rgba(0,0,0,0.45)';
+      g.lineWidth = o.color ? 2.4 : 1;
+      g.stroke();
+      const gr = g.createRadialGradient(cx - r * 0.3, -r * 0.35, r * 0.05, cx, 0, r);
+      gr.addColorStop(0, o.on ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.6)');
+      gr.addColorStop(o.on ? 0.45 : 0.3, o.on ? col : 'rgba(255,255,255,0)');
+      gr.addColorStop(1, o.on ? col : 'rgba(0,0,0,0.25)');
+      g.globalAlpha = o.on ? 1 : 0.85;
+      g.fillStyle = o.on ? gr : col;
+      g.beginPath();
+      g.arc(cx, 0, r, 0, Math.PI * 2);
+      g.fill();
+      if (!o.on) {
+        g.fillStyle = gr;
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    },
+
+    /** A knife switch: the blade is hinged on the left post and drops into the right one. */
+    switch(g, b, o, t) {
+      D.roundRect(g, -7, -9, b + 14, 18, 5);
+      g.fillStyle = t.dark ? '#cfc6b2' : '#e9e3d5';
+      g.fill();
+      g.strokeStyle = '#b4a98f';
+      g.lineWidth = 1;
+      g.stroke();
+      const post = (x) => {
+        g.beginPath();
+        g.arc(x, 0, 4.6, 0, Math.PI * 2);
+        g.fillStyle = '#d6a845';
+        g.fill();
+        g.strokeStyle = '#8b6a22';
+        g.lineWidth = 1.2;
+        g.stroke();
+      };
+      post(0);
+      post(b);
+      const ang = o.closed ? 0 : -Math.min(0.55, Math.atan2(13, b));
+      const ex = Math.cos(ang) * b, ey = Math.sin(ang) * b;
+      g.lineCap = 'round';
+      g.strokeStyle = '#5f6670';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(ex, ey);
+      g.stroke();
+      g.strokeStyle = o.color || '#dde2e8';
+      g.lineWidth = 3.4;
+      g.stroke();
+      // insulated grip on the blade
+      g.save();
+      g.translate(ex * 0.72, ey * 0.72);
+      g.rotate(ang);
+      D.roundRect(g, -5, -3.6, 10, 7.2, 2.5);
+      g.fillStyle = '#c62828';
+      g.fill();
+      g.strokeStyle = '#7f1414';
+      g.lineWidth = 1;
+      g.stroke();
+      g.restore();
+      g.beginPath();
+      g.arc(0, 0, 2, 0, Math.PI * 2);
+      g.fillStyle = '#8b6a22';
+      g.fill();
+    },
+
+    /** Cylindrical cells in series; the + end of each faces x = 0 unless o.flip. */
+    battery(g, b, o, t) {
+      const cells = Math.max(1, Math.round(o.cells || 1)), flip = !!o.flip;
+      const cl = b / cells, r = 10;
+      for (let k = 0; k < cells; k++) {
+        const a = k * cl, z = a + cl;
+        const nub = Math.min(4, cl * 0.08);
+        const bA = flip ? a + 0.5 : a + nub, bZ = flip ? z - nub : z - 0.5;
+        g.fillStyle = shade(g, 3.6, '#f4f5f7', '#c3c8cf', '#868c94');
+        g.fillRect(flip ? z - nub : a, -3.6, nub, 7.2);
+        D.roundRect(g, bA, -r, bZ - bA, 2 * r, 2.5);
+        g.fillStyle = shade(g, r, '#43527a', '#1f2a44', '#10172a');
+        g.fill();
+        outline(g, o, t.dark ? '#7280a2' : '#0b1020');
+        const bw = (bZ - bA) * 0.3;
+        g.fillStyle = shade(g, r, '#f3c77a', '#c8913a', '#8a5c1c');
+        g.fillRect(flip ? bZ - bw : bA, -r + 0.6, bw, 2 * r - 1.2);
+        g.fillStyle = '#ffffff';
+        g.font = '700 10px ' + t.font;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        upright(g, '+', flip ? bZ - bw - 6 : bA + bw + 6, 0.5);
+        upright(g, '−', flip ? bA + 6 : bZ - 6, 0.5);
+      }
+    },
+
+    /** A signal generator, kept upright whatever the angle of its wires. */
+    acSource(g, b, o, r, ang) {
+      leads(g, b);
+      g.translate(b / 2, 0);
+      g.rotate(-ang);
+      const w = 2 * r + 14, hh = 2 * r + 4;
+      D.roundRect(g, -w / 2, -hh / 2, w, hh, 5);
+      g.fillStyle = shade(g, hh / 2, '#f1f3f6', '#d1d6de', '#a5acb7');
+      g.fill();
+      outline(g, o, '#6b7380');
+      const sw = w - 10, sh = hh - 13;
+      g.fillStyle = '#0c1424';
+      g.fillRect(-sw / 2, -hh / 2 + 4, sw, sh);
+      g.strokeStyle = '#7cf07c';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      for (let k = 0; k <= 24; k++) {
+        const xx = -sw / 2 + 3 + (k / 24) * (sw - 6);
+        const yy = -hh / 2 + 4 + sh / 2 - Math.sin((k / 24) * Math.PI * 2) * sh * 0.32;
+        k ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+      }
+      g.stroke();
+      g.fillStyle = '#4b5260';
+      [-w / 2 + 7, w / 2 - 7].forEach((xx) => {
+        g.beginPath();
+        g.arc(xx, hh / 2 - 4.5, 2, 0, Math.PI * 2);
+        g.fill();
+      });
+    },
+
+    /** A light bulb whose filament glows with brightness 0..1. */
+    lamp(g, x, y, r, br, o) {
+      g.save();
+      const hot = br > 0.02;
+      if (hot) {
+        const gl = g.createRadialGradient(x, y, r * 0.2, x, y, r * (2 + br * 2));
+        gl.addColorStop(0, 'rgba(255,214,90,' + 0.75 * br + ')');
+        gl.addColorStop(1, 'rgba(255,214,90,0)');
+        g.fillStyle = gl;
+        g.beginPath();
+        g.arc(x, y, r * (2 + br * 2), 0, Math.PI * 2);
+        g.fill();
+      }
+      const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      if (hot) {
+        gr.addColorStop(0, 'rgba(255,252,232,0.97)');
+        gr.addColorStop(1, 'rgba(255,214,120,' + (0.45 + 0.45 * br) + ')');
+      } else {
+        gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+        gr.addColorStop(0.7, 'rgba(214,224,236,0.6)');
+        gr.addColorStop(1, 'rgba(170,184,204,0.7)');
+      }
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fillStyle = gr;
+      g.fill();
+      g.strokeStyle = o.color || '#8c96a6';
+      g.lineWidth = o.color ? 2.4 : 1.6;
+      g.stroke();
+      const fy = y - r * 0.12, fx0 = x - r * 0.42, fx1 = x + r * 0.42;
+      g.strokeStyle = '#7d8592';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(x - r * 0.3, y + r * 0.92);
+      g.lineTo(fx0, fy);
+      g.moveTo(x + r * 0.3, y + r * 0.92);
+      g.lineTo(fx1, fy);
+      g.stroke();
+      g.strokeStyle = hot ? 'rgb(255,' + Math.round(154 + 92 * br) + ',' + Math.round(60 + 148 * br) + ')' : '#5b5f66';
+      g.lineWidth = 1.6;
+      if (hot) {
+        g.shadowColor = '#ffd65a';
+        g.shadowBlur = 6 + 10 * br;
+      }
+      g.beginPath();
+      const n = 7, amp = r * 0.13;
+      for (let k = 0; k <= n; k++) {
+        const xx = fx0 + ((fx1 - fx0) * k) / n;
+        const yy = fy + (k === 0 || k === n ? 0 : k % 2 ? -amp : amp);
+        k ? g.lineTo(xx, yy) : g.moveTo(xx, yy);
+      }
+      g.stroke();
+      g.restore();
+    },
+
+    /** A small multimeter showing the letter of what it measures. */
+    meter(g, x, y, letter, o, r) {
+      const w = 2 * r + 6, hh = 2 * r + 8;
+      g.save();
+      D.roundRect(g, x - w / 2, y - hh / 2, w, hh, 5);
+      const gr = g.createLinearGradient(0, y - hh / 2, 0, y + hh / 2);
+      gr.addColorStop(0, '#ffd84f');
+      gr.addColorStop(1, '#e2a400');
+      g.fillStyle = gr;
+      g.fill();
+      outline(g, o, '#9a7300');
+      const sw = w - 8, sh = hh * 0.42;
+      g.fillStyle = '#dfe9d2';
+      g.fillRect(x - sw / 2, y - hh / 2 + 4, sw, sh);
+      g.beginPath();
+      g.arc(x, y + hh * 0.22, Math.min(5, r * 0.32), 0, Math.PI * 2);
+      g.fillStyle = '#2a2a2a';
+      g.fill();
+      g.restore();
+      D.label(g, letter, x, y - hh / 2 + 4 + sh / 2 + 0.5, { align: 'center', bold: true, mono: true, size: 11, color: '#1d3b22' });
+    },
+
+    /** An op-amp chip between the same pins as the triangle. */
+    opamp(g, x, y, w, yM, yP, top, bot, sz, o) {
+      g.save();
+      const c0 = x + 7, c1 = x + w - 7, t0 = top[1], t1 = bot[1];
+      g.strokeStyle = '#b9bfc8';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x, yM); g.lineTo(c0, yM);
+      g.moveTo(x, yP); g.lineTo(c0, yP);
+      g.moveTo(c1, y); g.lineTo(x + w, y);
+      g.stroke();
+      D.roundRect(g, c0, t0, c1 - c0, t1 - t0, 3);
+      const gr = g.createLinearGradient(0, t0, 0, t1);
+      gr.addColorStop(0, '#41444c');
+      gr.addColorStop(1, '#16181c');
+      g.fillStyle = gr;
+      g.fill();
+      outline(g, o, T().dark ? '#80858f' : '#000');
+      g.beginPath();
+      g.arc(c0, y, 4.5, -Math.PI / 2, Math.PI / 2);
+      g.fillStyle = '#0b0c0e';
+      g.fill();
+      g.restore();
+      D.label(g, '−', c0 + 10, yM, { align: 'center', size: sz, bold: true, color: '#ffffff' });
+      D.label(g, '+', c0 + 10, yP, { align: 'center', size: sz - 1, bold: true, color: '#ffffff' });
+      // the chip's marking, smaller on a small chip, left off when it cannot fit
+      const txt = o.label || 'op-amp', room = c1 - c0 - 20;
+      g.font = '10px ' + T().mono;
+      const tw = g.measureText(txt).width;
+      const size = tw <= room ? 10 : (10 * room) / tw;
+      if (size >= 7) D.label(g, txt, (c0 + c1) / 2 + 6, y, { align: 'center', size, mono: true, color: '#cfd3da' });
+    },
+  };
+
   D.resistor = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
+    const R = real(g);
     const m = between(g, x1, y1, x2, y2, o.len || 56, (b) => {
+      if (R) return RP.resistor(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       g.lineWidth = o.width || 2.5;
       g.lineJoin = 'round';
@@ -290,7 +799,9 @@
   D.capacitor = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const gap = o.gap || 10;
-    const m = between(g, x1, y1, x2, y2, gap, (b) => {
+    const R = real(g);
+    const m = between(g, x1, y1, x2, y2, R ? Math.max(gap, o.polar ? 34 : 26) : gap, (b) => {
+      if (R) return RP.capacitor(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       g.lineWidth = 3;
       const ph = o.plate || 15;
@@ -320,7 +831,9 @@
 
   D.inductor = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
+    const R = real(g);
     const m = between(g, x1, y1, x2, y2, o.len || 60, (b) => {
+      if (R) return RP.inductor(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       g.lineWidth = 2.5;
       const n = o.turns || 4;
@@ -341,7 +854,9 @@
 
   D.diode = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
-    const m = between(g, x1, y1, x2, y2, o.len || 26, (b) => {
+    const R = real(g);
+    const m = between(g, x1, y1, x2, y2, R ? Math.max(o.len || 26, o.led ? 24 : 34) : o.len || 26, (b) => {
+      if (R) return RP.diode(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       g.fillStyle = o.on ? (o.onColor || t.warn) : o.fill || 'transparent';
       g.lineWidth = 2.5;
@@ -376,7 +891,9 @@
   /** Switch between two terminals; o.closed */
   D.switch = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
+    const R = real(g);
     const m = between(g, x1, y1, x2, y2, o.len || 40, (b) => {
+      if (R) return RP.switch(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       g.fillStyle = t.simBg;
       g.lineWidth = 2.5;
@@ -399,7 +916,9 @@
   /** DC source (battery) between terminals; the + plate faces (x1,y1) unless o.flip. */
   D.battery = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
-    const m = between(g, x1, y1, x2, y2, 14, (b) => {
+    const R = real(g);
+    const m = between(g, x1, y1, x2, y2, R ? (o.cells > 1 ? 44 * o.cells : 56) : 14, (b) => {
+      if (R) return RP.battery(g, b, o, t);
       g.strokeStyle = o.color || t.wire;
       const long = 17, short = 9;
       const plates = o.cells || 1;
@@ -419,7 +938,7 @@
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText('+', flip ? b + 9 : -9, -15);
-    }, o);
+    }, o, R ? 34 * Math.max(1, Math.round(o.cells || 1)) + 6 : 0);
     labelNear(g, m, o, 30);
     return m;
   };
@@ -428,7 +947,10 @@
   D.acSource = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const r = o.r || 16;
-    const m = between(g, x1, y1, x2, y2, r * 2, (b) => {
+    const R = real(g);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const m = between(g, x1, y1, x2, y2, R ? r * 2 + 16 : r * 2, (b) => {
+      if (R) return RP.acSource(g, b, o, r, ang);
       g.strokeStyle = o.color || t.wire;
       g.lineWidth = 2.5;
       g.beginPath();
@@ -483,29 +1005,32 @@
   D.opamp = function (g, x, y, o = {}) {
     const t = T();
     const w = o.w || 80, h = o.h || 76;
-    g.save();
-    g.beginPath();
-    g.moveTo(x, y - h / 2);
-    g.lineTo(x + w, y);
-    g.lineTo(x, y + h / 2);
-    g.closePath();
-    g.fillStyle = o.fill || t.panel;
-    g.fill();
-    g.strokeStyle = o.color || t.ink;
-    g.lineWidth = 2.5;
-    g.lineJoin = 'round';
-    g.stroke();
-    g.restore();
     const yTop = y - h / 4, yBot = y + h / 4;
     const yM = o.flip ? yBot : yTop, yP = o.flip ? yTop : yBot;
     const sz = Math.max(13, Math.min(18, h / 4.2));
-    D.label(g, '−', x + 12, yM, { align: 'center', size: sz, bold: true, color: t.neg });
-    D.label(g, '+', x + 12, yP, { align: 'center', size: sz - 1, bold: true, color: t.pos });
-    if (o.label) D.label(g, o.label, x + w * 0.36, y, { align: 'center', size: 11, color: t.muted });
     const f = 0.42, stub = o.stub || 14;
     const top = [x + f * w, y - (h / 2) * (1 - f)];
     const bot = [x + f * w, y + (h / 2) * (1 - f)];
     const vPos = [top[0], top[1] - stub], vNeg = [bot[0], bot[1] + stub];
+    if (real(g)) RP.opamp(g, x, y, w, yM, yP, top, bot, sz, o);
+    else {
+      g.save();
+      g.beginPath();
+      g.moveTo(x, y - h / 2);
+      g.lineTo(x + w, y);
+      g.lineTo(x, y + h / 2);
+      g.closePath();
+      g.fillStyle = o.fill || t.panel;
+      g.fill();
+      g.strokeStyle = o.color || t.ink;
+      g.lineWidth = 2.5;
+      g.lineJoin = 'round';
+      g.stroke();
+      g.restore();
+      D.label(g, '−', x + 12, yM, { align: 'center', size: sz, bold: true, color: t.neg });
+      D.label(g, '+', x + 12, yP, { align: 'center', size: sz - 1, bold: true, color: t.pos });
+      if (o.label) D.label(g, o.label, x + w * 0.36, y, { align: 'center', size: 11, color: t.muted });
+    }
     if (o.supplies !== false) {
       D.wire(g, [top, vPos], { width: 2 });
       D.wire(g, [bot, vNeg], { width: 2 });
@@ -535,6 +1060,7 @@
   /** Lamp with glow; brightness 0..1. */
   D.lamp = function (g, x, y, r, brightness = 0, o = {}) {
     const t = T();
+    if (real(g)) return RP.lamp(g, x, y, r, brightness, o);
     g.save();
     if (brightness > 0.02) {
       const gr = g.createRadialGradient(x, y, r * 0.2, x, y, r * (2 + brightness * 2));
@@ -564,6 +1090,7 @@
   D.meterSymbol = function (g, x, y, letter, o = {}) {
     const t = T();
     const r = o.r || 15;
+    if (real(g)) return RP.meter(g, x, y, letter, o, r);
     g.save();
     g.fillStyle = t.simBg;
     g.strokeStyle = o.color || t.accent;

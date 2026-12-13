@@ -140,7 +140,18 @@
     const kind = h('span.sim-kind.kind-' + (def.kind || 'interactive'), kindLabel);
     const maxBtn = h('button.icon-btn.sim-max-btn', { type: 'button', 'aria-label': 'Enlarge', title: 'Enlarge' });
     maxBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-    head.append(kind, title, maxBtn);
+    // Symbols | Real switch: shown once the sim draws a part from the drawing kit (event 'el-parts')
+    const parts = h('div.sim-parts', { role: 'group', 'aria-label': 'Draw circuit parts as', hidden: true });
+    const partBtns = [['schematic', 'Symbols', 'Schematic symbols'], ['real', 'Real', 'Real components']].map(([v, label, tip]) => {
+      const b = h('button', { type: 'button', 'data-v': v, title: tip }, label);
+      b.addEventListener('click', () => EL.settings.set('parts', v));
+      parts.appendChild(b);
+      return b;
+    });
+    const syncParts = () => partBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === EL.settings.get('parts'))));
+    syncParts();
+    wrap.addEventListener('el-parts', () => (parts.hidden = false));
+    head.append(kind, title, parts, maxBtn);
     if (opts.hideHead) head.style.display = 'none';
     const stage = h('div.sim-stage');
     const note = h('div.sim-note');
@@ -368,7 +379,8 @@
     // redraw paused loops on theme / settings change
     const offT = EL.on('theme', () => sim.loops.forEach((l) => !l.running && l.redraw()));
     const offS = EL.on('settings', () => sim.loops.forEach((l) => !l.running && l.redraw()));
-    cleanups.push(offT, offS);
+    const offP = EL.on('settings', syncParts);
+    cleanups.push(offT, offS, offP);
 
     const api = {
       el: wrap,

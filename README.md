@@ -4,7 +4,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 
 - **Lessons** written in plain language, with formulas, worked examples you reveal step by step, quick checks and an end-of-lesson quiz
 - **Animations of what happens inside components**: electrons drifting in a wire, a capacitor charging, a PN junction forming its depletion region, a MOSFET channel opening, a flip-flop catching a clock edge, and more
-- **Interactive simulators** you can play with: a bench supply and meters, an oscilloscope, gate playgrounds, Karnaugh maps
+- **Interactive simulators** you can play with: a bench supply and meters, an oscilloscope, gate playgrounds, Karnaugh maps. Circuit diagrams can show schematic symbols or real components (colour-banded resistors, disc and electrolytic capacitors, cells, bulbs, meters): switch with *Symbols | Real* at the top of a diagram or in Settings
 - **A logic circuit builder** (on the *Tools* page, or `#builder`): drag gates, switches, clocks, flip-flops and displays onto a grid, wire them up and watch the circuit simulate live, with a truth table, the minimal sum of products and a timing view; circuits are saved in the browser and can be exported as JSON
 - **A CPU simulator** (on the *Tools* page, or `#cpu`): EO-8, an original 8-bit teaching processor. Write assembly, assemble it and watch every clock cycle move through the datapath, with registers, memory, switches, LEDs, a display, breakpoints, interrupts and example programs
 - **An HDL simulator** (on the *Tools* page, or `#hdl`): write a design and a testbench in VHDL or Verilog and run them in the browser, with a waveform viewer, a console and examples in both languages
@@ -16,7 +16,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
 - **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
 - **A glossary**, global search, progress tracking (streaks, activity, completion) and a backup / restore of your progress
-- **Settings**: light, dark or sepia theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, quiz feedback style, test timer, and more
+- **Settings**: light, dark or sepia theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
 
 Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, and others) where the topic is covered in more depth.

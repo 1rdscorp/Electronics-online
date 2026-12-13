@@ -11,6 +11,7 @@
  *   SHOTS=1 node tools/smoke-test.js ...   # also save screenshots to tools/shots/
  *   THEME=dark SHOTS=1 node tools/smoke-test.js ...   # same, in dark mode (shots get a -dark suffix)
  *   WIDTH=390 SHOTS=1 node tools/smoke-test.js ...    # phone-sized viewport
+ *   PARTS=real node tools/smoke-test.js ...         # circuit diagrams drawn with real components (shots get -real)
  *   FULL=1 SHOTS=1 node tools/smoke-test.js ...      # whole-page screenshots (sims pause off screen)
  *
  * Needs Playwright (npm i -D playwright) — or any environment where require('playwright') works.
@@ -76,7 +77,9 @@ async function autoplayLab(page) {
   const browser = await chromium.launch();
   const theme = process.env.THEME || '';
   const page = await browser.newPage({ viewport: { width: Number(process.env.WIDTH || 1360), height: 900 } });
-  if (theme) await page.addInitScript((t) => { try { localStorage.setItem('el.settings', JSON.stringify({ theme: t })); } catch (e) {} }, theme);
+  const parts = process.env.PARTS || '';
+  const preset = Object.assign({}, theme ? { theme } : {}, parts ? { parts } : {});
+  if (theme || parts) await page.addInitScript((o) => { try { localStorage.setItem('el.settings', JSON.stringify(o)); } catch (e) {} }, preset);
   const errors = [];
   let current = 'boot';
   page.on('pageerror', (e) => errors.push('[' + current + '] ' + e.message));
@@ -136,7 +139,7 @@ async function autoplayLab(page) {
         if (ok) { errors.push('[' + r + '] generator: ' + ok); break; }
       }
     }
-    if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
+    if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (parts ? '-' + parts : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
   }
   // Site-wide checks below cover everything on a full run, and only the named routes on a filtered run.
   const scope = only.length

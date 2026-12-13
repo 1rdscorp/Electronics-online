@@ -12,6 +12,7 @@
     animSpeed: 1,             // 0.25 … 2
     currentFlow: 'conventional', // conventional (+ to −) | electron (− to +)
     notation: 'engineering',  // engineering | scientific | plain
+    parts: 'schematic',       // schematic | real: how circuit diagrams draw their parts
     quizFeedback: 'instant',  // instant | end
     showHints: true,
     testTimer: true,
@@ -30,6 +31,7 @@
     animSpeed: [[0.25, '0.25×'], [0.5, '0.5×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']],
     currentFlow: [['conventional', 'Conventional current (+ → −)'], ['electron', 'Electron flow (− → +)']],
     notation: [['engineering', 'Engineering (4.7 kΩ)'], ['scientific', 'Scientific (4.7 × 10³)'], ['plain', 'Plain (4700)']],
+    parts: [['schematic', 'Schematic symbols'], ['real', 'Real components']],
     quizFeedback: [['instant', 'After each question'], ['end', 'At the end of the quiz']],
   };
 

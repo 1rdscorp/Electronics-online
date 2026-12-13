@@ -442,6 +442,13 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .sim-kind { font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--cat-soft); color: var(--cat); white-space: nowrap; }
 .kind-tool { background: var(--panel-2); color: var(--ink-2); }
 .kind-bench { background: var(--good-soft); color: var(--good); }
+.sim-parts { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--panel-2); flex: none; }
+.sim-parts[hidden] { display: none; }
+.sim-parts button { border: 0; background: transparent; color: var(--ink-2); font: 500 .8rem var(--font-body); padding: 0 10px; min-height: 30px; border-radius: 7px; cursor: pointer; }
+.sim-parts button[aria-pressed=true] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); font-weight: 600; }
+.sim-parts button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* phones: the switch takes a row of its own under the title */
+@media (max-width: 560px) { .sim-head { flex-wrap: wrap; row-gap: 6px; } .sim-head .sim-title { min-width: 50%; } .sim-parts { order: 5; } }
 .sim-stage { position: relative; padding: 8px; }
 .sim-canvas { display: block; width: 100%; touch-action: none; }
 .sim-note { padding: 10px 16px; font-size: .93rem; border-top: 1px solid var(--line); background: var(--bg); min-height: 2.4em; }

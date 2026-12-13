@@ -169,7 +169,9 @@
     sec('Electronics conventions',
       EL.ui.select({ label: 'Direction of current in animations', options: O.currentFlow, value: S.get('currentFlow'), onChange: (v) => S.set('currentFlow', v) }),
       h('p.ctl-help', 'Grob\'s Basic Electronics mostly uses electron flow; Floyd and most engineering texts use conventional current. Animations follow your choice.'),
-      EL.ui.select({ label: 'Number format', options: O.notation, value: S.get('notation'), onChange: (v) => S.set('notation', v) }));
+      EL.ui.select({ label: 'Number format', options: O.notation, value: S.get('notation'), onChange: (v) => S.set('notation', v) }),
+      seg('parts', 'Circuit diagrams show'),
+      h('p.ctl-help', 'Symbols are what you will meet in books and on schematics. Real components draws each part as it looks on the bench: colour-banded resistors, a disc or electrolytic capacitor, cells, a bulb, a meter. You can also switch from the top of any circuit diagram.'));
     sec('Quizzes, practice and tests', EL.ui.select({ label: 'Show quiz feedback', options: O.quizFeedback, value: S.get('quizFeedback'), onChange: (v) => S.set('quizFeedback', v) }),
       tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'));
     sec('Course content', tog('showPlanned', 'Show topics planned for later stages'), tog('showStudio', 'Show the Content Studio (add your own lessons)'));
