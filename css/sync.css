@@ -1,1 +1,90 @@
-/* Electronics Online — sync and transfer code (Stage 6). */
+/* Electronics Online — sync and transfer code (Stage 6).
+ * "Sync with your Claude account" (js/core/sync.js): the Settings section, the consent card on Home
+ * and the status line on My progress. "Move progress to another device" (js/core/transfer.js): the
+ * sections, the make / enter dialogs and the #transfer- page. */
+
+/* ------------------------------------------------------ Settings section */
+.sync-box { display: grid; gap: 10px; }
+.sync-status { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.sync-ic { flex: none; display: inline-flex; width: 22px; height: 22px; margin-top: 1px; color: var(--muted); }
+.sync-ic .icon { width: 22px; height: 22px; }
+.sync-good .sync-ic { color: var(--good); }
+.sync-accent .sync-ic { color: var(--accent); }
+.sync-warn .sync-ic { color: var(--warn); }
+.sync-detail { margin: 0 0 0 32px; color: var(--ink-2); font-size: .93rem; line-height: 1.5; }
+.sync-actions { margin-left: 32px; gap: 8px; }
+.sync-note { margin: 0 0 0 32px; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+.sync-off p { margin: 0 0 10px; }
+
+/* ------------------------------------------------------ Home consent card */
+.sync-home { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin: -12px 0 30px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: var(--radius); background: var(--digital-soft); }
+.sync-home-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: var(--bg); color: var(--accent); }
+.sync-home-ic .icon { width: 24px; height: 24px; }
+.sync-home-text { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.sync-home-text b { font: 600 1.05rem var(--font-head); }
+.sync-home-text span { color: var(--ink-2); font-size: .92rem; line-height: 1.45; }
+.sync-home-text .sync-home-note { color: var(--muted); font-size: .82rem; }
+.sync-home-btns { flex: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* ------------------------------------------------------ My progress line */
+.sync-line { display: flex; align-items: flex-start; gap: 8px; margin: -14px 0 24px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.sync-line-ic { flex: none; display: inline-flex; width: 18px; height: 18px; margin-top: 1px; }
+.sync-line-ic .icon { width: 18px; height: 18px; }
+.sync-line.sync-good .sync-line-ic { color: var(--good); }
+.sync-line.sync-accent .sync-line-ic { color: var(--accent); }
+.sync-line.sync-warn .sync-line-ic { color: var(--warn); }
+
+/* ------------------------------------------------------ transfer sections */
+.tr-box { display: grid; gap: 10px; }
+.tr-lead { margin: 0; color: var(--ink-2); font-size: .93rem; line-height: 1.5; }
+.tr-prog { margin: 0 0 28px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); }
+.tr-prog h2 { margin: 0 0 10px; font-size: 1.15rem; }
+
+/* ------------------------------------------------------ make a code */
+.tr-make, .tr-enter { display: grid; gap: 12px; }
+.tr-make > p, .tr-enter > p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.tr-opts:empty { display: none; }
+textarea.tr-code, textarea.tr-input { font-family: var(--font-mono); font-size: 13px; line-height: 1.45; word-break: break-all; overflow-wrap: anywhere; resize: vertical; min-height: 92px; }
+textarea.tr-code { background: var(--panel); color: var(--ink); }
+.tr-size { margin: -4px 0 0; font-size: .85rem; color: var(--muted); }
+.tr-btns { gap: 8px; }
+.tr-lean { margin: 0; font-size: .88rem; color: var(--ink-2); }
+.tr-qr-wrap:empty { display: none; }
+.tr-qr { margin: 0; display: grid; justify-items: center; gap: 8px; }
+/* always dark modules on white, in both themes: phone cameras need that contrast */
+.tr-qr-img { width: min(300px, 100%); padding: 0; background: #fff; border-radius: 10px; border: 1px solid var(--line); line-height: 0; }
+.tr-qr-img svg { display: block; width: 100%; height: auto; }
+.tr-qr figcaption { max-width: 420px; text-align: center; font-size: .85rem; color: var(--muted); line-height: 1.45; }
+.tr-noqr { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; border-radius: 10px; background: var(--panel); }
+.tr-noqr p { margin: 0; color: var(--ink-2); font-size: .92rem; }
+.tr-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--ink); font-size: .9rem; line-height: 1.45; }
+.tr-warn-ic { flex: none; display: inline-flex; color: var(--warn); }
+.tr-warn-ic .icon { width: 18px; height: 18px; }
+.tr-how { margin: 0; font-size: .85rem; color: var(--muted); }
+
+/* ------------------------------------------------------ enter a code */
+.tr-result:empty { display: none; }
+.tr-error { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bad-soft); color: var(--ink); font-size: .92rem; line-height: 1.45; }
+.tr-error-ic { flex: none; display: inline-flex; color: var(--bad); }
+.tr-error-ic .icon { width: 18px; height: 18px; }
+.tr-preview { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line)); border-radius: var(--radius); background: var(--good-soft); }
+.tr-preview-head { display: flex; align-items: center; gap: 8px; }
+.tr-preview-head b { font: 600 1.02rem var(--font-head); }
+.tr-preview-ic { display: inline-flex; color: var(--good); }
+.tr-preview-ic .icon { width: 20px; height: 20px; }
+.tr-preview p { margin: 0; line-height: 1.5; }
+.tr-preview-sum { color: var(--ink); }
+.tr-preview-note { color: var(--ink-2); font-size: .88rem; }
+
+/* ------------------------------------------------------ #transfer- page */
+.tr-page { display: grid; gap: 14px; max-width: 680px; }
+.tr-done { display: grid; gap: 12px; padding: 16px 18px; border-radius: var(--radius); background: var(--good-soft); }
+.tr-done p { margin: 0; }
+
+@media (max-width: 640px) {
+  .sync-home { flex-wrap: wrap; }
+  .sync-home-btns { width: 100%; justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .sync-detail, .sync-actions, .sync-note { margin-left: 0; }
+}

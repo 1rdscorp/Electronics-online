@@ -941,7 +941,7 @@ New features can plug into the shared pages without editing them.
   | `testResult` | `(box, {test, score, total, pct, pass, time})` | test results page |
   | `menu` | `(items)`: `[route, label, icon]` entries, change the array in place | sidebar and phone menu |
   | `drawerLinks` | `(footer, close)` | footer of the gear settings drawer |
-  | `progressExport` / `progressImport` | `(backup)` | add or restore your own field in the progress backup |
+  | `progressExport` / `progressImport` | `(backup)` | add or restore your own field in the progress backup; on import, `backup.merged` is true when the built-in stores were merged rather than replaced, so merge your field too |
   | `progressReset` | `()` | "Reset all progress" |
 
 * **Pages and routes.** `EL.pages.name = (view, arg) => { … }` serves `#name`. For `#name-<arg>`, push
@@ -958,4 +958,35 @@ New features can plug into the shared pages without editing them.
 * **Files.** `EL.ui.download(filename, textOrBlob, mime)` saves a file. Inside the Claude artifact
   viewer it goes through the viewer, which asks the learner to confirm. There, only common types
   (png, jpg, svg, txt, json, md, csv, html, pdf, zip) can be saved.
+* **Learner data on several devices** (`js/core/sync.js`, `js/core/transfer.js`). Progress, the
+  review deck, settings and Content Studio work move between devices in three ways, all built on
+  one merge:
+  * `EL.sync.snapshot()` returns a plain-JSON copy of what this browser has learned;
+    `EL.sync.mergeIn(snapshot)` merges a copy from elsewhere and returns
+    `{changed, stores, news, before, after}`. The merge never removes anything that is newer than a
+    deletion or reset, gives the same result in either direction, and changes nothing when run
+    twice. The rules for each store are listed at the top of `js/core/sync.js`;
+    `EL.sync.merge.progress(a, b)` and its siblings are the pure functions.
+  * **Claude account sync.** Inside the claude.ai artifact viewer, a signed-in learner can turn on
+    sync (*Settings → Sync with your Claude account*). Each store is one private document under
+    `data/users/<id>/` (`progress`, `review`, `settings`, `studio`, `meta`), at most 200 KiB each.
+    `EL.sync.isOn()`, `EL.sync.state()` and `EL.sync.syncNow()` are there for other modules. Sync
+    needs the artifact's `db` and `user` capabilities; learners with view-only access can't write,
+    so the course tells them to ask for Contributor access or use a transfer code.
+  * **Transfer codes.** `await EL.transfer.encode(snapshot)` gives a code (`EO1-…`, compressed,
+    with a CRC-32), `await EL.transfer.decode(text)` reads one back, and `EL.transfer.makeDialog()` /
+    `enterDialog()` open the two dialogs. When the course is served from a web address, the QR code
+    links to `#transfer-<code>`, which offers to add the progress on the device that scans it.
+    `EL.qr.svg(text, opts)` (`js/core/qr.js`) draws any QR code.
+  * **Settings.** Keys listed in `EL.settings.DEVICE` (theme, text size, spacing, sidebar, motion)
+    stay on each device. For the others, `EL.settings.times()` records when each was changed, and
+    the newer change wins; `EL.settings.take(values, times)` takes merged values in.
+  * **Studio.** Saving or deleting Studio work emits `EL.on('studio', store)`; deletions are kept as
+    tombstones for 60 days so they also reach other devices.
+
+  A new feature that stores learner data has two choices: make it mergeable (each item carries the
+  time it changed, and deletions leave a dated tombstone), add it to the snapshot and merge in
+  `js/core/sync.js` and add tests; or keep it on the device. Saved circuits and programs in the
+  Tools page simulators stay on the device for this reason: without tombstones, a deleted save
+  would come back from another device.
 

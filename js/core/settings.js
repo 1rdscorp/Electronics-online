@@ -33,7 +33,27 @@
     quizFeedback: [['instant', 'After each question'], ['end', 'At the end of the quiz']],
   };
 
+  /* Keys that belong to this screen, not to the learner: they never travel to another device
+   * (sync, transfer codes, backup files). motion is here because its starting value comes from
+   * this device's own "reduce motion" system setting; readableFont travels, because it is a
+   * reading need of the person. Modules may push their own device-only keys. */
+  const DEVICE = ['theme', 'fontScale', 'lineSpacing', 'sidebar', 'motion'];
+
   let values = Object.assign({}, DEFAULTS, EL.store.get('settings', {}));
+  /* When each key was last changed here (ms), EL.store('settingsAt'): the newer change wins when
+   * settings from another device are merged in. Keys saved before this existed have no time. */
+  let times = EL.store.get('settingsAt', {});
+  if (!times || typeof times !== 'object' || Array.isArray(times)) times = {};
+  const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  function stamp(k, v) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') return false;
+    if (k in values && same(values[k], v)) return false;
+    times[k] = Date.now();
+    return true;
+  }
+  function saveTimes() {
+    EL.store.set('settingsAt', times);
+  }
   // A host page (e.g. an embedding viewer) may set data-theme itself; "auto" keeps it.
   const hostTheme = document.documentElement.getAttribute('data-theme');
 
@@ -45,6 +65,7 @@
   EL.settings = {
     DEFAULTS,
     OPTIONS,
+    DEVICE,
     get(k) {
       return k in values ? values[k] : DEFAULTS[k];
     },
@@ -52,17 +73,54 @@
       return Object.assign({}, values);
     },
     set(k, v) {
-      if (typeof k === 'object') Object.assign(values, k);
-      else values[k] = v;
+      let stamped = false;
+      if (typeof k === 'object') {
+        Object.keys(k || {}).forEach((key) => { if (stamp(key, k[key])) { values[key] = k[key]; stamped = true; } });
+      } else if (stamp(k, v)) {
+        values[k] = v;
+        stamped = true;
+      }
+      if (stamped) saveTimes();
       EL.store.set('settings', values);
       EL.settings.apply();
       EL.emit('settings', values);
     },
     reset() {
-      values = Object.assign({}, DEFAULTS);
+      const next = Object.assign({}, DEFAULTS);
+      Object.keys(Object.assign({}, values, next)).forEach((key) => {
+        if (!same(values[key], next[key])) times[key] = Date.now();
+      });
+      values = next;
+      saveTimes();
       EL.store.set('settings', values);
       EL.settings.apply();
       EL.emit('settings', values);
+    },
+    /** When each key was last changed here: {key: ms}. Keys never changed since this was added are missing. */
+    times() {
+      return Object.assign({}, times);
+    },
+    /** True for keys that stay on this device (never synced or transferred). */
+    isDeviceKey: (k) => DEVICE.indexOf(k) >= 0,
+    /**
+     * Take merged settings in (from js/core/sync.js): vals and their change times, for the keys that
+     * travel. Device-only keys are ignored. Saves, applies and emits 'settings' if anything changed.
+     */
+    take(vals, ts) {
+      let changed = false;
+      let timed = false;
+      Object.keys(vals || {}).forEach((key) => {
+        if (DEVICE.indexOf(key) >= 0 || key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+        const t = Number(ts && ts[key]) || 0;
+        if (!same(values[key], vals[key])) { values[key] = vals[key]; changed = true; }
+        if (t && times[key] !== t) { times[key] = t; timed = true; }
+      });
+      if (timed || changed) saveTimes();
+      if (!changed) return false;
+      EL.store.set('settings', values);
+      EL.settings.apply();
+      EL.emit('settings', values);
+      return true;
     },
     /** Push settings into the document (theme, font size, spacing). */
     apply() {

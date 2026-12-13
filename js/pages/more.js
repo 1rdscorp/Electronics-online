@@ -60,7 +60,7 @@
   /* ------------------------------------------------------------ progress */
   P.progress = function (view) {
     const data = EL.progress.data();
-    view.appendChild(h('header.page-head', h('h1', 'My progress'), h('p.lead', 'Progress is saved in this browser only. Use the backup buttons to move it to another device.')));
+    view.appendChild(h('header.page-head', h('h1', 'My progress'), h('p.lead', 'Progress is saved in this browser. To use it on another device, turn on sync in Settings, or move it with a transfer code below.')));
     const lessons = Object.values(R.lessons);
     const done = lessons.filter((l) => EL.progress.isDone(l.id)).length;
     const labsDone = Object.keys(data.labs).filter((k) => data.labs[k].completed).length;
@@ -125,22 +125,26 @@
 
   function backupSection() {
     return h('section.backup', h('h2', 'Backup and restore'),
-      h('p.muted', 'Export creates a file with your progress and settings. Import replaces what is stored in this browser.'),
+      h('p.muted', 'Export creates a file with your progress, review deck, settings and Content Studio work. Import adds a file\u2019s progress to what is stored in this browser: nothing here is removed.'),
       h('div.btn-row',
         EL.ui.button('Export progress', () => EL.ui.exportDialog('Progress backup', 'electronics-progress.json', EL.progress.export(), 'Save this text as a file, or copy it somewhere safe.'), '', 'download'),
         EL.ui.button('Import progress', async () => {
           const f = await EL.ui.pickFile('.json,.txt');
           if (!f) return;
           try {
-            EL.progress.import(f.text);
-            EL.ui.toast('Progress restored', 'good');
+            const res = EL.progress.import(f.text);
+            EL.ui.toast(res && !res.news.length ? 'Nothing new: this browser already had all of it' : 'Progress added from the file', 'good');
             EL.router.render();
           } catch (e) {
             EL.ui.toast(e.message, 'bad', 4000);
           }
         }, '', 'upload'),
         EL.ui.button('Reset all progress', async () => {
-          if (await EL.ui.confirm('Reset progress?', 'This deletes completed lessons, quiz scores, lab data, test history and practice stats in this browser. It cannot be undone.', 'Reset', true)) {
+          const synced = EL.sync && EL.sync.isOn && EL.sync.isOn();
+          const msg = 'This deletes completed lessons, quiz scores, lab data, test history, practice stats and the review deck in this browser. ' +
+            (synced ? 'Sync is on, so your other devices are reset too when they next sync, and so is the copy in your Claude account. ' : '') +
+            'It cannot be undone.';
+          if (await EL.ui.confirm('Reset progress?', msg, 'Reset', true)) {
             EL.progress.reset();
             EL.ui.toast('Progress reset');
             EL.router.render();

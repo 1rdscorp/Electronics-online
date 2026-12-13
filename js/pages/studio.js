@@ -9,10 +9,29 @@
   const { h, esc } = U;
   const R = EL.registry;
 
+  /* Stored as {version:1, lessons:{id:def}, exercises:{}, tests:{}, subcategories:{}, tomb:{}}.
+   * Every lesson, practice set and test carries `updated` (ms). `tomb` records deletions as
+   * {'lessons/<id>': ms} so that js/core/sync.js can merge Studio work from another device without
+   * bringing deleted items back. Every save emits 'studio'. */
   const KEY = 'custom';
-  const emptyStore = () => ({ version: 1, lessons: {}, exercises: {}, tests: {}, subcategories: {} });
-  const load = () => Object.assign(emptyStore(), EL.store.get(KEY, {}));
-  const save = (s) => EL.store.set(KEY, s);
+  const KINDS = ['lessons', 'exercises', 'tests'];
+  const emptyStore = () => ({ version: 1, lessons: {}, exercises: {}, tests: {}, subcategories: {}, tomb: {} });
+  const load = () => {
+    const s = Object.assign(emptyStore(), EL.store.get(KEY, {}));
+    if (!s.tomb || typeof s.tomb !== 'object') s.tomb = {};
+    return s;
+  };
+  const save = (s) => {
+    // a deletion record is dropped once the item is saved again under the same id
+    if (s.tomb) {
+      KINDS.forEach((kind) => Object.keys(s[kind] || {}).forEach((id) => {
+        const k = kind + '/' + id;
+        if (k in s.tomb && (Number(s[kind][id].updated) || 0) > Number(s.tomb[k])) delete s.tomb[k];
+      }));
+    }
+    EL.store.set(KEY, s);
+    EL.emit('studio', s);
+  };
   R.originals = R.originals || {};
 
   /* ------------------------------------------------------- registration */
@@ -73,6 +92,50 @@
       }
     },
     store: load,
+    /** The stored Studio work: {version, lessons, exercises, tests, subcategories, tomb}. */
+    data: load,
+    /**
+     * Take merged Studio work in (from js/core/sync.js): saves it, registers new and changed items,
+     * removes deleted ones from the course, and emits 'content' when the course changed.
+     */
+    replaceStore(next) {
+      if (!next || typeof next !== 'object') return false;
+      const before = load();
+      const s = Object.assign(emptyStore(), next);
+      KINDS.concat('subcategories').forEach((k) => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+      if (!s.tomb || typeof s.tomb !== 'object') s.tomb = {};
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      let changed = false;
+      try {
+        Object.values(s.subcategories).forEach((x) => { if (x && x.id && x.category) registerSub(x); });
+        KINDS.forEach((kind) => {
+          Object.keys(before[kind]).forEach((id) => {
+            if (!s[kind][id]) { unregister(kind, id); changed = true; }
+          });
+          Object.keys(s[kind]).forEach((id) => {
+            const def = s[kind][id];
+            if (!def || typeof def !== 'object' || def.id !== id) { delete s[kind][id]; return; }
+            if (before[kind][id] && same(before[kind][id], def)) return;
+            changed = true;
+            if (kind === 'lessons') {
+              const existedAsTopic = Object.values(R.subcategories).some((sub) => sub.topics.some((t) => t.id === id));
+              registerLesson(def);
+              if (!existedAsTopic) {
+                const sub = R.subcategories[def.subcategory];
+                const t = sub && sub.topics.find((x) => x.id === id);
+                if (t) t.custom = true;
+              }
+            } else if (kind === 'exercises') registerExercise(def);
+            else registerTest(def);
+          });
+        });
+      } catch (e) {
+        console.error('Merged Studio content could not be loaded', e);
+      }
+      save(s);
+      if (changed) EL.emit('content');
+      return changed;
+    },
   };
 
   /* -------------------------------------------------------- export text */
@@ -189,6 +252,7 @@
             if (!(await EL.ui.confirm('Delete “' + title + '”?', R.originals[it.id] ? 'Your edited copy is removed and the original lesson comes back.' : 'This removes it from this browser. Export it first if you want to keep a copy.', 'Delete', true))) return;
             const st = load();
             delete st[kind + 's'][it.id];
+            st.tomb[kind + 's/' + it.id] = Date.now(); // keeps it deleted on your other devices
             save(st);
             unregister(kind + 's', it.id);
             EL.emit('content');
@@ -214,6 +278,9 @@
     try {
       const d = parseImport(f.text);
       const st = load();
+      const now = Date.now();
+      // an import counts as a new edit, so it wins over older copies on other devices
+      d.lessons.concat(d.exercises, d.tests).forEach((x) => { if (x && typeof x === 'object') x.updated = now; });
       d.subcategories.forEach((x) => { st.subcategories[x.id] = x; registerSub(x); });
       d.lessons.forEach((x) => { st.lessons[x.id] = x; registerLesson(x); });
       d.exercises.forEach((x) => { st.exercises[x.id] = x; registerExercise(x); });

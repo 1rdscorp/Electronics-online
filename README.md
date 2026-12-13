@@ -28,7 +28,13 @@ The site is plain HTML, CSS and JavaScript with no build step and no dependencie
 - **Locally:** open `index.html` in a browser (double-click works), or serve the folder with any static server, for example `python3 -m http.server`, and go to `http://localhost:8000`.
 - **GitHub Pages:** in the repository settings choose *Pages → Deploy from a branch*, pick the branch and the root folder. The site works from any sub-path.
 
-Progress, settings, the review deck and Studio content are saved in the browser's local storage. *My progress → Backup and restore* moves them to another browser or device as a file.
+Progress, settings, the review deck and Studio content are saved in the browser's local storage. To use them on another device:
+
+- **Sync with your Claude account.** When the course is opened at its claude.ai link by a signed-in learner, *Settings → Sync with your Claude account* stores progress privately in that account and keeps every device in step. People the course is shared with need Contributor access for this; with view-only access the course still works, without sync.
+- **Transfer code.** Anywhere else (GitHub Pages, a local copy), *Settings → Move progress to another device* makes a code to paste on the other device, with a QR code when the progress is small enough to fit.
+- **Backup file.** *My progress → Backup and restore* saves everything as a file.
+
+Entering a code, importing a file or syncing adds progress to what the device already has; nothing is removed. Display settings (theme, text size, spacing, sidebar, motion) stay on each device, and saved circuits and programs in the Tools page simulators do not travel.
 
 **Offline and install.** Served over http(s) (GitHub Pages, or `python3 -m http.server` on your own computer), the course saves its files for offline use and the browser can install it as an app: see *Settings → Offline and install*. This is not available when `index.html` is opened directly from disk, or inside the Claude artifact viewer.
 
@@ -36,9 +42,9 @@ Progress, settings, the review deck and Studio content are saved in the browser'
 
 ```
 index.html              page shell; loads the scripts in order
-css/main.css            styles (light and dark themes); review.css and offline.css for those features
+css/main.css            styles (light and dark themes); review.css, offline.css and sync.css for those features
 js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress,
-                        review deck, offline install
+                        review deck, offline install, QR codes, Claude account sync, transfer codes
 js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines
 js/pages/               the pages: home, courses, lessons, labs, practice, tests, simulators,
                         glossary, progress, settings, about, Content Studio, review, certificates
@@ -88,4 +94,4 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 3 (done) | Op-amp circuits (summing and difference amplifiers, comparators and Schmitt triggers, integrators, active filters, oscillators, linear and switching regulators), real op-amp limits, differential and instrumentation amplifiers, DACs, ADCs, sensors and measurement |
 | 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimisation and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
 | 5 (done) | Computer design: register transfers, datapaths and ALUs, hardwired and microprogrammed control, a simple processor (EO-8) with a CPU simulator, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. HDL and FPGAs: VHDL and Verilog side by side, testbenches with an in-browser HDL simulator, FPGA architecture, synthesis and timing, clock-domain crossing |
-| 6 (in progress) | Install as an app and use offline, a spaced-repetition review deck of missed questions, printable certificates for passed tests, engine polish (tables, number entry, labels without ligatures, lab and sim options); still to come: progress synced to your Claude account and transfer codes |
+| 6 (done) | Install as an app and use offline, a spaced-repetition review deck of missed questions, printable certificates for passed tests, progress synced to your Claude account, transfer codes with QR codes, engine polish (tables, number entry, labels without ligatures, lab and sim options) |

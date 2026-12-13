@@ -47,7 +47,7 @@ EL.roadmap = [
   },
   {
     title: 'Stage 6 — Polish and reach',
-    status: 'current',
-    md: 'Install the course as an app and use it offline (*Settings → Offline and install*, when the site is opened from its web address). Questions you miss come back in the [review deck](#review) after 1, 3, 7, 14 and 30 days. Each test you pass earns a certificate to print or save as an image. Small problems in the engines noted in earlier stages are fixed. **Still to come in this stage:** opened at its claude.ai link, the course can save your progress privately to your Claude account so it follows you to every device; anywhere else, a transfer code (or its QR code) moves progress between devices.',
+    status: 'done',
+    md: 'Install the course as an app and use it offline (*Settings → Offline and install*, when the site is opened from its web address). Questions you miss come back in the [review deck](#review) after 1, 3, 7, 14 and 30 days. Each test you pass earns a certificate to print or save as an image. Small problems in the engines noted in earlier stages are fixed.\n\n**Your progress on every device:** opened at its claude.ai link, the course can save your progress privately to your Claude account and keep every device where you are signed in up to date (*Settings → Sync with your Claude account*). Anywhere else, a transfer code, or its QR code, moves progress to another device (*Settings → Move progress to another device*). Codes, backup files and sync all add to what a device already has: nothing is lost.',
   },
 ];

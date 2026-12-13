@@ -23,8 +23,14 @@
  * Review answers are announced like any other question, with source {kind:'review', card, early}.
  *
  * Stored with EL.store('review'):
- *   {v:1, cards:{key:{box, due:'YYYY-MM-DD', added, last, lapses, reviews, sig}}, mastered, removed}
+ *   {v:1, cards:{key:{box, due:'YYYY-MM-DD', added, last, lapses, reviews, sig}}, mastered, removed,
+ *    tomb:{key: ms}, clearedAt, resetAt, mbase, mdev:{device:{n, at}}}
  * (added and last are timestamps in ms; lapses counts misses after the card was added.)
+ * The last five fields let js/core/sync.js merge decks from other devices without bringing back
+ * what was deleted here: `tomb` records when a card was removed or mastered (kept TOMB_DAYS days),
+ * `clearedAt` when the deck was cleared and `resetAt` when all progress was reset (cards older than
+ * either are left out). `mastered` is the total: `mbase` (the count from before this existed) plus
+ * each device's own count in `mdev`. `removed` is a note for this browser only and never travels.
  */
 (function () {
   'use strict';
@@ -148,8 +154,11 @@
   const sigAt = (loc) => (!loc || !loc.raw ? null : loc.type === 'X' ? exSig(loc.raw) : itemSig(loc.raw));
 
   /* ------------------------------------------------------------- storage */
-  const empty = () => ({ v: 1, cards: {}, mastered: 0, removed: 0 });
+  const TOMB_DAYS = 60;
+  const empty = () => ({ v: 1, cards: {}, mastered: 0, removed: 0, tomb: {}, clearedAt: 0, resetAt: 0, mbase: 0, mdev: {} });
   const count = (v) => Math.max(0, Math.round(Number(v) || 0));
+  const time = (v) => Math.max(0, Math.round(Number(v) || 0));
+  const badKey = (k) => k === '__proto__' || k === 'constructor' || k === 'prototype';
 
   /** Check a stored or imported deck; bad cards are left out. Returns null if it is not a deck. */
   function sanitize(d) {
@@ -170,8 +179,27 @@
         sig: c.sig == null ? '' : String(c.sig),
       };
     });
-    out.mastered = count(d.mastered);
     out.removed = count(d.removed);
+    // deletions (kept for TOMB_DAYS days), clear and reset times
+    const since = Date.now() - TOMB_DAYS * 864e5;
+    if (d.tomb && typeof d.tomb === 'object') {
+      Object.keys(d.tomb).forEach((k) => {
+        const t = time(d.tomb[k]);
+        if (t > since && /^[LTX]:./.test(k)) out.tomb[k] = t;
+      });
+    }
+    out.clearedAt = time(d.clearedAt);
+    out.resetAt = time(d.resetAt);
+    // mastered: older decks have one number; newer ones count per device
+    if (d.mdev && typeof d.mdev === 'object' && !Array.isArray(d.mdev)) {
+      out.mbase = count(d.mbase);
+      Object.keys(d.mdev).forEach((dev) => {
+        const e = d.mdev[dev];
+        if (badKey(dev) || !e || typeof e !== 'object' || !count(e.n)) return;
+        out.mdev[dev] = { n: count(e.n), at: time(e.at) };
+      });
+    } else out.mbase = count(d.mastered);
+    out.mastered = out.mbase + Object.keys(out.mdev).reduce((a, k) => a + out.mdev[k].n, 0);
     return out;
   }
 
@@ -189,8 +217,10 @@
    * Drop cards whose question has gone or changed; move cards whose question only moved within
    * its quiz. Returns the number dropped. Runs only after the content has loaded; if a content
    * file failed to load, cards whose whole lesson, test or practice set is missing are kept.
+   * Cards whose keys are in `quiet` (a Set: cards just merged in from another device) are dropped
+   * without being counted in `removed`.
    */
-  function prune() {
+  function prune(quiet) {
     if (!contentReady()) return 0;
     const failed = R.warnings.some((w) => /^Could not load /.test(String(w)));
     const keys = Object.keys(D.cards);
@@ -198,10 +228,12 @@
     const later = [];
     let dropped = 0;
     let moved = 0;
+    let hushed = 0;
+    const isQuiet = (key) => !!(quiet && quiet.has && quiet.has(key));
     keys.forEach((key) => {
       const c = D.cards[key];
       const loc = locate(key);
-      if (!loc) { dropped++; return; }
+      if (!loc) { if (isQuiet(key)) hushed++; else dropped++; return; }
       if (!loc.parent && failed) { next[key] = c; return; }
       const sig = sigAt(loc);
       if (sig && sig === c.sig) next[key] = c;
@@ -221,9 +253,10 @@
           return;
         }
       }
-      dropped++;
+      if (isQuiet(key)) hushed++;
+      else dropped++;
     });
-    if (dropped || moved) {
+    if (dropped || moved || hushed) {
       D.cards = next;
       D.removed = (D.removed || 0) + dropped;
       save();
@@ -274,6 +307,12 @@
       res = { key, correct: true, from, to: from, due: c.due, mastered: false, early };
     } else if (from >= 5) {
       delete D.cards[key];
+      const now = Date.now();
+      D.tomb = D.tomb || {};
+      D.tomb[key] = now; // so a copy on another device does not come back
+      D.mdev = D.mdev || {};
+      const dev = EL.progress && EL.progress.deviceId ? EL.progress.deviceId() : 'here';
+      D.mdev[dev] = { n: ((D.mdev[dev] && D.mdev[dev].n) || 0) + 1, at: now };
       D.mastered = (D.mastered || 0) + 1;
       res = { key, correct: true, from, to: null, due: null, mastered: true, early };
     } else {
@@ -368,6 +407,7 @@
   });
   EL.ext.add('progressImport', (d) => {
     if (!d || d.review == null) return; // older backups have no deck: keep the one here
+    if (d.merged) return; // js/core/sync.js has already merged the file's deck into this one
     const s = sanitize(d.review);
     if (!s) return;
     D = s;
@@ -375,6 +415,7 @@
   });
   EL.ext.add('progressReset', () => {
     D = empty();
+    D.resetAt = Date.now();
     save();
   });
 
@@ -412,15 +453,36 @@
     remove(key) {
       if (!D.cards[key]) return false;
       delete D.cards[key];
+      D.tomb = D.tomb || {};
+      D.tomb[key] = Date.now();
       save();
       return true;
     },
     /** Remove every card. The mastered count stays. */
     clear() {
       D.cards = {};
+      D.clearedAt = Date.now();
+      D.tomb = {}; // clearedAt covers every card older than now
       save();
     },
-    prune,
+    prune: () => prune(),
+    TOMB_DAYS,
+    /**
+     * Take a merged deck in (from js/core/sync.js): checks it, keeps this browser's `removed` note,
+     * quietly drops merged-in cards whose question is not in this copy of the course, saves and
+     * emits 'review'.
+     */
+    replace(deck) {
+      const s = sanitize(deck);
+      if (!s) return false;
+      const before = D.cards;
+      const fresh = new Set(Object.keys(s.cards).filter((k) => !before[k]));
+      s.removed = D.removed || 0;
+      D = s;
+      save();
+      if (fresh.size) prune(fresh);
+      return true;
+    },
     /** Number of cards dropped since this was last called (for the "removed" note). */
     takeRemoved() {
       prune();

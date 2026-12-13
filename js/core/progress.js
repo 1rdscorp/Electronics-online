@@ -1,4 +1,17 @@
-/* Electronics Online — learner progress (lessons, quizzes, labs, tests, practice, streaks). */
+/* Electronics Online — learner progress (lessons, quizzes, labs, tests, practice, streaks).
+ *
+ * Stored with EL.store('progress'):
+ *   {lessons:{id:{visited, lastSeen, completed, uncompleted, doneFirst, doneLast, quiz:{attempts, best, last, at}}},
+ *    labs:{id:{step, data, completed, updated}}, tests:{id:[{at, score, total, pct, time, pass}]},
+ *    practice:{id:{attempts, correct, streak, best, at}}, days:['YYYY-MM-DD'], last:{type, id, at},
+ *    resetAt, resetDay}
+ * Times are ms timestamps. They let js/core/sync.js merge two copies of this record (another
+ * device, a transfer code, a backup file): `uncompleted` is when a lesson was last marked not done,
+ * doneFirst / doneLast the earliest and latest completion when they differ from `completed`
+ * (only after a lesson was marked not done), `quiz.at`, lab `updated` and practice `at` the last
+ * change, and `resetAt` / `resetDay` when "Reset all progress" was used, so older records from
+ * elsewhere are left out when merging.
+ */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -34,7 +47,22 @@
     },
     completeLesson(id, done = true) {
       const l = (P.lessons[id] = P.lessons[id] || {});
-      l.completed = done ? l.completed || Date.now() : null;
+      // see the header: doneFirst / doneLast keep the earliest and latest completion for merging
+      if (done) {
+        if (!l.completed) {
+          const first = Number(l.doneFirst) || 0;
+          l.completed = Date.now();
+          if (!(first && first < l.completed)) delete l.doneFirst;
+          delete l.doneLast;
+        }
+      } else {
+        if (l.completed) {
+          if (l.doneFirst == null) l.doneFirst = l.completed;
+          if (l.doneLast == null) l.doneLast = l.completed;
+        }
+        l.completed = null;
+        l.uncompleted = Date.now(); // so this wins over an older "done" from another device
+      }
       touchDay();
       save();
     },
@@ -48,6 +76,7 @@
       l.quiz.attempts++;
       l.quiz.last = pct;
       l.quiz.best = Math.max(l.quiz.best, pct);
+      l.quiz.at = Date.now();
       touchDay();
       save();
       return pct;
@@ -56,7 +85,7 @@
       return P.labs[id] || {};
     },
     saveLab(id, patch) {
-      P.labs[id] = Object.assign(P.labs[id] || {}, patch);
+      P.labs[id] = Object.assign(P.labs[id] || {}, patch, { updated: Date.now() });
       P.last = { type: 'lab', id, at: Date.now() };
       touchDay();
       save();
@@ -78,6 +107,7 @@
         p.streak++;
         p.best = Math.max(p.best, p.streak);
       } else p.streak = 0;
+      p.at = Date.now();
       touchDay();
       save();
       return p;
@@ -105,24 +135,53 @@
       if (!ls.length) return 0;
       return (ls.filter((l) => EL.progress.isDone(l.id)).length / ls.length) * 100;
     },
+    /** Replace the whole record with merged data (from js/core/sync.js), save it and emit 'progress'. */
+    replace(data) {
+      P = Object.assign(empty(), data && typeof data === 'object' ? data : {});
+      save();
+    },
+    /** A random id for this browser, kept in EL.store('deviceId'). Used to count per device when merging. */
+    deviceId() {
+      let id = EL.store.get('deviceId', '');
+      if (typeof id !== 'string' || !/^[a-z0-9]{6,24}$/.test(id)) {
+        id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        EL.store.set('deviceId', id);
+      }
+      return id;
+    },
     /* Modules that keep their own records add them to the backup through the
      * 'progressExport' (backup object), 'progressImport' (backup object) and
-     * 'progressReset' hooks. */
+     * 'progressReset' hooks.
+     * The backup is a sync snapshot (see EL.sync.snapshot) plus the fields older copies of the
+     * site read: kind 'progress', version 1, progress and the full settings object. */
     export() {
-      const d = { app: 'electronics-online', kind: 'progress', version: 1, exported: new Date().toISOString(), progress: P, settings: EL.settings.all() };
+      const snap = EL.sync && EL.sync.snapshot ? EL.sync.snapshot({ studio: true }) : {};
+      const d = Object.assign({}, snap, { app: 'electronics-online', kind: 'progress', version: 1, exported: new Date().toISOString(), progress: P, settings: EL.settings.all() });
       EL.ext.run('progressExport', d);
       return JSON.stringify(d, null, 2);
     },
+    /** Import a backup file (old or new format). With js/core/sync.js loaded it merges: nothing here is lost. */
     import(text) {
-      const d = JSON.parse(text);
-      if (!d || d.kind !== 'progress' || !d.progress) throw new Error('This file is not an Electronics Online progress backup.');
+      let d;
+      try { d = JSON.parse(text); } catch (e) { d = null; }
+      if (!d || typeof d !== 'object' || !(d.kind === 'progress' || d.kind === 'snapshot') || !d.progress || typeof d.progress !== 'object') throw new Error('This file is not an Electronics Online progress backup.');
+      if (Number(d.version) > 1 || Number(d.v) > 1) throw new Error('This backup comes from a newer version of the course. Reload the page to update it, then try again.');
+      if (EL.sync && EL.sync.mergeIn) {
+        const res = EL.sync.mergeIn(d, { from: 'file' });
+        d.merged = true; // hooks below: the stores above are already merged
+        EL.ext.run('progressImport', d);
+        return res;
+      }
       P = Object.assign(empty(), d.progress);
       save();
       if (d.settings) EL.settings.set(d.settings);
       EL.ext.run('progressImport', d);
+      return null;
     },
     reset() {
       P = empty();
+      P.resetAt = Date.now();
+      P.resetDay = U.today();
       save();
       EL.ext.run('progressReset');
     },
