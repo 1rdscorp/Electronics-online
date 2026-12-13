@@ -632,16 +632,29 @@
     });
     const connect = h('select.mm-connect-sel', { 'aria-label': 'Put the probes on a part' });
     const connectRow = h('label.mm-connect', h('span', 'Probes on'), connect);
-    connect.addEventListener('change', () => {
-      const [pi] = connect.value.split(':').map(Number);
-      connect.value = '';
-      if (!isFinite(pi) || !st.net || !st.net.ends[pi]) return;
+    // both probes on one part: across it for volts and ohms, in series at its first end for amps
+    function probesOn(pi) {
+      if (!st.net || !st.net.ends[pi]) return;
       const kind = st.net.parts[pi].kind;
       const at = (end, side) => ({ ref: { pi, kind, end, side, last: st.net.ends[pi][end] }, at: null });
       const amps = st.mode === 'adc' || st.mode === 'aac';
-      Object.assign(st.red, amps ? at(0, -1) : at(0, 0));
-      Object.assign(st.black, amps ? at(0, 1) : at(1, 0));
+      const put = (flip) => {
+        Object.assign(st.red, amps ? at(0, flip ? 1 : -1) : at(flip ? 1 : 0, 0));
+        Object.assign(st.black, amps ? at(0, flip ? -1 : 1) : at(flip ? 0 : 1, 0));
+      };
+      put(false);
+      // a DC reading comes out positive, as a learner would swap the leads to get it
+      if (st.mode === 'vdc' || st.mode === 'adc') {
+        const res = measure(st.mode, resolve(st.red, st.net, cv), resolve(st.black, st.net, cv), st.net);
+        if (res && typeof res.val === 'number' && res.val < 0) put(true);
+      }
+      st.on = pi;
       st.dirty = st.touched = true;
+    }
+    connect.addEventListener('change', () => {
+      const [pi] = connect.value.split(':').map(Number);
+      connect.value = '';
+      if (isFinite(pi)) probesOn(pi);
     });
     const shrink = h('button.mm-shrink', { type: 'button', 'aria-label': 'Make the meter small again', title: 'Make the meter small again' }, '×');
     shrink.addEventListener('click', () => toggleBig(false));
@@ -669,7 +682,10 @@
       const M = modeOf(id);
       modeLine.textContent = M.short;
       body.classList.toggle('mm-is-off', id === 'off');
-      // leaving current: probes that were either side of a break stay there, now both on one node
+      // probes put on a part from the list follow the dial: across it, or in series for amps. Probes
+      // placed by hand stay where they are (leaving amps, both are then on one node, as on a real bench)
+      const amps = (m) => m === 'adc' || m === 'aac';
+      if (st.on != null && amps(prev) !== amps(id)) probesOn(st.on);
       if (user && prev !== id) {
         const on = dialBtns.find((b) => b.dataset.mode === id);
         if (on && st.big && document.activeElement && document.activeElement.closest && document.activeElement.closest('.mm-dial')) on.focus();
@@ -879,6 +895,7 @@
     function startDrag(which, e) {
       e.preventDefault();
       e.stopPropagation();
+      st.on = null;
       const el = probes[which];
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
       const lr = layer.getBoundingClientRect();
