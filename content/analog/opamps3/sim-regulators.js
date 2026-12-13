@@ -29,6 +29,19 @@
   const vzOf = (Vin) => (Vin <= VZ0 ? Math.max(0, Vin) : VZ0 + ((Vin - VZ0) / (RZ + RZD)) * RZD);
   const izOf = (Vin) => Math.max(0, (Vin - VZ0) / (RZ + RZD));
   const fmtRL = (r) => (r === Infinity ? 'open (no load)' : r === 0 ? 'short circuit' : EL.util.fmt(r, 'Ω'));
+  /** Mean (DC) and rms about the mean (AC) of fn over rows: what a multimeter reads on its two ranges. */
+  function dcAc(rows, fn) {
+    let m = 0, q = 0;
+    rows.forEach((r) => (m += fn(r)));
+    m /= rows.length || 1;
+    rows.forEach((r) => (q += (fn(r) - m) ** 2));
+    return { v: m, vac: Math.sqrt(q / (rows.length || 1)) };
+  }
+  /** The same, as a part's voltage and current. */
+  function dcAcVI(rows, fv, fi) {
+    const a = dcAc(rows, fv), b = dcAc(rows, fi);
+    return { v: a.v, vac: a.vac, i: b.v, iac: b.vac };
+  }
 
   /** Largest Q1 current the protection allows at output voltage V. */
   function iLimit(p, V) {
@@ -190,6 +203,14 @@
         const yR = 40, yOut = 200, yGnd = 300, yFb = 252;
         const xZ = 100, xOp = 140, xQ = 300, xDiv = 360, xL = wide ? 440 : 406;
         const hasQ2 = prot !== 'none';
+        // the multimeter: DC = average, AC = ripple rms, over the samples of the ripple strip ([t, V_in, V_out])
+        const Rdiv = R2 + R3;
+        const rsc = hasQ2 ? Rsc : 0;
+        const iq = (r) => (RL === 0 ? iLimit(P(), 0) : (RL === Infinity ? 0 : r[2] / RL) + r[2] / Rdiv);
+        const rows = m.pts;
+        const nIn = dcAc(rows, (r) => r[1]), nOut = dcAc(rows, (r) => r[2]);
+        const nB = { v: Math.min(m.Vin - VOP, m.Vout + vbe(m.IQ) + m.IQ * rsc), vac: dcAc(rows, (r) => Math.min(r[1] - VOP, r[2] + vbe(iq(r)) + iq(r) * rsc)).vac };
+        const res = (r, o) => Object.assign({ len: r.len, color: T.analog, width: 2.2, ohms: r.ohms }, o);
         // power-path current (dots), speed and size from the Q1 current
         const iRel = K.clamp(m.IQ / 1.5, 0, 1);
         const path = [[X(76), Y(yR)], [X(xQ), Y(yR)], [X(xQ), Y(yOut)], [X(xL), Y(yOut)], [X(xL), Y(yGnd - 8)]];
@@ -205,24 +226,24 @@
         D.label(g, 'unregulated', X(41), Y(26), { align: 'center', size: 10, bold: true, color: T.warn });
         D.label(g, K.num(m.Vin, 3) + ' V', X(41), Y(43), { align: 'center', size: 12.5, bold: true, mono: true, color: T.ink });
         D.label(g, '± ' + K.num(m.ripIn / 2, 2) + ' V ripple', X(41), Y(59), { align: 'center', size: 9, color: T.muted });
-        D.wire(g, [[X(76), Y(yR)], [X(xQ), Y(yR)], [X(xQ), Y(66)]], { color: wc });
+        D.wire(g, [[X(76), Y(yR)], [X(xQ), Y(yR)], [X(xQ), Y(66)]], Object.assign({ color: wc }, nIn));
         // Zener reference
         D.dot(g, X(xZ), Y(yR), 3);
-        D.resistor(g, X(xZ), Y(yR), X(xZ), Y(135), { len: 36, color: T.analog, width: 2.2 });
+        D.resistor(g, X(xZ), Y(yR), X(xZ), Y(135), res({ len: 36, ohms: RZ }, dcAcVI(rows, (r) => r[1] - vzOf(r[1]), (r) => izOf(r[1]))));
         D.label(g, 'R_Z', X(xZ - 12), Y(88), { align: 'right', size: 12, bold: true, color: T.analog });
-        D.diode(g, X(xZ), Y(yGnd - 8), X(xZ), Y(135), { len: 24, zener: true, color: T.field });
+        D.diode(g, X(xZ), Y(yGnd - 8), X(xZ), Y(135), Object.assign({ len: 24, zener: true, color: T.field }, dcAcVI(rows, (r) => -vzOf(r[1]), (r) => -izOf(r[1]))));
         D.ground(g, X(xZ), Y(yGnd));
         D.label(g, 'V_Z ' + K.num(m.Vz, 3) + ' V', X(xZ - 14), Y(220), { align: 'right', size: 11.5, bold: true, mono: true, color: T.field });
         D.dot(g, X(xZ), Y(135), 3);
         // error amplifier: + gets the reference, − gets the divider
         const pins = D.opamp(g, X(xOp), Y(150), { w: 60, h: 60, flip: true, supplies: false });
-        D.wire(g, [[X(xZ), Y(135)], pins.inP], { color: wc });
+        D.wire(g, [[X(xZ), Y(135)], pins.inP], Object.assign({ color: wc }, dcAc(rows, (r) => vzOf(r[1]))));
         D.label(g, 'error amp', X(xOp + 26), Y(110), { align: 'center', size: 10.5, bold: true, color: T.muted });
-        D.wire(g, [pins.inM, [X(126), pins.inM[1]], [X(126), Y(yFb)], [X(xDiv), Y(yFb)]], { color: wc });
+        D.wire(g, [pins.inM, [X(126), pins.inM[1]], [X(126), Y(yFb)], [X(xDiv), Y(yFb)]], Object.assign({ color: wc }, dcAc(rows, (r) => (r[2] * R3) / Rdiv)));
         // op-amp output → Q1 base
         const s1 = 19;
         const q1x = xQ - 0.42 * s1;
-        D.wire(g, [pins.out, [X(214), Y(150)], [X(214), Y(95)], [X(q1x - s1 - 10), Y(95)]], { color: wc });
+        D.wire(g, [pins.out, [X(214), Y(150)], [X(214), Y(95)], [X(q1x - s1 - 10), Y(95)]], Object.assign({ color: wc }, nB));
         const heatK = K.clamp(m.Pq1 / 20, 0, 1);
         D.flow(g, path, phase * (8 + 60 * iRel), { spacing: 20, r: 2 + 2 * iRel, kind: 'conventional', color: K.alpha(T.analog, 0.35 + 0.65 * iRel) });
         AK.bjt(g, X(q1x), Y(95), s1, T, { glow: heatK, fill: heatK > 0.05 ? K.heat(heatK, T) : T.simBg });
@@ -231,8 +252,8 @@
         D.label(g, 'V_B ' + K.num(Math.min(m.Vin - VOP, m.Vout + vbe(m.IQ) + m.IQ * (hasQ2 ? Rsc : 0)), 3) + ' V', X(222), Y(84), { size: 10, mono: true, color: T.muted });
         // sense resistor and Q2 (current limit) or a plain wire
         if (hasQ2) {
-          D.wire(g, [[X(xQ), Y(124)], [X(xQ), Y(134)]], { color: wc });
-          D.resistor(g, X(xQ), Y(134), X(xQ), Y(yOut), { len: 34, color: T.analog, width: 2.2 });
+          D.wire(g, [[X(xQ), Y(124)], [X(xQ), Y(134)]], Object.assign({ color: wc }, dcAc(rows, (r) => r[2] + iq(r) * Rsc)));
+          D.resistor(g, X(xQ), Y(134), X(xQ), Y(yOut), res({ len: 34, ohms: Rsc }, dcAcVI(rows, (r) => iq(r) * Rsc, iq)));
           D.label(g, 'R_{sc}', X(xQ + 10), Y(160), { size: 12, bold: true, color: T.analog });
           D.label(g, K.eng(Rsc, 'Ω'), X(xQ + 10), Y(176), { size: 10.5, mono: true, color: T.muted });
           const s2 = 13, q2x = 262;
@@ -240,31 +261,31 @@
           const pinsQ2 = AK.bjt(g, X(q2x), Y(134), s2, T, { mirror: true, glow: q2on ? 0.9 : 0 });
           D.wire(g, [pinsQ2.b, [X(xQ), Y(134)]], { color: wc });
           D.wire(g, [pinsQ2.c, [pinsQ2.c[0], Y(95)]], { color: wc });
-          D.wire(g, [pinsQ2.e, [pinsQ2.e[0], Y(yOut)], [X(xQ), Y(yOut)]], { color: wc });
+          D.wire(g, [pinsQ2.e, [pinsQ2.e[0], Y(yOut)], [X(xQ), Y(yOut)]], Object.assign({ color: wc }, nOut));
           D.dot(g, pinsQ2.c[0], Y(95), 3);
           D.dot(g, X(xQ), Y(134), 3);
           D.label(g, 'Q2', pinsQ2.c[0] - 9, Y(134), { align: 'right', size: 12, bold: true, color: q2on ? T.bad : T.ink });
           if (prot === 'foldback') D.label(g, 'foldback', X(252), Y(186), { align: 'right', size: 10, bold: true, color: T.muted });
-        } else D.wire(g, [[X(xQ), Y(124)], [X(xQ), Y(yOut)]], { color: wc });
+        } else D.wire(g, [[X(xQ), Y(124)], [X(xQ), Y(yOut)]], Object.assign({ color: wc }, nOut));
         // output rail, divider, load
-        D.wire(g, [[X(xQ), Y(yOut)], [X(xL), Y(yOut)]], { color: wc });
+        D.wire(g, [[X(xQ), Y(yOut)], [X(xL), Y(yOut)]], Object.assign({ color: wc }, nOut));
         D.dot(g, X(xQ), Y(yOut), 3);
         D.dot(g, X(xDiv), Y(yOut), 3);
-        D.resistor(g, X(xDiv), Y(yOut), X(xDiv), Y(yFb), { len: 32, color: T.analog, width: 2.2 });
-        D.resistor(g, X(xDiv), Y(yFb), X(xDiv), Y(yGnd - 8), { len: 30, color: T.analog, width: 2.2 });
+        D.resistor(g, X(xDiv), Y(yOut), X(xDiv), Y(yFb), res({ len: 32, ohms: R2 }, dcAcVI(rows, (r) => (r[2] * R2) / Rdiv, (r) => r[2] / Rdiv)));
+        D.resistor(g, X(xDiv), Y(yFb), X(xDiv), Y(yGnd - 8), res({ len: 30, ohms: R3 }, dcAcVI(rows, (r) => (r[2] * R3) / Rdiv, (r) => r[2] / Rdiv)));
         D.ground(g, X(xDiv), Y(yGnd));
         D.dot(g, X(xDiv), Y(yFb), 3);
         D.label(g, 'R_2 ' + K.eng(R2, 'Ω'), X(xDiv - 10), Y(226), { align: 'right', size: 10.5, bold: true, color: T.analog });
         D.label(g, 'R_3 10 kΩ', X(xDiv - 10), Y(277), { align: 'right', size: 10.5, bold: true, color: T.analog });
         if (RL === Infinity) {
-          D.wire(g, [[X(xL), Y(yOut)], [X(xL), Y(yOut + 22)]], { color: wc });
+          D.wire(g, [[X(xL), Y(yOut)], [X(xL), Y(yOut + 22)]], Object.assign({ color: wc }, nOut));
           D.label(g, 'no load', X(xL), Y(yOut + 36), { align: 'center', size: 10.5, color: T.muted });
         } else if (RL === 0) {
           D.wire(g, [[X(xL), Y(yOut)], [X(xL), Y(yGnd - 8)]], { color: T.bad, width: 3 });
           D.label(g, 'SHORT', X(xL - 8), Y(240), { align: 'right', size: 11, bold: true, color: T.bad });
           D.ground(g, X(xL), Y(yGnd));
         } else {
-          D.resistor(g, X(xL), Y(yOut), X(xL), Y(yGnd - 8), { len: 40, color: T.analog, width: 2.2 });
+          D.resistor(g, X(xL), Y(yOut), X(xL), Y(yGnd - 8), res({ len: 40, ohms: RL }, dcAcVI(rows, (r) => r[2], (r) => r[2] / RL)));
           D.ground(g, X(xL), Y(yGnd));
           D.label(g, 'R_L', X(xL + 10), Y(242), { size: 12, bold: true, color: T.analog });
           D.label(g, EL.util.fmt(RL, 'Ω'), X(xL + 10), Y(258), { size: 10.5, mono: true, color: T.muted });
@@ -578,9 +599,18 @@
         const on = s.on;
         const iRel = K.clamp(s.i / Math.max(1e-6, r.iMax), 0, 1);
         const onCol = T.accent, offCol = T.field;
+        // the present values, for the multimeter: the output node, the switch node X and the current into the output
+        const out = topo === 'inverting' ? -s.vo : s.vo;
+        const iN = topo === 'buck' || !on ? s.i : 0;
+        const conducting = s.i > 0;
+        let vX;
+        if (topo === 'buck') vX = on ? Vin - s.i * SW.RON : conducting ? -SW.VD : s.vo;
+        else if (topo === 'boost') vX = on ? s.i * SW.RON : conducting ? s.vo + SW.VD : Vin;
+        else vX = on ? Vin - s.i * SW.RON : conducting ? -s.vo - SW.VD : 0;
+        const iS = on ? s.i : 0, iD = !on ? s.i : 0;
         // source
-        D.wire(g, [[X(xS), Y(yT)], [X(xS), Y(100)]], { color: wc });
-        D.battery(g, X(xS), Y(100), X(xS), Y(146), {});
+        D.wire(g, [[X(xS), Y(yT)], [X(xS), Y(100)]], { color: wc, v: Vin });
+        D.battery(g, X(xS), Y(100), X(xS), Y(146), { v: Vin, i: -s.iIn });
         D.wire(g, [[X(xS), Y(146)], [X(xS), Y(yB)]], { color: wc });
         D.label(g, 'V_{in}', X(xS + 24), Y(116), { size: 12, bold: true, color: T.ink });
         D.label(g, K.num(Vin, 3) + ' V', X(xS + 24), Y(133), { size: 11, mono: true, color: T.muted });
@@ -588,9 +618,9 @@
         D.wire(g, [[X(xS), Y(yB)], [X(xR), Y(yB)]], { color: wc });
         D.ground(g, X(250), Y(yB + 12));
         D.wire(g, [[X(250), Y(yB)], [X(250), Y(yB + 4)]], { color: wc });
-        D.wire(g, [[X(xO), Y(yT)], [X(xR), Y(yT)]], { color: wc });
-        D.capacitor(g, X(xC), Y(yT), X(xC), Y(yB), { color: T.good, gap: 8, plate: 12 });
-        D.resistor(g, X(xR), Y(yT), X(xR), Y(yB), { len: 40, color: T.analog, width: 2.2 });
+        D.wire(g, [[X(xO), Y(yT)], [X(xR), Y(yT)]], { color: wc, v: out });
+        D.capacitor(g, X(xC), Y(yT), X(xC), Y(yB), { color: T.good, gap: 8, plate: 12, v: out, i: topo === 'inverting' ? s.vo / RL - iN : iN - s.vo / RL });
+        D.resistor(g, X(xR), Y(yT), X(xR), Y(yB), { len: 40, color: T.analog, width: 2.2, ohms: RL, v: out, i: out / RL });
         D.dot(g, X(xC), Y(yT), 3);
         D.dot(g, X(xC), Y(yB), 3);
         D.label(g, 'C', X(xC - 14), Y(110), { align: 'right', size: 12, bold: true, color: T.good });
@@ -601,33 +631,33 @@
         const lText = K.eng(L, 'H');
         let pathOn, pathOff;
         if (topo === 'buck') {
-          D.switch(g, X(xS), Y(yT), X(xX), Y(yT), { closed: on, len: 44, color: on ? onCol : wc });
+          D.switch(g, X(xS), Y(yT), X(xX), Y(yT), { closed: on, len: 44, color: on ? onCol : wc, v: Vin - vX, i: iS });
           D.label(g, 'S', X(115), Y(yT - 26), { align: 'center', size: 12, bold: true, color: on ? onCol : T.ink });
-          D.diode(g, X(xX), Y(yB), X(xX), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc });
+          D.diode(g, X(xX), Y(yB), X(xX), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc, v: -vX, i: iD });
           D.label(g, 'D', X(xX - 16), Y(124), { align: 'right', size: 12, bold: true, color: T.ink });
-          D.inductor(g, X(xX), Y(yT), X(xO), Y(yT), { len: 66, color: T.warn });
+          D.inductor(g, X(xX), Y(yT), X(xO), Y(yT), { len: 66, color: T.warn, ohms: SW.DCR, v: vX - out, i: s.i });
           D.label(g, 'L ' + lText, X((xX + xO) / 2), Y(yT - 22), { align: 'center', size: 11.5, bold: true, color: T.warn });
           D.dot(g, X(xX), Y(yT), 3);
           pathOn = [[X(xS), Y(yB)], [X(xS), Y(yT)], [X(xR), Y(yT)], [X(xR), Y(yB)], [X(xS), Y(yB)]];
           pathOff = [[X(xX), Y(yB)], [X(xX), Y(yT)], [X(xR), Y(yT)], [X(xR), Y(yB)], [X(xX), Y(yB)]];
         } else if (topo === 'boost') {
-          D.inductor(g, X(xS), Y(yT), X(xX), Y(yT), { len: 66, color: T.warn });
+          D.inductor(g, X(xS), Y(yT), X(xX), Y(yT), { len: 66, color: T.warn, ohms: SW.DCR, v: Vin - vX, i: s.i });
           D.label(g, 'L ' + lText, X((xS + xX) / 2 + 6), Y(yT - 22), { align: 'center', size: 11.5, bold: true, color: T.warn });
-          D.switch(g, X(xX), Y(yT), X(xX), Y(yB), { closed: on, len: 44, color: on ? onCol : wc });
+          D.switch(g, X(xX), Y(yT), X(xX), Y(yB), { closed: on, len: 44, color: on ? onCol : wc, v: vX, i: iS });
           D.label(g, 'S', X(xX - 22), Y(124), { align: 'right', size: 12, bold: true, color: on ? onCol : T.ink });
-          D.diode(g, X(xX), Y(yT), X(xO), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc });
+          D.diode(g, X(xX), Y(yT), X(xO), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc, v: vX - out, i: iD });
           D.label(g, 'D', X((xX + xO) / 2), Y(yT - 22), { align: 'center', size: 12, bold: true, color: T.ink });
           D.dot(g, X(xX), Y(yT), 3);
           D.dot(g, X(xX), Y(yB), 3);
           pathOn = [[X(xS), Y(yB)], [X(xS), Y(yT)], [X(xX), Y(yT)], [X(xX), Y(yB)], [X(xS), Y(yB)]];
           pathOff = [[X(xS), Y(yB)], [X(xS), Y(yT)], [X(xR), Y(yT)], [X(xR), Y(yB)], [X(xS), Y(yB)]];
         } else {
-          D.switch(g, X(xS), Y(yT), X(xX), Y(yT), { closed: on, len: 44, color: on ? onCol : wc });
+          D.switch(g, X(xS), Y(yT), X(xX), Y(yT), { closed: on, len: 44, color: on ? onCol : wc, v: Vin - vX, i: iS });
           D.label(g, 'S', X(115), Y(yT - 26), { align: 'center', size: 12, bold: true, color: on ? onCol : T.ink });
-          D.inductor(g, X(xX), Y(yT), X(xX), Y(yB), { len: 66, color: T.warn });
+          D.inductor(g, X(xX), Y(yT), X(xX), Y(yB), { len: 66, color: T.warn, ohms: SW.DCR, v: vX, i: s.i });
           D.label(g, 'L', X(xX - 16), Y(116), { align: 'right', size: 12, bold: true, color: T.warn });
           D.label(g, lText, X(xX - 16), Y(132), { align: 'right', size: 10, mono: true, color: T.muted });
-          D.diode(g, X(xO), Y(yT), X(xX), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc });
+          D.diode(g, X(xO), Y(yT), X(xX), Y(yT), { len: 26, color: !on && s.i > 1e-4 ? offCol : wc, v: out - vX, i: iD });
           D.label(g, 'D', X((xX + xO) / 2), Y(yT - 22), { align: 'center', size: 12, bold: true, color: T.ink });
           D.dot(g, X(xX), Y(yT), 3);
           D.dot(g, X(xX), Y(yB), 3);

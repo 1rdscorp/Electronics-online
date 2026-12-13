@@ -82,6 +82,10 @@
         const oc = mode === 'oc';
         const p1 = D.opamp(g, ox, oy1, { w: tw, h: th, flip: oc, vcc: oc ? [5, 0] : 15, label: 'U1' });
         const p2 = D.opamp(g, ox, oy2, { w: tw, h: th, flip: oc, vcc: oc ? [5, 0] : 15, label: 'U2' });
+        [p1, p2].forEach((p) => {
+          D.meterWire(g, [p.vPos, [p.vPos[0], p.vPos[1] + 2]], { v: oc ? VOC : K.VCC });
+          D.meterWire(g, [p.vNeg, [p.vNeg[0], p.vNeg[1] - 2]], { v: oc ? 0 : -K.VCC });
+        });
         // pins: the input goes to the inner pins, the limits to the outer ones
         const yIn1 = oy1 + th / 4, yRef1 = oy1 - th / 4;
         const yIn2 = oy2 - th / 4, yRef2 = oy2 + th / 4;
@@ -90,7 +94,7 @@
         const xs = b.x + (narrow ? 26 : 38);
         const xbus = ox - (narrow ? 20 : 28);
         const ySrc = Math.min(yG - 34, yc + 40);
-        D.wire(g, [[xs, ySrc - 15], [xs, yc], [xbus, yc]]);
+        D.wire(g, [[xs, ySrc - 15], [xs, yc], [xbus, yc]], { v: Vin });
         D.wire(g, [[xbus, yIn1], [xbus, yIn2]]);
         D.wire(g, [[xbus, yIn1], [ox, yIn1]]);
         D.wire(g, [[xbus, yIn2], [ox, yIn2]]);
@@ -118,8 +122,8 @@
 
         // the two limits, as terminals fed from a divider
         const xt = ox - (narrow ? 50 : 70);
-        D.wire(g, [[xt + 4, yRef1], [ox, yRef1]]);
-        D.wire(g, [[xt + 4, yRef2], [ox, yRef2]]);
+        D.wire(g, [[xt + 4, yRef1], [ox, yRef1]], { v: VH });
+        D.wire(g, [[xt + 4, yRef2], [ox, yRef2]], { v: VL });
         K.terminal(g, xt, yRef1, T.warn);
         K.terminal(g, xt, yRef2, T.field);
         D.label(g, 'V_H', xt - 8, yRef1 - 7, { align: 'right', size: fs - 1, bold: true, color: T.warn });
@@ -135,26 +139,29 @@
           const dl = 22;
           [[p1.out[1], s.d1, s.u1], [p2.out[1], s.d2, s.u2]].forEach(([yy, on, v]) => {
             const xa = xo + 8, xk = xn - 8;
-            D.wire(g, [[xo, yy], [xa, yy]]);
-            D.diode(g, xa, yy, xk, yy, { len: dl, on, onColor: T.bad, color: on ? T.bad : T.wire });
-            D.wire(g, [[xk, yy], [xn, yy]]);
+            D.wire(g, [[xo, yy], [xa, yy]], { v });
+            // a conducting diode's current is the LED's, which the model does not work out
+            D.diode(g, xa, yy, xk, yy, Object.assign({ len: dl, on, onColor: T.bad, color: on ? T.bad : T.wire, v: v - s.vout }, on ? {} : { i: 0 }));
+            D.wire(g, [[xk, yy], [xn, yy]], { v: s.vout });
             D.label(g, K.volts(v, 1), xo + 4, yy + 15, { size: fs - 3.5, mono: true, color: v > 0 ? T.bad : T.muted });
           });
           D.label(g, 'D_1', (xo + xn) / 2 + 2, p1.out[1] - 21, { align: 'center', size: fs - 3, bold: true, color: T.muted });
           D.label(g, 'D_2', (xo + xn) / 2 + 2, p2.out[1] - 21, { align: 'center', size: fs - 3, bold: true, color: T.muted });
           D.wire(g, [[xn, p1.out[1]], [xn, p2.out[1]]]);
-          D.wire(g, [[xn, yc], [xOutT - 4, yc]]);
+          D.wire(g, [[xn, yc], [xOutT - 4, yc]], { v: s.vout });
           D.dot(g, xn, yc, 3.2);
+          // the LED and its resistor carry no current inside the window; the model has no LED drop for the alarm
+          const idle = s.led ? {} : { v: 0, i: 0 };
           // LED with its series resistor from the output to ground (also the load that pulls the output to 0 V)
           const xL = xn + (xOutT - xn) * 0.45;
           D.dot(g, xL, yc, 3.2);
           const yR1 = yc + 10, yR2 = yc + 42;
           D.wire(g, [[xL, yc], [xL, yR1]]);
-          D.resistor(g, xL, yR1, xL, yR2, { len: 28, color: T.analog });
+          D.resistor(g, xL, yR1, xL, yR2, Object.assign({ len: 28, color: T.analog, ohms: 1000 }, idle));
           D.label(g, '1 kΩ', xL + 11, (yR1 + yR2) / 2, { size: fs - 3, mono: true, color: T.analog });
           const yD1 = yR2 + 6, yD2 = Math.min(yG - 12, yR2 + 36);
           D.wire(g, [[xL, yR2], [xL, yD1]]);
-          D.diode(g, xL, yD1, xL, yD2, { len: 24, led: true, on: s.led, onColor: T.bad, color: s.led ? T.bad : T.wire });
+          D.diode(g, xL, yD1, xL, yD2, Object.assign({ len: 24, led: true, on: s.led, onColor: T.bad, color: s.led ? T.bad : T.wire }, idle));
           D.wire(g, [[xL, yD2], [xL, yG - 8]]);
           D.ground(g, xL, yG);
           D.label(g, s.led ? 'ALARM' : 'off', xL - 16, (yD1 + yD2) / 2 + 2, { align: 'right', size: fs - 3, bold: true, color: s.led ? T.bad : T.muted });
@@ -163,9 +170,10 @@
           const xsw = xo + (narrow ? 14 : 18);
           const xn = xo + (narrow ? 50 : 66);
           [[p1.out[1], s.sink1], [p2.out[1], s.sink2]].forEach(([yy, on]) => {
-            D.wire(g, [[xo, yy], [xn, yy]]);
+            D.wire(g, [[xo, yy], [xn, yy]], { v: s.vout });
             D.dot(g, xsw, yy, 3);
-            D.switch(g, xsw, yy + 6, xsw, yy + 30, { closed: on, len: 22, color: on ? T.bad : T.muted });
+            // a sinking switch carries R_p's current and the LED's, which the model does not work out
+            D.switch(g, xsw, yy + 6, xsw, yy + 30, { closed: on, len: 22, color: on ? T.bad : T.muted, v: s.vout });
             D.wire(g, [[xsw, yy], [xsw, yy + 6]]);
             D.ground(g, xsw, yy + 36, { color: on ? T.bad : T.muted });
             D.label(g, on ? 'sinks' : 'open', xsw + 15, yy + 33, { size: fs - 3.5, bold: true, color: on ? T.bad : T.muted });
@@ -183,11 +191,11 @@
           // pull-up to +5 V and the LED from +5 V
           const yRail = b.y + 30;
           const xL = xn + (xOutT - xn) * 0.5;
-          D.wire(g, [[xn, yRail], [xL + 16, yRail]], { color: T.pos });
+          D.wire(g, [[xn, yRail], [xL + 16, yRail]], { color: T.pos, v: VOC });
           D.label(g, '+5 V', xL + 20, yRail, { size: fs - 2.5, mono: true, bold: true, color: T.pos });
           const ypa = yRail + 8, ypb = Math.min(p1.out[1] - 10, yRail + 50);
           D.wire(g, [[xn, yRail], [xn, ypa]]);
-          D.resistor(g, xn, ypa, xn, ypb, { len: Math.min(30, ypb - ypa - 4), color: T.analog });
+          D.resistor(g, xn, ypa, xn, ypb, { len: Math.min(30, ypb - ypa - 4), color: T.analog, ohms: 10000, v: VOC - s.vout, i: (VOC - s.vout) / 10000 });
           D.wire(g, [[xn, ypb], [xn, p1.out[1]]]);
           D.label(g, 'R_p', xn + 12, (ypa + ypb) / 2 - 7, { size: fs - 2.5, bold: true, color: T.analog });
           D.label(g, '10 kΩ', xn + 12, (ypa + ypb) / 2 + 8, { size: fs - 3.5, mono: true, color: T.analog });
@@ -195,9 +203,10 @@
           // LED branch: +5 V → LED → 1 kΩ → output line
           const yA = yRail + 8, yB = yRail + 34, yC = yB + 8, yE = Math.min(yc - 6, yC + 34);
           D.wire(g, [[xL, yRail], [xL, yA]]);
-          D.diode(g, xL, yA, xL, yB, { len: 22, led: true, on: s.led, onColor: T.bad, color: s.led ? T.bad : T.wire });
+          const idle = s.led ? {} : { v: 0, i: 0 }; // no current inside the window; the model has no LED drop for the alarm
+          D.diode(g, xL, yA, xL, yB, Object.assign({ len: 22, led: true, on: s.led, onColor: T.bad, color: s.led ? T.bad : T.wire }, idle));
           D.wire(g, [[xL, yB], [xL, yC]]);
-          D.resistor(g, xL, yC, xL, yE, { len: Math.min(26, yE - yC - 2), color: T.analog });
+          D.resistor(g, xL, yC, xL, yE, Object.assign({ len: Math.min(26, yE - yC - 2), color: T.analog, ohms: 1000 }, idle));
           D.wire(g, [[xL, yE], [xL, yc]]);
           D.dot(g, xL, yc, 3);
           D.label(g, s.led ? 'ALARM' : 'off', xL + 26, (yA + yB) / 2 + 2, { size: fs - 3, bold: true, color: s.led ? T.bad : T.muted });

@@ -118,6 +118,11 @@
     strokeWire(g, pts, o);
     if (!o.overlay) noteWire(g, pts, o);
   };
+  /** A wire the multimeter sees but that is not drawn: o {v, vac}. Use it to give the meter a node that
+   * no D.wire reaches, such as an op-amp's supply pins or a terminal the sim draws itself. */
+  D.meterWire = function (g, pts, o = {}) {
+    noteWire(g, pts, o);
+  };
   function strokeWire(g, pts, o) {
     g.save();
     g.strokeStyle = o.color || T().wire;

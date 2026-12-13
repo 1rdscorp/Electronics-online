@@ -22,6 +22,7 @@
   const RSER = { none: 0, '470': 470, '4.7k': 4700 };
   const capFmt = (v) => U.fmt(v, 'F', { notation: 'engineering' });
   const fFmt = (f) => (f >= 1000 ? K.num(f / 1000, 3) + ' kHz' : f + ' Hz');
+  const CG = 5; // a wire through a capacitor stops this far from its middle, inside the knock-out of drawCap (±7 px)
 
   EL.sim('integrator-differentiator-scope', {
     title: 'Integrator and differentiator on the scope',
@@ -55,7 +56,8 @@
       let Vc = 0, vo = 0, k = 0, carry = 0, periods = 0;
       let nz = K.noise(5, 30, 90, 9);
       let bufIn = new Float32Array(2 * NSP + 1), bufOut = new Float32Array(2 * NSP + 1);
-      let cur = { in: new Float32Array(NSP + 1), out: new Float32Array(NSP + 1) };
+      let cur = { in: new Float32Array(NSP + 1), out: new Float32Array(NSP + 1), vn: new Float32Array(NSP + 1) };
+      const bufVn = new Float32Array(NSP); // the − input over the last full period (for the multimeter)
       let meas = null;
       let vd2 = 1; // CH2 V/div in auto mode
       let lastNote = '';
@@ -110,6 +112,8 @@
           const j = k % NSP;
           cur.in[j] = vin;
           cur.out[j] = vo;
+          // the − input: held at 0 V unless the output is stuck (integrator) or slewing (differentiator)
+          cur.vn[j] = mode === 'int' ? vo + Vc : (R * (vin - Vc) + Rt() * vo) / (R + Rt());
           k++;
           if (k % NSP === 0) {
             // a period is complete: shift the display buffer and measure it
@@ -117,6 +121,7 @@
             bufOut.copyWithin(0, NSP, 2 * NSP);
             bufIn.set(cur.in.subarray(0, NSP), NSP);
             bufOut.set(cur.out.subarray(0, NSP), NSP);
+            bufVn.set(cur.vn.subarray(0, NSP));
             bufIn[2 * NSP] = vinAt(k);
             bufOut[2 * NSP] = vo;
             periods++;
@@ -178,6 +183,39 @@
         run(2 * NSP);
       }
 
+      /** What the multimeter reads over the last full period: DC = the average, AC = rms of the rest. */
+      function meterVals() {
+        const rf = Rf();
+        const q = {};
+        const put = (key, j, x) => ((q[key] || (q[key] = new Float64Array(NSP)))[j] = x);
+        for (let j = 0; j < NSP; j++) {
+          const vin = bufIn[NSP + j], vo = bufOut[NSP + j], vn = bufVn[j];
+          put('vo', j, vo);
+          put('vn', j, vn);
+          if (mode === 'int') {
+            put('gen', j, vin);
+            put('iR', j, (vin - vn) / R);
+            put('iF', j, isFinite(rf) ? (vn - vo) / rf : 0);
+          } else {
+            const i = (vn - vo) / R; // the one current through the generator, R_s, C and R
+            put('i', j, i);
+            put('gen', j, vin - i * RGEN);
+          }
+        }
+        const m = {};
+        Object.keys(q).forEach((key) => {
+          const a = q[key];
+          let s = 0, s2 = 0;
+          for (let j = 0; j < NSP; j++) s += a[j];
+          const dc = s / NSP;
+          for (let j = 0; j < NSP; j++) s2 += (a[j] - dc) * (a[j] - dc);
+          m[key] = { dc, ac: Math.sqrt(s2 / NSP) };
+        });
+        return m;
+      }
+      /** A resistor's options for the multimeter from its current (DC and rms). */
+      const resVals = (q, r) => ({ ohms: r, v: q.dc * r, i: q.dc, vac: q.ac * r, iac: q.ac });
+
       /* ------------------------------------------------------------ theory */
       function gainAt(ff) {
         const w = TAU * ff;
@@ -220,6 +258,10 @@
         const yF = oy - th / 2 - 22;
         const hasRf = mode === 'int' && rf !== 'none';
         const yF2 = yF - 46;
+        const mv = meterVals();
+        const node = (q) => ({ v: q.dc, vac: q.ac });
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: K.VCC });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -K.VCC });
         D.wire(g, [[pins.inP[0], pins.inP[1]], [pins.inP[0] - 10, pins.inP[1]], [pins.inP[0] - 10, yG - 8]]);
         D.ground(g, pins.inP[0] - 10, yG);
         // generator
@@ -236,19 +278,27 @@
         else for (let i = 0; i <= 20; i++) { const x = xs - 8 + (16 * i) / 20; const y = ys - 5 * Math.sin((TAU * i) / 20); i ? g.lineTo(x, y) : g.moveTo(x, y); }
         g.stroke();
         g.restore();
-        D.wire(g, [[xs, ys - 13], [xs, yIn]]);
+        D.wire(g, [[xs, ys - 13], [xs, yIn]], node(mv.gen));
         D.wire(g, [[xs, ys + 13], [xs, yG - 8]]);
         D.ground(g, xs, yG);
         D.label(g, fFmt(f), xs + 17, ys + 2, { size: fs - 3.5, mono: true, color: T.muted });
-        // input element(s)
-        D.wire(g, [[xs, yIn], [ox, yIn]]);
+        // input element(s); a wire through a capacitor stops at its knock-out, so the meter sees no short across C
+        const xm = (xn + xo2) / 2;
+        const xi = (xs + xn) / 2;
+        const xcIn = rs !== 'none' ? xs + (xn - xs) * 0.72 : xi; // the differentiator's input capacitor
+        if (mode === 'diff') {
+          D.wire(g, [[xs, yIn], [xcIn - CG, yIn]], rs === 'none' ? node(mv.gen) : {});
+          D.wire(g, [[xcIn + CG, yIn], [ox, yIn]], node(mv.vn));
+        } else D.wire(g, [[xs, yIn], [ox, yIn]]);
         D.dot(g, xn, yIn, 3);
-        D.wire(g, [[xn, yIn], [xn, hasRf ? yF2 : yF], [xo2, hasRf ? yF2 : yF], [xo2, oy], [pins.out[0], oy]]);
-        D.wire(g, [[xo2, oy], [xOutT - 4, oy]]);
+        if (mode === 'int' && !hasRf) {
+          D.wire(g, [[xn, yIn], [xn, yF], [xm - CG, yF]], node(mv.vn));
+          D.wire(g, [[xm + CG, yF], [xo2, yF], [xo2, oy], [pins.out[0], oy]], node(mv.vo));
+        } else D.wire(g, [[xn, yIn], [xn, hasRf ? yF2 : yF], [xo2, hasRf ? yF2 : yF], [xo2, oy], [pins.out[0], oy]]);
+        D.wire(g, [[xo2, oy], [xOutT - 4, oy]], node(mv.vo));
         D.dot(g, xo2, oy, 3);
         K.terminal(g, xOutT, oy, T.accent);
         D.label(g, 'V_{out}', xOutT, oy - 15, { align: 'right', size: fs - 1.5, bold: true });
-        const xm = (xn + xo2) / 2;
         const drawCap = (x, y, horiz, lab) => {
           K.knock(g, x, y, horiz ? 14 : 30, horiz ? 30 : 14);
           g.save();
@@ -260,27 +310,27 @@
           g.restore();
           D.label(g, lab, x, y - 20, { align: 'center', size: fs - 3, bold: true, color: T.field });
         };
-        const drawRes = (x, y, len, lab) => {
+        const drawRes = (x, y, len, lab, o) => {
           K.knock(g, x, y, len + 6, 18);
-          D.resistor(g, x - len / 2, y, x + len / 2, y, { len, color: T.analog });
+          D.resistor(g, x - len / 2, y, x + len / 2, y, Object.assign({ len, color: T.analog }, o));
           D.label(g, lab, x, y - 15, { align: 'center', size: fs - 3, bold: true, color: T.analog });
         };
-        const xi = (xs + xn) / 2;
         if (mode === 'int') {
-          drawRes(xi, yIn, 32, 'R ' + U.ohm(R));
+          drawRes(xi, yIn, 32, 'R ' + U.ohm(R), resVals(mv.iR, R));
           if (hasRf) {
-            D.wire(g, [[xn, yF], [xo2, yF]]);
+            D.wire(g, [[xn, yF], [xm - CG, yF]], node(mv.vn));
+            D.wire(g, [[xm + CG, yF], [xo2, yF]], node(mv.vo));
             D.dot(g, xn, yF, 3);
             D.dot(g, xo2, yF, 3);
-            drawRes(xm, yF2, 32, 'R_f ' + U.ohm(Rf()));
+            drawRes(xm, yF2, 32, 'R_f ' + U.ohm(Rf()), resVals(mv.iF, Rf()));
           }
           drawCap(xm, yF, true, 'C ' + capFmt(C));
         } else {
           if (rs !== 'none') {
-            drawRes(xs + (xn - xs) * 0.3, yIn, 26, 'R_s ' + U.ohm(RSER[rs]));
-            drawCap(xs + (xn - xs) * 0.72, yIn, true, 'C ' + capFmt(C));
+            drawRes(xs + (xn - xs) * 0.3, yIn, 26, 'R_s ' + U.ohm(RSER[rs]), resVals(mv.i, RSER[rs]));
+            drawCap(xcIn, yIn, true, 'C ' + capFmt(C));
           } else drawCap(xi, yIn, true, 'C ' + capFmt(C));
-          drawRes(xm, yF, 32, 'R ' + U.ohm(R));
+          drawRes(xm, yF, 32, 'R ' + U.ohm(R), resVals(mv.i, R));
         }
       }
 

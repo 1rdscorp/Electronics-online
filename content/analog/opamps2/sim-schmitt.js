@@ -177,21 +177,32 @@
         const xz = pins.out[0] + (zen ? (narrow ? 44 : 56) : 22);
         const xOutT = b.x + b.w - 14;
         const fb = circuit !== 'comp';
+        // the present values (at the scope cursor, or the DC knob), for the multimeter
+        const n = Math.round(sweepT * NS);
+        const vin = input === 'dc' ? Vin : sweep.vi[n];
+        const vout = input === 'dc' ? voutDC() : sweep.vo[n];
+        const vop = zen ? (vout > 0 ? K.VSAT : -K.VSAT) : vout; // the op-amp's own output, before R_o
+        const iIn = circuit === 'non' ? (vin - vout) / (R1 + R2) : 0; // input → R1 → + node → R2 → output
+        const iR1 = circuit === 'inv' ? (vout - Vref) / (R1 + R2) : 0; // output → R2 → + node → R1 → V_ref
+        const vPlus = circuit === 'non' ? vin - iIn * R1 : Vref + iR1 * R1;
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: K.VCC });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -K.VCC });
         // output (through Ro and the Zeners when limited)
         if (zen) {
-          D.wire(g, [pins.out, [pins.out[0] + 6, oy]]);
-          D.resistor(g, pins.out[0] + 6, oy, xz, oy, { len: Math.min(30, xz - pins.out[0] - 12), color: T.muted });
+          D.wire(g, [pins.out, [pins.out[0] + 6, oy]], { v: vop });
+          D.resistor(g, pins.out[0] + 6, oy, xz, oy, { len: Math.min(30, xz - pins.out[0] - 12), color: T.muted, v: vop - vout });
           D.label(g, 'R_o', (pins.out[0] + xz) / 2 + 3, oy - 14, { align: 'center', size: fs - 3, color: T.muted });
           const zy1 = oy + 18, zy2 = Math.min(yG - 22, oy + 58);
-          D.wire(g, [[xz, oy], [xz, zy1]]);
+          D.wire(g, [[xz, oy], [xz, zy1]], { v: vout });
           const zm = (zy1 + zy2) / 2;
-          D.diode(g, xz, zm, xz, zy1, { len: 18, zener: true, color: T.field });
-          D.diode(g, xz, zm, xz, zy2, { len: 18, zener: true, color: T.field });
+          const vMid = vout > 0 ? VLIM - VZ : -VZ; // the joined anodes: one Zener conducts forwards, the other breaks down
+          D.diode(g, xz, zm, xz, zy1, { len: 18, zener: true, color: T.field, v: vMid - vout });
+          D.diode(g, xz, zm, xz, zy2, { len: 18, zener: true, color: T.field, v: vMid });
           D.wire(g, [[xz, zy2], [xz, yG - 8]]);
           D.ground(g, xz, yG);
           D.label(g, '±' + VLIM.toFixed(1) + ' V', xz + 17, zm, { size: fs - 3, mono: true, color: T.field });
         }
-        D.wire(g, [[zen ? xz : pins.out[0], oy], [xOutT - 4, oy]]);
+        D.wire(g, [[zen ? xz : pins.out[0], oy], [xOutT - 4, oy]], { v: vout });
         K.terminal(g, xOutT, oy, T.accent);
         D.label(g, 'V_{out}', xOutT, oy - 16, { align: 'right', size: fs - 0.5, bold: true });
         D.dot(g, xz, oy, 3);
@@ -199,9 +210,9 @@
         // input source (AC symbol when it is the sine, a DC source for the knob)
         const yIn = circuit === 'inv' ? pins.inM[1] : pins.inP[1];
         const ySrcTop = yIn + 10, ySrcBot = Math.min(yG - 10, yIn + 54);
-        if (input === 'sine') D.acSource(g, xs, ySrcTop + 2, xs, ySrcBot, { r: 14 });
-        else D.battery(g, xs, ySrcTop + 8, xs, ySrcBot - 8, { flip: Vin < 0 });
-        D.wire(g, [[xs, yIn], [xs, ySrcTop + 2]]);
+        if (input === 'sine') D.acSource(g, xs, ySrcTop + 2, xs, ySrcBot, { r: 14, v: vin, i: -iIn });
+        else D.battery(g, xs, ySrcTop + 8, xs, ySrcBot - 8, { flip: Vin < 0, v: vin, i: -iIn });
+        D.wire(g, [[xs, yIn], [xs, ySrcTop + 2]], { v: vin });
         D.wire(g, [[xs, ySrcBot], [xs, yG - 8]]);
         D.ground(g, xs, yG);
         D.label(g, 'V_{in}', xs + 20, (ySrcTop + ySrcBot) / 2 - 6, { size: fs - 1, bold: true, color: T.ink });
@@ -219,8 +230,9 @@
             return;
           }
           const yb = Math.min(yG - 26, yFrom + 32);
-          D.wire(g, [[x, yFrom], [x, yb - 9]]);
-          D.battery(g, x, Vref > 0 ? yb - 9 : yb + 9, x, Vref > 0 ? yb + 9 : yb - 9, {});
+          D.wire(g, [[x, yFrom], [x, yb - 9]], { v: Vref });
+          // the + plate is the first point: on top for a positive reference, at the bottom for a negative one
+          D.battery(g, x, Vref > 0 ? yb - 9 : yb + 9, x, Vref > 0 ? yb + 9 : yb - 9, { v: Math.abs(Vref), i: Vref > 0 ? iR1 : -iR1 });
           D.wire(g, [[x, yb + 9], [x, yG - 8]]);
           D.ground(g, x, yG);
           D.label(g, 'V_{ref}', x + 18, yb - 5, { size: fs - 2, bold: true, color: T.warn });
@@ -229,9 +241,9 @@
 
         const rl = Math.min(46, (ox - xs) * 0.35);
         if (circuit === 'comp') {
-          D.wire(g, [[xs, yIn], [ox, yIn]]);
+          D.wire(g, [[xs, yIn], [ox, yIn]], { v: vin });
           const xr = ox - (narrow ? 34 : 44);
-          D.wire(g, [[ox, pins.inM[1]], [xr, pins.inM[1]]]);
+          D.wire(g, [[ox, pins.inM[1]], [xr, pins.inM[1]]], { v: Vref });
           drawRef(xr, pins.inM[1]);
         } else if (circuit === 'non') {
           // input → R1 → + node; R2 from the + node over the top to the output; − to Vref
@@ -241,27 +253,27 @@
           D.wire(g, [[xn, yIn], [xn, yT], [xz, yT], [xz, oy]]);
           const r1x = (xs + xn) / 2 + 4;
           K.knock(g, r1x, yIn, rl + 6, 20);
-          D.resistor(g, r1x - rl / 2, yIn, r1x + rl / 2, yIn, { len: rl, color: T.analog });
+          D.resistor(g, r1x - rl / 2, yIn, r1x + rl / 2, yIn, { len: rl, color: T.analog, ohms: R1, v: iIn * R1, i: iIn });
           D.label(g, 'R_1 ' + U.ohm(R1), r1x, yIn - 16, { align: 'center', size: fs - 2, bold: true, color: T.analog });
           const r2x = (xn + xz) / 2;
           const r2l = Math.min(52, xz - xn - 20);
           K.knock(g, r2x, yT, r2l + 6, 20);
-          D.resistor(g, r2x - r2l / 2, yT, r2x + r2l / 2, yT, { len: r2l, color: T.accent });
+          D.resistor(g, r2x - r2l / 2, yT, r2x + r2l / 2, yT, { len: r2l, color: T.accent, ohms: R2, v: iIn * R2, i: iIn });
           D.label(g, 'R_2 ' + U.ohm(R2), r2x, yT - 16, { align: 'center', size: fs - 2, bold: true, color: T.accent });
           D.dot(g, xn, yIn, 3.2);
           const xr = ox - (narrow ? 40 : 52);
-          D.wire(g, [[ox, pins.inM[1]], [xr, pins.inM[1]]]);
+          D.wire(g, [[ox, pins.inM[1]], [xr, pins.inM[1]]], { v: Vref });
           drawRef(xr, pins.inM[1]);
         } else {
           // inverting: input to −; + node fed back from the output through R2 (along the bottom), R1 to Vref
-          D.wire(g, [[xs, yIn], [ox, yIn]]);
+          D.wire(g, [[xs, yIn], [ox, yIn]], { v: vin });
           const xn = ox - (narrow ? 20 : 24);
           const yB = yBot + (narrow ? 34 : 40);
           D.wire(g, [[ox, pins.inP[1]], [xn, pins.inP[1]], [xn, yB], [xz, yB], [xz, oy]]);
           const r2x = (xn + xz) / 2 + 4;
           const r2l = Math.min(52, xz - xn - 24);
           K.knock(g, r2x, yB, r2l + 6, 20);
-          D.resistor(g, r2x - r2l / 2, yB, r2x + r2l / 2, yB, { len: r2l, color: T.accent });
+          D.resistor(g, r2x - r2l / 2, yB, r2x + r2l / 2, yB, { len: r2l, color: T.accent, ohms: R2, v: vPlus - vout, i: -iR1 });
           D.label(g, 'R_2 ' + U.ohm(R2), r2x, yB + 17, { align: 'center', size: fs - 2, bold: true, color: T.accent });
           // R1 hangs from a point just left of the + node down to the reference
           const xr = xn - (narrow ? 30 : 36);
@@ -269,7 +281,7 @@
           D.wire(g, [[xn, yr0], [xr, yr0], [xr, yr1]]);
           const r1m = (yr0 + yr1) / 2 + 3, r1l = Math.min(34, yr1 - yr0 - 10);
           K.knock(g, xr, r1m, 20, r1l + 6);
-          D.resistor(g, xr, r1m - r1l / 2, xr, r1m + r1l / 2, { len: r1l, color: T.analog });
+          D.resistor(g, xr, r1m - r1l / 2, xr, r1m + r1l / 2, { len: r1l, color: T.analog, ohms: R1, v: vPlus - Vref, i: iR1 });
           D.label(g, 'R_1', xr - 13, r1m - 7, { align: 'right', size: fs - 2, bold: true, color: T.analog });
           D.label(g, U.ohm(R1), xr - 13, r1m + 8, { align: 'right', size: fs - 3, mono: true, color: T.analog });
           D.dot(g, xn, yr0, 3.2);

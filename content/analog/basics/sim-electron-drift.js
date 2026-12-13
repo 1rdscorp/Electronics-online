@@ -363,7 +363,8 @@ EL.sim('electron-drift', {
       const path = [[bx - 12, ly1], [lx0, ly1], [lx0, ly0], [lx1, ly0], [lx1, ly1], [bx + 12, ly1]];
       D.wire(g, [[bx - 12, ly1], [lx0, ly1], [lx0, ly0], [s0, ly0]], { width: 2 });
       D.wire(g, [[s1, ly0], [lx1, ly0], [lx1, ly1], [bx + 12, ly1]], { width: 2 });
-      D.wire(g, [[s0, ly0], [s1, ly0]], { width: 5, color: T.copper });
+      // the magnified sample: to the meter it is the load, so the cell's whole voltage is across it
+      D.wire(g, [[s0, ly0], [s1, ly0]], { width: 5, color: T.copper, overlay: true });
       D.battery(g, bx - 12, ly1, bx + 12, ly1, {});
       D.label(g, ctx.fmt(V, 'V'), bx + 20, ly1 - 13, { size: 12, bold: true, mono: true, color: T.ink });
       if (V > 0) D.flow(g, path, loopPhase, { spacing: 18, r: 3 });

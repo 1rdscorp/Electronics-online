@@ -55,6 +55,23 @@
         const vp = (v2 * R4()) / (R3 + R4());
         return { v1, v2, vp, ideal, out: K.clamp(ideal, -K.VSAT, K.VSAT) };
       }
+      /** What the multimeter reads: DC = average over a hum cycle, AC = rms of the rest (all from at()). */
+      function meterVals() {
+        const N = 64, r2 = R2(), r4 = R4();
+        const rows = [];
+        for (let k = 0; k < N; k++) {
+          const s = at(k / (N * FH));
+          const vm = s.v1 + ((s.out - s.v1) * R1) / (R1 + r2); // no current flows into the − input
+          const i1 = (s.v1 - vm) / R1, i2 = s.v2 / (R3 + r4);
+          rows.push({ v1: s.v1, v2: s.v2, vp: s.vp, vm, out: s.out, i1, i2, isrc: i1 + i2 });
+        }
+        const m = {};
+        Object.keys(rows[0]).forEach((q) => {
+          const dc = rows.reduce((a, r) => a + r[q], 0) / N;
+          m[q] = { dc, ac: Math.sqrt(rows.reduce((a, r) => a + (r[q] - dc) * (r[q] - dc), 0) / N) };
+        });
+        return m;
+      }
       function summary() {
         const k = coef();
         const base = k.Ad * Vd + k.Acm * Vcm;
@@ -105,13 +122,19 @@
         const xs = b.x + (narrow ? 22 : 40); // common-mode source
         const yJ = (yM + y2) / 2;
         const mm = Math.abs(err) > 0.005;
+        const mv = meterVals();
+        const r2 = R2(), r4 = R4();
+        const node = (q) => ({ v: q.dc, vac: q.ac });
 
         // wires
         D.wire(g, [[xb, yM], [xIn, yM], [xnM, yM], [ox, yM]]);
         D.wire(g, [[xnM, yM], [xnM, yF], [xo, yF], [xo, pins.out[1]]]);
-        D.wire(g, [pins.out, [xOutT - 4, pins.out[1]]]);
+        D.wire(g, [pins.out, [xOutT - 4, pins.out[1]]], node(mv.out));
         D.wire(g, [[xb, y2], [xIn, y2], [xnP, y2]]);
-        D.wire(g, [[xnP, y2], [xnP, pins.inP[1]], [ox, pins.inP[1]]]);
+        D.wire(g, [[xnP, y2], [xnP, pins.inP[1]], [ox, pins.inP[1]]], node(mv.vp));
+        D.meterWire(g, [[ox - 6, yM], [ox, yM]], node(mv.vm));
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: K.VCC });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -K.VCC });
         const yG = Math.min(b.y + b.h - 26, y2 + (narrow ? 62 : 80));
         D.wire(g, [[xnP, y2], [xnP, yG]]);
         D.ground(g, xnP, yG + 8);
@@ -123,37 +146,38 @@
         const rl = Math.min(54, xnM - xIn - 24);
         const r1x = (xIn + xnM) / 2;
         K.knock(g, r1x, yM, rl + 6, 20);
-        D.resistor(g, r1x - rl / 2, yM, r1x + rl / 2, yM, { len: rl, color: T.analog });
+        D.resistor(g, r1x - rl / 2, yM, r1x + rl / 2, yM, { len: rl, color: T.analog, ohms: R1, v: mv.i1.dc * R1, i: mv.i1.dc, vac: mv.i1.ac * R1, iac: mv.i1.ac });
         D.label(g, 'R_1 ' + U.ohm(R1), r1x, yM - 17, { align: 'center', size: fs - 1.5, bold: true, color: T.analog });
         const r3x = (xIn + xnP) / 2 - 6;
         K.knock(g, r3x, y2, rl + 6, 20);
-        D.resistor(g, r3x - rl / 2, y2, r3x + rl / 2, y2, { len: rl, color: T.analog });
+        D.resistor(g, r3x - rl / 2, y2, r3x + rl / 2, y2, { len: rl, color: T.analog, ohms: R3, v: mv.i2.dc * R3, i: mv.i2.dc, vac: mv.i2.ac * R3, iac: mv.i2.ac });
         D.label(g, 'R_3 ' + U.ohm(R3), r3x, y2 + 18, { align: 'center', size: fs - 1.5, bold: true, color: T.analog });
         const rfx = (xnM + xo) / 2;
         const rfl = Math.min(60, xo - xnM - 24);
         K.knock(g, rfx, yF, rfl + 6, 20);
-        D.resistor(g, rfx - rfl / 2, yF, rfx + rfl / 2, yF, { len: rfl, color: T.accent });
+        D.resistor(g, rfx - rfl / 2, yF, rfx + rfl / 2, yF, { len: rfl, color: T.accent, ohms: r2, v: mv.i1.dc * r2, i: mv.i1.dc, vac: mv.i1.ac * r2, iac: mv.i1.ac });
         D.label(g, 'R_2 ' + U.ohm(R2()), rfx, yF - 17, { align: 'center', size: fs - 1.5, bold: true, color: T.accent });
         const r4y = (y2 + yG) / 2 + 2;
         const r4l = Math.min(44, yG - y2 - 16);
         K.knock(g, xnP, r4y, 20, r4l + 6);
-        D.resistor(g, xnP, r4y - r4l / 2, xnP, r4y + r4l / 2, { len: r4l, color: mm ? T.warn : T.accent });
+        D.resistor(g, xnP, r4y - r4l / 2, xnP, r4y + r4l / 2, { len: r4l, color: mm ? T.warn : T.accent, ohms: r4, v: mv.i2.dc * r4, i: mv.i2.dc, vac: mv.i2.ac * r4, iac: mv.i2.ac });
         D.label(g, 'R_4 ' + U.ohm(R4()), xnP + 14, r4y - 7, { size: fs - 1.5, bold: true, color: mm ? T.warn : T.accent });
         if (mm) D.label(g, (err > 0 ? '+' : '−') + Math.abs(err).toFixed(1) + ' % error', xnP + 14, r4y + 9, { size: fs - 2.5, bold: true, color: T.warn });
 
         // the sensor: common-mode source and two half-batteries of Vd/2
         const s0 = at(0);
         const yb1 = (yM + yJ) / 2, yb2 = (yJ + y2) / 2;
-        D.wire(g, [[xb, yM], [xb, yb1 - 8]]);
-        D.wire(g, [[xb, yb1 + 8], [xb, yb2 - 8]]);
-        D.wire(g, [[xb, yb2 + 8], [xb, y2]]);
+        const mid = { v: Vcm, vac: hum / Math.SQRT2 };
+        D.wire(g, [[xb, yM], [xb, yb1 - 8]], node(mv.v1));
+        D.wire(g, [[xb, yb1 + 8], [xb, yb2 - 8]], mid);
+        D.wire(g, [[xb, yb2 + 8], [xb, y2]], node(mv.v2));
         // V1 = Vcm − Vd/2 (the + plate faces the middle), V2 = Vcm + Vd/2 (the + plate faces V2)
-        D.battery(g, xb, yb1 + 8, xb, yb1 - 8, {});
-        D.battery(g, xb, yb2 + 8, xb, yb2 - 8, {});
-        D.wire(g, [[xb, yJ], [xs, yJ], [xs, yJ + 22]]);
+        D.battery(g, xb, yb1 + 8, xb, yb1 - 8, { v: Vd / 2, i: mv.i1.dc, iac: mv.i1.ac });
+        D.battery(g, xb, yb2 + 8, xb, yb2 - 8, { v: Vd / 2, i: -mv.i2.dc, iac: mv.i2.ac });
+        D.wire(g, [[xb, yJ], [xs, yJ], [xs, yJ + 22]], mid);
         D.dot(g, xb, yJ, 3);
         const ys0 = yJ + 22, ys1 = Math.min(b.y + b.h - 40, yJ + 74);
-        D.acSource(g, xs, ys0, xs, ys1, { r: 15 });
+        D.acSource(g, xs, ys0, xs, ys1, { r: 15, v: Vcm, vac: hum / Math.SQRT2, i: -mv.isrc.dc, iac: mv.isrc.ac });
         D.wire(g, [[xs, ys1], [xs, ys1 + 6]]);
         D.ground(g, xs, ys1 + 14);
         D.label(g, 'V_d/2', xb + 14, yb1, { size: fs - 2.5, bold: true, color: T.muted });

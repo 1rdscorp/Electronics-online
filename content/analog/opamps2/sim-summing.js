@@ -100,11 +100,14 @@
         // wires
         ys.forEach((y, k) => {
           D.wire(g, [[xT + 4, y], [xn, y]]);
+          D.meterWire(g, [[xT + 4, y], [xT + 10, y]], { v: s.v[k] }); // the input terminal, for the multimeter
         });
         D.wire(g, [[xn, y3], [xn, yF], [xo, yF], [xo, oy]]);
-        D.wire(g, [[xn, y2], [ox, y2]]);
+        D.wire(g, [[xn, y2], [ox, y2]], { v: s.vn });
         const pins = D.opamp(g, ox, oy, { w: tw, h: th, vcc: 15 });
-        D.wire(g, [pins.out, [xOutT - 4, oy]]);
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: K.VCC });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -K.VCC });
+        D.wire(g, [pins.out, [xOutT - 4, oy]], { v: s.out });
         const xg = ox - 14;
         D.wire(g, [pins.inP, [xg, pins.inP[1]], [xg, pins.inP[1] + 14]]);
         D.ground(g, xg, pins.inP[1] + 22);
@@ -114,13 +117,13 @@
         ys.forEach((y, k) => {
           const xm = (xT + xn) / 2 - 4;
           K.knock(g, xm, y, rl + 6, 20);
-          D.resistor(g, xm - rl / 2 - 2, y, xm + rl / 2 + 2, y, { len: rl, color: T.analog });
+          D.resistor(g, xm - rl / 2 - 2, y, xm + rl / 2 + 2, y, { len: rl, color: T.analog, ohms: R[k], v: s.v[k] - s.vn, i: s.I[k] });
           D.label(g, 'R_' + (k + 1) + ' = ' + U.ohm(R[k]), xm, y - 17, { align: 'center', size: fs - 1, bold: true, color: T.analog });
         });
         const xfm = (xn + xo) / 2;
         const rfl = Math.min(64, xo - xn - 30);
         K.knock(g, xfm, yF, rfl + 6, 20);
-        D.resistor(g, xfm - rfl / 2 - 2, yF, xfm + rfl / 2 + 2, yF, { len: rfl, color: T.accent });
+        D.resistor(g, xfm - rfl / 2 - 2, yF, xfm + rfl / 2 + 2, yF, { len: rfl, color: T.accent, ohms: Rf, v: s.vn - s.out, i: s.If });
         D.label(g, 'R_f = ' + U.ohm(Rf), xfm, yF - 18, { align: 'center', size: fs - 1, bold: true, color: T.accent });
 
         // moving charges: each input branch, the bus segments (running sums) and Rf

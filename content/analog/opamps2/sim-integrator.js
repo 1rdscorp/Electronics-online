@@ -93,6 +93,8 @@
         const ox = b.x + b.w * (narrow ? 0.46 : 0.44);
         const oy = b.y + b.h * (narrow ? 0.72 : rf === 'none' ? 0.66 : 0.72);
         const pins = D.opamp(g, ox, oy, { w: tw, h: th, vcc: 15 });
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: K.VCC });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -K.VCC });
         const yIn = pins.inM[1];
         const xn = ox - (narrow ? 22 : 30);
         const xs = b.x + (narrow ? 28 : 40);
@@ -104,13 +106,16 @@
         const yRf = yC - (narrow ? 50 : 58);
         const ySw = (hasRf ? yRf : yC) - (narrow ? 46 : 52);
         const xm = (xn + xo2) / 2;
+        const pg = 6; // half gap between the plates of C
         // wires
         D.wire(g, [[xs, yIn], [xn, yIn], [ox, yIn]]);
         D.wire(g, [[pins.inP[0], pins.inP[1]], [pins.inP[0] - 14, pins.inP[1]], [pins.inP[0] - 14, yG - 8]]);
         D.ground(g, pins.inP[0] - 14, yG);
         D.wire(g, [[xn, yIn], [xn, ySw], [xo2, ySw], [xo2, oy], [pins.out[0], oy]]);
-        D.wire(g, [[xo2, oy], [xOutT - 4, oy]]);
-        D.wire(g, [[xn, yC], [xo2, yC]]);
+        D.wire(g, [[xo2, oy], [xOutT - 4, oy]], { v: s.vo });
+        // the row of C stops inside the capacitor's knock-out (±pg + 3), so the meter sees no short across C
+        D.wire(g, [[xn, yC], [xm - pg - 1, yC]]);
+        D.wire(g, [[xm + pg + 1, yC], [xo2, yC]]);
         if (hasRf) D.wire(g, [[xn, yRf], [xo2, yRf]]);
         D.dot(g, xn, yIn, 3.2);
         D.dot(g, xn, yC, 3);
@@ -123,9 +128,9 @@
         // source (battery, + on top for a positive input)
         const ySrc1 = yIn + 16, ySrc2 = Math.min(yG - 14, yIn + 56);
         K.knock(g, xs, (ySrc1 + ySrc2) / 2, 30, ySrc2 - ySrc1);
-        D.wire(g, [[xs, yIn], [xs, ySrc1]]);
-        D.battery(g, xs, (ySrc1 + ySrc2) / 2 - 7, xs, (ySrc1 + ySrc2) / 2 + 7, { flip: Vin < 0 });
-        D.wire(g, [[xs, ySrc1], [xs, (ySrc1 + ySrc2) / 2 - 7]]);
+        D.wire(g, [[xs, yIn], [xs, ySrc1]], { v: Vin });
+        D.battery(g, xs, (ySrc1 + ySrc2) / 2 - 7, xs, (ySrc1 + ySrc2) / 2 + 7, { flip: Vin < 0, v: Vin, i: -s.iR });
+        D.wire(g, [[xs, ySrc1], [xs, (ySrc1 + ySrc2) / 2 - 7]], { v: Vin });
         D.wire(g, [[xs, (ySrc1 + ySrc2) / 2 + 7], [xs, yG - 8]]);
         D.ground(g, xs, yG);
         D.label(g, 'V_{in}', xs + 20, (ySrc1 + ySrc2) / 2 - 8, { size: fs - 0.5, bold: true });
@@ -134,10 +139,9 @@
         const rx = (xs + xn) / 2;
         const rl = Math.min(44, (xn - xs) * 0.45);
         K.knock(g, rx, yIn, rl + 6, 20);
-        D.resistor(g, rx - rl / 2, yIn, rx + rl / 2, yIn, { len: rl, color: T.analog });
+        D.resistor(g, rx - rl / 2, yIn, rx + rl / 2, yIn, { len: rl, color: T.analog, ohms: R, v: s.iR * R, i: s.iR });
         D.label(g, 'R ' + U.ohm(R), rx, yIn - 17, { align: 'center', size: fs - 2, bold: true, color: T.analog });
         // C with its charge
-        const pg = 6; // half gap between plates
         K.knock(g, xm, yC, 2 * pg + 6, 36);
         g.save();
         g.strokeStyle = T.ink;
@@ -147,8 +151,8 @@
         g.moveTo(xm + pg, yC - 15); g.lineTo(xm + pg, yC + 15);
         g.stroke();
         g.restore();
-        D.wire(g, [[xn, yC], [xm - pg, yC]]);
-        D.wire(g, [[xm + pg, yC], [xo2, yC]]);
+        D.wire(g, [[xn, yC], [xm - pg, yC]], { v: s.vn });
+        D.wire(g, [[xm + pg, yC], [xo2, yC]], { v: s.vo });
         const nq = Math.round(Math.min(1, Math.abs(Vc) / K.VSAT) * 5);
         for (let k = 0; k < nq; k++) {
           const yy = yC - 12 + (k * 24) / 4;
@@ -161,13 +165,13 @@
         if (hasRf) {
           const fl = Math.min(44, (xo2 - xn) * 0.4);
           K.knock(g, xm, yRf, fl + 6, 20);
-          D.resistor(g, xm - fl / 2, yRf, xm + fl / 2, yRf, { len: fl, color: T.analog });
+          D.resistor(g, xm - fl / 2, yRf, xm + fl / 2, yRf, { len: fl, color: T.analog, ohms: Rf(), v: Vc, i: s.iF });
           D.label(g, 'R_f ' + U.ohm(Rf()), xm, yRf - 17, { align: 'center', size: fs - 2, bold: true, color: T.analog });
         }
         // reset switch
         const swl = 30;
         K.knock(g, xm, ySw, swl + 8, 26);
-        D.switch(g, xm - swl / 2, ySw, xm + swl / 2, ySw, { closed: resetLeft > 0, len: swl, color: resetLeft > 0 ? T.bad : T.muted });
+        D.switch(g, xm - swl / 2, ySw, xm + swl / 2, ySw, { closed: resetLeft > 0, len: swl, color: resetLeft > 0 ? T.bad : T.muted, v: Vc, i: s.iS });
         D.label(g, resetLeft > 0 ? 'reset (closed)' : 'reset switch', xm, ySw - 18, { align: 'center', size: fs - 3, bold: true, color: resetLeft > 0 ? T.bad : T.muted });
         // node voltage
         const nodeCol = s.sat ? T.bad : T.good;

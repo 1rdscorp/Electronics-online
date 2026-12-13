@@ -16,6 +16,15 @@
   const GBW = 1e6; // op-amp gain-bandwidth product (741-class)
   const VSAT = 13;
   const DBMIN = -80, DBMAX = 20;
+  // complex arithmetic for the multimeter's phasor solve
+  const cre = (x) => ({ re: x, im: 0 });
+  const cadd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+  const csub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+  const cmul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+  const cdiv = (a, b) => {
+    const d = b.re * b.re + b.im * b.im || 1e-300;
+    return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
+  };
 
   const TYPE_NAMES = { lp: 'LOW-PASS', hp: 'HIGH-PASS', bp: 'BAND-PASS (multiple feedback)', notch: 'NOTCH (input − band-pass)' };
 
@@ -48,6 +57,8 @@
       let plotRects = null;
       let cache = null; // derived design, recomputed on change
       let sqCache = null;
+      let mvCache = null; // the multimeter's rms values, recomputed when the design, test frequency or wave changes
+      let meter = null; // those values while the schematic is drawn
 
       /* ------------------------------------------------------------ model */
       const isLH = () => type === 'lp' || type === 'hp';
@@ -95,6 +106,132 @@
         return { C, R1, R2, R3 };
       }
 
+      /* ------------------------------------------------------------ multimeter */
+      /** The parts of one drawn stage, in drawing order: first series part s1, second s2, shunt sh, feedback fb. */
+      function stageNet(st) {
+        const R = (val) => ({ R: true, val }), C = (val) => ({ R: false, val });
+        if (st.kind === 'lp1') return { s1: R(10e3), sh: C(1 / (TAU * st.f0 * 10e3)) };
+        if (st.kind === 'hp1') return { s1: C(10e-9), sh: R(1 / (TAU * st.f0 * 10e-9)) };
+        const v = skValues(st);
+        const net = st.kind === 'lp' ? { s1: R(v.R1), s2: R(v.R2), sh: C(v.C2), fb: C(v.C1) } : { s1: C(v.C1), s2: C(v.C2), sh: R(v.R2), fb: R(v.R1) };
+        if (form === 'equal') Object.assign(net, { Ri: v.Ri, Rf: v.Rf });
+        return net;
+      }
+      const adm = (p, w) => (p.R ? cre(1 / p.val) : { re: 0, im: w * p.val });
+      /** Response of stage k alone, with the op-amp's own bandwidth for a high-pass, as in design(). */
+      function stageResp(k, ff) {
+        const st = cache.stages[k];
+        const h = K.stageH(st, ff);
+        return type === 'hp' ? cdiv(h, { re: 1, im: ff / (GBW / Math.max(1, st.gain || 1)) }) : h;
+      }
+      /** Fourier coefficients (peak phasors, sine reference) of one period of samples. */
+      function harmonic(ys, n) {
+        let re = 0, im = 0;
+        ys.forEach((y, k) => {
+          const a = (TAU * n * k) / ys.length;
+          re += y * Math.cos(a);
+          im -= y * Math.sin(a);
+        });
+        return { re: (2 * re) / ys.length, im: (2 * im) / ys.length };
+      }
+      /**
+       * rms of every node and part for the scope's signal (1 V peak sine or ±1 V square at the test frequency), summed
+       * over its harmonics. Each stage is solved with its input and output known; a clipped output is taken from the
+       * scope trace itself.
+       */
+      function meterVals() {
+        if (mvCache && mvCache.design === cache && mvCache.f === f && mvCache.wave === wave) return mvCache.vals;
+        const acc = {};
+        const add = (key, z) => (acc[key] = (acc[key] || 0) + (z.re * z.re + z.im * z.im) / 2);
+        // the harmonics: n, input phasor X and, for a clipped output, the output phasor from the trace
+        const list = [];
+        let trace = null;
+        if (wave === 'sine') {
+          const h = H(f);
+          if (K.cabs(h) > VSAT) {
+            const mag = K.cabs(h), pa = K.carg(h) * RAD;
+            trace = Array.from({ length: 256 }, (_, k) => K.clamp(mag * Math.sin((TAU * k) / 256 + pa), -VSAT, VSAT));
+          }
+          for (let n = 1; n <= (trace ? 127 : 1); n++) list.push({ n, X: { re: 0, im: n === 1 ? -1 : 0 } });
+        } else {
+          const pts = squareTrace();
+          if (pts.some((p) => Math.abs(p[1]) >= VSAT - 1e-9)) trace = pts.slice(0, pts.length / 2).map((p) => p[1]);
+          for (let n = 1; n <= 999; n++) {
+            if (n % 2 || (trace && n < trace.length / 2)) list.push({ n, X: { re: 0, im: n % 2 ? -4 / (Math.PI * n) : 0 } });
+          }
+        }
+        list.forEach(({ n, X }) => {
+          const fn = n * f, w = TAU * fn;
+          const forced = trace && n < trace.length / 2 ? harmonic(trace, n) : null;
+          add('in', X);
+          if (type === 'bp') {
+            const m = mfbValues();
+            const Vo = forced || cmul(X, stageResp(0, fn));
+            const G1 = cre(1 / m.R1), G2 = cre(1 / m.R2), G3 = cre(1 / m.R3), Yc = { re: 0, im: w * m.C };
+            // KCL at the − input (N) and at node A, with no current into the op-amp
+            const a11 = Yc, a12 = cmul(cre(-1), cadd(Yc, G3)), b1 = cmul(cre(-1), cmul(G3, Vo));
+            const a21 = cmul(cre(-1), cadd(cadd(G1, G2), cadd(Yc, Yc))), a22 = Yc, b2 = cmul(cre(-1), cadd(cmul(G1, X), cmul(Yc, Vo)));
+            const det = csub(cmul(a11, a22), cmul(a12, a21));
+            const VA = cdiv(csub(cmul(b1, a22), cmul(a12, b2)), det);
+            const VN = cdiv(csub(cmul(a11, b2), cmul(b1, a21)), det);
+            const parts = { R1: [csub(X, VA), G1], C2: [csub(VA, VN), Yc], R2: [VA, G2], R3: [csub(VN, Vo), G3], C1: [csub(VA, Vo), Yc] };
+            Object.keys(parts).forEach((k) => {
+              add(k + '.v', parts[k][0]);
+              add(k + '.i', cmul(parts[k][0], parts[k][1]));
+            });
+            add('A', VA);
+            add('N', VN);
+            add('out', Vo);
+            return;
+          }
+          let Vi = X;
+          cache.stages.forEach((st, k) => {
+            const net = stageNet(st);
+            const last = k === cache.stages.length - 1;
+            const Vo = last && forced ? forced : cmul(Vi, stageResp(k, fn));
+            const pre = k + '.';
+            const part = (key, v, Y) => {
+              add(pre + key + '.v', v);
+              add(pre + key + '.i', cmul(v, Y));
+            };
+            const Y1 = adm(net.s1, w), Ysh = adm(net.sh, w);
+            if (net.s2) {
+              const Y2 = adm(net.s2, w), Yfb = adm(net.fb, w);
+              // KCL at the + input (B) and at node A, with the output known
+              const m = cdiv(cadd(Y2, Ysh), Y2);
+              const VB = cdiv(cadd(cmul(Y1, Vi), cmul(Yfb, Vo)), csub(cmul(m, cadd(cadd(Y1, Y2), Yfb)), Y2));
+              const VA = cmul(m, VB);
+              part('s1', csub(Vi, VA), Y1);
+              part('s2', csub(VA, VB), Y2);
+              part('sh', VB, Ysh);
+              part('fb', csub(VA, Vo), Yfb);
+              add(pre + 'A', VA);
+              add(pre + 'B', VB);
+            } else {
+              const VB = cdiv(cmul(Y1, Vi), cadd(Y1, Ysh));
+              part('s1', csub(Vi, VB), Y1);
+              part('sh', VB, Ysh);
+              add(pre + 'B', VB);
+            }
+            if (net.Rf) {
+              const Vm = cmul(Vo, cre(net.Ri / (net.Ri + net.Rf)));
+              part('Rf', csub(Vo, Vm), cre(1 / net.Rf));
+              part('Ri', Vm, cre(1 / net.Ri));
+              add(pre + 'm', Vm);
+            }
+            add(pre + 'out', Vo);
+            Vi = Vo;
+          });
+        });
+        const vals = {};
+        Object.keys(acc).forEach((k) => (vals[k] = Math.sqrt(acc[k])));
+        mvCache = { design: cache, f, wave, vals };
+        return vals;
+      }
+      /** Multimeter options for a part (key) and a node (wire potential). */
+      const mPart = (key, p) => Object.assign(p.R ? { ohms: p.val } : { i: 0 }, { vac: meter[key + '.v'], iac: meter[key + '.i'] });
+      const mNode = (key) => ({ vac: meter[key] });
+
       /* ------------------------------------------------------------ layout */
       function layout() {
         const W = c.W, H_ = c.H;
@@ -129,10 +266,10 @@
 
       /* ------------------------------------------------------------ schematic pieces */
       const colOf = (k) => (k === 'R' ? 'analog' : 'good');
-      function part(T, kind, x1, y1, x2, y2, s) {
+      function part(T, kind, x1, y1, x2, y2, s, o) {
         const len = Math.hypot(x2 - x1, y2 - y1);
-        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, { len: Math.min(40 * s, len - 6), color: T.analog, width: 2.2 });
-        else D.capacitor(g, x1, y1, x2, y2, { color: T.good, gap: 8 * s, plate: 11 * s });
+        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, Object.assign({ len: Math.min(40 * s, len - 6), color: T.analog, width: 2.2 }, o));
+        else D.capacitor(g, x1, y1, x2, y2, Object.assign({ color: T.good, gap: 8 * s, plate: 11 * s }, o));
       }
       function lab(T, txt, x, y, kind, s, align) {
         D.label(g, txt, x, y, { size: Math.max(10, 12 * s), bold: true, color: T[colOf(kind)], align: align || 'center' });
@@ -152,8 +289,12 @@
        * One stage: kind 'lp'|'hp' second order (Sallen-Key), 'lp1'|'hp1' first order. Box (x, y, w, h).
        * Returns the input and output points.
        */
-      function drawStage(T, st, x, y, w, h, s, showIn, showOut, names) {
+      function drawStage(T, st, x, y, w, h, s, showIn, showOut, names, k) {
         const wc = T.wire;
+        const net = stageNet(st);
+        const pre = (k || 0) + '.';
+        const mp = (key) => mPart(pre + key, net[key]);
+        const mn = (key) => mNode(pre + key);
         const second = st.kind === 'lp' || st.kind === 'hp';
         const equal = second && form === 'equal';
         const opW = 50 * s, opH = 50 * s;
@@ -172,51 +313,52 @@
         const shu = isLP ? 'C' : 'R';
         const fs = Math.max(10, 12 * s);
         if (showIn) term(T, xin, yP);
+        D.meterWire(g, [[xin, yP], [xin + 2, yP]], k ? mNode('0.out') : mNode('in')); // the input terminal
         // series parts, labels above the line
         if (second) {
-          part(T, ser, xin + 2, yP, xA, yP, s);
-          part(T, ser, xA, yP, xB, yP, s);
+          part(T, ser, xin + 2, yP, xA, yP, s, mp('s1'));
+          part(T, ser, xA, yP, xB, yP, s, mp('s2'));
           lab(T, ser + names[0], (xin + xA) / 2, yP - 15 * s, ser, s);
           lab(T, ser + names[1], (xA + xB) / 2, yP - 15 * s, ser, s);
         } else {
-          part(T, ser, xin + 2, yP, xB, yP, s);
+          part(T, ser, xin + 2, yP, xB, yP, s, mp('s1'));
           lab(T, ser, (xin + xB) / 2, yP - 15 * s, ser, s);
         }
-        D.wire(g, [[xB, yP], pins.inP], { color: wc, width: 2 });
+        D.wire(g, [[xB, yP], pins.inP], Object.assign({ color: wc, width: 2 }, mn('B')));
         // shunt part from the + input node to ground
         const yGnd = yP + 46 * s;
-        part(T, shu, xB, yP, xB, yGnd, s);
+        part(T, shu, xB, yP, xB, yGnd, s, mp('sh'));
         lab(T, shu + (second ? names[1] : ''), xB - (shu === 'C' ? 16 : 11) * s, (yP + yGnd) / 2, shu, s, 'right');
         D.ground(g, xB, yGnd + 8);
         D.dot(g, xB, yP, 3, wc);
         // second order: the feedback part runs along the top, from node A to the output
         if (second) {
           const yTop = yc - opH / 2 - 20 * s;
-          D.wire(g, [[xA, yP], [xA, yTop]], { color: wc, width: 2 });
+          D.wire(g, [[xA, yP], [xA, yTop]], Object.assign({ color: wc, width: 2 }, mn('A')));
           const mid = (xA + xOc) / 2;
           const half = Math.min(30 * s, (xOc - xA) / 2 - 4);
-          D.wire(g, [[xA, yTop], [mid - half, yTop]], { color: wc, width: 2 });
-          part(T, shu, mid - half, yTop, mid + half, yTop, s);
-          D.wire(g, [[mid + half, yTop], [xOc, yTop], [xOc, yc]], { color: wc, width: 2 });
+          D.wire(g, [[xA, yTop], [mid - half, yTop]], Object.assign({ color: wc, width: 2 }, mn('A')));
+          part(T, shu, mid - half, yTop, mid + half, yTop, s, mp('fb'));
+          D.wire(g, [[mid + half, yTop], [xOc, yTop], [xOc, yc]], Object.assign({ color: wc, width: 2 }, mn('out')));
           lab(T, shu + names[0], mid, yTop - 15 * s, shu, s);
           D.dot(g, xA, yP, 3, wc);
         }
         // negative feedback: a wire (follower) or the Rf / Ri divider that sets the gain K
         const yFb = yc + opH / 2 + 12 * s;
         if (equal) {
-          D.wire(g, [pins.inM, [xm, pins.inM[1]], [xm, yFb]], { color: wc, width: 2 });
-          part(T, 'R', xOc, yFb, xm, yFb, s * 0.8);
-          D.wire(g, [[xOc, yFb], [xOc, yc]], { color: wc, width: 2 });
+          D.wire(g, [pins.inM, [xm, pins.inM[1]], [xm, yFb]], Object.assign({ color: wc, width: 2 }, mn('m')));
+          part(T, 'R', xOc, yFb, xm, yFb, s * 0.8, mPart(pre + 'Rf', { R: true, val: net.Rf }));
+          D.wire(g, [[xOc, yFb], [xOc, yc]], Object.assign({ color: wc, width: 2 }, mn('out')));
           D.label(g, 'R_f', (xm + xOc) / 2 + 8 * s, yFb + 15 * s, { size: fs - 1, bold: true, color: T.analog, align: 'left' });
           const yRi = yFb + 30 * s;
-          part(T, 'R', xm, yFb, xm, yRi, s * 0.75);
+          part(T, 'R', xm, yFb, xm, yRi, s * 0.75, mPart(pre + 'Ri', { R: true, val: net.Ri }));
           D.label(g, 'R_i', xm + 8 * s, (yFb + yRi) / 2 + 4 * s, { size: fs - 1, bold: true, color: T.analog, align: 'left' });
           D.ground(g, xm, yRi + 8);
           D.dot(g, xm, yFb, 3, wc);
         } else {
-          D.wire(g, [pins.inM, [xm, pins.inM[1]], [xm, yFb], [xOc, yFb], [xOc, yc]], { color: wc, width: 2 });
+          D.wire(g, [pins.inM, [xm, pins.inM[1]], [xm, yFb], [xOc, yFb], [xOc, yc]], Object.assign({ color: wc, width: 2 }, mn('out')));
         }
-        D.wire(g, [pins.out, [xo, yc]], { color: wc, width: 2 });
+        D.wire(g, [pins.out, [xo, yc]], Object.assign({ color: wc, width: 2 }, mn('out')));
         D.dot(g, xOc, yc, 3, wc);
         if (showOut) term(T, xo, yc);
         return { inp: [xin, yP], out: [xo, yc], outLab: showOut ? [xOc + 5 * s, yc - 15 * s] : null };
@@ -235,14 +377,17 @@
         const xN = xop - 14;
         const xo = b.x + b.w - 12;
         const xfb = pins.out[0] + 10;
+        const m = mfbValues();
+        const mp = (key) => mPart(key, key[0] === 'R' ? { R: true, val: m[key] } : { R: false, val: m.C });
         term(T, xin, yM);
-        part(T, 'R', xin + 2, yM, xA, yM, s);
+        D.meterWire(g, [[xin, yM], [xin + 2, yM]], mNode('in')); // the input terminal
+        part(T, 'R', xin + 2, yM, xA, yM, s, mp('R1'));
         lab(T, 'R_1', (xin + xA) / 2, yM + 18, 'R', s);
-        part(T, 'C', xA, yM, xN, yM, s);
+        part(T, 'C', xA, yM, xN, yM, s, mp('C2'));
         lab(T, 'C_2', (xA + xN) / 2, yM + 20, 'C', s);
-        D.wire(g, [[xN, yM], pins.inM], { color: wc, width: 2 });
+        D.wire(g, [[xN, yM], pins.inM], Object.assign({ color: wc, width: 2 }, mNode('N')));
         const yG = Math.min(b.y + b.h - 14, yM + 52 * s);
-        part(T, 'R', xA, yM, xA, yG, s);
+        part(T, 'R', xA, yM, xA, yG, s, mp('R2'));
         lab(T, 'R_2', xA - 10, (yM + yG) / 2, 'R', s, 'right');
         D.ground(g, xA, yG + 8);
         // + input to ground
@@ -250,14 +395,14 @@
         D.ground(g, xop - 10, pins.inP[1] + 20);
         // two feedback paths
         const y1 = yc - opH / 2 - 16 * s, y2 = y1 - 34 * s;
-        D.wire(g, [[xN, yM], [xN, y1]], { color: wc, width: 2 });
-        part(T, 'R', xN, y1, xfb, y1, s);
+        D.wire(g, [[xN, yM], [xN, y1]], Object.assign({ color: wc, width: 2 }, mNode('N')));
+        part(T, 'R', xN, y1, xfb, y1, s, mp('R3'));
         lab(T, 'R_3', (xN + xfb) / 2, y1 - 16, 'R', s);
-        D.wire(g, [[xA, yM], [xA, y2]], { color: wc, width: 2 });
-        part(T, 'C', xA, y2, xfb, y2, s);
+        D.wire(g, [[xA, yM], [xA, y2]], Object.assign({ color: wc, width: 2 }, mNode('A')));
+        part(T, 'C', xA, y2, xfb, y2, s, mp('C1'));
         lab(T, 'C_1', (xA + xfb) / 2, y2 - 18, 'C', s);
-        D.wire(g, [[xfb, y2], [xfb, yc]], { color: wc, width: 2 });
-        D.wire(g, [pins.out, [xo, yc]], { color: wc, width: 2 });
+        D.wire(g, [[xfb, y2], [xfb, yc]], Object.assign({ color: wc, width: 2 }, mNode('out')));
+        D.wire(g, [pins.out, [xo, yc]], Object.assign({ color: wc, width: 2 }, mNode('out')));
         [[xA, yM], [xN, yM], [xfb, y1], [xfb, yc]].forEach((p) => D.dot(g, p[0], p[1], 3, wc));
         term(T, xo, yc);
         return { inp: [xin, yM], out: [xo, yc], outLab: [xfb + 5, yc - 15] };
@@ -314,6 +459,7 @@
         const sub = isLH() ? (order === 1 ? ' — 1st order' : ' — ' + (order === 2 ? '2nd' : '4th') + '-order Sallen-Key, ' + (form === 'equal' ? 'equal-component' : 'unity-gain')) : '';
         K.panel(g, b.x, b.y, b.w, b.h, { title: name + sub });
         const inner = { x: b.x + 4, y: b.y + 30, w: b.w - 8, h: b.h - 52, narrow: b.w < 420 };
+        meter = type === 'notch' ? null : meterVals();
         let io;
         if (type === 'bp') io = drawMFB(T, inner);
         else if (type === 'notch') io = drawNotch(T, inner);
@@ -322,8 +468,8 @@
             const hw = inner.w / 2;
             const s4 = K.clamp(Math.min(inner.h / 160, hw / 250), 0.7, 0.9);
             const a = drawStage(T, cache.stages[0], inner.x, inner.y, hw + 6, inner.h, s4, true, false, ['₁', '₂']);
-            const bb = drawStage(T, cache.stages[1], inner.x + hw - 2, inner.y, hw + 2, inner.h, s4, false, true, ['₃', '₄']);
-            D.wire(g, [a.out, bb.inp], { color: T.wire, width: 2 });
+            const bb = drawStage(T, cache.stages[1], inner.x + hw - 2, inner.y, hw + 2, inner.h, s4, false, true, ['₃', '₄'], 1);
+            D.wire(g, [a.out, bb.inp], Object.assign({ color: T.wire, width: 2 }, mNode('0.out')));
             io = { inp: a.inp, out: bb.out };
           } else {
             const yM = inner.y + inner.h * 0.5;

@@ -438,8 +438,10 @@ parts the values your sim computes (all optional):
 
 `D.wire(g, pts, {v})` (and `vac`) gives a wire's potential above 0 V: the ground symbol, or else the
 negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
-transistors, op-amps and anything the sim draws itself, which the meter cannot see. A canvas has one
-0 V, so if it draws two separate circuits, give potentials to one of them only.
+transistors, op-amps and anything the sim draws itself, which the meter cannot see. Where no wire of
+yours reaches a node (an op-amp's supply pins, a terminal you paint yourself), `D.meterWire(g, pts, {v})`
+records a wire for the meter without drawing anything. A canvas has one 0 V, so if it draws two separate
+circuits, give potentials to one of them only.
 
 A stroke that is only for show, such as a glow along the conducting path or a highlight drawn over
 parts, would short whatever it crosses. Draw it with `D.wire(g, pts, {overlay: true})`: it looks the

@@ -14,6 +14,15 @@
   const AK = EL.ampKit;
   const TAU = Math.PI * 2;
   const VSAT = 13;
+  /** rms about the mean (what an AC voltmeter reads) of fn over rows. */
+  function acRms(rows, fn) {
+    if (!rows.length) return 0;
+    let m = 0, q = 0;
+    rows.forEach((r) => (m += fn(r)));
+    m /= rows.length;
+    rows.forEach((r) => (q += (fn(r) - m) ** 2));
+    return Math.sqrt(q / rows.length);
+  }
 
   /** Amplifier with an optional soft diode limiter: small-signal gain G, large-signal gain gL, knee vk (input-referred). */
   function amp(v, G, lim, gL, vk) {
@@ -361,6 +370,7 @@
         const total = 420 * 240;
         const keep = 9 * 240;
         let V0 = 0;
+        const rec = []; // the state alongside out, for the multimeter
         for (let k = 0; k < total; k++) {
           if (circuit === 'wien') {
             const f = (s) => {
@@ -405,6 +415,7 @@
             V0 = solve(st[0] + st[1] + st[2]).V0;
           }
           if (k >= total - keep) out.push([(k - (total - keep)) * dt, V0]);
+          if (k >= total - keep) rec.push(circuit === 'wien' ? [st[0], st[1], V0] : [st[0], st[1], st[2], lastVD, V0]);
           if (Math.abs(V0) < 1e-9 && k > total / 2) break;
         }
         // measure: peak and rising zero crossings
@@ -416,6 +427,32 @@
         const clipped = out.some((p) => Math.abs(p[1]) >= VSAT - 1e-6);
         const trig = cr.length ? cr[0] : 0;
         sim = { out: out.filter((p) => p[0] >= trig).map((p) => [p[0] - trig, p[1]]), pk, fMeas, clipped, dt, tdiv: K.timeDiv(2.5 / f0, 8) };
+        sim.meter = meterOf(rec);
+      }
+      /** rms of every node and part over the whole cycles of the settled oscillation (first to last rising crossing). */
+      function meterOf(rec) {
+        const o = (r) => r[r.length - 1];
+        const ups = [];
+        for (let i = 1; i < rec.length; i++) if (o(rec[i - 1]) < 0 && o(rec[i]) >= 0) ups.push(i);
+        const rows = ups.length >= 2 ? rec.slice(ups[0], ups[ups.length - 1]) : rec;
+        const q = (fn) => acRms(rows, fn);
+        if (circuit === 'wien') {
+          // [series C, P = parallel R ∥ C, output]; the − input follows P while the op-amp is linear
+          const vm = (r) => (diodes ? r[1] : (r[2] * RI) / (RI + Rf));
+          const iS = (r) => (r[2] - r[0] - r[1]) / R;
+          return {
+            out: q((r) => r[2]), vm: q(vm), P: q((r) => r[1]),
+            Rs: q((r) => r[2] - r[0] - r[1]), Cs: q((r) => r[0]), iS: q(iS), iCp: q((r) => iS(r) - r[1] / R),
+            Rf: q((r) => vm(r) - r[2]), Ri: q(vm),
+          };
+        }
+        // [C1, C2, C3, V_D, output]: A = out − C1, B = A − C2, D = B − C3; the − input is a virtual ground
+        const VA = (r) => r[4] - r[0], VB = (r) => VA(r) - r[1];
+        const i3 = (r) => r[3] / R, i2 = (r) => VB(r) / R + i3(r), i1 = (r) => VA(r) / R + i2(r);
+        return {
+          out: q((r) => r[4]), vm: 0, VA: q(VA), VB: q(VB), VD: q((r) => r[3]),
+          C1: q((r) => r[0]), C2: q((r) => r[1]), C3: q((r) => r[2]), i1: q(i1), i2: q(i2), i3: q(i3), Rf: q((r) => r[4]),
+        };
       }
 
       function layout() {
@@ -427,9 +464,9 @@
         return { sch: { x: 4, y: 4, w: W - 8, h: 280 }, scope: { x: 4, y: 290, w: W - 8, h: H - 294 } };
       }
 
-      function part(T, kind, x1, y1, x2, y2, label, side) {
-        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, { len: 36, color: T.analog, width: 2.2 });
-        else D.capacitor(g, x1, y1, x2, y2, { color: T.good, gap: 8, plate: 11 });
+      function part(T, kind, x1, y1, x2, y2, label, side, m) {
+        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, Object.assign({ len: 36, color: T.analog, width: 2.2 }, m));
+        else D.capacitor(g, x1, y1, x2, y2, Object.assign({ color: T.good, gap: 8, plate: 11 }, m));
         if (label) {
           const vert = Math.abs(x2 - x1) < 1;
           D.label(g, label, vert ? x1 + (side || -1) * 16 : (x1 + x2) / 2, vert ? (y1 + y2) / 2 : y1 - 16, { align: vert ? (side > 0 ? 'left' : 'right') : 'center', size: 12, bold: true, color: kind === 'R' ? T.analog : T.good });
@@ -437,12 +474,12 @@
       }
 
       /** Back-to-back diodes across the stretch x1..x2 of a horizontal wire at height y (drawn above it). */
-      function diodePair(T, x1, x2, y) {
+      function diodePair(T, x1, x2, y, vac1, vac2) {
         const col = diodes ? T.warn : K.alpha(T.muted, 0.55);
         const wc = diodes ? T.wire : K.alpha(T.muted, 0.55);
         const ya = y - 17, yb = y - 36;
-        D.wire(g, [[x1, y], [x1, yb]], { color: wc, width: 1.8 });
-        D.wire(g, [[x2, y], [x2, yb]], { color: wc, width: 1.8 });
+        D.wire(g, [[x1, y], [x1, yb]], { color: wc, width: 1.8, vac: vac1 });
+        D.wire(g, [[x2, y], [x2, yb]], { color: wc, width: 1.8, vac: vac2 });
         miniDiode(g, x1, ya, x2, col, false);
         miniDiode(g, x2, yb, x1, col, false);
         D.dot(g, x1, y, 2.6);
@@ -457,19 +494,22 @@
         const pins = D.opamp(g, xop, yc, { w: 64, h: 62, supplies: false });
         const yM = pins.inM[1], yP = pins.inP[1];
         const xo = pins.out[0] + 26;
-        D.wire(g, [pins.out, [xo, yc]], { color: wc });
+        const mv = sim.meter;
+        const Rm = (r, vac) => ({ ohms: r, vac, iac: vac / r });
+        const Cm = (vac, iac) => ({ i: 0, vac, iac });
+        D.wire(g, [pins.out, [xo, yc]], { color: wc, vac: mv.out });
         D.dot(g, xo, yc, 3.2);
         D.label(g, 'V_{out}', xo + 6, yc - 14, { size: 12, bold: true, color: T.trace2 });
         // negative feedback over the top: Rf (with the limiting diodes) and Ri to ground
         const xm = xop - 16;
         const yF = yc - 50;
-        D.wire(g, [pins.inM, [xm, yM], [xm, yF]], { color: wc });
-        D.wire(g, [[xo, yc], [xo, yF]], { color: wc });
-        part(T, 'R', xm, yF, xo, yF, null);
+        D.wire(g, [pins.inM, [xm, yM], [xm, yF]], { color: wc, vac: mv.vm });
+        D.wire(g, [[xo, yc], [xo, yF]], { color: wc, vac: mv.out });
+        part(T, 'R', xm, yF, xo, yF, null, 0, Rm(Rf, mv.Rf));
         D.label(g, 'R_f', (xm + xo) / 2, yF + 17, { align: 'center', size: 12, bold: true, color: T.analog });
-        diodePair(T, xm + 12, xo - 12, yF);
+        diodePair(T, xm + 12, xo - 12, yF, mv.vm, mv.out);
         const xg = xm - 58;
-        part(T, 'R', xm, yM, xg, yM, null);
+        part(T, 'R', xm, yM, xg, yM, null, 0, Rm(RI, mv.Ri));
         D.label(g, 'R_i', (xm + xg) / 2, yM + 17, { align: 'center', size: 12, bold: true, color: T.analog });
         D.wire(g, [[xg, yM], [xg, yM + 10]], { color: wc });
         D.ground(g, xg, yM + 18);
@@ -478,16 +518,16 @@
         const xP = xop - 30;
         const yL = yc + 58;
         const yN = b.y + b.h - 26;
-        D.wire(g, [[xo, yc], [xo, yL]], { color: wc });
-        part(T, 'R', xo, yL, xo - 56, yL, null);
+        D.wire(g, [[xo, yc], [xo, yL]], { color: wc, vac: mv.out });
+        part(T, 'R', xo, yL, xo - 56, yL, null, 0, Rm(R, mv.Rs));
         D.label(g, 'R', xo - 28, yL + 17, { align: 'center', size: 12, bold: true, color: T.analog });
-        part(T, 'C', xo - 56, yL, xP, yL, null);
+        part(T, 'C', xo - 56, yL, xP, yL, null, 0, Cm(mv.Cs, mv.iS));
         D.label(g, 'C', (xo - 56 + xP) / 2, yL + 19, { align: 'center', size: 12, bold: true, color: T.good });
-        D.wire(g, [[xP, yL], [xP, yP], pins.inP], { color: wc });
+        D.wire(g, [[xP, yL], [xP, yP], pins.inP], { color: wc, vac: mv.P });
         const xr = xP - 22, xcp = xP - 58;
-        D.wire(g, [[xP, yL], [xcp, yL]], { color: wc });
-        part(T, 'R', xr, yL, xr, yN, 'R', 1);
-        part(T, 'C', xcp, yL, xcp, yN, 'C', -1);
+        D.wire(g, [[xP, yL], [xcp, yL]], { color: wc, vac: mv.P });
+        part(T, 'R', xr, yL, xr, yN, 'R', 1, Rm(R, mv.P));
+        part(T, 'C', xcp, yL, xcp, yN, 'C', -1, Cm(mv.P, mv.iCp));
         D.wire(g, [[xcp, yN], [xr, yN]], { color: wc });
         D.wire(g, [[(xr + xcp) / 2, yN], [(xr + xcp) / 2, yN + 4]], { color: wc });
         D.ground(g, (xr + xcp) / 2, yN + 12);
@@ -503,33 +543,37 @@
         const pins = D.opamp(g, xop, yc, { w: 64, h: 62, supplies: false });
         const yM = pins.inM[1];
         const xo = pins.out[0] + 22;
-        D.wire(g, [pins.out, [xo, yc]], { color: wc });
+        const mv = sim.meter;
+        const Rm = (r, vac) => ({ ohms: r, vac, iac: vac / r });
+        D.wire(g, [pins.out, [xo, yc]], { color: wc, vac: mv.out });
         D.wire(g, [pins.inP, [xop - 12, pins.inP[1]], [xop - 12, pins.inP[1] + 12]], { color: wc });
         D.ground(g, xop - 12, pins.inP[1] + 20);
         // Rf over the top, diodes across it
         const xm = xop - 22;
         const yTop = yc - 52;
-        D.wire(g, [pins.inM, [xm, yM], [xm, yTop]], { color: wc });
-        part(T, 'R', xm, yTop, xo, yTop, null);
+        D.wire(g, [pins.inM, [xm, yM], [xm, yTop]], { color: wc, vac: mv.vm });
+        part(T, 'R', xm, yTop, xo, yTop, null, 0, Rm(Rf, mv.Rf));
         D.label(g, 'R_f', (xm + xo) / 2, yTop + 17, { align: 'center', size: 12, bold: true, color: T.analog });
-        diodePair(T, xm + 12, xo - 12, yTop);
-        D.wire(g, [[xo, yTop], [xo, yc]], { color: wc });
+        diodePair(T, xm + 12, xo - 12, yTop, mv.vm, mv.out);
+        D.wire(g, [[xo, yTop], [xo, yc]], { color: wc, vac: mv.out });
         // ladder: output → C → (R to ground) → C → (R to ground) → C → R → − input (virtual ground)
         const yB = b.y + b.h - 14;
         const yL = yB - 46;
         const xs = b.x + 22;
-        D.wire(g, [[xo, yc], [xo, yB], [xs, yB], [xs, yM]], { color: wc });
+        D.wire(g, [[xo, yc], [xo, yB], [xs, yB], [xs, yM]], { color: wc, vac: mv.out });
         const seg = (xm - xs) / 4;
+        // the model has shunt resistors at A and B only; the one drawn at D gets the voltage D has
+        const lad = [[mv.C1, mv.i1, mv.VA], [mv.C2, mv.i2, mv.VB], [mv.C3, mv.i3, mv.VD]];
         for (let i = 0; i < 3; i++) {
           const x1 = xs + i * seg, x2 = x1 + seg;
-          part(T, 'C', x1, yM, x2, yM, null);
+          part(T, 'C', x1, yM, x2, yM, null, 0, { i: 0, vac: lad[i][0], iac: lad[i][1] });
           D.label(g, 'C', (x1 + x2) / 2, yM - 19, { align: 'center', size: 12, bold: true, color: T.good });
-          part(T, 'R', x2, yM, x2, yL, 'R', 1);
+          part(T, 'R', x2, yM, x2, yL, 'R', 1, Rm(R, lad[i][2]));
           D.wire(g, [[x2, yL], [x2, yL + 4]], { color: wc });
           D.ground(g, x2, yL + 12);
           D.dot(g, x2, yM, 3);
         }
-        part(T, 'R', xs + 3 * seg, yM, xm, yM, null);
+        part(T, 'R', xs + 3 * seg, yM, xm, yM, null, 0, { ohms: R, vac: mv.VD, iac: mv.i3 });
         D.label(g, 'R', xs + 3.5 * seg, yM - 17, { align: 'center', size: 12, bold: true, color: T.analog });
         D.dot(g, xm, yM, 3);
         D.dot(g, xo, yc, 3.2);
@@ -741,10 +785,10 @@
         return { sch: { x: 4, y: 4, w: W - 8, h: 320 }, scope: { x: 4, y: 330, w: W - 8, h: H - 334 } };
       }
 
-      function part(T, kind, x1, y1, x2, y2, label, side, o) {
+      function part(T, kind, x1, y1, x2, y2, label, side, o, m) {
         o = o || {};
-        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, { len: o.len || 34, color: T.analog, width: 2.2 });
-        else D.capacitor(g, x1, y1, x2, y2, { color: T.good, gap: 8, plate: 12, charge: o.charge });
+        if (kind === 'R') D.resistor(g, x1, y1, x2, y2, Object.assign({ len: o.len || 34, color: T.analog, width: 2.2 }, m));
+        else D.capacitor(g, x1, y1, x2, y2, Object.assign({ color: T.good, gap: 8, plate: 12, charge: o.charge }, m));
         if (label) {
           const vert = Math.abs(x2 - x1) < 1;
           D.label(g, label, vert ? x1 + (side || -1) * 17 : (x1 + x2) / 2, vert ? (y1 + y2) / 2 : y1 + (side > 0 ? 18 : -16), { align: vert ? (side > 0 ? 'left' : 'right') : 'center', size: 12, bold: true, color: kind === 'R' ? T.analog : T.good });
@@ -762,34 +806,45 @@
         const xo = pins.out[0] + 28;
         const yM = pins.inM[1], yP = pins.inP[1];
         const xC = xop - 62;
-        D.wire(g, [pins.out, [xo, yc]], { color: wc });
-        D.wire(g, [[xo, yc], [xo, yTop]], { color: wc });
+        // the present values, for the multimeter
+        const vp = beta() * vo, iDiv = vo / (R1 + R2);
+        const Ra = Math.max(200, 2 * R * duty), Rb = Math.max(200, 2 * R * (1 - duty));
+        const iA = mode === 'duty' && vo - vc > VD ? (vo - VD - vc) / Ra : 0; // through the upper diode and R_a
+        const iB = mode === 'duty' && vo - vc < -VD ? (vo + VD - vc) / Rb : 0; // through R_b and the lower diode (negative)
+        const iC = mode === 'duty' ? iA + iB : (vo - vc) / R;
+        D.meterWire(g, [pins.vPos, [pins.vPos[0], pins.vPos[1] + 2]], { v: 15 });
+        D.meterWire(g, [pins.vNeg, [pins.vNeg[0], pins.vNeg[1] - 2]], { v: -15 });
+        D.wire(g, [pins.out, [xo, yc]], { color: wc, v: vo });
+        D.wire(g, [[xo, yc], [xo, yTop]], { color: wc, v: vo });
         let pathPts;
         if (mode === 'duty') {
           // two diode-steered paths through the two halves of a potentiometer
           const xd1 = xo - 10, xd2 = xo - 40, xr2 = xC + 8;
-          D.wire(g, [[xo, yTop], [xo, y2]], { color: wc });
+          D.wire(g, [[xo, yTop], [xo, y2]], { color: wc, v: vo });
           miniDiode(g, xd1, yTop, xd2, vo > 0 ? T.warn : T.wire, vo > 0);
           miniDiode(g, xd2, y2, xd1, vo < 0 ? T.warn : T.wire, vo < 0);
-          D.wire(g, [[xo, yTop], [xd1, yTop]], { color: wc });
-          D.wire(g, [[xo, y2], [xd1, y2]], { color: wc });
-          part(T, 'R', xd2, yTop, xr2, yTop, null);
-          part(T, 'R', xd2, y2, xr2, y2, null);
-          D.wire(g, [[xr2, yTop], [xC, yTop], [xC, yM]], { color: wc });
-          D.wire(g, [[xr2, y2], [xC, y2]], { color: wc });
+          D.wire(g, [[xo, yTop], [xd1, yTop]], { color: wc, v: vo });
+          D.wire(g, [[xo, y2], [xd1, y2]], { color: wc, v: vo });
+          // the diode ends of R_a and R_b (the diodes are drawn by hand): an idle resistor sits at V_C
+          D.meterWire(g, [[xd2, yTop], [xd2 + 2, yTop]], { v: vc + iA * Ra });
+          D.meterWire(g, [[xd2, y2], [xd2 + 2, y2]], { v: vc + iB * Rb });
+          part(T, 'R', xd2, yTop, xr2, yTop, null, 0, null, { ohms: Ra, v: iA * Ra, i: iA });
+          part(T, 'R', xd2, y2, xr2, y2, null, 0, null, { ohms: Rb, v: iB * Rb, i: iB });
+          D.wire(g, [[xr2, yTop], [xC, yTop], [xC, yM]], { color: wc, v: vc });
+          D.wire(g, [[xr2, y2], [xC, y2]], { color: wc, v: vc });
           D.dot(g, xC, y2, 3);
           D.dot(g, xo, y2, 3);
           D.label(g, 'R_a ' + K.eng(2 * R * duty, 'Ω'), (xd2 + xr2) / 2, yTop - 15, { align: 'center', size: 10.5, bold: true, color: T.analog });
           D.label(g, 'R_b ' + K.eng(2 * R * (1 - duty), 'Ω'), (xd2 + xr2) / 2, y2 + 17, { align: 'center', size: 10.5, bold: true, color: T.analog });
           pathPts = vo > 0 ? [[xo, yTop], [xC, yTop], [xC, yM]] : [[xC, yM], [xC, y2], [xo, y2]];
         } else {
-          part(T, 'R', xo, yTop, xC, yTop, 'R', -1);
-          D.wire(g, [[xC, yTop], [xC, yM]], { color: wc });
+          part(T, 'R', xo, yTop, xC, yTop, 'R', -1, null, { ohms: R, v: vo - vc, i: iC });
+          D.wire(g, [[xC, yTop], [xC, yM]], { color: wc, v: vc });
           pathPts = vo - vc > 0 ? [[xo, yTop], [xC, yTop], [xC, yM]] : [[xC, yM], [xC, yTop], [xo, yTop]];
         }
-        D.wire(g, [[xC, yM], pins.inM], { color: wc });
+        D.wire(g, [[xC, yM], pins.inM], { color: wc, v: vc });
         const yG = b.y + b.h - 14;
-        part(T, 'C', xC, yM, xC, yM + 40, 'C', -1, { charge: K.clamp(vc / 13, -1, 1) });
+        part(T, 'C', xC, yM, xC, yM + 40, 'C', -1, { charge: K.clamp(vc / 13, -1, 1) }, { v: vc, i: iC });
         D.wire(g, [[xC, yM + 40], [xC, yG - 8]], { color: wc });
         D.ground(g, xC, yG);
         D.dot(g, xC, yM, 3);
@@ -799,10 +854,10 @@
         // threshold divider: output → R1 → + input → R2 → ground
         const yD = yP + 36;
         const xn = xop - 14;
-        D.wire(g, [[xo, yc], [xo, yD]], { color: wc });
-        part(T, 'R', xo, yD, xn, yD, 'R_1', 1);
-        D.wire(g, [[xn, yD], [xn, yP], pins.inP], { color: wc });
-        part(T, 'R', xn, yD, xn, yG - 8, 'R_2', 1);
+        D.wire(g, [[xo, yc], [xo, yD]], { color: wc, v: vo });
+        part(T, 'R', xo, yD, xn, yD, 'R_1', 1, null, { ohms: R1, v: vo - vp, i: iDiv });
+        D.wire(g, [[xn, yD], [xn, yP], pins.inP], { color: wc, v: vp });
+        part(T, 'R', xn, yD, xn, yG - 8, 'R_2', 1, null, { ohms: R2, v: vp, i: iDiv });
         D.ground(g, xn, yG);
         D.dot(g, xn, yD, 3);
         D.dot(g, xo, yc, 3.2);
@@ -815,6 +870,9 @@
         const wc = T.wire;
         const s = b.w < 440 ? 0.85 : 1;
         const vo = now[1], tri = now[2];
+        // the present values, for the multimeter; with no oscillation the integrator is stuck at a rail and its − input is not at 0 V
+        const vp = (tri * R1 + vo * R2) / (R1 + R2), iDiv = (vo - tri) / (R1 + R2);
+        const iInt = sim.ok ? { v: vo, i: vo / R } : {};
         const ow = 56 * s, oh = 56 * s;
         const yc = b.y + K.clamp(b.h * 0.4, 80, 140);
         // integrator (left)
@@ -823,40 +881,40 @@
         const xL = b.x + 12;
         const xn = xA1 - 16;
         const yM1 = p1.inM[1];
-        part(T, 'R', xL, yM1, xn, yM1, null, 0, { len: 30 });
+        part(T, 'R', xL, yM1, xn, yM1, null, 0, { len: 30 }, Object.assign({ ohms: R }, iInt));
         D.label(g, 'R', (xL + xn) / 2, yM1 + 17, { align: 'center', size: 12, bold: true, color: T.analog });
-        D.wire(g, [[xn, yM1], p1.inM], { color: wc });
+        D.wire(g, [[xn, yM1], p1.inM], Object.assign({ color: wc }, sim.ok ? { v: 0 } : {}));
         D.wire(g, [p1.inP, [xA1 - 8, p1.inP[1]], [xA1 - 8, p1.inP[1] + 10]], { color: wc });
         D.ground(g, xA1 - 8, p1.inP[1] + 18);
         const xo1 = p1.out[0] + 14;
         const yT = yM1 - 34;
         D.wire(g, [[xn, yM1], [xn, yT]], { color: wc });
-        part(T, 'C', xn, yT, xo1, yT, 'C', -1, { charge: K.clamp(-tri / 13, -1, 1) });
-        D.wire(g, [[xo1, yT], [xo1, yc]], { color: wc });
-        D.wire(g, [p1.out, [xo1, yc]], { color: wc });
+        part(T, 'C', xn, yT, xo1, yT, 'C', -1, { charge: K.clamp(-tri / 13, -1, 1) }, sim.ok ? { v: -tri, i: vo / R } : {});
+        D.wire(g, [[xo1, yT], [xo1, yc]], { color: wc, v: tri });
+        D.wire(g, [p1.out, [xo1, yc]], { color: wc, v: tri });
         D.dot(g, xn, yM1, 3);
         D.dot(g, xo1, yc, 3.2);
         // comparator (right), + input on top at the triangle's height
         const xA2 = b.x + Math.round(b.w * 0.62);
         const p2 = D.opamp(g, xA2, yc + oh / 4, { w: ow, h: oh, flip: true, supplies: false });
         const xN = xA2 - 18 * s;
-        part(T, 'R', xo1, yc, xN, yc, null, 0, { len: 30 });
+        part(T, 'R', xo1, yc, xN, yc, null, 0, { len: 30 }, { ohms: R2, v: tri - vp, i: -iDiv });
         D.label(g, 'R_2', (xo1 + xN) / 2, yc - 15, { align: 'center', size: 12, bold: true, color: T.analog });
-        D.wire(g, [[xN, yc], p2.inP], { color: wc });
+        D.wire(g, [[xN, yc], p2.inP], { color: wc, v: vp });
         D.wire(g, [p2.inM, [xA2 - 8, p2.inM[1]], [xA2 - 8, p2.inM[1] + 8]], { color: wc });
         D.ground(g, xA2 - 8, p2.inM[1] + 16);
         const xS = p2.out[0] + 14;
         const yo2 = yc + oh / 4;
-        D.wire(g, [p2.out, [xS, yo2]], { color: wc });
+        D.wire(g, [p2.out, [xS, yo2]], { color: wc, v: vo });
         const yR1 = yc - 44 * s;
-        D.wire(g, [[xS, yo2], [xS, yR1]], { color: wc });
-        part(T, 'R', xS, yR1, xN, yR1, 'R_1', -1, { len: 30 });
-        D.wire(g, [[xN, yR1], [xN, yc]], { color: wc });
+        D.wire(g, [[xS, yo2], [xS, yR1]], { color: wc, v: vo });
+        part(T, 'R', xS, yR1, xN, yR1, 'R_1', -1, { len: 30 }, { ohms: R1, v: vo - vp, i: iDiv });
+        D.wire(g, [[xN, yR1], [xN, yc]], { color: wc, v: vp });
         D.dot(g, xN, yc, 3);
         D.dot(g, xS, yo2, 3.2);
         // square wave back to the integrator input along the bottom
         const yB = b.y + b.h - 10;
-        D.wire(g, [[xS, yo2], [xS, yB], [xL, yB], [xL, yM1]], { color: wc });
+        D.wire(g, [[xS, yo2], [xS, yB], [xL, yB], [xL, yM1]], { color: wc, v: vo });
         // live values
         D.label(g, (tri >= 0 ? '+' : '−') + K.num(Math.abs(tri), 3) + ' V', xo1 + 4, yc + 16, { size: 11, bold: true, mono: true, color: T.trace2 });
         D.label(g, (vo >= 0 ? '+' : '−') + K.num(Math.abs(vo), 3) + ' V', xS + 5, yo2 + 16, { size: 11, bold: true, mono: true, color: T.trace1 });
