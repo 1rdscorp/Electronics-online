@@ -175,34 +175,37 @@
         const xTap = xT + 22;
         const xS2 = xTap + 34;
         // top rail with the reset switch (normally closed)
-        D.wire(g, [[xT, yT], [xS2, yT]]);
-        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40 });
+        // potentials above the supply's − terminal; the lamp side of the reset switch sits at V_AK + I_A·R_L
+        const vLamp = op.VAK + op.IA * RL;
+        D.wire(g, [[xT, yT], [xS2, yT]], { v: VAA });
+        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40, v: VAA - vLamp, i: op.IA });
         D.label(g, 'RESET (N.C.)', xS2 + 22, yT - 24, { align: 'center', size: 10, bold: true, color: anodeClosed ? T.muted : T.bad });
         const yLamp = yT + 48;
-        D.wire(g, [[xS2 + 44, yT], [xL, yT], [xL, yLamp - 15]]);
+        D.wire(g, [[xS2 + 44, yT], [xL, yT], [xL, yLamp - 15]], { v: vLamp });
         const P = op.IA * op.IA * RL;
         const bright = U.clamp(Math.pow(P / 0.6, 0.6), 0, 1);
-        D.lamp(g, xL, yLamp, 15, bright);
+        D.lamp(g, xL, yLamp, 15, bright, { ohms: RL, v: op.IA * RL, i: op.IA });
         D.label(g, 'Lamp', xL + 20, yLamp - 8, { size: 10.5, bold: true, color: T.ink });
         D.label(g, U.ohm(RL), xL + 20, yLamp + 8, { size: 10.5, mono: true, color: T.muted });
         const ya = yLamp + 52, yk = ya + 60;
-        D.wire(g, [[xL, yLamp + 15], [xL, ya]]);
+        D.wire(g, [[xL, yLamp + 15], [xL, ya]], { v: op.VAK });
         const on = op.IA > 0;
-        const gp = K.scrSymbol(g, xL, ya, yk, T, { on, onColor: T.good });
+        const gp = K.scrSymbol(g, xL, ya, yk, T, { on, onColor: T.good, v: op.VAK, i: op.IA });
         D.label(g, 'A', xL + 9, ya + 2, { size: 11, bold: true, color: T.muted });
         D.label(g, 'K', xL + 9, yk - 2, { size: 11, bold: true, color: T.muted });
         SK.tag(g, 'V_{AK} = ' + op.VAK.toFixed(2) + ' V', xL - 8, (ya + yk) / 2 - 22, T, { align: 'right', size: 10.5, mono: true, bold: true, color: T.accent });
-        D.wire(g, [[xL, yk], [xL, yB], [xT, yB]]);
+        D.wire(g, [[xL, yk], [xL, yB], [xT, yB]], { v: 0 });
         // gate circuit: tap → trigger button → R_G → gate
         const pressed = !!op.gateOn;
         const yP1 = yT + 26, yP2 = yP1 + 36;
-        D.wire(g, [[xTap, yT], [xTap, yP1]]);
+        D.wire(g, [[xTap, yT], [xTap, yP1]], { v: VAA });
         D.dot(g, xTap, yT, 3.5, T.wire);
         pushButton(g, xTap, yP1, yP2, pressed, T);
         D.label(g, 'TRIGGER', xTap + 10, yP1 - 4, { size: 10, bold: true, color: pressed ? T.warn : T.muted });
         D.label(g, '(N.O.)', xTap + 10, yP1 + 9, { size: 9.5, color: T.muted });
-        D.wire(g, [[xTap, yP2], [xTap, gp[1]], [xTap + 8, gp[1]]]);
-        D.resistor(g, xTap + 8, gp[1], gp[0], gp[1], { len: 46 });
+        // while gate current flows the button side is at V_AA and the gate at V_GT; released, both float
+        D.wire(g, [[xTap, yP2], [xTap, gp[1]], [xTap + 8, gp[1]]], pressed ? { v: VAA } : {});
+        D.resistor(g, xTap + 8, gp[1], gp[0], gp[1], { len: 46, ohms: RG, v: op.IG * RG, i: op.IG });
         D.label(g, 'R_G 4.7 kΩ', (xTap + 8 + gp[0]) / 2, gp[1] + 18, { align: 'center', size: 10, color: T.muted });
         D.label(g, 'G', gp[0] + 2, gp[1] - 11, { size: 11, bold: true, color: T.muted });
         // currents
@@ -485,15 +488,22 @@
         const xR = r.x + r.w - 44;
         const xLamp = r.x + r.w * 0.42;
         const my = (yT + yB) / 2;
-        D.acSource(g, xS, yT, xS, yB, { r: 20 });
+        // meter values (rms): the load gets V_avg as DC (SCR only) plus an AC part; the thyristor has the
+        // rest of the mains wave across it (at each instant one of the two has the whole mains voltage)
+        const Vdc = device === 'scr' ? op.Vavg : 0;
+        const VLac = Math.sqrt(Math.max(0, op.VloadRms * op.VloadRms - Vdc * Vdc));
+        const VTac = Math.sqrt(Math.max(0, op.Vrms * op.Vrms - op.VloadRms * op.VloadRms - Vdc * Vdc));
+        const Idc = Vdc / op.R, Iac = VLac / op.R;
+        // 0 V is the mains return (the bottom wire)
+        D.acSource(g, xS, yT, xS, yB, { r: 20, v: 0, vac: op.Vrms, i: -Idc, iac: Iac });
         D.label(g, M().name, xS - 4, yT - 26, { size: 10.5, bold: true, color: T.bad });
         D.label(g, 'MAINS', xS - 4, yT - 12, { size: 9.5, bold: true, color: T.muted });
         const lampOn = conducting(theta);
-        D.wire(g, [[xS, yT], [xLamp - 18, yT]]);
-        D.lamp(g, xLamp, yT, 18, Math.pow(op.Pfrac, 0.7));
+        D.wire(g, [[xS, yT], [xLamp - 18, yT]], { v: 0, vac: op.Vrms });
+        D.lamp(g, xLamp, yT, 18, Math.pow(op.Pfrac, 0.7), { ohms: op.R, v: Vdc, vac: VLac, i: Idc, iac: Iac });
         D.label(g, PLAMP + ' W lamp', xLamp, yT - 30, { align: 'center', size: 10.5, bold: true, color: T.ink });
         D.label(g, U.ohm(R()), xLamp, yT + 30, { align: 'center', size: 10, mono: true, color: T.muted });
-        D.wire(g, [[xLamp + 18, yT], [xR, yT], [xR, my - 34]]);
+        D.wire(g, [[xLamp + 18, yT], [xR, yT], [xR, my - 34]], { v: -Vdc, vac: VTac });
         let gp;
         const on = lampOn;
         if (device === 'triac') {
@@ -501,13 +511,18 @@
           D.label(g, 'MT2', xR + 14, my - 30, { size: 9.5, bold: true, color: T.muted });
           D.label(g, 'MT1', xR + 14, my + 30, { size: 9.5, bold: true, color: T.muted });
         } else {
-          gp = K.scrSymbol(g, xR, my - 34, my + 34, T, { on, onColor: T.good });
+          gp = K.scrSymbol(g, xR, my - 34, my + 34, T, { on, onColor: T.good, v: -Vdc, vac: VTac, i: Idc, iac: Iac });
           D.label(g, 'A', xR + 10, my - 30, { size: 10, bold: true, color: T.muted });
           D.label(g, 'K', xR + 10, my + 30, { size: 10, bold: true, color: T.muted });
         }
-        D.wire(g, [[xR, my + 34], [xR, yB], [xS, yB]]);
+        D.wire(g, [[xR, my + 34], [xR, yB], [xS, yB]], { v: 0, vac: 0 });
         // trigger
         if (mode === 'diac') {
+          // the RC network as the sim models it: driven by the mains, V_C lags it; the capacitor also
+          // holds the DC level of the thyristor's anode (an SCR's average), so the resistor has no DC
+          const di = diacInfo();
+          const xRC = TAU * M().f * (R1 + Rpot) * C;
+          const VCac = di.VCm / Math.SQRT2;
           const xN = r.x + r.w * 0.52;
           const yC = my + 22;
           D.dot(g, xR, yT, 3.5, T.wire);
@@ -515,19 +530,19 @@
           D.wire(g, [[xN, yT + 18], [xN, yT + 24]]);
           D.wire(g, [[xR, yT + 18], [xN, yT + 18]]);
           D.dot(g, xR, yT + 18, 3.5, T.wire);
-          D.resistor(g, xN, yT + 24, xN, yC - 8, { len: 40 });
+          D.resistor(g, xN, yT + 24, xN, yC - 8, { len: 40, ohms: R1 + Rpot, v: 0, i: 0, vac: VCac * xRC, iac: VCac * TAU * M().f * C });
           D.label(g, 'R1 + pot', xN - 20, (yT + 24 + yC) / 2 - 8, { align: 'right', size: 10, color: T.muted });
           D.label(g, U.ohm(R1 + Rpot), xN - 20, (yT + 24 + yC) / 2 + 7, { align: 'right', size: 10, mono: true, color: T.ink });
           // pot wiper arrow
           D.arrow(g, xN - 16, (yT + 24 + yC) / 2 + 14, xN + 14, (yT + 24 + yC) / 2 - 14, { color: T.accent, width: 1.8, head: 7 });
-          D.wire(g, [[xN, yC - 8], [xN, yC]]);
+          D.wire(g, [[xN, yC - 8], [xN, yC]], { v: -Vdc, vac: VCac });
           D.dot(g, xN, yC, 3.5, T.wire);
-          D.capacitor(g, xN, yC, xN, yB, { len: 16 });
+          D.capacitor(g, xN, yC, xN, yB, { len: 16, v: -Vdc, vac: VCac, i: 0, iac: VCac * TAU * M().f * C });
           D.label(g, 'C 100 nF', xN - 18, (yC + yB) / 2 - 4, { align: 'right', size: 10, color: T.muted });
           D.dot(g, xN, yB, 3.5, T.wire);
           // diac from node to gate, horizontal
           const xd0 = xN + 8, xd1 = gp[0] - 8;
-          D.wire(g, [[xN, yC], [xd0, yC]]);
+          D.wire(g, [[xN, yC], [xd0, yC]], { v: -Vdc, vac: VCac });
           g.save();
           g.translate((xd0 + xd1) / 2, yC);
           g.rotate(-Math.PI / 2);

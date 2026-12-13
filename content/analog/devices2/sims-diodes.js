@@ -110,13 +110,14 @@ EL.sim('zener-regulator', {
       const xm = xs + (xN - xs) * 0.2;
       const rs0 = xs + (xN - xs) * 0.4, rs1 = xN - 14;
       // top rail: supply + → I_S meter → RS → node
-      D.wire(g, [[xs, yT + 20], [xs + 8, yT + 20], [xs + 8, yT], [xm - 13, yT]]);
+      // node voltages to ground for the multimeter (the meters drawn by the kit drop nothing)
+      D.wire(g, [[xs, yT + 20], [xs + 8, yT + 20], [xs + 8, yT], [xm - 13, yT]], { v: Vin });
       SK.meter(g, xm, yT, 'mA', T, 13);
       D.label(g, 'I_S', xm, yT - 22, { align: 'center', size: 11, bold: true, color: T.analog });
-      D.wire(g, [[xm + 13, yT], [rs0, yT]]);
-      D.resistor(g, rs0, yT, rs1, yT, { len: Math.min(46, rs1 - rs0 - 6) });
+      D.wire(g, [[xm + 13, yT], [rs0, yT]], { v: Vin });
+      D.resistor(g, rs0, yT, rs1, yT, { len: Math.min(46, rs1 - rs0 - 6), ohms: RS, v: Vin - op.Vout, i: op.IS });
       D.label(g, 'R_S ' + U.ohm(RS), (rs0 + rs1) / 2, yT - 20, { align: 'center', size: 11.5, bold: true, color: T.ink });
-      D.wire(g, [[rs1, yT], [xV, yT]]);
+      D.wire(g, [[rs1, yT], [xV, yT]], { v: op.Vout });
       D.dot(g, xN, yT, 3.5);
       D.dot(g, xL, yT, 3.5);
       // ground rail
@@ -128,9 +129,9 @@ EL.sim('zener-regulator', {
       const span = yB - yT;
       const zm = yT + span * 0.24;
       const zTop = yT + span * 0.42, zBot = yT + span * 0.82;
-      D.wire(g, [[xN, yT], [xN, zm - 13]]);
+      D.wire(g, [[xN, yT], [xN, zm - 13]], { v: op.Vout });
       SK.meter(g, xN, zm, 'mA', T, 13);
-      D.wire(g, [[xN, zm + 13], [xN, zTop]]);
+      D.wire(g, [[xN, zm + 13], [xN, zTop]], { v: op.Vout });
       const hot = op.PZ > Z.Pmax;
       const zcol = hot ? T.bad : op.IZ > Z.Izk ? T.wire : T.muted;
       if (hot) {
@@ -142,25 +143,27 @@ EL.sim('zener-regulator', {
         g.fillRect(xN - 36, (zTop + zBot) / 2 - 36, 72, 72);
         g.restore();
       }
-      D.diode(g, xN, zBot, xN, zTop, { zener: true, len: 26, color: zcol });
+      // anode at the bottom: reverse-biased, its current flows from the cathode down to the anode
+      D.diode(g, xN, zBot, xN, zTop, { zener: true, len: 26, color: zcol, v: -op.Vout, i: -op.IZ });
       D.wire(g, [[xN, zBot], [xN, yB]]);
       D.label(g, 'I_Z', xN - 18, zm, { align: 'right', size: 11, bold: true, color: T.analog });
       SK.sideLabel(g, xN - 6, (zTop + zBot) / 2, 'D_Z', Vz + ' V', -1, T);
       // load branch: node → switch → I_L meter → RL → ground
       const sw0 = yT + span * 0.08, sw1 = yT + span * 0.26;
-      D.switch(g, xL, sw0, xL, sw1, { closed: load, len: Math.min(30, sw1 - sw0) });
+      const vLoad = op.IL * RL; // the load side of the switch: 0 V when it is open
+      D.switch(g, xL, sw0, xL, sw1, { closed: load, len: Math.min(30, sw1 - sw0), v: op.Vout - vLoad, i: op.IL });
       const lm = yT + span * 0.4;
-      D.wire(g, [[xL, sw1], [xL, lm - 13]]);
+      D.wire(g, [[xL, sw1], [xL, lm - 13]], { v: vLoad });
       SK.meter(g, xL, lm, 'mA', T, 13);
       D.label(g, 'I_L', xL - 18, lm, { align: 'right', size: 11, bold: true, color: T.analog });
       const r0 = yT + span * 0.56, r1 = yT + span * 0.88;
-      D.wire(g, [[xL, lm + 13], [xL, r0]]);
-      D.resistor(g, xL, r0, xL, r1, { len: Math.min(50, (r1 - r0) * 0.8) });
+      D.wire(g, [[xL, lm + 13], [xL, r0]], { v: vLoad });
+      D.resistor(g, xL, r0, xL, r1, { len: Math.min(50, (r1 - r0) * 0.8), ohms: RL, v: vLoad, i: op.IL });
       D.wire(g, [[xL, r1], [xL, yB]]);
       SK.sideLabel(g, xL - 4, (r0 + r1) / 2, 'R_L', U.ohm(RL), -1, T);
       // voltmeter across the output
       const vy = (yT + yB) / 2;
-      D.wire(g, [[xV, yT], [xV, vy - 14]], { width: 1.8 });
+      D.wire(g, [[xV, yT], [xV, vy - 14]], { width: 1.8, v: op.Vout });
       D.wire(g, [[xV, vy + 14], [xV, yB]], { width: 1.8 });
       SK.meter(g, xV, vy, 'V', T, 14);
       D.label(g, 'V_{out}', xV - 19, vy, { align: 'right', size: 11, bold: true, color: T.accent });
@@ -572,9 +575,10 @@ EL.sim('led-inside', {
       D.wire(g, [[xl, die.y + die.h * 0.3], [xl, yW], [xl + (xr - xl) * 0.3, yW]]);
       D.wire(g, [[xr, die.y + die.h * 0.3], [xr, yW], [xl + (xr - xl) * 0.7, yW]]);
       const bx = xl + (xr - xl) * 0.3, rx = xl + (xr - xl) * 0.7;
-      D.battery(g, bx + 14, yW, bx, yW, {});
+      // + toward the resistor and the P side: it delivers I_F out of + (i is − to + inside it)
+      D.battery(g, bx + 14, yW, bx, yW, { volts: Vs, i: -op.Id });
       D.wire(g, [[bx + 14, yW], [rx - 46, yW]]);
-      D.resistor(g, rx - 46, yW, rx, yW, { len: 40 });
+      D.resistor(g, rx - 46, yW, rx, yW, { len: 40, ohms: R, v: op.Id * R, i: op.Id });
       SK.tag(g, 'V_S = ' + Vs.toFixed(2) + ' V', bx + 7, yW - 26, T, { align: 'center', size: 11, mono: true, bold: true });
       SK.tag(g, '100 Ω', rx - 23, yW - 22, T, { align: 'center', size: 10.5, mono: true, color: T.muted });
       if (op.Id > 2e-5) D.flow(g, [[bx + 14, yW], [xr, yW], [xr, die.y + die.h * 0.3]], phFlow, { spacing: 20, r: 3 });

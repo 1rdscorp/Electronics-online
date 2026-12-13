@@ -775,7 +775,8 @@ EL.sim('pn-junction', {
       D.wire(g, [[batL, yb], [xPc, yb], [xPc, cry.y]]);
       D.wire(g, [[xNc, cry.y], [xNc, yb], [batR, yb]]);
       if (Math.abs(V) < 0.005) D.wire(g, [[batL, yb], [batR, yb]]);
-      else D.battery(g, batL, yb, batR, yb, { flip: V < 0 });
+      // the battery drives the junction's current out of its + terminal (i is − to + inside it)
+      else D.battery(g, batL, yb, batR, yb, { flip: V < 0, volts: Math.abs(V), i: -m.I });
       if (m.I > 2e-6 && !forming) {
         D.flow(g, [[batL, yb], [xPc, yb], [xPc, cry.y]], flowPhase, { spacing: 24 });
         D.flow(g, [[xNc, cry.y], [xNc, yb], [batR, yb]], flowPhase, { spacing: 24 });

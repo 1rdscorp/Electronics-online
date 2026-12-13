@@ -425,7 +425,8 @@ The meter reads only what the drawing kit records in the latest drawing pass:
 * every `D.wire`, every `D.ground` (0 V), and every `D.label` (to name parts and read printed values).
 
 Wires and part ends are joined into nodes. A part cuts any wire drawn straight through it between its
-terminals, so drawing a loop as one wire and painting the parts over it works. For readings, give the
+terminals, so drawing a loop as one wire and painting the parts over it works. A part end that meets no
+wire joins the nearest wire up to 8 pixels away, so a lead drawn a little short still connects. For readings, give the
 parts the values your sim computes (all optional):
 
 | option | meaning |

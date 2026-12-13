@@ -255,20 +255,24 @@
         const xgN = pins.g[0] - 44;
         const xGen = Math.max(s.x + 30, xgN - 120);
         const xOut = Math.min(s.x + s.w - 24, xd + 96);
+        // multimeter: DC at the Q-point plus the rms of the signal (the FET is drawn by the kit; R_G has no
+        // value here, so its current is not given)
+        const acD = A.dcac(res.wave, (w) => w.vds).ac, acI = A.dcac(res.wave, (w) => w.id).ac;
+        const acG = A.dcac(res.wave, (w) => w.vg).ac;
         // rail and ground
-        D.wire(g, [[xd - 20, yR], [xd, yR]]);
+        D.wire(g, [[xd - 20, yR], [xd, yR]], { v: VDD, vac: 0 });
         D.label(g, '+' + VDD + ' V', xd - 24, yR, { size: 11, bold: true, color: T.pos, align: 'right' });
         D.wire(g, [[xGen, yG], [xd, yG]]);
         D.ground(g, xd, yG + 8);
         // drain resistor and output
-        D.resistor(g, xd, yR, xd, yDn, { len: Math.min(30, (yDn - yR) * 0.7) });
+        D.resistor(g, xd, yR, xd, yDn, { len: Math.min(30, (yDn - yR) * 0.7), ohms: RD, v: res.IDQ * RD, i: res.IDQ, vac: acI * RD, iac: acI });
         S.sideLabel(g, xd - 4, (yR + yDn) / 2 + 4, 'R_D', EL.util.ohm(RD), -1, T);
-        D.wire(g, [[xd, yDn], [xd, pins.d[1]]]);
+        D.wire(g, [[xd, yDn], [xd, pins.d[1]]], { v: res.VDSQ, vac: acD });
         D.dot(g, xd, yDn, 3);
         const c2 = (xd + xOut) / 2 + 10;
-        D.wire(g, [[xd, yDn], [c2 - 3, yDn]]);
-        D.capacitor(g, c2 - 3, yDn, c2 + 3, yDn, { gap: 6, plate: 10 });
-        D.wire(g, [[c2 + 3, yDn], [xOut, yDn]]);
+        D.wire(g, [[xd, yDn], [c2 - 3, yDn]], { v: res.VDSQ, vac: acD });
+        D.capacitor(g, c2 - 3, yDn, c2 + 3, yDn, { gap: 6, plate: 10, v: res.VDSQ, vac: 0, i: 0, iac: 0 });
+        D.wire(g, [[c2 + 3, yDn], [xOut, yDn]], { v: 0, vac: acD });
         g.save();
         g.fillStyle = T.simBg;
         g.strokeStyle = T.wire;
@@ -284,12 +288,12 @@
         D.dot(g, xd, yG, 3);
         // gate: generator, C1, R_G and V_GG
         const yg = pins.g[1];
-        D.wire(g, [[xgN, yg], [pins.g[0], yg]]);
+        D.wire(g, [[xgN, yg], [pins.g[0], yg]], { v: VGSQ, vac: acG });
         D.dot(g, xgN, yg, 3);
         const c1 = (xGen + xgN) / 2;
-        D.wire(g, [[xGen, yg], [c1 - 3, yg]]);
-        D.capacitor(g, c1 - 3, yg, c1 + 3, yg, { gap: 6, plate: 10 });
-        D.wire(g, [[c1 + 3, yg], [xgN, yg]]);
+        D.wire(g, [[xGen, yg], [c1 - 3, yg]], { v: 0, vac: acG });
+        D.capacitor(g, c1 - 3, yg, c1 + 3, yg, { gap: 6, plate: 10, v: -VGSQ, vac: 0 });
+        D.wire(g, [[c1 + 3, yg], [xgN, yg]], { v: VGSQ, vac: acG });
         D.label(g, 'C_1', c1, yg - 15, { size: 10.5, bold: true, align: 'center' });
         const gy = (yg + yG) / 2;
         D.wire(g, [[xGen, yg], [xGen, gy - 12]]);
@@ -297,9 +301,9 @@
         A.gen(g, xGen, gy, 12, T);
         D.label(g, 'v_{gs}', xGen - 17, gy, { size: 11, bold: true, align: 'right' });
         const yb = yg + (yG - yg) * 0.62;
-        D.resistor(g, xgN, yg, xgN, yb - 9, { len: Math.min(24, (yb - 9 - yg) * 0.75) });
+        D.resistor(g, xgN, yg, xgN, yb - 9, { len: Math.min(24, (yb - 9 - yg) * 0.75), v: 0, vac: acG });
         D.label(g, 'R_G', xgN - 13, (yg + yb - 9) / 2, { size: 10.5, bold: true, align: 'right' });
-        D.battery(g, xgN, yb - 9, xgN, yb + 5, { flip: VGSQ < 0 });
+        D.battery(g, xgN, yb - 9, xgN, yb + 5, { flip: VGSQ < 0, volts: Math.abs(VGSQ), i: 0 });
         D.wire(g, [[xgN, yb + 5], [xgN, yG]]);
         D.dot(g, xgN, yG, 3);
         D.label(g, 'V_{GG}', xgN - 14, yb - 9, { size: 10.5, bold: true, align: 'right', color: T.warn });

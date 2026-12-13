@@ -156,21 +156,30 @@
         const xL = Math.min(s.x + s.w - 40, xc + Math.max(70, s.w * 0.22));
         const xBias = p1.b[0] - 26;
         const xIn = Math.max(s.x + 34, xBias - Math.max(70, s.w * 0.24));
+        // multimeter: averages and rms signal over a cycle (the transistors are drawn by the kit; the bias
+        // string is an ideal V_BB centred on v_in, so its diodes get voltages but no current)
+        const on = Vb > 0.05;
+        const mIn = A.dcac(res.wave, (w) => w.vin), mOut = A.dcac(res.wave, (w) => w.vout);
+        const b1 = (w) => Math.min(w.vin + Vb / 2, VCC - 0.1), b2 = (w) => Math.max(w.vin - Vb / 2, -VCC + 0.1);
+        // with the bases joined (class B) both base wires are the input node
+        const mB1 = on ? A.dcac(res.wave, b1) : mIn, mB2 = on ? A.dcac(res.wave, b2) : mIn;
+        const mD1 = A.dcac(res.wave, (w) => b1(w) - w.vin), mD2 = A.dcac(res.wave, (w) => w.vin - b2(w));
+        const at0 = (m) => ({ v: m.dc, vac: m.ac });
         // rails
-        D.wire(g, [[xc - 30, yTop], [xc, yTop]]);
+        D.wire(g, [[xc - 30, yTop], [xc, yTop]], { v: VCC, vac: 0 });
         D.label(g, '+V_{CC} = +' + VCC + ' V', xc - 34, yTop, { size: 11, bold: true, color: T.pos, align: 'right' });
-        D.wire(g, [[xc - 30, yBot], [xc, yBot]]);
+        D.wire(g, [[xc - 30, yBot], [xc, yBot]], { v: -VCC, vac: 0 });
         D.label(g, '−V_{CC} = −' + VCC + ' V', xc - 34, yBot, { size: 11, bold: true, color: T.neg, align: 'right' });
-        D.wire(g, [[xc, yTop], [xc, p1.c[1]]]);
-        D.wire(g, [[xc, p2.c[1]], [xc, yBot]]);
+        D.wire(g, [[xc, yTop], [xc, p1.c[1]]], { v: VCC, vac: 0 });
+        D.wire(g, [[xc, p2.c[1]], [xc, yBot]], { v: -VCC, vac: 0 });
         D.dot(g, xc, yTop, 3);
         D.dot(g, xc, yBot, 3);
         // output node and load
-        D.wire(g, [[xc, p1.e[1]], [xc, p2.e[1]]]);
+        D.wire(g, [[xc, p1.e[1]], [xc, p2.e[1]]], at0(mOut));
         D.dot(g, xc, yo, 3.4);
-        D.wire(g, [[xc, yo], [xL, yo]]);
+        D.wire(g, [[xc, yo], [xL, yo]], at0(mOut));
         const yGl = yo + Math.min(76, (yBot - yo) * 0.85);
-        D.resistor(g, xL, yo, xL, yGl - 6, { len: 28 });
+        D.resistor(g, xL, yo, xL, yGl - 6, { len: 28, ohms: RL, v: mOut.dc, i: mOut.dc / RL, vac: mOut.ac, iac: mOut.ac / RL });
         D.wire(g, [[xL, yGl - 6], [xL, yGl]]);
         D.ground(g, xL, yGl);
         D.label(g, 'R_L', xL + 12, (yo + yGl) / 2 - 8, { size: 11.5, bold: true });
@@ -178,16 +187,16 @@
         D.label(g, 'v_{out}', xL - 6, yo - 12, { size: 11, bold: true, align: 'right', color: T.ink });
         // bias network between the bases: two diodes, or a plain wire in class B
         const yb1 = p1.b[1], yb2 = p2.b[1];
-        D.wire(g, [[xBias, yb1], [p1.b[0], yb1]]);
-        D.wire(g, [[xBias, yb2], [p2.b[0], yb2]]);
+        D.wire(g, [[xBias, yb1], [p1.b[0], yb1]], at0(mB1));
+        D.wire(g, [[xBias, yb2], [p2.b[0], yb2]], at0(mB2));
         const yMid = (yb1 + yb2) / 2;
-        const on = Vb > 0.05;
         const dcol = on ? T.wire : A.alpha(T.muted, 0.45);
         const d1a = yb1 + 6, d1b = yMid - 3, d2a = yMid + 3, d2b = yb2 - 6;
         D.wire(g, [[xBias, yb1], [xBias, d1a]], { color: dcol });
-        D.diode(g, xBias, d1a, xBias, d1b, { len: Math.min(24, d1b - d1a), color: dcol });
-        D.diode(g, xBias, d2a, xBias, d2b, { len: Math.min(24, d2b - d2a), color: dcol });
-        D.wire(g, [[xBias, d1b], [xBias, d2a]], { color: dcol });
+        // greyed out in class B: both ends on the joined bases, nothing across them
+        D.diode(g, xBias, d1a, xBias, d1b, Object.assign({ len: Math.min(24, d1b - d1a), color: dcol }, on ? at0(mD1) : { v: 0, vac: 0 }));
+        D.diode(g, xBias, d2a, xBias, d2b, Object.assign({ len: Math.min(24, d2b - d2a), color: dcol }, on ? at0(mD2) : { v: 0, vac: 0 }));
+        D.wire(g, [[xBias, d1b], [xBias, d2a]], Object.assign({ color: dcol }, on ? at0(mIn) : {}));
         D.wire(g, [[xBias, d2b], [xBias, yb2]], { color: dcol });
         if (!on) {
           const xs = xBias - 16;
@@ -199,10 +208,10 @@
         D.label(g, 'V_{BB} = ' + Vb.toFixed(2) + ' V', xl, yMid - 28, { size: 10.5, mono: true, align: 'right', color: on ? T.warn : T.muted, bg: A.alpha(T.simBg, 0.85), pad: 1 });
         D.label(g, on ? 'class AB bias' : 'bases joined: class B', xl, yMid - 12, { size: 9.5, align: 'right', color: T.muted, bg: A.alpha(T.simBg, 0.85), pad: 1 });
         // input source feeding the middle of the bias string
-        D.wire(g, [[xIn, yMid], [xBias - (on ? 0 : 16), yMid]]);
+        D.wire(g, [[xIn, yMid], [xBias - (on ? 0 : 16), yMid]], at0(mIn));
         D.dot(g, xBias - (on ? 0 : 16), yMid, 3);
         const gy = yMid + Math.min(52, (yBot - yMid) * 0.5);
-        D.wire(g, [[xIn, yMid], [xIn, gy - 13]]);
+        D.wire(g, [[xIn, yMid], [xIn, gy - 13]], at0(mIn));
         A.gen(g, xIn, gy, 13, T);
         D.wire(g, [[xIn, gy + 13], [xIn, gy + 26]]);
         D.ground(g, xIn, gy + 26);

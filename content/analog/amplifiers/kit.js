@@ -148,7 +148,7 @@
       const th = (k / N) * TAU;
       const vsrc = p.vs * Math.sin(th);
       const r = at(vsrc);
-      wave.push({ th, vs: vsrc, vin: r.VB - dc.VB, vout: r.VC - dc.VC, VC: r.VC, VE: r.VE, IC: r.IC, VCE: r.VCE });
+      wave.push({ th, vs: vsrc, vin: r.VB - dc.VB, vout: r.VC - dc.VC, VC: r.VC, VE: r.VE, IC: r.IC, IE: r.IE, VCE: r.VCE });
     }
     const mm = (key) => {
       let lo = Infinity, hi = -Infinity;
@@ -200,6 +200,13 @@
         return Math.sqrt(lo * hi);
       },
     };
+  };
+
+  /** What a multimeter reads from samples over one period: dc = the average, ac = the rms of the rest. */
+  A.dcac = function (samples, fn) {
+    const xs = samples.map(fn);
+    const dc = xs.reduce((a, x) => a + x, 0) / (xs.length || 1);
+    return { dc, ac: Math.sqrt(xs.reduce((a, x) => a + (x - dc) * (x - dc), 0) / (xs.length || 1)) };
   };
 
   /* ------------------------------------------------------------- drawing helpers */

@@ -135,9 +135,14 @@
         g.stroke();
         g.restore();
       }
-      function load(x, y1, y2, T) {
+      /* Multimeter values. The cards compute only the signal (no V_CC is set), so most parts get none;
+       * what is known: the rms signal on the nodes (peak / √2), no DC after the coupling capacitors, and
+       * in the CC and CB stages the emitter's DC (I_E through R_E). The bottom wire is 0 V. */
+      const rms = (pk) => Math.abs(pk) / Math.SQRT2;
+      const GND = { v: 0, vac: 0 };
+      function load(x, y1, y2, T, vac) {
         if (RL > 0) {
-          D.resistor(g, x, y1, x, y2, { len: Math.min(30, (y2 - y1) * 0.55) });
+          D.resistor(g, x, y1, x, y2, { len: Math.min(30, (y2 - y1) * 0.55), ohms: RL, v: 0, i: 0, vac, iac: vac / RL });
           D.dot(g, x, y1, 3);
           D.label(g, 'R_L', x - 11, (y1 + y2) / 2 - 6, { size: 10.5, bold: true, align: 'right' });
           D.label(g, ohm(RL), x - 11, (y1 + y2) / 2 + 7, { size: 9.5, mono: true, color: T.muted, align: 'right' });
@@ -146,19 +151,20 @@
           D.label(g, 'open', x, y1 + 14, { size: 9.5, color: T.muted, align: 'center' });
         }
       }
-      function generator(x, yTop, yG, T) {
+      function generator(x, yTop, yG, T, vac) {
         const gy = (yTop + yG) / 2 + 4;
-        D.wire(g, [[x, yTop], [x, gy - 11]]);
+        // its terminal: the signal after the source resistance (v_in), no DC
+        D.wire(g, [[x, yTop], [x, gy - 11]], { v: 0, vac });
         D.wire(g, [[x, gy + 11], [x, yG]]);
         A.gen(g, x, gy, 11, T);
         D.label(g, 'v_{s}', x - 15, gy, { size: 10.5, align: 'right', bold: true });
       }
-      function capH(x, y, label) {
-        D.capacitor(g, x - 3, y, x + 3, y, { gap: 6, plate: 9 });
+      function capH(x, y, label, o) {
+        D.capacitor(g, x - 3, y, x + 3, y, Object.assign({ gap: 6, plate: 9 }, o));
         if (label) D.label(g, label, x, y - 14, { size: 10, align: 'center', bold: true });
       }
       function rail(x1, x2, y, T) {
-        D.wire(g, [[x1, y], [x2, y]]);
+        D.wire(g, [[x1, y], [x2, y]], { vac: 0 });
         D.label(g, '+V_{CC}', x1 - 5, y, { size: 10, align: 'right', bold: true, color: T.pos });
       }
       function commonTag(x, y, text, T, align) {
@@ -174,9 +180,10 @@
         const xb = pins.b[0] - 16;
         const yCn = pins.c[1] - 6;
         const xOut = x0 + w - 34;
+        const o = res.out.ce, vin = rms(o.vin), vout = rms(o.vout);
         rail(xb, xc, yR, T);
-        D.wire(g, [[xg, yG], [xOut, yG]]);
-        generator(xg, ty, yG, T);
+        D.wire(g, [[xg, yG], [xOut, yG]], GND);
+        generator(xg, ty, yG, T, vin);
         D.wire(g, [[xg, ty], [xb, ty]]);
         capH((xg + xb) / 2, ty, 'C_1');
         D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.55) });
@@ -184,20 +191,20 @@
         D.label(g, 'R_1', xb - 11, (yR + ty) / 2, { size: 10, align: 'right', bold: true });
         D.label(g, 'R_2', xb - 11, (ty + yG) / 2, { size: 10, align: 'right', bold: true });
         D.dot(g, xb, ty, 3);
-        D.wire(g, [[xb, ty], [pins.b[0], ty]]);
+        D.wire(g, [[xb, ty], [pins.b[0], ty]], { vac: vin });
         D.resistor(g, xc, yR, xc, yCn, { len: Math.min(24, (yCn - yR) * 0.7) });
         D.label(g, 'R_C', xc - 11, (yR + yCn) / 2, { size: 10, align: 'right', bold: true });
-        D.wire(g, [[xc, yCn], [xc, pins.c[1]]]);
+        D.wire(g, [[xc, yCn], [xc, pins.c[1]]], { vac: vout });
         D.dot(g, xc, yCn, 3);
         D.wire(g, [[xc, yCn], [xOut, yCn]]);
         capH((xc + xOut) / 2, yCn, 'C_2');
-        load(xOut, yCn, yG, T);
+        load(xOut, yCn, yG, T, vout);
         const yE = pins.e[1] + 3;
-        D.wire(g, [[xc, pins.e[1]], [xc, yE]]);
+        D.wire(g, [[xc, pins.e[1]], [xc, yE]], { vac: 0 });
         D.resistor(g, xc, yE, xc, yG, { len: Math.min(20, (yG - yE) * 0.6) });
         D.label(g, 'R_E', xc - 11, (yE + yG) / 2, { size: 10, align: 'right', bold: true });
         const xce = xc + 20;
-        D.wire(g, [[xc, yE], [xce, yE]], { color: T.accent });
+        D.wire(g, [[xc, yE], [xce, yE]], { color: T.accent, vac: 0 });
         D.capacitor(g, xce, yE, xce, yG, { gap: 5, plate: 9, color: T.accent });
         D.dot(g, xc, yE, 3);
         D.dot(g, xce, yG, 3);
@@ -212,9 +219,10 @@
         const xc = pins.c[0];
         const xb = pins.b[0] - 16;
         const xOut = x0 + w - 34;
+        const o = res.out.cc, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE;
         rail(xb, xc, yR, T);
-        D.wire(g, [[xg, yG], [xOut, yG]]);
-        generator(xg, ty, yG, T);
+        D.wire(g, [[xg, yG], [xOut, yG]], GND);
+        generator(xg, ty, yG, T, vin);
         D.wire(g, [[xg, ty], [xb, ty]]);
         capH((xg + xb) / 2, ty, 'C_1');
         D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.6) });
@@ -222,18 +230,18 @@
         D.label(g, 'R_1', xb - 11, (yR + ty) / 2, { size: 10, align: 'right', bold: true });
         D.label(g, 'R_2', xb - 11, (ty + yG) / 2, { size: 10, align: 'right', bold: true });
         D.dot(g, xb, ty, 3);
-        D.wire(g, [[xb, ty], [pins.b[0], ty]]);
-        D.wire(g, [[xc, yR], [xc, pins.c[1]]], { color: T.accent });
+        D.wire(g, [[xb, ty], [pins.b[0], ty]], { vac: vin });
+        D.wire(g, [[xc, yR], [xc, pins.c[1]]], { color: T.accent, vac: 0 });
         D.dot(g, xc, yR, 3);
         const yEn = pins.e[1] + 8;
-        D.wire(g, [[xc, pins.e[1]], [xc, yEn]]);
+        D.wire(g, [[xc, pins.e[1]], [xc, yEn]], { v: VE, vac: vout });
         D.dot(g, xc, yEn, 3);
-        D.resistor(g, xc, yEn, xc, yG, { len: Math.min(26, (yG - yEn) * 0.55) });
+        D.resistor(g, xc, yEn, xc, yG, { len: Math.min(26, (yG - yEn) * 0.55), ohms: RE, v: VE, i: IE, vac: vout, iac: vout / RE });
         D.label(g, 'R_E', xc - 11, (yEn + yG) / 2, { size: 10, align: 'right', bold: true });
         D.dot(g, xc, yG, 3);
         D.wire(g, [[xc, yEn], [xOut, yEn]]);
-        capH((xc + xOut) / 2, yEn, 'C_2');
-        load(xOut, yEn, yG, T);
+        capH((xc + xOut) / 2, yEn, 'C_2', { v: VE, vac: 0, i: 0, iac: RL > 0 ? vout / RL : 0 });
+        load(xOut, yEn, yG, T, vout);
       }
 
       function drawCB(T, x0, y0, w, h) {
@@ -253,17 +261,18 @@
         const xEn = pe[0] - 12;
         const xCn = pc[0] + 10;
         const xOut = x0 + w - 34;
-        D.wire(g, [[xg, yG], [xOut, yG]]);
-        generator(xg, yL, yG, T);
+        const o = res.out.cb, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE;
+        D.wire(g, [[xg, yG], [xOut, yG]], GND);
+        generator(xg, yL, yG, T, vin);
         D.wire(g, [[xg, yL], [pe[0], yL]]);
-        capH((xg + xEn) / 2, yL, 'C_1');
+        capH((xg + xEn) / 2, yL, 'C_1', { v: -VE, vac: 0, i: 0, iac: vin / o.Zin });
         D.dot(g, xEn, yL, 3);
-        D.resistor(g, xEn, yL, xEn, yG, { len: Math.min(26, (yG - yL) * 0.5) });
+        D.resistor(g, xEn, yL, xEn, yG, { len: Math.min(26, (yG - yL) * 0.5), ohms: RE, v: VE, i: IE, vac: vin, iac: vin / RE });
         D.label(g, 'R_E', xEn - 11, (yL + yG) / 2 + 8, { size: 10, align: 'right', bold: true });
         D.dot(g, xEn, yG, 3);
         // base to AC ground through C_B
         const ycb = (pb[1] + yG) / 2;
-        D.wire(g, [[pb[0], pb[1]], [pb[0], ycb - 3]], { color: T.accent });
+        D.wire(g, [[pb[0], pb[1]], [pb[0], ycb - 3]], { color: T.accent, vac: 0 });
         D.capacitor(g, pb[0], ycb - 3, pb[0], ycb + 3, { gap: 6, plate: 9, color: T.accent });
         D.wire(g, [[pb[0], ycb + 3], [pb[0], yG]], { color: T.accent });
         D.label(g, 'C_B', pb[0] - 10, ycb, { size: 10, align: 'right', bold: true });
@@ -273,10 +282,10 @@
         D.dot(g, xCn, yL, 3);
         D.resistor(g, xCn, yR, xCn, yL, { len: Math.min(24, (yL - yR) * 0.6) });
         D.label(g, 'R_C', xCn + 11, (yR + yL) / 2, { size: 10, bold: true });
-        D.wire(g, [[xCn - 10, yR], [xCn, yR]]);
+        D.wire(g, [[xCn - 10, yR], [xCn, yR]], { vac: 0 });
         D.label(g, '+V_{CC}', xCn - 14, yR, { size: 10, align: 'right', bold: true, color: T.pos });
         capH((xCn + xOut) / 2, yL, 'C_2');
-        load(xOut, yL, yG, T);
+        load(xOut, yL, yG, T, vout);
       }
 
       /* ------------------------------------------------------- waves */

@@ -217,9 +217,10 @@
     return D.label(g, text, x, y, Object.assign({}, o, { size }));
   };
 
-  /** SCR symbol on canvas between anode (top) and cathode (bottom). Returns the gate pin. */
+  /** SCR symbol on canvas between anode (top) and cathode (bottom). Returns the gate pin.
+   *  o.v / o.i / o.vac / o.iac: anode-to-cathode volts and anode current, for the multimeter. */
   K.scrSymbol = (g, x, ya, yk, T, o = {}) => {
-    D.diode(g, x, ya, x, yk, { len: 26, color: o.color, on: o.on, onColor: o.onColor });
+    D.diode(g, x, ya, x, yk, { len: 26, color: o.color, on: o.on, onColor: o.onColor, v: o.v, i: o.i, vac: o.vac, iac: o.iac });
     const my = (ya + yk) / 2;
     const gx = x - 26, gy = my + 22;
     D.wire(g, [[x - 2, my + 10], [gx + 6, gy], [gx - 4, gy]], { color: o.color });

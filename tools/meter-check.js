@@ -138,6 +138,6 @@ const { chromium } = require('playwright');
     errors.forEach((e) => console.log('    page error: ' + e));
   }
   await browser.close();
-  console.log('\n' + shown + ' sim(s) checked' + (bad ? ', ' + bad + ' with KVL / OHM / KCL warnings' : ', no KVL / OHM / KCL warnings'));
+  console.log('\n' + shown + ' sim(s) checked' + (bad ? ', ' + bad + ' with consistency warnings' : ', all consistent'));
   process.exit(bad ? 1 : 0);
 })();

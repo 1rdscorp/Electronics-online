@@ -91,20 +91,21 @@ EL.sim('load-line', {
       D.label(g, mode === 'base' ? 'Base bias' : 'Voltage-divider bias', r.x + 4, r.y + 2, { size: 12.5, bold: true, color: T.ink });
       // supply rail
       const xl = r.x + r.w * 0.2;
-      D.wire(g, [[xl, yT], [tx + s * 0.42, yT]]);
+      // node voltages to ground for the multimeter (the transistor is drawn by the kit)
+      D.wire(g, [[xl, yT], [tx + s * 0.42, yT]], { v: VCC });
       D.label(g, '+V_{CC} = ' + VCC.toFixed(1) + ' V', tx + s * 0.42 + 8, yT, { size: 11.5, bold: true, color: T.pos });
       const pins = SK.npnSymbol(g, tx, ty, s, T);
       // collector resistor
       const rc0 = yT + 6, rc1 = pins.c[1] - 22;
-      D.resistor(g, pins.c[0], rc0, pins.c[0], rc1, { len: Math.min(44, rc1 - rc0 - 4) });
-      D.wire(g, [[pins.c[0], rc1], [pins.c[0], pins.c[1]]]);
+      D.resistor(g, pins.c[0], rc0, pins.c[0], rc1, { len: Math.min(44, rc1 - rc0 - 4), ohms: RC, v: q.IC * RC, i: q.IC });
+      D.wire(g, [[pins.c[0], rc1], [pins.c[0], pins.c[1]]], { v: q.VC });
       SK.sideLabel(g, pins.c[0] + 4, (rc0 + rc1) / 2, 'R_C', U.ohm(RC), 1, T);
       D.dot(g, pins.c[0], rc1 + 8, 3.2);
       // emitter
       if (mode === 'divider') {
         const re0 = pins.e[1] + 6, re1 = yB - 6;
-        D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], re0]]);
-        D.resistor(g, pins.e[0], re0, pins.e[0], re1, { len: Math.min(40, re1 - re0 - 4) });
+        D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], re0]], { v: q.VE });
+        D.resistor(g, pins.e[0], re0, pins.e[0], re1, { len: Math.min(40, re1 - re0 - 4), ohms: RE, v: q.IE * RE, i: q.IE });
         D.wire(g, [[pins.e[0], re1], [pins.e[0], yB]]);
         SK.sideLabel(g, pins.e[0] + 4, (re0 + re1) / 2, 'R_E', U.ohm(RE), 1, T);
       } else D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB]]);
@@ -114,18 +115,18 @@ EL.sim('load-line', {
       const bx = xl;
       if (mode === 'base') {
         const rb0 = yT + 6, rb1 = ty - 8;
-        D.resistor(g, bx, rb0, bx, rb1, { len: Math.min(46, rb1 - rb0 - 4) });
+        D.resistor(g, bx, rb0, bx, rb1, { len: Math.min(46, rb1 - rb0 - 4), ohms: RB, v: q.IB * RB, i: q.IB });
         SK.sideLabel(g, bx - 4, (rb0 + rb1) / 2, 'R_B', U.ohm(RB), -1, T);
-        D.wire(g, [[bx, rb1], [bx, ty], [pins.b[0], ty]]);
+        D.wire(g, [[bx, rb1], [bx, ty], [pins.b[0], ty]], { v: q.VB });
         D.wire(g, [[bx, yB], [bx, yB]]);
       } else {
         const r10 = yT + 6, r11 = ty - 10;
-        D.resistor(g, bx, r10, bx, r11, { len: Math.min(42, r11 - r10 - 4) });
+        D.resistor(g, bx, r10, bx, r11, { len: Math.min(42, r11 - r10 - 4), ohms: R1, v: VCC - q.VB, i: (VCC - q.VB) / R1 });
         SK.sideLabel(g, bx - 4, (r10 + r11) / 2, 'R_1', U.ohm(R1), -1, T);
-        D.wire(g, [[bx, r11], [bx, ty], [pins.b[0], ty]]);
+        D.wire(g, [[bx, r11], [bx, ty], [pins.b[0], ty]], { v: q.VB });
         const r20 = ty + 10, r21 = yB - 6;
-        D.wire(g, [[bx, ty], [bx, r20]]);
-        D.resistor(g, bx, r20, bx, r21, { len: Math.min(42, r21 - r20 - 4) });
+        D.wire(g, [[bx, ty], [bx, r20]], { v: q.VB });
+        D.resistor(g, bx, r20, bx, r21, { len: Math.min(42, r21 - r20 - 4), ohms: R2, v: q.VB, i: q.VB / R2 });
         D.wire(g, [[bx, r21], [bx, yB]]);
         SK.sideLabel(g, bx - 4, (r20 + r21) / 2, 'R_2', U.ohm(R2), -1, T);
         D.dot(g, bx, ty, 3.2);
@@ -446,33 +447,34 @@ EL.sim('transistor-switch', {
       // R_B and base meter
       const xo = gx + gw;
       const rb0 = xo + 12, rb1 = rb0 + Math.max(44, (pins.b[0] - rb0) * 0.42);
-      D.wire(g, [[xo, ty], [rb0, ty]]);
-      D.resistor(g, rb0, ty, rb1, ty, { len: Math.min(42, rb1 - rb0 - 4) });
+      // node voltages to ground for the multimeter (the transistor and the mA meters are drawn by the kit)
+      D.wire(g, [[xo, ty], [rb0, ty]], { v: level ? logic : 0 });
+      D.resistor(g, rb0, ty, rb1, ty, { len: Math.min(42, rb1 - rb0 - 4), ohms: RB, v: op.IB * RB, i: op.IB });
       D.label(g, 'R_B ' + U.ohm(RB), (rb0 + rb1) / 2, ty - 20, { align: 'center', size: 11.5, bold: true, color: T.ink });
       const am = (rb1 + pins.b[0]) / 2;
-      D.wire(g, [[rb1, ty], [am - 13, ty]]);
+      D.wire(g, [[rb1, ty], [am - 13, ty]], { v: op.VBE });
       SK.meter(g, am, ty, 'mA', T, 13);
       D.label(g, 'I_B', am, ty + 24, { align: 'center', size: 11, bold: true, color: T.hole });
-      D.wire(g, [[am + 13, ty], [pins.b[0], ty]]);
+      D.wire(g, [[am + 13, ty], [pins.b[0], ty]], { v: op.VBE });
       // supply rail and ground
       const cx = pins.c[0];
-      D.wire(g, [[r.x + r.w * 0.36, yT], [cx + 40, yT]]);
+      D.wire(g, [[r.x + r.w * 0.36, yT], [cx + 40, yT]], { v: VCC });
       D.label(g, '+12 V', r.x + r.w * 0.36 - 6, yT, { align: 'right', size: 11.5, bold: true, color: T.pos });
       D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB]]);
       D.wire(g, [[gx + gw / 2, gy + gh], [gx + gw / 2, yB], [pins.e[0] + 40, yB]]);
       D.ground(g, pins.e[0] + 22, yB + 10);
       // collector meter just above the collector
       const cm = pins.c[1] - 18;
-      D.wire(g, [[cx, cm + 13], [cx, pins.c[1]]]);
+      D.wire(g, [[cx, cm + 13], [cx, pins.c[1]]], { v: op.VCE });
       SK.meter(g, cx, cm, 'mA', T, 13);
       D.label(g, 'I_C', cx - 18, cm, { align: 'right', size: 11, bold: true, color: T.electron });
       const lTop = yT, lBot = cm - 13;
       if (load === 'led') {
         const r0 = lTop + 4, r1 = lTop + (lBot - lTop) * 0.45;
-        D.resistor(g, cx, r0, cx, r1, { len: Math.min(40, r1 - r0 - 4) });
+        D.resistor(g, cx, r0, cx, r1, { len: Math.min(40, r1 - r0 - 4), ohms: RCLED, v: op.IC * RCLED, i: op.IC });
         SK.sideLabel(g, cx - 4, (r0 + r1) / 2, 'R_C', '470 Ω', -1, T);
         const d0 = r1 + 6, d1 = lBot - 4;
-        D.wire(g, [[cx, r1], [cx, d0]]);
+        D.wire(g, [[cx, r1], [cx, d0]], { v: VCC - op.IC * RCLED });
         const br = SK.clamp(op.IC / 0.02, 0, 1);
         if (br > 0.03) {
           g.save();
@@ -485,23 +487,24 @@ EL.sim('transistor-switch', {
           g.fill();
           g.restore();
         }
-        D.diode(g, cx, d0, cx, d1, { led: true, len: 24, on: br > 0.03, onColor: K.waveColor(650, 0.4 + 0.6 * br) });
-        D.wire(g, [[cx, d1], [cx, lBot]]);
+        D.diode(g, cx, d0, cx, d1, { led: true, len: 24, on: br > 0.03, onColor: K.waveColor(650, 0.4 + 0.6 * br), v: vLed(op.IC), i: op.IC });
+        D.wire(g, [[cx, d1], [cx, lBot]], { v: op.VCE });
         SK.sideLabel(g, cx - 6, (d0 + d1) / 2, 'LED', 'red', -1, T);
       } else {
         // relay coil with optional flyback diode, contacts drawn beside it
         const c0 = lTop + 10, c1 = lBot - 10;
-        D.wire(g, [[cx, lTop], [cx, c0]]);
+        // steady values (a meter cannot follow the short turn-off spike)
+        D.wire(g, [[cx, lTop], [cx, c0]], { v: VCC });
         const clen = Math.min(84, c1 - c0 - 8);
-        D.inductor(g, cx, c0, cx, c1, { len: clen, turns: Math.max(4, Math.round(clen / 14)), core: true });
-        D.wire(g, [[cx, c1], [cx, lBot]]);
+        D.inductor(g, cx, c0, cx, c1, { len: clen, turns: Math.max(4, Math.round(clen / 14)), core: true, ohms: RCOIL, v: op.IC * RCOIL, i: op.IC });
+        D.wire(g, [[cx, c1], [cx, lBot]], { v: op.VCE });
         SK.sideLabel(g, cx + 34, (c0 + c1) / 2 - 4, 'coil', '240 Ω', 1, T);
         if (flyback) {
           const dx = cx - 36;
           D.wire(g, [[cx, c0 - 4], [dx, c0 - 4]]);
           D.wire(g, [[cx, c1 + 4], [dx, c1 + 4]]);
           const conducting = vceAt(tNow) != null;
-          D.diode(g, dx, c1 + 4, dx, c0 - 4, { len: 22, on: conducting, onColor: T.good, color: conducting ? T.good : T.wire });
+          D.diode(g, dx, c1 + 4, dx, c0 - 4, { len: 22, on: conducting, onColor: T.good, color: conducting ? T.good : T.wire, v: op.VCE - VCC, i: 0 });
           D.dot(g, cx, c0 - 4, 3);
           D.dot(g, cx, c1 + 4, 3);
           D.label(g, 'D', dx - 16, (c0 + c1) / 2, { align: 'right', size: 11, bold: true, color: T.ink });
@@ -525,8 +528,9 @@ EL.sim('transistor-switch', {
       const vx = cx + 44;
       const vy = (pins.c[1] + pins.e[1]) / 2;
       D.dot(g, cx, pins.c[1] - 2, 3);
-      D.wire(g, [[cx, pins.c[1] - 2], [vx, pins.c[1] - 2], [vx, vy - 14]], { width: 1.8 });
-      D.wire(g, [[vx, vy + 14], [vx, yB]], { width: 1.8 });
+      D.wire(g, [[cx, pins.c[1] - 2], [vx, pins.c[1] - 2], [vx, vy - 14]], { width: 1.8, v: op.VCE });
+      // its dot meets the end of the ground rail a few pixels short of the wire's end: say it is 0 V
+      D.wire(g, [[vx, vy + 14], [vx, yB]], { width: 1.8, v: 0 });
       D.dot(g, vx, yB, 3);
       SK.meter(g, vx, vy, 'V', T);
       D.label(g, 'V_{CE}', vx + 18, vy, { size: 11, bold: true, color: T.accent });

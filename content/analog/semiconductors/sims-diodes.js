@@ -110,11 +110,12 @@ EL.sim('diode-iv-tracer', {
       const rw = K.clamp(s.w * 0.2, 54, 84);
       const aX = (r1 + rw + dX) / 2;
       // wires
-      D.wire(g, [[bxR, yT], [r1, yT]]);
-      D.resistor(g, r1, yT, r1 + rw, yT, { label: 'R', value: EL.util.ohm(R), len: Math.min(46, rw - 8) });
-      D.wire(g, [[r1 + rw, yT], [aX - 15, yT]]);
-      D.wire(g, [[aX + 15, yT], [vX, yT]]);
-      D.wire(g, [[bxR, yB], [vX, yB]]);
+      // 0 V is the supply's − terminal; the ammeter (drawn by the kit) drops nothing
+      D.wire(g, [[bxR, yT], [r1, yT]], { v: Vs });
+      D.resistor(g, r1, yT, r1 + rw, yT, { label: 'R', value: EL.util.ohm(R), len: Math.min(46, rw - 8), ohms: R, v: op.Id * R, i: op.Id });
+      D.wire(g, [[r1 + rw, yT], [aX - 15, yT]], { v: op.Vd });
+      D.wire(g, [[aX + 15, yT], [vX, yT]], { v: op.Vd });
+      D.wire(g, [[bxR, yB], [vX, yB]], { v: 0 });
       D.dot(g, dX, yT, 3.5);
       D.dot(g, dX, yB, 3.5);
       // current flow around the loop
@@ -142,6 +143,8 @@ EL.sim('diode-iv-tracer', {
         zener: type === 'zener',
         on: on || (type === 'zener' && op.Id < -5e-5),
         onColor: type === 'led' ? '#ff4b3a' : T.good,
+        v: op.Vd,
+        i: op.Id,
       });
       K.tag(g, m.name, dX - 20, midY, T, { align: 'right', size: 11.5, bold: true, color: colorOf(T, type) });
       D.label(g, 'anode', dX - 8, yT + 21, { align: 'right', size: 9.5, color: T.muted });
@@ -402,7 +405,22 @@ EL.sim('rectifier-scope', {
         if (rev > piv) piv = rev;
       });
       if (mode === 'bridge') piv = Math.max(piv, vmax + VF * 0.5);
-      sim = { rec, N, T0, vmax, vmin, vdc, ripple: vmax - vmin, piv, IL: vdc / RL, vpk, drop, fr: mode === 'half' ? f : 2 * f };
+      // what a multimeter reads over one cycle: DC = the average, AC = the rms of what is left
+      const stat = (fn) => {
+        const xs = last.map(fn);
+        const dc = xs.reduce((a, x) => a + x, 0) / xs.length;
+        return { dc, ac: Math.sqrt(xs.reduce((a, x) => a + (x - dc) * (x - dc), 0) / xs.length) };
+      };
+      // potentials of the secondary's two ends above 0 V (the floating bridge winding sits midway between the rails)
+      const endA = mode === 'half' ? (r) => r.vin : mode === 'ct' ? (r) => r.vin / 2 : (r) => (r.v + r.vin) / 2;
+      const endB = mode === 'half' ? () => 0 : mode === 'ct' ? (r) => -r.vin / 2 : (r) => (r.v - r.vin) / 2;
+      const d1 = (r) => (r.side > 0 ? r.iD : 0), d2 = (r) => (r.side < 0 ? r.iD : 0);
+      const diode = (vd, id) => { const V = stat(vd), I = stat(id); return { v: V.dc, vac: V.ac, i: I.dc, iac: I.ac }; };
+      const mm = { A: stat(endA), B: stat(endB), out: stat((r) => r.v), iC: stat((r) => r.iC), iL: stat((r) => r.iL) };
+      mm.D = mode === 'half' ? [diode((r) => endA(r) - r.v, (r) => r.iD)]
+        : mode === 'ct' ? [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2)]
+          : [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2), diode((r) => -endA(r), d2), diode((r) => -endB(r), d1)];
+      sim = { rec, N, T0, vmax, vmin, vdc, ripple: vmax - vmin, piv, IL: vdc / RL, vpk, drop, fr: mode === 'half' ? f : 2 * f, mm };
       ctx.emit(state());
     }
     const state = () => ({ mode, filter, C, RL, f, Vin: Vs, Vpeak: sim ? sim.vmax : 0, Vdc: sim ? sim.vdc : 0, ripple: sim ? sim.ripple : 0, PIV: sim ? sim.piv : 0, IL: sim ? sim.IL : 0 });
@@ -456,6 +474,9 @@ EL.sim('rectifier-scope', {
 
     function drawCircuit(t, r, s) {
       const I = currents(s);
+      const mm = sim.mm;
+      const at = (q) => ({ v: q.dc, vac: q.ac });
+      const zero = { v: 0, vac: 0 };
       const Iref = Math.max(1e-6, sim.vpk / RL);
       const yA = r.y + r.h * 0.2;
       const yB = r.y + r.h * 0.8;
@@ -479,8 +500,8 @@ EL.sim('rectifier-scope', {
       g.stroke();
       g.restore();
       coil(xS, yA + 6, yB - 6, -1, 8);
-      D.wire(g, [[xS, yA + 6], [xS, yA]]);
-      D.wire(g, [[xS, yB - 6], [xS, yB]]);
+      D.wire(g, [[xS, yA + 6], [xS, yA]], at(mm.A));
+      D.wire(g, [[xS, yB - 6], [xS, yB]], at(mm.B));
       // secondary polarity marks at the cursor instant
       const pos = s.vin >= 0;
       D.label(g, pos ? '+' : '−', xS + 9, yA - 11, { align: 'center', bold: true, size: 15, color: pos ? t.pos : t.neg });
@@ -497,21 +518,22 @@ EL.sim('rectifier-scope', {
       };
       const capRL = (yTop, yBot) => {
         if (filter) {
-          D.capacitor(g, xC, yTop, xC, yBot, { polar: true });
+          // in the steady state no average current flows into the capacitor
+          D.capacitor(g, xC, yTop, xC, yBot, { polar: true, v: mm.out.dc, vac: mm.out.ac, i: 0, iac: mm.iC.ac });
           K.sideLabel(g, xC - 6, (yTop + yBot) / 2, 'C', EL.util.fmt(C, 'F'), -1, t);
           D.dot(g, xC, yTop, 3.5);
           D.dot(g, xC, yBot, 3.5);
         }
-        D.resistor(g, xL, yTop, xL, yBot, { len: Math.min(56, (yBot - yTop) * 0.55) });
+        D.resistor(g, xL, yTop, xL, yBot, { len: Math.min(56, (yBot - yTop) * 0.55), ohms: RL, v: mm.out.dc, vac: mm.out.ac, i: mm.iL.dc, iac: mm.iL.ac });
         K.sideLabel(g, xL - 4, (yTop + yBot) / 2, 'R_L', EL.util.ohm(RL), -1, t);
       };
 
       if (mode === 'half') {
         const xd = r.x + r.w * 0.45;
-        D.wire(g, [[xS, yA], [xd - 22, yA]]);
-        D.diode(g, xd - 22, yA, xd + 22, yA, dOpts(I.d1 > 0));
+        D.wire(g, [[xS, yA], [xd - 22, yA]], at(mm.A));
+        D.diode(g, xd - 22, yA, xd + 22, yA, Object.assign(dOpts(I.d1 > 0), mm.D[0]));
         D.label(g, 'D1', xd, yA - 20, { align: 'center', size: 11.5, bold: true, color: I.d1 > 0 ? on : t.muted });
-        D.wire(g, [[xd + 22, yA], [xL, yA], [xL, yA]]);
+        D.wire(g, [[xd + 22, yA], [xL, yA], [xL, yA]], at(mm.out));
         D.wire(g, [[xS, yB], [xL, yB]]);
         capRL(yA, yB);
         flowSeg('a', [[xS, yA], [xC, yA]], I.iD, Iref);
@@ -523,17 +545,17 @@ EL.sim('rectifier-scope', {
       } else if (mode === 'ct') {
         const xd = r.x + r.w * 0.42;
         const xRise = r.x + r.w * 0.58;
-        D.wire(g, [[xS, yA], [xd - 22, yA]]);
-        D.diode(g, xd - 22, yA, xd + 22, yA, dOpts(I.d1 > 0));
-        D.wire(g, [[xd + 22, yA], [xL, yA]]);
-        D.wire(g, [[xS, yB], [xd - 22, yB]]);
-        D.diode(g, xd - 22, yB, xd + 22, yB, dOpts(I.d2 > 0));
-        D.wire(g, [[xd + 22, yB], [xRise, yB], [xRise, yA]]);
+        D.wire(g, [[xS, yA], [xd - 22, yA]], at(mm.A));
+        D.diode(g, xd - 22, yA, xd + 22, yA, Object.assign(dOpts(I.d1 > 0), mm.D[0]));
+        D.wire(g, [[xd + 22, yA], [xL, yA]], at(mm.out));
+        D.wire(g, [[xS, yB], [xd - 22, yB]], at(mm.B));
+        D.diode(g, xd - 22, yB, xd + 22, yB, Object.assign(dOpts(I.d2 > 0), mm.D[1]));
+        D.wire(g, [[xd + 22, yB], [xRise, yB], [xRise, yA]], at(mm.out));
         D.dot(g, xRise, yA, 3.5);
         D.label(g, 'D1', xd, yA - 20, { align: 'center', size: 11.5, bold: true, color: I.d1 > 0 ? on : t.muted });
         D.label(g, 'D2', xd, yB + 20, { align: 'center', size: 11.5, bold: true, color: I.d2 > 0 ? on : t.muted });
         // centre tap to the load return
-        D.wire(g, [[xS, yM], [xRise - 7, yM]]);
+        D.wire(g, [[xS, yM], [xRise - 7, yM]], zero);
         hop(xRise, yM);
         D.wire(g, [[xRise + 7, yM], [xL, yM]]);
         D.dot(g, xS, yM, 3.5);
@@ -556,21 +578,22 @@ EL.sim('rectifier-scope', {
         const yG = Math.min(r.y + r.h - 6, yB + 18);
         const pos1 = I.d1 > 0; // D1 & D4 conduct on the positive half
         const pos2 = I.d2 > 0; // D2 & D3 on the negative half
-        D.wire(g, [[xS, yA], [xDc, yA], Tp]);
-        D.wire(g, [[xS, yB], [xDc, yB], Bm]);
-        const dd = (a, b, cond, lab, lx, ly) => {
-          D.diode(g, a[0], a[1], b[0], b[1], Object.assign(dOpts(cond), { len: 22 }));
+        D.wire(g, [[xS, yA], [xDc, yA], Tp], at(mm.A));
+        D.wire(g, [[xS, yB], [xDc, yB], Bm], at(mm.B));
+        const dd = (a, b, cond, lab, lx, ly, k) => {
+          D.diode(g, a[0], a[1], b[0], b[1], Object.assign(dOpts(cond), { len: 22 }, mm.D[k]));
           D.label(g, lab, lx, ly, { align: 'center', size: 11, bold: true, color: cond ? on : t.muted });
         };
-        dd(Tp, Rt, pos1, 'D1', xDc + sz * 0.5 + 14, yDc - sz * 0.5 - 10);
-        dd(Bm, Rt, pos2, 'D2', xDc + sz * 0.5 + 14, yDc + sz * 0.5 + 10);
-        dd(Lf, Tp, pos2, 'D3', xDc - sz * 0.5 - 14, yDc - sz * 0.5 - 10);
-        dd(Lf, Bm, pos1, 'D4', xDc - sz * 0.5 - 14, yDc + sz * 0.5 + 10);
+        dd(Tp, Rt, pos1, 'D1', xDc + sz * 0.5 + 14, yDc - sz * 0.5 - 10, 0);
+        dd(Bm, Rt, pos2, 'D2', xDc + sz * 0.5 + 14, yDc + sz * 0.5 + 10, 1);
+        dd(Lf, Tp, pos2, 'D3', xDc - sz * 0.5 - 14, yDc - sz * 0.5 - 10, 2);
+        dd(Lf, Bm, pos1, 'D4', xDc - sz * 0.5 - 14, yDc + sz * 0.5 + 10, 3);
         [Tp, Bm, Lf, Rt].forEach((p) => D.dot(g, p[0], p[1], 3.5));
-        D.wire(g, [Rt, [xL, yDc]]);
-        D.wire(g, [Lf, [Lf[0], yB - 7]]);
+        // no ground symbol here: the output − rail is 0 V
+        D.wire(g, [Rt, [xL, yDc]], at(mm.out));
+        D.wire(g, [Lf, [Lf[0], yB - 7]], zero);
         hop(Lf[0], yB);
-        D.wire(g, [[Lf[0], yB + 7], [Lf[0], yG], [xL, yG]]);
+        D.wire(g, [[Lf[0], yB + 7], [Lf[0], yG], [xL, yG]], zero);
         capRL(yDc, yG);
         flowSeg('a', [[xS, yA], [xDc, yA], Tp], I.d1 - I.d2, Iref);
         flowSeg('b', [[xS, yB], [xDc, yB], Bm], I.d2 - I.d1, Iref);

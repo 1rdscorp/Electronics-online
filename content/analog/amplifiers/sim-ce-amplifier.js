@@ -54,8 +54,11 @@
       const flowPh = { b: 0, c: 0 };
       let lastNote = '';
 
+      let mm = null; // rms of the AC parts, for the multimeter (its DC readings are the Q-point values)
       function compute() {
         res = A.ceStage({ VCC, R1, R2, RC, RE1, RE2, bypass, RL, Rs, vs, N: 160 });
+        const ac = (fn) => A.dcac(res.wave, fn).ac;
+        mm = { gen: ac((w) => w.vs), rs: ac((w) => w.vs - w.vin), b: ac((w) => w.vin), c: ac((w) => w.VC), e: ac((w) => w.VE), ie: ac((w) => w.IE) };
         ctx.emit(state());
       }
       function clipStart() {
@@ -113,8 +116,11 @@
         const xOut = Math.min(xc + Math.max(76, s.w * 0.2), s.x + s.w - 74);
         const xRL = xOut + 12;
         const wcol = T.wire;
-        // rail and ground
-        D.wire(g, [[xB, yRail], [xc, yRail]]);
+        // rail and ground; wire potentials and part values: DC at the Q-point plus the rms signal
+        const d = res.dc;
+        const RE = RE1 + RE2, VX = d.IE * RE2; // the bypassable part and its voltage
+        const acX = bypass ? 0 : mm.ie * RE2; // signal on the bypass capacitor's node
+        D.wire(g, [[xB, yRail], [xc, yRail]], { v: VCC, vac: 0 });
         D.dot(g, xB, yRail, 3);
         D.dot(g, xc, yRail, 3);
         D.label(g, '+' + VCC + ' V', xB - 8, yRail - 1, { align: 'right', size: 12, bold: true, color: T.pos });
@@ -123,62 +129,63 @@
         D.ground(g, xB, yG + 9);
         // generator: vertical source between the base line and ground
         const gy = (ty + yG) / 2 + 6;
-        D.wire(g, [[xGen, ty], [xGen, gy - 15]]);
+        D.wire(g, [[xGen, ty], [xGen, gy - 15]], { v: 0, vac: mm.gen });
         D.wire(g, [[xGen, gy + 15], [xGen, yG]]);
         A.gen(g, xGen, gy, 15, T);
         D.label(g, '1 kHz', xGen + 19, gy + 17, { size: 10, color: T.muted, mono: true });
         // Rs and C1 along the base line
         const rs0 = xGen, rs1 = xGen + 44;
-        D.resistor(g, rs0, ty, rs1, ty, { len: 26 });
+        D.resistor(g, rs0, ty, rs1, ty, { len: 26, ohms: Rs, v: 0, i: 0, vac: mm.rs, iac: mm.rs / Rs });
         D.label(g, 'R_s', (rs0 + rs1) / 2 + 2, ty - 18, { align: 'center', size: 11.5, bold: true });
         const c1x = (rs1 + xB) / 2;
-        D.wire(g, [[rs1, ty], [c1x - 4, ty]]);
-        D.capacitor(g, c1x - 4, ty, c1x + 4, ty, { gap: 7, plate: 10 });
-        D.wire(g, [[c1x + 4, ty], [xB, ty]]);
+        D.wire(g, [[rs1, ty], [c1x - 4, ty]], { v: 0, vac: mm.b });
+        D.capacitor(g, c1x - 4, ty, c1x + 4, ty, { gap: 7, plate: 10, v: -d.VB, vac: 0, i: 0, iac: mm.rs / Rs });
+        D.wire(g, [[c1x + 4, ty], [xB, ty]], { v: d.VB, vac: mm.b });
         D.label(g, 'C_1', c1x, ty - 18, { align: 'center', size: 11.5, bold: true });
         // divider
-        D.resistor(g, xB, yRail, xB, ty, { len: Math.min(40, (ty - yRail) * 0.6) });
-        D.resistor(g, xB, ty, xB, yG, { len: Math.min(40, (yG - ty) * 0.5) });
+        D.resistor(g, xB, yRail, xB, ty, { len: Math.min(40, (ty - yRail) * 0.6), ohms: R1, v: VCC - d.VB, i: (VCC - d.VB) / R1, vac: mm.b, iac: mm.b / R1 });
+        D.resistor(g, xB, ty, xB, yG, { len: Math.min(40, (yG - ty) * 0.5), ohms: R2, v: d.VB, i: d.VB / R2, vac: mm.b, iac: mm.b / R2 });
         S.sideLabel(g, xB - 2, (yRail + ty) / 2, 'R_1', '47 kΩ', -1, T);
         S.sideLabel(g, xB - 2, (ty + yG) / 2 - 4, 'R_2', '10 kΩ', -1, T);
         D.dot(g, xB, ty, 3.2);
-        D.wire(g, [[xB, ty], [pins.b[0], ty]]);
+        D.wire(g, [[xB, ty], [pins.b[0], ty]], { v: d.VB, vac: mm.b });
         // collector
-        D.resistor(g, xc, yRail, xc, yC, { len: Math.min(40, (yC - yRail) * 0.75) });
+        D.resistor(g, xc, yRail, xc, yC, { len: Math.min(40, (yC - yRail) * 0.75), ohms: RC, v: VCC - d.VC, i: d.IC, vac: mm.c, iac: mm.c / RC });
         S.sideLabel(g, xc - 2, (yRail + yC) / 2, 'R_C', EL.util.ohm(RC), -1, T);
-        D.wire(g, [[xc, yC], [xc, pins.c[1]]]);
+        D.wire(g, [[xc, yC], [xc, pins.c[1]]], { v: d.VC, vac: mm.c });
         D.dot(g, xc, yC, 3.2);
         // emitter chain
         let yX = pins.e[1];
         if (RE1 > 0) {
           const y2 = pins.e[1] + 42;
-          D.resistor(g, xc, pins.e[1], xc, y2, { len: 28, color: T.analog });
+          D.resistor(g, xc, pins.e[1], xc, y2, { len: 28, color: T.analog, ohms: RE1, v: d.IE * RE1, i: d.IE, vac: mm.ie * RE1, iac: mm.ie });
           D.label(g, 'R_{E1}', xc - 12, pins.e[1] + 14, { align: 'right', size: 11.5, bold: true, color: T.analog });
           D.label(g, EL.util.ohm(RE1), xc - 12, pins.e[1] + 29, { align: 'right', size: 10.5, mono: true, color: T.muted });
           yX = y2;
         } else {
           yX = pins.e[1] + 8;
-          D.wire(g, [[xc, pins.e[1]], [xc, yX]]);
+          D.wire(g, [[xc, pins.e[1]], [xc, yX]], { v: d.IE * RE, vac: mm.e });
         }
-        D.resistor(g, xc, yX, xc, yG, { len: Math.min(36, (yG - yX) * 0.62) });
+        D.resistor(g, xc, yX, xc, yG, { len: Math.min(36, (yG - yX) * 0.62), ohms: RE2, v: VX, i: d.IE, vac: acX, iac: bypass ? 0 : mm.ie });
         D.label(g, RE1 > 0 ? 'R_{E2}' : 'R_E', xc - 12, (yX + yG) / 2 - 7, { align: 'right', size: 11.5, bold: true });
         D.label(g, EL.util.ohm(RE2), xc - 12, (yX + yG) / 2 + 8, { align: 'right', size: 10.5, mono: true, color: T.muted });
         D.dot(g, xc, yX, 3.2);
         // bypass capacitor
         const ceCol = bypass ? wcol : A.alpha(T.muted, 0.5);
-        D.wire(g, [[xc, yX], [xCE, yX]], { color: ceCol, dash: bypass ? null : [4, 4] });
-        D.capacitor(g, xCE, yX, xCE, yG, { color: ceCol, gap: 7, plate: 10 });
+        D.wire(g, [[xc, yX], [xCE, yX]], { color: ceCol, dash: bypass ? null : [4, 4], v: VX, vac: acX });
+        // in place it carries the whole signal part of the emitter current; removed, nothing
+        D.capacitor(g, xCE, yX, xCE, yG, { color: ceCol, gap: 7, plate: 10, v: VX, vac: acX, i: 0, iac: bypass ? mm.ie : 0 });
         D.label(g, 'C_E', xCE + 14, (yX + yG) / 2 - (bypass ? 0 : 7), { size: 11.5, bold: true, color: bypass ? T.ink : T.muted });
         if (!bypass) D.label(g, 'removed', xCE + 14, (yX + yG) / 2 + 8, { size: 10, color: T.bad });
         if (bypass) D.dot(g, xCE, yG, 3);
         // output coupling and load
         const c2x = (xc + xOut) / 2;
-        D.wire(g, [[xc, yC], [c2x - 4, yC]]);
-        D.capacitor(g, c2x - 4, yC, c2x + 4, yC, { gap: 7, plate: 10 });
-        D.wire(g, [[c2x + 4, yC], [xRL, yC]]);
+        D.wire(g, [[xc, yC], [c2x - 4, yC]], { v: d.VC, vac: mm.c });
+        D.capacitor(g, c2x - 4, yC, c2x + 4, yC, { gap: 7, plate: 10, v: d.VC, vac: 0, i: 0, iac: RL > 0 ? mm.c / RL : 0 });
+        D.wire(g, [[c2x + 4, yC], [xRL, yC]], { v: 0, vac: mm.c });
         D.label(g, 'C_2', c2x, yC - 18, { align: 'center', size: 11.5, bold: true });
         if (RL > 0) {
-          D.resistor(g, xRL, yC, xRL, yG, { len: Math.min(40, (yG - yC) * 0.4) });
+          D.resistor(g, xRL, yC, xRL, yG, { len: Math.min(40, (yG - yC) * 0.4), ohms: RL, v: 0, i: 0, vac: mm.c, iac: mm.c / RL });
           S.sideLabel(g, xRL + 2, (yC + yG) / 2, 'R_L', EL.util.ohm(RL), 1, T);
           D.dot(g, xRL, yG, 3);
         } else {

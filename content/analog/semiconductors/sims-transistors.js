@@ -275,13 +275,14 @@ EL.sim('bjt-inside', {
       g.fillStyle = T.simBg;
       g.fillRect(bm - 10, yMid - 3, 20, 6);
       g.restore();
-      D.battery(g, bm + 7, yMid, bm - 7, yMid, {});
+      // each battery delivers its current out of its + terminal (i is − to + inside it, so negative here)
+      D.battery(g, bm + 7, yMid, bm - 7, yMid, { volts: VBE, i: -m.IB });
       const bt = xE + (xC - xE) * 0.55;
       g.save();
       g.fillStyle = T.simBg;
       g.fillRect(bt - 10, yTop - 3, 20, 6);
       g.restore();
-      D.battery(g, bt + 7, yTop, bt - 7, yTop, {});
+      D.battery(g, bt + 7, yTop, bt - 7, yTop, { volts: VCE, i: -m.IC });
       if (G.wide) {
         K.tag(g, 'V_{BE} = ' + VBE.toFixed(2) + ' V', bm, yMid - 26, T, { align: 'center', size: 11.5, mono: true, bold: true });
         K.tag(g, 'V_{CE} = ' + VCE.toFixed(2) + ' V', bt, yTop + 27, T, { align: 'center', size: 11.5, mono: true, bold: true });
@@ -665,9 +666,10 @@ EL.sim('mosfet-inside', {
       g.fillRect(bm - 10, yMid - 3, 20, 6);
       g.fillRect(G.xS + (G.xD - G.xS) * 0.62 - 10, yTop - 3, 20, 6);
       g.restore();
-      D.battery(g, bm + 7, yMid, bm - 7, yMid, {});
+      // the gate draws no current; the drain battery delivers I_D out of its + terminal
+      D.battery(g, bm + 7, yMid, bm - 7, yMid, { volts: VGS, i: 0 });
       const bt = G.xS + (G.xD - G.xS) * 0.62;
-      D.battery(g, bt + 7, yTop, bt - 7, yTop, {});
+      D.battery(g, bt + 7, yTop, bt - 7, yTop, { volts: VDS, i: -ID });
       if (G.wide) {
         K.tag(g, 'V_{GS} = ' + VGS.toFixed(2) + ' V', bm, yMid - 24, T, { align: 'center', size: 11.5, mono: true, bold: true });
         K.tag(g, 'V_{DS} = ' + VDS.toFixed(2) + ' V', bt, yTop + 27, T, { align: 'center', size: 11.5, mono: true, bold: true });
@@ -878,10 +880,11 @@ EL.sim('bjt-bench', {
       // base loop: +VBB → RB → µA meter → base
       const rbX0 = xb + 14, rbX1 = rbX0 + K.clamp(r.w * 0.16, 48, 80);
       const amB = (rbX1 + pins.b[0]) / 2;
-      D.wire(g, [[xb, yMidB], [rbX0, yMidB]]);
-      D.resistor(g, rbX0, yMidB, rbX1, yMidB, { label: 'R_B', value: EL.util.ohm(RB), len: Math.min(44, rbX1 - rbX0 - 6) });
-      D.wire(g, [[rbX1, yMidB], [amB - 14, yMidB]]);
-      D.wire(g, [[amB + 14, yMidB], [pins.b[0] - 6, yMidB], [pins.b[0] - 6, pins.b[1]], [pins.b[0], pins.b[1]]]);
+      // wire potentials above ground (the meters drawn by the kit drop nothing); the transistor is drawn by the kit
+      D.wire(g, [[xb, yMidB], [rbX0, yMidB]], { v: VBB });
+      D.resistor(g, rbX0, yMidB, rbX1, yMidB, { label: 'R_B', value: EL.util.ohm(RB), len: Math.min(44, rbX1 - rbX0 - 6), ohms: RB, v: op.IB * RB, i: op.IB });
+      D.wire(g, [[rbX1, yMidB], [amB - 14, yMidB]], { v: op.VBE });
+      D.wire(g, [[amB + 14, yMidB], [pins.b[0] - 6, yMidB], [pins.b[0] - 6, pins.b[1]], [pins.b[0], pins.b[1]]], { v: op.VBE });
       K.meter(g, amB, yMidB, 'µA', T);
       // emitter to ground rail
       D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB]]);
@@ -892,20 +895,20 @@ EL.sim('bjt-bench', {
       K.supplyBox(g, xcBox, yT, yB, bw, T, 'V_{CC}', VCC.toFixed(1) + ' V');
       // supply terminals sit on its right edge — route around the top
       const topY = r.y + 8;
-      D.wire(g, [[xcT, yT], [xcT + 6, yT], [xcT + 6, topY], [pins.c[0], topY]]);
+      D.wire(g, [[xcT, yT], [xcT + 6, yT], [xcT + 6, topY], [pins.c[0], topY]], { v: VCC });
       const rcY0 = topY + 4, rcY1 = rcY0 + K.clamp((pins.c[1] - topY) * 0.42, 34, 70);
-      D.resistor(g, pins.c[0], rcY0, pins.c[0], rcY1, { len: Math.min(42, rcY1 - rcY0 - 4) });
+      D.resistor(g, pins.c[0], rcY0, pins.c[0], rcY1, { len: Math.min(42, rcY1 - rcY0 - 4), ohms: RC, v: op.IC * RC, i: op.IC });
       K.sideLabel(g, pins.c[0] - 4, (rcY0 + rcY1) / 2, 'R_C', EL.util.ohm(RC), -1, T);
       const amC = (rcY1 + pins.c[1]) / 2;
-      D.wire(g, [[pins.c[0], rcY1], [pins.c[0], amC - 14]]);
-      D.wire(g, [[pins.c[0], amC + 14], [pins.c[0], pins.c[1]]]);
+      D.wire(g, [[pins.c[0], rcY1], [pins.c[0], amC - 14]], { v: op.VCE });
+      D.wire(g, [[pins.c[0], amC + 14], [pins.c[0], pins.c[1]]], { v: op.VCE });
       K.meter(g, pins.c[0], amC, 'mA', T);
       D.wire(g, [[xcT, yB], [xcT + 6, yB]]);
       // voltmeter across C–E
       const vx = pins.c[0] + 46;
       const cN = (amC + 14 + pins.c[1]) / 2 + 4;
       D.dot(g, pins.c[0], cN, 3.2);
-      D.wire(g, [[pins.c[0], cN], [vx, cN], [vx, ty - 14]], { width: 1.8 });
+      D.wire(g, [[pins.c[0], cN], [vx, cN], [vx, ty - 14]], { width: 1.8, v: op.VCE });
       D.wire(g, [[vx, ty + 14], [vx, yB]], { width: 1.8 });
       D.dot(g, vx, yB, 3.2);
       K.meter(g, vx, ty, 'V', T);

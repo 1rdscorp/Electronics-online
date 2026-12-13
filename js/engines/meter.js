@@ -49,7 +49,9 @@
   const kOf = (cv) => (cv.clientWidth ? cv.width / cv.clientWidth : 1);
 
   /* ------------------------------------------------------------- naming */
-  const SUBS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', o: 'ₒ', x: 'ₓ', h: 'ₕ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', p: 'ₚ', s: 'ₛ', t: 'ₜ' };
+  // the subscript forms Unicode has (digits and some small letters; none for capitals)
+  const SUBS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', '−': '₋',
+    a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', u: 'ᵤ', v: 'ᵥ', x: 'ₓ' };
   const LEAD = {
     resistor: /^R/, capacitor: /^C/, inductor: /^L/, diode: /^(D|Z|LED)/, switch: /^(S|SW|K)/, lamp: /^(L|B|X|H)/,
     dc: /^(V|E|B)/, ac: /^(V|E)/, current: /^I/, meter: /^$/,
@@ -63,11 +65,11 @@
     return m ? m[1] : '';
   }
   const nameHtml = (n) => EL.util.esc(n).replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => '<sub>' + EL.util.esc(a || b) + '</sub>');
-  // R_{1} → R₁. Unicode has subscripts for only some letters, so a subscript that would come out half
-  // small (C_{BL} → CBₗ) is written at full size instead (CBL).
+  // R_{1} → R₁, R_{in} → Rᵢₙ. A subscript that has no Unicode form, or only part of one, is written at
+  // full size instead (R_C → RC, C_{BL} → CBL), as plain text usually writes it.
   const namePlain = (n) => n.replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => {
-    const cs = String(a || b).split('');
-    return cs.every((c) => SUBS[c.toLowerCase()]) ? cs.map((c) => SUBS[c.toLowerCase()]).join('') : cs.join('');
+    const cs = Array.from(String(a || b));
+    return cs.every((c) => SUBS[c]) ? cs.map((c) => SUBS[c]).join('') : cs.join('');
   });
   const isAmmeter = (p) => /A/.test(p.letter) && !/V/.test(p.letter);
   function kindName(p) {
@@ -268,18 +270,38 @@
       }
     }
     const termId = (pi, e) => nS + 2 * pi + e;
+    const joined = new Set();
     ends.forEach((e, pi) => {
       if (!e) return;
       e.forEach((pt, ei) => {
         segs.forEach((s, si) => {
-          if (inBox(box[si], pt[0], pt[1]) && segDist(pt[0], pt[1], s).d <= tol) uf.union(termId(pi, ei), si);
+          if (inBox(box[si], pt[0], pt[1]) && segDist(pt[0], pt[1], s).d <= tol) {
+            uf.union(termId(pi, ei), si);
+            joined.add(termId(pi, ei));
+          }
         });
         ends.forEach((f, pj) => {
           if (!f || pj <= pi) return;
-          f.forEach((q, ej) => dist(pt, q) <= tol && uf.union(termId(pi, ei), termId(pj, ej)));
+          f.forEach((q, ej) => {
+            if (dist(pt, q) > tol) return;
+            uf.union(termId(pi, ei), termId(pj, ej));
+            joined.add(termId(pi, ei)).add(termId(pj, ej));
+          });
         });
       });
     });
+    // an end that meets nothing takes the nearest wire a few pixels away (a lead drawn a little short),
+    // unless that wire is nearer the part's other end
+    const reach = 8 * k;
+    ends.forEach((e, pi) => e && parts[pi].a && e.forEach((pt, ei) => {
+      if (joined.has(termId(pi, ei))) return;
+      let best = -1, bd = reach;
+      segs.forEach((s, si) => {
+        const d = segDist(pt[0], pt[1], s).d;
+        if (d < bd && segDist(e[1 - ei][0], e[1 - ei][1], s).d > d) { bd = d; best = si; }
+      });
+      if (best >= 0) uf.union(termId(pi, ei), best);
+    }));
     gnds.forEach((gd) => {
       const stem = { x1: gd.x, y1: gd.y, x2: gd.x2, y2: gd.y2 };
       const gt = 1.6 * tol;
@@ -314,7 +336,8 @@
     const anchors = [];
     topo.segs.forEach((s, si) => {
       const w = wires[s.w];
-      if (w && (w.v !== undefined || w.vac !== undefined)) anchors.push({ node: topo.segNode[si], v: w.v, vac: w.vac });
+      // as with parts, a wire given only its DC potential has no AC on it, and the reverse
+      if (w && (w.v !== undefined || w.vac !== undefined)) anchors.push({ node: topo.segNode[si], v: w.v !== undefined ? w.v : 0, vac: w.vac !== undefined ? w.vac : 0 });
     });
     return Object.assign({}, topo, { parts, info, E, anchors });
   }
