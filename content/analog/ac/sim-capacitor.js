@@ -159,15 +159,18 @@
 
         /* ---------------- wires */
         const wcol = T.wire;
-        D.wire(g, P1, { color: wcol });
-        D.wire(g, [[xP, yT], [xR1, yT]], { color: wcol });
-        D.wire(g, [[xR2, yT], [xA, yT], [xA, pTop]], { color: wcol });
-        D.wire(g, P3, { color: wcol });
-        D.wire(g, P6, { color: wcol });
-        D.wire(g, [[xC1, yB], [xC1, yDC]], { color: wcol });
+        // potentials for the multimeter (0 V: the battery's negative side): the switch pivot sits at the
+        // contact it touches; when open, no current flows in R and it follows plate A
+        const vPivot = sw === 'charge' ? Vs : sw === 'discharge' ? 0 : v;
+        D.wire(g, P1, { color: wcol, v: Vs });
+        D.wire(g, [[xP, yT], [xR1, yT]], { color: wcol, v: vPivot });
+        D.wire(g, [[xR2, yT], [xA, yT], [xA, pTop]], { color: wcol, v });
+        D.wire(g, P3, { color: wcol, v: 0 });
+        D.wire(g, P6, { color: wcol, v: 0 });
+        D.wire(g, [[xC1, yB], [xC1, yDC]], { color: wcol, v: 0 });
         D.dot(g, xC1, yB, 3.5, wcol);
-        D.resistor(g, xR1, yT, xR2, yT, { len: Math.min(64, xR2 - xR1 - 8), label: 'R', value: EL.util.ohm(R) });
-        D.battery(g, xb, bTop - 7, xb, bBot + 7, { label: Vs + ' V', labelSide: -1 });
+        D.resistor(g, xR1, yT, xR2, yT, { len: Math.min(64, xR2 - xR1 - 8), label: 'R', value: EL.util.ohm(R), ohms: R, v: i * R, i });
+        D.battery(g, xb, bTop - 7, xb, bBot + 7, { label: Vs + ' V', labelSide: -1, volts: Vs, i: sw === 'charge' ? -i : 0 });
 
         // SPDT switch
         g.save();

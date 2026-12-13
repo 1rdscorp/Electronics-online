@@ -113,18 +113,20 @@
           g.restore();
           D.label(g, '?', bx + bw / 2, by + bh / 2, { size: 64, bold: true, color: '#e8ecf2', align: 'center' });
           D.label(g, 'E = ?   r = ?', bx + bw / 2, by + bh / 2 + 52, { size: 12, color: '#e8ecf2', align: 'center', mono: true });
-          D.wire(g, [[bx + bw - 6, yT], [xt, yT]]);
-          D.wire(g, [[bx + bw - 6, yB], [xt, yB]]);
+          D.wire(g, [[bx + bw - 6, yT], [xt, yT]], { v: m.V });
+          D.wire(g, [[bx + bw - 6, yB], [xt, yB]], { v: 0 });
         } else {
           K.dashBox(g, bx, by, bw, bh, K.alpha(T.muted, 0.9), 10);
           D.label(g, S().hidden ? 'box, revealed' : 'inside the battery', bx + 8, by + 13, { size: 10.5, color: T.muted });
           // internal resistance (glows with the heat made inside)
           const glowIn = on ? hot(m.Pr) : 0;
-          D.resistor(g, xi, yT, xi, yT + 86, { len: 48, label: 'r', value: U.fmt(m.r, 'Ω'), glow: glowIn > 0.05 ? K.alpha(T.bad, Math.min(0.9, 0.25 + glowIn)) : null, color: glowIn > 0.05 ? K.mix(T.wire, T.bad, glowIn) : null });
+          // the current climbs through r from the EMF to the + terminal: from its second end to its first
+          D.resistor(g, xi, yT, xi, yT + 86, { ohms: m.r, v: -m.I * m.r, i: -m.I, len: 48, label: 'r', value: U.fmt(m.r, 'Ω'), glow: glowIn > 0.05 ? K.alpha(T.bad, Math.min(0.9, 0.25 + glowIn)) : null, color: glowIn > 0.05 ? K.mix(T.wire, T.bad, glowIn) : null });
           // ideal EMF
           const ey = yB - 50;
-          D.wire(g, [[xi, yT + 86], [xi, ey - 22]]);
-          D.wire(g, [[xi, ey + 22], [xi, yB]]);
+          // potentials above the − terminal, for the multimeter (the ideal EMF is drawn by hand)
+          D.wire(g, [[xi, yT + 86], [xi, ey - 22]], { v: m.E });
+          D.wire(g, [[xi, ey + 22], [xi, yB]], { v: 0 });
           g.save();
           g.strokeStyle = T.wire;
           g.lineWidth = 2.5;
@@ -139,17 +141,17 @@
           D.label(g, 'E', xi + 30, ey - 8, { size: 13, bold: true, color: T.ink });
           D.label(g, U.fmt(m.E, 'V'), xi + 30, ey + 9, { size: 12, mono: true, color: T.muted });
           D.label(g, narrow ? 'ideal' : 'ideal source', xi + 30, ey + 25, { size: 10, color: T.muted });
-          D.wire(g, [[xi, yT], [xt, yT]]);
-          D.wire(g, [[xi, yB], [xt, yB]]);
+          D.wire(g, [[xi, yT], [xt, yT]], { v: m.V });
+          D.wire(g, [[xi, yB], [xt, yB]], { v: 0 });
         }
         // external wiring
-        D.wire(g, [[xt, yT], [xs1, yT]]);
-        D.switch(g, xs1, yT, xs2, yT, { closed: on, len: Math.min(40, xs2 - xs1 - 6) });
-        D.wire(g, [[xs2, yT], [xr, yT]]);
+        D.wire(g, [[xt, yT], [xs1, yT]], { v: m.V });
+        D.switch(g, xs1, yT, xs2, yT, { closed: on, len: Math.min(40, xs2 - xs1 - 6), i: m.I, v: on ? 0 : m.V });
+        D.wire(g, [[xs2, yT], [xr, yT]], { v: on ? m.V : 0 });
         const glowL = on ? hot(m.P) : 0;
-        D.resistor(g, xr, yT, xr, yB, { len: 62, label: 'R_{L}', value: U.fmt(m.RL, 'Ω'), labelSide: 1, glow: glowL > 0.05 ? K.alpha(T.warn, Math.min(0.9, 0.25 + glowL)) : null });
+        D.resistor(g, xr, yT, xr, yB, { ohms: m.RL, v: on ? m.V : 0, i: m.I, len: 62, label: 'R_{L}', value: U.fmt(m.RL, 'Ω'), labelSide: 1, glow: glowL > 0.05 ? K.alpha(T.warn, Math.min(0.9, 0.25 + glowL)) : null });
         D.arrow(g, xr - 16, ym + 26, xr + 16, ym - 26, { color: T.muted, width: 1.6, head: 7 });
-        D.wire(g, [[xr, yB], [xt, yB]]);
+        D.wire(g, [[xr, yB], [xt, yB]], { v: 0 });
         D.wire(g, [[xv, yT], [xv, yB]]);
         // current flow (conventional: out of + through the load, back into −, up through the cell)
         if (on && m.I > 0) {
@@ -159,8 +161,8 @@
           D.flow(g, path, phase, { spacing: 24 });
         }
         // meters on top of the wiring: ammeter in series, voltmeter across the terminals
-        D.meterSymbol(g, xa, yT, 'A', { color: T.trace2 });
-        D.meterSymbol(g, xv, ym, 'V', { color: T.trace1 });
+        D.meterSymbol(g, xa, yT, 'A', { color: T.trace2, i: m.I });
+        D.meterSymbol(g, xv, ym, 'V', { color: T.trace1, v: m.V, i: 0 });
         D.dot(g, xv, yT, 3.5);
         D.dot(g, xv, yB, 3.5);
         // terminals

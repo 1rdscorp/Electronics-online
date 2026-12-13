@@ -655,7 +655,8 @@
         const pathR = [[rw, bot], [rw, yB], [bx + 14, yB]];
         D.wire(g, pathL);
         D.wire(g, pathR);
-        D.battery(g, bx - 14, yB, bx + 14, yB, { flip: !rev });
+        // the current leaves the + terminal (on the right unless reversed): i runs inside from − to +
+        D.battery(g, bx - 14, yB, bx + 14, yB, { flip: !rev, i: rev ? -I : I });
         K.tag(g, ctx.fmt(I, 'A') + ' × ' + N + ' turns = ' + EL.util.sig(mmf(), 3) + ' At', bx, yB + 24, { align: 'center', size: 11.5, bold: true, mono: true });
         if (I > 0) {
           // current leaves the + terminal: with ⊙ on top the current enters the coil on the left

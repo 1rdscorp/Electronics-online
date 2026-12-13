@@ -369,8 +369,11 @@
           g.restore();
           D.label(g, sgn, x, y + 17, { align: 'center', size: 14, bold: true, color: col });
         };
+        // for the multimeter: currents flow left to right (negative with the leads reversed), so the coil
+        // carries m.Im with m.Im·R_m across it, and the shunt the rest of the input
+        const sgn = reversed ? -1 : 1;
         const movement = (x, y) => {
-          D.meterSymbol(g, x, y, 'M', { color: T.analog, r: 18 });
+          D.meterSymbol(g, x, y, 'M', { color: T.analog, r: 18, v: m.Im * m.Rm, i: m.Im, ohms: m.Rm });
         };
         if (mode === 'movement') {
           D.wire(g, [[x0, yT], [xm - 18, yT]]);
@@ -390,7 +393,7 @@
           D.wire(g, [[xm + 18, yT], [xb, yT]]);
           D.wire(g, [[xa, yT], [xa, yT + 62]]);
           D.wire(g, [[xb, yT], [xb, yT + 62]]);
-          D.resistor(g, xa, yT + 62, xb, yT + 62, { len: 64, color: T.warn });
+          D.resistor(g, xa, yT + 62, xb, yT + 62, { len: 64, color: T.warn, ohms: m.Rsh, v: sgn * m.Ish * m.Rsh, i: sgn * m.Ish });
           D.dot(g, xa, yT, 3.5);
           D.dot(g, xb, yT, 3.5);
           term(x0, yT, reversed ? T.neg : T.pos, reversed ? '−' : '+');
@@ -410,7 +413,7 @@
           const xr1 = x0 + 24;
           const xr2 = xm - 4;
           D.wire(g, [[x0, yT], [xr1, yT]]);
-          D.resistor(g, xr1, yT, xr2, yT, { len: 70, color: T.warn });
+          D.resistor(g, xr1, yT, xr2, yT, { len: 70, color: T.warn, ohms: m.Rmult, v: m.Im * m.Rmult, i: m.Im });
           D.wire(g, [[xr2, yT], [xm + 30, yT]]);
           D.wire(g, [[xm + 66, yT], [x1, yT]]);
           if (flow) D.flow(g, reversed ? [[x1, yT], [x0, yT]] : [[x0, yT], [x1, yT]], ph, { spacing: 22 });

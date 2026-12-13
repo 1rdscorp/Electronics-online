@@ -251,19 +251,20 @@
         const yW = G.yW;
         const xm = (xa + xc) / 2;
         const open = load === 'open';
-        D.wire(g, [[xa, G.eTop], [xa, yW], [xm - 46, yW]]);
-        D.wire(g, [[xm + 46, yW], [xc, yW], [xc, G.eTop]]);
+        // the zinc (−) side is the 0 V; current flows from the copper (+) round to the zinc, right to left
+        D.wire(g, [[xa, G.eTop], [xa, yW], [xm - 46, yW]], { v: 0 });
+        D.wire(g, [[xm + 46, yW], [xc, yW], [xc, G.eTop]], { v: m.V });
         if (open) {
-          D.switch(g, xm - 46, yW, xm - 6, yW, { closed: false, len: 40 });
+          D.switch(g, xm - 46, yW, xm - 6, yW, { closed: false, len: 40, v: -m.V });
           D.wire(g, [[xm - 6, yW], [xm + 46, yW]]);
         } else if (load === 'lamp') {
-          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32 });
+          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I });
           D.wire(g, [[xm - 14, yW], [xm + 2, yW]]);
-          D.lamp(g, xm + 16, yW, 14, Math.min(1, (m.I / 0.096) * (m.V / 0.96)));
+          D.lamp(g, xm + 16, yW, 14, Math.min(1, (m.I / 0.096) * (m.V / 0.96)), { v: -m.V, i: -m.I, ohms: m.R });
           D.wire(g, [[xm + 30, yW], [xm + 46, yW]]);
         } else {
-          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32 });
-          D.resistor(g, xm - 14, yW, xm + 46, yW, { len: 40 });
+          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I });
+          D.resistor(g, xm - 14, yW, xm + 46, yW, { len: 40, ohms: m.R, v: -m.V, i: -m.I });
         }
         if (m.I > 0) D.flow(g, [[xc, G.eTop], [xc, yW], [xa, yW], [xa, G.eTop]], phase, { spacing: 22 });
         // terminal labels

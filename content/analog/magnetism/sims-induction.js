@@ -544,7 +544,10 @@
         const lampR = 11;
         D.wire(g, [res.termA, [res.termA[0], yB], [lx - lampR, yB]]);
         D.wire(g, [[lx + lampR, yB], [res.termB[0], yB], res.termB]);
-        D.lamp(g, lx, yB, lampR, Math.min(1, Math.abs(vn) * K.clamp(Vp() / 30, 0.15, 1)));
+        // for the multimeter: the output at the real speed, as the readouts give it (A is the lamp's first
+        // terminal). Slip rings: AC of Vp/√2 rms. Commutator: a DC average of 2Vp/π plus the rms of the ripple.
+        const lampV = rings ? { vac: Vp() / Math.SQRT2 } : { v: (2 * Vp()) / Math.PI, vac: Vp() * Math.sqrt(0.5 - 4 / (Math.PI * Math.PI)) };
+        D.lamp(g, lx, yB, lampR, Math.min(1, Math.abs(vn) * K.clamp(Vp() / 30, 0.15, 1)), lampV);
         if (Math.abs(vn) > 0.02) {
           // current leaves terminal A when v > 0 and returns into B
           const dir = v > 0 ? 1 : -1;

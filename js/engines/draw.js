@@ -110,12 +110,13 @@
     return total;
   };
 
-  /** A wire through the points [[x, y], …]. o: {color, width, dash, v, vac}: v (vac) is the potential of
-   * this wire in volts (rms volts) above the circuit's 0 V, for the multimeter; give it only on a wire that
-   * is one node, not one drawn on through a part. */
+  /** A wire through the points [[x, y], …]. o: {color, width, dash, v, vac, overlay}: v (vac) is the
+   * potential of this wire in volts (rms volts) above the circuit's 0 V, for the multimeter; give it only on
+   * a wire that is one node, not one drawn on through a part. overlay: true for a stroke that is only for
+   * show (a glow along a path, a highlight drawn over parts): it is drawn but the multimeter ignores it. */
   D.wire = function (g, pts, o = {}) {
     strokeWire(g, pts, o);
-    noteWire(g, pts, o);
+    if (!o.overlay) noteWire(g, pts, o);
   };
   function strokeWire(g, pts, o) {
     g.save();
@@ -326,12 +327,22 @@
     ux /= sc;
     uy /= sc;
     const at = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
-    c.__elHits.push(Object.assign({
+    const hit = Object.assign({
       kind, cx: M.a * m.mx + M.c * m.my + M.e, cy: M.b * m.mx + M.d * m.my + M.f, ux, uy,
       half: half * sc, across: across * sc, scale: sc, label: o.label, value: o.value, ohms: typeof o.ohms === 'number' && o.ohms >= 0 ? o.ohms : undefined, volts: num(o.volts), amps: num(o.amps),
       a: m.x1 != null ? at(m.x1, m.y1) : null, b: m.x1 != null ? at(m.x2, m.y2) : null,
       v: num(o.v), i: num(o.i), vac: num(o.vac), iac: num(o.iac), flip: !!o.flip, closed: !!o.closed,
-    }, extra || {}));
+    }, extra || {});
+    // A part drawn again in the same place (a coloured overlay clipped over it, say) is the same part:
+    // keep one record and fill in what the first drawing left out.
+    const near = (p, q) => (p && q ? Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1 : p === q);
+    const same = c.__elHits.find((t) => t.kind === hit.kind && near(t.a, hit.a) && near(t.b, hit.b) &&
+      Math.abs(t.cx - hit.cx) < 1 && Math.abs(t.cy - hit.cy) < 1);
+    if (!same) return void c.__elHits.push(hit);
+    ['label', 'value', 'ohms', 'volts', 'amps', 'v', 'i', 'vac', 'iac'].forEach((k) => {
+      if (same[k] === undefined && hit[k] !== undefined) same[k] = hit[k];
+    });
+    if (hit.edit) same.edit = true;
   }
   /* Texts drawn in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ") beside it
    * with D.label instead of passing them to the part; the part editor and the meter read them there. */

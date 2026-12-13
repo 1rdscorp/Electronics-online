@@ -5,6 +5,7 @@
  *   node tools/meter-check.js voltage-divider kvl-loop       # these sims (with or without "sim-")
  *   node tools/meter-check.js                                # every sim that draws circuit parts
  *   node tools/meter-check.js series-parallel-explorer --params '{"mode":"parallel"}'
+ *   node tools/meter-check.js rc-scope --set '{"sw":true}'  # after mounting, call the sim's set(patch)
  *   PARTS=real node tools/meter-check.js ...                 # drawn with real components
  *   QUIET=1 node tools/meter-check.js                        # only the warnings
  *
@@ -25,10 +26,11 @@ const { chromium } = require('playwright');
 
 (async () => {
   const args = process.argv.slice(2);
-  let params = {};
+  let params = {}, patch = null;
   const ids = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--params') params = JSON.parse(args[++i]);
+    else if (args[i] === '--set') patch = JSON.parse(args[++i]);
     else ids.push(args[i].replace(/^sim-/, ''));
   }
   const quiet = !!process.env.QUIET;
@@ -44,13 +46,17 @@ const { chromium } = require('playwright');
   let bad = 0, shown = 0;
   for (const id of list) {
     errors.length = 0;
-    const res = await page.evaluate(async ([id, params, width]) => {
+    const res = await page.evaluate(async ([id, params, width, patch]) => {
       if (!EL.registry.sims[id]) return { missing: true };
       const host = document.createElement('div');
       host.style.cssText = 'position:absolute;left:0;top:0;width:' + width + 'px;z-index:99;background:#fff';
       document.body.appendChild(host);
       const inst = EL.simHost.mount(host, id, { params });
       await new Promise((r) => setTimeout(r, 800));
+      if (patch) {
+        inst.set(patch);
+        await new Promise((r) => setTimeout(r, 500));
+      }
       const X = EL.multimeter._;
       const fmt = (x) => (x === undefined ? '' : !isFinite(x) ? String(x) : Math.abs(x) >= 1e4 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(3) : String(+x.toPrecision(4)));
       const out = [];
@@ -68,7 +74,7 @@ const { chromium } = require('playwright');
         net.termNode.forEach((tn) => tn && tn.forEach((n) => seen.set(n, (seen.get(n) || 0) + 1)));
         net.parts.forEach((p, pi) => {
           const e = net.E[pi], tn = net.termNode[pi];
-          const own = ['v', 'i', 'vac', 'iac'].filter((k) => p[k] !== undefined).join(',') || '-';
+          const own = ['v', 'i', 'vac', 'iac', 'ohms', 'volts', 'amps'].filter((k) => p[k] !== undefined).join(',') || '-';
           rows.push(labelOf(pi).padEnd(26) + ' nodes ' + (tn ? tn.join('-') : 'none').padEnd(7) +
             ' v=' + fmt(e.v).padEnd(10) + ' i=' + fmt(e.i).padEnd(10) + (e.vac || e.iac ? ' vac=' + fmt(e.vac) + ' iac=' + fmt(e.iac) : '') +
             (e.ohms !== undefined ? ' ohms=' + fmt(e.ohms) : '') + '  (given: ' + own + ')');
@@ -112,7 +118,7 @@ const { chromium } = require('playwright');
       inst.destroy();
       host.remove();
       return { out };
-    }, [id, params, Number(process.env.WIDTH || 1000)]);
+    }, [id, params, Number(process.env.WIDTH || 1000), patch]);
     if (res.missing) {
       console.log(id + ': no such sim');
       bad++;

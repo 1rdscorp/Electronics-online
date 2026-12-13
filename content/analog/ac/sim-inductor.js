@@ -172,21 +172,23 @@
         // back half of the coil
         drawCoil(T, cg, false);
 
-        // wires
-        D.wire(g, [[xb, bTop], [xb, yT], [s1, yT]], { color: wcol });
-        D.wire(g, [[s2, yT], [r1, yT]], { color: wcol });
-        D.wire(g, [[r2, yT], [cg.cx, yT], [cg.cx, cg.top]], { color: wcol });
-        D.wire(g, [[cg.cx, cg.bot], [cg.cx, yB], [xb, yB], [xb, bBot]], { color: wcol });
-        D.battery(g, xb, bTop, xb, bBot, { label: Vs + ' V', labelSide: -1 });
-        D.resistor(g, r1, yT, r2, yT, { len: Math.min(56, r2 - r1 - 10), label: 'R', value: EL.util.ohm(R) });
-        D.switch(g, s1, yT, s2, yT, { closed, len: s2 - s1 });
+        // wires, with their potentials for the multimeter (0 V: the bottom wire); the coil is drawn here,
+        // so its top wire carries v_L, and the node between the switch and R sits i·R above it
+        const vN = vL + i * R;
+        D.wire(g, [[xb, bTop], [xb, yT], [s1, yT]], { color: wcol, v: Vs });
+        D.wire(g, [[s2, yT], [r1, yT]], { color: wcol, v: vN });
+        D.wire(g, [[r2, yT], [cg.cx, yT], [cg.cx, cg.top]], { color: wcol, v: vL });
+        D.wire(g, [[cg.cx, cg.bot], [cg.cx, yB], [xb, yB], [xb, bBot]], { color: wcol, v: 0 });
+        D.battery(g, xb, bTop, xb, bBot, { label: Vs + ' V', labelSide: -1, volts: Vs, i: closed ? -i : 0 });
+        D.resistor(g, r1, yT, r2, yT, { len: Math.min(56, r2 - r1 - 10), label: 'R', value: EL.util.ohm(R), ohms: R, v: i * R, i });
+        D.switch(g, s1, yT, s2, yT, closed ? { closed, len: s2 - s1, i } : { closed, len: s2 - s1, v: Vs - vN });
         D.label(g, closed ? 'switch closed' : 'switch open', (s1 + s2) / 2, yT + 18, { align: 'center', size: 10.5, color: T.muted });
         let diodeOn = false;
         if (diode) {
           diodeOn = !closed && i > 1e-6;
-          D.wire(g, [[xd, yT], [xd, yT + 6]], { color: wcol });
-          D.wire(g, [[xd, yB - 6], [xd, yB]], { color: wcol });
-          D.diode(g, xd, yB - 6, xd, yT + 6, { len: 26, on: diodeOn, color: diodeOn ? T.warn : wcol });
+          D.wire(g, [[xd, yT], [xd, yT + 6]], { color: wcol, v: vN });
+          D.wire(g, [[xd, yB - 6], [xd, yB]], { color: wcol, v: 0 });
+          D.diode(g, xd, yB - 6, xd, yT + 6, { len: 26, on: diodeOn, color: diodeOn ? T.warn : wcol, v: -vN, i: closed ? 0 : i });
           D.dot(g, xd, yT, 3.4, wcol);
           D.dot(g, xd, yB, 3.4, wcol);
           D.label(g, 'flyback', xd + 14, (yT + yB) / 2 + 22, { size: 10, color: T.muted });

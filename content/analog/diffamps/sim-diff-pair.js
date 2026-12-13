@@ -88,41 +88,41 @@
         const yE = q1.e[1] + 22;
         const c1 = T.analog, c2 = T.accent, cT = T.good;
         // rails
-        D.wire(g, [[xc1 - 30, yRail], [xc2 + 30, yRail]]);
+        D.wire(g, [[xc1 - 30, yRail], [xc2 + 30, yRail]], { v: VCC });
         D.label(g, '+' + VCC + ' V', xc1 - 36, yRail, { align: 'right', size: 12, bold: true, color: T.pos });
-        D.wire(g, [[cx - 40, yNeg], [cx + 40, yNeg]]);
+        D.wire(g, [[cx - 40, yNeg], [cx + 40, yNeg]], { v: -VEE });
         D.label(g, '−' + VEE + ' V', cx + 46, yNeg, { size: 12, bold: true, color: T.neg });
         // collector resistors
         const rl = Math.min(40, (yC - yRail) * 0.62);
-        D.resistor(g, xc1, yRail, xc1, yC, { len: rl });
-        D.resistor(g, xc2, yRail, xc2, yC, { len: rl });
+        D.resistor(g, xc1, yRail, xc1, yC, { len: rl, ohms: RC, v: VCC - res.VC1, i: res.IC1 });
+        D.resistor(g, xc2, yRail, xc2, yC, { len: rl, ohms: RC, v: VCC - res.VC2, i: res.IC2 });
         D.dot(g, xc1, yRail, 3);
         D.dot(g, xc2, yRail, 3);
         D.label(g, 'R_{C1}', xc1 - 14, (yRail + yC) / 2 - 7, { size: 11.5, bold: true, align: 'right' });
         D.label(g, '3.3 kΩ', xc1 - 14, (yRail + yC) / 2 + 8, { size: 10.5, mono: true, color: T.muted, align: 'right' });
         D.label(g, 'R_{C2}', xc2 + 14, (yRail + yC) / 2 - 7, { size: 11.5, bold: true });
         D.label(g, '3.3 kΩ', xc2 + 14, (yRail + yC) / 2 + 8, { size: 10.5, mono: true, color: T.muted });
-        D.wire(g, [[xc1, yC], q1.c]);
-        D.wire(g, [[xc2, yC], q2.c]);
+        D.wire(g, [[xc1, yC], q1.c], { v: res.VC1 });
+        D.wire(g, [[xc2, yC], q2.c], { v: res.VC2 });
         D.dot(g, xc1, yC, 3.2);
         D.dot(g, xc2, yC, 3.2);
         // emitters to the tail node
-        D.wire(g, [q1.e, [xc1, yE], [xc2, yE], q2.e]);
+        D.wire(g, [q1.e, [xc1, yE], [xc2, yE], q2.e], { v: res.VE });
         D.dot(g, cx, yE, 3.6);
         // tail element
         if (tail === 'res') {
-          D.resistor(g, cx, yE, cx, yNeg, { len: Math.min(42, (yNeg - yE) * 0.55) });
+          D.resistor(g, cx, yE, cx, yNeg, { len: Math.min(42, (yNeg - yE) * 0.55), ohms: RE, v: res.VE + VEE, i: res.IT });
           D.label(g, 'R_E', cx + 14, (yE + yNeg) / 2 - 7, { size: 11.5, bold: true });
           D.label(g, '5.6 kΩ', cx + 14, (yE + yNeg) / 2 + 8, { size: 10.5, mono: true, color: T.muted });
         } else {
-          D.currentSource(g, cx, yE, cx, yNeg, { r: Math.min(15, (yNeg - yE) * 0.3) });
+          D.currentSource(g, cx, yE, cx, yNeg, { r: Math.min(15, (yNeg - yE) * 0.3), v: res.VE + VEE, i: res.IT });
           D.label(g, 'I_0 = 2 mA', cx + 20, (yE + yNeg) / 2, { size: 11.5, bold: true });
         }
         D.label(g, 'tail', cx - 14, (yE + yNeg) / 2, { size: 10.5, color: T.muted, align: 'right' });
         // inputs
         const xin1 = s.x + 22, xin2 = s.x + s.w - 22;
-        D.wire(g, [q1.b, [xin1, yQ]]);
-        D.wire(g, [q2.b, [xin2, yQ]]);
+        D.wire(g, [q1.b, [xin1, yQ]], { v: Vcm + Vd / 2 });
+        D.wire(g, [q2.b, [xin2, yQ]], { v: Vcm - Vd / 2 });
         [[xin1, c1], [xin2, c2]].forEach(([x, col]) => {
           g.save();
           g.fillStyle = T.simBg;

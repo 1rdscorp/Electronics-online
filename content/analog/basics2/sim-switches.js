@@ -88,24 +88,28 @@
         g.stroke();
         g.restore();
       }
-      const W = (pts) => D.wire(g, pts);
-      function lamp(x, y, on, label) {
+      /* For the multimeter: the switches are drawn by hand, so the wires carry their potentials above the
+       * battery's − terminal (VB on the + side; 0 V on a lamp's far side; none on a wire left floating),
+       * and each lamp its voltage. */
+      const VB = 9;
+      const W = (pts, v) => D.wire(g, pts, { v });
+      function lamp(x, y, on, label, v) {
         const T = ctx.theme();
-        D.lamp(g, x, y, 13, on ? 1 : 0);
+        D.lamp(g, x, y, 13, on ? 1 : 0, { v });
         if (label) D.label(g, label, x, y - 24, { align: 'center', size: 11, bold: true, color: on ? T.ink : T.muted });
       }
-      /** Horizontal lamp inline between x1 and x2 at row y. */
+      /** Horizontal lamp inline between x1 and x2 at row y. On: its left end is at VB, else at 0 V. */
       function lampRow(x1, x2, y, xl, on, label) {
-        W([[x1, y], [xl - 13, y]]);
-        W([[xl + 13, y], [x2, y]]);
-        lamp(xl, y, on, label);
+        W([[x1, y], [xl - 13, y]], on ? VB : 0);
+        W([[xl + 13, y], [x2, y]], 0);
+        lamp(xl, y, on, label, on ? VB : 0);
       }
       function battery(x, yTop, yBot) {
         const T = ctx.theme();
         const m = (yTop + yBot) / 2;
-        W([[x, yTop], [x, m - 14]]);
-        W([[x, m + 14], [x, yBot]]);
-        D.battery(g, x, m - 14, x, m + 14, { cells: 2 });
+        W([[x, yTop], [x, m - 14]], VB);
+        W([[x, m + 14], [x, yBot]], 0);
+        D.battery(g, x, m - 14, x, m + 14, { cells: 2, volts: VB });
         D.label(g, '9 V', x - 14, m - 26, { align: 'right', size: 11.5, bold: true, color: T.muted });
         return { top: m - 14, bot: m + 14 };
       }
@@ -222,10 +226,10 @@
         const x1 = b.x + b.w * 0.32, x2 = x1 + 52;
         const xL = b.x + b.w * 0.66, xR = b.x + b.w - 28;
         const bt = battery(xB, yT, yBot);
-        W([[xB, yT], [x1, yT]]);
+        W([[xB, yT], [x1, yT]], VB);
         const sw = spst(x1, x2, yT, s1 === 1);
         lampRow(x2, xR, yT, xL, s1 === 1, 'lamp');
-        W([[xR, yT], [xR, yBot], [xB, yBot]]);
+        W([[xR, yT], [xR, yBot], [xB, yBot]], 0);
         D.label(g, 'S1', (x1 + x2) / 2, yT + 18, { align: 'center', size: 11, bold: true });
         hit(x1 - 10, yT - 34, x2 - x1 + 20, 56, () => (s1 = 1 - s1));
         return { lamps: [s1 === 1], paths: s1 ? [[[xB, bt.top], [xB, yT], [xR, yT], [xR, yBot], [xB, yBot], [xB, bt.bot]]] : [], motor: 0, focus: sw.mid };
@@ -236,11 +240,11 @@
         const yC = b.y + b.h * 0.3, yBot = b.y + b.h * 0.88;
         const xL = b.x + b.w * 0.68, xR = b.x + b.w - 28;
         const bt = battery(xB, yC, yBot);
-        W([[xB, yC], [xS, yC]]);
+        W([[xB, yC], [xS, yC]], VB);
         const sw = spdt(xS, yC, 1, s1, L, d);
         lampRow(sw.A[0], xR, sw.A[1], xL, s1 === 0, 'lamp 1');
         lampRow(sw.B[0], xR, sw.B[1], xL, s1 === 1, 'lamp 2');
-        W([[xR, sw.A[1]], [xR, yBot], [xB, yBot]]);
+        W([[xR, sw.A[1]], [xR, yBot], [xB, yBot]], 0);
         D.dot(g, xR, sw.B[1], 3.4);
         D.label(g, 'S1', xS + L / 2, yC + d + 26, { align: 'center', size: 11, bold: true });
         hit(xS - 10, yC - d - 20, L + 26, 2 * d + 40, () => (s1 = 1 - s1));
@@ -253,15 +257,16 @@
         const x1 = b.x + b.w * 0.34, x2 = x1 + 52;
         const xR = b.x + b.w - 44;
         const bt = battery(xB, yT, yBot);
-        W([[xB, yT], [x1, yT]]);
-        W([[xB, yBot], [x1, yBot]]);
+        W([[xB, yT], [x1, yT]], VB);
+        W([[xB, yBot], [x1, yBot]], 0);
         const a = spst(x1, x2, yT, s1 === 1);
         const c2 = spst(x1, x2, yBot, s1 === 1);
         link(a.mid[0], a.mid[1], c2.mid[0], c2.mid[1]);
         const yM = (yT + yBot) / 2;
-        W([[x2, yT], [xR, yT], [xR, yM - 13]]);
-        W([[xR, yM + 13], [xR, yBot], [x2, yBot]]);
-        lamp(xR, yM, s1 === 1, '');
+        // switched off, the load is cut from both supply wires: it floats
+        W([[x2, yT], [xR, yT], [xR, yM - 13]], s1 === 1 ? VB : undefined);
+        W([[xR, yM + 13], [xR, yBot], [x2, yBot]], s1 === 1 ? 0 : undefined);
+        lamp(xR, yM, s1 === 1, '', s1 === 1 ? VB : 0);
         const T = ctx.theme();
         D.label(g, 'load', xR + 20, yM, { size: 11, bold: true, color: T.muted });
         D.label(g, 'pole 1', x2 + 8, yT + 14, { size: 10.5, color: T.muted });
@@ -276,8 +281,8 @@
         const xL = b.x + b.w * 0.7, xR = b.x + b.w - 26;
         const xBus = xS - 26;
         const bt = battery(xB, y1, yBot);
-        W([[xB, y1], [xS, y1]]);
-        W([[xBus, y1], [xBus, y2], [xS, y2]]);
+        W([[xB, y1], [xS, y1]], VB);
+        W([[xBus, y1], [xBus, y2], [xS, y2]], VB);
         D.dot(g, xBus, y1, 3.4);
         const p1 = spdt(xS, y1, 1, s1, L, d, ['C1', 'A1', 'B1']);
         const p2 = spdt(xS, y2, 1, s1, L, d, ['C2', 'A2', 'B2']);
@@ -288,7 +293,7 @@
         lampRow(p2.B[0], xR, p2.B[1], xL, s1 === 1, '');
         const T = ctx.theme();
         [[p1.A, '1'], [p1.B, '2'], [p2.A, '3'], [p2.B, '4']].forEach(([p, n]) => K.tag(g, 'L' + n, xL + 16, p[1] - 13, { size: 10.5, bold: true, color: T.muted }));
-        W([[xR, p1.A[1]], [xR, yBot], [xB, yBot]]);
+        W([[xR, p1.A[1]], [xR, yBot], [xB, yBot]], 0);
         [p1.B[1], p2.A[1]].forEach((y) => D.dot(g, xR, y, 3.4));
         D.dot(g, xR, p2.B[1], 3.4);
         hit(xS - 10, y1 - d - 20, L + 26, y2 - y1 + 2 * d + 40, () => (s1 = 1 - s1));
@@ -310,14 +315,14 @@
         const xL = b.x + b.w * 0.68, xR = b.x + b.w - 28;
         const xBus = x1 - 30;
         const bt = battery(xB, y1, yBot);
-        W([[xB, y1], [x1, y1]]);
-        W([[xBus, y1], [xBus, y2], [x1, y2]]);
+        W([[xB, y1], [x1, y1]], VB);
+        W([[xBus, y1], [xBus, y2], [x1, y2]], VB);
         D.dot(g, xBus, y1, 3.4);
         const a = pushButton(x1, x2, y1, false, pb1);
         const n = pushButton(x1, x2, y2, true, pb2);
         lampRow(x2, xR, y1, xL, a.closed, 'lamp 1');
         lampRow(x2, xR, y2, xL, n.closed, 'lamp 2');
-        W([[xR, y1], [xR, yBot], [xB, yBot]]);
+        W([[xR, y1], [xR, yBot], [xB, yBot]], 0);
         D.dot(g, xR, y2, 3.4);
         const T = ctx.theme();
         D.label(g, 'PB1 · NO', (x1 + x2) / 2, y1 + 20, { align: 'center', size: 10.5, bold: true, color: T.muted });
@@ -336,17 +341,19 @@
         const xS1 = b.x + b.w * 0.2, xS2 = b.x + b.w * 0.66;
         const xL = b.x + b.w - 52, xR = b.x + b.w - 24;
         const bt = battery(xB, yC, yBot);
-        W([[xB, yC], [xS1, yC]]);
+        W([[xB, yC], [xS1, yC]], VB);
         const a = spdt(xS1, yC, 1, s1, L, d, ['', 'A', 'B']);
         const bb = spdt(xS2, yC, -1, s2, L, d, ['', 'A', 'B']);
-        W([a.A, bb.A]);
-        W([a.B, bb.B]);
+        const on = s1 === s2;
+        // a strapper is at VB when S1 feeds it, at the lamp's potential when only S2 takes it, else floating
+        const strap = (k) => (s1 === k ? VB : s2 === k ? (on ? VB : 0) : undefined);
+        W([a.A, bb.A], strap(0));
+        W([a.B, bb.B], strap(1));
         const T = ctx.theme();
         D.label(g, 'strappers', (a.A[0] + bb.A[0]) / 2, yC, { align: 'center', size: 10.5, color: T.muted });
-        const on = s1 === s2;
-        W([[xS2, yC], [xL - 13, yC]]);
-        W([[xL + 13, yC], [xR, yC], [xR, yBot], [xB, yBot]]);
-        lamp(xL, yC, on, 'lamp');
+        W([[xS2, yC], [xL - 13, yC]], on ? VB : 0);
+        W([[xL + 13, yC], [xR, yC], [xR, yBot], [xB, yBot]], 0);
+        lamp(xL, yC, on, 'lamp', on ? VB : 0);
         D.label(g, 'S1 (downstairs)', xS1 + L / 2, yC + d + 26, { align: 'center', size: 10.5, bold: true });
         D.label(g, 'S2 (upstairs)', xS2 - L / 2, yC + d + 26, { align: 'center', size: 10.5, bold: true });
         hit(xS1 - 10, yC - d - 20, L + 26, 2 * d + 40, () => (s1 = 1 - s1));
@@ -367,19 +374,20 @@
         const y1 = b.y + b.h * 0.2, y2 = b.y + b.h * 0.6, yBat = b.y + b.h * 0.84;
         // motor between the two commons
         const yMm = (y1 + y2) / 2;
-        W([[xC, y1], [xM, y1], [xM, yMm - 19]]);
-        W([[xC, y2], [xM, y2], [xM, yMm + 19]]);
+        // position A puts the + bus on C1 and the − bus on C2; position B the other way round
+        W([[xC, y1], [xM, y1], [xM, yMm - 19]], s1 ? 0 : VB);
+        W([[xC, y2], [xM, y2], [xM, yMm + 19]], s1 ? VB : 0);
         const p1 = spdt(xC, y1, 1, s1, L, d, ['C1', 'A1', 'B1']);
         const p2 = spdt(xC, y2, 1, s1, L, d, ['C2', 'A2', 'B2']);
         link(p1.mid[0], p1.mid[1], p2.mid[0], p2.mid[1]);
         // + bus joins A1 and B2; − bus joins B1 and A2
-        W([[p1.A[0], p1.A[1]], [xP, p1.A[1]], [xP, p2.B[1]], [p2.B[0], p2.B[1]]]);
+        W([[p1.A[0], p1.A[1]], [xP, p1.A[1]], [xP, p2.B[1]], [p2.B[0], p2.B[1]]], VB);
         hopWire(p1.B[0], xN, p1.B[1], [xP]);
         hopWire(p2.A[0], xN, p2.A[1], [xP]);
-        W([[xN, p1.B[1]], [xN, yBat]]);
-        W([[xP, p2.B[1]], [xP, yBat], [(xP + xN) / 2 - 14, yBat]]);
-        W([[(xP + xN) / 2 + 14, yBat], [xN, yBat]]);
-        D.battery(g, (xP + xN) / 2 - 14, yBat, (xP + xN) / 2 + 14, yBat, { cells: 2 });
+        W([[xN, p1.B[1]], [xN, yBat]], 0);
+        W([[xP, p2.B[1]], [xP, yBat], [(xP + xN) / 2 - 14, yBat]], VB);
+        W([[(xP + xN) / 2 + 14, yBat], [xN, yBat]], 0);
+        D.battery(g, (xP + xN) / 2 - 14, yBat, (xP + xN) / 2 + 14, yBat, { cells: 2, volts: VB });
         D.label(g, '+ bus', xP - 6, (y1 + y2) / 2, { align: 'right', size: 10.5, color: T.pos, bold: true });
         D.label(g, '− bus', xN + 6, (y1 + y2) / 2, { size: 10.5, color: T.neg, bold: true });
         D.label(g, '9 V', (xP + xN) / 2, yBat + 24, { align: 'center', size: 11, bold: true, color: T.muted });

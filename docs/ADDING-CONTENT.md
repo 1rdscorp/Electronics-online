@@ -433,11 +433,17 @@ parts the values your sim computes (all optional):
 | `v` | volts across the part, first point minus second: V(x1, y1) − V(x2, y2) |
 | `i` | amps through the part, flowing from the first point to the second |
 | `vac`, `iac` | rms volts and amps of an AC part (`v`, `i` are then its DC part; left out, 0) |
-| `ohms` | a resistor's or lamp's resistance (also shows its colour code in real mode); `Infinity` for an open part |
+| `ohms` | a resistor's or lamp's resistance (also shows its colour code in real mode); `Infinity` for an open part. On `D.meterSymbol`, the coil resistance of a movement (`'M'`, `'G'`) |
 
 `D.wire(g, pts, {v})` (and `vac`) gives a wire's potential above 0 V: the ground symbol, or else the
 negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
-transistors, op-amps and anything the sim draws itself, which the meter cannot see.
+transistors, op-amps and anything the sim draws itself, which the meter cannot see. A canvas has one
+0 V, so if it draws two separate circuits, give potentials to one of them only.
+
+A stroke that is only for show, such as a glow along the conducting path or a highlight drawn over
+parts, would short whatever it crosses. Draw it with `D.wire(g, pts, {overlay: true})`: it looks the
+same, but the meter ignores it. A part drawn twice in the same place (a coloured copy clipped over it)
+counts once.
 
 Some values are filled in for you:
 
@@ -449,7 +455,9 @@ Some values are filled in for you:
 
 A diode's first point is its anode. A time-varying sim gives the present values.
 
-Check a sim with `node tools/meter-check.js <sim-id> [--params '{"key": value}']`. It lists every part,
+Check a sim with `node tools/meter-check.js <sim-id> [--params '{"key": value}'] [--set '{"key": value}']`
+(`--set` calls the sim's `set(patch)` after it starts, for states its params cannot reach, such as a
+switch). It lists every part,
 the nodes it joins and the values the meter sees, and warns when:
 
 * a part's voltage disagrees with another path between its ends (**KVL**, usually a sign or direction

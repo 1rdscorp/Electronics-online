@@ -90,11 +90,11 @@
         // source
         D.wire(g, [[xs, yT], [xd, yT]]);
         D.wire(g, [[xs, yB], [xd, yB]]);
-        D.battery(g, xs, yT, xs, yB, { cells: 2 });
+        D.battery(g, xs, yT, xs, yB, { cells: 2, volts: Vs, i: -m.I1 });
         K.tag(g, 'V_{S} = ' + U.fmt(Vs, 'V'), xs + 16, yMid + 34, { size: 12, bold: true });
         // divider
-        D.resistor(g, xd, yT, xd, yMid, { len: 56, label: 'R_{1}', value: U.fmt(R1, 'Ω') });
-        D.resistor(g, xd, yMid, xd, yB, { len: 56, label: 'R_{2}', value: U.fmt(R2, 'Ω') });
+        D.resistor(g, xd, yT, xd, yMid, { len: 56, label: 'R_{1}', value: U.fmt(R1, 'Ω'), ohms: R1, v: Vs - m.Vout, i: m.I1 });
+        D.resistor(g, xd, yMid, xd, yB, { len: 56, label: 'R_{2}', value: U.fmt(R2, 'Ω'), ohms: R2, v: m.Vout, i: m.I2 });
         // meter box
         // on phones the box sits a little left of the meter branch, so R_M's value fits inside it
         const mw = narrow ? 106 : 124;
@@ -125,7 +125,7 @@
         const rBot = yM2 - 8;
         if (isFinite(m.RM)) {
           D.wire(g, [[xm, yM1 + 20], [xm, rTop]]);
-          D.resistor(g, xm, rTop, xm, rBot, { len: Math.min(56, rBot - rTop - 10), color: K.alpha(T.trace2, 0.95), label: 'R_{M}', value: U.fmt(m.RM, 'Ω'), labelSide: 1, labelColor: T.trace2 });
+          D.resistor(g, xm, rTop, xm, rBot, { len: Math.min(56, rBot - rTop - 10), color: K.alpha(T.trace2, 0.95), label: 'R_{M}', value: U.fmt(m.RM, 'Ω'), labelSide: 1, labelColor: T.trace2, ohms: m.RM, v: connected ? m.Vout : 0, i: m.IM });
         } else {
           D.wire(g, [[xm, yM1 + 20], [xm, rTop + 10]]);
           D.wire(g, [[xm, rBot - 10], [xm, rBot]]);

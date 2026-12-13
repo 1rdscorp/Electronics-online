@@ -180,10 +180,12 @@
         if (mode === 'step') {
           const bTop = midY - 14;
           const bBot = midY + 14;
-          D.wire(g, [[xb, bTop], [xb, yTop], [xA, yTop]], { color: wcol });
-          D.wire(g, [[xA, yBc], [xA, yBot]], { color: wcol });
-          D.wire(g, [[xb, bBot], [xb, yBot], [xN, yBot]], { color: wcol });
-          D.battery(g, xb, bTop, xb, bBot, { label: Vs + ' V', labelSide: -1 });
+          // potentials for the multimeter (0 V: the ground); the switch is drawn here, and R carries
+          // vS − vC from the pivot to the capacitor
+          D.wire(g, [[xb, bTop], [xb, yTop], [xA, yTop]], { color: wcol, v: Vs });
+          D.wire(g, [[xA, yBc], [xA, yBot]], { color: wcol, v: 0 });
+          D.wire(g, [[xb, bBot], [xb, yBot], [xN, yBot]], { color: wcol, v: 0 });
+          D.battery(g, xb, bTop, xb, bBot, { label: Vs + ' V', labelSide: -1, volts: Vs, i: sw === 'A' ? -i : 0 });
           D.dot(g, xA, yBot, 3.4, wcol);
           // SPDT switch
           g.save();
@@ -211,8 +213,9 @@
           paths.push([[xP, yTop], [xN, yTop], [xN, capTop]], [[xN, capBot], [xN, yBot], [xA, yBot]]);
         } else {
           const gr = 17;
-          D.wire(g, [[xb, midY - gr], [xb, yTop], [xP, yTop]], { color: wcol });
-          D.wire(g, [[xb, midY + gr], [xb, yBot], [xN, yBot]], { color: wcol });
+          // the generator is drawn here: its output wire is at the present source voltage vS
+          D.wire(g, [[xb, midY - gr], [xb, yTop], [xP, yTop]], { color: wcol, v: vS });
+          D.wire(g, [[xb, midY + gr], [xb, yBot], [xN, yBot]], { color: wcol, v: 0 });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = wcol;
@@ -236,8 +239,8 @@
           if (showSrc) badge('CH3', xb - 12, yTop - 14, T.trace3, T, 'center');
           paths.push([[xb, midY - gr], [xb, yTop], [xN, yTop], [xN, capTop]], [[xN, capBot], [xN, yBot], [xb, yBot], [xb, midY + gr]]);
         }
-        D.resistor(g, xP + 6, yTop, xN, yTop, { len: Math.min(54, xN - xP - 26), label: 'R', value: EL.util.ohm(R) });
-        D.capacitor(g, xN, yTop, xN, yBot, { charge: vC / Vs });
+        D.resistor(g, xP + 6, yTop, xN, yTop, { len: Math.min(54, xN - xP - 26), label: 'R', value: EL.util.ohm(R), ohms: R, v: vS - vC, i });
+        D.capacitor(g, xN, yTop, xN, yBot, { charge: vC / Vs, v: vC, i });
         D.label(g, 'C', xN + 22, midY - 8, { size: 13, bold: true });
         D.label(g, ctx.fmt(C, 'F'), xN + 22, midY + 8, { size: 12, mono: true, color: T.muted });
         D.dot(g, xN, yTop, 3.6, wcol);

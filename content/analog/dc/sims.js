@@ -297,7 +297,8 @@
         const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
         knock(g, cx, cy, vert ? 24 : 62, vert ? 62 : 24, T);
         const isFault = sol.fk === k;
-        D.resistor(g, x1, y1, x2, y2, { color: isFault ? T.bad : col, len: 54 });
+        // every resistor is drawn in the direction its current flows: v and i are its drop and current
+        D.resistor(g, x1, y1, x2, y2, { color: isFault ? T.bad : col, len: 54, ohms: isFault && sol.ft === 's' ? 0 : isFault && sol.ft === 'o' ? Infinity : R[k], v: sol.V[k], i: sol.I[k] });
         if (isFault && sol.ft === 'o') {
           knock(g, cx, cy, vert ? 26 : 9, vert ? 9 : 26, T);
           tag(g, 'OPEN', vert ? cx + 16 : cx, vert ? cy - 30 : cy - 19, { align: vert ? 'left' : 'center', size: 10.5, bold: true, color: T.bad }, T);
@@ -330,7 +331,7 @@
         if (sol.IT > 1e-12) D.flow(g, loopPts, phLoop, { spacing: 24, r: 3.4 });
         // battery
         knock(g, xL, yM, 42, 24, T);
-        D.battery(g, xL, yM - 14, xL, yM + 14);
+        D.battery(g, xL, yM - 14, xL, yM + 14, { volts: Vs, i: -sol.IT });
         D.label(g, 'V_S', xL - 22, yM - 9, { align: 'right', size: fs + 1, bold: true });
         D.label(g, eng(Vs, 'V'), xL - 22, yM + 9, { align: 'right', size: fs, mono: true, color: T.muted });
         // slots
@@ -400,7 +401,7 @@
         }
         // battery
         knock(g, xL, yM, 42, 24, T);
-        D.battery(g, xL, yM - 14, xL, yM + 14);
+        D.battery(g, xL, yM - 14, xL, yM + 14, { volts: Vs, i: -sol.IT });
         D.label(g, 'V_S', xL - 22, yM - 9, { align: 'right', size: fs + 1, bold: true });
         D.label(g, eng(Vs, 'V'), xL - 22, yM + 9, { align: 'right', size: fs, mono: true, color: T.muted });
         tag(g, 'I_T', xL + 9, yT + 22, { size: fs, bold: true }, T);
@@ -685,7 +686,7 @@
         speeds = [v0, sp(s.I2), sp(s.IL)];
         // source
         knock(g, xS, yM, 42, 24, T);
-        D.battery(g, xS, yM - 14, xS, yM + 14);
+        D.battery(g, xS, yM - 14, xS, yM + 14, { volts: Vin, i: -s.I1 });
         D.label(g, 'V_{in}', xS - 22, yM - 9, { align: 'right', size: fs + 1, bold: true });
         D.label(g, eng(Vin, 'V'), xS - 22, yM + 9, { align: 'right', size: fs, mono: true, color: T.muted });
         // ground
@@ -697,8 +698,8 @@
           const c1 = (yT + yM) / 2, c2 = (yM + yB) / 2;
           knock(g, xC, c1, 24, 60, T);
           knock(g, xC, c2, 24, 60, T);
-          D.resistor(g, xC, c1 - 33, xC, c1 + 33, { color: col1, len: 54 });
-          D.resistor(g, xC, c2 - 33, xC, c2 + 33, { color: col2, len: 54 });
+          D.resistor(g, xC, c1 - 33, xC, c1 + 33, { color: col1, len: 54, ohms: R1, v: Vin - s.Vout, i: s.I1 });
+          D.resistor(g, xC, c2 - 33, xC, c2 + 33, { color: col2, len: 54, ohms: R2, v: s.Vout, i: s.I2 });
           D.label(g, 'R_1', xC - 15, c1 - 9, { align: 'right', size: fs, bold: true, color: col1 });
           D.label(g, U.ohm(R1), xC - 15, c1 + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
           D.label(g, 'R_2', xC - 15, c2 - 9, { align: 'right', size: fs, bold: true, color: col2 });
@@ -711,8 +712,9 @@
           sign(g, xC + 12, c2 + 30, '−', T, fs);
         } else {
           knock(g, xC, yM, 26, potLen + 6, T);
-          // two-tone body: upper part (R1 side) and lower part (R2 side)
-          D.resistor(g, xC, potTop - 8, xC, potBot + 8, { color: T.wire, len: potLen });
+          // two-tone body: upper part (R1 side) and lower part (R2 side). For the multimeter the pot is a
+          // two-terminal part (the wiper is drawn by hand): Vin across it, and the current entering its top
+          D.resistor(g, xC, potTop - 8, xC, potBot + 8, { color: T.wire, len: potLen, ohms: Rpot, v: Vin, i: s.I1 });
           g.save();
           g.globalAlpha = 0.9;
           g.beginPath();
@@ -748,9 +750,9 @@
         const roomy = r.w >= 480;
         if (roomy) {
           const meterY = (yM + yB) / 2 + 4;
-          D.wire(g, [[xO, yM + 6], [xO, meterY - 16]], { color: T.muted, width: 1.5, dash: [4, 4] });
+          D.wire(g, [[xO, yM + 6], [xO, meterY - 16]], { color: T.muted, width: 1.5, dash: [4, 4], v: s.Vout });
           D.wire(g, [[xO, meterY + 16], [xO, yB]], { color: T.muted, width: 1.5, dash: [4, 4] });
-          D.meterSymbol(g, xO, meterY, 'V', { r: 15 });
+          D.meterSymbol(g, xO, meterY, 'V', { r: 15, v: s.Vout, i: 0 });
         }
         // DMM display
         const lw = Math.min(150, r.w * 0.34), lh = 34;
@@ -758,11 +760,11 @@
         // load
         const sx = (xO + xL) / 2;
         knock(g, sx, yM, 44, 30, T);
-        D.switch(g, sx - 22, yM, sx + 22, yM, { closed: loaded });
+        D.switch(g, sx - 22, yM, sx + 22, yM, { closed: loaded, i: s.IL, v: loaded ? 0 : s.Vout });
         if (loaded) {
           const cl = (yM + yB) / 2;
           knock(g, xL, cl, 24, 60, T);
-          D.resistor(g, xL, cl - 33, xL, cl + 33, { color: colL, len: 54 });
+          D.resistor(g, xL, cl - 33, xL, cl + 33, { color: colL, len: 54, ohms: RL, v: s.Vout, i: s.IL });
           D.label(g, 'R_L', xL + 15, cl - 9, { size: fs, bold: true, color: colL });
           D.label(g, U.ohm(RL), xL + 15, cl + 9, { size: fs - 1, mono: true, color: T.muted });
           if (roomy) {
@@ -775,7 +777,7 @@
           g.globalAlpha = 0.35;
           D.wire(g, [[xL, yM], [xL, cl - 33]], { dash: [3, 4] });
           D.wire(g, [[xL, cl + 33], [xL, yB]], { dash: [3, 4] });
-          D.resistor(g, xL, cl - 33, xL, cl + 33, { color: colL, len: 54 });
+          D.resistor(g, xL, cl - 33, xL, cl + 33, { color: colL, len: 54, ohms: RL, v: 0, i: 0 });
           g.restore();
           D.label(g, 'R_L', xL + 15, cl - 9, { size: fs, bold: true, color: alpha(colL, 0.6) });
           D.label(g, 'off', xL + 15, cl + 9, { size: fs - 1, color: T.muted });
@@ -1049,7 +1051,7 @@
           [[[xM, yM + 30], [xM, yB]], 0],
           [[[(xM + xR) / 2 + 30, yT], [xR, yT], [xR, yM - 12]], V2],
         ];
-        nets.forEach(([pts, v]) => D.wire(g, pts, { color: alpha(heat(v), T.dark ? 0.45 : 0.3), width: 9 }));
+        nets.forEach(([pts, v]) => D.wire(g, pts, { color: alpha(heat(v), T.dark ? 0.45 : 0.3), width: 9, v }));
         // wires
         const pLeft = [[xM, yB], [xL, yB], [xL, yT], [xM, yT]];
         const pRight = [[xM, yB], [xR, yB], [xR, yT], [xM, yT]];
@@ -1071,7 +1073,7 @@
             }
             acc += L;
           }
-          D.wire(g, pts, { color: alpha(T.warn, 0.55), width: 7 });
+          D.wire(g, pts, { color: alpha(T.warn, 0.55), width: 7, overlay: true });
         }
         // flows (signed speeds)
         const v0 = speedFor(Math.max(Math.abs(sol.I1), Math.abs(sol.I2), Math.abs(sol.I3)));
@@ -1082,16 +1084,17 @@
         if (Math.abs(sol.I2) > 1e-12) D.flow(g, pMid, ph[2], { spacing: 26, r: 3.2 });
         // components
         knock(g, xL, yM, 42, 24, T);
-        D.battery(g, xL, yM - 14, xL, yM + 14);
+        // I1 and I3 flow into node A through R1 and R3, I2 down through R2
+        D.battery(g, xL, yM - 14, xL, yM + 14, { volts: V1, i: -sol.I1 });
         knock(g, xR, yM, 42, 24, T);
-        D.battery(g, xR, yM - 14, xR, yM + 14);
+        D.battery(g, xR, yM - 14, xR, yM + 14, { volts: V2, i: -sol.I3 });
         const c1 = (xL + xM) / 2, c3 = (xM + xR) / 2;
         knock(g, c1, yT, 62, 24, T);
         knock(g, c3, yT, 62, 24, T);
         knock(g, xM, yM, 24, 62, T);
-        D.resistor(g, c1 - 33, yT, c1 + 33, yT, { color: T.analog, len: 54 });
-        D.resistor(g, c3 - 33, yT, c3 + 33, yT, { color: T.field, len: 54 });
-        D.resistor(g, xM, yM - 33, xM, yM + 33, { color: T.accent, len: 54 });
+        D.resistor(g, c1 - 33, yT, c1 + 33, yT, { color: T.analog, len: 54, ohms: R1, v: V1 - sol.VA, i: sol.I1 });
+        D.resistor(g, c3 - 33, yT, c3 + 33, yT, { color: T.field, len: 54, ohms: R3, v: sol.VA - V2, i: -sol.I3 });
+        D.resistor(g, xM, yM - 33, xM, yM + 33, { color: T.accent, len: 54, ohms: R2, v: sol.VA, i: sol.I2 });
         D.dot(g, xM, yT, 4.5);
         D.dot(g, xM, yB, 4.5);
         D.ground(g, xM, yB + 12);

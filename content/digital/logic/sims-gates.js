@@ -372,7 +372,7 @@
           const pts = Array.isArray(f) ? f : f.pts;
           g.save();
           g.globalAlpha = 0.18;
-          D.wire(g, pts, { color: t.warn, width: 7 });
+          D.wire(g, pts, { color: t.warn, width: 7, overlay: true });
           g.restore();
           D.flow(g, pts, phase, { spacing: 22, dir: Array.isArray(f) ? 1 : f.dir, r: 3.2 });
         });

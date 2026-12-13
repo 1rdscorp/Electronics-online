@@ -60,6 +60,16 @@
         const o1 = new Float64Array(N + 1), o2 = new Float64Array(N + 1);
         let clipped = false;
         let vdPk = 0;
+        // mean (DC) and rms deviation (AC) of the node voltages and part voltages, for the multimeter
+        const st = {};
+        const acc = (k, x) => {
+          const a = st[k] || (st[k] = { n: 0, m: 0, q: 0 });
+          a.n++;
+          const dd = x - a.m;
+          a.m += dd / a.n;
+          a.q += dd * (x - a.m);
+        };
+        const PAIRS = [['top', 'p'], ['p', 'bot'], ['n1', 'n2'], ['n1', 'a1'], ['n2', 'a2'], ['a1', 'jm'], ['a2', 'jp'], ['jm', 'out']];
         for (let i = 0; i <= N; i++) {
           const t = (i / N) * SPAN;
           const eps = strain * 1e-6 * Math.sin(2 * Math.PI * FS * t);
@@ -80,7 +90,17 @@
           y[i] = out;
           o1[i] = a1;
           o2[i] = a2;
+          if (i < N) {
+            // the inverting inputs sit on the R – R_G – R divider between the two outputs; the difference
+            // stage junctions on its 10 k dividers
+            const I = isFinite(RG) ? (a2 - a1) / (2 * R + RG) : 0;
+            const nv = { top: VEX + vh, bot: vh, p: Vp, m: Vm, a1, a2, n1: a1 + I * R, n2: a2 - I * R, out, jm: (a1 + out) / 2, jp: (a2 * ka) / 2, ig: (Vp - vh) / Rg };
+            Object.keys(nv).forEach((k) => acc(k, nv[k]));
+            PAIRS.forEach(([a, b]) => acc(a + '-' + b, nv[a] - nv[b]));
+          }
         }
+        const dc = {}, ac = {};
+        Object.keys(st).forEach((k) => { dc[k] = st[k].m; ac[k] = Math.sqrt(Math.max(0, st[k].q / st[k].n)); });
         const Acm = ka - 1; // = d/(2+d)
         const Ad = G * (ka + 1) / 2;
         const sigOut = Ad * (VEX * GF * strain * 1e-6) / 4;
@@ -94,7 +114,7 @@
         }
         res = {
           RG, G, Ad, Acm, cmrr, cmrrDb: 20 * Math.log10(cmrr), x1, y, o1, o2, clipped, vdPk, sigOut,
-          humOut: hum * Acm, dcOut: (VEX / 2) * Acm, outPP: yMax - yMin, yMax, yMin, o1Max, o2Max,
+          humOut: hum * Acm, dcOut: (VEX / 2) * Acm, outPP: yMax - yMin, yMax, yMin, o1Max, o2Max, dc, ac,
         };
         ctx.emit(state());
       }
@@ -136,17 +156,20 @@
         const bc = small ? [60, 132] : [70, 132], br = small ? 40 : 46;
         const top = P(bc[0], bc[1] - br), bot = P(bc[0], bc[1] + br), lft = P(bc[0] - br, bc[1]), rgt = P(bc[0] + br, bc[1]);
         const arm = (a, b2, o) => D.resistor(g, a[0], a[1], b2[0], b2[1], Object.assign({ len: 26 }, o || {}));
-        arm(top, lft);
-        arm(top, rgt);
-        arm(lft, bot, { color: T.analog });
-        arm(rgt, bot);
+        // multimeter values: DC = mean, AC = rms over the scope's whole periods; v from node to node
+        const dc = res.dc, ac = res.ac;
+        const mv = (a, b, ohms, o) => Object.assign({ ohms, v: dc[a] - (b ? dc[b] : 0), vac: ac[b ? a + '-' + b : a] || 0 }, o || {});
+        arm(top, lft, mv('top', 'p', R0));
+        arm(top, rgt, { ohms: R0, v: dc.top - dc.m, vac: 0 });
+        arm(lft, bot, mv('p', 'bot', R0, { color: T.analog, i: dc.ig, iac: ac.ig }));
+        arm(rgt, bot, { ohms: R0, v: dc.m - dc.bot, vac: 0 });
         [top, bot, lft, rgt].forEach((p) => D.dot(g, p[0], p[1], 3));
-        W([[bc[0], bc[1] - br], [bc[0], bc[1] - br - 18]]);
+        W([[bc[0], bc[1] - br], [bc[0], bc[1] - br - 18]], { v: dc.top, vac: ac.top });
         K.tag(g, '+' + VEX + ' V', top[0], Y(bc[1] - br - 26), { align: 'center', size: 10.5, bold: true, color: T.pos });
         K.tag(g, 'gauge', X(bc[0]), Y(bc[1]) + 4, { align: 'center', size: 10, bold: true, color: T.analog });
         // remote ground → hum source → amplifier ground
         const yh = bc[1] + br + 40;
-        W([[bc[0], bc[1] + br], [bc[0], yh - 13 / uy]]);
+        W([[bc[0], bc[1] + br], [bc[0], yh - 13 / uy]], { v: dc.bot, vac: ac.bot });
         AMP.gen(g, X(bc[0]), Y(yh), 12, T, T.warn);
         W([[bc[0], yh + 13 / uy], [bc[0], yh + 30]]);
         D.ground(g, X(bc[0]), Y(yh + 30) + 6);
@@ -156,25 +179,26 @@
         const A1 = D.opamp(g, X(xA), Y(y1), { w: ow, h: oh, flip: true, supplies: false });
         const A2 = D.opamp(g, X(xA), Y(y2), { w: ow, h: oh, supplies: false });
         // reference node → A1 +, gauge node → A2 + (routed under the bridge)
-        D.wire(g, [rgt, [X(bc[0] + br + 26), rgt[1]], [X(bc[0] + br + 26), A1.inP[1]], A1.inP]);
-        D.wire(g, [lft, [X(14), lft[1]], [X(14), Y(288)], [X(160), Y(288)], [X(160), A2.inP[1]], A2.inP]);
+        D.wire(g, [rgt, [X(bc[0] + br + 26), rgt[1]], [X(bc[0] + br + 26), A1.inP[1]], A1.inP], { v: dc.m, vac: ac.m });
+        D.wire(g, [lft, [X(14), lft[1]], [X(14), Y(288)], [X(160), Y(288)], [X(160), A2.inP[1]], A2.inP], { v: dc.p, vac: ac.p });
         K.badge(g, 'CH1', X(160) + 6, Y(270), T.trace1);
         // feedback resistors and R_G
         const xN = A1.inM[0] - 16, xF = A1.out[0] + 14;
         const yF1 = A1.inM[1] + 26 * uy, yF2 = A2.inM[1] - 26 * uy;
-        D.wire(g, [A1.inM, [xN, A1.inM[1]], [xN, yF1]]);
-        D.wire(g, [A2.inM, [xN, A2.inM[1]], [xN, yF2]]);
-        D.resistor(g, xN + 6, yF1, xF - 4, yF1, { len: Math.min(40, (xF - xN) * 0.5) });
-        D.resistor(g, xN + 6, yF2, xF - 4, yF2, { len: Math.min(40, (xF - xN) * 0.5) });
-        D.wire(g, [[xN, yF1], [xN + 6, yF1]]);
-        D.wire(g, [[xN, yF2], [xN + 6, yF2]]);
-        D.wire(g, [[xF - 4, yF1], [xF, yF1], [xF, A1.out[1]]]);
-        D.wire(g, [[xF - 4, yF2], [xF, yF2], [xF, A2.out[1]]]);
-        D.wire(g, [A1.out, [xF, A1.out[1]]]);
-        D.wire(g, [A2.out, [xF, A2.out[1]]]);
+        const nd = (k) => ({ v: dc[k], vac: ac[k] });
+        D.wire(g, [A1.inM, [xN, A1.inM[1]], [xN, yF1]], nd('n1'));
+        D.wire(g, [A2.inM, [xN, A2.inM[1]], [xN, yF2]], nd('n2'));
+        D.resistor(g, xN + 6, yF1, xF - 4, yF1, mv('n1', 'a1', R, { len: Math.min(40, (xF - xN) * 0.5) }));
+        D.resistor(g, xN + 6, yF2, xF - 4, yF2, mv('n2', 'a2', R, { len: Math.min(40, (xF - xN) * 0.5) }));
+        D.wire(g, [[xN, yF1], [xN + 6, yF1]], nd('n1'));
+        D.wire(g, [[xN, yF2], [xN + 6, yF2]], nd('n2'));
+        D.wire(g, [[xF - 4, yF1], [xF, yF1], [xF, A1.out[1]]], nd('a1'));
+        D.wire(g, [[xF - 4, yF2], [xF, yF2], [xF, A2.out[1]]], nd('a2'));
+        D.wire(g, [A1.out, [xF, A1.out[1]]], nd('a1'));
+        D.wire(g, [A2.out, [xF, A2.out[1]]], nd('a2'));
         D.dot(g, xN, yF1, 3);
         D.dot(g, xN, yF2, 3);
-        if (isFinite(res.RG)) D.resistor(g, xN, yF1, xN, yF2, { len: Math.min(34, (yF2 - yF1) * 0.5), color: T.accent });
+        if (isFinite(res.RG)) D.resistor(g, xN, yF1, xN, yF2, mv('n1', 'n2', res.RG, { len: Math.min(34, (yF2 - yF1) * 0.5), color: T.accent }));
         K.tag(g, 'R_G', xN - 8, (yF1 + yF2) / 2 - (small ? 0 : 7), { align: 'right', size: 11, bold: true, color: T.accent });
         if (!small) K.tag(g, isFinite(res.RG) ? K.ohm(res.RG) : 'open', xN - 8, (yF1 + yF2) / 2 + 9, { align: 'right', size: 10.5, mono: true, color: T.accent });
         K.tag(g, 'R', (xN + xF) / 2, yF1 - 12, { align: 'center', size: 10.5, bold: true });
@@ -184,24 +208,24 @@
         const A3 = D.opamp(g, X(xB), Y(yB), { w: ow, h: oh, supplies: false });
         const xJ = X(xB) - 20, xR1 = xF + 10;
         const yTopFb = A3.inM[1] - 40 * uy;
-        D.wire(g, [[xF, A1.out[1]], [xR1, A1.out[1]]]);
-        D.resistor(g, xR1, A1.out[1], xJ - 12, A1.out[1], { len: Math.min(40, (xJ - xR1) * 0.5) });
-        D.wire(g, [[xJ - 12, A1.out[1]], [xJ, A1.out[1]], [xJ, A3.inM[1]], A3.inM]);
-        D.wire(g, [[xF, A2.out[1]], [xR1, A2.out[1]]]);
-        D.resistor(g, xR1, A2.out[1], xJ - 12, A2.out[1], { len: Math.min(40, (xJ - xR1) * 0.5) });
-        D.wire(g, [[xJ - 12, A2.out[1]], [xJ, A2.out[1]], [xJ, A3.inP[1]], A3.inP]);
+        D.wire(g, [[xF, A1.out[1]], [xR1, A1.out[1]]], nd('a1'));
+        D.resistor(g, xR1, A1.out[1], xJ - 12, A1.out[1], mv('a1', 'jm', RD, { len: Math.min(40, (xJ - xR1) * 0.5) }));
+        D.wire(g, [[xJ - 12, A1.out[1]], [xJ, A1.out[1]], [xJ, A3.inM[1]], A3.inM], nd('jm'));
+        D.wire(g, [[xF, A2.out[1]], [xR1, A2.out[1]]], nd('a2'));
+        D.resistor(g, xR1, A2.out[1], xJ - 12, A2.out[1], mv('a2', 'jp', RD, { len: Math.min(40, (xJ - xR1) * 0.5) }));
+        D.wire(g, [[xJ - 12, A2.out[1]], [xJ, A2.out[1]], [xJ, A3.inP[1]], A3.inP], nd('jp'));
         // feedback of the difference stage
         const xO = A3.out[0] + 16;
         D.dot(g, xJ, yTopFb, 3);
-        D.resistor(g, xJ, yTopFb, xO, yTopFb, { len: Math.min(40, (xO - xJ) * 0.5) });
-        D.wire(g, [[xO, yTopFb], [xO, A3.out[1]]]);
-        D.wire(g, [A3.out, [X(548), A3.out[1]]]);
+        D.resistor(g, xJ, yTopFb, xO, yTopFb, mv('jm', 'out', RD, { len: Math.min(40, (xO - xJ) * 0.5) }));
+        D.wire(g, [[xO, yTopFb], [xO, A3.out[1]]], nd('out'));
+        D.wire(g, [A3.out, [X(548), A3.out[1]]], nd('out'));
         D.dot(g, xO, A3.out[1], 3);
         // R_d to ground from the + junction
         const yJ2 = A2.out[1];
         D.dot(g, xJ, yJ2, 3);
-        D.wire(g, [[xJ, yJ2], [xJ + 22, yJ2]]);
-        D.resistor(g, xJ + 22, yJ2, xJ + 22, Y(285), { len: Math.min(30, (Y(285) - yJ2) * 0.6), color: T.warn });
+        D.wire(g, [[xJ, yJ2], [xJ + 22, yJ2]], nd('jp'));
+        D.resistor(g, xJ + 22, yJ2, xJ + 22, Y(285), mv('jp', null, RD * (1 + match), { len: Math.min(30, (Y(285) - yJ2) * 0.6), color: T.warn }));
         D.ground(g, xJ + 22, Y(285) + 6);
         K.tag(g, '±' + K.sig(match * 100, 2) + ' %', xJ + 32, (yJ2 + Y(285)) / 2 + 4, { size: 10, bold: true, color: T.warn });
         if (!small) {

@@ -63,11 +63,17 @@
     return m ? m[1] : '';
   }
   const nameHtml = (n) => EL.util.esc(n).replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => '<sub>' + EL.util.esc(a || b) + '</sub>');
-  const namePlain = (n) => n.replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => String(a || b).split('').map((c) => SUBS[c.toLowerCase()] || c).join(''));
+  // R_{1} → R₁. Unicode has subscripts for only some letters, so a subscript that would come out half
+  // small (C_{BL} → CBₗ) is written at full size instead (CBL).
+  const namePlain = (n) => n.replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => {
+    const cs = String(a || b).split('');
+    return cs.every((c) => SUBS[c.toLowerCase()]) ? cs.map((c) => SUBS[c.toLowerCase()]).join('') : cs.join('');
+  });
+  const isAmmeter = (p) => /A/.test(p.letter) && !/V/.test(p.letter);
   function kindName(p) {
     if (p.kind === 'source') return p.type === 'ac' ? 'AC source' : p.type === 'current' ? 'current source' : 'power source';
     if (p.kind === 'diode') return p.led ? 'LED' : p.zener ? 'Zener diode' : 'diode';
-    if (p.kind === 'meter') return /A/.test(p.letter) && !/V/.test(p.letter) ? 'ammeter' : 'voltmeter';
+    if (p.kind === 'meter') return isAmmeter(p) ? 'ammeter' : /V/.test(p.letter) ? 'voltmeter' : 'meter';
     return p.kind;
   }
 
@@ -127,8 +133,8 @@
       if (p.closed && v === undefined) v = 0;
       if (!p.closed && i === undefined) i = 0;
     }
-    if (p.kind === 'meter' && /A/.test(p.letter) && !/V/.test(p.letter) && v === undefined) v = 0;
-    if (isR && ohms > 0 && isFinite(ohms)) {
+    if (p.kind === 'meter' && isAmmeter(p) && !(ohms > 0) && v === undefined) v = 0;
+    if ((isR || p.kind === 'meter') && ohms > 0 && isFinite(ohms)) {
       if (v === undefined && i !== undefined) v = i * ohms;
       if (i === undefined && v !== undefined) i = v / ohms;
       if (vac === undefined && iac !== undefined) vac = iac * ohms;
@@ -149,7 +155,8 @@
       case 'switch': return p.closed ? 0 : Infinity;
       case 'capacitor': case 'diode': return Infinity;
       case 'inductor': return e.ohms !== undefined ? e.ohms : 0;
-      case 'meter': return /A/.test(p.letter) && !/V/.test(p.letter) ? 0 : Infinity;
+      // an ideal ammeter is a short and an ideal voltmeter an open; a movement ('M', 'G') has the coil's ohms
+      case 'meter': return e.ohms !== undefined ? e.ohms : isAmmeter(p) ? 0 : /V/.test(p.letter) ? Infinity : undefined;
       case 'source': return 'source';
       default: return undefined;
     }
@@ -230,7 +237,7 @@
           if (tc - half < 0 || tc + half > L) return;
           const a = [s.x1 + ux * (tc - half), s.y1 + uy * (tc - half)], b = [s.x1 + ux * (tc + half), s.y1 + uy * (tc + half)];
           pts = [a, b];
-          if (!(p.kind === 'meter' && /A/.test(p.letter) && !/V/.test(p.letter))) cuts.push([a, b]);
+          if (!(p.kind === 'meter' && isAmmeter(p))) cuts.push([a, b]);
         });
       }
       if (pts.length < 2) return;

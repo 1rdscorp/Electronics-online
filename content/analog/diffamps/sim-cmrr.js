@@ -49,6 +49,9 @@
         const gn = K.pairGains(p, 0, 0);
         const ys = [], x1 = [];
         let lo = Infinity, hi = -Infinity, l1 = Infinity, h1 = -Infinity, mean = 0;
+        // sums for the rms (AC) values the multimeter reads at the collectors, the emitter node and the tail
+        const acc = { c1: [0, 0], c2: [0, 0], e: [0, 0], t: [0, 0], b1: [0, 0], b2: [0, 0] };
+        const add = (k, x) => { acc[k][0] += x / N; acc[k][1] += (x * x) / N; };
         for (let i = 0; i <= N; i++) {
           const t = (i / N) * SPAN;
           const vcm = hum * Math.sin(2 * Math.PI * FH * t);
@@ -57,7 +60,10 @@
           const y = out === 'diff' ? r.Vout : r.VC2;
           ys.push(y);
           x1.push(vcm + d / 2);
-          if (i < N) mean += y / N;
+          if (i < N) {
+            mean += y / N;
+            add('c1', r.VC1 - q.VC1); add('c2', r.VC2 - q.VC2); add('e', r.VE - q.VE); add('t', r.IT - q.IT); add('b1', vcm + d / 2); add('b2', vcm - d / 2);
+          }
         }
         const yac = ys.map((y) => y - mean);
         yac.forEach((y) => { lo = Math.min(lo, y); hi = Math.max(hi, y); });
@@ -68,6 +74,7 @@
         res = {
           q, Ad, Acm, cmrr, cmrrDb: isFinite(cmrr) ? 20 * Math.log10(cmrr) : Infinity, yac, x1,
           voutPP: hi - lo, vinPP: h1 - l1, re: K.VT / (q.IT / 2),
+          ac: Object.fromEntries(Object.keys(acc).map((k) => [k, Math.sqrt(Math.max(0, acc[k][1] - acc[k][0] * acc[k][0]))])),
         };
         ctx.emit(state());
       }
@@ -108,38 +115,39 @@
         const xc1 = q1.c[0], xc2 = q2.c[0];
         const yC = q1.c[1] - 22;
         const yE = q1.e[1] + 16;
+        const Q = res.q, ac = res.ac, R1 = RC * (1 - mis / 2), R2 = RC * (1 + mis / 2);
         // rails
-        D.wire(g, [[xc1 - 16, yRail], [xc2 + 16, yRail]]);
+        D.wire(g, [[xc1 - 16, yRail], [xc2 + 16, yRail]], { v: VCC });
         D.label(g, '+12 V', xc1 - 22, yRail, { align: 'right', size: 11.5, bold: true, color: T.pos });
-        D.wire(g, [[cx - 30, yNeg], [cx + 30, yNeg]]);
+        D.wire(g, [[cx - 30, yNeg], [cx + 30, yNeg]], { v: -VEE });
         D.label(g, '−12 V', cx + 36, yNeg, { size: 11.5, bold: true, color: T.neg });
         const rl = Math.min(34, (yC - yRail) * 0.62);
-        D.resistor(g, xc1, yRail, xc1, yC, { len: rl });
-        D.resistor(g, xc2, yRail, xc2, yC, { len: rl });
+        D.resistor(g, xc1, yRail, xc1, yC, { len: rl, ohms: R1, v: VCC - Q.VC1, i: Q.IC1, vac: ac.c1, iac: ac.c1 / R1 });
+        D.resistor(g, xc2, yRail, xc2, yC, { len: rl, ohms: R2, v: VCC - Q.VC2, i: Q.IC2, vac: ac.c2, iac: ac.c2 / R2 });
         D.label(g, 'R_{C1}', xc1 - 12, (yRail + yC) / 2, { size: 11, bold: true, align: 'right' });
         D.label(g, 'R_{C2}', xc2 + 12, (yRail + yC) / 2, { size: 11, bold: true });
         if (mis > 0) D.label(g, '+' + K.sig(mis * 100, 2) + ' %', xc2 + 12, (yRail + yC) / 2 + 14, { size: 10, mono: true, color: T.warn });
-        D.wire(g, [[xc1, yC], q1.c]);
-        D.wire(g, [[xc2, yC], q2.c]);
-        D.wire(g, [q1.e, [xc1, yE], [xc2, yE], q2.e]);
+        D.wire(g, [[xc1, yC], q1.c], { v: Q.VC1, vac: ac.c1 });
+        D.wire(g, [[xc2, yC], q2.c], { v: Q.VC2, vac: ac.c2 });
+        D.wire(g, [q1.e, [xc1, yE], [xc2, yE], q2.e], { v: Q.VE, vac: ac.e });
         D.dot(g, cx, yE, 3.4);
         if (tail === 'res') {
-          D.resistor(g, cx, yE, cx, yNeg, { len: Math.min(36, (yNeg - yE) * 0.5) });
+          D.resistor(g, cx, yE, cx, yNeg, { len: Math.min(36, (yNeg - yE) * 0.5), ohms: RE, v: Q.VE + VEE, i: Q.IT, vac: ac.e, iac: ac.t });
           D.label(g, 'R_E', cx + 12, (yE + yNeg) / 2 - 7, { size: 11, bold: true });
           D.label(g, '5.6 kΩ', cx + 12, (yE + yNeg) / 2 + 7, { size: 10, mono: true, color: T.muted });
         } else {
-          D.currentSource(g, cx, yE, cx, yNeg, { r: Math.min(14, (yNeg - yE) * 0.28) });
+          D.currentSource(g, cx, yE, cx, yNeg, { r: Math.min(14, (yNeg - yE) * 0.28), v: Q.VE + VEE, i: Q.IT, vac: ac.e, iac: ac.t });
           D.label(g, '2 mA', cx + 18, (yE + yNeg) / 2 - 7, { size: 11, bold: true });
           D.label(g, 'R_o ≈ 1 MΩ', cx + 18, (yE + yNeg) / 2 + 7, { size: 10, mono: true, color: T.muted });
         }
         // outputs: CH2 probe
         const yo = yC;
         if (out === 'se') {
-          D.wire(g, [[xc2, yo], [xc2 + 26, yo]]);
+          D.wire(g, [[xc2, yo], [xc2 + 26, yo]], { v: Q.VC2, vac: ac.c2 });
           K.badge(g, 'CH2', xc2 + 30, yo, T.trace2);
         } else {
-          D.wire(g, [[xc1, yo], [xc1 + 14, yo]]);
-          D.wire(g, [[xc2, yo], [xc2 - 14, yo]]);
+          D.wire(g, [[xc1, yo], [xc1 + 14, yo]], { v: Q.VC1, vac: ac.c1 });
+          D.wire(g, [[xc2, yo], [xc2 - 14, yo]], { v: Q.VC2, vac: ac.c2 });
           K.badge(g, 'CH2 (C2 − C1)', cx, yo - 2, T.trace2, 'center');
         }
         D.dot(g, xc1, yo, 3);
@@ -148,9 +156,9 @@
         const yS1 = yQ + 40, yS2 = yQ + 92, yG = Math.min(yQ + 124, yNeg - 2);
         [[q1.b[0], -1, '+v_d/2', 'V_1'], [q2.b[0], 1, '−v_d/2', 'V_2']].forEach(([xb, side, lab, nm], k) => {
           const xs = xb + side * 18;
-          D.wire(g, [[xb, yQ], [xs, yQ], [xs, yS1 - 13]]);
+          D.wire(g, [[xb, yQ], [xs, yQ], [xs, yS1 - 13]], { v: 0, vac: k ? ac.b2 : ac.b1 });
           AMP.gen(g, xs, yS1, 13, T, T.analog);
-          D.wire(g, [[xs, yS1 + 13], [xs, yS2 - 13]]);
+          D.wire(g, [[xs, yS1 + 13], [xs, yS2 - 13]], { v: 0, vac: hum / Math.SQRT2 });
           AMP.gen(g, xs, yS2, 13, T, T.warn);
           D.wire(g, [[xs, yS2 + 13], [xs, yG]]);
           D.ground(g, xs, yG + 8);

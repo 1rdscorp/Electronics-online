@@ -170,16 +170,18 @@ EL.sim('ohm-explorer', {
       D.wire(g, [[bx, (cy0 + cy1) / 2 - 14], [bx, cy0], [(bx + rx) / 2 - 15, cy0]]);
       D.wire(g, [[(bx + rx) / 2 + 15, cy0], [rx, cy0], [rx, (cy0 + cy1) / 2 - 30]]);
       D.wire(g, [[rx, (cy0 + cy1) / 2 + 30], [rx, cy1], [bx, cy1], [bx, (cy0 + cy1) / 2 + 14]]);
-      D.battery(g, bx, (cy0 + cy1) / 2 - 14, bx, (cy0 + cy1) / 2 + 14, {});
-      D.meterSymbol(g, (bx + rx) / 2, cy0, 'A', { r: 14 });
+      // the loop current (Infinity when shorted: then the meter is given none)
+      const Il = IA(), Ik = isFinite(Il) ? Il : undefined;
+      D.battery(g, bx, (cy0 + cy1) / 2 - 14, bx, (cy0 + cy1) / 2 + 14, { volts: V, i: Ik === undefined ? undefined : -Ik });
+      D.meterSymbol(g, (bx + rx) / 2, cy0, 'A', { r: 14, i: Ik });
       const ym = (cy0 + cy1) / 2;
       if (fault === 'open') {
         D.wire(g, [[rx, ym - 30], [rx, ym - 8]]);
         D.wire(g, [[rx, ym + 8], [rx, ym + 30]]);
       } else if (fault === 'short') {
-        D.resistor(g, rx, ym - 30, rx, ym + 30, { len: 44 });
+        D.resistor(g, rx, ym - 30, rx, ym + 30, { len: 44, ohms: 0, v: 0, i: 0 });
         D.wire(g, [[rx, ym - 30], [rx - 22, ym - 30], [rx - 22, ym + 30], [rx, ym + 30]], { color: T.bad, width: 3 });
-      } else D.resistor(g, rx, ym - 30, rx, ym + 30, { len: 44, color: T.analog });
+      } else D.resistor(g, rx, ym - 30, rx, ym + 30, { len: 44, color: T.analog, ohms: RA, v: V, i: Il });
       D.label(g, ctx.fmt(V, 'V'), bx + 24, ym, { size: 11.5, bold: true, mono: true });
       D.label(g, fault === 'open' ? 'open' : fault === 'short' ? 'shorted' : K.ohm(RA), rx - 30, ym, { align: 'right', size: 11.5, bold: true, mono: true, color: fault === 'none' ? T.analog : T.bad });
       const I = IA();

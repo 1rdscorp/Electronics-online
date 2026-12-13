@@ -210,7 +210,7 @@
         const xBL = 74, yWL = 76, yAcc = 140, xN = 196, yCb = 232, yGnd = 250, ySA = 300;
         D.label(g, 'cell ' + sel + ' (stores ' + pattern[sel] + ')', r.x + F.X(12), F.Y(12), { size: fs(11.5), bold: true, color: t.muted });
         // precharge rail and equaliser transistor
-        D.wire(g, [P(40, 24), P(116, 24)], { color: t.accent, width: lw(2) });
+        D.wire(g, [P(40, 24), P(116, 24)], { color: t.accent, width: lw(2), v: VDD / 2 });
         D.label(g, 'V_{DD}/2', r.x + F.X(122), F.Y(24), { size: fs(10.5), bold: true, color: t.accent });
         const eq = M.mos(g, { x: r.x + F.X(xBL), y: F.Y(46), orient: 'v', len: 44 * s, type: 'n', on: pre ? 1 : 0, gateSide: 'left', lead: 8, name: 'EQ', nameSide: 1, size: fs(10) });
         void eq;
@@ -234,7 +234,7 @@
         D.dot(g, r.x + F.X(xBL), F.Y(yAcc), 3.4, vc(blV));
         D.wire(g, [a.b, P(xN, yAcc), P(xN, 180)], { color: vc(cellV), width: lw(2.6) });
         // storage capacitor to the plate
-        D.capacitor(g, r.x + F.X(xN), F.Y(180), r.x + F.X(xN), F.Y(yCb), { plate: 13 * Math.min(1.1, s), gap: 8 * s, charge: cellV / VDD });
+        D.capacitor(g, r.x + F.X(xN), F.Y(180), r.x + F.X(xN), F.Y(yCb), { plate: 13 * Math.min(1.1, s), gap: 8 * s, charge: cellV / VDD, v: cellV });
         D.wire(g, [P(xN, yCb), P(xN, yGnd)], { width: lw(2.2) });
         D.ground(g, r.x + F.X(xN), F.Y(yGnd + 8));
         D.label(g, 'C_{s}', r.x + F.X(xN + 20), F.Y(196), { size: fs(12.5), bold: true });
@@ -242,7 +242,7 @@
         D.label(g, cellV.toFixed(3) + ' V', r.x + F.X(xN + 8), F.Y(yAcc - 12), { size: fs(10), mono: true, bold: true, color: cellV > VDD / 2 ? t.high : t.muted });
         // bit-line capacitance
         D.wire(g, [P(xBL, 214), P(34, 214), P(34, 226)], { width: lw(1.8), dash: [4, 3] });
-        D.capacitor(g, r.x + F.X(34), F.Y(226), r.x + F.X(34), F.Y(262), { plate: 10 * Math.min(1.1, s), gap: 7 * s });
+        D.capacitor(g, r.x + F.X(34), F.Y(226), r.x + F.X(34), F.Y(262), { plate: 10 * Math.min(1.1, s), gap: 7 * s, v: blV });
         D.ground(g, r.x + F.X(34), F.Y(270));
         D.label(g, 'C_{BL}', r.x + F.X(48), F.Y(240), { size: fs(11.5), bold: true });
         D.label(g, Cbl + ' fF', r.x + F.X(48), F.Y(255), { size: fs(10), mono: true, color: t.muted });
@@ -267,7 +267,7 @@
         g.lineWidth = 1.6;
         g.stroke();
         g.restore();
-        D.wire(g, [P(168, 284), P(168, ySA)], { color: t.accent, width: lw(1.8) });
+        D.wire(g, [P(168, 284), P(168, ySA)], { color: t.accent, width: lw(1.8), v: VDD / 2 });
         D.label(g, 'ref V_{DD}/2', r.x + F.X(172), F.Y(280), { size: fs(9.5), color: t.accent });
         const saTxt = sa ? 'sense amp → ' + (zoom ? zoom.d : '') : 'sense amp';
         D.label(g, saTxt, r.x + F.X(123), F.Y(ySA + 15), { align: 'center', size: fs(11), bold: true, color: sa ? t.accent : t.muted });

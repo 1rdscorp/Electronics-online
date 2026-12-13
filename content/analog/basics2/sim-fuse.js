@@ -154,12 +154,13 @@
       }
 
       /* ------------------------------------------------------------ drawing */
-      function fuseSymbol(T, x1, x2, y, m) {
+      /** pv: the potentials of its two leads, for the multimeter (the fuse body itself is not a part). */
+      function fuseSymbol(T, x1, x2, y, m, pv) {
         const len = x2 - x1;
         const bx = x1 + len * 0.18;
         const bw = len * 0.64;
-        D.wire(g, [[x1, y], [bx, y]]);
-        D.wire(g, [[bx + bw, y], [x2, y]]);
+        D.wire(g, [[x1, y], [bx, y]], { v: pv[0] });
+        D.wire(g, [[bx + bw, y], [x2, y]], { v: pv[1] });
         g.save();
         D.roundRect(g, bx, y - 8, bw, 16, 3);
         g.fillStyle = T.simBg;
@@ -183,16 +184,17 @@
         g.restore();
       }
 
-      function drawLoad(T, x, yT, yB, m) {
+      /** vL: the voltage across the load, for the multimeter. */
+      function drawLoad(T, x, yT, yB, m, vL) {
         const cy = (yT + yB) / 2;
         const on = m.I > 0.05;
         if (load === 'lamp') {
-          D.wire(g, [[x, yT], [x, cy - 18]]);
-          D.wire(g, [[x, cy + 18], [x, yB]]);
-          D.lamp(g, x, cy, 18, on ? Math.min(1, m.I / 1.5) : 0);
+          D.wire(g, [[x, yT], [x, cy - 18]], { v: vL });
+          D.wire(g, [[x, cy + 18], [x, yB]], { v: 0 });
+          D.lamp(g, x, cy, 18, on ? Math.min(1, m.I / 1.5) : 0, { v: vL, i: m.I });
         } else if (load === 'motor') {
-          D.wire(g, [[x, yT], [x, cy - 20]]);
-          D.wire(g, [[x, cy + 20], [x, yB]]);
+          D.wire(g, [[x, yT], [x, cy - 20]], { v: vL });
+          D.wire(g, [[x, cy + 20], [x, yB]], { v: 0 });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = T.wire;
@@ -214,9 +216,10 @@
             g.restore();
           }
         } else if (load === 'overload') {
-          D.resistor(g, x, yT, x, yB, { len: 70, glow: on ? 'rgba(255,120,40,0.8)' : null, color: on ? K.mix(T.wire, '#ff6a1a', 0.6) : T.wire });
+          // a 60 W heater on 12 V (2.4 Ω), drawing its 5 A from what is left after the fuse's drop
+          D.resistor(g, x, yT, x, yB, { len: 70, glow: on ? 'rgba(255,120,40,0.8)' : null, color: on ? K.mix(T.wire, '#ff6a1a', 0.6) : T.wire, ohms: m.I > 0.01 ? vL / m.I : (VS * VS) / 60, v: vL, i: m.I });
         } else {
-          D.wire(g, [[x, yT], [x, yB]], { width: 4.5, color: T.wire });
+          D.wire(g, [[x, yT], [x, yB]], { width: 4.5, color: T.wire, v: 0 });
           g.save();
           g.strokeStyle = T.bad;
           g.lineWidth = 2;
@@ -244,18 +247,24 @@
         const xF1 = xS2 + 16;
         const xF2 = Math.min(xR - 26, xF1 + (narrow ? 110 : 120));
         const wcol = K.mix(T.wire, '#ff5a1a', Math.min(1, Math.max(0, (m.w - 1) / (WLIM - 1))) * 0.85);
+        // voltage across the fuse (the voltmeter's reading); for the multimeter, the potentials above the
+        // battery's − terminal: the supply side of the fuse, and the load side. A short circuit pulls the
+        // battery's terminal voltage down to the fuse's drop until the fuse blows.
+        const vf = m.blown ? VS : m.I * 0.03 * (2 / rating);
+        const vTop = load === 'short' && !m.blown ? vf : VS;
+        const vLoad = vTop - vf;
         // wiring
-        D.wire(g, [[xL, midY - 16], [xL, yT], [xS1, yT]], { color: wcol });
-        D.wire(g, [[xS2, yT], [xF1, yT]], { color: wcol });
-        D.wire(g, [[xF2, yT], [xR, yT]], { color: wcol });
-        D.wire(g, [[xR, yB], [xL, yB], [xL, midY + 16]], { color: wcol });
-        D.battery(g, xL, midY - 16, xL, midY + 16, { cells: 2 });
+        D.wire(g, [[xL, midY - 16], [xL, yT], [xS1, yT]], { color: wcol, v: vTop });
+        D.wire(g, [[xS2, yT], [xF1, yT]], { color: wcol, v: vTop });
+        D.wire(g, [[xF2, yT], [xR, yT]], { color: wcol, v: vLoad });
+        D.wire(g, [[xR, yB], [xL, yB], [xL, midY + 16]], { color: wcol, v: 0 });
+        D.battery(g, xL, midY - 16, xL, midY + 16, { cells: 2, volts: VS, v: vTop, i: -m.I });
         D.label(g, '12 V', xL - 14, midY - 34, { align: 'right', bold: true, size: 12.5 });
-        D.switch(g, xS1, yT, xS2, yT, { closed: true, len: 40 });
+        D.switch(g, xS1, yT, xS2, yT, { closed: true, len: 40, i: m.I });
         D.label(g, 'S', (xS1 + xS2) / 2, yT + 18, { align: 'center', size: 11.5, color: T.muted, bold: true });
-        fuseSymbol(T, xF1, xF2, yT, m);
+        fuseSymbol(T, xF1, xF2, yT, m, [vTop, vLoad]);
         D.label(g, 'F · ' + U2(rating) + ' A ' + (fuse === 'fast' ? 'fast' : 'time-delay'), (xF1 + xF2) / 2, yT + 22, { align: 'center', size: 11.5, bold: true, color: T.ink });
-        drawLoad(T, xR, yT, yB, m);
+        drawLoad(T, xR, yT, yB, m, vLoad);
         const ld = LOADS[load];
         D.label(g, ld.short, xR, yB + 16, { align: 'center', size: 11.5, color: T.muted, bold: true });
         D.label(g, 'wiring rated 3 A', (xL + xR) / 2, yB + 16, { align: 'center', size: 11, color: m.smoking ? T.bad : T.muted, bold: m.smoking });
@@ -275,8 +284,7 @@
         g.restore();
         D.dot(g, xF1 + 3, yT, 3, T.accent);
         D.dot(g, xF2 - 3, yT, 3, T.accent);
-        D.meterSymbol(g, vmx, vmy, 'V', { r: 14 });
-        const vf = m.blown ? VS : m.I * 0.03 * (2 / rating);
+        D.meterSymbol(g, vmx, vmy, 'V', { r: 14, v: vf, i: 0 });
         K.tag(g, vf >= 1 ? vf.toFixed(1) + ' V' : (vf * 1000).toFixed(0) + ' mV', vmx + 20, vmy, { mono: true, bold: true, color: m.blown ? T.bad : T.ink });
         // current flow
         if (m.I > 0.01) {

@@ -326,13 +326,16 @@
         const lampR = Math.max(8, 10 * s);
         const ncOn = ct === 'NC';
         const noOn = ct === 'NO';
-        D.wire(g, [P(262, 30), [X(285) - lampR, Y(30)]]);
-        D.wire(g, [[X(285) + lampR, Y(30)], P(340, 30), P(340, 190), P(290, 190)]);
-        D.wire(g, [P(262, 73), [X(285) - lampR, Y(73)]]);
-        D.wire(g, [[X(285) + lampR, Y(73)], P(340, 73)]);
+        // potentials for the multimeter, above the 24 V battery's negative side (the lamps and contacts are
+        // drawn here: a lamp gets the 24 V while its contact is closed). The coil circuit is a separate
+        // circuit, so it is given no potentials: its parts carry their own values.
+        D.wire(g, [P(262, 30), [X(285) - lampR, Y(30)]], { v: ncOn ? 24 : 0 });
+        D.wire(g, [[X(285) + lampR, Y(30)], P(340, 30), P(340, 190), P(290, 190)], { v: 0 });
+        D.wire(g, [P(262, 73), [X(285) - lampR, Y(73)]], { v: noOn ? 24 : 0 });
+        D.wire(g, [[X(285) + lampR, Y(73)], P(340, 73)], { v: 0 });
         D.dot(g, X(340), Y(73), 3, T.wire);
-        D.battery(g, X(240), Y(190), X(290), Y(190));
-        D.wire(g, [comT, P(205, 190), P(240, 190)]);
+        D.battery(g, X(240), Y(190), X(290), Y(190), { volts: 24 });
+        D.wire(g, [comT, P(205, 190), P(240, 190)], { v: 24 });
         D.label(g, '24 V', X(265), Y(208), { align: 'center', size: fs(11), bold: true, color: T.ink });
         tintLamp(g, X(285), Y(30), lampR, ncOn ? 1 : 0, T.bad, T);
         tintLamp(g, X(285), Y(73), lampR, noOn ? 1 : 0, T.good, T);
@@ -348,15 +351,18 @@
         D.wire(g, [P(106, 100), P(140, 100), P(140, 230), P(190, 230)]);
         D.wire(g, [P(98, 164), P(98, 285), P(290, 285)]);
         D.wire(g, [P(240, 230), P(290, 230)]);
-        D.switch(g, X(190), Y(230), X(240), Y(230), { closed, len: 50 * s });
-        D.battery(g, X(290), Y(230), X(290), Y(285));
+        // coil circuit: the coil current i runs from V_s+ through S1 into the coil's top lead; the coil's
+        // top lead sits coilV() above its bottom lead (V_s−)
+        const vC = coilV();
+        D.switch(g, X(190), Y(230), X(240), Y(230), closed ? { closed, len: 50 * s, i: -i } : { closed, len: 50 * s, v: vC - Vs });
+        D.battery(g, X(290), Y(230), X(290), Y(285), { volts: Vs, i: closed ? -i : 0 });
         D.label(g, 'S1', X(215), Y(212), { align: 'center', size: fs(11.5), bold: true, color: T.ink });
         D.label(g, 'V_s = ' + EL.util.sig(Vs, 3) + ' V', X(304), Y(258), { size: fs(11.5), bold: true, color: T.ink });
         if (diode) {
           D.dot(g, X(165), Y(230), 3, T.wire);
           D.dot(g, X(165), Y(285), 3, T.wire);
           const on = !closed && i > 1e-4;
-          D.diode(g, X(165), Y(285), X(165), Y(230), { on, len: 26 * Math.min(1, s) });
+          D.diode(g, X(165), Y(285), X(165), Y(230), { on, len: 26 * Math.min(1, s), v: -vC, i: closed ? 0 : i });
           D.label(g, 'D1', X(178), Y(257), { size: fs(11), bold: true, color: T.ink });
         } else {
           D.label(g, 'no diode', X(165), Y(257), { align: 'center', size: fs(10.5), color: T.muted });
@@ -608,7 +614,8 @@
         const lx = (res.termA[0] + res.termB[0]) / 2;
         D.wire(g, [res.termA, [res.termA[0], yB], [lx - 16, yB]]);
         D.wire(g, [[lx + 16, yB], [res.termB[0], yB], res.termB]);
-        D.battery(g, lx - 16, yB, lx + 16, yB);
+        // I leaves the + terminal (left) toward A, so inside the battery it runs from − to +
+        D.battery(g, lx - 16, yB, lx + 16, yB, { volts: V, i: -I });
         if (Math.abs(I) > 0.02) {
           D.flow(g, [[lx - 16, yB], [res.termA[0], yB], res.termA], flowPh, { spacing: 18, r: 2.8, dir: I > 0 ? 1 : -1 });
           D.flow(g, [res.termB, [res.termB[0], yB], [lx + 16, yB]], flowPh, { spacing: 18, r: 2.8, dir: I > 0 ? 1 : -1 });

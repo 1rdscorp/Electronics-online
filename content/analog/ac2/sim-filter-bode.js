@@ -116,26 +116,33 @@
         const yB = b.y + b.h - 26;
         const midY = (yT + yB) / 2;
         const r = 14;
-        D.acSource(g, xs, midY - r - 1, xs, midY + r + 1, { r });
+        // rms values for the multimeter: 1 V rms in, output unloaded, so one current flows through every part
+        const w = TAU * f;
+        const useC = build === 'RC' || !isFirst();
+        const useL = build === 'RL' || !isFirst();
+        const Iac = 1 / K.abs(K.cx(R, (useL ? w * L : 0) - (useC ? 1 / (w * C) : 0)));
+        const mag = { R, C: 1 / (w * C), L: w * L };
+        const ac = (kind) => ({ vac: Iac * mag[kind], iac: Iac });
+        D.acSource(g, xs, midY - r - 1, xs, midY + r + 1, { r, vac: 1, iac: Iac });
         const chip = (x, y, col) => { g.save(); g.fillStyle = col; g.strokeStyle = T.ink; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 4.5, 0, TAU); g.fill(); g.stroke(); g.restore(); };
         chip(xs - 12, yT - 14, T.trace1);
         D.label(g, 'V_{in}', xs - 4, yT - 14, { size: 11.5, bold: true });
-        D.wire(g, [[xs, midY - r - 1], [xs, yT]], { color: wc });
-        D.wire(g, [[xs, midY + r + 1], [xs, yB], [xo, yB]], { color: wc });
+        D.wire(g, [[xs, midY - r - 1], [xs, yT]], { color: wc, vac: 1 });
+        D.wire(g, [[xs, midY + r + 1], [xs, yB], [xo, yB]], { color: wc, v: 0, vac: 0 });
         const xm = xs + (xo - xs) * 0.62; // the shunt element
         const sx1 = xs + 12;
         const series = (x1, x2, kind) => {
           const len = Math.min(56, x2 - x1 - 14);
-          if (kind === 'R') D.resistor(g, x1, yT, x2, yT, { len, color: T.analog });
-          if (kind === 'C') D.capacitor(g, x1, yT, x2, yT, { color: T.good });
-          if (kind === 'L') D.inductor(g, x1, yT, x2, yT, { len, color: T.field });
+          if (kind === 'R') D.resistor(g, x1, yT, x2, yT, Object.assign({ len, color: T.analog, ohms: R }, ac('R')));
+          if (kind === 'C') D.capacitor(g, x1, yT, x2, yT, Object.assign({ color: T.good }, ac('C')));
+          if (kind === 'L') D.inductor(g, x1, yT, x2, yT, Object.assign({ len, color: T.field }, ac('L')));
           D.label(g, kind, (x1 + x2) / 2, yT - 20, { align: 'center', size: 12, bold: true, color: kind === 'R' ? T.analog : kind === 'C' ? T.good : T.field });
         };
         const shunt = (x, y1, y2, kind) => {
           const len = Math.min(48, y2 - y1 - 10);
-          if (kind === 'R') D.resistor(g, x, y1, x, y2, { len, color: T.analog });
-          if (kind === 'C') D.capacitor(g, x, y1, x, y2, { color: T.good });
-          if (kind === 'L') D.inductor(g, x, y1, x, y2, { len, color: T.field });
+          if (kind === 'R') D.resistor(g, x, y1, x, y2, Object.assign({ len, color: T.analog, ohms: R }, ac('R')));
+          if (kind === 'C') D.capacitor(g, x, y1, x, y2, Object.assign({ color: T.good }, ac('C')));
+          if (kind === 'L') D.inductor(g, x, y1, x, y2, Object.assign({ len, color: T.field }, ac('L')));
           D.label(g, kind, x + 16, (y1 + y2) / 2, { size: 12, bold: true, color: kind === 'R' ? T.analog : kind === 'C' ? T.good : T.field });
         };
         let ser;
@@ -146,8 +153,8 @@
         if (type === 'bs') { ser = ['R']; sh = ['L', 'C']; }
         const segW = (xm - sx1) / ser.length;
         ser.forEach((k, i) => series(sx1 + i * segW, sx1 + (i + 1) * segW, k));
-        D.wire(g, [[xs, yT], [sx1, yT]], { color: wc });
-        D.wire(g, [[xm, yT], [xo, yT]], { color: wc });
+        D.wire(g, [[xs, yT], [sx1, yT]], { color: wc, vac: 1 });
+        D.wire(g, [[xm, yT], [xo, yT]], { color: wc, vac: K.abs(H(f)) });
         if (sh.length === 1) shunt(xm, yT, yB, sh[0]);
         else {
           const ym = (yT + yB) / 2;

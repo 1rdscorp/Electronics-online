@@ -206,14 +206,16 @@
         D.wire(g, [P(194, 96), P(130, 96)]);
         D.wire(g, [P(90, 96), P(50, 96), P(50, 124)]);
         D.wire(g, [P(50, 176), P(50, 204), P(194, 204)]);
-        D.acSource(g, X(50), Y(124), X(50), Y(176), { r: Math.max(11, 17 * s) });
+        // rms values for the multimeter, from the solved transformer (the windings are drawn here, so the
+        // two sides are separate circuits: each part carries its own values)
+        D.acSource(g, X(50), Y(124), X(50), Y(176), { r: Math.max(11, 17 * s), vac: V1, iac: res.I1 });
         D.wire(g, [P(160, 96), P(160, 132)]);
         D.wire(g, [P(160, 168), P(160, 204)]);
         D.dot(g, X(160), Y(96), 3, T.wire);
         D.dot(g, X(160), Y(204), 3, T.wire);
         const mr = Math.max(10, 14 * s);
-        D.meterSymbol(g, X(110), Y(96), 'A', { r: mr });
-        D.meterSymbol(g, X(160), Y(150), 'V', { r: mr });
+        D.meterSymbol(g, X(110), Y(96), 'A', { r: mr, iac: res.I1 });
+        D.meterSymbol(g, X(160), Y(150), 'V', { r: mr, vac: V1, iac: 0 });
         D.label(g, 'A1', X(110), Y(96) - mr - 9, { align: 'center', size: fs(11), bold: true, color: T.ink });
         // beside the meter if there is room before the winding, otherwise above it on the left of the wire
         if (X(192) - (X(160) + mr + 4) >= 20) D.label(g, 'V1', X(160) + mr + 4, Y(150), { size: fs(11), bold: true, color: T.ink });
@@ -228,8 +230,8 @@
         D.wire(g, [P(400, 168), P(400, 204)]);
         D.dot(g, X(400), Y(96), 3, T.wire);
         D.dot(g, X(400), Y(204), 3, T.wire);
-        D.meterSymbol(g, X(455), Y(96), 'A', { r: mr });
-        D.meterSymbol(g, X(400), Y(150), 'V', { r: mr });
+        D.meterSymbol(g, X(455), Y(96), 'A', { r: mr, iac: res.I2 });
+        D.meterSymbol(g, X(400), Y(150), 'V', { r: mr, vac: res.V2, iac: 0 });
         D.label(g, 'A2', X(455), Y(96) - mr - 9, { align: 'center', size: fs(11), bold: true, color: T.ink });
         D.label(g, 'V2', X(400) + mr + 4, Y(150), { size: fs(11), bold: true, color: T.ink });
         if (open) {
@@ -237,7 +239,7 @@
           D.dot(g, X(520), Y(182), 3.5, T.wire);
           D.label(g, 'open', X(520), Y(150), { align: 'center', size: fs(10.5), color: T.muted });
         } else {
-          D.resistor(g, X(520), Y(118), X(520), Y(182), { len: 44 * s });
+          D.resistor(g, X(520), Y(118), X(520), Y(182), { len: 44 * s, ohms: RL, vac: res.V2, iac: res.I2 });
           const lab = RL === 8 ? '8 Ω' : ctx.fmt(RL, 'Ω');
           D.label(g, lab, X(520) - 10 * s - 6, Y(150), { align: 'right', size: fs(11.5), bold: true, color: T.ink });
           D.label(g, 'load', X(520) - 10 * s - 6, Y(166), { align: 'right', size: fs(10), color: T.muted });

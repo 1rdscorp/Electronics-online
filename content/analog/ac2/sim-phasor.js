@@ -384,7 +384,7 @@
             const a = x0 + k * seg;
             const bb = a + seg;
             const o = { color: col };
-            if (p === 'R') D.resistor(g, a, yT, bb, yT, Object.assign(o, { len: Math.min(44, seg - 14) }));
+            if (p === 'R') D.resistor(g, a, yT, bb, yT, Object.assign(o, { len: Math.min(44, seg - 14), ohms: R }));
             if (p === 'L') D.inductor(g, a, yT, bb, yT, Object.assign(o, { len: Math.min(44, seg - 14) }));
             if (p === 'C') D.capacitor(g, a, yT, bb, yT, o);
             D.label(g, p, (a + bb) / 2, yT + 18, { align: 'center', size: 11.5, bold: true, color: col });
@@ -399,7 +399,7 @@
           parts.forEach(([p, col], k) => {
             const x = n === 1 ? (x0 + x1) / 2 : x0 + (k * (x1 - x0)) / (n - 1);
             const o = { color: col };
-            if (p === 'R') D.resistor(g, x, yT, x, yB, Object.assign(o, { len: Math.min(40, yB - yT - 10) }));
+            if (p === 'R') D.resistor(g, x, yT, x, yB, Object.assign(o, { len: Math.min(40, yB - yT - 10), ohms: R }));
             if (p === 'L') D.inductor(g, x, yT, x, yB, Object.assign(o, { len: Math.min(40, yB - yT - 10) }));
             if (p === 'C') D.capacitor(g, x, yT, x, yB, o);
             D.label(g, p, x + 12, midY - 10, { size: 11.5, bold: true, color: col });

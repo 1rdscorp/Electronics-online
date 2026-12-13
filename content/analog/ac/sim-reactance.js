@@ -161,9 +161,10 @@
         const mid = (yT + yB) / 2;
         const xm = (xs + xc) / 2;
         const wcol = T.wire;
-        D.wire(g, [[xs, mid - 17], [xs, yT], [xm - 15, yT]], { color: wcol });
-        D.wire(g, [[xm + 15, yT], [xc, yT]], { color: wcol });
-        D.wire(g, [[xc, yB], [xs, yB], [xs, mid + 17]], { color: wcol });
+        // rms potentials for the multimeter (0 V: the bottom wire)
+        D.wire(g, [[xs, mid - 17], [xs, yT], [xm - 15, yT]], { color: wcol, vac: V });
+        D.wire(g, [[xm + 15, yT], [xc, yT]], { color: wcol, vac: V });
+        D.wire(g, [[xc, yB], [xs, yB], [xs, mid + 17]], { color: wcol, v: 0, vac: 0 });
         const lenL = Math.min(56, (yB - yT) * 0.62);
         // charges slosh back and forth: displacement follows the integral of the current, so their speed is ∝ i
         const Iref = V / Math.max(1e-9, comp === 'C' ? Xc(range / 2) : XL(range / 20));
@@ -178,11 +179,12 @@
         const sgn = Math.sin(th + phiI) >= 0 ? 1 : -1;
         D.flow(g, pTop, (disp + 1000) * sgn, { spacing: 18, r: 3, dir: sgn });
         D.flow(g, pBot, (disp + 1000) * sgn, { spacing: 18, r: 3, dir: sgn });
-        D.acSource(g, xs, mid - 17, xs, mid + 17, {});
-        D.meterSymbol(g, xm, yT, 'A', { r: 14 });
+        const Irms = I();
+        D.acSource(g, xs, mid - 17, xs, mid + 17, { vac: V, iac: Irms });
+        D.meterSymbol(g, xm, yT, 'A', { r: 14, iac: Irms });
         const q = Math.sin(th); // capacitor charge follows the voltage
-        if (comp === 'C') D.capacitor(g, xc, yT, xc, yB, { charge: q, plate: 13 });
-        else D.inductor(g, xc, yT, xc, yB, { len: lenL, turns: 4 });
+        if (comp === 'C') D.capacitor(g, xc, yT, xc, yB, { charge: q, plate: 13, vac: V, iac: Irms });
+        else D.inductor(g, xc, yT, xc, yB, { len: lenL, turns: 4, vac: V, iac: Irms });
         D.label(g, comp, xc + 18, mid - 8, { size: 13, bold: true, color: colOf(comp) });
         D.label(g, comp === 'C' ? ctx.fmt(C, 'F') : ctx.fmt(L, 'H'), xc + 18, mid + 8, { size: 11, mono: true, color: T.muted });
         D.label(g, V + ' V rms', xs + 22, mid - 7, { size: 10.5, mono: true, color: T.muted });

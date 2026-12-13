@@ -55,7 +55,29 @@
         run = K.runAmp({ m: op, Gn: gn, inv, wave, f, Vp: vp, vos: vos ? op.Vos : 0, RL, nPer: 480, keep: 2 });
         const H = K.acl(op, f, gn, inv);
         run.H = Math.hypot(H.re, H.im);
+        run.mm = meterStats(run, gn);
         ctx.emit(state());
+      }
+      /** DC (mean) and AC (rms) over the last period at the nodes and across the resistors, for the
+       *  multimeter. The − node sits on the R_i–R_f divider between the input (or ground) and the output. */
+      function meterStats(r, gn) {
+        const b = 1 / gn, n0 = Math.max(0, r.vout.length - Math.round(r.T / r.dt));
+        const nOf = (vi, vo) => (inv ? vi * (1 - b) + vo * b : vo * b);
+        const series = {
+          in: (vi) => vi, out: (vi, vo) => vo, n: nOf,
+          rf: (vi, vo) => nOf(vi, vo) - vo, ri: (vi, vo) => (inv ? vi - nOf(vi, vo) : nOf(vi, vo)),
+        };
+        const out = {};
+        Object.keys(series).forEach((k) => {
+          const fn = series[k];
+          const cnt = r.vout.length - n0;
+          let sum = 0, q = 0;
+          for (let i = n0; i < r.vout.length; i++) sum += fn(r.vin[i], r.vout[i]);
+          const mean = sum / cnt;
+          for (let i = n0; i < r.vout.length; i++) { const d = fn(r.vin[i], r.vout[i]) - mean; q += d * d; }
+          out[k] = { v: mean, vac: Math.sqrt(q / cnt) };
+        });
+        return out;
       }
       const vinPP = () => 2 * vp;
       function state() {
@@ -98,20 +120,21 @@
         const xOut = pins.out[0] + 26;
         const yG = s.y + s.h - 18;
         const xGen = s.x + 30;
+        const M = run.mm, nd = (k) => ({ v: M[k].v, vac: M[k].vac });
         // feedback resistor Rf from output back to the − node
-        D.wire(g, [[pins.out[0], pins.out[1]], [xOut, pins.out[1]]]);
+        D.wire(g, [[pins.out[0], pins.out[1]], [xOut, pins.out[1]]], nd('out'));
         D.dot(g, xOut, pins.out[1], 3);
-        D.wire(g, [pins.inM, [xN, pins.inM[1]]]);
+        D.wire(g, [pins.inM, [xN, pins.inM[1]]], nd('n'));
         D.dot(g, xN, pins.inM[1], 3);
-        D.wire(g, [[xN, pins.inM[1]], [xN, yTop]]);
-        if (!inv && gain === 1) D.wire(g, [[xN, yTop], [xOut, yTop]]);
+        D.wire(g, [[xN, pins.inM[1]], [xN, yTop]], nd('n'));
+        if (!inv && gain === 1) D.wire(g, [[xN, yTop], [xOut, yTop]], nd('out'));
         else {
-          D.wire(g, [[xN, yTop], [xN + 12, yTop]]);
-          D.resistor(g, xN + 12, yTop, xOut - 12, yTop, { len: Math.min(46, xOut - xN - 40) });
-          D.wire(g, [[xOut - 12, yTop], [xOut, yTop]]);
+          D.wire(g, [[xN, yTop], [xN + 12, yTop]], nd('n'));
+          D.resistor(g, xN + 12, yTop, xOut - 12, yTop, Object.assign({ len: Math.min(46, xOut - xN - 40), ohms: Rf() }, nd('rf')));
+          D.wire(g, [[xOut - 12, yTop], [xOut, yTop]], nd('out'));
           K.tag(g, 'R_f = ' + K.ohm(Rf()), (xN + xOut) / 2, yTop - 15, { align: 'center', size: 10.5, bold: true });
         }
-        D.wire(g, [[xOut, yTop], [xOut, pins.out[1]]]);
+        D.wire(g, [[xOut, yTop], [xOut, pins.out[1]]], nd('out'));
         // generator and input network
         const yGen = (pins.inP[1] + yG) / 2 + 4;
         AMP.gen(g, xGen, yGen, 13, T, T.trace1 === '#ffd23f' && !T.dark ? '#b58900' : T.trace1);
@@ -119,17 +142,17 @@
         D.ground(g, xGen, yG + 8);
         K.tag(g, wave === 'sine' ? 'sine' : 'square', xGen + 17, yGen + 12, { size: 10, color: T.muted });
         if (!inv) {
-          D.wire(g, [[xGen, yGen - 13], [xGen, pins.inP[1]], pins.inP]);
+          D.wire(g, [[xGen, yGen - 13], [xGen, pins.inP[1]], pins.inP], nd('in'));
           if (gain > 1) {
-            D.wire(g, [[xN, pins.inM[1]], [xN - 22, pins.inM[1]]]);
-            D.resistor(g, xN - 22, pins.inM[1], xN - 22, yG, { len: Math.min(30, (yG - pins.inM[1]) * 0.55) });
+            D.wire(g, [[xN, pins.inM[1]], [xN - 22, pins.inM[1]]], nd('n'));
+            D.resistor(g, xN - 22, pins.inM[1], xN - 22, yG, Object.assign({ len: Math.min(30, (yG - pins.inM[1]) * 0.55), ohms: RI }, nd('ri')));
             D.ground(g, xN - 22, yG + 8);
             K.tag(g, 'R_i 1 kΩ', xN - 34, (pins.inM[1] + yG) / 2 + 4, { align: 'right', size: 10.5, bold: true });
           }
         } else {
-          D.wire(g, [[xGen, yGen - 13], [xGen, pins.inM[1]], [xGen + 12, pins.inM[1]]]);
-          D.resistor(g, xGen + 12, pins.inM[1], xN - 6, pins.inM[1], { len: Math.min(36, xN - xGen - 36) });
-          D.wire(g, [[xN - 6, pins.inM[1]], [xN, pins.inM[1]]]);
+          D.wire(g, [[xGen, yGen - 13], [xGen, pins.inM[1]], [xGen + 12, pins.inM[1]]], nd('in'));
+          D.resistor(g, xGen + 12, pins.inM[1], xN - 6, pins.inM[1], Object.assign({ len: Math.min(36, xN - xGen - 36), ohms: RI }, nd('ri')));
+          D.wire(g, [[xN - 6, pins.inM[1]], [xN, pins.inM[1]]], nd('n'));
           K.tag(g, 'R_i 1 kΩ', (xGen + xN) / 2 + 3, pins.inM[1] - 15, { align: 'center', size: 10.5, bold: true });
           D.wire(g, [pins.inP, [ox - 8, pins.inP[1]], [ox - 8, yG]]);
           D.ground(g, ox - 8, yG + 8);
@@ -137,9 +160,9 @@
         K.badge(g, 'CH1', xGen - 20, pins.inP[1] - (inv ? 30 : 0) - 14, T.trace1, 'center');
         // load
         const xL = Math.min(s.x + s.w - 34, xOut + 34);
-        D.wire(g, [[xOut, pins.out[1]], [xL, pins.out[1]]]);
+        D.wire(g, [[xOut, pins.out[1]], [xL, pins.out[1]]], nd('out'));
         if (RL > 0) {
-          D.resistor(g, xL, pins.out[1], xL, yG, { len: Math.min(30, (yG - pins.out[1]) * 0.55) });
+          D.resistor(g, xL, pins.out[1], xL, yG, Object.assign({ len: Math.min(30, (yG - pins.out[1]) * 0.55), ohms: RL }, nd('out')));
           D.ground(g, xL, yG + 8);
           K.tag(g, 'R_L ' + K.ohm(RL), xL - 8, (pins.out[1] + yG) / 2 + 4, { align: 'right', size: 10.5, bold: true });
         } else K.tag(g, 'no load', xL, pins.out[1] + 16, { align: 'center', size: 10, color: T.muted });

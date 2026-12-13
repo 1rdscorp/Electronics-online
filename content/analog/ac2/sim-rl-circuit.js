@@ -98,15 +98,18 @@
         const wc = T.wire;
         const Ip = Math.SQRT2 * K.abs(m.IT) || 1;
         let coilRy = 0;
-        D.acSource(g, xs, midY - sr - 2, xs, midY + sr + 2, { r: sr });
+        // rms values for the multimeter: the coil current flows through its L and its winding resistance r
+        const Ic = K.abs(m.IL);
+        const acR = { ohms: R, vac: K.abs(m.VR), iac: K.abs(m.IR) };
+        D.acSource(g, xs, midY - sr - 2, xs, midY + sr + 2, { r: sr, vac: V, iac: K.abs(m.IT) });
         D.label(g, V + ' V rms', xs + sr + 7, midY - 8, { size: 11, mono: true, color: T.accent, bold: true });
         D.label(g, ctx.fmt(f, 'Hz'), xs + sr + 7, midY + 8, { size: 11, mono: true, color: T.muted });
         const coil = (x, y1, y2) => {
           // the inductor, with its winding resistance r drawn inside a dashed "real coil" box
           if (rs > 0) {
             const ym = y1 + (y2 - y1) * 0.36;
-            D.inductor(g, x, y1, x, ym + 8, { len: Math.min(54, (ym - y1) * 0.9) });
-            D.resistor(g, x, ym + 8, x, y2, { len: Math.min(34, (y2 - ym) * 0.55) });
+            D.inductor(g, x, y1, x, ym + 8, { len: Math.min(54, (ym - y1) * 0.9), vac: Ic * m.XL, iac: Ic });
+            D.resistor(g, x, ym + 8, x, y2, { len: Math.min(34, (y2 - ym) * 0.55), ohms: rs, vac: Ic * rs, iac: Ic });
             g.save();
             g.strokeStyle = K.alpha(T.field, 0.6);
             g.setLineDash([4, 3]);
@@ -118,17 +121,17 @@
             coilRy = ym + 8 + (y2 - ym - 8) / 2;
             return y1 + (ym + 8 - y1) / 2;
           }
-          D.inductor(g, x, y1, x, y2, { len: Math.min(64, (y2 - y1) * 0.8) });
+          D.inductor(g, x, y1, x, y2, { len: Math.min(64, (y2 - y1) * 0.8), vac: Ic * m.XL, iac: Ic });
           return (y1 + y2) / 2;
         };
         if (mode === 'series') {
           const xR1 = xs + Math.max(36, b.w * 0.14);
           const xL = b.x + b.w * 0.76;
-          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xR1, yT]], { color: wc });
-          D.resistor(g, xR1, yT, xL, yT, { len: Math.min(60, xL - xR1 - 20) });
-          D.wire(g, [[xL, yT], [xL, yT + 6]], { color: wc });
+          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xR1, yT]], { color: wc, vac: V });
+          D.resistor(g, xR1, yT, xL, yT, Object.assign({ len: Math.min(60, xL - xR1 - 20) }, acR));
+          D.wire(g, [[xL, yT], [xL, yT + 6]], { color: wc, vac: K.abs(m.VL) });
           const cy = coil(xL, yT + 6, yB - 6);
-          D.wire(g, [[xL, yB - 6], [xL, yB], [xs, yB], [xs, midY + sr + 2]], { color: wc });
+          D.wire(g, [[xL, yB - 6], [xL, yB], [xs, yB], [xs, midY + sr + 2]], { color: wc, v: 0, vac: 0 });
           K.bfield(g, xL, cy, 26, rs > 0 ? 40 : 56, inst(m.I, ph) / Ip);
           D.label(g, 'R = ' + EL.util.ohm(R), (xR1 + xL) / 2, yT - 22, { align: 'center', size: 12, bold: true, color: T.analog });
           D.label(g, 'L = ' + ctx.fmt(L, 'H'), xL - 22, cy, { align: 'right', size: 12, bold: true, color: T.field });
@@ -144,12 +147,12 @@
         } else {
           const xR = b.x + b.w * 0.5;
           const xL = b.x + b.w * 0.8;
-          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xL, yT]], { color: wc });
-          D.wire(g, [[xs, midY + sr + 2], [xs, yB], [xL, yB]], { color: wc });
-          D.resistor(g, xR, yT, xR, yB, { len: Math.min(60, (yB - yT) * 0.6) });
-          D.wire(g, [[xL, yT], [xL, yT + 6]], { color: wc });
+          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xL, yT]], { color: wc, vac: V });
+          D.wire(g, [[xs, midY + sr + 2], [xs, yB], [xL, yB]], { color: wc, v: 0, vac: 0 });
+          D.resistor(g, xR, yT, xR, yB, Object.assign({ len: Math.min(60, (yB - yT) * 0.6) }, acR));
+          D.wire(g, [[xL, yT], [xL, yT + 6]], { color: wc, vac: V });
           const cy = coil(xL, yT + 6, yB - 6);
-          D.wire(g, [[xL, yB - 6], [xL, yB]], { color: wc });
+          D.wire(g, [[xL, yB - 6], [xL, yB]], { color: wc, v: 0, vac: 0 });
           D.dot(g, xR, yT, 3.4, wc);
           D.dot(g, xR, yB, 3.4, wc);
           K.bfield(g, xL, cy, 26, rs > 0 ? 40 : 56, inst(m.IL, ph) / Ip);

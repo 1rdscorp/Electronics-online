@@ -154,7 +154,10 @@
         const midY = (yT + yB) / 2;
         const sr = 16;
         const wc = T.wire;
-        D.acSource(g, xs, midY - sr - 2, xs, midY + sr + 2, { r: sr });
+        // rms values for the multimeter (the source gives V rms)
+        const Iac = K.abs(m.I);
+        const ILac = K.abs(m.IL);
+        D.acSource(g, xs, midY - sr - 2, xs, midY + sr + 2, { r: sr, vac: V, iac: Iac });
         D.label(g, V + ' V', xs + sr + 6, midY - 8, { size: 11, mono: true, bold: true, color: T.accent });
         D.label(g, ctx.fmt(f, 'Hz'), xs + sr + 6, midY + 8, { size: 11, mono: true, color: T.ink });
         const Ipk = Math.SQRT2 * Math.max(K.abs(m.IL), K.abs(m.IC), 1e-12);
@@ -162,14 +165,14 @@
           const xL = b.x + b.w - Math.max(40, b.w * 0.13);
           const xR1 = xs + 30;
           const xR2 = xR1 + Math.min(110, (xL - xR1) * 0.5);
-          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xR1, yT]], { color: wc });
-          D.resistor(g, xR1, yT, xR2, yT, { len: Math.min(52, xR2 - xR1 - 12), color: T.analog });
-          D.wire(g, [[xR2, yT], [xL, yT]], { color: wc });
-          D.inductor(g, xL, yT, xL, yB, { len: Math.min(70, (yB - yT) * 0.62), color: T.field, turns: 5 });
+          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xR1, yT]], { color: wc, vac: V });
+          D.resistor(g, xR1, yT, xR2, yT, { len: Math.min(52, xR2 - xR1 - 12), color: T.analog, ohms: R, vac: K.abs(m.VR), iac: Iac });
+          D.wire(g, [[xR2, yT], [xL, yT]], { color: wc, vac: K.abs(K.add(m.VL, m.VC)) });
+          D.inductor(g, xL, yT, xL, yB, { len: Math.min(70, (yB - yT) * 0.62), color: T.field, turns: 5, vac: K.abs(m.VL), iac: Iac });
           const xC = (xs + xL) / 2 + 10;
-          D.wire(g, [[xL, yB], [xC + 12, yB]], { color: wc });
-          D.capacitor(g, xC + 12, yB, xC - 12, yB, { gap: 16, plate: 17, color: T.good });
-          D.wire(g, [[xC - 12, yB], [xs, yB], [xs, midY + sr + 2]], { color: wc });
+          D.wire(g, [[xL, yB], [xC + 12, yB]], { color: wc, vac: K.abs(m.VC) });
+          D.capacitor(g, xC + 12, yB, xC - 12, yB, { gap: 16, plate: 17, color: T.good, vac: K.abs(m.VC), iac: Iac });
+          D.wire(g, [[xC - 12, yB], [xs, yB], [xs, midY + sr + 2]], { color: wc, v: 0, vac: 0 });
           const iN = inst(m.I, ph) / Ipk;
           K.bfield(g, xL, midY, 24, Math.min(70, (yB - yT) * 0.62), iN);
           capField(xC, yB, false, inst(m.VC, ph) / (Math.SQRT2 * K.abs(m.VC) || 1), 12);
@@ -185,12 +188,12 @@
         } else {
           const xC = b.x + b.w * 0.52;
           const xL = b.x + b.w - Math.max(42, b.w * 0.14);
-          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xL, yT]], { color: wc });
-          D.wire(g, [[xs, midY + sr + 2], [xs, yB], [xL, yB]], { color: wc });
-          D.capacitor(g, xC, yT, xC, yB, { gap: 16, plate: 17, color: T.good });
+          D.wire(g, [[xs, midY - sr - 2], [xs, yT], [xL, yT]], { color: wc, vac: V });
+          D.wire(g, [[xs, midY + sr + 2], [xs, yB], [xL, yB]], { color: wc, v: 0, vac: 0 });
+          D.capacitor(g, xC, yT, xC, yB, { gap: 16, plate: 17, color: T.good, vac: V, iac: K.abs(m.IC) });
           const ym = yT + (yB - yT) * 0.62;
-          D.inductor(g, xL, yT, xL, ym, { len: Math.min(58, (ym - yT) * 0.8), color: T.field, turns: 5 });
-          D.resistor(g, xL, ym, xL, yB, { len: Math.min(30, (yB - ym) * 0.6), color: T.analog });
+          D.inductor(g, xL, yT, xL, ym, { len: Math.min(58, (ym - yT) * 0.8), color: T.field, turns: 5, vac: ILac * m.XL, iac: ILac });
+          D.resistor(g, xL, ym, xL, yB, { len: Math.min(30, (yB - ym) * 0.6), color: T.analog, ohms: rs, vac: ILac * rs, iac: ILac });
           D.dot(g, xC, yT, 3.4, wc);
           D.dot(g, xC, yB, 3.4, wc);
           K.bfield(g, xL, (yT + ym) / 2, 24, Math.min(58, (ym - yT) * 0.8), inst(m.IL, ph) / Ipk);

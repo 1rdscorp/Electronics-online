@@ -101,44 +101,48 @@
         g.stroke();
         g.restore();
         K.tag(g, 'real op-amp', xB + 6, boxB - 10, { size: 10, color: T.warn });
+        // multimeter values: the + lead sits at −I_B+ R_comp, the op-amp's inputs Vos higher (plus the null
+        // trim, an offset of trim / G_n), and the − node follows the + input
+        const P0 = -res.p.IBp * res.Rc, Vose = res.p.Vos + res.trim / res.Gn, VN = P0 + Vose, VO = res.out;
         // − input lead with I_B− flowing in
-        D.wire(g, [[xN, yM], pins.inM]);
+        D.wire(g, [[xN, yM], pins.inM], { v: VN });
         const xa1 = ox - 24 * u;
         D.arrow(g, xa1, yM - 24, xa1, yM - 4, { color: T.accent, width: 2, head: 7 });
         K.tag(g, 'I_{B−}', xa1 - 5, yM - 19, { align: 'right', size: 10.5, bold: true, color: T.accent });
         // + input lead: V_os in series, I_B+ flowing in
         const xc = xB + 30 * u;
-        D.wire(g, [[xPc, yP], [xc - 9, yP]]);
-        D.battery(g, xc - 9, yP, xc + 9, yP, {});
-        D.wire(g, [[xc + 9, yP], pins.inP]);
+        D.wire(g, [[xPc, yP], [xc - 9, yP]], { v: P0 });
+        // + plate toward the op-amp: its + input sits V_os above the lead
+        D.battery(g, xc - 9, yP, xc + 9, yP, { flip: true, v: -Vose, i: res.p.IBp });
+        D.wire(g, [[xc + 9, yP], pins.inP], { v: VN });
         K.tag(g, 'V_{os}', xc, yP + 21, { align: 'center', size: 10.5, bold: true, color: T.analog });
         const xa2 = ox - 20 * u;
         D.arrow(g, xa2, yP + 26, xa2, yP + 5, { color: T.accent, width: 2, head: 7 });
         K.tag(g, 'I_{B+}', xa2 + 5, yP + 22, { size: 10.5, bold: true, color: T.accent });
         // − node: R_i to ground (the grounded signal input) and R_f to the output
         D.dot(g, xN, yM, 3.2);
-        D.wire(g, [[xN, yM], [xRi, yM]]);
-        D.resistor(g, xRi, yM, xRi, yG, { len: Math.min(36, (yG - yM) * 0.36) });
+        D.wire(g, [[xN, yM], [xRi, yM]], { v: VN });
+        D.resistor(g, xRi, yM, xRi, yG, { len: Math.min(36, (yG - yM) * 0.36), ohms: Ri, v: VN, i: VN / Ri });
         D.ground(g, xRi, yG + 8);
         K.tag(g, 'R_i ' + K.ohm(Ri), xRi, yM - 13, { align: 'center', size: 10.5, bold: true });
-        D.wire(g, [[xN, yM], [xN, yTop], [xN + 18, yTop]]);
-        D.resistor(g, xN + 18, yTop, xOut - 18, yTop, { len: 48 });
-        D.wire(g, [[xOut - 18, yTop], [xOut, yTop], [xOut, pins.out[1]]]);
+        D.wire(g, [[xN, yM], [xN, yTop], [xN + 18, yTop]], { v: VN });
+        D.resistor(g, xN + 18, yTop, xOut - 18, yTop, { len: 48, ohms: Rf, v: VN - VO, i: (VN - VO) / Rf });
+        D.wire(g, [[xOut - 18, yTop], [xOut, yTop], [xOut, pins.out[1]]], { v: VO });
         K.tag(g, 'R_f ' + K.ohm(Rf), (xN + xOut) / 2, yTop - 15, { align: 'center', size: 10.5, bold: true });
-        D.wire(g, [pins.out, [xOut, pins.out[1]]]);
+        D.wire(g, [pins.out, [xOut, pins.out[1]]], { v: VO });
         D.dot(g, xOut, pins.out[1], 3.2);
         // + lead: compensation resistor, or a plain wire, to ground
         if (comp) {
-          D.resistor(g, xPc, yP, xPc, yG, { len: Math.min(30, (yG - boxB) * 0.7), color: T.good });
+          D.resistor(g, xPc, yP, xPc, yG, { len: Math.min(30, (yG - boxB) * 0.7), color: T.good, ohms: res.Rc, v: P0, i: -res.p.IBp });
           K.tag(g, 'R_{comp} ' + K.ohm(res.Rc), xPc + 10, (boxB + yG) / 2 + 2, { size: 10.5, bold: true, color: T.good });
-        } else D.wire(g, [[xPc, yP], [xPc, yG]]);
+        } else D.wire(g, [[xPc, yP], [xPc, yG]], { v: 0 });
         D.ground(g, xPc, yG + 8);
         // output meter
         const mw = 108, mh = 34;
         const wide = s.w - (xOut - s.x) > mw + 30;
         const mx = wide ? xOut + 18 : s.x + s.w - mw - 8;
         const my = wide ? pins.out[1] + 22 : boxB + 8;
-        D.wire(g, [[xOut, pins.out[1]], [mx + mw / 2, pins.out[1]], [mx + mw / 2, my]]);
+        D.wire(g, [[xOut, pins.out[1]], [mx + mw / 2, pins.out[1]], [mx + mw / 2, my]], { v: VO });
         const v = res.out;
         const txt = Math.abs(v) < 1 ? (v < 0 ? '−' : '') + (Math.abs(v) * 1000).toFixed(Math.abs(v) < 0.01 ? 3 : 2) + ' mV' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(3) + ' V';
         D.lcd(g, mx, my, mw, mh, txt, { size: 15 });

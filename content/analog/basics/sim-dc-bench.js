@@ -516,15 +516,15 @@ EL.sim('dc-bench', {
       // moving charges (drawn before the parts so the symbols sit on top)
       if (m.I > 0) D.flow(g, loopPath, phase, { spacing: 22 });
       // parts
-      D.battery(g, xl, ym - 16, xl, ym + 16, { cells: 2 });
+      D.battery(g, xl, ym - 16, xl, ym + 16, { cells: 2, volts: V, i: -m.I });
       D.label(g, 'V_S', xl - 30, ym - 9, { align: 'right', size: 14, bold: true });
       D.label(g, V.toFixed(1) + ' V', xl - 30, ym + 12, { align: 'right', size: 12.5, mono: true, color: T.muted });
-      D.meterSymbol(g, xa, yt, 'A', { r: 16 });
+      D.meterSymbol(g, xa, yt, 'A', { r: 16, i: m.I });
       D.label(g, ctx.fmt(m.I, 'A'), xa, yt - 30, { align: 'center', size: 13, bold: true, mono: true, color: T.accent });
       if (load === 'lamp') {
         D.wire(g, [[xr, ym - rh], [xr, ym - 20]]);
         D.wire(g, [[xr, ym + 20], [xr, ym + rh]]);
-        D.lamp(g, xr, ym, 20, burnt ? 0 : Math.min(1, m.P / LAMP.P), {});
+        D.lamp(g, xr, ym, 20, burnt ? 0 : Math.min(1, m.P / LAMP.P), { v: V, i: m.I, ohms: m.R });
         D.label(g, 'lamp', xr - 30, ym - 9, { align: 'right', size: 13, bold: true });
         D.label(g, burnt ? 'open' : ctx.fmt(m.R, 'Ω'), xr - 30, ym + 12, { align: 'right', size: 12, mono: true, color: T.muted });
       } else if (burnt) {
@@ -532,11 +532,11 @@ EL.sim('dc-bench', {
         D.wire(g, [[xr, ym + 9], [xr, ym + rh]]);
         D.label(g, 'OPEN', xr - 12, ym, { align: 'right', size: 12, bold: true, color: T.bad });
       } else {
-        D.resistor(g, xr, ym - rh, xr, ym + rh, { len: 66, color: m.overheated ? T.bad : undefined, glow: m.overheated ? T.bad : null });
+        D.resistor(g, xr, ym - rh, xr, ym + rh, { len: 66, color: m.overheated ? T.bad : undefined, glow: m.overheated ? T.bad : null, ohms: R, v: V, i: m.I });
         D.label(g, 'R', xr - 24, ym - 9, { align: 'right', size: 14, bold: true });
         D.label(g, K.ohm(R), xr - 24, ym + 12, { align: 'right', size: 12, mono: true, color: T.muted });
       }
-      D.meterSymbol(g, xv, ym, 'V', { r: 16 });
+      D.meterSymbol(g, xv, ym, 'V', { r: 16, v: V, i: 0 });
       D.label(g, ctx.fmt(V, 'V'), narrow ? xv : xv + 24, narrow ? ym + 34 : ym, { align: narrow ? 'center' : 'left', size: 13, bold: true, mono: true, color: T.accent, bg: K.rgba(T.simBg, 0.85) });
       // power line
       const py = yb + 34;

@@ -95,17 +95,21 @@
         const col = H.levelCol(v);
         const ym = y + h / 2;
         const focusRing = focus === k;
+        // multimeter values from the electrical view: the wire voltage, and a weak driver's resistor current
+        const e = electrical(active());
+        const Vn = e.kind === 'ok' ? e.V : undefined;
         K.panel(g, x - 6, y - 6, w + 12, h + 12, { r: 8, fill: K.rgba(col, t.dark ? 0.12 : 0.07), stroke: focusRing ? t.accent : K.rgba(col, 0.6), lw: focusRing ? 2.4 : 1.2 });
         if ('LHW'.includes(v)) {
           // a resistor to the rail
           const rail = v === 'H' ? y + 2 : v === 'L' ? y + h - 2 : null;
           const rx = x + w * 0.45;
           if (rail != null) {
-            D.wire(g, [[rx - 10, rail], [rx + 10, rail]], { color: t.ink, width: 2 });
+            D.wire(g, [[rx - 10, rail], [rx + 10, rail]], { color: t.ink, width: 2, v: v === 'H' ? VCC : 0 });
             H.text(g, v === 'H' ? '+3.3 V' : 'GND', rx + 14, rail, { size: 10, color: t.muted });
           }
-          D.resistor(g, rx, v === 'L' ? ym : y + 4, rx, v === 'L' ? y + h - 4 : ym, { len: h * 0.36, color: t.ink });
-          D.wire(g, [[rx, ym], [x + w, ym]], { color: col, width: 2.4 });
+          const vr = Vn === undefined || v === 'W' ? undefined : v === 'L' ? Vn : VCC - Vn;
+          D.resistor(g, rx, v === 'L' ? ym : y + 4, rx, v === 'L' ? y + h - 4 : ym, { len: h * 0.36, color: t.ink, ohms: v === 'W' ? undefined : RW, v: vr, i: vr === undefined ? undefined : vr / RW });
+          D.wire(g, [[rx, ym], [x + w, ym]], { color: col, width: 2.4, v: Vn });
           if (v === 'W') H.text(g, '?', rx + 12, ym - 10, { size: 13, bold: true, color: t.bad });
         } else {
           const bx = x + 6, bw = w * 0.55, bh = h * 0.6;
@@ -126,8 +130,8 @@
             // enable input, switched off
             D.wire(g, [[bx + bw * 0.45, by - 10], [bx + bw * 0.45, by + bh * 0.22]], { color: t.low, width: 2 });
             H.text(g, 'en=0', bx + bw * 0.45 + 4, by - 9, { size: 9.5, color: t.muted });
-            D.wire(g, [[bx + bw, ym], [x + w, ym]], { color: t.muted, width: 2, dash: [4, 4] });
-          } else D.wire(g, [[bx + bw, ym], [x + w, ym]], { color: col, width: 2.4 });
+            D.wire(g, [[bx + bw, ym], [x + w, ym]], { color: t.muted, width: 2, dash: [4, 4], v: Vn });
+          } else D.wire(g, [[bx + bw, ym], [x + w, ym]], { color: col, width: 2.4, v: Vn });
         }
       }
 

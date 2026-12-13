@@ -132,7 +132,7 @@
           leadEnd = plateX - 9;
         }
         const pinX = tx - 64;
-        D.wire(g, [[pinX + 9, mid], [leadEnd, mid]], { color: D.levelColor(inVal), width: inVal ? 3 : 2.2 });
+        D.wire(g, [[pinX + 9, mid], [leadEnd, mid]], { color: D.levelColor(inVal), width: inVal ? 3 : 2.2, v: inVal ? VDD : 0 });
         D.dot(g, pinX, mid, 10, D.levelColor(inVal));
         D.label(g, inName, pinX, mid + 0.5, { size: 12, bold: true, align: 'center', color: '#fff' });
         hits.push({ x: pinX - 14, y: mid - 14, w: 28, h: 28, input: inName });
@@ -153,7 +153,7 @@
         const upPaths = [];
         const dnPaths = [];
         // rails
-        D.wire(g, [[xc - 92, yV], [xOut + 10, yV]], { color: t.pos, width: 3 });
+        D.wire(g, [[xc - 92, yV], [xOut + 10, yV]], { color: t.pos, width: 3, v: VDD });
         D.label(g, 'V_{DD}', xc - 96, yV, { size: 13, bold: true, align: 'right', color: t.pos });
         D.label(g, VDD.toFixed(1) + ' V', xc - 96, yV + 15, { size: 10.5, align: 'right', color: t.muted, mono: true });
         D.wire(g, [[xc - 92, yG], [xOut + 10, yG]], { color: t.wire, width: 3 });
@@ -197,9 +197,9 @@
         const capTop = yY + (yG - yY) * 0.42;
         const capBot = yG;
         const outPath = [[xc, yY], [xOut, yY], [xOut, capTop]];
-        D.wire(g, outPath, { color: D.levelColor(vy > VDD / 2 ? 1 : 0), width: 3 });
+        D.wire(g, outPath, { color: D.levelColor(vy > VDD / 2 ? 1 : 0), width: 3, v: vy });
         D.dot(g, xc, yY, 4.5, t.ink);
-        D.capacitor(g, xOut, capTop, xOut, capBot, { charge: vy / VDD, plate: 14 });
+        D.capacitor(g, xOut, capTop, xOut, capBot, { charge: vy / VDD, plate: 14, v: vy });
         D.label(g, 'C_L', xOut + 22, (capTop + capBot) / 2 - 8, { size: 13, bold: true, color: t.ink });
         D.label(g, '×' + load, xOut + 22, (capTop + capBot) / 2 + 9, { size: 11, mono: true, color: t.muted });
         // output label and voltage
@@ -211,7 +211,7 @@
         const tint = (paths, col) => paths.forEach((p) => {
           g.save();
           g.globalAlpha = 0.22;
-          D.wire(g, p, { color: col, width: 9 });
+          D.wire(g, p, { color: col, width: 9, overlay: true });
           g.restore();
         });
         if (N.up) tint(upPaths, t.pos);
