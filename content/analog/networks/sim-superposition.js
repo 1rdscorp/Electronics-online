@@ -122,8 +122,12 @@
         const yT = r.y + 74;
         const yB = r.y + r.h - 42;
         const ym = (yT + yB) / 2;
-        // wires
-        D.wire(g, [[xL, yB], [xL, yT], [xR, yT], [xR, yB], [xL, yB]]);
+        // node voltages for the multimeter: node 1 (top of source 1), A, node 3 (top of source 2)
+        const V3 = s.VA + s.I3 * R3;
+        // wires (with a current source, the loop stops at its terminals, under the knock-out, so that the
+        // multimeter does not take the right-hand side for a short)
+        if (src2 === 'I') D.wire(g, [[xR, ym + 20], [xR, yB], [xL, yB], [xL, yT], [xR, yT], [xR, ym - 20]]);
+        else D.wire(g, [[xL, yB], [xL, yT], [xR, yT], [xR, yB], [xL, yB]]);
         D.wire(g, [[xA, yT], [xA, yB]]);
         // flow
         const paths = [
@@ -138,7 +142,7 @@
         // source 1
         K.knock(g, xL, ym, 44, 34, T);
         if (on1) {
-          D.battery(g, xL, ym - 8, xL, ym + 8);
+          D.battery(g, xL, ym - 8, xL, ym + 8, { volts: V1, i: -s.I1 });
           D.label(g, 'V_1', xL - 18, ym - 9, { align: 'right', size: fs + 0.5, bold: true });
           D.label(g, K.eng(V1, 'V'), xL - 18, ym + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
         } else {
@@ -150,7 +154,7 @@
         K.knock(g, xR, ym, 44, 40, T);
         if (src2 === 'V') {
           if (on2) {
-            D.battery(g, xR, ym - 8, xR, ym + 8);
+            D.battery(g, xR, ym - 8, xR, ym + 8, { volts: V2, i: -s.I3 });
             D.label(g, 'V_2', xR + 22, ym - 9, { size: fs + 0.5, bold: true });
             D.label(g, K.eng(V2, 'V'), xR + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
           } else {
@@ -159,12 +163,12 @@
             D.label(g, 'short', xR + 12, ym + 9, { size: fs - 1, bold: true, color: T.warn });
           }
         } else if (on2) {
-          K.currentSource(g, xR, ym + 20, xR, ym - 20, { r: 15 });
+          K.currentSource(g, xR, ym + 20, xR, ym - 20, { r: 15, v1: 0, v2: V3 });
           D.label(g, 'I_S', xR + 22, ym - 9, { size: fs + 0.5, bold: true });
           D.label(g, K.eng(Is, 'A'), xR + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         } else {
-          D.wire(g, [[xR, ym - 20], [xR, ym - 8]]);
-          D.wire(g, [[xR, ym + 8], [xR, ym + 20]]);
+          D.wire(g, [[xR, ym - 20], [xR, ym - 8]], { v: V3 });
+          D.wire(g, [[xR, ym + 8], [xR, ym + 20]], { v: 0 });
           D.dot(g, xR, ym - 8, 3, T.warn);
           D.dot(g, xR, ym + 8, 3, T.warn);
           D.label(g, 'I_S', xR + 12, ym - 9, { size: fs + 0.5, bold: true, color: T.muted });
@@ -174,9 +178,10 @@
         const rx1 = (xL + xA) / 2;
         const rx3 = (xA + xR) / 2;
         [[rx1, yT, 'h'], [rx3, yT, 'h'], [xA, ym, 'v']].forEach(([x, y, o]) => K.knock(g, x, y, o === 'h' ? 56 : 22, o === 'h' ? 22 : 56, T));
-        D.resistor(g, rx1 - 26, yT, rx1 + 26, yT, { len: 48 });
-        D.resistor(g, rx3 - 26, yT, rx3 + 26, yT, { len: 48 });
-        D.resistor(g, xA, ym - 26, xA, ym + 26, { len: 48 });
+        // I3 is counted from right to left; R3 is drawn from left to right
+        D.resistor(g, rx1 - 26, yT, rx1 + 26, yT, { len: 48, ohms: R1, v: s.I1 * R1, i: s.I1 });
+        D.resistor(g, rx3 - 26, yT, rx3 + 26, yT, { len: 48, ohms: R3, v: -s.I3 * R3, i: -s.I3 });
+        D.resistor(g, xA, ym - 26, xA, ym + 26, { len: 48, ohms: R2, v: s.I2 * R2, i: s.I2 });
         D.label(g, 'R_1 ' + K.ohm(R1), rx1, yT - 20, { align: 'center', size: fs, bold: true });
         D.label(g, 'R_3 ' + K.ohm(R3), rx3, yT - 20, { align: 'center', size: fs, bold: true });
         D.label(g, 'R_2', xA + 14, ym - 9, { size: fs, bold: true });

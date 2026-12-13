@@ -72,6 +72,8 @@ const { chromium } = require('playwright');
         const seen = new Map();
         net.segNode.forEach((n) => seen.set(n, (seen.get(n) || 0) + 1));
         net.termNode.forEach((tn) => tn && tn.forEach((n) => seen.set(n, (seen.get(n) || 0) + 1)));
+        // a ground symbol counts as something that meets a part end
+        if (net.gnd >= 0) seen.set(net.gnd, (seen.get(net.gnd) || 0) + (cv.__elGnds || []).length);
         net.parts.forEach((p, pi) => {
           const e = net.E[pi], tn = net.termNode[pi];
           const own = ['v', 'i', 'vac', 'iac', 'ohms', 'volts', 'amps'].filter((k) => p[k] !== undefined).join(',') || '-';
@@ -96,8 +98,9 @@ const { chromium } = require('playwright');
         const flows = new Map();
         net.parts.forEach((p, pi) => {
           const tn = net.termNode[pi];
-          if (!tn || p.kind === 'meter') return;
           const i = net.E[pi].i;
+          // a meter symbol counts only when the sim gave its current
+          if (!tn || (p.kind === 'meter' && i === undefined)) return;
           tn.forEach((n, k) => {
             const f = flows.get(n) || { sum: 0, max: 0, unknown: 0, parts: [] };
             if (i === undefined) f.unknown++;

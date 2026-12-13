@@ -114,8 +114,9 @@
           if (cjc) D.label(g, '+ CJC sensor', tbx + 7, jy + 38, { align: 'center', size: 10, color: T.good });
           const lw = Math.min(110, x0 + w - tbx - 40);
           const lx = x0 + w - lw;
-          D.wire(g, [[tbx + 17, jy - 12], [lx - 10, jy - 12], [lx - 10, jy - 8], [lx, jy - 8]], { color: T.warn });
-          D.wire(g, [[tbx + 17, jy + 12], [lx - 10, jy + 12], [lx - 10, jy + 8], [lx, jy + 8]], { color: T.warn });
+          // for the multimeter: the EMF the meter reads, between the two copper wires (the lower one taken as 0 V)
+          D.wire(g, [[tbx + 17, jy - 12], [lx - 10, jy - 12], [lx - 10, jy - 8], [lx, jy - 8]], { color: T.warn, v: f(temp) / 1000 });
+          D.wire(g, [[tbx + 17, jy + 12], [lx - 10, jy + 12], [lx - 10, jy + 8], [lx, jy + 8]], { color: T.warn, v: 0 });
           if (lx - tbx > 70) D.label(g, 'copper', (tbx + lx) / 2 + 4, jy + 24, { align: 'center', size: 10, color: T.warn });
           D.lcd(g, lx, jy - 16, lw, 32, f(temp).toFixed(3).replace('-', '−'), { caption: 'mV', size: 14 });
           K.tag(g, 'reads ' + Math.round(indicated()) + ' °C', lx + lw / 2, jy + 34, { align: 'center', size: 11, bold: true, color: cjc ? T.good : T.bad });
@@ -125,16 +126,18 @@
           const pw = Math.min(100, w * 0.3);
           zone(x0, y0 + 6, pw, h - 52, 'T = ' + Math.round(temp) + ' °C');
           const rx = x0 + pw * 0.45, ry1 = y0 + 58, ry2 = y0 + h - 82;
-          D.resistor(g, rx, ry1, rx, ry2, { label: 'Pt100', value: K.pt(temp).toFixed(1) + ' Ω', labelSide: -1, len: 50 });
+          // the 1 mA source pushes its current up, along the top wire and down through the RTD
+          const vr = IEXC * K.pt(temp);
+          D.resistor(g, rx, ry1, rx, ry2, { label: 'Pt100', value: K.pt(temp).toFixed(1) + ' Ω', labelSide: -1, len: 50, ohms: K.pt(temp), v: vr, i: IEXC });
           const xm = x0 + w * 0.5, xs = x0 + w * 0.8, ymid = (ry1 + ry2) / 2;
           D.wire(g, [[rx, ry1], [rx, ry1 - 18], [xs, ry1 - 18], [xs, ymid - 22]], { color: wc });
           D.wire(g, [[rx, ry2], [rx, ry2 + 18], [xs, ry2 + 18], [xs, ymid + 22]], { color: wc });
-          D.currentSource(g, xs, ymid + 22, xs, ymid - 22, { label: '1 mA' });
+          D.currentSource(g, xs, ymid + 22, xs, ymid - 22, { label: '1 mA', amps: IEXC, v: -vr });
           D.wire(g, [[rx, ry1], [xm, ry1], [xm, ymid - 16]], { color: T.accent, width: 2 });
           D.wire(g, [[rx, ry2], [xm, ry2], [xm, ymid + 16]], { color: T.accent, width: 2 });
           D.dot(g, rx, ry1, 3.2, wc);
           D.dot(g, rx, ry2, 3.2, wc);
-          D.meterSymbol(g, xm, ymid, 'V', { r: 16 });
+          D.meterSymbol(g, xm, ymid, 'V', { r: 16, v: vr, i: 0 });
           D.label(g, 'sense', (rx + xm) / 2 + 6, ry1 - 8, { align: 'center', size: 10, color: T.accent });
           D.label(g, 'current', (rx + xs) / 2 + 20, ry1 - 26, { align: 'center', size: 10, color: T.muted });
           const lw = Math.min(130, w * 0.42);
@@ -144,14 +147,16 @@
           const xr = x0 + w * 0.36;
           const yt = y0 + 18, yb = y0 + h - 50;
           const ym = (yt + yb) / 2;
+          // the divider, for the multimeter: +3.3 V at the top, the output at the middle, 0 V at the bottom
+          const rn = K.ntc(temp), idv = VDIV / (rn + RFIX), vo = idv * rn;
           D.label(g, '+3.3 V', xr, yt - 6, { align: 'center', size: 11, bold: true, color: T.pos });
-          D.resistor(g, xr, yt, xr, ym - 6, { label: 'R_{fixed}', value: '10 kΩ', len: 44 });
+          D.resistor(g, xr, yt, xr, ym - 6, { label: 'R_{fixed}', value: '10 kΩ', len: 44, ohms: RFIX, v: VDIV - vo, i: idv });
           zone(xr - 52, ym + 2, 104, yb - ym - 4, '');
-          D.resistor(g, xr, ym + 6, xr, yb - 8, { label: 'NTC', value: K.num(K.ntc(temp) / 1000, 3) + ' kΩ', len: 44, color: T.bad });
+          D.resistor(g, xr, ym + 6, xr, yb - 8, { label: 'NTC', value: K.num(K.ntc(temp) / 1000, 3) + ' kΩ', len: 44, color: T.bad, ohms: rn, v: vo, i: idv });
           D.label(g, Math.round(temp) + ' °C', xr - 46, yb - 14, { size: 10.5, bold: true, color: T.bad });
-          D.wire(g, [[xr, ym - 6], [xr, ym + 6]], {});
+          D.wire(g, [[xr, ym - 6], [xr, ym + 6]], { v: vo });
           D.dot(g, xr, ym, 3.4, wc);
-          D.wire(g, [[xr, ym], [x0 + w - 20, ym]], { color: T.analog });
+          D.wire(g, [[xr, ym], [x0 + w - 20, ym]], { color: T.analog, v: vo });
           D.ground(g, xr, yb + 10);
           D.wire(g, [[xr, yb - 8], [xr, yb + 2]], {});
           const v = (VDIV * K.ntc(temp)) / (K.ntc(temp) + RFIX);
@@ -174,7 +179,7 @@
           D.label(g, '+V', cx - 14, cy + 68, { align: 'center', size: 10.5, color: T.pos });
           D.wire(g, [[cx, cy + 24], [cx, cy + 66]], {});
           D.ground(g, cx, cy + 74);
-          D.wire(g, [[cx + 14, cy + 24], [cx + 14, cy + 40], [x0 + w - 20, cy + 40]], { color: T.analog });
+          D.wire(g, [[cx + 14, cy + 24], [cx + 14, cy + 40], [x0 + w - 20, cy + 40]], { color: T.analog, v: temp / 100 });
           D.label(g, 'V_{out} = 10 mV/°C × T', cx + 64, cy + 28, { size: 10.5, color: T.analog });
           const lw = Math.min(130, w * 0.42);
           meter(x0 + w - lw, y0 + h - 34, (temp * 10).toFixed(0).replace('-', '−'), 'mV');

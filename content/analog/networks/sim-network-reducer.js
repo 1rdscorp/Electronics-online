@@ -193,7 +193,9 @@
         if (o.len > 4) K.knock(g, (x1 + x2) / 2, (y1 + y2) / 2, vertical ? 24 : o.len + 6, vertical ? o.len + 6 : 24, T);
         g.save();
         if (o.alpha != null) g.globalAlpha = o.alpha;
-        D.resistor(g, x1, y1, x2, y2, { len: Math.max(0.1, o.len), color: o.color, glow: o.glow });
+        // o.e: {R, V, I} of the element for the multimeter (V and I from the first terminal to the second)
+        const e = o.e ? { ohms: o.e.R, v: o.e.V, i: o.e.I } : {};
+        D.resistor(g, x1, y1, x2, y2, Object.assign(e, { len: Math.max(0.1, o.len), color: o.color, glow: o.glow }));
         g.restore();
       }
 
@@ -212,6 +214,8 @@
         const hiCol = T.good;
         const eqCol = T.accent;
         const hiOn = !!sc.hi && p === 0 && !tl.moving;
+        // parts in the middle of a merge carry no values for the multimeter
+        const flux = tl.moving && tl.p > 1e-3 && tl.p < 1 - 1e-3;
 
         // ---- geometry of this frame: rails reach uEnd; the tail element sits at tailU
         let uEnd;
@@ -256,7 +260,7 @@
           const [bx1, by1] = L.pt(u0, wMid - 15);
           const [bx2, by2] = L.pt(u0, wMid + 15);
           K.knock(g, (bx1 + bx2) / 2, (by1 + by2) / 2, L.narrow ? 34 : 44, L.narrow ? 44 : 34, T);
-          D.battery(g, bx1, by1, bx2, by2);
+          D.battery(g, bx1, by1, bx2, by2, { volts: Vs, i: -sol.IT });
           if (!L.narrow) {
             D.label(g, 'V_S', bx1 - 26, wMid - 9, { align: 'right', size: L.fs + 1, bold: true });
             D.label(g, K.eng(Vs, 'V'), bx1 - 26, wMid + 9, { align: 'right', size: L.fs, mono: true, color: T.muted });
@@ -273,9 +277,12 @@
 
         // ---- shunt resistors (rungs)
         shunts.forEach((s) => {
+          if (s.alpha < 0.01) return; // a merged rung, faded out: the tail element now stands in its place
           const glow = hiOn && mg.type === 'parallel' && s.k === k ? hiCol : null;
-          resistor(L, s.u, L.wT, s.u, L.wB, { len: body, alpha: s.alpha, color: glow || T.wire, glow });
           const el = { name: nameP(s.k), R: P(s.k), V: sol.VN[s.k], I: sol.IP[s.k], col: glow || T.ink };
+          // a rung that is merging carries its values only while it is fully shown and at rest
+          const live = !s.merging || (!flux && s.alpha > 0.5);
+          resistor(L, s.u, L.wT, s.u, L.wB, { len: body, alpha: s.alpha, color: glow || T.wire, glow, e: live ? el : null });
           drawLabels(L, el, 'shunt', s.u, s.u, s.merging ? Math.max(0, 1 - p * 2) : 1, known);
           if (s.alpha > 0.3) {
             D.dot(g, ...L.pt(s.u, L.wT), 4.2);
@@ -286,7 +293,7 @@
         {
           const glow = hiOn ? hiCol : null;
           const isEq = p > 0.5 ? to.eq : from.eq;
-          resistor(L, tailU, L.wT, tailU, L.wB, { len: body, color: glow || (isEq ? eqCol : T.wire), glow });
+          resistor(L, tailU, L.wT, tailU, L.wB, { len: body, color: glow || (isEq ? eqCol : T.wire), glow, e: flux ? null : p > 0.5 ? to : from });
           const fromEl = Object.assign({}, from, { col: glow || (from.eq ? eqCol : T.ink) });
           const toEl = Object.assign({}, to, { col: to.eq ? eqCol : T.ink });
           if (mg.type === 'series') {
@@ -302,8 +309,8 @@
           const u1 = L.u(s.k - 1);
           const u2 = L.u(s.k);
           const glow = hiOn && mg.type === 'series' && s.k === k ? hiCol : null;
-          resistor(L, u1, L.wT, u2, L.wT, { len: s.len, alpha: s.alpha, color: glow || T.wire, glow });
           const el = { name: nameS(s.k), R: S(s.k), V: sol.IS[s.k] * S(s.k), I: sol.IS[s.k], col: glow || T.ink };
+          resistor(L, u1, L.wT, u2, L.wT, { len: s.len, alpha: s.alpha, color: glow || T.wire, glow, e: s.fading && flux ? null : el });
           drawLabels(L, el, 'series', u1, u2, s.fading ? Math.max(0, 1 - p * 1.6) : 1, known);
         });
         // ---- node names and (once found) their voltages to ground

@@ -260,7 +260,7 @@
         });
         // battery
         K.knock(g, xs, ym, 40, 30, T);
-        D.battery(g, xs, ym - 8, xs, ym + 8);
+        D.battery(g, xs, ym - 8, xs, ym + 8, { volts: Vs, i: -s.Itot });
         D.label(g, 'V_S', xs + 20, ym - 9, { size: fs, bold: true });
         D.label(g, K.short(Vs, 'V'), xs + 20, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         // arms
@@ -272,7 +272,7 @@
           const ux = (x2 - x1) / L;
           const uy = (y2 - y1) / L;
           K.knock(g, mx, my, 20, 20, T);
-          D.resistor(g, mx - (ux * len) / 2, my - (uy * len) / 2, mx + (ux * len) / 2, my + (uy * len) / 2, { len, color: o && o.color, glow: o && o.glow });
+          D.resistor(g, mx - (ux * len) / 2, my - (uy * len) / 2, mx + (ux * len) / 2, my + (uy * len) / 2, Object.assign({ len, color: o && o.color, glow: o && o.glow }, o && o.el));
           if (o && o.sensor) sensorMark(g, mx - (ux * len) / 2, my - (uy * len) / 2, mx + (ux * len) / 2, my + (uy * len) / 2, T);
           const al = side < 0 ? 'right' : 'left';
           const lx = mx + side * (16 + Math.abs(uy) * 6);
@@ -281,17 +281,20 @@
           D.label(g, val, lx, ly + 8, { align: al, size: fs - 1.5, mono: true, color: (o && o.valColor) || T.muted });
         };
         const hotArm = (i) => (s.P[i] > 0.25 ? K.alpha(T.bad, 0.9) : null);
-        arm(xc, yt, xl, ym, 'R_1', uk ? K.ohm(a.R1) : K.ohm(a.R1), -1, { glow: hotArm(0) });
+        // values for the multimeter, each arm from its first end to its second (top to A, A to bottom, …);
+        // the unknown gets no resistance, so that the ohms range does not give the answer away
+        arm(xc, yt, xl, ym, 'R_1', uk ? K.ohm(a.R1) : K.ohm(a.R1), -1, { glow: hotArm(0), el: { ohms: a.R1, v: Vs - s.VA, i: s.IR1 } });
         let rxName = 'R_x';
         let rxVal = uk ? (unknown === 'M' ? 'mystery' : 'unknown ' + unknown) : '';
         if (mode === 'strain') { rxName = 'gauge'; rxVal = U.fmt(a.Rx, 'Ω', { digits: 6 }); }
         if (mode === 'thermistor') { rxName = 'NTC'; rxVal = U.fmt(a.Rx, 'Ω', { digits: 4 }); }
-        arm(xl, ym, xc, yb, rxName, rxVal, -1, { sensor: !uk, color: uk ? T.warn : null, nameColor: uk ? T.warn : T.ink, glow: hotArm(1) });
-        arm(xc, yt, xr, ym, 'R_2', K.ohm(a.R2), 1, { glow: hotArm(2) });
-        arm(xr, ym, xc, yb, 'R_3', uk ? R3 + ' Ω' : K.ohm(a.R3), 1, { color: uk ? T.accent : null, nameColor: uk ? T.accent : T.ink, glow: hotArm(3) });
+        arm(xl, ym, xc, yb, rxName, rxVal, -1, { sensor: !uk, color: uk ? T.warn : null, nameColor: uk ? T.warn : T.ink, glow: hotArm(1), el: { ohms: uk ? undefined : a.Rx, v: s.VA, i: s.IRx } });
+        arm(xc, yt, xr, ym, 'R_2', K.ohm(a.R2), 1, { glow: hotArm(2), el: { ohms: a.R2, v: Vs - s.VB, i: s.IR2 } });
+        arm(xr, ym, xc, yb, 'R_3', uk ? R3 + ' Ω' : K.ohm(a.R3), 1, { color: uk ? T.accent : null, nameColor: uk ? T.accent : T.ink, glow: hotArm(3), el: { ohms: a.R3, v: s.VB, i: s.IR3 } });
         // detector in the middle
         K.knock(g, xc, ym, 36, 36, T);
-        D.meterSymbol(g, xc, ym, detector === 'G' ? 'G' : 'mV', { r: 16, color: detector === 'G' ? T.accent : T.digital });
+        // the detector, from A (left) to B: V_A − V_B and the current through it
+        D.meterSymbol(g, xc, ym, detector === 'G' ? 'G' : 'mV', { r: 16, color: detector === 'G' ? T.accent : T.digital, v: s.VA - s.VB, i: s.Idet });
         // nodes
         [[xc, yt], [xc, yb], [xl, ym], [xr, ym]].forEach(([x, y]) => D.dot(g, x, y, 4.2, T.metal));
         D.label(g, 'A', xl - 7, ym - 17, { align: 'center', size: fs + 0.5, bold: true, color: T.field });

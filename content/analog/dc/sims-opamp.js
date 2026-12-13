@@ -92,8 +92,9 @@
     const f = 0.42;
     const top = [x + f * w, y - (h / 2) * (1 - f)];
     const bot = [x + f * w, y + (h / 2) * (1 - f)];
-    D.wire(g, [top, [top[0], top[1] - 14]], { width: 2 });
-    D.wire(g, [bot, [bot[0], bot[1] + 14]], { width: 2 });
+    // the supply stubs sit at the rails (for the multimeter)
+    D.wire(g, [top, [top[0], top[1] - 14]], { width: 2, v: o.vcc ? +o.vcc : undefined });
+    D.wire(g, [bot, [bot[0], bot[1] + 14]], { width: 2, v: o.vcc ? -o.vcc : undefined });
     if (o.vcc) {
       D.label(g, '+' + o.vcc + ' V', top[0] + 6, top[1] - 16, { size: 11, mono: true, color: T.pos });
       D.label(g, '−' + o.vcc + ' V', bot[0] + 6, bot[1] + 16, { size: 11, mono: true, color: T.neg });
@@ -266,28 +267,36 @@
         const xs = ox - 44; // source for the + input, hanging below it
         const yG = Math.min(r.y + r.h - 24, oy + th / 2 + 40);
         const sy = (yP + 10 + yG) / 2;
-        D.wire(g, [[ox, yP], [xs, yP], [xs, yG]]);
+        // the + input wire runs down through the source to ground; it is drawn in two pieces that meet the
+        // source's terminals (the gap is under the source), so each piece is one node for the multimeter
+        const sh = fb ? 14 : 17;
+        D.wire(g, [[ox, yP], [xs, yP], [xs, sy - sh]], { v: Vp });
+        D.wire(g, [[xs, sy + sh], [xs, yG]], { v: 0 });
         D.dot(g, xs, yP, 0.1);
         if (fb) {
           knock(g, xs, sy, 42, 24, T);
-          D.battery(g, xs, sy - 14, xs, sy + 14, { flip: Vin < 0 });
+          D.battery(g, xs, sy - 14, xs, sy + 14, { flip: Vin < 0, volts: Math.abs(Vin), i: 0 });
           D.label(g, 'V_{in}', xs - 24, sy - 8, { align: 'right', size: fs, bold: true });
           D.label(g, eng(Vin, 'V'), xs - 24, sy + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
-          // feedback network
-          D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [outX, yF], [outX, oy]]);
+          // feedback network (with R_f, in two pieces that stop at its ends, under its knock-out: V− and the output)
+          if (gain > 1) {
+            const rc = (nx + outX) / 2;
+            D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [rc - 32, yF]], { v: Vm });
+            D.wire(g, [[rc + 32, yF], [outX, yF], [outX, oy]], { v: Vout });
+          } else D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [outX, yF], [outX, oy]], { v: Vout });
           D.dot(g, nx, yM, 4);
           D.dot(g, outX, oy, 4);
           if (gain > 1) {
             const rc = (nx + outX) / 2;
             knock(g, rc, yF, 64, 24, T);
-            D.resistor(g, rc - 32, yF, rc + 32, yF, { color: T.analog, len: 52 });
+            D.resistor(g, rc - 32, yF, rc + 32, yF, { color: T.analog, len: 52, v: Vm - Vout });
             D.label(g, 'R_f', rc, yF - 20, { align: 'center', size: fs, bold: true, color: T.analog });
             D.label(g, 'β = 1/' + gain, rc, yF + 18, { align: 'center', size: fs - 2, mono: true, color: T.muted });
             const xg = Math.max(r.x + 14, nx - 76);
             D.wire(g, [[nx, yM], [xg, yM], [xg, yM + 6]]);
             const rc2 = (nx + xg) / 2;
             knock(g, rc2, yM, Math.abs(nx - xg) - 8, 22, T);
-            D.resistor(g, xg + 4, yM, nx - 4, yM, { color: T.accent, len: Math.min(46, Math.abs(nx - xg) - 12) });
+            D.resistor(g, xg + 4, yM, nx - 4, yM, { color: T.accent, len: Math.min(46, Math.abs(nx - xg) - 12), v: -Vm });
             D.label(g, 'R_i', rc2, yM - 18, { align: 'center', size: fs, bold: true, color: T.accent });
             D.ground(g, xg, yM + 14);
           } else {
@@ -302,12 +311,13 @@
           }
         } else {
           knock(g, xs, sy, 36, 36, T);
-          D.acSource(g, xs, sy - 17, xs, sy + 17, { r: 15 });
+          // a slow (0.2 Hz) sine: v follows it, vac is its rms
+          D.acSource(g, xs, sy - 17, xs, sy + 17, { r: 15, v: Vp, vac: (amp * 1e-3) / Math.SQRT2, i: 0, iac: 0 });
           D.label(g, 'V_+', xs - 24, sy - 8, { align: 'right', size: fs, bold: true });
           D.label(g, '±' + amp + ' mV', xs - 24, sy + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
           // V− held at 0 V
           const xt = ox - 64;
-          D.wire(g, [[ox, yM], [xt + 5, yM]]);
+          D.wire(g, [[ox, yM], [xt + 5, yM]], { v: 0 });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = T.wire;
@@ -321,7 +331,7 @@
         }
         D.ground(g, xs, yG + 8);
         // output
-        D.wire(g, [[ox + tw, oy], [outX + 26, oy]]);
+        D.wire(g, [[ox + tw, oy], [outX + 26, oy]], { v: Vout });
         const pins = opamp(g, ox, oy, tw, th, T, { vcc: VCC });
         D.label(g, 'A_{OL}', ox + tw * 0.36, oy - 4, { align: 'center', size: fs - 1, bold: true, color: T.muted });
         D.label(g, '200 000', ox + tw * 0.36, oy + 12, { align: 'center', size: fs - 3, mono: true, color: T.muted });
@@ -507,6 +517,27 @@
       const vsat = () => Vcc - 1.5;
       const vinAt = (t) => Vin * Math.sin(2 * Math.PI * f * t);
       const voutAt = (t) => clamp(gainOf() * vinAt(t), -vsat(), vsat());
+      /** v− for an input vi and output vo (the virtual short holds unless the output is clipping). */
+      function vminusAt(vi, vo, clipping) {
+        if (mode === 'inverting') return clipping && Math.abs(gainOf() * vi) > vsat() ? (vi * Rf + vo * Ri) / (Rf + Ri) : 0;
+        return mode === 'noninverting' ? (vo * Ri) / (Rf + Ri) : vo;
+      }
+      /** rms values over one period, for the multimeter: in, out, v−, and the drops across R_i and R_f. */
+      function rmsNow(clipping) {
+        const N = 240;
+        const q = { vi: 0, vo: 0, vm: 0, ri: 0, rf: 0 };
+        for (let k = 0; k < N; k++) {
+          const t = k / N / f;
+          const vi = vinAt(t), vo = voutAt(t), vm = vminusAt(vi, vo, clipping);
+          q.vi += vi * vi;
+          q.vo += vo * vo;
+          q.vm += vm * vm;
+          q.ri += mode === 'inverting' ? (vi - vm) ** 2 : vm * vm;
+          q.rf += (vm - vo) ** 2;
+        }
+        Object.keys(q).forEach((k) => (q[k] = Math.sqrt(q[k] / N)));
+        return q;
+      }
       function st() {
         const G = gainOf();
         const ideal = Math.abs(G) * Vin;
@@ -566,25 +597,36 @@
         const xsrc = r.x + Math.max(34, r.w * 0.08);
         const yG = Math.min(r.y + r.h - 22, oy + th / 2 + 30);
         const vi = vinAt(tb), vo = voutAt(tb);
-        const vminus = mode === 'inverting' ? (s.clipping && Math.abs(s.gain * vi) > vsat() ? (vi * Rf + vo * Ri) / (Rf + Ri) : 0) : mode === 'noninverting' ? (vo * Ri) / (Rf + Ri) : vo;
-        // feedback path and output
-        D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [outX, yF], [outX, oy]]);
-        D.wire(g, [[ox + tw, oy], [r.x + r.w - 26, oy]]);
+        const vminus = vminusAt(vi, vo, s.clipping);
+        // for the multimeter: no DC anywhere (v: 0), AC as rms over a period
+        const q = rmsNow(s.clipping);
+        // feedback path and output (with R_f, the feedback wire is drawn in two pieces that stop at its ends,
+        // under its knock-out, so that V− and the output are each one node)
+        if (mode !== 'follower') {
+          const rc = (nx + outX) / 2;
+          D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [rc - 31, yF]], { v: 0, vac: q.vm });
+          D.wire(g, [[rc + 31, yF], [outX, yF], [outX, oy]], { v: 0, vac: q.vo });
+        } else D.wire(g, [[ox, yM], [nx, yM], [nx, yF], [outX, yF], [outX, oy]], { v: 0, vac: q.vo });
+        D.wire(g, [[ox + tw, oy], [r.x + r.w - 26, oy]], { v: 0, vac: q.vo });
         if (mode !== 'follower') {
           const rc = (nx + outX) / 2;
           knock(g, rc, yF, 62, 24, T);
-          D.resistor(g, rc - 31, yF, rc + 31, yF, { color: T.analog, len: 52 });
+          D.resistor(g, rc - 31, yF, rc + 31, yF, { color: T.analog, len: 52, ohms: Rf, vac: q.rf });
           D.label(g, 'R_f ' + U.ohm(Rf), rc, yF - 20, { align: 'center', size: fs, bold: true, color: T.analog });
         } else {
           D.label(g, 'output tied to − input', (nx + outX) / 2, yF - 12, { align: 'center', size: fs - 1, color: T.muted });
         }
         const xi = Math.max(xsrc + 40, nx - Math.min(110, r.w * 0.22));
+        const sy = mode === 'inverting' ? (yM + yG) / 2 : (yP + yG) / 2;
         if (mode === 'inverting') {
-          // source -> Ri -> − node; + to ground
-          D.wire(g, [[xsrc, yG], [xsrc, yM], [nx, yM]]);
+          // source -> Ri -> − node; + to ground (the wire in pieces that stop at the ends of the source and of
+          // R_i, under their knock-outs: ground, v_in, v−)
           const rc = (xi + nx) / 2;
+          D.wire(g, [[xsrc, yG], [xsrc, sy + 17]], { v: 0, vac: 0 });
+          D.wire(g, [[xsrc, sy - 17], [xsrc, yM], [rc - 31, yM]], { v: 0, vac: q.vi });
+          D.wire(g, [[rc + 31, yM], [nx, yM]], { v: 0, vac: q.vm });
           knock(g, rc, yM, 62, 24, T);
-          D.resistor(g, rc - 31, yM, rc + 31, yM, { color: T.accent, len: 50 });
+          D.resistor(g, rc - 31, yM, rc + 31, yM, { color: T.accent, len: 50, ohms: Ri, vac: q.ri });
           D.label(g, 'R_i ' + U.ohm(Ri), rc, yM - 20, { align: 'center', size: fs, bold: true, color: T.accent });
           D.wire(g, [[ox, yP], [ox - 18, yP], [ox - 18, yG - 6]]);
           D.ground(g, ox - 18, yG + 2);
@@ -599,21 +641,21 @@
             if (r.w >= 480) tag(g, 'i = ' + eng(Math.abs(i), 'A'), rc, yM + 32, { align: 'center', size: fs - 2, mono: true, color: T.warn }, T);
           }
         } else {
-          D.wire(g, [[xsrc, yG], [xsrc, yP], [ox, yP]]);
+          D.wire(g, [[xsrc, yG], [xsrc, sy + 17]], { v: 0, vac: 0 });
+          D.wire(g, [[xsrc, sy - 17], [xsrc, yP], [ox, yP]], { v: 0, vac: q.vi });
           if (mode === 'noninverting') {
             const xg = nx - Math.min(76, r.w * 0.15);
             D.wire(g, [[nx, yM], [xg, yM], [xg, yM + 8]]);
             const rc = (xg + nx) / 2;
             knock(g, rc, yM, Math.abs(nx - xg) - 6, 24, T);
-            D.resistor(g, xg + 3, yM, nx - 3, yM, { color: T.accent, len: Math.min(50, Math.abs(nx - xg) - 12) });
+            D.resistor(g, xg + 3, yM, nx - 3, yM, { color: T.accent, len: Math.min(50, Math.abs(nx - xg) - 12), ohms: Ri, vac: q.ri });
             D.label(g, 'R_i ' + U.ohm(Ri), rc, yM - 20, { align: 'center', size: fs, bold: true, color: T.accent });
             D.ground(g, xg, yM + 16);
           }
         }
-        // source
-        const sy = mode === 'inverting' ? (yM + yG) / 2 : (yP + yG) / 2;
+        // source (it delivers the current through R_i in the inverting amplifier, none otherwise)
         knock(g, xsrc, sy, 36, 36, T);
-        D.acSource(g, xsrc, sy - 17, xsrc, sy + 17, { r: 15 });
+        D.acSource(g, xsrc, sy - 17, xsrc, sy + 17, { r: 15, vac: q.vi, i: 0, iac: mode === 'inverting' ? q.ri / Ri : 0 });
         D.ground(g, xsrc, yG + 8);
         D.label(g, 'v_{in}', xsrc + 22, sy - 8, { size: fs, bold: true, color: T.dark ? T.trace1 : '#a77d00' });
         D.label(g, U.sig(Vin, 3) + ' V pk', xsrc + 22, sy + 9, { size: fs - 2, mono: true, color: T.muted });

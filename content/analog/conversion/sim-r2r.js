@@ -99,10 +99,13 @@
         const { xs, xn, xT, ox, ow, oh, oy, yRail, ySw, dx, dy, yBus, yIn, narrow, xNode, yF, xFo } = L;
         const fs = narrow ? 11 : 12;
 
+        // for the multimeter: node k of the ladder sits at V_ref / 2^k; every leg ends at 0 V (ground or the
+        // virtual ground), so leg k carries legI(k) and the rail resistor after node k the same
+        const vNode = (k) => vref / Math.pow(2, k);
         // reference source
         const yb1 = yRail + 26, yb2 = yRail + 80;
-        D.wire(g, [[xs, yb1], [xs, yRail], [xn[0], yRail]], { color: wc });
-        D.battery(g, xs, yb1, xs, yb2, { color: wc, flip: vref < 0 });
+        D.wire(g, [[xs, yb1], [xs, yRail], [xn[0], yRail]], { color: wc, v: vref });
+        D.battery(g, xs, yb1, xs, yb2, { color: wc, flip: vref < 0, volts: Math.abs(vref), i: -iref() });
         D.ground(g, xs, yb2 + 8);
         D.wire(g, [[xs, yb2], [xs, yb2 + 1]], { color: wc });
         if (L.mode !== 'wide') {
@@ -115,12 +118,12 @@
 
         // rail resistors R between the nodes, then a plain wire to the 2R terminator
         for (let k = 0; k < N - 1; k++) {
-          D.resistor(g, xn[k], yRail, xn[k + 1], yRail, { len: Math.min(46, L.sp * 0.6), color: T.analog });
+          D.resistor(g, xn[k], yRail, xn[k + 1], yRail, { len: Math.min(46, L.sp * 0.6), color: T.analog, ohms: R, v: vNode(k) - vNode(k + 1), i: legI(k) });
           D.label(g, 'R', (xn[k] + xn[k + 1]) / 2, yRail - 17, { align: 'center', size: fs, bold: true, color: T.analog });
         }
-        D.wire(g, [[xn[N - 1], yRail], [xT, yRail]], { color: wc });
+        D.wire(g, [[xn[N - 1], yRail], [xT, yRail]], { color: wc, v: vNode(N - 1) });
         const legLen = Math.min(48, (ySw - yRail) * 0.55);
-        D.resistor(g, xT, yRail, xT, ySw + dy, { len: legLen, color: T.analog });
+        D.resistor(g, xT, yRail, xT, ySw + dy, { len: legLen, color: T.analog, ohms: 2 * R, v: vNode(N - 1), i: legI(N - 1) });
         if (narrow) D.label(g, '2R', xT - 7, ySw + 6, { align: 'right', size: fs, bold: true, color: T.analog });
         else D.label(g, '2R', xT + 9, (yRail + ySw + dy) / 2 - 8, { size: fs, bold: true, color: T.analog });
         D.ground(g, xT, ySw + dy + 14);
@@ -132,12 +135,12 @@
         for (let k = 0; k < N; k++) {
           const x = xn[k];
           D.dot(g, x, yRail, 3.4, wc);
-          D.resistor(g, x, yRail, x, ySw, { len: legLen, color: T.analog });
+          D.resistor(g, x, yRail, x, ySw, { len: legLen, color: T.analog, ohms: 2 * R, v: vNode(k), i: legI(k) });
           D.label(g, '2R', x + 9, (yRail + ySw) / 2 - 8, { size: fs, bold: true, color: T.analog });
           const sw = K.spdt(g, x, ySw, bits[k], { dx, dy });
           D.wire(g, [sw.c0, [sw.c0[0], sw.c0[1] + 6]], { color: wc });
           D.ground(g, sw.c0[0], sw.c0[1] + 14);
-          D.wire(g, [sw.c1, [sw.c1[0], yBus]], { color: wc });
+          D.wire(g, [sw.c1, [sw.c1[0], yBus]], { color: wc, v: 0 });
           D.dot(g, sw.c1[0], yBus, 3.2, wc);
           if (showNodeV) K.tag(g, K.num(vref / Math.pow(2, k), 3) + ' V', x, yRail - (narrow ? 30 : 34), { align: 'center', size: 10.5, mono: true, color: T.muted });
           D.label(g, 'b_{' + (N - 1 - k) + '}', x - dx - 5, ySw - 3, { align: 'right', size: fs, bold: true, color: bits[k] ? T.high : T.muted });
@@ -150,18 +153,18 @@
         // summing bus and the op-amp
         const pins = D.opamp(g, ox, oy, { w: ow, h: oh, vcc: narrow ? null : 15, supplies: true });
         if (narrow) {
-          D.wire(g, [[xn[N - 1] + dx, yBus], [L.xDrop, yBus], [L.xDrop, yIn], [ox, yIn]], { color: wc });
+          D.wire(g, [[xn[N - 1] + dx, yBus], [L.xDrop, yBus], [L.xDrop, yIn], [ox, yIn]], { color: wc, v: 0 });
         } else {
-          D.wire(g, [[xn[0] + dx, yBus], [ox, yBus]], { color: wc });
+          D.wire(g, [[xn[0] + dx, yBus], [ox, yBus]], { color: wc, v: 0 });
         }
         D.dot(g, xNode, yIn, 3.4, wc);
         D.wire(g, [pins.inP, [ox - 12, pins.inP[1]], [ox - 12, pins.inP[1] + 6]], { color: wc });
         D.ground(g, ox - 12, pins.inP[1] + 14);
         D.wire(g, [[xNode, yIn], [xNode, yF], [xFo, yF], [xFo, oy]], { color: wc });
-        D.resistor(g, xNode + 4, yF, xFo - 4, yF, { len: Math.min(44, (xFo - xNode) * 0.5), color: T.analog });
+        D.resistor(g, xNode + 4, yF, xFo - 4, yF, { len: Math.min(44, (xFo - xNode) * 0.5), color: T.analog, ohms: R, v: -vout(), i: iout() });
         if (narrow) D.label(g, 'R_f = R', xFo + 8, yF, { size: fs, bold: true, color: T.analog });
         else D.label(g, 'R_f = R', (xNode + xFo) / 2, yF - 16, { align: 'center', size: fs, bold: true, color: T.analog });
-        D.wire(g, [pins.out, [L.xOut, oy]], { color: wc });
+        D.wire(g, [pins.out, [L.xOut, oy]], { color: wc, v: vout() });
         D.dot(g, xFo, oy, 3.4, wc);
         g.save();
         g.fillStyle = T.simBg;

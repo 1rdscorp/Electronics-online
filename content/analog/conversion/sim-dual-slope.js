@@ -85,8 +85,12 @@
         const xs = b.x + (small ? 70 : 84);
         // terminals
         const runUp = phase === 'run-up' || phase === 'done';
+        // for the multimeter: the input (DC, with the hum as its AC part), the integrator output now, and the
+        // voltage across R (the selected input: its other end is the virtual ground)
+        const hv = hum ? humAmp / Math.SQRT2 : 0;
+        const vi = vint(tNow, conv);
         [[y1 - 22, 'V_{in}', T.analog], [y1 + 22, '−V_{ref}', T.neg]].forEach(([y, t, col], i) => {
-          D.wire(g, [[xT, y], [xs - 22, y]], { color: (i === 0) === runUp ? col : wc, width: (i === 0) === runUp ? 2.6 : 2 });
+          D.wire(g, [[xT, y], [xs - 22, y]], { color: (i === 0) === runUp ? col : wc, width: (i === 0) === runUp ? 2.6 : 2, v: i === 0 ? vin : -VREF, vac: i === 0 ? hv : 0 });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = col;
@@ -104,23 +108,23 @@
         K.spdt(g, 0, 0, runUp ? 0 : 1, { dx: 22, dy: 22 });
         g.restore();
         const Rl = small ? 58 : 72;
-        D.resistor(g, xs, y1, xs + Rl, y1, { label: 'R', len: 36 });
+        D.resistor(g, xs, y1, xs + Rl, y1, { label: 'R', len: 36, v: runUp ? vin : -VREF, vac: runUp ? hv : 0 });
         const xj = xs + Rl + 14;
         const ow = small ? 50 : 60, oh = small ? 48 : 56;
         const ox = xj + 12;
         const pins = D.opamp(g, ox, y1 + oh / 4, { w: ow, h: oh, supplies: false });
-        D.wire(g, [[xs + Rl, y1], pins.inM], { color: wc });
+        D.wire(g, [[xs + Rl, y1], pins.inM], { color: wc, v: 0 });
         D.dot(g, xj, y1, 3.4, wc);
         D.wire(g, [pins.inP, [ox - 10, pins.inP[1]], [ox - 10, pins.inP[1] + 12]], { color: wc });
         D.ground(g, ox - 10, pins.inP[1] + 20);
         const xo = pins.out[0] + 16;
-        D.wire(g, [pins.out, [xo, pins.out[1]]], { color: wc });
+        D.wire(g, [pins.out, [xo, pins.out[1]]], { color: wc, v: vi });
         D.dot(g, xo, pins.out[1], 3.4, wc);
         const yc = y1 - 50;
         const xm = (xj + xo) / 2;
-        D.wire(g, [[xj, y1], [xj, yc], [xm - 6, yc]], { color: wc });
-        D.wire(g, [[xm + 6, yc], [xo, yc], [xo, pins.out[1]]], { color: wc });
-        D.capacitor(g, xm - 6, yc, xm + 6, yc, { label: 'C' });
+        D.wire(g, [[xj, y1], [xj, yc], [xm - 6, yc]], { color: wc, v: 0 });
+        D.wire(g, [[xm + 6, yc], [xo, yc], [xo, pins.out[1]]], { color: wc, v: vi });
+        D.capacitor(g, xm - 6, yc, xm + 6, yc, { label: 'C', v: -vi });
         K.tag(g, 'V_{int} = ' + K.v(vint(tNow, conv), 2), xo + 6, pins.out[1] - 14, { size: 10.5, mono: true, bold: true, color: T.accent });
         // row 2: zero-crossing comparator, control + counter, display
         const y2 = y1 + 124;
@@ -128,7 +132,7 @@
         const cx = b.x + (small ? 36 : 44);
         const cp = D.opamp(g, cx, y2, { w: cw, h: chh, supplies: false });
         const yR = y1 + 66;
-        D.wire(g, [[xo, pins.out[1]], [xo, yR], [cx - 14, yR], [cx - 14, cp.inM[1]], cp.inM], { color: wc });
+        D.wire(g, [[xo, pins.out[1]], [xo, yR], [cx - 14, yR], [cx - 14, cp.inM[1]], cp.inM], { color: wc, v: vi });
         D.wire(g, [cp.inP, [cx - 6, cp.inP[1]], [cx - 6, cp.inP[1] + 10]], { color: wc });
         D.ground(g, cx - 6, cp.inP[1] + 18);
         const cmpHigh = vint(tNow, conv) < -1e-9;

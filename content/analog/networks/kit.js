@@ -146,7 +146,8 @@
 
   /**
    * Ideal current source between two terminals: a circle with an arrow pointing from (x1,y1)
-   * towards (x2,y2) — the direction the source pushes current. o: {r, color, label, value}
+   * towards (x2,y2) — the direction the source pushes current. o: {r, color, label, value, v1, v2}
+   * v1 / v2: potentials of the two terminals above 0 V, given to the lead wires for the multimeter.
    */
   K.currentSource = function (g, x1, y1, x2, y2, o) {
     o = o || {};
@@ -156,8 +157,8 @@
     const ang = Math.atan2(y2 - y1, x2 - x1);
     const lead = Math.max(0, (L - 2 * r) / 2);
     const col = o.color || T.wire;
-    D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], { color: col });
-    D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], { color: col });
+    D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], { color: col, v: o.v1 });
+    D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], { color: col, v: o.v2 });
     const cx = (x1 + x2) / 2;
     const cy = (y1 + y2) / 2;
     g.save();

@@ -100,15 +100,15 @@
         D.wire(g, loopPts);
         D.flow(g, loopPts, ph * K.speedFor(s.IL) / 60, { spacing: 24, r: 3.2 });
         K.knock(g, x0, ym, 40, 26, T);
-        D.battery(g, x0, ym - 8, x0, ym + 8);
+        D.battery(g, x0, ym - 8, x0, ym + 8, { volts: VTH, i: -s.IL });
         D.label(g, 'V_{TH}', x0 + 22, ym - 9, { size: fs, bold: true });
         D.label(g, K.eng(VTH, 'V'), x0 + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         K.knock(g, (x0 + xA) / 2, yT, 58, 22, T);
-        D.resistor(g, (x0 + xA) / 2 - 27, yT, (x0 + xA) / 2 + 27, yT, { len: 50 });
+        D.resistor(g, (x0 + xA) / 2 - 27, yT, (x0 + xA) / 2 + 27, yT, { len: 50, ohms: RTH, v: s.IL * RTH, i: s.IL });
         D.label(g, 'R_{TH} ' + K.ohm(RTH), (x0 + xA) / 2, yT - 22, { align: 'center', size: fs, bold: true });
         K.tag(g, K.eng(s.Pint, 'W') + ' heat', (x0 + xA) / 2, yT + 24, { align: 'center', size: fs - 1, mono: true, color: T.analog }, T);
         K.knock(g, xL, ym, 22, 58, T);
-        D.resistor(g, xL, ym - 27, xL, ym + 27, { len: 50 });
+        D.resistor(g, xL, ym - 27, xL, ym + 27, { len: 50, ohms: RL, v: s.VL, i: s.IL });
         D.label(g, 'R_L', xL + 13, ym - 9, { size: fs, bold: true });
         D.label(g, K.ohm(RL), xL + 13, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         K.tag(g, K.eng(s.PL, 'W'), xL - 14, ym - 9, { align: 'right', size: fs - 0.5, mono: true, bold: true, color: T.analog }, T);

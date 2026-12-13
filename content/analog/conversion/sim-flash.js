@@ -76,9 +76,9 @@
         const xo = xpe + pw + (small ? 22 : 34);
         const hs = highs();
         const k0 = code();
-        // ladder
-        D.wire(g, [[xl, yTop - 16], [xl, tapY(M)]], { color: T.wire });
-        for (let k = 0; k < M; k++) D.resistor(g, xl, tapY(k + 1), xl, tapY(k), { len: Math.min(40, L * 0.56) });
+        // ladder (equal resistors: one LSB across each, top end first; the comparators draw no current)
+        D.wire(g, [[xl, yTop - 16], [xl, tapY(M)]], { color: T.wire, v: vref });
+        for (let k = 0; k < M; k++) D.resistor(g, xl, tapY(k + 1), xl, tapY(k), { len: Math.min(40, L * 0.56), v: lsb() });
         D.ground(g, xl, yBot + 8);
                 term(T, xl, yTop - 16);
         D.label(g, 'V_{ref}', xl - 8, yTop - 24, { align: 'right', size: 11.5, bold: true, color: T.pos });
@@ -86,7 +86,7 @@
         // V_in bus
         const kTop = M - 1;
         const busTop = yTop - 30;
-        D.wire(g, [[xb, busTop], [xb, tapY(1) + chh / 4]], { color: T.analog, width: 2.5 });
+        D.wire(g, [[xb, busTop], [xb, tapY(1) + chh / 4]], { color: T.analog, width: 2.5, v: vin });
         term(T, xb, busTop);
         D.label(g, 'V_{in} = ' + K.v(vin, 2), xb + 8, busTop - 2, { size: 11.5, bold: true, color: T.analog });
         // comparators
@@ -95,8 +95,8 @@
           const cy = yt + chh / 4; // − input at the tap level
           const p = D.opamp(g, xc, cy, { w: cw, h: chh, supplies: false });
           // tap wire (crosses the bus without joining it)
-          D.wire(g, [[xl, yt], [xb - 5, yt]], { color: T.wire });
-          D.wire(g, [[xb + 5, yt], p.inM], { color: T.wire });
+          D.wire(g, [[xl, yt], [xb - 5, yt]], { color: T.wire, v: k * lsb() });
+          D.wire(g, [[xb + 5, yt], p.inM], { color: T.wire, v: k * lsb() });
           g.save();
           g.strokeStyle = T.wire;
           g.lineWidth = 2;
@@ -105,7 +105,7 @@
           g.stroke();
           g.restore();
           D.dot(g, xl, yt);
-          D.wire(g, [[xb, p.inP[1]], p.inP], { color: T.analog });
+          D.wire(g, [[xb, p.inP[1]], p.inP], { color: T.analog, v: vin });
           D.dot(g, xb, p.inP[1], 3.2, T.analog);
           K.tag(g, K.num(k * lsb(), 3) + ' V', xl - 10, yt, { align: 'right', size: 10, mono: true, color: hs[k - 1] ? T.high : T.muted });
           // output → thermometer box → encoder

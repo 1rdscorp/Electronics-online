@@ -137,10 +137,13 @@
         const rs = arms();
         const act = CONF[config].act;
         const pairs = [[top, A], [A, bot], [top, B], [B, bot]];
+        // for the multimeter: the top of the bridge is at V_ex, the bottom at 0 V; each arm from its first end
+        const br0 = bridge();
+        const drop = [vex - br0.va, br0.va, vex - br0.vb, br0.vb];
         pairs.forEach(([p, q], i) => {
           const a = act[i];
           const col = a > 0 ? T.warn : a < 0 ? T.trace2 : T.wire;
-          D.resistor(g, p[0], p[1], q[0], q[1], { len: s * 0.62, color: col });
+          D.resistor(g, p[0], p[1], q[0], q[1], { len: s * 0.62, color: col, ohms: rs[i], v: drop[i], i: drop[i] / rs[i] });
           const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
           const ox = mx < cx ? -1 : 1, oy = my < cy ? -1 : 1;
           const lx = mx + ox * (small ? 14 : 20), ly = my + oy * 12;
@@ -149,10 +152,14 @@
         });
         // excitation
         const ye = cy - s - 16;
-        D.wire(g, [top, [cx, ye], [xe, ye], [xe, cy - 22]], {});
-        D.battery(g, xe, cy + 22, xe, cy - 22, {});
+        D.wire(g, [top, [cx, ye], [xe, ye], [xe, cy - 22]], { v: vex });
+        // the source's first end (the lower one) is on the grounded bottom of the bridge, so v = 0 − V_ex; the
+        // current it delivers into the top of the bridge flows through it from its first end to its second
+        const iex = vex / (rs[0] + rs[1]) + vex / (rs[2] + rs[3]);
+        // + plate at the top: the bridge's top is +V_ex above the grounded bottom
+        D.battery(g, xe, cy + 22, xe, cy - 22, { flip: true, volts: vex, v: -vex, i: iex });
         D.label(g, K.v(vex, 0), xe + 8, cy - 34, { size: 11, bold: true, mono: true, color: T.pos });
-        D.wire(g, [[xe, cy + 22], [xe, cy + s + 16], [cx, cy + s + 16], bot], {});
+        D.wire(g, [[xe, cy + 22], [xe, cy + s + 16], [cx, cy + s + 16], bot], { v: 0 });
         D.dot(g, cx, cy + s + 16, 3.2);
         D.wire(g, [[cx, cy + s + 16], [cx, cy + s + 26]], {});
         D.ground(g, cx, cy + s + 34);
@@ -166,7 +173,7 @@
         const p = D.opamp(g, ax, ay, { w: aw, h: ah, supplies: false, flip: true });
         D.label(g, 'G', ax + aw * 0.42, ay, { align: 'center', size: 11, bold: true, color: T.muted });
         const yA = ye - 16;
-        D.wire(g, [A, [A[0], ye + 6]], { color: T.pos });
+        D.wire(g, [A, [A[0], ye + 6]], { color: T.pos, v: br.va });
         g.save();
         g.strokeStyle = T.pos;
         g.lineWidth = 2;
@@ -174,13 +181,13 @@
         g.arc(A[0], ye, 6, Math.PI / 2, -Math.PI / 2, false);
         g.stroke();
         g.restore();
-        D.wire(g, [[A[0], ye - 6], [A[0], yA], [ax - 14, yA], [ax - 14, p.inP[1]], p.inP], { color: T.pos });
-        D.wire(g, [B, p.inM], { color: T.neg });
+        D.wire(g, [[A[0], ye - 6], [A[0], yA], [ax - 14, yA], [ax - 14, p.inP[1]], p.inP], { color: T.pos, v: br.va });
+        D.wire(g, [B, p.inM], { color: T.neg, v: br.vb });
         K.tag(g, (br.v * 1000).toFixed(3).replace('-', '−') + ' mV', cx, cy, { align: 'center', size: 11, bold: true, mono: true, color: T.accent });
         D.label(g, 'V_{AB}', cx, cy - 16, { align: 'center', size: 10, color: T.muted });
         D.label(g, 'G = ' + gain, ax + aw / 2, ay + ah / 2 + 12, { align: 'center', size: 11, mono: true, bold: true, color: T.ink });
         const lx = Math.min(b.x + b.w - 104, p.out[0] + 12), lw = b.x + b.w - 10 - lx;
-        D.wire(g, [p.out, [p.out[0] + 6, p.out[1]], [p.out[0] + 6, ay + ah / 2 + 40], [lx + lw / 2, ay + ah / 2 + 40], [lx + lw / 2, ay + ah / 2 + 52]], { color: T.analog });
+        D.wire(g, [p.out, [p.out[0] + 6, p.out[1]], [p.out[0] + 6, ay + ah / 2 + 40], [lx + lw / 2, ay + ah / 2 + 40], [lx + lw / 2, ay + ah / 2 + 52]], { color: T.analog, v: vout() });
         const sat = Math.abs(gain * br.v) > 12;
         D.lcd(g, lx, ay + ah / 2 + 52, lw, 32, sat ? 'OVER' : vout().toFixed(3).replace('-', '−'), { caption: 'V', size: 14 });
       }

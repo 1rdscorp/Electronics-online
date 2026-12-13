@@ -181,56 +181,69 @@
         return { xa: br.x + br.w, ya: br.y + 30, yb: br.y + br.h - 20 };
       }
 
+      /** Node voltages and element currents inside the box with what is connected now (for the multimeter;
+       * element currents as K.solve gives them, in the order of netOf). */
+      function insideNow(b) {
+        const net = netOf(b);
+        const load = meter === 'amp' ? 0 : meter === 'load' ? RL : null;
+        return K.solve(net.n, load == null ? net.els : net.els.concat([{ t: 'R', a: net.a, b: 0, R: load }]));
+      }
       function drawInside(b, br, T, fs) {
+        const sv = insideNow(b);
+        const nv = sv.v;
+        const cur = sv.cur;
+        // a resistor from node a to node b carrying element current k (a → b)
+        const rv = (R, a, bb, k) => ({ ohms: R, v: nv[a] - nv[bb], i: cur[k] });
         const x0 = br.x + 36;
         const yT = br.y + 30;
         const yB = br.y + br.h - 20;
         const xA = br.x + br.w;
         const ym = (yT + yB) / 2;
         const lab = (t, x, y, al) => D.label(g, t, x, y, { align: al || 'center', size: fs - 1, bold: true, color: T.ink });
-        const res = (x1, y1, x2, y2) => D.resistor(g, x1, y1, x2, y2, { len: 34 });
-        const batt = (x, y1, y2) => {
+        const res = (x1, y1, x2, y2, o) => D.resistor(g, x1, y1, x2, y2, Object.assign({ len: 34 }, o));
+        const batt = (x, y1, y2, o) => {
           D.wire(g, [[x, y1], [x, (y1 + y2) / 2 - 7]]);
           D.wire(g, [[x, (y1 + y2) / 2 + 7], [x, y2]]);
-          D.battery(g, x, (y1 + y2) / 2 - 7, x, (y1 + y2) / 2 + 7);
+          D.battery(g, x, (y1 + y2) / 2 - 7, x, (y1 + y2) / 2 + 7, o);
         };
-        batt(x0, yT, yB);
+        // element 0 is V_S (node 1 to ground): its current is the one it delivers out of its + terminal
+        batt(x0, yT, yB, { volts: b.Vs, i: -cur[0] });
         lab('V_S', x0 - 10, ym, 'right');
         if (b.kind === 'divider') {
           const xX = br.x + br.w * 0.5;
-          res(x0, yT, xX, yT);
+          res(x0, yT, xX, yT, rv(b.R1, 1, 2, 1));
           lab('R_1', (x0 + xX) / 2, yT - 16);
-          res(xX, yT, xX, yB);
+          res(xX, yT, xX, yB, rv(b.R2, 2, 0, 2));
           lab('R_2', xX + 10, ym, 'left');
-          res(xX, yT, xA, yT);
+          res(xX, yT, xA, yT, rv(b.R3, 2, 3, 3));
           lab('R_3', (xX + xA) / 2, yT - 16);
           D.dot(g, xX, yT, 3.5);
           D.dot(g, xX, yB, 3.5);
         } else if (b.kind === 'current') {
           const xX = br.x + br.w * 0.42;
           const xI = br.x + br.w * 0.66;
-          res(x0, yT, xX, yT);
+          res(x0, yT, xX, yT, rv(b.R1, 1, 2, 1));
           lab('R_1', (x0 + xX) / 2, yT - 16);
-          res(xX, yT, xX, yB);
+          res(xX, yT, xX, yB, rv(b.R2, 2, 0, 2));
           lab('R_2', xX - 10, ym + 16, 'right');
           D.wire(g, [[xX, yT], [xI, yT]]);
           K.currentSource(g, xI, yB, xI, yT, { r: 12 });
           lab('I', xI + 16, ym, 'left');
-          res(xI, yT, xA, yT);
+          res(xI, yT, xA, yT, rv(b.R3, 2, 3, 4));
           lab('R_3', (xI + xA) / 2, yT - 16);
           [xX, xI].forEach((x) => { D.dot(g, x, yT, 3.5); D.dot(g, x, yB, 3.5); });
         } else {
           const xX = br.x + br.w * 0.52;
-          res(x0, yT, xX, yT);
+          res(x0, yT, xX, yT, rv(b.R1, 1, 2, 1));
           lab('R_1', (x0 + xX) / 2, yT - 16);
           const yS = ym + 12;
-          res(xX, yT, xX, yS - 9);
+          res(xX, yT, xX, yS - 9, rv(b.R2, 2, 3, 2));
           lab('R_2', xX + 10, (yT + yS) / 2 - 4, 'left');
           D.wire(g, [[xX, yS - 9], [xX, yS - 7]]);
-          D.battery(g, xX, yS - 7, xX, yS + 7);
+          D.battery(g, xX, yS - 7, xX, yS + 7, { volts: b.V2, i: -cur[3] });
           D.wire(g, [[xX, yS + 7], [xX, yB]]);
           lab('V_2', xX + 12, yS + 12, 'left');
-          res(xX, yT, xA, yT);
+          res(xX, yT, xA, yT, rv(b.R3, 2, 4, 4));
           lab('R_3', (xX + xA) / 2, yT - 16);
           D.dot(g, xX, yT, 3.5);
           D.dot(g, xX, yB, 3.5);
@@ -260,6 +273,7 @@
         K.tag(g, 'linear network', br.x + br.w / 2, br.y + br.h / 2 + 22, { align: 'center', size: fs - 1, color: T.muted }, T);
       }
       function drawEquivalent(br, T, fs) {
+        const rd = reading('eq');
         const yT = br.y + 30;
         const yB = br.y + br.h - 20;
         const xA = br.x + br.w;
@@ -268,10 +282,10 @@
           const x0 = br.x + 34;
           D.wire(g, [[x0, yT], [x0, ym - 7]]);
           D.wire(g, [[x0, ym + 7], [x0, yB]]);
-          D.battery(g, x0, ym - 7, x0, ym + 7, { color: T.accent });
+          D.battery(g, x0, ym - 7, x0, ym + 7, { color: T.accent, volts: VTH, i: -rd.I });
           D.label(g, 'V_{TH}', x0 + 22, ym - 9, { size: fs, bold: true, color: T.accent });
           D.label(g, VTH.toFixed(2) + ' V', x0 + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
-          D.resistor(g, x0, yT, xA, yT, { len: 40, color: T.accent });
+          D.resistor(g, x0, yT, xA, yT, { len: 40, color: T.accent, ohms: RTH, v: rd.I * RTH, i: rd.I });
           D.label(g, 'R_{TH} ' + K.ohm4(RTH), (x0 + xA) / 2 + 10, yT + 20, { align: 'center', size: fs - 0.5, bold: true, color: T.accent });
           D.wire(g, [[x0, yB], [xA, yB]]);
         } else {
@@ -280,7 +294,7 @@
           K.currentSource(g, xI, yB, xI, yT, { r: 13, color: T.accent });
           D.label(g, 'I_N', xI + 19, ym - 9, { size: fs, bold: true, color: T.accent });
           D.label(g, K.eng(VTH / RTH, 'A'), xI + 19, ym + 9, { size: fs - 1, mono: true, color: T.muted });
-          D.resistor(g, xR, yT, xR, yB, { len: 36, color: T.accent });
+          D.resistor(g, xR, yT, xR, yB, { len: 36, color: T.accent, ohms: RTH, v: rd.V, i: rd.V / RTH });
           D.label(g, 'R_N', xR + 11, ym - 9, { size: fs, bold: true, color: T.accent });
           D.label(g, K.ohm4(RTH), xR + 11, ym + 9, { size: fs - 1, mono: true, color: T.muted });
           D.wire(g, [[xI, yT], [xA, yT]]);
@@ -318,7 +332,7 @@
         D.wire(g, pathOut);
         D.wire(g, pathBack);
         if (meter === 'load') {
-          D.resistor(g, xi, ya, xi, yb, { len: 40 });
+          D.resistor(g, xi, ya, xi, yb, { len: 40, ohms: RL, v: rd.V, i: rd.I });
           D.label(g, 'R_L', xi + 12, yMid - 9, { size: fs, bold: true });
           D.label(g, K.ohm(RL), xi + 12, yMid + 9, { size: fs - 1, mono: true, color: T.muted });
           D.label(g, K.eng(rd.V, 'V'), xi - 12, yMid - 9, { align: 'right', size: fs - 0.5, bold: true, mono: true, color: T.field });
