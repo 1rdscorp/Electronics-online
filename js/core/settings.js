@@ -4,7 +4,7 @@
   const EL = window.EL;
 
   const DEFAULTS = {
-    theme: 'auto',            // auto | light | dark
+    theme: 'auto',            // auto | light | dark | sepia
     fontScale: 1,             // 0.9 | 1 | 1.1 | 1.25
     lineSpacing: 'normal',    // normal | relaxed
     readableFont: false,      // use a high-legibility font for body text
@@ -23,7 +23,7 @@
   };
 
   const OPTIONS = {
-    theme: [['auto', 'Match system'], ['light', 'Light'], ['dark', 'Dark']],
+    theme: [['auto', 'Match system'], ['light', 'Light'], ['dark', 'Dark'], ['sepia', 'Sepia']],
     fontScale: [[0.9, 'Small'], [1, 'Normal'], [1.1, 'Large'], [1.25, 'Extra large']],
     lineSpacing: [['normal', 'Normal'], ['relaxed', 'Relaxed']],
     motion: [['full', 'Play automatically'], ['reduced', 'Start paused (reduced motion)']],
@@ -126,7 +126,7 @@
     apply() {
       const root = document.documentElement;
       const t = values.theme;
-      if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t);
+      if (t === 'light' || t === 'dark' || t === 'sepia') root.setAttribute('data-theme', t);
       else if (hostTheme) root.setAttribute('data-theme', hostTheme);
       else root.removeAttribute('data-theme');
       root.dataset.elTheme = t;
@@ -140,7 +140,7 @@
     isDark() {
       const a = document.documentElement.getAttribute('data-theme');
       if (a === 'dark') return true;
-      if (a === 'light') return false;
+      if (a === 'light' || a === 'sepia') return false;
       try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
     },
   };

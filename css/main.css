@@ -2,7 +2,7 @@
   VOICE   Patient bench instructor: clear, exact, encouraging.
   IDEA    A lab notebook clipped next to an instrument bench — text on paper, live instruments beside it.
   PICTURE Animated instrument panels (scope screens, cut-away components) carry each idea.
-  COLOUR  White paper and deep night; copper orange for Analog, cobalt blue for Digital, signal colours on dark scope glass.
+  COLOUR  White paper and deep night (or warm sepia paper); copper orange for Analog, cobalt blue for Digital, signal colours on dark scope glass.
   TYPE    Space Grotesk headings, Inter body, JetBrains Mono for values and code.
   LAYOUT  Sticky top bar, curriculum sidebar, one readable column; instruments go full width.
 */
@@ -48,7 +48,7 @@
   --c-high: #16a34a; --c-low: #94a3b8; --c-scope-bg: #0c1424; --c-scope-grid: #1f2d44; --c-scope-text: #8fb3d9; --c-sim-bg: #fbfcfd;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) {
+  :root:not([data-theme=light]):not([data-theme=sepia]) {
     --bg: #0a0e1a; --panel: #121829; --panel-2: #1a2236; --ink: #e8ecf4; --ink-2: #c7cfdd; --muted: #98a2b8; --line: #252e44;
     --analog: #ff8a4c; --analog-soft: #3a2015; --digital: #7097ff; --digital-soft: #18234a; --accent: #7097ff;
     --good: #4ade80; --good-soft: #12301f; --bad: #f87171; --bad-soft: #3a1717; --warn: #fbbf24; --warn-soft: #3a2a0d;
@@ -73,6 +73,19 @@
   --c-high: #4ade80; --c-low: #55627a; --c-sim-bg: #0e1424;
 }
 :root[data-theme=light] { color-scheme: light; }
+/* sepia: warm paper and brown ink, easier on the eyes for long reading; scope screens stay dark glass */
+:root[data-theme=sepia] {
+  color-scheme: light;
+  --bg: #f5edda; --panel: #ece2c9; --panel-2: #e3d7b9; --ink: #33281c; --ink-2: #4a3c2c; --muted: #68573f; --line: #d8c9a6;
+  --analog: #9f3f17; --analog-soft: #f2dcc6; --digital: #2848a8; --digital-soft: #dde0e9; --accent: #2848a8;
+  --good: #2e6a2a; --good-soft: #dfe5c4; --bad: #a3301e; --bad-soft: #f1d5c3; --warn: #8c5208; --warn-soft: #efdcb5;
+  --shadow: 0 1px 2px rgba(51, 40, 28, .08), 0 6px 20px rgba(51, 40, 28, .08);
+  --c-bg: #f5edda; --c-panel: #ede3ca; --c-ink: #33281c; --c-muted: #68573f; --c-line: #d3c39f; --c-grid: #e6d9bb;
+  --c-accent: #2848a8; --c-analog: #a8441a; --c-digital: #2848a8; --c-good: #2e6a2a; --c-bad: #a3301e; --c-warn: #b8680a;
+  --c-wire: #3d3123; --c-electron: #2d5bc4; --c-hole: #c0392b; --c-pos: #c0392b; --c-neg: #2d5bc4; --c-field: #6d3fb0;
+  --c-copper: #b86d32; --c-metal: #9c927f; --c-silicon: #cdc2aa; --c-ntype: #d3dae8; --c-ptype: #f2d2c0; --c-oxide: #ecd896; --c-glow: #f5bf3a;
+  --c-high: #2e7d32; --c-low: #a39a86; --c-sim-bg: #f8f1e1;
+}
 
 .cat-analog { --cat: var(--analog); --cat-soft: var(--analog-soft); }
 .cat-digital { --cat: var(--digital); --cat-soft: var(--digital-soft); }
@@ -180,7 +193,7 @@ body.wide-view .view, html.no-sidebar .view { max-width: 1240px; margin: 0 auto;
 .btn-primary { background: var(--cat); border-color: var(--cat); color: #fff; }
 .btn-primary:hover { background: color-mix(in srgb, var(--cat) 86%, #000); border-color: transparent; }
 :root[data-theme=dark] .btn-primary { color: #0a0e1a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .btn-primary { color: #0a0e1a; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sepia]) .btn-primary { color: #0a0e1a; } }
 .btn-danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .btn-danger:hover { background: var(--bad-soft); }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-2); }

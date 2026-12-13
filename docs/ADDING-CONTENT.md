@@ -318,7 +318,10 @@ EL.sim('capacitor-charging', {
 Rules of thumb:
 
 * Coordinates are CSS pixels; use `c.W` and `c.H` (they change when the window resizes).
-* Re-read `ctx.theme()` inside the draw function so light/dark switches work.
+* Re-read `ctx.theme()` inside the draw function so theme switches work. There are three themes: light,
+  dark and sepia (warm paper). `T.dark` is true only for dark; sepia counts as light, so take colours from
+  the palette (`T.ink`, `T.panel`, `T.simBg` …) rather than writing white or black in, and the drawing
+  fits all three. A new `--c-*` colour in `css/main.css` needs a value in each theme block.
 * Respect `ctx.flow()` (+1 conventional current, −1 electron flow) or use `EL.draw.flow`, which does it for you.
   `EL.draw.flow` moves along the path; when the current can reverse, pass `dir: Math.sign(I)`.
 * Animations start paused for learners who chose reduced motion; always draw a meaningful first frame.

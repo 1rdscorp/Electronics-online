@@ -14,7 +14,7 @@
  *   ctx.slider / toggle / select / segmented / button   controls added to the control row
  *   ctx.readout(label)            live value display  -> .set(text)
  *   ctx.note(md)                  narration text under the stage (markdown)
- *   ctx.theme()                   palette read from CSS (updates with light/dark)
+ *   ctx.theme()                   palette read from CSS (updates with the theme: light, dark, sepia)
  *   ctx.flow()                    +1 conventional current, −1 electron flow (learner setting)
  *   ctx.emit(state)               tell listeners (guided labs) the state changed; the emitted object
  *                                 replaces the previous one ({merge: true} as 2nd argument adds to it)

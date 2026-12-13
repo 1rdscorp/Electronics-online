@@ -16,7 +16,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
 - **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
 - **A glossary**, global search, progress tracking (streaks, activity, completion) and a backup / restore of your progress
-- **Settings**: light / dark theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, quiz feedback style, test timer, and more
+- **Settings**: light, dark or sepia theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
 
 Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, and others) where the topic is covered in more depth.
@@ -42,7 +42,7 @@ Entering a code, importing a file or syncing adds progress to what the device al
 
 ```
 index.html              page shell; loads the scripts in order
-css/main.css            styles (light and dark themes); review.css, offline.css and sync.css for those features
+css/main.css            styles (light, dark and sepia themes); review.css, offline.css and sync.css for those features
 js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress,
                         review deck, offline install, QR codes, Claude account sync, transfer codes
 js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines
