@@ -45,6 +45,7 @@ content/
   tests/tests.js         test definitions
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
+  meter-check.js         lists what the multimeter sees in each circuit sim and warns of inconsistent values
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
   gen-sw.js              writes the offline file list and version into sw.js
   gen-icons.js           redraws the app icons in assets/icons/ from the logo
@@ -388,7 +389,7 @@ rows, or a typed value such as "4k7"); a source opens a voltage or current picke
 control, so the sim redraws and its readouts update as if the learner had moved it. The editor
 (`js/engines/parts.js`, `EL.partEditor`) works this out from what your sim draws and the controls it makes:
 
-* Each part the kit draws in real mode records where it is. The labels you draw with `D.label` near a part give
+* Each part the kit draws records where it is (in both drawing modes; the multimeter uses it too). The labels you draw with `D.label` near a part give
   it a name (`R_1`, `V_S`, `I`) and maybe a value.
 * A part is linked to a control whose label names it (`'$R_1$'`, "Resistance R", "Supply V_S"), else to the
   control whose current value matches the part's value, else, when the sim has one part of that kind and one
@@ -400,6 +401,63 @@ control, so the sim redraws and its readouts update as if the learner had moved 
 So that your parts can be edited: make controls with `ctx.slider` / `ctx.select` / `ctx.segmented` (not your own
 inputs), put the part's name in the control's label, and label the part on the canvas with the same name or its
 value. A slider's `fmt` should show the unit ("4.7 kΩ", "9 V"), as the editor reads it.
+
+**The multimeter.** Every sim that draws a circuit part also shows a **Meter** button in its header.
+It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). Using it:
+
+* **Probes.** The learner drags the red and black probes onto the circuit; they snap to the ends of
+  parts and onto wires.
+* **Big view.** Double-clicking the meter (double-tap, or Enter) enlarges it, with a dial: OFF, DC
+  volts, AC volts, ohms, DC amps, AC amps. A *Probes on* list puts both probes on a part without
+  dragging.
+* **Volts** are read between any two points.
+* **Amps** need the meter in series. Dropping a probe on one end of a part opens the circuit there and
+  puts the other probe on the part's side. Probes across a part in amps mode give a short-circuit
+  warning.
+* **Ohms** read the resistance of the part between the probes, as if it were lifted out of the circuit
+  with the power off.
+
+The meter reads only what the drawing kit records in the latest drawing pass:
+
+* every part drawn with `D.resistor`, `capacitor`, `inductor`, `diode`, `switch`, `battery`,
+  `acSource` or `currentSource` (its terminals are the first and second points of the call);
+* `D.lamp` and `D.meterSymbol` (their terminals are where their wires meet the circle);
+* every `D.wire`, every `D.ground` (0 V), and every `D.label` (to name parts and read printed values).
+
+Wires and part ends are joined into nodes. A part cuts any wire drawn straight through it between its
+terminals, so drawing a loop as one wire and painting the parts over it works. For readings, give the
+parts the values your sim computes (all optional):
+
+| option | meaning |
+|---|---|
+| `v` | volts across the part, first point minus second: V(x1, y1) − V(x2, y2) |
+| `i` | amps through the part, flowing from the first point to the second |
+| `vac`, `iac` | rms volts and amps of an AC part (`v`, `i` are then its DC part; left out, 0) |
+| `ohms` | a resistor's or lamp's resistance (also shows its colour code in real mode); `Infinity` for an open part |
+
+`D.wire(g, pts, {v})` (and `vac`) gives a wire's potential above 0 V: the ground symbol, or else the
+negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
+transistors, op-amps and anything the sim draws itself, which the meter cannot see.
+
+Some values are filled in for you:
+
+* A battery gives v = `volts` (negative with `flip`). A battery delivering current I out of its + terminal
+  (the first point) has i = −I, because inside it the current flows from − to +.
+* A current source gives i = `amps`.
+* A closed switch is 0 V and an open one 0 A.
+* A resistor with a known value gets v from i, or i from v.
+
+A diode's first point is its anode. A time-varying sim gives the present values.
+
+Check a sim with `node tools/meter-check.js <sim-id> [--params '{"key": value}']`. It lists every part,
+the nodes it joins and the values the meter sees, and warns when:
+
+* a part's voltage disagrees with another path between its ends (**KVL**, usually a sign or direction
+  mistake);
+* a resistor breaks Ohm's law (**OHM**);
+* the currents at a node do not add up (**KCL**; a part the sim draws itself can make this a false alarm);
+* no wire meets an end of a part (**LOOSE**);
+* a part carries no values (**NODATA**).
 
 #### Canvas text
 

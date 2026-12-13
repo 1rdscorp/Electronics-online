@@ -170,7 +170,7 @@
     };
     function partsTip() {
       if (!isReal() || EL.store.get('partsTip')) return;
-      if (!Array.from(wrap.querySelectorAll('canvas')).some((c) => c.__elHits && c.__elHits.length)) return;
+      if (!Array.from(wrap.querySelectorAll('canvas')).some((c) => (c.__elHits || []).some((t) => t.edit))) return;
       EL.store.set('partsTip', 1);
       EL.ui.toast('Tip: double-click a resistor or a power source to change its value.', 'info', 5000);
     }
@@ -208,6 +208,29 @@
 
     const cleanups = [];
     const listeners = [];
+
+    // Meter: a multimeter to bring to the circuit (js/engines/meter.js), offered with the Symbols | Real switch
+    const meterBtn = h('button.sim-meter-btn', { type: 'button', hidden: true, 'aria-pressed': 'false', title: 'Bring a multimeter to this circuit' });
+    meterBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><rect x="8" y="5.5" width="8" height="4.5" rx="1"/><circle cx="12" cy="15" r="2.6"/><path d="M12 15l1.4-1.4"/></svg><span>Meter</span>';
+    head.insertBefore(meterBtn, maxBtn);
+    let partsCanvas = null, meter = null;
+    wrap.addEventListener('el-parts', (e) => {
+      if (!EL.multimeter) return;
+      meterBtn.hidden = false;
+      if ((!partsCanvas || !partsCanvas.isConnected) && e.target && e.target.tagName === 'CANVAS') partsCanvas = e.target;
+    });
+    meterBtn.addEventListener('click', () => {
+      if (meter) return meter.destroy();
+      meter = EL.multimeter.create({
+        wrap, stage, canvas: partsCanvas,
+        onClose: () => {
+          meter = null;
+          meterBtn.setAttribute('aria-pressed', 'false');
+        },
+      });
+      if (meter) meterBtn.setAttribute('aria-pressed', 'true');
+    });
+    cleanups.push(() => meter && meter.destroy());
     const sim = { visible: true, loops: [], resizers: [] };
     let inst = null;
     let lastState = {};
@@ -291,6 +314,7 @@
         box.onResize = (f) => fns.push(f);
         box.fit = fit;
         box.clear = (color) => {
+          if (EL.draw._fresh) EL.draw._fresh(cv);
           g.save();
           g.setTransform(1, 0, 0, 1, 0, 0);
           if (color) {

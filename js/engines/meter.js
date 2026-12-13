@@ -1,0 +1,999 @@
+/* Electronics Online — a multimeter the learner can bring to any circuit diagram.
+ *
+ * The Meter button in a sim's header (shown once the sim draws a circuit part) puts a multimeter over
+ * the diagram. Its red and black probes are dragged onto the circuit: they snap to the ends of parts and
+ * onto wires. Double-click the meter (or press Enter on it) to enlarge it and turn its dial: OFF, DC volts,
+ * AC volts, ohms, DC amps, AC amps.
+ *
+ * What it reads comes from the drawing itself (js/engines/draw.js keeps, for the latest drawing pass, every
+ * part with its two terminals, every wire and every ground symbol):
+ *   - the wires and part terminals are joined into nodes; a part cuts any wire drawn on through it;
+ *   - a part may carry its electrical values: v (volts across it, first terminal minus second), i (amps
+ *     through it, first terminal to second), vac / iac (rms volts and amps of an AC part), ohms; a wire may
+ *     carry v / vac (its potential above 0 V); ground is 0 V. Batteries, closed and open switches and
+ *     resistors with a known value fill in what they can by themselves (V = I R).
+ *   - Volts between any two points follow from those values along the circuit; amps need the meter in
+ *     series: drop a probe on one end of a part and the meter opens the circuit there; ohms read the
+ *     resistance of the part between the probes, as if lifted out of the circuit with the power off.
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const { h } = EL.util;
+  const MM = (EL.multimeter = {});
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const MODES = [
+    { id: 'off', name: 'Off', short: 'OFF' },
+    { id: 'vdc', name: 'DC voltage', short: 'V DC', unit: 'V', tag: 'DC' },
+    { id: 'vac', name: 'AC voltage', short: 'V AC', unit: 'V', tag: 'AC' },
+    { id: 'ohm', name: 'Resistance', short: 'Ω', unit: 'Ω', tag: '' },
+    { id: 'adc', name: 'DC current', short: 'A DC', unit: 'A', tag: 'DC' },
+    { id: 'aac', name: 'AC current', short: 'A AC', unit: 'A', tag: 'AC' },
+  ];
+  const ANG = [-125, -75, -25, 25, 75, 125]; // dial positions, degrees from straight up
+  const modeOf = (id) => MODES.find((m) => m.id === id) || MODES[1];
+
+  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : undefined);
+  const first = (...xs) => xs.find((x) => typeof x === 'number' && isFinite(x));
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  /** Distance from (px, py) to the segment, with the nearest point and its parameter t (0..1). */
+  function segDist(px, py, s) {
+    const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+    const L2 = dx * dx + dy * dy;
+    let t = L2 ? ((px - s.x1) * dx + (py - s.y1) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const x = s.x1 + t * dx, y = s.y1 + t * dy;
+    return { d: Math.hypot(px - x, py - y), t, x, y };
+  }
+  const kOf = (cv) => (cv.clientWidth ? cv.width / cv.clientWidth : 1);
+
+  /* ------------------------------------------------------------- naming */
+  const SUBS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', a: 'ₐ', e: 'ₑ', o: 'ₒ', x: 'ₓ', h: 'ₕ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', p: 'ₚ', s: 'ₛ', t: 'ₜ' };
+  const LEAD = {
+    resistor: /^R/, capacitor: /^C/, inductor: /^L/, diode: /^(D|Z|LED)/, switch: /^(S|SW|K)/, lamp: /^(L|B|X|H)/,
+    dc: /^(V|E|B)/, ac: /^(V|E)/, current: /^I/, meter: /^$/,
+  };
+  const leadOf = (p) => LEAD[p.kind === 'source' ? p.type : p.kind] || /^$/;
+  /** The name a text starts with, if it names this kind of part ("R_1 = 4.7 kΩ" → "R_1"), or ''. */
+  function nameIn(text, lead) {
+    const s = String(text || '').trim();
+    if (!lead.test(s)) return '';
+    const m = s.match(/^([A-Z]{1,3}(?:_\{[^}]*\}|_[A-Za-z0-9]+|[₀-₉ₐ-ₜ]+|\d+)?)(?=$|[\s=:,(])/);
+    return m ? m[1] : '';
+  }
+  const nameHtml = (n) => EL.util.esc(n).replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => '<sub>' + EL.util.esc(a || b) + '</sub>');
+  const namePlain = (n) => n.replace(/_\{([^}]*)\}|_(.)/g, (m, a, b) => String(a || b).split('').map((c) => SUBS[c.toLowerCase()] || c).join(''));
+  function kindName(p) {
+    if (p.kind === 'source') return p.type === 'ac' ? 'AC source' : p.type === 'current' ? 'current source' : 'power source';
+    if (p.kind === 'diode') return p.led ? 'LED' : p.zener ? 'Zener diode' : 'diode';
+    if (p.kind === 'meter') return /A/.test(p.letter) && !/V/.test(p.letter) ? 'ammeter' : 'voltmeter';
+    return p.kind;
+  }
+
+  /* ------------------------------------------------- the circuit as nodes */
+  /** Names and values of the parts drawn in the latest pass, read from their labels and the texts beside them. */
+  function partInfo(cv) {
+    const hits = cv.__elHits || [], labels = cv.__elLabels || [];
+    const cache = cv.__mmInfo;
+    if (cache && cache.hits === hits && cache.n === labels.length) return cache.list;
+    const near = hits.map(() => []);
+    labels.forEach((l) => {
+      let best = -1, bd = Infinity;
+      hits.forEach((t, k) => {
+        const dx = l.x - t.cx, dy = l.y - t.cy;
+        const da = Math.max(0, Math.abs(dx * t.ux + dy * t.uy) - t.half);
+        const dc = Math.max(0, Math.abs(-dx * t.uy + dy * t.ux) - t.across);
+        const d = Math.hypot(da, dc);
+        if (d < bd && d <= 44 * t.scale) {
+          bd = d;
+          best = k;
+        }
+      });
+      if (best >= 0) near[best].push({ text: l.text, d: bd });
+    });
+    const parse = (text, unit) => EL.draw.partValue(String(text == null ? '' : text), unit);
+    const list = hits.map((t, k) => {
+      const texts = [t.label, t.value].filter((x) => x != null && x !== '').map(String).concat(near[k].sort((a, b) => a.d - b.d).map((x) => x.text));
+      const lead = leadOf(t);
+      let name = '', ohms, volts, amps;
+      texts.forEach((text) => text.split('\n').forEach((line) => {
+        if (!name) name = nameIn(line, lead);
+        if (ohms === undefined) ohms = num(parse(line, 'Ω'));
+        if (volts === undefined) volts = num(parse(line, 'V'));
+        if (amps === undefined) amps = num(parse(line, 'A'));
+      }));
+      return { name, ohms, volts, amps };
+    });
+    cv.__mmInfo = { hits, n: labels.length, list };
+    return list;
+  }
+
+  /** What a part's own values and its labels say about it: {v, i, vac, iac, ohms}. */
+  function elec(p, inf) {
+    const isR = p.kind === 'resistor' || p.kind === 'lamp';
+    // a resistance may be Infinity (an open part)
+    const ohms = isR && p.ohms === undefined ? inf.ohms : p.ohms;
+    let v = p.v, i = p.i, vac = p.vac, iac = p.iac;
+    if (p.kind === 'source' && p.type === 'dc' && v === undefined) {
+      const E = first(p.volts, inf.volts);
+      if (E !== undefined) v = p.flip ? -E : E;
+    }
+    if (p.kind === 'source' && p.type === 'current' && i === undefined) {
+      const A = first(p.amps, inf.amps);
+      if (A !== undefined) i = p.flip ? -A : A;
+    }
+    if (p.kind === 'switch') {
+      if (p.closed && v === undefined) v = 0;
+      if (!p.closed && i === undefined) i = 0;
+    }
+    if (p.kind === 'meter' && /A/.test(p.letter) && !/V/.test(p.letter) && v === undefined) v = 0;
+    if (isR && ohms > 0 && isFinite(ohms)) {
+      if (v === undefined && i !== undefined) v = i * ohms;
+      if (i === undefined && v !== undefined) i = v / ohms;
+      if (vac === undefined && iac !== undefined) vac = iac * ohms;
+      if (iac === undefined && vac !== undefined) iac = vac / ohms;
+    }
+    // a part given only AC values has no DC part, and one given only DC values no AC part
+    if (v === undefined && vac !== undefined) v = 0;
+    if (vac === undefined && v !== undefined) vac = 0;
+    if (i === undefined && iac !== undefined) i = 0;
+    if (iac === undefined && i !== undefined) iac = 0;
+    return { v, i, vac, iac, ohms };
+  }
+
+  /** Resistance between a part's ends (Infinity: open; 'source': cannot be measured; undefined: not known). */
+  function resistanceOf(p, e) {
+    switch (p.kind) {
+      case 'resistor': case 'lamp': return e.ohms;
+      case 'switch': return p.closed ? 0 : Infinity;
+      case 'capacitor': case 'diode': return Infinity;
+      case 'inductor': return e.ohms !== undefined ? e.ohms : 0;
+      case 'meter': return /A/.test(p.letter) && !/V/.test(p.letter) ? 0 : Infinity;
+      case 'source': return 'source';
+      default: return undefined;
+    }
+  }
+
+  function UF(n) {
+    const pa = new Int32Array(n);
+    for (let i = 0; i < n; i++) pa[i] = i;
+    const find = (x) => {
+      while (pa[x] !== x) x = pa[x] = pa[pa[x]];
+      return x;
+    };
+    return { find, union: (a, b) => { a = find(a); b = find(b); if (a !== b) pa[a] = b; } };
+  }
+
+  /** Cut the stretches of a segment that run along a part (between its terminals) or through a bulb. */
+  function cutSeg(s, cuts, tol) {
+    const dx = s.x2 - s.x1, dy = s.y2 - s.y1;
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-6) return [];
+    const ux = dx / L, uy = dy / L;
+    let keep = [[0, L]];
+    cuts.forEach(([a, b]) => {
+      const off = (p) => Math.abs(-(p[0] - s.x1) * uy + (p[1] - s.y1) * ux);
+      if (off(a) > tol || off(b) > tol) return;
+      const ta = (a[0] - s.x1) * ux + (a[1] - s.y1) * uy, tb = (b[0] - s.x1) * ux + (b[1] - s.y1) * uy;
+      const lo = Math.min(ta, tb), hi = Math.max(ta, tb);
+      if (hi <= 0 || lo >= L) return;
+      const next = [];
+      keep.forEach(([p, q]) => {
+        if (hi <= p || lo >= q) return next.push([p, q]);
+        if (lo > p) next.push([p, lo]);
+        if (hi < q) next.push([hi, q]);
+      });
+      keep = next;
+    });
+    return keep.filter(([p, q]) => q - p > 0.5).map(([p, q]) => ({ x1: s.x1 + ux * p, y1: s.y1 + uy * p, x2: s.x1 + ux * q, y2: s.y1 + uy * q, w: s.w }));
+  }
+
+  /** Nodes of the circuit a canvas drew in its latest pass (cached while its geometry stays the same). */
+  function topology(cv) {
+    const parts = cv.__elHits || [], wires = cv.__elWires || [], gnds = cv.__elGnds || [];
+    const k = kOf(cv);
+    const r1 = (x) => Math.round(x * 2);
+    let sig = k.toFixed(3) + '|';
+    parts.forEach((p) => (sig += p.kind + (p.a ? r1(p.a[0]) + ',' + r1(p.a[1]) + ',' + r1(p.b[0]) + ',' + r1(p.b[1]) : r1(p.cx) + ',' + r1(p.cy)) + ';'));
+    sig += '|';
+    wires.forEach((w) => (sig += w.pts.map((q) => r1(q[0]) + ',' + r1(q[1])).join(' ') + ';'));
+    sig += '|';
+    gnds.forEach((gd) => (sig += r1(gd.x) + ',' + r1(gd.y) + ';'));
+    if (cv.__mmTopo && cv.__mmTopo.sig === sig) return cv.__mmTopo;
+
+    const tol = 2.4 * k;
+    let segs = [];
+    wires.forEach((w, wi) => {
+      for (let j = 1; j < w.pts.length; j++) segs.push({ x1: w.pts[j - 1][0], y1: w.pts[j - 1][1], x2: w.pts[j][0], y2: w.pts[j][1], w: wi });
+    });
+    // terminals: two-terminal parts know theirs; a bulb or meter symbol has them where its wires meet it
+    const ends = parts.map((p) => (p.a ? [p.a, p.b] : null));
+    const cuts = [];
+    parts.forEach((p, pi) => {
+      if (p.a) return cuts.push([p.a, p.b]);
+      if (p.kind !== 'lamp' && p.kind !== 'meter') return;
+      const r = (p.r || 12) * p.scale;
+      let pts = [];
+      segs.forEach((s) => [[s.x1, s.y1], [s.x2, s.y2]].forEach((q) => {
+        if (Math.hypot(q[0] - p.cx, q[1] - p.cy) <= r + 3 * tol) pts.push(q);
+      }));
+      if (pts.length < 2) {
+        // a wire drawn on through the symbol: its terminals are where the wire crosses the circle
+        segs.forEach((s) => {
+          const c = segDist(p.cx, p.cy, s);
+          const L = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+          if (c.d > r * 0.6 || !L) return;
+          const half = Math.sqrt(Math.max(0, r * r - c.d * c.d));
+          const ux = (s.x2 - s.x1) / L, uy = (s.y2 - s.y1) / L;
+          const tc = c.t * L;
+          if (tc - half < 0 || tc + half > L) return;
+          const a = [s.x1 + ux * (tc - half), s.y1 + uy * (tc - half)], b = [s.x1 + ux * (tc + half), s.y1 + uy * (tc + half)];
+          pts = [a, b];
+          if (!(p.kind === 'meter' && /A/.test(p.letter) && !/V/.test(p.letter))) cuts.push([a, b]);
+        });
+      }
+      if (pts.length < 2) return;
+      let A = null, B = null, bd = -1;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const d = dist(pts[i], pts[j]);
+        if (d > bd) { bd = d; A = pts[i]; B = pts[j]; }
+      }
+      if (bd < r) return;
+      // first terminal: the left one (the top one of a vertical pair)
+      const swap = Math.abs(A[0] - B[0]) > Math.abs(A[1] - B[1]) ? A[0] > B[0] : A[1] > B[1];
+      ends[pi] = swap ? [B, A] : [A, B];
+    });
+    segs = segs.flatMap((s) => cutSeg(s, cuts, tol));
+
+    const nS = segs.length, nP = parts.length;
+    const GND = nS + 2 * nP;
+    const uf = UF(GND + 1);
+    const box = segs.map((s) => [Math.min(s.x1, s.x2) - tol, Math.min(s.y1, s.y2) - tol, Math.max(s.x1, s.x2) + tol, Math.max(s.y1, s.y2) + tol]);
+    const inBox = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+    for (let i = 0; i < nS; i++) {
+      const a = segs[i];
+      for (let j = i + 1; j < nS; j++) {
+        const b = segs[j], A = box[i], B = box[j];
+        if (A[0] > B[2] || B[0] > A[2] || A[1] > B[3] || B[1] > A[3]) continue;
+        if ((inBox(B, a.x1, a.y1) && segDist(a.x1, a.y1, b).d <= tol) || (inBox(B, a.x2, a.y2) && segDist(a.x2, a.y2, b).d <= tol) ||
+          (inBox(A, b.x1, b.y1) && segDist(b.x1, b.y1, a).d <= tol) || (inBox(A, b.x2, b.y2) && segDist(b.x2, b.y2, a).d <= tol)) uf.union(i, j);
+      }
+    }
+    const termId = (pi, e) => nS + 2 * pi + e;
+    ends.forEach((e, pi) => {
+      if (!e) return;
+      e.forEach((pt, ei) => {
+        segs.forEach((s, si) => {
+          if (inBox(box[si], pt[0], pt[1]) && segDist(pt[0], pt[1], s).d <= tol) uf.union(termId(pi, ei), si);
+        });
+        ends.forEach((f, pj) => {
+          if (!f || pj <= pi) return;
+          f.forEach((q, ej) => dist(pt, q) <= tol && uf.union(termId(pi, ei), termId(pj, ej)));
+        });
+      });
+    });
+    gnds.forEach((gd) => {
+      const stem = { x1: gd.x, y1: gd.y, x2: gd.x2, y2: gd.y2 };
+      const gt = 1.6 * tol;
+      segs.forEach((s, si) => {
+        if (segDist(s.x1, s.y1, stem).d <= gt || segDist(s.x2, s.y2, stem).d <= gt || segDist(gd.x, gd.y, s).d <= gt) uf.union(si, GND);
+      });
+      ends.forEach((e, pi) => e && e.forEach((pt, ei) => segDist(pt[0], pt[1], stem).d <= gt && uf.union(termId(pi, ei), GND)));
+    });
+    const ids = new Map();
+    const node = (x) => {
+      const r = uf.find(x);
+      if (!ids.has(r)) ids.set(r, ids.size);
+      return ids.get(r);
+    };
+    const topo = {
+      sig, k, tol, segs, ends,
+      segNode: segs.map((s, si) => node(si)),
+      termNode: parts.map((p, pi) => (ends[pi] ? [node(termId(pi, 0)), node(termId(pi, 1))] : null)),
+      gnd: node(GND),
+    };
+    topo.nNodes = ids.size;
+    cv.__mmTopo = topo;
+    return topo;
+  }
+
+  /** The circuit as the meter sees it now: topology plus every part's values. */
+  function circuit(cv) {
+    const topo = topology(cv);
+    const parts = cv.__elHits || [], wires = cv.__elWires || [];
+    const info = partInfo(cv);
+    const E = parts.map((p, k) => elec(p, info[k] || {}));
+    const anchors = [];
+    topo.segs.forEach((s, si) => {
+      const w = wires[s.w];
+      if (w && (w.v !== undefined || w.vac !== undefined)) anchors.push({ node: topo.segNode[si], v: w.v, vac: w.vac });
+    });
+    return Object.assign({}, topo, { parts, info, E, anchors });
+  }
+
+  /** V(node) − V(from) for every node reachable from `from` through parts with a known DC voltage. */
+  function potentials(net, from, skip) {
+    const adj = new Map();
+    const add = (a, b, v) => {
+      if (a < 0 || b < 0 || a === b) return;
+      (adj.get(a) || adj.set(a, []).get(a)).push([b, -v]);
+      (adj.get(b) || adj.set(b, []).get(b)).push([a, v]);
+    };
+    net.parts.forEach((p, pi) => {
+      const tn = net.termNode[pi], v = net.E[pi].v;
+      if (tn && v !== undefined && pi !== skip) add(tn[0], tn[1], v); // V(a) − V(b) = v
+    });
+    net.anchors.forEach((an) => an.v !== undefined && add(an.node, net.gnd, an.v));
+    const pot = new Map([[from, 0]]);
+    const queue = [from];
+    while (queue.length) {
+      const n = queue.shift();
+      (adj.get(n) || []).forEach(([m, dv]) => {
+        // edge stored as [neighbour, V(neighbour) − V(n)]
+        if (!pot.has(m)) {
+          pot.set(m, pot.get(n) + dv);
+          queue.push(m);
+        }
+      });
+    }
+    return pot;
+  }
+
+  /* ------------------------------------------------------------ probing */
+  /** Where a probe dropped at (x, y) (device px) lands: on the end of a part, on a wire, or nowhere. */
+  function snapAt(net, x, y, preferEnds) {
+    const k = net.k;
+    let best = null, bd = (preferEnds ? 22 : 15) * k;
+    net.ends.forEach((e, pi) => e && e.forEach((pt, ei) => {
+      const d = dist(pt, [x, y]);
+      if (d < bd) {
+        bd = d;
+        best = { pi, end: ei };
+      }
+    }));
+    if (!best) {
+      // on a part's body: its nearer end
+      net.parts.forEach((p, pi) => {
+        const e = net.ends[pi];
+        if (!e || best) return;
+        const dx = x - p.cx, dy = y - p.cy;
+        if (Math.abs(dx * p.ux + dy * p.uy) <= p.half + 4 * k && Math.abs(-dx * p.uy + dy * p.ux) <= p.across + 4 * k) {
+          best = { pi, end: dist(e[0], [x, y]) <= dist(e[1], [x, y]) ? 0 : 1 };
+        }
+      });
+    }
+    if (best) {
+      const pt = net.ends[best.pi][best.end];
+      return { ref: { pi: best.pi, kind: net.parts[best.pi].kind, end: best.end, side: 0, last: pt }, x: pt[0], y: pt[1] };
+    }
+    let ws = null, wd = 12 * k;
+    net.segs.forEach((s) => {
+      const c = segDist(x, y, s);
+      if (c.d < wd) {
+        wd = c.d;
+        ws = c;
+      }
+    });
+    if (ws) return { x: ws.x, y: ws.y, wire: true };
+    return { x, y };
+  }
+
+  /** Where a probe is now and which node it touches. */
+  function resolve(pr, net, cv) {
+    const k = net.k;
+    if (pr.ref) {
+      const ok = (i) => net.parts[i] && net.parts[i].kind === pr.ref.kind && net.ends[i];
+      let pi = pr.ref.pi;
+      if (!ok(pi) || dist(net.ends[pi][pr.ref.end], pr.ref.last) > 60 * k) {
+        // the drawing changed: the same kind of part nearest to where that end was
+        pi = -1;
+        let bd = 60 * k;
+        net.parts.forEach((p, i) => {
+          if (!ok(i)) return;
+          const d = dist(net.ends[i][pr.ref.end], pr.ref.last);
+          if (d < bd) {
+            bd = d;
+            pi = i;
+          }
+        });
+      }
+      if (pi >= 0) {
+        pr.ref.pi = pi;
+        const e = net.ends[pi], t = e[pr.ref.end], o = e[1 - pr.ref.end];
+        pr.ref.last = t;
+        const L = dist(t, o) || 1;
+        const ux = (o[0] - t[0]) / L, uy = (o[1] - t[1]) / L;
+        const off = pr.ref.side * Math.min(10 * k, L * 0.3);
+        pr.at = { fx: t[0] / cv.width, fy: t[1] / cv.height };
+        return { x: t[0] + ux * off, y: t[1] + uy * off, node: net.termNode[pi][pr.ref.end], pi, end: pr.ref.end, side: pr.ref.side, ux, uy, tx: t[0], ty: t[1] };
+      }
+      pr.at = { fx: pr.ref.last[0] / cv.width, fy: pr.ref.last[1] / cv.height };
+      pr.ref = null;
+    }
+    const x = pr.at.fx * cv.width, y = pr.at.fy * cv.height;
+    let node = -1, bx = x, by = y, bd = 4 * k;
+    net.segs.forEach((s, si) => {
+      const c = segDist(x, y, s);
+      if (c.d < bd) {
+        bd = c.d;
+        node = net.segNode[si];
+        bx = c.x;
+        by = c.y;
+      }
+    });
+    if (node < 0) net.ends.forEach((e, pi) => e && e.forEach((pt, ei) => {
+      if (dist(pt, [x, y]) <= 4 * k) node = net.termNode[pi][ei];
+    }));
+    return { x: bx, y: by, node };
+  }
+
+  /** The reading for a mode with the probes where they are: {val, unit, msg, pi, err, off}. */
+  function measure(mode, R, B, net) {
+    const M = modeOf(mode);
+    if (mode === 'off') return { off: true, msg: 'off' };
+    const amps = mode === 'adc' || mode === 'aac';
+    if (R.node < 0 || B.node < 0) return { val: mode === 'ohm' ? Infinity : 0, msg: amps ? 'freeA' : 'free' };
+    const same = R.node === B.node;
+    const onePart = R.pi != null && R.pi === B.pi;
+    if (amps) {
+      if (onePart && R.end === B.end && R.side && B.side && R.side !== B.side) {
+        const q = mode === 'adc' ? net.E[R.pi].i : net.E[R.pi].iac;
+        if (q === undefined) return { val: null, msg: 'nodata', pi: R.pi };
+        const into = R.end === 0 ? q : -q; // current flowing into the part at this end
+        return { val: mode === 'aac' ? Math.abs(q) : R.side < 0 ? into : -into, msg: 'series', pi: R.pi };
+      }
+      if (same) return { val: 0, msg: 'wireA' };
+      return { err: true, msg: 'short' };
+    }
+    // the part between the two probes: the one both are on, else one whose ends are the two nodes
+    let pi = -1, sign = 1;
+    if (onePart && R.end !== B.end) {
+      pi = R.pi;
+      sign = R.end === 0 ? 1 : -1;
+    } else if (!same) {
+      net.termNode.forEach((tn, i) => {
+        if (pi >= 0 || !tn) return;
+        if (tn[0] === R.node && tn[1] === B.node) { pi = i; sign = 1; }
+        else if (tn[1] === R.node && tn[0] === B.node) { pi = i; sign = -1; }
+      });
+    }
+    if (mode === 'ohm') {
+      if (pi >= 0) {
+        const r = resistanceOf(net.parts[pi], net.E[pi]);
+        if (r === 'source') return { val: null, msg: 'ohmSource', pi };
+        if (r === undefined) return { val: null, msg: 'ohmUnknown', pi };
+        return { val: r, msg: 'ohm', pi };
+      }
+      if (same) return { val: 0, msg: 'wireOhm' };
+      return { val: null, msg: 'ohmNodes' };
+    }
+    if (same) return { val: 0, msg: 'wireV' };
+    const key = mode === 'vdc' ? 'v' : 'vac';
+    if (pi >= 0 && net.E[pi][key] !== undefined) {
+      return { val: mode === 'vac' ? Math.abs(net.E[pi][key]) : sign * net.E[pi][key], msg: 'across', pi };
+    }
+    if (mode === 'vdc') {
+      const pot = potentials(net, R.node);
+      if (pot.has(B.node)) return { val: -pot.get(B.node), msg: 'nodes' };
+    } else {
+      const ac = (n) => (n === net.gnd ? 0 : (net.anchors.find((an) => an.node === n && an.vac !== undefined) || {}).vac);
+      const a = ac(R.node), b = ac(B.node);
+      if (a !== undefined && b !== undefined && (a === 0 || b === 0)) return { val: Math.abs(a - b), msg: 'nodes' };
+    }
+    return { val: null, msg: 'nodata', pi: pi >= 0 ? pi : undefined };
+  }
+
+  /** "4.52", "V" style display, 3 significant figures with an SI prefix; OL when out of range. */
+  function display(val, unit) {
+    if (val === null || val === undefined) return { num: '- - - -', unit };
+    if (!isFinite(val)) return { num: 'OL', unit: unit === 'Ω' ? 'MΩ' : unit };
+    const a = Math.abs(val);
+    if (a < 1e-9) return { num: '0.00', unit };
+    const P = unit === 'Ω' ? [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm']] : [[1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+    let p = P[P.length - 1];
+    for (const q of P) if (a >= q[0] * 0.99995) { p = q; break; }
+    let n = a / p[0];
+    let s = n.toPrecision(3);
+    if (Number(s) >= 1000 && p !== P[0]) {
+      p = P[P.indexOf(p) - 1];
+      s = (a / p[0]).toPrecision(3);
+    }
+    if (/e/.test(s)) s = String(Math.round(Number(s)));
+    return { num: (val < 0 ? '−' : '') + s, unit: p[1] + unit };
+  }
+
+  const MSG = {
+    off: () => 'The meter is off. Turn the dial to V, A or Ω.',
+    free: () => 'Touch both probes to the circuit.',
+    freeA: () => 'To measure current, drop a probe on one end of a part: the meter goes in series with it.',
+    across: (n) => 'Across ' + n + ': the voltage between its two ends.',
+    nodes: () => 'The voltage between the two points the probes touch.',
+    wireV: () => 'Both probes touch the same wire, so there is no voltage between them.',
+    nodata: () => 'No reading here: this diagram gives the meter no value for this spot.',
+    ohm: (n) => 'The resistance of ' + n + '. A real meter measures it with the power off and the part out of the circuit.',
+    ohmSource: () => 'A meter cannot measure the resistance of a power source: switch the power off first.',
+    ohmUnknown: (n) => 'The diagram does not give the resistance of ' + n + '.',
+    ohmNodes: () => 'Put the probes on the two ends of one part to read its resistance.',
+    wireOhm: () => 'Both probes touch the same wire: almost no resistance.',
+    series: (n) => 'In series with ' + n + ': the current flowing through it.',
+    wireA: () => 'Both probes are on one wire, so no current goes through the meter. To measure current, drop a probe on one end of a part.',
+    short: () => 'Careful! An ammeter has almost no resistance, so across a part it makes a short circuit (a real meter would blow its fuse). Drop a probe on one end of a part to put the meter in series.',
+  };
+  const HINT = { free: 'Drag the probes onto the circuit', freeA: 'Drop a probe on the end of a part', short: 'Short circuit! Open me to see why', nodata: 'No reading here', ohmNodes: 'Probes on one part’s ends', ohmSource: 'Power source: no Ω reading', off: 'Off: open me to turn the dial' };
+
+  /* ------------------------------------------------------------------ UI */
+  const svgEl = (tag, attrs) => {
+    const e = document.createElementNS(SVGNS, tag);
+    Object.keys(attrs || {}).forEach((a) => e.setAttribute(a, attrs[a]));
+    return e;
+  };
+  const DC_SYM = '<svg class="mm-dc" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 2h12" stroke="currentColor" stroke-width="1.6"/><path d="M1 6.2h3M5.5 6.2h3M10 6.2h3" stroke="currentColor" stroke-width="1.4"/></svg>';
+  const DIAL_HTML = {
+    off: '<b>OFF</b>', vdc: '<b>V</b>' + DC_SYM, vac: '<b>V</b><i>~</i>', ohm: '<b>Ω</b>', adc: '<b>A</b>' + DC_SYM, aac: '<b>A</b><i>~</i>',
+  };
+  function probeSvg(color, edge) {
+    return '<svg viewBox="0 0 18 60" width="18" height="60" aria-hidden="true">' +
+      '<rect x="6" y="0" width="6" height="8" rx="2" fill="#4a4f57"/>' +
+      '<rect x="3" y="6" width="12" height="31" rx="5" fill="' + color + '" stroke="' + edge + '" stroke-width="1"/>' +
+      '<rect x="1.5" y="35" width="15" height="4.5" rx="2.2" fill="' + color + '" stroke="' + edge + '" stroke-width="1"/>' +
+      '<path d="M9 40v15" stroke="#c7ccd4" stroke-width="2.6" stroke-linecap="round"/><path d="M9 54.5v3.5" stroke="#8d949e" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  }
+  const TIP = { x: 15, y: 60 }; // where the probe's tip is inside its 30 × 64 box
+
+  /**
+   * Put a multimeter on a sim. opts: {wrap, stage, canvas, onClose}
+   * Returns {destroy(), setMode(id), toggleBig(), el, state()}.
+   */
+  MM.create = function (opts) {
+    const { wrap, stage } = opts;
+    let cv = opts.canvas || wrap.querySelector('canvas');
+    if (!cv || !stage) return null;
+    const saved = EL.store.get('meterMode');
+    const st = {
+      mode: MODES.some((m) => m.id === saved) ? saved : 'vdc',
+      big: false,
+      bx: null, by: null, sx: null, sy: null,
+      red: { at: null, ref: null }, black: { at: null, ref: null },
+      drag: null, last: null, lcdAt: 0, dirty: true, touched: false, lastAria: 0,
+    };
+
+    const layer = h('div.mm-layer');
+    const svg = svgEl('svg', { class: 'mm-svg', 'aria-hidden': 'true' });
+    const gBreak = svgEl('g', { class: 'mm-breaks' });
+    const leadOutline = [svgEl('path', { class: 'mm-lead-edge' }), svgEl('path', { class: 'mm-lead-edge' })];
+    const leads = [svgEl('path', { class: 'mm-lead mm-lead-red' }), svgEl('path', { class: 'mm-lead mm-lead-black' })];
+    const target = svgEl('circle', { class: 'mm-target', r: 8 });
+    const dots = [svgEl('circle', { class: 'mm-touch mm-touch-red', r: 3.2 }), svgEl('circle', { class: 'mm-touch mm-touch-black', r: 3.2 })];
+    svg.append(gBreak, leadOutline[0], leadOutline[1], leads[0], leads[1], dots[0], dots[1], target);
+    const probes = {
+      red: h('div.mm-probe.mm-probe-red', { role: 'img', 'aria-label': 'Red probe (+)', title: 'Red probe: drag it onto the circuit' }),
+      black: h('div.mm-probe.mm-probe-black', { role: 'img', 'aria-label': 'Black probe (COM)', title: 'Black probe: drag it onto the circuit' }),
+    };
+    probes.red.innerHTML = probeSvg('#d32f2f', '#7f1414');
+    probes.black.innerHTML = probeSvg('#25282d', '#000');
+
+    // the meter
+    const numEl = h('span.mm-num', '0.00');
+    const unit = h('span.mm-unit', 'V');
+    const tag = h('span.mm-tag', 'DC');
+    const lcd = h('div.mm-lcd', tag, h('span.mm-auto', 'AUTO'), h('span.mm-read', numEl, unit));
+    const modeLine = h('div.mm-modeline');
+    const status = h('p.mm-status', { 'aria-live': 'polite' });
+    const dial = h('div.mm-dial', { role: 'radiogroup', 'aria-label': 'Dial: what the meter measures' });
+    const knob = h('div.mm-knob', h('span.mm-pointer'));
+    dial.appendChild(knob);
+    const dialBtns = MODES.map((m, i) => {
+      const b = h('button.mm-pos', { type: 'button', role: 'radio', 'data-mode': m.id, 'aria-label': m.name, title: m.name, tabindex: '-1' });
+      b.innerHTML = DIAL_HTML[m.id];
+      const a = (ANG[i] * Math.PI) / 180;
+      b.style.left = 50 + 41 * Math.sin(a) + '%';
+      b.style.top = 50 - 41 * Math.cos(a) + '%';
+      b.addEventListener('click', () => setMode(m.id, true));
+      dial.appendChild(b);
+      return b;
+    });
+    dial.addEventListener('keydown', (e) => {
+      const i = MODES.findIndex((m) => m.id === st.mode);
+      const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      setMode(MODES[(i + d + MODES.length) % MODES.length].id, true);
+    });
+    const connect = h('select.mm-connect-sel', { 'aria-label': 'Put the probes on a part' });
+    const connectRow = h('label.mm-connect', h('span', 'Probes on'), connect);
+    connect.addEventListener('change', () => {
+      const [pi] = connect.value.split(':').map(Number);
+      connect.value = '';
+      if (!isFinite(pi) || !st.net || !st.net.ends[pi]) return;
+      const kind = st.net.parts[pi].kind;
+      const at = (end, side) => ({ ref: { pi, kind, end, side, last: st.net.ends[pi][end] }, at: null });
+      const amps = st.mode === 'adc' || st.mode === 'aac';
+      Object.assign(st.red, amps ? at(0, -1) : at(0, 0));
+      Object.assign(st.black, amps ? at(0, 1) : at(1, 0));
+      st.dirty = st.touched = true;
+    });
+    const shrink = h('button.mm-shrink', { type: 'button', 'aria-label': 'Make the meter small again', title: 'Make the meter small again' }, '×');
+    shrink.addEventListener('click', () => toggleBig(false));
+    const jackR = h('span.mm-jack.mm-jack-red', { title: 'VΩA' });
+    const jackB = h('span.mm-jack.mm-jack-black', { title: 'COM' });
+    const body = h('div.mm-body', { tabindex: '0', role: 'group', 'aria-roledescription': 'multimeter', title: 'Double-click to enlarge and turn the dial' },
+      h('div.mm-brand', h('span', 'DMM'), shrink),
+      lcd, modeLine, status, dial, connectRow,
+      h('div.mm-jacks', h('span.mm-jack-wrap', jackB, h('small', 'COM')), h('span.mm-jack-wrap', jackR, h('small', 'VΩA'))));
+    const hint = h('div.mm-hint');
+    layer.append(svg, probes.black, probes.red, body, hint);
+    stage.appendChild(layer);
+
+    /* ---------------------------------------------------------- state */
+    function setMode(id, user) {
+      const prev = st.mode;
+      st.mode = id;
+      EL.store.set('meterMode', id);
+      dialBtns.forEach((b) => {
+        const on = b.dataset.mode === id;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      knob.style.transform = 'rotate(' + ANG[MODES.findIndex((m) => m.id === id)] + 'deg)';
+      const M = modeOf(id);
+      modeLine.textContent = M.short;
+      body.classList.toggle('mm-is-off', id === 'off');
+      // leaving current: probes that were either side of a break stay there, now both on one node
+      if (user && prev !== id) {
+        const on = dialBtns.find((b) => b.dataset.mode === id);
+        if (on && st.big && document.activeElement && document.activeElement.closest && document.activeElement.closest('.mm-dial')) on.focus();
+      }
+      st.dirty = true;
+    }
+    function toggleBig(on) {
+      on = on == null ? !st.big : on;
+      if (on === st.big) return;
+      st.big = on;
+      if (on) {
+        st.sx = st.bx;
+        st.sy = st.by;
+      } else if (st.sx != null) {
+        st.bx = st.sx;
+        st.by = st.sy;
+      }
+      body.classList.toggle('mm-big', on);
+      layer.classList.toggle('mm-layer-big', on);
+      body.setAttribute('title', on ? 'Turn the dial; double-click to make the meter small' : 'Double-click to enlarge and turn the dial');
+      if (on) fillConnect();
+      st.dirty = true;
+      place(true);
+      if (on) {
+        const sel = dialBtns.find((b) => b.dataset.mode === st.mode);
+        if (sel) setTimeout(() => sel.focus(), 0);
+      } else body.focus();
+    }
+    function fillConnect() {
+      connect.innerHTML = '';
+      connect.appendChild(h('option', { value: '' }, 'choose a part…'));
+      const net = st.net;
+      if (!net) return;
+      const seen = new Set();
+      net.parts.forEach((p, pi) => {
+        if (!net.ends[pi] || p.kind === 'meter') return;
+        const inf = net.info[pi] || {};
+        const label = (inf.name ? namePlain(inf.name) + ' (' + kindName(p) + ')' : kindName(p)) + '';
+        let text = label, n = 2;
+        while (seen.has(text)) text = label + ' ' + n++;
+        seen.add(text);
+        connect.appendChild(h('option', { value: pi + ':' + p.kind }, text));
+      });
+      connectRow.hidden = connect.options.length <= 1;
+    }
+
+    /* --------------------------------------------------------- layout */
+    let lw = 0, lh = 0;
+    function place(force) {
+      const sr = stage.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+      const left = cr.left - sr.left - stage.clientLeft, top = cr.top - sr.top - stage.clientTop;
+      const W = cv.clientWidth, H = cv.clientHeight;
+      if (force || W !== lw || H !== lh || layer.__l !== left || layer.__t !== top) {
+        layer.style.left = left + 'px';
+        layer.style.top = top + 'px';
+        layer.style.width = W + 'px';
+        layer.style.height = H + 'px';
+        layer.__l = left;
+        layer.__t = top;
+        lw = W;
+        lh = H;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        svg.setAttribute('width', W);
+        svg.setAttribute('height', H);
+      }
+      // the meter: keep it inside the drawing, scaled down if the drawing is smaller than the big meter
+      const bw = body.offsetWidth, bh = body.offsetHeight;
+      const sc = st.big ? Math.min(1, (W - 8) / bw, (H - 8) / bh) : 1;
+      body.style.transform = sc < 1 ? 'scale(' + sc.toFixed(3) + ')' : '';
+      if (st.bx == null) {
+        st.bx = W - bw - 10;
+        st.by = 10;
+      }
+      st.bx = Math.max(4, Math.min(W - bw * sc - 4, st.bx));
+      st.by = Math.max(4, Math.min(H - bh * sc - 4, st.by));
+      body.style.left = st.bx + 'px';
+      body.style.top = st.by + 'px';
+      return { W, H };
+    }
+    function parkProbes(W, H) {
+      const bw = body.offsetWidth, bh = body.offsetHeight;
+      const y = Math.min(H - 8, st.by + bh + 74);
+      const k = cv.width / (W || 1);
+      st.black.at = { fx: (Math.max(20, st.bx + bw * 0.3) * k) / cv.width, fy: (y * k) / cv.height };
+      st.red.at = { fx: (Math.min(W - 20, st.bx + bw * 0.75) * k) / cv.width, fy: (y * k) / cv.height };
+    }
+    const jackPos = (j) => {
+      const lr = layer.getBoundingClientRect(), r = j.getBoundingClientRect();
+      return [r.left - lr.left + r.width / 2, r.top - lr.top + r.height / 2];
+    };
+
+    /* ------------------------------------------------------ each frame */
+    let raf = 0, dead = false;
+    function frame() {
+      raf = 0;
+      if (dead) return;
+      if (!wrap.isConnected) return destroy();
+      if (!cv.isConnected) {
+        cv = wrap.querySelector('canvas');
+        if (!cv) return destroy();
+      }
+      if (!document.hidden) {
+        try { render(); } catch (e) { console.error('Multimeter:', e); }
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function render() {
+      const { W, H } = place(false);
+      if (!W || !H) return;
+      const net = circuit(cv);
+      st.net = net;
+      const k = net.k;
+      if (!st.red.at && !st.red.ref) parkProbes(W, H);
+      const R = st.drag && st.drag.which === 'red' ? dragPos('red', net) : resolve(st.red, net, cv);
+      const B = st.drag && st.drag.which === 'black' ? dragPos('black', net) : resolve(st.black, net, cv);
+      // probes and leads (CSS px); the probes lean apart, more when their tips are close together
+      const close = Math.hypot(R.x - B.x, R.y - B.y) / k < 34;
+      [['red', R, 0, jackR], ['black', B, 1, jackB]].forEach(([which, P, i, jack]) => {
+        const x = P.x / k, y = P.y / k;
+        const el = probes[which];
+        const lean = (which === 'red' ? 1 : -1) * (close ? 34 : 12);
+        el.style.transform = 'translate(' + (x - TIP.x).toFixed(1) + 'px,' + (y - TIP.y).toFixed(1) + 'px) rotate(' + lean + 'deg)';
+        el.classList.toggle('mm-on', P.node >= 0);
+        const [jx, jy] = jackPos(jack);
+        const a = (lean * Math.PI) / 180, back = TIP.y - 3;
+        const tx = x + Math.sin(a) * back, ty = y - Math.cos(a) * back;
+        const sag = Math.min(90, 30 + Math.abs(ty - jy) * 0.25 + Math.abs(tx - jx) * 0.15);
+        const d = 'M' + jx.toFixed(1) + ' ' + jy.toFixed(1) + ' C' + jx.toFixed(1) + ' ' + (jy + sag).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + (ty - sag).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1);
+        leads[i].setAttribute('d', d);
+        leadOutline[i].setAttribute('d', d);
+        dots[i].setAttribute('cx', x.toFixed(1));
+        dots[i].setAttribute('cy', y.toFixed(1));
+        dots[i].style.display = P.node >= 0 ? '' : 'none';
+      });
+      // the meter opens the circuit where it is in series
+      const amps = st.mode === 'adc' || st.mode === 'aac';
+      const series = amps && R.pi != null && R.pi === B.pi && R.end === B.end && R.side && B.side && R.side !== B.side;
+      gBreak.innerHTML = '';
+      if (series) {
+        const ang = (Math.atan2(R.uy, R.ux) * 180) / Math.PI;
+        const g = svgEl('g', { transform: 'translate(' + (R.tx / k).toFixed(1) + ' ' + (R.ty / k).toFixed(1) + ') rotate(' + ang.toFixed(1) + ')' });
+        g.append(svgEl('rect', { x: -4.5, y: -7, width: 9, height: 14, class: 'mm-gap' }), svgEl('circle', { cx: -4.5, cy: 0, r: 2.3, class: 'mm-gap-end' }), svgEl('circle', { cx: 4.5, cy: 0, r: 2.3, class: 'mm-gap-end' }));
+        gBreak.appendChild(g);
+      }
+      // the reading
+      const res = measure(st.mode, R, B, net);
+      const now = performance.now();
+      if (st.dirty || now - st.lcdAt > 280) {
+        st.lcdAt = now;
+        st.dirty = false;
+        showReading(res, net);
+      }
+    }
+    function showReading(res, net) {
+      const M = modeOf(st.mode);
+      let txt;
+      if (res.off) txt = { num: '', unit: '' };
+      else if (res.err) txt = { num: 'Err', unit: '' };
+      else txt = display(res.val, M.unit);
+      numEl.textContent = txt.num;
+      unit.textContent = txt.unit;
+      tag.textContent = res.off ? '' : M.tag;
+      lcd.classList.toggle('mm-lcd-err', !!res.err);
+      const p = res.pi != null && res.pi >= 0 ? net.parts[res.pi] : null;
+      const inf = p ? net.info[res.pi] || {} : {};
+      const nm = p ? (inf.name ? nameHtml(inf.name) : 'the ' + kindName(p)) : '';
+      const html = (MSG[res.msg] || (() => ''))(nm);
+      if (status.__html !== html) {
+        status.innerHTML = html;
+        status.__html = html;
+      }
+      if (res.msg !== 'free' && res.msg !== 'freeA') st.touched = true;
+      const hk = (res.msg === 'free' || res.msg === 'freeA') && st.touched ? '' : HINT[res.msg] || '';
+      hint.textContent = hk;
+      hint.hidden = !hk || st.big;
+      if (!hint.hidden) {
+        // beside the meter, on the side with room, so it never hides the probes hanging below it
+        const hw = hint.offsetWidth;
+        const left = st.bx - hw - 8 >= 4 ? st.bx - hw - 8 : st.bx + body.offsetWidth + 8 + hw <= lw - 4 ? st.bx + body.offsetWidth + 8 : Math.max(4, st.bx);
+        hint.style.left = left + 'px';
+        hint.style.top = (left === Math.max(4, st.bx) && left !== st.bx - hw - 8 ? st.by + body.offsetHeight + 6 : st.by + 8) + 'px';
+      }
+      const now = performance.now();
+      if (now - st.lastAria > 1000) {
+        st.lastAria = now;
+        const plainName = p ? (inf.name ? namePlain(inf.name) : 'the ' + kindName(p)) : '';
+        const said = res.off ? 'off' : res.err ? 'error, short circuit' : txt.num.replace(/\s/g, '') + ' ' + txt.unit;
+        body.setAttribute('aria-label', 'Multimeter, ' + M.name + ': ' + said + (plainName ? ', ' + plainName : '') + '. ' + (st.big ? 'Use the dial below.' : 'Press Enter to enlarge it and turn the dial.'));
+      }
+    }
+
+    /* -------------------------------------------------------- dragging */
+    function dragPos(which, net) {
+      const d = st.drag;
+      const k = net.k;
+      const x = d.x * k, y = d.y * k;
+      const amps = st.mode === 'adc' || st.mode === 'aac';
+      const s = snapAt(net, x, y, amps);
+      d.snap = s;
+      if (s.ref || s.wire) {
+        target.setAttribute('cx', (s.x / k).toFixed(1));
+        target.setAttribute('cy', (s.y / k).toFixed(1));
+        target.style.display = '';
+      } else target.style.display = 'none';
+      return { x, y, node: -1 };
+    }
+    function startDrag(which, e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const el = probes[which];
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+      const lr = layer.getBoundingClientRect();
+      const net = st.net;
+      const P = net ? resolve(st[which], net, cv) : { x: 0, y: 0 };
+      const k = net ? net.k : 1;
+      const px = e.clientX - lr.left, py = e.clientY - lr.top;
+      st.drag = { which, dx: P.x / k - px, dy: P.y / k - py, x: P.x / k, y: P.y / k, moved: false, id: e.pointerId };
+      el.classList.add('mm-dragging');
+    }
+    function moveDrag(e) {
+      const d = st.drag;
+      if (!d || e.pointerId !== d.id) return;
+      const lr = layer.getBoundingClientRect();
+      d.x = Math.max(2, Math.min(lw - 2, e.clientX - lr.left + d.dx));
+      d.y = Math.max(2, Math.min(lh - 2, e.clientY - lr.top + d.dy));
+      d.moved = true;
+    }
+    function endDrag(e) {
+      const d = st.drag;
+      if (!d || e.pointerId !== d.id) return;
+      probes[d.which].classList.remove('mm-dragging');
+      target.style.display = 'none';
+      st.drag = null;
+      const net = st.net;
+      if (!net || !d.moved) return;
+      const k = net.k;
+      const s = d.snap || snapAt(net, d.x * k, d.y * k, false);
+      const pr = st[d.which], other = st[d.which === 'red' ? 'black' : 'red'];
+      if (s.ref) {
+        const amps = st.mode === 'adc' || st.mode === 'aac';
+        pr.ref = s.ref;
+        if (amps) {
+          // in series: this probe on the wire's side of the break, the other on the part's side
+          pr.ref.side = -1;
+          other.ref = Object.assign({}, s.ref, { side: 1, last: s.ref.last });
+        } else if (other.ref && other.ref.pi === s.ref.pi && other.ref.end === s.ref.end) {
+          other.ref.side = 1;
+          pr.ref.side = -1;
+        } else if (other.ref && other.ref.side) other.ref.side = 0;
+      } else {
+        pr.ref = null;
+        if (other.ref && other.ref.side) other.ref.side = 0;
+      }
+      pr.at = { fx: s.x / cv.width, fy: s.y / cv.height };
+      st.dirty = st.touched = true;
+    }
+    ['red', 'black'].forEach((which) => {
+      const el = probes[which];
+      el.addEventListener('pointerdown', (e) => startDrag(which, e));
+      el.addEventListener('pointermove', moveDrag);
+      el.addEventListener('pointerup', endDrag);
+      el.addEventListener('pointercancel', endDrag);
+      el.addEventListener('dblclick', (e) => e.stopPropagation());
+    });
+
+    // moving the meter, enlarging it
+    let bodyDrag = null, lastTap = null;
+    body.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, select, label, .mm-dial') || e.button > 0) return;
+      bodyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: st.bx, by: st.by, moved: false };
+      try { body.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    });
+    body.addEventListener('pointermove', (e) => {
+      if (!bodyDrag || e.pointerId !== bodyDrag.id) return;
+      const dx = e.clientX - bodyDrag.x, dy = e.clientY - bodyDrag.y;
+      if (!bodyDrag.moved && Math.hypot(dx, dy) < 4) return;
+      bodyDrag.moved = true;
+      st.bx = bodyDrag.bx + dx;
+      st.by = bodyDrag.by + dy;
+      place(false);
+    });
+    const endBody = (e) => {
+      if (!bodyDrag || e.pointerId !== bodyDrag.id) return;
+      const moved = bodyDrag.moved;
+      bodyDrag = null;
+      if (st.big && moved) {
+        st.sx = null;
+      }
+      if (e.type === 'pointerup' && e.pointerType === 'touch' && !moved) {
+        const now = Date.now();
+        const near = lastTap && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
+        lastTap = near ? null : { t: now, x: e.clientX, y: e.clientY };
+        if (near) gestureToggle();
+      }
+    };
+    // a double-tap can also arrive as a double-click: one gesture, one change
+    let toggledAt = 0;
+    function gestureToggle() {
+      const now = Date.now();
+      if (now - toggledAt < 500) return;
+      toggledAt = now;
+      toggleBig();
+    }
+    body.addEventListener('pointerup', endBody);
+    body.addEventListener('pointercancel', endBody);
+    body.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      if (e.target.closest('button, select, label, .mm-dial')) return;
+      gestureToggle();
+    });
+    body.addEventListener('keydown', (e) => {
+      if (e.target !== body) {
+        if (e.key === 'Escape' && st.big) {
+          e.stopPropagation();
+          toggleBig(false);
+        }
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleBig();
+      } else if (e.key === 'Escape' && st.big) {
+        e.stopPropagation();
+        toggleBig(false);
+      }
+    });
+    // a pointer pressed on the meter or the probes is not a press on the diagram underneath
+    [body, hint].forEach((el) => el.addEventListener('pointerup', (e) => e.stopPropagation()));
+
+    function destroy() {
+      if (dead) return;
+      dead = true;
+      if (raf) cancelAnimationFrame(raf);
+      layer.remove();
+      if (opts.onClose) opts.onClose();
+    }
+
+    setMode(st.mode, false);
+    place(true);
+    raf = requestAnimationFrame(frame);
+    if (!EL.store.get('meterTip')) {
+      EL.store.set('meterTip', 1);
+      const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      EL.ui.toast('Drag the red and black probes onto the circuit. ' + (touch ? 'Double-tap' : 'Double-click') + ' the meter to switch between volts, amps and ohms.', 'info', 6500);
+    }
+    return {
+      el: layer,
+      destroy,
+      setMode: (id) => setMode(id, false),
+      toggleBig,
+      state: () => ({ mode: st.mode, big: st.big, lcd: (numEl.textContent + ' ' + unit.textContent).trim(), status: status.textContent }),
+    };
+  };
+
+  // for tests
+  MM._ = { topology, circuit, measure, snapAt, resolve, display, nameIn, elec, partInfo, potentials, kindName, namePlain };
+})();

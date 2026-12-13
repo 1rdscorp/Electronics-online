@@ -88,9 +88,7 @@
     const total = widths.reduce((a, b) => a + b, 0);
     let sx = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
     const base = o.baseline || 'middle';
-    if (EL.settings && EL.settings.get('parts') === 'real' && g.canvas) {
-      noteLabel(g, text, sx + total / 2, base === 'middle' ? y : base === 'top' ? y + size * 0.6 : y - size * 0.4);
-    }
+    if (g.canvas) noteLabel(g, text, sx + total / 2, base === 'middle' ? y : base === 'top' ? y + size * 0.6 : y - size * 0.4);
     if (o.bg) {
       const pad = o.pad == null ? 3 : o.pad;
       g.fillStyle = o.bg;
@@ -112,7 +110,14 @@
     return total;
   };
 
+  /** A wire through the points [[x, y], …]. o: {color, width, dash, v, vac}: v (vac) is the potential of
+   * this wire in volts (rms volts) above the circuit's 0 V, for the multimeter; give it only on a wire that
+   * is one node, not one drawn on through a part. */
   D.wire = function (g, pts, o = {}) {
+    strokeWire(g, pts, o);
+    noteWire(g, pts, o);
+  };
+  function strokeWire(g, pts, o) {
     g.save();
     g.strokeStyle = o.color || T().wire;
     g.lineWidth = o.width || 2.5;
@@ -123,7 +128,7 @@
     pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
     g.stroke();
     g.restore();
-  };
+  }
 
   D.dot = function (g, x, y, r = 3, color) {
     g.save();
@@ -239,15 +244,15 @@
     const b = Math.max(Math.min(len, L), Math.min(len, minLen || 0));
     const lead = (L - b) / 2;
     if (lead > 0) {
-      D.wire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
-      D.wire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], o);
+      strokeWire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
+      strokeWire(g, [[x2 - Math.cos(ang) * lead, y2 - Math.sin(ang) * lead], [x2, y2]], o);
     }
     g.save();
     g.translate(x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead);
     g.rotate(ang);
     body(b);
     g.restore();
-    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang, b };
+    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang, b, x1, y1, x2, y2 };
   }
   function labelNear(g, m, o, offset = 18) {
     if (!o.label) return;
@@ -284,20 +289,35 @@
   }
   D.realParts = real;
 
-  /* Hit areas of the parts a learner can double-click in real mode to change (js/engines/parts.js):
-   * resistors and sources. Kept on the canvas in device pixels, for the latest drawing pass only (a pass
-   * is everything drawn in one task, such as one animation frame). Each is a box centred on (cx, cy),
-   * `half` long along the unit vector (ux, uy) and `across` wide on each side of it. */
-  function pass(c) {
-    if (c.__elHitOpen) return;
+  /* What a canvas drew in its latest drawing pass (a pass is everything drawn in one task, such as one
+   * animation frame, or since the canvas was last cleared), kept on the canvas in device pixels:
+   *   __elHits   every part: a box centred on (cx, cy), `half` long along the unit vector (ux, uy) and
+   *              `across` wide on each side, its terminals a and b (where its wires meet it), its label,
+   *              value and electrical values (v, i, vac, iac). edit: true for the parts a learner can
+   *              double-click in real mode to change (resistors and sources, js/engines/parts.js).
+   *   __elWires  every wire drawn with D.wire: {pts, v, vac}
+   *   __elGnds   ground symbols: {x, y, x2, y2} (the stem)
+   *   __elLabels texts drawn with D.label, so a part can be named from the text beside it
+   * The multimeter (js/engines/meter.js) builds the circuit's nodes from these. */
+  function fresh(c) {
     c.__elHits = [];
     c.__elLabels = [];
+    c.__elWires = [];
+    c.__elGnds = [];
     c.__elHitOpen = true;
+    c.__elPass = (c.__elPass || 0) + 1;
     Promise.resolve().then(() => (c.__elHitOpen = false));
   }
+  function pass(c) {
+    if (!c.__elHitOpen) fresh(c);
+  }
+  /** Start a new drawing pass on a canvas (the sim host calls it when a canvas is cleared). */
+  D._fresh = (c) => c && fresh(c);
+  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : undefined);
+  const canRecord = (g) => g && g.canvas && g.canvas.isConnected && typeof g.getTransform === 'function';
   function mark(g, kind, m, half, across, o, extra) {
-    const c = g && g.canvas;
-    if (!c || !c.isConnected || typeof g.getTransform !== 'function') return;
+    if (!canRecord(g)) return;
+    const c = g.canvas;
     pass(c);
     const M = g.getTransform();
     const ux0 = Math.cos(m.ang), uy0 = Math.sin(m.ang);
@@ -305,20 +325,38 @@
     const sc = Math.hypot(ux, uy) || 1;
     ux /= sc;
     uy /= sc;
+    const at = (x, y) => [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f];
     c.__elHits.push(Object.assign({
       kind, cx: M.a * m.mx + M.c * m.my + M.e, cy: M.b * m.mx + M.d * m.my + M.f, ux, uy,
-      half: half * sc, across: across * sc, scale: sc, label: o.label, value: o.value, ohms: o.ohms, volts: o.volts, amps: o.amps,
+      half: half * sc, across: across * sc, scale: sc, label: o.label, value: o.value, ohms: typeof o.ohms === 'number' && o.ohms >= 0 ? o.ohms : undefined, volts: num(o.volts), amps: num(o.amps),
+      a: m.x1 != null ? at(m.x1, m.y1) : null, b: m.x1 != null ? at(m.x2, m.y2) : null,
+      v: num(o.v), i: num(o.i), vac: num(o.vac), iac: num(o.iac), flip: !!o.flip, closed: !!o.closed,
     }, extra || {}));
   }
-  /* Texts drawn in real mode, in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ")
-   * beside it with D.label instead of passing them to the part, and the part editor reads them there. */
+  /* Texts drawn in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ") beside it
+   * with D.label instead of passing them to the part; the part editor and the meter read them there. */
   function noteLabel(g, text, x, y) {
+    if (!canRecord(g)) return;
     const c = g.canvas;
-    if (!c || !c.isConnected || typeof g.getTransform !== 'function') return;
     pass(c);
     if (c.__elLabels.length > 400) return;
     const M = g.getTransform();
     c.__elLabels.push({ text: String(text), x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f });
+  }
+  function noteWire(g, pts, o) {
+    if (!canRecord(g) || !pts || pts.length < 2) return;
+    const c = g.canvas;
+    pass(c);
+    if (c.__elWires.length > 600) return;
+    const M = g.getTransform();
+    c.__elWires.push({ pts: pts.map((p) => [M.a * p[0] + M.c * p[1] + M.e, M.b * p[0] + M.d * p[1] + M.f]), v: num(o.v), vac: num(o.vac) });
+  }
+  function noteGround(g, x, y) {
+    if (!canRecord(g)) return;
+    const c = g.canvas;
+    pass(c);
+    const M = g.getTransform();
+    c.__elGnds.push({ x: M.a * x + M.c * (y - 8) + M.e, y: M.b * x + M.d * (y - 8) + M.f, x2: M.a * x + M.c * y + M.e, y2: M.b * x + M.d * y + M.f });
   }
 
   const BAND = ['#1b1b1b', '#7a3e1c', '#d32f2f', '#f07c12', '#f6c21c', '#2e8b3a', '#1f5fc8', '#7e3fb0', '#8f8f8f', '#f4f4f4'];
@@ -864,7 +902,7 @@
       g.lineTo(b, 0);
       g.stroke();
     }, o);
-    if (R) mark(g, 'resistor', m, m.b * 0.42, 10, o);
+    mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10, o, { edit: R });
     labelNear(g, m, o, 20);
     return m;
   };
@@ -898,6 +936,7 @@
         }
       }
     }, o);
+    mark(g, 'capacitor', m, Math.max(6, m.b / 2), o.plate || 15, o);
     labelNear(g, m, o, 24);
     return m;
   };
@@ -921,6 +960,7 @@
         g.stroke();
       }
     }, o);
+    mark(g, 'inductor', m, m.b / 2, 10, o);
     labelNear(g, m, o, 22);
     return m;
   };
@@ -957,6 +997,7 @@
         }
       }
     }, o);
+    mark(g, 'diode', m, m.b / 2, 12, o, { led: !!o.led, zener: !!o.zener });
     labelNear(g, m, o, 22);
     return m;
   };
@@ -982,6 +1023,7 @@
         g.stroke();
       }
     }, o);
+    mark(g, 'switch', m, m.b / 2, 12, o);
     labelNear(g, m, o, 20);
     return m;
   };
@@ -1016,7 +1058,8 @@
       g.textBaseline = 'middle';
       g.fillText('+', flip ? b + 9 : -9, -15);
     }, o, R ? ext + 6 : 0);
-    if (R) mark(g, 'source', { mx: m.mx, my: m.my, ang: 0 }, SUPPLY.hw, SUPPLY.hh, o, { type: 'dc' });
+    if (R) mark(g, 'source', Object.assign({}, m, { ang: 0 }), SUPPLY.hw, SUPPLY.hh, o, { type: 'dc', edit: true });
+    else mark(g, 'source', m, Math.max(9, m.b / 2), 17, o, { type: 'dc' });
     labelNear(g, m, o, 30);
     return m;
   };
@@ -1043,7 +1086,8 @@
       }
       g.stroke();
     }, o);
-    if (R) mark(g, 'source', { mx: m.mx, my: m.my, ang: 0 }, r + 7, r + 2, o, { type: 'ac' });
+    if (R) mark(g, 'source', Object.assign({}, m, { ang: 0 }), r + 7, r + 2, o, { type: 'ac', edit: true });
+    else mark(g, 'source', m, r, r, o, { type: 'ac' });
     labelNear(g, m, o, r + 14);
     return m;
   };
@@ -1074,7 +1118,7 @@
       g.closePath();
       g.fill();
     }, o);
-    if (R) mark(g, 'source', m, r, r, o, { type: 'current' });
+    mark(g, 'source', m, r, r, o, { type: 'current', edit: R });
     labelNear(g, m, o, r + 14);
     return m;
   };
@@ -1126,6 +1170,7 @@
   };
 
   D.ground = function (g, x, y, o = {}) {
+    noteGround(g, x, y);
     g.save();
     g.strokeStyle = o.color || T().wire;
     g.lineWidth = 2.5;
@@ -1141,6 +1186,8 @@
   /** Lamp with glow; brightness 0..1. */
   D.lamp = function (g, x, y, r, brightness = 0, o = {}) {
     const t = T();
+    // its terminals are where the wires meet the bulb: the meter finds them
+    mark(g, 'lamp', { mx: x, my: y, ang: 0 }, r, r, o, { r });
     if (real(g)) return RP.lamp(g, x, y, r, brightness, o);
     g.save();
     if (brightness > 0.02) {
@@ -1171,6 +1218,7 @@
   D.meterSymbol = function (g, x, y, letter, o = {}) {
     const t = T();
     const r = o.r || 15;
+    mark(g, 'meter', { mx: x, my: y, ang: 0 }, r, r, o, { r, letter: String(letter) });
     if (real(g)) return RP.meter(g, x, y, letter, o, r);
     g.save();
     g.fillStyle = t.simBg;

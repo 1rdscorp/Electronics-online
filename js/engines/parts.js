@@ -79,6 +79,7 @@
     const pad = 5 * kx;
     let best = null, bestD = Infinity;
     hits.forEach((t) => {
+      if (!t.edit) return;
       const dx = px - t.cx, dy = py - t.cy;
       const along = Math.abs(dx * t.ux + dy * t.uy), across = Math.abs(-dx * t.uy + dy * t.ux);
       if (along <= t.half + pad && across <= t.across + pad) {
@@ -149,7 +150,9 @@
       });
       if (best >= 0) near[best].push({ text: l.text, d: bd });
     });
+    // every part drawn takes the texts nearest to it; only the parts a learner can change are analysed
     const res = hits.map(({ t }, k) => {
+      if (!t.edit) return null;
       const unit = unitOf(t);
       const lead = unit === 'Ω' ? /^R/ : unit === 'A' ? /^I/ : /^[VE]/;
       const texts = (t.label ? [{ text: String(t.label) }] : []).concat(near[k].sort((a, b) => a.d - b.d));
@@ -165,7 +168,7 @@
         });
       });
       return { hit: t, unit, name, nc: name ? canon(name) : '', value, ctl: null, how: '' };
-    });
+    }).filter(Boolean);
     const pools = {};
     const ctlsOf = (unit) => pools[unit] || (pools[unit] = controls(wrap, unit));
     const otherName = (r, c) => r.nc && c.names.length && !c.names.includes(r.nc);

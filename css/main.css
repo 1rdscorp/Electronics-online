@@ -480,8 +480,83 @@ p.pe-ctl { margin: 12px 0 0; }
 @media (max-width: 420px) { .pe-sw { width: 27px; height: 27px; } }
 :root[data-theme=dark] .pe-sw { border-color: rgba(255, 255, 255, .4); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sepia]) .pe-sw { border-color: rgba(255, 255, 255, .4); } }
+/* the multimeter a learner brings to a circuit (js/engines/meter.js) */
+.sim-meter-btn { display: inline-flex; align-items: center; gap: 5px; flex: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); font: 500 .8rem var(--font-body); padding: 0 10px 0 7px; min-height: 34px; border-radius: 9px; cursor: pointer; }
+.sim-meter-btn[hidden] { display: none; }
+.sim-meter-btn .icon { width: 17px; height: 17px; }
+.sim-meter-btn:hover { border-color: var(--accent); }
+.sim-meter-btn[aria-pressed=true] { background: #ffd84f; color: #3a2c00; border-color: #c99a00; font-weight: 600; }
+.sim-meter-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mm-layer { position: absolute; z-index: 5; pointer-events: none; }
+.mm-layer-big { z-index: 6; }
+.mm-svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.mm-lead { fill: none; stroke-width: 3; stroke-linecap: round; }
+.mm-lead-red { stroke: #d32f2f; }
+.mm-lead-black { stroke: #26292e; }
+.mm-lead-edge { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 5.5; stroke-linecap: round; }
+.mm-target { fill: rgba(255, 216, 79, .25); stroke: #c99a00; stroke-width: 2.5; stroke-dasharray: 4 3; display: none; }
+.mm-touch { stroke: #fff; stroke-width: 1.4; }
+.mm-touch-red { fill: #d32f2f; }
+.mm-touch-black { fill: #26292e; }
+.mm-gap { fill: var(--c-sim-bg); }
+.mm-gap-end { fill: var(--c-sim-bg); stroke: var(--c-wire); stroke-width: 1.8; }
+.mm-probe { position: absolute; left: 0; top: 0; transform-origin: 15px 60px; width: 30px; height: 64px; display: flex; justify-content: center; align-items: flex-end; pointer-events: auto; cursor: grab; touch-action: none; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35)); }
+.mm-probe svg { display: block; margin-bottom: 2px; }
+.mm-probe.mm-dragging { cursor: grabbing; filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .4)); }
+.mm-body { position: absolute; left: 0; top: 0; width: 98px; padding: 6px 7px 7px; border-radius: 14px; background: linear-gradient(#ffdc5c, #e6a800); border: 1px solid #9a7300; box-shadow: 0 3px 10px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .5); pointer-events: auto; touch-action: none; cursor: move; user-select: none; -webkit-user-select: none; transform-origin: 0 0; color: #1d1d1d; font-family: var(--font-body); }
+.mm-body:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mm-brand { display: flex; align-items: center; justify-content: space-between; font: 700 .58rem var(--font-mono); letter-spacing: .1em; color: #5a4300; margin: 0 2px 3px; min-height: 12px; }
+.mm-shrink { display: none; align-items: center; justify-content: center; border: 0; background: #2b2f36; color: #ffd84f; width: 28px; height: 28px; border-radius: 50%; font: 700 1.05rem/1 var(--font-body); cursor: pointer; }
+.mm-shrink:focus-visible { outline: 3px solid #1f5fc8; outline-offset: 1px; }
+.mm-lcd { position: relative; background: #c9dcb4; border: 2px solid #2b2f36; border-radius: 6px; padding: 12px 5px 3px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); }
+.mm-tag, .mm-auto { position: absolute; top: 2px; font: 700 .52rem var(--font-mono); color: #2c3d22; }
+.mm-tag { left: 5px; }
+.mm-auto { right: 5px; opacity: .65; }
+.mm-read { display: flex; justify-content: flex-end; align-items: baseline; gap: 2px; color: #142010; min-height: 1.2rem; }
+.mm-num { font: 700 1.05rem/1.15 var(--font-mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mm-unit { font: 700 .66rem var(--font-mono); min-width: 1.6em; }
+.mm-lcd-err .mm-num { color: #b3261e; }
+.mm-is-off .mm-lcd { background: #a3b294; }
+.mm-modeline { margin: 4px 0 0; text-align: center; font: 700 .64rem var(--font-mono); background: #2b2f36; color: #ffd84f; border-radius: 5px; padding: 2px 0; }
+.mm-status, .mm-dial, .mm-connect { display: none; }
+.mm-jacks { display: flex; justify-content: space-around; margin-top: 5px; }
+.mm-jack-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.mm-jack-wrap small { font: 700 .48rem var(--font-mono); color: #4a3900; }
+.mm-jack { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1b1b1b; background: radial-gradient(#000 35%, #555 45%); }
+.mm-jack-red { border-color: #c62828; }
+.mm-hint { position: absolute; width: max-content; max-width: 170px; padding: 4px 8px; border-radius: 8px; background: rgba(28, 31, 36, .9); color: #fff; font: 600 .72rem/1.3 var(--font-body); text-align: center; pointer-events: none; }
+.mm-hint[hidden] { display: none; }
+.mm-body.mm-big { width: 256px; padding: 10px 12px 12px; cursor: default; }
+.mm-big .mm-brand { font-size: .72rem; margin-bottom: 6px; }
+.mm-big .mm-shrink { display: inline-flex; }
+.mm-big .mm-lcd { padding: 18px 10px 6px; }
+.mm-big .mm-read { min-height: 2.4rem; }
+.mm-big .mm-num { font-size: 2.05rem; }
+.mm-big .mm-unit { font-size: 1.05rem; }
+.mm-big .mm-tag, .mm-big .mm-auto { font-size: .7rem; top: 4px; }
+.mm-big .mm-tag { left: 8px; }
+.mm-big .mm-auto { right: 8px; }
+.mm-big .mm-modeline { display: none; }
+.mm-big .mm-status { display: block; margin: 8px 2px 2px; min-height: 4em; font: 500 .76rem/1.35 var(--font-body); color: #2c2200; }
+.mm-big .mm-dial { display: block; position: relative; width: 200px; height: 186px; margin: 0 auto; }
+.mm-knob { position: absolute; left: 50%; top: 50%; width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5f6570, #1f2228 70%); border: 3px solid #15171b; box-shadow: 0 3px 7px rgba(0, 0, 0, .4); transition: transform .25s ease; }
+.mm-pointer { position: absolute; left: 50%; top: 5px; width: 6px; height: 26px; margin-left: -3px; border-radius: 3px; background: #ffd84f; }
+.mm-pos { position: absolute; transform: translate(-50%, -50%); min-width: 44px; height: 36px; padding: 0 5px; border: 0; border-radius: 10px; background: transparent; color: #1d1d1d; display: inline-flex; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font: 700 .98rem var(--font-body); }
+.mm-pos b { font-weight: 800; }
+.mm-pos i { font-style: normal; font-weight: 800; font-size: 1.15em; }
+.mm-pos .mm-dc { width: 13px; height: 8px; }
+.mm-pos:hover { background: rgba(0, 0, 0, .12); }
+.mm-pos[aria-checked=true], .mm-pos[aria-checked=true]:hover { background: #2b2f36; color: #ffd84f; }
+.mm-pos:focus-visible { outline: 3px solid #1f5fc8; outline-offset: 1px; }
+.mm-big .mm-connect { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; font: 600 .76rem var(--font-body); color: #2c2200; }
+.mm-big .mm-connect[hidden] { display: none; }
+.mm-connect-sel { flex: 1; min-width: 0; font: 500 .8rem var(--font-body); padding: 5px 6px; border-radius: 7px; border: 1px solid #9a7300; background: #fff8dc; color: #1d1d1d; }
+.mm-big .mm-jacks { margin-top: 8px; }
+.mm-big .mm-jack { width: 18px; height: 18px; }
+.mm-big .mm-jack-wrap small { font-size: .62rem; }
+@media (prefers-reduced-motion: reduce) { .mm-knob { transition: none; } }
 /* phones: the switch takes a row of its own under the title */
-@media (max-width: 560px) { .sim-head { flex-wrap: wrap; row-gap: 6px; } .sim-head .sim-title { min-width: 50%; } .sim-parts { order: 5; } }
+@media (max-width: 560px) { .sim-head { flex-wrap: wrap; row-gap: 6px; } .sim-head .sim-title { min-width: 50%; } .sim-parts, .sim-meter-btn { order: 5; } }
 .sim-stage { position: relative; padding: 8px; }
 .sim-canvas { display: block; width: 100%; touch-action: none; }
 .sim-note { padding: 10px 16px; font-size: .93rem; border-top: 1px solid var(--line); background: var(--bg); min-height: 2.4em; }
