@@ -88,6 +88,9 @@
     const total = widths.reduce((a, b) => a + b, 0);
     let sx = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
     const base = o.baseline || 'middle';
+    if (EL.settings && EL.settings.get('parts') === 'real' && g.canvas) {
+      noteLabel(g, text, sx + total / 2, base === 'middle' ? y : base === 'top' ? y + size * 0.6 : y - size * 0.4);
+    }
     if (o.bg) {
       const pad = o.pad == null ? 3 : o.pad;
       g.fillStyle = o.bg;
@@ -244,7 +247,7 @@
     g.rotate(ang);
     body(b);
     g.restore();
-    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang };
+    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang, b };
   }
   function labelNear(g, m, o, offset = 18) {
     if (!o.label) return;
@@ -281,6 +284,43 @@
   }
   D.realParts = real;
 
+  /* Hit areas of the parts a learner can double-click in real mode to change (js/engines/parts.js):
+   * resistors and sources. Kept on the canvas in device pixels, for the latest drawing pass only (a pass
+   * is everything drawn in one task, such as one animation frame). Each is a box centred on (cx, cy),
+   * `half` long along the unit vector (ux, uy) and `across` wide on each side of it. */
+  function pass(c) {
+    if (c.__elHitOpen) return;
+    c.__elHits = [];
+    c.__elLabels = [];
+    c.__elHitOpen = true;
+    Promise.resolve().then(() => (c.__elHitOpen = false));
+  }
+  function mark(g, kind, m, half, across, o, extra) {
+    const c = g && g.canvas;
+    if (!c || !c.isConnected || typeof g.getTransform !== 'function') return;
+    pass(c);
+    const M = g.getTransform();
+    const ux0 = Math.cos(m.ang), uy0 = Math.sin(m.ang);
+    let ux = M.a * ux0 + M.c * uy0, uy = M.b * ux0 + M.d * uy0;
+    const sc = Math.hypot(ux, uy) || 1;
+    ux /= sc;
+    uy /= sc;
+    c.__elHits.push(Object.assign({
+      kind, cx: M.a * m.mx + M.c * m.my + M.e, cy: M.b * m.mx + M.d * m.my + M.f, ux, uy,
+      half: half * sc, across: across * sc, scale: sc, label: o.label, value: o.value, ohms: o.ohms, volts: o.volts, amps: o.amps,
+    }, extra || {}));
+  }
+  /* Texts drawn in real mode, in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ")
+   * beside it with D.label instead of passing them to the part, and the part editor reads them there. */
+  function noteLabel(g, text, x, y) {
+    const c = g.canvas;
+    if (!c || !c.isConnected || typeof g.getTransform !== 'function') return;
+    pass(c);
+    if (c.__elLabels.length > 400) return;
+    const M = g.getTransform();
+    c.__elLabels.push({ text: String(text), x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f });
+  }
+
   const BAND = ['#1b1b1b', '#7a3e1c', '#d32f2f', '#f07c12', '#f6c21c', '#2e8b3a', '#1f5fc8', '#7e3fb0', '#8f8f8f', '#f4f4f4'];
   const GOLD = '#c9a227', SILVER = '#c3c7cc';
   /** Colour code of a resistance, 2 significant figures: [digit, digit, power of ten], or null. */
@@ -296,6 +336,8 @@
     return [Math.floor(d / 10), d % 10, e];
   }
   D.resistorBands = bandsOf;
+  /** Colours of the colour code: digits 0–9, then gold and silver. */
+  D.bandColors = { digits: BAND, gold: GOLD, silver: SILVER };
   const multColor = (e) => (e === -1 ? GOLD : e === -2 ? SILVER : BAND[e]);
   /** Ceramic capacitor code ("104" = 10 × 10⁴ pF), or null. */
   function capCode(farads) {
@@ -323,6 +365,7 @@
     if (!m) return NaN;
     try { return EL.util.parseNum(m[1].replace(/μ/g, 'µ').replace(/K/g, 'k').trim() + ' ' + unit, unit); } catch (e) { return NaN; }
   }
+  D.partValue = valueOf;
   /** Text kept upright on a part drawn at an angle (the canvas is turned along the part). */
   function upright(g, text, x, y) {
     const m = g.getTransform();
@@ -373,6 +416,7 @@
   }
 
   /* Each painter draws one part along the x axis from 0 to b (the body), centred on y = 0. */
+  const SUPPLY = { hw: 17, hh: 13 };
   const RP = {
     resistor(g, b, o) {
       leads(g, b);
@@ -396,7 +440,7 @@
       let ohms = o.ohms;
       if (!(ohms > 0)) ohms = valueOf(o.value, 'Ω');
       if (!(ohms > 0)) ohms = valueOf(o.label, 'Ω');
-      const bd = bandsOf(ohms);
+      const bd = Array.isArray(o.bands) ? o.bands : bandsOf(ohms);
       const bw = Math.max(2.4, L * 0.075);
       const band = (x, color) => {
         const inCap = x - bw / 2 < x0 + cap * 0.8 || x + bw / 2 > x1 - cap * 0.8;
@@ -409,7 +453,7 @@
         band(x0 + L * 0.36, BAND[bd[1]]);
         band(x0 + L * 0.52, multColor(bd[2]));
       }
-      band(x0 + L * 0.8, GOLD);
+      band(x0 + L * 0.8, o.tolColor || GOLD);
       g.fillStyle = 'rgba(255,255,255,0.2)';
       g.fillRect(x0 + cap * 0.6, -Hm + 1.4, L - cap * 1.2, Hm * 0.42);
     },
@@ -598,30 +642,54 @@
       g.fill();
     },
 
-    /** Cylindrical cells in series; the + end of each faces x = 0 unless o.flip. */
-    battery(g, b, o, t) {
-      const cells = Math.max(1, Math.round(o.cells || 1)), flip = !!o.flip;
-      const cl = b / cells, r = 10;
-      for (let k = 0; k < cells; k++) {
-        const a = k * cl, z = a + cl;
-        const nub = Math.min(4, cl * 0.08);
-        const bA = flip ? a + 0.5 : a + nub, bZ = flip ? z - nub : z - 0.5;
-        g.fillStyle = shade(g, 3.6, '#f4f5f7', '#c3c8cf', '#868c94');
-        g.fillRect(flip ? z - nub : a, -3.6, nub, 7.2);
-        D.roundRect(g, bA, -r, bZ - bA, 2 * r, 2.5);
-        g.fillStyle = shade(g, r, '#43527a', '#1f2a44', '#10172a');
+    /** A small DC power supply, kept upright whatever the angle of its wires: a display with its voltage,
+     * a red + terminal at the x = 0 end (the other end with o.flip) and a black − terminal. */
+    supply(g, b, o, t, ang) {
+      leads(g, b);
+      const hw = SUPPLY.hw, hh = SUPPLY.hh, flip = !!o.flip;
+      g.translate(b / 2, 0);
+      g.rotate(-ang);
+      D.roundRect(g, -hw, -hh, 2 * hw, 2 * hh, 5);
+      const gr = g.createLinearGradient(0, -hh, 0, hh);
+      gr.addColorStop(0, '#5f6570');
+      gr.addColorStop(1, '#2a2e35');
+      g.fillStyle = gr;
+      g.fill();
+      outline(g, o, t.dark ? '#8d96a6' : '#1c1f24');
+      const lw = 2 * hw - 12, lh = 11;
+      D.roundRect(g, -lw / 2, -lh / 2, lw, lh, 2);
+      g.fillStyle = '#cfe8bd';
+      g.fill();
+      let v = o.volts;
+      if (!isFinite(v)) v = valueOf(o.value, 'V');
+      if (!isFinite(v)) v = valueOf(o.label, 'V');
+      const txt = !isFinite(v) ? 'DC' : Math.abs(v) >= 1 || v === 0 ? +Math.abs(v).toPrecision(3) + 'V' : +(Math.abs(v) * 1000).toPrecision(3) + 'mV';
+      g.font = '700 9px ' + t.mono;
+      const tw = g.measureText(txt).width;
+      const size = tw <= lw - 3 ? 9 : (9 * (lw - 3)) / tw;
+      g.font = '700 ' + size + 'px ' + t.mono;
+      g.fillStyle = '#1c3a1c';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(txt, 0, 0.5);
+      // the terminals sit where the wires meet the box
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const te = Math.min(Math.abs(dx) > 1e-6 ? hw / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hh / Math.abs(dy) : Infinity);
+      const post = (sgn, plus) => {
+        const px = sgn * te * dx, py = sgn * te * dy;
+        g.beginPath();
+        g.arc(px, py, 4.4, 0, Math.PI * 2);
+        g.fillStyle = plus ? '#d32f2f' : '#1b1b1b';
         g.fill();
-        outline(g, o, t.dark ? '#7280a2' : '#0b1020');
-        const bw = (bZ - bA) * 0.3;
-        g.fillStyle = shade(g, r, '#f3c77a', '#c8913a', '#8a5c1c');
-        g.fillRect(flip ? bZ - bw : bA, -r + 0.6, bw, 2 * r - 1.2);
+        g.strokeStyle = plus ? '#7f1414' : t.dark ? '#9aa1ab' : '#000';
+        g.lineWidth = 0.9;
+        g.stroke();
         g.fillStyle = '#ffffff';
-        g.font = '700 10px ' + t.font;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        upright(g, '+', flip ? bZ - bw - 6 : bA + bw + 6, 0.5);
-        upright(g, '−', flip ? bA + 6 : bZ - 6, 0.5);
-      }
+        g.font = '700 8px ' + t.font;
+        g.fillText(plus ? '+' : '−', px, py + 0.4);
+      };
+      post(flip ? 1 : -1, true);
+      post(flip ? -1 : 1, false);
     },
 
     /** A signal generator, kept upright whatever the angle of its wires. */
@@ -765,6 +833,10 @@
     },
   };
 
+  /** Paint a real resistor body along the x axis from 0 to b (the colour-code dialog's preview).
+   * o: {ohms, bands: [d1, d2, power], tolColor}. */
+  D.paintResistor = (g, b, o) => RP.resistor(g, b, o || {}, T());
+
   D.resistor = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const R = real(g);
@@ -792,6 +864,7 @@
       g.lineTo(b, 0);
       g.stroke();
     }, o);
+    if (R) mark(g, 'resistor', m, m.b * 0.42, 10, o);
     labelNear(g, m, o, 20);
     return m;
   };
@@ -917,8 +990,12 @@
   D.battery = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const R = real(g);
-    const m = between(g, x1, y1, x2, y2, R ? (o.cells > 1 ? 44 * o.cells : 56) : 14, (b) => {
-      if (R) return RP.battery(g, b, o, t);
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    // real: the length of wire the upright supply box covers at this angle
+    const ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+    const ext = 2 * Math.min(ca > 1e-6 ? SUPPLY.hw / ca : Infinity, sa > 1e-6 ? SUPPLY.hh / sa : Infinity);
+    const m = between(g, x1, y1, x2, y2, R ? ext + 16 : 14, (b) => {
+      if (R) return RP.supply(g, b, o, t, ang);
       g.strokeStyle = o.color || t.wire;
       const long = 17, short = 9;
       const plates = o.cells || 1;
@@ -938,7 +1015,8 @@
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText('+', flip ? b + 9 : -9, -15);
-    }, o, R ? 34 * Math.max(1, Math.round(o.cells || 1)) + 6 : 0);
+    }, o, R ? ext + 6 : 0);
+    if (R) mark(g, 'source', { mx: m.mx, my: m.my, ang: 0 }, SUPPLY.hw, SUPPLY.hh, o, { type: 'dc' });
     labelNear(g, m, o, 30);
     return m;
   };
@@ -965,6 +1043,7 @@
       }
       g.stroke();
     }, o);
+    if (R) mark(g, 'source', { mx: m.mx, my: m.my, ang: 0 }, r + 7, r + 2, o, { type: 'ac' });
     labelNear(g, m, o, r + 14);
     return m;
   };
@@ -973,6 +1052,7 @@
   D.currentSource = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const r = o.r || 16;
+    const R = real(g);
     const m = between(g, x1, y1, x2, y2, r * 2, (b) => {
       g.strokeStyle = o.color || t.wire;
       g.fillStyle = o.color || t.wire;
@@ -994,6 +1074,7 @@
       g.closePath();
       g.fill();
     }, o);
+    if (R) mark(g, 'source', m, r, r, o, { type: 'current' });
     labelNear(g, m, o, r + 14);
     return m;
   };

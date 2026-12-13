@@ -527,7 +527,6 @@
     const level = selectEl([['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']], L.level);
     const minutes = textInput(L.minutes, '15');
     const summary = textInput(L.summary, 'One sentence shown on lesson cards');
-    const objectives = area((L.objectives || []).join('\n'), 3, 'One objective per line');
     const refs = area((L.references || []).map((r) => r.book + ': ' + (r.where || '')).join('\n'), 2, 'book-id: chapter, one per line (ids: ' + Object.keys(R.books).join(', ') + ')');
 
     form.append(
@@ -536,7 +535,7 @@
         h('div.sf-row', field('Subcategory', sub), field('Level', level), field('Minutes', minutes)),
         newSubBox,
         field('Summary', summary),
-        h('div.sf-row', field('Objectives', objectives), field('Book references', refs))));
+        field('Book references', refs)));
 
     // blocks
     const blocksBox = h('section.studio-card', h('h3', 'Lesson content'));
@@ -624,7 +623,7 @@
         summary: summary.value.trim(),
         level: level.value,
         minutes: Number(minutes.value) || 15,
-        objectives: lines(objectives.value),
+        objectives: L.objectives || [],
         references: lines(refs.value).map((l) => { const i = l.indexOf(':'); return i > 0 ? { book: l.slice(0, i).trim(), where: l.slice(i + 1).trim() } : { book: l, where: '' }; }),
         blocks: editors.map((e) => e.ed.get()).filter((b) => b.type !== 'sim' || b.id),
         quiz: qEds.map((e) => e.qe.get()).filter((q) => q.q || !QTYPES.some((t) => t[0] === q.type)),

@@ -305,6 +305,9 @@
     show();
     const wrap = h('label.ctl.ctl-slider', { for: id }, ctlLabel(opts.label), out, inp);
     wrap.input = inp;
+    // what the part editor (js/engines/parts.js) reads to find and move the control behind a part
+    wrap.fmt = fmt;
+    wrap.labelText = String(opts.label || '');
     wrap.set = (v) => {
       inp.value = v;
       show();
@@ -324,6 +327,7 @@
     sel.addEventListener('change', () => opts.onChange && opts.onChange(sel.value));
     const wrap = h('label.ctl.ctl-select', { for: id }, ctlLabel(opts.label), sel);
     wrap.input = sel;
+    wrap.labelText = String(opts.label || '');
     return wrap;
   };
 
@@ -341,6 +345,7 @@
   /** Segmented buttons. opts: {label, options:[[v,l]], value, onChange} */
   ui.segmented = function (opts) {
     const wrap = h('div.ctl.ctl-seg', { role: 'group', 'aria-label': opts.label || '' });
+    wrap.labelText = String(opts.label || '');
     if (opts.label) wrap.appendChild(ctlLabel(opts.label));
     const row = h('div.seg');
     let value = opts.value;

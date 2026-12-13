@@ -144,13 +144,59 @@
     const parts = h('div.sim-parts', { role: 'group', 'aria-label': 'Draw circuit parts as', hidden: true });
     const partBtns = [['schematic', 'Symbols', 'Schematic symbols'], ['real', 'Real', 'Real components']].map(([v, label, tip]) => {
       const b = h('button', { type: 'button', 'data-v': v, title: tip }, label);
-      b.addEventListener('click', () => EL.settings.set('parts', v));
+      b.addEventListener('click', () => {
+        EL.settings.set('parts', v);
+        if (v === 'real') setTimeout(partsTip, 150);
+      });
       parts.appendChild(b);
       return b;
     });
     const syncParts = () => partBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === EL.settings.get('parts'))));
     syncParts();
     wrap.addEventListener('el-parts', () => (parts.hidden = false));
+
+    // real components: double-click (double-tap) a resistor or a source to change it (js/engines/parts.js)
+    const isReal = () => EL.settings.get('parts') === 'real' && EL.partEditor;
+    const partAt = (e) => {
+      const cv = e.target && e.target.closest && e.target.closest('canvas');
+      return cv && isReal() ? EL.partEditor.hitAt(cv, e.clientX, e.clientY) : null;
+    };
+    const openPart = (e) => {
+      const hit = partAt(e);
+      if (!hit) return false;
+      e.preventDefault();
+      EL.partEditor.open(hit, wrap);
+      return true;
+    };
+    function partsTip() {
+      if (!isReal() || EL.store.get('partsTip')) return;
+      if (!Array.from(wrap.querySelectorAll('canvas')).some((c) => c.__elHits && c.__elHits.length)) return;
+      EL.store.set('partsTip', 1);
+      EL.ui.toast('Tip: double-click a resistor or a power source to change its value.', 'info', 5000);
+    }
+    wrap.addEventListener('dblclick', openPart);
+    let lastTap = null;
+    wrap.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch') return;
+      const now = Date.now();
+      const near = lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 28;
+      lastTap = near ? null : { t: now, x: e.clientX, y: e.clientY };
+      if (near) openPart(e);
+    });
+    let hot = null;
+    wrap.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const cv = e.target && e.target.closest && e.target.closest('canvas');
+      const on = !!partAt(e);
+      if (hot && (hot !== cv || !on)) {
+        hot.classList.remove('el-part-hot');
+        hot = null;
+      }
+      if (on && cv) {
+        cv.classList.add('el-part-hot');
+        hot = cv;
+      }
+    });
     head.append(kind, title, parts, maxBtn);
     if (opts.hideHead) head.style.display = 'none';
     const stage = h('div.sim-stage');

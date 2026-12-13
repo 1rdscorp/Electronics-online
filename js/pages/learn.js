@@ -191,10 +191,6 @@
     ));
     art.appendChild(head);
 
-    if (L.objectives && L.objectives.length) {
-      art.appendChild(h('div.objectives', h('h2', 'You will be able to'), h('ul', L.objectives.map((o) => h('li', { html: EL.inline(o) })))));
-    }
-
     const body = h('div.lesson-body');
     art.appendChild(body);
     view.appendChild(art);

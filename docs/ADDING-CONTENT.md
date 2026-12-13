@@ -85,7 +85,7 @@ EL.lesson({
   summary: 'One line shown on cards and under the title.',
   level: 'beginner',              // beginner | intermediate | advanced
   minutes: 20,
-  objectives: ['Calculate current from voltage and resistance', '...'],
+  objectives: ['Calculate current from voltage and resistance', '...'],   // optional; kept with the lesson but not shown on its page
   references: [
     { book: 'grob', where: 'Chapter 3, Ohm’s Law' },
     { book: 'floyd', where: 'Chapter 3, sections 3-1 to 3-3' },
@@ -373,10 +373,33 @@ gates and `led` stay as they are. Your sim needs no code for this:
 * A real resistor shows the colour code of its value. The kit reads the value from `o.ohms` (a number), or else
   from `o.value` or the label ("R1 = 4.7 kΩ", "4k7"). A label with no value gives a plain resistor. A ceramic
   capacitor prints its code ("104") when `o.value` holds a capacitance.
-* A real battery is at least 40 px long, plus 34 px for each extra cell. When the span you give is shorter, it reaches over the
-  wire on each side, so leave room along the wire next to a battery.
+* In real mode a battery becomes a small power source: an upright box with a display that shows the voltage
+  (read from `o.volts`, `o.value` or the label, "DC" when there is none) and red + and black − terminals. It needs
+  about 50 px along a horizontal wire and 42 px along a vertical one; when the span you give is shorter, the box
+  reaches over the wire on each side, so leave room next to it. `flip` swaps the terminals as it swaps the plates.
 * A part you draw yourself can follow the choice too: `D.realParts(g)` returns true when real parts are wanted,
-  and it also tells the header to show the switch. `D.resistorBands(ohms)` gives `[digit, digit, power of ten]`.
+  and it also tells the header to show the switch. `D.resistorBands(ohms)` gives `[digit, digit, power of ten]`,
+  `D.partValue(text, 'Ω')` reads a value from a label ("4k7", "R1 = 2.2 kΩ"), `D.bandColors` holds the band
+  colours, and `D.paintResistor(g, {x1, y1, x2, y2, len}, {bands, tolColor})` paints a banded body.
+
+**Changing a part's value by double-clicking.** In real mode the learner can double-click (or double-tap) a
+resistor, a power source, an AC source or a current source. A resistor opens a colour-code picker (four band
+rows, or a typed value such as "4k7"); a source opens a voltage or current picker. *Apply* moves the sim's own
+control, so the sim redraws and its readouts update as if the learner had moved it. The editor
+(`js/engines/parts.js`, `EL.partEditor`) works this out from what your sim draws and the controls it makes:
+
+* Each part the kit draws in real mode records where it is. The labels you draw with `D.label` near a part give
+  it a name (`R_1`, `V_S`, `I`) and maybe a value.
+* A part is linked to a control whose label names it (`'$R_1$'`, "Resistance R", "Supply V_S"), else to the
+  control whose current value matches the part's value, else, when the sim has one part of that kind and one
+  control in its unit, to that control. Sliders, selects and segmented controls all work; the picker offers only
+  the values the control offers and sets the nearest one.
+* A control whose label names two parts ("Ratio R_1/R_2") is never linked to either.
+* A part with no control opens a short message that its value is fixed in this diagram.
+
+So that your parts can be edited: make controls with `ctx.slider` / `ctx.select` / `ctx.segmented` (not your own
+inputs), put the part's name in the control's label, and label the part on the canvas with the same name or its
+value. A slider's `fmt` should show the unit ("4.7 kΩ", "9 V"), as the editor reads it.
 
 #### Canvas text
 
@@ -949,7 +972,7 @@ EL.glossary([
 * Write original explanations. Reference the books for depth (`references`), do not copy their text.
 * Short paragraphs, one idea each. Lead with intuition, then the formula, then a worked example.
 * Use the learner's settings: say "current" and let animations show the chosen direction.
-* Every lesson: objectives → explanation with at least one animation/interactive → worked example →
+* Every lesson: a one-line summary → explanation with at least one animation/interactive → worked example →
   quick check → key points → quiz (6–10 questions with explanations).
 
 ## 11. Extending the app
