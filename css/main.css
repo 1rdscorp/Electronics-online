@@ -639,6 +639,10 @@ p.ctl-help { margin: -4px 0 6px; }
 .fact span { font-size: .85rem; color: var(--muted); }
 .test-rules { color: var(--ink-2); margin-bottom: 20px; }
 .test-history { margin-top: 30px; }
+.test-history > p { margin: 10px 0 0; font-size: .88rem; }
+.question.q-gone { border-style: dashed; background: var(--panel); }
+.q-gone .q-text { font-weight: 400; }
+.attempt-review { margin-top: 16px; }
 .test-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; background: var(--panel); margin-bottom: 14px; position: sticky; top: 70px; z-index: 5; }
 .test-timer { display: inline-flex; gap: 6px; align-items: center; font: 600 1.05rem var(--font-mono); }
 .test-timer.low { color: var(--bad); }

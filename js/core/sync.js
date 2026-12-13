@@ -19,13 +19,15 @@
  *                travel. Keys from before change times existed lose to any timed change.
  *      studio    per lesson, practice set and test the newer `updated`; deletions win (tomb, 60 days).
  *      codeLang  the newer choice.
+      answers   saved test answers (js/core/answers.js): every saved attempt from either side (a saved
+                attempt never changes), the newest 5 per test, none older than the later reset.
  *    Ties are settled by comparing the two versions' JSON, so every device picks the same one.
  *    Tool saves (circuit builder, CPU and HDL simulators) are not merged: those tools keep their own
  *    state and have no deletion records, so deleted saves would come back.
  *
  * 2. Sign-in sync. Inside the claude.ai artifact viewer, a signed-in learner who turns sync on gets
  *    their progress stored privately in their Claude account (db documents under
- *    data/users/<id>/: progress, review, settings, studio, meta; each {v:1, updatedAt, data}).
+ *    data/users/<id>/: progress, review, settings, studio, answers, meta; each {v:1, updatedAt, data}).
  *    Each document is read once definitively, merged in, written back if this browser added
  *    something, and followed live. Local changes are written 2 s after the last change, one write
  *    at a time per document, and only when the content changed.
@@ -498,7 +500,8 @@
   /**
    * A plain-JSON copy of this browser's progress, review deck, settings that travel, Content Studio
    * work and code language. opts.studio === false leaves the Studio out; opts.tests === 'best' keeps
-   * only the best passed attempt of each test (shorter transfer codes).
+   * only the best passed attempt of each test (shorter transfer codes); saved test answers are left
+   * out then, and when opts.answers === false.
    */
   function snapshot(opts) {
     opts = opts || {};
@@ -526,6 +529,10 @@
     }
     const lang = langPart();
     if (lang) snap.codeLang = lang;
+    if (opts.answers !== false && opts.tests !== 'best' && EL.answers) {
+      const ans = EL.answers.data();
+      if (keysOf(ans.sets).length || ans.resetAt) snap.answers = clone(ans);
+    }
     return snap;
   }
 
@@ -616,6 +623,11 @@
       const merged = mergeReview(local, snap.review, now);
       if (note('review', merged, local, mergeReview(local, null, now))) EL.review.replace(merged);
     }
+    if (isObj(snap.answers) && EL.answers) {
+      const local = EL.answers.norm(EL.answers.data());
+      const merged = EL.answers.merge(local, snap.answers);
+      if (note('answers', merged, local, EL.answers.merge(local, null))) EL.answers.replace(merged);
+    }
     if (isObj(snap.settings)) {
       const local = settingsPart();
       const merged = mergeSettings(local, { values: snap.settings, times: isObj(snap.settingsAt) ? snap.settingsAt : {} });
@@ -671,7 +683,7 @@
   });
 
   /* ================================================================ sign-in sync */
-  const DOCS = ['progress', 'review', 'settings', 'studio', 'meta'];
+  const DOCS = ['progress', 'review', 'settings', 'studio', 'answers', 'meta'];
   const LIMIT = 200 * 1024; // bytes per document (the store allows 256 KiB)
   const TOAST_TEXT = 'Progress updated from your other device';
   const S = {
@@ -777,6 +789,7 @@
     if (name === 'progress') return { progress: data };
     if (name === 'review') return { review: data };
     if (name === 'studio') return { studio: data };
+    if (name === 'answers') return { answers: data };
     if (name === 'settings') return { settings: isObj(data) ? data.values : null, settingsAt: isObj(data) ? data.times : null, codeLang: isObj(data) ? data.codeLang : null };
     return {};
   }
@@ -869,6 +882,7 @@
   EL.on('review', () => dirty('review'));
   EL.on('settings', () => dirty('settings'));
   EL.on('studio', () => dirty('studio'));
+  EL.on('answers', () => dirty('answers'));
 
   function schedule(ms) {
     clearTimeout(S.timer);
@@ -910,6 +924,11 @@
     if (name === 'studio') {
       const d = mergeStudio(studioPart(), remote, now);
       return fresh && !studioCount(d) && !keysOf(d.tomb).length ? null : d;
+    }
+    if (name === 'answers') {
+      if (!EL.answers) return null;
+      const d = EL.answers.merge(EL.answers.data(), remote);
+      return fresh && !keysOf(d.sets).length && !d.resetAt ? null : d;
     }
     if (name === 'meta') {
       if (!allDefinitive()) return undefined; // after every other document has answered
@@ -1282,7 +1301,7 @@
     mergeIn,
     stable,
     /** The merge rules, pure functions, for tests and other modules. */
-    merge: { progress: mergeProgress, review: mergeReview, settings: mergeSettings, studio: mergeStudio, codeLang: mergeLang },
+    merge: { progress: mergeProgress, review: mergeReview, settings: mergeSettings, studio: mergeStudio, codeLang: mergeLang, answers: (a, b) => EL.answers.merge(a, b) },
     /** True while sync with the Claude account is on in this browser. */
     isOn: () => S.on && S.mode !== 'viewonly' && S.mode !== 'stopped',
     /** {mode, on, lastSync, skipped, sizes}: for status displays and tests. */

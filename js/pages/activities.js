@@ -241,9 +241,18 @@
       if (hist.length) {
         const t = h('table.md-table.compact', h('thead', h('tr', h('th', 'Date'), h('th', 'Score'), h('th', 'Time'), h('th', 'Result'))));
         const tb = h('tbody');
-        hist.slice().reverse().slice(0, 10).forEach((r) => tb.appendChild(h('tr', h('td', new Date(r.at).toLocaleString()), h('td.num', r.score + '/' + r.total + ' (' + r.pct + '%)'), h('td.num', U.fmtTime(r.time || 0)), h('td', (r.pass != null ? r.pass : r.pct >= T.pass) ? 'Pass' : 'Not yet'))));
+        let linked = 0;
+        hist.slice().reverse().slice(0, 10).forEach((r) => {
+          const when = new Date(r.at).toLocaleString();
+          const saved = EL.answers && EL.answers.has(T.id, r.at);
+          if (saved) linked++;
+          tb.appendChild(h('tr',
+            h('td', saved ? h('a', { href: '#attempt-' + T.id + '-' + r.at, title: 'Review the questions and your answers' }, when) : when),
+            h('td.num', r.score + '/' + r.total + ' (' + r.pct + '%)'), h('td.num', U.fmtTime(r.time || 0)), h('td', (r.pass != null ? r.pass : r.pct >= T.pass) ? 'Pass' : 'Not yet')));
+        });
         t.appendChild(tb);
-        box.appendChild(h('section.test-history', h('h2', 'Your attempts'), h('div.table-wrap', t)));
+        box.appendChild(h('section.test-history', h('h2', 'Your attempts'), h('div.table-wrap', t),
+          linked ? h('p.muted.small', 'Select a date to review that attempt’s questions and your answers. They are kept for your last ' + EL.answers.KEEP + ' attempts at each test.') : null));
       }
     }
     function fact(v, l) {
@@ -325,7 +334,12 @@
         const score = correct.filter(Boolean).length;
         const pct = Math.round((score / list.length) * 100);
         const time = Math.round((Date.now() - t0) / 1000);
-        EL.progress.recordTest(T.id, { score, total: list.length, pct, time, pass: pct >= T.pass });
+        const at = Date.now();
+        const info = { score, total: list.length, pct, time, pass: pct >= T.pass };
+        EL.progress.recordTest(T.id, Object.assign({ at }, info));
+        if (EL.answers) {
+          try { EL.answers.record(T.id, at, info, list, renders.map((r) => (r.answered() ? r.value() : null)), correct); } catch (e) { console.error('Test answers could not be saved', e); }
+        }
         list.forEach((q, i) => EL.quiz.emitResult(q, correct[i], q._lesson != null ? { kind: 'test', test: T.id, lesson: q._lesson, i: q._qi } : q._tq != null ? { kind: 'test', test: T.id, tq: q._tq } : { kind: 'test', test: T.id }));
         results(list, renders, correct, score, pct, time, timeUp);
       }
@@ -362,10 +376,69 @@
         if (q._lesson && R.lessons[q._lesson]) r.el.appendChild(h('a.small.q-src', { href: '#lesson-' + q._lesson }, 'From the lesson: ' + R.lessons[q._lesson].title));
         rev.appendChild(r.el);
       });
-      box.appendChild(h('section', h('h2', 'Review'), rev));
+      box.appendChild(h('section', h('h2', 'Review'), EL.answers ? h('p.muted', 'You can come back to this review later: select this attempt’s date under “Your attempts” on the test’s page.') : null, rev));
       box.appendChild(h('div.quiz-nav', EL.ui.button('Back to test overview', intro, '', 'reset'), h('a.btn', { href: '#tests' }, 'All tests')));
       window.scrollTo(0, 0);
     }
+  };
+
+  /* ----------------------------------------------- a past test attempt
+   * #attempt-<test>-<at>: the questions of one submitted attempt with the learner's answers,
+   * rebuilt from the answers saved by js/core/answers.js. */
+  EL.router.prefixes.push('attempt');
+  EL.router.groups.attempt = 'tests';
+  EL.router.titles.attempt = 'Test attempt';
+  P.attempt = function (view, arg) {
+    const k = String(arg || '').lastIndexOf('-');
+    const id = k > 0 ? arg.slice(0, k) : '';
+    const at = k > 0 ? Number(arg.slice(k + 1)) : 0;
+    const T = R.tests[id];
+    if (!T || !(at > 0)) return P.notfound(view, 'attempt-' + arg);
+    view.dataset.title = T.title + ' — attempt';
+    view.classList.add('cat-' + (T.category || 'analog'));
+    const when = new Date(at).toLocaleString();
+    view.appendChild(h('nav.crumbs', h('a', { href: '#tests' }, 'Tests'), h('a', { href: '#test-' + T.id }, T.title), h('span', when)));
+    const set = EL.answers && EL.answers.get(T.id, at);
+    const rec = EL.progress.tests(T.id).find((r) => r.at === at) || set;
+    if (!set) {
+      view.appendChild(h('header.page-head', h('h1', T.title), h('p.lead', 'Attempt of ' + when)));
+      view.appendChild(h('div.empty', 'The questions and answers of this attempt were not saved. They are kept for your last ' + (EL.answers ? EL.answers.KEEP : 5) + ' attempts at each test, from the day this feature was added.'));
+      view.appendChild(h('div.quiz-nav', h('a.btn', { href: '#test-' + T.id }, 'Back to the test')));
+      return;
+    }
+    const pass = rec.pass != null ? rec.pass : rec.pct >= T.pass;
+    view.appendChild(h('header.page-head', h('h1', T.title),
+      h('p.lead', 'Attempt of ' + when + ' · ' + rec.score + ' of ' + rec.total + ' correct (' + rec.pct + ' %) · ' + U.fmtTime(rec.time || 0) + ' · ' + (pass ? 'Passed' : 'Not passed yet'))));
+    const wrong = set.items.filter((it) => !it.ok).length;
+    let only = false;
+    const list = h('div.quiz-review.attempt-review');
+    const tools = h('div.filter-row', EL.ui.segmented({
+      label: 'Show',
+      options: [['all', 'All questions (' + set.items.length + ')'], ['wrong', 'Marked wrong (' + wrong + ')']],
+      value: 'all',
+      onChange: (v) => { only = v === 'wrong'; draw(); },
+    }));
+    if (wrong && wrong < set.items.length) view.appendChild(tools);
+    view.appendChild(list);
+    function draw() {
+      list.innerHTML = '';
+      set.items.forEach((it, i) => {
+        if (only && it.ok) return;
+        const b = EL.answers.build(it);
+        if (!b.q) {
+          list.appendChild(h('div.question.q-gone', h('div.q-head', h('span.q-num', String(i + 1)), h('div.q-text',
+            h('p', b.changed ? 'This question has been changed in the course since you took the test, so it can’t be shown as you saw it.' : 'This question is no longer in the course.'),
+            h('p.muted', it.ok ? 'You answered it correctly.' : 'Your answer was marked wrong.')))));
+          return;
+        }
+        const r = EL.quiz.render(b.q, { number: i + 1, review: true });
+        r.reveal(b.value);
+        if (b.lesson && R.lessons[b.lesson]) r.el.appendChild(h('a.small.q-src', { href: '#lesson-' + b.lesson }, 'From the lesson: ' + R.lessons[b.lesson].title));
+        list.appendChild(r.el);
+      });
+    }
+    draw();
+    view.appendChild(h('div.quiz-nav', h('a.btn', { href: '#test-' + T.id }, 'Back to the test'), h('a.btn', { href: '#tests' }, 'All tests')));
   };
 
   /* ---------------------------------------------------------------- sims */

@@ -250,7 +250,7 @@
     async function refresh() {
       const n = ++seq;
       box.value = 'Making the code…';
-      const snap = EL.sync.snapshot({ studio: withStudio, tests: lean ? 'best' : undefined });
+      const snap = EL.sync.snapshot({ studio: withStudio, tests: lean ? 'best' : undefined, answers: false });
       let c;
       try { c = await encode(snap); } catch (e) {
         console.error(e);

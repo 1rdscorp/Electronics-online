@@ -11,7 +11,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Code in VHDL and Verilog side by side**: every HDL listing has both languages, and the site remembers which one you prefer
 - **Guided labs**: step-by-step experiments on a virtual bench, with readings to record, plots and questions
 - **Practice sets** that make new problems with fresh numbers every time
-- **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history
+- **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history; select the date of any of your last five attempts to see its questions again with your answers and the right ones
 - **A review deck**: questions you miss in quizzes, tests and practice come back after 1, 3, 7, 14 and 30 days until you know them, with fresh numbers for calculated problems
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
 - **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
@@ -44,7 +44,8 @@ Entering a code, importing a file or syncing adds progress to what the device al
 index.html              page shell; loads the scripts in order
 css/main.css            styles (light, dark and sepia themes); review.css, offline.css and sync.css for those features
 js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress,
-                        review deck, offline install, QR codes, Claude account sync, transfer codes
+                        review deck, saved test answers, offline install, QR codes, Claude account sync,
+                        transfer codes
 js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines
 js/pages/               the pages: home, courses, lessons, labs, practice, tests, simulators,
                         glossary, progress, settings, about, Content Studio, review, certificates

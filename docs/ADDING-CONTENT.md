@@ -912,6 +912,13 @@ landscape page or saves as a PNG, and says that it records self-study and is not
 qualification. Each attempt stores whether it passed, so raising `pass` later does not take away a
 certificate already earned.
 
+When a test is submitted, its questions and the learner's answers are saved (`js/core/answers.js`),
+and the date of the attempt on the test's page opens them again (`#attempt-<testId>-<time>`). Only
+the newest five attempts of each test are kept. Like review cards (§4), a saved question is stored
+as where it came from (`L:`, `T:` or `X:` key) with its signature, and generated questions with the
+seed that rebuilds the same numbers, so the same rules apply when you edit content: keep ids, and
+expect a question you change to show as "changed since you took the test" in older attempts.
+
 ## 9. Glossary
 
 ```js
@@ -972,11 +979,13 @@ New features can plug into the shared pages without editing them.
     `EL.sync.merge.progress(a, b)` and its siblings are the pure functions.
   * **Claude account sync.** Inside the claude.ai artifact viewer, a signed-in learner can turn on
     sync (*Settings → Sync with your Claude account*). Each store is one private document under
-    `data/users/<id>/` (`progress`, `review`, `settings`, `studio`, `meta`), at most 200 KiB each.
+    `data/users/<id>/` (`progress`, `review`, `settings`, `studio`, `answers`, `meta`), at most
+    200 KiB each. Saved test answers keep themselves under 150 KB.
     `EL.sync.isOn()`, `EL.sync.state()` and `EL.sync.syncNow()` are there for other modules. Sync
     needs the artifact's `db` and `user` capabilities; learners with view-only access can't write,
     so the course tells them to ask for Contributor access or use a transfer code.
-  * **Transfer codes.** `await EL.transfer.encode(snapshot)` gives a code (`EO1-…`, compressed,
+  * **Transfer codes** leave saved test answers out, to stay short (backup files keep them).
+    `await EL.transfer.encode(snapshot)` gives a code (`EO1-…`, compressed,
     with a CRC-32), `await EL.transfer.decode(text)` reads one back, and `EL.transfer.makeDialog()` /
     `enterDialog()` open the two dialogs. When the course is served from a web address, the QR code
     links to `#transfer-<code>`, which offers to add the progress on the device that scans it.
