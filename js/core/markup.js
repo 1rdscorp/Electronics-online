@@ -269,6 +269,8 @@
     t = codeSpans(t, (c) => keep('<code>' + esc(c) + '</code>'));
     t = t.replace(/\\\$/g, () => keep('$')); // \$ = a literal dollar sign
     t = t.replace(/\$([^$]+)\$/g, (_, f) => keep(EL.fx(f)));
+    // calculator keys: [[key:SHIFT]], [[keys:SHIFT sin⁻¹ 0.5 =]]
+    t = t.replace(/\[\[(keys?):([^\]]+)\]\]/g, (_, kind, k) => keep(EL.calc ? EL.calc.inlineKeys(k, kind === 'key') : esc(k)));
     t = esc(t);
     t = t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, term, label) => {
       const key = term.trim();

@@ -106,7 +106,7 @@
     return x.toString(36);
   }
   // Commentary can be corrected without dropping cards; everything that defines the question counts.
-  const SKIP = { explain: 1, hint: 1, solution: 1, placeholder: 1 };
+  const SKIP = { explain: 1, hint: 1, solution: 1, placeholder: 1, calc: 1 };
   /** Signature of a quiz item or test question. */
   function itemSig(raw) {
     if (!raw || typeof raw !== 'object') return null;

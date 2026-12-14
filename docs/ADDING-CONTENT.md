@@ -46,6 +46,7 @@ content/
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
   meter-check.js         lists what the multimeter sees in each circuit sim and warns of inconsistent values
+  calc-check.js          lists numeric questions without calculator keys and every calc that gives the wrong answer
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
   gen-sw.js              writes the offline file list and version into sw.js
   gen-icons.js           redraws the app icons in assets/icons/ from the logo
@@ -116,6 +117,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
 | `keypoints` | `title`, `items: [md...]` | Summary list (end every lesson with one) |
 | `code` | `lang`, `code`, `mark`, `caption` — or `variants`, `caption` | Code listing with syntax highlighting and a Copy button; `variants` puts the same design in several languages behind tabs (see *Code listings* below) |
 | `table` | `head: [...]`, `rows: [[...]]`, `caption` | Data table; cells accept inline markdown |
+| `keys` | `calc`, `title`, `caption`, `unit` | Calculator keys for the Casio fx-115MS and fx-991EX, with the display and a Play button (see *Calculator keys* in section 4) |
 
 ### Code listings
 
@@ -152,6 +154,8 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
   cell. Write `\|` for a literal `|` anywhere in a row (inside a JavaScript string: `'\\|'`).
 
 * `$...$` inline formula, `$$...$$` display formula.
+* `[[key:SHIFT]]` draws one calculator key; `[[keys:SHIFT sin⁻¹ 0.5 =]]` draws a row of keys (a key after
+  `SHIFT` or `ALPHA` is drawn as the label printed above its key; numbers are typed digits).
 * `[[term]]` or `[[term|label]]` — links to the glossary and shows a pop-up definition.
 * `==highlight==`.
 * HTML is shown as text, never interpreted: write subscripts as `$C_{in}$`, not `<sub>`.
@@ -209,6 +213,52 @@ example in the empty answer box (default "e.g. 4.7k or 0.0047" / "Type your answ
   `1011 0101`, `1011,0101` and `10110101` all match.
 * In `match` questions the right-hand side is shown in a drop-down, so formulas there appear as plain text.
 * Tests draw from lesson quizzes automatically, so good quizzes make good tests.
+
+### Calculator keys (`calc`)
+
+Any question, generated problem or `keys` lesson block can carry `calc`: the calculation behind its
+answer. The site then shows how to key it on a **Casio fx-115MS** and a **Casio fx-991EX** (the learner
+picks one or both in *Settings → Calculator keystrokes*, or in the box itself), what the display shows,
+and, for values with units, the ENG reading with its prefix. In lesson quizzes, quick checks and
+practice the learner can open the keys before answering; in tests they appear only in the review.
+The engine is `js/engines/calc.js`.
+
+```js
+{ type: 'numeric', q: 'A 12 V supply drives a 4.7 kΩ resistor. What current flows?', answer: 2.553, unit: 'mA',
+  calc: '12/4.7e3', explain: '…' }
+```
+
+* **One calculation:** a string such as `'12/4.7e3'` or `'1/(2*pi*1e3*100e-9)'`. Write numbers as the learner
+  would key them (`4.7e3` becomes 4.7 EXP 3 / 4.7 ×10ˣ 3; `4700` is typed as it stands).
+* **Steps:** an array, `['2.2e3+4.7e3', '12/Ans']`; `Ans` is the previous result.
+* **Options:** `{ steps: [...], angle: 'rad' }`, or a step object
+  `{ expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false }`.
+* **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,
+  `sqrt cbrt root(n,x) ln log exp pow10 sin cos tan asin acos atan inv sq cube fact`,
+  `par(a,b,…)` (parallel resistors, keyed with x⁻¹), `polar(r,θ)` (r∠θ), and at the top of a step only
+  `abs(z)` / `arg(z)` of a complex number (read with ▶r∠θ). `x^2`, `x^3`, `x^-1` use the x², x³, x⁻¹ keys.
+  Angles are in degrees unless `angle: 'rad'`.
+* **Equations:** `{ eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y' }` (aₙx + bₙy = cₙ; up to 3 unknowns, the
+  fx-115MS limit), `{ poly: [a,b,c] }` (quadratic; four values for a cubic; `root: 2` picks x2).
+* **Number bases:** `{ base: 'hex', value: '3F', to: 'bin' }` (bin, oct, dec, hex). Works for `text`
+  questions too: the result must match the answer.
+* **Keys written out** (setups, menus, CALC, SOLVE…): `{ keys: { ms: '[MODE] 2', ex: '[MENU] {Complex}' },
+  shows: { ms: 'CMPLX', ex: 'Complex' }, label: 'Choose complex mode' }`. `[KEY]` is a key (`[SHIFT][π]`
+  is SHIFT then π), `{Menu item}` a menu choice, anything else typed digits; `shows` is the display
+  afterwards (`'$\\frac{3}{4}$'` for a formula).
+* **From code:** ``EL.calc.expr`${V}/${R}` `` writes numbers in a good form for keying (`4.7e-3`, `2.2e6`);
+  `EL.calc.n(x)` formats one number. Template exercises need nothing: their `answer` expression is used,
+  with the drawn numbers (`calc` in the template overrides it).
+* **Checked:** the smoke test fails when a `calc` does not give the question's answer (in the question's
+  unit, or in its base unit: `answer: 2.553, unit: 'mA'` accepts a calc giving 0.002553). For complex
+  results it also accepts the real or imaginary part, the magnitude or the angle. `node tools/calc-check.js
+  [subcategory…]` lists numeric questions and generators that still have no keys.
+* `calc` is commentary for the review deck: adding or changing it never drops a learner's cards.
+
+Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the label
+printed above its key, so the learner finds it on their own keyboard. Where the two models differ (EXP
+and ×10ˣ, the fx-991EX's templates and its auto-opened brackets after sin( and log(, fractions and π forms
+in its answers, menus) the engine handles it; check the result with *Play the keys* in the browser.
 
 ### Questions in the review deck
 

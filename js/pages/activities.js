@@ -277,7 +277,7 @@
       const ctr = h('div.test-ctrls');
       box.append(top, h('div.test-layout', h('div.test-main', stage, ctr), h('aside.test-side', h('h4', 'Questions'), navGrid, h('div.test-legend', h('span.lg-ans', 'answered'), h('span.lg-flag', 'flagged')), EL.ui.button('Submit test', () => submit(false), 'primary'))));
       const renders = list.map((q, i) => {
-        const r = EL.quiz.render(q, { number: i + 1, rng });
+        const r = EL.quiz.render(q, { number: i + 1, rng, test: true });
         r.el.addEventListener('qchange', () => {
           answers[i] = r.value();
           drawNav();

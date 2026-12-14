@@ -133,6 +133,8 @@ async function autoplayLab(page) {
             const q = EL.quiz.generate(EL.registry.exercises[id], Math.floor(Math.random() * 1e9));
             if (q.type === 'numeric' && !isFinite(Number(q.answer))) return 'non-numeric answer ' + q.answer;
             if (q.type === 'mcq' && (!q.choices || q.answer == null || q.answer >= q.choices.length)) return 'bad mcq';
+            const cv = EL.calc.verify(q);
+            if (cv) return 'calculator keys: ' + cv;
             return '';
           } catch (e) { return e.message; }
         }, r.slice(9));
@@ -164,6 +166,14 @@ async function autoplayLab(page) {
       if (q.type === 'gen' && !EL.registry.exercises[q.exercise]) out.push(where + ': unknown exercise ' + q.exercise);
       if (!['mcq', 'multi', 'tf', 'numeric', 'text', 'order', 'match', 'gen'].includes(q.type)) out.push(where + ': unknown type ' + q.type);
     }));
+    // calculator keys: q.calc must give the answer; keys blocks must work
+    Object.values(EL.registry.lessons).filter((l) => !scope || scope.lessons.includes(l.id)).forEach((l) => {
+      (l.quiz || []).forEach((q, i) => { const e = EL.calc.verify(q); if (e) out.push(l.id + ' quiz #' + (i + 1) + ': calculator keys: ' + e); });
+      (l.blocks || []).forEach((b, i) => {
+        if (b.type === 'check' && b.question) { const e = EL.calc.verify(b.question); if (e) out.push(l.id + ' quick check (block ' + (i + 1) + '): calculator keys: ' + e); }
+        if (b.type === 'keys') { try { EL.calc.plan(b.calc, { unit: b.unit }); } catch (e) { out.push(l.id + ' keys block ' + (i + 1) + ': ' + e.message); } }
+      });
+    });
     return out;
   }, scope);
   qerr.forEach((e) => errors.push('[quiz] ' + e));
@@ -172,7 +182,7 @@ async function autoplayLab(page) {
     const out = new Set();
     const pick = (list, key) => (scope ? list.filter((x) => scope[key].includes(x.id)) : list);
     const R = EL.registry;
-    const SKIP = { code: 1, svg: 1, id: 1, type: 1, source: 1, sim: 1, exercise: 1, lesson: 1, subcategory: 1, category: 1, book: 1, vars: 1, derived: 1, expect: 1, key: 1 };
+    const SKIP = { code: 1, svg: 1, id: 1, type: 1, source: 1, sim: 1, exercise: 1, lesson: 1, subcategory: 1, category: 1, book: 1, vars: 1, derived: 1, expect: 1, key: 1, calc: 1 };
     const probe = document.createElement('div');
     function test(where, html) {
       probe.innerHTML = html;

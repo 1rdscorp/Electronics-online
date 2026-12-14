@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+/* Electronics Online — calculator-keys check.
+ *
+ * Lists the numeric questions and practice generators that show no calculator keys yet (no `calc`),
+ * and every `calc` that fails or does not give the question's answer.
+ *
+ *   node tools/calc-check.js                 every area
+ *   node tools/calc-check.js basics ac       only these subcategories (ids from content/curriculum.js)
+ *   QUIET=1 node tools/calc-check.js         only problems, no "missing" lists
+ *
+ * Generators are run 20 times each with different numbers. Exits 1 if any calc is wrong.
+ */
+const path = require('path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const only = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
+  await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 30000 });
+  const res = await page.evaluate((only) => {
+    const R = EL.registry;
+    const inArea = (sub) => !only.length || only.includes(sub);
+    const rows = {};
+    const row = (sub) => (rows[sub] = rows[sub] || { numeric: 0, withCalc: 0, missing: [], bad: [] });
+    Object.values(R.lessons).forEach((l) => {
+      if (!inArea(l.subcategory)) return;
+      const qs = (l.quiz || []).map((q, i) => [q, 'quiz #' + (i + 1)]).concat((l.blocks || []).map((b, i) => [b.type === 'check' ? b.question : null, 'quick check (block ' + (i + 1) + ')']).filter((x) => x[0]));
+      qs.forEach(([q, where]) => {
+        if (!q || q.type !== 'numeric') return;
+        const r = row(l.subcategory);
+        r.numeric++;
+        if (q.calc == null) { r.missing.push('lesson ' + l.id + ' ' + where); return; }
+        r.withCalc++;
+        const e = EL.calc.verify(q);
+        if (e) r.bad.push('lesson ' + l.id + ' ' + where + ': ' + e);
+      });
+    });
+    Object.values(R.exercises).forEach((ex) => {
+      if (!inArea(ex.subcategory)) return;
+      let numeric = false, calc = false, bad = '';
+      for (let k = 0; k < 20; k++) {
+        let q;
+        try { q = EL.quiz.generate(ex, 1000 + k * 7919); } catch (e) { bad = 'generator failed: ' + e.message; break; }
+        if (q.type !== 'numeric') continue;
+        numeric = true;
+        if (q.calc == null) continue;
+        calc = true;
+        const e = EL.calc.verify(q);
+        if (e) { bad = e; break; }
+      }
+      if (!numeric && !bad) return;
+      const r = row(ex.subcategory);
+      r.numeric++;
+      if (calc) r.withCalc++;
+      else if (!bad) r.missing.push('practice ' + ex.id);
+      if (bad) r.bad.push('practice ' + ex.id + ': ' + bad);
+    });
+    return rows;
+  }, only);
+  let bad = 0, total = 0, have = 0;
+  Object.keys(res).sort().forEach((sub) => {
+    const r = res[sub];
+    total += r.numeric;
+    have += r.withCalc;
+    bad += r.bad.length;
+    if (process.env.QUIET && !r.bad.length) return;
+    console.log(sub + ': ' + r.withCalc + ' of ' + r.numeric + ' numeric questions and generators have calculator keys' + (r.bad.length ? ', ' + r.bad.length + ' wrong' : ''));
+    r.bad.forEach((b) => console.log('   WRONG ' + b));
+    if (!process.env.QUIET) r.missing.forEach((m) => console.log('   missing ' + m));
+  });
+  errs.forEach((e) => console.log('page error: ' + e));
+  console.log('\n' + have + ' of ' + total + ' have calculator keys; ' + bad + ' wrong.');
+  await browser.close();
+  process.exit(bad ? 1 : 0);
+})();

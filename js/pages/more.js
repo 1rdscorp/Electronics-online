@@ -175,7 +175,9 @@
       seg('parts', 'Circuit diagrams show'),
       h('p.ctl-help', 'Symbols are what you will meet in books and on schematics. Real components draws each part as it looks on the bench: colour-banded resistors, a disc or electrolytic capacitor, cells, a bulb, a meter. You can also switch from the top of any circuit diagram.'));
     sec('Quizzes, practice and tests', EL.ui.select({ label: 'Show quiz feedback', options: O.quizFeedback, value: S.get('quizFeedback'), onChange: (v) => S.set('quizFeedback', v) }),
-      tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'));
+      tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'),
+      seg('calculator', 'Calculator keystrokes'),
+      h('p.ctl-help', 'Questions that need a calculation show how to key it on a Casio fx-115MS, fx-991EX or both: after you answer, and in practice and quizzes before you answer too. During a test they appear only in the review.'));
     sec('Course content', tog('showPlanned', 'Show topics planned for later stages'), tog('showStudio', 'Show the Content Studio (add your own lessons)'));
     EL.ext.run('prefs', form, { sec, tog, seg });
     form.appendChild(h('div.btn-row', EL.ui.button('Restore default settings', async () => {

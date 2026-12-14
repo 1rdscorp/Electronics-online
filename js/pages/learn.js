@@ -55,7 +55,7 @@
     view.appendChild(stats);
     EL.ext.run('home', view);
 
-    // two tracks
+    // the tracks
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);
@@ -106,7 +106,7 @@
 
   /* ----------------------------------------------------------- catalogue */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Two tracks, each split into subcategories. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Calculator Skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);

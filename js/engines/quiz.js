@@ -10,6 +10,9 @@
  *   {type:'order',   items: ['first','second','third']}         // shown shuffled
  *   {type:'match',   pairs: [['V','volt'],['I','ampere']]}
  *   {type:'gen',     exercise: 'exercise-id'}                   // drawn from a generator
+ * Any question may carry calc: the calculation behind its answer (see calc.js); its keys for the
+ * Casio fx-115MS and fx-991EX are shown with the feedback, and before answering except in tests
+ * (opts.test).
  */
 (function () {
   'use strict';
@@ -67,6 +70,11 @@
         hint: T.hint,
         placeholder: T.placeholder,
       };
+      // calculator keys: the template's calc (or its answer expression) with the drawn numbers put in
+      if (EL.calc && (T.type || 'numeric') === 'numeric') {
+        const src = T.calc != null ? T.calc : typeof T.answer === 'string' ? T.answer : null;
+        if (src != null) p.calc = EL.calc.fromTemplate(src, v, T.derived);
+      }
     } else p = { q: 'This exercise has no generator.', type: 'tf', answer: true };
     p.type = p.type || 'numeric';
     p.solution = p.solution || [];
@@ -248,6 +256,21 @@
 
     const fb = h('div.q-feedback', { 'aria-live': 'polite' });
     el.appendChild(fb);
+    const calcOn = () => q.calc != null && EL.calc && EL.calc.enabled();
+    let calcWrap = null;
+    if (calcOn() && !opts.review && !opts.test) {
+      const cb = h('button.link-btn.q-calc-btn', { type: 'button', html: EL.icon('calc') + ' Show the calculator keys' });
+      let box = null;
+      cb.onclick = () => {
+        if (!box) {
+          box = EL.calc.box(q.calc, { unit: q.unit });
+          calcWrap.appendChild(box);
+        } else box.hidden = !box.hidden;
+        cb.lastChild.textContent = box.hidden ? ' Show the calculator keys' : ' Hide the calculator keys';
+      };
+      calcWrap = h('div.q-calc-wrap', cb);
+      el.insertBefore(calcWrap, fb);
+    }
     if (q.hint && EL.settings.get('showHints') && !opts.review) {
       const hb = h('button.link-btn.q-hint-btn', { type: 'button', html: EL.icon('bulb') + ' Show a hint' });
       const ht = h('div.q-hint', { html: EL.md(q.hint) });
@@ -271,6 +294,10 @@
       if (!correct) fb.appendChild(h('div.fb-answer', { html: 'Answer: <b>' + EL.inline(Q.answerText(q)) + '</b>' }));
       if (q.explain) fb.appendChild(h('div.fb-explain', { html: EL.md(q.explain) }));
       if (q.solution && q.solution.length && !q.explain) fb.appendChild(h('div.fb-explain', { html: EL.md(q.solution.join('\n\n')) }));
+      if (calcOn()) {
+        if (calcWrap) { calcWrap.remove(); calcWrap = null; }
+        fb.appendChild(EL.calc.box(q.calc, { unit: q.unit }));
+      }
     }
 
     function lock(correct) {

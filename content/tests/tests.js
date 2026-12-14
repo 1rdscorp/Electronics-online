@@ -143,3 +143,12 @@ EL.test({
   count: 70, minutes: 100, pass: 70,
   sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory', 'computer', 'hdl-fpga'], perExercise: 1 },
 });
+EL.test({
+  id: 'calculator-skills-test',
+  title: 'Calculator skills (fx-115MS and fx-991EX)',
+  category: 'calculator',
+  subcategory: 'calc-basics',
+  description: 'Using the Casio fx-115MS and fx-991EX for electronics: modes and setup, entering calculations, notation and prefixes, memory and formulas, logs and angles, complex numbers, equations and number bases.',
+  count: 20, minutes: 30, pass: 70,
+  sources: { subcategories: ['calc-basics', 'calc-circuits'], perExercise: 1 },
+});
