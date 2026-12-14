@@ -51,6 +51,7 @@
         unit: tp.p + unit,
         tolerance: 0.001,
         hint: 'One step on the prefix ladder is a factor of 1000 — three decimal places.',
+        calc: bigger ? EL.calc.expr`${src}/${Math.pow(10, d)}` : EL.calc.expr`${src}*${Math.pow(10, -d)}`,
         solution: [
           '**' + (sp.p || 'no prefix') + '** means $\\times 10^{' + sE + '}$ and **' + (tp.p || 'no prefix') + '** means $\\times 10^{' + tE + '}$.',
           bigger
@@ -125,6 +126,7 @@
           q: 'A steady current of **' + It + '** flows for **' + tt + '**. How much charge passes any point of the circuit? (answer in coulombs)',
           answer: Q, unit: 'C', tolerance: 0.02,
           hint: 'Use seconds and amperes: $Q = I \\cdot t$.',
+          calc: EL.calc.expr`${I}*${t}`,
           solution: ['$Q = I \\cdot t$ with I in amperes and t in seconds.', 'I = ' + U.sig(I, 4) + ' A, t = ' + t + ' s', 'Q = ' + U.sig(I, 4) + ' × ' + t + ' = **' + U.sig(Q, 4) + ' C**'],
         };
       }
@@ -134,6 +136,7 @@
           q: '**' + U.sig(Q, 4) + ' C** of charge flows through a wire in **' + tt + '**. What is the current?',
           answer: I, unit: 'A', tolerance: 0.02,
           hint: 'Current is charge per second: $I = Q/t$.',
+          calc: EL.calc.expr`${Q}/${t}`,
           solution: ['$I = Q / t$ (coulombs per second = amperes)', 't = ' + t + ' s', 'I = ' + U.sig(Q, 4) + ' / ' + t + ' = **' + U.fmt(I, 'A') + '**'],
         };
       }
@@ -142,12 +145,13 @@
         q: 'How long does a current of **' + It + '** take to move **' + U.sig(Q, 4) + ' C** of charge? (answer in seconds)',
         answer: t, unit: 's', tolerance: 0.02,
         hint: 'Rearrange $Q = I \\cdot t$ for t.',
+        calc: EL.calc.expr`${Q}/${I}`,
         solution: ['$t = Q / I$', 'I = ' + U.sig(I, 4) + ' A', 't = ' + U.sig(Q, 4) + ' / ' + U.sig(I, 4) + ' = **' + t + ' s**' + (t >= 120 ? ' (' + tt + ')' : '')],
       };
     },
   });
 
-  /* 4 ─ V = W/Q (template) -------------------------------------------- */
+  /* 4 ─ V = W/Q ------------------------------------------------------- */
   EL.exercise({
     id: 'voltage-energy-charge',
     subcategory: SUB,
@@ -155,15 +159,22 @@
     title: 'Voltage as energy per charge (V = W/Q)',
     description: 'Work out the voltage from the energy given to a known amount of charge.',
     difficulty: 1,
-    template: {
-      vars: { Q: [0.5, 2, 4, 5, 10, 20, 50], V: [1.5, 3, 5, 9, 12, 24, 48] },
-      derived: { W: 'V*Q' },
-      q: 'Moving **{Q} C** of charge from one terminal of a source to the other gives it **{W} J** of energy. What voltage does the source provide?',
-      answer: 'W/Q',
-      unit: 'V',
-      tolerance: 0.02,
-      solution: ['Voltage is energy per unit charge: $V = W / Q$ (1 V = 1 J/C).', 'V = {W} J / {Q} C = **{V} V**'],
-      hint: 'Divide the energy (joules) by the charge (coulombs).',
+    // Written as code rather than a template so the keys show the energy as the number in the question
+    // (a template's calc would spell the derived W out as V × Q and give the answer away).
+    generate(rng) {
+      const Q = rng.pick([0.5, 2, 4, 5, 10, 20, 50]);
+      const V = rng.pick([1.5, 3, 5, 9, 12, 24, 48]);
+      const W = V * Q;
+      return {
+        type: 'numeric',
+        q: 'Moving **' + U.sig(Q, 4) + ' C** of charge from one terminal of a source to the other gives it **' + U.sig(W, 4) + ' J** of energy. What voltage does the source provide?',
+        answer: W / Q,
+        unit: 'V',
+        tolerance: 0.02,
+        hint: 'Divide the energy (joules) by the charge (coulombs).',
+        calc: EL.calc.expr`${W}/${Q}`,
+        solution: ['Voltage is energy per unit charge: $V = W / Q$ (1 V = 1 J/C).', 'V = ' + U.sig(W, 4) + ' J / ' + U.sig(Q, 4) + ' C = **' + U.sig(V, 4) + ' V**'],
+      };
     },
   });
 
@@ -180,6 +191,7 @@
       derived: { R: '0.0172*L/A' },
       q: 'A copper wire is **{L} m** long with a cross-section of **{A} mm²**. Copper’s resistivity is $1.72 \\times 10^{-8}\\ \\Omega \\cdot \\text{m}$. What is its resistance?',
       answer: '0.0172*L/A',
+      calc: '1.72e-8*L/(A*1e-6)',
       unit: 'Ω',
       tolerance: 0.03,
       solution: [
@@ -318,6 +330,7 @@
           q: 'A device connected to **' + V + ' V** draws **' + U.fmt(I, 'A') + '**. How much power does it take?',
           answer: P, unit: 'W', tolerance: 0.02,
           hint: 'You know V and I.',
+          calc: EL.calc.expr`${V}*${I}`,
           solution: ['You know V and I, so use $P = V \\cdot I$.', 'P = ' + V + ' V × ' + U.sig(I, 4) + ' A = **' + U.fmt(P, 'W') + '**'],
         };
       }
@@ -333,6 +346,7 @@
           q: 'A current of **' + U.fmt(I, 'A') + '** flows through a **' + K.ohm(R) + '** resistor. How much power does the resistor turn into heat?',
           answer: P, unit: 'W', tolerance: 0.02,
           hint: 'You know I and R — no need to find V first.',
+          calc: EL.calc.expr`${I}^2*${R}`,
           solution: ['You know I and R, so use $P = I^{2} R$.', 'P = (' + U.sig(I, 4) + ' A)² × ' + U.sig(R, 4) + ' Ω = **' + U.fmt(P, 'W') + '**', 'Doubling the current would make it four times as much.'],
         };
       }
@@ -347,6 +361,7 @@
         q: 'A **' + K.ohm(R) + '** resistor is connected straight across a **' + V + ' V** supply. What power does it dissipate?',
         answer: P, unit: 'W', tolerance: 0.02,
         hint: 'You know V and R.',
+        calc: EL.calc.expr`${V}^2/${R}`,
         solution: ['You know V and R, so use $P = V^{2} / R$.', 'P = (' + V + ' V)² / ' + U.sig(R, 4) + ' Ω = ' + V * V + ' / ' + U.sig(R, 4) + ' = **' + U.fmt(P, 'W') + '**'],
       };
     },
@@ -372,6 +387,8 @@
       const price = rng.pick([12, 15, 18, 20, 25, 30]);
       const per = days === 1 ? '' : ' every day for **' + days + ' days**';
       const head = 'Using **' + item + '** rated **' + U.fmt(P, 'W') + '** for **' + hrs + ' h**' + per;
+      const keys1 = [{ expr: EL.calc.expr`${P}/1000`, label: 'Power in kW', store: 'A' }]
+        .concat(days > 1 ? [{ expr: EL.calc.expr`${hrs}*${days}`, label: 'Total time in hours' }, { expr: 'A*Ans', label: 'Energy in kWh' }] : [{ expr: EL.calc.expr`Ans*${hrs}`, label: 'Energy in kWh' }]);
       const step1 = ['Convert power to kilowatts: ' + P + ' W = ' + U.sig(P / 1000, 4) + ' kW.', 'Total time: ' + hrs + ' h' + (days > 1 ? ' × ' + days + ' = ' + U.sig(hrs * days, 4) + ' h' : '') + '.', 'Energy = ' + U.sig(P / 1000, 4) + ' kW × ' + U.sig(hrs * days, 4) + ' h = **' + U.sig(kWh, 4) + ' kWh**'];
       if (rng.bool()) {
         return {
@@ -379,6 +396,7 @@
           q: head + ' — how much energy is used, in kilowatt-hours? (type the number of kWh)',
           answer: kWh, unit: 'kWh', tolerance: 0.02,
           hint: 'kWh = kilowatts × hours.',
+          calc: keys1,
           solution: step1,
         };
       }
@@ -388,6 +406,7 @@
         q: head + ' — what does the energy cost at **' + price + ' cents per kWh**? (answer in cents)',
         answer: cost, unit: '', tolerance: 0.02,
         hint: 'First find the kWh, then multiply by the price of one kWh.',
+        calc: keys1.concat([{ expr: EL.calc.expr`Ans*${price}`, label: 'Cost in cents' }]),
         solution: step1.concat(['Cost = ' + U.sig(kWh, 4) + ' kWh × ' + price + ' cents = **' + U.sig(cost, 4) + ' cents**']),
       };
     },

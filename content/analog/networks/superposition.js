@@ -182,6 +182,7 @@
           answer: 0.0108,
           unit: 'A',
           tolerance: 0.01,
+          calc: [{ expr: '2*3.6e-3', label: '$V_2$ part, doubled', unit: 'A' }, { expr: '3.6e-3+Ans', label: '$I_2$' }],
           explain: 'The $V_1$ part is unchanged: 3.6 mA. The $V_2$ part is proportional to $V_2$, so doubling it doubles its contribution: 7.2 mA. $I_2$ = 3.6 + 7.2 = 10.8 mA. Linearity lets you rescale one contribution without recalculating the others.',
         },
       },
@@ -279,6 +280,7 @@
           answer: 12.4,
           unit: 'V',
           tolerance: 0.005,
+          calc: [{ expr: '12.6/0.05+12/0.1', label: 'Top', store: 'A', unit: 'A' }, { expr: '1/0.05+1/0.1', label: 'Bottom', unit: 'S' }, { expr: 'A/Ans', label: '$V_M$' }],
           explain: 'Top: 12.6/0.05 + 12.0/0.1 = 252 + 120 = 372 A. Bottom: 20 + 10 = 30 S. $V_M$ = 372/30 = 12.4 V. The current circulating from one battery to the other is (12.6 − 12.4)/0.05 = **4 A** — with no load at all. This is why batteries in different states of charge should not simply be connected in parallel.',
         },
       },
@@ -346,6 +348,7 @@
         answer: 0.003,
         unit: 'A',
         tolerance: 0.01,
+        calc: '5e-3+(-2e-3)',
         explain: 'Take left to right as positive: +5 mA + (−2 mA) = +3 mA, left to right.',
       },
       {
@@ -367,6 +370,7 @@
         answer: 5.6,
         unit: 'V',
         tolerance: 0.01,
+        calc: [{ expr: '10/1e3+4/1e3', label: 'Top: source currents', store: 'A', unit: 'A' }, { expr: '1/1e3+1/1e3+1/2e3', label: 'Bottom: conductances', unit: 'S' }, { expr: 'A/Ans', label: 'Common voltage' }],
         explain: 'Millman: (10/1k + 4/1k + 0) / (1/1k + 1/1k + 1/2k) = 14 mA / 2.5 mS = 5.6 V.',
       },
       {

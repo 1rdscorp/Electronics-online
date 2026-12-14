@@ -145,6 +145,7 @@
           answer: 15620,
           unit: 'Ω',
           tolerance: 0.001,
+          calc: '1562*10e3/1e3',
           explain: '$R_x = R_3 R_1/R_2$ = 1 562 Ω × 10 = 15 620 Ω = 15.62 kΩ.',
         },
       },
@@ -241,6 +242,7 @@
           answer: 400,
           unit: 'µε',
           tolerance: 0.01,
+          calc: [{ expr: '4*1.05e-3/(5*2.1)', label: 'Strain ε' }, { expr: 'Ans*1e6', label: 'In microstrain' }],
           explain: '$\\varepsilon = 4 V_{out} / (V_S \\cdot GF)$ = 4 × 1.05 mV / (5 V × 2.1) = 4.2 mV / 10.5 V = 4 × 10⁻⁴ = 400 µε.',
         },
       },
@@ -314,6 +316,7 @@
         answer: 427,
         unit: 'Ω',
         tolerance: 0.001,
+        calc: '4270*1e3/10e3',
         explain: '$R_x = R_3 \\cdot R_1/R_2$ = 4 270 × 0.1 = 427.0 Ω.',
       },
       {
@@ -335,6 +338,7 @@
         answer: 0.2857,
         unit: 'V',
         tolerance: 0.01,
+        calc: [{ expr: '12*2.2/4.2', label: '$V_A$', store: 'A', unit: 'V' }, { expr: '12*2/4', label: '$V_B$', unit: 'V' }, { expr: 'A-Ans', label: '$V_A - V_B$' }],
         explain: '$V_A$ = 12 × 2.2/4.2 = 6.286 V, $V_B$ = 6 V, so $V_{out}$ = 0.286 V.',
       },
       {
@@ -357,6 +361,7 @@
         answer: 0.0024,
         unit: 'V',
         tolerance: 0.01,
+        calc: '6*2*800e-6/4',
         explain: '$V_{out} \\approx V_S \\cdot GF \\cdot \\varepsilon/4$ = 6 × 2.0 × 800 × 10⁻⁶ / 4 = 2.4 mV. (The gauge’s nominal resistance does not appear.)',
       },
       {

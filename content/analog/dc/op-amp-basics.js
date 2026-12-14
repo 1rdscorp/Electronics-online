@@ -80,6 +80,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'An op-amp with $A_{OL}$ = 100 000 and ±12 V supplies has $V_+$ = 2.00004 V and $V_-$ = 2.00000 V. What is the output voltage?',
         answer: 4, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '2.00004-2', label: '$V_d$', unit: 'V' }, { expr: '100e3*Ans', label: '$V_{out}$' }],
         explain: '$V_d$ = 40 µV, so $V_{out}$ = 100 000 × 40 µV = **4 V**, which is inside the rails. Notice that the 2 V common to both inputs does not matter — only the difference is amplified.' } },
 
       { type: 'text', md:
@@ -152,6 +153,7 @@
         explain: '$V_{out} = A_{OL}(V_+ - V_-)$. Any voltage common to both inputs is (ideally) ignored.' },
       { type: 'numeric', q: 'An op-amp has $A_{OL}$ = 150 000 and the output is not saturated. If $V_{out}$ = 9 V, what is $V_d$?',
         answer: 0.00006, unit: 'V', tolerance: 0.02,
+        calc: '9/150e3',
         explain: '$V_d = V_{out}/A_{OL}$ = 9 / 150 000 = **60 µV**.' },
       { type: 'numeric', q: 'An op-amp with no feedback, $A_{OL}$ = 200 000, ±9 V supplies ($V_{sat}$ ≈ ±7.5 V), has 1 mV more on its − input than on its + input. What is the output voltage?',
         answer: -7.5, unit: 'V', tolerance: 0.02,
@@ -169,6 +171,7 @@
         explain: 'Negative feedback always opposes the change, so the loop settles at the balance point — the virtual short.' },
       { type: 'numeric', q: 'An op-amp with $A_{OL}$ = 100 000 has a feedback fraction $\\beta$ = 0.1. What is the closed-loop gain (to 3 significant figures)?',
         answer: 9.999, tolerance: 0.005,
+        calc: '100e3/(1+100e3*0.1)',
         explain: '$A_{CL}$ = 100 000 / (1 + 10 000) ≈ **9.999** ≈ 1/β = 10.' },
       { type: 'gen', exercise: 'open-loop-output' },
     ],

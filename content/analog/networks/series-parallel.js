@@ -196,6 +196,7 @@
           answer: 0.003871,
           unit: 'A',
           tolerance: 0.02,
+          calc: [{ expr: '1e3+6e3', label: '$R_{34}$', unit: 'Ω' }, { expr: 'par(Ans,3e3)', label: 'In parallel with 3 kΩ', unit: 'Ω' }, { expr: '1e3+Ans', label: '$R_T$', unit: 'Ω' }, { expr: '12/Ans', label: '$I_T$' }],
           explain: '$R_{34}$ = 1 k + 6 k = 7 kΩ. In parallel with 3 kΩ: 7 × 3 / 10 = 2.1 kΩ. $R_T$ = 1 k + 2.1 k = 3.1 kΩ, so $I_T$ = 12 V / 3.1 kΩ ≈ 3.87 mA. (Answers within 2 % are accepted.)',
         },
       },
@@ -333,6 +334,7 @@
         answer: 1070,
         unit: 'Ω',
         tolerance: 0.01,
+        calc: [{ expr: 'par(1e3,1.5e3)', label: '1 kΩ ∥ 1.5 kΩ', unit: 'Ω' }, { expr: 'Ans+470', label: 'Add the series 470 Ω' }],
         explain: '1 kΩ ∥ 1.5 kΩ = 1.5 / 2.5 kΩ = 600 Ω. Adding the series 470 Ω gives 1070 Ω.',
       },
       {
@@ -353,6 +355,7 @@
         answer: 0.0025,
         unit: 'A',
         tolerance: 0.02,
+        calc: [{ expr: '9-3.5', label: 'Voltage across the resistor', unit: 'V' }, { expr: 'Ans/2.2e3', label: 'Current' }],
         explain: 'The resistor’s voltage is the difference: 9.0 − 3.5 = 5.5 V. $I$ = 5.5 V / 2.2 kΩ = 2.5 mA, from A to B.',
       },
       {
@@ -384,6 +387,7 @@
         q: 'A ladder has 1 kΩ rails and 2 kΩ rungs and is ended with a 2 kΩ resistor. Looking into the first node from the source, the rest of the ladder is…',
         choices: ['0.5 kΩ', '1 kΩ', '2 kΩ', 'it depends on the number of sections'],
         answer: 1,
+        calc: [{ expr: 'par(2e3,2e3)', label: 'Far end: 2 kΩ ∥ 2 kΩ', unit: 'Ω' }, { expr: 'Ans+1e3', label: 'Add a 1 kΩ rail', unit: 'Ω' }, { expr: 'par(Ans,2e3)', label: 'In parallel with the next 2 kΩ rung', unit: 'Ω' }],
         explain: 'At the far end 2 kΩ ∥ 2 kΩ = 1 kΩ; add a 1 kΩ rail to get 2 kΩ, in parallel with the next 2 kΩ rung gives 1 kΩ again — however many sections there are.',
       },
       { type: 'gen', exercise: 'sp-equivalent-resistance' },

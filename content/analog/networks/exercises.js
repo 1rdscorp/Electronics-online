@@ -8,6 +8,8 @@
   const par = (a, b) => (a * b) / (a + b);
   const U = EL.util;
   const v3 = (v) => U.sig(v, 4);
+  /** Calculator keys (see js/engines/calc.js): numbers written for keying, e.g. ck`${V}/${R}`. */
+  const ck = (strings, ...vals) => EL.calc.expr(strings, ...vals);
 
   function distinct(rng, n, min, max) {
     const out = [];
@@ -226,6 +228,11 @@
           figure: spFig(12, R),
           answer: RT, unit: 'Ω', tolerance: 0.01,
           hint: 'Start farthest from the source: $R_3 + R_4$, then in parallel with $R_2$, then add $R_1$.',
+          calc: [
+            { expr: ck`${R[2]}+${R[3]}`, label: '$R_{34}$', unit: 'Ω' },
+            { expr: ck`par(${R[1]},Ans)`, label: '$R_2 \\parallel R_{34}$', unit: 'Ω' },
+            { expr: ck`${R[0]}+Ans`, label: '$R_T$' },
+          ],
           solution: [
             '$R_{34} = R_3 + R_4$ = ' + ohm(R[2]) + ' + ' + ohm(R[3]) + ' = ' + ohm(R34) + '.',
             '$R_{234} = R_2 \\parallel R_{34}$ = ' + ohm(R[1]) + ' × ' + ohm(R34) + ' / (' + ohm(R[1]) + ' + ' + ohm(R34) + ') = ' + ohm(Rp) + '.',
@@ -241,6 +248,11 @@
         q: 'Two parallel pairs are connected in series: $R_1$ = ' + ohm(R[0]) + ' in parallel with $R_2$ = ' + ohm(R[1]) + ', followed by $R_3$ = ' + ohm(R[2]) + ' in parallel with $R_4$ = ' + ohm(R[3]) + '. What is the total resistance?',
         answer: RT, unit: 'Ω', tolerance: 0.01,
         hint: 'Work out each parallel pair (product over sum), then add the two results.',
+        calc: [
+          { expr: ck`par(${R[0]},${R[1]})`, label: '$R_1 \\parallel R_2$', store: 'A', unit: 'Ω' },
+          { expr: ck`par(${R[2]},${R[3]})`, label: '$R_3 \\parallel R_4$', unit: 'Ω' },
+          { expr: 'A+Ans', label: '$R_T$' },
+        ],
         solution: [
           '$R_1 \\parallel R_2$ = ' + ohm(R[0]) + ' × ' + ohm(R[1]) + ' / (' + ohm(R[0]) + ' + ' + ohm(R[1]) + ') = ' + ohm(A) + '.',
           '$R_3 \\parallel R_4$ = ' + ohm(R[2]) + ' × ' + ohm(R[3]) + ' / (' + ohm(R[2]) + ' + ' + ohm(R[3]) + ') = ' + ohm(B) + '.',
@@ -274,6 +286,15 @@
         figure: spFig(Vs, R),
         answer: ans, unit: which === 'VB' ? 'V' : 'A', tolerance: 0.02,
         hint: 'Reduce to $R_T$, find $I_T$, then find $V_A$ — both branches from A to ground share that voltage.',
+        calc: [
+          { expr: ck`${R[2]}+${R[3]}`, label: '$R_{34}$', store: 'B', unit: 'Ω' },
+          { expr: ck`par(${R[1]},Ans)`, label: '$R_2 \\parallel R_{34}$', store: 'A', unit: 'Ω' },
+          { expr: ck`${R[0]}+Ans`, label: '$R_T$', unit: 'Ω' },
+          { expr: ck`${Vs}/Ans`, label: '$I_T$', unit: 'A' },
+          { expr: 'Ans*A', label: '$V_A$', unit: 'V' },
+        ].concat(which === 'I2' ? [{ expr: ck`Ans/${R[1]}`, label: '$I_2$' }]
+          : which === 'I4' ? [{ expr: 'Ans/B', label: '$I_4$' }]
+            : [{ expr: 'Ans/B', label: '$I_4$', unit: 'A' }, { expr: ck`Ans*${R[3]}`, label: '$V_B$' }]),
         solution: [
           '$R_{34}$ = ' + ohm(R34) + '; $R_2 \\parallel R_{34}$ = ' + ohm(Rp) + '; $R_T$ = ' + ohm(R[0]) + ' + ' + ohm(Rp) + ' = ' + ohm(RT) + '.',
           '$I_T$ = ' + Vs + ' V / ' + ohm(RT) + ' = ' + fmt(IT, 'A') + ', so $V_A = I_T \\cdot R_{234}$ = ' + fmt(VA, 'V') + '.',
@@ -311,6 +332,13 @@
         figure: ladderFig(Vs, S1, P1, S2, P2),
         answer: askB ? VB : VA, unit: 'V', tolerance: 0.02,
         hint: 'Start at the far end: the last rail and rung are in series; that pair is in parallel with the first rung.',
+        calc: [
+          { expr: ck`${S2}+${P2}`, label: 'Far end: rail + rung', store: 'B', unit: 'Ω' },
+          { expr: ck`par(${P1},Ans)`, label: 'In parallel with the first rung', store: 'A', unit: 'Ω' },
+          { expr: ck`${S1}+Ans`, label: '$R_T$', unit: 'Ω' },
+          { expr: ck`${Vs}/Ans`, label: '$I_T$', unit: 'A' },
+          { expr: 'Ans*A', label: '$V_A$', unit: 'V' },
+        ].concat(askB ? [{ expr: ck`Ans*${P2}/B`, label: '$V_B$ (divider)' }] : []),
         solution: [
           'Far end: ' + ohm(S2) + ' + ' + ohm(P2) + ' = ' + ohm(Rend) + '. In parallel with the ' + ohm(P1) + ' rung: ' + ohm(Rp) + '.',
           '$R_T$ = ' + ohm(S1) + ' + ' + ohm(Rp) + ' = ' + ohm(RT) + ', so $I_T$ = ' + Vs + ' V / ' + ohm(RT) + ' = ' + fmt(IT, 'A') + '.',
@@ -333,6 +361,19 @@
     let R2 = rng.resistor(470, 10000, 'E12');
     if (R2 === R1) R2 = rng.resistor(470, 10000, 'E12');
     return { kind: 'isrc', I, R1, R2, VTH: I * R1, RTH: R1 + R2 };
+  }
+  /** Calculator steps for V_TH and for R_TH of a thevCircuit. */
+  function thevKeys(c) {
+    if (c.kind === 'div') {
+      return {
+        V: { expr: ck`${c.Vs}*${c.R2}/(${c.R1}+${c.R2})`, label: '$V_{TH}$', unit: 'V' },
+        R: [{ expr: ck`par(${c.R1},${c.R2})`, label: '$R_1 \\parallel R_2$', unit: 'Ω' }, { expr: ck`Ans+${c.R3}`, label: '$R_{TH}$', unit: 'Ω' }],
+      };
+    }
+    return {
+      V: { expr: ck`${c.I}*${c.R1}`, label: '$V_{TH}$', unit: 'V' },
+      R: [{ expr: ck`${c.R1}+${c.R2}`, label: '$R_{TH}$', unit: 'Ω' }],
+    };
   }
   function thevSteps(c, fmt, ohm, which) {
     const out = [];
@@ -361,6 +402,7 @@
         figure: thevFig(c.kind, c),
         answer: c.VTH, unit: 'V', tolerance: 0.02,
         hint: 'Leave A–B open. Which resistor carries no current then?',
+        calc: [thevKeys(c).V],
         solution: st,
       };
     },
@@ -381,6 +423,7 @@
         figure: thevFig(c.kind, c),
         answer: c.RTH, unit: 'Ω', tolerance: 0.01,
         hint: c.kind === 'div' ? 'Replace the voltage source by a short, then combine the resistors as seen from A–B.' : 'A killed current source is an open circuit.',
+        calc: thevKeys(c).R,
         solution: st,
       };
     },
@@ -401,6 +444,7 @@
         figure: thevFig(c.kind, c, RL),
         answer: IL, unit: 'A', tolerance: 0.02,
         hint: 'Remove $R_L$, find $V_{TH}$ and $R_{TH}$, then $I_L = V_{TH}/(R_{TH} + R_L)$.',
+        calc: [Object.assign(thevKeys(c).V, { store: 'A' })].concat(thevKeys(c).R, [{ expr: ck`A/(Ans+${RL})`, label: '$I_L$' }]),
         solution: thevSteps(c, fmt, ohm).concat([
           'Reconnect the load: $I_L$ = ' + fmt(c.VTH, 'V') + ' / (' + ohm(c.RTH) + ' + ' + ohm(RL) + ') = **' + fmt(IL, 'A') + '**.',
         ]),
@@ -423,6 +467,7 @@
           q: 'A source has $V_{TH}$ = ' + V + ' V and $R_{TH}$ = ' + ohm(R) + '. What is the current $I_N$ of its Norton equivalent?',
           answer: I, unit: 'A', tolerance: 0.02,
           hint: '$I_N$ is the short-circuit current.',
+          calc: ck`${V}/${R}`,
           solution: ['Short the terminals: only $R_{TH}$ limits the current. $I_N = V_{TH}/R_{TH}$ = ' + V + ' V / ' + ohm(R) + ' = **' + fmt(I, 'A') + '**, in parallel with $R_N$ = ' + ohm(R) + '.'],
         };
       }
@@ -434,6 +479,7 @@
         q: 'A Norton equivalent is a ' + U.fmt(I, 'A') + ' current source in parallel with ' + ohm(Rn) + '. What is its Thevenin voltage?',
         answer: V, unit: 'V', tolerance: 0.02,
         hint: 'With the terminals open, all of $I_N$ flows through $R_N$.',
+        calc: ck`${I}*${Rn}`,
         solution: ['$V_{TH} = I_N R_N$ = ' + U.fmt(I, 'A') + ' × ' + ohm(Rn) + ' = **' + fmt(V, 'V') + '**, in series with $R_{TH}$ = ' + ohm(Rn) + '.'],
       };
     },
@@ -453,6 +499,7 @@
         figure: thevFig(c.kind, c),
         answer: P, unit: 'W', tolerance: 0.02,
         hint: 'Find $V_{TH}$ and $R_{TH}$. The best load is $R_L = R_{TH}$.',
+        calc: [Object.assign(thevKeys(c).V, { store: 'A' })].concat(thevKeys(c).R, [{ expr: 'A^2/(4*Ans)', label: '$P_{max}$' }]),
         solution: thevSteps(c, fmt, ohm).concat([
           'Maximum power transfer: $R_L = R_{TH}$ = ' + ohm(c.RTH) + '.',
           '$P_{max} = V_{TH}^2 / 4R_{TH}$ = (' + fmt(c.VTH, 'V') + ')² / (4 × ' + ohm(c.RTH) + ') = **' + fmt(P, 'W') + '**.',
@@ -484,6 +531,15 @@
         figure: supFig(V1, R1, R2, R3, V2),
         answer: I1 + I2, unit: 'A', tolerance: 0.02,
         hint: 'With $V_2$ shorted, $R_2$ and $R_3$ are in parallel. With $V_1$ shorted, $R_1$ and $R_2$ are in parallel.',
+        calc: [
+          { expr: ck`par(${R2},${R3})`, label: '$V_1$ alone: $R_2 \\parallel R_3$', unit: 'Ω' },
+          { expr: ck`${V1}*Ans/(${R1}+Ans)`, label: '$V_A′$', unit: 'V' },
+          { expr: ck`Ans/${R2}`, label: '$I_2′$', store: 'A', unit: 'A' },
+          { expr: ck`par(${R1},${R2})`, label: '$V_2$ alone: $R_1 \\parallel R_2$', unit: 'Ω' },
+          { expr: ck`${V2}*Ans/(${R3}+Ans)`, label: '$V_A″$', unit: 'V' },
+          { expr: ck`Ans/${R2}`, label: '$I_2″$', unit: 'A' },
+          { expr: 'A+Ans', label: '$I_2$' },
+        ],
         solution: [
           '**$V_1$ alone** ($V_2$ shorted): $R_2 \\parallel R_3$ = ' + ohm(pa) + '. Divider: $V_A′$ = ' + V1 + ' V × ' + ohm(pa) + ' / (' + ohm(R1) + ' + ' + ohm(pa) + ') = ' + fmt(VA1, 'V') + ', so $I_2′$ = ' + fmt(I1, 'A') + '.',
           '**$V_2$ alone** ($V_1$ shorted): $R_1 \\parallel R_2$ = ' + ohm(pb) + '. Divider: $V_A″$ = ' + V2 + ' V × ' + ohm(pb) + ' / (' + ohm(R3) + ' + ' + ohm(pb) + ') = ' + fmt(VA2, 'V') + ', so $I_2″$ = ' + fmt(I2, 'A') + '.',
@@ -514,6 +570,11 @@
         q: 'Three branches are connected in parallel between the same two nodes: ' + br(V1, R[0]) + '; ' + br(V2, R[1]) + '; and ' + br(V3, R[2]) + '. All sources have their + terminal towards the top node. What is the voltage between the two nodes?',
         answer: VM, unit: 'V', tolerance: 0.02,
         hint: '$V_M = \\sum (V_k/R_k) / \\sum (1/R_k)$; a branch without a source contributes 0 to the top line.',
+        calc: [
+          { expr: [[V1, R[0]], [V2, R[1]], [V3, R[2]]].filter(([V]) => V).map(([V, r]) => ck`${V}/${r}`).join('+'), label: 'Top line', store: 'A', unit: 'A' },
+          { expr: R.map((r) => ck`1/${r}`).join('+'), label: 'Bottom line', unit: 'S' },
+          { expr: 'A/Ans', label: '$V_M$' },
+        ],
         solution: [
           'Top line: ' + [[V1, R[0]], [V2, R[1]], [V3, R[2]]].map(([V, r]) => V + ' V / ' + ohm(r)).join(' + ') + ' = ' + fmt(num, 'A') + '.',
           'Bottom line: ' + R.map((r) => '1/' + ohm(r)).join(' + ') + ' = ' + fmt(den, 'S') + '.',
@@ -541,6 +602,7 @@
         figure: bridgeFig(rng.pick([2, 5, 6, 10]), ['R_1', 'R_x', 'R_2', 'R_3']),
         answer: Rx, unit: 'Ω', tolerance: 0.002,
         hint: 'At balance $R_x/R_1 = R_3/R_2$.',
+        calc: [{ expr: ck`${R1}/${R2}`, label: 'Ratio $R_1/R_2$' }, { expr: ck`${R3}*Ans`, label: '$R_x$' }],
         solution: [
           'Balance: $R_x = R_3 \\cdot R_1/R_2$.',
           'Ratio $R_1/R_2$ = ' + ohm(R1) + ' / ' + ohm(R2) + ' = ' + ratio + '.',
@@ -567,6 +629,7 @@
           q: 'A ' + R0 + ' Ω strain gauge with a gauge factor of ' + GF.toFixed(2) + ' forms a quarter bridge with three ' + R0 + ' Ω resistors and a ' + Vs + ' V supply. The gauge is strained by ' + eps + ' µε. Using the quarter-bridge approximation, what is the output voltage?',
           answer: V, unit: 'V', tolerance: 0.02,
           hint: '$V_{out} \\approx V_S \\cdot GF \\cdot \\varepsilon / 4$, with ε in plain numbers (1 µε = 10⁻⁶).',
+          calc: ck`${Vs}*${GF}*${eps}e-6/4`, // eps is a whole number of microstrain
           solution: [
             'The resistance change is $\\Delta R = R \\cdot GF \\cdot \\varepsilon$ = ' + R0 + ' × ' + GF + ' × ' + eps + ' × 10⁻⁶ = ' + v3(R0 * GF * eps * 1e-6) + ' Ω.',
             '$V_{out} \\approx V_S \\cdot GF \\cdot \\varepsilon/4$ = ' + Vs + ' × ' + GF + ' × ' + eps + ' × 10⁻⁶ / 4 = **' + fmt(V, 'V') + '**.',
@@ -593,6 +656,11 @@
         figure: bridgeFig(Vs, ['R_1', 'R_x', 'R_2', 'R_3', ' ']),
         answer: Vo, unit: 'V', tolerance: 0.02,
         hint: 'Each side is a voltage divider: $V_A = V_S R_x/(R_1 + R_x)$ and $V_B = V_S R_3/(R_2 + R_3)$.',
+        calc: [
+          { expr: ck`${Vs}*${Rx}/(${R1}+${Rx})`, label: '$V_A$', store: 'A', unit: 'V' },
+          { expr: ck`${Vs}*${R3}/(${R2}+${R3})`, label: '$V_B$', unit: 'V' },
+          { expr: 'A-Ans', label: '$V_A - V_B$' },
+        ],
         solution: [
           '$V_A$ = ' + Vs + ' V × ' + ohm(Rx) + ' / (' + ohm(R1) + ' + ' + ohm(Rx) + ') = ' + fmt(VA, 'V') + '.',
           '$V_B$ = ' + Vs + ' V × ' + ohm(R3) + ' / (' + ohm(R2) + ' + ' + ohm(R3) + ') = ' + fmt(VB, 'V') + '.',

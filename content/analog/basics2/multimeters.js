@@ -195,6 +195,7 @@
           answer: 50000,
           unit: 'Ω',
           tolerance: 0.01,
+          calc: '20e3*2.5',
           explain: '$R_V = S \\times V_{range}$ = 20 kΩ/V × 2.5 V = **50 kΩ**.',
         },
       },
@@ -302,6 +303,7 @@
           q: 'A 2000-count (3½-digit) meter is on its 20 V range. What is its resolution?',
           choices: ['1 mV', '10 mV', '100 mV', '20 mV'],
           answer: 1,
+          calc: { expr: '20/2000', unit: 'V' },
           explain: '20 V ÷ 2000 counts = **0.01 V = 10 mV**. The display shows something like 12.34 V at most two decimal places on this range. Drop to the 2 V range (if the reading fits) for 1 mV resolution.',
         },
       },
@@ -407,6 +409,7 @@
         answer: 10.05,
         unit: 'Ω',
         tolerance: 0.01,
+        calc: [{ expr: '50e-6*2e3', label: 'Coil voltage', store: 'A', unit: 'V' }, { expr: '10e-3-50e-6', label: 'Shunt current', unit: 'A' }, { expr: 'A/Ans', label: 'Shunt resistance' }],
         explain: 'Full-scale coil voltage: 50 µA × 2 kΩ = 0.1 V. The shunt carries 10 mA − 0.05 mA = 9.95 mA, so $R_{sh} = 0.1/0.00995$ = **10.05 Ω**.',
       },
       {
@@ -415,6 +418,7 @@
         answer: 998000,
         unit: 'Ω',
         tolerance: 0.005,
+        calc: [{ expr: '50/50e-6', label: 'Total resistance', unit: 'Ω' }, { expr: 'Ans-2e3', label: 'Subtract the coil' }],
         explain: 'Total resistance: 50 V ÷ 50 µA = 1 MΩ. Subtract the coil: $R_{mult}$ = 1 000 000 − 2000 = **998 kΩ**.',
       },
       {
@@ -423,6 +427,7 @@
         answer: 250000,
         unit: 'Ω',
         tolerance: 0.01,
+        calc: '10e3*25',
         explain: 'The resistance depends on the **range**, not the reading: 10 kΩ/V × 25 V = **250 kΩ**.',
       },
       {
@@ -430,6 +435,7 @@
         q: 'Two 1 MΩ resistors divide 20 V. A DMM with 10 MΩ input is connected across the lower one. What does it read?',
         choices: ['10.0 V', 'about 9.5 V', 'about 9.1 V', 'about 5 V'],
         answer: 1,
+        calc: [{ expr: 'par(1e6,10e6)', label: '1 MΩ ∥ 10 MΩ', store: 'A', unit: 'Ω' }, { expr: '20*A/(A+1e6)', label: 'Divider output', unit: 'V' }],
         explain: '1 MΩ ∥ 10 MΩ = 0.909 MΩ, so $V = 20 \\times 0.909/1.909$ = **9.52 V**, about 5 % low. Even a DMM loads megohm circuits.',
       },
       {
@@ -456,6 +462,7 @@
         q: 'A 6000-count DMM reads 12.00 V on its 60 V range. What is its resolution on this range?',
         choices: ['1 mV', '10 mV', '100 mV', '6 mV'],
         answer: 1,
+        calc: { expr: '60/6000', unit: 'V' },
         explain: '60 V ÷ 6000 counts = **10 mV**, which is why the display shows two decimal places.',
       },
       {

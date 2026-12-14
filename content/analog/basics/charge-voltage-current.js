@@ -188,6 +188,7 @@
           q: 'In 4 seconds, 10 C of charge flows past a point in a wire. What is the current?',
           answer: 2.5,
           unit: 'A',
+          calc: '10/4',
           explain: '$I = Q / t$ = 10 C / 4 s = **2.5 A** (2.5 coulombs every second).',
         },
       },
@@ -305,6 +306,7 @@
         q: 'A current of 20 mA flows for 5 minutes. How much charge passes? (answer in coulombs)',
         answer: 6,
         unit: 'C',
+        calc: '20e-3*300',
         explain: '$Q = I \\cdot t$ = 0.020 A × 300 s = **6 C**. Remember to turn minutes into seconds and mA into A.',
       },
       {
@@ -312,6 +314,7 @@
         q: 'A source gives 36 J of energy to 4 C of charge. What is its voltage?',
         answer: 9,
         unit: 'V',
+        calc: '36/4',
         explain: '$V = W / Q$ = 36 J / 4 C = **9 V** (9 joules for every coulomb).',
       },
       {

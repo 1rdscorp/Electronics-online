@@ -98,6 +98,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'An inverting amplifier has $R_i$ = 10 kΩ and $R_f$ = 33 kΩ. The input is a steady +0.5 V. What is the output voltage?',
         answer: -1.65, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '-33/10', label: 'Gain $A_v$' }, { expr: 'Ans*0.5', label: '$v_{out}$' }],
         explain: '$A_v$ = −33/10 = −3.3, so $v_{out}$ = −3.3 × 0.5 = **−1.65 V**.' } },
 
       { type: 'text', md: '## The non-inverting amplifier' },
@@ -179,9 +180,11 @@
     quiz: [
       { type: 'numeric', q: 'An inverting amplifier has $R_i$ = 2.2 kΩ and $R_f$ = 68 kΩ. What is its voltage gain? (Include the sign.)',
         answer: -30.91, tolerance: 0.02,
+        calc: '-68/2.2',
         explain: '$A_v = -R_f/R_i$ = −68/2.2 ≈ **−30.9**.' },
       { type: 'numeric', q: 'A non-inverting amplifier has $R_f$ = 47 kΩ and $R_i$ = 10 kΩ. The input is 0.2 V. What is the output?',
         answer: 1.14, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '1+47/10', label: 'Gain $A_v$' }, { expr: 'Ans*0.2', label: '$v_{out}$' }],
         explain: '$A_v$ = 1 + 47/10 = 5.7, so $v_{out}$ = 5.7 × 0.2 = **1.14 V**.' },
       { type: 'tf', q: 'A voltage follower has a voltage gain of 1, so it is of no practical use.',
         answer: false, explain: 'Its value is in the impedances: almost no input current, and it can drive a heavy load. It is the standard buffer.' },
@@ -196,6 +199,7 @@
         explain: 'Inverting: $-R_f/R_i$. Non-inverting: $1 + R_f/R_i$. Follower: exactly 1.' },
       { type: 'numeric', q: 'An amplifier with a gain of −15 runs from ±15 V and saturates at ±13.5 V. What is the largest input peak it can amplify without clipping?',
         answer: 0.9, unit: 'V', tolerance: 0.02,
+        calc: '13.5/15',
         explain: '$v_{in(max)}$ = 13.5 / 15 = **0.9 V** peak.' },
       { type: 'gen', exercise: 'inverting-amp-output' },
       { type: 'gen', exercise: 'noninverting-amp' },

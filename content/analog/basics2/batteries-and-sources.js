@@ -223,6 +223,7 @@
           q: 'How many 1.2 V NiMH cells must be connected in series to make a 9.6 V pack?',
           answer: 8,
           tolerance: 0.001,
+          calc: '9.6/1.2',
           explain: '9.6 V ÷ 1.2 V per cell = **8 cells** in series.',
         },
       },
@@ -454,6 +455,7 @@
         answer: 16,
         unit: 'h',
         tolerance: 0.02,
+        calc: '2400/150',
         explain: '$t = C/I$ = 2400 mAh ÷ 150 mA = **16 h** (a little less in practice at higher currents).',
       },
       {
@@ -462,6 +464,7 @@
         answer: 9.6,
         unit: 'V',
         tolerance: 0.01,
+        calc: '12.6-150*0.02',
         explain: '$V = E - I r$ = 12.6 − 150 × 0.020 = 12.6 − 3.0 = **9.6 V**. That is why the headlights dim while the engine is cranking.',
       },
       {
@@ -470,6 +473,7 @@
         answer: 0.493,
         unit: 'Ω',
         tolerance: 0.03,
+        calc: [{ expr: '1.43/4.7', label: 'Current', store: 'A', unit: 'A' }, { expr: '1.58-1.43', label: 'Drop inside the cell', unit: 'V' }, { expr: 'Ans/A', label: 'Internal resistance' }],
         explain: '$I = 1.43 / 4.7$ = 0.304 A. Drop inside = 1.58 − 1.43 = 0.15 V. $r = 0.15 / 0.304$ = **0.49 Ω** — a fairly worn cell.',
       },
       {

@@ -261,6 +261,7 @@
           answer: 2420,
           unit: 'Ω',
           tolerance: 0.005,
+          calc: [{ expr: '2.2e3*10/100', label: '10 % of 2.2 kΩ', unit: 'Ω' }, { expr: '2.2e3+Ans', label: 'Highest value' }],
           explain: '10 % of 2.2 kΩ is 220 Ω, so the allowed range is 1980 Ω to **2420 Ω** (2.42 kΩ).',
         },
       },
@@ -324,6 +325,7 @@
         answer: 446.5,
         unit: 'Ω',
         tolerance: 0.002,
+        calc: [{ expr: '470*5/100', label: '5 % of 470 Ω', unit: 'Ω' }, { expr: '470-Ans', label: 'Lowest value' }],
         explain: '5 % of 470 Ω = 23.5 Ω, so the range is **446.5 Ω** to 493.5 Ω.',
       },
       {

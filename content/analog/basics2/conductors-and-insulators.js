@@ -459,6 +459,7 @@
         answer: 0.627,
         unit: 'Ω',
         tolerance: 0.02,
+        calc: '20.9*30e-3',
         explain: '30 m = 0.030 km, so R = 20.9 × 0.030 = **0.627 Ω**.',
       },
       {
@@ -517,6 +518,7 @@
         answer: 8000,
         unit: 'V',
         tolerance: 0.02,
+        calc: '20e3*0.4',
         explain: '$V \\approx E_{max} t$ = 20 kV/mm × 0.4 mm = **8 kV**. The wire’s working-voltage rating would be set far lower, perhaps 300 V, to leave a safety margin.',
       },
       {

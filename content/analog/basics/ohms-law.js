@@ -131,6 +131,7 @@
           q: 'A current of 3 mA flows through a 4.7 kΩ resistor. What is the voltage across it?',
           answer: 14.1,
           unit: 'V',
+          calc: '3e-3*4.7e3',
           explain: '$V = I \\cdot R$ = 3 mA × 4.7 kΩ = **14.1 V** (mA × kΩ gives volts).',
         },
       },
@@ -207,6 +208,7 @@
         q: 'What current flows when 24 V is applied across 8 kΩ?',
         answer: 0.003,
         unit: 'A',
+        calc: '24/8e3',
         explain: '$I = V/R$ = 24 V / 8 kΩ = **3 mA**.',
       },
       {
@@ -214,6 +216,7 @@
         q: 'A resistor drops 6.6 V while carrying 2 mA. What is its resistance?',
         answer: 3300,
         unit: 'Ω',
+        calc: '6.6/2e-3',
         explain: '$R = V/I$ = 6.6 V / 2 mA = **3.3 kΩ**.',
       },
       {
@@ -227,6 +230,7 @@
         q: 'Two points on a resistor’s V–I line are (2 V, 4 mA) and (6 V, 12 mA). What is the resistance?',
         choices: ['500 Ω', '2 kΩ', '8 kΩ', '0.5 Ω'],
         answer: 0,
+        calc: '(6-2)/(12e-3-4e-3)',
         explain: 'Slope = ΔI/ΔV = 8 mA / 4 V = 2 mA/V, so R = ΔV/ΔI = 4 V / 8 mA = **500 Ω**. Any single point gives the same: 2 V / 4 mA = 500 Ω.',
       },
       {

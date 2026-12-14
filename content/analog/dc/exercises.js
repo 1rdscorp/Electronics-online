@@ -16,6 +16,8 @@
   }
   const listR = (R, ohm) => R.map((r, k) => '$R_' + (k + 1) + '$ = ' + ohm(r)).join(', ');
   const dec = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+  /** Calculator text for a list of numbers joined by an operator: cj([1000, 2200], '+') -> '1e3+2.2e3'. */
+  const cj = (a, op) => a.map((x) => EL.calc.n(x)).join(op);
 
   /* ------------------------------------------------------------ DC circuits */
   EL.exercise({
@@ -32,6 +34,7 @@
         q: 'These resistors are connected in series: ' + listR(R, ohm) + '. What is the total resistance $R_T$?',
         answer: RT, unit: 'Ω', tolerance: 0.01,
         hint: 'In series, resistances simply add.',
+        calc: cj(R, '+'),
         solution: ['Series resistances add: $R_T = ' + R.map((r, k) => 'R_' + (k + 1)).join(' + ') + '$.', '$R_T$ = ' + R.map(ohm).join(' + ') + ' = **' + ohm(RT) + '**.'],
       };
     },
@@ -52,6 +55,7 @@
         q: 'A ' + Vs + ' V supply drives ' + listR(R, ohm) + ' in series. What current flows?',
         answer: I, unit: 'A', tolerance: 0.02,
         hint: 'First add the resistances, then use $I = V_S/R_T$.',
+        calc: [{ expr: cj(R, '+'), label: '$R_T$', unit: 'Ω' }, { expr: EL.calc.expr`${Vs}/Ans`, label: 'Current' }],
         solution: ['$R_T$ = ' + R.map(ohm).join(' + ') + ' = ' + ohm(RT) + '.', '$I = V_S/R_T$ = ' + Vs + ' V / ' + ohm(RT) + ' = **' + fmt(I, 'A') + '** — the same in every resistor.'],
       };
     },
@@ -72,6 +76,11 @@
         q: 'Three resistors are in series across ' + Vs + ' V: ' + listR(R, ohm) + '. What is the voltage across $R_' + (k + 1) + '$?',
         answer: Vk, unit: 'V', tolerance: 0.02,
         hint: 'Find the current first, or use the divider rule $V_x = V_S R_x/R_T$.',
+        calc: [
+          { expr: cj(R, '+'), label: '$R_T$', unit: 'Ω' },
+          { expr: EL.calc.expr`${Vs}/Ans`, label: 'Current $I$', unit: 'A' },
+          { expr: EL.calc.expr`Ans*${R[k]}`, label: '$V_' + (k + 1) + '$' },
+        ],
         solution: [
           '$R_T$ = ' + ohm(RT) + ', so $I$ = ' + Vs + ' V / ' + ohm(RT) + ' = ' + fmt(I, 'A') + '.',
           '$V_' + (k + 1) + ' = IR_' + (k + 1) + '$ = ' + fmt(I, 'A') + ' × ' + ohm(R[k]) + ' = **' + fmt(Vk, 'V') + '**.',
@@ -94,6 +103,7 @@
         q: 'What is the equivalent resistance of ' + ohm(R1) + ' in parallel with ' + ohm(R2) + '?',
         answer: RT, unit: 'Ω', tolerance: 0.02,
         hint: 'For two branches: product over sum. The answer must be below the smaller resistor.',
+        calc: EL.calc.expr`${R1}*${R2}/(${R1}+${R2})`,
         solution: ['$R_T = R_1R_2/(R_1 + R_2)$.', '$R_T$ = (' + ohm(R1) + ' × ' + ohm(R2) + ') / (' + ohm(R1) + ' + ' + ohm(R2) + ') = **' + ohm(RT) + '**.', 'Check: ' + ohm(RT) + ' is smaller than ' + ohm(Math.min(R1, R2)) + ' ✓.'],
       };
     },
@@ -112,6 +122,7 @@
         q: 'Find the equivalent resistance of three parallel branches: ' + listR(R, ohm) + '.',
         answer: RT, unit: 'Ω', tolerance: 0.02,
         hint: 'Add $1/R$ for each branch, then take the reciprocal of the total.',
+        calc: 'par(' + cj(R, ',') + ')',
         solution: [
           'Conductances: ' + G.map((g) => fmt(g, 'S')).join(' + ') + ' = ' + fmt(GT, 'S') + '.',
           '$R_T = 1/G_T$ = 1 / ' + fmt(GT, 'S') + ' = **' + ohm(RT) + '** (below the smallest branch, ' + ohm(Math.min.apply(null, R)) + ' ✓).',
@@ -138,6 +149,7 @@
           q: 'Branches of ' + listR(R, ohm) + ' are connected in parallel across ' + Vs + ' V. What is the **total** current from the supply?',
           answer: IT, unit: 'A', tolerance: 0.02,
           hint: 'Find each branch current with $V_S/R$, then add them (KCL).',
+          calc: R.map((r) => EL.calc.expr`${Vs}/${r}`).join('+'),
           solution: ['Each branch has ' + Vs + ' V across it: ' + I.map((x, j) => '$I_' + (j + 1) + '$ = ' + fmt(x, 'A')).join(', ') + '.', 'KCL: $I_T$ = ' + I.map((x) => fmt(x, 'A')).join(' + ') + ' = **' + fmt(IT, 'A') + '**.'],
         };
       }
@@ -146,6 +158,7 @@
         q: 'Branches of ' + listR(R, ohm) + ' are connected in parallel across ' + Vs + ' V. What current flows through $R_' + (k + 1) + '$?',
         answer: I[k], unit: 'A', tolerance: 0.02,
         hint: 'Each branch has the full supply voltage across it.',
+        calc: EL.calc.expr`${Vs}/${R[k]}`,
         solution: ['$I_' + (k + 1) + ' = V_S/R_' + (k + 1) + '$ = ' + Vs + ' V / ' + ohm(R[k]) + ' = **' + fmt(I[k], 'A') + '**. The other branches do not affect it.'],
       };
     },
@@ -165,6 +178,7 @@
         q: 'A voltage divider has $R_1$ = ' + ohm(R1) + ' (top) and $R_2$ = ' + ohm(R2) + ' (bottom), fed from ' + Vin + ' V. Nothing is connected to the output. What is $V_{out}$ (across $R_2$)?',
         answer: Vout, unit: 'V', tolerance: 0.02,
         hint: '$V_{out} = V_{in} R_2/(R_1 + R_2)$.',
+        calc: EL.calc.expr`${Vin}*${R2}/(${R1}+${R2})`,
         solution: ['$V_{out} = V_{in} \\times R_2/(R_1 + R_2)$.', '= ' + Vin + ' V × ' + ohm(R2) + ' / ' + ohm(R1 + R2) + ' = **' + fmt(Vout, 'V') + '**.'],
       };
     },
@@ -186,6 +200,7 @@
         q: 'A total current of ' + fmt(IT, 'A') + ' divides between $R_1$ = ' + ohm(R1) + ' and $R_2$ = ' + ohm(R2) + ' in parallel. How much current flows through $R_' + k + '$?',
         answer: Ik, unit: 'A', tolerance: 0.02,
         hint: 'Each branch gets the total times the **other** resistor over the sum.',
+        calc: EL.calc.expr`${IT}*${other}/(${R1}+${R2})`,
         solution: [
           '$I_' + k + ' = I_T \\times R_' + (3 - k) + '/(R_1 + R_2)$ — the opposite resistor goes on top.',
           '= ' + fmt(IT, 'A') + ' × ' + ohm(other) + ' / ' + ohm(R1 + R2) + ' = **' + fmt(Ik, 'A') + '**.',
@@ -213,6 +228,10 @@
         q: 'A divider with $R_1$ = ' + ohm(R1) + ' (top) and $R_2$ = ' + ohm(R2) + ' (bottom) is fed from ' + Vin + ' V. A load $R_L$ = ' + ohm(RL) + ' is connected across the output. What is $V_{out}$ now?',
         answer: Vout, unit: 'V', tolerance: 0.02,
         hint: 'The load is in parallel with $R_2$. Combine them first, then use the divider rule.',
+        calc: [
+          { expr: EL.calc.expr`par(${R2},${RL})`, label: '$R_2 \\parallel R_L$', store: 'A', unit: 'Ω' },
+          { expr: EL.calc.expr`${Vin}*A/(${R1}+A)`, label: '$V_{out}$' },
+        ],
         solution: [
           '$R_2 \\parallel R_L$ = (' + ohm(R2) + ' × ' + ohm(RL) + ') / (' + ohm(R2) + ' + ' + ohm(RL) + ') = ' + ohm(Rp) + '.',
           '$V_{out}$ = ' + Vin + ' V × ' + ohm(Rp) + ' / (' + ohm(R1) + ' + ' + ohm(Rp) + ') = **' + fmt(Vout, 'V') + '**.',
@@ -248,6 +267,7 @@
         q: 'A single loop contains ' + src + ' and ' + (n + 1) + ' resistors. The drops across ' + n + ' of the resistors are ' + drops.map((d) => d + ' V').join(', ') + '. What is the drop across the last resistor?',
         answer: left, unit: 'V', tolerance: 0.01,
         hint: 'KVL: the source voltages equal the sum of all the drops.',
+        calc: EL.calc.n(total) + '-' + cj(drops, '-'),
         solution: [
           'KVL: ' + (two ? V1 + ' V + ' + V2 + ' V' : V1 + ' V') + ' = ' + drops.map((d) => d + ' V').join(' + ') + ' + $V_x$.',
           '$V_x$ = ' + total + ' − ' + drops.join(' − ') + ' = **' + fmt(left, 'V') + '**.',
@@ -273,6 +293,7 @@
         q: 'At a node, current flows **in** through wires carrying ' + ins.map(mA).join(', ') + '. Current flows **out** through wires carrying ' + outs.map(mA).join(', ') + ', and through one more wire. How much current leaves through that wire?',
         answer: x / 1000, unit: 'A', tolerance: 0.01,
         hint: 'KCL: the total in equals the total out.',
+        calc: cj(ins.map((v) => v / 1000), '+') + '-' + cj(outs.map((v) => v / 1000), '-'),
         solution: ['In: ' + ins.join(' + ') + ' = ' + sum(ins) + ' mA. Known out: ' + outs.join(' + ') + ' = ' + sum(outs) + ' mA.', 'Missing current = ' + sum(ins) + ' − ' + sum(outs) + ' = **' + fmt(x / 1000, 'A') + '**.'],
       };
     },
@@ -302,6 +323,8 @@
         q: 'An op-amp with no feedback has $A_{OL}$ = ' + A.toLocaleString('en-US') + ' and runs from ±' + Vcc + ' V, saturating at ±' + Vsat + ' V. The differential input $V_d = V_+ - V_-$ is ' + fmt(Vd, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: '$V_{out} = A_{OL}V_d$ — but it can never go beyond $\\pm V_{sat}$.',
+        // keys only when the answer is the product; a saturated answer is the rail, not a calculation
+        calc: linear ? EL.calc.expr`${A}*${Vd}` : undefined,
         solution: linear
           ? ['$V_{out} = A_{OL}V_d$ = ' + A.toLocaleString('en-US') + ' × ' + fmt(Vd, 'V') + ' = **' + fmt(out, 'V') + '**.', 'That is inside ±' + Vsat + ' V, so the op-amp can deliver it.']
           : ['Ideal: ' + A.toLocaleString('en-US') + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + ' — far beyond the rails.', 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
@@ -331,6 +354,8 @@
         q: 'An inverting amplifier has $R_i$ = ' + ohm(Ri) + ' and $R_f$ = ' + ohm(Rf) + '. It runs from ±' + Vcc + ' V (output saturates at ±' + Vsat + ' V). The input is a steady ' + fmt(Vin, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: '$A_v = -R_f/R_i$. Watch the sign, and check against the rails.',
+        // keys only when the output is not clipped (a clipped answer is the rail, not a calculation)
+        calc: Math.abs(ideal) > Vsat ? undefined : [{ expr: EL.calc.expr`-${Rf}/${Ri}`, label: 'Gain $A_v$' }, { expr: EL.calc.expr`Ans*${Vin}`, label: '$v_{out}$' }],
         solution: [
           '$A_v = -R_f/R_i$ = −' + ohm(Rf) + ' / ' + ohm(Ri) + ' = ' + fmt(G, '').trim() + '.',
           '$v_{out}$ = ' + fmt(G, '').trim() + ' × ' + fmt(Vin, 'V') + ' = ' + fmt(ideal, 'V') + '.',
@@ -355,6 +380,7 @@
           q: 'A non-inverting amplifier has $R_f$ = ' + ohm(Rf) + ' and $R_i$ = ' + ohm(Ri) + '. What is its voltage gain?',
           answer: G, tolerance: 0.02,
           hint: '$A_v = 1 + R_f/R_i$.',
+          calc: EL.calc.expr`1+${Rf}/${Ri}`,
           solution: ['$A_v = 1 + R_f/R_i$ = 1 + ' + ohm(Rf) + ' / ' + ohm(Ri) + ' = **' + fmt(G, '') + '**.'],
         };
       }
@@ -368,6 +394,7 @@
         q: 'A non-inverting amplifier with $R_f$ = ' + ohm(Rf) + ' and $R_i$ = ' + ohm(Ri) + ' runs from ±15 V. The input is ' + fmt(Vin, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: 'Find the gain $1 + R_f/R_i$, then multiply. The output has the same sign as the input.',
+        calc: [{ expr: EL.calc.expr`1+${Rf}/${Ri}`, label: 'Gain $A_v$' }, { expr: EL.calc.expr`Ans*${Vin}`, label: '$v_{out}$' }],
         solution: ['$A_v$ = 1 + ' + ohm(Rf) + ' / ' + ohm(Ri) + ' = ' + fmt(G, '') + '.', '$v_{out}$ = ' + fmt(G, '') + ' × ' + fmt(Vin, 'V') + ' = **' + fmt(out, 'V') + '** (inside the ±13.5 V swing).'],
       };
     },
@@ -390,6 +417,7 @@
           : 'You need a **non-inverting** amplifier with a gain of ' + A + '. The resistor from the − input to ground is $R_i$ = ' + ohm(Ri) + '. What value of $R_f$ is required?',
         answer: Rf, unit: 'Ω', tolerance: 0.02,
         hint: inv ? '$|A_v| = R_f/R_i$.' : '$A_v = 1 + R_f/R_i$, so $R_f = (A_v - 1)R_i$.',
+        calc: inv ? EL.calc.expr`${A}*${Ri}` : EL.calc.expr`(${A}-1)*${Ri}`,
         solution: inv
           ? ['$|A_v| = R_f/R_i$, so $R_f = |A_v| \\times R_i$.', '$R_f$ = ' + A + ' × ' + ohm(Ri) + ' = **' + ohm(Rf) + '**.']
           : ['$A_v = 1 + R_f/R_i$, so $R_f = (A_v - 1) R_i$.', '$R_f$ = (' + A + ' − 1) × ' + ohm(Ri) + ' = **' + ohm(Rf) + '**.'],

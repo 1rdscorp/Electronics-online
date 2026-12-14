@@ -841,7 +841,7 @@
           } else {
             const v = z.re;
             const form = md === 'ex' ? exForm(ex) : null;
-            if (form === 'frac') step[md].lcd = ['$\\frac{' + (ex.num < 0n ? '-' : '') + babs(ex.num) + '}{' + ex.den + '}$'];
+            if (form === 'frac') step[md].lcd = ['$' + (ex.num < 0n ? '-' : '') + '\\frac{' + babs(ex.num) + '}{' + ex.den + '}$'];
             else if (form === 'pi') {
               const nn = babs(ex.num), sgn = ex.num < 0n ? '-' : '', top = (nn === 1n ? '' : String(nn)) + '\\pi';
               step[md].lcd = ['$' + sgn + (ex.den === 1n ? top : '\\frac{' + top + '}{' + ex.den + '}') + '$'];
@@ -1125,9 +1125,15 @@
   EL.on('settings', () => document.querySelectorAll('.calc-box').forEach((b) => b._sync && b._sync()));
 
   /** Calculation text for a template exercise: its answer expression with the drawn numbers put in. */
-  C.fromTemplate = function (expr, vars, derived) {
+  C.fromTemplate = function (expr, vars, derived, shownText) {
+    // a derived value the question shows (its {W} placeholder is in the text) is typed as the number shown;
+    // one it does not show is worked out from its formula
+    const shown = {};
+    String(shownText || '').replace(/\{([A-Za-z_]\w*)(?:\|[^}]*)?\}/g, (m, k) => { shown[k] = 1; return m; });
     const sub = (src, depth) => String(src).replace(/[A-Za-z_][A-Za-z_0-9]*/g, (id) => {
-      if (vars && Object.prototype.hasOwnProperty.call(vars, id) && !(derived && derived[id])) return C.n(Number(vars[id]));
+      const has = vars && Object.prototype.hasOwnProperty.call(vars, id);
+      if (has && !(derived && derived[id])) return C.n(Number(vars[id]));
+      if (has && shown[id] && isFinite(Number(vars[id]))) return C.n(Number(Number(vars[id]).toPrecision(4)));
       if (derived && derived[id] && depth < 6) return '(' + sub(derived[id], depth + 1) + ')';
       return id;
     });

@@ -35,6 +35,7 @@
           unit: 'Ω',
           tolerance: 0.02,
           hint: 'Convert the length to kilometres, or the resistance to ohms per metre.',
+          calc: [{ expr: EL.calc.expr`${L}/1000`, label: 'Length in km' }, { expr: EL.calc.expr`${w.rpk}*Ans`, label: 'Resistance' }],
           solution: [
             sig(L) + ' m = ' + sig(L / 1000, 4) + ' km.',
             '$R$ = ' + w.rpk + ' Ω/km × ' + sig(L / 1000, 4) + ' km = **' + fmt(R, 'Ω') + '**.',
@@ -50,6 +51,7 @@
         unit: 'Ω',
         tolerance: 0.02,
         hint: 'Area $A = \\pi d^2/4$; convert mm² to m² by multiplying by $10^{-6}$; then $R = \\rho L / A$.',
+        calc: [{ expr: EL.calc.expr`pi*${w.d}^2/4`, label: 'Area in mm²' }, { expr: EL.calc.expr`1.72e-8*${L}/(Ans*1e-6)`, label: 'Resistance' }],
         solution: [
           '$A = \\pi d^2 / 4 = \\pi \\times ' + w.d + '^2 / 4$ = ' + sig(A, 3) + ' mm² = ' + sig(A, 3) + ' × 10⁻⁶ m².',
           '$R = \\rho L / A$ = (1.72 × 10⁻⁸ × ' + L + ') / (' + sig(A, 3) + ' × 10⁻⁶) = **' + fmt(R, 'Ω') + '**.',
@@ -85,6 +87,11 @@
         unit: 'V',
         tolerance: 0.02,
         hint: 'The current flows out along one wire and back along the other: the loop is twice the cable length.',
+        calc: [
+          { expr: EL.calc.expr`2*${L}/1000`, label: 'Loop length in km' },
+          { expr: EL.calc.expr`${w.rpk}*Ans`, label: 'Loop resistance', unit: 'Ω' },
+          { expr: EL.calc.expr`${I}*Ans`, label: 'Voltage lost' },
+        ],
         solution: [
           'Loop length = 2 × ' + L + ' m = ' + 2 * L + ' m = ' + sig((2 * L) / 1000, 3) + ' km.',
           'Loop resistance = ' + w.rpk + ' Ω/km × ' + sig((2 * L) / 1000, 3) + ' km = ' + fmt(Rl, 'Ω') + '.',
@@ -157,6 +164,7 @@
           unit: 'V',
           tolerance: 0.02,
           hint: 'Multiply the strength in kV/mm by the thickness in mm; the answer comes out in kV.',
+          calc: EL.calc.expr`${E}e3*${t}`, // E is a whole number of kV/mm
           solution: ['$V \\approx E_{max} \\times t$ = ' + E + ' kV/mm × ' + t + ' mm = **' + fmt(V, 'V') + '**.'],
         };
       }
@@ -170,6 +178,7 @@
         unit: 'mm',
         tolerance: 0.02,
         hint: 'Multiply the working voltage by the safety factor first, then divide by the strength in kV/mm.',
+        calc: [{ expr: EL.calc.expr`${sf}*${V}`, label: 'Design voltage', unit: 'V' }, { expr: EL.calc.expr`Ans/${E}e3`, label: 'Thickness in mm' }],
         solution: [
           'Design voltage: ' + sf + ' × ' + fmt(V, 'V') + ' = ' + fmt(V * sf, 'V') + '.',
           '$t = V / E_{max}$ = ' + sig((V * sf) / 1000, 3) + ' kV ÷ ' + E + ' kV/mm = **' + sig(t, 3) + ' mm**.',
@@ -207,9 +216,9 @@
       const Ep = Vp * Cp;
       const desc = 'A pack is built from ' + ns * np + ' **' + c.name + '** cells, each **' + c.V + ' V, ' + fmt(C, 'Ah') + '**, wired as **' + tag + '** (' + ns + ' in series, ' + np + ' in parallel). ';
       const steps = ['Series adds voltage: ' + ns + ' × ' + c.V + ' V = ' + sig(Vp, 3) + ' V.', 'Parallel adds capacity: ' + np + ' × ' + fmt(C, 'Ah') + ' = ' + fmt(Cp, 'Ah') + '.'];
-      if (ask === 'V') return { type: 'numeric', q: desc + 'What is the pack voltage?', answer: Vp, unit: 'V', tolerance: 0.01, hint: 'Only the cells in series add voltage.', solution: [steps[0], 'Pack voltage: **' + sig(Vp, 3) + ' V** (the parallel groups do not change it).'] };
-      if (ask === 'C') return { type: 'numeric', q: desc + 'What is the pack capacity?', answer: Cp, unit: 'Ah', tolerance: 0.01, hint: 'Only the cells in parallel add capacity.', solution: [steps[1], 'Pack capacity: **' + fmt(Cp, 'Ah') + '** (cells in series all carry the same current, so they do not add capacity).'] };
-      return { type: 'numeric', q: desc + 'How much energy does the pack store?', answer: Ep, unit: 'Wh', tolerance: 0.01, hint: 'Energy (Wh) = voltage × capacity (Ah).', solution: steps.concat(['Energy = ' + sig(Vp, 3) + ' V × ' + sig(Cp, 3) + ' Ah = **' + sig(Ep, 3) + ' Wh**.']) };
+      if (ask === 'V') return { type: 'numeric', q: desc + 'What is the pack voltage?', answer: Vp, unit: 'V', tolerance: 0.01, hint: 'Only the cells in series add voltage.', calc: EL.calc.expr`${ns}*${c.V}`, solution: [steps[0], 'Pack voltage: **' + sig(Vp, 3) + ' V** (the parallel groups do not change it).'] };
+      if (ask === 'C') return { type: 'numeric', q: desc + 'What is the pack capacity?', answer: Cp, unit: 'Ah', tolerance: 0.01, hint: 'Only the cells in parallel add capacity.', calc: EL.calc.expr`${np}*${C}`, solution: [steps[1], 'Pack capacity: **' + fmt(Cp, 'Ah') + '** (cells in series all carry the same current, so they do not add capacity).'] };
+      return { type: 'numeric', q: desc + 'How much energy does the pack store?', answer: Ep, unit: 'Wh', tolerance: 0.01, hint: 'Energy (Wh) = voltage × capacity (Ah).', calc: [{ expr: EL.calc.expr`${ns}*${c.V}`, label: 'Pack voltage', store: 'A', unit: 'V' }, { expr: EL.calc.expr`${np}*${C}`, label: 'Pack capacity' }, { expr: 'A*Ans', label: 'Energy in Wh' }], solution: steps.concat(['Energy = ' + sig(Vp, 3) + ' V × ' + sig(Cp, 3) + ' Ah = **' + sig(Ep, 3) + ' Wh**.']) };
     },
   });
 
@@ -235,6 +244,7 @@
           unit: 'h',
           tolerance: 0.02,
           hint: 'Run time = capacity ÷ current. With both in milli-units (mAh and mA) the answer is in hours.',
+          calc: EL.calc.expr`${CmAh}/${ImA}`,
           solution: ['$t = C / I$ = ' + CmAh + ' mAh ÷ ' + ImA + ' mA = **' + sig(t, 3) + ' h**' + (t > 48 ? ' (about ' + sig(t / 24, 2) + ' days)' : '') + '. Real batteries give a little less, especially at high currents.'],
         };
       }
@@ -248,6 +258,7 @@
         unit: 'Ah',
         tolerance: 0.02,
         hint: 'Capacity = current × time. mA × h gives mAh; divide by 1000 for Ah.',
+        calc: [{ expr: EL.calc.expr`${ImA}*${hours}`, label: 'Capacity in mAh' }, { expr: 'Ans/1000', label: 'In Ah' }],
         solution: ['$C = I \\times t$ = ' + ImA + ' mA × ' + hours + ' h = ' + sig(ImA * hours, 4) + ' mAh = **' + fmt(C, 'Ah') + '**. In practice choose a bigger one: capacity falls with age, cold and heavy loads.'],
       };
     },
@@ -275,6 +286,7 @@
         unit: askI ? 'A' : 'V',
         tolerance: 0.02,
         hint: 'The internal resistance is in series with the load.',
+        calc: askI ? EL.calc.expr`${E}/(${RL}+${r})` : [{ expr: EL.calc.expr`${E}/(${RL}+${r})`, label: 'Current', unit: 'A' }, { expr: EL.calc.expr`Ans*${RL}`, label: 'Terminal voltage' }],
         solution: [
           '$I = E/(R_L + r)$ = ' + fmt(E, 'V') + ' ÷ (' + fmt(RL, 'Ω') + ' + ' + fmt(r, 'Ω') + ') = ' + (askI ? '**' + fmt(I, 'A') + '**' : fmt(I, 'A')) + '.',
           askI ? 'The terminal voltage would then be $I R_L$ = ' + fmt(V, 'V') + '.' : '$V = I R_L$ = ' + fmt(I, 'A') + ' × ' + fmt(RL, 'Ω') + ' = **' + fmt(V, 'V') + '** (the other ' + fmt(E - V, 'V') + ' is lost inside the source).',
@@ -306,6 +318,11 @@
         unit: 'Ω',
         tolerance: 0.03,
         hint: 'Find the current from the loaded reading, then divide the missing voltage by it.',
+        calc: [
+          { expr: EL.calc.expr`${V}/${RL}`, label: 'Current', store: 'A', unit: 'A' },
+          { expr: EL.calc.expr`${E}-${V}`, label: 'Voltage lost inside', unit: 'V' },
+          { expr: 'Ans/A', label: 'Internal resistance' },
+        ],
         solution: [
           'Open-circuit reading = EMF: $E$ = ' + sig(E, 4) + ' V.',
           '$I = V/R_L$ = ' + sig(V, 4) + ' V ÷ ' + fmt(RL, 'Ω') + ' = ' + fmt(I, 'A') + '.',
@@ -335,6 +352,7 @@
           unit: 'W',
           tolerance: 0.02,
           hint: 'The best load equals the internal resistance.',
+          calc: EL.calc.expr`${E}^2/(4*${r})`,
           solution: ['Maximum power transfer: $R_L = r$ = ' + fmt(r, 'Ω') + '.', '$P_{max} = E^2/4r$ = ' + E + '² ÷ (4 × ' + fmt(r, 'Ω') + ') = **' + fmt(Pmax, 'W') + '**.'],
         };
       }
@@ -349,6 +367,7 @@
           unit: 'W',
           tolerance: 0.02,
           hint: 'Find the current from the total resistance $R_L + r$, then use $P = I^2 R_L$.',
+          calc: [{ expr: EL.calc.expr`${E}/(${RL}+${r})`, label: 'Current', unit: 'A' }, { expr: EL.calc.expr`Ans^2*${RL}`, label: 'Load power' }],
           solution: [
             '$I = E/(R_L + r)$ = ' + fmt(E, 'V') + ' ÷ ' + fmt(RL + r, 'Ω') + ' = ' + fmt(I, 'A') + '.',
             '$P_L = I^2 R_L$ = **' + fmt(P, 'W') + '** — ' + sig((P / Pmax) * 100, 2) + ' % of the ' + fmt(Pmax, 'W') + ' a matched load would get.',
@@ -363,6 +382,7 @@
         unit: '%',
         tolerance: 0.02,
         hint: 'The same current flows through r and R_L, so the power splits in the ratio of the resistances.',
+        calc: EL.calc.expr`${RL}/(${RL}+${r})*100`,
         solution: ['$\\eta = R_L/(R_L + r)$ = ' + fmt(RL, 'Ω') + ' ÷ ' + fmt(RL + r, 'Ω') + ' = **' + sig(eff, 3) + ' %**.', RL > r ? 'Above 50 %: the load is larger than r, so less power is wasted inside but less is delivered than at the peak.' : 'Below 50 %: most of the power heats the source itself.'],
       };
     },
@@ -392,6 +412,11 @@
         unit: 'Ω',
         tolerance: 0.01,
         hint: 'At full scale the coil carries $I_{fs}$; the shunt carries the rest at the same voltage.',
+        calc: [
+          { expr: EL.calc.expr`${Ifs}*${Rm}`, label: 'Coil voltage', store: 'A', unit: 'V' },
+          { expr: EL.calc.expr`${Ir}-${Ifs}`, label: 'Shunt current', unit: 'A' },
+          { expr: 'A/Ans', label: 'Shunt resistance' },
+        ],
         solution: [
           'Coil voltage at full scale: $I_{fs} R_m$ = ' + fmt(Ifs, 'A') + ' × ' + fmt(Rm, 'Ω') + ' = ' + fmt(Vfs, 'V') + '.',
           'Shunt current: ' + fmt(Ir, 'A') + ' − ' + fmt(Ifs, 'A') + ' = ' + fmt(Ir - Ifs, 'A', 6) + '.',
@@ -421,6 +446,7 @@
         unit: 'Ω',
         tolerance: 0.005,
         hint: 'At full scale the whole range voltage drives $I_{fs}$ through the multiplier and the coil in series.',
+        calc: [{ expr: EL.calc.expr`${V}/${Ifs}`, label: 'Total resistance', unit: 'Ω' }, { expr: EL.calc.expr`Ans-${Rm}`, label: 'Subtract the coil' }],
         solution: [
           'Total resistance for full scale: $V/I_{fs}$ = ' + fmt(V, 'V') + ' ÷ ' + fmt(Ifs, 'A') + ' = ' + fmt(Rt, 'Ω', 4) + '.',
           'Subtract the coil: $R_{mult}$ = ' + fmt(Rt, 'Ω', 4) + ' − ' + fmt(Rm, 'Ω') + ' = **' + fmt(Rmult, 'Ω', 6) + '**.',
@@ -447,6 +473,7 @@
           unit: 'Ω/V',
           tolerance: 0.01,
           hint: 'Sensitivity is the reciprocal of the full-scale current.',
+          calc: EL.calc.expr`1/${Ifs}`,
           solution: ['$S = 1/I_{fs}$ = 1 ÷ ' + fmt(Ifs, 'A') + ' = **' + fmt(S, 'Ω/V') + '**.'],
         };
       }
@@ -460,6 +487,7 @@
         unit: 'Ω',
         tolerance: 0.01,
         hint: 'The resistance depends on the range selected, not on the reading.',
+        calc: EL.calc.expr`${S}*${range}`,
         solution: ['$R_V = S \\times V_{range}$ = ' + fmt(S, 'Ω/V') + ' × ' + fmt(range, 'V') + ' = **' + fmt(R, 'Ω') + '**. The reading of ' + fmt(reading, 'V') + ' does not matter.'],
       };
     },
@@ -500,6 +528,9 @@
         unit: 'V',
         tolerance: 0.02,
         hint: 'The meter’s resistance goes in parallel with $R_2$; then use the divider rule.',
+        calc: (kind === 'dmm' ? [{ expr: EL.calc.expr`par(${R2},${RM})`, label: '$R_2 \\parallel R_M$', store: 'A', unit: 'Ω' }]
+          : [{ expr: EL.calc.expr`${RM / range}*${range}`, label: 'Meter resistance $R_M$', unit: 'Ω' }, { expr: EL.calc.expr`par(${R2},Ans)`, label: '$R_2 \\parallel R_M$', store: 'A', unit: 'Ω' }])
+          .concat([{ expr: EL.calc.expr`${Vs}*A/(${R1}+A)`, label: 'Meter reading' }]),
         solution: [
           'True value (no meter): ' + fmt(Vs, 'V') + ' × ' + fmt(R2, 'Ω') + ' / ' + fmt(R1 + R2, 'Ω') + ' = ' + fmt(Vt, 'V') + '.',
           kind === 'dmm' ? 'Meter resistance: $R_M$ = 10 MΩ.' : 'Meter resistance: $R_M$ = sensitivity × range = ' + fmt(RM, 'Ω') + '.',
@@ -530,6 +561,7 @@
           unit: 'V',
           tolerance: 0.001,
           hint: 'The display splits the range into as many steps as it has counts.',
+          calc: EL.calc.expr`${range}/${counts}`,
           solution: ['Resolution = range ÷ counts = ' + fmt(range, 'V') + ' ÷ ' + counts + ' = **' + fmt(res, 'V') + '**.'],
         };
       }
@@ -544,6 +576,12 @@
         unit: 'V',
         tolerance: 0.02,
         hint: 'One digit is one step of the resolution on this range.',
+        calc: [
+          { expr: EL.calc.expr`${range}/${counts}`, label: 'Resolution', unit: 'V' },
+          { expr: EL.calc.expr`${n}*Ans`, label: n + (n > 1 ? ' digits' : ' digit'), store: 'A', unit: 'V' },
+          { expr: EL.calc.expr`${p}/100*${reading}`, label: 'Percentage part', unit: 'V' },
+          { expr: 'A+Ans', label: 'Largest error' },
+        ],
         solution: [
           'Resolution: ' + fmt(range, 'V') + ' ÷ ' + counts + ' = ' + fmt(res, 'V') + ', so ' + n + ' digit' + (n > 1 ? 's' : '') + ' = ' + fmt(n * res, 'V') + '.',
           'Percentage part: ' + p + ' % × ' + fmt(reading, 'V', 4) + ' = ' + fmt((p / 100) * reading, 'V') + '.',

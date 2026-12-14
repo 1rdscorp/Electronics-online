@@ -125,6 +125,7 @@ EL.lesson({
         q: 'A current of 50 mA flows through a 220 Ω resistor. How much power does it dissipate?',
         answer: 0.55,
         unit: 'W',
+        calc: '(50e-3)^2*220',
         explain: 'You know I and R, so $P = I^{2}R$ = (0.05 A)² × 220 Ω = 0.0025 × 220 = **0.55 W** — too much for a ½ W part.',
       },
     },
@@ -243,6 +244,7 @@ EL.lesson({
       q: 'A 12 V car headlamp draws 4.5 A. What is its power?',
       answer: 54,
       unit: 'W',
+      calc: '12*4.5',
       explain: '$P = V \\cdot I$ = 12 V × 4.5 A = **54 W**.',
     },
     {
@@ -250,6 +252,7 @@ EL.lesson({
       q: 'A 1 kΩ resistor is connected across 20 V. What power does it dissipate?',
       answer: 0.4,
       unit: 'W',
+      calc: '20^2/1e3',
       explain: 'You know V and R: $P = V^{2}/R$ = 400 / 1000 = **0.4 W** (400 mW).',
     },
     {
@@ -257,6 +260,7 @@ EL.lesson({
       q: 'The current through a resistor is tripled. By what factor does the power it dissipates change?',
       choices: ['× 3', '× 6', '× 9', '× 1/3'],
       answer: 2,
+      calc: '3^2',
       explain: '$P = I^{2}R$: tripling I multiplies P by 3² = **9**.',
     },
     {
@@ -290,6 +294,7 @@ EL.lesson({
       answer: 85,
       unit: '%',
       tolerance: 0.01,
+      calc: '340/400*100',
       explain: 'η = 340 / 400 × 100 % = **85 %**; the other 60 W become heat.',
     },
     { type: 'gen', exercise: 'power-three-forms' },

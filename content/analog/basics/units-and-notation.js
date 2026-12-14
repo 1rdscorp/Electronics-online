@@ -176,6 +176,7 @@ EL.lesson({
         answer: 18.5,
         unit: 'mA',
         tolerance: 0.001,
+        calc: '0.0185*1000',
         explain: 'milli is one step smaller than the plain unit, so multiply by 1000 (point 3 places right): 0.0185 A = **18.5 mA**.',
       },
     },
@@ -219,6 +220,7 @@ EL.lesson({
       answer: 470,
       unit: 'kΩ',
       tolerance: 0.001,
+      calc: '470000/1000',
       explain: 'kilo is a bigger "piece" than the plain ohm, so the number gets smaller: divide by 1000. 470 000 Ω = **470 kΩ**.',
     },
     {
@@ -246,6 +248,7 @@ EL.lesson({
       answer: 0.004,
       unit: 'A',
       tolerance: 0.01,
+      calc: '6/1.5e3',
       explain: '$6 / (1.5 \\times 10^{3}) = 4 \\times 10^{-3}$ A = **4 mA**. The shortcut "V ÷ kΩ = mA" gives the same answer directly.',
     },
     {

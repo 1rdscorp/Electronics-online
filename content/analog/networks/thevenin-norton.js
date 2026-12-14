@@ -251,6 +251,7 @@
           answer: 3200,
           unit: 'Ω',
           tolerance: 0.01,
+          calc: '1e3+2.2e3',
           explain: 'Kill the current source by **opening** it. Looking in from A you see 1 kΩ in series with 2.2 kΩ = 3.2 kΩ. (Shorting it instead would be wrong — an ideal current source has infinite internal resistance.) For the record, $V_{TH}$ = 4 mA × 2.2 kΩ = 8.8 V.',
         },
       },
@@ -302,6 +303,7 @@
           answer: 11.75,
           unit: 'V',
           tolerance: 0.01,
+          calc: '2.5e-3*4.7e3',
           explain: '$V_{TH} = I_N R_N$ = 2.5 mA × 4.7 kΩ = 11.75 V, with $R_{TH}$ = 4.7 kΩ in series.',
         },
       },
@@ -390,6 +392,7 @@
         answer: 8.615,
         unit: 'V',
         tolerance: 0.01,
+        calc: '24*5.6/(10+5.6)',
         explain: 'With the terminals open it is a plain divider: 24 V × 5.6 / 15.6 = 8.62 V.',
       },
       {
@@ -398,6 +401,7 @@
         answer: 3590,
         unit: 'Ω',
         tolerance: 0.01,
+        calc: 'par(10e3,5.6e3)',
         explain: 'Short the source: the two resistors are now in parallel as seen from the output. 10 k ∥ 5.6 k = 56 / 15.6 kΩ ≈ 3.59 kΩ.',
       },
       {
@@ -406,6 +410,7 @@
         answer: 0.0013333,
         unit: 'A',
         tolerance: 0.01,
+        calc: '6/(1.2e3+3.3e3)',
         explain: '$I_L$ = 6 V / (1.2 k + 3.3 k) = 6 / 4.5 k = 1.33 mA.',
       },
       {

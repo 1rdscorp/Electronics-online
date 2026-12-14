@@ -73,7 +73,7 @@
       // calculator keys: the template's calc (or its answer expression) with the drawn numbers put in
       if (EL.calc && (T.type || 'numeric') === 'numeric') {
         const src = T.calc != null ? T.calc : typeof T.answer === 'string' ? T.answer : null;
-        if (src != null) p.calc = EL.calc.fromTemplate(src, v, T.derived);
+        if (src != null) p.calc = EL.calc.fromTemplate(src, v, T.derived, T.q);
       }
     } else p = { q: 'This exercise has no generator.', type: 'tf', answer: true };
     p.type = p.type || 'numeric';

@@ -157,6 +157,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'Use the node-voltage equation for the circuit above with $V_1$ = 12 V and $V_2$ = 9 V (resistors unchanged). What is $V_A$? (You can check your answer in the animation — these are its starting values.)',
         answer: 8.4, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '1+1+1/2', label: 'Collect the $V_A$ terms' }, { expr: '(12+9)/Ans', label: '$V_A$' }],
         explain: '$(12 - V_A) + (9 - V_A) = V_A/2$ → $21 = 2.5V_A$ → $V_A$ = **8.4 V**. Then $I_1$ = 3.6 mA, $I_2$ = 4.2 mA and $I_3$ = 0.6 mA (now flowing *into* A).' } },
 
       { type: 'text', md:
@@ -195,9 +196,11 @@
     quiz: [
       { type: 'numeric', q: 'Three currents enter a node: 2 mA, 5 mA and 1.5 mA. One wire leaves it. How much current does it carry?',
         answer: 0.0085, unit: 'A', tolerance: 0.01,
+        calc: '2e-3+5e-3+1.5e-3',
         explain: 'KCL: out = in = 2 + 5 + 1.5 = **8.5 mA**.' },
       { type: 'numeric', q: 'Walking once around a loop you meet: a source rise of 15 V, a drop of 4 V, a drop of 6 V and one unknown resistor. What is the drop across the unknown resistor?',
         answer: 5, unit: 'V', tolerance: 0.01,
+        calc: '15-4-6',
         explain: 'KVL: 15 − 4 − 6 − $V_x$ = 0, so $V_x$ = **5 V**.' },
       { type: 'mcq', q: 'Kirchhoff’s voltage law is a consequence of which principle?',
         choices: ['Conservation of charge', 'Conservation of energy', 'Ohm’s law', 'Conservation of momentum'], answer: 1,
@@ -215,6 +218,7 @@
         answer: [0, 1, 3], explain: 'Outside resistors carry one mesh current; the shared resistor carries the difference. Mesh currents satisfy KCL automatically, so only the two KVL equations are needed.' },
       { type: 'numeric', q: 'In the node-voltage example, suppose $V_1$ = 10 V and $V_2$ = 0 V (the right source replaced by a wire). What is $V_A$?',
         answer: 4, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '1+1+1/2', label: 'Collect the $V_A$ terms' }, { expr: '10/Ans', label: '$V_A$' }],
         explain: '$(10 - V_A)/1 + (0 - V_A)/1 = V_A/2$ → $10 = 2.5V_A$ → $V_A$ = **4 V**. ($R_2 \\parallel R_3$ = 667 Ω in a divider with $R_1$ gives the same answer.)' },
       { type: 'gen', exercise: 'kvl-missing-voltage' },
       { type: 'gen', exercise: 'kcl-missing-current' },
