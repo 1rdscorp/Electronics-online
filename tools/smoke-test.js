@@ -99,7 +99,7 @@ async function autoplayLab(page) {
   let routes = only.length
     ? only
     : ['home', 'learn', 'labs', 'practice', 'tests', 'sims', 'glossary', 'progress', 'prefs', 'about', 'studio', 'search']
-        .concat(['cat-analog', 'cat-digital', 'tools', 'builder', 'review', 'certificate-electricity-fundamentals', 'attempt-electricity-fundamentals-1'])
+        .concat(['cat-analog', 'cat-digital', 'cat-calculator', 'tools', 'builder', 'review', 'certificate-electricity-fundamentals', 'attempt-electricity-fundamentals-1'])
         .concat(info.sims.includes('cpu-sim') ? ['cpu'] : [])
         .concat(info.sims.includes('hdl-sim') ? ['hdl'] : [])
         .concat(info.lessons.map((x) => 'lesson-' + x))

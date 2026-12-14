@@ -222,14 +222,15 @@
 
   /* --------------------------------------------------------------- about */
   P.about = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in six stages, all delivered: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates. The course keeps growing as new material is added.')));
+    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in seven stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, and then calculator skills for the Casio fx-115MS and fx-991EX. The course keeps growing as new material is added.')));
     const stages = EL.roadmap || [];
     const rm = h('ol.roadmap');
     stages.forEach((s) => rm.appendChild(h('li.rm-' + (s.status || 'planned'), h('div.rm-head', h('b', s.title), h('span.badge' + (s.status === 'done' ? '.badge-good' : s.status === 'current' ? '.badge-accent' : ''), s.status === 'done' ? 'Delivered' : s.status === 'current' ? 'In progress' : 'Planned')), h('div.prose', { html: EL.md(s.md) }))));
     view.appendChild(h('section', h('h2', 'Stages'), rm));
     const bl = h('ul.book-refs');
     Object.values(R.books).forEach((b) => bl.appendChild(h('li', h('b', b.title), ' — ', b.authors, b.publisher ? ', ' + b.publisher : '', h('br'), h('span.muted.small', b.covers || ''))));
-    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organised around these texts. Each lesson lists the chapters to read for more depth.'), bl));
+    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organised around these texts. Each lesson lists the chapters to read for more depth.'), bl,
+      h('p.muted.small', 'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.')));
     view.appendChild(h('section.prose', { html: EL.md(
       '## Adding new material\n\n' +
       'There are two ways to extend the course:\n\n' +

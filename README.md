@@ -1,6 +1,6 @@
 # Electronics Online
 
-An interactive course in **analog and digital electronics**, organised into categories and subcategories, with:
+An interactive course in **analog and digital electronics**, organised into categories and subcategories, with a third track on using the **Casio fx-115MS and fx-991EX** scientific calculators for electronics, and:
 
 - **Lessons** written in plain language, with formulas, worked examples you reveal step by step, quick checks and an end-of-lesson quiz
 - **Animations of what happens inside components**: electrons drifting in a wire, a capacitor charging, a PN junction forming its depletion region, a MOSFET channel opening, a flip-flop catching a clock edge, and more
@@ -11,15 +11,18 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Code in VHDL and Verilog side by side**: every HDL listing has both languages, and the site remembers which one you prefer
 - **Guided labs**: step-by-step experiments on a virtual bench, with readings to record, plots and questions
 - **Practice sets** that make new problems with fresh numbers every time
+- **Calculator keystrokes for the Casio fx-115MS and fx-991EX**: practice problems, quiz and test questions show how to key each calculation on either calculator or both, what the display shows, and how to read it with a prefix (ENG); *Play the keys* steps through them on an animated display. The *Calculator Skills* track teaches the two calculators for electronics: modes and setup, entering calculations, engineering notation, memory and formulas, logs and angles, complex impedance, simultaneous equations, number bases and statistics
 - **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history; select the date of any of your last five attempts to see its questions again with your answers and the right ones
 - **A review deck**: questions you miss in quizzes, tests and practice come back after 1, 3, 7, 14 and 30 days until you know them, with fresh numbers for calculated problems
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
 - **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
 - **A glossary**, global search, progress tracking (streaks, activity, completion) and a backup / restore of your progress
-- **Settings**: light, dark or sepia theme, text size, line spacing, page width (fit big screens, with lesson contents in a side rail; a reading column; or full width), an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
+- **Settings**: light, dark or sepia theme, text size, line spacing, page width (fit big screens, with lesson contents in a side rail; a reading column; or full width), an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, calculator keystrokes (fx-115MS, fx-991EX, both or off), schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
 
 Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, and others) where the topic is covered in more depth.
+
+Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.
 
 ## Running it
 
@@ -42,11 +45,12 @@ Entering a code, importing a file or syncing adds progress to what the device al
 
 ```
 index.html              page shell; loads the scripts in order
-css/main.css            styles (light, dark and sepia themes); review.css, offline.css and sync.css for those features
+css/main.css            styles (light, dark and sepia themes); review.css, offline.css, sync.css and calc.css for those features
 js/core/                namespace and utilities, markdown/formula renderer, settings, UI kit, progress,
                         review deck, saved test answers, offline install, QR codes, Claude account sync,
                         transfer codes
-js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines
+js/engines/             canvas drawing kit, simulation framework, quiz, lesson and lab engines, multimeter,
+                        calculator keystrokes for the Casio fx-115MS and fx-991EX (calc.js)
 js/pages/               the pages: home, courses, lessons, labs, practice, tests, simulators,
                         glossary, progress, settings, about, Content Studio, review, certificates
 js/app.js, js/boot.js   router, header and sidebar, search; script loader
@@ -58,6 +62,7 @@ docs/ADDING-CONTENT.md  how to add new material
 sw.js                   service worker: the offline copy of the course
 manifest.webmanifest    app name, colours and icons (assets/icons/) for installing
 tools/smoke-test.js     headless browser test of every page
+tools/calc-check.js     lists numeric questions without calculator keys and any keys that give the wrong answer
 tools/gen-sw.js         writes the offline file list into sw.js
 ```
 
@@ -96,3 +101,4 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimisation and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
 | 5 (done) | Computer design: register transfers, datapaths and ALUs, hardwired and microprogrammed control, a simple processor (EO-8) with a CPU simulator, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. HDL and FPGAs: VHDL and Verilog side by side, testbenches with an in-browser HDL simulator, FPGA architecture, synthesis and timing, clock-domain crossing |
 | 6 (done) | Install as an app and use offline, a spaced-repetition review deck of missed questions, printable certificates for passed tests, progress synced to your Claude account, transfer codes with QR codes, engine polish (tables, number entry, labels without ligatures, lab and sim options) |
+| 7 (current) | Calculator skills: a Calculator Skills track for the Casio fx-115MS and fx-991EX (modes and setup, entering calculations, scientific and engineering notation, memory and formulas, logs, exponentials and angles, complex numbers for AC, simultaneous equations, number bases, statistics and tables), and calculator keystrokes for both models on practice, quiz and test questions across the course |
