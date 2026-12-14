@@ -111,7 +111,7 @@
         answer: '−48.4 V/s; saturates after about 0.28 s.' },
       { type: 'check', question: { type: 'numeric',
         q: 'An integrator has $R$ = 10 kΩ and $C$ = 1 µF. A steady input of −2 V is applied. At what rate does the output change? (Give the sign; V/s.)',
-        answer: 200, unit: 'V/s', tolerance: 0.02,
+        answer: 200, unit: 'V/s', tolerance: 0.02, calc: '-(-2)/(10e3*1e-6)',
         explain: '$\\Delta V_{out}/\\Delta t = -V_{in}/(R C)$ = −(−2 V)/(10 ms) = **+200 V/s**: a negative input makes the output ramp up.' } },
 
       { type: 'text', md:
@@ -194,6 +194,7 @@
     quiz: [
       { type: 'numeric', q: 'An integrator has $R$ = 22 kΩ and $C$ = 0.1 µF. A steady +1 V is applied. At what rate does the output change? (Give the sign; V/s.)',
         answer: -454.5, unit: 'V/s', tolerance: 0.02,
+        calc: [{ expr: '22e3*0.1e-6', label: 'RC' }, { expr: '-1/Ans', label: 'Rate = −Vin/RC' }],
         explain: '$R C$ = 2.2 ms, so the rate is −1 V / 2.2 ms = **−455 V/s**: the output ramps down.' },
       { type: 'mcq', q: 'A square wave drives an op-amp integrator that is not saturating. What does the output look like?',
         choices: ['A square wave, inverted', 'A triangle wave', 'Spikes at each edge', 'A steady DC level'], answer: 1,
@@ -202,6 +203,7 @@
         answer: true, explain: 'The integrator adds the offset up over time. With $R C$ = 1 ms, 2 mV of offset makes the output move 2 V every second.' },
       { type: 'numeric', q: 'A differentiator has $R C$ = 1 ms. Its input rises steadily at 0.5 V per millisecond. What is the output voltage? (Give the sign.)',
         answer: -0.5, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '0.5/1e-3', label: 'Input slope, V/s' }, { expr: '-1e-3*Ans', label: 'Vout = −RC × slope' }],
         explain: '$V_{out} = -R C \\cdot \\Delta V_{in}/\\Delta t$ = −1 ms × 500 V/s = **−0.5 V**.' },
       { type: 'multi', q: 'Which changes make an integrator’s output ramp *faster* for the same input voltage? (Select all that apply.)',
         choices: ['A smaller input resistor $R$', 'A smaller capacitor $C$', 'A larger input resistor $R$', 'A larger capacitor $C$'], answer: [0, 1],
@@ -210,7 +212,7 @@
         pairs: [['Square wave into an integrator', 'Triangle wave'], ['Triangle wave into a differentiator', 'Square wave'], ['Steady DC into an integrator', 'Ramp'], ['Square wave into a differentiator', 'Spikes at the edges']],
         explain: 'An integrator turns levels into slopes; a differentiator turns slopes into levels.' },
       { type: 'numeric', q: 'What is the unity-gain frequency of an integrator with $R$ = 10 kΩ and $C$ = 15 nF?',
-        answer: 1061, unit: 'Hz', tolerance: 0.02,
+        answer: 1061, unit: 'Hz', tolerance: 0.02, calc: '1/(2*pi*10e3*15e-9)',
         explain: '$f_u = 1/(2\\pi R C)$ = 1/(2π × 10 kΩ × 15 nF) = **1.06 kHz**. Below it the gain is more than 1; above it, less.' },
       { type: 'order', q: 'Put the integrator’s operation in order, for a steady positive input.',
         items: ['The feedback holds the − input at 0 V', 'A constant current $V_{in}/R$ flows through $R$', 'All of it flows onto the capacitor', 'The capacitor voltage rises at $I/C$', 'The output ramps down at the same rate'],

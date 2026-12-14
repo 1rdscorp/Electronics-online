@@ -274,6 +274,7 @@
           answer: 15.5,
           unit: 'V',
           tolerance: 0.01,
+          calc: '6.2*(1+15e3/10e3)',
           explain: '$V_{out} = V_Z(1 + R_2/R_3) = 6.2 \\times (1 + 1.5) = 15.5$ V. The base–emitter drop of the pass transistor does not appear: it is inside the feedback loop.',
         },
       },
@@ -497,6 +498,7 @@
         answer: 0.6,
         unit: '%',
         tolerance: 0.02,
+        calc: { steps: [{ expr: '24e-3/(26-22)*100', eng: false }] },
         explain: 'Line regulation = $\\Delta V_{out}/\\Delta V_{in} \\times 100\\%$ = 0.024/4 × 100 % = 0.6 %.',
       },
       {
@@ -511,6 +513,7 @@
         answer: 11.48,
         unit: 'V',
         tolerance: 0.015,
+        calc: '1.25*(1+1.8e3/220)',
         explain: '$V_{out} = 1.25 \\times (1 + 1800/220) = 1.25 \\times 9.18 = 11.48$ V.',
       },
       {

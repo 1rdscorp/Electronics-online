@@ -133,7 +133,7 @@
         ], caption: 'Typical figures; individual parts vary.' },
       { type: 'callout', kind: 'safety', title: 'Thermocouples on live equipment', md:
         'A thermocouple bead is bare metal, and its wires lead straight back to your instrument. Taped to a mains-powered heater, a power transistor\'s tab or a motor winding, it can bring **mains voltage to the meter and to you**. Use insulated or grounded-sheath probes, an instrument with isolated inputs rated for the job, and never attach or move a sensor on a circuit that is powered.' },
-      { type: 'check', question: { type: 'numeric', q: 'Using $R_T \\approx R_0(1 + \\alpha T)$ with α = 0.00385 /°C, what is the resistance of a Pt100 at 80 °C?', answer: 130.8, unit: 'Ω', tolerance: 0.01,
+      { type: 'check', question: { type: 'numeric', q: 'Using $R_T \\approx R_0(1 + \\alpha T)$ with α = 0.00385 /°C, what is the resistance of a Pt100 at 80 °C?', answer: 130.8, unit: 'Ω', tolerance: 0.01, calc: '100*(1+3.85e-3*80)',
         explain: '$100 \\times (1 + 0.00385 \\times 80) = 100 \\times 1.308 = 130.8$ Ω. (The full platinum equation gives 130.9 Ω.)' } },
 
       { type: 'text', md:
@@ -219,7 +219,7 @@
       { type: 'mcq', q: 'Why are absolute encoder disks coded in Gray code?', choices: ['Only one bit changes between neighbouring positions, so misaligned sensors cannot produce a wild reading', 'Gray code needs fewer tracks than binary', 'Gray code gives a higher resolution', 'It makes the disk cheaper to print'], answer: 0,
         explain: 'Same number of tracks, same resolution — but with a single bit changing at each boundary, a sensor that switches a little early or late can only make the reading one step out.' },
       { type: 'gen', exercise: 'current-loop-value' },
-      { type: 'numeric', q: 'A photodiode delivers 3 µA into a transimpedance amplifier with $R_f$ = 470 kΩ. What is the size of the output voltage?', answer: 1.41, unit: 'V', tolerance: 0.01,
+      { type: 'numeric', q: 'A photodiode delivers 3 µA into a transimpedance amplifier with $R_f$ = 470 kΩ. What is the size of the output voltage?', answer: 1.41, unit: 'V', tolerance: 0.01, calc: '3e-6*470e3',
         explain: '$V = I_p \\times R_f = 3\\text{ µA} \\times 470\\text{ kΩ} = 1.41$ V. (Its sign depends on which way round the diode is connected.)' },
       { type: 'mcq', q: 'What is the main advantage of zero-voltage switching for a heater controlled by a triac?', choices: ['The triac switches only at zero crossings, so there are no sudden current steps and almost no interference', 'It allows finer control within each half-cycle', 'It removes the need for a sensor', 'It converts AC to DC'], answer: 0,
         explain: 'Burst firing switches whole half-cycles at the zero crossing. A heater\'s slow thermal response averages the bursts, and the interference that phase control creates is avoided.' },

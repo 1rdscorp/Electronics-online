@@ -37,10 +37,12 @@
       }, (p) => Math.abs(p.Vout) >= 0.1 && Math.abs(p.Vout) <= 13);
       const { n, R, V, Rf, I, It, Vout } = p;
       const list = R.map((r, k) => '$V_' + (k + 1) + '$ = ' + v1(V[k]) + ' through $R_' + (k + 1) + '$ = ' + ohm(r)).join('; ');
+      const sum = V.map((v, k) => EL.calc.expr`${v}/${R[k]}`).join('+');
       return {
         type: 'numeric',
         q: 'An inverting summing amplifier has ' + n + ' inputs: ' + list + '. The feedback resistor is $R_f$ = ' + ohm(Rf) + ' and the op-amp does not saturate. What is $V_{out}$?',
         answer: Vout, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: sum, label: 'If = sum of Vk/Rk', eng: false }, { expr: EL.calc.expr`-Ans*${Rf}`, label: 'Vout = −If Rf' }],
         hint: 'Each input current is $V_k/R_k$ into a node held at 0 V; the total flows through $R_f$, and $V_{out} = -I_f R_f$.',
         solution: [
           'Input currents: ' + I.map((x, k) => '$I_' + (k + 1) + '$ = ' + fmt(x, 'A')).join(', ') + '.',
@@ -71,6 +73,7 @@
         type: 'numeric',
         q: 'A difference amplifier has $R_1 = R_3$ = ' + ohm(R1) + ' and $R_2 = R_4$ = ' + ohm(R2) + '. The inverting side ($R_1$) is at $V_1$ = ' + V1.toFixed(3) + ' V and the non-inverting side ($R_3$) at $V_2$ = ' + V2.toFixed(3) + ' V. What is $V_{out}$?',
         answer: Vout, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: EL.calc.expr`${R2}/${R1}`, label: 'Gain R2/R1', eng: false }, { expr: EL.calc.expr`Ans*(${V2}-${V1})`, label: 'Vout = gain × (V2 − V1)' }],
         hint: 'With matched ratios, $V_{out} = (R_2/R_1)(V_2 - V_1)$; the level the inputs share does not matter.',
         solution: [
           'Differential gain: $R_2/R_1$ = ' + ohm(R2) + ' / ' + ohm(R1) + ' = ' + G.toFixed(3).replace(/\.?0+$/, '') + '.',
@@ -99,6 +102,7 @@
         type: 'numeric',
         q: 'A photodiode ' + (into ? 'pushes' : 'pulls') + ' ' + fmt(I, 'A') + ' ' + (into ? 'into' : 'out of') + ' the summing point of a transimpedance amplifier with $R_f$ = ' + ohm(Rf) + '. What is the output voltage? (Include the sign.)',
         answer: Vout, unit: 'V', tolerance: 0.02,
+        calc: into ? EL.calc.expr`-${I}*${Rf}` : EL.calc.expr`${I}*${Rf}`,
         hint: '$V_{out} = -I_{in}R_f$, where $I_{in}$ is the current flowing *into* the node.',
         solution: [
           '$I_{in}$ = ' + fmt(into ? I : -I, 'A') + ' (' + (into ? 'into the node' : 'out of the node, so negative') + ').',
@@ -134,6 +138,10 @@
         type: 'numeric',
         q: circuit + ' The output saturates at ±' + Vs + ' V. What is the ' + what + '?',
         answer: ans, unit: 'V', tolerance: 0.02,
+        calc: [
+          inv ? { expr: EL.calc.expr`${R1}/(${R1}+${R2})`, label: 'B = R1/(R1 + R2)', eng: false } : { expr: EL.calc.expr`${R1}/${R2}`, label: 'R1/R2', eng: false },
+          ask === 'UTP' ? { expr: EL.calc.expr`Ans*${Vs}`, label: 'UTP' } : ask === 'LTP' ? { expr: EL.calc.expr`-Ans*${Vs}`, label: 'LTP' } : { expr: EL.calc.expr`2*Ans*${Vs}`, label: 'Hysteresis = UTP − LTP' },
+        ],
         hint: inv ? 'The + input sees the fraction $B = R_1/(R_1 + R_2)$ of the output; the trip points are $\\pm B V_{sat}$.' : 'The output switches when $V_+$ passes 0 V; that happens at $V_{in} = \\mp V_{sat} R_1/R_2$.',
         solution: [
           inv ? '$B = R_1/(R_1 + R_2)$ = ' + ohm(R1) + ' / ' + ohm(R1 + R2) + ' = ' + B.toFixed(4) + '.' : 'The trip points are $\\pm V_{sat} R_1/R_2$; $R_1/R_2$ = ' + B.toFixed(4) + '.',
@@ -160,7 +168,7 @@
       return {
         type: 'numeric',
         q: 'A comparator’s − input is fed from a divider across ' + Vs + ' V: $R_A$ = ' + ohm(Ra) + ' on top and $R_B$ = ' + ohm(Rb) + ' to ground. The signal goes to the + input. Above what input voltage is the output high?',
-        answer: Vref, unit: 'V', tolerance: 0.02,
+        answer: Vref, unit: 'V', tolerance: 0.02, calc: EL.calc.expr`${Vs}*${Rb}/(${Ra}+${Rb})`,
         hint: 'The output is high when $V_+ > V_-$, and $V_-$ is the divider voltage $V_S R_B/(R_A + R_B)$.',
         solution: [
           '$V_{ref} = V_S R_B/(R_A + R_B)$ = ' + Vs + ' × ' + ohm(Rb) + ' / ' + ohm(Ra + Rb) + ' = **' + Vref.toFixed(3) + ' V**.',
@@ -190,6 +198,11 @@
         type: 'numeric',
         q: 'An integrator has $R$ = ' + ohm(R) + ' and $C$ = ' + capF(EL.util, C) + '. Its output starts at 0 V and saturates at ±' + Vs + ' V. A steady ' + v1(Vin) + ' is applied. How long does the output take to reach the rail?',
         answer: t, unit: 's', tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`${R}*${C}`, label: 'RC' },
+          { expr: EL.calc.expr`${Math.abs(Vin)}/Ans`, label: 'Ramp rate (size), V/s', eng: false },
+          { expr: EL.calc.expr`${Vs}/Ans`, label: 'Time to the rail' },
+        ],
         hint: 'The output changes at $V_{in}/(R C)$ volts per second. Divide the distance to the rail by that rate.',
         solution: [
           '$R C$ = ' + ohm(R) + ' × ' + capF(EL.util, C) + ' = ' + fmt(R * C, 's') + '.',
@@ -218,6 +231,11 @@
         type: 'numeric',
         q: 'A square wave that switches between +' + Vp + ' V and −' + Vp + ' V at ' + fmt(f, 'Hz') + ' drives an integrator with $R$ = ' + ohm(R) + ' and $C$ = ' + capF(EL.util, C) + '. The output is a triangle that does not saturate. What is its peak-to-peak value?',
         answer: pp, unit: 'V', tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`${R}*${C}`, label: 'RC', eng: false },
+          { expr: EL.calc.expr`${Vp}/Ans`, label: 'Ramp rate, V/s', eng: false },
+          { expr: EL.calc.expr`Ans/(2*${f})`, label: 'p-p = rate × T/2' },
+        ],
         hint: 'Each half of the square lasts $T/2$ and makes a straight ramp at $V_p/(R C)$.',
         solution: [
           '$R C$ = ' + fmt(R * C, 's') + '; ramp rate = ' + Vp + ' V / ' + fmt(R * C, 's') + ' = ' + fmt(Vp / (R * C), 'V/s') + '.',
@@ -245,6 +263,7 @@
         type: 'numeric',
         q: 'A differentiator has $R$ = ' + ohm(R) + ' and $C$ = ' + capF(EL.util, C) + '. Its input ' + (slope > 0 ? 'rises' : 'falls') + ' steadily at ' + Math.abs(slope) + ' V per millisecond. What is the output voltage? (Include the sign.)',
         answer: Vout, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: EL.calc.expr`${R}*${C}`, label: 'RC', eng: false }, { expr: EL.calc.expr`-Ans*${slope * 1000}`, label: 'Vout = −RC × slope (V/s)' }],
         hint: 'Convert the slope to volts per second, then $V_{out} = -R C \\cdot \\Delta V_{in}/\\Delta t$.',
         solution: [
           '$R C$ = ' + ohm(R) + ' × ' + capF(EL.util, C) + ' = ' + fmt(R * C, 's') + '.',

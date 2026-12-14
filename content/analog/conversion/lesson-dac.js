@@ -126,7 +126,7 @@
         ],
         answer: 'LSB = 19.5 mV, output ≈ **3.52 V**.' },
       { type: 'sim', id: 'dac-bench', params: { n: 4, code: 5 }, caption: 'The transfer curve of an ideal 4-bit DAC: one stair per code, on a straight line from zero. Change the number of bits and watch the stairs shrink.' },
-      { type: 'check', question: { type: 'numeric', q: 'A 10-bit DAC has a 2.500 V reference. What is one LSB?', answer: 2.441, unit: 'mV', tolerance: 0.01,
+      { type: 'check', question: { type: 'numeric', q: 'A 10-bit DAC has a 2.500 V reference. What is one LSB?', answer: 2.441, unit: 'mV', tolerance: 0.01, calc: '2.5/2^10',
         explain: '$2.500 / 2^{10} = 2.500 / 1024 = 2.441$ mV.' } },
 
       { type: 'text', md:
@@ -201,11 +201,13 @@
     ],
     quiz: [
       { type: 'numeric', q: 'A 6-bit DAC has a 3.2 V reference. What is the output for code 40?', answer: 2.0, unit: 'V', tolerance: 0.01,
+        calc: [{ expr: '3.2/2^6', label: 'LSB' }, { expr: '40*Ans', label: 'Output for code 40' }],
         explain: 'LSB = 3.2 / 64 = 0.05 V, and 40 × 0.05 V = 2.0 V.' },
       { type: 'gen', exercise: 'dac-code-output' },
       { type: 'mcq', q: 'What is the full-scale output of a 4-bit DAC with a 10 V reference (ideal, unipolar)?', choices: ['9.375 V', '10 V', '9.0 V', '10.625 V'], answer: 0,
+        calc: [{ expr: '10/2^4', label: 'LSB' }, { expr: '15*Ans', label: 'Code 15 (full scale)' }],
         explain: 'Code 15 gives 15 × 0.625 V = 9.375 V — one LSB below the reference.' },
-      { type: 'mcq', q: 'In a binary-weighted DAC the MSB uses a 10 kΩ input resistor. What resistor does bit 0 of an 8-bit version need?', choices: ['1.28 MΩ', '80 kΩ', '2.56 MΩ', '160 kΩ'], answer: 0,
+      { type: 'mcq', q: 'In a binary-weighted DAC the MSB uses a 10 kΩ input resistor. What resistor does bit 0 of an 8-bit version need?', choices: ['1.28 MΩ', '80 kΩ', '2.56 MΩ', '160 kΩ'], answer: 0, calc: '10e3*2^7',
         explain: 'Each lower bit doubles the resistor: 10 kΩ × 2⁷ = 1.28 MΩ for the LSB. That 128 : 1 range is why weighted DACs are rarely used beyond a few bits.' },
       { type: 'gen', exercise: 'r2r-dac-output' },
       { type: 'tf', q: 'In a current-steering R-2R DAC, the current drawn from the reference changes with the code.', answer: false,
@@ -219,7 +221,7 @@
       ], explain: 'Offset and gain errors are linear and can be trimmed; DNL and INL describe non-linearity; settling time is about speed.' },
       { type: 'mcq', q: 'At which code change is a DAC most likely to be non-monotonic or to glitch?', choices: ['From 0111…1 to 1000…0 (half-scale)', 'From 0000…0 to 0000…1', 'From 1111…0 to 1111…1', 'All code changes are equally risky'], answer: 0,
         explain: 'At half-scale every bit switches, and the MSB weight has to equal all the others plus one LSB. Any MSB error lands on that single step, and unequal switching times cause the largest glitch.' },
-      { type: 'numeric', q: 'A PWM output switches between 0 and 3.3 V. What duty cycle gives a filtered output of 1.1 V?', answer: 33.3, unit: '%', tolerance: 0.02,
+      { type: 'numeric', q: 'A PWM output switches between 0 and 3.3 V. What duty cycle gives a filtered output of 1.1 V?', answer: 33.3, unit: '%', tolerance: 0.02, calc: '1.1/3.3*100',
         explain: '$D = V_{avg} / V_H = 1.1 / 3.3 = 0.333$, i.e. 33.3 %.' },
       { type: 'mcq', q: 'What does the reconstruction (smoothing) filter after a DAC do?', choices: ['Removes the high-frequency content of the steps, leaving the smooth signal', 'Increases the number of bits', 'Corrects the gain error', 'Prevents aliasing in the input signal'], answer: 0,
         explain: 'The held staircase is the wanted signal plus copies near the update rate. A low-pass filter between the two removes the copies. (Anti-aliasing filters belong in front of an ADC.)' },

@@ -232,7 +232,13 @@ The engine is `js/engines/calc.js`.
   would key them (`4.7e3` becomes 4.7 EXP 3 / 4.7 ×10ˣ 3; `4700` is typed as it stands).
 * **Steps:** an array, `['2.2e3+4.7e3', '12/Ans']`; `Ans` is the previous result.
 * **Options:** `{ steps: [...], angle: 'rad' }`, or a step object
-  `{ expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false }`.
+  `{ expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false, unit, round }`.
+  The question's unit (the ENG step and the "= 2.553 mA" reading) belongs to the **last** calculated step;
+  give a middle step its own `unit: 'Ω'` if its reading helps. `eng: false` hides the ENG step and reading.
+  Units that take no prefix (`%`, `dB`, `°`, bits) get neither.
+* **Whole-number answers** (bits needed, filter order, counter stages): `{ expr: 'log(1000)/log(2)', round: 'up' }`
+  (`'up'`, `'down'` or `'nearest'`). The box shows "round up → 10" and the check uses the rounded value;
+  `Ans` keeps the unrounded result, as on the calculator.
 * **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,
   `sqrt cbrt root(n,x) ln log exp pow10 sin cos tan asin acos atan inv sq cube fact`,
   `par(a,b,…)` (parallel resistors, keyed with x⁻¹), `polar(r,θ)` (r∠θ), and at the top of a step only
@@ -246,13 +252,14 @@ The engine is `js/engines/calc.js`.
   shows: { ms: 'CMPLX', ex: 'Complex' }, label: 'Choose complex mode' }`. `[KEY]` is a key (`[SHIFT][π]`
   is SHIFT then π), `{Menu item}` a menu choice, anything else typed digits; `shows` is the display
   afterwards (`'$\\frac{3}{4}$'` for a formula).
-* **From code:** ``EL.calc.expr`${V}/${R}` `` writes numbers in a good form for keying (`4.7e-3`, `2.2e6`);
+* **From code:** ``EL.calc.expr`${V}/${R}` `` writes numbers in a good form for keying (`4.7e-3`, `2.2e6`, `100e3`);
   `EL.calc.n(x)` formats one number. Template exercises need nothing: their `answer` expression is used,
   with the drawn numbers (`calc` in the template overrides it).
 * **Checked:** the smoke test fails when a `calc` does not give the question's answer (in the question's
   unit, or in its base unit: `answer: 2.553, unit: 'mA'` accepts a calc giving 0.002553). For complex
   results it also accepts the real or imaginary part, the magnitude or the angle. `node tools/calc-check.js
-  [subcategory…]` lists numeric questions and generators that still have no keys.
+  [subcategory…]` lists numeric questions and generators that still have no keys (and generators whose
+  variants only sometimes have keys).
 * `calc` is commentary for the review deck: adding or changing it never drops a learner's cards.
 
 Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the label

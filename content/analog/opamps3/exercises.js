@@ -50,14 +50,19 @@
         ? '$Q = \\frac{1}{2}\\sqrt{C_1/C_2}$ = 0.5 × √' + s3(p.C1 / p.C2) + ' = **' + p.Q.toFixed(3) + '**.'
         : '$Q = \\frac{1}{2}\\sqrt{R_2/R_1}$ = 0.5 × √' + s3(p.R2 / p.R1) + ' = **' + p.Q.toFixed(3) + '**.';
       const verdict = p.Q < 0.64 ? 'close to a Bessel response' : p.Q < 0.78 ? 'close to Butterworth' : 'more peaked than Butterworth (Chebyshev-like)';
+      const X = EL.calc.expr;
       return askQ
         ? {
             type: 'numeric', q, answer: p.Q, tolerance: 0.02,
+            calc: lp ? X`0.5*sqrt(${p.C1}/${p.C2})` : X`0.5*sqrt(${p.R2}/${p.R1})`,
             hint: lp ? 'For the low-pass stage the capacitor ratio sets Q.' : 'For the high-pass stage the resistor ratio sets Q.',
             solution: [qStep, 'That is ' + verdict + '. (The corner frequency is ' + fmt(p.fc, 'Hz') + '.)'],
           }
         : {
             type: 'numeric', q, answer: p.fc, unit: 'Hz', tolerance: 0.02,
+            calc: lp
+              ? [{ expr: X`sqrt(${p.C1}*${p.C2})`, label: '√(C1C2)', eng: false }, { expr: X`1/(2*pi*${p.R}*Ans)`, label: 'fc' }]
+              : [{ expr: X`sqrt(${p.R1}*${p.R2})`, label: '√(R1R2)', eng: false }, { expr: X`1/(2*pi*${p.C}*Ans)`, label: 'fc' }],
             hint: 'Use the geometric mean of the two ' + (lp ? 'capacitors' : 'resistors') + ' in $f = 1/(2\\pi RC)$.',
             solution: [
               (lp ? '$\\sqrt{C_1C_2}$ = ' + capF(U, Math.sqrt(p.C1 * p.C2)) : '$\\sqrt{R_1R_2}$ = ' + ohm(Math.sqrt(p.R1 * p.R2))) + '.',
@@ -86,6 +91,7 @@
           type: 'numeric',
           q: 'A Butterworth ' + (lp ? 'low-pass' : 'high-pass') + ' filter of order ' + n + ' has its −3 dB corner at ' + fmt(fc, 'Hz') + '. About how many decibels below the passband is its output at ' + fmt(f, 'Hz') + '?',
           answer: A, unit: 'dB', tolerance: 0.03,
+          calc: EL.calc.expr`20*${n}*log(${k})`,
           hint: 'Far beyond the corner the response falls at 20n dB per decade. How many decades is ' + fmt(f, 'Hz') + ' from the corner?',
           solution: [
             'Roll-off: 20 × ' + n + ' = ' + 20 * n + ' dB per decade.',
@@ -99,7 +105,7 @@
       return {
         type: 'numeric',
         q: 'A ' + (lp ? 'low-pass' : 'high-pass') + ' filter with its corner at ' + fmt(fc, 'Hz') + ' must attenuate ' + fmt(f, 'Hz') + ' by at least ' + A + ' dB. Using 20 dB per decade per pole, what is the lowest filter order that does it?',
-        answer: n, tolerance: 0,
+        answer: n, tolerance: 0, calc: { expr: EL.calc.expr`${A}/(20*log(${k}))`, round: 'up', label: 'Poles needed' },
         hint: 'Find how many decades separate the two frequencies, then how many 20 dB-per-decade poles are needed.',
         solution: [
           'Separation: log₁₀(' + k + ') = ' + dec.toFixed(3) + ' decades.',
@@ -133,9 +139,12 @@
         R2: '$R_2 = Q/(2\\pi f_0 C(2Q^2 - A_0))$ = ' + p.Q + '/(2π × ' + fmt(p.f0, 'Hz') + ' × ' + capF(U, p.C) + ' × ' + (2 * p.Q * p.Q - p.A0) + ') = **' + ohm(p.R2) + '**.',
         BW: '$BW = f_0/Q$ = ' + fmt(p.f0, 'Hz') + '/' + p.Q + ' = **' + fmt(p.BW, 'Hz') + '**.',
       };
+      const X = EL.calc.expr;
+      const r3 = X`${p.Q}/(pi*${p.f0}*${p.C})`;
       if (which === 'BW') {
         return {
           type: 'numeric', q: q + 'What is its −3 dB bandwidth?', answer: p.BW, unit: 'Hz', tolerance: 0.02,
+          calc: X`${p.f0}/${p.Q}`,
           hint: 'Q is the centre frequency divided by the bandwidth.',
           solution: [steps.BW, 'The band runs from about ' + fmt(p.f0 * (Math.sqrt(1 + 1 / (4 * p.Q * p.Q)) - 1 / (2 * p.Q)), 'Hz') + ' to ' + fmt(p.f0 * (Math.sqrt(1 + 1 / (4 * p.Q * p.Q)) + 1 / (2 * p.Q)), 'Hz') + '.'],
         };
@@ -143,6 +152,9 @@
       const label = { R3: '$R_3$ (the feedback resistor)', R1: '$R_1$ (the input resistor)', R2: '$R_2$ (the resistor to ground)' }[which];
       return {
         type: 'numeric', q: q + 'What value is needed for ' + label + '?', answer: p[which], unit: 'Ω', tolerance: 0.02,
+        calc: which === 'R3' ? r3
+          : which === 'R1' ? [{ expr: r3, label: 'R3 = Q/(πf0C)' }, { expr: X`Ans/(2*${p.A0})`, label: 'R1 = R3/(2A0)' }]
+          : X`${p.Q}/(2*pi*${p.f0}*${p.C}*(2*${p.Q}^2-${p.A0}))`,
         hint: which === 'R3' ? 'Start from $R_3 = Q/(\\pi f_0 C)$.' : 'Find $R_3 = Q/(\\pi f_0 C)$ first if you need it.',
         solution: which === 'R3' ? [steps.R3] : which === 'R1' ? [steps.R3, steps.R1] : [steps.R2, 'Check: $2Q^2$ = ' + 2 * p.Q * p.Q + ' is larger than $A_0$ = ' + p.A0 + ', so the design is possible.'],
       };
@@ -163,7 +175,7 @@
         return {
           type: 'numeric',
           q: 'A Wien-bridge oscillator’s non-inverting amplifier has $R_i$ = ' + ohm(Ri) + ' from the − input to ground. What value of the feedback resistor $R_f$ makes the loop gain exactly 1?',
-          answer: 2 * Ri, unit: 'Ω', tolerance: 0.02,
+          answer: 2 * Ri, unit: 'Ω', tolerance: 0.02, calc: EL.calc.expr`2*${Ri}`,
           hint: 'At $f_r$ the lead-lag network passes 1/3 of the output, so the amplifier needs a gain of 3.',
           solution: [
             'Required gain: $1 + R_f/R_i = 3$, so $R_f = 2R_i$.',
@@ -180,7 +192,7 @@
         return {
           type: 'numeric',
           q: 'A Wien-bridge oscillator has R = ' + ohm(p.R) + ' and C = ' + capF(U, p.C) + ' in both arms of its lead-lag network. At what frequency does it oscillate?',
-          answer: p.f, unit: 'Hz', tolerance: 0.02,
+          answer: p.f, unit: 'Hz', tolerance: 0.02, calc: EL.calc.expr`1/(2*pi*${p.R}*${p.C})`,
           hint: 'At the oscillation frequency the network has zero phase shift: $f_r = 1/(2\\pi RC)$.',
           solution: ['$f_r = 1/(2\\pi RC)$ = 1/(2π × ' + ohm(p.R) + ' × ' + capF(U, p.C) + ') = **' + fmt(p.f, 'Hz') + '**.'],
         };
@@ -190,7 +202,7 @@
       return {
         type: 'numeric',
         q: 'You want a Wien-bridge oscillator at ' + fmt(f, 'Hz') + ' using C = ' + capF(U, p.C) + ' in both arms. What resistance R is needed (in both arms)?',
-        answer: R, unit: 'Ω', tolerance: 0.02,
+        answer: R, unit: 'Ω', tolerance: 0.02, calc: EL.calc.expr`1/(2*pi*${f}*${p.C})`,
         hint: 'Rearrange $f_r = 1/(2\\pi RC)$ for R.',
         solution: ['$R = 1/(2\\pi f_r C)$ = 1/(2π × ' + fmt(f, 'Hz') + ' × ' + capF(U, p.C) + ') = **' + ohm(R) + '**. Use the nearest standard value, or a dual potentiometer to tune.'],
       };
@@ -219,6 +231,11 @@
         type: 'numeric',
         q: 'An op-amp astable has R = ' + ohm(p.R) + ', C = ' + capF(U, p.C) + ', $R_1$ = ' + ohm(p.R1) + ' and $R_2$ = ' + ohm(p.R2) + ' (feedback fraction $\\beta = R_2/(R_1 + R_2)$). Its output swings to ±' + p.Vsat + ' V. ' + (askF ? 'What is its frequency?' : 'What is its period?'),
         answer: askF ? p.f : p.T, unit: askF ? 'Hz' : 's', tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`${p.R2}/(${p.R1}+${p.R2})`, label: 'β', store: 'B', eng: false },
+          { expr: 'ln((1+B)/(1-B))', label: 'ln((1 + β)/(1 − β))', eng: false },
+          { expr: EL.calc.expr`2*${p.R}*${p.C}*Ans`, label: 'T', eng: askF ? false : undefined },
+        ].concat(askF ? [{ expr: '1/Ans', label: 'f = 1/T' }] : []),
         hint: 'Find β first; then $T = 2RC\\ln((1 + \\beta)/(1 - \\beta))$. The supply voltage does not matter.',
         solution: [
           '$\\beta$ = ' + ohm(p.R2) + '/(' + ohm(p.R1) + ' + ' + ohm(p.R2) + ') = ' + p.b.toFixed(3) + ', so the thresholds are ±' + (p.b * p.Vsat).toFixed(2) + ' V.',
@@ -250,11 +267,13 @@
       return askAmp
         ? {
             type: 'numeric', q: q + 'What is the peak value of the triangle wave?', answer: p.Vp, unit: 'V', tolerance: 0.02,
+            calc: EL.calc.expr`${p.Vsat}*${p.R2}/${p.R1}`,
             hint: 'The triangle turns round when it reaches the trigger’s thresholds, $\\pm V_{sat}R_2/R_1$.',
             solution: ['$V_{tri(p)} = V_{sat}R_2/R_1$ = ' + p.Vsat + ' × ' + ohm(p.R2) + '/' + ohm(p.R1) + ' = **' + fmt(p.Vp, 'V') + '** (' + fmt(2 * p.Vp, 'V') + ' peak-to-peak).'],
           }
         : {
             type: 'numeric', q: q + 'What is the frequency?', answer: p.f, unit: 'Hz', tolerance: 0.02,
+            calc: EL.calc.expr`${p.R1}/(4*${p.R}*${p.C}*${p.R2})`,
             hint: '$f = R_1/(4RCR_2)$.',
             solution: [
               'The ramp rate is $V_{sat}/(RC)$ and each half-cycle the triangle travels $2V_{sat}R_2/R_1$, which gives $f = R_1/(4RCR_2)$.',
@@ -278,7 +297,7 @@
         return {
           type: 'numeric',
           q: 'An LM317 has $R_1$ = ' + ohm(R1) + ' between OUT and ADJ. What value of $R_2$ (ADJ to ground) gives an output of ' + V + ' V? Ignore the adjust-pin current.',
-          answer: R2, unit: 'Ω', tolerance: 0.02,
+          answer: R2, unit: 'Ω', tolerance: 0.02, calc: EL.calc.expr`${R1}*(${V}/1.25-1)`,
           hint: 'Rearrange: $R_2 = R_1(V_{out}/1.25\\text{ V} - 1)$.',
           solution: [
             '$V_{out}/1.25$ = ' + s4(V / 1.25) + ', so $R_2 = R_1(V_{out}/1.25 - 1)$ = ' + ohm(R1) + ' × ' + s4(V / 1.25 - 1) + ' = **' + ohm(R2) + '**.',
@@ -291,7 +310,7 @@
       return {
         type: 'numeric',
         q: 'An LM317 regulator has $R_1$ = ' + ohm(R1) + ' (OUT to ADJ) and $R_2$ = ' + ohm(R2) + ' (ADJ to ground). What is its output voltage? Ignore the adjust-pin current.',
-        answer: V, unit: 'V', tolerance: 0.015,
+        answer: V, unit: 'V', tolerance: 0.015, calc: EL.calc.expr`1.25*(1+${R2}/${R1})`,
         hint: '$V_{out} = 1.25\\text{ V}(1 + R_2/R_1)$.',
         solution: ['$V_{out}$ = 1.25 × (1 + ' + ohm(R2) + '/' + ohm(R1) + ') = 1.25 × ' + s4(1 + R2 / R1) + ' = **' + fmt(V, 'V') + '**. The input must be about 3 V higher than that.'],
       };
@@ -315,6 +334,7 @@
           type: 'numeric',
           q: 'A ' + name + ' regulator runs from ' + Vin + ' V DC and supplies ' + fmt(I, 'A') + ' to its load. ' + (askEff ? 'What is its efficiency (ignore its small ground-pin current)?' : 'How much power does the regulator dissipate?'),
           answer: askEff ? (100 * Vo) / Vin : P, unit: askEff ? '%' : 'W', tolerance: 0.02,
+          calc: askEff ? EL.calc.expr`${Vo}/${Vin}*100` : EL.calc.expr`(${Vin}-${Vo})*${I}`,
           hint: askEff ? 'Input current ≈ output current, so the efficiency is $V_{out}/V_{in}$.' : '$P = (V_{in} - V_{out})I_L$.',
           solution: askEff
             ? ['Efficiency = $P_{out}/P_{in} ≈ V_{out}/V_{in}$ = ' + Vo + '/' + Vin + ' = **' + ((100 * Vo) / Vin).toFixed(1) + ' %**.', 'The other ' + fmt(P, 'W') + ' heats the regulator.']
@@ -335,6 +355,11 @@
         type: 'numeric',
         q: 'An op-amp series regulator has a ' + p.Vz + ' V Zener reference, $R_2$ = ' + ohm(p.R2) + ' and $R_3$ = ' + ohm(p.R3) + '. Its input is ' + p.Vin + ' V and it feeds a ' + ohm(p.RL) + ' load. How much power does the pass transistor dissipate?',
         answer: p.P, unit: 'W', tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`${p.Vz}*(1+${p.R2}/${p.R3})`, label: 'Vout', store: 'A', eng: false },
+          { expr: EL.calc.expr`A/${p.RL}`, label: 'IL', eng: false },
+          { expr: EL.calc.expr`(${p.Vin}-A)*Ans`, label: 'P = (Vin − Vout)IL' },
+        ],
         hint: 'First $V_{out} = V_Z(1 + R_2/R_3)$, then the load current, then $P = (V_{in} - V_{out})I_L$.',
         solution: [
           '$V_{out}$ = ' + p.Vz + ' × (1 + ' + ohm(p.R2) + '/' + ohm(p.R3) + ') = ' + fmt(p.Vout, 'V') + '.',
@@ -372,6 +397,7 @@
           type: 'numeric',
           q: 'An ideal ' + name + ' converter runs from ' + p.Vin + ' V with a duty cycle of ' + Math.round(D * 100) + ' %. What is its output voltage (include the sign)?',
           answer: V, unit: 'V', tolerance: 0.02,
+          calc: topo === 'buck' ? EL.calc.expr`${D}*${p.Vin}` : topo === 'boost' ? EL.calc.expr`${p.Vin}/(1-${D})` : EL.calc.expr`-${p.Vin}*${D}/(1-${D})`,
           hint: 'For this converter ' + rel + '.',
           solution: [rel + ' with D = ' + D.toFixed(2) + ':', '$V_{out}$ = **' + fmt(V, 'V') + '**' + (topo === 'inverting' ? ' (negative: the inverting converter reverses the polarity).' : '.')],
         };
@@ -385,6 +411,9 @@
         type: 'numeric',
         q: 'An ideal ' + name + ' converter must make ' + (p.Vout < 0 ? '−' + Math.abs(p.Vout) : p.Vout) + ' V from a ' + p.Vin + ' V supply. What duty cycle does it need, as a percentage?',
         answer: 100 * p.D, unit: '%', tolerance: 0.02,
+        calc: topo === 'buck' ? EL.calc.expr`${p.Vout}/${p.Vin}*100`
+          : topo === 'boost' ? [{ expr: EL.calc.expr`${p.Vin}/${p.Vout}`, label: '1 − D', eng: false }, { expr: '(1-Ans)*100', label: 'D, %' }]
+          : EL.calc.expr`${Math.abs(p.Vout)}/(${Math.abs(p.Vout)}+${p.Vin})*100`,
         hint: 'For this converter ' + rel + '.',
         solution: steps.concat(['Duty cycle = **' + (100 * p.D).toFixed(1) + ' %**. A real converter needs a little more to make up for its losses.']),
       };
@@ -407,7 +436,7 @@
         return {
           type: 'numeric',
           q: 'When the input of a ' + Vo + ' V regulator is raised from ' + Vin1 + ' V to ' + Vin2 + ' V, its output rises from ' + V1.toFixed(3) + ' V to ' + (V1 + dV).toFixed(3) + ' V. What is its line regulation (in percent)?',
-          answer: reg, unit: '%', tolerance: 0.03,
+          answer: reg, unit: '%', tolerance: 0.03, calc: { steps: [{ expr: EL.calc.expr`${dV}/(${Vin2}-${Vin1})*100`, eng: false }] },
           hint: 'Line regulation = $\\Delta V_{out}/\\Delta V_{in} \\times 100\\%$.',
           solution: [
             '$\\Delta V_{out}$ = ' + fmt(dV, 'V') + '; $\\Delta V_{in}$ = ' + (Vin2 - Vin1) + ' V.',
@@ -423,7 +452,7 @@
       return {
         type: 'numeric',
         q: 'A regulator gives ' + VNL.toFixed(3) + ' V with no load and ' + VFL.toFixed(3) + ' V at its full load of ' + fmt(I, 'A') + '. What is its load regulation (in percent)?',
-        answer: reg, unit: '%', tolerance: 0.03,
+        answer: reg, unit: '%', tolerance: 0.03, calc: { steps: [{ expr: EL.calc.expr`(${VNL}-${VFL})/${VFL}*100`, eng: false }] },
         hint: 'Load regulation = $(V_{NL} - V_{FL})/V_{FL} \\times 100\\%$.',
         solution: [
           '$V_{NL} - V_{FL}$ = ' + fmt(VNL - VFL, 'V') + '.',

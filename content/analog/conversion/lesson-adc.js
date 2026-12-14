@@ -130,7 +130,7 @@
       { type: 'text', md:
         '## The anti-aliasing filter\n\n' +
         'Because an alias cannot be removed afterwards, it must be prevented **before** sampling. An [[anti-aliasing filter]] — a [low-pass filter](#lesson-passive-filters), often an [active one](#lesson-active-filters) — removes everything above $f_s/2$ that could fold back. Real filters do not cut off like a cliff, so the sampling rate is chosen with a margin: audio up to 20 kHz is sampled at 44.1 or 48 kHz rather than at exactly 40 kHz, leaving room for the filter to roll off.' },
-      { type: 'check', question: { type: 'numeric', q: 'A sensor signal contains frequencies up to 2.5 kHz. What is the lowest sampling rate that satisfies the Nyquist criterion?', answer: 5, unit: 'kHz', tolerance: 0.01,
+      { type: 'check', question: { type: 'numeric', q: 'A sensor signal contains frequencies up to 2.5 kHz. What is the lowest sampling rate that satisfies the Nyquist criterion?', answer: 5, unit: 'kHz', tolerance: 0.01, calc: '2*2.5e3',
         explain: 'The Nyquist rate is twice the highest frequency: 2 × 2.5 kHz = 5 kHz. In practice you would sample faster still, to give the anti-aliasing filter room.' } },
 
       { type: 'text', md:
@@ -158,7 +158,7 @@
           'LSB of a 14-bit converter: $4.096 / 2^{14} = 4.096 / 16384 = 0.25$ mV.',
         ],
         answer: '**14 bits** (13 is the bare minimum); LSB = 0.25 mV.' },
-      { type: 'check', question: { type: 'numeric', q: 'What is the ideal SNR of a 10-bit converter for a full-scale sine wave?', answer: 61.96, unit: 'dB', tolerance: 0.01,
+      { type: 'check', question: { type: 'numeric', q: 'What is the ideal SNR of a 10-bit converter for a full-scale sine wave?', answer: 61.96, unit: 'dB', tolerance: 0.01, calc: '6.02*10+1.76',
         explain: '$6.02 \\times 10 + 1.76 = 61.96$ dB — about 62 dB.' } },
 
       { type: 'text', md:
@@ -188,7 +188,7 @@
           'Try 1011 → 6.875 V. 6.3 < 6.875: **clear** $b_0$.',
         ],
         answer: 'Result **1010** = 10, i.e. 6.25 V, the step just below the input — after exactly 4 clocks.' },
-      { type: 'check', question: { type: 'numeric', q: 'A 12-bit SAR ADC is clocked at 2 MHz. Ignoring overhead, how long does one conversion take?', answer: 6, unit: 'µs', tolerance: 0.01,
+      { type: 'check', question: { type: 'numeric', q: 'A 12-bit SAR ADC is clocked at 2 MHz. Ignoring overhead, how long does one conversion take?', answer: 6, unit: 'µs', tolerance: 0.01, calc: '12/2e6',
         explain: '$t = n / f_{clk} = 12 / 2\\text{ MHz} = 6$ µs.' } },
 
       { type: 'text', md:
@@ -231,7 +231,7 @@
       { type: 'tf', q: 'An alias can be removed by a digital filter after the ADC, because it has a different frequency from the real signal.', answer: false,
         explain: 'After sampling, the alias **is** a signal at the lower frequency — the samples are identical to those of a real one. It must be removed by an analog filter before sampling.' },
       { type: 'gen', exercise: 'quantization-snr' },
-      { type: 'numeric', q: 'How many comparators does a 6-bit flash ADC need?', answer: 63, unit: '', tolerance: 0,
+      { type: 'numeric', q: 'How many comparators does a 6-bit flash ADC need?', answer: 63, unit: '', tolerance: 0, calc: '2^6-1',
         explain: '$2^6 - 1 = 63$: one per threshold between the 64 codes.' },
       { type: 'gen', exercise: 'sar-conversion' },
       { type: 'order', q: 'Put the steps of one successive-approximation conversion in order.', items: ['Sample and hold the input', 'Set the MSB to 1 and clear the other bits', 'Compare the DAC output with the held input', 'Keep or clear the bit just tried', 'Try the next lower bit, until the LSB is done'],

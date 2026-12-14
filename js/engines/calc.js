@@ -8,7 +8,9 @@
  *   ['2.2e3+4.7e3', '12/Ans']         steps; Ans is the result of the step before
  *   { steps: [...], angle: 'rad' }    options shared by every step
  * A step may be an object:
- *   { expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false }
+ *   { expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false, unit: 'Ω', round: 'up'|'down'|'nearest' }
+ *       the question's unit (ENG step, "= 2.553 mA") belongs to the last calculated step; a middle step may give its own unit.
+ *       round: for whole-number answers (bits needed, filter order); shows "round up → 4", Ans keeps the unrounded value.
  *   { eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y', label }     simultaneous equations (EQN mode)
  *   { poly: [a,b,c], label }                                quadratic (or cubic: four coefficients)
  *   { base: 'hex', value: '3F', to: 'bin', label }          number bases (BASE / Base-N mode)
@@ -44,8 +46,9 @@
     if (typeof x !== 'number' || !isFinite(x)) return String(x);
     if (x < 0) return '(-' + C.n(-x, sig) + ')';
     if (x === 0) return '0';
-    if (Number.isInteger(x) && x < 1e6) return String(x);
-    if (x >= 1e-2 && x < 1e6) return String(Number(x.toPrecision(sig)));
+    // whole numbers stay plain, except round thousands (4700 -> 4.7e3, 100000 -> 100e3), keyed as a prefix would be
+    if (Number.isInteger(x) && x < 1e6 && (x < 1000 || x % 100 !== 0)) return String(x);
+    if (x >= 1e-2 && x < 1e6 && !(Number.isInteger(x) && x >= 1000)) return String(Number(x.toPrecision(sig)));
     let e = Math.floor(Math.floor(Math.log10(x)) / 3) * 3;
     let m = Number((x / Math.pow(10, e)).toPrecision(sig));
     if (m >= 1000) { m = Number((m / 1000).toPrecision(sig)); e += 3; }
@@ -57,7 +60,12 @@
     let s = '';
     strings.forEach((part, k) => {
       s += part;
-      if (k < vals.length) s += typeof vals[k] === 'number' ? C.n(vals[k]) : String(vals[k]);
+      if (k < vals.length) {
+        const v = vals[k];
+        // ${x}e-6: an exponent follows, so the number itself stays plain (1100e-6, not 1.1e3e-6)
+        if (typeof v === 'number' && /^e[+-]?\d/i.test(strings[k + 1] || '')) s += v < 0 ? '(-' + Math.abs(v) + ')' : String(Number(v.toPrecision(10)));
+        else s += typeof v === 'number' ? C.n(v) : String(v);
+      }
     });
     return s;
   };
@@ -377,6 +385,12 @@
   const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const sup = (s) => String(s).replace(/[-0-9]/g, (c) => SUP[c]);
   const minus = (s) => String(s).replace(/-/g, '−');
+  /** Units that take SI prefixes (V, mA, kΩ…): only these get an ENG step and a prefixed reading (not %, dB, °, bits). */
+  function prefixable(unit) {
+    if (!unit) return false;
+    const sc = U.unitScale(unit);
+    return /^(A|V|Ω|ohm|ohms|W|Wh|VA|var|F|H|Hz|s|J|C|S|T|Wb|m|g|bps|lm)$/.test(sc ? sc.base : String(unit).trim());
+  }
   /** Display text of a real value on one model. */
   function lcdNum(v, model, how) {
     const d = C.digits(v, how);
@@ -685,7 +699,10 @@
     if (!S || !S.steps.length) throw perr('no calculation');
     const env = { angle: S.angle || 'deg', Ans: null, exactAns: null, vars: {} };
     const plan = { steps: [], modes: {}, angle: null, value: null };
-    S.steps.forEach((st) => {
+    // the question's unit belongs to the last calculated step; a step may give its own `unit`
+    let lastExpr = -1;
+    S.steps.forEach((st, i) => { if (!st.keys && !st.eqn && !st.poly && !st.base) lastExpr = i; });
+    S.steps.forEach((st, si) => {
       const step = { label: st.label || '', note: st.note || null, ms: {}, ex: {} };
       const angle = st.angle || S.angle || 'deg';
       env.angle = angle;
@@ -778,6 +795,23 @@
         step.complex = z;
         step.show = show;
         step.pick = pick;
+        // unit of this step, and the factor that turns its value into base units (a calc may give mA for an mA answer)
+        const unit = st.unit !== undefined ? st.unit : si === lastExpr ? opts.unit : null;
+        let vs = 1;
+        if (unit && st.unit === undefined && opts.answer != null && isReal(z)) {
+          const sc = U.unitScale(unit), a = Number(opts.answer);
+          if (sc && U.numEqual(z.re, a, 0.02) && !U.numEqual(z.re, a * sc.scale, 0.02)) vs = sc.scale;
+        }
+        step.unit = unit;
+        step.vs = vs;
+        step.noRead = st.eng === false;
+        if (st.round && isReal(z)) {
+          const raw = z.re, tiny = 1e-9 * Math.max(1, Math.abs(raw));
+          const r = st.round === 'up' ? Math.ceil(raw - tiny) : st.round === 'down' ? Math.floor(raw + tiny) : Math.round(raw);
+          step.raw = step.value;
+          step.value = cx(r);
+          step.rounded = { how: st.round, v: r };
+        }
         const ex = exact(ast, env);
         ['ms', 'ex'].forEach((md) => {
           const keys = C.keys(ast, md);
@@ -804,7 +838,7 @@
             } else step[md].lcd = [lcdNum(v, md)];
             if (form === 'frac' || form === 'pi') step[md].sd = lcdNum(v, md);
             else if (md === 'ex' && has(ast, (x) => x.t === 'fn' && (x.f === 'sqrt' || x.f === 'cbrt' || x.f === 'root'))) step[md].sdMaybe = true;
-            const wantEng = st.eng === true || (st.eng !== false && opts.unit && isFinite(v) && v !== 0 && (Math.abs(v) < 1 || Math.abs(v) >= 1000) && C.digits(v, 'eng').e !== C.digits(v).e);
+            const wantEng = st.eng === true || (st.eng !== false && !st.round && prefixable(unit) && vs === 1 && isFinite(v) && v !== 0 && (Math.abs(v) < 1 || Math.abs(v) >= 1000) && C.digits(v, 'eng').e !== C.digits(v).e);
             if (wantEng) step[md].eng = lcdNum(v, md, 'eng');
           }
           if (md === 'ex') step.tex = tex(ast);
@@ -814,9 +848,12 @@
       if (st.store) {
         if (!/^[A-FXYM]$/.test(st.store)) throw perr('store in A–F, X, Y or M');
         ['ms', 'ex'].forEach((md) => step[md].keys && step[md].keys.push({ k: 'STO', ty: '', sh: 'SHIFT' }, { k: st.store, ty: '', store: true }));
-        if (step.value) env.vars[st.store] = isReal(step.value) ? step.value.re : step.value;
+        const sv = step.raw || step.value;
+        if (sv) env.vars[st.store] = isReal(sv) ? sv.re : sv;
       }
-      if (step.value) env.Ans = isReal(step.value) ? step.value.re : step.value;
+      // the calculator keeps the unrounded result in Ans
+      const av = step.raw || step.value;
+      if (av) env.Ans = isReal(av) ? av.re : av;
       if (step.value) plan.value = step.value;
       if (step.text != null) plan.text = step.text;
       plan.steps.push(step);
@@ -897,10 +934,9 @@
   }
   /** Reading of a value with its unit: 2.553191489×10⁻³ with unit mA -> "2.553 mA". */
   function reading(v, unit) {
+    if (!prefixable(unit)) return '';
     const sc = U.unitScale(unit);
-    const base = sc ? sc.base : unit;
-    if (!base || /[²³/]/.test(base)) return '';
-    return U.fmt(v, base, { notation: 'engineering', digits: 4 });
+    return U.fmt(v, sc ? sc.base : unit, { notation: 'engineering', digits: 4 });
   }
   function stepHTML(step, md, opts) {
     const S = step[md];
@@ -927,8 +963,11 @@
       } else S.lcd.forEach((l) => out.appendChild(lcdSpan(l, md)));
       if (S.sd) { out.appendChild(h('span.calc-then', { html: keycap({ k: 'S⇔D' }) })); out.appendChild(lcdSpan(S.sd, md)); }
       if (S.eng) { out.appendChild(h('span.calc-then', { html: keycap({ k: 'ENG' }) })); out.appendChild(lcdSpan(S.eng, md)); }
-      if (opts.unit && step.value && isReal(step.value) && !step.manual && step.special !== 'base') {
-        const r = reading(step.value.re, opts.unit);
+      if (step.rounded) {
+        const how = step.rounded.how === 'up' ? 'round up' : step.rounded.how === 'down' ? 'round down' : 'round';
+        out.appendChild(h('span.calc-read', { html: esc(how) + ' → <b>' + esc(String(step.rounded.v)) + '</b>' }));
+      } else if (step.unit && !step.noRead && step.value && isReal(step.value) && !step.manual && step.special !== 'base') {
+        const r = reading(step.value.re * (step.vs || 1), step.unit);
         if (r && (S.eng || S.sd || opts.showReading)) out.appendChild(h('span.calc-read', '= ' + r));
       }
     }

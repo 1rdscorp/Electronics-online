@@ -197,6 +197,7 @@
           answer: 1064,
           unit: 'Hz',
           tolerance: 0.02,
+          calc: '1/(2*pi*6.8e3*22e-9)',
           explain: '$f_r = 1/(2\\pi RC) = 1/(2\\pi \\times 6800 \\times 22 \\times 10^{-9}) = 1.06$ kHz.',
         },
       },
@@ -357,6 +358,7 @@
         answer: 9400,
         unit: 'Ω',
         tolerance: 0.02,
+        calc: '2*4.7e3',
         explain: 'The amplifier gain must be at least 3: $1 + R_f/R_i = 3$, so $R_f = 2R_i = 9.4$ kΩ. In practice a little more is used, with amplitude limiting.',
       },
       {
@@ -402,6 +404,7 @@
         answer: 440,
         unit: 'Hz',
         tolerance: 0.02,
+        calc: [{ expr: '2*22e3*47e-9*ln(3)', label: 'T = 2RC ln 3', eng: false }, { expr: '1/Ans', label: 'f = 1/T' }],
         explain: 'With $\\beta = 0.5$, $T = 2RC\\ln 3 = 2 \\times 22\\,000 \\times 47 \\times 10^{-9} \\times 1.099 = 2.27$ ms, so $f = 440$ Hz.',
       },
       {

@@ -25,7 +25,7 @@
         return {
           type: 'numeric',
           q: 'An ideal ' + n + '-bit DAC has a ' + vref + ' V reference. What is one LSB (the step size)?',
-          answer: lsb, unit: 'V', tolerance: 0.01,
+          answer: lsb, unit: 'V', tolerance: 0.01, calc: EL.calc.expr`${vref}/2^${n}`,
           hint: 'Divide the reference by the number of codes, $2^n$.',
           solution: ['$\\text{LSB} = V_{ref}/2^n = ' + vref + ' / ' + N + '$', '= **' + fmt(lsb, 'V') + '**'],
         };
@@ -35,6 +35,7 @@
           type: 'numeric',
           q: 'An ideal ' + n + '-bit DAC with a ' + vref + ' V reference outputs ' + fmt(code * lsb, 'V', { digits: 5 }) + '. Which code (in decimal) is applied?',
           answer: code, unit: '', tolerance: 0,
+          calc: { expr: EL.calc.expr`${Number((code * lsb).toPrecision(5))}/(${vref}/2^${n})`, round: 'nearest', label: 'Code = output ÷ LSB' },
           hint: 'Find the step size, then divide the output by it.',
           solution: ['LSB = ' + vref + ' / ' + N + ' = ' + fmt(lsb, 'V', { digits: 4 }) + '.', 'Code = ' + fmt(code * lsb, 'V', { digits: 5 }) + ' / ' + fmt(lsb, 'V', { digits: 4 }) + ' = **' + code + '**.'],
         };
@@ -43,6 +44,7 @@
         type: 'numeric',
         q: 'An ideal ' + n + '-bit DAC has a ' + vref + ' V reference. What is its output for the code ' + codeTxt + (n <= 8 ? '' : ' (decimal)') + '?',
         answer: code * lsb, unit: 'V', tolerance: 0.01,
+        calc: [{ expr: EL.calc.expr`${vref}/2^${n}`, label: 'LSB' }, { expr: EL.calc.expr`${code}*Ans`, label: 'Output = code × LSB' }],
         hint: 'Output = code × LSB, with LSB = $V_{ref}/2^n$.',
         solution: [(n <= 8 ? 'Code in decimal: ' + codeTxt + ' = ' + code + '. ' : '') + 'LSB = ' + vref + ' / ' + N + ' = ' + fmt(lsb, 'V', { digits: 4 }) + '.', '$V_{out}$ = ' + code + ' × ' + fmt(lsb, 'V', { digits: 4 }) + ' = **' + fmt(code * lsb, 'V', { digits: 4 }) + '**'],
       };
@@ -68,11 +70,13 @@
         '$I_{ref} = V_{ref}/R$ = ' + vref + ' V / ' + ohm(R) + ' = ' + fmt(iref, 'A') + '.',
         'Code = ' + code + ', so $I_{out} = I_{ref} \\times ' + code + '/' + N + '$ = ' + fmt(iout, 'A', { digits: 4 }) + '.',
       ];
-      if (askI) return { type: 'numeric', q: setup + ' What current reaches the op-amp, $I_{out}$?', answer: iout, unit: 'A', tolerance: 0.02, hint: 'The ladder draws $V_{ref}/R$; each bit passes on its binary fraction of it.', solution: steps.concat(['**' + fmt(iout, 'A', { digits: 4 }) + '**']) };
+      const calc = [{ expr: EL.calc.expr`${vref}/${R}`, label: 'Iref = Vref/R', eng: askI ? undefined : false }, { expr: EL.calc.expr`Ans*${code}/2^${n}`, label: 'Iout = Iref × code/2ⁿ', eng: askI ? undefined : false }];
+      if (askI) return { type: 'numeric', q: setup + ' What current reaches the op-amp, $I_{out}$?', answer: iout, unit: 'A', tolerance: 0.02, calc, hint: 'The ladder draws $V_{ref}/R$; each bit passes on its binary fraction of it.', solution: steps.concat(['**' + fmt(iout, 'A', { digits: 4 }) + '**']) };
       return {
         type: 'numeric',
         q: setup + ' What is the output voltage (include its sign)?',
         answer: vout, unit: 'V', tolerance: 0.02,
+        calc: calc.concat([{ expr: EL.calc.expr`-Ans*${Rf}`, label: 'Vout = −Iout Rf' }]),
         hint: 'Find $I_{out}$, then $V_{out} = -I_{out} R_f$ — the amplifier inverts.',
         solution: steps.concat(['$V_{out} = -I_{out} R_f$ = −' + fmt(iout, 'A', { digits: 4 }) + ' × ' + ohm(Rf) + ' = **' + minus(fmt(vout, 'V', { digits: 4 })) + '**']),
       };
@@ -94,7 +98,7 @@
         return {
           type: 'numeric',
           q: 'A microcontroller makes PWM by counting clock ticks: each period is one full count of the counter. To get a PWM frequency of ' + fmt(fpwm, 'Hz') + ' with ' + bits + '-bit resolution (' + Math.pow(2, bits) + ' steps), what counter clock frequency is needed?',
-          answer: fclk, unit: 'Hz', tolerance: 0.01,
+          answer: fclk, unit: 'Hz', tolerance: 0.01, calc: EL.calc.expr`2^${bits}*${fpwm}`,
           hint: 'Each period must contain $2^n$ ticks.',
           solution: ['$f_{clk} = 2^n \\times f_{PWM}$ = ' + Math.pow(2, bits) + ' × ' + fmt(fpwm, 'Hz') + ' = **' + fmt(fclk, 'Hz') + '**'],
         };
@@ -105,7 +109,7 @@
         return {
           type: 'numeric',
           q: 'A PWM signal switches between 0 and ' + vh + ' V with a duty cycle of ' + D + ' %. What is its average after a low-pass filter?',
-          answer: vavg, unit: 'V', tolerance: 0.01,
+          answer: vavg, unit: 'V', tolerance: 0.01, calc: EL.calc.expr`${D / 100}*${vh}`,
           hint: '$V_{avg} = D \\cdot V_H$.',
           solution: ['$V_{avg} = D \\cdot V_H$ = ' + D / 100 + ' × ' + vh + ' V = **' + fmt(vavg, 'V', { digits: 4 }) + '**'],
         };
@@ -113,7 +117,7 @@
       return {
         type: 'numeric',
         q: 'A PWM output switches between 0 and ' + vh + ' V. What duty cycle gives a filtered output of ' + r3(vavg) + ' V?',
-        answer: D, unit: '%', tolerance: 0.01,
+        answer: D, unit: '%', tolerance: 0.01, calc: EL.calc.expr`${r3(vavg)}/${vh}*100`,
         hint: '$D = V_{avg}/V_H$.',
         solution: ['$D = V_{avg}/V_H$ = ' + r3(vavg) + ' / ' + vh + ' = ' + D / 100 + ' = **' + D + ' %**'],
       };
@@ -140,6 +144,10 @@
         type: 'numeric',
         q: 'A ' + fmt(fin, 'Hz', { digits: 4 }) + ' sine is sampled at ' + fmt(fs, 'Hz') + ' with no anti-aliasing filter. What frequency do the samples show?',
         answer: fa, unit: 'Hz', tolerance: 0.01,
+        calc: below ? undefined : [
+          { expr: EL.calc.expr`${k}*${fs}`, label: 'Nearest multiple of fs' },
+          { expr: fin >= k * fs ? EL.calc.expr`${fin}-Ans` : EL.calc.expr`Ans-${fin}`, label: 'Alias = difference' },
+        ],
         hint: 'Compare with $f_s/2$. Above it, subtract the nearest whole multiple of $f_s$ and take the size.',
         solution: below
           ? ['$f_s/2$ = ' + fmt(fs / 2, 'Hz') + '. The input is below it, so it is sampled correctly: **' + fmt(fa, 'Hz', { digits: 4 }) + '**.']
@@ -160,7 +168,7 @@
         const snr = 6.02 * n + 1.76;
         return {
           type: 'numeric', q: 'What is the ideal signal-to-noise ratio of a ' + n + '-bit ADC for a full-scale sine wave?',
-          answer: snr, unit: 'dB', tolerance: 0.01, hint: 'SNR ≈ 6.02 n + 1.76 dB.',
+          answer: snr, unit: 'dB', tolerance: 0.01, calc: EL.calc.expr`6.02*${n}+1.76`, hint: 'SNR ≈ 6.02 n + 1.76 dB.',
           solution: ['SNR = 6.02 × ' + n + ' + 1.76 = **' + snr.toFixed(2) + ' dB**'],
         };
       }
@@ -169,7 +177,7 @@
         const n = Math.ceil((target - 1.76) / 6.02);
         return {
           type: 'numeric', q: 'An ideal ADC must reach at least ' + target + ' dB SNR for a full-scale sine. What is the smallest number of bits that does it?',
-          answer: n, unit: 'bits', tolerance: 0, hint: 'Solve $6.02n + 1.76 \\ge$ SNR and round **up**.',
+          answer: n, unit: 'bits', tolerance: 0, calc: { expr: EL.calc.expr`(${target}-1.76)/6.02`, round: 'up' }, hint: 'Solve $6.02n + 1.76 \\ge$ SNR and round **up**.',
           solution: ['$n \\ge (' + target + ' - 1.76)/6.02 = ' + ((target - 1.76) / 6.02).toFixed(2) + '$', 'Round up: **' + n + ' bits** (' + (6.02 * n + 1.76).toFixed(1) + ' dB).'],
         };
       }
@@ -178,7 +186,8 @@
       const lsb = span / Math.pow(2, n);
       return {
         type: 'numeric', q: 'A ' + n + '-bit ADC rounds to the nearest level over a ' + span + ' V range. What is the largest quantization error?',
-        answer: lsb / 2, unit: 'V', tolerance: 0.01, hint: 'The error of a rounding converter is at most half an LSB.',
+        answer: lsb / 2, unit: 'V', tolerance: 0.01,
+        calc: [{ expr: EL.calc.expr`${span}/2^${n}`, label: 'LSB' }, { expr: 'Ans/2', label: 'Max error = ½ LSB' }], hint: 'The error of a rounding converter is at most half an LSB.',
         solution: ['LSB = ' + span + ' / ' + Math.pow(2, n) + ' = ' + fmt(lsb, 'V', { digits: 4 }) + '.', 'Maximum error = ½ LSB = **' + fmt(lsb / 2, 'V', { digits: 4 }) + '**'],
       };
     },
@@ -196,7 +205,7 @@
         const t = n / fclk;
         return {
           type: 'numeric', q: 'A ' + n + '-bit SAR ADC is clocked at ' + fmt(fclk, 'Hz') + '. Ignoring overhead, how long does one conversion take?',
-          answer: t, unit: 's', tolerance: 0.01, hint: 'One bit is decided per clock.',
+          answer: t, unit: 's', tolerance: 0.01, calc: EL.calc.expr`${n}/${fclk}`, hint: 'One bit is decided per clock.',
           solution: ['$t_{conv} = n/f_{clk}$ = ' + n + ' / ' + fmt(fclk, 'Hz') + ' = **' + fmt(t, 's') + '**'],
         };
       }
@@ -209,7 +218,7 @@
       const real = Math.floor(vin / lsb + 1e-9);
       return {
         type: 'numeric', q: 'A ' + n + '-bit SAR ADC with a ' + vref + ' V reference keeps each trial bit when $V_{in} \\ge V_{DAC}$. What code (decimal) does it produce for $V_{in}$ = ' + vin + ' V?',
-        answer: real, unit: '', tolerance: 0,
+        answer: real, unit: '', tolerance: 0, calc: { expr: EL.calc.expr`${vin}/(${vref}/2^${n})`, round: 'down', label: 'Vin ÷ LSB' },
         hint: 'The result is the largest code whose DAC voltage does not exceed the input: $\\lfloor V_{in}/\\text{LSB} \\rfloor$.',
         solution: ['LSB = ' + vref + ' / ' + N + ' = ' + fmt(lsb, 'V', { digits: 4 }) + '.', '$V_{in}/\\text{LSB}$ = ' + (vin / lsb).toFixed(3) + ', rounded down: **' + real + '** = `' + bin(real, n) + '`.', 'The bit-by-bit search reaches the same answer: each kept bit adds its weight while the total stays at or below the input.'],
       };
@@ -227,7 +236,7 @@
         const n = rng.int(2, 10);
         return {
           type: 'numeric', q: 'How many comparators does a ' + n + '-bit flash ADC need?',
-          answer: Math.pow(2, n) - 1, unit: '', tolerance: 0, hint: 'One comparator per threshold between the $2^n$ codes.',
+          answer: Math.pow(2, n) - 1, unit: '', tolerance: 0, calc: EL.calc.expr`2^${n}-1`, hint: 'One comparator per threshold between the $2^n$ codes.',
           solution: ['$2^n - 1 = 2^{' + n + '} - 1$ = **' + (Math.pow(2, n) - 1) + '**'],
         };
       }
@@ -239,7 +248,8 @@
         const k = rng.int(1, N - 1);
         return {
           type: 'numeric', q: 'A ' + n + '-bit flash ADC divides ' + vref + ' V with ' + N + ' equal resistors; comparator 1 watches the lowest tap. What is the threshold of comparator ' + k + '?',
-          answer: k * lsb, unit: 'V', tolerance: 0.01, hint: 'Each resistor drops $V_{ref}/2^n$.',
+          answer: k * lsb, unit: 'V', tolerance: 0.01,
+          calc: [{ expr: EL.calc.expr`${vref}/2^${n}`, label: 'Step' }, { expr: EL.calc.expr`${k}*Ans`, label: 'Threshold ' + k }], hint: 'Each resistor drops $V_{ref}/2^n$.',
           solution: ['Each step is ' + vref + ' / ' + N + ' = ' + fmt(lsb, 'V', { digits: 4 }) + '.', 'Comparator ' + k + ': ' + k + ' × ' + fmt(lsb, 'V', { digits: 4 }) + ' = **' + fmt(k * lsb, 'V', { digits: 4 }) + '**'],
         };
       }
@@ -248,7 +258,7 @@
       const high = Math.min(N - 1, Math.floor(vin / lsb + 1e-9));
       return {
         type: 'numeric', q: 'A ' + n + '-bit flash ADC has thresholds every ' + fmt(lsb, 'V', { digits: 4 }) + ' (equal resistors on ' + vref + ' V). For $V_{in}$ = ' + vin + ' V, how many comparators are high?',
-        answer: high, unit: '', tolerance: 0, hint: 'Count the thresholds below the input.',
+        answer: high, unit: '', tolerance: 0, calc: { expr: EL.calc.expr`${vin}/(${vref}/2^${n})`, round: 'down', label: 'Vin ÷ step' }, hint: 'Count the thresholds below the input.',
         solution: ['Thresholds: ' + Array.from({ length: N - 1 }, (_, i) => fmt((i + 1) * lsb, 'V', { digits: 3 })).join(', ') + '.', vin + ' V is above **' + high + '** of them; the thermometer code is ' + '0'.repeat(N - 1 - high) + '1'.repeat(high) + ' and the output is `' + bin(high, n) + '`.'],
       };
     },
@@ -267,14 +277,15 @@
       if (rng.bool()) {
         return {
           type: 'numeric', q: 'A dual-slope ADC runs up for $N_1$ = ' + N1 + ' clocks and runs down against a ' + vref + ' V reference. The run-down takes $N_2$ = ' + N2 + ' clocks. What is the input voltage?',
-          answer: vin, unit: 'V', tolerance: 0.005, hint: '$V_{in} = V_{ref} \\cdot N_2 / N_1$.',
+          answer: vin, unit: 'V', tolerance: 0.005, calc: EL.calc.expr`${vref}*${N2}/${N1}`, hint: '$V_{in} = V_{ref} \\cdot N_2 / N_1$.',
           solution: ['$V_{in}$ = ' + vref + ' × ' + N2 + ' / ' + N1 + ' = **' + fmt(vin, 'V', { digits: 4 }) + '**'],
         };
       }
       const fclk = rng.pick([50e3, 100e3, 200e3, 1e6]);
       return {
         type: 'numeric', q: 'A dual-slope ADC with $N_1$ = ' + N1 + ' run-up clocks and a ' + vref + ' V reference measures ' + fmt(vin, 'V', { digits: 5 }) + '. Its clock is ' + fmt(fclk, 'Hz') + '. How long does the run-down phase last?',
-        answer: N2 / fclk, unit: 's', tolerance: 0.01, hint: 'First find $N_2 = N_1 V_{in}/V_{ref}$, then divide by the clock frequency.',
+        answer: N2 / fclk, unit: 's', tolerance: 0.01,
+        calc: [{ expr: EL.calc.expr`${N1}*${Number(vin.toPrecision(5))}/${vref}`, label: 'N2 (whole clocks)', eng: false }, { expr: EL.calc.expr`Ans/${fclk}`, label: 'T2 = N2/fclk' }], hint: 'First find $N_2 = N_1 V_{in}/V_{ref}$, then divide by the clock frequency.',
         solution: ['$N_2 = N_1 \\cdot V_{in}/V_{ref}$ = ' + N1 + ' × ' + r3(vin) + ' / ' + vref + ' = ' + N2 + ' clocks.', '$T_2 = N_2/f_{clk}$ = ' + N2 + ' / ' + fmt(fclk, 'Hz') + ' = **' + fmt(N2 / fclk, 's') + '**'],
       };
     },
@@ -296,7 +307,7 @@
       if (kind === 'emf') {
         return {
           type: 'numeric', q: intro + 'Its hot junction is at ' + th + ' °C and the instrument terminals (the cold junction) are at ' + tc + ' °C. What EMF does the instrument measure?',
-          answer: emf, unit: 'mV', tolerance: 0.01, hint: 'The EMF depends on the temperature difference.',
+          answer: emf, unit: 'mV', tolerance: 0.01, calc: EL.calc.expr`41e-6*(${th}-${tc})`, hint: 'The EMF depends on the temperature difference.',
           solution: ['EMF = 0.041 mV/°C × (' + th + ' − ' + tc + ') °C = **' + emf.toFixed(3) + ' mV**'],
         };
       }
@@ -305,13 +316,14 @@
         const t = mv / S + tc;
         return {
           type: 'numeric', q: intro + 'The instrument measures ' + mv + ' mV and its terminals are at ' + tc + ' °C. What is the hot-junction temperature?',
-          answer: t, unit: '°C', tolerance: 0.01, hint: 'Turn the EMF into a temperature difference, then add the cold-junction temperature back (that is cold-junction compensation).',
+          answer: t, unit: '°C', tolerance: 0.01,
+          calc: [{ expr: EL.calc.expr`${mv}/0.041`, label: 'Difference, °C' }, { expr: EL.calc.expr`Ans+${tc}`, label: 'Add the cold junction' }], hint: 'Turn the EMF into a temperature difference, then add the cold-junction temperature back (that is cold-junction compensation).',
           solution: ['Difference: ' + mv + ' / 0.041 = ' + (mv / S).toFixed(1) + ' °C.', 'Add the cold junction: ' + (mv / S).toFixed(1) + ' + ' + tc + ' = **' + t.toFixed(1) + ' °C**'],
         };
       }
       return {
         type: 'numeric', q: intro + 'The hot junction is at ' + th + ' °C and the terminals at ' + tc + ' °C, but the meter has **no** cold-junction compensation: it assumes the cold junction is at 0 °C. What temperature does it display?',
-        answer: th - tc, unit: '°C', tolerance: 0.01, hint: 'The meter sees only the difference and treats it as a temperature above 0 °C.',
+        answer: th - tc, unit: '°C', tolerance: 0.01, calc: EL.calc.expr`${th}-${tc}`, hint: 'The meter sees only the difference and treats it as a temperature above 0 °C.',
         solution: ['Measured EMF corresponds to ' + th + ' − ' + tc + ' = ' + (th - tc) + ' °C of difference.', 'Assuming 0 °C at the terminals, it shows **' + (th - tc) + ' °C** — low by the terminal temperature.'],
       };
     },
@@ -333,7 +345,7 @@
       if (kind === 'R') {
         return {
           type: 'numeric', q: 'Using $R = R_0(1 + \\alpha T)$ with α = 0.00385 /°C, what is the resistance of a ' + name + ' at ' + minus(T) + ' °C?',
-          answer: R, unit: 'Ω', tolerance: 0.005, hint: name + ' means $R_0$ = ' + R0 + ' Ω at 0 °C.',
+          answer: R, unit: 'Ω', tolerance: 0.005, calc: EL.calc.expr`${R0}*(1+3.85e-3*${T})`, hint: name + ' means $R_0$ = ' + R0 + ' Ω at 0 °C.',
           solution: ['$R$ = ' + R0 + ' × (1 + 0.00385 × ' + minus(T) + ') = **' + fmt(R, 'Ω', { digits: 4 }) + '**'],
         };
       }
@@ -342,14 +354,15 @@
         const t = (Rr / R0 - 1) / a;
         return {
           type: 'numeric', q: 'A ' + name + ' (α = 0.00385 /°C) measures ' + Rr + ' Ω. What is its temperature?',
-          answer: t, unit: '°C', tolerance: 0.01, hint: 'Rearrange: $T = (R/R_0 - 1)/\\alpha$.',
+          answer: t, unit: '°C', tolerance: 0.01, calc: EL.calc.expr`(${Rr}/${R0}-1)/3.85e-3`, hint: 'Rearrange: $T = (R/R_0 - 1)/\\alpha$.',
           solution: ['$T = (R/R_0 - 1)/\\alpha$ = (' + Rr + '/' + R0 + ' − 1) / 0.00385 = **' + minus(t.toFixed(1)) + ' °C**'],
         };
       }
       const I = R0 === 100 ? 1e-3 : 0.1e-3;
       return {
         type: 'numeric', q: 'A ' + name + ' (α = 0.00385 /°C) at ' + minus(T) + ' °C is fed with a constant ' + fmt(I, 'A') + '. What voltage appears across it?',
-        answer: R * I, unit: 'V', tolerance: 0.005, hint: 'Find R first, then $V = I R$.',
+        answer: R * I, unit: 'V', tolerance: 0.005,
+        calc: [{ expr: EL.calc.expr`${R0}*(1+3.85e-3*${T})`, label: 'R', eng: false }, { expr: EL.calc.expr`${I}*Ans`, label: 'V = IR' }], hint: 'Find R first, then $V = I R$.',
         solution: ['$R$ = ' + R0 + ' × (1 + 0.00385 × ' + minus(T) + ') = ' + fmt(R, 'Ω', { digits: 4 }) + '.', '$V = I R$ = ' + fmt(I, 'A') + ' × ' + fmt(R, 'Ω', { digits: 4 }) + ' = **' + fmt(R * I, 'V', { digits: 4 }) + '**'],
       };
     },
@@ -372,7 +385,8 @@
       if (rng.bool(0.6)) {
         return {
           type: 'numeric', q: intro + 'What is its resistance at ' + minus(T) + ' °C?',
-          answer: R, unit: 'Ω', tolerance: 0.02, hint: 'Use kelvin in the β equation.',
+          answer: R, unit: 'Ω', tolerance: 0.02,
+          calc: [{ expr: EL.calc.expr`${beta}*(1/${TK}-1/298.15)`, label: 'Exponent', eng: false }, { expr: EL.calc.expr`${R25}*exp(Ans)`, label: 'R' }], hint: 'Use kelvin in the β equation.',
           solution: [s1, 'Exponent: ' + beta + ' × (1/' + TK.toFixed(2) + ' − 1/298.15) = ' + (beta * (1 / TK - 1 / 298.15)).toFixed(4) + '.', '$R$ = ' + ohm(R25) + ' × ' + Math.exp(beta * (1 / TK - 1 / 298.15)).toFixed(4) + ' = **' + ohm(r3(R)) + '**'],
         };
       }
@@ -380,7 +394,12 @@
       const v = (vs * R) / (R + R25);
       return {
         type: 'numeric', q: intro + 'It is the lower resistor of a divider with a fixed ' + ohm(R25) + ' resistor on a ' + vs + ' V supply. What voltage does the divider give at ' + minus(T) + ' °C?',
-        answer: v, unit: 'V', tolerance: 0.02, hint: 'Find the thermistor resistance, then use the divider rule.',
+        answer: v, unit: 'V', tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`${beta}*(1/${TK}-1/298.15)`, label: 'Exponent', eng: false },
+          { expr: EL.calc.expr`${R25}*exp(Ans)`, label: 'Thermistor R', eng: false },
+          { expr: EL.calc.expr`${vs}*Ans/(Ans+${R25})`, label: 'Divider output' },
+        ], hint: 'Find the thermistor resistance, then use the divider rule.',
         solution: [s1, 'Thermistor: ' + ohm(r3(R)) + '.', '$V = V_S \\cdot R_{th}/(R_{th} + R_{fixed})$ = ' + vs + ' × ' + ohm(r3(R)) + ' / (' + ohm(r3(R)) + ' + ' + ohm(R25) + ') = **' + fmt(v, 'V', { digits: 4 }) + '**'],
       };
     },
@@ -400,7 +419,7 @@
         const dR = gf * e * R;
         return {
           type: 'numeric', q: 'A ' + ohm(R) + ' strain gauge with gauge factor ' + gf + ' is stretched by ' + ue + ' µε. By how much does its resistance change?',
-          answer: dR, unit: 'Ω', tolerance: 0.01, hint: '$\\Delta R = GF \\cdot \\varepsilon \\cdot R$, with µε meaning millionths.',
+          answer: dR, unit: 'Ω', tolerance: 0.01, calc: EL.calc.expr`${gf}*${ue}e-6*${R}`, hint: '$\\Delta R = GF \\cdot \\varepsilon \\cdot R$, with µε meaning millionths.',
           solution: ['$\\Delta R$ = ' + gf + ' × ' + ue + '×10⁻⁶ × ' + R + ' Ω = **' + fmt(dR, 'Ω', { digits: 3 }) + '**'],
         };
       }
@@ -409,7 +428,8 @@
       const v = (vex * gf * e) / cfg[1];
       return {
         type: 'numeric', q: 'A ' + cfg[0] + ' bridge of ' + ohm(R) + ' gauges (GF = ' + gf + ') is excited at ' + vex + ' V. The strain is ' + ue + ' µε. About how large is the bridge output?',
-        answer: v, unit: 'V', tolerance: 0.02, hint: 'Quarter: $V_{ex} GF \\varepsilon/4$; half: /2; full: ×1.',
+        answer: v, unit: 'V', tolerance: 0.02,
+        calc: EL.calc.expr`${vex}*${gf}*${ue}e-6` + (cfg[1] > 1 ? '/' + cfg[1] : ''), hint: 'Quarter: $V_{ex} GF \\varepsilon/4$; half: /2; full: ×1.',
         solution: ['$V_{out} \\approx V_{ex} \\cdot GF \\cdot \\varepsilon' + (cfg[1] > 1 ? ' / ' + cfg[1] : '') + '$', '= ' + vex + ' × ' + gf + ' × ' + ue + '×10⁻⁶' + (cfg[1] > 1 ? ' / ' + cfg[1] : '') + ' = **' + fmt(v, 'V', { digits: 3 }) + '**'],
       };
     },
@@ -430,6 +450,9 @@
         if (Math.abs(x) > 0.02 * (hi - lo)) break;
       }
       const I = 4 + 16 * frac; // mA
+      // calculator text: x − x_min, and the reading x_min + fraction × span
+      const off = (x) => (lo === 0 ? EL.calc.n(x) : lo < 0 ? EL.calc.expr`(${x}+${-lo})` : EL.calc.expr`(${x}-${lo})`);
+      const reading = (fr) => fr + '*' + EL.calc.n(hi - lo) + (lo === 0 ? '' : lo < 0 ? '-' + EL.calc.n(-lo) : '+' + EL.calc.n(lo));
       const kind = rng.pick(['fromI', 'fromV', 'toI']);
       const intro = 'A ' + name + ' is ranged ' + minus(lo) + '–' + hi + ' ' + u + ' (4 mA at ' + minus(lo) + ' ' + u + ', 20 mA at ' + hi + ' ' + u + '). ';
       if (kind === 'toI') {
@@ -437,7 +460,7 @@
         const Ir = 4 + (16 * (xr - lo)) / (hi - lo);
         return {
           type: 'numeric', q: intro + 'What loop current does it send for ' + minus(xr) + ' ' + u + '?',
-          answer: Ir, unit: 'mA', tolerance: 0.01, hint: '$I = 4 + 16 \\times (x - x_{min})/(x_{max} - x_{min})$ mA.',
+          answer: Ir, unit: 'mA', tolerance: 0.01, calc: EL.calc.expr`4e-3+16e-3*${off(xr)}/${hi - lo}`, hint: '$I = 4 + 16 \\times (x - x_{min})/(x_{max} - x_{min})$ mA.',
           solution: ['Fraction of range: (' + minus(xr) + ' − ' + minus(lo) + ') / ' + (hi - lo) + ' = ' + ((xr - lo) / (hi - lo)).toFixed(4) + '.', '$I$ = 4 + 16 × ' + ((xr - lo) / (hi - lo)).toFixed(4) + ' = **' + Ir.toFixed(2) + ' mA**'],
         };
       }
@@ -450,13 +473,14 @@
         const xv = lo + ((Iv - 4) / 16) * (hi - lo);
         return {
           type: 'numeric', q: intro + 'The receiver reads ' + V + ' V across its 250 Ω resistor. What is the measured value, in ' + u + '?',
-          answer: xv, unit: u, tolerance: 0.01, hint: 'Find the current first: $I = V/250$ Ω.',
+          answer: xv, unit: u, tolerance: 0.01,
+          calc: [{ expr: EL.calc.expr`${V}/250`, label: 'I = V/250 Ω', eng: false }, { expr: reading('(Ans-4e-3)/16e-3'), label: 'Reading' }], hint: 'Find the current first: $I = V/250$ Ω.',
           solution: ['$I$ = ' + V + ' V / 250 Ω = ' + Iv.toFixed(2) + ' mA.', 'Fraction of range: (' + Iv.toFixed(2) + ' − 4) / 16 = ' + ((Iv - 4) / 16).toFixed(4) + '.', 'Reading: **' + minus(r3(xv)) + ' ' + u + '**'],
         };
       }
       return {
         type: 'numeric', q: intro + 'The loop current is ' + Ir + ' mA. What is the measured value, in ' + u + '?',
-        answer: xr, unit: u, tolerance: 0.01, hint: 'Subtract the 4 mA live zero, then scale 16 mA to the full range.',
+        answer: xr, unit: u, tolerance: 0.01, calc: reading(EL.calc.expr`(${Ir}-4)/16`), hint: 'Subtract the 4 mA live zero, then scale 16 mA to the full range.',
         solution: sol,
       };
     },
@@ -473,14 +497,14 @@
       if (kind === 'cpr') {
         return {
           type: 'numeric', q: 'An incremental encoder has ' + N + ' slots per revolution. With ×4 quadrature decoding, how many counts does one revolution give?',
-          answer: 4 * N, unit: '', tolerance: 0, hint: 'Every rising and falling edge of both A and B is counted.',
+          answer: 4 * N, unit: '', tolerance: 0, calc: EL.calc.expr`4*${N}`, hint: 'Every rising and falling edge of both A and B is counted.',
           solution: ['4 edges per slot × ' + N + ' slots = **' + 4 * N + ' counts**'],
         };
       }
       if (kind === 'deg') {
         return {
           type: 'numeric', q: 'An incremental encoder has ' + N + ' slots per revolution and ×4 decoding. What angle does one count represent?',
-          answer: 360 / (4 * N), unit: '', tolerance: 0.01, hint: '360° divided by the counts per revolution.',
+          answer: 360 / (4 * N), unit: '', tolerance: 0.01, calc: EL.calc.expr`360/(4*${N})`, hint: '360° divided by the counts per revolution.',
           solution: ['Counts per turn: 4 × ' + N + ' = ' + 4 * N + '.', '360° / ' + 4 * N + ' = **' + r3(360 / (4 * N)) + '°**'],
         };
       }
@@ -488,7 +512,8 @@
         const cnt = rng.int(10, 4 * N - 1);
         return {
           type: 'numeric', q: 'A ' + N + '-slot incremental encoder with ×4 decoding has counted ' + cnt + ' since its index mark. Through what angle has the shaft turned?',
-          answer: (cnt * 360) / (4 * N), unit: '', tolerance: 0.01, hint: 'Angle = count × (360° / counts per turn).',
+          answer: (cnt * 360) / (4 * N), unit: '', tolerance: 0.01,
+          calc: [{ expr: EL.calc.expr`360/(4*${N})`, label: 'Degrees per count' }, { expr: EL.calc.expr`${cnt}*Ans`, label: 'Angle' }], hint: 'Angle = count × (360° / counts per turn).',
           solution: ['Each count is 360° / ' + 4 * N + ' = ' + r3(360 / (4 * N)) + '°.', cnt + ' × ' + r3(360 / (4 * N)) + '° = **' + r3((cnt * 360) / (4 * N)) + '°**'],
         };
       }
@@ -496,7 +521,8 @@
       const fA = (N * rpm) / 60;
       return {
         type: 'numeric', q: 'Channel A of a ' + N + '-slot encoder produces a ' + fmt(fA, 'Hz', { digits: 4 }) + ' square wave. How fast is the shaft turning, in rpm?',
-        answer: rpm, unit: '', tolerance: 0.01, hint: 'A gives one cycle per slot: revolutions per second = $f_A$ / slots.',
+        answer: rpm, unit: '', tolerance: 0.01,
+        calc: [{ expr: EL.calc.expr`${Number(fA.toPrecision(4))}/${N}`, label: 'Revolutions per second' }, { expr: 'Ans*60', label: 'rpm' }], hint: 'A gives one cycle per slot: revolutions per second = $f_A$ / slots.',
         solution: ['Revolutions per second: ' + fmt(fA, 'Hz', { digits: 4 }) + ' / ' + N + ' = ' + r3(fA / N) + '.', '× 60 = **' + rpm + ' rpm**'],
       };
     },

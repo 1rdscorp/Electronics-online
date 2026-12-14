@@ -8,7 +8,8 @@
  *   node tools/calc-check.js basics ac       only these subcategories (ids from content/curriculum.js)
  *   QUIET=1 node tools/calc-check.js         only problems, no "missing" lists
  *
- * Generators are run 20 times each with different numbers. Exits 1 if any calc is wrong.
+ * Generators are run 40 times each (RUNS=200 for more) with different numbers; a generator whose numeric
+ * variants only sometimes have keys is listed as "partly". Exits 1 if any calc is wrong.
  */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -21,7 +22,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   await page.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 30000 });
-  const res = await page.evaluate((only) => {
+  const res = await page.evaluate(({ only, RUNS }) => {
     const R = EL.registry;
     const inArea = (sub) => !only.length || only.includes(sub);
     const rows = {};
@@ -41,13 +42,13 @@ const { chromium } = require('playwright');
     });
     Object.values(R.exercises).forEach((ex) => {
       if (!inArea(ex.subcategory)) return;
-      let numeric = false, calc = false, bad = '';
-      for (let k = 0; k < 20; k++) {
+      let numeric = false, calc = false, bad = '', without = 0, sample = '';
+      for (let k = 0; k < RUNS; k++) {
         let q;
         try { q = EL.quiz.generate(ex, 1000 + k * 7919); } catch (e) { bad = 'generator failed: ' + e.message; break; }
         if (q.type !== 'numeric') continue;
         numeric = true;
-        if (q.calc == null) continue;
+        if (q.calc == null) { without++; if (!sample) sample = String(q.q).slice(0, 70); continue; }
         calc = true;
         const e = EL.calc.verify(q);
         if (e) { bad = e; break; }
@@ -57,10 +58,11 @@ const { chromium } = require('playwright');
       r.numeric++;
       if (calc) r.withCalc++;
       else if (!bad) r.missing.push('practice ' + ex.id);
+      if (calc && without) r.missing.push('practice ' + ex.id + ' (partly: ' + without + ' of ' + RUNS + ' runs had no keys, e.g. "' + sample + '…")');
       if (bad) r.bad.push('practice ' + ex.id + ': ' + bad);
     });
     return rows;
-  }, only);
+  }, { only, RUNS: Number(process.env.RUNS) || 40 });
   let bad = 0, total = 0, have = 0;
   Object.keys(res).sort().forEach((sub) => {
     const r = res[sub];

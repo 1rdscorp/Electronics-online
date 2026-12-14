@@ -263,7 +263,7 @@
       let box = null;
       cb.onclick = () => {
         if (!box) {
-          box = EL.calc.box(q.calc, { unit: q.unit });
+          box = EL.calc.box(q.calc, { unit: q.unit, answer: q.answer });
           calcWrap.appendChild(box);
         } else box.hidden = !box.hidden;
         cb.lastChild.textContent = box.hidden ? ' Show the calculator keys' : ' Hide the calculator keys';
@@ -296,7 +296,7 @@
       if (q.solution && q.solution.length && !q.explain) fb.appendChild(h('div.fb-explain', { html: EL.md(q.solution.join('\n\n')) }));
       if (calcOn()) {
         if (calcWrap) { calcWrap.remove(); calcWrap = null; }
-        fb.appendChild(EL.calc.box(q.calc, { unit: q.unit }));
+        fb.appendChild(EL.calc.box(q.calc, { unit: q.unit, answer: q.answer }));
       }
     }
 

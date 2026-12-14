@@ -219,6 +219,7 @@
           answer: 1527,
           unit: 'Hz',
           tolerance: 0.02,
+          calc: [{ expr: 'sqrt(6.8e-9*3.3e-9)', label: '√(C1C2)', eng: false }, { expr: '1/(2*pi*22e3*Ans)', label: 'fc' }],
           explain: '$\\sqrt{C_1C_2} = \\sqrt{6.8 \\times 3.3}$ nF = 4.74 nF, so $f_c = 1/(2\\pi \\times 22\\,000 \\times 4.74 \\times 10^{-9}) = 1.53$ kHz. (Its Q is $\\frac{1}{2}\\sqrt{6.8/3.3} = 0.72$, so this is very nearly a Butterworth filter.)',
         },
       },
@@ -381,6 +382,7 @@
         answer: 1539,
         unit: 'Hz',
         tolerance: 0.02,
+        calc: '1/(2*pi*4.7e3*22e-9)',
         explain: '$f_0 = 1/(2\\pi RC) = 1/(2\\pi \\times 4700 \\times 22 \\times 10^{-9}) = 1.54$ kHz.',
       },
       {
@@ -388,6 +390,7 @@
         q: 'In an equal-component Sallen-Key stage, what amplifier gain K gives a Butterworth response (Q = 0.707)?',
         answer: 1.586,
         tolerance: 0.01,
+        calc: '3-1/0.707',
         explain: '$Q = 1/(3 - K)$, so $K = 3 - 1/Q = 3 - 1.414 = 1.586$ (for example $R_i$ = 10 kΩ and $R_f$ = 5.86 kΩ).',
       },
       {
