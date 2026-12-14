@@ -164,7 +164,9 @@
       if (help) t.appendChild(h('span.ctl-help', help));
       return t;
     };
-    sec('Appearance', seg('theme', 'Theme'), seg('fontScale', 'Text size'), seg('lineSpacing', 'Line spacing'), tog('readableFont', 'High-legibility font', 'Uses Atkinson Hyperlegible for body text.'), tog('sidebar', 'Show the curriculum sidebar on wide screens'));
+    sec('Appearance', seg('theme', 'Theme'), seg('fontScale', 'Text size'), seg('lineSpacing', 'Line spacing'),
+      seg('pageWidth', 'Page width'), h('p.ctl-help', 'Fit my screen lets pages, circuits and labs grow on big screens and puts the lesson contents beside the text. Reading column keeps every page narrow; Full width uses the whole window.'),
+      tog('readableFont', 'High-legibility font', 'Uses Atkinson Hyperlegible for body text.'), tog('sidebar', 'Show the curriculum sidebar on wide screens'));
     sec('Animations', EL.ui.select({ label: 'When an animation appears', options: O.motion, value: S.get('motion'), onChange: (v) => S.set('motion', v) }), seg('animSpeed', 'Default speed'));
     sec('Electronics conventions',
       EL.ui.select({ label: 'Direction of current in animations', options: O.currentFlow, value: S.get('currentFlow'), onChange: (v) => S.set('currentFlow', v) }),

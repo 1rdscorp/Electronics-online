@@ -20,6 +20,7 @@
     showPlanned: true,        // show "coming in a later stage" topics in the catalogue
     showStudio: true,         // show the Content Studio in the menu
     sidebar: true,            // show the curriculum sidebar on wide screens
+    pageWidth: 'auto',        // auto (grow to fit big screens) | reading (one reading column) | full (all the width)
     sounds: false,            // short click sounds in labs/quizzes
   };
 
@@ -33,13 +34,14 @@
     notation: [['engineering', 'Engineering (4.7 kΩ)'], ['scientific', 'Scientific (4.7 × 10³)'], ['plain', 'Plain (4700)']],
     parts: [['schematic', 'Schematic symbols'], ['real', 'Real components']],
     quizFeedback: [['instant', 'After each question'], ['end', 'At the end of the quiz']],
+    pageWidth: [['auto', 'Fit my screen'], ['reading', 'Reading column'], ['full', 'Full width']],
   };
 
   /* Keys that belong to this screen, not to the learner: they never travel to another device
    * (sync, transfer codes, backup files). motion is here because its starting value comes from
    * this device's own "reduce motion" system setting; readableFont travels, because it is a
    * reading need of the person. Modules may push their own device-only keys. */
-  const DEVICE = ['theme', 'fontScale', 'lineSpacing', 'sidebar', 'motion'];
+  const DEVICE = ['theme', 'fontScale', 'lineSpacing', 'sidebar', 'pageWidth', 'motion'];
 
   let values = Object.assign({}, DEFAULTS, EL.store.get('settings', {}));
   /* When each key was last changed here (ms), EL.store('settingsAt'): the newer change wins when
@@ -136,6 +138,8 @@
       root.classList.toggle('relaxed', values.lineSpacing === 'relaxed');
       root.classList.toggle('readable', !!values.readableFont);
       root.classList.toggle('no-sidebar', !values.sidebar);
+      root.classList.toggle('w-reading', values.pageWidth === 'reading');
+      root.classList.toggle('w-full', values.pageWidth === 'full');
       root.classList.toggle('hide-studio', !values.showStudio);
     },
     /** True when the page is currently rendered dark. */

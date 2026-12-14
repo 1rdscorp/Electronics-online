@@ -193,7 +193,9 @@
 
     const body = h('div.lesson-body');
     art.appendChild(body);
-    view.appendChild(art);
+    // the lesson, and on wide screens a rail beside it with its contents (css/main.css, "Page width")
+    const shell = h('div.lesson-shell', art);
+    view.appendChild(shell);
     EL.renderBlocks(body, L.blocks, L.source);
 
     // related practice & lab
@@ -278,6 +280,52 @@
         toc.appendChild(a);
       });
       head.appendChild(toc);
+      shell.classList.add('has-rail');
+      shell.appendChild(lessonRail(heads, L.id));
     }
   };
+
+  /** The "On this page" rail beside a lesson on wide screens: its headings, the one being read marked. */
+  function lessonRail(heads, lessonId) {
+    const nav = h('nav', { 'aria-label': 'On this page (beside the lesson)' }, h('b', 'On this page'));
+    const links = [];
+    heads.forEach((hd) => {
+      const a = h('a', { href: '#lesson-' + lessonId, class: hd.tagName === 'H3' ? 'sub' : '' }, hd.textContent);
+      a.onclick = (e) => {
+        e.preventDefault();
+        hd.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      links.push(a);
+      nav.appendChild(a);
+    });
+    const top = h('button.rail-top', { type: 'button' }, '↑ Back to top');
+    top.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    const rail = h('aside.lesson-rail', nav, top);
+    // mark the heading most recently scrolled past (or the first one before any)
+    let queued = false;
+    const mark = () => {
+      queued = false;
+      if (!rail.isConnected) {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+        return;
+      }
+      if (!rail.offsetParent) return; // the rail is hidden at this width
+      let on = 0;
+      heads.forEach((hd, i) => { if (hd.getBoundingClientRect().top < 140) on = i; });
+      links.forEach((a, i) => a.classList.toggle('on', i === on));
+      const cur = links[on];
+      if (cur && rail.scrollHeight > rail.clientHeight) {
+        const r = cur.getBoundingClientRect(), rr = rail.getBoundingClientRect();
+        if (r.top < rr.top || r.bottom > rr.bottom) rail.scrollTop += r.top - rr.top - rr.height / 2;
+      }
+    };
+    const onScroll = () => {
+      if (!queued) { queued = true; requestAnimationFrame(mark); }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    requestAnimationFrame(mark);
+    return rail;
+  }
 })();

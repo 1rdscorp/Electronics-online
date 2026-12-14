@@ -16,7 +16,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
 - **Offline use**: served from a web address, the course can be installed as an app and keeps working without a connection
 - **A glossary**, global search, progress tracking (streaks, activity, completion) and a backup / restore of your progress
-- **Settings**: light, dark or sepia theme, text size, line spacing, an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
+- **Settings**: light, dark or sepia theme, text size, line spacing, page width (fit big screens, with lesson contents in a side rail; a reading column; or full width), an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
 
 Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, and others) where the topic is covered in more depth.
@@ -34,7 +34,7 @@ Progress, settings, the review deck and Studio content are saved in the browser'
 - **Transfer code.** Anywhere else (GitHub Pages, a local copy), *Settings → Move progress to another device* makes a code to paste on the other device, with a QR code when the progress is small enough to fit.
 - **Backup file.** *My progress → Backup and restore* saves everything as a file.
 
-Entering a code, importing a file or syncing adds progress to what the device already has; nothing is removed. Display settings (theme, text size, spacing, sidebar, motion) stay on each device, and saved circuits and programs in the Tools page simulators do not travel.
+Entering a code, importing a file or syncing adds progress to what the device already has; nothing is removed. Display settings (theme, text size, spacing, page width, sidebar, motion) stay on each device, and saved circuits and programs in the Tools page simulators do not travel.
 
 **Offline and install.** Served over http(s) (GitHub Pages, or `python3 -m http.server` on your own computer), the course saves its files for offline use and the browser can install it as an app: see *Settings → Offline and install*. This is not available when `index.html` is opened directly from disk, or inside the Claude artifact viewer.
 
