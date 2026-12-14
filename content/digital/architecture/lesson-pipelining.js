@@ -319,6 +319,7 @@
           answer: 200,
           unit: 'ps',
           tolerance: 0.01,
+          calc: '180+20',
           explain: R`The clock must cover the slowest stage plus one register: $T_{clk} = 180 + 20 = 200$ ps. The unpipelined design would need $120 + 180 + 150 + 90 + 20 = 560$ ps per instruction, so the best possible speedup is $560/200 = 2.8$.`,
         },
       },
@@ -550,6 +551,7 @@
         answer: 159,
         unit: 'ns',
         tolerance: 0.01,
+        calc: [{ expr: '2.5+0.5', label: '$T_{clk}$: slowest stage + register, in ns' }, { expr: '(4+50-1)*Ans', label: '$(k + N - 1) \\cdot T_{clk}$' }],
         explain: R`$T_{clk} = 2.5 + 0.5 = 3.0$ ns. $t_N = (k + N - 1) \cdot T_{clk} = (4 + 49) \times 3.0 = 159$ ns. (Unpipelined: $50 \times 8.5 = 425$ ns.)`,
       },
       {

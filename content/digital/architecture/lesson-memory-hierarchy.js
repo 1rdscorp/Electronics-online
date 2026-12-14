@@ -323,6 +323,7 @@
           answer: 98,
           unit: '%',
           tolerance: 0.002,
+          calc: '100*(1-(3-2)/50)',
           explain: R`$3 = 2 + (1 - h) \times 50$, so $1 - h = 1/50 = 0.02$ and $h = 98$ %.`,
         },
       },
@@ -373,6 +374,7 @@
           q: 'A **16 KB direct-mapped** cache with **32-byte** blocks serves a byte-addressed memory with **24-bit** addresses. How many bits is the tag?',
           answer: 10,
           tolerance: 0,
+          calc: [{ expr: 'log(32)/log(2)', label: 'Offset bits: log₂ 32' }, { expr: 'log(16384/32)/log(2)', label: 'Index bits: log₂ of 512 lines' }, { expr: '24-9-5', label: 'Tag: the rest of the address' }],
           explain: R`Offset $\log_2 32 = 5$; lines $16\,384 / 32 = 512$, one per set, so index $= 9$ bits; tag $= 24 - 9 - 5 = 10$ bits.`,
         },
       },
@@ -477,6 +479,7 @@
         answer: 4,
         unit: 'ns',
         tolerance: 0.01,
+        calc: '1+0.04*75',
         explain: R`$t_{avg} = 1 + 0.04 \times 75 = 1 + 3 = 4$ ns.`,
       },
       {

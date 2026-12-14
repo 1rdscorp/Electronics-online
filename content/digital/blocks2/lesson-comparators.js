@@ -234,6 +234,7 @@
           q: 'How many 4-bit comparator chips are needed, in a cascade, to compare two 20-bit unsigned numbers?',
           answer: 5,
           tolerance: 0,
+          calc: '20/4',
           explain: '$\\lceil 20 / 4 \\rceil = 5$ chips: one per nibble, each passing its decision up to the next more significant one.',
         },
       },

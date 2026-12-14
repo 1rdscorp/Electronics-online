@@ -175,6 +175,7 @@
           q: 'A signal `v : std_logic_vector(' + (w - 1) + ' downto 0)` holds `"' + v + '"`. What is `to_integer(' + (kind === 'u' ? 'unsigned' : 'signed') + '(v))`?',
           answer: val,
           tolerance: 0,
+          calc: kind === 'u' ? { base: 'bin', value: v, to: 'dec' } : [{ base: 'bin', value: v, to: 'dec', label: 'Unsigned value of the bits' }, { expr: 'Ans-' + M, label: 'The top bit is 1, so subtract $2^{' + w + '}$ = ' + M }],
           solution: kind === 'u'
             ? ['As unsigned every 1 bit adds its place value: ' + places.join(' + ') + ' = **' + val + '**.']
             : ['As signed (two’s complement) the top bit counts −' + M / 2 + ' instead of +' + M / 2 + ': ' + places.join(' + ').replace(/\+ −/g, '− ') + ' = **' + val + '**.', 'Check: the unsigned value ' + n + ' minus 2^' + w + ' = ' + n + ' − ' + M + ' = ' + val + '.'],
@@ -187,6 +188,7 @@
           type: 'text',
           q: 'Which bits does `std_logic_vector(to_signed(' + n + ', ' + w + '))` give? (Type the ' + w + ' bits, most significant first.)',
           answer: [v, '"' + v + '"'],
+          calc: [{ expr: M + '-' + -n, label: '$2^{' + w + '}$ + n' }, { base: 'dec', value: String(M + n), to: 'bin' }],
           solution: ['A negative number is stored as 2^' + w + ' + n = ' + M + ' − ' + -n + ' = ' + (M + n) + ' in ' + w + ' bits.', (M + n) + ' in binary is **' + v + '**. (Or: write ' + -n + ' in binary, invert all bits, add 1.)'],
         };
       }
@@ -198,6 +200,11 @@
         type: 'text',
         q: '`v : std_logic_vector(' + (w - 1) + ' downto 0)` holds `"' + v + '"`. Which bits does `std_logic_vector(unsigned(v) + ' + k + ')` give? (Type the ' + w + ' bits.)',
         answer: [r, '"' + r + '"'],
+        calc: [
+          { base: 'bin', value: v, to: 'dec', label: 'unsigned(v)' },
+          { expr: 'Ans+' + k + '-' + M, label: 'Add ' + k + '; the carry ($2^{' + w + '}$ = ' + M + ') is lost' },
+          { base: 'dec', value: String(sum - M), to: 'bin' },
+        ],
         solution: ['unsigned(v) = ' + a + '. The sum ' + a + ' + ' + k + ' = ' + sum + ' needs more than ' + w + ' bits.', 'numeric_std keeps the result as wide as v, so it wraps round: ' + sum + ' − ' + M + ' = ' + (sum - M) + ' = **' + r + '**. The carry is lost.'],
       };
     },
@@ -290,6 +297,7 @@
           q: 'What is the decimal value of the Verilog literal `' + lit + '`?',
           answer: n,
           tolerance: 0,
+          calc: { base: { h: 'hex', b: 'bin', o: 'oct' }[base], value: digits, to: 'dec' },
           solution: ['`' + w + "'" + base + '` means ' + w + ' bits written in ' + baseName + '.', base === 'b' ? 'Add the place values of the 1 bits: **' + n + '**.' : 'Multiply each digit by its place value (' + (base === 'h' ? '16' : '8') + '^k) and add: **' + n + '** (binary ' + H.bin(n, w) + ').'],
         };
       }
@@ -309,6 +317,7 @@
             q: (withX ? '`x` is declared `reg [' + (wx - 1) + ':0] x;`. ' : '') + 'How many bits wide is `' + expr + '`?',
             answer: total,
             tolerance: 0,
+            calc: { expr: wa + '+' + n + '*' + wb + (withX ? '+' + wx : ''), label: 'Add the widths of the parts' },
             solution: [wa + "'b… is " + wa + ' bits; the replication {' + n + '{' + wb + "'b…}} is " + n + ' × ' + wb + ' = ' + n * wb + ' bits' + (withX ? '; x is ' + wx + ' bits' : '') + '.', 'A concatenation is as wide as its parts together: **' + total + '** bits.'],
           };
         }
@@ -331,6 +340,11 @@
         q: 'A module contains `wire [' + (wl - 1) + ':0] y = ' + lit + ';`. What decimal value does y carry?',
         answer: r,
         tolerance: 0,
+        calc: [
+          { base: 'hex', value: lit.split("'h")[1], to: 'dec', label: 'Value of the literal' },
+          { expr: 'Ans/2^' + wl, label: 'Whole multiples of $2^{' + wl + '}$ (the bits that are cut off)', round: 'down' },
+          { expr: n + '-' + Math.floor(n / (1 << wl)) + '*2^' + wl, label: 'What is left: the low ' + wl + ' bits' },
+        ],
         solution: [lit + ' = ' + n + ' = binary ' + H.bin(n, ws) + ' does not fit in ' + wl + ' bits.', 'Verilog silently keeps the low ' + wl + ' bits: ' + H.bin(r, wl) + ' = **' + r + '** (most tools only warn).'],
       };
     },

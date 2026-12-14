@@ -38,7 +38,7 @@
       const intro = 'A ' + k + '-stage pipeline has stage delays of **' + d.join(', ') + ' ps**; each pipeline register adds **' + treg + ' ps** (clock-to-Q + setup). ';
       const s1 = R`$T_{clk} = \max(t_i) + t_{reg} = ` + mx + ' + ' + treg + ' = ' + T + '$ ps.';
       if (kind === 'clk')
-        return { type: 'numeric', q: intro + 'What is the shortest clock period?', answer: T, unit: 'ps', tolerance: 0, hint: 'The clock must cover the slowest stage plus one register.', solution: [s1] };
+        return { type: 'numeric', q: intro + 'What is the shortest clock period?', answer: T, unit: 'ps', tolerance: 0, calc: { expr: mx + '+' + treg }, hint: 'The clock must cover the slowest stage plus one register.', solution: [s1] };
       if (kind === 'latency')
         return {
           type: 'numeric',
@@ -46,6 +46,7 @@
           answer: k * T,
           unit: 'ps',
           tolerance: 0,
+          calc: { expr: k + '*(' + mx + '+' + treg + ')' }, // in ps
           hint: 'Every stage takes a whole clock period.',
           solution: [s1, R`Latency $= k \cdot T_{clk} = ` + k + R` \times ` + T + ' = $ **' + k * T + ' ps** (the unpipelined design needs only ' + T1 + ' ps).'],
         };
@@ -57,6 +58,7 @@
           answer: r3(t / 1000),
           unit: 'ns',
           tolerance: 0.001,
+          calc: '(' + k + '+' + N + '-1)*' + T + 'e-12',
           hint: R`$t_N = (k + N - 1) \cdot T_{clk}$.`,
           solution: [s1, R`$t_N = (k + N - 1) \cdot T_{clk} = (` + k + ' + ' + N + R` - 1) \times ` + T + ' = ' + t + '$ ps = **' + num(t / 1000) + ' ns**.'],
         };
@@ -67,6 +69,7 @@
         q: intro + 'Without pipelining the same logic plus one register takes one long clock period per instruction. What is the speedup of the pipeline for **' + N + '** instructions?',
         answer: r2(S),
         tolerance: 0.01,
+        calc: [{ expr: d.join('+') + '+' + treg, label: '$T_1$ in ps' }, { expr: N + '*Ans/((' + k + '+' + N + '-1)*' + T + ')', label: 'Speedup' }],
         hint: R`$S = N \cdot T_1 / ((k + N - 1) \cdot T_{clk})$ with $T_1$ = all stage delays + one register.`,
         solution: [
           R`$T_1 = ` + d.join(' + ') + ' + ' + treg + ' = ' + T1 + '$ ps; ' + s1,
@@ -173,6 +176,11 @@
         answer: askTime ? r2(cpi * Tclk) : r3(cpi),
         unit: askTime ? 'ps' : undefined,
         tolerance: 0.005,
+        calc: (() => {
+          const mE = strat === 'nt' ? EL.calc.n(tk / 100) : strat === 'stall' ? '1' : '(1-' + EL.calc.n(acc / 100) + ')';
+          const c = '1+' + EL.calc.n(fl / 100) + '*' + EL.calc.n(lu / 100) + '+' + EL.calc.n(fb / 100) + '*' + mE + '*' + P;
+          return askTime ? [{ expr: c, label: 'CPI' }, { expr: 'Ans*' + Tclk, label: 'Time per instruction in ps' }] : { expr: c, label: 'CPI' };
+        })(),
         hint: R`$CPI = 1 + f_{lu} \cdot s_{lu} + f_{br} \cdot m \cdot P_{br}$.`,
         solution: [
           'Load-use: $' + fl / 100 + R` \times ` + lu / 100 + R` \times 1 = ` + r3((fl / 100) * (lu / 100)) + '$.',
@@ -241,6 +249,7 @@
         answer: askTime ? r3(tUs) : cyc,
         unit: askTime ? 'µs' : undefined,
         tolerance: askTime ? 0.01 : 0,
+        calc: askTime ? '(' + (D ? D + '+' : '') + L + '+' + E + ')/' + f + 'e6' : (D ? D + '+' : '') + L + '+' + E,
         hint: R`$t_{lat,max} = t_{disabled} + t_{longest\ instr} + t_{entry}$.`,
         solution: [
           D ? 'Worst case: the request arrives just after the main program has disabled interrupts, so it waits ' + D + ' cycles; then the longest instruction (' + L + ' cycles) may still have to finish, and entry takes ' + E + ' cycles.' : 'Worst case: the request arrives just after the longest instruction has started, so it waits all ' + L + ' cycles for it to finish; entry then takes ' + E + ' cycles.',
@@ -270,6 +279,7 @@
           answer: +pct.toPrecision(4),
           unit: '%',
           tolerance: 0.01,
+          calc: [{ expr: baud + '/10*' + C, label: 'I/O cycles per second' }, { expr: '100*Ans/' + f + 'e6', label: 'Share of the clock cycles, in %' }],
           hint: 'Characters per second × cycles per interrupt, divided by the clock frequency.',
           solution: ['Characters per second: ' + baud + ' / 10 = ' + cps + '.', 'Cycles per second for I/O: ' + cps + ' × ' + C + ' = ' + cps * C + '.', 'Share: ' + cps * C + ' / (' + f + ' × 10⁶) = **' + +pct.toPrecision(4) + ' %**.'],
         };
@@ -287,6 +297,7 @@
         answer: +pct.toPrecision(4),
         unit: '%',
         tolerance: 0.01,
+        calc: [{ expr: rate + 'e6/' + B + '*(' + S + '+' + I + ')+' + rate + 'e6', label: 'Cycles per second: blocks × (set-up + interrupt) + one stolen cycle per byte' }, { expr: '100*Ans/' + f + 'e6', label: 'Share of the clock cycles, in %' }],
         hint: 'Count per second: blocks × (set-up + interrupt) cycles, plus one stolen cycle per byte.',
         solution: [
           'Blocks per second: ' + bytes + ' / ' + B + ' = ' + num(bytes / B, 2) + '; their cost: × ' + (S + I) + ' = ' + num((bytes / B) * (S + I), 1) + ' cycles/s.',
@@ -322,11 +333,21 @@
       const q = an(sizeTxt(size)) + ' **' + sizeTxt(size) + '** ' + org + ' cache with **' + block + '-byte** blocks serves a byte-addressed memory with **' + aBits + '-bit** addresses. ';
       const ask = { off: 'How many address bits form the block offset?', idx: 'How many address bits form the index?', tag: 'How many bits is the tag?', sets: 'How many sets does the cache have?' }[kind];
       const ans = { off: G.offBits, idx: G.idxBits, tag: G.tagBits, sets: G.sets }[kind];
+      const setsE = G.full ? '1' : size + '/' + block + (G.ways > 1 ? '/' + G.ways : '');
+      const offStep = { expr: 'log(' + block + ')/log(2)', label: 'Offset bits: log₂ of the block size' };
+      const idxSteps = G.full ? [{ expr: 'log(1)/log(2)', label: 'Fully associative: one set, so no index bits' }] : [{ expr: setsE, label: 'Sets: lines / ways' }, { expr: 'log(Ans)/log(2)', label: 'Index bits: log₂ of the sets' }];
+      const calc = {
+        off: offStep,
+        idx: idxSteps,
+        tag: [offStep, { expr: G.full ? 'log(1)/log(2)' : 'log(' + setsE + ')/log(2)', label: 'Index bits: log₂ of the sets (' + G.sets + ')' }, { expr: aBits + '-' + G.idxBits + '-' + G.offBits, label: 'Tag: the rest of the address' }],
+        sets: { expr: setsE, label: 'Sets: lines / ways' },
+      }[kind];
       return {
         type: 'numeric',
         q: q + ask,
         answer: ans,
         tolerance: 0,
+        calc,
         hint: 'offset = log₂(block size); sets = lines / ways; index = log₂(sets); tag = the rest.',
         solution: [
           'Offset: $\\log_2 ' + block + ' = ' + G.offBits + '$ bits.',
@@ -408,6 +429,7 @@
           answer: r3(t),
           unit: 'ns',
           tolerance: 0.005,
+          calc: { expr: th + '+(1-' + EL.calc.n(h) + ')*' + tm }, // in ns
           hint: R`$t_{avg} = t_{hit} + (1 - h) \cdot t_{miss}$.`,
           solution: ['$t_{avg} = ' + th + ' + (1 - ' + h + R`) \times ` + tm + ' = ' + th + ' + ' + num((1 - h) * tm) + '$ = **' + num(t) + ' ns**.'],
         };
@@ -421,6 +443,7 @@
           answer: r3(t),
           unit: 'ns',
           tolerance: 0.005,
+          calc: { expr: t1 + '+' + EL.calc.n(m1) + '*(' + t2 + '+' + EL.calc.n(m2) + '*' + tm + ')' }, // in ns
           hint: R`$t_{avg} = t_{L1} + m_1 \cdot (t_{L2} + m_2 \cdot t_{mem})$.`,
           solution: ['Penalty of an L1 miss: $' + t2 + ' + ' + m2 + R` \times ` + tm + ' = ' + num(t2 + m2 * tm) + '$ ns.', '$t_{avg} = ' + t1 + ' + ' + m1 + R` \times ` + num(t2 + m2 * tm) + '$ = **' + num(t) + ' ns**.'],
         };
@@ -435,6 +458,7 @@
         answer: r2(need * 100),
         unit: '%',
         tolerance: 0.002,
+        calc: '100*(1-(' + EL.calc.n(target) + '-' + th + ')/' + tm + ')',
         hint: R`Solve $t_{avg} = t_{hit} + (1 - h) \cdot t_{miss}$ for $h$.`,
         solution: ['$1 - h = (' + num(target) + ' - ' + th + ') / ' + tm + ' = ' + num((target - th) / tm, 4) + '$.', '$h$ = **' + num(need * 100, 2) + ' %**.'],
       };
@@ -479,6 +503,7 @@
         type: 'text',
         q: 'A system has 16-bit virtual addresses, **' + pageKB + ' KB** pages and 32 KB of physical memory. Part of the page table (page numbers in decimal):\n\n' + tab + '\n\nWhat physical address does virtual address `' + hx(va) + '` map to? Give it in hex, or answer *page fault*.',
         answer: hexAns(pa),
+        calc: [{ expr: e.frame + '*' + pageKB * 1024 + '+' + off, label: 'PA = frame × page size + offset' }, { base: 'dec', value: String(pa), to: 'hex' }],
         hint: 'Keep the offset; replace the page number by the frame number.',
         solution: sol.concat(['Page ' + e.vpn + ' is in frame ' + e.frame + ': PA = frame × ' + pageKB * 1024 + ' + offset = ' + e.frame + ' × ' + pageKB * 1024 + ' + ' + off + ' = ' + pa + ' = **' + hx(pa) + '**.']),
       };

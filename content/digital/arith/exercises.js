@@ -108,6 +108,7 @@
         answer: val,
         unit: ns ? 'ns' : undefined,
         tolerance: ns ? 0.01 : 0,
+        calc: { expr: (isR ? EL.calc.expr`2*${n}` : EL.calc.expr`(3+2*(${blocks}-1))`) + (ns ? EL.calc.expr`*${tg}` : '') }, // ns stay ns
         hint: isR ? 'The carry may have to pass every full adder.' : 'Count 3 gate delays for the first block and 2 for each block after it.',
         solution: [
           isR ? 'Worst case: the carry crosses all ' + n + ' stages, 2 gate delays each: 2 × ' + n + ' = ' + tRipple + ' gate delays.' : n + ' bits make ' + blocks + ' blocks: 3 + 2 × (' + blocks + ' − 1) = ' + tBlock + ' gate delays.',
@@ -141,6 +142,7 @@
         type: 'text',
         q: 'Multiply ' + code(a.toString(2)) + '₂ by ' + code(b.toString(2)) + '₂. Give the product in binary.',
         answer: Array.from(new Set(answers)),
+        calc: [{ expr: EL.calc.expr`${a}*${b}`, label: 'Check: multiply in decimal (' + a + ' × ' + b + ')' }, { base: 'dec', value: String(p), to: 'bin' }],
         hint: 'Write down the multiplicand, shifted left, for every 1 bit of the multiplier, and add these partial products.',
         solution: [
           'Multiplicand ' + a.toString(2) + '₂ = ' + a + ', multiplier ' + b.toString(2) + '₂ = ' + b + '.',
@@ -169,6 +171,7 @@
           q: isFa ? an(n, true) + n + ' × ' + n + '-bit array multiplier adds its partial products with rows of full adders, n − 1 rows of n adders. How many full adders does it use?' : 'A shift-and-add multiplier handles one multiplier bit per clock cycle. How many cycles does it need (after loading) to multiply two ' + n + '-bit numbers?',
           answer: isFa ? n * (n - 1) : n,
           tolerance: 0,
+          calc: isFa ? EL.calc.expr`(${n}-1)*${n}` : undefined,
           hint: isFa ? 'Multiply the number of adder rows by the adders per row.' : 'Count the bits of the multiplier.',
           solution: isFa ? ['(n − 1) rows × n adders = ' + (n - 1) + ' × ' + n + ' = **' + n * (n - 1) + '** full adders.', 'Together with ' + n * n + ' AND gates for the partial-product bits.'] : ['One cycle per multiplier bit: **' + n + '** cycles.', 'An array multiplier would produce the product in one (longer) settling time instead.'],
         };
@@ -184,7 +187,8 @@
         pp: ['One partial product per multiplier bit: **' + m + '**.', 'Each is either zero or the multiplicand shifted to that bit’s position.'],
         bits: ['The largest product is (2^' + n + ' − 1)(2^' + m + ' − 1) < 2^' + (n + m) + ', so **' + (n + m) + '** bits are enough.'],
       }[kind];
-      return { type: 'numeric', q, answer: ans, tolerance: 0, hint: 'Think of binary long multiplication: one row per multiplier bit, one AND gate per bit of each row.', solution: sol };
+      const calc = { and: EL.calc.expr`${n}*${m}`, pp: undefined, bits: EL.calc.expr`${n}+${m}` }[kind];
+      return { type: 'numeric', q, answer: ans, tolerance: 0, calc, hint: 'Think of binary long multiplication: one row per multiplier bit, one AND gate per bit of each row.', solution: sol };
     },
   });
 
@@ -212,6 +216,7 @@
           q: 'What is the resolution (the step between neighbouring values) of ' + F + '?',
           answer: res,
           tolerance: 0.001,
+          calc: '2^(-' + n + ')',
           hint: 'The resolution is the weight of the last fraction bit.',
           solution: ['Resolution = 2⁻ⁿ with n = ' + n + ' fraction bits.', '2' + A.sup(-n) + ' = **' + res + '**.'],
         };
@@ -224,6 +229,7 @@
           q: 'A sensor value must be stored in fixed point with a resolution of ' + target + ' or better. How many fraction bits are needed at least?',
           answer: nb,
           tolerance: 0,
+          calc: { expr: 'log(1/' + target + ')/log(2)', label: 'n ≥ log₂(1 / resolution), rounded up', round: 'up' },
           hint: 'Find the smallest n with 2⁻ⁿ ≤ the required resolution.',
           solution: ['2' + A.sup(-(nb - 1)) + ' = ' + 2 ** -(nb - 1) + ' is still larger than ' + target + ', but 2' + A.sup(-nb) + ' = ' + 2 ** -nb + ' is not.', 'So **' + nb + '** fraction bits are needed.'],
         };
@@ -234,6 +240,7 @@
           q: 'What is the most negative value of ' + F + '?',
           answer: min,
           tolerance: 0,
+          calc: '-2^' + (m - 1),
           hint: 'Only the sign bit is set: it weighs −2^(m−1).',
           solution: ['The pattern 1000…0 has only the sign bit set, weight −2' + A.sup(m - 1) + '.', 'Minimum = **' + minus(min) + '**.'],
         };
@@ -242,6 +249,7 @@
         type: 'text',
         q: 'What is the largest value of ' + F + '? Give the exact decimal value.',
         answer: decAnswers(max),
+        calc: '2^' + (signed ? m - 1 : m) + '-2^(-' + n + ')',
         hint: signed ? 'All bits 1 except the sign bit: 2^(m−1) − 2⁻ⁿ.' : 'All bits 1: 2^m − 2⁻ⁿ.',
         solution: [
           (signed ? 'Largest = 2' + A.sup(m - 1) : 'Largest = 2' + A.sup(m)) + ' − 2' + A.sup(-n) + ' = ' + (signed ? 2 ** (m - 1) : 2 ** m) + ' − ' + res + '.',
@@ -278,6 +286,9 @@
         type: 'text',
         q: 'Store ' + minus(x) + ' in ' + qn(m, n, signed) + ' (' + w + ' bits, ' + n + ' fraction bits' + (signed ? ', two’s complement' : '') + ') with round-to-nearest. Give the ' + w + ' stored bits.',
         answer: bitPointAnswers(bits, m),
+        calc: [{ expr: EL.calc.expr`${x}*2^${n}`, label: '× 2' + A.sup(n) + ', then round to the nearest whole number: q = ' + minus(r.q) }]
+          .concat(r.q < 0 ? [{ expr: '2^' + w + '-' + -r.q, label: 'Negative: 2' + A.sup(w) + ' − ' + -r.q + ' is the pattern read as unsigned' }] : [])
+          .concat([{ base: 'dec', value: String(r.u), to: 'bin' }]),
         hint: 'Multiply by 2ⁿ, round to an integer, then write that integer in ' + w + '-bit ' + (signed ? 'two’s complement' : 'binary') + '.',
         solution: [
           minus(x) + ' × 2' + A.sup(n) + ' = ' + minus(scaled) + ', which rounds to q = ' + minus(r.q) + '.',
@@ -324,6 +335,7 @@
           q: 'What is the stored exponent field E (as a decimal number) when ' + minus(A.num(x, 10)) + ' is written in IEEE 754 ' + name + '?',
           answer: d.E,
           tolerance: 0,
+          calc: EL.calc.expr`${d.e}+${F.bias}`,
           hint: 'Normalise to 1.f × 2ᵉ, then add the bias to e.',
           solution: steps.slice(0, 1).concat(['E = ' + minus(d.e) + ' + ' + F.bias + ' = **' + d.E + '**.']),
         };
@@ -332,6 +344,7 @@
         type: 'text',
         q: 'Write ' + minus(A.num(x, 10)) + ' in IEEE 754 ' + name + '. Give the bit pattern in hex.',
         answer: A.hexAnswers(hex),
+        calc: u < 2 ** 31 ? { base: 'bin', value: bin(u, F.bits), to: 'hex', label: 'Type the ' + F.bits + ' bits (sign, exponent, fraction) in BIN and read them in HEX' } : undefined,
         hint: 'Normalise to 1.f × 2ᵉ, store e + bias in the exponent field, drop the leading 1, then group the bits in fours.',
         solution: steps.concat([
           'Bits: ' + d.s + ' ' + bin(d.E, F.eb) + ' ' + fbits + ' → grouped in fours ' + A.nib(bin(u, F.bits)) + ' = hex **' + hex + '**.',
@@ -359,6 +372,7 @@
         q: 'The ' + (F.id === 'half' ? 'half-precision (16-bit)' : 'single-precision (32-bit)') + ' IEEE 754 pattern ' + code(hex) + ' (hex) holds which decimal number?',
         answer: d.value,
         tolerance: 0.0005,
+        calc: (d.s ? '-' : '') + EL.calc.n(d.sig / 2 ** F.fb) + '*2^(' + d.E + '-' + F.bias + ')',
         hint: 'Write the hex digits as bits, split them into sign, exponent and fraction, subtract the bias from the exponent and put the hidden 1 in front of the fraction.',
         solution: [
           'Bits: ' + A.nib(bin(u, F.bits)) + ' → s = ' + d.s + ', E = ' + bin(d.E, F.eb) + '₂ = ' + d.E + ', f = ' + fbits + '.',
@@ -390,6 +404,7 @@
         q: 'In IEEE 754 ' + name + ', what is the gap (one ULP) between the float nearest to ' + A.num(x, 8) + ' and the next larger float?',
         answer: ulp,
         tolerance: 0.001,
+        calc: '2^(' + ex + '-' + F.fb + ')',
         hint: 'Find the power of two just below the number: 2ᵉ ≤ x < 2ᵉ⁺¹. The gap is 2^(e − fraction bits).',
         solution: [
           '2' + A.sup(ex) + ' = ' + A.num(2 ** ex, 8) + ' ≤ ' + A.num(x, 8) + ' < 2' + A.sup(ex + 1) + ', so e = ' + minus(ex) + '.',

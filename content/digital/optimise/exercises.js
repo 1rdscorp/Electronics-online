@@ -15,6 +15,8 @@
     return L;
   };
   const uniq = (arr) => Array.from(new Set(arr));
+  /** Calculator step for the flip-flops N states need: log₂ N, rounded up. */
+  const log2Step = (N) => ({ expr: 'log(' + N + ')/log(2)', label: 'Flip-flops: log₂ ' + N + ', rounded up', round: 'up' });
   /** All orderings of a short list. */
   function perms(a) {
     if (a.length <= 1) return [a.slice()];
@@ -154,6 +156,7 @@
           q: 'A state machine with **' + n + ' states** gets a binary state assignment with the fewest possible flip-flops. How many codes are left unused?',
           answer: (1 << k) - n,
           tolerance: 0,
+          calc: [log2Step(n), EL.calc.expr`2^${k}-${n}`],
           hint: 'Find the number of flip-flops first, then count the codes they can make.',
           solution: ['Flip-flops: $\\lceil \\log_2 ' + n + ' \\rceil = ' + k + '$, giving $2^{' + k + '} = ' + (1 << k) + '$ codes.', 'Unused: ' + (1 << k) + ' − ' + n + ' = **' + ((1 << k) - n) + '** (they can be don’t-cares in the next-state logic).'],
         };
@@ -165,6 +168,7 @@
         q: 'How many flip-flops does a ' + name + ' state assignment need for a machine with **' + n + ' states**?',
         answer: ans,
         tolerance: 0,
+        calc: kind !== 'onehot' ? log2Step(n) : undefined,
         hint: kind === 'onehot' ? 'One-hot: how many flip-flops are 1 at a time, and how many states are there?' : 'Find the smallest k with 2^k ≥ ' + n + '.',
         solution:
           kind === 'onehot'
@@ -325,6 +329,7 @@
         q: 'Factor $F = ' + shown.join(' + ') + '$ as far as possible. ' + (ask === 'after' ? 'How many literals does the factored form have?' : 'How many literals does factoring save (literals of the sum of products minus literals of the factored form)?'),
         answer: ask === 'after' ? after : before - after,
         tolerance: 0,
+        calc: ask === 'after' ? [a, b].concat(c ? [c] : []).join('+') : prods.length + '*' + (2 + c) + '-(' + [a, b].concat(c ? [c] : []).join('+') + ')',
         hint: 'Look for literals common to all products first, then for a product of two sums.',
         solution: [
           'Sum of products: ' + prods.length + ' products of ' + (2 + c) + ' literals = ' + before + ' literals.',
@@ -362,6 +367,9 @@
         q: qs[ask],
         answer: ans,
         tolerance: 0,
+        calc: ask === 'levels'
+          ? { expr: 'log(' + n + ')/log(' + k + ')', label: 'Levels: log of ' + n + ' to base ' + k + ', rounded up', round: 'up' }
+          : { expr: '(' + n + '-1)/(' + k + '-1)', label: 'Gates: (inputs − 1) / (' + k + ' − 1), rounded up', round: 'up' },
         hint: ask === 'levels' ? 'Each level divides the number of signals by up to ' + k + '.' : 'Each ' + k + '-input gate turns ' + k + ' signals into 1: it removes ' + (k - 1) + '.',
         solution:
           ask === 'levels'

@@ -76,6 +76,7 @@
           type: 'text',
           q: 'Write the decimal number **' + n + '** in BCD (8421 code). Spaces between the 4-bit groups are allowed.',
           answer: bitForms(L2.bcd(n, nd)),
+          calc: { base: 'hex', value: String(n), to: 'bin', label: 'Check: type the decimal digits in HEX — every hex digit turns into its own 4 bits, just like BCD' },
           hint: 'Do not convert the whole number to binary — convert each decimal digit separately into 4 bits.',
           solution: ['One nibble per decimal digit: ' + map.join(', ') + '.', 'Result: ' + code(L2.bcd(n, nd)) + '.'],
         };
@@ -85,6 +86,7 @@
         q: 'Which decimal number is stored in the BCD pattern ' + code(L2.bcd(n, nd)) + '?',
         answer: n,
         tolerance: 0,
+        calc: { base: 'bin', value: L2.bcd(n, nd).replace(/\s/g, ''), to: 'hex', label: 'Check: type the pattern in BIN and show it in HEX — each 4-bit group becomes one digit, so the display shows the decimal number' },
         hint: 'Read the pattern four bits at a time; each group is one decimal digit (8, 4, 2, 1 weights).',
         solution: ['Split into nibbles and convert each: ' + digits.map((d) => L2.bits(d, 4) + ' = ' + d).join(', ') + '.', 'The number is **' + n + '**.'],
       };
@@ -133,6 +135,10 @@
         type: 'text',
         q: 'Add the BCD numbers ' + code(L2.bcd(X, 2)) + ' and ' + code(L2.bcd(Y, 2)) + '. Give the sum in BCD (one 4-bit group per decimal digit).',
         answer: Array.from(ans),
+        calc: [
+          { expr: EL.calc.expr`${X}+${Y}`, label: 'Check: add the two numbers in decimal' },
+          { base: 'hex', value: String(sum), to: 'bin', label: 'Type the sum’s digits in HEX: every digit turns into its own 4-bit BCD group' },
+        ],
         hint: 'Add one digit (nibble) at a time, starting with the units. If a digit sum is more than 9, add 0110 and carry 1 into the next digit.',
         solution: steps,
       };
@@ -199,17 +205,22 @@
       const kind = rng.pick(['upper', 'lower', 'digit', 'upper', 'lower']);
       let c;
       let why;
+      let from;
+      let off;
       if (kind === 'upper') {
         const i = rng.int(0, 25);
         c = 65 + i;
+        [from, off] = [65, i];
         why = '`A` is 0x41 = 65, and ' + code(String.fromCharCode(c)) + ' is letter number ' + (i + 1) + ', so its code is 65 + ' + i + ' = ' + c + '.';
       } else if (kind === 'lower') {
         const i = rng.int(0, 25);
         c = 97 + i;
+        [from, off] = [97, i];
         why = '`a` is 0x61 = 97, and ' + code(String.fromCharCode(c)) + ' is letter number ' + (i + 1) + ', so its code is 97 + ' + i + ' = ' + c + '.';
       } else {
         const d = rng.int(0, 9);
         c = 48 + d;
+        [from, off] = [48, d];
         why = 'Digits start at `0` = 0x30 = 48, so ' + code(String(d)) + ' is 48 + ' + d + ' = ' + c + '.';
       }
       const ch = String.fromCharCode(c);
@@ -220,6 +231,7 @@
           type: 'text',
           q: 'What is the ASCII code of the character ' + code(ch) + ' in **hexadecimal**?',
           answer: hexForms(c, 2),
+          calc: [EL.calc.expr`${from}+${off}`, { base: 'dec', value: String(c), to: 'hex' }],
           hint: 'Remember three anchors: `0` = 0x30, `A` = 0x41, `a` = 0x61. Count on from the nearest one.',
           solution: [why, c + ' = 16 × ' + (c >> 4) + ' + ' + (c & 15) + ' → **0x' + hx + '**.'],
         };
@@ -230,6 +242,7 @@
           q: 'What is the ASCII code of the character ' + code(ch) + ' as a **decimal** number?',
           answer: c,
           tolerance: 0,
+          calc: EL.calc.expr`${from}+${off}`,
           hint: 'Anchors: `0` = 48, `A` = 65, `a` = 97.',
           solution: [why, 'Answer: **' + c + '**.'],
         };
@@ -397,6 +410,7 @@
           q: 'A parity generator for ' + art(n) + ' **' + n + '-bit** word is built from 2-input XOR gates. How many XOR gates does it need?',
           answer: n - 1,
           tolerance: 0,
+          calc: EL.calc.expr`${n}-1`,
           hint: 'Each 2-input XOR combines two signals into one, so it reduces the number of signals by one.',
           solution: ['Start with ' + n + ' signals and end with 1: every gate removes one signal.', 'Gates needed: ' + n + ' − 1 = **' + (n - 1) + '** (in a chain or a tree alike).'],
         };
@@ -407,6 +421,7 @@
           q: 'The XOR gates of ' + art(n) + ' **' + n + '-bit** parity generator are arranged as a balanced tree. How many gate delays does the longest path through the tree have?',
           answer: levels,
           tolerance: 0,
+          calc: { expr: 'log(' + n + ')/log(2)', round: 'up' },
           hint: 'Each level of the tree halves the number of signals (rounding up).',
           solution: ['Signals per level: ' + (() => { const a = [n]; let m = n; while (m > 1) { m = Math.ceil(m / 2); a.push(m); } return a.join(' → '); })() + '.', 'That is $\\lceil \\log_2 ' + n + ' \\rceil$ = **' + levels + '** levels.'],
         };
@@ -420,6 +435,7 @@
         answer: r2(chain - tree),
         unit: 'ns',
         tolerance: 0.01,
+        calc: { expr: EL.calc.expr`(${n}-1)*${t}-${levels}*${t}` }, // in ns
         hint: 'A chain has n − 1 gate delays; a tree has ⌈log₂ n⌉.',
         solution: ['Chain: (' + n + ' − 1) × ' + t + ' ns = ' + chain + ' ns.', 'Tree: ' + levels + ' × ' + t + ' ns = ' + tree + ' ns.', 'Difference: **' + r2(chain - tree) + ' ns**.'],
       };
@@ -468,6 +484,7 @@
           answer: r2(n * tpd),
           unit: 'ns',
           tolerance: 0.01,
+          calc: { expr: EL.calc.expr`${n}*(${tplh}+${tphl})/2` }, // in ns
           hint: '$t_{pd} = (t_{PLH} + t_{PHL})/2$, and delays add along the chain.',
           solution: ['$t_{pd} = (' + tplh + ' + ' + tphl + ') / 2 = ' + tpd + '\\text{ ns}$.', n + ' × ' + tpd + ' ns = **' + r2(n * tpd) + ' ns**.'],
         };
@@ -509,6 +526,7 @@
         answer: at[T.out],
         unit: 'ns',
         tolerance: 0.01,
+        calc: { expr: path.slice(1).map((gg) => EL.calc.n(d[gg])).join('+'), label: 'Add the delays along the critical path ' + path.join(' → ') },
         hint: 'Work through the gates in order: a gate’s output settles at (latest input arrival) + (its own delay). Inputs arrive at 0 ns.',
         solution: sol,
       };
@@ -551,6 +569,7 @@
           answer: ans,
           unit: 'V',
           tolerance: 0.01,
+          calc: high ? EL.calc.expr`${d.voh}-${r.vih}` : EL.calc.expr`${r.vil}-${d.vol}`,
           hint: high ? '$NM_H = V_{OH(driver)} - V_{IH(receiver)}$' : '$NM_L = V_{IL(receiver)} - V_{OL(driver)}$',
           solution: high
             ? ['$NM_H = V_{OH} - V_{IH} = ' + d.voh + ' - ' + r.vih + ' = ' + sn(nmh) + '\\text{ V}$.', nmh < 0 ? 'Negative: a guaranteed high output may not be recognised as high.' : 'Positive: noise up to ' + nmh + ' V on a high level is tolerated.']
@@ -599,6 +618,7 @@
           answer: val,
           unit,
           tolerance: 0.02,
+          calc: EL.calc.expr`${a}*${CpF * 1e-12}*${V}^2*${fM * 1e6}`,
           hint: '$P = \\alpha\\,C\\,V_{DD}^2\\,f$ — use base units (F, V, Hz) and convert at the end.',
           solution: ['$P = ' + a + ' \\times ' + CpF + '\\times 10^{-12} \\times ' + V + '^2 \\times ' + fM + '\\times 10^{6}$', '= ' + sig(P, 3) + ' W = **' + val + ' ' + unit + '**.'],
         };
@@ -616,6 +636,7 @@
           q: 'A design is moved from a ' + V1 + ' V supply to ' + V2 + ' V with the same capacitance, activity and clock frequency. By what **factor** does its dynamic power fall?',
           answer: k,
           tolerance: 0.02,
+          calc: EL.calc.expr`(${V1}/${V2})^2`,
           hint: 'Dynamic power is proportional to $V_{DD}^2$.',
           solution: ['$P_1 / P_2 = (V_1 / V_2)^2 = (' + V1 + ' / ' + V2 + ')^2$', '= **' + k + '** times less power.'],
         };
@@ -629,6 +650,7 @@
         answer: pJ,
         unit: 'pJ',
         tolerance: 0.02,
+        calc: EL.calc.expr`${PmW * 1e-3}*${tns * 1e-9}`,
         hint: '$PDP = P \\cdot t_{pd}$; mW × ns = pJ.',
         solution: ['$PDP = ' + PmW + '\\text{ mW} \\times ' + tns + '\\text{ ns}$', '= ' + PmW + ' × ' + tns + ' pJ = **' + pJ + ' pJ**.'],
       };
@@ -655,6 +677,12 @@
         q: 'An output can sink $I_{OL} = ' + IOL + '\\text{ mA}$ and source $I_{OH} = ' + IOH + '\\text{ mA}$ while staying within its guaranteed levels. Each input it drives draws $I_{IL} = ' + IIL + '\\text{ mA}$ when low and $I_{IH} = ' + IIHuA + '\\text{ µA}$ when high. How many inputs can it drive (DC fan-out)?',
         answer: F,
         tolerance: 0,
+        // both ratios, the smaller one last, rounded down to whole inputs
+        calc: (() => {
+          const low = { expr: IOL + '/' + IIL, label: 'Low state: $I_{OL} / I_{IL}$' };
+          const high = { expr: IOH + 'e-3/' + IIHuA + 'e-6', label: 'High state: $I_{OH} / I_{IH}$' };
+          return lo <= hi ? [high, Object.assign(low, { round: 'down' })] : [low, Object.assign(high, { round: 'down' })];
+        })(),
         hint: 'Work out how many inputs the output can handle in the low state and in the high state; the smaller number wins. Only whole inputs count.',
         solution: ['Low state: ' + IOL + ' mA / ' + IIL + ' mA = ' + r2(lo) + '.', 'High state: ' + IOH + ' mA / ' + IIHuA + ' µA = ' + r2(hi) + '.', 'Fan-out = the smaller, rounded down: **' + F + '**.'],
       };
@@ -707,6 +735,7 @@
           type: 'text',
           q: 'A ' + fn.n + '-input LUT uses the address ' + addr + ' (A is bit 0), and bit $k$ of its INIT value is the output for address $k$. Give the INIT value in **hexadecimal** for $F = ' + fn.tex + '$.',
           answer: answers,
+          calc: { base: 'bin', value: L2.bits(init, nbits), to: 'hex', label: 'Type the outputs of cells ' + (nbits - 1) + ' … 0 in BIN and read them in HEX' },
           hint: 'Write the truth table in address order 0 … ' + (nbits - 1) + ', then read the outputs from address ' + (nbits - 1) + ' down to 0 as a binary number.',
           solution: [
             'F = 1 at address' + (ones.length === 1 ? ' ' : 'es ') + (ones.length ? ones.join(', ') : 'none') + '.',
@@ -763,6 +792,7 @@
           q: 'How many memory cells (bits) does a **' + k + '-input** look-up table contain?',
           answer: 2 ** k,
           tolerance: 0,
+          calc: EL.calc.expr`2^${k}`,
           hint: 'One cell per row of the truth table.',
           solution: ['A ' + k + '-input truth table has $2^{' + k + '}$ rows, one stored bit each: **' + 2 ** k + '** bits.'],
         };
@@ -775,6 +805,7 @@
         return {
           type: 'text',
           q: 'How many different Boolean functions can a **' + k + '-input** LUT implement? (Give the exact number, or write it as a power of two, such as 2^20.)',
+          calc: EL.calc.expr`2^(2^${k})`,
           answer: Array.from(new Set([plain, grouped(' '), grouped(','), grouped('\u202f'), '2^' + 2 ** k, '2^{' + 2 ** k + '}', '2**' + 2 ** k])),
           hint: 'The LUT has $2^k$ cells, and each can be 0 or 1 independently.',
           solution: ['$2^{' + k + '}$ = ' + 2 ** k + ' cells, each 0 or 1.', 'Number of different contents: $2^{' + 2 ** k + '}$ = **' + n.toLocaleString('en-US').replace(/,/g, ' ') + '**.'],
@@ -788,6 +819,7 @@
         q: cap(art(n)) + ' **' + n + '-input AND** function must be built from **' + K + '-input** LUTs. What is the smallest number of LUTs needed?',
         answer: luts,
         tolerance: 0,
+        calc: { expr: '(' + n + '-1)/(' + K + '-1)', round: 'up' },
         hint: 'Each LUT combines up to ' + K + ' signals into one, so it reduces the number of signals by ' + (K - 1) + '. You start with ' + n + ' signals and need 1.',
         solution: ['Each LUT turns ' + K + ' signals into 1: a reduction of ' + (K - 1) + '.', 'From ' + n + ' signals to 1 needs a reduction of ' + (n - 1) + ': $\\lceil ' + (n - 1) + ' / ' + (K - 1) + ' \\rceil$ = **' + luts + '** LUTs.'],
       };
@@ -825,6 +857,7 @@
           q: 'A ' + (pla ? 'PLA' : 'PAL') + ' has ' + n + ' inputs, ' + p + ' product terms and ' + m + ' outputs. How many **programmable** crosspoints does it have?',
           answer: ans,
           tolerance: 0,
+          calc: pla ? EL.calc.expr`2*${n}*${p}+${p}*${m}` : EL.calc.expr`2*${n}*${p}`,
           hint: pla ? 'AND plane: (true + complemented input lines) × products. OR plane: products × outputs. Both are programmable in a PLA.' : 'Only the AND plane of a PAL is programmable: (true + complemented input lines) × products.',
           solution: pla ? ['AND plane: 2 × ' + n + ' × ' + p + ' = ' + 2 * n * p + '.', 'OR plane: ' + p + ' × ' + m + ' = ' + p * m + '.', 'Total: **' + ans + '**.'] : ['AND plane: 2 × ' + n + ' × ' + p + ' = **' + ans + '**.', 'The OR plane of a PAL is fixed, so it adds no programmable crosspoints.'],
         };
@@ -845,6 +878,7 @@
         q: 'How many product terms are needed to implement $F_1 = ' + sopTex(f1) + '$ and $F_2 = ' + sopTex(f2) + '$ in a **' + (pla ? 'PLA' : 'PAL') + '**?',
         answer: ans,
         tolerance: 0,
+        calc: pla ? f1.length + '+' + f2.length + '-' + shared : f1.length + '+' + f2.length,
         hint: pla ? 'In a PLA a product can feed several outputs, so count each different product once.' : 'In a PAL every output has its own products, so a product used by both outputs is counted twice.',
         solution: [
           '$F_1$ uses ' + f1.length + ' products, $F_2$ uses ' + f2.length + '; ' + shared + ' of them appear in both.',

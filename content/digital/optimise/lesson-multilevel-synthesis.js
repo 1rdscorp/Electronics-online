@@ -331,6 +331,7 @@
         q: 'A 16-input AND function must be built from gates with at most 4 inputs. How many gates does a balanced tree need?',
         answer: 5,
         tolerance: 0,
+        calc: '(16-1)/(4-1)',
         explain: '$\\lceil (16 - 1)/(4 - 1) \\rceil = 5$: four 4-input ANDs, then one more combining their outputs, in $\\log_4 16 = 2$ levels.',
       },
       {

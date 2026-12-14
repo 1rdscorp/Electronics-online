@@ -320,6 +320,7 @@ endmodule`;
           q: "How many bits wide is `{2'b10, {3{2'b01}}}`?",
           answer: 8,
           tolerance: 0,
+          calc: { expr: '2+3*2', label: '2 bits, plus 3 copies of 2 bits' },
           explain: "The replication `{3{2'b01}}` is three copies of a 2-bit value: 6 bits, 010101. Add the 2 bits of `2'b10`: **8** bits, `10010101`.",
         },
       },
@@ -498,6 +499,7 @@ endmodule`;
         q: "What is the decimal value of the Verilog literal `8'hA5`?",
         answer: 165,
         tolerance: 0,
+        calc: { base: 'hex', value: 'A5', to: 'dec' },
         explain: 'A = 10 and 5: $10 \\cdot 16 + 5 = $ **165** (binary 1010 0101).',
       },
       {
@@ -505,6 +507,7 @@ endmodule`;
         q: "How many bits wide is `{4'hF, {2{3'b101}}}`?",
         answer: 10,
         tolerance: 0,
+        calc: { expr: '4+2*3', label: '4 bits, plus 2 copies of 3 bits' },
         explain: "4'hF is 4 bits; the replication `{2{3'b101}}` is 2 × 3 = 6 bits. Together **10** bits: 1111 101101.",
       },
       {

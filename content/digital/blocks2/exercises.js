@@ -83,6 +83,7 @@
           q: 'Comparator chips that each compare **' + k + '-bit** numbers are cascaded through their “>, =, <” inputs. How many chips are needed to compare two **' + n + '-bit** numbers?',
           answer: chips,
           tolerance: 0,
+          calc: { expr: n + '/' + k, round: 'up' },
           hint: 'Each chip handles ' + k + ' bits; a partly used chip still counts (unused inputs are tied equal, e.g. to 0).',
           solution: [n + ' ÷ ' + k + ' = ' + r2(n / k) + ', rounded up: ⌈' + n + '/' + k + '⌉ = **' + chips + '** chips.', n % k ? 'The top chip has ' + (k - (n % k)) + ' unused bit pairs; tie both A and B inputs of those to 0 so that they always compare equal.' : 'Every chip is fully used.'],
         };
@@ -195,6 +196,7 @@
           answer: t,
           unit: 's',
           tolerance: 0.01,
+          calc: EL.calc.expr`${n}/${f}`,
           hint: 'One bit per clock period, T = 1/f.',
           solution: ['One bit takes one clock period: T = 1 / ' + fT + ' = ' + fmtS(1 / f) + '.', 't = n / f = ' + n + ' / ' + fT + ' = **' + fmtS(t) + '**.'],
         };
@@ -207,6 +209,7 @@
         answer: t,
         unit: 's',
         tolerance: 0.01,
+        calc: EL.calc.expr`${bytes}*8/${f}`,
         hint: 'Count the bits first: 8 bits per byte.',
         solution: [bytes + ' bytes × 8 = ' + bytes * 8 + ' bits.', 't = ' + bytes * 8 + ' / ' + fT + ' = **' + fmtS(t) + '**.'],
       };
@@ -232,6 +235,7 @@
           q: 'A ' + name + ' is built from **' + n + '** flip-flops. How many states does its counting cycle have?',
           answer: N,
           tolerance: 0,
+          calc: johnson ? EL.calc.expr`2*${n}` : undefined,
           hint: johnson ? 'The register fills with 1s, then empties again.' : 'A single 1 walks round the ring.',
           solution: johnson ? ['A Johnson counter has 2n states: it takes n clocks to fill with 1s and n clocks to fill with 0s.', '2 × ' + n + ' = **' + N + '** states.'] : ['A ring counter has one state per flip-flop: the single 1 can sit in any of the n stages.', '**' + N + '** states.'],
         };
@@ -244,6 +248,7 @@
           q: 'You need a counter with **' + N + '** states and want to use a ' + name + '. How many flip-flops does it need?',
           answer: n,
           tolerance: 0,
+          calc: johnson ? EL.calc.expr`${N}/2` : undefined,
           hint: johnson ? 'A Johnson counter with n flip-flops has 2n states.' : 'A ring counter with n flip-flops has n states.',
           solution: johnson ? [N + ' states = 2n → n = ' + N + ' / 2 = **' + n + '** flip-flops.', 'A binary counter would need only ' + Math.ceil(Math.log2(N)) + ', but each Johnson state is decoded with one 2-input AND gate and the outputs never glitch.'] : ['n flip-flops give n states, so **' + n + '** flip-flops.', 'A binary counter would need only ' + Math.ceil(Math.log2(N)) + ', but a ring counter needs no decoder at all.'],
         };
@@ -257,6 +262,7 @@
         answer: f / N,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: johnson ? EL.calc.expr`${f}/(2*${n})` : EL.calc.expr`${f}/${n}`,
         hint: 'Each output repeats once per counting cycle.',
         solution: ['The counting cycle has ' + N + ' states, so every output pattern repeats every ' + N + ' clocks.', 'f = ' + fT + ' / ' + N + ' = **' + fmtHz(f / N) + '**.' + (johnson ? ' (High for ' + n + ' clocks and low for ' + n + ': a 50 % square wave.)' : ' (A narrow pulse: high for 1 clock out of ' + N + '.)')],
       };
@@ -320,6 +326,10 @@
         answer: f,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: [
+          { expr: EL.calc.expr`${tcq}+${tl}+${tsu}` + (useSkew ? EL.calc.expr`-${skew}` : ''), label: '$T_{min}$ in ns' },
+          { expr: '1/(Ans*1e-9)', label: '$f_{max} = 1/T_{min}$ (ns → s with ×10⁻⁹)' },
+        ],
         hint: useSkew ? 'T ≥ t_cq + t_logic + t_su − t_skew, with t_skew positive when the capturing clock is late.' : 'The period must hold t_cq + t_logic + t_su.',
         solution: [
           useSkew
@@ -344,23 +354,32 @@
       const tcq = r1(rng.range(0.2, 1.2, 0.1));
       const tsu = r1(rng.range(0.1, 0.8, 0.1));
       let skew = rng.bool(0.3) ? r1(rng.range(-0.6, 0.6, 0.1)) : 0;
-      // logic delay chosen so that the slack lands between −1.5 and +2.5 ns, never exactly 0
+      // logic delay chosen so that the slack lands between −1.5 and +2.5 ns and at least 0.5 ns from 0,
+      // so an answer rounded to 0.01 ns is always within the 2 % tolerance
       let slack;
       let tl;
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 40; i++) {
         tl = r1(T - tcq - tsu + skew - rng.range(-1.5, 2.5, 0.1));
         if (tl < 0.3) tl = 0.3;
         slack = r2(T + skew - tcq - tl - tsu);
-        if (Math.abs(slack) >= 0.05) break;
-        skew = 0;
+        if (Math.abs(slack) >= 0.5) break;
+        if (i > 20) skew = 0;
+      }
+      if (Math.abs(slack) < 0.5) {
+        tl = Math.max(0.3, r1(tl - 1));
+        slack = r2(T + skew - tcq - tl - tsu);
       }
       const sk = skew ? (skew > 0 ? ' The capturing flip-flop’s clock arrives **' + nsT(skew) + ' later** than the launching one’s.' : ' The capturing flip-flop’s clock arrives **' + nsT(-skew) + ' earlier** than the launching one’s.') : '';
       return {
         type: 'numeric',
         q: 'A design is clocked at **' + fT + '**. One path has $t_{cq} = ' + tcq + '\\text{ ns}$, $t_{logic,max} = ' + tl + '\\text{ ns}$ and $t_{su} = ' + tsu + '\\text{ ns}$.' + sk + ' What is the setup slack (negative if the path fails)?',
-        answer: slack,
+        answer: T + skew - tcq - tl - tsu,
         unit: 'ns',
         tolerance: 0.02,
+        calc: [
+          { expr: EL.calc.expr`1000/${f / 1e6}`, label: 'T in ns = 1000 / f in MHz' },
+          { expr: 'Ans' + (skew ? EL.calc.expr`+${skew}` : '') + EL.calc.expr`-(${tcq}+${tl}+${tsu})`, label: 'Slack in ns' },
+        ],
         hint: 'Slack = T + t_skew − (t_cq + t_logic,max + t_su), with T = 1/f.',
         solution: [
           'T = 1 / ' + fT + ' = ' + nsT(T) + '.',
@@ -396,6 +415,7 @@
         answer: slack,
         unit: 'ns',
         tolerance: 0.02,
+        calc: { expr: EL.calc.expr`${tcq}` + (tl ? EL.calc.expr`+${tl}` : '') + EL.calc.expr`-${th}` + (skew ? EL.calc.expr`-${skew}` : '') }, // in ns
         hint: 'Hold slack = t_cq,min + t_logic,min − t_h − t_skew. The clock period plays no part.',
         solution: [
           'Hold slack = ' + tcq + ' + ' + tl + ' − ' + th + ' − (' + nsT(skew) + ') = **' + nsT(slack) + '**.',
@@ -432,6 +452,7 @@
           answer: m,
           unit: 's',
           tolerance: 0.03,
+          calc: EL.calc.expr`exp(${tr}/${tau})/(${Tw * 1e-9}*${fc}*${fd})`,
           hint: 'MTBF = e^(t_r/τ) / (T_w · f_clk · f_data). Keep all times in seconds.',
           solution: [
             'T_w · f_clk · f_data = ' + Tw + ' ns × ' + fcT + ' × ' + fdT + ' = ' + EL.util.sig(den, 3) + ' per second.',
@@ -448,6 +469,7 @@
         answer: dt,
         unit: 'ns',
         tolerance: 0.02,
+        calc: { expr: EL.calc.expr`${tau}*ln(10^${k})` }, // in ns
         hint: 'The MTBF grows by the factor e^(Δt_r / τ). Solve e^(Δt_r / τ) = 10^' + k + ' with a logarithm.',
         solution: [
           'e^(Δt_r/τ) = 10^' + k + ' → Δt_r = τ · ln(10^' + k + ') = τ · ' + k + ' · ln 10.',

@@ -413,8 +413,9 @@
       return model === 'ms' ? [lcdNum(r, 'ms'), lcdNum(t, 'ms')] : [lcdNum(r, 'ex') + '∠' + lcdNum(t, 'ex') + (ang === 'rad' ? '' : '')];
     }
     if (model === 'ms') return [lcdNum(z.re, 'ms'), lcdNum(z.im, 'ms').replace(/\.$/, '') + 'i'];
-    const im = Math.abs(z.im) < 1e-15 ? '' : (z.im < 0 ? '−' : '+') + lcdNum(Math.abs(z.im), 'ex') + 'i';
-    return [(Math.abs(z.re) < 1e-15 && im ? '' : lcdNum(z.re, 'ex')) + im + (deg && false ? deg : '')];
+    const noRe = Math.abs(z.re) < 1e-15 && Math.abs(z.im) >= 1e-15;
+    const im = Math.abs(z.im) < 1e-15 ? '' : (z.im < 0 ? '−' : noRe ? '' : '+') + lcdNum(Math.abs(z.im), 'ex') + 'i';
+    return [(noRe ? '' : lcdNum(z.re, 'ex')) + im];
   }
 
   /* ------------------------------------------------------------------ keys */
@@ -456,6 +457,9 @@
       }
     }
     function operand(n, min) { if (prec(n) < min) wrap(n); else emit(n); }
+    // x², x³, x⁻¹, x! and powers after a ×10ˣ number: brackets on the fx-991EX, so the key takes the whole number
+    const sci = (n) => n.t === 'num' && /e/i.test(n.s);
+    function post(n) { if (!ms && sci(n)) wrap(n); else operand(n, P.post); }
     function emit(n) {
       switch (n.t) {
         case 'num': return literal(n.s);
@@ -470,7 +474,7 @@
           return operand(n.a, n.a.t === 'bin' && (n.a.op === '*' || n.a.op === '/') ? P.mul : P.neg); // −(a×b) = (−a)×b
         case 'bin': {
           if (n.op === '^') {
-            operand(n.a, P.post);
+            post(n.a);
             if (ms) { K('^'); return msArg(n.b); }
             K('x■', '^(');
             emit(n.b);
@@ -494,15 +498,15 @@
     function fn(n) {
       const a = n.args[0];
       switch (n.f) {
-        case 'sq': operand(a, P.post); return K('x²', '²');
-        case 'cube': operand(a, P.post); return ms ? K('x³', '³') : K('x³', '³', 'SHIFT');
-        case 'inv': operand(a, P.post); return K('x⁻¹', '⁻¹');
-        case 'fact': operand(a, P.post); return K('x!', '!', 'SHIFT');
+        case 'sq': post(a); return K('x²', '²');
+        case 'cube': post(a); return ms ? K('x³', '³') : K('x³', '³', 'SHIFT');
+        case 'inv': post(a); return K('x⁻¹', '⁻¹');
+        case 'fact': post(a); return K('x!', '!', 'SHIFT');
         case 'par':
           K('(');
           n.args.forEach((x, k) => {
             if (k) K('+');
-            operand(x, P.post);
+            post(x);
             K('x⁻¹', '⁻¹');
           });
           K(')');
@@ -561,7 +565,7 @@
   };
 
   /** Written-out keys: '[SHIFT][π] 3 [=] {Complex}' -> tokens. */
-  C.parseKeys = function (str) {
+  C.parseKeys = function (str, silent) {
     const out = [];
     const re = /\[([^\]]+)\]|\{([^}]+)\}|(\S+)/g;
     let m, sh = null;
@@ -572,7 +576,7 @@
         out.push({ k, ty: '', sh });
         sh = null;
       } else if (m[2] != null) out.push({ chip: m[2], ty: '' });
-      else out.push({ num: m[3], ty: m[3] });
+      else out.push({ num: m[3], ty: silent ? '' : m[3] });
     }
     if (sh) out.push({ k: sh, ty: '', solo: true });
     return out;
@@ -580,7 +584,7 @@
 
   /* ------------------------------------------------------- natural display (fx-991EX) */
   function tex(n) {
-    const t = (x, min) => (prec(x) < min ? '(' + tex(x) + ')' : tex(x));
+    const t = (x, min) => (prec(x) < min || (min === P.post && x.t === 'num' && /e/i.test(x.s)) ? '(' + tex(x) + ')' : tex(x));
     switch (n.t) {
       case 'num': {
         const m = /^(\d*\.?\d*)(?:e([+-]?\d+))?$/i.exec(n.s);
@@ -680,7 +684,7 @@
   }
   const numKeys = (v, ms) => {
     const out = [];
-    const s = C.n(Math.abs(v), 10);
+    const s = Number.isInteger(v) && Math.abs(v) < 1e10 ? String(Math.abs(v)) : C.n(Math.abs(v), 10);
     if (v < 0) out.push({ k: '(−)', ty: '−' });
     const m = /^(\d*\.?\d*)(?:e([+-]?\d+))?$/i.exec(s);
     out.push({ num: m[1], ty: m[1] });
@@ -729,7 +733,7 @@
           const ms = md === 'ms';
           if (!ms && sol.length > 4) throw perr('the fx-991EX solves up to 4 unknowns');
           if (ms && sol.length > 3) throw perr('the fx-115MS solves up to 3 unknowns');
-          const k = ms ? C.parseKeys(MODE.eqn.ms + ' {Unknowns?} ' + sol.length) : C.parseKeys(MODE.eqn.ex + ' {Simul Equation} {' + sol.length + ' unknowns}');
+          const k = ms ? C.parseKeys(MODE.eqn.ms + ' {Unknowns?} ' + sol.length, true) : C.parseKeys(MODE.eqn.ex + ' {Simul Equation} {' + sol.length + ' unknowns}', true);
           st.eqn.forEach((row) => row.forEach((v) => { k.push(...numKeys(Number(v), ms)); k.push({ k: '=', ty: '' }); }));
           if (!ms) k.push({ k: '=', ty: '', note: 'solve' });
           step[md].keys = k;
@@ -744,7 +748,7 @@
         ['ms', 'ex'].forEach((md) => {
           const ms = md === 'ms';
           const deg = st.poly.length - 1;
-          const k = ms ? C.parseKeys(MODE.eqn.ms + ' [▶] {Degree?} ' + deg) : C.parseKeys(MODE.eqn.ex + ' {Polynomial} {' + (deg === 2 ? 'ax²+bx+c' : 'ax³+bx²+cx+d') + '}');
+          const k = ms ? C.parseKeys(MODE.eqn.ms + ' [▶] {Degree?} ' + deg, true) : C.parseKeys(MODE.eqn.ex + ' {Polynomial} {' + (deg === 2 ? 'ax²+bx+c' : 'ax³+bx²+cx+d') + '}', true);
           st.poly.forEach((v) => { k.push(...numKeys(Number(v), ms)); k.push({ k: '=', ty: '' }); });
           if (!ms) k.push({ k: '=', ty: '', note: 'solve' });
           step[md].keys = k;
@@ -762,27 +766,47 @@
         const raw = String(st.value).replace(/[\s_]/g, '');
         const v = parseInt(raw, from);
         if (!isFinite(v) || v.toString(from).toLowerCase() !== raw.replace(/^0+(?=.)/, '').toLowerCase()) throw perr('"' + st.value + '" is not a ' + st.base + ' number');
-        const outStr = v.toString(to).toUpperCase();
-        step.value = cx(v);
+        // Words: 10 binary digits on the fx-115MS (−512 to 511), 32 bits on the fx-991EX. A pattern with the top
+        // bit set is a negative number in two's complement, and a negative number shows as its pattern.
+        const WORD = { ms: { bin: 1024, oct: Math.pow(2, 30), hex: Math.pow(2, 32) }, ex: { bin: Math.pow(2, 32), oct: Math.pow(2, 32), hex: Math.pow(2, 32) } };
+        const POS = { ms: { bin: 511, oct: 0x1fffffff, hex: 0x7fffffff, dec: 2147483647 }, ex: { bin: 2147483647, oct: 2147483647, hex: 2147483647, dec: 2147483647 } };
+        const LOW = { ms: { bin: -512, oct: -0x20000000, hex: -0x80000000, dec: -2147483648 }, ex: { bin: -2147483648, oct: -2147483648, hex: -2147483648, dec: -2147483648 } };
+        const tob = st.to || 'dec';
+        const signed = (md) => (v >= 0 && st.base !== 'dec' && v > POS[md][st.base] && v < WORD[md][st.base] ? v - WORD[md][st.base] : v);
+        const fits = (md) => {
+          const sv = signed(md);
+          if (st.base !== 'dec' ? v >= WORD[md][st.base] : sv > POS[md].dec || sv < LOW[md].dec) return false;
+          return sv <= POS[md][tob] && sv >= LOW[md][tob];
+        };
+        const outOf = (md) => { const sv = signed(md); return (sv < 0 && to !== 10 ? (sv + WORD[md][tob]).toString(to) : sv.toString(to)).toUpperCase(); };
+        const ok = { ms: fits('ms'), ex: fits('ex') };
+        const outStr = outOf(ok.ex || !ok.ms ? 'ex' : 'ms');
+        step.value = cx(signed(ok.ex || !ok.ms ? 'ex' : 'ms'));
         step.text = outStr;
+        step.texts = ['ms', 'ex'].filter((md) => ok[md]).map(outOf);
+        // the digits shown, read as a decimal number (BCD read in HEX), and each model's value count as results too
+        step.nums = ['ms', 'ex'].filter((md) => ok[md]).map(signed).concat(step.texts.filter((t) => /^\d+$/.test(t)).map(Number));
         step.special = 'base';
         ['ms', 'ex'].forEach((md) => {
           const ms = md === 'ms';
-          const k = C.parseKeys((ms ? MODE.base.ms : MODE.base.ex) + ' [' + st.base.toUpperCase() + ']');
-          raw.split('').forEach((ch) => {
+          // the mode itself is set once, in the setup lines above the steps
+          const k = C.parseKeys('[' + st.base.toUpperCase() + ']', true);
+          if (v < 0) k.push(...C.parseKeys(ms ? '[LOGIC] {Neg}' : '[OPTN] {Neg}', true));
+          raw.replace(/^-/, '').split('').forEach((ch) => {
             if (HEXKEY[ch.toLowerCase()]) k.push({ k: HEXKEY[ch.toLowerCase()], ty: ch.toUpperCase(), hex: true });
             else if (k.length && k[k.length - 1].num != null) k[k.length - 1].num += ch;
             else k.push({ num: ch, ty: ch });
           });
           k.push({ k: '=', ty: '' });
-          k.push({ k: (st.to || 'dec').toUpperCase(), ty: '' });
+          k.push({ k: tob.toUpperCase(), ty: '' });
           step[md].keys = k;
-          step[md].lcd = [outStr];
-          const limit = ms ? { bin: 511, oct: 0x3fffffff, hex: 0x7fffffff, dec: 2147483647 } : { bin: 2147483647, oct: 2147483647, hex: 2147483647, dec: 2147483647 };
-          if (v > limit[st.to || 'dec'] || v > limit[st.base]) step[md].warn = ms && (st.to === 'bin' || st.base === 'bin')
-            ? 'Too big for binary on the fx-115MS: it shows at most 10 binary digits (up to 511). Convert in two parts, or use HEX: each hex digit is four bits.'
-            : 'Too big for this calculator’s number range.';
-          if (step[md].warn) step[md].lcd = ['Math ERROR'];
+          step[md].lcd = [outOf(md).replace(/^-/, '−')];
+          if (!ok[md]) {
+            step[md].warn = ms && (tob === 'bin' || st.base === 'bin')
+              ? 'Too big for binary on the fx-115MS: it shows 10 binary digits (−512 to 511). Convert in two parts, or use HEX: each hex digit is four bits.'
+              : 'Outside this calculator’s number range.';
+            step[md].lcd = ['Math ERROR'];
+          }
         });
       } else {
         // an expression
@@ -807,9 +831,13 @@
         // unit of this step, and the factor that turns its value into base units (a calc may give mA for an mA answer)
         const unit = st.unit !== undefined ? st.unit : si === lastExpr ? opts.unit : null;
         let vs = 1;
-        if (unit && st.unit === undefined && opts.answer != null && isReal(z)) {
-          const sc = U.unitScale(unit), a = Number(opts.answer);
-          if (sc && U.numEqual(z.re, a, 0.02) && !U.numEqual(z.re, a * sc.scale, 0.02)) vs = sc.scale;
+        const usc = unit && isReal(z) ? U.unitScale(unit) : null;
+        if (usc) {
+          if (st.unit !== undefined || (opts.answer == null && opts.block)) vs = usc.scale; // 'kΩ' on a step or lesson box: the value is in kΩ
+          else if (opts.answer != null) {
+            const a = Number(opts.answer);
+            if (U.numEqual(z.re, a, 0.02) && !U.numEqual(z.re, a * usc.scale, 0.02)) vs = usc.scale;
+          }
         }
         step.unit = unit;
         step.vs = vs;
@@ -824,7 +852,7 @@
         const ex = exact(ast, env);
         ['ms', 'ex'].forEach((md) => {
           const keys = C.keys(ast, md);
-          if (leave) keys.unshift(...C.parseKeys(md === 'ms' ? '[MODE] 1' : '[MENU] {Calculate}'));
+          if (leave) keys.unshift(...C.parseKeys(md === 'ms' ? '[MODE] 1' : '[MENU] {Calculate}', true));
           if (show === 'polar') {
             if (md === 'ms') keys.push({ k: '▶r∠θ', ty: '', sh: 'SHIFT' });
             else keys.push({ k: 'OPTN', ty: '' }, { chip: '▶r∠θ', ty: '' });
@@ -848,7 +876,7 @@
             } else step[md].lcd = [lcdNum(v, md)];
             if (form === 'frac' || form === 'pi') step[md].sd = lcdNum(v, md);
             else if (md === 'ex' && has(ast, (x) => x.t === 'fn' && (x.f === 'sqrt' || x.f === 'cbrt' || x.f === 'root'))) step[md].sdMaybe = true;
-            const wantEng = st.eng === true || (st.eng !== false && !st.round && prefixable(unit) && vs === 1 && isFinite(v) && v !== 0 && (Math.abs(v) < 1 || Math.abs(v) >= 1000) && C.digits(v, 'eng').e !== C.digits(v).e);
+            const wantEng = (st.eng === true && C.digits(v, 'eng').e !== C.digits(v).e) || (st.eng !== false && !st.round && prefixable(unit) && vs === 1 && isFinite(v) && v !== 0 && (Math.abs(v) < 1 || Math.abs(v) >= 1000) && C.digits(v, 'eng').e !== C.digits(v).e);
             if (wantEng) step[md].eng = lcdNum(v, md, 'eng');
           }
           if (md === 'ex') step.tex = tex(ast);
@@ -864,8 +892,8 @@
       // the calculator keeps the unrounded result in Ans
       const av = step.raw || step.value;
       if (av) env.Ans = isReal(av) ? av.re : av;
-      if (step.value) plan.value = step.value;
-      if (step.text != null) plan.text = step.text;
+      if (step.value) { plan.value = step.value; plan.nums = step.nums || null; }
+      if (step.text != null) { plan.text = step.text; plan.texts = step.texts || [step.text]; }
       if (st.eqn || st.poly) special = 'eqn';
       else if (st.base) special = 'base';
       else if (!st.keys) special = null;
@@ -884,7 +912,7 @@
     if (q.type === 'text') {
       if (plan.text == null) return '';
       const nrm = (s) => String(s).replace(/[\s,_]/g, '').replace(/^(0x|0b|0o)/i, '').replace(/^0+(?=.)/, '').toLowerCase();
-      return [].concat(q.answer).some((a) => nrm(a) === nrm(plan.text)) ? '' : 'calc gives ' + plan.text + ', answer is ' + [].concat(q.answer)[0];
+      return [].concat(q.answer).some((a) => plan.texts.some((t) => nrm(a) === nrm(t))) ? '' : 'calc gives ' + plan.text + ', answer is ' + [].concat(q.answer)[0];
     }
     if (q.type !== 'numeric') return '';
     const z = plan.value;
@@ -892,7 +920,7 @@
     const ans = Number(q.answer);
     const tol = Math.max(q.tolerance == null ? 0.02 : q.tolerance, 1e-9);
     const scale = U.unitScale(q.unit);
-    const cands = [z.re];
+    const cands = [z.re].concat(plan.nums || []);
     if (!isReal(z)) cands.push(z.im, Math.hypot(z.re, z.im), (Math.atan2(z.im, z.re) * 180) / Math.PI, Math.atan2(z.im, z.re));
     const ok = cands.some((c) => U.numEqual(c, ans, tol) || (scale && U.numEqual(c, ans * scale.scale, tol)));
     return ok ? '' : 'calc gives ' + U.sig(z.re, 6) + (isReal(z) ? '' : (z.im < 0 ? ' − ' : ' + ') + U.sig(Math.abs(z.im), 6) + 'i') + ', answer is ' + ans + (q.unit ? ' ' + q.unit : '');

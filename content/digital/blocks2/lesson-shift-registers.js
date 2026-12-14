@@ -252,6 +252,7 @@
           q: 'You need a counter with 10 states whose outputs can each be decoded with a single 2-input gate. How many flip-flops does a Johnson counter need?',
           answer: 5,
           tolerance: 0,
+          calc: '10/2',
           explain: 'A Johnson counter with $n$ flip-flops has $2n$ states: $2n = 10$ gives **5** flip-flops (a ring counter would need 10, a binary counter only 4 but with 4-input decoding).',
         },
       },
@@ -396,6 +397,7 @@
         q: 'How long does it take to shift 32 bits through a serial link clocked at 4 MHz?',
         answer: 8e-6,
         unit: 's',
+        calc: '32/4e6',
         explain: '$t = n / f = 32 / 4\\text{ MHz} = 8\\text{ µs}$.',
       },
       {

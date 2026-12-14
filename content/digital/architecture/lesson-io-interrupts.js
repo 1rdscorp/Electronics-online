@@ -540,6 +540,7 @@
           answer: 10,
           unit: '%',
           tolerance: 0.01,
+          calc: '100*2000*400/8e6',
           explain: R`$U = r \cdot C / f = 2000 \times 400 / (8 \times 10^6) = 0.10$, i.e. **10 %**.`,
         },
       },
@@ -717,6 +718,7 @@
         q: 'A UART runs at 9600 bit/s with 1 start bit, 8 data bits, no parity and 1 stop bit. How many characters per second can it carry at most?',
         answer: 960,
         tolerance: 0,
+        calc: '9600/10',
         explain: R`Each character takes 10 bit times: $r_{char} = 9600 / 10 = 960$ characters per second (about 1.04 ms each).`,
       },
       {
@@ -760,6 +762,7 @@
         answer: 1,
         unit: 'µs',
         tolerance: 0.01,
+        calc: '(32+10+8)/50e6',
         explain: R`$t_{lat,max} = 32 + 10 + 8 = 50$ cycles; at 50 MHz one cycle is 20 ns, so $50 \times 20 \text{ ns} = 1$ µs.`,
       },
       { type: 'gen', exercise: 'interrupt-stack' },

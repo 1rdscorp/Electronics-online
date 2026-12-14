@@ -311,6 +311,7 @@
           answer: 125,
           unit: 'µs',
           tolerance: 0.01,
+          calc: '2000*2.5/40e6',
           explain: '$T = N \\cdot CPI / f_{clk} = 2000 \\cdot 2.5 / (40 \\times 10^{6}) = 125\\ \\mu\\text{s}$.',
         },
       },
@@ -368,6 +369,7 @@
         q: 'How many clock cycles does EO-8 need for this program?\n\n```asm\n        LD   R0, #9\n        ADD  R0, R0\n        ST   R0, DISP\n        HLT\n```',
         answer: 11,
         tolerance: 0,
+        calc: { expr: '3+3+3+2', label: 'LD, ADD and ST take 3 cycles each, HLT 2' },
         explain: '`LD R0, #9`, `ADD R0, R0` and `ST R0, DISP` take 3 cycles each, `HLT` takes 2: $3 + 3 + 3 + 2 = 11$.',
       },
       {
@@ -390,6 +392,7 @@
         answer: 60,
         unit: 'µs',
         tolerance: 0.01,
+        calc: '1500*3.2/80e6',
         explain: '$T = N \\cdot CPI / f_{clk} = 1500 \\cdot 3.2 / (80 \\times 10^{6}) = 60\\ \\mu\\text{s}$.',
       },
       { type: 'gen', exercise: 'cpu-exec-time' },

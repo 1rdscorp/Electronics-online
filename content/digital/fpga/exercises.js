@@ -41,6 +41,7 @@
             answer: s.fout,
             unit: 'MHz',
             tolerance: 0.002,
+            calc: { expr: EL.calc.expr`${fin}e6/${N}*${M}/${O}`, label: R`$f_{in} / N \cdot M / O$` },
             hint: R`The loop makes $f_{VCO}/M$ equal to $f_{in}/N$; the output divider sits after the VCO.`,
             solution: steps(s).concat(['Output: $f_{out} = f_{VCO}/O$ = ' + n4(s.fvco) + ' / ' + O + ' = **' + String(s.fout) + ' MHz**.']),
           };
@@ -56,6 +57,7 @@
             q: 'A PLL with $f_{in}$ = **' + fin + ' MHz**, **N = ' + N + '** and **M = ' + M + '** is locked. Which output divider O gives $f_{out}$ = **' + String(s.fout) + ' MHz**?',
             answer: O,
             tolerance: 0,
+            calc: { expr: fin + '/' + N + '*' + M + '/' + String(s.fout), label: R`$O = f_{VCO} / f_{out}$, with $f_{VCO} = f_{in} \cdot M / N$ in MHz` },
             hint: 'Find the VCO frequency first; the output divider only divides it.',
             solution: steps(s).concat(['$O = f_{VCO}/f_{out}$ = ' + n4(s.fvco) + ' / ' + String(s.fout) + ' = **' + O + '**.']),
           };
@@ -74,6 +76,7 @@
             q: 'You need **' + fout + ' MHz** from a **' + fin + ' MHz** crystal. The PLL is set to **N = ' + N + '** and **O = ' + O + '**. Which feedback divider M do you need?',
             answer: s.M,
             tolerance: 0,
+            calc: { expr: fout + '*' + O + '*' + N + '/' + fin, label: R`$M = f_{out} \cdot O \cdot N / f_{in}$` },
             hint: R`The VCO must run at $f_{out} \cdot O$, and $f_{VCO} = f_{in} \cdot M/N$.`,
             solution: [
               R`The VCO must run at $f_{out} \cdot O$ = ` + fout + ' × ' + O + ' = ' + n4(s.fvco) + ' MHz — inside ' + P.vco[0] + '–' + P.vco[1] + ' MHz.',
@@ -134,6 +137,11 @@
           q: 'A design needs a memory of **' + words + ' words × ' + width + ' bits**. One 18 Kbit block RAM can be set to ' + shapes + ' (words × bits), and every block of this memory uses the same shape. What is the fewest number of blocks?',
           answer: r.blocks,
           tolerance: 0,
+          calc: [
+            { expr: width + '/' + r.cfg.w, label: 'Best shape ' + F.bramLabel(r.cfg) + ': blocks side by side', round: 'up' },
+            { expr: words + '/' + r.cfg.d, label: 'Blocks stacked', round: 'up' },
+            { expr: r.cols + '*' + r.rows, label: 'Blocks in all' },
+          ],
           hint: 'For each shape: blocks side by side = ⌈width ÷ block width⌉, blocks stacked = ⌈words ÷ block depth⌉. Multiply, then take the smallest.',
           solution: r.all
             .map((a) => F.bramLabel(a.cfg) + ': ⌈' + width + '/' + a.cfg.w + '⌉ = ' + a.cols + ' wide × ⌈' + words + '/' + a.cfg.d + '⌉ = ' + a.rows + ' deep = ' + a.blocks + (a === r.all.find((b) => b.cfg === r.cfg) ? ' ✓' : ''))
@@ -162,6 +170,7 @@
           q: 'Synthesis maps ' + fn[1] + ' **' + n + ' inputs** into **' + k + '-input LUTs**. What is the fewest number of LUTs?',
           answer: t.luts,
           tolerance: 0,
+          calc: { expr: '(' + n + '-1)/(' + k + '-1)', label: '$(n - 1) / (k - 1)$, rounded up', round: 'up' },
           hint: 'Each LUT takes ' + k + ' signals and gives back one, so every LUT removes ' + (k - 1) + ' signals.',
           solution: [
             'Start with ' + n + ' signals and finish with 1: ' + (n - 1) + ' signals have to disappear.',
@@ -177,6 +186,7 @@
         q: 'Synthesis maps ' + fn[1] + ' **' + n + ' inputs** into **' + k + '-input LUTs**, aiming for the shortest delay. How many LUT levels does the slowest input pass through?',
         answer: t.levels,
         tolerance: 0,
+        calc: { expr: 'log(' + n + ')/log(' + k + ')', label: R`$\log_{` + k + '} ' + n + '$, rounded up', round: 'up' },
         hint: 'One level of LUTs cuts the number of signals by up to ' + k + ' times.',
         solution: [
           'Each level turns up to ' + k + ' signals into one: ' + chain.join(' → ') + '.',
@@ -225,6 +235,8 @@
         const head =
           'A register-to-register path: clock-to-Q **' + ns(p.tcq) + ' ns**, then ' + pathText(p) + ' (ns), into a flip-flop with setup time **' + ns(p.tsu) + ' ns**. ' +
           'Clock skew (capture clock arrival minus launch clock arrival): **' + skewText(p.skew) + ' ns**.';
+        const sumE = [p.tcq].concat(p.cells.map((c) => c[1])).map(ns).join('+');
+        const sgn = (h) => (h < 0 ? '-' : '+') + ns(Math.abs(h));
         const s1 = 'Arrival = $t_{cq}$ + cells = ' + ns(p.tcq) + ' + ' + p.cells.map((c) => ns(c[1])).join(' + ') + ' = ' + ns(arrival) + ' ns.';
         if (rng.bool(0.5)) {
           return {
@@ -233,6 +245,7 @@
             answer: slack / 100,
             unit: 'ns',
             tolerance: 0.001,
+            calc: { expr: '(' + ns(T) + sgn(p.skew) + '-' + ns(p.tsu) + ')-(' + sumE + ')', label: 'Required − arrival, in ns' },
             hint: R`Slack = required − arrival, with required = $T$ + skew − $t_{su}$. A negative answer means the path fails.`,
             solution: [
               s1,
@@ -247,6 +260,7 @@
           answer: 100000 / minT,
           unit: 'MHz',
           tolerance: 0.005,
+          calc: [{ expr: sumE + '+' + ns(p.tsu) + sgn(-p.skew), label: '$T_{min}$ = arrival + $t_{su}$ − skew, in ns' }, { expr: '1/(Ans*1e-9)' }],
           hint: R`The slack is zero when $T$ = arrival + $t_{su}$ − skew.`,
           solution: [
             s1,
@@ -290,6 +304,10 @@
             answer: 100000 / T1,
             unit: 'MHz',
             tolerance: 0.005,
+            calc: [
+              { expr: (best.a >= best.b ? blocks.slice(0, best.i) : blocks.slice(best.i)).map(ns).join('+') + '+' + ns(ov), label: '$T_{min}$: the slower half plus the register overhead, in ns' },
+              { expr: '1/(Ans*1e-9)' },
+            ],
             hint: 'Try every boundary: the clock period is set by the slower of the two halves, plus the register overhead.',
             solution: [
               'Now: ' + ns(total) + ' + ' + ns(ov) + ' = ' + ns(total + ov) + ' ns → ' + n4(100000 / (total + ov)) + ' MHz.',
@@ -315,6 +333,11 @@
           q: 'A datapath has **' + ns(L) + ' ns** of logic between its input and output registers, which can be split into equal parts. Every register adds $t_{cq} + t_{su}$ = **' + ns(ov) + ' ns**. How many pipeline registers must you add so that it runs at **' + f + ' MHz**?',
           answer: stages - 1,
           tolerance: 0,
+          calc: [
+            { expr: '1000/' + f + '-' + ns(ov), label: 'Logic allowed per stage, in ns' },
+            { expr: ns(L) + '/Ans', label: 'Stages needed', round: 'up' },
+            { expr: stages + '-1', label: 'Registers between the stages' },
+          ],
           hint: 'At ' + f + ' MHz each stage may hold the clock period minus the register overhead. Count the stages, then the registers between them.',
           solution: [
             'Period: 1000 / ' + f + ' = ' + n4(T / 100) + ' ns. Logic allowed per stage: ' + n4(T / 100) + ' − ' + ns(ov) + ' = ' + n4(avail / 100) + ' ns.',
@@ -360,6 +383,7 @@
             q: head + ' What is the MTBF of a **' + n + '-flip-flop** synchronizer, in seconds? (Each added flip-flop gives $t_r$ one more period minus $t_{cq} + t_{su}$.)',
             answer: m,
             tolerance: 0.03,
+            calc: { expr: EL.calc.expr`exp(${n - 1}*(1000/${fclk}-${ov})/${tau})/(${tw}e-9*${fclk}e6*${fdata}e6)`, label: R`$e^{t_r/\tau} / (T_w \, f_{clk} \, f_{data})$` },
             hint: R`$t_r = (n-1)(T - t_{cq} - t_{su})$. Then evaluate $e^{t_r/\tau}$ and divide by $T_w f_{clk} f_{data}$.`,
             solution: [
               '$t_r$ = (' + n + ' − 1) × (' + n4(T) + ' − ' + ov + ') = ' + n4(tr) + ' ns, so $t_r/\\tau$ = ' + n4(tr) + ' / ' + tau + ' = ' + n4(tr / tau) + '.',
@@ -378,6 +402,10 @@
           q: head + ' How many flip-flops (at least 2) must the synchronizer have for an MTBF of at least **' + target[1] + '**? (Each added flip-flop gives $t_r$ one more period minus $t_{cq} + t_{su}$.)',
           answer: n,
           tolerance: 0,
+          calc: [
+            { expr: '3.156e7*' + { '10 years': '10', '100 years': '100', '1000 years': '1000', 'a million years': '1e6' }[target[1]], label: 'Target MTBF in seconds (one year ≈ 3.156e7 s)' },
+            { expr: EL.calc.expr`1+${tau}*ln(Ans*${tw}e-9*${fclk}e6*${fdata}e6)/(1000/${fclk}-${ov})`, label: R`$n = 1 + \tau \ln(\text{MTBF} \cdot T_w f_{clk} f_{data}) / (T - t_{cq} - t_{su})$, rounded up`, round: 'up' },
+          ],
           hint: R`Each extra flip-flop multiplies the MTBF by $e^{(T - t_{cq} - t_{su})/\tau}$.`,
           solution: [
             denom,
@@ -498,6 +526,9 @@
             (askPow ? 'Ignoring the few cycles of synchronizer delay, what is the smallest power-of-two depth that never overflows?' : 'Ignoring the few cycles of synchronizer delay, how many words must the FIFO hold at least?'),
           answer: askPow ? pow : depth,
           tolerance: 0,
+          calc: [{ expr: B + '-' + B + '*' + fr + '/' + (every > 1 ? '(' + fw + '*' + every + ')' : fw), label: 'Burst minus the words read during it' }].concat(
+            askPow ? [{ expr: 'log(Ans)/log(2)', label: '$\\log_2$ of the depth, rounded up', round: 'up' }, { expr: '2^' + Math.log2(pow), label: 'Next power of two' }] : []
+          ),
           hint: 'The burst lasts (burst length) / (write clock). Count how many words the reader removes in that time; the rest must wait in the FIFO.',
           solution: [
             'Burst length: ' + B + ' words / ' + fw + ' MHz = ' + n4(B / fw) + ' µs.',

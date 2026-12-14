@@ -135,6 +135,7 @@
           q: 'How many 6-input LUTs does a 20-input AND gate need at least?',
           answer: 4,
           tolerance: 0,
+          calc: { expr: '(20-1)/(6-1)', label: '$(n - 1) / (k - 1)$, rounded up', round: 'up' },
           explain: '$\\lceil (20-1)/(6-1) \\rceil = \\lceil 3.8 \\rceil = 4$: three LUTs each combine six inputs (18), and a fourth combines their three outputs with the last two inputs. Two levels, since $6^2 = 36 \\ge 20$.',
         },
       },
@@ -287,6 +288,7 @@
           answer: 178.6e6,
           unit: 'Hz',
           tolerance: 0.01,
+          calc: { expr: '1/((5+0.6)*1e-9)', label: '$F_{max} = 1 / (T - \\text{WNS})$' },
           explain: '$T_{min} = 5 - (-0.60) = 5.60$ ns, so $F_{max} = 1/5.60\\text{ ns} \\approx 178.6$ MHz.',
         },
       },
@@ -337,6 +339,7 @@
         q: 'How many 4-input LUTs does a 16-input OR need at least?',
         answer: 5,
         tolerance: 0,
+        calc: { expr: '(16-1)/(4-1)', label: '$(n - 1) / (k - 1)$, rounded up', round: 'up' },
         explain: '$\\lceil (16-1)/(4-1) \\rceil = 5$: four LUTs each take four inputs, and a fifth combines their four outputs. Two levels, since $4^2 = 16$.',
       },
       {
@@ -344,6 +347,7 @@
         q: 'How many logic levels does a 37-input XOR need with 6-input LUTs?',
         answer: 3,
         tolerance: 0,
+        calc: { expr: 'log(37)/log(6)', label: '$\\log_6 37$, rounded up', round: 'up' },
         explain: 'Two levels of 6-input LUTs reach at most $6^2 = 36$ inputs; 37 needs a third level: $\\lceil \\log_6 37 \\rceil = 3$.',
       },
       {
@@ -366,6 +370,7 @@
         answer: 0.4,
         unit: 'ns',
         tolerance: 0.02,
+        calc: { expr: '(5+1.0-0.1-0.1)-(0.9+0.4+4.1)', label: 'Required minus arrival' },
         explain: 'Arrival $= 0.9 + 0.4 + 4.1 = 5.4$ ns. Required $= 5 + 1.0 - 0.1 - 0.1 = 5.8$ ns. Slack $= 5.8 - 5.4 = +0.4$ ns: the path passes.',
       },
       {

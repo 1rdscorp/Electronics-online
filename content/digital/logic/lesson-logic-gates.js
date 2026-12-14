@@ -181,6 +181,7 @@
           q: 'How many rows does the truth table of a 5-input circuit have?',
           answer: 32,
           tolerance: 1e-6,
+          calc: '2^5',
           explain: '$2^5 = 32$ input combinations, one row each.',
         },
       },
@@ -275,6 +276,7 @@
         q: 'How many rows does the truth table of a circuit with 6 inputs have?',
         answer: 64,
         tolerance: 1e-6,
+        calc: '2^6',
         explain: '$2^6 = 64$.',
       },
       {
@@ -306,6 +308,7 @@
         q: 'An FPGA look-up table has 4 inputs. How many bits of memory does it need to store any 4-input function?',
         answer: 16,
         tolerance: 1e-6,
+        calc: '2^4',
         explain: 'One bit per truth-table row: $2^4 = 16$ bits.',
       },
       {

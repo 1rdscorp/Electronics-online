@@ -483,6 +483,7 @@
         q: 'R1 = 0110 1100. After $R1 \\leftarrow R1 \\oplus 0000\\,1111$ and then $R1 \\leftarrow R1 \\wedge 1111\\,1100$, what is R1 as an unsigned decimal number?',
         answer: 96,
         tolerance: 0,
+        calc: { base: 'bin', value: '01100000', to: 'dec', label: 'The result 0110 0000 in decimal' },
         explain: 'XOR with 0000 1111 toggles the low four bits: 0110 1100 → 0110 0011. AND with 1111 1100 clears the two lowest bits: 0110 0000 = 64 + 32 = **96**.',
       },
       {
@@ -497,6 +498,7 @@
         q: 'Eight 16-bit registers are to be connected so that any register can be loaded from any other. Counting multiplexer data inputs, how many does a single shared bus need?',
         answer: 128,
         tolerance: 0,
+        calc: '8*16',
         explain: 'One 8-to-1 multiplexer per bus wire: $n\\,w = 8 \\times 16 = 128$ data inputs. Dedicated multiplexers would need $n(n-1)w = 8 \\times 7 \\times 16 = 896$.',
       },
       {

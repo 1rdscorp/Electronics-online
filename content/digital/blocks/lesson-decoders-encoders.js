@@ -250,6 +250,7 @@
         q: 'How many outputs does a decoder with 6 input lines have?',
         answer: 64,
         tolerance: 0,
+        calc: '2^6',
         explain: 'An n-to-2ⁿ decoder with n = 6 has 2⁶ = **64** outputs, one for each input code.',
       },
       {

@@ -218,6 +218,7 @@
           q: 'An 8-bit register holds $' + v + '$ in two’s complement (' + code(nib(X.u8(v))) + '). It is shifted **arithmetically right** by ' + n + ' place' + (n > 1 ? 's' : '') + '. What signed value does it hold now?',
           answer: out,
           tolerance: 0,
+          calc: { expr: v + '/2^' + n, label: 'Divide by $2^' + n + '$ and round down (towards minus infinity)', round: 'down' },
           hint: 'Arithmetic right shift copies the sign bit. Each place divides by 2 and rounds **down** (towards minus infinity).',
           solution: [
             'Shift right ' + n + ' place' + (n > 1 ? 's' : '') + ', copying the sign bit 1 into the top: ' + code(nib(X.u8(v))) + ' → ' + code(nib(X.u8(out))) + '.',
@@ -349,6 +350,7 @@
         (variant === 4
           ? 'It has the **four-state** controller WAIT → INIT → TEST ⇄ STEP (TEST goes back to WAIT when $N < D$).'
           : 'It has the **two-state** controller WAIT/LOOP, where STEP is a conditional output of LOOP.');
+      const rootStep = { expr: 'sqrt(' + nin + ')', label: 'R = ⌊√N⌋', round: 'down' };
       const sol = ['$\\lfloor\\sqrt{' + nin + '}\\rfloor = ' + r + '$ (' + r + '² = ' + r * r + (r < 15 ? ', ' + (r + 1) + '² = ' + (r + 1) * (r + 1) : '') + '), so ' + r + ' odd numbers are subtracted: R = ' + r + '.'];
       if (what === 'cycles') {
         sol.push(variant === 4 ? 'Four states: 2 cycles to start (WAIT, INIT), 2 per step (TEST, STEP), 1 final TEST: $2R + 3 = ' + res.cycles + '$.' : 'Two states: 1 cycle to start, 1 per step, 1 final test: $R + 2 = ' + res.cycles + '$.');
@@ -357,6 +359,7 @@
           q: proc + '\n\nFor $N_{in} = ' + nin + '$, how many clock cycles pass from the edge that samples Start = 1 until the controller is back in WAIT?',
           answer: res.cycles,
           tolerance: 0,
+          calc: [rootStep, { expr: variant === 4 ? '2*' + r + '+3' : r + '+2', label: variant === 4 ? 'Cycles: $2R + 3$' : 'Cycles: $R + 2$' }],
           hint: 'Find R = ⌊√N⌋ first, then count the cycles per step.',
           solution: sol,
         };
@@ -368,6 +371,7 @@
           q: proc + '\n\nFor $N_{in} = ' + nin + '$, what is left in register **N** when the processor has finished?',
           answer: res.N,
           tolerance: 0,
+          calc: [rootStep, { expr: nin + '-' + r + '^2', label: 'N ends at $N_{in} - R^2$' }],
           hint: 'The first k odd numbers add up to k².',
           solution: sol,
         };
@@ -378,6 +382,7 @@
         q: proc + '\n\nFor $N_{in} = ' + nin + '$, what is in register **D** when the processor has finished?',
         answer: res.D,
         tolerance: 0,
+        calc: [rootStep, { expr: '2*' + r + '+1', label: 'D ends at $2R + 1$' }],
         hint: 'D starts at 1 and grows by 2 with every step.',
         solution: sol,
       };
@@ -417,6 +422,10 @@
           '\n\n' + (askTotal ? 'How many bits does the control memory hold in total?' : 'How many bits wide is one microinstruction?'),
         answer: askTotal ? words * w : w,
         tolerance: 0,
+        calc: [
+          { expr: 'log(' + m + ')/log(2)', label: 'Condition field: $\\lceil \\log_2 ' + m + ' \\rceil$ bits', round: 'up' },
+          { expr: c + '+' + cf + '+' + (fmt === 'two' ? '2*' + a : a), label: 'Width $w$ in bits' },
+        ].concat(askTotal ? [{ expr: words + '*Ans', label: 'Control memory in bits' }] : []),
         hint: 'Address fields are as wide as CAR; a field that chooses one of m things needs ⌈log₂ m⌉ bits.',
         solution: sol,
       };

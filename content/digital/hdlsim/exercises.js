@@ -28,6 +28,7 @@
           answer: f,
           tolerance: 0.001,
           unit: 'MHz',
+          calc: { expr: EL.calc.expr`1/(2*${half}e-9)`, label: 'f = 1 / T with T = 2 × ' + half + ' ns' },
           hint: 'The signal inverts every ' + half + ' ns. A full period has a high half and a low half.',
           solution: [
             'clk changes every ' + half + ' ns, so one period is T = 2 × ' + half + ' ns = ' + num(T) + ' ns.',
@@ -49,6 +50,7 @@
             answer: T,
             tolerance: 0.001,
             unit: 'ns',
+            calc: { expr: EL.calc.expr`2*${n}*${u}`, label: 'Period in ns: two toggles of ' + n + ' units' },
             hint: 'One time unit is the first value of the timescale. #' + n + ' waits ' + n + ' units, and the clock toggles once per wait.',
             solution: [
               'Time unit = ' + uName.replace(/(\d+)/, '$1 ') + ', so #' + n + ' = ' + n + ' × ' + num(u) + ' ns = ' + num(n * u) + ' ns between toggles.',
@@ -63,6 +65,7 @@
           answer: f,
           tolerance: 0.001,
           unit: 'MHz',
+          calc: { expr: EL.calc.expr`1/(2*${n}*${u}e-9)`, label: 'f = 1 / T with T = 2 × ' + n + ' units' },
           hint: 'First find the time between toggles from the timescale, then the period, then f = 1/T.',
           solution: [
             '#' + n + ' with a time unit of ' + uName.replace(/(\d+)/, '$1 ') + ' waits ' + num(n * u) + ' ns, so T = 2 × ' + num(n * u) + ' = ' + num(T) + ' ns.',
@@ -82,6 +85,7 @@
           answer: half,
           tolerance: 0.001,
           unit: lang === 'vhdl' ? 'ns' : '',
+          calc: { expr: EL.calc.expr`1000/${f}/2`, label: 'Half the period, in ns' },
           hint: 'The delay is half the period: the clock toggles twice per period.',
           solution: [
             'T = 1 / ' + f + ' MHz = ' + num(1000 / f) + ' ns.',
@@ -99,6 +103,7 @@
         q: 'A testbench clock starts at 0 and toggles every ' + half + ' ns (`clk <= not clk after ' + half + ' ns;` with `clk` starting at \'0\'). The simulation runs from 0 to **' + run + ' ns**. How many rising edges does the DUT see (an edge exactly at ' + run + ' ns counts)?',
         answer: edges,
         tolerance: 0,
+        calc: { expr: '(' + run + '-' + half + ')/' + T + '+1', label: 'Edges = ⌊(end − first edge) / T⌋ + 1', round: 'down' },
         hint: 'The first rising edge is at ' + half + ' ns, then one every ' + T + ' ns.',
         solution: [
           'Rising edges come at ' + half + ', ' + (half + T) + ', ' + (half + 2 * T) + ' … ns, that is at ' + half + ' + k × ' + T + ' ns.',
@@ -149,6 +154,7 @@
           q: 'An exhaustive testbench for **' + b.d + '** applies every input combination once. How many test vectors is that?',
           answer: N,
           tolerance: 0,
+          calc: '2^' + b.n,
           hint: 'Count all the input bits n; there are 2ⁿ combinations.',
           solution: ['Input bits: ' + b.why + '.', 'Vectors = ' + pow2(b.n) + ' = **' + spaced(N) + '**.'],
         };
@@ -163,6 +169,7 @@
           answer: ft.v,
           tolerance: 0.001,
           unit: ft.u,
+          calc: { expr: EL.calc.expr`2^${b.n}*${tv}e-9`, label: '$2^{' + b.n + '}$ vectors × ' + tv + ' ns' },
           hint: 'Vectors = 2ⁿ, where n counts all input bits. Multiply by the time per vector.',
           solution: [
             'Input bits: ' + b.why + ', so ' + pow2(b.n) + ' = ' + spaced(N) + ' vectors.',
@@ -180,6 +187,7 @@
         q: 'Your simulator run may last at most **' + num(fb.v) + ' ' + fb.u + '** of simulated time and each test vector takes ' + tv + ' ns. What is the largest number of input bits a combinational block can have so that an exhaustive test still fits?',
         answer: n,
         tolerance: 0,
+        calc: { expr: 'log(' + EL.calc.n(budgetNs) + '/' + tv + ')/log(2)', label: '$\\log_2$ (vectors that fit), rounded down', round: 'down' },
         hint: 'You can afford budget / time-per-vector vectors. Find the largest n with 2ⁿ not above that.',
         solution: [
           'Vectors that fit: ' + spaced(budgetNs) + ' ns / ' + tv + ' ns = ' + spaced(budgetNs / tv) + '.',

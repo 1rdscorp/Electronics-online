@@ -125,6 +125,7 @@
           q: 'What is $101101_2$ in decimal?',
           answer: 45,
           tolerance: 1e-6,
+          calc: { base: 'bin', value: '101101', to: 'dec' },
           explain: 'Place values of the 1s: 32 + 8 + 4 + 1 = **45**.',
         },
       },
@@ -225,12 +226,14 @@
         q: 'Convert `1011 0011`₂ to decimal.',
         answer: 179,
         tolerance: 1e-6,
+        calc: { base: 'bin', value: '10110011', to: 'dec' },
         explain: '128 + 32 + 16 + 2 + 1 = **179**.',
       },
       {
         type: 'text',
         q: 'Write $77_{10}$ in binary.',
         answer: ['1001101', '01001101', '0100 1101', '100 1101', '0b1001101'],
+        calc: { base: 'dec', value: '77', to: 'bin' },
         explain: '77 ÷ 2 → remainders 1, 0, 1, 1, 0, 0, 1 (LSB first). Reading upwards: `1001101` (64 + 8 + 4 + 1 = 77).',
       },
       {
@@ -238,6 +241,7 @@
         q: 'How many different values can a 10-bit binary number represent?',
         choices: ['10', '100', '1000', '1024'],
         answer: 3,
+        calc: '2^10',
         explain: 'Each extra bit doubles the number of patterns: $2^{10} = 1024$ (from 0 to 1023 unsigned).',
       },
       {
@@ -245,6 +249,7 @@
         q: 'What is the largest unsigned number that fits in 12 bits?',
         answer: 4095,
         tolerance: 1e-6,
+        calc: '2^12-1',
         explain: '$2^{12} - 1 = 4096 - 1 = $ **4095** (hex FFF: three nibbles all 1).',
       },
       {

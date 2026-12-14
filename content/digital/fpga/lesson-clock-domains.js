@@ -403,6 +403,7 @@
         q: 'A synchronizer flip-flop has $\\tau = 0.1$ ns and $T_w = 0.1$ ns. The receiving clock is 250 MHz and the data changes $10^7$ times a second. With two flip-flops, $t_r = 3.5$ ns. What is the MTBF in seconds?',
         answer: Math.exp(35) / (0.1e-9 * 250e6 * 1e7),
         tolerance: 0.03,
+        calc: { expr: 'exp(3.5/0.1)/(0.1e-9*250e6*1e7)', label: '$e^{t_r/\\tau} / (T_w \\, f_{clk} \\, f_{data})$' },
         explain: 'Denominator: $0.1\\times10^{-9} \\times 2.5\\times10^{8} \\times 10^{7} = 2.5\\times10^{5}$. $e^{35} \\approx 1.59\\times10^{15}$. MTBF $\\approx 6.4 \\times 10^{9}$ s — about 200 years.',
       },
       {
@@ -441,6 +442,7 @@
         q: 'A source writes bursts of 1000 words at 100 MHz into a FIFO; the reader takes one word per clock at 60 MHz. What is the minimum depth, before rounding up?',
         answer: 400,
         tolerance: 0,
+        calc: '1000*(1-60/100)',
         explain: '$D \\ge 1000 \\times (1 - 60/100) = 400$ words — in practice 512 after adding a little margin and rounding up.',
       },
       {

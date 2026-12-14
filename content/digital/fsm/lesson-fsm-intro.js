@@ -455,6 +455,7 @@
         q: 'A controller needs 12 different states. What is the smallest number of flip-flops it needs with a binary state code?',
         answer: 4,
         tolerance: 0,
+        calc: { expr: 'log(12)/log(2)', label: 'log₂ 12, rounded up', round: 'up' },
         explain: '$2^{3} = 8 < 12 \\le 16 = 2^{4}$, so **4** flip-flops.',
       },
       {

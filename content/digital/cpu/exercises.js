@@ -35,6 +35,7 @@
           answer: r2(T),
           unit: 'µs',
           tolerance: 0.01,
+          calc: EL.calc.expr`${N}*${cpi}/${f}e6`,
           hint: '$T = N \\cdot CPI / f_{clk}$.',
           solution: [
             '$t_{clk} = 1/f_{clk} = 1/(' + f + ' \\text{ MHz}) = ' + num(1000 / f) + ' \\text{ ns}$.',
@@ -56,6 +57,10 @@
           answer: askCpi ? Math.round((cyc / N) * 1000) / 1000 : r2(T),
           unit: askCpi ? undefined : 'µs',
           tolerance: 0.01,
+          calc: (() => {
+            const cycE = '(' + rows.map((r) => r[1] + '*' + r[2]).join('+') + ')';
+            return askCpi ? { expr: cycE + '/(' + rows.map((r) => r[1]).join('+') + ')', label: 'CPI = cycles / N' } : { expr: cycE + '/' + f + 'e6', label: 'T = cycles / $f_{clk}$' };
+          })(),
           hint: 'Clock cycles = Σ (count × cycles each); CPI = cycles / N.',
           solution: [
             'Clock cycles: ' + rows.map((r) => r[1] + ' · ' + r[2]).join(' + ') + ' = ' + cyc + '.',
@@ -72,6 +77,7 @@
         q: 'A program of **' + N + '** executed instructions runs in **' + num(T) + ' µs** on a **' + f + ' MHz** processor. What is the average CPI?',
         answer: cpi,
         tolerance: 0.01,
+        calc: { expr: num(T) + 'e-6*' + f + 'e6/' + N, label: 'CPI = $T \\cdot f_{clk} / N$' },
         hint: 'Rearrange $T = N \\cdot CPI / f_{clk}$ for CPI.',
         solution: ['Clock cycles = $T \\cdot f_{clk}$ = ' + num(T) + ' µs · ' + f + ' MHz = ' + Math.round(T * f) + '.', 'CPI = cycles / N = ' + Math.round(T * f) + ' / ' + N + ' = **' + cpi + '**.'],
       };
@@ -110,6 +116,13 @@
         q: 'How many ' + (ask === 'cycles' ? '**clock cycles**' : ask === 'instructions' ? '**instructions**' : 'clock cycles per instruction (**CPI**, average)') + ' does EO-8 need to run this program, up to and including `HLT`?\n\n' + listing(src) + '\n\nEvery instruction here takes 3 cycles, except `HLT` (2) and `BNE` when it is *not* taken (2).',
         answer: ans,
         tolerance: ask === 'cpi' ? 0.01 : 0,
+        calc: (() => {
+          const cycE = '6+' + n + '*' + (3 * body.length + 3) + '+' + (n - 1) + '*3+2+3+2';
+          const insE = '2+' + n + '*' + per + '+2';
+          if (ask === 'cycles') return { expr: cycE, label: 'Before the loop, the passes, BNE taken and not taken, ST and HLT' };
+          if (ask === 'instructions') return { expr: insE, label: '2 before the loop, ' + per + ' per pass, 2 after' };
+          return { expr: '(' + cycE + ')/(' + insE + ')', label: 'CPI = cycles / instructions' };
+        })(),
         hint: 'The loop body runs ' + n + ' times; BNE jumps back ' + (n - 1) + ' times and falls through once.',
         solution: [
           'Before the loop: 2 instructions, 6 cycles. Each pass: ' + per + ' instructions (' + body.length + ' in the body, DEC, BNE).',
@@ -243,6 +256,7 @@
         type: 'text',
         q: 'Write the machine code of ' + code(ins.text) + ' in hex (one or two bytes, e.g. `6A 05`).\n\nFormat: `' + ins.fmt + '`' + (ins.table ? ' with ' + ins.table : '') + '. Register numbers: R0 = 00, R1 = 01, R2 = 10, R3 = 11.',
         answer: hexAnswers(bytes),
+        calc: bytes.length === 1 ? { base: 'bin', value: bits(b0, 8), to: 'hex', label: 'The byte from the format, read in hex' } : undefined,
         hint: 'Write the first byte in binary from the format, then convert each group of four bits to a hex digit.',
         solution: [
           'Format `' + ins.fmt + '`: ' + ins.fields + '.',

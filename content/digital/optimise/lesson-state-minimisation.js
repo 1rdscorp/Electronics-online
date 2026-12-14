@@ -382,6 +382,7 @@
           q: 'A controller has 11 states. How many flip-flops does a binary (or Gray) assignment need, and how many does one-hot need? Enter the **difference** (one-hot minus binary).',
           answer: 7,
           tolerance: 0,
+          calc: [{ expr: 'log(11)/log(2)', label: 'Binary: log₂ 11, rounded up', round: 'up' }, { expr: '11-4', label: 'One-hot (11) minus binary (4)' }],
           explain: 'Binary: $\\lceil \\log_2 11 \\rceil = 4$ flip-flops (8 < 11 ≤ 16). One-hot: 11 flip-flops. Difference 11 − 4 = 7.',
         },
       },
@@ -451,6 +452,7 @@
         q: 'A minimised machine has 9 states. How many flip-flops does a binary state assignment need?',
         answer: 4,
         tolerance: 0,
+        calc: { expr: 'log(9)/log(2)', label: 'log₂ 9, rounded up', round: 'up' },
         explain: '$\\lceil \\log_2 9 \\rceil = 4$: three flip-flops give only 8 codes.',
       },
       {

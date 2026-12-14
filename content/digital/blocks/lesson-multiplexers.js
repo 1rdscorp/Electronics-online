@@ -159,6 +159,7 @@
           q: 'How many 2-to-1 multiplexers do you need to build an 8-to-1 multiplexer as a tree?',
           answer: 7,
           tolerance: 0,
+          calc: '8-1',
           explain: 'First level: 4 muxes (8 inputs → 4 signals), second level: 2 (→ 2 signals), last level: 1. 4 + 2 + 1 = **7**. In general a tree of 2-to-1 muxes for N inputs needs N − 1 of them.',
         },
       },
@@ -282,6 +283,7 @@
         q: 'How many select lines does a 32-to-1 multiplexer need?',
         answer: 5,
         tolerance: 0,
+        calc: 'log(32)/log(2)',
         explain: '2⁵ = 32, so **5** select lines can name all 32 inputs.',
       },
       {
@@ -302,6 +304,7 @@
         q: 'How many 4-to-1 multiplexers are needed to build a 16-to-1 multiplexer as a two-level tree?',
         answer: 5,
         tolerance: 0,
+        calc: '16/4+1',
         explain: 'Four 4-to-1 muxes reduce 16 inputs to 4 signals (using S₁S₀); one more 4-to-1 mux controlled by S₃S₂ picks the final output: 4 + 1 = **5**.',
       },
       {

@@ -9,6 +9,8 @@
   const bin = F.bin;
   const code = (s) => '`' + s + '`';
   const LET = 'ABCD';
+  /** Calculator step for the flip-flops N states need: log₂ N, rounded up. */
+  const log2Step = (N) => ({ expr: 'log(' + N + ')/log(2)', label: 'Flip-flops: log₂ ' + N + ', rounded up', round: 'up' });
 
   /* ------------------------------------------------------------ tracing a state table */
   EL.exercise({
@@ -185,6 +187,7 @@
           type: 'numeric',
           q: 'What is the largest number of states a state register of **' + n + '** flip-flops can hold?',
           answer: 1 << n, tolerance: 0,
+          calc: EL.calc.expr`2^${n}`,
           hint: 'Each flip-flop doubles the number of codes.',
           solution: ['n flip-flops give $2^{n}$ different codes.', '$2^{' + n + '}$ = **' + (1 << n) + '** states.'],
         };
@@ -197,6 +200,7 @@
           type: 'numeric',
           q: 'A controller has **' + N + '** states and uses a binary state code. How many flip-flops does it need at least?',
           answer: n, tolerance: 0,
+          calc: log2Step(N),
           hint: 'Find the smallest n with 2ⁿ ≥ N.',
           solution: ['$2^{' + (n - 1) + '} = ' + (1 << (n - 1)) + '$ is too small' + ', $2^{' + n + '} = ' + (1 << n) + ' \\ge ' + N + '$.', 'So **' + n + '** flip-flops.'],
         };
@@ -206,6 +210,7 @@
           type: 'numeric',
           q: 'A machine with **' + N + '** states uses the smallest possible number of flip-flops. How many state codes are left unused?',
           answer: (1 << n) - N, tolerance: 0,
+          calc: [log2Step(N), EL.calc.expr`2^${n}-${N}`],
           hint: 'First find the number of flip-flops, then count all their codes.',
           solution: ['It needs ' + n + ' flip-flops, which have $2^{' + n + '} = ' + (1 << n) + '$ codes.', (1 << n) + ' − ' + N + ' = **' + ((1 << n) - N) + '** unused codes. They can be don’t-cares in the next-state logic.'],
         };
@@ -214,6 +219,7 @@
         type: 'numeric',
         q: 'A designer gives a **' + N + '**-state controller one flip-flop per state. How many flip-flops is that **more** than the minimum with a binary code?',
         answer: N - n, tolerance: 0,
+        calc: [log2Step(N), EL.calc.expr`${N}-${n}`],
         hint: 'One per state is N flip-flops; the binary minimum is the smallest n with 2ⁿ ≥ N.',
         solution: ['One flip-flop per state: ' + N + ' flip-flops. Binary: ' + n + ' flip-flops.', N + ' − ' + n + ' = **' + (N - n) + '** more. In return the next-state and output logic becomes very simple.'],
       };

@@ -27,6 +27,7 @@
         q: 'Convert the unsigned binary number ' + code(nib(n, 8)) + '₂ to decimal.',
         answer: n,
         tolerance: 1e-6,
+        calc: { base: 'bin', value: nib(n, 8), to: 'dec' },
         hint: 'Write the place values 128, 64, 32, 16, 8, 4, 2, 1 above the bits and add those that sit over a 1.',
         solution: [
           'Place values of the 1 bits: ' + parts.join(', ') + '.',
@@ -55,6 +56,7 @@
         type: 'text',
         q: 'Write the decimal number **' + n + '** in binary (spaces between groups of four bits are allowed).',
         answer: DL.binAnswers(n, 8),
+        calc: { base: 'dec', value: String(n), to: 'bin' },
         hint: 'Keep dividing by 2. Each remainder is one bit, starting with the least significant bit.',
         solution: ladder.concat(['Read the remainders from the bottom up: **' + nib(n, Math.ceil(n.toString(2).length / 4) * 4) + '**₂']),
       };
@@ -78,6 +80,7 @@
           type: 'text',
           q: 'Convert ' + code('0x' + hx) + ' to binary.',
           answer: DL.binAnswers(n, digits * 4),
+          calc: { base: 'hex', value: hx, to: 'bin' },
           hint: 'Replace every hex digit by its 4-bit pattern (8 4 2 1).',
           solution: ['One nibble per hex digit: ' + map.join(', ') + '.', 'Result: **' + nib(n, digits * 4) + '**₂'],
         };
@@ -86,6 +89,7 @@
         type: 'text',
         q: 'Convert ' + code(nib(n, digits * 4)) + '₂ to hexadecimal.',
         answer: DL.hexAnswers(n, digits),
+        calc: { base: 'bin', value: nib(n, digits * 4), to: 'hex' },
         hint: 'Split the bits into groups of four from the right and convert each group to one hex digit.',
         solution: ['Groups of four bits: ' + map.map((s) => s.split(' → ').reverse().join(' → ')).join(', ') + '.', 'Result: **0x' + hx + '**'],
       };
@@ -113,6 +117,7 @@
           q: 'What is ' + code('0x' + hx) + ' in decimal?',
           answer: n,
           tolerance: 1e-6,
+          calc: { base: 'hex', value: hx, to: 'dec' },
           hint: 'The place values of hex digits are 1, 16, 256, 4096 … (A = 10 … F = 15).',
           solution: [
             'Digit values: ' + hx.split('').map((d) => d + ' = ' + parseInt(d, 16)).join(', ') + '.',
@@ -131,6 +136,7 @@
         type: 'text',
         q: 'Write the decimal number **' + n + '** in hexadecimal.',
         answer: DL.hexAnswers(n),
+        calc: { base: 'dec', value: String(n), to: 'hex' },
         hint: 'Divide by 16 repeatedly; each remainder (0–15) is one hex digit, least significant first.',
         solution: ladder.concat(['Read the digits from the bottom up: **0x' + n.toString(16).toUpperCase() + '**']),
       };
@@ -161,6 +167,9 @@
         q: 'The 8-bit pattern ' + code(nib(u, 8)) + ' holds a signed number in two’s complement. What is its decimal value?',
         answer: v,
         tolerance: 1e-6,
+        calc: neg
+          ? [{ base: 'bin', value: nib(u, 8), to: 'dec', label: 'Read the pattern as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }]
+          : { base: 'bin', value: nib(u, 8), to: 'dec' },
         hint: 'In two’s complement the MSB has the place value −128 (for 8 bits); all other bits are positive.',
         solution: sol,
       };
@@ -182,6 +191,7 @@
         type: 'text',
         q: 'Write **−' + x + '** as an 8-bit two’s complement number.',
         answer: DL.binAnswers(u, 8),
+        calc: [{ expr: EL.calc.expr`256-${x}`, label: '2⁸ − ' + x + ': the pattern read as unsigned' }, { base: 'dec', value: String(u), to: 'bin' }],
         hint: 'Start from +' + x + ' in 8 bits, flip every bit, then add 1.',
         solution: [
           '+' + x + ' = ' + nib(x, 8),
@@ -545,6 +555,7 @@
         answer: r(ans),
         unit: 'V',
         tolerance: 0.01,
+        calc: high ? EL.calc.expr`${VOH}-${fam.VIH}` : EL.calc.expr`${fam.VIL}-${VOL}`,
         hint: high ? 'High level: the worst output high minus the smallest input voltage still accepted as high.' : 'Low level: the largest input voltage still accepted as low minus the worst output low.',
         solution: high
           ? ['$NM_H = V_{OH} - V_{IH}$', '= ' + VOH + ' V − ' + fam.VIH + ' V = **' + r(ans) + ' V**']

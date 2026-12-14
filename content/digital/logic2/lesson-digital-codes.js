@@ -108,6 +108,7 @@
           q: 'How many of the 16 possible 4-bit patterns are **not** used as BCD digits?',
           answer: 6,
           tolerance: 0,
+          calc: '2^4-10',
           explain: 'BCD uses 0000 … 1001 for the digits 0 … 9, so 16 − 10 = **6** patterns (1010 … 1111) are invalid.',
         },
       },

@@ -389,6 +389,7 @@
         answer: 1.7,
         unit: 'ns',
         tolerance: 0.02,
+        calc: '1.2+2-1.5',
         explain: '$B\\,C\\,D$ switches off after 1.5 ns; $A\\overline{C}$ switches on after $1.2 + 2.0 = 3.2$ ns. Between them both are 0: $3.2 - 1.5 = 1.7$ ns.',
       },
       {

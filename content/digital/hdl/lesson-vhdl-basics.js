@@ -649,6 +649,7 @@ endmodule`;
         q: 'What is `to_integer(signed(v))` for `v = "11110110"`?',
         answer: -10,
         tolerance: 0,
+        calc: [{ base: 'bin', value: '11110110', to: 'dec', label: 'Unsigned value of the bits' }, { expr: 'Ans-256', label: 'The top bit is 1, so subtract 2⁸ = 256' }],
         explain: 'As unsigned the bits are 246; as signed the top bit counts −128 instead of +128: 246 − 256 = **−10**.',
       },
       {

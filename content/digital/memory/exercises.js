@@ -12,6 +12,8 @@
   const W = (n) => M.words(n);
   /** 'A' or 'An' in front of a number word: an 8K…, an 11…, an 18… */
   const an = (s) => (/^(8|11|18)/.test(String(s)) ? 'An ' : 'A ');
+  /** A power-of-two word count as calculator text the way it is written: 128K → 128*1024, 4M → 4*1024^2. */
+  const wordsCalc = (n) => (n >= 2 ** 20 && n % 2 ** 20 === 0 ? n / 2 ** 20 + '*1024^2' : n >= 1024 && n % 1024 === 0 ? n / 1024 + '*1024' : String(n));
 
   /* --------------------------------------------------------- capacity and address lines */
   EL.exercise({
@@ -31,6 +33,7 @@
           q: 'How many address lines does a **' + W(2 ** k) + ' × ' + n + '** memory need?',
           answer: k,
           tolerance: 0,
+          calc: 'log(' + wordsCalc(2 ** k) + ')/log(2)',
           hint: 'Write the number of words as a power of two (K = 2¹⁰, M = 2²⁰). The word width does not matter.',
           solution: [
             W(2 ** k) + ' words = ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' = ' + pow2(k) + ' words.',
@@ -50,6 +53,7 @@
           q: 'A memory chip has **' + k + '** address lines and **' + n + '** data line' + (n > 1 ? 's' : '') + '. What is its capacity in ' + unit + ' (1 ' + unit + ' = ' + (inM ? '2²⁰' : '1024') + ' bits)?',
           answer: ans,
           tolerance: 0,
+          calc: '2^' + k + '*' + n + '/' + (inM ? '1024^2' : '1024'),
           hint: 'Capacity = 2ᵏ words × n bits.',
           solution: [
             pow2(k) + ' = ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' words of ' + n + ' bit' + (n > 1 ? 's' : '') + ' = ' + bits.toLocaleString('en-US').replace(/,/g, ' ') + ' bits.',
@@ -67,6 +71,7 @@
         q: an(cap) + cap + ' memory chip has ' + n + ' data lines. How many address lines does it have?',
         answer: k,
         tolerance: 0,
+        calc: 'log(' + wordsCalc(bits) + '/' + n + ')/log(2)',
         hint: 'Words = capacity / word width. Then write the words as a power of two.',
         solution: [
           cap + ' = ' + bits.toLocaleString('en-US').replace(/,/g, ' ') + ' bits; with ' + n + '-bit words that is ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' = ' + pow2(k) + ' words.',
@@ -102,6 +107,7 @@
             q: head + ' The extra high address bits go to a decoder that drives the chip-select inputs. How many inputs does that decoder have?',
             answer: m,
             tolerance: 0,
+            calc: [{ expr: N + '/' + Nc, label: 'Rows of chips' }, { expr: 'log(Ans)/log(2)', label: 'Decoder inputs: log₂ of the rows' }],
             hint: 'How many rows of chips are there? The decoder needs one output per row.',
             solution: [
               'Rows of chips (depth): ' + W(N) + ' / ' + W(Nc) + ' = ' + 2 ** m + '.',
@@ -114,6 +120,7 @@
           q: head + ' How many chips are needed?',
           answer: chips,
           tolerance: 0,
+          calc: '(' + n + '/' + nc + ')*(' + N + '/' + Nc + ')',
           hint: 'Chips side by side for the word width, rows of chips for the number of words.',
           solution: [
             'Width: ' + n + ' / ' + nc + ' = ' + w + ' chip' + (w > 1 ? 's' : '') + ' side by side in each row.',
@@ -166,6 +173,7 @@
         q: head + ' Which chip (0–' + (nChips - 1) + ') answers address ' + code(M.hex(addr, 4) + 'h') + '?',
         answer: i,
         tolerance: 0,
+        calc: [{ base: 'hex', value: M.hex(addr, 4), to: 'dec' }, { expr: (base ? '(Ans-' + base + ')' : 'Ans') + '/' + size, label: 'Minus the base address, divided by the chip size, rounded down', round: 'down' }],
         hint: 'Subtract the base address and divide by the size of one chip.',
         solution: [
           M.hex(addr, 4) + 'h − ' + M.hex(base, 4) + 'h = ' + M.hex(addr - base, 4) + 'h = ' + (addr - base) + '.',
@@ -192,6 +200,13 @@
     { what: 'the 8-bit sine value for each of 32 phase steps', k: 5, n: 8, why: '32 steps need 5 address bits and each value has 8 bits' },
     { what: 'a 3-bit number converted to its 7-segment pattern', k: 3, n: 7, why: 'each of the 8 digits needs a word of 7 segment bits' },
   ];
+  /** The calculation behind each lookup ROM's word (gray is an XOR, which these keys cannot show). */
+  const ROMCALC = {
+    squares: (x) => x + '^2',
+    mult: (x) => (x >> 2) + '*' + (x & 3),
+    add: (x) => (x >> 2) + '+' + (x & 3),
+    triple: (x) => '3*' + x,
+  };
   EL.exercise({
     id: 'rom-contents-lookup',
     subcategory: 'memory',
@@ -208,6 +223,7 @@
           type: 'text',
           q: an(2 ** R.k) + 2 ** R.k + ' × ' + R.n + ' ROM ' + R.what + '. Which ' + R.n + '-bit word is stored at address ' + code(M.bin(x, R.k)) + '? Answer in binary.',
           answer: M.bitAnswers(M.bin(v, R.n)),
+          calc: R.name === 'gray' ? undefined : (ROMCALC[R.name] ? [{ expr: ROMCALC[R.name](x), label: 'The function of the address' }] : []).concat([{ base: 'dec', value: String(v), to: 'bin' }]),
           placeholder: 'e.g. ' + '0'.repeat(R.n),
           hint: 'Read the address as the input of the function, work out the result and write it with ' + R.n + ' bits.',
           solution: [
@@ -222,6 +238,7 @@
         q: 'A ROM must provide ' + s.what + '. How many bits of storage does the smallest such ROM have?',
         answer: 2 ** s.k * s.n,
         tolerance: 0,
+        calc: '2^' + s.k + '*' + s.n,
         hint: 'Address bits = number of input bits; word width = number of output bits; size = 2ᵏ × n.',
         solution: [
           'The ROM needs ' + s.k + ' address bits (' + 2 ** s.k + ' words) and ' + s.n + ' output bits: ' + s.why + '.',
@@ -257,12 +274,14 @@
         useOE ? 'Data valid at max(' + tAA + ', ' + t1 + ' + ' + tOE + ') = ' + tValid + ' ns' + (t1 + tOE > tAA ? ' — the output-enable path is slower here.' : '.') : 'Data valid ' + tAA + ' ns after the address.',
         'Latch no earlier than ' + tValid + ' + ' + tsu + ' = ' + (tValid + tsu) + ' ns: ' + (tValid + tsu) + ' / ' + fmtN(T) + ' = ' + fmtN((tValid + tsu) / T) + ' → ' + p + ' clock period' + (p > 1 ? 's' : '') + ' (' + fmtN(p * T) + ' ns, margin ' + fmtN(p * T - tValid - tsu) + ' ns).',
       ];
+      const periodsStep = { expr: '(' + tValid + '+' + tsu + ')/(1000/' + f + ')', label: 'Clock periods needed: (t_valid + t_su) / T, with T = 1000 / f in ns', round: 'up' };
       if (rng.bool(0.6)) {
         return {
           type: 'numeric',
           q: head + ' What is the smallest number of wait states w?',
           answer: p - 1,
           tolerance: 0,
+          calc: [periodsStep, { expr: p + '-1', label: 'Wait states: one period less' }],
           hint: 'The latching edge must come at least t_valid + t_su after the address. Round the number of clock periods up.',
           solution: steps.concat(['1 + w = ' + p + ' → **w = ' + (p - 1) + '**.']),
         };
@@ -273,6 +292,7 @@
         answer: p * T,
         unit: 'ns',
         tolerance: 0.001,
+        calc: [periodsStep, { expr: p + '*1000/' + f, label: p + ' periods of T = 1000 / ' + f + ' ns' }],
         hint: 'Find the smallest whole number of clock periods that covers t_valid + t_su.',
         solution: steps.concat(['So it latches at **' + fmtN(p * T) + ' ns** (' + p + ' × ' + fmtN(T) + ' ns).']),
       };
@@ -301,6 +321,7 @@
           answer: tREFI,
           unit: 'µs',
           tolerance: 0.01,
+          calc: tret + 'e-3/' + rows,
           hint: 'Divide the retention time by the number of refresh commands.',
           solution: [tret + ' ms / ' + rows + ' = ' + (tret * 1000) + ' µs / ' + rows + ' = **' + fmtN(tREFI) + ' µs**.'],
         };
@@ -312,6 +333,7 @@
           q: head + ' How many refresh commands per second does the memory controller send?',
           answer: rate,
           tolerance: 0.001,
+          calc: rows + '/' + tret + 'e-3',
           hint: 'All rows once per retention time.',
           solution: [rows + ' commands every ' + tret + ' ms = ' + rows + ' / ' + tret / 1000 + ' s = **' + rate.toLocaleString('en-US').replace(/,/g, ' ') + '** per second.'],
         };
@@ -323,6 +345,7 @@
         q: head + ' Each refresh command keeps the chip busy for **' + tRFC + ' ns**. What percentage of the time is the DRAM busy refreshing? (Answer in %.)',
         answer: ov,
         tolerance: 0.02,
+        calc: [{ expr: tret + 'e-3/' + rows, label: 'Interval between refresh commands' }, { expr: '100*' + tRFC + 'e-9/Ans', label: 'Busy fraction, in %' }],
         hint: 'First find the interval between refresh commands, then divide the busy time by it.',
         solution: [
           'Interval: ' + tret + ' ms / ' + rows + ' = ' + fmtN(tREFI) + ' µs = ' + fmtN(tREFI * 1000) + ' ns.',
@@ -357,6 +380,7 @@
           answer: dV,
           unit: 'mV',
           tolerance: 0.02,
+          calc: EL.calc.expr`(${Vc}-${VDD}/2)*${Cs}/(${Cs}+${Cbl})`,
           hint: 'ΔV = (V_cell − V_DD/2) · C_s / (C_s + C_BL).',
           solution: [
             'Precharge level: ' + VDD + ' / 2 = ' + fmtN(VDD / 2) + ' V; ratio ' + Cs + ' / (' + Cs + ' + ' + Cbl + ') = ' + Cs + ' / ' + (Cs + Cbl) + ' = ' + (Cs / (Cs + Cbl)).toFixed(4) + '.',
@@ -373,6 +397,7 @@
         answer: CsMin,
         unit: 'fF',
         tolerance: 0.02,
+        calc: EL.calc.expr`${need * 1e-3}*${Cbl * 1e-15}/(${VDD}/2-${need * 1e-3})`,
         hint: 'Solve ΔV = (V_DD/2) · C_s / (C_s + C_BL) for C_s.',
         solution: [
           'Need ' + fmtN(half) + ' V × C_s / (C_s + ' + Cbl + ' fF) ≥ ' + need / 1000 + ' V.',
@@ -410,6 +435,7 @@
         q: head + ' How many ' + ask[0] + '?',
         answer: ask[1],
         tolerance: 0,
+        calc: { row: 'log(' + 2 ** rb + ')/log(2)', col: 'log(' + cols + '/' + w + ')/log(2)', total: 'log(' + wordsCalc(2 ** c) + '/' + w + ')/log(2)' }[kind],
         hint: 'The row decoder selects one of the rows; the column multiplexer selects one word out of the row.',
         solution: steps,
       };

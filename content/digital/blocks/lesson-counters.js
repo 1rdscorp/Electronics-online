@@ -193,6 +193,7 @@
           q: 'How many flip-flops does a modulo-12 counter need?',
           answer: 4,
           tolerance: 0,
+          calc: { expr: 'log(12)/log(2)', label: 'log₂ 12, rounded up', round: 'up' },
           explain: '2³ = 8 < 12 ≤ 16 = 2⁴, so **4** flip-flops are needed (4 of the 16 states are unused).',
         },
       },
@@ -312,6 +313,7 @@
         answer: 125,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: '1000/2^3',
         explain: 'Q₂ is the third stage: f / 2³ = 1000 Hz / 8 = **125 Hz**.',
       },
       {

@@ -198,6 +198,7 @@
           q: 'What is the largest value a signed Q8.8 number (16 bits) can hold?',
           answer: 127.99609375,
           tolerance: 0.0001,
+          calc: '2^7-2^(-8)',
           explain: R`$2^{m-1} - 2^{-n} = 2^7 - 2^{-8} = 128 - 0.00390625 = $ **127.99609375**: the bit pattern $0111\,1111.1111\,1111_2$.`,
         },
       },
@@ -295,6 +296,7 @@
           q: 'In single precision, what is the gap (one ULP) between 1024 and the next larger float?',
           answer: 0.0001220703125,
           tolerance: 0.002,
+          calc: '2^(10-23)',
           explain: R`$1024 = 2^{10}$, so $e = 10$ and $\text{ULP} = 2^{10 - 23} = 2^{-13} \approx$ **0.000122**. Floats near 1024 are about a thousand times further apart than floats near 1.`,
         },
       },
@@ -357,6 +359,7 @@
         q: R`What is the decimal value of $0.101_2$?`,
         answer: 0.625,
         tolerance: 0,
+        calc: '2^(-1)+2^(-3)',
         explain: R`$0.101_2 = 1 \cdot 2^{-1} + 0 \cdot 2^{-2} + 1 \cdot 2^{-3} = 0.5 + 0.125 =$ **0.625**.`,
       },
       {
@@ -378,6 +381,7 @@
         q: 'In Q4.4 with **saturating** arithmetic, what is 6.5 + 3?',
         choices: ['7.9375', '9.5', '−6.5', '−8'],
         answer: 0,
+        calc: '2^3-2^(-4)',
         explain: 'The true sum 9.5 is above the largest Q4.4 value, so a saturating adder clamps it to **7.9375**. A plain wrap-around adder would give 9.5 − 16 = −6.5.',
       },
       {
@@ -396,6 +400,7 @@
         q: 'What is the stored exponent field E (in decimal) of the number 8.0 in IEEE 754 single precision?',
         answer: 130,
         tolerance: 0,
+        calc: '3+127',
         explain: R`$8 = 1.0 \times 2^3$, so $e = 3$ and $E = 3 + 127 =$ **130** $= 1000\,0010_2$. The whole pattern is hex 41000000.`,
       },
       {

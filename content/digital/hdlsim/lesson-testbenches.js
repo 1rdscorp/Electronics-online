@@ -261,6 +261,7 @@ end`;
           answer: 30,
           tolerance: 0,
           unit: 'ns',
+          calc: { expr: '3*10', label: '3 time units of 10 ns' },
           explain: 'One unit is 10 ns, so #3 waits 3 × 10 ns = **30 ns**.',
         },
       },
@@ -495,6 +496,7 @@ end`;
         answer: 125,
         tolerance: 0.001,
         unit: 'MHz',
+        calc: { expr: '1/(2*4e-9)', label: 'f = 1 / T with T = 2 × 4 ns' },
         explain: 'The clock toggles every 4 ns, so T = 2 × 4 ns = 8 ns and f = 1 / 8 ns = **125 MHz**.',
       },
       {
@@ -521,6 +523,7 @@ end`;
         answer: 81.92,
         tolerance: 0.001,
         unit: 'µs',
+        calc: { expr: '2^12*20e-9', label: '$2^{12}$ vectors × 20 ns' },
         explain: '$2^{12} = 4096$ vectors × 20 ns = 81 920 ns = **81.92 µs**.',
       },
       {

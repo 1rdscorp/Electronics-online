@@ -370,6 +370,7 @@
         q: 'An indexed instruction has address field A = 40 and its index register holds 12 (both decimal). What is the effective address, in decimal?',
         answer: 52,
         tolerance: 0,
+        calc: '40+12',
         explain: 'EA = A + R = 40 + 12 = 52.',
       },
       {

@@ -169,6 +169,7 @@
           q: 'A T flip-flop with $T = 1$ is clocked by a 10 kHz square wave. What is the frequency of its output Q?',
           choices: ['5 kHz', '10 kHz', '20 kHz', '2.5 kHz'],
           answer: 0,
+          calc: '10e3/2',
           explain: 'Q toggles once per rising edge, so it takes **two** clock periods for Q to go through one full cycle: 10 kHz / 2 = **5 kHz**.',
         },
       },
@@ -313,6 +314,7 @@
         answer: 200e6,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: '1/(0.5e-9+3.5e-9+1e-9)',
         explain: 'T ≥ 0.5 + 3.5 + 1 = 5 ns, so $f_{max}$ = 1 / 5 ns = **200 MHz**.',
       },
       {

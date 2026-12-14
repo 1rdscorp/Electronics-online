@@ -283,6 +283,7 @@
           q: R`An SRAM has $t_{AA}$ = 55 ns. A processor with a 40 MHz clock latches the data a whole number of clock periods after it puts out the address and needs 5 ns of set-up time. What is the smallest number of clock periods between address and latching edge?`,
           answer: 3,
           tolerance: 0,
+          calc: [{ expr: '1000/40', label: 'Clock period T in ns' }, { expr: '(55+5)/Ans', label: 'Periods needed: ($t_{AA}$ + set-up) / T', round: 'up' }],
           explain: R`$T$ = 1/40 MHz = 25 ns. The data must be valid 5 ns before the edge: $t_s \ge 55 + 5 = 60$ ns. Two periods (50 ns) are too few, **3** periods (75 ns) leave 15 ns of margin.`,
         },
       },
@@ -416,6 +417,7 @@
         q: 'How many address lines does a 128K × 32 memory need?',
         answer: 17,
         tolerance: 0,
+        calc: 'log(128*1024)/log(2)',
         explain: R`128K = $2^7 \times 2^{10} = 2^{17}$ words, so **17** address lines. (The 32 is the word width: it sets the number of data lines, not address lines.)`,
       },
       {
@@ -423,6 +425,7 @@
         q: 'A memory chip has 12 address lines and 16 data lines. What is its capacity in Kbit (1 Kbit = 1024 bits)?',
         answer: 64,
         tolerance: 0,
+        calc: '2^12*16/1024',
         explain: R`$2^{12} = 4096$ words × 16 bits = 65 536 bits = 65 536 / 1024 = **64 Kbit** (or 8 KB).`,
       },
       {
@@ -462,6 +465,7 @@
         q: 'How many 16K × 4 chips are needed to build a 64K × 16 memory?',
         answer: 16,
         tolerance: 0,
+        calc: '(16/4)*(64/16)',
         explain: R`Width: 16 / 4 = 4 chips side by side. Depth: 64K / 16K = 4 rows. $4 \times 4$ = **16** chips (with a 2-to-4 decoder selecting the row).`,
       },
       {

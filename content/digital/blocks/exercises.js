@@ -62,6 +62,7 @@
           q: 'How many select lines does a multiplexer with **' + N + '** data inputs need?',
           answer: n,
           tolerance: 0,
+          calc: { expr: 'log(' + N + ')/log(2)', round: 'up' },
           hint: 'n select lines can name 2ⁿ inputs.',
           solution: [
             'We need the smallest n with 2ⁿ ≥ ' + N + '.',
@@ -75,6 +76,7 @@
         q: 'A decoder has **' + n + '** input lines. How many output lines does it have?',
         answer: 1 << n,
         tolerance: 0,
+        calc: EL.calc.expr`2^${n}`,
         hint: 'One output for every possible input code.',
         solution: ['An n-to-2ⁿ decoder has one output per input code.', '2^' + n + ' = **' + (1 << n) + '** outputs.'],
       };
@@ -137,6 +139,7 @@
         type: 'text',
         q: 'A priority encoder with ' + N + ' inputs gives the **highest-numbered** active input the highest priority. Its inputs are ' + iNames + ' = ' + code(bin(pattern, N)) + ' (active-high). What are its outputs ' + aNames + '? Answer with ' + n + ' bits.',
         answer: bitAnswers(bin(top, n)),
+        calc: { base: 'dec', value: String(top), to: 'bin', label: 'The number of the highest active input, in binary' },
         hint: 'Find the leftmost 1 in the input pattern and write its index in binary.',
         solution: [
           'Active inputs: ' + active.map((i) => 'I' + sub(i)).join(', ') + '.',
@@ -217,6 +220,7 @@
         type: 'text',
         q: 'A 4-bit ripple-carry adder adds A = ' + code(bin(A, 4)) + ' and B = ' + code(bin(B, 4)) + ' with C' + sub(0) + ' = 0. Write the 5-bit result C' + sub(4) + 'S' + sub(3) + 'S' + sub(2) + 'S' + sub(1) + 'S' + sub(0) + '.',
         answer: bitAnswers(r),
+        calc: [{ expr: EL.calc.expr`${A}+${B}`, label: 'Check: add the numbers in decimal' }, { base: 'dec', value: String(t), to: 'bin' }],
         hint: 'Add column by column from the right, carrying 1 whenever a column adds up to 2 or 3.',
         solution: [
           'Carries from the right: C' + sub(1) + ' = ' + carries[0] + ', C' + sub(2) + ' = ' + carries[1] + ', C' + sub(3) + ' = ' + carries[2] + ', C' + sub(4) + ' = ' + carries[3] + '.',
@@ -243,6 +247,10 @@
         type: 'text',
         q: 'A 4-bit adder-subtractor with SUB = 1 computes A − B for A = ' + code(bin(A, 4)) + ' and B = ' + code(bin(B, 4)) + '. What are the four result bits S' + sub(3) + 'S' + sub(2) + 'S' + sub(1) + 'S' + sub(0) + '?',
         answer: bitAnswers(bin(res, 4)),
+        calc: [
+          A >= B ? { expr: EL.calc.expr`${A}-${B}`, label: 'Check: subtract in decimal' } : { expr: EL.calc.expr`${A}-${B}+16`, label: 'Check: A − B is negative, so add 2⁴ = 16 for the 4-bit pattern' },
+          { base: 'dec', value: String(res), to: 'bin' },
+        ],
         hint: 'Invert every bit of B, add it to A, and add 1 through the carry-in.',
         solution: [
           'B̄ = ' + bin(nb, 4) + ', and C' + sub(0) + ' = 1.',
@@ -362,6 +370,13 @@
         q: 'A ' + kind + ' ' + (up ? 'up' : 'down') + '-counter (it cycles through ' + mod + ' states, 0 to ' + (mod - 1) + ') holds the value ' + start + '. What is its value (in decimal) after ' + n + ' more clock pulses?',
         answer: end,
         tolerance: 0,
+        calc: (() => {
+          const raw = up ? start + n : start - n;
+          const W = Math.abs(raw - end) / mod; // whole cycles to take away (up) or add (down)
+          const first = { expr: up ? EL.calc.expr`${start}+${n}` : EL.calc.expr`${start}-${n}`, label: up ? 'Count on without wrapping' : 'Count down without wrapping' };
+          if (!W) return [first];
+          return [first, up ? { expr: EL.calc.expr`Ans-${W}*${mod}`, label: 'Take away ' + W + ' whole cycle' + (W > 1 ? 's' : '') + ' of ' + mod } : { expr: EL.calc.expr`Ans+${W}*${mod}`, label: 'Add ' + W + ' whole cycle' + (W > 1 ? 's' : '') + ' of ' + mod }];
+        })(),
         hint: 'Every ' + mod + ' pulses the counter is back where it started, so only the remainder of ' + n + ' ÷ ' + mod + ' matters.',
         solution: [
           n + ' = ' + Math.floor(n / mod) + ' × ' + mod + ' + ' + (n % mod) + ', so the full cycles change nothing and ' + (n % mod) + ' steps remain.',
@@ -387,6 +402,7 @@
         q: 'What is the smallest number of flip-flops needed to build a **modulo-' + N + '** counter?',
         answer: n,
         tolerance: 0,
+        calc: { expr: 'log(' + N + ')/log(2)', round: 'up' },
         hint: 'n flip-flops give 2ⁿ different states; you need at least N of them.',
         solution: [
           'Find the smallest n with 2ⁿ ≥ ' + N + '.',
@@ -414,6 +430,7 @@
         answer: out,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: EL.calc.expr`${f}/2^${k + 1}`,
         hint: 'Each stage halves the frequency: Q₀ = f/2, Q₁ = f/4, …',
         solution: ['Q' + sub(k) + ' is stage number ' + (k + 1) + ', so it divides by 2^' + (k + 1) + ' = ' + div + '.', 'f = ' + fmt(f, 'Hz') + ' / ' + div + ' = **' + fmt(out, 'Hz') + '**.'],
       };
@@ -433,10 +450,11 @@
       const total = n * t;
       return {
         type: 'numeric',
-        q: 'An ' + n + '-bit ripple counter uses flip-flops with a clock-to-Q delay of ' + fmt(t, 's') + '. What is the worst-case time after a clock edge until all outputs are correct?',
+        q: (n === 8 ? 'An ' : 'A ') + n + '-bit ripple counter uses flip-flops with a clock-to-Q delay of ' + fmt(t, 's') + '. What is the worst-case time after a clock edge until all outputs are correct?',
         answer: total,
         unit: 's',
         tolerance: 0.01,
+        calc: EL.calc.expr`${n}*${t}`,
         hint: 'In the worst case (for example …0111 → …1000 or all ones → all zeros) the change has to pass every flip-flop one after the other.',
         solution: ['The change ripples through all ' + n + ' flip-flops, each adding ' + fmt(t, 's') + '.', n + ' × ' + fmt(t, 's') + ' = **' + fmt(total, 's') + '**.'],
       };

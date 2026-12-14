@@ -179,6 +179,7 @@
           q: 'In a ripple-carry adder each full adder passes a carry on after 2 gate delays. How many gate delays does the carry need, in the worst case, to travel through a 16-bit adder?',
           answer: 32,
           tolerance: 0,
+          calc: '16*2',
           explain: 'The carry may have to pass all 16 stages, 2 gate delays each: 16 × 2 = **32** gate delays. Doubling the width doubles the delay — the reason fast adders exist.',
         },
       },
@@ -317,6 +318,7 @@
         q: 'What is the 4-bit sum $S_3S_2S_1S_0$ of $0110 + 0111$, written as a decimal number? (Ignore the carry-out, which is 0 here.)',
         answer: 13,
         tolerance: 0,
+        calc: '6+7',
         explain: '6 + 7 = 13 = 1101₂, which fits in 4 bits, so the carry-out is 0 and the sum bits read **13**.',
       },
       {

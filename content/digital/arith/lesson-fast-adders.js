@@ -324,6 +324,7 @@
           q: R`A 16-bit adder is built from four 4-bit CLA blocks, with the carry rippling from block to block. The carry out of block 0, $c_4$, is ready after 3 τ, and each further block passes the carry on in 2 τ. After how many gate delays is $c_{16}$ ready?`,
           answer: 9,
           tolerance: 0,
+          calc: '3+2*(4-1)',
           explain: R`$c_4$ at 3 τ, $c_8$ at 5 τ, $c_{12}$ at 7 τ, $c_{16}$ at **9 τ**. A 16-bit ripple-carry adder needs 32 τ for its carry-out.`,
         },
       },
@@ -471,6 +472,7 @@
         q: 'Each full adder of a 64-bit ripple-carry adder passes a carry on in 2 gate delays. Roughly how many gate delays does a carry need to cross all 64 bits?',
         answer: 128,
         tolerance: 0.02,
+        calc: '64*2',
         explain: '64 × 2 = **128** gate delays. A lookahead tree of 4-bit units finishes a 64-bit addition in about 12 gate delays.',
       },
       {
@@ -501,6 +503,7 @@
         q: 'How many AND gates does an 8 × 8-bit array multiplier need to form all its partial-product bits?',
         answer: 64,
         tolerance: 0,
+        calc: '8*8',
         explain: 'Every pair of bits $a_i b_j$ needs one AND gate: 8 × 8 = **64**. The partial products are then added by 8 × 7 = 56 full adders.',
       },
       {

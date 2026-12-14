@@ -199,6 +199,7 @@
           q: 'A register file holds 32 registers of 64 bits with two read ports and one write port. How many address bits does the control word need for the three ports together?',
           answer: 15,
           tolerance: 0,
+          calc: '3*log(32)/log(2)',
           explain: '32 registers need 5 address bits ($2^5 = 32$). Each port has its own address: SA, SB and DST, so $3 \\times 5 = 15$ bits. The register width (64) does not matter.',
         },
       },
@@ -448,6 +449,7 @@
         q: 'The ALU adds 1001 0000 and 1011 0000. What is the 8-bit result F as an unsigned decimal number?',
         answer: 64,
         tolerance: 0,
+        calc: [{ expr: '144+176', label: '1001 0000 = 144 and 1011 0000 = 176' }, { expr: 'Ans-256', label: 'Only 8 bits are kept: subtract 2⁸ = 256' }],
         explain: '144 + 176 = 320, which does not fit in 8 bits: F = 320 − 256 = **64** = 0100 0000, with C = 1. As signed numbers −112 + (−80) = −192, also out of range, so V = 1 as well.',
       },
       {
@@ -475,6 +477,7 @@
         q: 'How many 2-to-1 multiplexers does a barrel shifter for 32-bit words need (one per bit per stage)?',
         answer: 160,
         tolerance: 0,
+        calc: '32*log(32)/log(2)',
         explain: '$\\log_2 32 = 5$ stages of 32 multiplexers: $32 \\times 5 = 160$. It shifts by any amount from 0 to 31 in one pass through five multiplexers.',
       },
       {

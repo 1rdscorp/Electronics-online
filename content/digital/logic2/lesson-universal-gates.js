@@ -373,6 +373,7 @@
         q: 'A parity generator for a 16-bit word is built as a balanced tree of 2-input XOR gates. How many gate delays does the longest path have?',
         answer: 4,
         tolerance: 0,
+        calc: 'log(16)/log(2)',
         explain: 'Each level halves the number of signals: 16 → 8 → 4 → 2 → 1, so $\\log_2 16 = $ **4** levels (with 15 gates). A chain of the same 15 gates would take 15 gate delays.',
       },
       {

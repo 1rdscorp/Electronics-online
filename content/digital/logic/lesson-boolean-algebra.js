@@ -312,6 +312,7 @@
         q: 'A function of four variables is $F = A$. How many minterms does its canonical SOP contain?',
         answer: 8,
         tolerance: 1e-6,
+        calc: '2^3',
         explain: 'F = 1 in every row with A = 1. B, C and D are free, so there are $2^3 = 8$ such rows (minterms 8–15).',
       },
       { type: 'gen', exercise: 'boolean-evaluate' },

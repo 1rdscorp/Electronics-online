@@ -247,6 +247,7 @@
           answer: 1.1,
           unit: 'V',
           tolerance: 0.01,
+          calc: '1.5-0.4',
           explain: '$NM_L = V_{IL} - V_{OL} = 1.5 - 0.4 = $ **1.1 V**.',
         },
       },
@@ -338,6 +339,7 @@
         answer: 0.9,
         unit: 'V',
         tolerance: 0.01,
+        calc: '4.4-3.5',
         explain: '$NM_H = V_{OH} - V_{IH} = 4.4 - 3.5 = $ **0.9 V**.',
       },
       {
@@ -364,6 +366,7 @@
         answer: 6.9e-11,
         unit: 's',
         tolerance: 0.03,
+        calc: '0.69*4e3*25e-15',
         explain: '$0.69 \\times 4\\text{ kΩ} \\times 25\\text{ fF} = 0.69 \\times 100\\text{ ps} \\approx$ **69 ps**.',
       },
       { type: 'gen', exercise: 'cmos-noise-margin' },

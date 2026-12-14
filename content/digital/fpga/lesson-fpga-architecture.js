@@ -313,6 +313,7 @@
           answer: 8e9,
           unit: 'bit/s',
           tolerance: 0.01,
+          calc: { expr: '16*2*250e6', label: '16 pins × 2 bits per clock × 250 MHz' },
           explain: 'Each pin carries two bits per clock: $2 \\times 250\\text{ MHz} = 500$ Mbit/s. Sixteen pins carry $16 \\times 500 = 8000$ Mbit/s $= 8$ Gbit/s.',
         },
       },
@@ -570,6 +571,7 @@
         answer: 1.21,
         unit: 'ns',
         tolerance: 0.02,
+        calc: '0.25+24*0.04',
         explain: '$0.25 + 24 \\times 0.04 = 0.25 + 0.96 = 1.21$ ns.',
       },
       {
@@ -590,6 +592,7 @@
         answer: 100e6,
         unit: 'Hz',
         tolerance: 0.005,
+        calc: { expr: '50e6/2*36/9', label: '$f_{in} / N \\cdot M / O$' },
         explain: '$f_{PFD} = 50/2 = 25$ MHz, $f_{VCO} = 25 \\times 36 = 900$ MHz, $f_{out} = 900/9 = 100$ MHz.',
       },
       {
@@ -597,6 +600,7 @@
         q: 'How many 18 Kbit block RAMs (configurations 16K × 1 … 512 × 36) does a 2048 × 36 memory need?',
         answer: 4,
         tolerance: 0,
+        calc: { expr: '2048*36/(18*1024)', label: 'Bits needed / 18 Kbit per block', round: 'up' },
         explain: '512 × 36 needs 1 wide × 4 deep; 1K × 18 needs 2 × 2; 2K × 9 needs 4 × 1 — all **4** blocks. It holds $2048 \\times 36 = 73\\,728$ bits, exactly four full blocks of 18 432 bits.',
       },
       {

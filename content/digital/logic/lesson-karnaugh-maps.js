@@ -107,6 +107,7 @@
           q: 'In a 4-variable map a loop covers 4 cells. How many literals does its product term have?',
           answer: 2,
           tolerance: 1e-6,
+          calc: { expr: '4-log(4)/log(2)', label: '4 variables minus log₂ 4 = 2 that drop out' },
           explain: '$2^k = 4$ means $k = 2$ variables drop out; $4 - 2 = 2$ literals remain.',
         },
       },
@@ -234,6 +235,7 @@
         q: 'A loop of 8 cells in a 4-variable map produces a term with how many literals?',
         answer: 1,
         tolerance: 1e-6,
+        calc: { expr: '4-log(8)/log(2)', label: '4 variables minus log₂ 8 = 3 that drop out' },
         explain: '$8 = 2^3$, so three variables drop out: $4 - 3 = 1$ literal (for example just $A$).',
       },
       {

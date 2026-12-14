@@ -327,6 +327,7 @@
           q: 'How many clock cycles does the **four-state** processor need for $N_{in} = 100$, counted as above?',
           answer: 23,
           tolerance: 0,
+          calc: [{ expr: 'sqrt(100)', label: 'R = √100, rounded down', round: 'down' }, { expr: '2*10+3', label: '2R + 3 cycles' }],
           explain: '$\\lfloor\\sqrt{100}\\rfloor = 10$, so $2R + 3 = 23$ cycles. The two-state version needs $R + 2 = 12$.',
         },
       },
@@ -401,6 +402,7 @@
           q: 'A microprogrammed controller has a 10-bit CAR and microinstructions with a 48-bit control field, a 3-bit condition field and one 10-bit address field (increment-or-branch). How many bits does its control memory hold?',
           answer: 62464,
           tolerance: 0,
+          calc: '2^10*(48+3+10)',
           explain: 'Width $w = 48 + 3 + 10 = 61$ bits; $2^{10} = 1024$ words. $1024 \\times 61 = 62\\,464$ bits.',
         },
       },
@@ -462,6 +464,7 @@
         q: 'How many clock cycles does the **two-state** square-root processor take for $N_{in} = 200$?',
         answer: 16,
         tolerance: 0,
+        calc: [{ expr: 'sqrt(200)', label: 'R = √200, rounded down', round: 'down' }, { expr: '14+2', label: 'R + 2 cycles' }],
         explain: '$\\lfloor\\sqrt{200}\\rfloor = 14$ (14² = 196, 15² = 225), so $R + 2 = 16$ cycles. The four-state version needs $2 \\times 14 + 3 = 31$.',
       },
       {

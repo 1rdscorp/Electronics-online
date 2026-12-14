@@ -271,12 +271,14 @@
         q: 'The byte `1111 1000` is a two’s complement number. What is its decimal value?',
         answer: -8,
         tolerance: 1e-6,
+        calc: [{ base: 'bin', value: '11111000', to: 'dec', label: 'Read the byte as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }],
         explain: '−128 + 64 + 32 + 16 + 8 = **−8**. Check: invert → `0000 0111`, add 1 → `0000 1000` = 8.',
       },
       {
         type: 'text',
         q: 'Write **−20** as an 8-bit two’s complement number.',
         answer: ['11101100', '1110 1100', '0b11101100'],
+        calc: [{ expr: '256-20', label: '2⁸ − 20: the pattern read as unsigned' }, { base: 'dec', value: '236', to: 'bin' }],
         explain: '+20 = `0001 0100`; invert → `1110 1011`; add 1 → **`1110 1100`**. Check: −128 + 64 + 32 + 8 + 4 = −20.',
       },
       {
@@ -321,6 +323,7 @@
         q: 'The 4-bit two’s complement number `1010` is sign-extended to 8 bits. What decimal value does the 8-bit result have?',
         answer: -6,
         tolerance: 1e-6,
+        calc: [{ base: 'bin', value: '11111010', to: 'dec', label: 'Read the 8-bit result as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }],
         explain: '`1010` = −8 + 2 = −6. Sign extension copies the 1 into the new bits: `1111 1010` = −128 + 64 + 32 + 16 + 8 + 2 = **−6** — the value is unchanged, which is the whole point.',
       },
       { type: 'gen', exercise: 'twos-complement-value' },

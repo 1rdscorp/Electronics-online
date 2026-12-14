@@ -294,6 +294,7 @@
           q: 'A DRAM must refresh all of its rows within 64 ms and is refreshed in 8192 steps, evenly spread. How many microseconds apart are the refresh commands?',
           answer: 7.8125,
           tolerance: 0.01,
+          calc: { expr: '64000/8192', label: '64 ms = 64 000 µs, shared out over 8192 steps' },
           explain: R`$t_{REFI} = 64\text{ ms} / 8192 = $ **7.8 µs**. If each refresh keeps the chip busy for 350 ns, it spends $350 / 7812.5 \approx 4.5\,\%$ of its time refreshing.`,
         },
       },
@@ -362,6 +363,7 @@
         answer: 50,
         unit: 'mV',
         tolerance: 0.01,
+        calc: '(1-0.5)*25/(25+225)',
         explain: R`$\Delta V = (1.0 - 0.5) \cdot \frac{25}{25 + 225} = 0.5 \cdot 0.1 = $ **50 mV**.`,
       },
       {
@@ -375,6 +377,7 @@
         q: 'A DRAM chip must refresh 16 384 rows (one per refresh command) within 64 ms. How many microseconds may pass between two refresh commands?',
         answer: 3.90625,
         tolerance: 0.01,
+        calc: { expr: '64000/16384', label: '64 ms = 64 000 µs, shared out over 16 384 rows' },
         explain: R`$64\text{ ms} / 16\,384 = 3.906$ µs ≈ **3.9 µs**.`,
       },
       {
@@ -417,6 +420,7 @@
         q: 'What is the peak transfer rate, in GB/s, of a DDR4-2400 module with a 64-bit data bus? (2400 million transfers per second.)',
         answer: 19.2,
         tolerance: 0.01,
+        calc: { expr: '2400e6*8/1e9', label: 'Bytes per second, divided by 10⁹ for GB/s' },
         explain: R`64 bits = 8 bytes per transfer: $2400 \times 10^6 \times 8 = 19.2 \times 10^9$ B/s = **19.2 GB/s**. (The clock is 1200 MHz; data moves on both edges.)`,
       },
       {

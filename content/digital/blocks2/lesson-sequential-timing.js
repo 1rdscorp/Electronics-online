@@ -462,6 +462,7 @@
         answer: 250e6,
         unit: 'Hz',
         tolerance: 0.01,
+        calc: '1/(0.5e-9+3e-9+0.5e-9)',
         explain: '$T_{min} = 0.5 + 3.0 + 0.5 = 4\\text{ ns}$, so $f_{max} = 1/4\\text{ ns} = 250\\text{ MHz}$.',
       },
       {
@@ -470,6 +471,7 @@
         answer: 0.3,
         unit: 'ns',
         tolerance: 0.02,
+        calc: { expr: '5-(0.7+3.6+0.4)' },
         explain: 'Slack $= 5 - (0.7 + 3.6 + 0.4) = 0.3\\text{ ns}$ — positive, so the path meets timing.',
       },
       {
@@ -530,6 +532,7 @@
         q: 'A synchronizer flip-flop has a resolution time constant $\\tau = 0.25\\text{ ns}$. Adding a second flip-flop gives it 8 ns more time to resolve. By roughly what factor does the MTBF increase? (Give the number, e.g. 1e12.)',
         answer: Math.exp(32),
         tolerance: 0.05,
+        calc: 'exp(8/0.25)',
         explain: 'The MTBF grows by $e^{\\Delta t_r / \\tau} = e^{8/0.25} = e^{32} \\approx 7.9 \\times 10^{13}$.',
       },
       { type: 'gen', exercise: 'setup-slack' },
