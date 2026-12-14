@@ -110,9 +110,10 @@ EL.sim('zener-regulator', {
       const xm = xs + (xN - xs) * 0.2;
       const rs0 = xs + (xN - xs) * 0.4, rs1 = xN - 14;
       // top rail: supply + → I_S meter → RS → node
-      // node voltages to ground for the multimeter (the meters drawn by the kit drop nothing)
+      // node voltages to ground for the multimeter; the meter faces painted here are recorded with D.meterPart
       D.wire(g, [[xs, yT + 20], [xs + 8, yT + 20], [xs + 8, yT], [xm - 13, yT]], { v: Vin });
       SK.meter(g, xm, yT, 'mA', T, 13);
+      D.meterPart(g, xm, yT, 'mA', { r: 13, i: op.IS });
       D.label(g, 'I_S', xm, yT - 22, { align: 'center', size: 11, bold: true, color: T.analog });
       D.wire(g, [[xm + 13, yT], [rs0, yT]], { v: Vin });
       D.resistor(g, rs0, yT, rs1, yT, { len: Math.min(46, rs1 - rs0 - 6), ohms: RS, v: Vin - op.Vout, i: op.IS });
@@ -131,6 +132,7 @@ EL.sim('zener-regulator', {
       const zTop = yT + span * 0.42, zBot = yT + span * 0.82;
       D.wire(g, [[xN, yT], [xN, zm - 13]], { v: op.Vout });
       SK.meter(g, xN, zm, 'mA', T, 13);
+      D.meterPart(g, xN, zm, 'mA', { r: 13, i: op.IZ });
       D.wire(g, [[xN, zm + 13], [xN, zTop]], { v: op.Vout });
       const hot = op.PZ > Z.Pmax;
       const zcol = hot ? T.bad : op.IZ > Z.Izk ? T.wire : T.muted;
@@ -151,10 +153,12 @@ EL.sim('zener-regulator', {
       // load branch: node → switch → I_L meter → RL → ground
       const sw0 = yT + span * 0.08, sw1 = yT + span * 0.26;
       const vLoad = op.IL * RL; // the load side of the switch: 0 V when it is open
+      D.wire(g, [[xL, yT], [xL, sw0]], { v: op.Vout });
       D.switch(g, xL, sw0, xL, sw1, { closed: load, len: Math.min(30, sw1 - sw0), v: op.Vout - vLoad, i: op.IL });
       const lm = yT + span * 0.4;
       D.wire(g, [[xL, sw1], [xL, lm - 13]], { v: vLoad });
       SK.meter(g, xL, lm, 'mA', T, 13);
+      D.meterPart(g, xL, lm, 'mA', { r: 13, i: op.IL });
       D.label(g, 'I_L', xL - 18, lm, { align: 'right', size: 11, bold: true, color: T.analog });
       const r0 = yT + span * 0.56, r1 = yT + span * 0.88;
       D.wire(g, [[xL, lm + 13], [xL, r0]], { v: vLoad });
@@ -166,6 +170,7 @@ EL.sim('zener-regulator', {
       D.wire(g, [[xV, yT], [xV, vy - 14]], { width: 1.8, v: op.Vout });
       D.wire(g, [[xV, vy + 14], [xV, yB]], { width: 1.8 });
       SK.meter(g, xV, vy, 'V', T, 14);
+      D.meterPart(g, xV, vy, 'V', { r: 14, v: op.Vout, i: 0 });
       D.label(g, 'V_{out}', xV - 19, vy, { align: 'right', size: 11, bold: true, color: T.accent });
       // currents
       if (op.IS > 2e-5) {

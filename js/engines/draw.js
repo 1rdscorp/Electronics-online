@@ -1230,6 +1230,13 @@
     g.restore();
   };
 
+  /** A meter symbol the multimeter sees but that is not drawn, for a sim that draws its own meter face:
+   * o {r, v, i, vac, iac, ohms}. Its terminals are where its wires meet the circle of radius r. */
+  D.meterPart = function (g, x, y, letter, o = {}) {
+    const r = o.r || 15;
+    mark(g, 'meter', { mx: x, my: y, ang: 0 }, r, r, o, { r, letter: String(letter) });
+  };
+
   /** Round meter symbol with a letter (V, A, Ω). */
   D.meterSymbol = function (g, x, y, letter, o = {}) {
     const t = T();

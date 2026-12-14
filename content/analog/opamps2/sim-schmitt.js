@@ -211,7 +211,7 @@
         const yIn = circuit === 'inv' ? pins.inM[1] : pins.inP[1];
         const ySrcTop = yIn + 10, ySrcBot = Math.min(yG - 10, yIn + 54);
         if (input === 'sine') D.acSource(g, xs, ySrcTop + 2, xs, ySrcBot, { r: 14, v: vin, i: -iIn });
-        else D.battery(g, xs, ySrcTop + 8, xs, ySrcBot - 8, { flip: Vin < 0, v: vin, i: -iIn });
+        else D.battery(g, xs, ySrcTop + 2, xs, ySrcBot, { flip: Vin < 0, v: vin, i: -iIn });
         D.wire(g, [[xs, yIn], [xs, ySrcTop + 2]], { v: vin });
         D.wire(g, [[xs, ySrcBot], [xs, yG - 8]]);
         D.ground(g, xs, yG);

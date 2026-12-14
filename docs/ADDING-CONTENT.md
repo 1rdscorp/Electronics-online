@@ -440,7 +440,10 @@ parts the values your sim computes (all optional):
 negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
 transistors, op-amps and anything the sim draws itself, which the meter cannot see. Where no wire of
 yours reaches a node (an op-amp's supply pins, a terminal you paint yourself), `D.meterWire(g, pts, {v})`
-records a wire for the meter without drawing anything. A canvas has one 0 V, so if it draws two separate
+records a wire for the meter without drawing anything. In the same way, a meter face you paint yourself
+(an ammeter in a branch, a voltmeter across the output) is invisible to the meter, which then sees a gap in
+that branch: call `D.meterPart(g, x, y, 'mA', {r, i})` (or `'V'` with `{r, v, i: 0}`) at its centre, with
+its radius, to record it without drawing it. A canvas has one 0 V, so if it draws two separate
 circuits, give potentials to one of them only.
 
 A stroke that is only for show, such as a glow along the conducting path or a highlight drawn over

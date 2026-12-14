@@ -562,12 +562,13 @@
         const xs = b.x + 22;
         D.wire(g, [[xo, yc], [xo, yB], [xs, yB], [xs, yM]], { color: wc, vac: mv.out });
         const seg = (xm - xs) / 4;
-        // the model has shunt resistors at A and B only; the one drawn at D gets the voltage D has
-        const lad = [[mv.C1, mv.i1, mv.VA], [mv.C2, mv.i2, mv.VB], [mv.C3, mv.i3, mv.VD]];
+        // shunt resistors to ground at A and B only: the third R of the ladder is the amplifier's input resistor
+        const lad = [[mv.C1, mv.i1, mv.VA], [mv.C2, mv.i2, mv.VB], [mv.C3, mv.i3]];
         for (let i = 0; i < 3; i++) {
           const x1 = xs + i * seg, x2 = x1 + seg;
           part(T, 'C', x1, yM, x2, yM, null, 0, { i: 0, vac: lad[i][0], iac: lad[i][1] });
           D.label(g, 'C', (x1 + x2) / 2, yM - 19, { align: 'center', size: 12, bold: true, color: T.good });
+          if (i === 2) break;
           part(T, 'R', x2, yM, x2, yL, 'R', 1, Rm(R, lad[i][2]));
           D.wire(g, [[x2, yL], [x2, yL + 4]], { color: wc });
           D.ground(g, x2, yL + 12);
