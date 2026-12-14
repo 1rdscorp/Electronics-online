@@ -24,7 +24,7 @@
     const hero = h('section.hero');
     const copy = h('div.hero-copy',
       h('h1', 'See what happens inside the circuit.'),
-      h('p.lead', 'A hands-on course in analog and digital electronics, built from seven classic textbooks. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why.'),
+      h('p.lead', 'A hands-on course in analog and digital electronics, built from seven classic textbooks. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why, with the keys to press on a Casio fx-115MS or fx-991EX.'),
     );
     const cta = h('div.hero-cta');
     const last = EL.progress.data().last;
