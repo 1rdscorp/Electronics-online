@@ -255,12 +255,17 @@
         const xgN = pins.g[0] - 44;
         const xGen = Math.max(s.x + 30, xgN - 120);
         const xOut = Math.min(s.x + s.w - 24, xd + 96);
-        // multimeter: DC at the Q-point plus the rms of the signal (the FET is drawn by the kit; R_G has no
+        // multimeter: DC at the Q-point plus the rms of the signal (the FET is painted by the amp kit, which the meter cannot see; R_G has no
         // value here, so its current is not given)
         const acD = A.dcac(res.wave, (w) => w.vds).ac, acI = A.dcac(res.wave, (w) => w.id).ac;
         const acG = A.dcac(res.wave, (w) => w.vg).ac;
         // rail and ground
         D.wire(g, [[xd - 20, yR], [xd, yR]], { v: VDD, vac: 0 });
+        // the multimeter cannot see A.fet or the +V_DD terminal: the DC current out of each lead (no gate current)
+        D.meterPin(g, xd - 20, yR, { i: res.IDQ });
+        D.meterPin(g, pins.d[0], pins.d[1], { i: -res.IDQ });
+        D.meterPin(g, pins.s[0], pins.s[1], { i: res.IDQ });
+        D.meterPin(g, pins.g[0], pins.g[1], { i: 0 });
         D.label(g, '+' + VDD + ' V', xd - 24, yR, { size: 11, bold: true, color: T.pos, align: 'right' });
         D.wire(g, [[xGen, yG], [xd, yG]]);
         D.ground(g, xd, yG + 8);

@@ -141,6 +141,16 @@
         D.label(g, sv(Vcm - Vd / 2), xin2 + 2, yQ - 15, { size: 10.5, mono: true, color: T.ink, align: 'right' });
         D.label(g, 'Q_1', q1.c[0] - 30, yQ + 24, { size: 11, bold: true, color: T.muted, align: 'center' });
         D.label(g, 'Q_2', q2.c[0] + 30, yQ + 24, { size: 11, bold: true, color: T.muted, align: 'center' });
+        // for the multimeter: the rails, the input terminals and the transistor leads (currents from the pair model)
+        D.meterPin(g, xc1 - 30, yRail, { i: res.IC1 + res.IC2 });
+        D.meterPin(g, cx + 40, yNeg, { i: -res.IT });
+        D.meterPin(g, xin1, yQ, { i: res.IB1 });
+        D.meterPin(g, xin2, yQ, { i: res.IB2 });
+        [[q1, res.IC1, res.IB1, res.IE1], [q2, res.IC2, res.IB2, res.IE2]].forEach(([q, ic, ib, ie]) => {
+          D.meterPin(g, q.c[0], q.c[1], { i: -ic });
+          D.meterPin(g, q.b[0], q.b[1], { i: -ib });
+          D.meterPin(g, q.e[0], q.e[1], { i: ie });
+        });
         // collector voltages (outputs)
         K.tag(g, 'V_{C1} = ' + res.VC1.toFixed(2) + ' V', xc1 - 10, yC, { align: 'right', size: 11, mono: true, bold: true, color: c1 });
         K.tag(g, 'V_{C2} = ' + res.VC2.toFixed(2) + ' V', xc2 + 10, yC, { size: 11, mono: true, bold: true, color: c2 });

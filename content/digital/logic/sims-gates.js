@@ -183,9 +183,23 @@
         const xL = W - 46;
         const lampR = 13;
         const flows = [];
+        // electrical values for the multimeter: a 3 V battery (two cells), a 10 Ω lamp and, in the shunt
+        // circuits, a 5 Ω resistor in series; ideal switches share a current equally where they are in parallel
+        const VB = 3, RLAMP = 10, RSER = 5;
+        const kind = gate === 'AND' ? 'series' : gate === 'OR' ? 'parallel' : gate === 'XOR' || gate === 'XNOR' ? 'stair' : 'shunt';
+        const nOn = cur().filter(Boolean).length;
+        const shorted = kind === 'shunt' && (gate === 'NOR' ? nOn > 0 : nOn === k);
+        const IL = y ? VB / (kind === 'shunt' ? RSER + RLAMP : RLAMP) : 0; // the lamp's current
+        const Ibat = shorted ? VB / RSER : IL;
+        const swI = (i) => {
+          if (!ins[i]) return 0;
+          if (kind === 'series') return IL;
+          if (kind === 'parallel') return IL / nOn;
+          return shorted ? (gate === 'NOR' ? Ibat / nOn : Ibat) : 0;
+        };
         const sw = (x1, y1, x2, y2, i) => {
           const on = !!ins[i];
-          D.switch(g, x1, y1, x2, y2, { closed: on, color: on ? t.high : t.wire, len: Math.min(30, Math.hypot(x2 - x1, y2 - y1) * 0.8) });
+          D.switch(g, x1, y1, x2, y2, { closed: on, color: on ? t.high : t.wire, len: Math.min(30, Math.hypot(x2 - x1, y2 - y1) * 0.8), i: swI(i) });
           const mx = (x1 + x2) / 2;
           const my = (y1 + y2) / 2;
           const vertical = Math.abs(x2 - x1) < 1;
@@ -193,9 +207,8 @@
           hits.push({ x: Math.min(x1, x2) - 16, y: Math.min(y1, y2) - 22, w: Math.abs(x2 - x1) + 32, h: Math.abs(y2 - y1) + 36, i });
         };
         // battery and the bottom return rail
-        D.battery(g, xBat, yT, xBat, yB, { cells: 2 });
+        D.battery(g, xBat, yT, xBat, yB, { cells: 2, volts: VB, label: VB + ' V', i: -Ibat });
         let lampTop = yT;
-        const kind = gate === 'AND' ? 'series' : gate === 'OR' ? 'parallel' : gate === 'XOR' || gate === 'XNOR' ? 'stair' : 'shunt';
         if (kind === 'series') {
           const x0 = xBat + 30;
           const x1 = xL - 26;
@@ -239,12 +252,11 @@
           }
         } else if (kind === 'shunt') {
           const xr = xBat + 96;
-          D.resistor(g, xBat, yT, xr, yT, { len: 40 });
+          D.resistor(g, xBat, yT, xr, yT, { len: 40, ohms: RSER, i: Ibat });
           D.label(g, 'R', (xBat + xr) / 2, yT - 18, { size: 12, bold: true, align: 'center', color: t.muted });
           D.wire(g, [[xr, yT], [xL, yT]]);
           const xs0 = xr + 26;
           const xs1 = xL - 50;
-          let shorted = false;
           if (gate === 'NOR') {
             const dx = k > 1 ? (xs1 - xs0) / (k - 1) : 0;
             for (let i = 0; i < k; i++) {
@@ -257,7 +269,6 @@
               D.dot(g, xs, yT, 3);
               D.dot(g, xs, yB, 3);
               if (ins[i]) {
-                shorted = true;
                 flows.push([[xr, yT], [xs, yT], [xs, yB]]);
                 flows.push({ pts: [[xBat, yB], [xs, yB]], dir: -1 });
               }
@@ -275,8 +286,7 @@
             }
             D.dot(g, xs, yT, 3);
             D.dot(g, xs, yB, 3);
-            if (cur().every(Boolean)) {
-              shorted = true;
+            if (shorted) {
               flows.push([[xBat, yT], [xs, yT], [xs, yB], [xBat, yB]]);
             }
           }
@@ -366,7 +376,7 @@
         D.wire(g, [[xL, lampTop], [xL, ly - lampR]]);
         D.wire(g, [[xL, ly + lampR], [xL, yB]]);
         D.wire(g, [[xBat, yB], [xL, yB]]);
-        D.lamp(g, xL, ly, lampR, y ? 1 : 0);
+        D.lamp(g, xL, ly, lampR, y ? 1 : 0, { ohms: RLAMP, i: IL });
         // charge flow on the conducting paths
         flows.forEach((f) => {
           const pts = Array.isArray(f) ? f : f.pts;

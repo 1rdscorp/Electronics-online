@@ -91,12 +91,17 @@ EL.sim('load-line', {
       D.label(g, mode === 'base' ? 'Base bias' : 'Voltage-divider bias', r.x + 4, r.y + 2, { size: 12.5, bold: true, color: T.ink });
       // supply rail
       const xl = r.x + r.w * 0.2;
-      // node voltages to ground for the multimeter (the transistor is drawn by the kit)
+      // node voltages to ground for the multimeter (the transistor is painted by the semi kit, which the meter cannot see)
       D.wire(g, [[xl, yT], [tx + s * 0.42, yT]], { v: VCC });
       D.label(g, '+V_{CC} = ' + VCC.toFixed(1) + ' V', tx + s * 0.42 + 8, yT, { size: 11.5, bold: true, color: T.pos });
       const pins = SK.npnSymbol(g, tx, ty, s, T);
+      // the multimeter cannot see SK.npnSymbol or the +V_CC terminal: give the current out of each lead
+      D.meterPin(g, pins.c[0], pins.c[1], { i: -q.IC });
+      D.meterPin(g, pins.b[0], pins.b[1], { i: -q.IB });
+      D.meterPin(g, pins.e[0], pins.e[1], { i: q.IE });
+      D.meterPin(g, tx + s * 0.42, yT, { i: q.IC + (mode === 'base' ? q.IB : (VCC - q.VB) / R1) });
       // collector resistor
-      const rc0 = yT + 6, rc1 = pins.c[1] - 22;
+      const rc0 = yT, rc1 = pins.c[1] - 22;
       D.resistor(g, pins.c[0], rc0, pins.c[0], rc1, { len: Math.min(44, rc1 - rc0 - 4), ohms: RC, v: q.IC * RC, i: q.IC });
       D.wire(g, [[pins.c[0], rc1], [pins.c[0], pins.c[1]]], { v: q.VC });
       SK.sideLabel(g, pins.c[0] + 4, (rc0 + rc1) / 2, 'R_C', U.ohm(RC), 1, T);
@@ -114,13 +119,13 @@ EL.sim('load-line', {
       // base network
       const bx = xl;
       if (mode === 'base') {
-        const rb0 = yT + 6, rb1 = ty - 8;
+        const rb0 = yT, rb1 = ty - 8;
         D.resistor(g, bx, rb0, bx, rb1, { len: Math.min(46, rb1 - rb0 - 4), ohms: RB, v: q.IB * RB, i: q.IB });
         SK.sideLabel(g, bx - 4, (rb0 + rb1) / 2, 'R_B', U.ohm(RB), -1, T);
         D.wire(g, [[bx, rb1], [bx, ty], [pins.b[0], ty]], { v: q.VB });
         D.wire(g, [[bx, yB], [bx, yB]]);
       } else {
-        const r10 = yT + 6, r11 = ty - 10;
+        const r10 = yT, r11 = ty - 10;
         D.resistor(g, bx, r10, bx, r11, { len: Math.min(42, r11 - r10 - 4), ohms: R1, v: VCC - q.VB, i: (VCC - q.VB) / R1 });
         SK.sideLabel(g, bx - 4, (r10 + r11) / 2, 'R_1', U.ohm(R1), -1, T);
         D.wire(g, [[bx, r11], [bx, ty], [pins.b[0], ty]], { v: q.VB });

@@ -354,6 +354,8 @@
         // coil circuit: the coil current i runs from V_s+ through S1 into the coil's top lead; the coil's
         // top lead sits coilV() above its bottom lead (V_s−)
         const vC = coilV();
+        // the coil itself (drawn above as a winding), for the multimeter: top lead to bottom lead
+        D.meterPart(g, 'inductor', ...P(106, 100), ...P(98, 164), { v: vC, i, ohms: R_COIL });
         D.switch(g, X(190), Y(230), X(240), Y(230), closed ? { closed, len: 50 * s, i: -i } : { closed, len: 50 * s, v: vC - Vs });
         D.battery(g, X(290), Y(230), X(290), Y(285), { volts: Vs, i: closed ? -i : 0 });
         D.label(g, 'S1', X(215), Y(212), { align: 'center', size: fs(11.5), bold: true, color: T.ink });

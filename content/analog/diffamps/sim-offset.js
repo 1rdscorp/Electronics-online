@@ -131,6 +131,10 @@
         K.tag(g, 'R_f ' + K.ohm(Rf), (xN + xOut) / 2, yTop - 15, { align: 'center', size: 10.5, bold: true });
         D.wire(g, [pins.out, [xOut, pins.out[1]]], { v: VO });
         D.dot(g, xOut, pins.out[1], 3.2);
+        // op-amp leads, for the multimeter: the bias currents flow into the inputs, the output feeds R_f
+        D.meterPin(g, pins.inM[0], pins.inM[1], { i: -res.p.IBm });
+        D.meterPin(g, pins.inP[0], pins.inP[1], { i: -res.p.IBp });
+        D.meterPin(g, pins.out[0], pins.out[1], { i: (VO - VN) / Rf });
         // + lead: compensation resistor, or a plain wire, to ground
         if (comp) {
           D.resistor(g, xPc, yP, xPc, yG, { len: Math.min(30, (yG - boxB) * 0.7), color: T.good, ohms: res.Rc, v: P0, i: -res.p.IBp });

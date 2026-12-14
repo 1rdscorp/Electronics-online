@@ -826,9 +826,9 @@
           miniDiode(g, xd2, y2, xd1, vo < 0 ? T.warn : T.wire, vo < 0);
           D.wire(g, [[xo, yTop], [xd1, yTop]], { color: wc, v: vo });
           D.wire(g, [[xo, y2], [xd1, y2]], { color: wc, v: vo });
-          // the diode ends of R_a and R_b (the diodes are drawn by hand): an idle resistor sits at V_C
-          D.meterWire(g, [[xd2, yTop], [xd2 + 2, yTop]], { v: vc + iA * Ra });
-          D.meterWire(g, [[xd2, y2], [xd2 + 2, y2]], { v: vc + iB * Rb });
+          // the diodes are drawn by hand: record them for the multimeter (an idle resistor sits at V_C)
+          D.meterPart(g, 'diode', xd1, yTop, xd2, yTop, { v: vo - vc - iA * Ra, i: iA });
+          D.meterPart(g, 'diode', xd2, y2, xd1, y2, { v: vc + iB * Rb - vo, i: -iB });
           part(T, 'R', xd2, yTop, xr2, yTop, null, 0, null, { ohms: Ra, v: iA * Ra, i: iA });
           part(T, 'R', xd2, y2, xr2, y2, null, 0, null, { ohms: Rb, v: iB * Rb, i: iB });
           D.wire(g, [[xr2, yTop], [xC, yTop], [xC, yM]], { color: wc, v: vc });
@@ -858,6 +858,10 @@
         D.wire(g, [[xo, yc], [xo, yD]], { color: wc, v: vo });
         part(T, 'R', xo, yD, xn, yD, 'R_1', 1, null, { ohms: R1, v: vo - vp, i: iDiv });
         D.wire(g, [[xn, yD], [xn, yP], pins.inP], { color: wc, v: vp });
+        // op-amp leads, for the multimeter: ideal inputs; the output feeds the timing network and the divider
+        D.meterPin(g, pins.inM[0], pins.inM[1], { i: 0 });
+        D.meterPin(g, pins.inP[0], pins.inP[1], { i: 0 });
+        D.meterPin(g, pins.out[0], pins.out[1], { i: iC + iDiv });
         part(T, 'R', xn, yD, xn, yG - 8, 'R_2', 1, null, { ohms: R2, v: vp, i: iDiv });
         D.ground(g, xn, yG);
         D.dot(g, xn, yD, 3);
@@ -871,9 +875,10 @@
         const wc = T.wire;
         const s = b.w < 440 ? 0.85 : 1;
         const vo = now[1], tri = now[2];
-        // the present values, for the multimeter; with no oscillation the integrator is stuck at a rail and its − input is not at 0 V
+        // the present values, for the multimeter; with no oscillation the integrator is stuck at a rail and its − input is not at 0 V:
+        // C has long since charged to V_out − V_tri, so no current flows and the − input sits at V_out
         const vp = (tri * R1 + vo * R2) / (R1 + R2), iDiv = (vo - tri) / (R1 + R2);
-        const iInt = sim.ok ? { v: vo, i: vo / R } : {};
+        const iInt = sim.ok ? { v: vo, i: vo / R } : { v: 0, i: 0 };
         const ow = 56 * s, oh = 56 * s;
         const yc = b.y + K.clamp(b.h * 0.4, 80, 140);
         // integrator (left)
@@ -890,7 +895,7 @@
         const xo1 = p1.out[0] + 14;
         const yT = yM1 - 34;
         D.wire(g, [[xn, yM1], [xn, yT]], { color: wc });
-        part(T, 'C', xn, yT, xo1, yT, 'C', -1, { charge: K.clamp(-tri / 13, -1, 1) }, sim.ok ? { v: -tri, i: vo / R } : {});
+        part(T, 'C', xn, yT, xo1, yT, 'C', -1, { charge: K.clamp(-tri / 13, -1, 1) }, sim.ok ? { v: -tri, i: vo / R } : { v: vo - tri, i: 0 });
         D.wire(g, [[xo1, yT], [xo1, yc]], { color: wc, v: tri });
         D.wire(g, [p1.out, [xo1, yc]], { color: wc, v: tri });
         D.dot(g, xn, yM1, 3);
@@ -916,6 +921,10 @@
         // square wave back to the integrator input along the bottom
         const yB = b.y + b.h - 10;
         D.wire(g, [[xS, yo2], [xS, yB], [xL, yB], [xL, yM1]], { color: wc, v: vo });
+        // op-amp leads, for the multimeter: ideal inputs; each output feeds the resistors on its node
+        [p1.inM, p1.inP, p2.inM, p2.inP].forEach((p) => D.meterPin(g, p[0], p[1], { i: 0 }));
+        D.meterPin(g, p1.out[0], p1.out[1], { i: -iInt.i - iDiv });
+        D.meterPin(g, p2.out[0], p2.out[1], { i: iInt.i + iDiv });
         // live values
         D.label(g, (tri >= 0 ? '+' : '−') + K.num(Math.abs(tri), 3) + ' V', xo1 + 4, yc + 16, { size: 11, bold: true, mono: true, color: T.trace2 });
         D.label(g, (vo >= 0 ? '+' : '−') + K.num(Math.abs(vo), 3) + ' V', xS + 5, yo2 + 16, { size: 11, bold: true, mono: true, color: T.trace1 });

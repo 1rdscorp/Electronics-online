@@ -149,6 +149,11 @@
         S.sideLabel(g, xB - 2, (ty + yG) / 2 - 4, 'R_2', '10 kΩ', -1, T);
         D.dot(g, xB, ty, 3.2);
         D.wire(g, [[xB, ty], [pins.b[0], ty]], { v: d.VB, vac: mm.b });
+        // the multimeter cannot see A.bjt or the +V_CC terminal: the DC current out of each lead
+        D.meterPin(g, pins.b[0], pins.b[1], { i: -d.IB });
+        D.meterPin(g, pins.c[0], pins.c[1], { i: -d.IC });
+        D.meterPin(g, pins.e[0], pins.e[1], { i: d.IE });
+        D.meterPin(g, xB, yRail, { i: (VCC - d.VB) / R1 + d.IC });
         // collector
         D.resistor(g, xc, yRail, xc, yC, { len: Math.min(40, (yC - yRail) * 0.75), ohms: RC, v: VCC - d.VC, i: d.IC, vac: mm.c, iac: mm.c / RC });
         S.sideLabel(g, xc - 2, (yRail + yC) / 2, 'R_C', EL.util.ohm(RC), -1, T);

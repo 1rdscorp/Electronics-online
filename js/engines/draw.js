@@ -304,12 +304,14 @@
    *   __elWires  every wire drawn with D.wire: {pts, v, vac}
    *   __elGnds   ground symbols: {x, y, x2, y2} (the stem)
    *   __elLabels texts drawn with D.label, so a part can be named from the text beside it
+   *   __elPins   leads of devices the meter cannot see (D.meterPin): {x, y, i, v}
    * The multimeter (js/engines/meter.js) builds the circuit's nodes from these. */
   function fresh(c) {
     c.__elHits = [];
     c.__elLabels = [];
     c.__elWires = [];
     c.__elGnds = [];
+    c.__elPins = [];
     c.__elHitOpen = true;
     c.__elPass = (c.__elPass || 0) + 1;
     Promise.resolve().then(() => (c.__elHitOpen = false));
@@ -1230,11 +1232,33 @@
     g.restore();
   };
 
-  /** A meter symbol the multimeter sees but that is not drawn, for a sim that draws its own meter face:
-   * o {r, v, i, vac, iac, ohms}. Its terminals are where its wires meet the circle of radius r. */
-  D.meterPart = function (g, x, y, letter, o = {}) {
+  /* Record-only helpers, for a sim that paints a part itself: the multimeter sees it, nothing is drawn.
+   * Like D.meterWire, they keep a branch connected and give the meter its values. */
+  /** A meter face (letter 'mA', 'V', …) centred on (x, y): o {r, v, i, vac, iac, ohms}. Its terminals are
+   * where its wires meet the circle of radius r. */
+  D.meterFace = function (g, x, y, letter, o = {}) {
     const r = o.r || 15;
     mark(g, 'meter', { mx: x, my: y, ang: 0 }, r, r, o, { r, letter: String(letter) });
+  };
+  /** A two-terminal part from (x1, y1) to (x2, y2), with the same options as the part functions:
+   * kind 'resistor', 'capacitor', 'inductor', 'diode' (o.led, o.zener), 'switch' (o.closed), 'lamp' or
+   * 'source' (o.type 'dc', 'ac' or 'current'; a DC source's + end is (x1, y1) unless o.flip). */
+  D.meterPart = function (g, kind, x1, y1, x2, y2, o = {}) {
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    if (!(L > 0)) return;
+    const extra = kind === 'source' ? { type: o.type || 'dc' } : kind === 'diode' ? { led: !!o.led, zener: !!o.zener } : null;
+    mark(g, kind, { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang: Math.atan2(y2 - y1, x2 - x1), x1, y1, x2, y2 }, L / 2, o.across || 10, o, extra);
+  };
+  /** A lead of something the meter cannot see (a transistor, an op-amp, a chip, a supply rail) where it
+   * meets a wire at (x, y): o.i amps flowing out of the lead into the wire (negative when the current
+   * flows into the device), o.v its potential. tools/meter-check.js counts these currents at the node. */
+  D.meterPin = function (g, x, y, o = {}) {
+    if (!canRecord(g)) return;
+    const c = g.canvas;
+    pass(c);
+    if (c.__elPins.length > 200) return;
+    const M = g.getTransform();
+    c.__elPins.push({ x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f, i: num(o.i), v: num(o.v) });
   };
 
   /** Round meter symbol with a letter (V, A, Ω). */

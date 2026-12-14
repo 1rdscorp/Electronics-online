@@ -269,6 +269,10 @@ EL.sim('bjt-inside', {
       D.wire(g, [[xE, top], [xE, yTop], [xC, yTop], [xC, top]]);
       D.wire(g, [[xE, yMid], [xB, yMid], [xB, top]]);
       D.dot(g, xE, yMid, 3.5);
+      // the die's three leads, for the multimeter (the die is not a kit part): current out of each lead
+      D.meterPin(g, xE, top, { i: m.IE });
+      D.meterPin(g, xB, top, { i: -m.IB });
+      D.meterPin(g, xC, top, { i: -m.IC });
       // batteries (+ toward base and collector)
       const bm = (xE + xB) / 2;
       g.save();

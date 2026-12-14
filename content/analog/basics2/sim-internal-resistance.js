@@ -115,6 +115,9 @@
           D.label(g, 'E = ?   r = ?', bx + bw / 2, by + bh / 2 + 52, { size: 12, color: '#e8ecf2', align: 'center', mono: true });
           D.wire(g, [[bx + bw - 6, yT], [xt, yT]], { v: m.V });
           D.wire(g, [[bx + bw - 6, yB], [xt, yB]], { v: 0 });
+          // the closed box's terminals, for the multimeter: the current leaves by + and comes back by −
+          D.meterPin(g, bx + bw - 6, yT, { i: m.I });
+          D.meterPin(g, bx + bw - 6, yB, { i: -m.I });
         } else {
           K.dashBox(g, bx, by, bw, bh, K.alpha(T.muted, 0.9), 10);
           D.label(g, S().hidden ? 'box, revealed' : 'inside the battery', bx + 8, by + 13, { size: 10.5, color: T.muted });
@@ -127,6 +130,8 @@
           // potentials above the − terminal, for the multimeter (the ideal EMF is drawn by hand)
           D.wire(g, [[xi, yT + 86], [xi, ey - 22]], { v: m.E });
           D.wire(g, [[xi, ey + 22], [xi, yB]], { v: 0 });
+          // the hand-drawn EMF, for the multimeter: + end at the top, the current climbs through it
+          D.meterPart(g, 'source', xi, ey - 22, xi, ey + 22, { type: 'dc', v: m.E, i: -m.I });
           g.save();
           g.strokeStyle = T.wire;
           g.lineWidth = 2.5;

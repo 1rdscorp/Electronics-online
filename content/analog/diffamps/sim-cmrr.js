@@ -50,7 +50,7 @@
         const ys = [], x1 = [];
         let lo = Infinity, hi = -Infinity, l1 = Infinity, h1 = -Infinity, mean = 0;
         // sums for the rms (AC) values the multimeter reads at the collectors, the emitter node and the tail
-        const acc = { c1: [0, 0], c2: [0, 0], e: [0, 0], t: [0, 0], b1: [0, 0], b2: [0, 0] };
+        const acc = { c1: [0, 0], c2: [0, 0], e: [0, 0], t: [0, 0], b1: [0, 0], b2: [0, 0], i1: [0, 0], i2: [0, 0] };
         const add = (k, x) => { acc[k][0] += x / N; acc[k][1] += (x * x) / N; };
         for (let i = 0; i <= N; i++) {
           const t = (i / N) * SPAN;
@@ -63,6 +63,7 @@
           if (i < N) {
             mean += y / N;
             add('c1', r.VC1 - q.VC1); add('c2', r.VC2 - q.VC2); add('e', r.VE - q.VE); add('t', r.IT - q.IT); add('b1', vcm + d / 2); add('b2', vcm - d / 2);
+            add('i1', r.IB1 - q.IB1); add('i2', r.IB2 - q.IB2);
           }
         }
         const yac = ys.map((y) => y - mean);
@@ -130,6 +131,14 @@
         D.wire(g, [[xc1, yC], q1.c], { v: Q.VC1, vac: ac.c1 });
         D.wire(g, [[xc2, yC], q2.c], { v: Q.VC2, vac: ac.c2 });
         D.wire(g, [q1.e, [xc1, yE], [xc2, yE], q2.e], { v: Q.VE, vac: ac.e });
+        // for the multimeter: the rails and the transistor leads (DC currents from the pair model)
+        D.meterPin(g, xc1 - 16, yRail, { i: Q.IC1 + Q.IC2 });
+        D.meterPin(g, cx + 30, yNeg, { i: -Q.IT });
+        [[q1, Q.IC1, Q.IB1, Q.IE1], [q2, Q.IC2, Q.IB2, Q.IE2]].forEach(([q, ic, ib, ie]) => {
+          D.meterPin(g, q.c[0], q.c[1], { i: -ic });
+          D.meterPin(g, q.b[0], q.b[1], { i: -ib });
+          D.meterPin(g, q.e[0], q.e[1], { i: ie });
+        });
         D.dot(g, cx, yE, 3.4);
         if (tail === 'res') {
           D.resistor(g, cx, yE, cx, yNeg, { len: Math.min(36, (yNeg - yE) * 0.5), ohms: RE, v: Q.VE + VEE, i: Q.IT, vac: ac.e, iac: ac.t });
@@ -160,6 +169,10 @@
           AMP.gen(g, xs, yS1, 13, T, T.analog);
           D.wire(g, [[xs, yS1 + 13], [xs, yS2 - 13]], { v: 0, vac: hum / Math.SQRT2 });
           AMP.gen(g, xs, yS2, 13, T, T.warn);
+          // the generators, for the multimeter: the base current flows up through both
+          const ib = { v: 0, i: -(k ? Q.IB2 : Q.IB1), iac: k ? ac.i2 : ac.i1, type: 'ac' };
+          D.meterPart(g, 'source', xs, yS1 - 13, xs, yS1 + 13, Object.assign({ vac: vd / 2 / Math.SQRT2 }, ib));
+          D.meterPart(g, 'source', xs, yS2 - 13, xs, yS2 + 13, Object.assign({ vac: hum / Math.SQRT2 }, ib));
           D.wire(g, [[xs, yS2 + 13], [xs, yG]]);
           D.ground(g, xs, yG + 8);
           const al = side < 0 ? 'right' : 'left';

@@ -339,7 +339,21 @@
       // as with parts, a wire given only its DC potential has no AC on it, and the reverse
       if (w && (w.v !== undefined || w.vac !== undefined)) anchors.push({ node: topo.segNode[si], v: w.v !== undefined ? w.v : 0, vac: w.vac !== undefined ? w.vac : 0 });
     });
-    return Object.assign({}, topo, { parts, info, E, anchors });
+    // leads of devices the meter cannot see (D.meterPin): the node of the wire or part end they meet
+    const pins = (cv.__elPins || []).map((pn) => {
+      let node = -1, bd = topo.tol * 1.5;
+      topo.segs.forEach((s, si) => {
+        const d = segDist(pn.x, pn.y, s).d;
+        if (d <= bd) { bd = d; node = topo.segNode[si]; }
+      });
+      topo.ends.forEach((e, pi) => e && e.forEach((pt, ei) => {
+        const d = dist(pt, [pn.x, pn.y]);
+        if (d <= bd) { bd = d; node = topo.termNode[pi][ei]; }
+      }));
+      if (node >= 0 && pn.v !== undefined) anchors.push({ node, v: pn.v, vac: 0 });
+      return Object.assign({ node }, pn);
+    });
+    return Object.assign({}, topo, { parts, info, E, anchors, pins });
   }
 
   /** V(node) − V(from) for every node reachable from `from` through parts with a known DC voltage. */

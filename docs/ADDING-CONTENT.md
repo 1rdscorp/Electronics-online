@@ -440,11 +440,25 @@ parts the values your sim computes (all optional):
 negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
 transistors, op-amps and anything the sim draws itself, which the meter cannot see. Where no wire of
 yours reaches a node (an op-amp's supply pins, a terminal you paint yourself), `D.meterWire(g, pts, {v})`
-records a wire for the meter without drawing anything. In the same way, a meter face you paint yourself
-(an ammeter in a branch, a voltmeter across the output) is invisible to the meter, which then sees a gap in
-that branch: call `D.meterPart(g, x, y, 'mA', {r, i})` (or `'V'` with `{r, v, i: 0}`) at its centre, with
-its radius, to record it without drawing it. A canvas has one 0 V, so if it draws two separate
+records a wire for the meter without drawing anything. A canvas has one 0 V, so if it draws two separate
 circuits, give potentials to one of them only.
+
+Anything you paint yourself instead of drawing with the kit is invisible to the meter: it sees a gap
+where it sits, and the current through it goes missing. Three helpers record such things without
+drawing anything:
+
+* `D.meterPart(g, kind, x1, y1, x2, y2, o)`: a two-terminal part you paint yourself (an ideal EMF drawn
+  as a circle, a relay coil, a bulb in a picture). `kind` is `'resistor'`, `'capacitor'`, `'inductor'`,
+  `'diode'`, `'switch'`, `'lamp'` or `'source'` (with `type: 'dc'`, `'ac'` or `'current'`); the options
+  are those of the part functions (`v`, `i`, `vac`, `iac`, `ohms`, `closed`, `flip`, `label`).
+* `D.meterFace(g, x, y, 'mA', {r, i})` (or `'V'` with `{r, v, i: 0}`): a meter face you paint yourself,
+  at its centre, with its radius. Its terminals are where its wires meet the circle.
+* `D.meterPin(g, x, y, {i})`: a lead of something the meter does not model, such as a transistor, an
+  op-amp, a logic chip or a supply rail drawn as a terminal (`+V_CC`), at the point where its wire
+  meets it. `i` is the current flowing out of the lead into the wire (negative when it flows into the
+  device): for an NPN transistor, `-I_C` at the collector, `-I_B` at the base and `I_E` at the emitter;
+  for a `+V_CC` rail, the whole supply current. The meter does not show pins; `tools/meter-check.js`
+  adds their currents at the node, so the check covers circuits built round transistors and op-amps.
 
 A stroke that is only for show, such as a glow along the conducting path or a highlight drawn over
 parts, would short whatever it crosses. Draw it with `D.wire(g, pts, {overlay: true})`: it looks the
@@ -469,8 +483,9 @@ the nodes it joins and the values the meter sees, and warns when:
 * a part's voltage disagrees with another path between its ends (**KVL**, usually a sign or direction
   mistake);
 * a resistor breaks Ohm's law (**OHM**);
-* the currents at a node do not add up (**KCL**; a part the sim draws itself can make this a false alarm);
-* no wire meets an end of a part (**LOOSE**);
+* the currents at a node do not add up (**KCL**; give what you paint yourself with `D.meterPart` or
+  `D.meterPin`, as above, so its current counts);
+* no wire meets an end of a part, or a `D.meterPin` (**LOOSE**);
 * a part carries no values (**NODATA**).
 
 #### Canvas text

@@ -804,6 +804,7 @@
       let tNow = 0;
       let hist = [];
       const NH = 1400;
+      const COIL_N = 200, COIL_L = 0.2; // the winding: turns, and the core's mean path length in metres
 
       function Mirr() {
         let s = 0;
@@ -941,7 +942,11 @@
         const xs = r.x + 22;
         D.wire(g, [p1, [xs, p1[1]], [xs, cy - 14]], { width: 2 });
         D.wire(g, [p0, [xs, p0[1]], [xs, cy + 14]], { width: 2 });
-        D.acSource(g, xs, cy - 14, xs, cy + 14, { r: 11 });
+        // the coil current, for the multimeter: H = NI/l for a winding of 200 turns on a 20 cm mean path
+        const Icoil = (H * COIL_L) / COIL_N;
+        D.acSource(g, xs, cy - 14, xs, cy + 14, { r: 11, i: -Icoil });
+        D.meterPart(g, 'inductor', p1[0], p1[1], p0[0], p0[1], { i: Icoil });
+        D.label(g, 'coil: ' + COIL_N + ' turns, ' + COIL_L * 100 + ' cm path', r.x + 10, cy + R + t / 2 + 16, { size: 10, color: T.muted });
         const Ipk = H / M.Hmax;
         if (Math.abs(Ipk) > 0.03) {
           const dir = Ipk > 0 ? 1 : -1;

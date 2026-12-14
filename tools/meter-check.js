@@ -15,8 +15,10 @@
  *           (a sign or direction mistake shows up here: v is first terminal minus second)
  *   OHM     a resistor's v, i and resistance disagree
  *   KCL     the currents into a node do not add up to zero (only where every part there gives its
- *           current; a transistor or op-amp the sim draws itself can make this a false alarm)
- *   LOOSE   no wire meets this end of the part, so a probe on the wire beside it reads nothing
+ *           current). A transistor, op-amp or supply rail the sim draws itself is invisible to the meter:
+ *           give each of its leads with D.meterPin(g, x, y, {i}) so its currents count too
+ *   LOOSE   no wire meets this end of the part (or this D.meterPin), so a probe on the wire beside it
+ *           reads nothing
  *   NODATA  a part with no voltage and no current for the meter
  * Exit code 1 when there is a KVL, OHM or KCL warning.
  * Needs Playwright (npm i -D playwright) — or any environment where require('playwright') works.
@@ -74,6 +76,8 @@ const { chromium } = require('playwright');
         net.termNode.forEach((tn) => tn && tn.forEach((n) => seen.set(n, (seen.get(n) || 0) + 1)));
         // a ground symbol counts as something that meets a part end
         if (net.gnd >= 0) seen.set(net.gnd, (seen.get(net.gnd) || 0) + (cv.__elGnds || []).length);
+        // so does a device lead given with D.meterPin
+        net.pins.forEach((pn) => pn.node >= 0 && seen.set(pn.node, (seen.get(pn.node) || 0) + 1));
         net.parts.forEach((p, pi) => {
           const e = net.E[pi], tn = net.termNode[pi];
           const own = ['v', 'i', 'vac', 'iac', 'ohms', 'volts', 'amps'].filter((k) => p[k] !== undefined).join(',') || '-';
@@ -95,7 +99,20 @@ const { chromium } = require('playwright');
             warns.push('OHM ' + labelOf(pi) + ': v = ' + fmt(p.v) + ' but i × R = ' + fmt(p.i * e.ohms));
           }
         });
+        net.pins.forEach((pn, k) => rows.push(('pin #' + k).padEnd(26) + ' node  ' + String(pn.node).padEnd(7) + ' i=' + fmt(pn.i) + (pn.v !== undefined ? '  v=' + fmt(pn.v) : '')));
         const flows = new Map();
+        // a lead of a device the meter cannot see: its current flows out of the lead into the node
+        net.pins.forEach((pn, k) => {
+          if (pn.node < 0) return warns.push('LOOSE pin #' + k + ': no wire meets it');
+          const f = flows.get(pn.node) || { sum: 0, max: 0, unknown: 0, parts: [] };
+          if (pn.i === undefined) f.unknown++;
+          else {
+            f.sum += pn.i;
+            f.max = Math.max(f.max, Math.abs(pn.i));
+          }
+          f.parts.push('pin #' + k);
+          flows.set(pn.node, f);
+        });
         net.parts.forEach((p, pi) => {
           const tn = net.termNode[pi];
           const i = net.E[pi].i;
@@ -116,7 +133,7 @@ const { chromium } = require('playwright');
           if (f.unknown || f.parts.length < 2 || n === net.gnd) return;
           if (Math.abs(f.sum) > 0.02 * f.max + 1e-9) warns.push('KCL node ' + n + ' (' + f.parts.join(', ') + '): currents in − out = ' + fmt(f.sum));
         });
-        out.push({ ci, parts: net.parts.length, nodes: net.nNodes, wires: (cv.__elWires || []).length, anchors: net.anchors.length, rows, warns });
+        out.push({ ci, parts: net.parts.length, nodes: net.nNodes, wires: (cv.__elWires || []).length, anchors: net.anchors.length, pins: net.pins.length, rows, warns });
       });
       inst.destroy();
       host.remove();
@@ -134,7 +151,7 @@ const { chromium } = require('playwright');
     if (quiet && !res.out.some((c) => c.warns.length) && !errors.length) continue;
     console.log('\n' + id + (res.out.length ? '' : ': draws no circuit parts'));
     res.out.forEach((c) => {
-      console.log('  canvas ' + (c.ci + 1) + ': ' + c.parts + ' parts, ' + c.nodes + ' nodes, ' + c.wires + ' wires, ' + c.anchors + ' wire potentials');
+      console.log('  canvas ' + (c.ci + 1) + ': ' + c.parts + ' parts, ' + c.nodes + ' nodes, ' + c.wires + ' wires, ' + c.anchors + ' wire potentials' + (c.pins ? ', ' + c.pins + ' pins' : ''));
       if (!quiet) c.rows.forEach((r) => console.log('    ' + r));
       c.warns.forEach((w) => console.log('    ! ' + w));
     });

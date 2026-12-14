@@ -113,6 +113,10 @@
         D.ground(g, pins.inP[0] - 14, yG);
         D.wire(g, [[xn, yIn], [xn, ySw], [xo2, ySw], [xo2, oy], [pins.out[0], oy]]);
         D.wire(g, [[xo2, oy], [xOutT - 4, oy]], { v: s.vo });
+        // op-amp leads, for the multimeter: ideal inputs; the output sinks the whole feedback current (V_in/R at first)
+        D.meterPin(g, pins.inM[0], pins.inM[1], { i: 0 });
+        D.meterPin(g, pins.inP[0], pins.inP[1], { i: 0 });
+        D.meterPin(g, pins.out[0], pins.out[1], { i: -(s.iC + s.iF + s.iS) });
         // the row of C stops inside the capacitor's knock-out (±pg + 3), so the meter sees no short across C
         D.wire(g, [[xn, yC], [xm - pg - 1, yC]]);
         D.wire(g, [[xm + pg + 1, yC], [xo2, yC]]);
@@ -153,6 +157,8 @@
         g.restore();
         D.wire(g, [[xn, yC], [xm - pg, yC]], { v: s.vn });
         D.wire(g, [[xm + pg, yC], [xo2, yC]], { v: s.vo });
+        // C is painted by hand: record it for the multimeter (V_C = node side minus output side)
+        D.meterPart(g, 'capacitor', xm - pg, yC, xm + pg, yC, { v: Vc, i: s.iC });
         const nq = Math.round(Math.min(1, Math.abs(Vc) / K.VSAT) * 5);
         for (let k = 0; k < nq; k++) {
           const yy = yC - 12 + (k * 24) / 4;

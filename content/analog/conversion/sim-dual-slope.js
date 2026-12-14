@@ -105,7 +105,7 @@
         g.save();
         g.translate(xs, y1);
         g.rotate(Math.PI / 2);
-        K.spdt(g, 0, 0, runUp ? 0 : 1, { dx: 22, dy: 22 });
+        K.spdt(g, 0, 0, runUp ? 0 : 1, { dx: 22, dy: 22, vOpen: runUp ? vin + VREF : -VREF - vin });
         g.restore();
         const Rl = small ? 58 : 72;
         D.resistor(g, xs, y1, xs + Rl, y1, { label: 'R', len: 36, v: runUp ? vin : -VREF, vac: runUp ? hv : 0 });

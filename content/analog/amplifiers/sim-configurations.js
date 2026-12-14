@@ -56,7 +56,18 @@
       o.Ap = o.Ai != null ? Math.abs(o.Av) * o.Ai : null;
       o.invert = o.Av < 0;
     });
-    return { re, out };
+    return { re, out, dc: bias(p) };
+  }
+
+  /** DC bias, for the multimeter. The cards work with signals only and name no supply, so it is worked out
+   * from what they use: I_E, β, R_1 ∥ R_2 = RB and RE (also under the CE stage's bypassed emitter), with
+   * V_BE = 0.7 V. V_CC is the lowest of a few common supplies that leaves at least 3 V across the CE and
+   * CB transistors; R_1 and R_2 then give the base its voltage (Thevenin base circuit V_TH, RB). */
+  function bias(p) {
+    const IB = p.IE / (p.beta + 1), IC = p.IE - IB;
+    const VE = p.IE * RE, VB = VE + 0.7, VTH = VB + IB * RB;
+    const VCC = [12, 15, 20, 24, 30, 36, 48, 60].find((v) => v - IC * p.RC - VE >= 3) || 60;
+    return { IB, IC, IE: p.IE, VE, VB, VCC, VC: VCC - IC * p.RC, R1: (RB * VCC) / VTH, R2: (RB * VCC) / (VCC - VTH) };
   }
 
   EL.sim('amp-configurations', {
@@ -135,9 +146,9 @@
         g.stroke();
         g.restore();
       }
-      /* Multimeter values. The cards compute only the signal (no V_CC is set), so most parts get none;
-       * what is known: the rms signal on the nodes (peak / √2), no DC after the coupling capacitors, and
-       * in the CC and CB stages the emitter's DC (I_E through R_E). The bottom wire is 0 V. */
+      /* Multimeter values: the DC bias (res.dc, see bias()) and the rms signal on the nodes (peak / √2);
+       * no DC after the coupling capacitors. The bottom wire is 0 V. The transistor and the +V_CC
+       * terminal are not kit parts, so their leads are given with D.meterPin (current out of the lead). */
       const rms = (pk) => Math.abs(pk) / Math.SQRT2;
       const GND = { v: 0, vac: 0 };
       function load(x, y1, y2, T, vac) {
@@ -163,8 +174,11 @@
         D.capacitor(g, x - 3, y, x + 3, y, Object.assign({ gap: 6, plate: 9 }, o));
         if (label) D.label(g, label, x, y - 14, { size: 10, align: 'center', bold: true });
       }
+      // the supply current of the CE and CC cards: R_1 and the collector, back through the 0 V wire
+      const supplyI = () => (res.dc.VCC - res.dc.VB) / res.dc.R1 + res.dc.IC;
       function rail(x1, x2, y, T) {
-        D.wire(g, [[x1, y], [x2, y]], { vac: 0 });
+        D.wire(g, [[x1, y], [x2, y]], { v: res.dc.VCC, vac: 0 });
+        D.meterPin(g, x1, y, { i: supplyI() });
         D.label(g, '+V_{CC}', x1 - 5, y, { size: 10, align: 'right', bold: true, color: T.pos });
       }
       function commonTag(x, y, text, T, align) {
@@ -180,32 +194,37 @@
         const xb = pins.b[0] - 16;
         const yCn = pins.c[1] - 6;
         const xOut = x0 + w - 34;
-        const o = res.out.ce, vin = rms(o.vin), vout = rms(o.vout);
+        const o = res.out.ce, vin = rms(o.vin), vout = rms(o.vout), B = res.dc;
         rail(xb, xc, yR, T);
         D.wire(g, [[xg, yG], [xOut, yG]], GND);
+        D.meterPin(g, xg, yG, { i: -supplyI() }); // the supply's 0 V terminal
         generator(xg, ty, yG, T, vin);
         D.wire(g, [[xg, ty], [xb, ty]]);
-        capH((xg + xb) / 2, ty, 'C_1');
-        D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.55) });
-        D.resistor(g, xb, ty, xb, yG, { len: Math.min(26, (yG - ty) * 0.5) });
+        capH((xg + xb) / 2, ty, 'C_1', { v: -B.VB, vac: 0, i: 0, iac: vin / o.Zin });
+        D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.55), v: B.VCC - B.VB, i: (B.VCC - B.VB) / B.R1, vac: vin, iac: vin / B.R1 });
+        D.resistor(g, xb, ty, xb, yG, { len: Math.min(26, (yG - ty) * 0.5), v: B.VB, i: B.VB / B.R2, vac: vin, iac: vin / B.R2 });
         D.label(g, 'R_1', xb - 11, (yR + ty) / 2, { size: 10, align: 'right', bold: true });
         D.label(g, 'R_2', xb - 11, (ty + yG) / 2, { size: 10, align: 'right', bold: true });
         D.dot(g, xb, ty, 3);
-        D.wire(g, [[xb, ty], [pins.b[0], ty]], { vac: vin });
-        D.resistor(g, xc, yR, xc, yCn, { len: Math.min(24, (yCn - yR) * 0.7) });
+        D.wire(g, [[xb, ty], [pins.b[0], ty]], { v: B.VB, vac: vin });
+        D.meterPin(g, pins.b[0], pins.b[1], { i: -B.IB });
+        D.meterPin(g, pins.c[0], pins.c[1], { i: -B.IC });
+        D.meterPin(g, pins.e[0], pins.e[1], { i: B.IE });
+        D.resistor(g, xc, yR, xc, yCn, { len: Math.min(24, (yCn - yR) * 0.7), v: B.VCC - B.VC, i: B.IC, vac: vout, iac: vout / RC });
         D.label(g, 'R_C', xc - 11, (yR + yCn) / 2, { size: 10, align: 'right', bold: true });
-        D.wire(g, [[xc, yCn], [xc, pins.c[1]]], { vac: vout });
+        D.wire(g, [[xc, yCn], [xc, pins.c[1]]], { v: B.VC, vac: vout });
         D.dot(g, xc, yCn, 3);
         D.wire(g, [[xc, yCn], [xOut, yCn]]);
-        capH((xc + xOut) / 2, yCn, 'C_2');
+        capH((xc + xOut) / 2, yCn, 'C_2', { v: B.VC, vac: 0, i: 0, iac: RL > 0 ? vout / RL : 0 });
         load(xOut, yCn, yG, T, vout);
         const yE = pins.e[1] + 3;
-        D.wire(g, [[xc, pins.e[1]], [xc, yE]], { vac: 0 });
-        D.resistor(g, xc, yE, xc, yG, { len: Math.min(20, (yG - yE) * 0.6) });
+        D.wire(g, [[xc, pins.e[1]], [xc, yE]], { v: B.VE, vac: 0 });
+        D.resistor(g, xc, yE, xc, yG, { len: Math.min(20, (yG - yE) * 0.6), v: B.VE, i: B.IE, vac: 0, iac: 0 });
         D.label(g, 'R_E', xc - 11, (yE + yG) / 2, { size: 10, align: 'right', bold: true });
         const xce = xc + 20;
         D.wire(g, [[xc, yE], [xce, yE]], { color: T.accent, vac: 0 });
-        D.capacitor(g, xce, yE, xce, yG, { gap: 5, plate: 9, color: T.accent });
+        // the bypass capacitor carries the whole signal part of the emitter current, v_in / r'_e
+        D.capacitor(g, xce, yE, xce, yG, { gap: 5, plate: 9, color: T.accent, v: B.VE, vac: 0, i: 0, iac: vin / res.re });
         D.dot(g, xc, yE, 3);
         D.dot(g, xce, yG, 3);
         D.dot(g, xc, yG, 3);
@@ -219,18 +238,22 @@
         const xc = pins.c[0];
         const xb = pins.b[0] - 16;
         const xOut = x0 + w - 34;
-        const o = res.out.cc, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE;
+        const o = res.out.cc, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE, B = res.dc;
         rail(xb, xc, yR, T);
         D.wire(g, [[xg, yG], [xOut, yG]], GND);
+        D.meterPin(g, xg, yG, { i: -supplyI() }); // the supply's 0 V terminal
         generator(xg, ty, yG, T, vin);
         D.wire(g, [[xg, ty], [xb, ty]]);
-        capH((xg + xb) / 2, ty, 'C_1');
-        D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.6) });
-        D.resistor(g, xb, ty, xb, yG, { len: Math.min(28, (yG - ty) * 0.45) });
+        capH((xg + xb) / 2, ty, 'C_1', { v: -B.VB, vac: 0, i: 0, iac: vin / o.Zin });
+        D.resistor(g, xb, yR, xb, ty, { len: Math.min(26, (ty - yR) * 0.6), v: B.VCC - B.VB, i: (B.VCC - B.VB) / B.R1, vac: vin, iac: vin / B.R1 });
+        D.resistor(g, xb, ty, xb, yG, { len: Math.min(28, (yG - ty) * 0.45), v: B.VB, i: B.VB / B.R2, vac: vin, iac: vin / B.R2 });
         D.label(g, 'R_1', xb - 11, (yR + ty) / 2, { size: 10, align: 'right', bold: true });
         D.label(g, 'R_2', xb - 11, (ty + yG) / 2, { size: 10, align: 'right', bold: true });
         D.dot(g, xb, ty, 3);
-        D.wire(g, [[xb, ty], [pins.b[0], ty]], { vac: vin });
+        D.wire(g, [[xb, ty], [pins.b[0], ty]], { v: B.VB, vac: vin });
+        D.meterPin(g, pins.b[0], pins.b[1], { i: -B.IB });
+        D.meterPin(g, pins.c[0], pins.c[1], { i: -B.IC });
+        D.meterPin(g, pins.e[0], pins.e[1], { i: B.IE });
         D.wire(g, [[xc, yR], [xc, pins.c[1]]], { color: T.accent, vac: 0 });
         D.dot(g, xc, yR, 3);
         const yEn = pins.e[1] + 8;
@@ -261,7 +284,7 @@
         const xEn = pe[0] - 12;
         const xCn = pc[0] + 10;
         const xOut = x0 + w - 34;
-        const o = res.out.cb, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE;
+        const o = res.out.cb, vin = rms(o.vin), vout = rms(o.vout), VE = IE * RE, B = res.dc;
         D.wire(g, [[xg, yG], [xOut, yG]], GND);
         generator(xg, yL, yG, T, vin);
         D.wire(g, [[xg, yL], [pe[0], yL]]);
@@ -272,19 +295,27 @@
         D.dot(g, xEn, yG, 3);
         // base to AC ground through C_B
         const ycb = (pb[1] + yG) / 2;
-        D.wire(g, [[pb[0], pb[1]], [pb[0], ycb - 3]], { color: T.accent, vac: 0 });
-        D.capacitor(g, pb[0], ycb - 3, pb[0], ycb + 3, { gap: 6, plate: 9, color: T.accent });
+        D.wire(g, [[pb[0], pb[1]], [pb[0], ycb - 3]], { color: T.accent, v: B.VB, vac: 0 });
+        D.capacitor(g, pb[0], ycb - 3, pb[0], ycb + 3, { gap: 6, plate: 9, color: T.accent, v: B.VB, vac: 0, i: 0, iac: vin / res.re / (beta + 1) });
         D.wire(g, [[pb[0], ycb + 3], [pb[0], yG]], { color: T.accent });
         D.label(g, 'C_B', pb[0] - 10, ycb, { size: 10, align: 'right', bold: true });
         D.dot(g, pb[0], yG, 3);
         // collector side
         D.wire(g, [[pc[0], yL], [xOut, yL]]);
         D.dot(g, xCn, yL, 3);
-        D.resistor(g, xCn, yR, xCn, yL, { len: Math.min(24, (yL - yR) * 0.6) });
+        D.resistor(g, xCn, yR, xCn, yL, { len: Math.min(24, (yL - yR) * 0.6), v: B.VCC - B.VC, i: B.IC, vac: vout, iac: vout / RC });
         D.label(g, 'R_C', xCn + 11, (yR + yL) / 2, { size: 10, bold: true });
-        D.wire(g, [[xCn - 10, yR], [xCn, yR]], { vac: 0 });
+        D.wire(g, [[xCn - 10, yR], [xCn, yR]], { v: B.VCC, vac: 0 });
+        D.meterPin(g, xCn - 10, yR, { i: B.IC });
         D.label(g, '+V_{CC}', xCn - 14, yR, { size: 10, align: 'right', bold: true, color: T.pos });
-        capH((xCn + xOut) / 2, yL, 'C_2');
+        capH((xCn + xOut) / 2, yL, 'C_2', { v: B.VC, vac: 0, i: 0, iac: RL > 0 ? vout / RL : 0 });
+        // the emitter and collector leads. The card leaves out the base's bias divider, which would feed the
+        // base from the supply and return to the 0 V wire: the base current has no drawn path, so the base
+        // lead and the supply's 0 V terminal get no current
+        D.meterPin(g, pe[0], pe[1], { i: B.IE });
+        D.meterPin(g, pc[0], pc[1], { i: -B.IC });
+        D.meterPin(g, pb[0], pb[1], {});
+        D.meterPin(g, xg, yG, {});
         load(xOut, yL, yG, T, vout);
       }
 

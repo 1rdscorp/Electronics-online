@@ -137,7 +137,7 @@
           D.dot(g, x, yRail, 3.4, wc);
           D.resistor(g, x, yRail, x, ySw, { len: legLen, color: T.analog, ohms: 2 * R, v: vNode(k), i: legI(k) });
           D.label(g, '2R', x + 9, (yRail + ySw) / 2 - 8, { size: fs, bold: true, color: T.analog });
-          const sw = K.spdt(g, x, ySw, bits[k], { dx, dy });
+          const sw = K.spdt(g, x, ySw, bits[k], { dx, dy, i: legI(k), vOpen: 0 });
           D.wire(g, [sw.c0, [sw.c0[0], sw.c0[1] + 6]], { color: wc });
           D.ground(g, sw.c0[0], sw.c0[1] + 14);
           D.wire(g, [sw.c1, [sw.c1[0], yBus]], { color: wc, v: 0 });

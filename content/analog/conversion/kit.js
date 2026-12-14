@@ -86,12 +86,18 @@
     lines.forEach((ln, i) => D.label(g, ln, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * (o.size || 12) * 1.15, { align: 'center', size: o.size || 12, bold: o.bold !== false, color: o.textColor || T.ink }));
   };
 
-  /** Single-pole double-throw switch: common at (x, y), contacts down-left (0) and down-right (1). pos 0/1. */
+  /** Single-pole double-throw switch: common at (x, y), contacts down-left (0) and down-right (1). pos 0/1.
+   * For the multimeter each throw is a switch from the common to its contact: o.i is the current flowing
+   * from the common into the closed contact, o.vOpen the common's potential above the open contact. */
   K.spdt = function (g, x, y, pos, o) {
     o = o || {};
     const T = EL.theme();
     const dx = o.dx || 12, dy = o.dy || 18;
     const c0 = [x - dx, y + dy], c1 = [x + dx, y + dy];
+    [c0, c1].forEach((c, k) => {
+      const on = !!pos === !!k;
+      D.meterPart(g, 'switch', x, y, c[0], c[1], { closed: on, i: on ? o.i : 0, v: on ? 0 : o.vOpen });
+    });
     g.save();
     g.strokeStyle = o.color || T.wire;
     g.lineWidth = 2.5;

@@ -309,7 +309,9 @@
         D.label(g, 'z', zbx + S(zw / 2), zby + S(56), { align: 'center', size: S(13), bold: true, color: tt.muted });
         [['A', z.za, 92, 'z_{a}'], ['B', z.zb, 140, 'z_{b}']].forEach(([nm, on, yy, zl]) => {
           K.wire(g, [P(zx + zw, yy), P(G.lx - 10, yy)], on);
-          D.lamp(g, ...P(G.lx, yy), S(10), on ? 1 : 0, { color: on ? tt.warn : tt.ink });
+          // for the multimeter: the lamp's input is the logic level (5 V for a 1), its other side the 0 V return
+          D.meterWire(g, [P(G.lx + 10, yy), P(G.lx + 14, yy)], { v: 0 });
+          D.lamp(g, ...P(G.lx, yy), S(10), on ? 1 : 0, { color: on ? tt.warn : tt.ink, v: on ? 5 : 0 });
           D.label(g, nm, ...P(G.lx, yy + 22), { align: 'center', size: S(12), bold: true, color: on ? tt.warn : tt.ink });
           if (!G.nar) D.label(g, zl, ...P(zx + zw + 4, yy - 9), { size: S(10), color: tt.muted });
         });

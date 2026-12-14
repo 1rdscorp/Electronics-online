@@ -169,9 +169,15 @@
         K.tag(g, 'gauge', X(bc[0]), Y(bc[1]) + 4, { align: 'center', size: 10, bold: true, color: T.analog });
         // remote ground → hum source → amplifier ground
         const yh = bc[1] + br + 40;
-        W([[bc[0], bc[1] + br], [bc[0], yh - 13 / uy]], { v: dc.bot, vac: ac.bot });
+        W([[bc[0], bc[1] + br], [bc[0], yh - 12 / uy]], { v: dc.bot, vac: ac.bot });
         AMP.gen(g, X(bc[0]), Y(yh), 12, T, T.warn);
-        W([[bc[0], yh + 13 / uy], [bc[0], yh + 30]]);
+        W([[bc[0], yh + 12 / uy], [bc[0], yh + 30]]);
+        // for the multimeter: the excitation supply floats on the remote ground (top = 5 V + hum), so its
+        // current leaves the +5 V lead and returns at the bottom corner; the hum source carries none
+        const iEx = dc.ig + VEX / (2 * R0);
+        D.meterPin(g, top[0], Y(bc[1] - br - 18), { i: iEx });
+        D.meterPin(g, bot[0], bot[1], { i: -iEx });
+        D.meterPart(g, 'source', X(bc[0]), Y(yh) - 12, X(bc[0]), Y(yh) + 12, { type: 'ac', v: dc.bot, vac: ac.bot, i: 0 });
         D.ground(g, X(bc[0]), Y(yh + 30) + 6);
         K.tag(g, small ? 'hum' : 'ground-loop hum', X(bc[0]) + 16, Y(yh) + 4, { size: 10, bold: true, color: T.warn });
         // first stage
@@ -221,6 +227,11 @@
         D.wire(g, [[xO, yTopFb], [xO, A3.out[1]]], nd('out'));
         D.wire(g, [A3.out, [X(548), A3.out[1]]], nd('out'));
         D.dot(g, xO, A3.out[1], 3);
+        // op-amp leads, for the multimeter: ideal inputs draw nothing; each output feeds the resistors on its node
+        [A1, A2, A3].forEach((A) => [A.inM, A.inP].forEach((p) => D.meterPin(g, p[0], p[1], { i: 0 })));
+        D.meterPin(g, A1.out[0], A1.out[1], { i: (dc.a1 - dc.n1) / R + (dc.a1 - dc.jm) / RD });
+        D.meterPin(g, A2.out[0], A2.out[1], { i: (dc.a2 - dc.n2) / R + (dc.a2 - dc.jp) / RD });
+        D.meterPin(g, A3.out[0], A3.out[1], { i: (dc.out - dc.jm) / RD });
         // R_d to ground from the + junction
         const yJ2 = A2.out[1];
         D.dot(g, xJ, yJ2, 3);

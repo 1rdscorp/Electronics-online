@@ -206,6 +206,10 @@
             g.stroke();
           });
           g.restore();
+          // the hand-drawn switch, for the multimeter: the pivot joins R's lead, each throw is a switch
+          D.meterWire(g, [[xP, yTop], [xP + 6, yTop]], { v: vS });
+          D.meterPart(g, 'switch', xA, yTop, xP, yTop, { closed: sw === 'A', v: Vs - vS, i: sw === 'A' ? i : 0 });
+          D.meterPart(g, 'switch', xA, yBc, xP, yTop, { closed: sw === 'B', v: -vS, i: sw === 'B' ? i : 0 });
           D.label(g, 'A', xA - 2, yTop - 12, { align: 'center', size: 11, bold: true, color: sw === 'A' ? T.ink : T.muted });
           D.label(g, 'B', xA - 9, yBc, { align: 'right', size: 11, bold: true, color: sw === 'B' ? T.ink : T.muted });
           if (sw === 'A') paths.push([[xb, bTop], [xb, yTop], [xA, yTop]], [[xA, yBot], [xb, yBot], [xb, bBot]]);
@@ -214,8 +218,10 @@
         } else {
           const gr = 17;
           // the generator is drawn here: its output wire is at the present source voltage vS
-          D.wire(g, [[xb, midY - gr], [xb, yTop], [xP, yTop]], { color: wcol, v: vS });
+          D.wire(g, [[xb, midY - gr], [xb, yTop], [xP + 6, yTop]], { color: wcol, v: vS });
           D.wire(g, [[xb, midY + gr], [xb, yBot], [xN, yBot]], { color: wcol, v: 0 });
+          // the hand-drawn generator, for the multimeter: its present output, the current leaving its top
+          D.meterPart(g, 'source', xb, midY - gr, xb, midY + gr, { type: 'ac', v: vS, i: -i });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = wcol;

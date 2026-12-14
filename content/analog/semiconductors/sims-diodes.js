@@ -420,6 +420,18 @@ EL.sim('rectifier-scope', {
       mm.D = mode === 'half' ? [diode((r) => endA(r) - r.v, (r) => r.iD)]
         : mode === 'ct' ? [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2)]
           : [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2), diode((r) => -endA(r), d2), diode((r) => -endB(r), d1)];
+      // the transformer windings: v from the top end to the bottom end, i flowing in at the top end. The
+      // secondary feeds D1 from its top end (and D2 from its bottom end); the centre-tap winding is two halves.
+      const wind = (vf, ifn) => { const V = stat(vf), I = stat(ifn); return { v: V.dc, vac: V.ac, i: I.dc, iac: I.ac }; };
+      mm.sec = mode === 'half' ? [wind((r) => r.vin, (r) => -r.iD)]
+        : mode === 'ct' ? [wind((r) => r.vin / 2, (r) => -d1(r)), wind((r) => r.vin / 2, d2)]
+          : [wind((r) => r.vin, (r) => d2(r) - d1(r))];
+      // mains on the primary (230 V at 50 Hz, 120 V at 60 Hz): its current is the secondary's scaled by the
+      // turns ratio (an ideal transformer passes no DC)
+      const Vmains = f === 60 ? 120 : 230;
+      const n = (mode === 'ct' ? Vs / 2 : Vs) / (Vmains * Math.SQRT2);
+      const iPri = stat(mode === 'half' ? (r) => n * r.iD : (r) => n * (d1(r) - d2(r)));
+      mm.pri = { v: 0, vac: Vmains, i: 0, iac: iPri.ac };
       sim = { rec, N, T0, vmax, vmin, vdc, ripple: vmax - vmin, piv, IL: vdc / RL, vpk, drop, fr: mode === 'half' ? f : 2 * f, mm };
       ctx.emit(state());
     }
@@ -487,9 +499,15 @@ EL.sim('rectifier-scope', {
       const xS = r.x + r.w * 0.22;
       D.wire(g, [[x0, yA + 10], [x0, yA - 4], [xP, yA - 4], [xP, yA + 6]]);
       D.wire(g, [[x0, yB - 10], [x0, yB + 4], [xP, yB + 4], [xP, yB - 6]]);
-      D.acSource(g, x0, yA + 10, x0, yB - 10, { r: 13 });
+      D.acSource(g, x0, yA + 10, x0, yB - 10, { r: 13, v: 0, vac: mm.pri.vac, i: 0, iac: mm.pri.iac });
       D.label(g, 'mains', x0, yB + 18, { align: 'center', size: 10, color: t.muted });
       coil(xP, yA + 6, yB - 6, 1, 8);
+      // the hand-drawn windings, for the multimeter
+      D.meterPart(g, 'inductor', xP, yA + 6, xP, yB - 6, mm.pri);
+      if (mode === 'ct') {
+        D.meterPart(g, 'inductor', xS, yA + 6, xS, yM, mm.sec[0]);
+        D.meterPart(g, 'inductor', xS, yM, xS, yB - 6, mm.sec[1]);
+      } else D.meterPart(g, 'inductor', xS, yA + 6, xS, yB - 6, mm.sec[0]);
       g.save();
       g.strokeStyle = t.muted;
       g.lineWidth = 2;
@@ -557,6 +575,7 @@ EL.sim('rectifier-scope', {
         // centre tap to the load return
         D.wire(g, [[xS, yM], [xRise - 7, yM]], zero);
         hop(xRise, yM);
+        D.meterWire(g, [[xRise - 7, yM], [xRise + 7, yM]], zero); // the wire goes on under the hop
         D.wire(g, [[xRise + 7, yM], [xL, yM]]);
         D.dot(g, xS, yM, 3.5);
         D.label(g, 'CT', xS - 14, yM, { align: 'center', size: 10.5, bold: true, color: t.muted });
@@ -593,6 +612,7 @@ EL.sim('rectifier-scope', {
         D.wire(g, [Rt, [xL, yDc]], at(mm.out));
         D.wire(g, [Lf, [Lf[0], yB - 7]], zero);
         hop(Lf[0], yB);
+        D.meterWire(g, [[Lf[0], yB - 7], [Lf[0], yB + 7]], zero); // the wire goes on under the hop
         D.wire(g, [[Lf[0], yB + 7], [Lf[0], yG], [xL, yG]], zero);
         capRL(yDc, yG);
         flowSeg('a', [[xS, yA], [xDc, yA], Tp], I.d1 - I.d2, Iref);
