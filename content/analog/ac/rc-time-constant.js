@@ -116,6 +116,7 @@
           q: 'A 4.7 kΩ resistor charges a 100 µF capacitor. What is the time constant?',
           answer: 0.47,
           unit: 's',
+          calc: '4.7e3*100e-6',
           explain: '$\\tau = {R}{C} = 4700 \\times 100 \\times 10^{-6} = 0.47$ s. The capacitor is practically full after $5\\tau \\approx 2.35$ s.',
         },
       },
@@ -265,6 +266,7 @@
         q: 'A capacitor charges through a resistor from 10 V. What is $v_C$ after exactly one time constant?',
         choices: ['3.7 V', '5.0 V', '6.3 V', '10 V'],
         answer: 2,
+        calc: '0.632*10',
         explain: 'After 1τ the capacitor has covered 63.2 % of the gap: $0.632 \\times 10 = 6.3$ V.',
       },
       {
@@ -272,6 +274,7 @@
         q: 'What is the time constant of 220 kΩ and 0.47 µF?',
         answer: 0.1034,
         unit: 's',
+        calc: '220e3*0.47e-6',
         explain: '$\\tau = 220 \\times 10^3 \\times 0.47 \\times 10^{-6} = 0.1034$ s ≈ 103 ms.',
       },
       {
@@ -323,6 +326,7 @@
         answer: 3.05,
         unit: 's',
         tolerance: 0.03,
+        calc: [{ expr: '2.2e3*1000e-6', label: 'Time constant $\\tau = RC$' }, { expr: 'Ans*ln(20/5)', label: '$t = \\tau\\,\\text{ln}(20/5)$' }],
         explain: '$\\tau = 2200 \\times 0.001 = 2.2$ s. $t = \\tau\\,\\text{ln}(20/5) = 2.2 \\times 1.386 = 3.05$ s.',
       },
       { type: 'gen', exercise: 'rc-tau' },

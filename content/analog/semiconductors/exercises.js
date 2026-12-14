@@ -11,6 +11,20 @@
     const m = Number((v / 10 ** e).toPrecision(3));
     return '$' + (m === 1 ? '' : m + ' \\times ') + '10^{' + e + '}$';
   };
+  // calculator keys: a × 10^e as typed (2e15), and engineering form (4.7e3, 20e-3; plain from 1 to 999)
+  const X = EL.calc.expr;
+  const sciKey = (v) => {
+    const e = Math.floor(Math.log10(Math.abs(v)) + 1e-9);
+    return Number((v / 10 ** e).toPrecision(3)) + 'e' + e;
+  };
+  const en = (v) => {
+    if (v < 0) return '(-' + en(-v) + ')';
+    if (!(v > 0) || (v >= 1 && v < 1000)) return EL.calc.n(v);
+    let e = Math.floor(Math.log10(v) / 3) * 3;
+    let m = Number((v / 10 ** e).toPrecision(6));
+    if (m >= 1000) { m = Number((m / 1000).toPrecision(6)); e += 3; }
+    return m + 'e' + e;
+  };
 
   /* ------------------------------------------------------------ materials */
 
@@ -33,6 +47,7 @@
         answer: minority,
         unit: '',
         tolerance: 0.03,
+        calc: 'sq(1e10)/' + sciKey(N),
         hint: 'Decide whether the dopant is a donor or an acceptor; the majority density is about equal to the doping. Then use $n \\cdot p = n_i^2$.',
         solution: [
           dop[0].toUpperCase() + dop.slice(1) + ' is ' + (nType ? 'a **donor** (5 valence electrons), so the silicon is N-type: $n \\approx N_D$ = ' : 'an **acceptor** (3 valence electrons), so the silicon is P-type: $p \\approx N_A$ = ') + sci(N) + ' per cm³.',
@@ -64,6 +79,7 @@
         answer: I,
         unit: 'A',
         tolerance: 0.02,
+        calc: [{ expr: X`${Vs}-${Vk}`, label: '$V_R$' }, { expr: X`Ans/${en(R)}`, label: '$I$' }],
         hint: 'The diode takes about ' + Vk + ' V; the rest of the supply is across the resistor.',
         solution: [
           'Diode drop: ' + Vk + ' V (' + (ge ? 'germanium' : 'silicon') + ').',
@@ -92,6 +108,7 @@
         answer: R,
         unit: 'Ω',
         tolerance: 0.02,
+        calc: [{ expr: X`${Vs}-${led[1]}`, label: '$V_R$' }, { expr: X`Ans/${en(If)}`, label: '$R$' }],
         hint: 'Subtract the LED voltage from the supply, then divide by the current.',
         solution: [
           'Voltage across the resistor: ' + Vs + ' − ' + led[1] + ' = ' + sig(Vs - led[1], 3) + ' V.',
@@ -131,6 +148,9 @@
         answer: Vdc,
         unit: 'V',
         tolerance: 0.03,
+        calc: [{ expr: X`${Vrms}*sqrt(2)`, label: '$V_{p(sec)}$' }]
+          .concat(kind === 'ct' ? [{ expr: 'Ans/2', label: 'Half the winding' }] : [])
+          .concat([{ expr: CIRC[kind].drops === 2 ? 'Ans-1.4' : 'Ans-0.7', label: '$V_{p(out)}$' }, { expr: full ? '2*Ans/pi' : 'Ans/pi', label: '$V_{DC}$' }]),
         hint: 'Convert rms to peak (× √2), subtract the diode drops, then take the average: ' + (full ? '$2V_p/\\pi$' : '$V_p/\\pi$') + '.',
         solution: [
           'Secondary peak: ' + Vrms + ' × 1.414 = ' + sig(Vsec, 4) + ' V' + (kind === 'ct' ? '; each half of the winding gives ' + sig(Vin, 4) + ' V.' : '.'),
@@ -161,6 +181,7 @@
         answer: Vr,
         unit: 'V',
         tolerance: 0.03,
+        calc: X`${en(I)}/(${fr}*${en(C)})`,
         hint: 'The ripple frequency is ' + (full ? 'twice' : 'equal to') + ' the mains frequency.',
         solution: [
           'Ripple frequency: $f_r$ = ' + (full ? '2 × ' + f + ' = ' : '') + fr + ' Hz.',
@@ -183,6 +204,10 @@
       const Vsec = Vrms * Math.SQRT2;
       let piv;
       let steps;
+      const peak = { expr: X`${Vrms}*sqrt(2)`, label: '$V_{p(sec)}$' };
+      const calc = kind === 'half' ? [peak]
+        : kind === 'ct' ? [peak, { expr: 'Ans/2-0.7', label: '$V_{p(out)}$' }, { expr: '2*Ans+0.7', label: 'PIV' }]
+        : [peak, { expr: 'Ans-1.4', label: '$V_{p(out)}$' }, { expr: 'Ans+0.7', label: 'PIV' }];
       if (kind === 'half') {
         piv = Vsec;
         steps = ['With no filter, the blocking diode sees the whole secondary on the negative peak.', 'PIV = $V_{p(sec)}$ = **' + sig(piv, 3) + ' V**'];
@@ -201,6 +226,7 @@
         answer: piv,
         unit: 'V',
         tolerance: 0.03,
+        calc,
         hint: 'Find the secondary peak first (× √2). Then think about what is on each side of a diode while it is blocking.',
         solution: ['Secondary peak: ' + Vrms + ' × 1.414 = ' + sig(Vsec, 4) + ' V.'].concat(steps),
       };
@@ -246,6 +272,7 @@
           answer: IE,
           unit: 'A',
           tolerance: 0.01,
+          calc: X`${en(IB)}+${en(IC)}`,
           hint: 'All the current entering the transistor leaves by the emitter.',
           solution: ['$I_E = I_B + I_C$', '$I_E$ = ' + eng(IB, 'A') + ' + ' + eng(IC, 'A') + ' = **' + eng(IE, 'A') + '**'],
         };
@@ -256,6 +283,7 @@
         answer: IC,
         unit: 'A',
         tolerance: 0.01,
+        calc: X`${en(IE)}-${en(IB)}`,
         hint: 'Rearrange $I_E = I_B + I_C$.',
         solution: ['$I_C = I_E - I_B$', '$I_C$ = ' + U.fmt(IE, 'A', { notation: 'engineering', digits: 4 }) + ' − ' + eng(IB, 'A') + ' = **' + eng(IC, 'A') + '** (β = ' + beta + ')'],
       };
@@ -279,6 +307,7 @@
           answer: alpha,
           unit: '',
           tolerance: 0.0005,
+          calc: X`${beta}/(${beta}+1)`,
           hint: '$\\alpha = \\beta/(\\beta + 1)$ — the answer is just below 1. Give four or more significant figures.',
           solution: ['$\\alpha = \\beta/(\\beta + 1)$ = ' + beta + '/' + (beta + 1) + ' = **' + alpha.toFixed(4) + '**'],
         };
@@ -291,6 +320,7 @@
         answer: beta,
         unit: '',
         tolerance: 0.01,
+        calc: X`${alpha}/(1-${alpha})`,
         hint: '$\\beta = \\alpha/(1 - \\alpha)$.',
         solution: ['$\\beta = \\alpha/(1 - \\alpha)$ = ' + alpha + '/' + sig(1 - alpha, 3) + ' = **' + sig(beta, 4) + '**'],
       };
@@ -359,6 +389,7 @@
         answer: ID,
         unit: 'A',
         tolerance: 0.02,
+        calc: [{ expr: X`${VGS}-${VT}`, label: 'Overdrive $V_{GS} - V_T$', eng: false }, { expr: sig(k * 1000, 3) + 'e-3*Ans^2', label: '$I_D$' }],
         hint: 'Check the region first: is $V_{DS} \\ge V_{GS} - V_T$? Then use the square law.',
         solution: [
           'Overdrive: $V_{GS} - V_T$ = ' + VGS + ' − ' + VT + ' = ' + sig(ov, 3) + ' V. $V_{DS}$ = ' + VDS + ' V is larger, so the MOSFET is in **saturation**.',

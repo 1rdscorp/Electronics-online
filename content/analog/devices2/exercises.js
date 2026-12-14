@@ -16,6 +16,16 @@
   const r3 = (v) => Number(v.toPrecision(3));
   const deg = (a) => (a * Math.PI) / 180;
   const VBE = 0.7;
+  // calculator keys: numbers in engineering form (4.7e3, 20e-3; plain from 1 to 999)
+  const X = EL.calc.expr;
+  const en = (v) => {
+    if (v < 0) return '(-' + en(-v) + ')';
+    if (!(v > 0) || (v >= 1 && v < 1000)) return EL.calc.n(v);
+    let e = Math.floor(Math.log10(v) / 3) * 3;
+    let m = Number((v / 10 ** e).toPrecision(6));
+    if (m >= 1000) { m = Number((m / 1000).toPrecision(6)); e += 3; }
+    return m + 'e' + e;
+  };
 
   /* ======================================================== special diodes */
   EL.exercise({
@@ -39,6 +49,9 @@
         type: 'numeric',
         q: 'A ' + Vz + ' V Zener regulator is fed from a ' + Vnom + ' V supply' + (drop ? ' that can sag by ' + drop + ' %' : '') + '. The load draws up to ' + fmt(IL, 'A') + ' and the Zener needs at least ' + fmt(IZ, 'A') + ' to stay in regulation. What is the largest series resistance $R_S$ that still works? (Give the calculated value, before rounding.)',
         answer: R, unit: 'Ω', tolerance: 0.02,
+        calc: drop
+          ? [{ expr: X`${Vnom}*${1 - drop / 100}`, label: '$V_{in(min)}$' }, { expr: X`(Ans-${Vz})/(${en(IL)}+${en(IZ)})`, label: '$R_{S(max)}$' }]
+          : X`(${Vnom}-${Vz})/(${en(IL)}+${en(IZ)})`,
         hint: 'Use the worst case: lowest input and heaviest load. $R_{S(max)} = (V_{in(min)} - V_Z)/(I_{L(max)} + I_{Z(min)})$.',
         solution: [
           drop ? 'Lowest input: $V_{in(min)} = ' + Vnom + ' \\times ' + (1 - drop / 100).toFixed(2) + ' = ' + r3(Vmin) + '$ V.' : 'The input is fixed at ' + Vnom + ' V.',
@@ -71,6 +84,11 @@
             type: 'numeric',
             q: 'A ' + Vz + ' V Zener regulator runs from ' + Vin + ' V through $R_S$ = ' + ohm(RS) + ' and feeds a ' + ohm(RL) + ' load. What current flows in the Zener?',
             answer: IZ * 1000, unit: 'mA', tolerance: 0.02,
+            calc: [
+              { expr: X`(${Vin}-${Vz})/${en(RS)}`, label: '$I_S$', store: 'A' },
+              { expr: X`${Vz}/${en(RL)}`, label: '$I_L$' },
+              { expr: 'A-Ans', label: '$I_Z = I_S - I_L$' },
+            ],
             hint: 'Find the current through $R_S$, subtract the load current.',
             solution: [
               '$I_S = (V_{in} - V_Z)/R_S = (' + Vin + ' - ' + Vz + ')/' + ohm(RS) + ' = ' + fmt(IS, 'A') + '$.',
@@ -84,6 +102,7 @@
           type: 'numeric',
           q: 'A ' + Vz + ' V Zener is fed from ' + Vin + ' V through a ' + ohm(RS) + ' resistor. With the load **disconnected**, how much power does the Zener dissipate?',
           answer: PZ * 1000, unit: 'mW', tolerance: 0.02,
+          calc: [{ expr: X`(${Vin}-${Vz})/${en(RS)}`, label: '$I_S$' }, { expr: X`${Vz}*Ans`, label: '$P_Z$' }],
           hint: 'With no load, the whole current through $R_S$ flows in the Zener: $P_Z = V_Z I_S$.',
           solution: [
             '$I_S = (' + Vin + ' - ' + Vz + ')/' + ohm(RS) + ' = ' + fmt(IS, 'A') + '$, all of it in the Zener.',
@@ -110,6 +129,7 @@
           type: 'numeric',
           q: 'A Zener regulator gives ' + VNL.toFixed(3) + ' V with no load and ' + VFL.toFixed(3) + ' V at full load. What is its load regulation in per cent?',
           answer: reg, unit: '%', tolerance: 0.02,
+          calc: X`(${VNL}-${VFL})/${VFL}*100`,
           hint: 'Load regulation = $(V_{NL} - V_{FL})/V_{FL} \\times 100\\%$.',
           solution: ['$\\frac{' + VNL.toFixed(3) + ' - ' + VFL.toFixed(3) + '}{' + VFL.toFixed(3) + '} \\times 100\\%$ = **' + reg.toFixed(2) + ' %**.'],
         };
@@ -122,6 +142,7 @@
         type: 'numeric',
         q: 'When the input of a ' + Vnom + ' V regulator rises from ' + V1 + ' V to ' + (V1 + dVin) + ' V, its output rises by ' + Math.round(dVout * 1000) + ' mV. What is the line regulation in per cent?',
         answer: reg, unit: '%', tolerance: 0.02,
+        calc: X`${en(dVout)}/${dVin}*100`,
         hint: 'Line regulation = $(\\Delta V_{out}/\\Delta V_{in}) \\times 100\\%$.',
         solution: ['$\\frac{' + dVout.toFixed(3) + '\\text{ V}}{' + dVin + '\\text{ V}} \\times 100\\%$ = **' + reg.toFixed(2) + ' %**.'],
       };
@@ -148,6 +169,7 @@
           type: 'numeric',
           q: (n === 1 ? 'One ' + col + ' LED' : n + ' ' + col + ' LEDs in series') + ' ($V_F$ = ' + VF.toFixed(1) + ' V each) must run at ' + fmt(IF, 'A') + ' from a ' + Vs + ' V supply. What series resistance is needed (before rounding)?',
           answer: R, unit: 'Ω', tolerance: 0.02,
+          calc: [{ expr: n === 1 ? X`${Vs}-${VF}` : X`${Vs}-${n}*${VF}`, label: '$V_R$' }, { expr: X`Ans/${en(IF)}`, label: '$R$' }],
           hint: 'The resistor drops whatever the LEDs do not: $R = (V_S - nV_F)/I_F$.',
           solution: [
             'Voltage across the resistor: $' + Vs + ' - ' + n + ' \\times ' + VF.toFixed(1) + ' = ' + r3(VR) + '$ V.',
@@ -181,6 +203,8 @@
           type: 'numeric',
           q: 'A base-biased NPN stage has $V_{CC}$ = ' + VCC + ' V, $R_B$ = ' + ohm(RB) + ', $R_C$ = ' + ohm(RC) + ' and β = ' + beta + '. Take $V_{BE}$ = 0.7 V. What is ' + (askV ? '$V_{CE}$?' : 'the collector current $I_C$?'),
           answer: askV ? VCE : IC * 1000, unit: askV ? 'V' : 'mA', tolerance: 0.02,
+          calc: [{ expr: X`(${VCC}-0.7)/${en(RB)}`, label: '$I_B$' }, { expr: X`${beta}*Ans`, label: '$I_C$' }]
+            .concat(askV ? [{ expr: X`${VCC}-Ans*${en(RC)}`, label: '$V_{CE}$' }] : []),
           hint: '$I_B = (V_{CC} - 0.7)/R_B$, $I_C = \\beta I_B$, $V_{CE} = V_{CC} - I_C R_C$.',
           solution: [
             '$I_B = (V_{CC} - 0.7)/R_B$ = (' + VCC + ' − 0.7) V / ' + ohm(RB) + ' = ' + fmt(IB, 'A') + '.',
@@ -217,6 +241,11 @@
           type: 'numeric',
           q: 'A voltage-divider-biased NPN stage has $V_{CC}$ = ' + VCC + ' V, $R_1$ = ' + ohm(R1) + ', $R_2$ = ' + ohm(R2) + ', $R_C$ = ' + ohm(RC) + ' and $R_E$ = ' + ohm(RE) + '. β is at least 100, so treat the divider as stiff and take $V_{BE}$ = 0.7 V. What is ' + (askV ? '$V_{CE}$?' : 'the collector current $I_C$?'),
           answer: askV ? VCE : IE * 1000, unit: askV ? 'V' : 'mA', tolerance: 0.02,
+          calc: [
+            { expr: X`${VCC}*${en(R2)}/(${en(R1)}+${en(R2)})`, label: '$V_B$' },
+            { expr: 'Ans-0.7', label: '$V_E$' },
+            { expr: X`Ans/${en(RE)}`, label: '$I_C \\approx I_E$' },
+          ].concat(askV ? [{ expr: X`${VCC}-Ans*(${en(RC)}+${en(RE)})`, label: '$V_{CE}$' }] : []),
           hint: '$V_B = V_{CC} R_2/(R_1 + R_2)$, $V_E = V_B - 0.7$, $I_C \\approx I_E = V_E/R_E$, $V_{CE} = V_{CC} - I_C(R_C + R_E)$.',
           solution: [
             '$V_B = ' + VCC + ' \\times \\frac{' + ohm(R2) + '}{' + ohm(R1) + ' + ' + ohm(R2) + '} = ' + r3(VB) + '$ V, so $V_E = ' + r3(VB - VBE) + '$ V.',
@@ -245,6 +274,7 @@
           type: 'numeric',
           q: 'A transistor stage has ' + ckt + '. At what collector current does the DC load line meet the $I_C$ axis ($I_{C(sat)}$)?',
           answer: ICsat * 1000, unit: 'mA', tolerance: 0.02,
+          calc: RE ? X`${VCC}/(${en(RC)}+${en(RE)})` : X`${VCC}/${en(RC)}`,
           hint: 'At the saturation end $V_{CE}$ ≈ 0, so the whole supply is across ' + (RE ? '$R_C + R_E$' : '$R_C$') + '.',
           solution: ['$I_{C(sat)} = \\frac{V_{CC}}{' + (RE ? 'R_C + R_E' : 'R_C') + '} = \\frac{' + VCC + '}{' + ohm(Rt) + '}$ = **' + fmt(ICsat, 'A') + '**.', 'The other end is $V_{CE(off)} = V_{CC}$ = ' + VCC + ' V.'],
         };
@@ -256,6 +286,7 @@
         type: 'numeric',
         q: 'A transistor stage has ' + ckt + '. The collector current is ' + fmt(ICr, 'A') + '. Where on the load line is the Q-point — what is $V_{CE}$?',
         answer: VCE, unit: 'V', tolerance: 0.02,
+        calc: RE ? X`${VCC}-${en(ICr)}*(${en(RC)}+${en(RE)})` : X`${VCC}-${en(ICr)}*${en(RC)}`,
         hint: 'Use the load line: $V_{CE} = V_{CC} - I_C(R_C + R_E)$.',
         solution: ['$V_{CE} = ' + VCC + ' - ' + fmt(ICr, 'A') + ' \\times ' + ohm(Rt) + '$ = **' + r3(VCE) + ' V**.'],
       };
@@ -278,16 +309,16 @@
           ICsat = (VCC - VF - 0.2) / R;
           desc = 'an LED ($V_F$ = ' + VF + ' V) with a ' + ohm(R) + ' resistor from ' + VCC + ' V';
           if (ICsat < 0.004) continue;
-          ICsat = { v: ICsat, how: '$(' + VCC + ' - ' + VF + ' - 0.2)/' + ohm(R) + '$' };
+          ICsat = { v: ICsat, how: '$(' + VCC + ' - ' + VF + ' - 0.2)/' + ohm(R) + '$', calc: X`(${VCC}-${VF}-0.2)/${en(R)}` };
         } else if (kind === 'relay') {
           VCC = rng.pick([5, 12, 24]);
           const R = VCC === 5 ? rng.pick([56, 68, 82]) : VCC === 12 ? rng.pick([180, 270, 400]) : rng.pick([680, 1000, 1600]);
-          ICsat = { v: (VCC - 0.2) / R, how: '$(' + VCC + ' - 0.2)/' + R + '\\ \\Omega$' };
+          ICsat = { v: (VCC - 0.2) / R, how: '$(' + VCC + ' - 0.2)/' + R + '\\ \\Omega$', calc: X`(${VCC}-0.2)/${en(R)}` };
           desc = 'a ' + VCC + ' V relay coil of ' + R + ' Ω (with a flyback diode)';
         } else {
           VCC = 12;
           const R = rng.pick([24, 36, 48, 72]);
-          ICsat = { v: (VCC - 0.2) / R, how: '$(12 - 0.2)/' + R + '\\ \\Omega$' };
+          ICsat = { v: (VCC - 0.2) / R, how: '$(12 - 0.2)/' + R + '\\ \\Omega$', calc: X`(12-0.2)/${en(R)}` };
           desc = 'a 12 V lamp whose hot resistance is ' + R + ' Ω';
         }
         const bmin = rng.pick([40, 50, 75, 100, 150]);
@@ -302,6 +333,12 @@
           type: 'numeric',
           q: 'An NPN transistor switches ' + desc + '. Its minimum β is ' + bmin + ' and the base is driven from a ' + Vin + ' V logic output. For an overdrive factor of ' + k + ', what base resistor is needed? Take $V_{CE(sat)}$ = 0.2 V and $V_{BE}$ = 0.7 V; give the value before rounding.',
           answer: RB / 1000, unit: 'kΩ', tolerance: 0.02,
+          calc: [
+            { expr: ICsat.calc, label: '$I_{C(sat)}$' },
+            { expr: X`Ans/${bmin}`, label: '$I_{B(min)}$' },
+            { expr: X`${k}*Ans`, label: '$I_B$ with overdrive' },
+            { expr: X`(${Vin}-0.7)/Ans`, label: '$R_B$' },
+          ],
           hint: '$I_{C(sat)}$ from the load, then $I_B = k \\cdot I_{C(sat)}/\\beta_{min}$, then $R_B = (V_{in} - 0.7)/I_B$.',
           solution: [
             '$I_{C(sat)} = $ ' + ICsat.how + ' = ' + fmt(ICsat.v, 'A') + '.',
@@ -330,6 +367,7 @@
           type: 'numeric',
           q: head + ' What drain current flows at $V_{GS}$ = −' + Math.abs(VGS).toFixed(1) + ' V (constant-current region)?',
           answer: ID * 1000, unit: 'mA', tolerance: 0.02,
+          calc: [{ expr: X`${-VGS}/${-Voff}`, label: '$V_{GS}/V_{GS(off)}$', eng: false }, { expr: X`${en(IDSS)}*(1-Ans)^2`, label: '$I_D$' }],
           hint: 'Square law: $I_D = I_{DSS}(1 - V_{GS}/V_{GS(off)})^2$.',
           solution: [
             '$V_{GS}/V_{GS(off)} = ' + Math.abs(VGS).toFixed(1) + '/' + Math.abs(Voff) + ' = ' + r3(VGS / Voff) + '$.',
@@ -344,6 +382,7 @@
         type: 'numeric',
         q: head + ' What gate–source voltage gives a drain current of ' + fmt(ID, 'A') + '? (Give a negative value.)',
         answer: VGS, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: X`sqrt(${en(ID)}/${en(IDSS)})`, label: '$\\sqrt{I_D/I_{DSS}}$', eng: false }, { expr: X`${Voff}*(1-Ans)`, label: '$V_{GS}$' }],
         hint: 'Rearrange the square law: $V_{GS} = V_{GS(off)}(1 - \\sqrt{I_D/I_{DSS}})$.',
         solution: [
           '$\\sqrt{I_D/I_{DSS}} = \\sqrt{' + fmt(ID, 'A') + '/' + fmt(IDSS, 'A') + '} = ' + r3(Math.sqrt(ID / IDSS)) + '$.',
@@ -371,10 +410,17 @@
         const VGS = -x * R;
         if (x < 0.15 * I || x > 0.85 * I) continue;
         const askV = rng.bool(0.4);
+        const Ar = r3(A), Br = -r3(-B); // the coefficients as the solution shows them
+        const xr = (-Br - Math.sqrt(Br * Br - 4 * Ar * C)) / (2 * Ar);
         return {
           type: 'numeric',
           q: 'A self-biased n-channel JFET ($I_{DSS}$ = ' + I + ' mA, $V_{GS(off)}$ = −' + P + ' V) has its gate returned to ground through 1 MΩ and $R_S$ = ' + ohm(R * 1000) + ' in the source. ' + (askV ? 'What is $V_{GS}$ at the Q-point? (negative)' : 'What is the drain current at the Q-point?'),
           answer: askV ? VGS : x, unit: askV ? 'V' : 'mA', tolerance: 0.02,
+          // V_GS: back in normal calculations, type the root as read off the display (EQN results are not in Ans)
+          calc: [{ poly: [r3(A), -r3(-B), C], root: 2, label: '$I_D$ in mA (the smaller root)' }].concat(askV ? [
+            { keys: { ms: '[MODE] 1', ex: '[MENU] {Calculate}' }, label: 'Back to normal calculations' },
+            { expr: X`-${Number(xr.toPrecision(4))}*${R}`, label: '$V_{GS} = -I_D R_S$, typing the root $x_2$' },
+          ] : []),
           hint: 'Substitute $V_{GS} = -I_D R_S$ into the square law and solve the quadratic (take the root below $I_{DSS}$). Working in mA and kΩ keeps the numbers simple.',
           solution: [
             'With $I_D$ in mA and $R_S$ = ' + R + ' kΩ: $I_D = ' + I + '(1 - ' + r3(a) + ' I_D)^2$.',
@@ -402,6 +448,7 @@
         type: 'numeric',
         q: 'A half-wave SCR phase controller runs from ' + Vrms + ' V RMS into a resistive load. The SCR is fired at α = ' + a + '°. What is the average (DC) load voltage?',
         answer: Vavg, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: X`sqrt(2)*${Vrms}`, label: '$V_m$' }, { expr: X`Ans/(2*pi)*(1+cos(${a}))`, label: '$V_{avg}$' }],
         hint: '$V_{avg} = \\frac{V_m}{2\\pi}(1 + \\cos\\alpha)$ with $V_m = \\sqrt{2}\\,V_{rms}$.',
         solution: [
           '$V_m = \\sqrt{2} \\times ' + Vrms + ' = ' + r3(Vm) + '$ V.',
@@ -427,6 +474,7 @@
         type: 'numeric',
         q: 'A triac controls ' + what + ' (rated at the mains voltage; assume its resistance is constant). The firing angle is ' + a + '°. What power does it take?',
         answer: P * f, unit: 'W', tolerance: 0.02,
+        calc: [{ expr: X`1-${a}/180+sin(2*${a})/(2*pi)`, label: 'Power fraction (α/π = α°/180)', eng: false }, { expr: X`${P}*Ans`, label: '$P$' }],
         hint: '$P = P_{full}(1 - \\alpha/\\pi + \\sin 2\\alpha / 2\\pi)$ with α in radians.',
         solution: [
           'α = ' + a + '° = ' + r3(ar) + ' rad, so $\\alpha/\\pi = ' + r3(ar / Math.PI) + '$ and $\\sin 2\\alpha/2\\pi = ' + r3(Math.sin(2 * ar)) + '/6.283 = ' + r3(Math.sin(2 * ar) / (2 * Math.PI)) + '$.',

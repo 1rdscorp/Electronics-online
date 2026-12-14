@@ -25,6 +25,13 @@
     return (Math.abs(m - 1) < 1e-9 ? '' : S(m, 3) + ' \\times ') + '10^{' + e + '}\\text{ m²}';
   };
 
+  /** Calculator keys (q.calc): EL.calc.expr writes the numbers the way the learner keys them. */
+  const K = (s, ...v) => EL.calc.expr(s, ...v);
+  /** A value rounded as the question shows it (3 significant figures), so the keys use what the learner reads. */
+  const R3 = (v) => Number(v.toPrecision(3));
+  /** Counts (turns, rpm, relative permeability) are typed as they stand, not as 2.5e3. */
+  const PL = (v) => String(v);
+
   /* 1 ─ flux from flux density -------------------------------------------------- */
   EL.exercise({
     id: 'flux-from-density',
@@ -39,17 +46,20 @@
       let A;
       let areaText;
       let areaStep;
+      let areaKeys; // the area in m² as calculation text
       if (rect) {
         const a = rng.pick([1, 1.5, 2, 2.5, 3, 4, 5]);
         const b = rng.pick([1, 2, 3, 4, 6, 8]);
         A = a * b * 1e-4;
         areaText = a + ' cm × ' + b + ' cm';
         areaStep = '$A = ' + a / 100 + ' \\times ' + b / 100 + ' = ' + AREA(A) + '$';
+        areaKeys = K`${a / 100}*${b / 100}`;
       } else {
         const cm2 = rng.pick([0.5, 1, 2, 2.5, 4, 5, 6, 8, 10, 12, 16, 20, 25]);
         A = cm2 * 1e-4;
         areaText = cm2 + ' cm²';
         areaStep = '$A = ' + cm2 + '\\text{ cm²} = ' + AREA(A) + '$ (1 cm² = $10^{-4}$ m²)';
+        areaKeys = cm2 + 'e-4';
       }
       const phi = B * A;
       return {
@@ -57,6 +67,7 @@
         q: 'A uniform field of flux density **' + E(B, 'T') + '** passes at right angles through an area of **' + areaText + '**. How much flux passes through the area?',
         answer: phi,
         unit: 'Wb',
+        calc: { expr: K`${B}*` + areaKeys, label: '$\\Phi = B \\cdot A$, with A in m²' },
         hint: '$\\Phi = B \\cdot A$, with the area in square metres.',
         solution: [areaStep, '$\\Phi = B \\cdot A = ' + TX(B, 'T') + ' \\times ' + AREA(A) + '$', '$\\Phi$ = **' + E(phi, 'Wb') + '**'],
       };
@@ -82,6 +93,7 @@
           q: 'A flux of **' + E(phi, 'Wb') + '** passes at right angles through a core with a cross-section of **' + cm2 + ' cm²**. What is the flux density?',
           answer: B,
           unit: 'T',
+          calc: { expr: K`${R3(phi)}/` + cm2 + 'e-4', label: '$B = \\Phi / A$, with A in m²' },
           hint: '$B = \\Phi / A$. Convert cm² to m² first (× $10^{-4}$).',
           solution: ['$A = ' + cm2 + ' \\text{ cm²} = ' + AREA(A) + '$', '$B = \\Phi / A = ' + TX(phi, 'Wb') + ' / ' + AREA(A) + '$', '$B$ = **' + E(B, 'T') + '**'],
         };
@@ -91,6 +103,7 @@
         q: 'A core must carry **' + E(phi, 'Wb') + '** of flux without the flux density exceeding **' + E(B, 'T') + '**. What is the smallest cross-section area it can have? Give the answer in cm².',
         answer: cm2,
         unit: 'cm²',
+        calc: [{ expr: K`${R3(phi)}/${B}`, label: '$A = \\Phi/B$ in m²' }, { expr: 'Ans*1e4', label: 'In cm²: × $10^4$' }],
         hint: 'Rearrange $B = \\Phi/A$ to $A = \\Phi/B$, then convert m² to cm² (× $10^4$).',
         solution: ['$A = \\Phi / B = ' + TX(phi, 'Wb') + ' / ' + TX(B, 'T') + ' = ' + AREA(A) + '$', '$A$ = **' + S(cm2, 3) + ' cm²**'],
       };
@@ -116,6 +129,7 @@
           q: 'A coil of **' + Nt + ' turns** carries **' + E(I, 'A') + '**. What is its magnetomotive force?',
           answer: F,
           unit: 'At',
+          calc: K`${PL(Nt)}*${I}`,
           hint: 'Multiply turns by amperes: $F = N \\cdot I$.',
           solution: ['$F = N \\cdot I = ' + Nt + ' \\times ' + TX(I, 'A') + '$', '$F$ = **' + S(F, 4) + ' At** (ampere-turns)'],
         };
@@ -126,6 +140,7 @@
           q: 'An electromagnet needs **' + S(F, 4) + ' ampere-turns**. Its coil has **' + Nt + ' turns**. What current must flow?',
           answer: I,
           unit: 'A',
+          calc: K`${Number(S(F, 4))}/${PL(Nt)}`,
           hint: '$I = F / N$.',
           solution: ['$I = F/N = ' + S(F, 4) + ' / ' + Nt + '$', '$I$ = **' + E(I, 'A') + '**'],
         };
@@ -136,6 +151,7 @@
         answer: Nt,
         unit: 'turns',
         tolerance: 0.01,
+        calc: K`${Number(S(F, 4))}/${I}`,
         hint: '$N = F / I$.',
         solution: ['$N = F/I = ' + S(F, 4) + ' / ' + TX(I, 'A') + '$', '$N$ = **' + Nt + ' turns**'],
       };
@@ -163,6 +179,7 @@
           q: 'A coil of **' + Nt + ' turns** carrying **' + E(I, 'A') + '** is wound on a core whose magnetic path is **' + lcm + ' cm** long. What is the field intensity H?',
           answer: H,
           unit: 'At/m',
+          calc: [{ expr: K`${PL(Nt)}*${I}`, label: 'mmf $F = N I$ (At)', unit: 'At' }, { expr: K`Ans/${l}`, label: '$H = F/l$, with l in metres' }],
           hint: 'First the mmf $F = N I$, then divide by the path length in metres.',
           solution: ['$F = N I = ' + Nt + ' \\times ' + TX(I, 'A') + ' = ' + S(Nt * I, 4) + '$ At', '$H = F/l = ' + S(Nt * I, 4) + ' / ' + l + '$', '$H$ = **' + N(H) + ' At/m**'],
         };
@@ -173,6 +190,7 @@
         q: 'An **air-cored** solenoid **' + lcm + ' cm** long has **' + Nt + ' turns** and carries **' + E(I, 'A') + '**. What is the flux density inside it? (µ0 = 4π × 10⁻⁷ H/m)',
         answer: B,
         unit: 'T',
+        calc: [{ expr: K`${PL(Nt)}*${I}/${l}`, label: '$H = N I / l$ (At/m)', unit: 'At/m' }, { expr: '4*pi*1e-7*Ans', label: '$B = \\mu_0 H$' }],
         hint: 'Find $H = N I / l$, then $B = \\mu_0 H$ for air.',
         solution: ['$H = N I / l = ' + Nt + ' \\times ' + TX(I, 'A') + ' / ' + l + ' = ' + N(H) + '$ At/m', '$B = \\mu_0 H = 4\\pi \\times 10^{-7} \\times ' + N(H) + '$', '$B$ = **' + E(B, 'T') + '**'],
       };
@@ -200,6 +218,7 @@
           q: 'An iron core has a mean magnetic path length of **' + lcm + ' cm**, a cross-section of **' + Acm2 + ' cm²** and a relative permeability of **' + mur + '**. What is its reluctance? (µ0 = 4π × 10⁻⁷ H/m)',
           answer: R,
           unit: 'At/Wb',
+          calc: K`${l}/(${PL(mur)}*4*pi*1e-7*` + Acm2 + 'e-4)',
           hint: '$ℛ = l / (\\mu_r \\mu_0 A)$ with $l$ in metres and $A$ in m².',
           solution: ['$ℛ = \\frac{l}{\\mu_r \\mu_0 A} = \\frac{' + l + '}{' + mur + ' \\times 4\\pi \\times 10^{-7} \\times ' + AREA(A) + '}$', '$ℛ$ = **' + N(R) + ' At/Wb**'],
         };
@@ -216,6 +235,11 @@
         q: 'A coil of **' + Nt + ' turns** carrying **' + E(I, 'A') + '** is wound on an iron ring with a mean path length of **' + lcm + ' cm**, a cross-section of **' + Acm2 + ' cm²** and µr = **' + mur + '**. Assuming the iron is not saturated, what flux does it produce? (µ0 = 4π × 10⁻⁷ H/m)',
         answer: phi,
         unit: 'Wb',
+        calc: [
+          { expr: K`${PL(Nt)}*${I}`, label: 'mmf $F = N I$ (At)', unit: 'At', store: 'A' },
+          { expr: K`${l}/(${PL(mur)}*4*pi*1e-7*` + Acm2 + 'e-4)', label: '$ℛ = l/(\\mu_r \\mu_0 A)$ (At/Wb)', unit: 'At/Wb' },
+          { expr: 'A/Ans', label: '$\\Phi = F/ℛ$' },
+        ],
         hint: 'Find the mmf $F = N I$ and the reluctance $ℛ = l/(\\mu_r \\mu_0 A)$, then $\\Phi = F/ℛ$.',
         solution: [
           '$F = N I = ' + Nt + ' \\times ' + TX(I, 'A') + ' = ' + S(F, 4) + '$ At',
@@ -251,6 +275,7 @@
           q: 'The flux through a **' + Nt + '-turn** coil changes steadily ' + change + ' in **' + E(dt, 's') + '**. What voltage is induced? (Give its size.)',
           answer: e,
           unit: 'V',
+          calc: K`${PL(Nt)}*${dphi}/${dt}`,
           hint: 'Use the size of the change, $\\Delta\\Phi$, then $e = N\\,\\Delta\\Phi/\\Delta t$.',
           solution: ['$\\Delta\\Phi = ' + TX(dphi, 'Wb') + '$', '$e = N\\,\\frac{\\Delta\\Phi}{\\Delta t} = ' + Nt + ' \\times \\frac{' + TX(dphi, 'Wb') + '}{' + TX(dt, 's') + '}$', '$e$ = **' + E(e, 'V') + '**'],
         };
@@ -261,6 +286,7 @@
           q: 'A **' + Nt + '-turn** coil must produce **' + E(e, 'V') + '** while the flux through it changes by **' + E(dphi, 'Wb') + '**. Over what time must the change happen?',
           answer: dt,
           unit: 's',
+          calc: K`${PL(Nt)}*${dphi}/${R3(e)}`,
           hint: 'Rearrange: $\\Delta t = N\\,\\Delta\\Phi / e$.',
           solution: ['$\\Delta t = \\frac{N\\,\\Delta\\Phi}{e} = \\frac{' + Nt + ' \\times ' + TX(dphi, 'Wb') + '}{' + TX(e, 'V') + '}$', '$\\Delta t$ = **' + E(dt, 's') + '**'],
         };
@@ -271,6 +297,7 @@
         answer: Nt,
         unit: 'turns',
         tolerance: 0.01,
+        calc: K`${R3(e)}*${dt}/${dphi}`,
         hint: '$N = e\\,\\Delta t / \\Delta\\Phi$.',
         solution: ['$N = \\frac{e\\,\\Delta t}{\\Delta\\Phi} = \\frac{' + TX(e, 'V') + ' \\times ' + TX(dt, 's') + '}{' + TX(dphi, 'Wb') + '}$', '$N$ = **' + Nt + ' turns**'],
       };
@@ -297,6 +324,7 @@
           q: 'A **' + p + '-pole** alternator turns at **' + n + ' rpm**. What frequency does it generate?',
           answer: f,
           unit: 'Hz',
+          calc: K`${p}*${PL(n)}/120`,
           hint: '$f = p\\,n/120$ (two poles give one cycle per turn).',
           solution: ['$f = \\frac{p\\,n}{120} = \\frac{' + p + ' \\times ' + n + '}{120}$', '$f$ = **' + S(f, 4) + ' Hz**'],
         };
@@ -311,6 +339,7 @@
           q: 'At what speed must a **' + p + '-pole** alternator turn to generate **' + f + ' Hz**?',
           answer: n,
           unit: 'rpm',
+          calc: K`120*${f}/${p}`,
           hint: '$n = 120 f / p$.',
           solution: ['$n = \\frac{120 f}{p} = \\frac{120 \\times ' + f + '}{' + p + '}$', '$n$ = **' + S(n, 4) + ' rpm**'],
         };
@@ -324,6 +353,7 @@
         answer: p,
         unit: 'poles',
         tolerance: 0,
+        calc: K`120*${f}/${PL(Number(S(n, 4)))}`,
         hint: '$p = 120 f / n$.',
         solution: ['$p = \\frac{120 f}{n} = \\frac{120 \\times ' + f + '}{' + S(n, 4) + '}$', '$p$ = **' + p + ' poles**'],
       };
@@ -350,6 +380,7 @@
           q: 'A conductor **' + lcm + ' cm** long moves at **' + v + ' m/s** at right angles to a field of **' + E(B, 'T') + '**. What voltage is induced across its ends?',
           answer: e,
           unit: 'V',
+          calc: K`${B}*${l}*${v}`,
           hint: '$e = B l v$ with the length in metres.',
           solution: ['$e = B\\,l\\,v = ' + TX(B, 'T') + ' \\times ' + l + ' \\times ' + v + '$', '$e$ = **' + E(e, 'V') + '**'],
         };
@@ -359,6 +390,7 @@
         q: 'How fast must a **' + lcm + ' cm** conductor move at right angles through a **' + E(B, 'T') + '** field to have **' + E(e, 'V') + '** induced in it?',
         answer: v,
         unit: 'm/s',
+        calc: K`${R3(e)}/(${B}*${l})`,
         hint: '$v = e / (B l)$.',
         solution: ['$v = \\frac{e}{B\\,l} = \\frac{' + TX(e, 'V') + '}{' + TX(B, 'T') + ' \\times ' + l + '}$', '$v$ = **' + S(v, 3) + ' m/s**'],
       };
@@ -384,6 +416,7 @@
           q: 'A **' + V + ' V** relay has a coil resistance of **' + E(R, 'Ω') + '**. What current does the coil draw at its rated voltage?',
           answer: I,
           unit: 'A',
+          calc: K`${V}/${R}`,
           hint: 'The coil is just a resistance as far as DC is concerned: $I = V/R$.',
           solution: ['$I = V/R = ' + V + ' / ' + TX(R, 'Ω') + '$', '$I$ = **' + E(I, 'A') + '**'],
         };
@@ -395,6 +428,7 @@
           q: 'How much power does a **' + V + ' V** relay coil of **' + E(R, 'Ω') + '** dissipate while it is energised?',
           answer: P,
           unit: 'W',
+          calc: K`${V}^2/${R}`,
           hint: '$P = V^2/R$.',
           solution: ['$P = \\frac{V^2}{R} = \\frac{' + V + '^2}{' + TX(R, 'Ω') + '}$', '$P$ = **' + E(P, 'W') + '**'],
         };
@@ -405,6 +439,7 @@
           q: 'A **' + V + ' V** relay draws **' + E(I, 'A') + '** from its supply. What is its coil resistance?',
           answer: R,
           unit: 'Ω',
+          calc: K`${V}/${R3(I)}`,
           hint: '$R = V/I$.',
           solution: ['$R = V/I = ' + V + ' / ' + TX(I, 'A') + '$', '$R$ = **' + E(R, 'Ω') + '**'],
         };
@@ -416,6 +451,7 @@
         q: 'A **' + V + ' V**, **' + E(R, 'Ω') + '** relay has a must-operate voltage of **' + pct + ' %** of its rated voltage. What is the smallest coil current that is guaranteed to pull it in?',
         answer: Vp / R,
         unit: 'A',
+        calc: [{ expr: K`${pct}/100*${V}`, label: 'Pull-in voltage (V)', unit: 'V' }, { expr: K`Ans/${R}`, label: '$I = V/R$' }],
         hint: 'First the pull-in voltage, then $I = V/R$.',
         solution: ['Pull-in voltage = ' + pct + ' % × ' + V + ' V = ' + S(Vp, 3) + ' V', '$I = ' + S(Vp, 3) + ' / ' + TX(R, 'Ω') + '$ = **' + E(Vp / R, 'A') + '**'],
       };
@@ -443,6 +479,7 @@
           q: 'A **' + V + ' V** DC motor with an armature resistance of **' + E(Ra, 'Ω') + '** draws **' + E(I, 'A') + '** while running. What is its back-emf?',
           answer: Eb,
           unit: 'V',
+          calc: K`${V}-${R3(I)}*${Ra}`,
           hint: 'The supply voltage is shared between the back-emf and the drop across the armature: $E_b = V - I R_a$.',
           solution: ['$E_b = V - I R_a = ' + V + ' - ' + TX(I, 'A') + ' \\times ' + TX(Ra, 'Ω') + '$', '$E_b$ = **' + E(Eb, 'V') + '**'],
         };
@@ -453,6 +490,7 @@
           q: 'A **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. At its running speed it generates a back-emf of **' + E(Eb, 'V') + '**. What current does it draw?',
           answer: I,
           unit: 'A',
+          calc: K`(${V}-${Eb})/${Ra}`,
           hint: '$I = (V - E_b)/R_a$.',
           solution: ['$I = \\frac{V - E_b}{R_a} = \\frac{' + V + ' - ' + S(Eb, 4) + '}{' + TX(Ra, 'Ω') + '}$', '$I$ = **' + E(I, 'A') + '**'],
         };
@@ -462,6 +500,7 @@
         q: 'A **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. What current does it draw at the instant it is switched on, before it starts to turn?',
         answer: V / Ra,
         unit: 'A',
+        calc: K`${V}/${Ra}`,
         hint: 'A motor that is not turning generates no back-emf.',
         solution: ['At standstill $E_b = 0$, so $I = V/R_a = ' + V + ' / ' + TX(Ra, 'Ω') + '$', '$I$ = **' + E(V / Ra, 'A') + '** — many times the running current.'],
       };
@@ -488,6 +527,7 @@
           q: 'A conductor **' + lcm + ' cm** long carries **' + E(I, 'A') + '** at right angles to a field of **' + E(B, 'T') + '**. What force acts on it?',
           answer: F,
           unit: 'N',
+          calc: K`${B}*${I}*${l}`,
           hint: '$F = B I l$, length in metres.',
           solution: ['$F = B\\,I\\,l = ' + TX(B, 'T') + ' \\times ' + TX(I, 'A') + ' \\times ' + l + '$', '$F$ = **' + E(F, 'N') + '**'],
         };
@@ -497,6 +537,7 @@
         q: 'What current must flow in a **' + lcm + ' cm** conductor, at right angles to a **' + E(B, 'T') + '** field, for it to feel a force of **' + E(F, 'N') + '**?',
         answer: I,
         unit: 'A',
+        calc: K`${R3(F)}/(${B}*${l})`,
         hint: '$I = F / (B l)$.',
         solution: ['$I = \\frac{F}{B\\,l} = \\frac{' + TX(F, 'N') + '}{' + TX(B, 'T') + ' \\times ' + l + '}$', '$I$ = **' + E(I, 'A') + '**'],
       };
@@ -523,6 +564,7 @@
         q: 'A transformer has **' + Np + '** primary turns and **' + Ns + '** secondary turns. Its primary is connected to **' + Vp + ' V** AC. What is the secondary voltage?',
         answer: Vs,
         unit: 'V',
+        calc: K`${Vp}*${PL(Ns)}/${PL(Np)}`,
         hint: '$V_s = V_p \\cdot N_s/N_p$.',
         solution: ['$V_s = V_p \\cdot \\frac{N_s}{N_p} = ' + Vp + ' \\times \\frac{' + Ns + '}{' + Np + '}$', '$V_s$ = **' + E(Vs, 'V') + '** (' + (Ns < Np ? 'step-down' : 'step-up') + ')'],
       };
@@ -547,6 +589,7 @@
           q: 'What turns ratio $N_p/N_s$ does a transformer need to give **' + Vs + ' V** from a **' + Vp + ' V** supply?',
           answer: ratio,
           tolerance: 0.01,
+          calc: K`${Vp}/${Vs}`,
           hint: 'The turns ratio equals the voltage ratio: $N_p/N_s = V_p/V_s$.',
           solution: ['$\\frac{N_p}{N_s} = \\frac{V_p}{V_s} = \\frac{' + Vp + '}{' + Vs + '}$', '$N_p/N_s$ = **' + S(ratio, 4) + '** (a ' + S(ratio, 3) + ' : 1 step-down)'],
         };
@@ -559,6 +602,7 @@
         answer: Ns,
         unit: 'turns',
         tolerance: 0.01,
+        calc: K`${PL(Np)}*${Vs}/${Vp}`,
         hint: '$N_s = N_p \\cdot V_s/V_p$.',
         solution: ['$N_s = N_p \\cdot \\frac{V_s}{V_p} = ' + Np + ' \\times \\frac{' + Vs + '}{' + Vp + '}$', '$N_s$ = **' + S(Ns, 4) + ' turns**'],
       };
@@ -585,6 +629,7 @@
           q: 'An ideal **' + Vp + ' V to ' + Vs + ' V** transformer supplies **' + E(Is, 'A') + '** to its load. What current does the primary draw?',
           answer: Ip,
           unit: 'A',
+          calc: [{ expr: K`${Vs}*${Is}`, label: '$P = V_s I_s$ (W)', unit: 'W' }, { expr: K`Ans/${Vp}`, label: '$I_p = P/V_p$' }],
           hint: 'Power in = power out: $V_p I_p = V_s I_s$.',
           solution: ['$P = V_s I_s = ' + Vs + ' \\times ' + TX(Is, 'A') + ' = ' + TX(P, 'W') + '$', '$I_p = P/V_p = ' + TX(P, 'W') + ' / ' + Vp + '$', '$I_p$ = **' + E(Ip, 'A') + '**'],
         };
@@ -597,6 +642,7 @@
         q: 'An ideal step-down transformer with a turns ratio of **' + ratio + ' : 1** draws **' + E(Ip2, 'A') + '** from its primary supply. What current does its load draw?',
         answer: Is2,
         unit: 'A',
+        calc: K`${Ip2}*${ratio}`,
         hint: 'The currents are in the inverse ratio of the turns: $I_s = I_p \\cdot N_p/N_s$.',
         solution: ['$I_s = I_p \\cdot \\frac{N_p}{N_s} = ' + TX(Ip2, 'A') + ' \\times ' + ratio + '$', '$I_s$ = **' + E(Is2, 'A') + '**'],
       };
@@ -621,6 +667,7 @@
           q: 'A **' + E(ZL, 'Ω') + '** load is connected to the secondary of a transformer with a turns ratio $N_p : N_s$ of **' + S(a, 3) + ' : 1**. What impedance does the source see at the primary?',
           answer: Zp,
           unit: 'Ω',
+          calc: K`${a}^2*${ZL}`,
           hint: '$Z_p = (N_p/N_s)^2 Z_L$ — the ratio is squared.',
           solution: ['$Z_p = \\left(\\frac{N_p}{N_s}\\right)^2 Z_L = ' + S(a, 3) + '^2 \\times ' + TX(ZL, 'Ω') + '$', '$Z_p$ = **' + E(Zp, 'Ω') + '**'],
         };
@@ -632,6 +679,7 @@
         q: 'A source works best into **' + E(Zs, 'Ω') + '**. What turns ratio $N_p/N_s$ will make a **' + E(ZL, 'Ω') + '** load look like that?',
         answer: a,
         tolerance: 0.02,
+        calc: K`sqrt(${Zs}/${ZL})`,
         hint: '$N_p/N_s = \\sqrt{Z_p/Z_L}$.',
         solution: ['$\\frac{N_p}{N_s} = \\sqrt{\\frac{Z_p}{Z_L}} = \\sqrt{\\frac{' + Zs + '}{' + ZL + '}} = \\sqrt{' + S(Zs / ZL, 4) + '}$', '$N_p/N_s$ = **' + S(a, 3) + '**'],
       };
@@ -659,6 +707,7 @@
           answer: eta,
           unit: '%',
           tolerance: 0.005,
+          calc: [{ expr: K`${Pout}+${core}+${cu}`, label: '$P_{in} = P_{out}$ + losses (W)', unit: 'W' }, { expr: K`${Pout}/Ans*100`, label: '$\\eta = P_{out}/P_{in} \\times 100$ %' }],
           hint: '$P_{in} = P_{out} + $ losses, then $\\eta = P_{out}/P_{in} \\times 100$ %.',
           solution: ['$P_{in} = ' + S(Pout, 4) + ' + ' + S(core, 3) + ' + ' + S(cu, 3) + ' = ' + S(Pin, 4) + '$ W', '$\\eta = \\frac{' + S(Pout, 4) + '}{' + S(Pin, 4) + '} \\times 100$ = **' + S(eta, 4) + ' %**'],
         };
@@ -670,6 +719,7 @@
         q: 'A transformer with an efficiency of **' + e2 + ' %** supplies **' + E(Pout, 'W') + '** to its load. How much power does it take from the supply?',
         answer: Pin2,
         unit: 'W',
+        calc: K`${Pout}/${e2 / 100}`,
         hint: '$P_{in} = P_{out} / \\eta$ (with $\\eta$ as a fraction).',
         solution: ['$P_{in} = \\frac{P_{out}}{\\eta} = \\frac{' + S(Pout, 4) + '}{' + e2 / 100 + '}$', '$P_{in}$ = **' + E(Pin2, 'W') + '** (so ' + E(Pin2 - Pout, 'W') + ' is lost as heat)'],
       };

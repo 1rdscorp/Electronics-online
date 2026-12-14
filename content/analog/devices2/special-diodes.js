@@ -144,7 +144,7 @@
         'Resistor power at high input: $P_R = (13.2 - 5.1)^2 / 180 = 0.36$ W, so use a 0.5 W (or 1 W) resistor, not a 0.25 W one.',
       ], answer: '$R_S$ = 180 Ω (0.5 W), 0.5 W Zener; worst-case Zener dissipation 0.23 W.' },
       { type: 'callout', kind: 'warning', title: 'The Zener runs hottest with no load', md: 'It is tempting to check the Zener only under normal load. But unplug the load and the Zener has to swallow the whole of $I_S$. That — at the highest input voltage — is the case that burns Zeners out.' },
-      { type: 'check', question: { type: 'numeric', q: 'A 9.1 V Zener is fed from 15 V through 470 Ω and drives a 1 kΩ load. What is the Zener current?', answer: 3.45, unit: 'mA', tolerance: 0.03, hint: 'Find $I_S$ from the voltage across $R_S$, then subtract the load current.', explain: '$I_S = (15 - 9.1)/470 = 12.55$ mA and $I_L = 9.1/1000 = 9.10$ mA, so $I_Z = 12.55 - 9.10 = 3.45$ mA — enough to stay above a typical 1 mA knee.' } },
+      { type: 'check', question: { type: 'numeric', q: 'A 9.1 V Zener is fed from 15 V through 470 Ω and drives a 1 kΩ load. What is the Zener current?', answer: 3.45, unit: 'mA', tolerance: 0.03, calc: [{ expr: '(15-9.1)/470', label: '$I_S$', store: 'A' }, { expr: '9.1/1e3', label: '$I_L$' }, { expr: 'A-Ans', label: '$I_Z = I_S - I_L$' }], hint: 'Find $I_S$ from the voltage across $R_S$, then subtract the load current.', explain: '$I_S = (15 - 9.1)/470 = 12.55$ mA and $I_L = 9.1/1000 = 9.10$ mA, so $I_Z = 12.55 - 9.10 = 3.45$ mA — enough to stay above a typical 1 mA knee.' } },
 
       { type: 'text', md:
         '### How good is the regulation?\n\n' +
@@ -235,7 +235,7 @@
         'In series with the load, reverse-biased',
         'In series with the load, forward-biased',
       ], answer: 0, explain: 'The Zener sits in parallel with the load and must be in reverse breakdown to hold $V_Z$, so its cathode goes to the positive output. Forward-biased it would only hold about 0.7 V.' },
-      { type: 'numeric', q: 'A 6.2 V Zener regulator runs from 18 V through a 560 Ω resistor. With the load disconnected, how much power does the Zener dissipate?', answer: 0.131, unit: 'W', tolerance: 0.03, explain: 'With no load all of $I_S$ flows in the Zener: $I_S = (18 - 6.2)/560 = 21.1$ mA, so $P_Z = 6.2 \\times 0.0211 = 0.131$ W.' },
+      { type: 'numeric', q: 'A 6.2 V Zener regulator runs from 18 V through a 560 Ω resistor. With the load disconnected, how much power does the Zener dissipate?', answer: 0.131, unit: 'W', tolerance: 0.03, calc: [{ expr: '(18-6.2)/560', label: '$I_S$' }, { expr: '6.2*Ans', label: '$P_Z$' }], explain: 'With no load all of $I_S$ flows in the Zener: $I_S = (18 - 6.2)/560 = 21.1$ mA, so $P_Z = 6.2 \\times 0.0211 = 0.131$ W.' },
       { type: 'multi', q: 'Which changes **increase** the power dissipated in the Zener of a shunt regulator? (Select all.)', choices: [
         'Raising the input voltage',
         'Disconnecting the load',
@@ -250,7 +250,7 @@
         'Its forward current is too small',
         'Silicon emits only ultraviolet light',
       ], answer: 0, explain: 'Electrons and holes do recombine in silicon, but because its band gap is *indirect* the energy is given to the crystal as vibrations (heat) rather than as a photon. LEDs use direct-gap compounds such as GaAs and InGaN.' },
-      { type: 'numeric', q: 'A red LED ($V_F$ = 2.0 V) is to be driven at 10 mA from a 5 V logic output. What series resistance is needed (before rounding to a standard value)?', answer: 300, unit: 'Ω', tolerance: 0.02, explain: '$R = (5 - 2.0)/0.010 = 300\\ \\Omega$. In practice choose 330 Ω (about 9 mA) or 270 Ω (about 11 mA).' },
+      { type: 'numeric', q: 'A red LED ($V_F$ = 2.0 V) is to be driven at 10 mA from a 5 V logic output. What series resistance is needed (before rounding to a standard value)?', answer: 300, unit: 'Ω', tolerance: 0.02, calc: '(5-2)/10e-3', explain: '$R = (5 - 2.0)/0.010 = 300\\ \\Omega$. In practice choose 330 Ω (about 9 mA) or 270 Ω (about 11 mA).' },
       { type: 'match', q: 'Match each diode to the job it is best at.', pairs: [
         ['Varactor', 'Tuning an oscillator with a voltage'],
         ['Photodiode', 'Measuring light level'],

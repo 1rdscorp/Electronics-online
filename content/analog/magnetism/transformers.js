@@ -309,6 +309,7 @@
         q: 'A transformer has 500 primary turns and 2000 secondary turns. The primary is connected to 24 V AC. What is the secondary voltage?',
         answer: 96,
         unit: 'V',
+        calc: '24*2000/500',
         explain: '$V_s = V_p \\cdot N_s/N_p = 24 \\times 2000/500 = 96$ V — a 1 : 4 step-up.',
       },
       {
@@ -316,6 +317,7 @@
         q: 'What turns ratio $N_p/N_s$ is needed to obtain 6 V from a 240 V supply?',
         answer: 40,
         tolerance: 0.01,
+        calc: '240/6',
         explain: '$N_p/N_s = V_p/V_s = 240/6 = 40$, a 40 : 1 step-down.',
       },
       {
@@ -323,6 +325,7 @@
         q: 'An ideal 10 : 1 step-down transformer supplies 3 A to its load. What current flows in the primary?',
         answer: 0.3,
         unit: 'A',
+        calc: '3*1/10',
         explain: '$I_p = I_s \\cdot N_s/N_p = 3 \\times 1/10 = 0.3$ A. The current goes down as the voltage goes up on the primary side.',
       },
       {
@@ -330,6 +333,7 @@
         q: 'A 4 Ω loudspeaker is connected to the secondary of a 12 : 1 transformer. What resistance does the amplifier see at the primary?',
         answer: 576,
         unit: 'Ω',
+        calc: '12^2*4',
         explain: '$Z_p = (N_p/N_s)^2 Z_L = 12^2 \\times 4 = 576$ Ω.',
       },
       {
@@ -343,6 +347,7 @@
         q: 'A transformer takes 120 W from the mains and delivers 111 W to its load. What is its efficiency?',
         answer: 92.5,
         unit: '%',
+        calc: '111/120*100',
         explain: '$\\eta = 111/120 \\times 100 = 92.5$ %. The missing 9 W heats the windings and the core.',
       },
       {

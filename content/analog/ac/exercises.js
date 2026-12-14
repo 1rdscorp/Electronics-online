@@ -22,6 +22,11 @@
     return Number((rng.pick(series) * Math.pow(10, e)).toPrecision(3));
   };
   const deg = (d) => (d * Math.PI) / 180;
+  /** Calculator keys (q.calc): EL.calc.expr writes the numbers the way the learner keys them. */
+  const K = (s, ...v) => EL.calc.expr(s, ...v);
+  /** A value rounded as the question shows it (3 or 4 significant figures), so the keys use what the learner reads. */
+  const R3 = (v) => Number(v.toPrecision(3));
+  const R4 = (v) => Number(v.toPrecision(4));
 
   /* 1 ─ period and frequency ------------------------------------------- */
   EL.exercise({
@@ -41,6 +46,7 @@
           q: 'A sine wave has a frequency of **' + E(f, 'Hz') + '**. What is its period?',
           answer: T,
           unit: 's',
+          calc: K`1/${f}`,
           hint: 'Period and frequency are reciprocals: $T = 1/f$.',
           solution: ['$T = \\frac{1}{f} = \\frac{1}{' + TX(f, 'Hz') + '}$', '$T$ = **' + E(T, 's') + '**'],
         };
@@ -53,6 +59,7 @@
           q: 'One cycle of a waveform lasts **' + E(T, 's') + '**. What is its frequency?',
           answer: f,
           unit: 'Hz',
+          calc: K`1/${R3(T)}`,
           hint: '$f = 1/T$. Convert the period to seconds first.',
           solution: ['$f = \\frac{1}{T} = \\frac{1}{' + TX(T, 's') + '}$', '$f$ = **' + E(f, 'Hz') + '**'],
         };
@@ -65,6 +72,7 @@
         q: 'On an oscilloscope set to **' + E(tdiv, 's') + '/div**, one complete cycle of a sine wave spans **' + div + ' divisions**. What is the frequency?',
         answer: 1 / T,
         unit: 'Hz',
+        calc: [{ expr: K`${div}*${tdiv}`, label: 'Period $T$ = divisions × time/div (s)', unit: 's' }, { expr: '1/Ans', label: '$f = 1/T$' }],
         hint: 'Period = divisions × time per division; then $f = 1/T$.',
         solution: [
           '$T = ' + div + '\\text{ div} \\times ' + TX(tdiv, 's/div') + '$ = ' + E(T, 's'),
@@ -102,11 +110,17 @@
       if (from !== 'Vp') steps.push('First find the peak: ' + SINE_RULE[from] + ', so $V_p$ = ' + S(given) + ' V ÷ ' + S(SINE_VALUES[from].k, 4) + ' = ' + E(Vp, 'V', 4));
       if (to !== 'Vp') steps.push('Then ' + SINE_RULE[to] + ' = **' + E(ans, 'V', 3) + '**');
       else steps.push('$V_p$ = **' + E(ans, 'V', 3) + '**');
+      // keys follow the solution: divide by the factor to reach the peak, then multiply by the rule's factor
+      const KF = { Vpp: 2, Vrms: 0.707, Vavg: 0.637 };
+      const calc = [];
+      if (from !== 'Vp') calc.push({ expr: K`${given}/${Number(S(SINE_VALUES[from].k, 4))}`, label: 'Peak $V_p$' });
+      if (to !== 'Vp') calc.push({ expr: from === 'Vp' ? K`${KF[to]}*${given}` : K`${KF[to]}*Ans`, label: SINE_RULE[to] });
       return {
         type: 'numeric',
         q: 'A sine wave has ' + (from === 'Vrms' ? 'an ' : 'a ') + SINE_VALUES[from].name + ' of **' + S(given) + ' V**. What is its ' + SINE_VALUES[to].name + '?',
         answer: ans,
         unit: 'V',
+        calc,
         hint: 'Go through the peak value: $V_{pp} = 2V_p$, $V_{rms} = 0.707V_p$, half-cycle average $= 0.637V_p$.',
         solution: steps,
       };
@@ -138,6 +152,11 @@
           answer: v,
           unit: 'V',
           tolerance: 0.03,
+          calc: [
+            { expr: K`1/${f}`, label: 'Period $T = 1/f$ (s)', unit: 's' },
+            { expr: K`360*${R4(t)}/Ans`, label: 'Angle θ = 360° × t/T (degrees)' },
+            { expr: K`${Vp}*sin(Ans)`, label: '$v = V_p\\,\\text{sin}\\,\\theta$' },
+          ],
           hint: 'Find the angle first: θ = 360° × t / T, with T = 1/f.',
           solution: [
             '$T = 1/f$ = ' + E(1 / f, 's', 4) + ', so θ = 360° × ' + E(t, 's', 4) + ' / ' + E(1 / f, 's', 4) + ' = ' + th + '°',
@@ -155,6 +174,7 @@
           answer: v2,
           unit: 'V',
           tolerance: 0.03,
+          calc: [{ expr: K`1.414*${Vrms}`, label: 'Peak $V_p = 1.414\\,V_{rms}$' }, { expr: K`Ans*sin(${th})`, label: '$v = V_p\\,\\text{sin}\\,\\theta$' }],
           hint: 'Convert to peak first ($V_p = 1.414\\,V_{rms}$), then use $v = V_p\\,\\text{sin}\\,\\theta$.',
           solution: [
             '$V_p = 1.414 \\times ' + Vrms + '$ = ' + S(Vp2, 4) + ' V',
@@ -168,6 +188,7 @@
         answer: v,
         unit: 'V',
         tolerance: 0.03,
+        calc: K`${Vp}*sin(${th})`,
         hint: '$v = V_p\\,\\text{sin}\\,\\theta$. Between 180° and 360° the answer is negative.',
         solution: ['$v = V_p\\,\\text{sin}\\,\\theta = ' + Vp + ' \\times \\text{sin}\\,' + th + '°$', '$= ' + Vp + ' \\times ' + S(Math.sin(deg(th)), 3) + '$ = **' + E(v, 'V') + '**'],
       };
@@ -193,6 +214,7 @@
           q: 'A **' + E(C, 'F') + '** capacitor is charged to **' + V + ' V**. How much charge is on each plate?',
           answer: Q,
           unit: 'C',
+          calc: K`${C}*${V}`,
           hint: '$Q = {C}{V}$, with C in farads.',
           solution: ['$Q = {C}{V} = ' + TX(C, 'F') + ' \\times ' + V + '\\text{ V}$', '$Q$ = **' + E(Q, 'C') + '**'],
         };
@@ -203,6 +225,7 @@
           q: 'A capacitor holds **' + E(Q, 'C') + '** of charge when **' + V + ' V** is across it. What is its capacitance?',
           answer: C,
           unit: 'F',
+          calc: K`${R3(Q)}/${V}`,
           hint: '$C = Q/V$.',
           solution: ['$C = Q/V = ' + TX(Q, 'C') + ' / ' + V + '\\text{ V}$', '$C$ = **' + E(C, 'F') + '**'],
         };
@@ -212,6 +235,7 @@
         q: 'A **' + E(C, 'F') + '** capacitor holds **' + E(Q, 'C') + '** of charge. What is the voltage across it?',
         answer: V,
         unit: 'V',
+        calc: K`${R3(Q)}/${C}`,
         hint: '$V = Q/C$.',
         solution: ['$V = Q/C = ' + TX(Q, 'C') + ' / ' + TX(C, 'F') + '$', '$V$ = **' + S(V) + ' V**'],
       };
@@ -239,6 +263,7 @@
           q: 'How much energy is stored in a **' + E(C, 'F') + '** capacitor charged to **' + V + ' V**?',
           answer: W,
           unit: 'J',
+          calc: K`0.5*${C}*${V}^2`,
           hint: '$W = \\frac{1}{2}{C}{V}^2$ — square the voltage.',
           solution: ['$W = \\frac{1}{2}{C}{V}^2 = 0.5 \\times ' + TX(C, 'F') + ' \\times (' + V + '\\text{ V})^2$', '$W$ = **' + E(W, 'J') + '**'],
         };
@@ -248,6 +273,7 @@
         q: 'To what voltage must a **' + E(C, 'F') + '** capacitor be charged to store **' + E(W, 'J', 4) + '**?',
         answer: V,
         unit: 'V',
+        calc: K`sqrt(2*${R4(W)}/${C})`,
         hint: 'Rearrange: $V = \\sqrt{2W/C}$.',
         solution: ['$V = \\sqrt{\\frac{2W}{C}} = \\sqrt{\\frac{2 \\times ' + TX(W, 'J') + '}{' + TX(C, 'F') + '}}$', '$V$ = **' + S(V, 3) + ' V**'],
       };
@@ -281,6 +307,7 @@
           q: 'Capacitors of ' + list + ' are connected **in series**. What is the total capacitance?',
           answer: CT,
           unit: 'F',
+          calc: n === 2 ? K`${caps[0]}*${caps[1]}/(${caps[0]}+${caps[1]})` : K`par(${caps[0]},${caps[1]},${caps[2]})`,
           hint: 'Series capacitors combine like parallel resistors.',
           solution: sol,
         };
@@ -291,6 +318,7 @@
         q: 'Capacitors of ' + list + ' are connected **in parallel**. What is the total capacitance?',
         answer: CT,
         unit: 'F',
+        calc: caps.map((c) => EL.calc.n(c)).join('+'),
         hint: 'Parallel capacitances simply add (convert to the same prefix first).',
         solution: ['In parallel: $C_T = C_1 + C_2' + (n === 3 ? ' + C_3' : '') + '$', '$C_T$ = ' + caps.map((c) => E(c, 'F')).join(' + ') + ' = **' + E(CT, 'F') + '**'],
       };
@@ -319,6 +347,7 @@
           q: 'A **' + E(R, 'Ω') + '** resistor is in series with a **' + E(C, 'F') + '** capacitor. What is the time constant?',
           answer: tau,
           unit: 's',
+          calc: K`${R}*${C}`,
           hint: '$\\tau = {R}{C}$ with R in ohms and C in farads gives seconds.',
           solution: ['$\\tau = {R}{C} = ' + TX(R, 'Ω') + ' \\times ' + TX(C, 'F') + '$', '$\\tau$ = **' + E(tau, 's') + '**'],
         };
@@ -329,6 +358,7 @@
           q: 'A **' + E(C, 'F') + '** capacitor charges through **' + E(R, 'Ω') + '**. About how long does it take to charge fully (to within 1 %)?',
           answer: 5 * tau,
           unit: 's',
+          calc: [{ expr: K`${R}*${C}`, label: '$\\tau = RC$' }, { expr: '5*Ans', label: 'Full charge after about $5\\tau$' }],
           hint: 'A capacitor is considered fully charged after five time constants.',
           solution: ['$\\tau = {R}{C}$ = ' + E(tau, 's'), 'Full charge takes about $5\\tau$ = **' + E(5 * tau, 's') + '**'],
         };
@@ -338,6 +368,7 @@
         q: 'What resistance gives a time constant of **' + E(tau, 's') + '** with a **' + E(C, 'F') + '** capacitor?',
         answer: R,
         unit: 'Ω',
+        calc: K`${R3(tau)}/${C}`,
         hint: '$R = \\tau / C$.',
         solution: ['$R = \\tau/C = ' + TX(tau, 's') + ' / ' + TX(C, 'F') + '$', '$R$ = **' + E(R, 'Ω') + '**'],
       };
@@ -370,12 +401,22 @@
       const sol = ['$\\tau = {R}{C}$ = ' + E(tau, 's') + (byTau ? '' : ', so $t/\\tau$ = ' + E(t, 's') + ' / ' + E(tau, 's') + ' = ' + S(n, 3)), '$e^{-' + S(n, 3) + '}$ = ' + S(ex, 4)];
       if (charging) sol.push('$v_C = V_S(1 - e^{-t/\\tau}) = ' + V + '(1 - ' + S(ex, 4) + ')$ = **' + S(ans, 3) + ' V**');
       else sol.push('$v_C = V_0\\,e^{-t/\\tau} = ' + V + ' \\times ' + S(ex, 4) + '$ = **' + S(ans, 3) + ' V**');
+      const vKeys = charging ? K`${V}*(1-exp(-Ans))` : K`${V}*exp(-Ans)`;
+      const vLabel = charging ? '$v_C = V_S(1 - e^{-t/\\tau})$' : '$v_C = V_0\\,e^{-t/\\tau}$';
+      const calc = byTau
+        ? { expr: charging ? K`${V}*(1-exp(-${n}))` : K`${V}*exp(-${n})`, label: vLabel + ' with $t/\\tau$ = ' + n }
+        : [
+            { expr: K`${R}*${C}`, label: '$\\tau = RC$ (s)', unit: 's' },
+            { expr: K`${R3(t)}/Ans`, label: '$t/\\tau$' },
+            { expr: vKeys, label: vLabel },
+          ];
       return {
         type: 'numeric',
         q: what + ' What is the capacitor voltage ' + when + '?',
         answer: ans,
         unit: 'V',
         tolerance: 0.03,
+        calc,
         hint: charging ? 'Charging: $v_C = V_S(1 - e^{-t/\\tau})$.' : 'Discharging: $v_C = V_0\\,e^{-t/\\tau}$.',
         solution: sol,
       };
@@ -404,6 +445,7 @@
           q: 'What is the reactance of a **' + E(C, 'F') + '** capacitor at **' + E(f, 'Hz') + '**?',
           answer: Xc,
           unit: 'Ω',
+          calc: K`1/(2*pi*${f}*${C})`,
           hint: '$X_C = \\frac{1}{2\\pi f C}$',
           solution: ['$X_C = \\frac{1}{2\\pi \\times ' + TX(f, 'Hz') + ' \\times ' + TX(C, 'F') + '}$', '$X_C$ = **' + E(Xc, 'Ω') + '**'],
         };
@@ -415,6 +457,7 @@
           q: 'A **' + E(C, 'F') + '** capacitor is connected to a **' + V + ' V rms, ' + E(f, 'Hz') + '** source. What rms current flows?',
           answer: V / Xc,
           unit: 'A',
+          calc: [{ expr: K`1/(2*pi*${f}*${C})`, label: '$X_C = \\frac{1}{2\\pi f C}$ (Ω)', unit: 'Ω' }, { expr: K`${V}/Ans`, label: '$I = V/X_C$' }],
           hint: 'Find $X_C$ first, then $I = V/X_C$.',
           solution: ['$X_C = \\frac{1}{2\\pi f C}$ = ' + E(Xc, 'Ω'), '$I = V/X_C = ' + V + '\\text{ V} / ' + TX(Xc, 'Ω') + '$ = **' + E(V / Xc, 'A') + '**'],
         };
@@ -424,6 +467,7 @@
         q: 'What capacitance has a reactance of **' + E(Xc, 'Ω') + '** at **' + E(f, 'Hz') + '**?',
         answer: C,
         unit: 'F',
+        calc: K`1/(2*pi*${f}*${R3(Xc)})`,
         hint: 'Rearrange: $C = \\frac{1}{2\\pi f X_C}$.',
         solution: ['$C = \\frac{1}{2\\pi f X_C} = \\frac{1}{2\\pi \\times ' + TX(f, 'Hz') + ' \\times ' + TX(Xc, 'Ω') + '}$', '$C$ = **' + E(C, 'F') + '**'],
       };
@@ -452,6 +496,7 @@
           q: 'What is the reactance of a **' + E(L, 'H') + '** inductor at **' + E(f, 'Hz') + '**?',
           answer: XL,
           unit: 'Ω',
+          calc: K`2*pi*${f}*${L}`,
           hint: '$X_L = 2\\pi f L$',
           solution: ['$X_L = 2\\pi \\times ' + TX(f, 'Hz') + ' \\times ' + TX(L, 'H') + '$', '$X_L$ = **' + E(XL, 'Ω') + '**'],
         };
@@ -463,6 +508,7 @@
           q: 'A **' + E(L, 'H') + '** inductor (negligible resistance) is connected to a **' + V + ' V rms, ' + E(f, 'Hz') + '** source. What rms current flows?',
           answer: V / XL,
           unit: 'A',
+          calc: [{ expr: K`2*pi*${f}*${L}`, label: '$X_L = 2\\pi f L$ (Ω)', unit: 'Ω' }, { expr: K`${V}/Ans`, label: '$I = V/X_L$' }],
           hint: 'Find $X_L$ first, then $I = V/X_L$.',
           solution: ['$X_L = 2\\pi f L$ = ' + E(XL, 'Ω'), '$I = V/X_L = ' + V + '\\text{ V} / ' + TX(XL, 'Ω') + '$ = **' + E(V / XL, 'A') + '**'],
         };
@@ -472,6 +518,7 @@
         q: 'What inductance has a reactance of **' + E(XL, 'Ω') + '** at **' + E(f, 'Hz') + '**?',
         answer: L,
         unit: 'H',
+        calc: K`${R3(XL)}/(2*pi*${f})`,
         hint: 'Rearrange: $L = \\frac{X_L}{2\\pi f}$.',
         solution: ['$L = \\frac{X_L}{2\\pi f} = \\frac{' + TX(XL, 'Ω') + '}{2\\pi \\times ' + TX(f, 'Hz') + '}$', '$L$ = **' + E(L, 'H') + '**'],
       };
@@ -496,6 +543,7 @@
           q: 'A **' + E(L, 'H') + '** inductor is in a circuit with a total resistance of **' + E(R, 'Ω') + '**. What is the time constant?',
           answer: tau,
           unit: 's',
+          calc: K`${L}/${R}`,
           hint: '$\\tau = L/R$ — henrys divided by ohms gives seconds.',
           solution: ['$\\tau = L/R = ' + TX(L, 'H') + ' / ' + TX(R, 'Ω') + '$', '$\\tau$ = **' + E(tau, 's') + '**'],
         };
@@ -511,6 +559,11 @@
         answer: i,
         unit: 'A',
         tolerance: 0.03,
+        calc: [
+          { expr: K`${L}/${R}`, label: '$\\tau = L/R$ (s)', unit: 's' },
+          { expr: K`${R3(t)}/Ans`, label: '$t/\\tau$' },
+          { expr: K`${V}/${R}*(1-exp(-Ans))`, label: '$i = \\frac{V}{R}(1 - e^{-t/\\tau})$' },
+        ],
         hint: '$i = \\frac{V}{R}(1 - e^{-t/\\tau})$ with $\\tau = L/R$.',
         solution: [
           '$\\tau = L/R$ = ' + E(tau, 's') + ', so $t/\\tau$ = ' + S(n, 3),
@@ -545,6 +598,7 @@
           : 'The current in a **' + E(L, 'H') + '** inductor rises steadily by **' + E(di, 'A') + '** in **' + E(dt, 's') + '**. What voltage is induced across it?',
         answer: v,
         unit: 'V',
+        calc: [{ expr: K`${di}/${dt}`, label: '$\\Delta i/\\Delta t$ (A/s)', unit: 'A/s' }, { expr: K`${L}*Ans`, label: '$v_L = L\\,\\Delta i/\\Delta t$' }],
         hint: '$v_L = L\\,\\Delta i/\\Delta t$.',
         solution: ['$\\Delta i/\\Delta t = ' + TX(di, 'A') + ' / ' + TX(dt, 's') + '$ = ' + E(di / dt, 'A/s'), '$v_L = ' + TX(L, 'H') + ' \\times ' + TX(di / dt, 'A/s') + '$ = **' + E(v, 'V') + '**'],
       };

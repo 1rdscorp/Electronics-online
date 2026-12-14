@@ -259,6 +259,7 @@
           q: 'A coil of 250 turns carries 0.8 A on a core whose magnetic path has a reluctance of 400 000 At/Wb. What flux does it produce?',
           answer: 0.0005,
           unit: 'Wb',
+          calc: [{ expr: '250*0.8', label: 'mmf $F = NI$ (At)', unit: 'At' }, { expr: 'Ans/400e3', label: 'Flux $\\Phi = F/ℛ$' }],
           explain: '$F = 250 \\times 0.8 = 200$ At, so $\\Phi = F/ℛ = 200 / 400\\,000 = 5 \\times 10^{-4}$ Wb = 0.5 mWb.',
         },
       },
@@ -343,6 +344,7 @@
         q: 'A relay coil has 2500 turns and draws 24 mA. What is its magnetomotive force?',
         answer: 60,
         unit: 'At',
+        calc: '2500*24e-3',
         explain: '$F = N I = 2500 \\times 0.024 = 60$ ampere-turns.',
       },
       {
@@ -350,6 +352,7 @@
         q: 'A coil produces 150 At along a magnetic path 25 cm long. What is the field intensity H?',
         answer: 600,
         unit: 'At/m',
+        calc: '150/0.25',
         explain: '$H = F/l = 150 / 0.25 = 600$ At/m.',
       },
       {
@@ -394,6 +397,7 @@
         answer: 397887,
         unit: 'At/Wb',
         tolerance: 0.02,
+        calc: '0.15/(1000*4*pi*1e-7*3e-4)',
         explain: '$ℛ = l/(\\mu_r \\mu_0 A) = 0.15 / (1000 \\times 4\\pi \\times 10^{-7} \\times 3 \\times 10^{-4}) \\approx 398\\,000$ At/Wb.',
       },
       {

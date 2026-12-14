@@ -174,6 +174,7 @@
           answer: 4643,
           unit: 'Hz',
           tolerance: 0.02,
+          calc: '1/(2*pi*sqrt(25e-3*47e-9))',
           explain: '$f_r = 1/(2\\pi\\sqrt{0.025 \\times 47 \\times 10^{-9}}) = 1/(2\\pi \\times 3.428 \\times 10^{-5}) = 4.64$ kHz.',
         },
       },
@@ -335,7 +336,7 @@
       },
     ],
     quiz: [
-      { type: 'numeric', q: 'A 100 µH coil resonates with a 1 nF capacitor. Find the resonant frequency in kHz.', answer: 503.3, unit: 'kHz', tolerance: 0.02, explain: '$f_r = 1/(2\\pi\\sqrt{100 \\times 10^{-6} \\times 10^{-9}}) = 1/(2\\pi \\times 3.162 \\times 10^{-7}) = 503$ kHz.' },
+      { type: 'numeric', q: 'A 100 µH coil resonates with a 1 nF capacitor. Find the resonant frequency in kHz.', answer: 503.3, unit: 'kHz', tolerance: 0.02, calc: '1/(2*pi*sqrt(100e-6*1e-9))', explain: '$f_r = 1/(2\\pi\\sqrt{100 \\times 10^{-6} \\times 10^{-9}}) = 1/(2\\pi \\times 3.162 \\times 10^{-7}) = 503$ kHz.' },
       {
         type: 'mcq',
         q: 'At the resonant frequency of a **series** RLC circuit…',
@@ -344,8 +345,8 @@
         explain: 'The reactances cancel, so only R remains: minimum impedance, maximum current, phase angle 0°.',
       },
       { type: 'tf', q: 'At resonance the line current drawn by a parallel tank circuit is at its maximum.', answer: false, explain: 'It is at its **minimum**. The coil and capacitor currents cancel, so the source only supplies the losses; the impedance is at its maximum.' },
-      { type: 'numeric', q: 'A series resonant circuit has Q = 50 and is driven by 0.2 V at resonance. What is the voltage across the capacitor?', answer: 10, unit: 'V', tolerance: 0.01, explain: '$V_C = Q \\cdot V = 50 \\times 0.2 = 10$ V.' },
-      { type: 'numeric', q: 'A tuned circuit resonates at 455 kHz with a Q of 50. What is its bandwidth in kHz?', answer: 9.1, unit: 'kHz', tolerance: 0.02, explain: '$BW = f_r/Q = 455/50 = 9.1$ kHz.' },
+      { type: 'numeric', q: 'A series resonant circuit has Q = 50 and is driven by 0.2 V at resonance. What is the voltage across the capacitor?', answer: 10, unit: 'V', tolerance: 0.01, calc: '50*0.2', explain: '$V_C = Q \\cdot V = 50 \\times 0.2 = 10$ V.' },
+      { type: 'numeric', q: 'A tuned circuit resonates at 455 kHz with a Q of 50. What is its bandwidth in kHz?', answer: 9.1, unit: 'kHz', tolerance: 0.02, calc: '455e3/50', explain: '$BW = f_r/Q = 455/50 = 9.1$ kHz.' },
       {
         type: 'multi',
         q: 'The capacitance in a resonant circuit is made four times larger. Which statements are true?',

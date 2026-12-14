@@ -351,6 +351,7 @@
         q: 'A flux of 0.6 mWb passes at right angles through an area of 5 cm². What is the flux density?',
         answer: 1.2,
         unit: 'T',
+        calc: '0.6e-3/5e-4',
         explain: '$B = \\Phi/A = 0.6 \\times 10^{-3} / 5 \\times 10^{-4} = 1.2$ T.',
       },
       {
@@ -359,6 +360,7 @@
         answer: 6e-6,
         unit: 'Wb',
         tolerance: 0.02,
+        calc: '40e-3*1.5e-4',
         explain: '$\\Phi = B \\cdot A = 0.04 \\times 1.5 \\times 10^{-4} = 6 \\times 10^{-6}$ Wb = 6 µWb.',
       },
       {
@@ -408,6 +410,7 @@
         q: 'A linear Hall sensor has a no-field output of 1.65 V and a sensitivity of 2 mV/mT. Its output falls to 1.53 V. What is the size of the flux density through it, in mT?',
         answer: 60,
         unit: 'mT',
+        calc: [{ expr: '1.65-1.53', label: 'Size of the change in output (V)', unit: 'V' }, { expr: 'Ans/2e-3', label: 'Divide by 2 mV per mT: $|B|$ in mT' }],
         explain: 'The output changed by $1.53 - 1.65 = -0.12$ V = −120 mV. $|B| = 120/2 = 60$ mT; the fall tells you the field points the opposite way to one that makes the output rise.',
       },
       { type: 'gen', exercise: 'flux-density-from-flux' },

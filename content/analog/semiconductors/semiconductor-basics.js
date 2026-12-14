@@ -150,6 +150,7 @@ EL.lesson({
       explain: 'Copper is a metal (≈10⁻⁸ Ω·m). Doping makes silicon a fair conductor, pure silicon is poor (≈10³ Ω·m) and glass is an insulator (≈10¹² Ω·m).' },
     { type: 'numeric', q: 'Silicon is doped with $N_A = 1 \\times 10^{16}$ boron atoms per cm³. With $n_i = 1 \\times 10^{10}$ per cm³, what is the density of free electrons (per cm³)?',
       answer: 1e4, unit: '', tolerance: 0.05,
+      calc: 'sq(1e10)/1e16',
       explain: 'Boron makes P-type, so $p \\approx N_A = 10^{16}$. Then $n = n_i^2/p = 10^{20}/10^{16} = $ **10⁴ per cm³** — the electrons are now the minority carriers.' },
     { type: 'mcq', q: 'In N-type silicon, the **minority** carriers are…',
       choices: ['free electrons', 'holes', 'donor ions', 'acceptor ions'], answer: 1,

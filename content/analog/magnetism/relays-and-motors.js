@@ -340,6 +340,7 @@
         q: 'A conductor 0.2 m long carries 5 A at right angles to a field of 0.3 T. What force acts on it?',
         answer: 0.3,
         unit: 'N',
+        calc: '0.3*5*0.2',
         explain: '$F = B I l = 0.3 \\times 5 \\times 0.2 = 0.3$ N.',
       },
       {
@@ -355,6 +356,7 @@
         answer: 0.0714,
         unit: 'A',
         tolerance: 0.02,
+        calc: '5/70',
         explain: '$I = V/R = 5/70 = 71.4$ mA — far more than most logic outputs can supply directly, so a transistor driver is needed.',
       },
       {
@@ -392,6 +394,7 @@
         q: 'A 24 V motor with an armature resistance of 0.8 Ω draws 2.5 A while running. What is its back-emf?',
         answer: 22,
         unit: 'V',
+        calc: '24-2.5*0.8',
         explain: '$E_b = V - I R_a = 24 - 2.5 \\times 0.8 = 22$ V.',
       },
       {

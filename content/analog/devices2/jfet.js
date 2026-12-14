@@ -145,7 +145,7 @@
         'The curve for $V_{GS}$ = 0 levels off at the [[drain–source saturation current]] $I_{DSS}$ — the maximum useful drain current. For $V_{GS}$ = 0, pinch-off happens at $V_{DS} = |V_{GS(off)}|$, a value often called the **pinch-off voltage** $V_P$.' },
       { type: 'sim', id: 'jfet-inside', caption: 'Inside an n-channel JFET. Make $V_{GS}$ more negative and watch the depletion regions squeeze the channel; raise $V_{DS}$ and see the channel pinch off at the drain end while the current levels off. The orange dot follows the operating point on both graphs.' },
       { type: 'callout', kind: 'note', title: '“Saturation” means different things', md: 'For a JFET (and a MOSFET), the flat part of the drain curves is often called the *saturation* region — the current has saturated. For a BJT, [[saturation]] means the opposite end: the transistor is fully on with almost no voltage across it. To avoid confusion this course calls the flat JFET region the **constant-current region**.' },
-      { type: 'check', question: { type: 'numeric', q: 'A JFET has $V_{GS(off)}$ = −5 V and is biased at $V_{GS}$ = −2 V. At what drain–source voltage does the channel pinch off?', answer: 3, unit: 'V', tolerance: 0.02, explain: 'Pinch-off occurs at $V_{DS} = V_{GS} - V_{GS(off)} = -2 - (-5) = 3$ V. Below 3 V the JFET is in the ohmic region; above it, in the constant-current region.' } },
+      { type: 'check', question: { type: 'numeric', q: 'A JFET has $V_{GS(off)}$ = −5 V and is biased at $V_{GS}$ = −2 V. At what drain–source voltage does the channel pinch off?', answer: 3, unit: 'V', tolerance: 0.02, calc: '-2-(-5)', explain: 'Pinch-off occurs at $V_{DS} = V_{GS} - V_{GS(off)} = -2 - (-5) = 3$ V. Below 3 V the JFET is in the ohmic region; above it, in the constant-current region.' } },
 
       { type: 'text', md:
         '## The transfer characteristic: a square law\n\n' +
@@ -227,10 +227,10 @@
         'The gate is made of metal',
         'The channel has no free electrons',
       ], answer: 0, explain: 'The JFET gate forms a PN junction with the channel and is kept reverse-biased, so only a tiny leakage current flows. An oxide-insulated gate is the MOSFET’s trick, not the JFET’s.' },
-      { type: 'numeric', q: 'A JFET has $I_{DSS}$ = 8 mA and $V_{GS(off)}$ = −3 V. What is $I_D$ at $V_{GS}$ = −1 V?', answer: 3.56, unit: 'mA', tolerance: 0.02, explain: '$I_D = 8 \\times (1 - (-1)/(-3))^2 = 8 \\times (2/3)^2 = 8 \\times 0.444 = 3.56$ mA.' },
+      { type: 'numeric', q: 'A JFET has $I_{DSS}$ = 8 mA and $V_{GS(off)}$ = −3 V. What is $I_D$ at $V_{GS}$ = −1 V?', answer: 3.56, unit: 'mA', tolerance: 0.02, calc: '8e-3*(1-(-1)/(-3))^2', explain: '$I_D = 8 \\times (1 - (-1)/(-3))^2 = 8 \\times (2/3)^2 = 8 \\times 0.444 = 3.56$ mA.' },
       { type: 'tf', q: 'When a JFET’s channel pinches off, the drain current falls to zero.', answer: false, explain: 'Pinch-off is where the drain current *stops increasing*, not where it stops. Beyond pinch-off the current stays nearly constant. The current is zero only at cutoff, when $V_{GS} \\le V_{GS(off)}$.' },
-      { type: 'mcq', q: 'An n-channel JFET has $V_{GS(off)}$ = −4 V and is biased at $V_{GS}$ = −1 V. At which $V_{DS}$ does it reach pinch-off?', choices: ['3 V', '4 V', '5 V', '1 V'], answer: 0, explain: '$V_{DS(p)} = V_{GS} - V_{GS(off)} = -1 - (-4) = 3$ V.' },
-      { type: 'numeric', q: 'A self-biased JFET has $R_S$ = 820 Ω and a measured drain current of 2.5 mA. What is $V_{GS}$?', answer: -2.05, unit: 'V', tolerance: 0.02, explain: 'The gate is at 0 V and the source at $I_D R_S = 2.5\\text{ mA} \\times 820\\ \\Omega = 2.05$ V, so $V_{GS} = 0 - 2.05 = -2.05$ V.' },
+      { type: 'mcq', q: 'An n-channel JFET has $V_{GS(off)}$ = −4 V and is biased at $V_{GS}$ = −1 V. At which $V_{DS}$ does it reach pinch-off?', choices: ['3 V', '4 V', '5 V', '1 V'], answer: 0, calc: '-1-(-4)', explain: '$V_{DS(p)} = V_{GS} - V_{GS(off)} = -1 - (-4) = 3$ V.' },
+      { type: 'numeric', q: 'A self-biased JFET has $R_S$ = 820 Ω and a measured drain current of 2.5 mA. What is $V_{GS}$?', answer: -2.05, unit: 'V', tolerance: 0.02, calc: [{ expr: '2.5e-3*820', label: '$V_S = I_D R_S$' }, { expr: '-Ans', label: '$V_{GS} = 0 - V_S$' }], explain: 'The gate is at 0 V and the source at $I_D R_S = 2.5\\text{ mA} \\times 820\\ \\Omega = 2.05$ V, so $V_{GS} = 0 - 2.05 = -2.05$ V.' },
       { type: 'multi', q: 'Which statements about an n-channel JFET are true? (Select all.)', choices: [
         'It conducts with $V_{GS}$ = 0',
         'Its input resistance is very high',

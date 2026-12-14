@@ -138,6 +138,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'A green LED with $V_F$ = 2.2 V must run at 10 mA from a 9 V battery. What series resistance is needed (before rounding to a standard value)?',
         answer: 680, unit: 'Ω', tolerance: 0.02,
+        calc: '(9-2.2)/10e-3',
         explain: '$R = (9 - 2.2) / 0.010 = 6.8 / 0.010$ = **680 Ω** — which happens to be a standard E12 value.' } },
 
       { type: 'text', md:
@@ -184,6 +185,7 @@
         explain: 'The applied voltage opposes the built-in field, pushing majority carriers toward the junction, so the depletion region shrinks and the barrier is lowered.' },
       { type: 'numeric', q: 'A silicon diode and a 1 kΩ resistor are in series across 9 V, with the diode forward-biased. Using the 0.7 V model, what current flows?',
         answer: 0.0083, unit: 'A', tolerance: 0.02,
+        calc: '(9-0.7)/1e3',
         explain: '$I = (9 - 0.7)/1000$ = **8.3 mA**.' },
       { type: 'multi', q: 'Which of these statements about a **reverse-biased** silicon diode (below breakdown) are true? (Select all that apply.)',
         choices: ['Only a very small leakage current flows', 'The leakage is carried by minority carriers', 'The leakage current increases with temperature', 'The diode drops about 0.7 V'],
@@ -194,6 +196,7 @@
         explain: 'The forward voltage grows with the energy needed to cross the junction: germanium is lowest, then silicon; LEDs need more, and blue (higher-energy light) needs most.' },
       { type: 'numeric', q: 'A white LED ($V_F$ = 3.2 V) should run at 20 mA from a 12 V supply. What series resistance is needed?',
         answer: 440, unit: 'Ω', tolerance: 0.02,
+        calc: '(12-3.2)/20e-3',
         explain: '$R = (12 - 3.2)/0.020 = 8.8/0.020$ = **440 Ω**. In practice you would choose 470 Ω, giving about 18.7 mA.' },
       { type: 'mcq', q: 'A diode reads about 0 V in **both** directions on a meter’s diode-test range. The diode is…',
         choices: ['shorted', 'open', 'good', 'a Zener'], answer: 0,

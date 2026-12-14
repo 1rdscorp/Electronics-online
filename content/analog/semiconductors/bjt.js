@@ -115,6 +115,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'A transistor has a collector current of 4.95 mA and a base current of 50 µA. What is the emitter current?',
         answer: 0.005, unit: 'A', tolerance: 0.01,
+        calc: '50e-6+4.95e-3',
         explain: '$I_E = I_B + I_C$ = 0.05 mA + 4.95 mA = **5.0 mA**. (β here is 4.95/0.05 = 99.)' } },
 
       { type: 'text', md:
@@ -198,9 +199,11 @@
         explain: 'In the **active** region the BE junction is forward-biased and the CB junction is **reverse**-biased. Both forward means saturation.' },
       { type: 'numeric', q: 'A transistor with β = 200 has a base current of 25 µA and is in the active region. What is its collector current?',
         answer: 0.005, unit: 'A', tolerance: 0.02,
+        calc: '200*25e-6',
         explain: '$I_C = \\beta I_B = 200 \\times 25\\text{ µA}$ = **5 mA**.' },
       { type: 'numeric', q: 'A transistor has β = 99. What is its α?',
         answer: 0.99, unit: '', tolerance: 0.002,
+        calc: '99/(99+1)',
         explain: '$\\alpha = \\beta/(\\beta+1) = 99/100$ = **0.99**.' },
       { type: 'match', q: 'Match each operating region with what you would measure.',
         pairs: [

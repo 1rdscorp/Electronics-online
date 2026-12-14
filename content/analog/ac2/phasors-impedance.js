@@ -208,6 +208,7 @@
           q: 'Which is $6 - j8$ in polar form?',
           choices: ['$10 \\angle 53.1°$', '$10 \\angle -53.1°$', '$14 \\angle -53.1°$', '$10 \\angle -36.9°$'],
           answer: 1,
+          calc: { expr: '6-8i', show: 'polar' },
           explain: '$M = \\sqrt{6^2 + 8^2} = 10$. The j part is negative, so the arrow points below the axis: $\\theta = \\arctan(-8/6) = -53.1°$.',
         },
       },
@@ -278,6 +279,7 @@
           answer: 100,
           unit: 'Ω',
           tolerance: 0.01,
+          calc: { expr: 'abs(60+(150-70)*i)', label: '$Z = 60 + j(150 - 70)$, shown in polar form' },
           explain: '$Z = 60 + j(150 - 70) = 60 + j80$, so $|Z| = \\sqrt{60^2 + 80^2} = 100$ Ω at an angle of 53.1°.',
         },
       },
@@ -342,13 +344,14 @@
       },
     ],
     quiz: [
-      { type: 'numeric', q: 'What is the magnitude of $5 + j12$?', answer: 13, tolerance: 0.01, explain: '$\\sqrt{5^2 + 12^2} = \\sqrt{169} = 13$. Its angle is $\\arctan(12/5) = 67.4°$.' },
+      { type: 'numeric', q: 'What is the magnitude of $5 + j12$?', answer: 13, tolerance: 0.01, calc: { expr: 'abs(5+12i)', label: 'Enter $5 + j12$ and convert to polar' }, explain: '$\\sqrt{5^2 + 12^2} = \\sqrt{169} = 13$. Its angle is $\\arctan(12/5) = 67.4°$.' },
       { type: 'tf', q: '$j^2 = -1$, so multiplying a phasor by j twice reverses its direction.', answer: true, explain: 'Each j turns the phasor 90°; two turns make 180°, which is the same as multiplying by −1.' },
       {
         type: 'mcq',
         q: 'What is $(20\\angle 30°) \\times (4\\angle -50°)$?',
         choices: ['$80\\angle -20°$', '$24\\angle -20°$', '$80\\angle 80°$', '$5\\angle 80°$'],
         answer: 0,
+        calc: { expr: 'polar(20,30)*polar(4,-50)', show: 'polar', label: 'Multiply in polar form' },
         explain: 'Multiply the magnitudes ($20 \\times 4 = 80$) and add the angles ($30° + (-50°) = -20°$).',
       },
       {
@@ -358,7 +361,7 @@
         answer: [0, 1, 3],
         explain: 'A capacitor’s voltage lags its current by 90°, which is a turn of −90°, so its impedance is $-jX_C$. An inductor’s is $+jX_L$.',
       },
-      { type: 'numeric', q: 'A load takes 600 W of true power and 1000 VA of apparent power. What is its power factor?', answer: 0.6, tolerance: 0.01, explain: '$PF = P/S = 600/1000 = 0.6$. The reactive power is $\\sqrt{1000^2 - 600^2} = 800$ VAR.' },
+      { type: 'numeric', q: 'A load takes 600 W of true power and 1000 VA of apparent power. What is its power factor?', answer: 0.6, tolerance: 0.01, calc: '600/1000', explain: '$PF = P/S = 600/1000 = 0.6$. The reactive power is $\\sqrt{1000^2 - 600^2} = 800$ VAR.' },
       {
         type: 'match',
         q: 'Match each kind of power with its unit.',

@@ -181,6 +181,7 @@
           q: 'A sine-wave signal measures 10 V rms. What is its peak value?',
           choices: ['7.07 V', '10 V', '14.1 V', '28.3 V'],
           answer: 2,
+          calc: '1.414*10',
           explain: '$V_p = 1.414 \\times V_{rms} = 1.414 \\times 10 = 14.1$ V. (28.3 V would be the peak-to-peak value.)',
         },
       },
@@ -291,6 +292,7 @@
         q: 'What is the period of a 400 Hz sine wave?',
         answer: 0.0025,
         unit: 's',
+        calc: '1/400',
         explain: '$T = 1/f = 1/400 = 0.0025$ s = **2.5 ms**.',
       },
       {
@@ -298,6 +300,7 @@
         q: 'A North American outlet supplies 120 V rms. What is the peak voltage?',
         choices: ['85 V', '120 V', '170 V', '240 V'],
         answer: 2,
+        calc: '1.414*120',
         explain: '$V_p = 1.414 \\times 120 \\approx 170$ V. Insulation and components must withstand the peak, not just the rms value.',
       },
       {
@@ -305,6 +308,7 @@
         q: 'A sine wave measures 7.07 V rms. What is its peak-to-peak value?',
         answer: 20,
         unit: 'V',
+        calc: [{ expr: '1.414*7.07', label: 'Peak $V_p$' }, { expr: '2*Ans', label: 'Peak-to-peak $V_{pp} = 2V_p$' }],
         explain: '$V_p = 1.414 \\times 7.07 = 10$ V, and $V_{pp} = 2V_p = 20$ V.',
       },
       {

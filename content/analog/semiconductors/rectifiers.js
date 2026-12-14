@@ -141,6 +141,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'A bridge rectifier is fed from a secondary with a peak of 20 V. Using silicon diodes, what is the peak output voltage?',
         answer: 18.6, unit: 'V', tolerance: 0.01,
+        calc: '20-1.4',
         explain: 'Two diodes conduct in series in a bridge: $V_{p(out)} = 20 - 1.4$ = **18.6 V**.' } },
 
       { type: 'text', md:
@@ -166,6 +167,7 @@
       { type: 'check', question: { type: 'numeric',
         q: 'A full-wave supply on 60 Hz mains delivers 200 mA through a 2200 µF filter capacitor. Estimate the peak-to-peak ripple voltage.',
         answer: 0.758, unit: 'V', tolerance: 0.03,
+        calc: '200e-3/(120*2200e-6)',
         explain: '$f_r$ = 120 Hz, so $V_r \\approx 0.2 / (120 \\times 0.0022)$ = **0.76 V**.' } },
       { type: 'callout', kind: 'warning', title: 'The capacitor changes the diode stresses', md:
         'With a filter, the diodes conduct only in short bursts near each peak, so the **peak** diode current is many times the average load current. When the supply is first switched on the empty capacitor looks like a short circuit and draws a large **surge** current. And in a half-wave circuit the capacitor stays charged while the input swings negative, so the diode PIV rises to about $2V_p$.' },
@@ -192,12 +194,15 @@
     quiz: [
       { type: 'numeric', q: 'A half-wave rectifier with a silicon diode is fed from a secondary with a 15 V peak. What is the DC (average) output voltage with a resistive load?',
         answer: 4.55, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '15-0.7', label: '$V_{p(out)}$' }, { expr: 'Ans/pi', label: '$V_{DC}$' }],
         explain: '$V_{p(out)} = 15 - 0.7$ = 14.3 V, so $V_{DC} = 14.3/\\pi$ = **4.55 V**.' },
       { type: 'mcq', q: 'A full-wave rectifier runs from 50 Hz mains. What is the ripple frequency?',
         choices: ['25 Hz', '50 Hz', '100 Hz', '200 Hz'], answer: 2, fixedOrder: true,
+        calc: '2*50',
         explain: 'Both half-cycles produce a pulse, so there are two pulses per cycle: **100 Hz**.' },
       { type: 'numeric', q: 'A bridge rectifier (silicon diodes) is fed from a 12 V rms secondary. What is the peak output voltage?',
         answer: 15.57, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '12*sqrt(2)', label: '$V_{p(sec)}$' }, { expr: 'Ans-1.4', label: '$V_{p(out)}$' }],
         explain: '$V_{p(sec)} = 12 \\times 1.414$ = 16.97 V; two diode drops: $16.97 - 1.4$ = **15.57 V**.' },
       { type: 'tf', q: 'Doubling the filter capacitance roughly halves the ripple voltage.',
         answer: true,
@@ -211,6 +216,7 @@
         explain: 'Step the voltage down, rectify it to pulsating DC, smooth it with the capacitor, then regulate it.' },
       { type: 'numeric', q: 'A full-wave supply on 50 Hz mains feeds 0.5 A into its load through a 4700 µF capacitor. Estimate the peak-to-peak ripple.',
         answer: 1.064, unit: 'V', tolerance: 0.03,
+        calc: '0.5/(100*4700e-6)',
         explain: '$V_r \\approx 0.5/(100 \\times 0.0047)$ = **1.06 V**.' },
       { type: 'mcq', q: 'In a centre-tapped full-wave rectifier, the reverse voltage across the non-conducting diode is about…',
         choices: ['the peak of the whole secondary', 'half the secondary peak', '0.7 V', 'twice the whole secondary peak'], answer: 0,

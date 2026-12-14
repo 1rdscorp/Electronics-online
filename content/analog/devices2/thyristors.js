@@ -223,7 +223,7 @@
         '$P = 0.195 \\times 60$ = **11.7 W**.',
         'Notice the S-shaped curve: from 0° to 30° the power barely changes (it is still 97 %), while the middle range changes quickly.',
       ], answer: '30 W at 90°, about 11.7 W at 120°. (A real filament’s resistance falls as it cools, so the dim settings give a little more power than this.)' },
-      { type: 'check', question: { type: 'numeric', q: 'A triac controls a 1000 W heater (rated at the mains voltage) with a firing angle of 60°. What power does the heater take? (Assume the heater’s resistance is constant.)', answer: 804, unit: 'W', tolerance: 0.02, hint: 'Convert 60° to radians (π/3) and use the power fraction formula.', explain: 'Fraction $= 1 - \\frac{1}{3} + \\frac{\\sin 120°}{2\\pi} = 0.667 + 0.138 = 0.804$, so $P = 0.804 \\times 1000 = 804$ W.' } },
+      { type: 'check', question: { type: 'numeric', q: 'A triac controls a 1000 W heater (rated at the mains voltage) with a firing angle of 60°. What power does the heater take? (Assume the heater’s resistance is constant.)', answer: 804, unit: 'W', tolerance: 0.02, calc: [{ expr: '1-60/180+sin(2*60)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '1000*Ans', label: '$P$' }], hint: 'Convert 60° to radians (π/3) and use the power fraction formula.', explain: 'Fraction $= 1 - \\frac{1}{3} + \\frac{\\sin 120°}{2\\pi} = 0.667 + 0.138 = 0.804$, so $P = 0.804 \\times 1000 = 804$ W.' } },
 
       { type: 'text', md:
         '## Diacs and the lamp dimmer\n\n' +
@@ -271,8 +271,8 @@
         'Reverse-biasing the anode',
         'Reducing the anode current below $I_H$',
       ], answer: [0, 1, 2], explain: 'Gate current is the intended trigger. Exceeding breakover and a high dv/dt can also fire it — usually unwanted, which is why snubbers are used. Reverse bias or a current below $I_H$ turn it *off*.' },
-      { type: 'numeric', q: 'A half-wave SCR controller runs from 120 V RMS mains into a resistive load with a firing angle of 90°. What is the average load voltage?', answer: 27.0, unit: 'V', tolerance: 0.02, explain: '$V_m = \\sqrt{2} \\times 120 = 169.7$ V. $V_{avg} = \\frac{169.7}{2\\pi}(1 + \\cos 90°) = 27.0 \\times 1 = 27.0$ V.' },
-      { type: 'numeric', q: 'A triac dimmer controls a 100 W lamp (assume constant resistance) with a firing angle of 150°. What power does the lamp take?', answer: 2.88, unit: 'W', tolerance: 0.04, explain: 'α = 150° = 5π/6 rad. Fraction $= 1 - 0.8333 + \\sin(300°)/(2\\pi) = 0.1667 - 0.866/6.283 = 0.1667 - 0.1378 = 0.0288$, so $P$ ≈ 2.9 W — very dim.' },
+      { type: 'numeric', q: 'A half-wave SCR controller runs from 120 V RMS mains into a resistive load with a firing angle of 90°. What is the average load voltage?', answer: 27.0, unit: 'V', tolerance: 0.02, calc: [{ expr: 'sqrt(2)*120', label: '$V_m$' }, { expr: 'Ans/(2*pi)*(1+cos(90))', label: '$V_{avg}$' }], explain: '$V_m = \\sqrt{2} \\times 120 = 169.7$ V. $V_{avg} = \\frac{169.7}{2\\pi}(1 + \\cos 90°) = 27.0 \\times 1 = 27.0$ V.' },
+      { type: 'numeric', q: 'A triac dimmer controls a 100 W lamp (assume constant resistance) with a firing angle of 150°. What power does the lamp take?', answer: 2.88, unit: 'W', tolerance: 0.04, calc: [{ expr: '1-150/180+sin(2*150)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '100*Ans', label: '$P$' }], explain: 'α = 150° = 5π/6 rad. Fraction $= 1 - 0.8333 + \\sin(300°)/(2\\pi) = 0.1667 - 0.866/6.283 = 0.1667 - 0.1378 = 0.0288$, so $P$ ≈ 2.9 W — very dim.' },
       { type: 'match', q: 'Match each device with its description.', pairs: [
         ['SCR', 'Conducts one way, fired by its gate'],
         ['Triac', 'Conducts both ways, one gate'],

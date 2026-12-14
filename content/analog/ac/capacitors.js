@@ -123,6 +123,7 @@
           q: 'A 47 µF capacitor is charged to 12 V. How much charge is stored on each plate?',
           answer: 0.000564,
           unit: 'C',
+          calc: '47e-6*12',
           explain: '$Q = {C}{V} = 47 \\times 10^{-6} \\times 12 = 564 \\times 10^{-6}$ C = **564 µC**.',
         },
       },
@@ -336,6 +337,7 @@
         q: 'Three capacitors of 2.2 µF, 4.7 µF and 3.3 µF are connected in parallel. What is the total capacitance?',
         answer: 10.2e-6,
         unit: 'F',
+        calc: '2.2e-6+4.7e-6+3.3e-6',
         explain: 'In parallel they simply add: $2.2 + 4.7 + 3.3 = 10.2$ µF.',
       },
       {

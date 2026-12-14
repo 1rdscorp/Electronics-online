@@ -275,6 +275,7 @@
         q: 'The current in a 50 mH coil changes at a rate of 400 A/s. What voltage is induced?',
         answer: 20,
         unit: 'V',
+        calc: '50e-3*400',
         explain: '$v_L = L\\,\\Delta i/\\Delta t = 0.05 \\times 400 = 20$ V.',
       },
       {
@@ -295,6 +296,7 @@
         q: 'A 2 H coil with a total circuit resistance of 40 Ω is switched onto a DC supply. What is the time constant?',
         answer: 0.05,
         unit: 's',
+        calc: '2/40',
         explain: '$\\tau = L/R = 2/40 = 0.05$ s = 50 ms. The current reaches its final value after about 250 ms.',
       },
       {
@@ -325,6 +327,7 @@
         q: 'How much energy is stored in a 10 mH inductor carrying 3 A?',
         answer: 0.045,
         unit: 'J',
+        calc: '0.5*10e-3*3^2',
         explain: '$W = \\frac{1}{2}{L}{I}^2 = 0.5 \\times 0.01 \\times 9 = 0.045$ J = 45 mJ.',
       },
       { type: 'gen', exercise: 'ind-reactance' },

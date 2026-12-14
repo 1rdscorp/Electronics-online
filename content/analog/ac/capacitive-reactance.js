@@ -139,6 +139,7 @@
           q: 'What is the reactance of a 10 nF capacitor at 20 kHz?',
           answer: 795.8,
           unit: 'Ω',
+          calc: '1/(2*pi*20e3*10e-9)',
           explain: '$X_C = \\frac{1}{2\\pi \\times 20\\,000 \\times 10 \\times 10^{-9}} = \\frac{1}{1.257 \\times 10^{-3}} \\approx 796$ Ω.',
         },
       },
@@ -259,6 +260,7 @@
         q: 'A 2.2 µF capacitor is connected to 230 V rms at 50 Hz. What current flows?',
         answer: 0.159,
         unit: 'A',
+        calc: [{ expr: '1/(2*pi*50*2.2e-6)', label: 'Reactance $X_C$ (Ω)', unit: 'Ω' }, { expr: '230/Ans', label: 'Current $I = V/X_C$' }],
         explain: '$X_C = \\frac{1}{2\\pi \\times 50 \\times 2.2 \\times 10^{-6}} = 1447$ Ω, so $I = 230/1447 = 0.159$ A = 159 mA.',
       },
       {
@@ -297,6 +299,7 @@
         q: 'A 3 kΩ resistor is in series with a capacitor whose reactance is 4 kΩ. What is the impedance?',
         answer: 5000,
         unit: 'Ω',
+        calc: 'sqrt(sq(3e3)+sq(4e3))',
         explain: '$Z = \\sqrt{3^2 + 4^2}$ kΩ = 5 kΩ. Not 7 kΩ — resistance and reactance add at right angles.',
       },
       {

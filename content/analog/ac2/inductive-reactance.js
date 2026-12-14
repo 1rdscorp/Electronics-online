@@ -194,6 +194,7 @@
           answer: 118.1,
           unit: 'Ω',
           tolerance: 0.02,
+          calc: '2*pi*400*47e-3',
           explain: '$X_L = 2\\pi f L = 2\\pi \\times 400 \\times 0.047 = 118$ Ω.',
         },
       },
@@ -375,7 +376,7 @@
       },
     ],
     quiz: [
-      { type: 'numeric', q: 'Find the reactance of a 220 mH inductor at 60 Hz.', answer: 82.9, unit: 'Ω', tolerance: 0.02, explain: '$X_L = 2\\pi \\times 60 \\times 0.22 = 82.9$ Ω.' },
+      { type: 'numeric', q: 'Find the reactance of a 220 mH inductor at 60 Hz.', answer: 82.9, unit: 'Ω', tolerance: 0.02, calc: '2*pi*60*220e-3', explain: '$X_L = 2\\pi \\times 60 \\times 0.22 = 82.9$ Ω.' },
       {
         type: 'mcq',
         q: 'The frequency applied to an inductor is tripled while the voltage stays the same. The current through it…',
@@ -384,8 +385,8 @@
         explain: '$X_L$ is proportional to f, so it triples; the current $V/X_L$ falls to one third.',
       },
       { type: 'tf', q: 'In an ideal inductor the current leads the voltage by 90°.', answer: false, explain: 'It is the other way round: the voltage leads the current by 90° (ELI). The current reaches its peak a quarter cycle after the voltage.' },
-      { type: 'numeric', q: 'A series RL circuit has R = 300 Ω and $X_L$ = 400 Ω. What is its impedance?', answer: 500, unit: 'Ω', tolerance: 0.01, explain: '$Z = \\sqrt{300^2 + 400^2} = \\sqrt{250\\,000} = 500$ Ω — a 3-4-5 triangle.' },
-      { type: 'numeric', q: 'For the same circuit (R = 300 Ω, $X_L$ = 400 Ω), by how many degrees does the source voltage lead the current?', answer: 53.13, unit: '°', tolerance: 0.01, explain: '$\\theta = \\arctan(400/300) = 53.1°$.' },
+      { type: 'numeric', q: 'A series RL circuit has R = 300 Ω and $X_L$ = 400 Ω. What is its impedance?', answer: 500, unit: 'Ω', tolerance: 0.01, calc: 'sqrt(sq(300)+sq(400))', explain: '$Z = \\sqrt{300^2 + 400^2} = \\sqrt{250\\,000} = 500$ Ω — a 3-4-5 triangle.' },
+      { type: 'numeric', q: 'For the same circuit (R = 300 Ω, $X_L$ = 400 Ω), by how many degrees does the source voltage lead the current?', answer: 53.13, unit: '°', tolerance: 0.01, calc: 'atan(400/300)', explain: '$\\theta = \\arctan(400/300) = 53.1°$.' },
       {
         type: 'multi',
         q: 'A resistor and an inductor are in **parallel** across an AC source. Which statements are true?',

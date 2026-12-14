@@ -48,7 +48,7 @@
     if (x === 0) return '0';
     // whole numbers stay plain, except round thousands (4700 -> 4.7e3, 100000 -> 100e3), keyed as a prefix would be
     if (Number.isInteger(x) && x < 1e6 && (x < 1000 || x % 100 !== 0)) return String(x);
-    if (x >= 1e-2 && x < 1e6 && !(Number.isInteger(x) && x >= 1000)) return String(Number(x.toPrecision(sig)));
+    if (x >= 0.1 && x < 1e6 && !(Number.isInteger(x) && x >= 1000)) return String(Number(x.toPrecision(sig)));
     let e = Math.floor(Math.floor(Math.log10(x)) / 3) * 3;
     let m = Number((x / Math.pow(10, e)).toPrecision(sig));
     if (m >= 1000) { m = Number((m / 1000).toPrecision(sig)); e += 3; }
@@ -91,6 +91,8 @@
         ws();
         if (s[i] !== ')') throw perr('missing ) in "' + src + '"');
         i++;
+        // (150-70)i: the bracket times i, keyed without × as on the calculators
+        if (s[i] === 'i' && !/[A-Za-z0-9_]/.test(s[i + 1] || '')) { i++; return { t: 'bin', op: '*', a, b: { t: 'const', n: 'i' }, implicit: true }; }
         return a;
       }
       const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i));
@@ -464,7 +466,8 @@
         case 'var': return n.n === 'Ans' ? K('Ans') : K(n.n, n.n, 'ALPHA');
         case 'neg':
           K('(−)', '−');
-          return n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-') ? wrap(n.a) : operand(n.a, P.neg);
+          if (n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-')) return wrap(n.a);
+          return operand(n.a, n.a.t === 'bin' && (n.a.op === '*' || n.a.op === '/') ? P.mul : P.neg); // −(a×b) = (−a)×b
         case 'bin': {
           if (n.op === '^') {
             operand(n.a, P.post);
@@ -587,7 +590,7 @@
       }
       case 'const': return n.n === 'pi' ? '\\pi' : n.n === 'e' ? '\\text{e}' : '\\text{i}';
       case 'var': return n.n === 'Ans' ? '\\text{Ans}' : n.n;
-      case 'neg': return '-' + (n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-') ? '(' + tex(n.a) + ')' : t(n.a, P.neg));
+      case 'neg': return '-' + (n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-') ? '(' + tex(n.a) + ')' : t(n.a, n.a.t === 'bin' && (n.a.op === '*' || n.a.op === '/') ? P.mul : P.neg));
       case 'bin':
         if (n.op === '^') return t(n.a, P.post) + '^{' + tex(n.b) + '}';
         if (n.op === '+' || n.op === '-') return tex(n.a) + (n.op === '+' ? ' + ' : ' - ') + t(n.b, n.op === '-' ? P.add + 0.5 : P.add);
@@ -702,6 +705,7 @@
     // the question's unit belongs to the last calculated step; a step may give its own `unit`
     let lastExpr = -1;
     S.steps.forEach((st, i) => { if (!st.keys && !st.eqn && !st.poly && !st.base) lastExpr = i; });
+    let special = null, prevManual = false; // EQN or BASE mode left on by the step before
     S.steps.forEach((st, si) => {
       const step = { label: st.label || '', note: st.note || null, ms: {}, ex: {} };
       const angle = st.angle || S.angle || 'deg';
@@ -784,6 +788,11 @@
         // an expression
         let src = String(st.expr);
         let ast = C.parse(src);
+        // after EQN / BASE the calculator must go back to normal calculations, and Ans does not hold the roots
+        const leave = special && !prevManual;
+        if (special === 'eqn' && has(ast, (x) => x.t === 'var' && x.n === 'Ans'))
+          throw perr('Ans does not hold an equation root on the calculators: type the root (or the rounded value) in the next step');
+        if (special) plan.modes.left = special;
         let show = st.show || null, pick = null;
         if (ast.t === 'fn' && (ast.f === 'abs' || ast.f === 'arg')) { pick = ast.f; show = 'polar'; ast = ast.args[0]; }
         const complex = has(ast, (x) => (x.t === 'const' && x.n === 'i') || (x.t === 'fn' && x.f === 'polar'));
@@ -815,6 +824,7 @@
         const ex = exact(ast, env);
         ['ms', 'ex'].forEach((md) => {
           const keys = C.keys(ast, md);
+          if (leave) keys.unshift(...C.parseKeys(md === 'ms' ? '[MODE] 1' : '[MENU] {Calculate}'));
           if (show === 'polar') {
             if (md === 'ms') keys.push({ k: '▶r∠θ', ty: '', sh: 'SHIFT' });
             else keys.push({ k: 'OPTN', ty: '' }, { chip: '▶r∠θ', ty: '' });
@@ -843,7 +853,7 @@
           }
           if (md === 'ex') step.tex = tex(ast);
         });
-        env.exactAns = ex;
+        env.exactAns = exForm(ex) ? ex : null; // a decimal on the display is a decimal in Ans
       }
       if (st.store) {
         if (!/^[A-FXYM]$/.test(st.store)) throw perr('store in A–F, X, Y or M');
@@ -856,6 +866,10 @@
       if (av) env.Ans = isReal(av) ? av.re : av;
       if (step.value) plan.value = step.value;
       if (step.text != null) plan.text = step.text;
+      if (st.eqn || st.poly) special = 'eqn';
+      else if (st.base) special = 'base';
+      else if (!st.keys) special = null;
+      prevManual = !!st.keys;
       plan.steps.push(step);
     });
     return plan;
@@ -1010,8 +1024,10 @@
   function indicators(plan, md) {
     const a = [];
     if (plan.modes.cmplx) a.push(md === 'ms' ? 'CMPLX' : 'ℂ');
-    if (plan.modes.eqn) a.push(md === 'ms' ? 'EQN' : '');
-    if (plan.modes.base) a.push(md === 'ms' ? 'BASE' : '');
+    const last = plan.steps[plan.steps.length - 1];
+    const ended = last && !last.special && !last.manual && plan.modes.left; // back in normal calculations
+    if (plan.modes.eqn && !ended) a.push(md === 'ms' ? 'EQN' : '');
+    if (plan.modes.base && !ended) a.push(md === 'ms' ? 'BASE' : '');
     a.push(plan.angle === 'rad' ? 'R' : 'D');
     if (md === 'ex') a.push('Math');
     return a.filter(Boolean).join('  ');

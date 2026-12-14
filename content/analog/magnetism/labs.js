@@ -319,6 +319,7 @@
           q: 'With $N_p/N_s = 10$ and an **8 Ω** load on the secondary, what resistance does the supply see?',
           answer: 800,
           unit: 'Ω',
+          calc: '10^2*8',
           explain: 'The reflected resistance is $(N_p/N_s)^2 \\times R_L = 10^2 \\times 8 = 800$ Ω. Check it with the 10 Ω load you already have: $100 \\times 10 = 1000$ Ω, and indeed 230 V ÷ 0.23 A = 1000 Ω.',
         },
       },

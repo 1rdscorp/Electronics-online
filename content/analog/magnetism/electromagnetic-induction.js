@@ -140,6 +140,7 @@
           q: 'The flux through a 400-turn coil falls steadily from 1.5 mWb to 0.3 mWb in 20 ms. What voltage is induced?',
           answer: 24,
           unit: 'V',
+          calc: [{ expr: '1.5e-3-0.3e-3', label: 'Change in flux $\\Delta\\Phi$ (Wb)', unit: 'Wb' }, { expr: '400*Ans/20e-3', label: '$e = N\\,\\Delta\\Phi/\\Delta t$' }],
           explain: '$\\Delta\\Phi = 1.2$ mWb, so $e = 400 \\times 1.2 \\times 10^{-3} / 0.02 = 24$ V.',
         },
       },
@@ -313,6 +314,7 @@
         q: 'The flux through a 150-turn coil changes by 4 mWb in 0.1 s. What average voltage is induced?',
         answer: 6,
         unit: 'V',
+        calc: '150*4e-3/0.1',
         explain: '$e = N\\,\\Delta\\Phi/\\Delta t = 150 \\times 0.004 / 0.1 = 6$ V.',
       },
       {
@@ -333,6 +335,7 @@
         q: 'A 0.4 m conductor moves at 5 m/s at right angles to a field of 0.6 T. What voltage is induced across its ends?',
         answer: 1.2,
         unit: 'V',
+        calc: '0.6*0.4*5',
         explain: '$e = B l v = 0.6 \\times 0.4 \\times 5 = 1.2$ V.',
       },
       {
@@ -340,6 +343,7 @@
         q: 'An alternator with 8 poles must produce 60 Hz. At what speed must it turn?',
         answer: 900,
         unit: 'rpm',
+        calc: '120*60/8',
         explain: '$n = 120 f / p = 120 \\times 60 / 8 = 900$ rpm.',
       },
       {

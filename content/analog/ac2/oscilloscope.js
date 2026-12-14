@@ -215,6 +215,7 @@
           answer: 5000,
           unit: 'Hz',
           tolerance: 0.01,
+          calc: [{ expr: '4*50e-6', label: 'Period $T$ (s)', unit: 's' }, { expr: '1/Ans', label: 'Frequency $f = 1/T$' }],
           explain: '$T = 4 \\times 50$ µs $= 200$ µs, so $f = 1/200\\text{ µs} = 5$ kHz.',
         },
       },
@@ -339,8 +340,8 @@
       },
     ],
     quiz: [
-      { type: 'numeric', q: 'A trace is 5.6 divisions from top to bottom with VOLTS/DIV at 0.5 V. What is its peak-to-peak voltage?', answer: 2.8, unit: 'V', tolerance: 0.01, explain: '$5.6 \\times 0.5 = 2.8$ V peak to peak.' },
-      { type: 'numeric', q: 'One cycle spans 4 divisions at 0.5 ms/div. What is the frequency?', answer: 500, unit: 'Hz', tolerance: 0.01, explain: '$T = 4 \\times 0.5$ ms $= 2$ ms, so $f = 1/0.002 = 500$ Hz.' },
+      { type: 'numeric', q: 'A trace is 5.6 divisions from top to bottom with VOLTS/DIV at 0.5 V. What is its peak-to-peak voltage?', answer: 2.8, unit: 'V', tolerance: 0.01, calc: '5.6*0.5', explain: '$5.6 \\times 0.5 = 2.8$ V peak to peak.' },
+      { type: 'numeric', q: 'One cycle spans 4 divisions at 0.5 ms/div. What is the frequency?', answer: 500, unit: 'Hz', tolerance: 0.01, calc: [{ expr: '4*0.5e-3', label: 'Period $T$ (s)', unit: 's' }, { expr: '1/Ans', label: 'Frequency $f = 1/T$' }], explain: '$T = 4 \\times 0.5$ ms $= 2$ ms, so $f = 1/0.002 = 500$ Hz.' },
       {
         type: 'mcq',
         q: 'Which control decides the point on the waveform at which each sweep starts?',
@@ -356,8 +357,8 @@
         answer: [0, 1, 2],
         explain: 'AC coupling is a series capacitor — a high-pass filter. It removes the DC (so it cannot show the DC level) and attenuates and distorts signals of only a few hertz.',
       },
-      { type: 'numeric', q: 'Two waves of the same frequency are on the screen. A period is 8 divisions, and CH2 crosses zero 0.8 divisions after CH1. What is the phase difference in degrees?', answer: 36, unit: '°', tolerance: 0.01, explain: '$\\phi = (0.8/8) \\times 360° = 36°$, with CH2 lagging.' },
-      { type: 'numeric', q: 'A pulse wave is high for 2 divisions and its period is 5 divisions. What is its duty cycle in percent?', answer: 40, unit: '%', tolerance: 0.01, explain: '$2/5 \\times 100\\,\\% = 40\\,\\%$.' },
+      { type: 'numeric', q: 'Two waves of the same frequency are on the screen. A period is 8 divisions, and CH2 crosses zero 0.8 divisions after CH1. What is the phase difference in degrees?', answer: 36, unit: '°', tolerance: 0.01, calc: '0.8/8*360', explain: '$\\phi = (0.8/8) \\times 360° = 36°$, with CH2 lagging.' },
+      { type: 'numeric', q: 'A pulse wave is high for 2 divisions and its period is 5 divisions. What is its duty cycle in percent?', answer: 40, unit: '%', tolerance: 0.01, calc: '2/5*100', explain: '$2/5 \\times 100\\,\\% = 40\\,\\%$.' },
       {
         type: 'order',
         q: 'Put the steps for getting a stable, readable trace in order.',
