@@ -8,7 +8,7 @@
  *   {type:'example', title, problem, steps:[md], answer}  worked example revealed step by step
  *   {type:'check', question:{...}}                       inline quick-check question
  *   {type:'figure', svg, caption}                        inline SVG drawing
- *   {type:'steps', title, items:[{title, md}]}           numbered process (e.g. how a cap charges)
+ *   {type:'steps', title, items:[{title, md} | md]}      numbered process (e.g. how a cap charges)
  *   {type:'reveal', title, md}                           collapsible "dig deeper"
  *   {type:'compare', items:[{title, md}, {title, md}]}   side-by-side comparison
  *   {type:'keypoints', items:[md]}                       summary list
@@ -129,8 +129,9 @@
     const el = h('div.blk-steps');
     if (b.title) el.appendChild(h('h4', { html: EL.inline(b.title) }));
     const ol = h('ol.step-list');
-    (b.items || []).forEach((it, i) => {
-      ol.appendChild(h('li', h('span.step-n', String(i + 1)), h('div', it.title ? h('b', { html: EL.inline(it.title) }) : null, h('div.prose', { html: EL.md(it.md) }))));
+    (b.items || []).forEach((raw, i) => {
+      const it = typeof raw === 'string' ? { md: raw } : raw || {}; // a plain string is a step's text
+      ol.appendChild(h('li', h('span.step-n', String(i + 1)), h('div', it.title ? h('b', { html: EL.inline(it.title) }) : null, h('div.prose', { html: EL.md(it.md || '') }))));
     });
     el.appendChild(ol);
     return el;

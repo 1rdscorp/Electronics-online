@@ -115,7 +115,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 | `example` | `title`, `problem`, `steps: [md...]`, `answer` | Worked example revealed one step at a time |
 | `check` | `question: {...}` | One inline quick-check question with instant feedback |
 | `figure` | `svg` (inline SVG string), `caption`, optional `svgNarrow` | A static drawing; `svgNarrow` replaces it on screens under 600 px |
-| `steps` | `title`, `items: [{title, md}]` | A numbered process |
+| `steps` | `title`, `items: [{title, md}]` (an item may also be a plain md string) | A numbered process |
 | `reveal` | `title`, `md` | Collapsible "dig deeper" section |
 | `compare` | `items: [{title, md}, {title, md}]` | Side-by-side comparison |
 | `keypoints` | `title`, `items: [md...]` | Summary list (end every lesson with one) |
@@ -169,7 +169,7 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
   card that is itself a link shows glossary and other links as plain words.
 
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
-`\overline{A+B}` (logic complement), `\text{mA}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
+`\overline{A+B}` (logic complement), `\text{mA}`, `\operatorname{atan2}`, `a \bmod n`, `\pmod{n}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
 `\times \cdot \approx \neq \le \ge \pm \to \angle \infty \parallel \oplus \gg \ll \equiv \dots \quad \qquad`, and
 `\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for colour,
 upright function names `\sin \cos \tan \ln \log \exp \arctan \max \min`, `\lceil \rceil \lfloor \rfloor`, script capitals `\mathcal{R}`,

@@ -4,7 +4,7 @@
  * Formula syntax (a small LaTeX subset):
  *   X_C = \frac{1}{2\pi f C}      subscripts  _x  _{xy}   superscripts ^2 ^{-3}
  *   \sqrt{R^2 + X^2}  \overline{A+B}  \text{ mA}  \Omega \mu \pi \tau \theta ...
- *   \bmod (a \bmod n), \pmod{n} (written (mod n))
+ *   \bmod (a \bmod n), \pmod{n} (written (mod n)), \operatorname{atan2}
  *   \times \cdot \approx \neq \le \ge \pm \to \angle \deg \infty \parallel
  */
 (function () {
@@ -89,7 +89,7 @@
           const inner = fxInner(a, upright);
           const depth = /fx-ovl-3/.test(inner) ? 4 : /fx-ovl-2/.test(inner) ? 3 : /fx-ovl/.test(inner) ? 2 : 1;
           out += '<span class="fx-ovl' + (depth > 1 ? ' fx-ovl-' + Math.min(depth, 4) : '') + '">' + inner + '</span>';
-        } else if (name === 'text' || name === 'mathrm' || name === 'mathrm' || name === 'unit') {
+        } else if (name === 'text' || name === 'mathrm' || name === 'unit') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
           out += '<span class="fx-text">' + esc(a) + '</span>';
@@ -110,6 +110,11 @@
           const safe = /^[a-z]+$|^#[0-9a-f]{3,6}$/i.test(col) ? col : 'inherit';
           const cls = /^(analog|digital|good|bad|warn|accent)$/.test(col) ? ' class="fx-c-' + col + '"' : ' style="color:' + safe + '"';
           out += '<span' + cls + '>' + fxInner(a, upright) + '</span>';
+        } else if (name === 'operatorname') {
+          // \operatorname{atan2}: an upright function name, like \sin
+          const [a, i2] = group(s, skipWs(s, i));
+          i = i2;
+          out += '<span class="fx-fn">' + esc(a) + '</span>';
         } else if (name === 'bmod') {
           out += '\u2004<span class="fx-fn">mod</span>\u2004';
         } else if (name === 'pmod') {
