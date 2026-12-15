@@ -197,13 +197,15 @@
       if (q.type === 'multi') body.appendChild(h('p.q-help', 'Select all that apply.'));
     } else if (q.type === 'numeric' || q.type === 'text') {
       const id = U.uid('qi');
-      const inp = h('input.q-input', {
+      // the placeholder shows the form of an answer; a leading "e.g." is dropped, the grey text says enough
+      const hint = q.placeholder != null ? String(q.placeholder).replace(/^\s*e\.g\.,?\s*/i, '') : q.type === 'numeric' ? '4.7k or 0.0047' : 'Type your answer';
+      const inp = h('input.q-input' + (q.type === 'numeric' ? '.q-num' : ''), {
         id,
         type: 'text',
         inputmode: q.type === 'numeric' ? 'decimal' : 'text',
         autocomplete: 'off',
         spellcheck: 'false',
-        placeholder: q.placeholder != null ? String(q.placeholder) : q.type === 'numeric' ? 'e.g. 4.7k or 0.0047' : 'Type your answer',
+        placeholder: hint,
         'aria-label': 'Your answer',
       });
       inp.addEventListener('input', () => {

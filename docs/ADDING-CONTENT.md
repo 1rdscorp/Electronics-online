@@ -193,8 +193,10 @@ red and the smoke test reports it.
 
 Every question has `q` (markdown), and should have `explain` (markdown shown after answering).
 Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the grey
-example in the empty answer box (default "e.g. 4.7k or 0.0047" / "Type your answer"), e.g.
-`placeholder: 'e.g. 1011 0010'`. Template exercises take `placeholder` in `template` too.
+example in the empty answer box (default "4.7k or 0.0047" / "Type your answer"), e.g.
+`placeholder: '1011 0010'`; a leading "e.g." is dropped. Numeric answer boxes are half the width of
+text ones, so keep a numeric placeholder to about 14 characters. Template exercises take
+`placeholder` in `template` too.
 
 ```js
 { type: 'mcq',     q: '...', choices: ['A', 'B', 'C', 'D'], answer: 2, explain: '...' }

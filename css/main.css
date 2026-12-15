@@ -664,6 +664,9 @@ p.ctl-help { margin: -4px 0 6px; }
 .choice.is-wrong .choice-key { background: var(--bad); border-color: var(--bad); color: #fff; }
 .q-input-row { display: inline-flex; align-items: center; gap: 8px; }
 .q-input { min-height: 44px; width: min(260px, 100%); font-family: var(--font-mono) !important; }
+/* numeric answers are short: half the width of a text answer (130 px at the normal text size; it grows with it) */
+.q-input.q-num { width: 9em; padding: 0 8px; }
+.q-input.q-num::placeholder { font-size: .85em; }
 .q-input.big { width: 100%; max-width: 560px; min-height: 52px; margin-bottom: 20px; }
 .q-unit { font: 600 .95rem var(--font-mono); color: var(--muted); }
 .q-help { font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
