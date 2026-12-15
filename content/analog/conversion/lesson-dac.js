@@ -98,6 +98,9 @@
     references: [
       { book: 'terrell', where: 'Chapter 8, Digital-to-analog and analog-to-digital conversion (sections 8.1–8.3)' },
       { book: 'floyd', where: 'Chapter 21, Measurement, conversion and control (section 21-5 uses a DAC inside an ADC)' },
+      { book: 'maini', where: 'Chapter 12, sections 12.2 D/A Converter Specifications, 12.3 Types of D/A Converter (12.3.1 Multiplying, 12.3.2 Bipolar-Output), 12.4 Modes of Operation (12.4.1 Current Steering, 12.4.2 Voltage Switching), 12.5 BCD-Input D/A Converter, 12.6 Integrated Circuit D/A Converters and 12.7 D/A Converter Applications' },
+      { book: 'kleitz', where: 'Chapter 15, sections 15-5 Integrated-Circuit D/A Converters and 15-6 Integrated-Circuit Data Converter Specifications' },
+      { book: 'sarkar', where: 'Chapter 6, sections 6.2 Digital to Analog Converter, 6.3 DAC 0808/1408 and 6.9 Specifications of D/A Converter' },
     ],
     tags: ['DAC', 'R-2R ladder', 'binary-weighted', 'LSB', 'resolution', 'INL', 'DNL', 'monotonic', 'settling time', 'PWM'],
     blocks: [
@@ -191,6 +194,24 @@
       { type: 'formula', tex: 'V_{avg} = D \\cdot V_H \\quad D = \\frac{t_{on}}{T}', caption: 'Average of a PWM signal after filtering.',
         where: [['D', 'duty cycle, 0 to 1'], ['V_H', 'high level of the pulses'], ['t_{on}', 'time high in each period'], ['T', 'PWM period']] },
 
+      { type: 'text', md:
+        '## Resolution is not accuracy\n\n' +
+        'Two numbers on a DAC data sheet are easy to confuse. [[Resolution]] is the size of one step, $V_{ref}/2^n$: how finely you can **set** the output. **Accuracy** is how close the output actually comes to the ideal value: the worst-case sum of offset, gain error, INL and the error of the reference itself, quoted in LSBs or as a percentage of full scale.\n\n' +
+        'A 16-bit converter has a step of 15 ppm of full scale, but if its reference is only within 0.1 %, its absolute output can be wrong by 65 LSBs. It still resolves tiny **changes** — useful for fine adjustment in a feedback loop — but you cannot trust its absolute value to more than about 10 bits. Conversely, a well-trimmed 8-bit DAC accurate to ±½ LSB is exactly as good as its 8 bits promise. When a data sheet says “12 bits”, look for the INL and the reference error before believing all twelve.' },
+      { type: 'check', question: { type: 'numeric', q: 'A 12-bit DAC with a 2.5 V reference is specified as accurate to ±0.05 % of full scale. How many LSBs is that error?', answer: 2.048, unit: 'LSB', tolerance: 0.02,
+        calc: [{ expr: '0.0005*2.5', label: 'Error in volts' }, { expr: 'Ans/(2.5/2^12)', label: 'Divided by one LSB' }],
+        explain: 'Error: 0.05 % of 2.5 V = 1.25 mV. One LSB = 2.5 V / 4096 = 0.61 mV. So the output can be about **2 LSBs** wrong: 12-bit resolution, roughly 11-bit accuracy.' } },
+
+      { type: 'text', md:
+        '## Bipolar, multiplying and BCD DACs\n\n' +
+        '**Bipolar output.** To produce negative as well as positive voltages, add a fixed current equal to half of full scale, of the opposite sign, to the summing node. Code 0 then gives $-V_{ref}$, the mid code $1000\\ldots0$ gives 0 V and the top code gives $+V_{ref}$ − 1 LSB (with the span doubled). This coding is called **[[Offset binary|offset binary]]**. Processors usually hold signed numbers in [two’s complement](#lesson-signed-numbers), which is offset binary with the MSB inverted — so one inverter on the MSB line connects them.\n\n' +
+        '**[[Multiplying DAC|Multiplying DACs]].** The output of any DAC is $V_{ref}$ × code / $2^n$. If the reference input accepts a varying signal — even an AC one — the DAC multiplies that signal by a digital number: a digitally controlled volume control, attenuator or gain, or the tuning element of a programmable filter. Current-steering R-2R chips such as the AD7524 are made for this.\n\n' +
+        '**BCD-input DACs.** Panel meters and decade counters work in [BCD](#lesson-digital-codes). A BCD DAC gives each decade its own 4-bit group of weights 8-4-2-1 and scales each decade one tenth of the one above, so the input 0100 0111 produces 47 units.\n\n' +
+        '**Current steering or voltage switching.** In the current-steering ladder above, every leg current is constant and only its destination changes: fast, small glitches, but it needs an op-amp at a virtual ground and gives an inverted output. In the **voltage-switching** mode, each leg is switched between $V_{ref}$ and ground and the output is the voltage at the end of the ladder, buffered by a non-inverting amplifier. It works from a single supply and gives a positive output, but the reference sees a load that changes with the code, so it is slower.' },
+      { type: 'table', head: ['Code', 'Offset binary', 'Two’s complement', 'Output (4 bits, ±8 V span, 1 V per LSB)'],
+        rows: [['top', '1111', '0111', '+7 V'], ['mid + 1', '1001', '0001', '+1 V'], ['mid', '1000', '0000', '0 V'], ['mid − 1', '0111', '1111', '−1 V'], ['bottom', '0000', '1000', '−8 V']],
+        caption: 'The two bipolar codings differ only in the MSB.' },
+
       { type: 'keypoints', items: [
         'An n-bit DAC has $2^n$ output levels; one step (1 LSB) is $V_{ref}/2^n$ and the top code gives $V_{ref}$ − 1 LSB.',
         'Binary-weighted DACs add bit currents into a summing amplifier\'s virtual ground, but need resistors spanning $2^{n-1}$ : 1 with MSB precision better than ½ LSB.',
@@ -223,6 +244,8 @@
         explain: 'At half-scale every bit switches, and the MSB weight has to equal all the others plus one LSB. Any MSB error lands on that single step, and unequal switching times cause the largest glitch.' },
       { type: 'numeric', q: 'A PWM output switches between 0 and 3.3 V. What duty cycle gives a filtered output of 1.1 V?', answer: 33.3, unit: '%', tolerance: 0.02, calc: '1.1/3.3*100',
         explain: '$D = V_{avg} / V_H = 1.1 / 3.3 = 0.333$, i.e. 33.3 %.' },
+      { type: 'mcq', q: 'A bipolar 8-bit DAC uses offset-binary coding with a ±5 V span. Which code gives 0 V?', choices: ['1000 0000', '0000 0000', '0111 1111', '1111 1111'], answer: 0,
+        explain: 'In offset binary, code 0 gives the most negative output and the middle code 1000 0000 (128) gives zero. In two’s complement, 0000 0000 would be zero instead — the two differ only in the MSB.' },
       { type: 'mcq', q: 'What does the reconstruction (smoothing) filter after a DAC do?', choices: ['Removes the high-frequency content of the steps, leaving the smooth signal', 'Increases the number of bits', 'Corrects the gain error', 'Prevents aliasing in the input signal'], answer: 0,
         explain: 'The held staircase is the wanted signal plus copies near the update rate. A low-pass filter between the two removes the copies. (Anti-aliasing filters belong in front of an ADC.)' },
     ],

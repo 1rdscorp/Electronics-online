@@ -77,6 +77,9 @@
       { book: 'brown', where: 'Appendix B, sections B.1 Transistor Switches, B.2 NMOS Logic Gates, B.3 CMOS Logic Gates, B.8.3 Voltage Levels, B.8.4 Noise Margin, B.8.5 Dynamic Operation, B.8.6 Power Dissipation, B.8.9 Fan-in and Fan-out' },
       { book: 'mano', where: 'Chapter 5, section 5-1 (CMOS circuit technology and technology parameters); Chapter 2, section 2-7 Gate Propagation Delay' },
       { book: 'hwang', where: 'Chapter 5, sections 5.2 MOSFET, 5.3 CMOS Logic, 5.4 CMOS Circuits, 5.5 Analysis of CMOS Circuits' },
+      { book: 'maini', where: 'Chapter 5, sections 5.5 CMOS Logic Family (5.5.2 CMOS Subfamilies) and 5.11 Guidelines to Handling and Using CMOS Devices' },
+      { book: 'kleitz', where: 'Chapter 9, section 9-5 The CMOS Family' },
+      { book: 'scherz', where: 'Chapter 12, section 12.4.1 CMOS Family' },
     ],
     tags: ['CMOS', 'MOSFET', 'NMOS', 'PMOS', 'inverter', 'NAND', 'NOR', 'noise margin', 'propagation delay', 'power'],
     blocks: [
@@ -284,6 +287,36 @@
         title: 'Dig deeper: the inverter’s transfer curve',
         md: 'If the input of a CMOS inverter is swept slowly from 0 to $V_{DD}$, the output stays near $V_{DD}$, then drops very steeply around $V_{DD}/2$ (where both transistors are briefly on) and settles near 0 V. That steep middle section is what restores weak signals: an input a little above or below the switching point comes out as a clean 0 or 1. It is also why a slowly changing input is bad news — while it lingers near the middle, current flows straight from $V_{DD}$ to ground through both transistors.',
       },
+      { type: 'text', md: '## CMOS logic series on real chips' },
+      {
+        type: 'text',
+        md:
+          'The gates in this lesson are sold as families of chips with the same pin-outs as the old TTL parts. They differ in supply range, speed and drive (typical figures; see [TTL, ECL and the logic families](#lesson-ttl-logic) for the full comparison with bipolar logic):',
+      },
+      {
+        type: 'table',
+        caption: 'Common CMOS logic series (typical values at their usual supply).',
+        head: ['Series', 'Supply', 'Delay per gate', 'Output drive', 'Input levels'],
+        rows: [
+          ['4000B (CD4xxx)', '3–18 V', '50–100 ns at 5 V', 'under 1 mA', 'CMOS: 30 % / 70 % of $V_{DD}$'],
+          ['74HC', '2–6 V', 'about 9 ns', '4 mA', 'CMOS'],
+          ['74HCT', '4.5–5.5 V', 'about 12 ns', '4 mA', 'TTL: 0.8 V / 2.0 V'],
+          ['74AC / 74ACT', '2–6 V / 4.5–5.5 V', 'about 5 ns', '24 mA', 'CMOS / TTL'],
+          ['74LVC', '1.65–3.6 V', 'about 4 ns at 3.3 V', '24 mA', 'TTL-like; inputs tolerate 5 V'],
+          ['74AUP, 74AUC and similar', 'down to 0.8 V', 'a few ns at 1.8 V', 'a few mA', 'scaled to $V_{DD}$'],
+        ],
+      },
+      {
+        type: 'text',
+        md:
+          'The **T** versions (HCT, ACT) exist to accept TTL output levels on a 5 V board. The low-voltage series follow the falling supply voltages of processors and memories — and bring the interfacing problems of [Gate outputs and interfacing](#lesson-gate-outputs-interfacing).\n\n' +
+          '**Handling and using CMOS chips** comes down to a few rules:\n\n' +
+          '* **Static.** A gate oxide is only nanometres thick. The input protection diodes help, but a spark from your hand can still destroy an input: keep chips in conductive foam, ground yourself with a wrist strap, and avoid touching the pins ([[Electrostatic discharge|ESD]]).\n' +
+          '* **No open inputs.** A floating input drifts to mid-supply, where both transistors conduct — the transfer-curve problem above. Tie every unused input, including those of unused gates, to $V_{DD}$ or ground.\n' +
+          '* **Stay inside the rails.** Never drive an input more than about 0.5 V above $V_{DD}$ or below ground, and never apply signals to an unpowered chip. Current through the protection diodes can trigger **[[Latch-up|latch-up]]**, a parasitic thyristor that shorts the supply until power is removed; if an input can be overdriven, a series resistor must keep its current well inside the data sheet’s input clamp current.\n' +
+          '* **Fast edges.** HC inputs need rise and fall times of a few hundred nanoseconds or less; slower signals belong on a Schmitt-trigger input.\n' +
+          '* **Decouple** every chip with a 100 nF capacitor at its supply pins: the switching current pulses are large even though the average current is tiny.',
+      },
       {
         type: 'keypoints',
         items: [
@@ -371,6 +404,18 @@
       },
       { type: 'gen', exercise: 'cmos-noise-margin' },
       { type: 'gen', exercise: 'cmos-transistor-count' },
+      {
+        type: 'mcq',
+        q: 'Spare inputs of a 74HC00 on a finished board are left unconnected. What is the most likely result?',
+        choices: [
+          'The inputs drift to an undefined voltage, both transistors partly conduct, and the chip draws extra current and may oscillate',
+          'Nothing: unconnected CMOS inputs act as a firm HIGH',
+          'Nothing: unconnected CMOS inputs act as a firm LOW',
+          'The outputs of those gates go into the high-impedance state',
+        ],
+        answer: 0,
+        explain: 'A CMOS input has no DC path to define its voltage. It floats wherever leakage and coupling take it — often near mid-supply, where the PMOS and NMOS are both on. Tie unused inputs to $V_{DD}$ or ground.',
+      },
     ],
   });
 })();

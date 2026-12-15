@@ -6,6 +6,33 @@
   const X = EL.convKit.svg;
   const c = S.c;
 
+  /* A data acquisition system: conditioned channels, analogue multiplexer, sample-and-hold, ADC and processor with its control lines. */
+  function dasSvg() {
+    let s = '';
+    const chY = [34, 78, 122, 166];
+    chY.forEach((y, i) => {
+      s += X.block(10, y - 15, 120, 30, 'sensor ' + i + ' + amp', c.analog);
+      s += S.arrow(130, y, 176, y, c.analog, 2, 8);
+    });
+    s += S.path('M176 18 L226 42 L226 182 L176 206 Z', c.ink, 1.6, 'var(--c-panel)');
+    s += S.t(201, 108, 'mux', c.ink, 'middle', 12.5, 600) + S.t(201, 124, 'analogue', c.muted, 'middle', 10, 600);
+    s += S.arrow(226, 112, 254, 112, c.analog, 2, 8);
+    s += X.block(254, 92, 86, 40, 'sample\n& hold', c.accent);
+    s += S.arrow(340, 112, 368, 112, c.analog, 2, 8);
+    s += X.block(368, 92, 70, 40, 'ADC', c.accent);
+    s += S.arrow(438, 112, 492, 112, 'var(--c-digital)', 3, 9) + S.t(465, 104, 'data', c.muted, 'middle', 10.5, 600);
+    s += X.block(492, 72, 120, 80, 'processor', 'var(--c-digital)');
+    // control lines from the processor
+    const cy = 234;
+    s += S.line(552, 152, 552, cy, 'var(--c-digital)', 1.6, '5 4') + S.line(201, cy, 552, cy, 'var(--c-digital)', 1.6, '5 4');
+    s += S.arrow(201, cy, 201, 210, 'var(--c-digital)', 1.6, 7) + S.t(207, 226, 'channel address', c.muted, 'start', 10.5, 600);
+    s += S.arrow(297, cy, 297, 136, 'var(--c-digital)', 1.6, 7) + S.t(303, 150, 'hold', c.muted, 'start', 10.5, 600);
+    s += S.arrow(392, cy, 392, 136, 'var(--c-digital)', 1.6, 7) + S.t(386, 150, 'SOC, OE', c.muted, 'end', 10.5, 600);
+    s += S.arrow(418, 136, 418, 190, 'var(--c-digital)', 1.6, 7) + S.line(418, 190, 520, 190, 'var(--c-digital)', 1.6) + S.arrow(520, 190, 520, 156, 'var(--c-digital)', 1.6, 7);
+    s += S.t(470, 184, 'EOC', c.muted, 'middle', 10.5, 600);
+    return S.svg(640, 250, 'A data acquisition system. Four sensors with amplifiers feed an analogue multiplexer, which passes one channel at a time to a sample-and-hold and then to the ADC. The ADC sends its result to the processor over a data bus. The processor sends the channel address to the multiplexer, the hold command to the sample-and-hold and the start-of-conversion and output-enable signals to the ADC, and receives the end-of-conversion signal back.', s);
+  }
+
   /* The conversion chain: sensor, amplifier, anti-aliasing filter, sample-and-hold, ADC, number out. */
   function chainSvg(narrow) {
     const blocks = [['sensor', c.analog], ['amplifier', c.analog], ['anti-alias\nfilter', c.analog], ['sample\n& hold', c.accent], ['ADC', c.accent], ['processor', 'var(--c-digital)']];
@@ -102,6 +129,9 @@
     references: [
       { book: 'terrell', where: 'Chapter 8, sections 8.1 and 8.4–8.7 (sampling, ADC types, specifications)' },
       { book: 'floyd', where: 'Chapter 21, sections 21-4 Sample-and-Hold Circuits and 21-5 Analog-to-Digital Conversion' },
+      { book: 'maini', where: 'Chapter 12, sections 12.8 A/D Converters, 12.9 A/D Converter Specifications (12.9.8 Differential Nonlinearity, 12.9.9 Conversion Time), 12.10 A/D Converter Terminology (12.10.7 Control Lines), 12.11 Types of A/D Converter (12.11.2 Half-Flash), 12.12 Integrated Circuit A/D Converters and 12.13 A/D Converter Applications (12.13.1 Data Acquisition)' },
+      { book: 'kleitz', where: 'Chapter 15, sections 15-7 Parallel-Encoded A/D Converters, 15-8 Counter-Ramp A/D Converters, 15-9 Successive-Approximation A/D Conversion, 15-10 Integrated-Circuit A/D Converters and 15-11 Data Acquisition System Application' },
+      { book: 'sarkar', where: 'Chapter 6, sections 6.6 Analog to Digital Converter (6.6.1 Sample and Hold), 6.7 A/D Converter Types, 6.8 Microprocessor Compatible A/D Converter 0809 and 6.10 Specification of A/D Converter' },
     ],
     tags: ['ADC', 'sampling', 'Nyquist', 'aliasing', 'quantization', 'SNR', 'flash', 'SAR', 'dual-slope', 'sigma-delta', 'sample-and-hold'],
     blocks: [
@@ -217,6 +247,25 @@
       { type: 'callout', kind: 'tip', title: 'Choosing a converter', md:
         'Start from what you measure. A thermocouple or weigh scale changes slowly and needs many bits: **sigma-delta** or **dual slope**. A microcontroller reading sensors and audio-band signals: **SAR**. Capturing nanosecond pulses: **flash** (or a pipeline of small flash stages). In every case put an **anti-aliasing filter** in front and make the signal fill the input range — a 12-bit converter used on a tenth of its range is a 9-bit converter.' },
 
+      { type: 'text', md:
+        '## Half-flash converters, DNL and missing codes\n\n' +
+        'Between the flash and the SAR sits the [[Half-flash ADC|half-flash]] (subranging) converter. A small flash converter finds the upper half of the bits; a DAC turns them back into a voltage that is subtracted from the input; a second small flash converts the remainder into the lower bits. Two conversions instead of one, but an 8-bit half-flash needs only $2 \\times 15 = 30$ comparators instead of 255. Pipelined converters chain more such stages to reach 12–16 bits at tens of megasamples per second.\n\n' +
+        'An ADC’s staircase is judged like a DAC’s, but from the other side. Each output code covers a range of input voltages — its **code width**, ideally exactly 1 LSB. The [[Differential non-linearity|differential non-linearity]] is how far each width differs from 1 LSB. A code whose width shrinks to zero (DNL = −1 LSB) is never produced for any input: a **[[Missing code|missing code]]**. A SAR converter whose internal DAC is not monotonic misses codes in just this way, so data sheets often promise “no missing codes” to a stated number of bits — which may be fewer than the converter’s nominal resolution.\n\n' +
+        'The **conversion time** is the time from the start command to a valid result. The highest sample rate is set by the conversion time plus the sample-and-hold’s acquisition time: $f_{s(max)} = 1 / (t_{acq} + t_{conv})$.' },
+      { type: 'check', question: { type: 'numeric', q: 'How many comparators does a 10-bit half-flash converter need if each of its two flash stages resolves 5 bits?', answer: 62, tolerance: 0,
+        calc: '2*(2^5-1)',
+        explain: 'Each 5-bit flash needs $2^5 - 1 = 31$ comparators; two of them need **62** — against 1023 for a 10-bit full flash.' } },
+
+      { type: 'text', md:
+        '## Connecting an ADC to a processor\n\n' +
+        'A converter on a processor’s bus works through a short **handshake** on three control lines:\n\n' +
+        '1. The processor pulses **start of conversion** (SOC, also called START or CONVST). The sample-and-hold freezes the input and conversion begins.\n' +
+        '2. The ADC signals that it is busy, then raises **[[End of conversion|end of conversion]]** (EOC) when the result is ready. The processor either waits for it as an interrupt or polls it.\n' +
+        '3. The processor asserts **output enable** (OE). The ADC’s [[Tri-state buffer|tri-state]] outputs drive the data bus while the processor reads the number, then let go again — exactly the bus rules of [Gate outputs and interfacing](#lesson-gate-outputs-interfacing).\n\n' +
+        'Measuring many signals with one converter gives a **[[Data acquisition system|data acquisition system]]**: each sensor has its own amplifier and anti-aliasing filter, an **analogue multiplexer** chooses one channel at a time, and the sample-and-hold and ADC convert it. The processor sets the channel address, runs the handshake, stores the result and moves on. Classic converters such as the ADC0809 put the multiplexer, the SAR converter and the tri-state outputs on one chip; most microcontrollers now contain the whole system.\n\n' +
+        'The catch is that the channels **share** the converter’s speed. Eight channels on a converter that manages 40 000 conversions per second get 5 000 samples per second each — and by Nyquist, each channel’s filter must remove everything above 2.5 kHz.' },
+      { type: 'figure', svg: dasSvg(), caption: 'A data acquisition system. One sample-and-hold and one ADC serve every channel; the processor chooses the channel, starts each conversion, waits for EOC and enables the ADC’s outputs onto the data bus.' },
+
       { type: 'keypoints', items: [
         'Sample faster than twice the highest signal frequency; anything above $f_s/2$ aliases to $|f_{in} - k f_s|$ and cannot be removed afterwards — filter it out first.',
         'A sample-and-hold freezes the input during conversion; acquisition time, aperture time and droop describe it.',
@@ -239,6 +288,9 @@
       { type: 'gen', exercise: 'dual-slope-reading' },
       { type: 'mcq', q: 'Why does a dual-slope ADC with a 100 ms run-up reject both 50 Hz and 60 Hz hum?', choices: ['100 ms is a whole number of cycles of both (5 and 6), so the hum integrates to zero', 'The integrator capacitor blocks AC', 'The reference voltage cancels the hum', 'The comparator ignores frequencies below 100 Hz'], answer: 0,
         explain: 'The run-up averages the input. Any sine that completes a whole number of cycles in that time averages to zero: 100 ms holds exactly 5 cycles of 50 Hz and 6 of 60 Hz.' },
+      { type: 'numeric', q: 'A 16-channel data acquisition system uses one ADC that needs 20 µs per channel, including acquisition and conversion. What is the highest sample rate for each channel?', answer: 3125, unit: 'S/s', tolerance: 0.01,
+        calc: [{ expr: '1/20e-6', label: 'Conversions per second' }, { expr: 'Ans/16', label: 'Per channel' }],
+        explain: 'The ADC manages $1 / 20\text{ µs} = 50\,000$ conversions per second, shared by 16 channels: **3125 samples per second** each. Each channel’s anti-aliasing filter must therefore cut off well below 1.56 kHz.' },
       { type: 'match', q: 'Match each converter type to its best-known feature.', pairs: [
         ['Flash', 'Fastest, needs 2ⁿ − 1 comparators'],
         ['SAR', 'Binary search, one bit per clock'],

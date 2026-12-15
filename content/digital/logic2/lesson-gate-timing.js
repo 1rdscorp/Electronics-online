@@ -119,6 +119,9 @@
       { book: 'mano', where: 'Chapter 2, section 2-7 Gate Propagation Delay; Chapter 5, section 5-1 The Design Space (technology parameters: fan-in, fan-out, noise margin, propagation delay, power)' },
       { book: 'hwang', where: 'Chapter 3, section 3.5 Timing Hazards and Glitches' },
       { book: 'merrick', where: 'Chapter 11, Getting Data in and Out with I/O and SerDes (electrical characteristics of I/O pins)' },
+      { book: 'kleitz', where: 'Chapter 9, section 9-7 Comparing Logic Families' },
+      { book: 'sarkar', where: 'Chapter 5, section 5.2 Logic Parameters (5.2.4 Speed Power Product)' },
+      { book: 'maini', where: 'Chapter 5, section 5.9 Comparison of Different Logic Families' },
     ],
     tags: ['propagation delay', 'rise time', 'fall time', 'critical path', 'glitch', 'hazard', 'fan-out', 'load capacitance', 'noise margin', 'TTL', 'CMOS levels', 'level shifting', 'dynamic power', 'power-delay product'],
     blocks: [
@@ -367,6 +370,30 @@
           calc: '2e-3*5e-9',
           explain: '$PDP = 2\\text{ mW} \\times 5\\text{ ns} = 10 \\times 10^{-12}\\text{ J} = $ **10 pJ**.',
         },
+      },
+      { type: 'text', md: '## Speed–power product across the families' },
+      {
+        type: 'text',
+        md:
+          'Data books for the bipolar families call the same figure the **[[Speed–power product|speed–power product]]** and quote it for one gate at a 50 % duty cycle. It is the number that told designers in the 1970s and 1980s which TTL subfamily to choose: the Schottky families bought speed by stopping saturation, and the low-power ones cut currents with larger resistors.',
+      },
+      {
+        type: 'table',
+        caption: 'Typical figures per gate. For CMOS the power — and so the product — depends on the switching frequency and the load (here 15 pF).',
+        head: ['Family', 'Delay', 'Power per gate', 'Speed–power product'],
+        rows: [
+          ['74 (standard TTL)', '10 ns', '10 mW', '100 pJ'],
+          ['74S (Schottky)', '3 ns', '19 mW', '57 pJ'],
+          ['74LS (low-power Schottky)', '9.5 ns', '2 mW', '19 pJ'],
+          ['74ALS', '4 ns', '1.2 mW', '4.8 pJ'],
+          ['74HC at 1 MHz', '9 ns', 'about 0.9 mW', 'about 8 pJ'],
+          ['74HC at 10 MHz', '9 ns', 'about 9 mW', 'about 83 pJ'],
+        ],
+      },
+      {
+        type: 'text',
+        md:
+          'For TTL the power is almost independent of frequency, so one number describes the family. For CMOS it is not: at low frequencies a 74HC gate beats every TTL subfamily, but its power — and its speed–power product — rises in proportion to the switching rate, and by a few megahertz it has lost its lead over LS (whose power also rises with frequency, but far more slowly). That is why CMOS data sheets give a power-dissipation capacitance $C_{pd}$ instead, from which you work out the power at your own frequency. The full comparison, including ECL and the newer CMOS series, is in the table at the end of [TTL, ECL and the logic families](#lesson-ttl-logic).',
       },
       {
         type: 'keypoints',
