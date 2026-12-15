@@ -67,6 +67,8 @@
       }
       const bw = () => R / (TAU * L);
       const dB = (h) => 20 * Math.log10(Math.max(1e-12, K.abs(h)));
+      /** A gain in dB for display: n figures, but nothing finer than 0.01 dB (a pass band reads 0 dB, not −4e-10 dB). */
+      const dbTxt = (v, n) => (Math.abs(v) < 0.005 ? '0' : Math.abs(v) < 1 ? v.toFixed(2).replace('-', '−') : K.num(v, n || 3));
 
       /* ------------------------------------------------------------ layout */
       function layout() {
@@ -268,7 +270,7 @@
         const inside = f >= pr.lo && f <= pr.hi;
         const gd = dB(h);
         const pa = K.arg(h);
-        [[am, rm, Math.max(DBMIN, gd), (gd < DBMIN ? '< −60' : K.num(gd, 3)) + ' dB', T.accent], [ap, rp, pa, K.ang(pa), T.field]].forEach(([ax, r, v, txt, col]) => {
+        [[am, rm, Math.max(DBMIN, gd), (gd < DBMIN ? '< −60' : dbTxt(gd)) + ' dB', T.accent], [ap, rp, pa, K.ang(pa), T.field]].forEach(([ax, r, v, txt, col]) => {
           if (!inside) {
             const left = f < pr.lo;
             const ex = left ? r.x + 6 : r.x + r.w - 6;
@@ -332,7 +334,7 @@
           const pass = type === 'lp' ? r < 0.3 : r > 3.3;
           const stop = type === 'lp' ? r > 3.3 : r < 0.3;
           if (Math.abs(gd + 3.01) < 0.35) s = '**At the cutoff frequency.** Here $X_' + (build === 'RC' ? 'C' : 'L') + ' = R$, so the output is $1/\\sqrt{2}$ = 0.707 of the input — **−3 dB**, half the power — and the phase shift is ' + K.ang(K.arg(h)) + '.';
-          else if (pass) s = '**Passband.** At ' + ctx.fmt(f, 'Hz') + ' the output is almost the whole input (' + K.num(gd, 2) + ' dB) with only ' + K.ang(K.arg(h)) + ' of phase shift.';
+          else if (pass) s = '**Passband.** At ' + ctx.fmt(f, 'Hz') + ' the output is almost the whole input (' + dbTxt(gd, 2) + ' dB) with only ' + K.ang(K.arg(h)) + ' of phase shift.';
           else if (stop) s = '**Stopband.** Every tenfold step ' + (type === 'lp' ? 'up' : 'down') + ' in frequency now cuts the output by another factor of ten — **20 dB per decade**. At ' + ctx.fmt(f, 'Hz') + ' the gain is ' + K.num(gd, 3) + ' dB and the phase is close to ' + (type === 'lp' ? '−90°' : '+90°') + '.';
           else s = 'In the region around cutoff (' + ctx.fmt(fc(), 'Hz') + ') the true curve bends smoothly between the two straight asymptotes; the biggest gap, 3 dB, is right at the corner.';
         } else if (type === 'bp') {
@@ -357,7 +359,7 @@
         const h = H(f);
         roFc.set(ctx.fmt(fc(), 'Hz'));
         roG.set(K.num(K.abs(h), 3));
-        roDb.set(K.num(dB(h), 3) + ' dB');
+        roDb.set(dbTxt(dB(h)) + ' dB');
         roPh.set(K.ang(K.arg(h)));
         roVo.set(ctx.fmt(K.abs(h), 'V'));
       }
@@ -372,9 +374,9 @@
       const selType = ctx.segmented({ label: 'Filter', options: [['lp', 'Low-pass'], ['hp', 'High-pass'], ['bp', 'Band-pass'], ['bs', 'Notch']], value: type, onChange: (x) => { type = x; changed(); } });
       const segBuild = ctx.segmented({ label: 'Built from', options: [['RC', 'R and C'], ['RL', 'R and L']], value: build, onChange: (x) => { build = x; changed(); } });
       const sF = ctx.slider({ label: 'Frequency f', min: 0, max: NPOS, step: 1, value: K.logPos(f, FMIN, FMAX, NPOS), fmt: (p) => ctx.fmt(K.logPos(f, FMIN, FMAX, NPOS) === p ? f : K.logVal(p, FMIN, FMAX, NPOS), 'Hz', { digits: 4 }), onInput: (p) => { f = K.logVal(p, FMIN, FMAX, NPOS); changed(); } });
-      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; changed(); } });
-      const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(CS[k], 'F'), onInput: (k) => { C = CS[k]; changed(); } });
-      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(LS[k], 'H'), onInput: (k) => { L = LS[k]; changed(); } });
+      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(K.listVal(RS, k, R)), onInput: (k) => { R = RS[k]; changed(); } });
+      const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(K.listVal(CS, k, C), 'F'), onInput: (k) => { C = CS[k]; changed(); } });
+      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(K.listVal(LS, k, L), 'H'), onInput: (k) => { L = LS[k]; changed(); } });
       const tAs = ctx.toggle({ label: 'Asymptotes', value: asym, onChange: (x) => { asym = x; loop.redraw(); } });
       const roFc = ctx.readout('Cutoff $f_c$', { color: 'var(--c-accent)' });
       const roG = ctx.readout('$V_{out}/V_{in}$');

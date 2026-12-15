@@ -152,7 +152,7 @@
         head: ['Multiply by', 'Effect on a phasor', 'Where it shows up'],
         rows: [
           ['$j$', 'turn +90° (anticlockwise)', 'an inductor: $V_L$ leads $I$ by 90°'],
-          ['$j^2 = -1$', 'turn 180° (reverse)', 'two opposite reactances cancel'],
+          ['$j^2 = -1$', 'turn 180° (reverse)', '$V_L$ against $V_C$ in a series circuit: 180° apart, so they subtract'],
           ['$j^3 = -j$', 'turn −90° (clockwise)', 'a capacitor: $V_C$ lags $I$ by 90°'],
           ['$j^4 = 1$', 'turn 360° (back where it started)', '—'],
         ],
@@ -190,6 +190,12 @@
         kind: 'warning',
         title: 'Check the quadrant',
         md: 'A calculator’s $\\arctan$ only returns angles between −90° and +90°. For $-4 + j3$ it gives $\\arctan(3/-4) = -36.9°$, which points into the wrong quadrant. A sketch shows the arrow up and to the **left**, so the true angle is $180° - 36.9° = 143.1°$. Whenever the real part is negative, add or subtract 180°.',
+      },
+      {
+        type: 'keys',
+        title: 'The same conversion in complex mode: −4 + j3',
+        caption: 'In complex mode the calculator’s i is your j, and asking for polar form gives 5 ∠ 143.13°: the angle is already in the right quadrant, with no 180° to add. The calculator lesson [Complex numbers for AC circuits](#lesson-calc-complex) shows how to get into this mode and how to type a phasor such as $10 \\angle -30°$ with the ∠ key.',
+        calc: { expr: '-4+3i', show: 'polar', label: '$-4 + j3$, shown as r∠θ' },
       },
       {
         type: 'table',

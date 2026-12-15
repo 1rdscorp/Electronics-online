@@ -592,9 +592,11 @@
           const fr = span >= d.T && d.max - d.min > vdiv(k) * 0.2 ? ctx.fmt(1 / d.T, 'Hz', { digits: 4 }) : '?';
           out.push({ text: 'CH' + (k + 1) + ' ' + pp + 'pp  f ' + fr, color: traceCol(T, k) });
         });
-        if (chs[0].on && chs[1].on && span >= disp[0].T) {
+        // a phase reading only means something when both channels come from the generator
+        // (the probe-adjust terminal and the supply are not locked to it)
+        if (conn === 'gen' && chs[0].on && chs[1].on && span >= disp[0].T) {
           const ph = phaseOf();
-          if (ph != null) out.push({ text: 'Φ ' + (ph <= 0 ? '−' : '+') + Math.abs(ph).toFixed(1) + '°', color: T.scopeText });
+          if (ph != null) out.push({ text: 'Φ ' + (Math.abs(ph) < 0.05 ? '' : ph < 0 ? '−' : '+') + Math.abs(ph).toFixed(1) + '°', color: T.scopeText });
         }
         return out;
       }

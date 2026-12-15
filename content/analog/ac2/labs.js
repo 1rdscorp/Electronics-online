@@ -18,9 +18,9 @@
     level: 'beginner',
     minutes: 30,
     intro:
-      'This lab is a first session at a real bench. You check the probe on the calibrator, get a **stable picture** of a sine wave, read its **peak-to-peak voltage, period and frequency** from the grid, see what a wrong **probe setting** does to every reading, measure the **phase shift** between two channels with cursors, and finally use **AC coupling** to look at a few hundred millivolts of ripple sitting on a 15 V supply.\n\nThe scope was left in a mess by the last user — that is part of the exercise.',
+      'This lab is a first session at a real bench. You check the probe on the scope’s probe-adjust terminal, get a **stable picture** of a sine wave, read its **peak-to-peak voltage, period and frequency** from the grid, see what a wrong **probe setting** does to every reading, measure the **phase shift** between two channels with cursors, and finally use **AC coupling** to look at a few hundred millivolts of ripple sitting on a 15 V supply.\n\nThe scope was left in a mess by the last user — that is part of the exercise.',
     objectives: [
-      'Compensate a ×10 probe with the calibrator square wave',
+      'Compensate a ×10 probe with the square wave from the probe-adjust terminal',
       'Use VOLTS/DIV, TIME/DIV and the trigger level to get a stable, well-sized trace',
       'Read peak-to-peak voltage, period and frequency from the graticule and check them with the probe factor',
       'Measure the time shift between two channels with cursors and convert it to a phase angle',
@@ -39,7 +39,7 @@
     steps: [
       {
         title: 'Compensate the probe',
-        md: 'Both probes are clipped to the **CAL** terminal, a 1 kHz square wave from 0 to 5 V. At 1 ms/div the edges are too close together to judge, so turn **TIME/DIV** down to **0.1 ms** or **0.2 ms**. The corners of the square wave overshoot: the probe is **over-compensated**. Turn the **CH1 probe trimmer** until the tops are flat and the corners are square.',
+        md: 'The channel 1 probe is clipped to the scope’s **probe-adjust** terminal (marked CAL on many scopes), a 1 kHz square wave from 0 to 5 V; channel 2 is switched off for now. At 1 ms/div the edges are too close together to judge, so turn **TIME/DIV** down to **0.1 ms** or **0.2 ms**. The corners of the square wave overshoot: the probe is **over-compensated**. Turn the **CH1 probe trimmer** until the tops are flat and the corners are square.',
         check: (s) => s.conn === 'cal' && s.comp1 === 0 && s.tdiv <= 0.0002 + 1e-12,
         apply: { conn: 'cal', comp1: 0, tdiv: 0.0001 },
         hint: 'The trimmer is in the **Channel 1** group under the bench. The flat position is in the middle of its range.',
@@ -53,7 +53,7 @@
             'A trace ten times too large',
           ],
           answer: 0,
-          explain: 'Over-compensation lets too much of the fast edge through, so the scope shows overshoot spikes and reads the amplitude high. Under-compensation does the opposite and rounds the corners. Check the probe on the calibrator every time you connect it to a different channel or scope.',
+          explain: 'Over-compensation lets too much of the fast edge through, so the scope shows overshoot spikes and reads the amplitude high. Under-compensation does the opposite and rounds the corners. Check the probe on the probe-adjust terminal every time you connect it to a different channel or scope.',
         },
       },
       {
@@ -169,7 +169,7 @@
       },
       {
         title: 'AC coupling: measure the ripple',
-        md: 'You cannot simply turn VOLTS/DIV down to 0.1 V: the 15 V level would put the trace 150 divisions off the top of the screen. Switch channel 1 to **AC** coupling, which blocks the DC level, then set **0.1 V/div**, put the trigger level near 0 V and adjust TIME/DIV to see two or three ripple cycles. Record the ripple’s peak-to-peak value in millivolts and its frequency.',
+        md: 'You cannot simply turn VOLTS/DIV down to 0.1 V: the 15 V level would sit 150 divisions above the ground line, far off the top of the screen. Switch channel 1 to **AC** coupling, which blocks the DC level, then set **0.1 V/div**, put the trigger level near 0 V and adjust TIME/DIV to see two or three ripple cycles. Record the ripple’s peak-to-peak value in millivolts and its frequency.',
         check: (s) => s.conn === 'psu' && s.coup1 === 'ac' && s.vdiv1 <= 0.2 + 1e-9 && s.ch1OnScreen && s.ch1HeightDiv >= 2 && s.triggered,
         apply: { conn: 'psu', coup1: 'ac', vdiv1: 0.1, pos1: 0, trigSrc: 'ch1', trigLevel: 0, trigSlope: 'rise', tdiv: 0.002, hpos: 0, curs: 'off' },
         record: [

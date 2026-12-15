@@ -274,18 +274,42 @@
           if (useL) step(K.cx(0, -m.BL), colL, '−jB_L');
         }
         const o = [pl.cx, pl.cy];
+        // the second reactive arrow runs back down the line of the first, so it is drawn a little to the right of it
+        if (segs.length > 2) segs[2] = [[segs[2][0][0] + 8, segs[2][0][1]], [segs[2][1][0] + 8, segs[2][1][1]], segs[2][2], segs[2][3]];
         segs.forEach(([a, b, col]) => K.phasor(g, a[0], a[1], b[0], b[1], col, { width: 3 }));
         const tot = circuit === 'series' ? m.Z : m.Y;
         const pT = pl.P(tot);
         K.phasor(g, o[0], o[1], pT[0], pT[1], colZ, { width: 3.6 });
+        // labels: R (or G) beside its arrow on the far side from Z, the reactive arrows on their right (the total
+        // never reaches there), and Z (or Y) half-way along its own arrow on the outside
+        let yPrev = null;
         segs.forEach(([a, b, col, name], k) => {
           const mx = (a[0] + b[0]) / 2;
-          const my = (a[1] + b[1]) / 2;
-          const horiz = Math.abs(b[1] - a[1]) < 2;
-          const side = k % 2 ? 1 : -1; // alternate sides so stacked vertical arrows keep their labels apart
-          K.tag(g, name, mx + (horiz ? 0 : side * 9), my + (horiz ? (tot.im < 0 ? -12 : 13) : 0), { align: horiz ? 'center' : side > 0 ? 'left' : 'right', color: col, bold: true, size: 11.5 });
+          let my = (a[1] + b[1]) / 2;
+          if (k === 0) return K.tag(g, name, mx, my + (tot.im < 0 ? -12 : 13), { align: 'center', color: col, bold: true, size: 11.5 });
+          let left = false;
+          if (k === 1 && segs.length > 2) {
+            // the second reactive arrow runs back beside this one: label the stretch that stands alone
+            // (from the axis to the tip of the total), or go to the left when the total ends below the axis
+            if ((pT[1] - a[1]) * (b[1] - a[1]) > 0) my = (a[1] + pT[1]) / 2;
+            else left = true;
+          }
+          if (!left) {
+            if (yPrev !== null && Math.abs(my - yPrev) < 16) my = yPrev + (my < yPrev ? -16 : 16);
+            yPrev = my;
+          }
+          K.tag(g, name, mx + (left ? -10 : 10), my, { align: left ? 'right' : 'left', color: col, bold: true, size: 11.5 });
         });
-        tagAt(T, pT, o, circuit === 'series' ? 'Z' : 'Y', colZ, Lo.pl);
+        {
+          const dx = pT[0] - o[0];
+          const dy = pT[1] - o[1];
+          const l = Math.hypot(dx, dy) || 1;
+          const up = tot.im >= 0 ? 1 : -1;
+          const b = Lo.pl;
+          const x = o[0] + dx * 0.55 + ((up * dy) / l) * 14;
+          const y = o[1] + dy * 0.55 - ((up * dx) / l) * 14;
+          K.tag(g, circuit === 'series' ? 'Z' : 'Y', Math.max(b.x + 16, Math.min(b.x + b.w - 16, x)), Math.max(b.y + 30, Math.min(b.y + b.h - 10, y)), { align: 'center', color: colZ, bold: true, size: 12 });
+        }
         // angle arc
         const th = K.arg(tot) * RAD;
         if (Math.abs(th) > 0.03) {
@@ -370,7 +394,18 @@
         const yB = s.y + s.h - 12;
         const midY = (yT + yB) / 2;
         const r = Math.min(13, (yB - yT) / 2 - 4);
-        D.acSource(g, xs, midY - r - 1, xs, midY + r + 1, { r });
+        // for the multimeter the circuit is driven by 1 V rms: series parts share the current 1/|Z|,
+        // parallel parts share the 1 V and each takes its own current
+        const VS = 1;
+        const It = VS / (K.abs(m.Z) || 1e-12);
+        const ser = circuit === 'series';
+        const ac = {
+          R: ser ? { vac: It * R, iac: It } : { vac: VS, iac: VS / R },
+          L: ser ? { vac: It * m.XL, iac: It } : { vac: VS, iac: VS / (m.XL || 1e-12) },
+          C: ser ? { vac: It * m.XC, iac: It } : { vac: VS, iac: VS / (m.XC || 1e-12) },
+        };
+        const val = { R: EL.util.ohm(R), L: ctx.fmt(L, 'H'), C: ctx.fmt(C, 'F') };
+        D.acSource(g, xs, midY - r - 1, xs, midY + r + 1, { r, vac: VS, iac: It });
         const parts = [['R', T.analog]];
         if (useL) parts.push(['L', T.field]);
         if (useC) parts.push(['C', T.good]);
@@ -379,33 +414,37 @@
           const x1 = s.x + s.w - 14;
           const n = parts.length;
           const seg = (x1 - x0) / n;
-          D.wire(g, [[xs, midY - r - 1], [xs, yT], [x0, yT]], { color: wc });
+          D.wire(g, [[xs, midY - r - 1], [xs, yT], [x0, yT]], { color: wc, vac: VS });
           parts.forEach(([p, col], k) => {
             const a = x0 + k * seg;
             const bb = a + seg;
-            const o = { color: col };
+            const o = Object.assign({ color: col }, ac[p]);
             if (p === 'R') D.resistor(g, a, yT, bb, yT, Object.assign(o, { len: Math.min(44, seg - 14), ohms: R }));
             if (p === 'L') D.inductor(g, a, yT, bb, yT, Object.assign(o, { len: Math.min(44, seg - 14) }));
             if (p === 'C') D.capacitor(g, a, yT, bb, yT, o);
-            D.label(g, p, (a + bb) / 2, yT + 18, { align: 'center', size: 11.5, bold: true, color: col });
+            D.label(g, p + ' = ' + val[p], (a + bb) / 2, yT + 26, { align: 'center', size: 11.5, bold: true, color: col });
           });
-          D.wire(g, [[x1, yT], [x1, yB], [xs, yB], [xs, midY + r + 1]], { color: wc });
+          D.wire(g, [[x1, yT], [x1, yB], [xs, yB], [xs, midY + r + 1]], { color: wc, v: 0, vac: 0 });
         } else {
-          const x0 = xs + 40;
-          const x1 = s.x + s.w - 20;
+          // each branch has its name and value on its right, so the last one stops short of the panel edge
+          const x0 = xs + Math.max(44, s.w * 0.16);
+          const x1 = s.x + s.w - 74;
           const n = parts.length;
-          D.wire(g, [[xs, midY - r - 1], [xs, yT], [x1, yT]], { color: wc });
-          D.wire(g, [[xs, midY + r + 1], [xs, yB], [x1, yB]], { color: wc });
+          D.wire(g, [[xs, midY - r - 1], [xs, yT], [x1, yT]], { color: wc, vac: VS });
+          D.wire(g, [[xs, midY + r + 1], [xs, yB], [x1, yB]], { color: wc, v: 0, vac: 0 });
           parts.forEach(([p, col], k) => {
             const x = n === 1 ? (x0 + x1) / 2 : x0 + (k * (x1 - x0)) / (n - 1);
-            const o = { color: col };
+            const o = Object.assign({ color: col }, ac[p]);
             if (p === 'R') D.resistor(g, x, yT, x, yB, Object.assign(o, { len: Math.min(40, yB - yT - 10), ohms: R }));
             if (p === 'L') D.inductor(g, x, yT, x, yB, Object.assign(o, { len: Math.min(40, yB - yT - 10) }));
             if (p === 'C') D.capacitor(g, x, yT, x, yB, o);
-            D.label(g, p, x + 12, midY - 10, { size: 11.5, bold: true, color: col });
+            D.label(g, p, x + 20, midY - 8, { size: 11.5, bold: true, color: col });
+            D.label(g, val[p], x + 20, midY + 8, { size: 10.5, mono: true, color: T.muted });
           });
         }
-        D.label(g, ctx.fmt(f, 'Hz'), s.x + s.w - 4, s.y + 2, { align: 'right', size: 10.5, mono: true, color: T.muted });
+        // the source's label: inside the loop in series (the capacitor's plates reach the top edge), top right in parallel
+        if (ser) D.label(g, VS + ' V rms, ' + ctx.fmt(f, 'Hz'), (xs + s.x + s.w - 14) / 2 + 13, yB - 11, { align: 'center', size: 10.5, mono: true, color: T.muted });
+        else D.label(g, VS + ' V rms, ' + ctx.fmt(f, 'Hz'), s.x + s.w - 4, s.y + 2, { align: 'right', size: 10.5, mono: true, color: T.muted });
       }
 
       function narrate() {
@@ -424,7 +463,7 @@
           const ang = K.arg(m.Z);
           if (circuit === 'series') {
             if (useL && useC && Math.abs(m.XL - m.XC) < 0.01 * R) s = '$X_L = X_C$: the reactances cancel and **Z = R**. This is series resonance, the subject of the next lesson.';
-            else s = 'In series the impedances add: $Z = R + j(X_L - X_C)$. The j part is **' + (ang > 0 ? 'positive — the circuit is inductive' : ang < 0 ? 'negative — the circuit is capacitive' : 'zero') + '**, so the current ' + (ang > 0 ? 'lags' : 'leads') + ' the voltage by ' + K.ang(Math.abs(ang)) + '.';
+            else s = 'In series the impedances add: $Z = R + j(X_L - X_C)$. The j part is **' + (ang > 0.05 ? 'positive — the circuit is inductive' : ang < -0.05 ? 'negative — the circuit is capacitive' : 'zero — the circuit is purely resistive') + '**, so the current ' + (ang > 0.05 ? 'lags the voltage by ' + K.ang(ang) : ang < -0.05 ? 'leads the voltage by ' + K.ang(-ang) : 'is in phase with the voltage') + '.';
           } else s = 'In parallel it is the **admittances** $Y = 1/Z$ that add: $Y = G + j(B_C - B_L)$. Then $Z = 1/Y$ = ' + K.fmtPolar(m.Z, 'Ω') + '. In parallel the *smaller* reactance wins: here the circuit is ' + (ang > 0.5 ? 'inductive' : ang < -0.5 ? 'capacitive' : 'resistive') + '.';
         }
         if (s !== lastNote) {
@@ -469,10 +508,10 @@
       const segCir = ctx.segmented({ label: 'Circuit', options: [['series', 'Series'], ['parallel', 'Parallel']], value: circuit, onChange: (x) => { circuit = x; changed(); } });
       const tL = ctx.toggle({ label: 'Include L', value: useL, onChange: (x) => { useL = x; changed(); } });
       const tC = ctx.toggle({ label: 'Include C', value: useC, onChange: (x) => { useC = x; changed(); } });
-      const sR = ctx.slider({ label: 'R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; changed(); } });
-      const sL = ctx.slider({ label: 'L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(LS[k], 'H'), onInput: (k) => { L = LS[k]; changed(); } });
-      const sC = ctx.slider({ label: 'C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(CS[k], 'F'), onInput: (k) => { C = CS[k]; changed(); } });
-      const sF = ctx.slider({ label: 'Frequency f', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(FS[k], 'Hz'), onInput: (k) => { f = FS[k]; changed(); } });
+      const sR = ctx.slider({ label: 'R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(K.listVal(RS, k, R)), onInput: (k) => { R = RS[k]; changed(); } });
+      const sL = ctx.slider({ label: 'L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(K.listVal(LS, k, L), 'H'), onInput: (k) => { L = LS[k]; changed(); } });
+      const sC = ctx.slider({ label: 'C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(K.listVal(CS, k, C), 'F'), onInput: (k) => { C = CS[k]; changed(); } });
+      const sF = ctx.slider({ label: 'Frequency f', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(K.listVal(FS, k, f), 'Hz'), onInput: (k) => { f = FS[k]; changed(); } });
       const ro1 = ctx.readout('A');
       const ro2 = ctx.readout('B');
       const ro3 = ctx.readout('Sum, rectangular', { color: 'var(--c-accent)' });

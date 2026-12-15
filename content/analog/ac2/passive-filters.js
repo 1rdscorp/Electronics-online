@@ -227,7 +227,7 @@
           ['10', '0.0995', '−20.0 dB', '−84.3°'],
           ['100', '0.0100', '−40.0 dB', '−89.4°'],
         ],
-        caption: 'A first-order low-pass filter at a few frequencies. Beyond about $2f_c$ each decade costs 20 dB. A high-pass filter is the mirror image: swap f/f_c for f_c/f and the phase runs from +90° down to 0°.',
+        caption: 'A first-order low-pass filter at a few frequencies. Beyond about $2f_c$ each decade costs 20 dB. A high-pass filter is the mirror image: swap $f/f_c$ for $f_c/f$ and the phase runs from +90° down to 0°.',
       },
       {
         type: 'check',
@@ -249,7 +249,7 @@
       {
         type: 'text',
         md:
-          'A series LC circuit has almost zero impedance at its resonant frequency $f_0$ and a large impedance either side of it. Put it in series with the signal, feeding a resistor, and only frequencies near $f_0$ get through: a **[[band-pass filter]]**. Put it across the output, after a series resistor, and it shorts out frequencies near $f_0$ while the rest pass: a **[[band-stop filter]]**, or notch. The width of the band is set by the resistance, exactly as in resonance: $BW = f_0/Q = R/(2\\pi L)$.',
+          'A series LC circuit has almost zero impedance at its resonant frequency and a large impedance either side of it. (The resonance lesson called that frequency $f_r$; as the centre of a filter’s band it is usually written $f_0$.) Put it in series with the signal, feeding a resistor, and only frequencies near $f_0$ get through: a **[[band-pass filter]]**. Put it across the output, after a series resistor, and it shorts out frequencies near $f_0$ while the rest pass: a **[[band-stop filter]]**, or notch. The width of the band is set by the resistance, exactly as in resonance: $BW = f_0/Q = R/(2\\pi L)$.',
       },
       { type: 'figure', svg: filtersSvg(SECOND, false, 'Band-pass and band-stop filters built from a series LC circuit and a resistor'), caption: 'Second-order filters built from a series LC circuit: pass a band, or notch one out.' },
       {
@@ -291,7 +291,7 @@
         type: 'text',
         md:
           'Every stage in a signal chain has an **[[input impedance]]** — what the previous stage sees when it looks in — and an **[[output impedance]]** — the [Thévenin](#lesson-thevenin-norton) resistance in series with the stage’s own signal. Joining two stages makes a voltage divider: only part of the open-circuit signal arrives.\n\n' +
-          'For **voltage** signals (audio, sensors, logic) the rule is *low out, high in*: make the input impedance at least ten times the output impedance driving it, and less than 1 dB is lost. This is called **bridging**. For **power** transfer, and for fast signals on cables (50 Ω in radio and test gear, 75 Ω for video), the impedances are **matched** instead — equal — which delivers the most power and stops reflections, at the cost of half the voltage. A function generator with a 50 Ω output is a classic trap: its display usually assumes a 50 Ω load, so on a high-impedance scope input it shows twice the amplitude you set.',
+          'For **voltage** signals (audio, sensors, logic) the rule is *low out, high in*: make the input impedance at least ten times the output impedance driving it, and less than 1 dB is lost. This is called **bridging**. For **power** transfer, and for fast signals on cables (50 Ω in radio and test gear, 75 Ω for video), the impedances are **matched** instead — equal — which delivers the most power and stops reflections, at the cost of half the voltage. A function generator with a 50 Ω output is a classic trap: its display usually assumes a 50 Ω load, so a high-impedance scope input sees twice the amplitude you set.',
       },
       {
         type: 'formula',

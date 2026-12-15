@@ -21,6 +21,11 @@
     const s = String(Number(Number(v).toPrecision(n || 4)));
     return s.replace('-', '−');
   };
+  /** A very small or very large number in powers of ten for a $formula$: 4.84 \\times 10^{-14}. */
+  const P10 = (v) => {
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    return N(v / Math.pow(10, e), 4) + ' \\times 10^{' + e + '}';
+  };
   /** Fixed decimals with a real minus sign (dB, degrees). */
   const F = (v, d) => (Math.abs(v) < 0.5 * Math.pow(10, -(d == null ? 1 : d)) ? 0 : v).toFixed(d == null ? 1 : d).replace('-', '−');
   const E6 = [1, 1.5, 2.2, 3.3, 4.7, 6.8];
@@ -70,14 +75,15 @@
         }
         const k = rng.pick([0.1, 0.25, 0.5, 2, 3, 4, 5, 10]);
         const f2 = f * k;
+        const X0 = R3(XL); // the reactance as the question gives it
         return {
           type: 'numeric',
-          q: 'A coil has a reactance of **' + E(XL, 'Ω') + '** at **' + E(f, 'Hz') + '**. What is its reactance at **' + E(f2, 'Hz') + '**?',
-          answer: XL * k,
+          q: 'A coil has a reactance of **' + E(X0, 'Ω') + '** at **' + E(f, 'Hz') + '**. What is its reactance at **' + E(f2, 'Hz') + '**?',
+          answer: X0 * k,
           unit: 'Ω',
-          calc: K`${R3(XL)}*${k}`,
+          calc: K`${X0}*${k}`,
           hint: '$X_L$ is directly proportional to frequency.',
-          solution: ['The frequency changes by a factor of ' + N(k) + ', so $X_L$ does too.', '$X_L = ' + TX(XL, 'Ω') + ' \\times ' + N(k) + '$ = **' + E(XL * k, 'Ω') + '**'],
+          solution: ['The frequency changes by a factor of ' + N(k) + ', so $X_L$ does too.', '$X_L = ' + TX(X0, 'Ω') + ' \\times ' + N(k) + '$ = **' + E(X0 * k, 'Ω') + '**'],
         };
       }
       let XL = Number((rng.pick(E12) * Math.pow(10, rng.int(1, 3))).toPrecision(3));
@@ -183,9 +189,18 @@
     difficulty: 1,
     generate(rng) {
       const L = pickSeries(rng, E6, -4, -1); // 100 µH … 68 mH
-      const f = round2(rng.pick([1, 2, 5, 10, 20, 50, 100]) * 1e3 * (L < 1e-3 ? 10 : 1));
+      const pickF = () => round2(rng.pick([1, 2, 5, 10, 20, 50, 100]) * 1e3 * (L < 1e-3 ? 10 : 1));
+      const pickQ = () => rng.pick([8, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]);
+      let f = pickF();
+      let Q = pickQ();
+      // keep the reactance between 30 Ω and 2 kΩ and the winding resistance to what a real coil of this size
+      // could have (about 3 Ω for 100 µH, 30 Ω for 10 mH) — not hundreds of ohms or kilohms
+      const rMax = 30 * Math.sqrt(L / 0.01);
+      for (let t = 0; t < 80 && (TAU * f * L < 30 || TAU * f * L > 2000 || (TAU * f * L) / Q > rMax); t++) {
+        f = pickF();
+        Q = pickQ();
+      }
       const XL = TAU * f * L;
-      const Q = rng.pick([8, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100]);
       const rs = Number((XL / Q).toPrecision(2));
       const kind = rng.pick(['Q', 'rs']);
       if (kind === 'Q') {
@@ -230,7 +245,7 @@
         const th = atanDeg(b, a);
         const z = term(a, b);
         if (kind === 'mag') {
-          return { type: 'numeric', q: 'Find the magnitude of $' + z + '$.', answer: M, calc: { expr: 'abs(' + CX(a, b) + ')', label: 'Enter $a + jb$ and convert to polar form: r is the magnitude' }, hint: '$M = \\sqrt{a^2 + b^2}$.', solution: ['$M = \\sqrt{' + N(a) + '^2 + ' + N(b) + '^2}$ = **' + N(M, 4) + '**'] };
+          return { type: 'numeric', q: 'Find the magnitude of $' + z + '$.', answer: M, calc: { expr: 'abs(' + CX(a, b) + ')', label: 'Enter $a + jb$ and convert to polar form: r is the magnitude' }, hint: '$M = \\sqrt{a^2 + b^2}$.', solution: ['$M = \\sqrt{' + (a < 0 ? '(' + N(a) + ')' : N(a)) + '^2 + ' + (b < 0 ? '(' + N(b) + ')' : N(b)) + '^2}$ = **' + N(M, 4) + '**'] };
         }
         const raw = Math.atan(b / a) / RAD;
         const steps = ['Sketch it: the real part is ' + (a > 0 ? 'positive' : 'negative') + ' and the j part ' + (b > 0 ? 'positive' : 'negative') + '.', '$\\arctan(' + N(b) + '/' + N(a) + ') = ' + F(raw) + '°$'];
@@ -272,7 +287,7 @@
       const jx = (cap ? '-j' : 'j') + N(X);
       const steps = [
         'Product over sum: $Z = \\frac{' + N(R) + ' \\times (' + jx + ')}{' + N(R) + ' ' + (cap ? '- j' : '+ j') + N(X) + '}$',
-        'Numerator $= ' + N(R * X, 4) + '\\angle ' + (cap ? '-90' : '90') + '°$; denominator $= ' + N(Math.hypot(R, X), 4) + '\\angle ' + F(atanDeg(Zx.im, R)) + '°$',
+        'Numerator $= ' + N(R * X, 4) + '\\angle ' + (cap ? '−90' : '90') + '°$; denominator $= ' + N(Math.hypot(R, X), 4) + '\\angle ' + F(atanDeg(Zx.im, R)) + '°$',
         '$Z = ' + N(M, 4) + '\\angle ' + F(th) + '°$ Ω $= ' + N(Z.re, 4) + (Z.im < 0 ? ' - j' : ' + j') + N(Math.abs(Z.im), 4) + '$ Ω',
       ];
       const kind = rng.pick(['mag', 'ang', 're']);
@@ -369,7 +384,7 @@
           C = pickSeries(rng, E6, -11, -6);
         }
         const fr = 1 / (TAU * Math.sqrt(L * C));
-        return { type: 'numeric', q: 'A **' + E(L, 'H') + '** inductor and a **' + E(C, 'F') + '** capacitor form a resonant circuit. What is the resonant frequency?', answer: fr, unit: 'Hz', calc: [{ expr: K`${L}*${C}`, label: '$LC$' }, { expr: '1/(2*pi*sqrt(Ans))', label: '$f_r = \\frac{1}{2\\pi\\sqrt{LC}}$' }], hint: '$f_r = 1/(2\\pi\\sqrt{LC})$ with L in henrys and C in farads.', solution: ['$LC = ' + TX(L, 'H') + ' \\times ' + TX(C, 'F') + ' = ' + N(L * C, 4) + '$', '$f_r = \\frac{1}{2\\pi\\sqrt{' + N(L * C, 4) + '}}$ = **' + E(fr, 'Hz') + '**'] };
+        return { type: 'numeric', q: 'A **' + E(L, 'H') + '** inductor and a **' + E(C, 'F') + '** capacitor form a resonant circuit. What is the resonant frequency?', answer: fr, unit: 'Hz', calc: [{ expr: K`${L}*${C}`, label: '$LC$' }, { expr: '1/(2*pi*sqrt(Ans))', label: '$f_r = \\frac{1}{2\\pi\\sqrt{LC}}$' }], hint: '$f_r = 1/(2\\pi\\sqrt{LC})$ with L in henrys and C in farads.', solution: ['$LC = ' + TX(L, 'H') + ' \\times ' + TX(C, 'F') + ' = ' + P10(L * C) + '$', '$f_r = \\frac{1}{2\\pi\\sqrt{' + P10(L * C) + '}}$ = **' + E(fr, 'Hz') + '**'] };
       }
       const f = rng.pick([1e3, 2e3, 5e3, 10e3, 50e3, 100e3, 455e3, 1e6, 3.5e6, 10.7e6]);
       if (kind === 'C') {
@@ -399,7 +414,7 @@
       const Q = rng.pick([5, 8, 10, 12, 20, 25, 40, 50, 80, 100]);
       const BW = fr / Q;
       if (kind === 'BW') return { type: 'numeric', q: 'A tuned circuit resonates at **' + E(fr, 'Hz') + '** with a Q of **' + Q + '**. What is its bandwidth?', answer: BW, unit: 'Hz', calc: K`${fr}/${Q}`, hint: '$BW = f_r/Q$.', solution: ['$BW = f_r / Q = ' + TX(fr, 'Hz') + ' / ' + Q + '$ = **' + E(BW, 'Hz') + '**'] };
-      if (kind === 'Q') return { type: 'numeric', q: 'A resonance curve peaks at **' + E(fr, 'Hz') + '** and its half-power points are **' + E(BW, 'Hz') + '** apart. What is the Q?', answer: Q, calc: K`${fr}/${R3(BW)}`, hint: '$Q = f_r / BW$.', solution: ['$Q = f_r / BW = ' + TX(fr, 'Hz') + ' / ' + TX(BW, 'Hz') + '$ = **' + Q + '**'] };
+      if (kind === 'Q') return { type: 'numeric', q: 'A resonance curve peaks at **' + E(fr, 'Hz') + '** and its half-power points are **' + E(BW, 'Hz') + '** apart. What is the Q?', answer: Q, calc: K`${fr}/${R3(BW)}`, hint: '$Q = f_r / BW$.', solution: ['$Q = f_r / BW = ' + TX(fr, 'Hz') + ' / ' + TX(R3(BW), 'Hz') + '$ = **' + N(fr / R3(BW), 3) + '**'] };
       if (kind === 'f2') return { type: 'numeric', q: 'A circuit resonates at **' + E(fr, 'Hz') + '** with Q = **' + Q + '**. Estimate its upper half-power frequency $f_2$.', answer: fr + BW / 2, unit: 'Hz', tolerance: 0.01, calc: [{ expr: K`${fr}/${Q}`, label: '$BW = f_r/Q$' }, { expr: K`${fr}+Ans/2`, label: '$f_2 \\approx f_r + BW/2$' }], hint: 'For a reasonably high Q the half-power points sit at about $f_r \\pm BW/2$.', solution: ['$BW = f_r/Q = ' + TX(BW, 'Hz') + '$', '$f_2 \\approx f_r + BW/2$ = **' + E(fr + BW / 2, 'Hz', 4) + '**'] };
       const L = pickSeries(rng, E6, -4, -1);
       const C = pickSeries(rng, E6, -9, -6);
@@ -464,7 +479,7 @@
       if (kind === 'db2v') {
         const db = rng.pick([-40, -30, -26, -20, -12, -10, -6, -3, 3, 6, 10, 14, 20, 34, 40]);
         const r = Math.pow(10, db / 20);
-        return { type: 'numeric', q: 'A filter’s response is **' + N(db) + ' dB** at some frequency. What fraction (or multiple) of the input voltage appears at the output?', answer: r, tolerance: 0.01, calc: 'pow10(' + db + '/20)', hint: 'Undo the log: $V_{out}/V_{in} = 10^{G/20}$.', solution: ['$V_{out}/V_{in} = 10^{' + N(db) + '/20}$ = **' + N(r, 3) + '**'] };
+        return { type: 'numeric', q: (db > 0 ? 'An amplifier’s voltage gain is **' + N(db) + ' dB**. How many times larger than the input voltage is the output voltage?' : 'A filter’s response is **' + N(db) + ' dB** at some frequency. What fraction of the input voltage appears at the output?'), answer: r, tolerance: 0.01, calc: 'pow10(' + db + '/20)', hint: 'Undo the log: $V_{out}/V_{in} = 10^{G/20}$.', solution: ['$V_{out}/V_{in} = 10^{' + N(db) + '/20}$ = **' + N(r, 3) + '**'] };
       }
       const toDbm = rng.bool();
       if (toDbm) {
@@ -529,7 +544,9 @@
       const C = pickSeries(rng, E6, -9, -6);
       const fc = 1 / (TAU * R * C);
       const lp = rng.bool();
-      const f = round2(fc * rng.pick([0.1, 0.2, 0.5, 2, 3, 5, 10, 20, 50]));
+      const kind = rng.pick(['vout', 'db', 'phase']);
+      // a gain in dB is only worth asking where the filter is doing something: deep in the pass band it is 0.00 dB
+      const f = round2(fc * rng.pick(kind !== 'db' ? [0.1, 0.2, 0.5, 2, 3, 5, 10, 20, 50] : lp ? [0.5, 2, 3, 5, 10, 20, 50] : [0.1, 0.2, 0.5, 2, 3]));
       const x = f / fc;
       const g = lp ? 1 / Math.sqrt(1 + x * x) : x / Math.sqrt(1 + x * x);
       const ph = lp ? -Math.atan(x) / RAD : 90 - Math.atan(x) / RAD;
@@ -538,7 +555,6 @@
       const setup = 'An RC ' + name + ' filter has R = **' + E(R, 'Ω') + '** and C = **' + E(C, 'F') + '**. The input is **' + vin + ' V rms at ' + E(f, 'Hz') + '**.';
       const s1 = '$f_c = 1/(2\\pi R C) = ' + TX(fc, 'Hz') + '$, so $f/f_c = ' + N(x, 4) + '$';
       const s2 = lp ? '$V_{out}/V_{in} = \\frac{1}{\\sqrt{1 + (f/f_c)^2}} = ' + N(g, 4) + '$' : '$V_{out}/V_{in} = \\frac{f/f_c}{\\sqrt{1 + (f/f_c)^2}} = ' + N(g, 4) + '$';
-      const kind = rng.pick(['vout', 'db', 'phase']);
       const kfc = { expr: K`1/(2*pi*${R}*${C})`, label: '$f_c = 1/(2\\pi R C)$ (Hz)', unit: 'Hz' };
       const kx = { expr: K`${f}/Ans`, label: '$f/f_c$', store: 'A' };
       const kg = { expr: lp ? '1/sqrt(1+A^2)' : 'A/sqrt(1+A^2)', label: lp ? '$V_{out}/V_{in} = 1/\\sqrt{1 + (f/f_c)^2}$' : '$V_{out}/V_{in} = (f/f_c)/\\sqrt{1 + (f/f_c)^2}$' };
@@ -602,7 +618,7 @@
       const hi = Number((T * rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.6, 0.75, 0.8])).toFixed(2));
       if (kind === 'duty') return { type: 'numeric', q: 'A pulse wave is high for **' + hi + ' divisions** and one period spans **' + T + ' divisions**. What is its duty cycle in percent?', answer: (100 * hi) / T, unit: '%', tolerance: 0.01, calc: K`${hi}/${T}*100`, hint: 'Duty cycle = high time / period × 100 %.', solution: ['Duty cycle $= ' + hi + '/' + T + ' \\times 100\\,\\%$ = **' + N((100 * hi) / T, 3) + ' %**'] };
       const tdiv = rng.pick([1e-6, 10e-6, 50e-6, 0.1e-3, 0.5e-3, 1e-3]);
-      return { type: 'numeric', q: 'At **' + E(tdiv, 's') + '/div**, a pulse wave is high for **' + hi + ' divisions** of a **' + T + '-division** period. How long is each pulse?', answer: hi * tdiv, unit: 's', calc: K`${hi}*${tdiv}`, hint: 'Time = divisions × time/div.', solution: ['$t_{high} = ' + hi + ' \\times ' + TX(tdiv, 's') + '$ = **' + E(hi * tdiv, 's') + '**', 'The duty cycle is ' + N((100 * hi) / T, 3) + ' % and the frequency ' + E(1 / (T * tdiv), 'Hz') + '.'] };
+      return { type: 'numeric', q: 'At **' + E(tdiv, 's') + '/div**, a pulse wave is high for **' + hi + ' divisions** of a period that spans **' + T + ' divisions**. How long is each pulse?', answer: hi * tdiv, unit: 's', calc: K`${hi}*${tdiv}`, hint: 'Time = divisions × time/div.', solution: ['$t_{high} = ' + hi + ' \\times ' + TX(tdiv, 's') + '$ = **' + E(hi * tdiv, 's') + '**', 'The duty cycle is ' + N((100 * hi) / T, 3) + ' % and the frequency ' + E(1 / (T * tdiv), 'Hz') + '.'] };
     },
   });
 })();

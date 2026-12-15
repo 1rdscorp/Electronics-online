@@ -49,10 +49,13 @@
         const Vs = K.cx(V, 0);
         if (mode === 'series') {
           const Z = K.add(K.cx(R, 0), ZL);
-          const I = K.div(Vs, Z);
+          // the shared current is the reference phasor (0°), as in the lesson: V_R lies along it, V_L leads it
+          // and V_S sits θ ahead. The phasors and the waveforms both take their phase from these angles,
+          // so each phasor tip stays level with its dot on the waves.
+          const I = K.cx(V / (K.abs(Z) || 1e-12), 0);
           const VR = K.scale(I, R);
           const VL = K.mul(I, ZL);
-          return { XL, Z, I, VR, VL, Vs, IR: I, IL: I, IT: I, theta: K.arg(Z) };
+          return { XL, Z, I, VR, VL, Vs: K.mul(I, Z), IR: I, IL: I, IT: I, theta: K.arg(Z) };
         }
         const IR = K.div(Vs, K.cx(R, 0));
         const IL = K.div(Vs, ZL);
@@ -102,8 +105,11 @@
         const Ic = K.abs(m.IL);
         const acR = { ohms: R, vac: K.abs(m.VR), iac: K.abs(m.IR) };
         D.acSource(g, xs, midY - sr - 2, xs, midY + sr + 2, { r: sr, vac: V, iac: K.abs(m.IT) });
-        D.label(g, V + ' V rms', xs + sr + 7, midY - 8, { size: 11, mono: true, color: T.accent, bold: true });
-        D.label(g, ctx.fmt(f, 'Hz'), xs + sr + 7, midY + 8, { size: 11, mono: true, color: T.muted });
+        // in parallel the resistor's own labels sit just right of the source, so the source's go above and below it
+        const slx = mode === 'series' ? xs + sr + 7 : xs + 8;
+        const sly = mode === 'series' ? 8 : sr + 13;
+        D.label(g, V + ' V rms', slx, midY - sly, { size: 11, mono: true, color: T.accent, bold: true });
+        D.label(g, ctx.fmt(f, 'Hz'), slx, midY + sly, { size: 11, mono: true, color: T.muted });
         const coil = (x, y1, y2) => {
           // the inductor, with its winding resistance r drawn inside a dashed "real coil" box
           if (rs > 0) {
@@ -140,7 +146,8 @@
           const vr = inst(m.VR, ph);
           const vl = inst(m.VL, ph);
           K.tag(g, 'v_R = ' + K.num(vr, 2) + ' V', (xR1 + xL) / 2, yT + 22, { align: 'center', color: T.analog, mono: true, size: 11 });
-          K.tag(g, 'v_L = ' + K.num(vl, 2) + ' V', Math.min(xL + 24, b.x + b.w - 8), yB - 18, { align: xL + 24 + 90 > b.x + b.w ? 'right' : 'left', color: T.field, mono: true, size: 11 });
+          // inside the loop, clear of the coil's wire (to the right of the coil there is no room for it)
+          K.tag(g, (rs > 0 ? 'v_{coil} = ' : 'v_L = ') + K.num(vl, 2) + ' V', xL - 22, yB - 18, { align: 'right', color: T.field, mono: true, size: 11 });
           const loopPath = [[xs, midY - sr - 2], [xs, yT], [xL, yT], [xL, yB], [xs, yB], [xs, midY + sr + 2]];
           D.flow(g, loopPath, flow.a, { spacing: 22, r: 3 });
           K.tag(g, 'i = ' + ctx.fmt(inst(m.I, ph), 'A'), xs + 8, yB + 14, { color: T.muted, mono: true, size: 11 });
@@ -184,7 +191,7 @@
           return {
             parts: [
               { z: m.VR, col: ctx.theme().analog, name: 'V_R' },
-              { z: m.VL, col: ctx.theme().field, name: rs > 0 ? 'V_coil' : 'V_L' },
+              { z: m.VL, col: ctx.theme().field, name: rs > 0 ? 'V_{coil}' : 'V_L' },
             ],
             total: { z: m.Vs, col: ctx.theme().accent, name: 'V_S' },
             ref: { z: m.I, col: ctx.theme().muted, name: 'I' },
@@ -343,7 +350,7 @@
         const leg = [[q.total.name, q.total.col], [q.parts[0].name, q.parts[0].col], [q.parts[1].name, q.parts[1].col], [q.ref.name + ' (scaled)', T.muted]];
         g.save();
         g.font = '600 11px ' + T.font;
-        const lw = leg.reduce((a, l) => a + g.measureText(l[0].replace(/_/g, '')).width + 12, 0);
+        const lw = leg.reduce((a, l) => a + g.measureText(l[0].replace(/[_{}]/g, '')).width + 12, 0);
         g.restore();
         const top = lw + 150 < b.w;
         let lx = top ? b.x + b.w - 10 - lw + 12 : b.x + 10;
@@ -379,7 +386,8 @@
           roA.set(ctx.fmt(K.abs(m.IR), 'A'));
           roB.set(ctx.fmt(K.abs(m.IL), 'A'));
         }
-        roTh.set(K.ang(m.theta));
+        // θ as the lesson defines it: V_S ahead of I in series (positive), I_T behind V in parallel (negative)
+        roTh.set(K.ang(mode === 'series' ? m.theta : -m.theta));
         roQ.set(rs > 0 ? K.num(m.XL / rs, 3) : '∞ (ideal)');
       }
 
@@ -419,21 +427,22 @@
       /* ------------------------------------------------------------ controls */
       ctx.playbar(loop, { reset: () => { ph = 0; } });
       const segMode = ctx.segmented({ label: 'Circuit', options: [['series', 'Series'], ['parallel', 'Parallel']], value: mode, onChange: (x) => { mode = x; changed(); } });
-      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; changed(); } });
-      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(LS[k], 'H'), onInput: (k) => { L = LS[k]; changed(); } });
-      const sF = ctx.slider({ label: 'Frequency f', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(FS[k], 'Hz'), onInput: (k) => { f = FS[k]; changed(); } });
-      const sW = ctx.slider({ label: 'Coil resistance r', min: 0, max: RW.length - 1, step: 1, value: Math.max(0, RW.indexOf(rs)), fmt: (k) => (RW[k] ? EL.util.ohm(RW[k]) : '0 (ideal)'), onInput: (k) => { rs = RW[k]; changed(); } });
+      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(K.listVal(RS, k, R)), onInput: (k) => { R = RS[k]; changed(); } });
+      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(K.listVal(LS, k, L), 'H'), onInput: (k) => { L = LS[k]; changed(); } });
+      const sF = ctx.slider({ label: 'Frequency f', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(K.listVal(FS, k, f), 'Hz'), onInput: (k) => { f = FS[k]; changed(); } });
+      const sW = ctx.slider({ label: 'Coil resistance r', min: 0, max: RW.length - 1, step: 1, value: rs > 0 ? K.nearestIndex(RW, rs) : 0, fmt: (k) => (RW[k] ? EL.util.ohm(K.listVal(RW, k, rs)) : '0 (ideal)'), onInput: (k) => { rs = RW[k]; changed(); } });
       const tRot = ctx.toggle({ label: 'Rotate phasors', value: rotate, onChange: (x) => { rotate = x; loop.redraw(); } });
       const roXL = ctx.readout('$X_L$', { color: 'var(--c-field)' });
       const roZ = ctx.readout('Impedance Z', { color: 'var(--c-accent)' });
       const roI = ctx.readout('Current (total, rms)');
       const roA = ctx.readout(mode === 'series' ? '$V_R$' : '$I_R$', { color: 'var(--c-analog)' });
       const roB = ctx.readout(mode === 'series' ? '$V_L$' : '$I_L$', { color: 'var(--c-field)' });
-      const roTh = ctx.readout('Phase angle θ');
+      const roTh = ctx.readout(mode === 'series' ? 'θ of $V_S$ relative to I' : 'θ of $I_T$ relative to V');
       const roQ = ctx.readout('Coil Q');
       function relabel() {
         roA.firstChild.innerHTML = EL.inline(mode === 'series' ? '$V_R$' : '$I_R$');
         roB.firstChild.innerHTML = EL.inline(mode === 'series' ? (rs > 0 ? '$V_{coil}$' : '$V_L$') : '$I_L$');
+        roTh.label(mode === 'series' ? 'θ of $V_S$ relative to I' : 'θ of $I_T$ relative to V');
       }
       function changed() {
         relabel();
@@ -459,7 +468,7 @@
           if (p.R != null) { R = Number(p.R); sR.set(K.nearestIndex(RS, R)); }
           if (p.L != null) { L = Number(p.L); sL.set(K.nearestIndex(LS, L)); }
           if (p.f != null) { f = Number(p.f); sF.set(K.nearestIndex(FS, f)); }
-          if (p.rs != null) { rs = Number(p.rs); const k = RW.indexOf(rs); sW.set(k < 0 ? 0 : k); }
+          if (p.rs != null) { rs = Math.max(0, Number(p.rs)); sW.set(rs > 0 ? K.nearestIndex(RW, rs) : 0); }
           if (p.rotate != null) { rotate = !!p.rotate; tRot.input.checked = rotate; }
           changed();
         },

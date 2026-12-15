@@ -295,7 +295,7 @@
       {
         type: 'text',
         md:
-          '[[Input coupling|DC coupling]] shows the true voltage, steady part and all. **AC coupling** puts a capacitor in series with the input so only the changing part is shown, centred on the screen. That matters when a small AC signal rides on a large DC level — the classic case being the ripple on a power supply. At 5 V/div the ripple on a 15 V supply is a slightly thickened line; at 0.1 V/div with DC coupling the trace is 150 divisions off the top of the screen. With AC coupling you can use 0.1 V/div and see the ripple clearly. The price: AC coupling is a high-pass filter (cutoff a few hertz), so it hides DC levels and distorts very slow signals.',
+          '[[Input coupling|DC coupling]] shows the true voltage, steady part and all. **AC coupling** puts a capacitor in series with the input so only the changing part is shown, centred on the screen. That matters when a small AC signal rides on a large DC level — the classic case being the ripple on a power supply. At 5 V/div the ripple on a 15 V supply is a slightly thickened line; at 0.1 V/div with DC coupling the trace would sit 150 divisions above the ground line, far off the top of the screen. With AC coupling you can use 0.1 V/div and see the ripple clearly. The price: AC coupling is a high-pass filter (cutoff a few hertz), so it hides DC levels and distorts very slow signals.',
       },
       { type: 'text', md: '## Probes: ×1, ×10 and compensation' },
       {

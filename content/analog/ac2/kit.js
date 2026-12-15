@@ -71,6 +71,9 @@
   K.seq125 = A.seq125;
   K.eseries = A.eseries;
   K.nearestIndex = A.nearestIndex;
+  /** Value to print beside a stepped slider at position k: the list value, unless the sim was handed an
+   *  in-between value (say 50 mH from a lesson) that still sits at this position — then that exact value. */
+  K.listVal = (list, k, cur) => (cur > 0 && K.nearestIndex(list, cur) === k ? cur : list[k]);
   K.alpha = A.alpha;
   K.panel = A.panel;
   K.tag = A.tag;

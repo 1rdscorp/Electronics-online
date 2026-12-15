@@ -279,7 +279,7 @@
           { title: 'Capacitor discharges through the coil', md: 'Current builds up, slowly at first because of the coil’s back-emf. The energy moves into the magnetic field.' },
           { title: 'Field at its maximum', md: 'The capacitor is empty and the current is at its peak; all the energy is now magnetic.' },
           { title: 'Field collapses', md: 'The coil keeps the current flowing and charges the capacitor the other way round.' },
-          { title: 'Repeat, losing a little each time', md: 'The process reverses, once per cycle. Resistance turns a little energy into heat on every swing; the source tops it up — or, if the source is removed, the oscillation dies away.' },
+          { title: 'Repeat, losing a little each time', md: 'The capacitor then discharges back through the coil in the opposite direction; the two swings together make one cycle. Resistance turns a little energy into heat on every swing; the source tops it up — or, if the source is removed, the oscillation dies away.' },
         ],
       },
       {

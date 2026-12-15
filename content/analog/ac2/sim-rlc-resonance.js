@@ -449,10 +449,10 @@
       ctx.playbar(loop, { reset: () => { ph = 0; } });
       const segMode = ctx.segmented({ label: 'Circuit', options: [['series', 'Series RLC'], ['parallel', 'Parallel tank']], value: mode, onChange: (x) => { mode = x; changed(); } });
       const sF = ctx.slider({ label: 'Frequency f', min: 0, max: NPOS, step: 1, value: K.logPos(f, FMIN, FMAX, NPOS), fmt: (p) => ctx.fmt(K.logPos(f, FMIN, FMAX, NPOS) === p ? f : K.logVal(p, FMIN, FMAX, NPOS), 'Hz', { digits: 4 }), onInput: (p) => { f = K.logVal(p, FMIN, FMAX, NPOS); changed(); } });
-      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; changed(); } });
-      const sW = ctx.slider({ label: 'Coil resistance r', min: 0, max: RW.length - 1, step: 1, value: K.nearestIndex(RW, rs), fmt: (k) => EL.util.ohm(RW[k]), onInput: (k) => { rs = RW[k]; changed(); } });
-      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(LS[k], 'H'), onInput: (k) => { L = LS[k]; changed(); } });
-      const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(CS[k], 'F'), onInput: (k) => { C = CS[k]; changed(); } });
+      const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(K.listVal(RS, k, R)), onInput: (k) => { R = RS[k]; changed(); } });
+      const sW = ctx.slider({ label: 'Coil resistance r', min: 0, max: RW.length - 1, step: 1, value: K.nearestIndex(RW, rs), fmt: (k) => EL.util.ohm(K.listVal(RW, k, rs)), onInput: (k) => { rs = RW[k]; changed(); } });
+      const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(K.listVal(LS, k, L), 'H'), onInput: (k) => { L = LS[k]; changed(); } });
+      const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(K.listVal(CS, k, C), 'F'), onInput: (k) => { C = CS[k]; changed(); } });
       const tLog = ctx.toggle({ label: 'Wide log view', value: logView, onChange: (x) => { logView = x; loop.redraw(); } });
       const roF = ctx.readout('Frequency');
       const roXL = ctx.readout('$X_L$', { color: 'var(--c-field)' });
