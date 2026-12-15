@@ -93,6 +93,9 @@
       { book: 'floyd', where: 'Chapter 19, section 1 (Comparators: zero-level detection, nonzero-level detection, effects of input noise, hysteresis, output bounding)' },
       { book: 'terrell', where: 'Chapter 3, Comparators (3.1 fundamentals, 3.2 zero-crossing detector, 3.3–3.4 hysteresis, 3.5 window comparator, 3.6 output limiting, 3.8 nonideal behaviour)' },
       { book: 'grob', where: 'Chapter 33, section 33-4 (popular op-amp circuits)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.5 Positive Feedback, 8.12 Comparators to 8.16 Voltage-Level Indicator)' },
+      { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-3 Schmitt Trigger ICs)' },
+      { book: 'maini', where: 'Chapter 4, Logic Gates and Related Devices (4.8 Schmitt Gates)' },
     ],
     tags: ['comparator', 'Schmitt trigger', 'hysteresis', 'positive feedback', 'trip point', 'window comparator', 'open collector', 'zero-crossing detector'],
     blocks: [

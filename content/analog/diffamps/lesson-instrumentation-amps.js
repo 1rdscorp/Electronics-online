@@ -143,6 +143,7 @@
       { book: 'terrell', where: 'Chapter 11, sections 11.2–11.6 (instrumentation amplifiers, log and antilog amplifiers, multipliers, single-supply operation)' },
       { book: 'terrell', where: 'Chapter 9, section 9.4, and chapter 7, sections 7.1–7.2 (ideal diode and precision rectifiers)' },
       { book: 'grob', where: 'Chapter 33, section 33-4 (op-amp applications)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.17 Instrumentation Amplifiers, 8.18 Applications)' },
     ],
     tags: ['instrumentation amplifier', 'in-amp', 'bridge', 'log amplifier', 'antilog', 'multiplier', 'precision rectifier', 'single supply'],
     blocks: [

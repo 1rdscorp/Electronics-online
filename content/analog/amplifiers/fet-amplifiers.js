@@ -79,6 +79,7 @@
     references: [
       { book: 'grob', where: 'Chapter 30, sections 30-3 JFET Amplifiers, 30-5 MOSFET Biasing Techniques and 30-6 Handling MOSFETs' },
       { book: 'floyd', where: 'Chapter 17, sections 17-5 DC Operation of FETs and 17-6 FET Amplifiers' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.3 and 4.3.4: JFET and MOSFET amplifiers)' },
     ],
     tags: ['fet', 'jfet', 'mosfet', 'transconductance', 'common source', 'source follower', 'common gate'],
     blocks: [

@@ -46,6 +46,7 @@
       { book: 'grob', where: 'Chapter 33, Operational Amplifiers (sections 33-1 to 33-3)' },
       { book: 'floyd', where: 'Chapter 18, The Operational Amplifier (sections 18-1 to 18-4); Chapter 19, section 19-1 Comparators' },
       { book: 'terrell', where: 'Chapter 1, Overview, ideal and practical op amps (1.1–1.4); Chapter 3, Voltage Comparators (3.1–3.2)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.1 Operational Amplifier Water Analogy to 8.4 Negative Feedback)' },
     ],
     tags: ['op-amp', 'open-loop gain', 'comparator', 'negative feedback', 'virtual short'],
     blocks: [

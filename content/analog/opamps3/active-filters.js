@@ -135,6 +135,7 @@
       { book: 'floyd', where: 'Chapter 19, section 19-5 Active Filters (low-pass, high-pass and band-pass responses)' },
       { book: 'terrell', where: 'Chapter 5, Active Filters: 5.1 fundamentals, 5.2 low-pass, 5.3 high-pass, 5.4 band-pass, 5.5 band-reject' },
       { book: 'grob', where: 'Chapter 26, Filters (passive filter types, decibels and response curves, the background for this lesson)' },
+      { book: 'scherz', where: 'Chapter 9, Filters (9.8 Active Filter Design, 9.9 Integrated Filter Circuits)' },
     ],
     tags: ['active filter', 'sallen-key', 'butterworth', 'chebyshev', 'bessel', 'band-pass', 'notch', 'roll-off', 'op-amp'],
     blocks: [

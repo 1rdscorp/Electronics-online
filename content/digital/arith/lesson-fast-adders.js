@@ -164,6 +164,8 @@
       { book: 'brown', where: 'Chapter 3, sections 3.4 Fast Adders (3.4.1 Carry-Lookahead Adder, including hierarchical lookahead) and 3.6 Multiplication (3.6.1 Array Multiplier for Unsigned Numbers, 3.6.2 Multiplication of Signed Numbers); Chapter 7, section 7.4 Shift-and-Add Multiplier' },
       { book: 'mano', where: 'Chapter 3, section 3-9 Binary Adders (half adder, full adder, ripple-carry adder) and section 3-12 Other Arithmetic Functions (multiplication by constants); Chapter 1, section 1-4 Arithmetic Operations (binary multiplication)' },
       { book: 'hwang', where: 'Chapter 4, sections 4.2.2 Ripple-carry Adder, 4.2.3 Carry-lookahead Adder and 4.13 Multiplier' },
+      { book: 'maini', where: 'Chapter 7, Arithmetic Circuits (7.6 Carry Propagation–Look-Ahead Carry Generator, 7.8 Multipliers)' },
+      { book: 'sarkar', where: 'Chapter 6, Application (6.5 Carry Look Ahead Adder)' },
     ],
     tags: ['carry lookahead', 'generate', 'propagate', 'fast adder', 'carry-select', 'carry-skip', 'multiplier', 'array multiplier', 'shift and add', 'partial product'],
     blocks: [

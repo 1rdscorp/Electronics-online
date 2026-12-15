@@ -17,6 +17,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 5, Parallel Circuits (sections 5-1 to 5-8)' },
     { book: 'floyd', where: 'Chapter 5, Parallel Circuits (sections 5-1 to 5-5, 5-7 power, 5-8 troubleshooting)' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.12.2 Resistors in Parallel)' },
   ],
   tags: ['parallel', 'resistance', 'KCL', 'conductance', 'troubleshooting'],
   blocks: [

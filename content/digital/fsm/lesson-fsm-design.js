@@ -139,6 +139,8 @@
       { book: 'brown', where: 'Chapter 6, sections 6.1 Basic Design Steps, 6.3 Mealy State Model, 6.5 Serial Adder Example and 6.7 Design of a Counter Using the Sequential Circuit Approach' },
       { book: 'mano', where: 'Chapter 4, sections 4-5 Sequential Circuit Design and 4-6 State-Machine Diagrams and Applications' },
       { book: 'hwang', where: 'Chapter 7, sections 7.4 Synthesis of Sequential Circuits and 7.5 Unused State Encodings and the Encoding of States' },
+      { book: 'kleitz', where: 'Chapter 12, Counter Circuits and VHDL State Machines (12-11 Implementing State Machines in VHDL)' },
+      { book: 'maini', where: 'Chapter 11, Counters and Registers (11.11 Designing Counters with Arbitrary Sequences)' },
     ],
     tags: ['state machine design', 'sequence detector', 'excitation table', 'state assignment', 'JK flip-flop', 'T flip-flop', 'controller'],
     blocks: [

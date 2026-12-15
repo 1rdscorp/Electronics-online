@@ -227,6 +227,7 @@
       { book: 'brown', where: 'Chapter 6, sections 6.3 Mealy State Model and 6.9 Analysis of Synchronous Sequential Circuits' },
       { book: 'mano', where: 'Chapter 4, sections 4-1 Sequential Circuit Definitions and 4-4 Sequential Circuit Analysis' },
       { book: 'hwang', where: 'Chapter 7, sections 7.1 Finite-State-Machine (FSM) Models, 7.2 State Diagrams and 7.3 Analysis of Sequential Circuits' },
+      { book: 'kleitz', where: 'Chapter 12, Counter Circuits and VHDL State Machines (12-1 Analysis of Sequential Circuits, 12-11 Implementing State Machines in VHDL)' },
     ],
     tags: ['state machine', 'FSM', 'Moore machine', 'Mealy machine', 'state diagram', 'state table', 'sequential circuit analysis'],
     blocks: [

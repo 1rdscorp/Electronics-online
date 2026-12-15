@@ -98,6 +98,9 @@
       { book: 'brown', where: 'Chapter 2, section 2.7 NAND and NOR Logic Networks; Chapter 4, section 4.5 Arithmetic Comparison Circuits' },
       { book: 'mano', where: 'Chapter 2, section 2-6 Exclusive-OR Operator and Gates; Chapter 3, section 3-2 Technology Mapping' },
       { book: 'hwang', where: 'Chapter 3, section 3.3 Technology Mapping; Chapter 4, section 4.11 Comparator; Chapter 5, section 5.4.7 CMOS XOR and XNOR Gates' },
+      { book: 'kleitz', where: 'Chapter 5, Boolean Algebra and Reduction Techniques (5-7 The Universal Capability of NAND and NOR Gates, 5-8 AND–OR–INVERT Gates); Chapter 6, Exclusive-OR and Exclusive-NOR Gates (6-1 to 6-4)' },
+      { book: 'maini', where: 'Chapter 4, Logic Gates and Related Devices (4.4 Universal Gates, 4.7 AND-OR-INVERT Gates)' },
+      { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.16 NAND as a Universal Gate to 1.18 AND-OR Logic)' },
     ],
     tags: ['NAND', 'NOR', 'universal gate', 'bubble pushing', 'NAND-NAND', 'NOR-NOR', 'XOR', 'XNOR', 'parity generator', 'equality comparator', 'controlled inverter'],
     blocks: [

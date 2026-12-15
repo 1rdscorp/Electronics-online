@@ -107,6 +107,9 @@
       { book: 'brown', where: 'Chapter 4, sections 4.4 Code Converters and 4.5 Arithmetic Comparison Circuits; Chapter 3, section 3.8 (Example 3.9: a comparator built from a subtractor and its flags)' },
       { book: 'mano', where: 'Chapter 1, section 1-7 Gray Codes; Chapter 3, section 3-1 (Example 3-1, a 4-bit equality comparator) and section 3-7 (Example 3-18, BCD-to-seven-segment decoder)' },
       { book: 'hwang', where: 'Chapter 4, section 4.11 Comparator' },
+      { book: 'kleitz', where: 'Chapter 8, Code Converters, Multiplexers, and Demultiplexers (8-1 Comparators, 8-6 Code Converters)' },
+      { book: 'maini', where: 'Chapter 7, Arithmetic Circuits (7.9 Magnitude Comparator)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.3 Encoders and Code Converters, 12.3.6 Comparators and Magnitude Comparator ICs)' },
     ],
     tags: ['comparator', 'magnitude comparator', 'equality', 'XNOR', 'cascading', 'code converter', 'Gray code', 'BCD', '74HC85'],
     blocks: [

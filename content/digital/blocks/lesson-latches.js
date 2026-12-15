@@ -54,6 +54,10 @@
       { book: 'mano', where: 'Chapter 4, sections 4-1 Sequential Circuit Definitions and 4-2 Latches' },
       { book: 'hwang', where: 'Chapter 6, sections 6.1 Bistable Element, 6.2 SR Latch, 6.3 SR Latch with Enable, 6.4 D Latch and 6.5 D Latch with Enable' },
       { book: 'merrick', where: 'Chapter 4, Combinational Logic vs. Sequential Logic and The Dangers of Latches; Chapter 5, Project #4: Debouncing a Switch' },
+      { book: 'kleitz', where: 'Chapter 10, Flip-Flops and Registers (10-1 S-R Flip-Flop to 10-4 D Latch)' },
+      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.3 R-S Flip-Flop)' },
+      { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.3 Flip-Flop, 2.4 Different Types of Flip-Flops: the S–R flip-flop)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.6.1 SR Flip-Flops, 12.6.2 SR Flip-Flop ICs)' },
     ],
     tags: ['latch', 'SR latch', 'D latch', 'feedback', 'memory', 'bistable', 'debouncing'],
     blocks: [

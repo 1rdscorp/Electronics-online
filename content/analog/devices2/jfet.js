@@ -116,6 +116,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 17, section 17-5 DC Operation of FETs (JFET characteristics, self-bias, voltage-divider bias)' },
       { book: 'grob', where: 'Chapter 30, sections 30-1 JFETs and Their Characteristics and 30-2 JFET Biasing Techniques' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.3 Junction Field-Effect Transistors)' },
     ],
     tags: ['JFET', 'FET', 'pinch-off', 'IDSS', 'VGS(off)', 'self-bias', 'square law'],
     blocks: [

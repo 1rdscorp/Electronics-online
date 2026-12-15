@@ -148,6 +148,10 @@
       { book: 'mano', where: 'Chapter 5, section 5-2 Programmable Implementation Technologies (read-only memory, PLA, PAL devices, field-programmable gate array)' },
       { book: 'hwang', where: 'Chapter 5, sections 5.7 Using PLAs to Implement a Function, 5.8 Using PALs to Implement a Function, 5.9 Complex Programmable Logic Device (CPLD) and 5.10 Field Programmable Gate Array (FPGA)' },
       { book: 'merrick', where: 'Chapter 1, Meet the FPGA (FPGAs vs. microcontrollers vs. ASICs); Chapter 3, Boolean Algebra and the Look-Up Table; Chapter 7, Synthesis, Place and Route, and Crossing Clock Domains; Chapter 9, Useful FPGA Primitives (block RAM, DSP blocks)' },
+      { book: 'kleitz', where: 'Chapter 4, Programmable Logic Devices: CPLDs and FPGAs with VHDL Design (4-1 PLD Design Flow, 4-2 PLD Architecture, 4-5 FPGA Applications)' },
+      { book: 'maini', where: 'Chapter 9, Programmable Logic Devices (9.1 to 9.10)' },
+      { book: 'sarkar', where: 'Chapter 6, Application (6.15 Programmable Logic Array)' },
+      { book: 'scherz', where: 'Chapter 14, Programmable Logic (14.1 Programmable Logic, 14.2 FPGAs)' },
     ],
     tags: ['programmable logic', 'PLA', 'PAL', 'GAL', 'CPLD', 'macrocell', 'FPGA', 'LUT', 'CLB', 'bitstream', 'synthesis', 'place and route', 'ASIC'],
     blocks: [

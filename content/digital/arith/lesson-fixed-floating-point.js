@@ -86,6 +86,7 @@
     references: [
       { book: 'brown', where: 'Chapter 3, section 3.7 Other Number Representations: 3.7.1 Fixed-Point Numbers and 3.7.2 Floating-Point Numbers (IEEE 754 single and double precision)' },
       { book: 'mano', where: 'Chapter 1, section 1-4 Arithmetic Operations (conversion of fractions between bases); Chapter 9, section 9-7 Floating-Point Computations (arithmetic operations, biased exponent, standard operand format)' },
+      { book: 'maini', where: 'Chapter 1, Number Systems (1.17 Floating-Point Numbers); Chapter 3, Digital Arithmetic (3.7 Floating-Point Arithmetic)' },
     ],
     tags: ['fixed point', 'Q format', 'floating point', 'IEEE 754', 'mantissa', 'significand', 'exponent bias', 'subnormal', 'NaN', 'ULP', 'rounding', 'saturation'],
     blocks: [

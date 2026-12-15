@@ -35,6 +35,7 @@
     references: [
       { book: 'grob', where: 'Chapter 3, Ohm’s Law (3–1 to 3–6 and 3–12 open-circuit and short-circuit troubles)' },
       { book: 'floyd', where: 'Chapter 3, Ohm’s Law, Energy, and Power (3–1 Ohm’s law, 3–2 application of Ohm’s law, 3–8 troubleshooting)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.12 Ohm’s Law and Resistors, 2.16 Open and Short Circuits)' },
     ],
     tags: ['Ohm’s law', 'V-I graph', 'linear', 'open circuit', 'short circuit'],
     blocks: [

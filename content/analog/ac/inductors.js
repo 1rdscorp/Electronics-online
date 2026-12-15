@@ -20,6 +20,7 @@
     references: [
       { book: 'grob', where: 'Chapter 19, Inductance; Chapter 20, Inductive Reactance; Chapter 22, sections 22-2 and 22-3 (L/R time constant, high voltage when an RL circuit is opened)' },
       { book: 'floyd', where: 'Chapter 11, Inductors (sections 11-1 to 11-5)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.24.3 Self-Inductance to 2.24.12 Voltage Spikes Due to Switching, 2.24.16 Inductors in Series and Parallel); Chapter 3, Basic Electronic Circuit Components (3.7 Inductors)' },
     ],
     tags: ['inductor', 'inductance', 'henry', 'lenz', 'back emf', 'time constant', 'reactance', 'flyback'],
     blocks: [

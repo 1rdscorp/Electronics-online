@@ -132,6 +132,8 @@
     references: [
       { book: 'mano', where: 'Chapter 9, sections 9-1 to 9-6 (operand addressing, addressing modes, instruction set architectures, data-transfer and data-manipulation instructions) and 9-8 (program control instructions)' },
       { book: 'hwang', where: 'Chapter 12, the instruction set of a general-purpose microprocessor and its encoding' },
+      { book: 'kleitz', where: 'Chapter 17, Microprocessor Fundamentals (17-6 Writing Assembly Language and Machine Language Programs); Chapter 18, The 8051 Microcontroller (18-4 The 8051 Instruction Set)' },
+      { book: 'maini', where: 'Chapter 13, Microprocessors (13.4 Basic Microprocessor Instructions, 13.5 Addressing Modes, 13.7 Programming Microprocessors)' },
     ],
     tags: ['instruction set', 'ISA', 'addressing mode', 'effective address', 'assembly language', 'assembler', 'machine code', 'stack', 'subroutine', 'conditional branch', 'flags', 'EO-8'],
     blocks: [

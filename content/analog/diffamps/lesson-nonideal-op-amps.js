@@ -151,6 +151,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 18, sections 18-3 (op-amp data-sheet parameters) and 18-6 (open-loop and closed-loop frequency response)' },
       { book: 'terrell', where: 'Chapter 10, sections 10.1 (DC limitations: offset and bias currents) and 10.2 (AC limitations: bandwidth and slew rate)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.6 Real Kinds of Op Amps to 8.11 Frequency Compensation)' },
     ],
     tags: ['offset voltage', 'bias current', 'noise gain', 'gain-bandwidth product', 'slew rate', 'full-power bandwidth', 'CMRR', 'PSRR', 'rail-to-rail'],
     blocks: [

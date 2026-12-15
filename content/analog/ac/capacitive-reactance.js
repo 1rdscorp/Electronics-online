@@ -52,6 +52,7 @@
     references: [
       { book: 'grob', where: 'Chapter 17, Capacitive Reactance, and Chapter 18, Capacitive Circuits' },
       { book: 'floyd', where: 'Chapter 9, section 9-6 (Capacitors in AC circuits), and Chapter 10, RC Circuits (sections 10-1 to 10-3)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.23.12 Alternating Current in a Capacitor to 2.23.14 Capacitive Divider); Chapter 3, Basic Electronic Circuit Components (3.6.9 Capacitor Applications)' },
     ],
     tags: ['reactance', 'capacitive reactance', 'impedance', 'phase', 'coupling', 'bypass', 'ac'],
     blocks: [

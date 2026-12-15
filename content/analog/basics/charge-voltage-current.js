@@ -70,6 +70,7 @@
     references: [
       { book: 'grob', where: 'Chapter 1, Electricity (1–1 to 1–10: charge, the coulomb, the volt, current, the closed circuit, direction of current, DC and AC)' },
       { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–1 to 2–4 and 2–6)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.2 Electric Current, 2.3 Voltage, 2.4 A Microscopic View of Conduction)' },
     ],
     tags: ['charge', 'voltage', 'current', 'electron', 'coulomb', 'DC', 'AC'],
     blocks: [

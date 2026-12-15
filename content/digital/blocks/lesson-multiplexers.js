@@ -65,6 +65,10 @@
       { book: 'mano', where: 'Chapter 3, section 3-7 Selecting (multiplexers and their use to implement functions)' },
       { book: 'hwang', where: 'Chapter 4, section 4.9 Multiplexer' },
       { book: 'merrick', where: 'Chapter 6, Multiplexers and Demultiplexers (implementing a mux and a demux in Verilog and VHDL)' },
+      { book: 'kleitz', where: 'Chapter 8, Code Converters, Multiplexers, and Demultiplexers (8-7 Multiplexers, 8-8 Demultiplexers)' },
+      { book: 'maini', where: 'Chapter 8, Multiplexers and Demultiplexers (8.1 Multiplexer, 8.3 Demultiplexers and Decoders)' },
+      { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.29 Multiplexer Design Procedure and Applications, 1.30 Demultiplexers and Their Applications)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.1 Multiplexers (Data Selectors), 12.3.2 Demultiplexers (Data Distributors) and Decoders)' },
     ],
     tags: ['multiplexer', 'mux', 'demultiplexer', 'select lines', 'data selector', 'bus'],
     blocks: [

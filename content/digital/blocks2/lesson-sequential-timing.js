@@ -143,6 +143,9 @@
       { book: 'brown', where: 'Chapter 5, section 5.15 Timing Analysis of Flip-flop Circuits (5.15.1 Timing Analysis with Clock Skew); Chapter 7, section 7.8 Clock Synchronization and Timing Issues (7.8.1 Clock Distribution, 7.8.2 Flip-Flop Timing Parameters, 7.8.3 Asynchronous Inputs to Flip-Flops, 7.8.4 Switch Debouncing)' },
       { book: 'mano', where: 'Chapter 4, sections 4-9 Flip-Flop Timing, 4-10 Sequential Circuit Timing, 4-11 Asynchronous Interactions and 4-12 Synchronization and Metastability' },
       { book: 'hwang', where: 'Chapter 6, section 6.11 Timing Issues' },
+      { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-1 Flip-Flop Time Parameters, 11-4 Switch Debouncing)' },
+      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.9 Flip-Flop Timing Parameters)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.6.6 Practical Timing Considerations with Flip-Flops)' },
     ],
     tags: ['setup time', 'hold time', 'clock-to-Q', 'slack', 'f_max', 'clock skew', 'metastability', 'MTBF', 'synchronizer', 'debouncing', 'timing analysis'],
     blocks: [

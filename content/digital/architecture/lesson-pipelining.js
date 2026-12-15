@@ -228,6 +228,7 @@
       { book: 'mano', where: 'Section 10-3 (the RISC processor: data hazards and control hazards)' },
       { book: 'mano', where: 'Sections 10-4 and 10-5 (the CISC processor with microprogrammed control; advanced CPU concepts)' },
       { book: 'merrick', where: 'Chapter 7, fixing timing errors by pipelining' },
+      { book: 'maini', where: 'Chapter 13, Microprocessors (13.8 RISC Versus CISC Processors)' },
     ],
     tags: ['pipeline', 'hazard', 'forwarding', 'branch prediction', 'RISC', 'CISC', 'CPI'],
     blocks: [

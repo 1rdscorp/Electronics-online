@@ -17,6 +17,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 3, Ohm’s Law (3–7 to 3–11: electric power, power dissipation in resistance, power formulas, choosing a resistor, electric shock)' },
     { book: 'floyd', where: 'Chapter 3, Ohm’s Law, Energy, and Power (3–3 to 3–6) and Chapter 1 section 1–5, Electrical Safety' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.7 Heat and Power, 2.12.1 Resistor Power Ratings)' },
   ],
   tags: ['power', 'energy', 'watt', 'kilowatt-hour', 'efficiency', 'power rating', 'safety'],
   blocks: [

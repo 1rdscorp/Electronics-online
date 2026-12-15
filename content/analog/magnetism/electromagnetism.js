@@ -109,6 +109,7 @@
     references: [
       { book: 'grob', where: 'Chapter 14, Electromagnetism (sections 14-1 to 14-6)' },
       { book: 'floyd', where: 'Chapter 7, Magnetism and Electromagnetism (sections 7-2, Electromagnetism, and 7-4, Magnetic Hysteresis)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.24.1 Electromagnetism, 2.24.8 Inductor Cores)' },
     ],
     tags: ['electromagnetism', 'solenoid', 'right-hand rule', 'mmf', 'ampere-turns', 'field intensity', 'reluctance', 'b-h curve', 'hysteresis', 'saturation', 'electromagnet'],
     blocks: [

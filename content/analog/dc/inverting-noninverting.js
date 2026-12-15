@@ -63,6 +63,7 @@
       { book: 'grob', where: 'Chapter 33, sections 33-3 and 33-4 (negative feedback circuits and popular op-amp circuits)' },
       { book: 'floyd', where: 'Chapter 18, sections 18-4 to 18-6 (negative feedback, op-amp configurations, op-amp impedances)' },
       { book: 'terrell', where: 'Chapter 2, Amplifiers (2.2 Inverting, 2.3 Noninverting, 2.4 Voltage Follower)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.4 Negative Feedback)' },
     ],
     tags: ['op-amp', 'inverting amplifier', 'non-inverting amplifier', 'voltage follower', 'gain', 'clipping'],
     blocks: [

@@ -185,6 +185,9 @@
       { book: 'merrick', where: 'Chapter 1 (meet the FPGA), Chapter 3 (the look-up table) and Chapter 4 (LUTs and flip-flops on a real FPGA)' },
       { book: 'merrick', where: 'Chapter 9 (FPGA primitives: block RAM, DSP block, PLL) and Chapter 11 (I/O, DDR and SerDes)' },
       { book: 'brown', where: 'Appendix B, section B.10 (implementation details for SPLDs, CPLDs and FPGAs)' },
+      { book: 'kleitz', where: 'Chapter 4, Programmable Logic Devices: CPLDs and FPGAs with VHDL Design (4-2 PLD Architecture); Chapter 9, Logic Families and Their Characteristics (9-9 FPGA Electrical Characteristics)' },
+      { book: 'maini', where: 'Chapter 9, Programmable Logic Devices (9.7 Complex Programmable Logic Devices to 9.9 Programmable Interconnect Technologies)' },
+      { book: 'scherz', where: 'Chapter 14, Programmable Logic (14.2 FPGAs)' },
     ],
     tags: ['FPGA', 'logic element', 'slice', 'carry chain', 'routing', 'switch box', 'I/O block', 'DDR', 'SerDes', 'block RAM', 'DSP', 'PLL', 'clock enable', 'bitstream', 'configuration'],
     blocks: [

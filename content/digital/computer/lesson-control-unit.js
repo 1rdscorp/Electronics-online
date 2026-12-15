@@ -186,6 +186,7 @@
       { book: 'mano', where: 'Chapter 6, sections 6-10 and 6-13 (control of register transfers)' },
       { book: 'hwang', where: 'Chapter 10 (control units) and Chapter 11 (dedicated microprocessors)' },
       { book: 'brown', where: 'Chapter 7, section 7.2 (a simple processor and its control circuit)' },
+      { book: 'maini', where: 'Chapter 13, Microprocessors (13.3 Inside a Microprocessor: the control unit)' },
     ],
     tags: ['control unit', 'controller', 'hardwired control', 'microprogrammed control', 'microinstruction', 'dedicated processor', 'ASM chart', 'datapath'],
     blocks: [

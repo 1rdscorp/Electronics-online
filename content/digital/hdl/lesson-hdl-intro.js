@@ -265,6 +265,9 @@ end`;
       { book: 'mano', where: 'Section 2-8, HDLs overview and logic synthesis' },
       { book: 'brown', where: 'Sections 2.9 (introduction to CAD tools) and 2.10 (introduction to VHDL)' },
       { book: 'merrick', where: 'Chapter 1, Meet the FPGA (Verilog and VHDL)' },
+      { book: 'kleitz', where: 'Chapter 4, Programmable Logic Devices: CPLDs and FPGAs with VHDL Design (4-1 PLD Design Flow, 4-3 Using PLDs to Solve Basic Logic Designs)' },
+      { book: 'maini', where: 'Chapter 9, Programmable Logic Devices (9.11 Programming Languages)' },
+      { book: 'scherz', where: 'Chapter 14, Programmable Logic (14.7 Verilog, 14.11 VHDL)' },
     ],
     tags: ['hdl', 'vhdl', 'verilog', 'synthesis', 'fpga'],
     blocks: [

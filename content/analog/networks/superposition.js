@@ -118,6 +118,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 6, section 6–8 (The superposition theorem); Appendix C (Millman’s theorem)' },
       { book: 'grob', where: 'Chapter 10, Network Theorems, sections 10–1 (Superposition) and 10–8 (Millman’s theorem); Chapter 9, sections 9–4 and 9–5 (node-voltage and mesh analysis)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.18 Superposition Theorem)' },
     ],
     tags: ['superposition', 'millman', 'multiple sources', 'linear circuit', 'node voltage', 'mesh'],
     blocks: [

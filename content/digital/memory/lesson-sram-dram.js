@@ -134,6 +134,10 @@
       { book: 'mano', where: 'Chapter 7, sections 7-3 SRAM Integrated Circuits (the static RAM cell, bit slices, coincident selection), 7-5 DRAM ICs (DRAM cell, bit slice, refresh), 7-6 DRAM Types (SDRAM, DDR SDRAM, RDRAM) and 7-7 Arrays of Dynamic RAM ICs' },
       { book: 'brown', where: 'Appendix B, section B.9 Static Random Access Memory (SRAM), with B.9.1 SRAM Blocks in PLDs' },
       { book: 'hwang', where: 'Chapter 8, section 8.5 Static Random Access Memory' },
+      { book: 'kleitz', where: 'Chapter 16, Semiconductor, Magnetic, and Optical Memory (16-2 Static RAMs, 16-3 Dynamic RAMs)' },
+      { book: 'maini', where: 'Chapter 15, Computer Fundamentals (15.5 Random Access Memory)' },
+      { book: 'sarkar', where: 'Chapter 3, Memory (3.4 Different Semiconductor Memories)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.11.6 RAM)' },
     ],
     tags: ['SRAM', 'DRAM', '6T cell', '1T1C cell', 'bit line', 'word line', 'sense amplifier', 'precharge', 'charge sharing', 'refresh', 'RAS', 'CAS', 'SDRAM', 'DDR', 'flash'],
     blocks: [

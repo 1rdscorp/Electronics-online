@@ -399,6 +399,8 @@
       { book: 'mano', where: 'Sections 11-5 and 11-6 (modes of transfer, priority interrupt: daisy chain and parallel priority)' },
       { book: 'mano', where: 'Section 11-7 (direct memory access)' },
       { book: 'mano', where: 'Section 9-9 (program interrupt: types of interrupt and how they are processed)' },
+      { book: 'kleitz', where: 'Chapter 17, Microprocessor Fundamentals (17-5 Hardware Requirements for Basic I/O Programming)' },
+      { book: 'maini', where: 'Chapter 13, Microprocessors (13.14 Peripheral Devices); Chapter 15, Computer Fundamentals (15.8 Input and Output Ports)' },
     ],
     tags: ['I/O', 'interface', 'memory-mapped I/O', 'handshake', 'UART', 'polling', 'interrupt', 'ISR', 'vector', 'DMA', 'daisy chain', 'priority'],
     blocks: [

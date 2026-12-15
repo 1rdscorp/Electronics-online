@@ -87,6 +87,7 @@
     references: [
       { book: 'grob', where: 'Chapter 9, Kirchhoff’s Laws (sections 9-1 to 9-5)' },
       { book: 'floyd', where: 'Chapter 4, section 4-6 Kirchhoff’s Voltage Law; Chapter 5, section 5-5 Kirchhoff’s Current Law' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.17 Kirchhoff’s Laws)' },
     ],
     tags: ['KCL', 'KVL', 'node voltage', 'mesh current', 'branch current', 'network analysis'],
     blocks: [

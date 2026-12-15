@@ -17,6 +17,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-6 and 4-10 on opens and shorts)' },
     { book: 'floyd', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-6, 4-8 power, 4-9 troubleshooting)' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.12.3 Resistors in Series)' },
   ],
   tags: ['series', 'resistance', 'KVL', 'voltage drop', 'troubleshooting'],
   blocks: [

@@ -127,6 +127,7 @@
     references: [
       { book: 'grob', where: 'Chapter 33, section 33-1 Differential Amplifiers' },
       { book: 'floyd', where: 'Chapter 18, section 18-2 The Differential Amplifier (and 18-1 for the op-amp’s internal blocks)' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.2 Bipolar Transistors: the differential amplifier)' },
     ],
     tags: ['differential amplifier', 'long-tailed pair', 'tail current', 'common-mode', 'CMRR', 'current mirror', 'op-amp input stage'],
     blocks: [

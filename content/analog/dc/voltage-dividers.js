@@ -16,6 +16,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 7, Voltage Dividers and Current Dividers (sections 7-1 to 7-5)' },
     { book: 'floyd', where: 'Chapter 4, section 4-7 Voltage Dividers; Chapter 5, section 5-6 Current Dividers; Chapter 6, sections 6-3 and 6-4 (resistive loads and voltmeter loading)' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.12.2 to 2.12.5, including 2.12.5 Multiple Voltage Dividers)' },
   ],
   tags: ['voltage divider', 'current divider', 'potentiometer', 'loading'],
   blocks: [

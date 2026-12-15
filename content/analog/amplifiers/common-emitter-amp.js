@@ -125,6 +125,7 @@
     references: [
       { book: 'grob', where: 'Chapter 29, sections 29-1 AC Resistance of a Diode to 29-5 Calculating the Input and Output Impedances in a CE Amplifier; Chapter 31, section 31-2 Class A Amplifiers (ac load line)' },
       { book: 'floyd', where: 'Chapter 17, section 17-2 BJT Class A Amplifiers (the common-emitter amplifier, coupling and bypass capacitors)' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.2 Bipolar Transistors: the common-emitter amplifier)' },
     ],
     tags: ['common emitter', 'small signal', 'voltage gain', "r'e", 'bypass capacitor', 'swamping', 'input impedance', 'ac load line', 'clipping'],
     blocks: [

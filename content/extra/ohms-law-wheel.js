@@ -16,6 +16,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 3, Ohm’s Law (3–1 to 3–6 Ohm’s law, 3–9 power formulas)' },
     { book: 'floyd', where: 'Chapter 3, Ohm’s Law, Energy, and Power (3–1 Ohm’s law, 3–3 to 3–4 energy and power)' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.7 Heat and Power, 2.12 Ohm’s Law and Resistors)' },
   ],
   exercises: ['ohms-law-current', 'ohms-law-voltage', 'ohms-law-resistance', 'power-three-forms', 'resistor-wattage-choice'],
   tags: ['Ohm’s law', 'power', 'formula wheel', 'PIER chart', 'reference'],

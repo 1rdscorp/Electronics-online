@@ -122,6 +122,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 17, sections 17-1 DC Operation of BJTs (voltage-divider bias), 17-2 BJT Class A Amplifiers (DC load line and Q-point) and 17-4 The BJT as a Switch' },
       { book: 'grob', where: 'Chapter 28, sections 28-3 Transistor Operating Regions and 28-6 Transistor Biasing Techniques' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.2 Bipolar Transistors: biasing)' },
     ],
     tags: ['bias', 'Q-point', 'load line', 'voltage divider', 'saturation', 'cutoff', 'switch', 'troubleshooting'],
     blocks: [

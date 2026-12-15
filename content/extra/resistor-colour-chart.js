@@ -16,6 +16,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 2, Resistors (2–1 to 2–6)' },
     { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the colour code)' },
+    { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.5.3 Reading Resistor Labels)' },
   ],
   exercises: ['color-code-decode'],
   tags: ['resistor', 'colour code', 'color code', 'E-series', 'RKM code', 'tolerance', 'reference'],

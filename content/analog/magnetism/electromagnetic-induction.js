@@ -81,6 +81,7 @@
     references: [
       { book: 'grob', where: 'Chapter 14, sections 14-8 and 14-9 (induced current; generating an induced voltage); Chapter 15, section 15-2 (the alternating-voltage generator); Chapter 19, section 19-9 (core losses)' },
       { book: 'floyd', where: 'Chapter 7, Magnetism and Electromagnetism (sections 7-5, Electromagnetic Induction, and 7-6, DC Generators)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.20.1 Generating AC, 2.24.2 Magnetic Fields and Their Influence, 2.24.14 Mutual Inductance and Magnetic Coupling)' },
     ],
     tags: ['induction', 'faraday', 'lenz', 'generator', 'alternator', 'eddy current', 'lamination', 'emf'],
     blocks: [

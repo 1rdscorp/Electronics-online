@@ -144,6 +144,9 @@
     references: [
       { book: 'mano', where: 'Chapter 8, sections 8-1 to 8-6 (datapaths, the ALU, the shifter and the control word)' },
       { book: 'hwang', where: 'Chapter 4 (the arithmetic logic unit) and Chapter 9 (datapaths)' },
+      { book: 'kleitz', where: 'Chapter 7, Arithmetic Operations and Circuits (7-10 Arithmetic/Logic Units)' },
+      { book: 'maini', where: 'Chapter 7, Arithmetic Circuits (7.7 Arithmetic Logic Unit (ALU)); Chapter 13, Microprocessors (13.3 Inside a Microprocessor)' },
+      { book: 'sarkar', where: 'Chapter 6, Application (6.4 4-Bit Arithmetic and Logic Unit (74181))' },
     ],
     tags: ['datapath', 'register file', 'ALU', 'status flags', 'overflow', 'carry', 'barrel shifter', 'control word'],
     blocks: [

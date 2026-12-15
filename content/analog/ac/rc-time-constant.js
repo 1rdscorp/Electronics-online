@@ -75,6 +75,7 @@
     references: [
       { book: 'grob', where: 'Chapter 22, RC and L/R Time Constants (sections 22-4 to 22-10)' },
       { book: 'floyd', where: 'Chapter 9, section 9-5 (Capacitors in DC circuits) and Chapter 15, Time Response of Reactive Circuits' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.23.8 RC Time Constant, 2.34 Transient Circuits); Chapter 3, Basic Electronic Circuit Components (3.6.4 RC Time Constant)' },
     ],
     tags: ['time constant', 'rc', 'exponential', 'charging', 'discharging', 'square wave', 'transient'],
     blocks: [

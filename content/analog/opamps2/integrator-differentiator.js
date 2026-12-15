@@ -78,6 +78,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 19, section 3 (Integrators and differentiators: the ideal and practical integrator, rate of change of the output, the differentiator)' },
       { book: 'terrell', where: 'Chapter 7 (7.6 integrator, 7.7 differentiator); 7.1–7.5 for precision rectifiers and peak detectors' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.4 Negative Feedback: the integrator and the differentiator)' },
     ],
     tags: ['integrator', 'differentiator', 'ramp', 'triangle wave', 'drift', 'op-amp', 'capacitor', 'Bode plot'],
     blocks: [

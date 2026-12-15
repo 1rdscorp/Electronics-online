@@ -77,6 +77,7 @@
     references: [
       { book: 'grob', where: 'Chapter 27, sections 27-6 Rectifier Circuits and 27-7 Special Diodes' },
       { book: 'floyd', where: 'Chapter 16, sections 16-4 Diode Rectifiers, 16-5 Power Supplies and 16-6 Special-Purpose Diodes' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.2.5 Diode/Rectifier Applications); Chapter 11, Voltage Regulators and Power Supplies (11.3 The Transformer to 11.6 Technical Points about Ripple Reduction)' },
     ],
     tags: ['rectifier', 'power supply', 'bridge rectifier', 'ripple', 'filter capacitor', 'PIV', 'Zener'],
     blocks: [

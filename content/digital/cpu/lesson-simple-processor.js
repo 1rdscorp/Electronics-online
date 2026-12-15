@@ -146,6 +146,8 @@
       { book: 'mano', where: 'Chapter 8, sections 8-7 to 8-9 (single-cycle and multiple-cycle hardwired control of a simple computer)' },
       { book: 'hwang', where: 'Chapter 12, building a general-purpose microprocessor: instruction set, datapath and control unit' },
       { book: 'brown', where: 'Chapter 7, section 7.2 (a simple processor built from registers, a bus and a control circuit)' },
+      { book: 'kleitz', where: 'Chapter 17, Microprocessor Fundamentals (17-3 Internal Architecture of a Microprocessor, 17-4 Instruction Execution within a Microprocessor)' },
+      { book: 'maini', where: 'Chapter 13, Microprocessors (13.1 to 13.3)' },
     ],
     tags: ['processor', 'CPU', 'stored program', 'von Neumann', 'Harvard', 'instruction cycle', 'fetch decode execute', 'CPI', 'single-cycle', 'multi-cycle', 'EO-8'],
     blocks: [

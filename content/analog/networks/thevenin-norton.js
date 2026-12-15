@@ -176,6 +176,7 @@
       { book: 'floyd', where: 'Chapter 6, sections 6–6 (Thevenin’s theorem) and 6–7 (Maximum power transfer theorem); Appendix C (Norton’s theorem)' },
       { book: 'grob', where: 'Chapter 10, Network Theorems, sections 10–2 (Thevenin’s theorem), 10–5 (Norton’s theorem), 10–6 and 10–7 (conversions)' },
       { book: 'grob', where: 'Chapter 12, section 12–10 (Matching a load resistance to the generator)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.19 Thevenin’s and Norton’s Theorems, 2.29 Thevenin’s Theorem in AC Form)' },
     ],
     tags: ['thevenin', 'norton', 'equivalent circuit', 'open-circuit voltage', 'short-circuit current', 'maximum power transfer', 'source conversion'],
     blocks: [

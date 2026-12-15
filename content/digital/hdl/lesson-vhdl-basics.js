@@ -305,6 +305,7 @@ endmodule`;
       { book: 'brown', where: 'Sections 5.12–5.13 and Appendix A (VHDL reference, A.11 common errors)' },
       { book: 'mano', where: 'Sections 2-9, 4-7 and 6-11 (VHDL)' },
       { book: 'hwang', where: 'Appendix D, VHDL summary' },
+      { book: 'kleitz', where: 'VHDL is taught by example through the book: 4-3, 5-6 Entering a Truth Table in VHDL Using a Vector Signal, 8-2, 8-4, 10-4, 10-5, 12-10, 13-6, 13-12; Appendix E VHDL Language Reference' },
     ],
     tags: ['vhdl', 'std_logic', 'numeric_std', 'process', 'delta cycle'],
     blocks: [

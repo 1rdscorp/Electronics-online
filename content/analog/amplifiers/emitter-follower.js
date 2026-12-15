@@ -95,6 +95,7 @@
     references: [
       { book: 'grob', where: 'Chapter 29, sections 29-6 Common-Collector Amplifier, 29-7 AC Analysis of an Emitter Follower, 29-8 Emitter Follower Applications, 29-9 Common-Base Amplifier and 29-10 AC Analysis of a Common-Base Amplifier' },
       { book: 'floyd', where: 'Chapter 17, section 17-2 BJT Class A Amplifiers (the common-collector amplifier)' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.2 Bipolar Transistors: the emitter follower and the Darlington pair)' },
     ],
     tags: ['emitter follower', 'common collector', 'buffer', 'darlington', 'common base', 'output impedance', 'current gain'],
     blocks: [

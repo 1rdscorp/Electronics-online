@@ -27,6 +27,10 @@
       { book: 'brown', where: 'Chapter 1, section 1.5 The Binary Number System; Chapter 3, section 3.1 Positional Number Representation' },
       { book: 'hwang', where: 'Chapter 2, section 2.1 Binary Numbers' },
       { book: 'merrick', where: 'Chapter 10, Numbers and Math (how numbers are stored in hardware)' },
+      { book: 'kleitz', where: 'Chapter 1, Number Systems and Codes (1-1 to 1-9, 1-11, 1-13)' },
+      { book: 'maini', where: 'Chapter 1, Number Systems (1.1 to 1.16)' },
+      { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.6 Number System)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.1.2 Number Codes Used in Digital Electronics)' },
     ],
     tags: ['binary', 'hexadecimal', 'octal', 'number systems', 'conversion', 'bit', 'byte'],
     blocks: [

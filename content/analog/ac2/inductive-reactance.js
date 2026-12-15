@@ -129,6 +129,7 @@
     references: [
       { book: 'grob', where: 'Chapter 20, Inductive Reactance (20-1 to 20-4); Chapter 21, Inductive Circuits (21-1 to 21-6); Chapter 22, section 22-12' },
       { book: 'floyd', where: 'Chapter 11, section 11-5 (inductors in AC circuits); Chapter 12, RL Circuits (12-1 to 12-5)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.24.17 Alternating Current and Inductors to 2.24.20 Quality Factor)' },
     ],
     tags: ['inductive reactance', 'rl circuit', 'impedance', 'phase angle', 'q factor', 'choke'],
     blocks: [

@@ -198,6 +198,7 @@ end`;
       { book: 'merrick', where: 'Chapter 5 (simulation, testbenches, self-checking testbenches, initial conditions); Chapters 6–8 use testbenches throughout' },
       { book: 'mano', where: 'Sections 6-4 (register transfers in VHDL and Verilog), 6-11 and 6-12 (HDL shift registers and counters)' },
       { book: 'brown', where: 'Appendix A (A.9 sequential assignment statements, A.10 sequential circuits, A.11 common errors in VHDL code)' },
+      { book: 'scherz', where: 'Chapter 14, Programmable Logic (14.10 Simulation)' },
     ],
     tags: ['testbench', 'simulation', 'waveform', 'self-checking', 'DUT', 'stimulus', 'timescale', 'assert', 'exhaustive testing', 'random testing', 'VHDL', 'Verilog'],
     blocks: [

@@ -67,6 +67,10 @@
       { book: 'mano', where: 'Chapter 3, sections 3-9 Binary Adders, 3-10 Binary Subtraction and 3-11 Binary Adder-Subtractors' },
       { book: 'hwang', where: 'Chapter 4, sections 4.2 Adder (full adder, ripple-carry adder, carry-lookahead adder), 4.3 Two’s Complement Binary Numbers, 4.4 Subtractor and 4.5 Adder-Subtractor Combination' },
       { book: 'merrick', where: 'Chapter 10, Numbers and Math: addition, subtraction and how FPGAs implement math operations' },
+      { book: 'kleitz', where: 'Chapter 7, Arithmetic Operations and Circuits (7-6 Arithmetic Circuits, 7-7 Four-Bit Full-Adder ICs)' },
+      { book: 'maini', where: 'Chapter 7, Arithmetic Circuits (7.3 Arithmetic Circuits – Basic Building Blocks, 7.4 Adder–Subtractor, 7.5 BCD Adder)' },
+      { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.24 Digital Arithmetic Half Adder/Half Subtractor to 1.27 n Bit Parallel Full Adder)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.4 Binary Adders, 12.3.5 Binary Adder/Subtractor)' },
     ],
     tags: ['adder', 'half adder', 'full adder', 'ripple carry', 'subtractor', 'two’s complement', 'overflow', 'carry lookahead'],
     blocks: [

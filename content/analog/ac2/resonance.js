@@ -106,6 +106,7 @@
     references: [
       { book: 'grob', where: 'Chapter 25, Resonance (25-1 to 25-11): 25-4 the resonant frequency, 25-5 Q magnification, 25-6 bandwidth, 25-7 tuning, 25-9 parallel resonant circuits' },
       { book: 'floyd', where: 'Chapter 13, RLC Circuits and Resonance: 13-1 and 13-2 series RLC, 13-3 series resonance, 13-5 and 13-6 parallel RLC and parallel resonance, 13-8 applications' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.30 Resonant Circuits, 2.30.1 to 2.30.7)' },
     ],
     tags: ['resonance', 'rlc', 'q factor', 'bandwidth', 'tank circuit', 'tuning'],
     blocks: [

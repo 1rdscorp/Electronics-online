@@ -111,6 +111,7 @@
     references: [
       { book: 'grob', where: 'Chapter 23, Alternating Current Circuits (23-4 to 23-6, 23-8, 23-12); Chapter 24, Complex Numbers for AC Circuits (24-1 to 24-11)' },
       { book: 'floyd', where: 'Chapter 10, section 10-7 and Chapter 12, section 12-7 (power and power factor); Chapter 13, sections 13-1 and 13-2 (series RLC impedance and phase)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.26 Complex Numbers, 2.27 Circuit with Sinusoidal Sources, 2.28 Power in AC Circuits)' },
     ],
     tags: ['phasor', 'complex numbers', 'j operator', 'polar form', 'rectangular form', 'impedance', 'admittance', 'power factor'],
     blocks: [

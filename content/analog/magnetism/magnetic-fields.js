@@ -114,6 +114,7 @@
     references: [
       { book: 'grob', where: 'Chapter 13, Magnetism (sections 13-1 to 13-9)' },
       { book: 'floyd', where: 'Chapter 7, Magnetism and Electromagnetism (section 7-1, The Magnetic Field)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.24.1 Electromagnetism, 2.24.2 Magnetic Fields and Their Influence)' },
     ],
     tags: ['magnet', 'magnetic field', 'flux', 'flux density', 'tesla', 'weber', 'permeability', 'shielding', 'hall effect'],
     blocks: [

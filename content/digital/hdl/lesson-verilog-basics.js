@@ -213,6 +213,7 @@ endmodule`;
       { book: 'mano', where: 'Sections 2-10, 4-8 and 6-12 (Verilog)' },
       { book: 'merrick', where: 'Chapters 1, 3–6 and 8 (every example in Verilog and VHDL)' },
       { book: 'merrick', where: 'Chapter 10, “Blocking vs. non-blocking assignments”' },
+      { book: 'scherz', where: 'Chapter 14, Programmable Logic (14.7 Verilog, 14.8 Describing Your FPGA Design in Verilog, 14.9 Modular Design)' },
     ],
     tags: ['verilog', 'systemverilog', 'always', 'non-blocking', 'parameter'],
     blocks: [

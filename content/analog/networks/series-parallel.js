@@ -100,6 +100,7 @@
       { book: 'floyd', where: 'Chapter 6, Series-Parallel Circuits, sections 6–1 (Identifying series-parallel relationships), 6–2 (Analysis of series-parallel resistive circuits) and 6–9 (Troubleshooting)' },
       { book: 'grob', where: 'Chapter 6, Series-Parallel Circuits, sections 6–1 to 6–5 and 6–7 (Troubleshooting: opens and shorts)' },
       { book: 'terrell', where: 'Chapter 8, section 8.3 (the R-2R ladder in a D/A converter)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.12.4 Reducing a Complex Resistor Network)' },
     ],
     tags: ['series-parallel', 'equivalent resistance', 'ladder', 'node voltage', 'troubleshooting', 'open', 'short'],
     blocks: [

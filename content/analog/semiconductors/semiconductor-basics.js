@@ -17,6 +17,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Chapter 27, section 27-1 Semiconductor Materials' },
     { book: 'floyd', where: 'Chapter 16, section 16-1 Introduction to Semiconductors' },
+    { book: 'scherz', where: 'Chapter 2, Theory (2.6 Insulators, Conductors, and Semiconductors); Chapter 4, Semiconductors (4.1 Semiconductor Technology)' },
   ],
   tags: ['semiconductor', 'silicon', 'hole', 'doping', 'n-type', 'p-type', 'carriers'],
   blocks: [

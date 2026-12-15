@@ -67,6 +67,7 @@
     references: [
       { book: 'grob', where: 'Chapter 16, Capacitance' },
       { book: 'floyd', where: 'Chapter 9, Capacitors (sections 9-1 to 9-5)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.23 Capacitors: 2.23.1 to 2.23.3, 2.23.7, 2.23.9 to 2.23.11); Chapter 3, Basic Electronic Circuit Components (3.6.6 Real Capacitors to 3.6.8 Types of Capacitors)' },
     ],
     tags: ['capacitor', 'capacitance', 'farad', 'dielectric', 'electrolytic', 'energy'],
     blocks: [

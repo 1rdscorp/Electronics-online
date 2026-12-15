@@ -80,6 +80,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 19, Inductance (sections 19-5 to 19-10: mutual inductance, transformers, transformer ratings, impedance transformation, core losses, types of cores)' },
+      { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.8 Transformers, 3.8.1 to 3.8.6)' },
     ],
     tags: ['transformer', 'turns ratio', 'mutual inductance', 'step-up', 'step-down', 'impedance matching', 'isolation', 'centre tap', 'efficiency'],
     blocks: [

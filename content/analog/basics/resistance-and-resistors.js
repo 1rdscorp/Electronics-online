@@ -40,6 +40,7 @@
     references: [
       { book: 'grob', where: 'Chapter 2, Resistors (2–1 to 2–6); Chapter 11, Conductors and Insulators (11–8 wire resistance, 11–9 temperature coefficient)' },
       { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the colour code and wire resistance)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.5 Resistance, Resistivity, Conductivity); Chapter 3, Basic Electronic Circuit Components (3.5 Resistors, 3.5.3 Reading Resistor Labels to 3.5.7 Potentiometer Characteristics)' },
     ],
     tags: ['resistance', 'resistor', 'colour code', 'resistivity', 'tolerance', 'potentiometer', 'rheostat'],
     blocks: [

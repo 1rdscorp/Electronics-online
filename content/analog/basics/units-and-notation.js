@@ -15,6 +15,7 @@ EL.lesson({
   references: [
     { book: 'grob', where: 'Introduction to Powers of 10 (I–1 to I–5: scientific and engineering notation, metric prefixes, converting between prefixes, arithmetic with powers of 10)' },
     { book: 'floyd', where: 'Chapter 1, Quantities and Units (1–1 to 1–4)' },
+    { book: 'scherz', where: 'Appendix C, Useful Facts and Formulas (C.2 Powers of 10 Unit Prefixes)' },
   ],
   tags: ['units', 'SI', 'prefixes', 'scientific notation', 'engineering notation'],
   blocks: [

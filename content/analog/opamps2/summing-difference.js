@@ -100,6 +100,7 @@
       { book: 'floyd', where: 'Chapter 19, section 2 (Summing amplifiers: unity-gain, averaging and scaling adders)' },
       { book: 'terrell', where: 'Chapter 2 (2.4 voltage follower, 2.5 inverting summing amplifier, 2.6 non-inverting summing amplifier, 2.8 current amplifier) and chapter 9 (9.1 adder, 9.2 subtracter, 9.3 averaging amplifier)' },
       { book: 'grob', where: 'Chapter 33, section 33-4 (popular op-amp circuits)' },
+      { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.4 Negative Feedback: summing and difference amplifiers)' },
     ],
     tags: ['op-amp', 'summing amplifier', 'averager', 'mixer', 'difference amplifier', 'subtractor', 'CMRR', 'voltage follower', 'transimpedance', 'photodiode'],
     blocks: [

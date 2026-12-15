@@ -33,6 +33,10 @@
       { book: 'brown', where: 'Chapter 2, sections 2.5 Boolean Algebra, 2.6 Synthesis Using AND, OR and NOT Gates, 2.7 NAND and NOR Logic Networks' },
       { book: 'hwang', where: 'Chapter 2, sections 2.5 Boolean Algebra, 2.6 Minterms and Maxterms, 2.7 Canonical, Standard and Non-standard Forms' },
       { book: 'merrick', where: 'Chapter 3, Boolean Algebra and the Look-Up Table' },
+      { book: 'kleitz', where: 'Chapter 5, Boolean Algebra and Reduction Techniques (5-1 to 5-3, 5-5 De Morgan’s Theorem)' },
+      { book: 'maini', where: 'Chapter 6, Boolean Algebra and Simplification Techniques (6.1 to 6.4)' },
+      { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.12 Boolean Algebra and Its Postulates to 1.15 Logical Expression in SSOP and SPOS Form)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.2.4 Combinational Logic)' },
     ],
     tags: ['Boolean algebra', 'De Morgan', 'duality', 'SOP', 'POS', 'minterm', 'maxterm', 'canonical form', 'NAND'],
     blocks: [
