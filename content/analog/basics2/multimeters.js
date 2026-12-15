@@ -58,6 +58,35 @@
     return s;
   }
 
+  /* Accuracy versus precision: repeated readings of the same 5.000 V source on three meters. */
+  function errorsSvg(narrow) {
+    const W = narrow ? 260 : 690;
+    const H = narrow ? 480 : 170;
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:' + (narrow ? 340 : 690) + 'px" role="img" aria-label="Ten readings of a 5.000 volt source on three meters: one precise and accurate, one precise but offset, one scattered but centred on the true value">';
+    const panels = [
+      { title: 'Accurate and precise', sub: 'tight, centred on 5.000 V', pts: [-0.004, -0.002, -0.001, 0, 0, 0.001, 0.002, 0.003, -0.003, 0.001] },
+      { title: 'Precise, not accurate', sub: 'tight, but all about 0.03 V high', pts: [0.027, 0.029, 0.03, 0.031, 0.03, 0.032, 0.028, 0.03, 0.033, 0.029] },
+      { title: 'Accurate on average, not precise', sub: 'centred, but widely scattered', pts: [-0.035, -0.022, -0.012, -0.004, 0.006, 0.011, 0.02, 0.031, 0.038, -0.028] },
+    ];
+    panels.forEach((p, i) => {
+      const ox = narrow ? 10 : 10 + i * 228;
+      const oy = narrow ? i * 160 : 0;
+      const x0 = ox + 14, x1 = ox + 214, xm = (x0 + x1) / 2;
+      const X = (d) => xm + (d / 0.05) * ((x1 - x0) / 2);
+      const ya = oy + 112;
+      s += txt(ox + 114, oy + 22, p.title, { anchor: 'middle', bold: true, size: 13.5 });
+      s += txt(ox + 114, oy + 40, p.sub, { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
+      s += ln([[x0, ya], [x1, ya]], { w: 1.6, color: 'var(--c-muted)' });
+      [-0.04, -0.02, 0, 0.02, 0.04].forEach((d) => { s += ln([[X(d), ya - 4], [X(d), ya + 4]], { w: 1.4, color: 'var(--c-muted)' }); });
+      s += ln([[xm, oy + 54], [xm, ya + 6]], { w: 1.6, color: 'var(--c-good)', dash: '5 4' });
+      s += txt(X(-0.04), ya + 22, '4.96', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+      s += txt(xm, ya + 22, '5.00', { anchor: 'middle', size: 11, bold: true, color: 'var(--c-good)' });
+      s += txt(X(0.04), ya + 22, '5.04 V', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+      p.pts.forEach((d, k) => { s += '<circle cx="' + X(d).toFixed(1) + '" cy="' + (ya - 12 - (k % 4) * 11) + '" r="4.2" fill="var(--c-accent)" opacity="0.85"/>'; });
+    });
+    return s + '</svg>';
+  }
+
   EL.lesson({
     id: 'multimeters',
     subcategory: 'dc-circuits',
@@ -75,6 +104,8 @@
     references: [
       { book: 'grob', where: 'Chapter 8, Analog and Digital Multimeters (8–1 Moving-Coil Meter, 8–2 Meter Shunts, 8–3 Voltmeters, 8–4 Loading Effect of a Voltmeter, 8–5 Ohmmeters, 8–6 Multimeters, 8–7 Digital Multimeter (DMM), 8–8 Meter Applications, 8–9 Checking Continuity with the Ohmmeter)' },
       { book: 'floyd', where: 'Chapter 2, 2–7 Basic Circuit Measurements (DMM and analog multimeter, measuring voltage, current and resistance); Chapter 6, 6–4 Loading Effect of a Voltmeter' },
+      { book: 'scherz', where: 'Chapter 7, 7.3.4 A Note on Measurement Errors; Appendix B, Error Analysis (B.1, B.2)' },
+      { book: 'maini', where: 'Chapter 16, 16.6 Digital Multimeter (16.6.1–16.6.3)' },
     ],
     tags: ['multimeter', 'DMM', 'analog meter', 'd’Arsonval', 'shunt', 'multiplier', 'ohms per volt', 'loading', 'resolution', 'continuity', 'CAT rating', 'safety'],
     blocks: [
@@ -377,6 +408,52 @@
           '* If you are not trained for mains work, do not open mains equipment.',
       },
       {
+        type: 'text',
+        md:
+          '## Accuracy, precision and combining errors\n\n' +
+          'Three words describe the quality of a reading, and they are easy to mix up. **[[Accuracy]]** is how close it is to the true value. **[[Precision]]** is how closely repeated readings agree with each other. **Resolution** is just the smallest step the display can show. A meter with a fine resolution can still be inaccurate: it shows plenty of digits, and some of them are wrong.\n\n' +
+          'The **[[absolute error]]** is the difference between the reading and the true value, in volts, amperes or ohms. The **[[relative error]]** divides it by the true value, and is usually given in per cent: 30 mV in 5 V is 0.6 %. A ± specification such as ±(0.5 % + 2 digits) is an uncertainty: the largest error the maker promises.',
+      },
+      { type: 'figure', svg: errorsSvg(false), svgNarrow: errorsSvg(true), caption: 'Ten readings of a 5.000 V reference on three meters. Averaging many readings helps the scattered meter; nothing but calibration helps the offset one.' },
+      {
+        type: 'text',
+        md:
+          'Often you calculate a result from several readings, and each brings its own uncertainty. In the worst case they all err in the same direction, which gives simple rules. For a sum or a difference the **absolute** uncertainties add. For a product or a quotient the **relative** uncertainties add, and a squared quantity counts twice. If the errors are independent, they are unlikely all to be at their limits together, and adding them in quadrature, $\\sqrt{a^2 + b^2}$, gives a more realistic figure.',
+      },
+      {
+        type: 'formula',
+        tex: '\\frac{\\Delta Q}{Q} \\le \\frac{\\Delta a}{a} + \\frac{\\Delta b}{b} \\quad\\text{for } Q = ab \\text{ or } Q = a/b',
+        caption: 'Worst-case uncertainty of a product or a quotient: the relative uncertainties add. For $Q = a^n$, the relative uncertainty is $n\\,\\Delta a/a$.',
+        where: [
+          ['\\Delta Q / Q', 'relative uncertainty of the calculated result'],
+          ['\\Delta a / a,\\ \\Delta b / b', 'relative uncertainties of the measured or known quantities'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'Power from a voltage reading',
+        problem: 'The meter above reads 5.000 V ± 27 mV across a 100 Ω, ±1 % resistor. What power does the resistor dissipate, and how uncertain is it?',
+        steps: [
+          '$P = V^2/R$ = 5.000² / 100 = **0.250 W**.',
+          'Relative uncertainty of V: 27 mV / 5.000 V = 0.54 %.',
+          '$V^2$ doubles it to 1.08 %; dividing by R adds 1 %: 2.08 % in the worst case.',
+          '2.08 % of 0.250 W is about 5 mW.',
+        ],
+        answer: '0.250 W ± 5 mW (about ±2 %). The resistor’s tolerance, not the meter, dominates.',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'numeric',
+          q: 'You read 3.30 V (±1 %) across a 1.00 kΩ resistor of ±2 % tolerance and calculate the current as 3.30 mA. What is the worst-case absolute uncertainty of that current?',
+          answer: 9.9e-5,
+          unit: 'A',
+          tolerance: 0.02,
+          calc: '3.30/1000*(0.01+0.02)',
+          explain: 'A quotient, so the relative uncertainties add: 1 % + 2 % = 3 %. 3 % of 3.30 mA is **0.099 mA**, so $I$ = 3.30 ± 0.10 mA. A [frequency counter](#lesson-bench-instruments) is specified the same way: ±1 count plus a timebase error in parts per million.',
+        },
+      },
+      {
         type: 'keypoints',
         items: [
           'A moving-coil movement turns current into proportional deflection: magnetic torque on the coil balanced by hairspring torque, with eddy-current damping.',
@@ -387,6 +464,7 @@
           'A DMM uses an ADC; resolution = range ÷ counts; accuracy is ±(% of reading + digits).',
           'V across, I in series with the circuit broken, R and continuity with the power off.',
           'Use fused inputs with the right fuses, move the lead back after current measurements, and match the CAT rating to the job.',
+          'Accuracy is closeness to the true value, precision is agreement between repeated readings, resolution is the smallest step. In the worst case absolute uncertainties add for sums and differences, relative ones for products and quotients.',
         ],
       },
     ],
@@ -477,6 +555,7 @@
         explain: 'The closer to the origin of the supply, the larger the transient spikes the meter must survive, so the higher the category needed.',
       },
       { type: 'gen', exercise: 'meter-loading-reading' },
+      { type: 'gen', exercise: 'measurement-uncertainty' },
     ],
   });
 })();

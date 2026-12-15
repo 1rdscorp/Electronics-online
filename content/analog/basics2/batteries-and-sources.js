@@ -90,6 +90,7 @@
     references: [
       { book: 'grob', where: 'Chapter 12, Batteries (12–2 The Voltaic Cell, 12–3 Primary Cells, 12–4 Lead-Acid Wet Cell, 12–5 Additional Secondary Cells, 12–6 Series and Parallel Cells, 12–8 Internal Resistance of a Generator, 12–9 Constant-Voltage and Constant-Current Sources, 12–10 Matching a Load Resistance to the Generator r_i)' },
       { book: 'floyd', where: 'Chapter 2, 2–3 Voltage (DC voltage sources and batteries); Chapter 3, 3–7 Power Supplies and Batteries (ampere-hour ratings); Chapter 4, 4–5 Voltage Sources in Series; Chapter 6, 6–7 The Maximum Power Transfer Theorem' },
+      { book: 'scherz', where: 'Chapter 3, 3.2 Batteries (3.2.1 How a Cell Works; 3.2.5 Battery Capacity; 3.2.6 Note on Internal Voltage Drop)' },
     ],
     tags: ['battery', 'cell', 'EMF', 'electrolyte', 'primary cell', 'secondary cell', 'lithium-ion', 'lead-acid', 'ampere-hour', 'internal resistance', 'terminal voltage', 'maximum power transfer', 'current source'],
     blocks: [
@@ -266,6 +267,67 @@
       {
         type: 'text',
         md:
+          '## C-rate, Peukert’s law and choosing a chemistry\n\n' +
+          'Battery currents are often quoted as a **C-rate**: the current divided by the capacity in ampere-hours. On a 2 Ah cell, 1C is 2 A (flat in about an hour), 0.5C is 1 A and 2C is 4 A. Datasheets give the largest safe charge and discharge currents this way.\n\n' +
+          'The faster you discharge, the less capacity you get. For lead-acid batteries an empirical rule, **Peukert’s law**, puts a number on it. Lithium-ion cells are much less affected, with an exponent close to 1.',
+      },
+      {
+        type: 'formula',
+        tex: 't = H\\left(\\frac{C}{I\\,H}\\right)^{k}',
+        caption: 'Peukert’s law: run time at a current other than the rated one. With $k = 1$ it reduces to $t = C/I$.',
+        where: [
+          ['t', 'run time at current $I$, in hours'],
+          ['H', 'discharge time at which the capacity is rated, in hours (often 20 h for lead-acid)'],
+          ['C', 'rated capacity, in Ah'],
+          ['I', 'actual discharge current, in A'],
+          ['k', 'Peukert exponent: about 1.1–1.3 for lead-acid'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'A leisure battery under a heavy load',
+        problem: 'A 12 V, 100 Ah lead-acid battery is rated at the 20-hour rate (5 A) and has $k$ = 1.2. How long does it run an inverter drawing 25 A?',
+        steps: [
+          'Naive estimate: 100 Ah / 25 A = 4 h.',
+          'Peukert: $C/(IH)$ = 100/(25 × 20) = 0.2, and $0.2^{1.2}$ = 0.145.',
+          '$t$ = 20 h × 0.145 = **2.9 h**, so the battery delivers only about 72 Ah at this rate.',
+        ],
+        answer: 'About 2.9 hours, not 4.',
+      },
+      {
+        type: 'table',
+        head: ['Chemistry', 'Energy per kg', 'Self-discharge', 'Charging'],
+        rows: [
+          ['Alkaline (primary)', '100–150 Wh/kg', 'about 2–3 % per year', 'never recharge'],
+          ['Lithium primary (coin, AA)', '250–300 Wh/kg', 'about 1 % per year', 'never recharge'],
+          ['NiMH', '60–120 Wh/kg', '15–30 % per month (low self-discharge types: 15–25 % per year)', 'constant current; the charger stops on a small voltage dip, a temperature rise or a timer'],
+          ['Lead-acid', '30–40 Wh/kg', '3–5 % per month', 'constant voltage (about 2.40–2.45 V per cell), then float at 2.25–2.30 V per cell; store charged'],
+          ['Lithium-ion', '150–260 Wh/kg', '2–3 % per month', 'constant current, then constant voltage at 4.20 V per cell (typical) until the current falls to about C/10–C/20; no trickle charge'],
+          ['Lithium iron phosphate', '90–160 Wh/kg', '1–3 % per month', 'constant current, then constant voltage at about 3.6 V per cell'],
+        ],
+        caption: 'Typical figures; individual products differ, so the cell maker’s datasheet always wins. Self-discharge rises with temperature.',
+      },
+      {
+        type: 'callout',
+        kind: 'safety',
+        title: 'Charge with the right charger',
+        md: 'The constant-current-then-constant-voltage charge of a lithium-ion cell looks just like a [bench supply](#lesson-bench-instruments) with its current limit set, but a proper charger also watches temperature, stops at the right moment and refuses damaged or very cold cells. Use a charger made for the chemistry and the pack, with a protection circuit on every lithium cell, and never leave a charging lithium pack where a fire could spread. Large batteries can also deliver enormous fault currents: see [electrical safety](#lesson-electrical-safety).',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'numeric',
+          q: 'A 60 Ah lead-acid battery is rated at the 20-hour rate and has a Peukert exponent of 1.25. How long does it last at 12 A?',
+          answer: 3.54,
+          unit: 'h',
+          tolerance: 0.02,
+          calc: '20*(60/(12*20))^1.25',
+          explain: '$C/(IH)$ = 60/(12 × 20) = 0.25 and $0.25^{1.25}$ = 0.177, so $t$ = 20 × 0.177 = **3.5 h**, against 5 h from $C/I$.',
+        },
+      },
+      {
+        type: 'text',
+        md:
           '## Internal resistance and terminal voltage\n\n' +
           'Connect a load and the voltage at the terminals drops a little. Increase the current and it drops more. Every real source behaves as if an ideal EMF $E$ were hidden in series with a small **[[internal resistance]]** $r$ — the resistance of the electrolyte, the electrodes and the connections, plus the sluggishness of the chemistry.',
       },
@@ -404,6 +466,7 @@
           'Primary cells are used once; secondary cells are recharged by driving the reaction backwards.',
           'Series: voltages add, capacity stays. Parallel: capacity adds, voltage stays. Only combine matched cells.',
           'Capacity in Ah: run time ≈ C/I. Energy in Wh = V × Ah; compare batteries by Wh when their voltages differ.',
+          'C-rate = current ÷ capacity. At high rates the capacity falls (Peukert’s law for lead-acid). Charge each chemistry its own way: CC then CV for Li-ion and lead-acid, CC with end-of-charge detection for NiMH, and never recharge primary cells.',
           'A real source = EMF E in series with internal resistance r: V = E − Ir. Open-circuit reads E; short-circuit current is E/r.',
           'Load power is greatest when R_L = r, giving E²/4r at 50 % efficiency. Power systems keep R_L ≫ r instead.',
           'An ideal voltage source has r = 0; an ideal current source has r = ∞.',
@@ -491,6 +554,7 @@
         explain: 'An ideal current source keeps $I$ fixed, so $V = I R$ doubles when R doubles. (An ideal voltage source would keep V fixed and halve the current instead.)',
       },
       { type: 'gen', exercise: 'cells-series-parallel' },
+      { type: 'numeric', q: 'A 3000 mAh lithium-ion cell is discharged at 2C. What current is that?', answer: 6, unit: 'A', tolerance: 0.01, calc: '2*3', explain: '1C for a 3 Ah cell is 3 A, so 2C is **6 A**, enough to empty it in about half an hour.' },
     ],
   });
 })();

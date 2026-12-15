@@ -27,6 +27,37 @@
     return b;
   }
 
+  /** Aliasing: a fast sine sampled slightly too slowly looks like a slow sine. */
+  function aliasSvg(nw) {
+    const d = 28, x = 20, y = 20;
+    const fs = 4, f = 4.2; // samples per division, signal cycles per division
+    let b = screen(x, y, d, []);
+    const pts = [];
+    for (let k = 0; k <= 2000; k++) {
+      const dx = (k / 2000) * 10;
+      pts.push([x + dx * d, y + 4 * d - 2.6 * Math.sin(2 * Math.PI * f * dx) * d]);
+    }
+    b += S.poly(pts, C.muted, 0.8);
+    const sp = [];
+    for (let k = 0; k <= 10 * fs; k++) {
+      const dx = k / fs;
+      sp.push([x + dx * d, y + 4 * d - 2.6 * Math.sin(2 * Math.PI * f * dx) * d]);
+    }
+    b += S.poly(sp, SC.t1, 2.6);
+    sp.forEach((p) => (b += S.dot(p[0], p[1], SC.t2, 3.2)));
+    const tx = nw ? 20 : 320, ty = nw ? 270 : 40;
+    const lines = [
+      ['Grey: the real signal, 42 fast cycles', C.muted],
+      ['Dots: the samples, 4 per division', SC.t2],
+      ['Line: what the scope draws through', SC.t1],
+      ['them, 2 slow cycles that are not there', SC.t1],
+      ['Cure: a faster time/div (more samples', C.ink],
+      ['per cycle), more memory, or peak detect', C.ink],
+    ];
+    lines.forEach((l, i) => (b += S.t(tx, ty + i * 24, l[0], l[1], 'start', 13, i < 4 ? 600 : 400)));
+    return nw ? S.svg(340, 420, 'A fast sine wave sampled slightly too slowly: the samples trace out a slow false wave, an alias', b) : S.svg(620, 270, 'A fast sine wave sampled slightly too slowly: the samples trace out a slow false wave, an alias', b);
+  }
+
   /** Front panel overview. */
   function panelSvg(nw) {
     const sine = { fn: (dx) => 2.2 * Math.sin((2 * Math.PI * dx) / 5), col: SC.t1 };
@@ -152,6 +183,8 @@
     references: [
       { book: 'floyd', where: 'Chapter 8, section 8-9, The Oscilloscope' },
       { book: 'grob', where: 'Appendix E, Using the Oscilloscope' },
+      { book: 'maini', where: 'Chapter 16, 16.7 Oscilloscope; 16.10 Digital Oscilloscopes; 16.11 Analogue Versus Digital; 16.12 Oscilloscope Specifications; 16.13 Oscilloscope Probes (16.13.1 Probe Compensation)' },
+      { book: 'scherz', where: 'Chapter 7, 7.4 Oscilloscopes; 7.5.5 Oscilloscope; 7.5.6 Oscilloscope Probes' },
     ],
     tags: ['oscilloscope', 'trigger', 'probe', 'volts per division', 'time base', 'measurement'],
     blocks: [
@@ -321,6 +354,69 @@
           '* Check that probe and scope voltage and category (CAT) ratings suit the circuit. Mains work needs suitable training and equipment.',
       },
       {
+        type: 'text',
+        md:
+          '## Digital scopes: bandwidth, sample rate and record length\n\n' +
+          'Almost every scope sold today is a **digital storage oscilloscope** (DSO). Behind the vertical controls sits a fast ADC, usually 8 bits (256 levels over the screen height), that fills a memory with samples; the scope draws the trace from them. Three specifications describe how faithfully it does that.\n\n' +
+          '* **Bandwidth** — the frequency at which a sine wave is shown 3 dB (about 30 %) too small. Choose 3 to 5 times the highest frequency you care about. For square waves the scope’s own **rise time** matters, and it is set by the bandwidth.\n' +
+          '* **Sample rate** — samples per second. It must be comfortably more than twice the bandwidth, typically 2.5 to 5 times, for the trace between samples to be reconstructed.\n' +
+          '* **Record length** — samples stored per capture. The screen spans ten divisions, so the sample rate actually used is the record length divided by $10 \\times$ time/div. At slow time bases a short memory forces the sample rate down.',
+      },
+      {
+        type: 'formula',
+        tex: 't_r \\approx \\frac{0.35}{BW} \\qquad t_{shown} \\approx \\sqrt{t_{sig}^2 + t_r^2}',
+        caption: 'The rise time of a scope (and probe) from its bandwidth, and the rise time it displays for a real edge',
+        where: [
+          ['t_r', '10–90 % rise time of the scope itself'],
+          ['BW', '−3 dB bandwidth of the scope and probe'],
+          ['t_{sig}', 'true rise time of the signal'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'Is the scope fast enough?',
+        problem: 'An edge really rises in 5 ns. What rise time does a 100 MHz scope show, and a 500 MHz one?',
+        steps: [
+          '100 MHz: $t_r$ = 0.35/100 MHz = 3.5 ns, so it shows $\\sqrt{5^2 + 3.5^2}$ = 6.1 ns, 22 % too slow.',
+          '500 MHz: $t_r$ = 0.7 ns, so it shows $\\sqrt{5^2 + 0.7^2}$ = 5.05 ns, within 1 %.',
+        ],
+        answer: 'About 6.1 ns and 5.05 ns. For rise-time work, the scope should be three to five times faster than the edge.',
+      },
+      {
+        type: 'text',
+        md: 'If the sample rate falls below twice the signal frequency, the samples can trace out a slow wave that does not exist: [[aliasing]]. Suspect it whenever a trace looks oddly slow or will not trigger steadily. Change the time/div: a real waveform rescales, an alias jumps to a different frequency.',
+      },
+      { type: 'figure', svg: aliasSvg(false), svgNarrow: aliasSvg(true), caption: 'A signal of 4.2 cycles per division sampled 4 times per division. The samples are perfectly real, but the line joining them is an alias at 0.2 cycles per division.' },
+      {
+        type: 'check',
+        question: {
+          type: 'numeric',
+          q: 'A DSO stores 10 000 samples per capture and is set to 1 ms/div. What is the time between samples?',
+          answer: 1e-6,
+          unit: 's',
+          tolerance: 0.01,
+          calc: [{ expr: '10*1e-3', label: 'Time on screen', unit: 's' }, { expr: 'Ans/10000', label: 'Time between samples', unit: 's' }],
+          explain: 'The screen shows 10 × 1 ms = 10 ms, and 10 000 samples share it: **1 µs** apart, a sample rate of only 1 MS/s, whatever the scope’s maximum.',
+        },
+      },
+      {
+        type: 'text',
+        md: '### Beyond the passive probe\n\nThe ×10 passive probe covers most work. Other probes solve particular problems; the differential probe is the safe way to look at signals that are not referred to earth (see [electrical safety](#lesson-electrical-safety)).',
+      },
+      {
+        type: 'table',
+        head: ['Probe', 'Use it for', 'Watch out for'],
+        rows: [
+          ['Passive ×10', 'general work to a few hundred MHz; about 10 MΩ ∥ 10–15 pF', 'a long ground lead rings on fast edges: use the short spring ground'],
+          ['Active (FET)', 'fast signals in high-impedance circuits; under 1 pF', 'small input range (a few volts); easily damaged'],
+          ['Differential', 'the voltage between two points, neither of them at earth', 'stay within its common-mode voltage rating'],
+          ['High-voltage', 'hundreds to thousands of volts referred to earth (×100, ×1000)', 'its ground lead is still earthed'],
+          ['Current', 'clamps round a wire, no need to break the circuit; Hall types read DC too', 'zero (degauss) it before use; mind the current rating'],
+          ['50 Ω (low-impedance)', 'very fast signals in 50 Ω circuits, into a 50 Ω input', 'loads ordinary circuits heavily (typically 500 Ω)'],
+        ],
+        caption: 'Common oscilloscope probe types. Check the voltage and category ratings of every probe as well as the scope.',
+      },
+      {
         type: 'callout',
         kind: 'book',
         title: 'In the books',
@@ -336,6 +432,7 @@
           'A ×10 probe loads the circuit less; set the channel to ×10 too, and compensate it on the probe-adjust square wave.',
           'Phase = Δt/T × 360°; duty cycle = high time / period. Cursors and automatic measurements help, but only on a good trace.',
           'The ground clip is earthed: connect it only to ground.',
+          'A digital scope is described by bandwidth (rise time ≈ 0.35/BW), sample rate and record length. At slow time bases the sample rate falls, and too few samples per cycle can draw an alias.',
         ],
       },
     ],

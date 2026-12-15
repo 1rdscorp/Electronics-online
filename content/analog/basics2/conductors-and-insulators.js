@@ -110,6 +110,7 @@
     references: [
       { book: 'grob', where: 'Chapter 11, Conductors and Insulators (11–1 to 11–3 conductors and wire gauges, 11–6 Switches, 11–7 Fuses, 11–8 Wire Resistance, 11–11 Insulators, 11–12 Troubleshooting Hints for Wires and Connectors)' },
       { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–6 The Electric Circuit: switches, protective devices and wire gauges)' },
+      { book: 'scherz', where: 'Chapter 3, 3.1 Wires, Cables, and Connectors (3.1.1 Wires, 3.1.2 Cables, 3.1.3 Connectors, 3.1.4 Wiring and Connector Symbols)' },
     ],
     tags: ['conductor', 'insulator', 'energy band', 'AWG', 'wire gauge', 'dielectric strength', 'switch', 'SPDT', 'DPDT', 'fuse', 'circuit breaker', 'troubleshooting'],
     blocks: [
@@ -245,6 +246,41 @@
           choices: ['four times larger', 'the same', 'one quarter as large', 'one sixth as large'],
           answer: 2,
           explain: 'Going **down** 6 gauges doubles the diameter, which makes the area four times larger, so the resistance falls to about **one quarter** (13.1 → 3.27 Ω per km in the table).',
+        },
+      },
+      {
+        type: 'text',
+        md:
+          '## Wires, cables and connectors in practice\n\n' +
+          '**Solid** wire holds its shape and pushes cleanly into breadboards and terminals, but it work-hardens and snaps if it is flexed again and again. **Stranded** wire is made of many fine strands: use it for test leads, cords and anything that moves. For the same copper area the two have the same resistance. Crimp a ferrule or terminal onto stranded wire before clamping it under a screw; solder-tinned ends slowly flatten under the screw and work loose. **Magnet wire** has only a thin enamel coat, which must be scraped or burnt off before soldering.\n\n' +
+          'Once a signal leaves the board, the cable is part of the circuit:',
+      },
+      {
+        type: 'table',
+        head: ['Cable', 'How it is built', 'Typical use'],
+        rows: [
+          ['Twisted pair', 'two insulated wires twisted together, so interference picked up by neighbouring twists cancels', 'Ethernet, USB, RS-485, balanced audio'],
+          ['Coaxial', 'a centre conductor inside an insulating core and a braided or foil shield; the field stays inside', 'instrument leads (50 Ω), video and TV aerials (75 Ω), radio'],
+          ['Shielded multicore', 'several insulated cores inside a foil or braid screen', 'microphones, sensors, control signals'],
+          ['Ribbon', 'many parallel wires in a flat strip, usually on a 1.27 mm pitch', 'board-to-board links inside equipment, with press-on (IDC) connectors'],
+          ['Mains flex', 'live, neutral and protective earth in a tough sheath', 'appliance cords (brown, blue and green-and-yellow in IEC colours)'],
+        ],
+        caption: 'Common cable types. The characteristic impedance of coax (50 Ω or 75 Ω) matters once cables become a noticeable fraction of a wavelength, or carry fast edges.',
+      },
+      {
+        type: 'text',
+        md:
+          'Connectors join the cables to equipment. **4 mm banana plugs** carry meter and power-supply leads; **BNC** bayonet connectors carry coax to scopes, generators and counters (see [bench instruments](#lesson-bench-instruments)); **SMA** is a small screw-on coax connector for radio frequencies; **3.5 mm jacks** and **RCA (phono)** plugs carry audio. Inside equipment you meet 2.54 mm **pin headers**, small latching wire-to-board connectors, **D-sub** connectors and screw or spring **terminal blocks** for power.\n\n' +
+          'Every contact has a current and a voltage rating, and connectors are a common point of failure: oxidised or loose contacts add resistance, and wires break where they leave the plug. A crimp made with the correct tool is gas-tight and as reliable as a soldered joint (see [building circuits](#lesson-building-circuits)).',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'mcq',
+          q: 'Why are the two wires of a data pair twisted together?',
+          choices: ['Each twist reverses the loop, so interference picked up by neighbouring twists cancels', 'Twisting lowers the resistance of the copper', 'It makes the cable stronger, with no electrical effect', 'It raises the insulation’s voltage rating'],
+          answer: 0,
+          explain: 'A changing magnetic field induces a voltage in the loop formed by the two wires. Twisting flips the loop’s direction every half-twist, so the induced voltages in successive half-twists are opposite and largely cancel. Capacitive pickup is also nearly equal on both wires, and a balanced receiver ignores it.',
         },
       },
       {
@@ -433,6 +469,7 @@
           'Copper is the standard conductor; silver is slightly better but costly; aluminium is lighter but needs larger size and special terminals.',
           'AWG: bigger number = thinner wire. 3 gauges doubles the resistance, 10 gauges multiplies it by ten. Remember the loop is twice the cable length.',
           'A wire’s current rating is set by heating of its insulation; long low-voltage runs are also limited by voltage drop.',
+          'Use stranded wire for anything that flexes and solid wire for breadboards and fixed runs. Twisted pairs and coax keep interference out; connectors are often a circuit’s weakest point.',
           'Insulators fail by breakdown when the field exceeds their dielectric strength (air about 3 kV/mm). Respect voltage ratings.',
           'Switches are named by poles and throws; momentary switches spring back; DC contact ratings are lower than AC ones.',
           'A fuse protects the wiring: rate it above the normal current, at or below the wire’s rating; use time-delay for surges.',
