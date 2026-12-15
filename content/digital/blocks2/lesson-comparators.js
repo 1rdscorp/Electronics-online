@@ -135,7 +135,7 @@
       {
         type: 'figure',
         svg: cellSvg(),
-        caption: 'One bit position of a comparator. The XNOR output $x_i$ says “these two bits are equal”; $g_i = A_i\\overline{B_i}$ says “this bit alone would make A bigger” and $l_i = \\overline{A_i}B_i$ says “this bit alone would make B bigger”. At most one of the three is 1.',
+        caption: 'One bit position of a comparator. The XNOR output $x_i$ says “these two bits are equal”; $g_i = A_i\\overline{B_i}$ says “this bit alone would make A bigger” and $l_i = \\overline{A_i}B_i$ says “this bit alone would make B bigger”. For any pair of bits exactly one of the three is 1.',
       },
       { type: 'text', md: '## Which one is bigger? Decide from the top' },
       {
@@ -231,6 +231,19 @@
         ],
       },
       {
+        type: 'example',
+        title: 'One subtraction, read twice',
+        problem: 'A 4-bit adder-subtractor computes $A - B$ for $A = 0101$ and $B = 1101$. What do the flags say when the numbers are unsigned, and what when they are signed (two’s complement)?',
+        steps: [
+          'Subtract by adding the complement: $A + \\overline{B} + 1 = 0101 + 0010 + 1 = 1000$. There is no carry out of bit 3 (5 + 2 + 1 = 8 still fits in four bits).',
+          'Flags: $Z = 0$ (the result is not zero), $C = 0$, $N = 1$ (the top bit of the result).',
+          'Overflow: read as signed numbers this was $(+5) - (-3) = (+5) + (+3)$. Two positive numbers gave a result with the sign bit set, so $V = 1$.',
+          'Unsigned reading: $C = 0$ is a borrow, so $A < B$ — and indeed 5 < 13.',
+          'Signed reading: $N \\oplus V = 1 \\oplus 1 = 0$ and $Z = 0$, so $A > B$ — and indeed +5 > −3.',
+        ],
+        answer: 'The same bits give $A < B$ as unsigned numbers (5 < 13) and $A > B$ as signed numbers (+5 > −3). The subtraction is the same; only the flags that are tested differ.',
+      },
+      {
         type: 'check',
         question: {
           type: 'numeric',
@@ -273,7 +286,7 @@
       {
         type: 'text',
         md:
-          '**BCD → binary.** A two-digit BCD number holds a tens digit $T$ and a units digit $U$, four bits each. Its value is $10T + U$, and since $10T = 8T + 2T$, the converter only needs shifted copies of T and two additions: $T$ shifted left by three places, plus $T$ shifted left by one, plus $U$. For BCD $0100\\;0111$ (47): $32 + 8 + 7 = 47 = 101111_2$. Wider BCD numbers repeat the idea with more adders, or use the shift-and-add-3 (“double dabble”) method in a sequential circuit.\n\n' +
+          '**BCD → binary.** A two-digit BCD number holds a tens digit $T$ and a units digit $U$, four bits each. Its value is $10T + U$, and since $10T = 8T + 2T$, the converter only needs shifted copies of T and two additions: $T$ shifted left by three places, plus $T$ shifted left by one, plus $U$. For BCD $0100\\;0111$ (47): $32 + 8 + 7 = 47 = 101111_2$. Wider BCD numbers repeat the idea with more adders. (The well-known shift-and-add-3 method, “double dabble”, goes the **other** way, from binary to BCD. Run backwards — shift right, then subtract 3 from every digit that is 8 or more — it also turns BCD into binary, one bit per clock, in a sequential circuit.)\n\n' +
           '**BCD → seven segments** is the decoder you met in the [decoders lesson](#lesson-decoders-encoders): one output per segment, each a function of the four BCD bits.',
       },
       { type: 'text', md: '## Designing a converter from its truth table' },
@@ -390,6 +403,15 @@
         explain: 'There are no lower bits, so the lowest stage must be told “everything below me is **equal**”: $A=B_{in} = 1$, the other two cascade inputs 0.',
       },
       { type: 'gen', exercise: 'comparator-output' },
+      {
+        type: 'numeric',
+        q: 'A Gray-to-binary converter for 8-bit words is a chain of 2-input XOR gates, each with a delay of 2 ns. In the worst case, how long after the Gray word changes is the lowest binary bit $B_0$ valid?',
+        answer: 14,
+        unit: 'ns',
+        tolerance: 0.01,
+        calc: '(8-1)*2e-9',
+        explain: '$B_7$ is a copy of $G_7$ and needs no gate. Every lower bit adds one XOR to the chain, so $B_0$ waits for $8 - 1 = 7$ gates: $7 \\times 2\\text{ ns} = $ **14 ns**. In the other direction, binary → Gray, every bit is ready after one gate delay (2 ns).',
+      },
     ],
   });
 })();

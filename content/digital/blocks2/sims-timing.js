@@ -7,6 +7,8 @@
   const R = EL.regKit;
   const r2 = (v) => Math.round(v * 100) / 100;
   const ns = (v) => (Math.abs(v) < 0.005 ? '0' : EL.util.sig(r2(v), 3).replace('-', '−')) + ' ns';
+  // the same with picosecond steps, for the Δ slider of the metastability sim
+  const ns3 = (v) => (Math.abs(v) < 0.0005 ? '0' : String(Math.round(v * 1000) / 1000).replace('-', '−')) + ' ns';
 
   /* =====================================================================
    * timing-budget — FF1 → logic → FF2 with clock skew (lab bench)
@@ -19,7 +21,7 @@
     description: 'A launching flip-flop, a cloud of logic and a capturing flip-flop. Adjust clock-to-Q delay, the fastest and slowest logic delays, setup and hold times, clock skew and the clock period, and watch the setup slack and hold slack on a live timing diagram.',
     howto:
       '* The **slow front** (longest logic path) must reach FF₂ at least $t_{su}$ before the *next* capturing edge: that is the **setup check**. What is left over is the setup slack.\n' +
-      '* The **fast front** (shortest path) must not reach FF₂ before $t_h$ after the *same* edge has been captured: that is the **hold check**. It does not depend on the clock period.\n' +
+      '* The **fast front** (shortest path) must not reach FF₂ before $t_h$ after the *same* edge has been captured: that is the **hold check**. It does not depend on the clock period. (The bench uses one $t_{cq}$ for both checks; a data sheet gives a maximum for the setup check and a minimum for the hold check.)\n' +
       '* **Skew** delays the clock at FF₂. It gives the slow path more time but makes the hold check harder.\n' +
       '* Red bands are violations. Readouts give both slacks, the minimum period and $f_{max}$.',
     defaults: { T: 10, tcq: 1, tlmax: 6, tlmin: 2, tsu: 1, th: 0.5, skew: 0 },
@@ -86,11 +88,11 @@
         g.lineWidth = 1.5;
         g.stroke();
         g.restore();
-        D.label(g, nar ? 'logic' : 'combinational logic', cloudX0 + cw / 2, cy - (nar ? 14 : 9), { align: 'center', size: nar ? 11 : 12, bold: true, color: t.digital });
+        D.label(g, nar ? 'logic' : 'combinational logic', cloudX0 + cw / 2, cy - (nar ? 14 : 17), { align: 'center', size: nar ? 11 : 12, bold: true, color: t.digital });
         if (nar) {
           D.label(g, 'shortest ' + ns(P.tlmin), cloudX0 + cw / 2, cy + 6, { align: 'center', size: 10, color: t.muted });
           D.label(g, 'longest ' + ns(P.tlmax), cloudX0 + cw / 2, cy + 19, { align: 'center', size: 10, color: t.muted });
-        } else D.label(g, 'shortest ' + ns(P.tlmin) + ' · longest ' + ns(P.tlmax), cloudX0 + cw / 2, cy + 10, { align: 'center', size: 10.5, color: t.muted });
+        } else D.label(g, 'shortest ' + ns(P.tlmin) + ' · longest ' + ns(P.tlmax), cloudX0 + cw / 2, cy + 17, { align: 'center', size: 10.5, color: t.muted });
         // flip-flops
         const capT = P.T + P.skew;
         const flash2 = tt >= capT && tt < capT + 0.9 ? 1 - (tt - capT) / 0.9 : 0;
@@ -102,16 +104,17 @@
         if (!k.holdOK && tt >= k.arrMin && tt < holdEnd + 0.9) K.tag(g, 'hold violated!', f2x + ffW / 2, ffy + ffH + 14, t.bad, { align: 'center', size: 10.5 });
         // fronts
         const fs = front(P.tlmin), fl = front(P.tlmax);
+        const tagX = (x) => Math.max(cloudX0 + 14, Math.min(cloudX1 - 14, x)); // keeps the two tags clear of the flip-flop names
         if (fl) {
           R.token(g, fl.x, fl.y - 1, 1, 8, { glow: 14 });
-          if (fl.where === 'cloud' && !nar) D.label(g, 'slow', fl.x, fl.y + 30, { align: 'center', size: 10, bold: true, color: t.warn });
+          if (fl.where === 'cloud' && !nar) D.label(g, 'slow', tagX(fl.x), fl.y + 42, { align: 'center', size: 10, bold: true, color: t.warn });
         }
         if (fs && (!fl || Math.abs(fs.x - fl.x) > 4)) {
           g.save();
           g.globalAlpha = 0.85;
           R.token(g, fs.x, fs.y - 1, 1, 6, { glow: 8 });
           g.restore();
-          if (fs.where === 'cloud' && !nar) D.label(g, 'fast', fs.x, fs.y - (nar ? 28 : 24), { align: 'center', size: 10, bold: true, color: t.accent });
+          if (fs.where === 'cloud' && !nar) D.label(g, 'fast', tagX(fs.x), fs.y - 42, { align: 'center', size: 10, bold: true, color: t.accent });
         }
         // clock tree
         const yClk = ffy + ffH + (nar ? 50 : 44);
@@ -273,11 +276,11 @@
         ro2.set(ns(k.holdSlack) + (k.holdOK ? '' : ' ✗'));
         ro1.style.setProperty('--ro', k.setupOK ? 'var(--good)' : 'var(--bad)');
         ro2.style.setProperty('--ro', k.holdOK ? 'var(--good)' : 'var(--bad)');
-        ro3.set(ns(k.Tmin) + ' → ' + (isFinite(k.fmax) ? EL.util.fmt(k.fmax, 'Hz', { digits: 3 }) : '∞'));
+        ro3.set(k.Tmin > 0 ? ns(k.Tmin) + ' → ' + EL.util.fmt(k.fmax, 'Hz', { digits: 3 }) : 'no setup limit');
         ro4.set(EL.util.fmt(k.f, 'Hz', { digits: 3 }));
         let md;
         if (!k.holdOK) md = '**Hold violation:** the fastest path delivers new data ' + ns(k.arrMin) + ' after the launching edge, but FF₂ still needs its old input until ' + ns(P.skew + P.th) + ' (skew + hold time). The new data overwrites the value being captured. Slowing the clock does **not** help — the hold check does not contain $T$. Add delay to the short path or reduce the skew.';
-        else if (!k.setupOK) md = '**Setup violation:** the slowest path needs ' + ns(k.arrMax + P.tsu) + ' (clock-to-Q + logic + setup) but the capturing edge comes after only ' + ns(capT) + '. Lengthen the period to at least ' + ns(k.Tmin) + ', shorten the logic, or pipeline it.';
+        else if (!k.setupOK) md = '**Setup violation:** the slowest path needs ' + ns(k.arrMax + P.tsu) + ' (clock-to-Q + logic + setup) but the capturing edge ' + (capT > 0 ? 'comes after only ' + ns(capT) : 'is not even later than the launching edge (period + skew = ' + ns(capT) + ')') + '. Lengthen the period to at least ' + ns(k.Tmin) + ', shorten the logic, or pipeline it.';
         else if (k.setupSlack < 0.3) md = 'Just in time: the setup slack is only ' + ns(k.setupSlack) + '. This clock period is (almost) the minimum, $T_{min} = t_{cq} + t_{logic,max} + t_{su} - t_{skew}$ = ' + ns(k.Tmin) + '.';
         else md = 'Both checks pass. The slow front reaches FF₂ with ' + ns(k.setupSlack) + ' to spare before the setup deadline, and the fast front arrives ' + ns(k.holdSlack) + ' after the hold window has closed.';
         say(md);
@@ -333,6 +336,13 @@
           P[key] = Number(p[key]);
           if (sl[key]) sl[key].set(P[key]);
         });
+        if (P.tlmin > P.tlmax) {
+          // keep "shortest ≤ longest", as the sliders do: the value that was not set follows the one that was
+          if (p.tlmin != null && p.tlmax == null) P.tlmax = P.tlmin;
+          else P.tlmin = P.tlmax;
+          sl.tlmax.set(P.tlmax);
+          sl.tlmin.set(P.tlmin);
+        }
         loop.redraw();
       }
       return { state, set: (p) => apply(p) };
@@ -349,7 +359,7 @@
     subcategory: 'sequential',
     description: 'Let a data input change closer and closer to the clock edge and watch the flip-flop output hang at an undefined level before it falls to 0 or 1. Then add a second flip-flop and see the failure rate collapse.',
     howto:
-      '* **One flip-flop:** set when D rises relative to the clock edge. Outside the setup/hold window Q switches cleanly after $t_{cq}$. Inside it, Q starts near the halfway point and needs extra time to “fall off the hill” — the closer to the balance point, the longer.\n' +
+      '* **One flip-flop:** set when D rises relative to the clock edge; letting go of the slider takes one sample. Outside the setup/hold window Q switches cleanly after $t_{cq}$. Inside it, Q starts near the halfway point and needs extra time to “fall off the hill” — the closer to the balance point, the longer.\n' +
       '* *Sample* repeatedly (or *Auto*) to build up a persistence display of many runs, with a little jitter, as an oscilloscope would.\n' +
       '* **Synchronizer:** an asynchronous input feeds two flip-flops in series. The traces are slowed down and the metastable time is exaggerated so that you can see events; the bar chart uses realistic numbers to compute the mean time between failures.',
     defaults: { view: 'one' },
@@ -551,7 +561,7 @@
           g.lineTo(X(T1), yD - rowH * 0.35);
           g.stroke();
           D.label(g, 'D', pA.x + 8, yD, { size: 11, bold: true, color: t.digital });
-          R.bracket(g, X(delta), X(0), yD + rowH / 2 + 8, 'Δ = ' + ns(delta), { color: t.ink, size: 10, above: false });
+          R.bracket(g, X(delta), X(0), yD + rowH / 2 + 8, 'Δ = ' + ns3(delta), { color: t.ink, size: 10, above: false });
           if (Math.abs(X(delta) - X(0)) < 2) D.label(g, 'Δ = 0', X(0), yD + rowH / 2 + 17, { align: 'center', size: 10, bold: true, color: t.ink });
           D.label(g, '−1 ns', X(-1), pA.y + pA.h - 12, { align: 'center', size: 9.5, color: t.muted });
           D.label(g, 'edge', X(0), pA.y + pA.h - 12, { align: 'center', size: 9.5, color: t.muted });
@@ -646,12 +656,12 @@
         }
         // readouts + narration
         const inWin = delta > -TSU && delta < THO;
-        ro1.set(ns(delta));
+        ro1.set(ns3(delta));
         ro2.set(inWin ? 'inside' : 'outside');
         ro3.set(last ? (last.inWin ? ns(TCQ + last.tr) + ' (normal ' + ns(TCQ) + ')' : ns(TCQ)) : '—');
         let md;
         if (!inWin) md = delta <= -TSU ? 'D changed **before** the setup window: the flip-flop captures the new value (1) cleanly, ' + ns(TCQ) + ' after the edge. Move Δ towards 0 to approach the window.' : 'D changed **after** the hold window: the flip-flop still captures the old value (0) cleanly. The new value will be taken at the next edge.';
-        else md = 'Δ is **inside the setup/hold window**. The latch inside the flip-flop starts close to its balance point (here at Δ = ' + ns(D0) + ') and needs extra time to resolve: the closer you get, the longer Q hangs near ½ V_DD. Which way it falls (green = 1, orange = 0) and when are unpredictable — that is **metastability**.';
+        else md = 'Δ is **inside the setup/hold window**. The latch inside the flip-flop starts close to its balance point (here at Δ = ' + ns(D0) + ') and needs extra time to resolve: the closer you get, the longer Q hangs near ½ $V_{DD}$. Which way it falls (green = 1, orange = 0) and when are unpredictable — that is **metastability**.';
         say(md);
         ctx.emit(state());
       }
@@ -833,8 +843,10 @@
         onChange: (v) => { view = v; sync(); c.fit(); loop.redraw(); if (v === 'sync' && !loop.running && EL.settings.get('motion') !== 'reduced') loop.play(); },
       });
       const gOne = ctx.group('Data timing');
-      const slD = EL.ui.slider({ label: 'Δ (D change − clock edge)', min: -1.2, max: 1.2, step: 0.005, value: delta, fmt: (v) => ns(v), onInput: (v) => { delta = v; loop.redraw(); } });
+      const slD = EL.ui.slider({ label: 'Δ (D change − clock edge)', min: -1.2, max: 1.2, step: 0.005, value: delta, fmt: (v) => ns3(v), onInput: (v) => { delta = v; loop.redraw(); } });
       gOne.appendChild(slD);
+      // releasing the slider takes one sample, so that the traces and the clock-to-Q readout belong to the Δ shown
+      slD.input.addEventListener('change', () => sample(false));
       K.button(gOne, 'Sample', () => sample(false));
       const autoT = K.toggle(gOne, { label: 'Auto-sample with jitter', value: autoS, onChange: (v) => { autoS = v; if (v) loop.play(); } });
       K.button(gOne, 'Clear traces', () => { traces = []; cur = null; loop.redraw(); });
@@ -869,7 +881,7 @@
       return {
         state,
         set(p) {
-          if (p.view && p.view !== view) { view = p.view; segV.set(view); sync(); c.fit(); }
+          if ((p.view === 'one' || p.view === 'sync') && p.view !== view) { view = p.view; segV.set(view); sync(); c.fit(); }
           if (p.delta != null) { delta = p.delta; slD.set(delta); }
           if (p.fclk) { fclk = p.fclk; slF.input.value = String(Math.round(fclk / 1e6)); }
           if (p.fdata) { fdata = p.fdata; slFd.input.value = String(Math.round(fdata)); }

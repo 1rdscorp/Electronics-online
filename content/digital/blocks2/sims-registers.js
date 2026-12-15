@@ -318,7 +318,7 @@
           g.closePath();
           g.stroke();
           const nb = k - 1;
-          if (xb - xa > 26) D.label(g, nb >= 8 ? '0x' + byte.toString(16).toUpperCase() : nb + 'b', (xa + xb) / 2, (top(3) + bot(3)) / 2, { align: 'center', size: 10, bold: true, mono: true, color: tt.digital });
+          if (xb - xa > 26) D.label(g, nb >= 8 ? '0x' + byte.toString(16).toUpperCase() : nb + (xb - xa > 46 ? (nb === 1 ? ' bit' : ' bits') : 'b'), (xa + xb) / 2, (top(3) + bot(3)) / 2, { align: 'center', size: 10, bold: true, mono: true, color: tt.digital });
         }
         // cursor
         if (t <= slots * P) {
@@ -536,7 +536,7 @@
         // narration
         let md;
         if (bad) md = type === 'ring'
-          ? 'This pattern is **not** a legal ring-counter state' + (q === 0 ? ': with no 1 in the register nothing can circulate, so it stays at 0000 forever.' : ': more than one 1 circulates, so two decoded outputs are high at once.') + ' A ring counter does not correct itself — it must be reset (loaded with one 1) at start-up.'
+          ? 'This pattern is **not** a legal ring-counter state' + (q === 0 ? ': with no 1 in the register nothing can circulate, so it stays at ' + '0'.repeat(n) + ' for ever.' : ': more than one 1 circulates, so two decoded outputs are high at once.') + ' A ring counter does not correct itself — it must be reset (loaded with one 1) at start-up.'
           : 'This pattern is **not** one of the 2n legal Johnson states. The counter now runs round a *second*, illegal cycle and never comes back by itself. Real designs reset it or add a correcting gate.';
         else if (type === 'ring') md = 'Ring counter: the single 1 moves one place per clock and wraps round. ' + n + ' flip-flops give only **' + n + ' states**, but no decoder is needed — each output is high in exactly one state. Each Q is a ' + n + '-phase clock: high one clock in ' + n + '.';
         else md = 'Johnson counter: the inverted feedback fills the register with 1s, then with 0s. ' + n + ' flip-flops give **' + 2 * n + ' states**, and every state is recognised by one 2-input AND of neighbouring outputs. Each Q is a square wave of ' + 2 * n + ' clocks — the clock divided by ' + 2 * n + '.';
@@ -607,7 +607,7 @@
     description: 'A shift register whose input is the XOR of a few of its own stages. Choose the taps and see how long the state sequence is — with the right taps an n-bit LFSR visits all 2ⁿ − 1 non-zero states before it repeats.',
     howto:
       '* Stages are numbered 1…n from the input. On every clock the register shifts right and stage 1 receives the **XOR of the tapped stages**.\n' +
-      '* Click a stage (or its tap switch below it) to add or remove a tap. *Maximal-length taps* picks a set that visits every non-zero state.\n' +
+      '* Click a stage (or the number below it) to add or remove a tap: tapped stages are outlined and send a wire down to the XOR gates. *Maximal-length taps* picks a set that visits every non-zero state.\n' +
       '* The wheel shows all 2ⁿ states by value; lit dots are states already visited, the line follows the most recent jumps. The all-zero state in the middle is a trap: 0 XOR 0 = 0 forever.\n' +
       '* The output strip is the bit stream leaving stage n — a pseudo-random sequence that repeats every period.',
     defaults: { n: 4 },
@@ -793,7 +793,7 @@
       const ro1 = ctx.readout('State (stage 1 … n)');
       const ro2 = ctx.readout('Period', { color: 'var(--good)' });
       const ro3 = ctx.readout('Clocks');
-      ctx.slider({ label: 'Stages n', min: 3, max: 8, step: 1, value: n, fmt: (v) => String(v), onInput: (v) => { n = v; taps = MAXTAPS[n].slice(); seed(); loop.redraw(); } });
+      const slN = ctx.slider({ label: 'Stages n', min: 3, max: 8, step: 1, value: n, fmt: (v) => String(v), onInput: (v) => { n = v; taps = MAXTAPS[n].slice(); seed(); loop.redraw(); } });
       const gC = ctx.group('Clock');
       K.button(gC, 'Clock', () => { clock(); loop.redraw(); });
       const autoTog = K.toggle(gC, { label: 'Auto (4 per second)', value: auto, onChange: (v) => { auto = v; if (v) loop.play(); else loop.pause(); } });
@@ -808,10 +808,10 @@
       return {
         state,
         set(p) {
-          if (p.n) { n = p.n; taps = MAXTAPS[n].slice(); seed(); }
-          if (p.taps) { taps = String(p.taps).split(',').map(Number); seed(); }
+          if (p.n) { n = Math.max(3, Math.min(8, Math.round(Number(p.n)) || 4)); slN.set(n); taps = MAXTAPS[n].slice(); seed(); }
+          if (p.taps) { taps = String(p.taps).split(',').map(Number).filter((k) => k >= 1 && k <= n && Math.round(k) === k); seed(); }
           if (p.clocks) for (let k = 0; k < p.clocks; k++) clock();
-          if (p.auto != null) { auto = !!p.auto; autoTog.set(auto); if (auto) loop.play(); }
+          if (p.auto != null) { auto = !!p.auto; autoTog.set(auto); if (auto) loop.play(); else loop.pause(); }
           loop.redraw();
         },
       };

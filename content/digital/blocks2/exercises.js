@@ -22,6 +22,17 @@
   const nsT = (v) => String(r2(v)).replace('-', '−') + ' ns';
   const fmtHz = (f) => EL.util.fmt(f, 'Hz', { digits: 3 });
   const fmtS = (t) => EL.util.fmt(t, 's', { digits: 3 });
+  /** A large plain number for a solution line: 500, 40 000, 6.98 × 10⁹. */
+  const big = (v) => {
+    if (v < 1e6) return EL.util.group(EL.util.sig(v, 3));
+    let e = Math.floor(Math.log10(v));
+    let m = Number((v / Math.pow(10, e)).toPrecision(3));
+    if (m >= 10) {
+      m /= 10;
+      e++;
+    }
+    return m + ' × 10' + EL.util.sup(e);
+  };
 
   /* ================================================================= comparators */
   EL.exercise({
@@ -49,7 +60,8 @@
       const solution = ['Compare from the most significant bit (bit ' + (n - 1) + ') downwards: A = ' + code(bin(A, n)) + ', B = ' + code(bin(B, n)) + '.'];
       if (k < 0) solution.push('Every bit pair is equal, so every $x_i = 1$ and **A = B** (' + A + ' = ' + B + ').');
       else {
-        if (k < n - 1) solution.push('Bits ' + (n - 1) + (k + 1 < n - 1 ? ' to ' + (k + 1) : '') + ' are equal ($x_i = 1$), so the decision passes down to bit ' + k + '.');
+        if (k === n - 2) solution.push('Bit ' + (n - 1) + ' is the same in both numbers ($x_' + (n - 1) + ' = 1$), so the decision passes down to bit ' + k + '.');
+        else if (k < n - 1) solution.push('Bits ' + (n - 1) + ' to ' + (k + 1) + ' are equal ($x_i = 1$), so the decision passes down to bit ' + k + '.');
         solution.push('Bit ' + k + ' is the first position where the numbers differ: A' + sub(k) + ' = ' + ((A >> k) & 1) + ', B' + sub(k) + ' = ' + ((B >> k) & 1) + '. The number with the 1 there is larger, whatever the lower bits are.');
         solution.push('So **' + choices[answer] + '** (' + A + (answer === 0 ? ' > ' : ' < ') + B + ').');
       }
@@ -70,7 +82,7 @@
     subcategory: 'combinational',
     lesson: 'comparators-digital',
     title: 'Sizing a comparator',
-    description: 'How many XNOR gates does an equality comparator need, or how many comparator chips must be cascaded for wide numbers?',
+    description: 'How many 2-input gates does an equality comparator need, or how many comparator chips must be cascaded for wide numbers?',
     difficulty: 1,
     generate(rng) {
       if (rng.bool(0.6)) {
@@ -91,11 +103,16 @@
       const n = rng.int(3, 32);
       return {
         type: 'numeric',
-        q: 'An equality comparator for two **' + n + '-bit** numbers is built from 2-input XNOR gates followed by one AND gate. How many XNOR gates does it need?',
-        answer: n,
+        q: 'An equality comparator for two **' + n + '-bit** numbers is built only from 2-input gates: XNOR gates that test the bit pairs, and AND gates that combine their outputs into the single output A = B. How many gates does it need **in all**?',
+        answer: 2 * n - 1,
         tolerance: 0,
-        hint: 'One XNOR gate tests one pair of bits.',
-        solution: ['Each bit position needs its own equality test $x_i = \\overline{A_i \\oplus B_i}$.', 'So **' + n + '** XNOR gates, whose outputs go into an ' + n + '-input AND gate.'],
+        calc: EL.calc.expr`${n}+${n}-1`,
+        hint: 'One XNOR gate tests one pair of bits. Every 2-input AND gate turns two signals into one.',
+        solution: [
+          'Each bit position needs its own equality test $x_i = \\overline{A_i \\oplus B_i}$: **' + n + '** XNOR gates.',
+          'Their ' + n + ' outputs must all be 1. Each 2-input AND gate reduces the number of signals by one, so going from ' + n + ' signals to 1 takes ' + n + ' − 1 = **' + (n - 1) + '** AND gates (one ' + n + '-input AND gate would do the same job).',
+          'In all: ' + n + ' + ' + (n - 1) + ' = **' + (2 * n - 1) + '** gates.',
+        ],
       };
     },
   });
@@ -221,12 +238,30 @@
     subcategory: 'sequential',
     lesson: 'shift-registers',
     title: 'Ring and Johnson counters',
-    description: 'States, flip-flops and output frequency of ring and Johnson counters.',
+    description: 'States, flip-flops, unused states and output frequency of ring and Johnson counters.',
     difficulty: 2,
     generate(rng) {
-      const kind = rng.int(0, 2);
+      const kind = rng.int(0, 3);
       const johnson = rng.bool(0.6);
       const name = johnson ? 'Johnson (twisted-ring) counter' : 'ring counter';
+      if (kind === 3) {
+        const n = rng.int(3, 8);
+        const N = johnson ? 2 * n : n;
+        const all = 1 << n;
+        return {
+          type: 'numeric',
+          q: 'A ' + name + ' is built from **' + n + '** flip-flops. How many of the $2^{' + n + '}$ bit patterns that the flip-flops can hold are **not** part of its counting cycle?',
+          answer: all - N,
+          tolerance: 0,
+          calc: johnson ? EL.calc.expr`2^${n}-2*${n}` : EL.calc.expr`2^${n}-${n}`,
+          hint: 'Count the states of the cycle first: ' + (johnson ? '2n for a Johnson counter.' : 'n for a ring counter.'),
+          solution: [
+            n + ' flip-flops can hold $2^{' + n + '}$ = ' + all + ' different patterns.',
+            'The counting cycle uses ' + (johnson ? '2 × ' + n + ' = ' + N : 'only ' + N + ' (one for each position of the single 1)') + ' of them.',
+            all + ' − ' + N + ' = **' + (all - N) + '** unused patterns. If noise or power-up puts the counter into one of them it never returns to the proper cycle by itself, so real designs reset the counter or add a self-correcting gate.',
+          ],
+        };
+      }
       if (kind === 0) {
         const n = rng.int(3, 10);
         const N = johnson ? 2 * n : n;
@@ -258,7 +293,7 @@
       const N = johnson ? 2 * n : n;
       return {
         type: 'numeric',
-        q: art(n) + ' ' + n + '-stage ' + name + ' runs from a **' + fT + '** clock. What is the frequency of the square wave at any one flip-flop output' + (johnson ? '' : ' (it is high for one clock in every cycle)') + '?',
+        q: art(n) + ' ' + n + '-stage ' + name + ' runs from a **' + fT + '** clock. What is the frequency of the ' + (johnson ? 'square wave at any one flip-flop output' : 'pulses at any one flip-flop output (each output is high for one clock in every cycle)') + '?',
         answer: f / N,
         unit: 'Hz',
         tolerance: 0.01,
@@ -440,7 +475,7 @@
         const [fd, fdT] = rng.pick([[1e4, '10 kHz'], [1e5, '100 kHz'], [1e6, '1 MHz']]);
         const fdQ = { 1e4: '10 000', 1e5: '100 000', 1e6: '1 000 000' }[fd];
         const den = Tw * 1e-9 * fc * fd;
-        // choose t_r so that the MTBF lies between about 0.03 s and 10^5 s
+        // choose t_r so that the MTBF lies between about 30 s and 3 × 10^5 s
         let tr = 0, m = 0;
         for (let u = rng.range(0, 4, 0.1); tr < 0.3; u += 0.5) {
           tr = r1(tau * Math.log(den * Math.pow(10, u) * 30));
@@ -455,9 +490,9 @@
           calc: EL.calc.expr`exp(${tr}/${tau})/(${Tw * 1e-9}*${fc}*${fd})`,
           hint: 'MTBF = e^(t_r/τ) / (T_w · f_clk · f_data). Keep all times in seconds.',
           solution: [
-            'T_w · f_clk · f_data = ' + Tw + ' ns × ' + fcT + ' × ' + fdT + ' = ' + EL.util.sig(den, 3) + ' per second.',
-            'e^(t_r/τ) = e^(' + tr + '/' + tau + ') = e^' + r2(tr / tau) + ' ≈ ' + EL.util.sig(Math.exp(tr / tau), 3) + '.',
-            'MTBF = ' + EL.util.sig(Math.exp(tr / tau), 3) + ' / ' + EL.util.sig(den, 3) + ' ≈ **' + fmtS(m) + '** (' + EL.regKit.human(m) + ')' + (m < 3600 ? ' — far too short for a real product; add a second flip-flop.' : '.'),
+            'T_w · f_clk · f_data = ' + Tw + ' ns × ' + fcT + ' × ' + fdT + ' = ' + big(den) + ' per second.',
+            'e^(t_r/τ) = e^(' + tr + '/' + tau + ') = e^' + r2(tr / tau) + ' ≈ ' + big(Math.exp(tr / tau)) + '.',
+            'MTBF = ' + big(Math.exp(tr / tau)) + ' / ' + big(den) + ' ≈ **' + fmtS(m) + '**' + (m >= 60 ? ' (' + EL.regKit.human(m) + ')' : '') + (m < 3600 ? ' — far too short for a real product; add a second flip-flop.' : ' — still only hours or days, where a product needs many years; a second flip-flop provides them.'),
           ],
         };
       }

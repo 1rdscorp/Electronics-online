@@ -379,13 +379,18 @@
           if (res.dec < 0) md = 'All four bit pairs are equal, so every $x_i = 1$. The 4-bit comparator cannot decide by itself and passes on its **cascade inputs** (' + cin + '). On its own, tie them to “equal” so that equal numbers give **A = B**.';
           else {
             const ai = (a4 >> res.dec) & 1;
-            md = 'Bits above bit ' + res.dec + ' are equal (their $x_i = 1$), so they pass the decision down. At **bit ' + res.dec + '** $a_' + res.dec + ' = ' + ai + '$ and $b_' + res.dec + ' = ' + (1 - ai) + '$, so **' + (ai ? 'A > B' : 'A < B') + '** — whatever the lower bits are. Only the product term for bit ' + res.dec + ' is 1.';
+            const above = res.dec === 3 ? 'The most significant bits already differ, so nothing has to be passed down.'
+              : res.dec === 2 ? 'Bit 3 is the same in both numbers ($x_3 = 1$), so it passes the decision down.'
+              : 'The bits above bit ' + res.dec + ' are equal (their $x_i = 1$), so they pass the decision down.';
+            md = above + ' At **bit ' + res.dec + '**, $a_' + res.dec + ' = ' + ai + '$ and $b_' + res.dec + ' = ' + (1 - ai) + '$, so **' + (ai ? 'A > B' : 'A < B') + '**' + (res.dec > 0 ? ' — whatever the lower bits are' : '') + '. Only the product term for bit ' + res.dec + ' is 1.';
           }
         } else {
           const hi = compare(a8 >> 4, b8 >> 4, 4, null);
           md = hi.dec >= 0
             ? 'The high nibbles differ, so the high comparator decides on its own and ignores the verdict arriving on its cascade inputs. The low comparator still works, but its answer is not needed.'
-            : 'The high nibbles are equal, so the high comparator copies its cascade inputs — the verdict of the **low** comparator. That is how comparators chain into wider words: the more significant stage always has priority.';
+            : a8 === b8
+              ? 'All eight bit pairs are equal. The low comparator finds no difference and passes on its own cascade inputs, which are tied to “equal”; the high comparator finds no difference either and copies that verdict: **A = B**. Tie the lowest stage any other way and equal numbers would be reported as different.'
+              : 'The high nibbles are equal, so the high comparator copies its cascade inputs — the verdict of the **low** comparator. That is how comparators chain into wider words: the more significant stage always has priority.';
         }
         say(md);
       }
@@ -426,7 +431,7 @@
       const ro1 = ctx.readout('A and B');
       const ro2 = ctx.readout('Result', { color: 'var(--good)' });
       const ro3 = ctx.readout('Deciding bit');
-      ctx.segmented({
+      const segV = ctx.segmented({
         label: 'View',
         options: [['four', '4-bit comparator (gates)'], ['eight', '8-bit cascade']],
         value: view,
@@ -451,20 +456,26 @@
         onChange: (v) => setCascade(v),
       });
       gA.appendChild(segC);
-      const pre = EL.ui.select({
-        label: 'Try',
-        options: [['', 'Presets…'], ['11,9', '11 vs 9 (bit 1 decides)'], ['8,7', '8 vs 7 (MSB decides)'], ['6,7', '6 vs 7 (LSB decides)'], ['5,5', '5 vs 5 (cascade decides)'], ['0,15', '0 vs 15']],
-        value: '',
-        onChange: (v) => {
-          if (!v) return;
-          const [x, y] = v.split(',').map(Number);
-          if (view === 'eight') setAB8(x * 17, y * 17);
-          else setAB(x, y);
-          pre.input.value = '';
-        },
-      });
-      gA.appendChild(pre);
+      const mkPre = (options, apply) => {
+        const sel = EL.ui.select({
+          label: 'Try',
+          options: [['', 'Presets…']].concat(options),
+          value: '',
+          onChange: (v) => {
+            if (!v) return;
+            const [x, y] = v.split(',').map(Number);
+            apply(x, y);
+            sel.input.value = '';
+          },
+        });
+        gA.appendChild(sel);
+        return sel;
+      };
+      const pre = mkPre([['11,9', '11 vs 9 (bit 1 decides)'], ['8,7', '8 vs 7 (MSB decides)'], ['6,7', '6 vs 7 (LSB decides)'], ['5,5', '5 vs 5 (cascade decides)'], ['0,15', '0 vs 15']], setAB);
+      const pre8 = mkPre([['200,55', '200 vs 55 (high nibbles differ)'], ['107,99', '107 vs 99 (high nibbles equal)'], ['90,91', '90 vs 91 (only bit 0 differs)'], ['150,150', '150 vs 150 (equal)'], ['0,255', '0 vs 255']], setAB8);
       function sync() {
+        K.show(pre, view === 'four');
+        K.show(pre8, view === 'eight');
         K.show(slA, view === 'four');
         K.show(slB, view === 'four');
         K.show(segC, view === 'four');
@@ -485,6 +496,7 @@
         set(p) {
           if (p.view && p.view !== view) {
             view = p.view === 'eight' ? 'eight' : 'four';
+            segV.set(view);
             sync();
             lastKey = '';
             c.fit();

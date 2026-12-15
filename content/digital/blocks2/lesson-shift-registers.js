@@ -190,7 +190,7 @@
       {
         type: 'text',
         md:
-          'Moving an 8-bit byte from one chip to another in parallel needs eight data wires. A PISO register at the sender and a SIPO register at the receiver, clocked by the **same** clock, need only one data wire (plus the clock). The price is time: one bit per clock period. This is how SPI and many other chip-to-chip links work. Each bit is put on the wire by one clock edge and captured by the receiver at the next edge, so it has a whole clock period to settle. Links without a shared clock, such as a UART, agree on the bit rate beforehand instead.\n\n' +
+          'Moving an 8-bit byte from one chip to another in parallel needs eight data wires. A PISO register at the sender and a SIPO register at the receiver, clocked by the **same** clock, need only one data wire (plus the clock). The price is time: one bit per clock period. This is how SPI and many other chip-to-chip links work. Each bit is put on the wire by one clock edge and captured by the receiver at the next edge of the same kind, so it has a whole clock period to settle. (SPI itself shifts a bit out on one clock edge and samples it on the opposite edge, half a period later.) Links without a shared clock, such as a UART, agree on the bit rate beforehand instead.\n\n' +
           '[[Serial data|Serial]] links win whenever wires are expensive — pins on a chip, cables, radio — while [[Parallel data|parallel]] buses win inside a chip where wires are cheap and speed matters.',
       },
       {

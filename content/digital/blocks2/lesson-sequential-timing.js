@@ -250,7 +250,7 @@
       {
         type: 'sim',
         id: 'timing-budget',
-        caption: 'The timing budget of one path. The slow and fast fronts race from FF₁ to FF₂ while the timing diagram marks the setup window before the capturing edge and the hold window after the launching edge. Use the presets: make the clock too fast, then add a late clock at FF₂ and watch the hold slack go negative — and stay negative at any clock period.',
+        caption: 'The timing budget of one path. The slow and fast fronts race from FF₁ to FF₂ while the timing diagram marks the setup window before the capturing edge and the hold window after the edge that launched the data, as FF₂ sees it. Use the presets: make the clock too fast, then add a late clock at FF₂ and watch the hold slack go negative — and stay negative at any clock period.',
       },
       {
         type: 'example',
@@ -330,6 +330,13 @@
           'The extra 7 ns multiply the MTBF by $e^{7/0.2} = e^{35} \\approx 1.6 \\times 10^{15}$.',
         ],
         answer: 'About 2 seconds with one flip-flop, about a hundred million years with two.',
+      },
+      {
+        type: 'keys',
+        title: 'On the calculator: case (a), $e^{t_r/\\tau} \\div (T_w \\cdot f_{clk} \\cdot f_{data})$',
+        calc: 'exp(2/0.2)/(0.1e-9*100e6*1e6)',
+        unit: 's',
+        caption: 'The exponent $t_r/\\tau$ is a ratio of two times, so both may stay in nanoseconds. Below the line $T_w$ must be in seconds: 0.1 ns is keyed as 0.1 × 10⁻⁹. For case (b) change the 2 into a 9; the display then shows about 3.49 × 10¹⁵.',
       },
       {
         type: 'sim',

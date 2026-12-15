@@ -41,10 +41,10 @@
         title: 'Record the contents after every edge',
         md: 'Use the history table. Read $Q_3Q_2Q_1Q_0$ as a 4-bit binary number and record its **decimal** value after each of the four clock edges.',
         record: [
-          { key: 'c1', label: 'After edge 1', expect: 8, tolerance: 0 },
-          { key: 'c2', label: 'After edge 2', expect: 12, tolerance: 0 },
-          { key: 'c3', label: 'After edge 3', expect: 6, tolerance: 0 },
-          { key: 'c4', label: 'After edge 4', expect: 11, tolerance: 0 },
+          { key: 'c1', label: 'SIPO: contents after edge 1', expect: 8, tolerance: 0 },
+          { key: 'c2', label: 'SIPO: contents after edge 2', expect: 12, tolerance: 0 },
+          { key: 'c3', label: 'SIPO: contents after edge 3', expect: 6, tolerance: 0 },
+          { key: 'c4', label: 'SIPO: contents after edge 4', expect: 11, tolerance: 0 },
         ],
       },
       {
@@ -110,10 +110,10 @@
       },
       {
         title: 'Record the ring counter',
-        md: 'Record the contents (decimal) after the second edge and the number of different states before the pattern repeats.',
+        md: 'Look at the last four rows of the history table. Record the contents (decimal) after the **second** of your four pulses, and the number of different states before the pattern repeats.',
         record: [
-          { key: 'ring2', label: 'Contents after edge 2 (decimal)', expect: 2, tolerance: 0 },
-          { key: 'ringN', label: 'Number of states (modulus)', expect: 4, tolerance: 0 },
+          { key: 'ring2', label: 'Ring: contents after edge 2 (decimal)', expect: 2, tolerance: 0 },
+          { key: 'ringN', label: 'Ring: number of states (modulus)', expect: 4, tolerance: 0 },
         ],
       },
       {
@@ -127,9 +127,9 @@
         title: 'Record the Johnson counter',
         md: 'Read the history table: the register fills with 1s from the left and then empties again.',
         record: [
-          { key: 'j4', label: 'Contents after edge 4 (decimal)', expect: 15, tolerance: 0 },
-          { key: 'jN', label: 'Number of states (modulus)', expect: 8, tolerance: 0 },
-          { key: 'jBits', label: 'Number of bits that change at each edge', expect: 1, tolerance: 0 },
+          { key: 'j4', label: 'Johnson: contents after edge 4 (decimal)', expect: 15, tolerance: 0 },
+          { key: 'jN', label: 'Johnson: number of states (modulus)', expect: 8, tolerance: 0 },
+          { key: 'jBits', label: 'Johnson: bits that change at each edge', expect: 1, tolerance: 0 },
         ],
       },
       {
@@ -140,7 +140,7 @@
           q: 'You need a sequencer with 10 steps whose outputs never glitch. How many flip-flops do a ring counter and a Johnson counter need?',
           choices: ['Ring: 10, Johnson: 5', 'Ring: 5, Johnson: 10', 'Both need 4', 'Ring: 10, Johnson: 10'],
           answer: 0,
-          explain: 'A ring counter has n states and a Johnson counter 2n states, so 10 and 5 flip-flops. Both change only one or two bits per edge, so their decoded outputs are glitch-free; a 4-bit binary counter would be smaller but can glitch when several bits change at once.',
+          explain: 'A ring counter has n states and a Johnson counter 2n states, so 10 and 5 flip-flops. The ring counter needs no decoder at all — each flip-flop output *is* one step. The Johnson counter changes exactly one bit per edge, so the 2-input AND gates that decode its states cannot glitch. A 4-bit binary counter would be smaller, but its decoder can glitch when several bits change at once.',
         },
       },
     ],
@@ -268,7 +268,7 @@
       },
       {
         title: 'Fix it with extra delay',
-        md: 'Keep the skew at 3 ns. Make the **shortest** logic path slower — as if you added buffers to it — until the hold slack is positive. Try 3 ns.',
+        md: 'Keep the skew at 3 ns. Make the **shortest** logic path slower, as if you added buffers to it: raise it from 2 ns to **3 ns** and watch the hold slack turn positive.',
         check: (s) => Math.abs(s.skew - 3) < 0.06 && s.holdOK && s.tlmin >= 2.95 && s.setupOK,
         apply: { tlmin: 3 },
         latch: true,
