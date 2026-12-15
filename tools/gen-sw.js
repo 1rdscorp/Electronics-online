@@ -10,13 +10,15 @@
  * Run it after adding, removing or changing files (before a commit or a deploy). It is not
  * required for new content to show up online: the service worker asks the server first, and
  * files missing from the list are saved the first time they load. Running it again with no
- * changes leaves sw.js byte for byte the same. Works from any folder.
+ * changes leaves sw.js byte for byte the same. Works from any folder. SITE_ROOT=dist lists the
+ * files of the copy that tools/build-dist.js writes, in that copy's sw.js.
  */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const ROOT = path.resolve(__dirname, '..');
+// SITE_ROOT=dist writes the list for a built copy of the site (tools/build-dist.js) instead
+const ROOT = path.resolve(path.resolve(__dirname, '..'), process.env.SITE_ROOT || '.');
 const SW = path.join(ROOT, 'sw.js');
 const TOP_FILES = ['index.html', 'manifest.webmanifest'];
 const DIRS = ['css', 'js', 'content', 'assets'];

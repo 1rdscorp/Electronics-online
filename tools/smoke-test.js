@@ -71,7 +71,8 @@ async function autoplayLab(page) {
 }
 
 (async () => {
-  const root = path.resolve(__dirname, '..');
+  // SITE_ROOT=dist checks the built copy of the site (tools/build-dist.js)
+  const root = path.resolve(path.resolve(__dirname, '..'), process.env.SITE_ROOT || '.');
   const url = 'file://' + path.join(root, 'index.html');
   const only = process.argv.slice(2);
   const shots = process.env.SHOTS;

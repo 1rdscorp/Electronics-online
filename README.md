@@ -68,6 +68,7 @@ tools/smoke-test.js     headless browser test of every page
 tools/calc-check.js     lists numeric questions without calculator keys and any keys that give the wrong answer
 tools/meter-check.js    checks that a circuit sim's multimeter readings agree with Kirchhoff's laws
 tools/gen-sw.js         writes the offline file list into sw.js
+tools/build-dist.js     builds dist/, a copy of the site with each content pack in one file, for hosts that limit files
 ```
 
 ## Adding new material
@@ -92,6 +93,18 @@ node tools/gen-sw.js
 ```
 
 New content shows online without it; it only makes sure installed copies get the new files offline.
+
+Some hosts limit how many files a site may have (the claude.ai artifact that hosts the course allows 512, and the course has more). For those, build a copy in which each content pack is one file, check it, and publish the `dist/` folder instead of the repository:
+
+```bash
+node tools/build-dist.js
+```
+
+```bash
+SITE_ROOT=dist node tools/smoke-test.js
+```
+
+The copy runs the same files in the same order; keep editing the separate files in the repository and build again before each publish.
 
 ## Stages
 

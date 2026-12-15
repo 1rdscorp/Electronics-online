@@ -28,6 +28,13 @@ list of files the site saves for offline use (in `sw.js`), so learners who insta
 the new files in their offline copy and are offered an update. Changes show online without it: the
 site always asks the server first, and a file missing from the list is saved the first time it loads.
 
+The claude.ai artifact that hosts the course holds at most 512 files, fewer than the repository has.
+`node tools/build-dist.js` writes `dist/`, a copy in which each pack is a single file holding its
+folder's files in load order (each still runs in its own function, so one file's error does not stop
+the rest), with its own `sw.js`. Check it with `SITE_ROOT=dist node tools/smoke-test.js` and publish
+`dist/`. Packs must list their files with `EL.include([...], 'folder/')` and may not nest. `dist/` is
+not committed: always edit the separate files and build again.
+
 ---
 
 ## 1. Where things live
@@ -51,6 +58,7 @@ tools/
   calc-check.js          lists numeric questions without calculator keys and every calc that gives the wrong answer
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
   gen-sw.js              writes the offline file list and version into sw.js
+  build-dist.js          builds dist/: the site with each pack in one file, for hosts that limit the file count
   gen-icons.js           redraws the app icons in assets/icons/ from the logo
 sw.js                    service worker: the offline copy (used only when served over http(s))
 manifest.webmanifest     app name, colours and icons for installing the course
