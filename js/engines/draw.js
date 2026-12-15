@@ -1181,7 +1181,7 @@
     }, o);
     if (R) mark(g, 'source', Object.assign({}, m, { ang: 0 }), r + 7, r + 2, o, { type: 'ac', edit: true });
     else mark(g, 'source', m, r, r, o, { type: 'ac' });
-    labelNear(g, m, o, r + 14);
+    labelNear(g, m, o, R ? r + 20 : r + 14);     // the real instrument is wider than the symbol
     return m;
   };
 
@@ -1894,7 +1894,8 @@
     return { lx, ly };
   };
 
-  /** Plot axes with ticks; returns mapping functions. */
+  /** Plot axes with ticks; returns mapping functions. o: {x: [min, max], y: [min, max], ticksX, ticksY, fmtX, fmtY,
+   * xLabel, yLabel, grid, tickLabels, crossX, crossY, tickPad (gap between the y tick labels and the plot, default 5)}. */
   D.axes = function (g, r, o = {}) {
     const t = T();
     const [x0, x1] = o.x || [0, 1];
@@ -1929,7 +1930,7 @@
       }
       for (let j = 0; j <= ny; j++) {
         const v = y0 + ((y1 - y0) * j) / ny;
-        D.label(g, o.fmtY ? o.fmtY(v) : EL.util.sig(v, 3), r.x - 5, r.y + r.h - (j * r.h) / ny, { align: 'right', size: 10.5, color: t.muted, mono: true });
+        D.label(g, o.fmtY ? o.fmtY(v) : EL.util.sig(v, 3), r.x - (o.tickPad == null ? 5 : o.tickPad), r.y + r.h - (j * r.h) / ny, { align: 'right', size: 10.5, color: t.muted, mono: true });
       }
     }
     if (o.xLabel) D.label(g, o.xLabel, r.x + r.w, r.y + r.h + 27, { align: 'right', size: 12, color: t.muted });
