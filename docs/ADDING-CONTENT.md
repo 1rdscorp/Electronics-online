@@ -42,6 +42,8 @@ content/
   sims/core.js           site-level animations
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
+  extra/pack.js          Extra Materials: reference tools such as the Ohm's law wheel
+  calculator/pack.js     Extra Materials: the calculator lessons (Casio fx-115MS and fx-991EX)
   tests/tests.js         test definitions
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
@@ -68,7 +70,9 @@ EL.include([
 
 ## 2. The course map
 
-Categories (`analog`, `digital`) contain subcategories (e.g. `basics`, `dc-circuits`, `logic`).
+Categories (`analog`, `digital`, and `calculator`, which is titled *Extra Materials*) contain subcategories
+(e.g. `basics`, `dc-circuits`, `logic`, `reference-tools`). Extra Materials is the place for material that
+supports the whole course; its reference tools live in `content/extra/`, its calculator lessons in `content/calculator/`.
 Each subcategory has **topics**. A topic whose `id` matches a registered lesson becomes clickable;
 topics without a lesson are shown as *planned* with their stage number.
 

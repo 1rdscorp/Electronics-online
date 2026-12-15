@@ -1,0 +1,101 @@
+/* Electronics Online — Extra Materials: the Ohm's law wheel (content/extra/sim-ohms-law-wheel.js).
+ * The four quarters keep the usual wheel colours in every theme, with dark ink on them;
+ * the panel beside the wheel uses the site's own paper, ink and line colours. */
+
+.ow-host { container-type: inline-size; }
+.ow {
+  --ow-vol: #f0569a; --ow-vol-soft: #f9b4d2; --ow-cur: #ffd21f; --ow-cur-soft: #ffeb94;
+  --ow-res: #4c9bef; --ow-res-soft: #b3d3f8; --ow-pow: #3dbb6c; --ow-pow-soft: #a9dfbe;
+  --ow-ink: #14181d;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; padding: 4px;
+  font: 400 1rem/1.5 var(--font-body); color: var(--ink);
+}
+/* wide: the wheel on the left, the calculator or the formula on the right */
+@container (min-width: 760px) { .ow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 20px 28px; } }
+.ow p { margin: 0; }
+.ow button { font: inherit; }
+.ow button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- the wheel ---------- */
+.ow-dial { display: flex; justify-content: center; }
+.ow-wheel { display: block; width: min(100%, 600px); height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ow-quad, .ow-seg { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+.ow-quad.lift { transform: scale(1.035); }
+.ow-seg, .ow-bez, .ow-hub { cursor: pointer; outline: none; }
+.ow-seg { color: var(--ow-ink); }
+.ow-sl { stroke: var(--c-sim-bg); stroke-width: 3; stroke-linejoin: round; transition: fill .2s, stroke .2s; }
+.ow-seg .ow-sl { fill: var(--c); }
+.ow-bez .ow-sl, .ow-hub .ow-sl { fill: var(--cs); }
+.ow-seg:hover .ow-sl, .ow-bez:hover .ow-sl, .ow-hub:hover .ow-sl { filter: brightness(1.07); }
+.ow-seg.pop { transform: translate(var(--dx), var(--dy)); }
+.ow-sel { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; pointer-events: none; opacity: 0; transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .15s; }
+.ow-sel.on { opacity: 1; }
+.ow-seg:focus-visible .ow-sl, .ow-bez:focus-visible .ow-sl { stroke: var(--ink); stroke-width: 4; }
+.ow-bez-t { font: 700 19px var(--font-head); letter-spacing: .16em; text-anchor: middle; fill: var(--ow-ink); }
+.ow-hub-u { font: 600 11px var(--font-head); letter-spacing: .14em; text-anchor: middle; fill: var(--ow-ink); }
+.ow-hub-l { font: 600 34px var(--font-mono); text-anchor: middle; fill: var(--ow-ink); }
+.ow-fx-l, .ow-fx-o { font-family: var(--font-mono); text-anchor: middle; fill: currentColor; }
+.ow-fx-l { font-weight: 600; }
+.ow-fx-o { font-weight: 500; }
+.ow-fx-s { stroke: currentColor; }
+
+/* ---------- the panel ---------- */
+.ow-panel {
+  --c: var(--muted); container-type: inline-size; background: var(--bg); border: 1px solid var(--line); border-top: 6px solid var(--c);
+  border-radius: 4px 4px 12px 12px; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; outline: none; min-width: 0;
+}
+.ow-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ow-eyebrow { font: 600 .86rem/1.2 var(--font-head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 8px; }
+.ow-dot { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.ow-ghost { font-size: .88rem; font-weight: 500; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.ow-ghost:hover { border-color: var(--ink); }
+.ow-prose { max-width: 60ch; }
+
+.ow-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.ow-fxbox { background: var(--c); color: var(--ow-ink); border-radius: 10px; padding: 14px 22px; display: grid; place-items: center; min-width: 0; }
+.ow-fxbox svg, .ow-choice svg { display: block; max-width: 100%; height: auto; }
+.ow-when { font-size: 1.05rem; }
+.ow .ow-why { margin-top: 6px; max-width: 60ch; }
+.ow-legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .88rem; color: var(--muted); }
+.ow-legend b { font: 600 .88rem var(--font-mono); color: var(--ink); margin-right: 6px; }
+
+.ow-ex { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ow-exgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ow-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ow-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.ow-field label { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: .88rem; color: var(--muted); }
+.ow-field label b { font: 600 .88rem var(--font-mono); color: var(--ink); }
+.ow-box { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 12px; }
+.ow-box:focus-within { border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 1px; }
+.ow .ow-box input { flex: 1 1 0; width: 0; min-width: 0; border: 0; background: none; color: var(--ink); font: 500 1.1rem var(--font-mono); font-variant-numeric: tabular-nums; padding: 9px 0; outline: none; box-shadow: none; }
+.ow-box span { font: 500 .95rem var(--font-mono); color: var(--muted); }
+.ow-readout { background: var(--panel); border-left: 6px solid var(--c); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.ow-work { font: 500 .95rem/1.5 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.ow-result { font: 600 1.9rem/1.15 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ow-result small { display: block; font: 500 .95rem/1.4 var(--font-mono); color: var(--muted); margin-top: 4px; }
+.ow-hint { font-size: .88rem; color: var(--muted); }
+
+.ow-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ow-choice { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 10px 12px; border: 0; border-radius: 10px; background: var(--c); color: var(--ow-ink); cursor: pointer; font-size: .88rem; font-weight: 500; line-height: 1.3; }
+.ow-choice:hover { filter: brightness(1.07); }
+
+.ow-chip { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--c); color: var(--ow-ink); font: 600 .8rem var(--font-mono); }
+.ow-tag { font-style: normal; font-size: .75rem; letter-spacing: .02em; color: var(--ink); margin-left: auto; }
+.ow-field.calc .ow-box { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--bg)); }
+.ow-results { display: grid; gap: 10px; }
+.ow-res { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 8px; background: var(--panel); color: var(--ink); text-align: left; cursor: pointer; }
+.ow-res:hover { border-color: var(--ink); border-left-color: var(--c); }
+.ow-res-fx { display: grid; place-items: center; min-width: 92px; padding: 6px 8px; border-radius: 8px; background: var(--c); color: var(--ow-ink); }
+.ow-res-fx svg { display: block; }
+.ow-res-main { display: grid; gap: 2px; min-width: 0; }
+.ow-res-work { font: 500 .88rem/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.ow-res-val { font: 600 1.5rem/1.2 var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ow-res-val small { font: 500 .88rem/1.4 var(--font-mono); color: var(--muted); margin-left: 10px; white-space: nowrap; }
+.ow-res-go { font-size: .88rem; color: var(--muted); }
+.ow-res:hover .ow-res-go { color: var(--ink); }
+
+@container (max-width: 440px) { .ow-res { grid-template-columns: auto minmax(0, 1fr); } .ow-res-go { display: none; } .ow-res-fx { min-width: 0; } }
+@container (max-width: 520px) { .ow-main { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 400px) { .ow-choices { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 280px) { .ow-fields { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ow *, .ow *::before, .ow *::after { transition: none !important; } }

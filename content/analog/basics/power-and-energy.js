@@ -6,6 +6,7 @@ EL.lesson({
   summary: 'How fast a circuit turns electrical energy into heat, light or motion — P = VI, I²R and V²/R — plus resistor wattage, kilowatt-hours, efficiency and shock safety.',
   level: 'beginner',
   minutes: 35,
+  sims: ['ohms-law-wheel'],
   objectives: [
     'Tell energy (joules) from power (watts) and use $W = P \\cdot t$',
     'Calculate power with $P = V \\cdot I$, $P = I^{2}R$ and $P = V^{2}/R$ and choose the right form',

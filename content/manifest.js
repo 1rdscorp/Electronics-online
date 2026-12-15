@@ -50,7 +50,9 @@ EL.manifest = [
   'content/digital/hdlsim/pack.js',
   'content/digital/fpga/pack.js',
 
-  // Calculator Skills (stage 7): the Casio fx-115MS and fx-991EX
+  // Extra Materials: reference tools (the Ohm's law wheel), and calculator skills for the
+  // Casio fx-115MS and fx-991EX (stage 7)
+  'content/extra/pack.js',
   'content/calculator/pack.js',
 
   // Tests (draw questions from the lessons above)

@@ -245,11 +245,20 @@ EL.curriculum({
       ],
     },
     {
+      // Extra Materials (titled Calculator Skills until the Ohm's law wheel joined it; the id stays 'calculator')
       id: 'calculator',
-      title: 'Calculator Skills',
-      kicker: 'Casio fx-115MS & fx-991EX',
-      blurb: 'Key electronics calculations into the Casio fx-115MS and fx-991EX: notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
+      title: 'Extra Materials',
+      kicker: 'Reference tools & calculator skills',
+      blurb: 'Material that supports the whole course: the Ohm’s law wheel, and keying electronics calculations into the Casio fx-115MS and fx-991EX — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
       subcategories: [
+        {
+          id: 'reference-tools',
+          title: 'Reference Tools',
+          blurb: 'Interactive charts to keep open while you work, starting with the Ohm’s law wheel.',
+          topics: [
+            { id: 'ohms-law-wheel', title: 'The Ohm’s law wheel', stage: 7 },
+          ],
+        },
         {
           id: 'calc-basics',
           title: 'Calculator Basics',

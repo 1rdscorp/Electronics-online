@@ -25,6 +25,7 @@
     summary: 'The rule that ties voltage, current and resistance together — and the straight-line graph that proves it.',
     level: 'beginner',
     minutes: 30,
+    sims: ['ohms-law-wheel'],
     objectives: [
       'State Ohm’s law and use it in all three forms: $I = V/R$, $V = I \\cdot R$, $R = V/I$',
       'Calculate with practical units (V, mA, kΩ) without converting to base units',

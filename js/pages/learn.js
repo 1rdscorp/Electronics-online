@@ -106,7 +106,7 @@
 
   /* ----------------------------------------------------------- catalogue */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Calculator Skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);
@@ -153,7 +153,7 @@
           h('h3', lesson.title),
           h('p', { html: EL.inlinePlain(lesson.summary || '') }),
           h('div.lc-meta', h('span', { html: EL.icon('clock') + (lesson.minutes || 15) + ' min' }),
-            lesson.blocks.some((b) => b.type === 'sim') ? h('span', { html: EL.icon('wave') + 'animated' }) : null,
+            lesson.blocks.some((b) => b.type === 'sim' && (R.sims[b.id] || {}).kind !== 'tool') ? h('span', { html: EL.icon('wave') + 'animated' }) : null,
             qz ? h('span', { html: EL.icon('star') + 'quiz ' + qz.best + '%' }) : null)
         ));
       } else if (showPlanned) {
