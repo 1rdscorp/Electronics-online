@@ -548,13 +548,16 @@
         const G = s.gain;
         let md;
         if (mode === 'inverting') {
-          md = '**Inverting amplifier.** Feedback holds the − input at a **virtual ground** (0 V), so the input current is $v_{in}/R_i$ and all of it continues through $R_f$ — none enters the op-amp. The output must therefore be $-R_f/R_i$ times the input: $A_v$ = −' + U.sig(-G, 3) + ' — bigger *and* upside down (180° out of phase).';
+          md = '**Inverting amplifier.** Feedback holds the − input at a **virtual ground** (0 V), so the input current is $v_{in}/R_i$ and all of it continues through $R_f$ — none enters the op-amp. The output must therefore be $-R_f/R_i$ times the input: $A_v$ = −' + U.sig(-G, 3) + ' — ' + (-G > 1.0005 ? 'bigger *and* upside down' : -G < 0.9995 ? 'smaller *and* upside down' : 'the same size, but upside down') + ' (180° out of phase).';
         } else if (mode === 'noninverting') {
           md = '**Non-inverting amplifier.** Feedback makes $v_-$ follow $v_+ = v_{in}$. $R_f$ and $R_i$ divide the output down to $v_-$, so the output must be $1 + R_f/R_i$ = ' + U.sig(G, 3) + ' times the input, in phase. The input current is practically zero — a very high input impedance.';
         } else {
           md = '**Voltage follower.** The output is wired straight to the − input, so $v_{out} = v_{in}$ (gain 1, in phase). It does not amplify the voltage, but it draws almost no current from the source and can drive a load: a **buffer**.';
         }
-        if (s.clipping) md += ' **Clipping!** The gain asks for ±' + U.sig(s.Vout_ideal, 3) + ' V, but on ±' + Vcc + ' V supplies the output only reaches about ±' + U.sig(vsat(), 3) + ' V, so the peaks are flattened. Lower the input or the gain, or raise the supply.';
+        if (s.clipping) {
+          md += ' **Clipping!** The gain asks for ±' + U.sig(s.Vout_ideal, 3) + ' V, but on ±' + Vcc + ' V supplies the output only reaches about ±' + U.sig(vsat(), 3) + ' V, so the peaks are flattened. Lower the input or the gain, or raise the supply.' +
+            (mode === 'inverting' ? ' While the output is stuck at a rail, feedback can no longer hold $v_-$ at 0 V: watch the $v_-$ reading leave zero on the flat tops.' : ' While the output is stuck at a rail, $v_-$ can no longer keep up with $v_+$: the two inputs are no longer equal.');
+        }
         if (md !== lastNote) {
           lastNote = md;
           ctx.note(md);
@@ -598,6 +601,8 @@
         const yG = Math.min(r.y + r.h - 22, oy + th / 2 + 30);
         const vi = vinAt(tb), vo = voutAt(tb);
         const vminus = vminusAt(vi, vo, s.clipping);
+        // true at the instants when the output sits at a rail: feedback has lost control of v−
+        const railed = s.clipping && Math.abs(s.gain * vi) > vsat();
         // for the multimeter: no DC anywhere (v: 0), AC as rms over a period
         const q = rmsNow(s.clipping);
         // feedback path and output (with R_f, the feedback wire is drawn in two pieces that stop at its ends,
@@ -630,14 +635,15 @@
           D.label(g, 'R_i ' + U.ohm(Ri), rc, yM - 20, { align: 'center', size: fs, bold: true, color: T.accent });
           D.wire(g, [[ox, yP], [ox - 18, yP], [ox - 18, yG - 6]]);
           D.ground(g, ox - 18, yG + 2);
-          // same current through Ri and Rf
-          const i = vi / Ri;
+          // same current through Ri and Rf (the − input takes none, clipping or not); while the output is
+          // at a rail v− is no longer 0 V, so the current is (v_in − v−) / R_i
+          const i = (vi - vminus) / Ri;
           if (Math.abs(i) > 1e-9) {
             const dir = i > 0 ? 1 : -1;
             const ax = rc - 16 * dir, ay = yM + 17;
             D.arrow(g, ax, ay, ax + 32 * dir, ay, { color: T.warn, width: 2, head: 8 });
             const fx = (nx + outX) / 2 - 16 * dir;
-            if (!(s.clipping && Math.abs(s.gain * vi) > vsat())) D.arrow(g, fx, yF + 17, fx + 32 * dir, yF + 17, { color: T.warn, width: 2, head: 8 });
+            D.arrow(g, fx, yF + 17, fx + 32 * dir, yF + 17, { color: T.warn, width: 2, head: 8 });
             if (r.w >= 480) tag(g, 'i = ' + eng(Math.abs(i), 'A'), rc, yM + 32, { align: 'center', size: fs - 2, mono: true, color: T.warn }, T);
           }
         } else {
@@ -676,7 +682,9 @@
         // output probe
         D.label(g, 'v_{out}', tx, oy - 20, { align: 'center', size: fs, bold: true, color: T.dark ? T.trace2 : '#0e8c88' });
         tag(g, eng(vo, 'V'), tx + 4, oy + 20, { align: 'right', size: fs - 1, mono: true, bold: true, color: s.clipping && Math.abs(vo) >= vsat() - 1e-6 ? T.bad : T.ink }, T);
-        if (mode === 'inverting') tag(g, '0 V', nx + 4, yM - 13, { size: fs - 2, mono: true, bold: true, color: T.good }, T);
+        // the − node: 0 V while feedback is in control; its real value (set clear of the op-amp body) at a rail
+        if (mode === 'inverting' && railed) tag(g, eng(vminus, 'V'), nx - 6, yM - 38, { align: 'right', size: fs - 2, mono: true, bold: true, color: T.bad }, T);
+        else if (mode === 'inverting') tag(g, '0 V', nx + 4, yM - 13, { size: fs - 2, mono: true, bold: true, color: T.good }, T);
         // gain formula box
         const gtxt = mode === 'inverting' ? 'A_v = −R_f / R_i = ' + U.sig(s.gain, 3).replace('-', '−') : mode === 'noninverting' ? 'A_v = 1 + R_f / R_i = ' + U.sig(s.gain, 3) : 'A_v = 1';
         tag(g, gtxt, r.x + 8, r.y + 14, { size: fs, bold: true, mono: true }, T);
@@ -692,9 +700,10 @@
             py += fs + 6;
           };
           row('v_{in}', vi, T.dark ? T.trace1 : '#a77d00');
-          row('v_−', vminus, mode === 'inverting' ? T.good : T.ink);
+          row('v_−', vminus, railed ? T.bad : mode === 'inverting' ? T.good : T.ink);
           row('v_{out}', vo, T.dark ? T.trace2 : '#0e8c88');
-          if (mode === 'inverting') D.label(g, 'v_− stays at 0 V: virtual ground', px, py + 2, { align: 'right', size: fs - 2, color: T.good });
+          if (railed) D.label(g, mode === 'inverting' ? 'output at the rail: v_− is no longer 0 V' : 'output at the rail: v_− no longer equals v_+', px, py + 2, { align: 'right', size: fs - 2, color: T.bad });
+          else if (mode === 'inverting') D.label(g, 'v_− stays at 0 V: virtual ground', px, py + 2, { align: 'right', size: fs - 2, color: T.good });
         }
       }
 

@@ -136,7 +136,7 @@
     difficulty: 2,
     generate(rng) {
       const kind = rng.pick(['half', 'ct', 'bridge']);
-      const Vrms = rng.pick([6, 9, 12, 15, 18, 24]);
+      const Vrms = rng.pick([6, 7.5, 9, 12, 15, 18, 20, 24, 30]);
       const Vsec = Vrms * Math.SQRT2;
       const Vin = kind === 'ct' ? Vsec / 2 : Vsec;
       const Vpo = Vin - 0.7 * CIRC[kind].drops;
@@ -171,9 +171,11 @@
     generate(rng) {
       const full = rng.bool(0.7);
       const f = rng.pick([50, 60]);
-      const I = rng.pick([50, 80, 100, 150, 200, 250, 300, 500]) / 1000;
       const C = rng.pick([470, 1000, 2200, 3300, 4700]) * 1e-6;
       const fr = full ? 2 * f : f;
+      // only loads this capacitor can reasonably smooth: the formula assumes a ripple of a volt or two
+      // at most (it used to offer 500 mA on 470 µF, a "ripple" of 21 V)
+      const I = rng.pick([20, 30, 50, 80, 100, 150, 200, 250, 300, 500].filter((mA) => mA / 1000 / (fr * C) <= 2.5)) / 1000;
       const Vr = I / (fr * C);
       return {
         type: 'numeric',
@@ -185,7 +187,8 @@
         hint: 'The ripple frequency is ' + (full ? 'twice' : 'equal to') + ' the mains frequency.',
         solution: [
           'Ripple frequency: $f_r$ = ' + (full ? '2 × ' + f + ' = ' : '') + fr + ' Hz.',
-          '$V_{r(pp)} \\approx I_L/(f_r C)$ = ' + sig(I, 3) + ' / (' + fr + ' × ' + sig(C, 3) + ') = **' + eng(Vr, 'V') + '**',
+          '$V_{r(pp)} \\approx I_L/(f_r C)$ = ' + eng(I, 'A') + ' / (' + fr + ' Hz × ' + eng(C, 'F') + ') = **' + eng(Vr, 'V') + '**',
+          'The estimate holds while the ripple is a small part of the DC output. A result of many volts would mean the capacitor is too small for that load.',
         ],
       };
     },
@@ -200,7 +203,7 @@
     difficulty: 2,
     generate(rng) {
       const kind = rng.pick(['half', 'ct', 'bridge']);
-      const Vrms = rng.pick([9, 12, 15, 18, 24, 30]);
+      const Vrms = rng.pick([6, 9, 12, 15, 18, 20, 24, 30]);
       const Vsec = Vrms * Math.SQRT2;
       let piv;
       let steps;

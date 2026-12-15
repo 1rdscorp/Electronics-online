@@ -13,6 +13,7 @@
       'Explain self-inductance and why a coil opposes any change in its current',
       'Use $v = L\\,\\Delta i/\\Delta t$ and the unit of inductance, the henry',
       'Describe what sets the inductance of a coil and name common inductor types',
+      'Find the total inductance of separate inductors in series and in parallel',
       'Calculate the energy stored, $W = \\frac{1}{2}{L}{I}^2$, and the time constant $\\tau = L/R$',
       'Explain the inductive kick and how a flyback diode tames it',
       'Calculate inductive reactance $X_L = 2\\pi f L$ and state that current lags voltage by 90°',
@@ -108,6 +109,18 @@
         ],
       },
       {
+        type: 'example',
+        title: 'An air-cored coil',
+        problem: 'A coil of 100 turns is wound in a single layer on a plastic tube 1 cm in diameter. The winding is 2 cm long. Estimate its inductance.',
+        steps: [
+          'Area: $A = \\pi r^2 = \\pi \\times 0.005^2 = 7.85 \\times 10^{-5}$ m². Length: $l = 0.02$ m. Plastic and air are not magnetic, so $\\mu = 4\\pi \\times 10^{-7}$ H/m.',
+          '$L = \\frac{\\mu N^2 A}{l} = \\frac{4\\pi \\times 10^{-7} \\times 100^2 \\times 7.85 \\times 10^{-5}}{0.02} = 4.93 \\times 10^{-5}$ H, about 49 µH.',
+          'The formula assumes a coil much longer than it is wide. This one is only twice as long as its diameter, so some of the field escapes through the sides and the real figure is about a fifth lower, near 40 µH.',
+          'With 200 turns in the same length the estimate is $2^2 = 4$ times larger: about 197 µH.',
+        ],
+        answer: 'About 49 µH from the formula (nearer 40 µH in practice)',
+      },
+      {
         type: 'table',
         head: ['Type', 'Typical range', 'Where you find it'],
         rows: [
@@ -118,6 +131,22 @@
           ['Variable (slug-tuned)', 'small adjustable ranges', 'Tuning; a ferrite slug screws in or out of the coil'],
         ],
         caption: 'Common inductor types',
+      },
+      { type: 'text', md: '## Inductors in series and in parallel' },
+      {
+        type: 'text',
+        md:
+          'Inductors combine in the same way as resistors, provided the field of one coil does not pass through another: keep them apart, set them at right angles, or use screened or toroidal types. In **series** the same changing current flows through every coil and their back-emfs add, so the inductances add. In **parallel** the current divides between the coils, and the total is smaller than the smallest of them.',
+      },
+      {
+        type: 'formula',
+        tex: 'L_T = L_1 + L_2 + \\dots \\quad\\quad \\frac{1}{L_T} = \\frac{1}{L_1} + \\frac{1}{L_2} + \\dots',
+        caption: 'Inductors in series (left) and in parallel (right), with no field shared between them',
+      },
+      {
+        type: 'text',
+        md:
+          'A 10 mH and a 40 mH inductor give $10 + 40 = 50$ mH in series and $\\frac{10 \\times 40}{10 + 40} = 8$ mH in parallel. When two coils do share some of their field, the total comes out larger or smaller than these figures, depending on which way round each winding is connected. That sharing is called mutual inductance, and the [transformer](#lesson-transformers) is built on it.',
       },
       { type: 'text', md: '## Energy in the magnetic field' },
       {
@@ -164,6 +193,11 @@
         ],
         answer: 'τ = 20 ms; 0.4 A final; 0.253 A at 20 ms; 0.397 A at 100 ms; 40 mJ',
       },
+      {
+        type: 'text',
+        md:
+          'When the supply is removed but the current still has a path to flow in (through the flyback diode described below, for instance), it dies away on the mirror-image curve, $i = I_0\\,e^{-t/\\tau}$: down to 37 % of its starting value $I_0$ after one time constant and practically zero after five. Here $R$ is the resistance of the path the decaying current takes. A real diode’s forward drop of about 0.7 V brings the current to zero a little sooner still.',
+      },
       { type: 'text', md: '## The inductive kick' },
       {
         type: 'text',
@@ -208,8 +242,8 @@
         type: 'sim',
         id: 'reactance-explorer',
         title: 'Reactance of an inductor',
-        params: { comp: 'L', L: 0.1, f: 500, range: 2000 },
-        caption: 'Now the curve climbs: double the frequency and $X_L$ doubles. Turn on **Compare** to see the capacitor curve falling the other way, and note on the scope that the current now arrives *after* the voltage.',
+        params: { comp: 'L', L: 0.1, f: 1000, range: 2000 },
+        caption: 'Now the curve climbs: double the frequency and $X_L$ doubles. The dashed curve is the reactance of a 1 µF capacitor, falling the other way (switch **Compare C and L** off to hide it). On the scope the current now arrives *after* the voltage.',
       },
       {
         type: 'example',
@@ -239,7 +273,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Coming up: transformers',
-        md: 'Wind a second coil on the same core and the changing field of the first induces a voltage in the second — mutual inductance. That is a transformer, and the ratio of the turns sets the ratio of the voltages. It is why AC rules power distribution, and it has a lesson of its own.',
+        md: 'Wind a second coil on the same core and the changing field of the first induces a voltage in the second — mutual inductance. That is a transformer, and the ratio of the turns sets the ratio of the voltages. It is why AC rules power distribution, and [Transformers](#lesson-transformers) is the lesson on it. Before that, [Inductive reactance and RL circuits](#lesson-inductive-reactance) takes $X_L$ further, with a resistor in the circuit as well.',
       },
       {
         type: 'check',
@@ -257,6 +291,7 @@
           'A changing current in a coil changes its own magnetic field, inducing a back-emf that opposes the change (Lenz’s law).',
           '$v_L = L\\,\\Delta i/\\Delta t$; one henry gives one volt for a change of one ampere per second.',
           'Inductance rises with $N^2$, coil area and core permeability, and falls with coil length; iron and ferrite cores can saturate.',
+          'Inductors that do not share their fields add in series and combine by reciprocals in parallel, like resistors.',
           '$W = \\frac{1}{2}{L}{I}^2$ is stored in the magnetic field. RL current rises with $\\tau = L/R$, on the same universal curve as RC.',
           'Interrupting an inductor’s current produces a large voltage spike; protect switches with a flyback diode.',
           '$X_L = 2\\pi {f}{L}$ rises with frequency; in an inductor the current lags the voltage by 90°.',
@@ -302,12 +337,12 @@
       },
       {
         type: 'match',
-        q: 'Match each statement with the component it describes.',
+        q: 'Match each description of a capacitor or an inductor with what it does.',
         pairs: [
-          ['Reactance falls as frequency rises', 'Capacitor'],
-          ['Reactance rises as frequency rises', 'Inductor'],
-          ['Current lags voltage by 90°', 'Inductor (ELI)'],
-          ['Current leads voltage by 90°', 'Capacitor (ICE)'],
+          ['The reactance of a capacitor, as the frequency rises', 'falls'],
+          ['The reactance of an inductor, as the frequency rises', 'rises'],
+          ['The current in an inductor, compared with its voltage', 'lags by 90° (ELI)'],
+          ['The current in a capacitor, compared with its voltage', 'leads by 90° (ICE)'],
         ],
         explain: 'Capacitors and inductors are duals: $X_C = 1/(2\\pi {f}{C})$ and $X_L = 2\\pi {f}{L}$, with opposite 90° phase shifts.',
       },
@@ -333,6 +368,21 @@
       },
       { type: 'gen', exercise: 'ind-reactance' },
       { type: 'gen', exercise: 'rl-tau' },
+      {
+        type: 'numeric',
+        q: 'A 30 mH and a 60 mH inductor are connected in parallel, far enough apart that their fields do not interact. What is the total inductance?',
+        answer: 0.02,
+        unit: 'H',
+        calc: '1/(1/30e-3+1/60e-3)',
+        explain: '$L_T = \\frac{30 \\times 60}{30 + 60} = 20$ mH: less than the smaller of the two, as with resistors in parallel. In series they would give $30 + 60 = 90$ mH.',
+      },
+      {
+        type: 'mcq',
+        q: 'A coil is rewound on the same former with twice as many turns in the same length. Roughly what happens to its inductance?',
+        choices: ['It halves', 'It stays the same', 'It doubles', 'It becomes four times as large'],
+        answer: 3,
+        explain: 'Inductance grows with $N^2$: twice the turns make twice the field for the same current, and that field links twice as many turns, so $L$ is $2^2 = 4$ times larger.',
+      },
     ],
   });
 })();

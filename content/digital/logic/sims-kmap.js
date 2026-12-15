@@ -69,8 +69,8 @@
       const side = h('div.dl-side');
       row.append(cvWrap, side);
       root.appendChild(row);
-      const fnBox = h('div.dl-expr');
-      const fnBox2 = h('div.dl-expr');
+      const fnBox = h('div.dl-expr.dl-wrap');
+      const fnBox2 = h('div.dl-expr.dl-wrap');
       side.appendChild(h('div.dl-card', h('h4', 'Function'), fnBox, fnBox2));
       const groupsTitle = h('h4', 'Loops');
       const groupsList = h('ul.dl-terms');
@@ -232,7 +232,7 @@
             const y = G.y0 + r * G.cs;
             const v = vals[m];
             g.save();
-            g.fillStyle = t.dark ? '#121a2b' : '#ffffff';
+            g.fillStyle = t.dark ? '#121a2b' : t.bg;
             g.fillRect(x, y, G.cs, G.cs);
             const target = mode === 'sop' ? 1 : 0;
             if (step >= 0 && v === target && !covered.has(m)) {
@@ -287,6 +287,8 @@
 
       /* ---------- side panel and narration */
       const fx = (s) => EL.fx(s);
+      // a cell is named after its minterm when the 1s are looped and after its maxterm when the 0s are (as in ΠM(...))
+      const cellName = (m) => (mode === 'pos' ? 'M' : 'm') + m;
       function updatePanel() {
         const R = res;
         const terms = R.r.terms;
@@ -312,7 +314,7 @@
               h('div',
                 h('span.t', { html: fx(DL.termTex(p, nv, mode)) }),
                 p.essential ? h('span.dl-ess', ' ★ essential') : null,
-                h('div.c', p.cells.length + ' cell' + (p.cells.length > 1 ? 's' : '') + ': ' + p.cells.map((m) => 'm' + m).join(', '))));
+                h('div.c', p.cells.length + ' cell' + (p.cells.length > 1 ? 's' : '') + ': ' + p.cells.map((m) => cellName(m)).join(', '))));
             groupsList.appendChild(li);
           });
         }
@@ -338,15 +340,32 @@
           return;
         }
         if (step === 0) {
-          ctx.note('**Step 1 — prime implicants.** Draw every loop that is as large as possible. This map has ' + R.r.nPrimes + ' of them; ' + R.r.nEssential + ' cover a cell that no other loop covers, so they are **essential** and must be used. Uncovered ' + what + ' are tinted. Press Step again.');
+          const np = R.r.nPrimes;
+          const ne = R.r.nEssential;
+          const names = R.r.primes.map((p) => DL.termText(p, nv, mode)).join(', ');
+          const num = (k) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][k] || String(k);
+          const only = ' a cell that no other loop covers, so ';
+          let ess;
+          if (np === 1) ess = 'It is the whole answer.';
+          else if (ne === 0) ess = 'None of them is **essential**: every one of the ' + what + ' can be covered in more than one way, so the cheapest set of loops is chosen.';
+          else if (ne === np) ess = (np === 2 ? 'Both cover' + only + 'both are' : 'All ' + num(np) + ' cover' + only + 'they are all') + ' **essential** and must be used.';
+          else if (ne === 1) ess = 'One of them covers' + only + 'it is **essential** and must be used.';
+          else ess = num(ne).replace(/^./, (ch) => ch.toUpperCase()) + ' of them cover' + only + 'they are **essential** and must be used.';
+          ctx.note('**Step 1 — prime implicants.** Draw every loop that is as large as possible. This map has ' + (np === 1 ? 'only one: ' : num(np) + ' of them: ') + names + '. ' + ess + ' Uncovered ' + what + ' are tinted. Press Step again.');
           return;
         }
         if (step > terms.length) return;
         const p = terms[step - 1];
         const tt = DL.termText(p, nv, mode);
         let why;
-        if (p.essential) why = 'It is **essential**: ' + p.only.map((m) => 'm' + m).join(', ') + (p.only.length > 1 ? ' are' : ' is') + ' covered by no other prime implicant.';
-        else why = 'Not essential, but after the essential loops it is the cheapest way to cover ' + p.reason.replace('covers ', '') + '.';
+        if (p.essential) why = 'It is **essential**: ' + p.only.map((m) => cellName(m)).join(', ') + (p.only.length > 1 ? ' are' : ' is') + ' covered by no other prime implicant.';
+        else {
+          why = 'Not essential, but ' + (R.r.nEssential ? 'after the essential loops ' : '') + 'it is the cheapest way to cover ' + p.reason.replace('covers ', '').replace(/m(\d+)/g, (_, k) => cellName(k)) + '.';
+          // another prime implicant of the same size that could replace this one: minimal answers are not always unique
+          const need = (mode === 'sop' ? R.ones : R.zeros).filter((x) => DL.covers(p, x) && !terms.some((q) => q !== p && DL.covers(q, x)));
+          const alt = R.r.primes.find((q) => !terms.includes(q) && q.lits === p.lits && need.every((x) => DL.covers(q, x)));
+          if (alt) why += ' ' + DL.termText(alt, nv, mode) + ' would do equally well: a minimal answer is not always unique.';
+        }
         const left = step < terms.length ? ' Press Step for the next loop.' : ' All ' + what + ' are now covered: **F = ' + DL.exprText(R.r, nv, mode) + '**.';
         ctx.note('**Loop ' + step + ': ' + tt + '** (' + p.cells.length + ' cells, ' + p.lits + ' literal' + (p.lits === 1 ? '' : 's') + '). ' + why + left);
       }

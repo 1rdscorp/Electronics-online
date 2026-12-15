@@ -120,7 +120,7 @@
       { type: 'sim', id: 'kvl-loop', params: { focus: 'tour' }, title: 'Walk the loops',
         caption: 'The marker walks each loop while the elevator tracks its potential: up across a source, down across each resistor, and always back to the start. Then the node view checks KCL at A.' },
       { type: 'callout', kind: 'tip', title: 'Make a current go backwards', md:
-        'In the animation, raise $V_2$ until it is well above $V_A$. $I_3$ changes sign — current now flows *out* of $V_2$’s + terminal — and the walk’s signs flip on their own. KVL and KCL still balance exactly.' },
+        'In the animation, lower $V_2$ to less than two-thirds of $V_1$ (below 8 V while $V_1$ is 12 V). $V_2$ is now lower than the voltage at node A, so $I_3$ turns negative: current really flows *into* $V_2$’s + terminal, as if $V_1$ were charging it, and the walk’s signs flip on their own. KVL and KCL still balance exactly. Raise $V_2$ above 1.5 × $V_1$ instead and it is $I_1$ that reverses.' },
 
       { type: 'text', md:
         '## Method 1: branch currents\n\n' +
@@ -183,6 +183,9 @@
         q: 'A circuit has 4 nodes (one of them chosen as ground). How many node-voltage equations do you need?',
         choices: ['1', '2', '3', '4'], answer: 2,
         explain: 'One KCL equation for each node except the reference: 4 − 1 = **3**.' } },
+      { type: 'callout', kind: 'tip', title: 'Let the calculator do the algebra, and where this leads', md:
+        'Two or three equations with as many unknowns are routine work for a scientific calculator’s equation mode: see [Solving equations](#lesson-calc-equations), which works through mesh and node equations like the ones above.\n\n' +
+        'Kirchhoff’s laws always work, but they are not always the quickest way. [Superposition](#lesson-superposition) handles circuits with several sources one source at a time, and [Thevenin’s theorem](#lesson-thevenin-norton) replaces a whole network by one source and one resistor.' },
 
       { type: 'keypoints', items: [
         'KCL: currents into a node = currents out (charge is conserved).',

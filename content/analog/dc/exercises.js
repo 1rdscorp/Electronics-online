@@ -191,7 +191,12 @@
     difficulty: 2,
     generate(rng, { fmt, ohm }) {
       const [R1, R2] = resistors(rng, 2, 100, 47000);
-      const IT = rng.range(5, 60, 5) / 1000;
+      // a total current that puts a believable voltage (1 V to 24 V) across the pair: tens of milliamps
+      // into kilohms would need hundreds of volts
+      const Rp = par(R1, R2);
+      const nice = [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60].map((m) => m / 1000);
+      const fits = nice.filter((i) => i * Rp >= 1 && i * Rp <= 24);
+      const IT = rng.pick(fits.length ? fits : nice.filter((i) => i * Rp <= 24));
       const k = rng.int(1, 2);
       const Ik = k === 1 ? (IT * R2) / (R1 + R2) : (IT * R1) / (R1 + R2);
       const other = k === 1 ? R2 : R1;
@@ -261,7 +266,7 @@
         left = dec(left - d, 1);
       }
       if (left <= 0.2) return this.generate(rng, { fmt });
-      const src = two ? 'two sources connected to aid each other, ' + V1 + ' V and ' + V2 + ' V,' : 'a ' + V1 + ' V source';
+      const src = two ? 'two sources connected to aid each other, ' + V1 + ' V and ' + V2 + ' V,' : (V1 === 18 ? 'an ' : 'a ') + V1 + ' V source';
       return {
         type: 'numeric',
         q: 'A single loop contains ' + src + ' and ' + (n + 1) + ' resistors. The drops across ' + n + ' of the resistors are ' + drops.map((d) => d + ' V').join(', ') + '. What is the drop across the last resistor?',
@@ -288,9 +293,10 @@
       const x = sum(ins) - sum(outs);
       if (x <= 0) return this.generate(rng, { fmt });
       const mA = (v) => v + ' mA';
+      const wires = (a) => (a.length === 1 ? 'one wire carrying ' + mA(a[0]) : ['', '', 'two', 'three'][a.length] + ' wires carrying ' + a.map(mA).join(', ').replace(/, ([^,]*)$/, ' and $1'));
       return {
         type: 'numeric',
-        q: 'At a node, current flows **in** through wires carrying ' + ins.map(mA).join(', ') + '. Current flows **out** through wires carrying ' + outs.map(mA).join(', ') + ', and through one more wire. How much current leaves through that wire?',
+        q: 'At a node, current flows **in** through ' + wires(ins) + '. Current flows **out** through ' + wires(outs) + ', and through one more wire. How much current leaves through that last wire?',
         answer: x / 1000, unit: 'A', tolerance: 0.01,
         hint: 'KCL: the total in equals the total out.',
         calc: cj(ins.map((v) => v / 1000), '+') + '-' + cj(outs.map((v) => v / 1000), '-'),
@@ -318,16 +324,17 @@
       } else Vd = sign * rng.pick([0.1, 0.2, 0.5, 1, 2, 5]) * 1e-3;
       const ideal = A * Vd;
       const out = Math.max(-Vsat, Math.min(Vsat, ideal));
+      const Atxt = A.toLocaleString('en-US').replace(/,/g, ' ');
       return {
         type: 'numeric',
-        q: 'An op-amp with no feedback has $A_{OL}$ = ' + A.toLocaleString('en-US') + ' and runs from ±' + Vcc + ' V, saturating at ±' + Vsat + ' V. The differential input $V_d = V_+ - V_-$ is ' + fmt(Vd, 'V') + '. What is the output voltage?',
+        q: 'An op-amp with no feedback has $A_{OL}$ = ' + Atxt + ' and runs from ±' + Vcc + ' V, saturating at ±' + Vsat + ' V. The differential input $V_d = V_+ - V_-$ is ' + fmt(Vd, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: '$V_{out} = A_{OL}V_d$ — but it can never go beyond $\\pm V_{sat}$.',
         // keys only when the answer is the product; a saturated answer is the rail, not a calculation
         calc: linear ? EL.calc.expr`${A}*${Vd}` : undefined,
         solution: linear
-          ? ['$V_{out} = A_{OL}V_d$ = ' + A.toLocaleString('en-US') + ' × ' + fmt(Vd, 'V') + ' = **' + fmt(out, 'V') + '**.', 'That is inside ±' + Vsat + ' V, so the op-amp can deliver it.']
-          : ['Ideal: ' + A.toLocaleString('en-US') + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + ' — far beyond the rails.', 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
+          ? ['$V_{out} = A_{OL}V_d$ = ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = **' + fmt(out, 'V') + '**.', 'That is inside ±' + Vsat + ' V, so the op-amp can deliver it.']
+          : ['Ideal: ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + ' — far beyond the rails.', 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
       };
     },
   });
@@ -343,10 +350,14 @@
       const Vcc = rng.pick([12, 15]);
       const Vsat = Vcc - 1.5;
       const G = -Rf / Ri;
-      const clip = rng.bool(0.2);
-      let Vin = (rng.bool(0.5) ? 1 : -1) * rng.range(5, 100, 5) / 100;
-      if (!clip) { let g = 0; while (Math.abs(G * Vin) > Vsat * 0.95 && g++ < 30) Vin = dec(Vin / 2, 3); }
-      else { let g = 0; while (Math.abs(G * Vin) < Vsat * 1.2 && g++ < 30) Vin = dec(Vin * 2, 3); }
+      const sgn = rng.bool(0.5) ? 1 : -1;
+      let Vin = sgn * rng.range(5, 100, 5) / 100;
+      // a clipped case: an input that asks for 1.2 to 1.6 times the output swing, as a round number. With a
+      // low gain that would take an input of many volts, so those cases stay linear.
+      const big = Number(((Vsat / Math.abs(G)) * rng.pick([1.2, 1.3, 1.4, 1.5, 1.6])).toPrecision(2));
+      const clip = rng.bool(0.25) && big <= 5;
+      if (clip) Vin = sgn * big;
+      else { let g = 0; while (Math.abs(G * Vin) > Vsat * 0.95 && g++ < 30) Vin = dec(Vin / 2, 3); }
       const ideal = G * Vin;
       const out = Math.max(-Vsat, Math.min(Vsat, ideal));
       return {

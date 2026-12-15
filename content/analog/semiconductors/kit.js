@@ -312,7 +312,7 @@
     }
     for (let k = 1; k <= rT; k++) {
       const v = (-o.vr * k) / rT;
-      D.label(g, EL.util.sig(v, 2), X(v), y0 + 11, lab);
+      D.label(g, EL.util.sig(v, 2).replace('-', '−'), X(v), y0 + 11, lab);
     }
     for (let k = 1; k <= iT; k++) {
       const i = (top * k) / iT;

@@ -329,7 +329,7 @@
       },
       {
         type: 'code',
-        caption: 'A registered 2-out-of-3 majority voter. Synthesis turns the assign statement into a single 3-input LUT, and the always block into one flip-flop.',
+        caption: 'A registered 2-out-of-3 majority voter. Synthesis turns the line that computes m into a single 3-input LUT, and the clocked process (the always block in Verilog) into one flip-flop.',
         variants: [
           { lang: 'vhdl', code:
             'library ieee;\n' +

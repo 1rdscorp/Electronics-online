@@ -80,7 +80,7 @@
       {
         type: 'text',
         md:
-          'Two things make the voltage change faster: a **higher frequency** (the wave goes through its cycle in less time) and, for the same current, more charge is needed per volt with a **larger capacitance**. Either way more current flows for the same applied voltage — the opposition is *smaller*. Both $f$ and $C$ therefore appear on the bottom of the reactance formula.',
+          'Two things make the current larger for the same applied voltage. A **higher frequency** makes the voltage change faster, because the wave goes through its cycle in less time. A **larger capacitance** needs more charge for every volt of change. Either way more current flows — the opposition is *smaller*. Both $f$ and $C$ therefore appear on the bottom of the reactance formula.',
       },
       {
         type: 'formula',
@@ -97,7 +97,7 @@
         type: 'sim',
         id: 'reactance-explorer',
         params: { comp: 'C', C: 1e-6, f: 1000, range: 5000 },
-        caption: 'Sweep the frequency and watch the operating point slide along the $X_C$ curve. At low frequency the capacitor barely conducts; at high frequency it is almost a short. The scope shows the current peak arriving a quarter-cycle before the voltage peak.',
+        caption: 'Sweep the frequency and watch the operating point slide along the $X_C$ curve. At low frequency the capacitor barely conducts; at high frequency it is almost a short. The scope shows the current peak arriving a quarter-cycle before the voltage peak. The dashed line is the reactance of an inductor, which rises instead; [Inductors and inductance](#lesson-inductors) comes to it.',
       },
       {
         type: 'table',
@@ -121,6 +121,16 @@
           'At 800 Hz the reactance would halve to 423 Ω and the current would double to 28.4 mA.',
         ],
         answer: '$X_C \\approx 847$ Ω, $I \\approx 14.2$ mA',
+      },
+      {
+        type: 'keys',
+        title: 'On the calculator: $X_C$ and the current',
+        unit: 'A',
+        caption: 'Keep the whole of $2\\pi f C$ inside brackets. Without them the calculator divides 1 by 2 and then multiplies by everything else. [Entering calculations correctly](#lesson-calc-entering) explains why.',
+        calc: [
+          { expr: '1/(2*pi*400*0.47e-6)', label: '$X_C = \\frac{1}{2\\pi f C}$ (Ω)', unit: 'Ω' },
+          { expr: '12/Ans', label: '$I = V/X_C$' },
+        ],
       },
       {
         type: 'example',
@@ -199,7 +209,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Phasors and filters come later',
-        md: 'This is just a first look. Phasor diagrams, impedance with inductors and capacitors together, and RC filters — where this voltage-sharing is used to pick out frequencies — have their own lessons.',
+        md: 'This is just a first look. [Phasors, complex numbers and impedance](#lesson-phasors-impedance) draws these right-angle sums as phasor diagrams and brings inductors and capacitors together, and [Passive filters and decibels](#lesson-passive-filters) uses this voltage-sharing to pick out frequencies.',
       },
       { type: 'text', md: '## Coupling and bypass capacitors' },
       {

@@ -27,6 +27,7 @@
         q: 'Convert the unsigned binary number ' + code(nib(n, 8)) + '₂ to decimal.',
         answer: n,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
         calc: { base: 'bin', value: nib(n, 8), to: 'dec' },
         hint: 'Write the place values 128, 64, 32, 16, 8, 4, 2, 1 above the bits and add those that sit over a 1.',
         solution: [
@@ -56,6 +57,7 @@
         type: 'text',
         q: 'Write the decimal number **' + n + '** in binary (spaces between groups of four bits are allowed).',
         answer: DL.binAnswers(n, 8),
+        placeholder: 'e.g. 1011 0010',
         calc: { base: 'dec', value: String(n), to: 'bin' },
         hint: 'Keep dividing by 2. Each remainder is one bit, starting with the least significant bit.',
         solution: ladder.concat(['Read the remainders from the bottom up: **' + nib(n, Math.ceil(n.toString(2).length / 4) * 4) + '**₂']),
@@ -80,6 +82,7 @@
           type: 'text',
           q: 'Convert ' + code('0x' + hx) + ' to binary.',
           answer: DL.binAnswers(n, digits * 4),
+          placeholder: 'e.g. 1011 0010',
           calc: { base: 'hex', value: hx, to: 'bin' },
           hint: 'Replace every hex digit by its 4-bit pattern (8 4 2 1).',
           solution: ['One nibble per hex digit: ' + map.join(', ') + '.', 'Result: **' + nib(n, digits * 4) + '**₂'],
@@ -89,6 +92,7 @@
         type: 'text',
         q: 'Convert ' + code(nib(n, digits * 4)) + '₂ to hexadecimal.',
         answer: DL.hexAnswers(n, digits),
+        placeholder: 'e.g. 3F',
         calc: { base: 'bin', value: nib(n, digits * 4), to: 'hex' },
         hint: 'Split the bits into groups of four from the right and convert each group to one hex digit.',
         solution: ['Groups of four bits: ' + map.map((s) => s.split(' → ').reverse().join(' → ')).join(', ') + '.', 'Result: **0x' + hx + '**'],
@@ -117,6 +121,7 @@
           q: 'What is ' + code('0x' + hx) + ' in decimal?',
           answer: n,
           tolerance: 1e-6,
+          placeholder: 'a whole number',
           calc: { base: 'hex', value: hx, to: 'dec' },
           hint: 'The place values of hex digits are 1, 16, 256, 4096 … (A = 10 … F = 15).',
           solution: [
@@ -136,6 +141,7 @@
         type: 'text',
         q: 'Write the decimal number **' + n + '** in hexadecimal.',
         answer: DL.hexAnswers(n),
+        placeholder: 'e.g. 3F',
         calc: { base: 'dec', value: String(n), to: 'hex' },
         hint: 'Divide by 16 repeatedly; each remainder (0–15) is one hex digit, least significant first.',
         solution: ladder.concat(['Read the digits from the bottom up: **0x' + n.toString(16).toUpperCase() + '**']),
@@ -167,6 +173,7 @@
         q: 'The 8-bit pattern ' + code(nib(u, 8)) + ' holds a signed number in two’s complement. What is its decimal value?',
         answer: v,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
         calc: neg
           ? [{ base: 'bin', value: nib(u, 8), to: 'dec', label: 'Read the pattern as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }]
           : { base: 'bin', value: nib(u, 8), to: 'dec' },
@@ -191,6 +198,7 @@
         type: 'text',
         q: 'Write **−' + x + '** as an 8-bit two’s complement number.',
         answer: DL.binAnswers(u, 8),
+        placeholder: '8 bits',
         calc: [{ expr: EL.calc.expr`256-${x}`, label: '2⁸ − ' + x + ': the pattern read as unsigned' }, { base: 'dec', value: String(u), to: 'bin' }],
         hint: 'Start from +' + x + ' in 8 bits, flip every bit, then add 1.',
         solution: [
@@ -519,9 +527,15 @@
         figure: fig,
         answer: res.cost.terms,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
         hint: 'Every 1 must be inside a loop. Make loops as large as possible (don’t-cares may be included), then use as few loops as possible. Remember that the map wraps around.',
         solution: [
-          'Prime implicants: ' + res.nPrimes + ', of which ' + res.nEssential + ' are essential.',
+          'The largest possible loop' + (res.nPrimes === 1 ? '' : 's') + ' (prime implicant' + (res.nPrimes === 1 ? '' : 's') + '): $' + res.primes.map((p) => DL.termTex(p, 4)).join('$, $') + '$.',
+          res.nPrimes === 1
+            ? 'It covers every 1, so it is the whole answer.'
+            : res.nEssential === 0
+              ? 'None of them is essential (every 1 can be covered in more than one way), so pick the smallest set that covers every 1.'
+              : (res.nEssential === res.nPrimes ? 'All ' + res.nPrimes + ' are' : res.nEssential === 1 ? 'One of them is' : res.nEssential + ' of them are') + ' essential: ' + (res.nEssential === 1 ? 'it covers' : 'each covers') + ' a 1 that no other loop covers.',
           'Minimal cover: $F = ' + DL.exprTex(res, 4) + '$',
           '→ **' + res.cost.terms + ' terms** (' + res.cost.literals + ' literals).',
         ],
@@ -555,6 +569,7 @@
         answer: r(ans),
         unit: 'V',
         tolerance: 0.01,
+        placeholder: 'e.g. 0.75',
         calc: high ? EL.calc.expr`${VOH}-${fam.VIH}` : EL.calc.expr`${fam.VIL}-${VOL}`,
         hint: high ? 'High level: the worst output high minus the smallest input voltage still accepted as high.' : 'Low level: the largest input voltage still accepted as low minus the worst output low.',
         solution: high
@@ -587,6 +602,10 @@
         q: 'How many transistors does a standard static CMOS implementation of ' + name + ' use?',
         answer: count,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
+        calc: inv
+          ? { expr: EL.calc.expr`2*${n}+2`, label: 'Two transistors for each input, plus two for the inverter on the output' }
+          : { expr: EL.calc.expr`2*${n}`, label: 'Two transistors for each input: one PMOS and one NMOS' },
         hint: 'Every input goes to one PMOS (pull-up) and one NMOS (pull-down). A single CMOS stage always inverts.',
         solution: sol,
       };

@@ -77,25 +77,26 @@
       },
       {
         title: 'Add 3 + 4',
-        md: 'Set **A = 3** (0011) and **B = 4** (0100), for example with the preset list. Watch the timing diagram: no column receives a carry.',
+        md: 'Choose **3 + 4** in the *Try* list: A = 3 (0011) and B = 4 (0100). A preset first clears the adder to 0 + 0, so the settling time it gives is that of a fresh addition. Watch the timing diagram: no column receives a carry.',
         check: { all: [{ key: 'rA', op: 'eq', value: 3 }, { key: 'rB', op: 'eq', value: 4 }, { key: 'sub', op: 'eq', value: 0 }] },
-        apply: { rA: 3, rB: 4, sub: 0 },
+        apply: { clear: true, rA: 3, rB: 4, sub: 0 },
         latch: true,
+        hint: 'The *Try* list is in the *Operation* group under the simulator. You can also set the bits by hand, but then the settling time counts only from your last change, and old carries that have to die away are timed too.',
       },
       {
         title: 'Record the result and the settling time',
         md: 'Wait until the timing diagram is flat again, then record the result, the carry-out $C_{4}$ and the time the adder needed to settle (the *Settled after* readout, in gate delays τ).',
         record: [
           { key: 'r34', label: 'Result of 3 + 4', expect: 7, tolerance: 0 },
-          { key: 'c34', label: 'Carry-out C₄', expect: 0, tolerance: 0 },
-          { key: 't34', label: 'Settling time', unit: 'τ', expect: (s) => (s.settle == null ? NaN : s.settle), tolerance: 0.15 },
+          { key: 'c34', label: 'Carry-out C₄ of 3 + 4', expect: 0, tolerance: 0 },
+          { key: 't34', label: 'Settling time of 3 + 4', unit: 'τ', expect: (s) => (s.settle == null ? NaN : s.settle), tolerance: 0.15 },
         ],
       },
       {
         title: 'Add 7 + 1',
-        md: 'Now set **A = 7** (0111) and **B = 1** (0001). This time a carry is born in bit 0 and must travel all the way to bit 3. Follow it in the drawing and in the timing diagram.',
+        md: 'Now choose **7 + 1** in the *Try* list: A = 7 (0111) and B = 1 (0001). The adder again starts from 0 + 0, but this time a carry is born in bit 0 and must travel all the way to bit 3. Follow it in the drawing and in the timing diagram.',
         check: { all: [{ key: 'rA', op: 'eq', value: 7 }, { key: 'rB', op: 'eq', value: 1 }, { key: 'sub', op: 'eq', value: 0 }] },
-        apply: { rA: 7, rB: 1, sub: 0 },
+        apply: { clear: true, rA: 7, rB: 1, sub: 0 },
         latch: true,
       },
       {
@@ -103,7 +104,7 @@
         md: 'Wait until the adder has settled, then record the result and the settling time. (The overflow flag V lights up too: as a signed 4-bit number, +8 does not fit. More about that in a moment.)',
         record: [
           { key: 'r71', label: 'Result of 7 + 1', expect: 8, tolerance: 0 },
-          { key: 't71', label: 'Settling time', unit: 'τ', expect: (s) => (s.settle == null ? NaN : s.settle), tolerance: 0.15 },
+          { key: 't71', label: 'Settling time of 7 + 1', unit: 'τ', expect: (s) => (s.settle == null ? NaN : s.settle), tolerance: 0.15 },
         ],
       },
       {
@@ -133,9 +134,9 @@
         title: 'Record the overflow',
         md: 'Read the result as an unsigned number and as a signed (two’s-complement) number, and read the overflow flag V.',
         record: [
-          { key: 'u75', label: 'Result as unsigned', expect: 12, tolerance: 0 },
-          { key: 's75', label: 'Result as signed', expect: -4, tolerance: 0 },
-          { key: 'v75', label: 'Overflow flag V', expect: 1, tolerance: 0 },
+          { key: 'u75', label: 'Result of 7 + 5 as unsigned', expect: 12, tolerance: 0 },
+          { key: 's75', label: 'Result of 7 + 5 as signed', expect: -4, tolerance: 0 },
+          { key: 'v75', label: 'Overflow flag V for 7 + 5', expect: 1, tolerance: 0 },
         ],
       },
       {
@@ -161,7 +162,7 @@
         md: 'Record the result and the carry-out $C_{4}$.',
         record: [
           { key: 'r53', label: 'Result of 5 − 3', expect: 2, tolerance: 0 },
-          { key: 'c53', label: 'Carry-out C₄', expect: 1, tolerance: 0 },
+          { key: 'c53', label: 'Carry-out C₄ of 5 − 3', expect: 1, tolerance: 0 },
         ],
       },
       {
@@ -233,9 +234,9 @@
         md: 'Record the count and the individual outputs.',
         record: [
           { key: 'n5', label: 'Count after 5 pulses (decimal)', expect: 5, tolerance: 0 },
-          { key: 'q0_5', label: 'Q₀', expect: 1, tolerance: 0 },
-          { key: 'q1_5', label: 'Q₁', expect: 0, tolerance: 0 },
-          { key: 'q2_5', label: 'Q₂', expect: 1, tolerance: 0 },
+          { key: 'q0_5', label: 'Q₀ after 5 pulses', expect: 1, tolerance: 0 },
+          { key: 'q1_5', label: 'Q₁ after 5 pulses', expect: 0, tolerance: 0 },
+          { key: 'q2_5', label: 'Q₂ after 5 pulses', expect: 1, tolerance: 0 },
         ],
       },
       {
@@ -271,6 +272,7 @@
           answer: 125,
           unit: 'Hz',
           tolerance: 0.01,
+          calc: { expr: '1000/2^3', label: 'Q₂ is the third stage: divide by 2³' },
           explain: 'Q₀ repeats every 2 clock periods, Q₁ every 4, Q₂ every 8. 1000 Hz / 8 = **125 Hz**.',
         },
       },
@@ -332,6 +334,7 @@
           answer: 100,
           unit: 'Hz',
           tolerance: 0.01,
+          calc: '1000/10',
           explain: 'It returns to 0 once every 10 clock periods: 1000 Hz / 10 = **100 Hz**. Two such counters in cascade would divide by 100.',
         },
       },

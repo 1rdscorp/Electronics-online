@@ -57,7 +57,7 @@ EL.lesson({
       '## The potentiometer: an adjustable divider\n\n' +
       'A [[potentiometer]] is a resistive track with a sliding contact (the **wiper**) between its ends. Connect the ends across $V_{in}$ and the wiper splits the track into two parts — a top part and a bottom part. They are $R_1$ and $R_2$ of a divider whose ratio you set by turning the knob. With the wiper at the bottom the output is 0 V; at the top it is the full input; in between it is proportional to the wiper position (for a linear track).' },
     { type: 'sim', id: 'voltage-divider', params: { mode: 'pot', Rpot: 10000, wiper: 0.3 }, title: 'A potentiometer as a divider',
-      caption: 'Drag the wiper position: the two parts of the track always add up to the full potentiometer resistance, and the output follows the wiper.' },
+      caption: 'Drag the wiper position: the track above the wiper (R₁) and the track below it (R₂) always add up to the full potentiometer resistance, and the output follows the wiper. Then connect the load: the output sags, and it is no longer simply proportional to the wiper position.' },
 
     { type: 'text', md:
       '## The current divider\n\n' +
@@ -74,6 +74,9 @@ EL.lesson({
         'Check: 20 + 10 = 30 mA (KCL) ✓, and both branches have the same voltage: 20 mA × 1 kΩ = 10 mA × 2 kΩ = 20 V ✓.',
       ],
       answer: '20 mA through the 1 kΩ, 10 mA through the 2 kΩ.' },
+    { type: 'callout', kind: 'warning', title: 'The classic slip: the wrong resistor on top', md:
+      'In the **voltage** divider, the resistor you measure across goes on top of the fraction. In the **current** divider it is the *other* resistor. Mix them up and you get the share of the wrong part.\n\n' +
+      'A ten-second check catches it: in series the **larger** resistor takes the larger voltage; in parallel the **smaller** resistor takes the larger current. If your answer says the opposite, the fraction is upside down.' },
 
     { type: 'text', md:
       '## The loaded divider\n\n' +
@@ -91,7 +94,7 @@ EL.lesson({
       ],
       answer: '4.0 V unloaded; 2.4 V with 1 kΩ; 3.75 V with 10 kΩ.' },
     { type: 'callout', kind: 'key', title: 'The ten-times rule', md:
-      'Keep the load at least **ten times larger** than the bottom resistor ($R_L \\ge 10R_2$) and the output stays within about 10 % of the unloaded value. A divider that holds its voltage like this is called *stiff*. If the load is too small, use smaller divider resistors (more wasted current) or put a buffer — an op-amp [[voltage follower]] — between divider and load.' },
+      'Keep the load at least **ten times larger** than the bottom resistor ($R_L \\ge 10R_2$) and the output stays within about 10 % of the unloaded value. A divider that holds its voltage like this is called *stiff*. (What the load really works against is $R_1 \\parallel R_2$; that is never more than $R_2$, so the ten-times rule is always on the safe side.) If the load is too small, use smaller divider resistors (more wasted current) or put a buffer — an op-amp [[voltage follower]] — between divider and load.' },
     { type: 'callout', kind: 'note', title: 'Meters load circuits too', md:
       'A voltmeter is a load. A digital multimeter typically has about 10 MΩ of input resistance, which hardly disturbs a divider made of kilohms — but across a 1 MΩ resistor it causes a noticeable error.' },
     { type: 'check', question: { type: 'mcq',

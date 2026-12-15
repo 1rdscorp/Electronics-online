@@ -5,6 +5,9 @@
   const near = (a, b, rel) => Math.abs(a - b) <= Math.abs(b) * (rel || 0.005);
   /** Only accept a reading when the bench is at the frequency the step asks for. */
   const atF = (F, fn) => (s, d) => (Math.abs(s.f - F) <= F * 0.03 ? fn(s, d) : -1e9);
+  /** The reactance bench as the measuring steps need it: the 1 µF capacitor on 5 V, at frequency F. */
+  const capAt = (F) => (s) => s.comp === 'C' && near(s.C, 1e-6) && Math.abs(s.V - 5) < 0.01 && near(s.f, F, 0.03);
+  const setCap = (F) => ({ comp: 'C', C: 1e-6, V: 5, f: F });
 
   /* ------------------------------------------------------------------ RC charging */
   EL.lab({
@@ -33,7 +36,7 @@
     steps: [
       {
         title: 'Set up the bench',
-        md: 'Select the **Step** source (a 10 V supply and a switch). Set **R = 10 kΩ** and **C = 10 µF**. The switch starts in position **B**, so the capacitor is empty.',
+        md: 'Set **Source** to **Switch** (a 10 V supply and a two-way switch). Set **R = 10 kΩ** and **C = 10 µF**. The switch starts in position **B**, so the capacitor is empty.',
         check: (s) => s.mode === 'step' && near(s.R, 10000) && near(s.C, 10e-6),
         apply: { mode: 'step', R: 10000, C: 10e-6 },
         hint: 'Use the **Source** buttons, then the R and C sliders under the scope.',
@@ -55,12 +58,12 @@
         md: 'Throw the switch to **A**. The scope triggers and records one sweep: CH1 ($v_C$) climbs while CH2 ($v_R$, which is proportional to the current) decays. Wait until the sweep has finished.',
         check: (s) => s.mode === 'step' && s.sw === 'A' && s.swept && near(s.R, 10000) && near(s.C, 10e-6),
         apply: { sw: 'A' },
-        hint: 'The **Switch** buttons appear under the scope in Step mode.',
+        hint: 'The **A · charge** and **B · discharge** buttons are under the scope, beside **Source**. They only show while the source is set to **Switch**.',
       },
       {
         title: 'Measure τ',
         md:
-          'Drag the cursor across the screen (or use the **Cursor** slider) until **vC at cursor** reads **6.32 V** — 63.2 % of 10 V. The **Cursor Δt** readout is then one time constant.\n\n' +
+          'Drag the cursor across the screen (or use the **Cursor** slider) until **$v_C$ at cursor** reads **6.32 V** — 63.2 % of 10 V. The **Cursor Δt** readout is then one time constant.\n\n' +
           'Record your calculated ${R}{C}$ and your measured τ, both in milliseconds.',
         record: [
           { key: 'RC1', label: 'Calculated ${R}{C}$', unit: 'ms', expect: 100, tolerance: 0.02 },
@@ -139,7 +142,7 @@
       },
       {
         title: 'What changed?',
-        md: 'Let a few sweeps build up and compare with what you saw at 50 Hz.',
+        md: 'The trace drifts at first: $v_C$ needs about five time constants, some ten sweeps here, to settle. Wait until it stops drifting (the **4×** speed setting beside the play button gets there sooner), then compare with what you saw at 50 Hz.',
         question: {
           type: 'mcq',
           q: 'With τ ten times **longer** than each half-cycle, what does the capacitor voltage (CH1) look like once it has settled?',
@@ -193,6 +196,9 @@
       {
         title: 'Measure at 200 Hz',
         md: 'Set the frequency to **200 Hz** and read the ammeter (**Current I (rms)**). Record the frequency and the current in milliamps.',
+        check: capAt(200),
+        apply: setCap(200),
+        okText: 'The bench is at 200 Hz. Now record the readings.',
         record: [
           { key: 'f1', label: 'Frequency', unit: 'Hz', expect: atF(200, (s) => s.f), tolerance: 0.02 },
           { key: 'I1', label: 'Current $I$', unit: 'mA', expect: atF(200, (s) => s.I * 1000), tolerance: 0.04 },
@@ -202,6 +208,9 @@
       {
         title: 'Measure at 500 Hz',
         md: 'Now set **500 Hz** and record again.',
+        check: capAt(500),
+        apply: setCap(500),
+        okText: 'The bench is at 500 Hz. Now record the readings.',
         record: [
           { key: 'f2', label: 'Frequency', unit: 'Hz', expect: atF(500, (s) => s.f), tolerance: 0.02 },
           { key: 'I2', label: 'Current $I$', unit: 'mA', expect: atF(500, (s) => s.I * 1000), tolerance: 0.04 },
@@ -210,6 +219,9 @@
       {
         title: 'Measure at 1 kHz',
         md: 'Set **1000 Hz** and record.',
+        check: capAt(1000),
+        apply: setCap(1000),
+        okText: 'The bench is at 1 kHz. Now record the readings.',
         record: [
           { key: 'f3', label: 'Frequency', unit: 'Hz', expect: atF(1000, (s) => s.f), tolerance: 0.02 },
           { key: 'I3', label: 'Current $I$', unit: 'mA', expect: atF(1000, (s) => s.I * 1000), tolerance: 0.04 },
@@ -218,6 +230,9 @@
       {
         title: 'Measure at 2 kHz',
         md: 'Finally set **2000 Hz** (the top of the axis) and record.',
+        check: capAt(2000),
+        apply: setCap(2000),
+        okText: 'The bench is at 2 kHz. Now record the readings.',
         record: [
           { key: 'f4', label: 'Frequency', unit: 'Hz', expect: atF(2000, (s) => s.f), tolerance: 0.02 },
           { key: 'I4', label: 'Current $I$', unit: 'mA', expect: atF(2000, (s) => s.I * 1000), tolerance: 0.04 },
@@ -255,9 +270,14 @@
       },
       {
         title: 'Swap in an inductor',
-        md: 'Choose the **Inductor** and set **L = 100 mH**. Sweep the frequency slowly from low to high and watch the current readout and the scope.',
+        md: 'Choose the **Inductor** and set **L = 100 mH**. Sweep the frequency slowly from low to high and watch the current readout and the scope. Then record the current at **200 Hz** and at **2000 Hz**, in milliamps.',
         check: (s) => s.comp === 'L' && near(s.L, 0.1),
         apply: { comp: 'L', L: 0.1 },
+        record: [
+          { key: 'IL1', label: 'Inductor current at 200 Hz', unit: 'mA', expect: 39.79, tolerance: 0.04 },
+          { key: 'IL4', label: 'Inductor current at 2 kHz', unit: 'mA', expect: 3.979, tolerance: 0.04 },
+        ],
+        hint: 'The source is still 5 V rms. Read **Current I (rms)** with the frequency slider at 200 Hz, then again at 2000 Hz.',
       },
       {
         title: 'Compare',
@@ -267,7 +287,7 @@
           q: 'As the frequency rises, the current through the inductor…',
           choices: ['rises, just like the capacitor', 'falls, because $X_L = 2\\pi {f}{L}$ grows with frequency', 'stays constant', 'drops to zero at every frequency'],
           answer: 1,
-          explain: 'An inductor’s reactance is proportional to frequency, so its current falls as $f$ rises — the mirror image of the capacitor. On the scope the current now lags the voltage by 90° instead of leading it.',
+          explain: 'An inductor’s reactance is proportional to frequency, so its current falls as $f$ rises — the mirror image of the capacitor. Your two readings show it: ten times the frequency gave a tenth of the current. On the scope the current now lags the voltage by 90° instead of leading it.',
         },
       },
     ],

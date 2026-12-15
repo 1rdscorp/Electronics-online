@@ -202,6 +202,12 @@
         ],
       },
       {
+        type: 'keys',
+        calc: [{ expr: '0.127*92^((36-22)/39)', label: 'Diameter of 22 AWG, in mm', store: 'A', eng: false }, { expr: 'pi*A^2/4', label: 'Cross-section, in mm²', eng: false }],
+        title: 'On the calculator: the diameter and area of 22 AWG wire',
+        caption: 'Brackets round the whole exponent. The results, 0.644 mm and 0.326 mm², are the 22 AWG row of the table below.',
+      },
+      {
         type: 'table',
         head: ['AWG', 'Diameter (mm)', 'Area (mm²)', 'Copper, Ω per km', 'Typical rating (A)', 'Typical use'],
         rows: [
@@ -415,7 +421,7 @@
         title: 'Fusing a cooling fan',
         problem: 'A 12 V cooling fan in a car draws 4.0 A while running and about 15 A for a fraction of a second when it starts. It is wired with 18 AWG wire, rated about 7 A here. Which blade fuse should protect it: 3 A fast, 5 A fast, 5 A time-delay, or 10 A time-delay?',
         steps: [
-          'Running current 4.0 A × 1.25 = 5.0 A, so a **5 A** fuse gives enough margin; 3 A would blow at once.',
+          'Running current 4.0 A × 1.25 = 5.0 A, so a **5 A** fuse gives enough margin. A 3 A fuse is below the running current, so it could never last.',
           'The wire is good for about 7 A, so the fuse must not be bigger than that: **10 A is ruled out** — a fault drawing 9 A would cook the wire without blowing it.',
           'The 15 A start-up surge would blow a fast 5 A fuse within a few starts, so choose **time-delay**.',
           'Fit it near the battery end of the positive wire.',
@@ -444,7 +450,8 @@
           'A blown fuse is an **[[open circuit]]**: infinite resistance, no current. That gives two easy tests:\n\n' +
           '* **Power on, voltmeter across the fuse.** A good fuse has almost no resistance, so it drops almost **0 V**. A blown fuse has the whole supply voltage across its gap — with no current there is no drop anywhere else, so the meter reads the **full supply voltage**.\n' +
           '* **Power off, fuse removed, ohmmeter.** A good fuse reads close to 0 Ω (small fuses may read an ohm or two); a blown one reads open (**OL**).\n\n' +
-          'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.',
+          'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.\n\n' +
+          'You can try both tests in the fuse simulation above: press **Meter** there and put the two probes on the ends of the fuse, before and after it blows.',
       },
       {
         type: 'steps',

@@ -16,7 +16,7 @@
     description: 'Close the switch and watch the coil’s magnetic field build up against its own back-emf; open it and see the collapsing field produce a spark.',
     howto:
       '* The switch closes at the start. The current climbs along the L/R curve while the field lines spread out around the coil.\n' +
-      '* The gauge on the right shows the voltage across the coil. Its + and − marks on the coil show the polarity of the induced voltage.\n' +
+      '* The gauge on the right shows the voltage across the coil. Its + and − marks on the coil show the polarity of the induced voltage, and the arrow beside the coil shows which way that voltage pushes the moving charges: against them while the current builds, along with them while it dies away.\n' +
       '* Click **Open** to break the circuit. Without protection the collapsing field drives a huge voltage across the switch contacts — a spark. Turn on the **flyback diode** and try again.\n' +
       '* The action is in slow motion: one time constant is shown as about one second.',
     defaults: { L: 0.47, R: 47, Vs: 12, diode: false },
@@ -54,7 +54,9 @@
         if (dtSim <= 0) return;
         if (closed) {
           i = K.relax(i, Imax(), dtSim, tau());
-          vL = Vs - i * R;
+          const settled = Math.abs(Imax() - i) < Imax() * 1e-3;
+          if (settled) i = Imax(); // exactly V/R, so the coil voltage reads 0 and not a rounding remainder
+          vL = settled ? 0 : Vs - i * R;
         } else if (diode) {
           // the current circulates through the diode: L di/dt = -(iR + 0.7)
           if (i > 0) {
@@ -208,6 +210,8 @@
 
         // front half of the coil and its ends
         drawCoil(T, cg, true);
+        // the coil is painted here, so record it for the multimeter (top terminal first)
+        D.meterPart(g, 'inductor', cg.cx, cg.top, cg.cx, cg.bot, { v: vL, i, label: 'L' });
         if (b > 0.05) {
           D.label(g, 'N', cg.cx - cg.rad - 12, cg.top + 2, { align: 'center', bold: true, size: 13, color: T.pos });
           D.label(g, 'S', cg.cx - cg.rad - 12, cg.bot - 2, { align: 'center', bold: true, size: 13, color: T.neg });
@@ -253,16 +257,21 @@
         if (spark > 0) K.tag(g, '≈ ' + ctx.fmt(kickV, 'V') + '!', gx - 14, g2 + 12, { align: 'right', size: 12, bold: true, color: T.bad });
         else K.tag(g, ctx.fmt(vL, 'V'), gx, g2 + 12, { align: 'center', size: 10.5, mono: true, color: T.ink });
 
-        // back-emf arrow beside the coil
+        // induced-emf arrow beside the coil: the way the induced voltage pushes the charges that are drawn.
+        // They move down through the coil (electrons, with the learner's setting, move up). While the
+        // current builds the push is against that motion; while it dies away through the diode it is along it.
+        const along = ctx.flow(); // +1: the drawn charges move down the coil, −1: up
         if (closed && vL > 0.05 * Vs) {
           const ax = cg.cx + cg.rad + 30;
           const len = 18 + 30 * (vL / Vs);
-          D.arrow(g, ax, cg.cy - len / 2, ax, cg.cy + len / 2, { color: T.warn, width: 2.5, head: 9 });
+          const d = (-along * len) / 2;
+          D.arrow(g, ax, cg.cy - d, ax, cg.cy + d, { color: T.warn, width: 2.5, head: 9 });
           K.tag(g, 'back-emf', ax + 6, cg.cy - len / 2 - 10, { size: 10.5, bold: true, color: T.warn });
           K.tag(g, 'opposes the rise', ax + 6, cg.cy + len / 2 + 12, { size: 10, color: T.warn });
         } else if (!closed && diode && i > Imax() * 0.02) {
           const ax = cg.cx + cg.rad + 30;
-          D.arrow(g, ax, cg.cy + 20, ax, cg.cy - 20, { color: T.warn, width: 2.5, head: 9 });
+          const d = along * 20;
+          D.arrow(g, ax, cg.cy - d, ax, cg.cy + d, { color: T.warn, width: 2.5, head: 9 });
           K.tag(g, 'keeps i flowing', ax + 6, cg.cy - 32, { size: 10.5, bold: true, color: T.warn });
         }
 
@@ -349,8 +358,8 @@
         let note;
         if (closed) {
           if (tt < 0.3) note = '**Switch closed.** The current tries to jump to $V/R$, but a growing current means a growing magnetic field, and that changing field cuts the coil’s own turns. It induces a **back-emf** that opposes the change (Lenz’s law). At the first instant $v_L$ equals the full supply and the current starts from zero.';
-          else if (tt < 4.5) note = '**Building up.** As the current rises, it rises more slowly, so the back-emf $v_L = L\\,di/dt$ shrinks and more of the supply is left for R. After one time constant $\\tau = L/R$ the current reaches 63 % of $V/R$.';
-          else note = '**Steady.** The current is constant at $V/R$ = ' + ctx.fmt(Imax(), 'A') + ', so the field is steady and nothing is induced: the coil acts like a plain wire. Energy $\\frac{1}{2} {L}{I}^2$ = ' + ctx.fmt(0.5 * L * i * i, 'J') + ' is stored in the field. Now press **Open**' + (diode ? '.' : ' to see the inductive kick.');
+          else if (tt < 5) note = '**Building up.** As the current rises, it rises more slowly, so the back-emf $v_L = L\\,di/dt$ shrinks and more of the supply is left for R. After one time constant $\\tau = L/R$ the current reaches 63 % of $V/R$.';
+          else note = '**Steady.** After about five time constants the current has settled at $V/R$ = ' + ctx.fmt(Imax(), 'A') + ', so the field is steady and nothing is induced: the coil acts like a plain wire. Energy $\\frac{1}{2} {L}{I}^2$ = ' + ctx.fmt(0.5 * L * i * i, 'J') + ' is stored in the field. Now press **Open**' + (diode ? '.' : ' to see the inductive kick.');
         } else if (diode) {
           note = i > Imax() * 0.01
             ? '**Switch opened — with a flyback diode.** The collapsing field keeps pushing the current the same way, now round the loop through the diode. The coil’s voltage reverses but is clamped to about $V_S$ plus 0.7 V, and the current dies away with the same $\\tau = L/R$. **No spark.**'
@@ -396,11 +405,11 @@
       const sL = ctx.slider({ label: 'Inductance L', min: 0, max: LS.length - 1, step: 1, value: K.nearestIndex(LS, L), fmt: (k) => ctx.fmt(LS[k], 'H'), onInput: (k) => { L = LS[k]; restart(); loop.redraw(); } });
       const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; restart(); loop.redraw(); } });
 
-      const roI = ctx.readout('Current i', { color: 'var(--c-analog)' });
-      const roV = ctx.readout('Coil voltage vL', { color: 'var(--c-warn)' });
-      const roTau = ctx.readout('τ = L/R');
-      const roImax = ctx.readout('Final current V/R');
-      const roW = ctx.readout('Energy ½Li²');
+      const roI = ctx.readout('Current $i$', { color: 'var(--c-analog)' });
+      const roV = ctx.readout('Coil voltage $v_L$', { color: 'var(--c-warn)' });
+      const roTau = ctx.readout('$\\tau = L/R$');
+      const roImax = ctx.readout('Final current $V/R$');
+      const roW = ctx.readout('Energy ½ $L\\,i^2$');
 
       function state() {
         return { L, R, Vs, tau: tau(), i, vL, closed, diode, t, kickV, sparking: spark > 0, Imax: Imax() };

@@ -89,7 +89,7 @@
         'Because any real difference saturates the output, an op-amp with no feedback is effectively a **switch** that tells you which input is higher. That is a [[comparator]]:\n\n' +
         '* $V_+ > V_-$ → output at $+V_{sat}$\n' +
         '* $V_+ < V_-$ → output at $-V_{sat}$\n\n' +
-        'Ground the − input and you get a **zero-crossing detector**: a sine wave on the + input becomes a square wave at the output. Put a reference voltage (from a [[voltage divider]], say) on the − input and the output tells you whether a sensor voltage is above or below the threshold.' },
+        'Ground the − input and you get a **zero-crossing detector**: a sine wave on the + input becomes a square wave at the output. Put a reference voltage (from a [[voltage divider]], say) on the − input and the output tells you whether a sensor voltage is above or below the threshold. (Purpose-built comparator chips, and the hysteresis that stops a noisy input from making the output chatter, are the subject of [Comparators and Schmitt triggers](#lesson-comparators).)' },
       { type: 'example', title: 'A threshold detector',
         problem: 'A divider puts 2.5 V on the − input of an op-amp powered from ±15 V ($V_{sat}$ ≈ ±13.5 V). A temperature sensor drives the + input. What is the output when the sensor gives 2.6 V? And 2.4 V?',
         steps: [
@@ -173,7 +173,7 @@
       { type: 'numeric', q: 'An op-amp with $A_{OL}$ = 100 000 has a feedback fraction $\\beta$ = 0.1. What is the closed-loop gain (to 3 significant figures)?',
         answer: 9.999, tolerance: 0.005,
         calc: '100e3/(1+100e3*0.1)',
-        explain: '$A_{CL}$ = 100 000 / (1 + 10 000) ≈ **9.999** ≈ 1/β = 10.' },
+        explain: '$A_{CL}$ = 100 000 / (1 + 10 000) = 9.999, which is **10.0** to three significant figures — just what 1/β = 10 predicts.' },
       { type: 'gen', exercise: 'open-loop-output' },
     ],
   });

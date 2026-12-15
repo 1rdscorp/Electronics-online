@@ -12,11 +12,12 @@ EL.lesson({
     'Calculate each IR drop and mark which end of the resistor is positive',
     'Use Kirchhoff’s voltage law to check that the drops add up to the supply',
     'Work out the power in each resistor and in the whole circuit',
+    'Combine series-aiding and series-opposing sources into one net voltage',
     'Predict what an open or a shorted resistor does to a series circuit',
   ],
   references: [
-    { book: 'grob', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-6 and 4-10 on opens and shorts)' },
-    { book: 'floyd', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-6, 4-8 power, 4-9 troubleshooting)' },
+    { book: 'grob', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-7 and 4-10 on opens and shorts)' },
+    { book: 'floyd', where: 'Chapter 4, Series Circuits (sections 4-1 to 4-6, 4-8 power, 4-10 troubleshooting)' },
     { book: 'scherz', where: 'Chapter 2, Theory (2.12.3 Resistors in Series)' },
   ],
   tags: ['series', 'resistance', 'KVL', 'voltage drop', 'troubleshooting'],
@@ -71,6 +72,18 @@ EL.lesson({
       explain: '$R_T$ = 330 + 470 = 800 Ω, so $I$ = 8 V / 800 Ω = 0.01 A = **10 mA**.' } },
 
     { type: 'text', md:
+      '## More than one source in the loop\n\n' +
+      'A loop can hold more than one source: the cells in a torch, or a charger working against the battery it charges. KVL needs no new rule for this. Walk round the loop and add the source voltages **with their signs**.\n\n' +
+      '* [[Series-aiding sources|Series-aiding]]: the + of one source joins the − of the next, so both push current the same way round. Their voltages **add**: two 1.5 V cells make 3 V.\n' +
+      '* [[Series-opposing sources|Series-opposing]]: the sources are joined + to + (or − to −), so they push against each other. The net voltage is the **difference**, and the larger source decides which way the current flows.\n\n' +
+      'Use the net voltage as $V_S$ and everything else in this lesson stays the same.' },
+    { type: 'check', question: { type: 'numeric',
+      q: 'A 12 V source and a 9 V source are connected series-opposing in a loop with one 1.5 kΩ resistor. What current flows?',
+      answer: 0.002, unit: 'A', tolerance: 0.02,
+      calc: [{ expr: '12-9', label: 'Net voltage', unit: 'V' }, { expr: 'Ans/1.5e3', label: 'Current' }],
+      explain: 'Opposing sources subtract: 12 − 9 = 3 V. $I$ = 3 V / 1.5 kΩ = **2 mA**, in the direction the 12 V source pushes. That current enters the + terminal of the 9 V source, which is how a rechargeable battery is charged. (Never force current backwards through an ordinary, non-rechargeable cell: it can leak or burst.)' } },
+
+    { type: 'text', md:
       '## Power\n\n' +
       'Every resistor turns electrical energy into heat at the rate $P = I^2R$ (or $V_n I$). With the same current in all of them, **the largest resistor dissipates the most power**. The source has to supply the total, which is simply the sum of the parts — or, quicker, the supply voltage times the current.' },
     { type: 'formula', tex: 'P_T = P_1 + P_2 + \\cdots + P_n = V_S \\, I', caption: 'Total power in a series circuit.',
@@ -85,7 +98,7 @@ EL.lesson({
       { title: 'One resistor goes open', md:
         'The path is broken, so the current is **zero everywhere**. With no current there are no IR drops — every good resistor reads 0 V. The **whole supply voltage appears across the open** (a voltmeter across the break reads $V_S$). That is how you find it.' },
       { title: 'One resistor is shorted', md:
-        'The shorted part has 0 V across it. $R_T$ falls, so the **current rises**, and the remaining resistors get **more voltage and more power** than before — they may overheat. A short across the whole string would put the full supply across nothing but wire.' },
+        'The shorted part has 0 V across it. $R_T$ falls, so the **current rises**, and the remaining resistors get **more voltage and more power** than before — they may overheat. A short across the whole string would put the full supply across nothing but wire: the current is limited only by the source, and wires and source overheat unless a fuse opens the circuit first.' },
     ] },
     { type: 'callout', kind: 'tip', title: 'Try it', md:
       'In the simulator above, use **Fault** to open or short one resistor and watch the bars: with an open, one bar takes the whole supply; with a short, one bar disappears and the others grow.' },
@@ -100,6 +113,7 @@ EL.lesson({
       'Each drop is $V_n = IR_n$, shared in proportion to the resistances; conventional current enters at the + end.',
       'KVL: the drops add up to the supply voltage. Use it to check every answer.',
       'Power: largest resistor gets the most; $P_T = V_S I$ = sum of the parts.',
+      'Several sources in one loop: aiding voltages add, opposing voltages subtract.',
       'An open stops all current and takes the full supply voltage; a short raises the current and the voltage on the others.',
     ] },
   ],
@@ -132,5 +146,8 @@ EL.lesson({
       explain: 'You need $R_T$ before the current, the current before the drops, and KVL is the final check.' },
     { type: 'gen', exercise: 'series-total-current' },
     { type: 'gen', exercise: 'series-voltage-drop' },
+    { type: 'mcq', q: 'A holder takes four 1.5 V cells in series. One cell is put in backwards. What voltage does the holder give?',
+      choices: ['6 V', '4.5 V', '3 V', '1.5 V'], answer: 2,
+      explain: 'Three cells aid each other: 4.5 V. The reversed cell opposes them, so its 1.5 V is **subtracted**, not just missing: 4.5 − 1.5 = **3 V**.' },
   ],
 });

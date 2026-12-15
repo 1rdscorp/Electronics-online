@@ -102,40 +102,70 @@
         if (compare) curve(other, false);
         curve(comp, true);
         g.restore();
-        // curve names
-        const nameAt = (k, bold) => {
-          const ff = k === 'C' ? (gmode === 'X' ? range * 0.16 : range * 0.82) : gmode === 'X' ? range * 0.82 : range * 0.16;
-          const yv = Math.min(ym * 0.93, val(k, ff));
-          const name = gmode === 'X' ? (k === 'C' ? 'X_C = 1/(2πfC)' : 'X_L = 2πfL') : k === 'C' ? 'I through C' : 'I through L';
-          K.tag(g, name, map.X(ff), map.Y(yv) - 12, { align: 'center', size: 11, bold, color: bold ? colOf(k) : K.alpha(colOf(k), 0.85) });
+        // boxes of the labels placed so far (estimated from the text length), so a later one can keep clear
+        const boxes = [];
+        const boxOf = (text, x, y, size, align) => {
+          const w = text.replace(/_/g, '').length * size * 0.56 + 6;
+          const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+          return { x0, x1: x0 + w, y0: y - size * 0.8, y1: y + size * 0.8 };
         };
-        if (compare) nameAt(other, false);
-        nameAt(comp, true);
+        const hits = (b) => boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+        // operating point: where it is and where its label will go (drawn last, on top)
+        const yv = val(comp, f);
+        const px = map.X(f);
+        const clipped = yv > ym;
+        const py = map.Y(Math.min(ym, yv));
+        const txt = (gmode === 'X' ? (comp === 'C' ? 'X_C' : 'X_L') + ' = ' + ctx.fmt(X(), 'Ω') : 'I = ' + ctx.fmt(I(), 'A')) + '  at ' + ctx.fmt(f, 'Hz');
+        const right = px > pa.x + pa.w * 0.6;
+        const txtX = right ? px - 12 : px + 12;
+        const txtY = Math.max(pa.y + 8, py - 16);
+        boxes.push(boxOf(txt, txtX, txtY, 12, right ? 'right' : 'left'));
+        boxes.push({ x0: px - 13, x1: px + 13, y0: py - 13, y1: py + 13 }); // the marker itself
         // crossover X_L = X_C
         const f0 = 1 / (TAU * Math.sqrt(L * C));
         if (compare && f0 < range * 0.98 && f0 > range * 0.02) {
           const y0 = val('C', f0);
           if (y0 < ym) {
-            const px = map.X(f0);
-            const py = map.Y(y0);
+            const qx = map.X(f0);
+            const qy = map.Y(y0);
             g.save();
             g.fillStyle = T.warn;
             g.beginPath();
-            g.moveTo(px, py - 6);
-            g.lineTo(px + 6, py);
-            g.lineTo(px, py + 6);
-            g.lineTo(px - 6, py);
+            g.moveTo(qx, qy - 6);
+            g.lineTo(qx + 6, qy);
+            g.lineTo(qx, qy + 6);
+            g.lineTo(qx - 6, qy);
             g.closePath();
             g.fill();
             g.restore();
-            K.tag(g, 'X_L = X_C at ' + ctx.fmt(f0, 'Hz'), px + 9, py + 13, { size: 10.5, color: T.warn, bold: true });
+            // below right of the mark unless another label is there: then try the other corners
+            const ct = 'X_L = X_C at ' + ctx.fmt(f0, 'Hz');
+            const spots = [[9, 13, 'left'], [9, -13, 'left'], [-9, 13, 'right'], [-9, -13, 'right'], [9, 28, 'left'], [-9, 28, 'right'], [9, -28, 'left'], [-9, -28, 'right']];
+            const fits = ([dx, dy, al]) => {
+              const b = boxOf(ct, qx + dx, qy + dy, 10.5, al);
+              return !hits(b) && b.x0 >= pa.x && b.x1 <= pa.x + pa.w + 14 && b.y0 >= pa.y && b.y1 <= pa.y + pa.h;
+            };
+            const [dx, dy, al] = spots.find(fits) || spots[0];
+            K.tag(g, ct, qx + dx, qy + dy, { align: al, size: 10.5, color: T.warn, bold: true });
+            boxes.push(boxOf(ct, qx + dx, qy + dy, 10.5, al));
           }
         }
-        // operating point
-        const yv = val(comp, f);
-        const px = map.X(f);
-        const clipped = yv > ym;
-        const py = map.Y(Math.min(ym, yv));
+        // curve names: each at a set place along its curve, moved along the curve when a label is in the way
+        const nameAt = (k, bold) => {
+          const falling = (k === 'C') === (gmode === 'X'); // X_C and the current through L fall with frequency
+          const name = gmode === 'X' ? (k === 'C' ? 'X_C = 1/(2πfC)' : 'X_L = 2πfL') : k === 'C' ? 'I through C' : 'I through L';
+          const spot = (fr) => [map.X(range * fr), map.Y(Math.min(ym * 0.93, val(k, range * fr))) - 12];
+          const places = falling ? [0.16, 0.27, 0.4, 0.09, 0.55, 0.7] : [0.82, 0.64, 0.46, 0.93, 0.3, 0.18];
+          const fr = places.find((p) => !hits(boxOf(name, spot(p)[0], spot(p)[1], 11, 'center'))) || places[0];
+          const [nx, ny] = spot(fr);
+          K.tag(g, name, nx, ny, { align: 'center', size: 11, bold, color: bold ? colOf(k) : K.alpha(colOf(k), 0.85) });
+          boxes.push(boxOf(name, nx, ny, 11, 'center'));
+        };
+        // the marker's two guide lines also count as taken, so that a name is not struck through
+        boxes.push({ x0: pa.x, x1: px, y0: py - 2, y1: py + 2 }, { x0: px - 2, x1: px + 2, y0: py, y1: pa.y + pa.h });
+        if (compare) nameAt(other, false);
+        nameAt(comp, true);
+        // the operating point itself
         K.dashed(g, px, py, px, pa.y + pa.h, K.alpha(colOf(comp), 0.7), [3, 3]);
         K.dashed(g, pa.x, py, px, py, K.alpha(colOf(comp), 0.7), [3, 3]);
         const pulse = 6 + 1.5 * Math.sin(th * 2);
@@ -147,9 +177,7 @@
         g.restore();
         D.dot(g, px, py, 6, colOf(comp));
         if (clipped) D.arrow(g, px, py + 4, px, py - 14, { color: colOf(comp), width: 2, head: 7 });
-        const txt = (gmode === 'X' ? (comp === 'C' ? 'X_C' : 'X_L') + ' = ' + ctx.fmt(X(), 'Ω') : 'I = ' + ctx.fmt(I(), 'A')) + '  at ' + ctx.fmt(f, 'Hz');
-        const right = px > pa.x + pa.w * 0.6;
-        K.tag(g, txt, right ? px - 12 : px + 12, Math.max(pa.y + 8, py - 16), { align: right ? 'right' : 'left', size: 12, bold: true, color: T.ink });
+        K.tag(g, txt, txtX, txtY, { align: right ? 'right' : 'left', size: 12, bold: true, color: T.ink });
       }
 
       function drawCircuit(T, s) {
@@ -282,7 +310,7 @@
       const roX = ctx.readout('Reactance X', { color: 'var(--c-accent)' });
       const roI = ctx.readout('Current I (rms)', { color: 'var(--c-accent)' });
       const roP = ctx.readout('Phase of i vs v');
-      const roXL = ctx.readout('XC / XL at this f');
+      const roXL = ctx.readout('$X_C$ / $X_L$ at this $f$');
 
       function setRange(x) {
         range = x;

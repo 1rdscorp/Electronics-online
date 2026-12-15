@@ -19,7 +19,7 @@
       for (let i = 0; i < 4; i++) {
         const y = m.y + 16 + i * 24;
         s += line([[70, y], [m.x, y]]);
-        s += txt(62, y + 4, 'D' + (k * 4 + i), 'text-anchor="end"', 'var(--c-ink)', 12);
+        s += txt(62, y + 4, 'D' + '₀₁₂₃₄₅₆₇'[k * 4 + i], 'text-anchor="end"', 'var(--c-ink)', 12);
       }
       s += trap(m.x, m.y, m.w, m.h, '4 : 1', 'var(--c-digital)');
     });
@@ -121,7 +121,7 @@
         type: 'sim',
         id: 'mux-demux',
         params: { mode: 'mux' },
-        caption: 'Set the data bits D3–D0 and the select lines S1, S0. The highlighted path shows the one AND gate that is open; dots travel along it, and changes ripple through the gates with a visible delay. Change a data input that is *not* selected and watch nothing happen at the output.',
+        caption: 'Set the data bits D₃–D₀ and the select lines S₁, S₀. The highlighted path shows the one AND gate that is open; dots travel along it, and changes ripple through the gates with a visible delay. Change a data input that is *not* selected and watch nothing happen at the output.',
       },
       {
         type: 'table',
@@ -162,6 +162,7 @@
           type: 'numeric',
           q: 'How many 2-to-1 multiplexers do you need to build an 8-to-1 multiplexer as a tree?',
           answer: 7,
+          placeholder: 'a whole number',
           tolerance: 0,
           calc: '8-1',
           explain: 'First level: 4 muxes (8 inputs → 4 signals), second level: 2 (→ 2 signals), last level: 1. 4 + 2 + 1 = **7**. In general a tree of 2-to-1 muxes for N inputs needs N − 1 of them.',
@@ -210,7 +211,7 @@
         type: 'sim',
         id: 'mux-demux',
         params: { mode: 'demux' },
-        caption: 'Demultiplexer mode: toggle the data input D and choose an output with S1 S0. Only the selected output follows D; the others stay at 0.',
+        caption: 'Demultiplexer mode: toggle the data input D and choose an output with S₁S₀. Only the selected output follows D; the others stay at 0.',
       },
       {
         type: 'compare',
@@ -262,6 +263,22 @@
             'endmodule' },
         ],
       },
+      { type: 'text', md: '## Multiplexers on a circuit board' },
+      {
+        type: 'text',
+        md: 'Outside an FPGA a multiplexer is a chip, and the classic 74-series parts show the choices a designer has: how many inputs, how many copies in one package, and an active-low **enable** (older data sheets call it *strobe*) that forces the output to its inactive level whatever the select lines say.',
+      },
+      {
+        type: 'table',
+        caption: 'Multiplexer and demultiplexer chips of the 74HC family',
+        head: ['Chip', 'What is inside', 'Worth knowing'],
+        rows: [
+          ['74HC157', 'four 2-to-1 multiplexers', 'one select line for all four: it switches a whole 4-bit word between two sources'],
+          ['74HC153', 'two 4-to-1 multiplexers', 'both share $S_1S_0$; each half has its own enable'],
+          ['74HC151', 'one 8-to-1 multiplexer', 'gives the output both true and inverted'],
+          ['74HC138', 'a 3-to-8 decoder, also sold as a 1-to-8 demultiplexer', 'the data goes to an enable input; the outputs are active-low (next lesson)'],
+        ],
+      },
       {
         type: 'keypoints',
         items: [
@@ -286,6 +303,7 @@
         type: 'numeric',
         q: 'How many select lines does a 32-to-1 multiplexer need?',
         answer: 5,
+        placeholder: 'a whole number',
         tolerance: 0,
         calc: 'log(32)/log(2)',
         explain: '2⁵ = 32, so **5** select lines can name all 32 inputs.',
@@ -307,6 +325,7 @@
         type: 'numeric',
         q: 'How many 4-to-1 multiplexers are needed to build a 16-to-1 multiplexer as a two-level tree?',
         answer: 5,
+        placeholder: 'a whole number',
         tolerance: 0,
         calc: '16/4+1',
         explain: 'Four 4-to-1 muxes reduce 16 inputs to 4 signals (using S₁S₀); one more 4-to-1 mux controlled by S₃S₂ picks the final output: 4 + 1 = **5**.',

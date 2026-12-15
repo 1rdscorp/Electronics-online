@@ -92,7 +92,7 @@
     s += S.circle(460, 125, 22, { col: 'accent', fill: 'simBg', w: 2.5 });
     s += S.t(460, 131, 'V', { col: 'accent', size: 16, weight: 700 });
     s += S.t(498, 131, 'V_H', { col: 'accent', size: 13 }).replace('V_H', 'V<tspan dy="4" style="font-size:10px">H</tspan>');
-    s += S.t(132, 66, 'carriers pushed to this edge', { col: 'analog', size: 12.5, anchor: 'start', weight: 500 });
+    s += S.t(242, 66, 'carriers pushed to this edge', { col: 'analog', size: 12.5, anchor: 'end', weight: 500 });
     s += S.t(250, 240, 'B into the page (⊗)', { col: 'field', size: 13 });
     return s + S.close();
   }
@@ -201,6 +201,19 @@
         answer: '480 µWb',
       },
       {
+        type: 'keys',
+        calc: '180e-6/6e-4',
+        unit: 'T',
+        title: 'On the calculator: the pole-face example, $B = \\Phi/A$',
+        caption: 'Key each power of ten with the EXP (×10ˣ) key, so the calculator keeps the number and its exponent together.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistake: square centimetres',
+        md: 'A centimetre is $10^{-2}$ m, but a **square** centimetre is $10^{-2} \\times 10^{-2} = 10^{-4}$ m². Convert an area with $10^{-2}$ and every answer is out by a factor of 100. A quick check: an iron core rarely works above 2 T, so if a core comes out at 120 T, look at the area first.',
+      },
+      {
         type: 'table',
         head: ['Field', 'Typical flux density'],
         rows: [
@@ -223,7 +236,7 @@
       {
         type: 'reveal',
         title: 'What if the area is tilted?',
-        md: 'Only the part of the field that goes **through** the surface counts. Tilt a loop of area $A$ so that its face makes an angle $\\theta$ with the position where it squarely faces the field, and the flux through it falls to $\\Phi = B A \\cos\\theta$. Edge-on ($\\theta = 90°$) no flux passes through at all. A generator uses exactly this: turning a coil in a field makes the flux through it rise and fall.',
+        md: 'Only the part of the field that goes **through** the surface counts. Tilt a loop of area $A$ so that its face makes an angle $\\theta$ with the position where it squarely faces the field, and the flux through it falls to $\\Phi = B A \\cos\\theta$. Edge-on ($\\theta = 90°$) no flux passes through at all. A generator uses exactly this: turning a coil in a field makes the flux through it rise and fall (see [Electromagnetic induction](#lesson-electromagnetic-induction)).',
       },
       { type: 'text', md: '## Permeability: how materials take a field' },
       {
@@ -251,7 +264,7 @@
           },
           {
             title: 'Hard magnetic materials',
-            md: 'Hard to magnetise, but once magnetised they stay that way: **permanent magnets**. Alnico (aluminium-nickel-cobalt alloys), hard ferrite (fridge magnets, loudspeakers), neodymium-iron-boron (the strongest: motors, headphones, hard-disk heads) and samarium-cobalt (high temperatures).',
+            md: 'Hard to magnetise, but once magnetised they stay that way: **permanent magnets**. Alnico (aluminium-nickel-cobalt alloys), hard ferrite (fridge magnets, loudspeakers), neodymium-iron-boron (the strongest: motors, headphones, the arm that moves a hard disk’s heads) and samarium-cobalt (high temperatures).',
           },
         ],
       },
@@ -295,7 +308,7 @@
         type: 'text',
         md:
           'The raw Hall voltage is only microvolts to millivolts, so a Hall-effect **sensor** chip combines the plate with an amplifier. **Linear** sensors give an output voltage proportional to B — typically centred on half the supply, rising for one pole and falling for the other. **Switch** and **latch** types give a digital output that changes when the field passes a threshold.\n\n' +
-          'You will find them sensing the rotor position in brushless fans and motors, measuring wheel and shaft speed, detecting when a laptop lid or phone cover closes, and measuring current without touching the wire, by sensing the field the current produces.',
+          'You will find them sensing the rotor position in brushless fans and motors, measuring wheel and shaft speed, detecting when a laptop lid or phone cover closes, and measuring current without touching the wire, by sensing the field the current produces. [Sensors, transducers and measurement](#lesson-sensors-and-measurement) sets Hall sensors beside the other ways of measuring position, speed and current.',
       },
       {
         type: 'formula',
@@ -375,7 +388,7 @@
         q: 'Which of these are ferromagnetic? Select all that apply.',
         choices: ['Iron', 'Nickel', 'Copper', 'Ferrite', 'Aluminium'],
         answer: [0, 1, 3],
-        explain: 'Iron, nickel and cobalt (and alloys and ferrites made from them) are ferromagnetic. Copper is diamagnetic and aluminium is paramagnetic; both have $\\mu_r$ extremely close to 1.',
+        explain: 'Iron, nickel and cobalt (and alloys and ferrites made from them) are ferromagnetic. Copper is diamagnetic and aluminium is paramagnetic; both have $\\mu_r$ extremely close to 1. (Physicists call the ferrites *ferrimagnetic*, because of the way their atoms line up, but in a circuit they behave like any other ferromagnetic core.)',
       },
       {
         type: 'match',

@@ -343,7 +343,8 @@
         /* ---------- top-left status */
         const theta = ((a % 360) + 360) % 360;
         D.label(g, 'θ = ' + Math.round(theta) + '°', 12, 13, { size: 12, mono: true, bold: true, color: T.ink });
-        D.label(g, 'v = ' + EL.util.sig(v, 3).replace('-', '−') + ' V', 12 + 84, 13, { size: 12, mono: true, bold: true, color: colA });
+        // two decimals, so that at θ = 0° it reads 0.00 V and not a rounding remainder such as 0.0272
+        D.label(g, 'v = ' + (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−') + ' V', 12 + 84, 13, { size: 12, mono: true, bold: true, color: colA });
         if (showB && L.W >= 560) {
           const rel = phi === 0 ? 'in phase with A' : Math.abs(phi) === 180 ? '180° out of phase' : phi > 0 ? 'leads A by ' + phi + '°' : 'lags A by ' + -phi + '°';
           D.label(g, 'B ' + rel, L.W - 14, 13, { size: 11.5, bold: true, align: 'right', color: colB });
@@ -356,6 +357,8 @@
           const dt = (Math.abs(phi) / 360) * Tper;
           note += phi === 0
             ? ' Wave **B** is in phase with A: they peak together.'
+            : Math.abs(phi) === 180
+            ? ' Wave **B** is **180° out of phase** with A (in antiphase): each is at its positive peak when the other is at its negative peak, half a period (' + ctx.fmt(dt, 's') + ') apart. Neither one leads.'
             : ' Wave **B** ' + (phi > 0 ? 'leads' : 'lags') + ' A by **' + Math.abs(phi) + '°**: it reaches each peak ' + ctx.fmt(dt, 's') + ' ' + (phi > 0 ? 'earlier' : 'later') + ' (that is ' + Math.abs(phi) + '/360 of a period).';
         }
         if (note !== lastNote) {
@@ -379,7 +382,7 @@
       ctx.playbar(loop, { reset: () => { wt = 0; } });
 
       const seg = ctx.segmented({ label: 'View', options: [['generator', 'Generator'], ['phasor', 'Phasor']], value: view, onChange: (x) => { view = x; loop.redraw(); } });
-      const sVp = ctx.slider({ label: 'Peak Vp', min: 1, max: VMAX, step: 0.5, value: Vp, unit: 'V', onInput: (x) => { Vp = x; loop.redraw(); } });
+      const sVp = ctx.slider({ label: 'Peak $V_p$', min: 1, max: VMAX, step: 0.5, value: Vp, unit: 'V', onInput: (x) => { Vp = x; loop.redraw(); } });
       const sF = ctx.slider({ label: 'Frequency', min: 0, max: FREQS.length - 1, step: 1, value: K.nearestIndex(FREQS, f), fmt: (i) => ctx.fmt(FREQS[i], 'Hz'), onInput: (i) => { f = FREQS[i]; loop.redraw(); } });
       const sTh = ctx.slider({ label: 'Starting angle', min: -180, max: 180, step: 15, value: th0, fmt: (x) => x + '°', onInput: (x) => { th0 = x; loop.redraw(); } });
       const tB = ctx.toggle({ label: 'Second wave B', value: showB, onChange: (x) => { showB = x; sPhi.style.display = x ? '' : 'none'; loop.redraw(); } });
@@ -388,12 +391,12 @@
       ctx.toggle({ label: 'Show peak / rms / period', value: showVals, onChange: (x) => { showVals = x; loop.redraw(); } });
       const segU = ctx.segmented({ label: 'Time axis', options: [['deg', 'degrees'], ['time', 'seconds']], value: units, onChange: (x) => { units = x; loop.redraw(); } });
 
-      const roPk = ctx.readout('Peak Vp', { color: 'var(--c-analog)' });
-      const roPP = ctx.readout('Peak-to-peak');
-      const roRms = ctx.readout('RMS = 0.707 Vp', { color: 'var(--c-good)' });
+      const roPk = ctx.readout('Peak $V_p$', { color: 'var(--c-analog)' });
+      const roPP = ctx.readout('Peak-to-peak $V_{pp}$');
+      const roRms = ctx.readout('RMS = 0.707 $V_p$', { color: 'var(--c-good)' });
       const roAvg = ctx.readout('Average, half cycle');
-      const roT = ctx.readout('Period T = 1/f');
-      const roW = ctx.readout('ω = 2πf');
+      const roT = ctx.readout('Period $T = 1/f$');
+      const roW = ctx.readout('$\\omega = 2\\pi f$');
 
       function state() {
         const a = ang();

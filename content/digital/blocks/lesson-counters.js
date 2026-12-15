@@ -196,6 +196,7 @@
           type: 'numeric',
           q: 'How many flip-flops does a modulo-12 counter need?',
           answer: 4,
+          placeholder: 'a whole number',
           tolerance: 0,
           calc: { expr: 'log(12)/log(2)', label: 'log₂ 12, rounded up', round: 'up' },
           explain: '2³ = 8 < 12 ≤ 16 = 2⁴, so **4** flip-flops are needed (4 of the 16 states are unused).',
@@ -277,7 +278,7 @@
         type: 'sim',
         id: 'logic-builder',
         params: { preset: 'counter-2bit', height: 400, panels: ['timing'] },
-        caption: 'A 2-bit synchronous counter from two D flip-flops in the logic circuit builder. Step the clock and follow Q1 Q0 through 00, 01, 10, 11 on the timing view; then try making it count down. The guided lab [Build a 2-bit synchronous counter](#lab-build-counter-lab) takes it step by step.',
+        caption: 'A 2-bit synchronous counter from two D flip-flops in the logic circuit builder. Step the clock and follow Q₁Q₀ through 00, 01, 10, 11 on the timing view; then try making it count down. The guided lab [Build a 2-bit synchronous counter](#lab-build-counter-lab) takes it step by step.',
       },
       { type: 'text', md: '## Counters on a circuit board' },
       {

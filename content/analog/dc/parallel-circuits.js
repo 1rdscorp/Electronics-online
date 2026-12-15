@@ -87,6 +87,8 @@ EL.lesson({
       'Each branch dissipates $P_n = V_S I_n = V_S^2/R_n$. With the same voltage on all of them, the **smallest resistor dissipates the most** — the opposite of a series circuit. The total is again the sum of the parts, or $V_S I_T$.' },
     { type: 'formula', tex: 'P_T = P_1 + P_2 + \\cdots + P_n = V_S \\, I_T', caption: 'Total power in a parallel circuit.',
       where: [['P_n', 'power in branch n = $V_S^2/R_n$, W'], ['I_T', 'total current, A']] },
+    { type: 'callout', kind: 'note', title: 'In the three-branch example above', md:
+      '$P_1$ = 12 V × 6 mA = 72 mW, $P_2$ = 12 V × 4 mA = 48 mW, $P_3$ = 12 V × 2 mA = 24 mW. Total 144 mW — and 12 V × 12 mA is also 144 mW. The 2 kΩ branch, the smallest resistor, runs warmest.' },
 
     { type: 'text', md:
       '## Troubleshooting: opens and shorts\n\n' +
@@ -98,7 +100,9 @@ EL.lesson({
         'The short is a near-zero resistance straight across the supply. The total current shoots up; a fuse blows or the supply current-limits, and then **every** branch loses its voltage. A short in one branch takes the whole parallel circuit down.' },
     ] },
     { type: 'callout', kind: 'warning', title: 'Measuring a parallel circuit', md:
-      'A voltmeter across any branch reads the same voltage whether that branch is open or fine, so voltage alone will not find an open branch. Measure the **current** of each branch (or the total current and compare it with what it should be).' },
+      'A voltmeter across any branch reads the same voltage whether that branch is open or fine, so voltage alone will not find an open branch. Measure the **current** of each branch (or the total current and compare it with what it should be). An ohmmeter needs care too: with the power off, a meter across one branch reads the whole parallel group, so lift one end of the branch before you measure its resistance.' },
+    { type: 'callout', kind: 'tip', title: 'Try it', md:
+      'In the simulator above, use **Fault** to open one branch: its current stops and the others do not notice. Then short a branch: the fuse in the supply lead blows and *every* branch goes dead. Press **Meter** and put the probes across the blown fuse, then across a branch, to see where the supply voltage has gone.' },
     { type: 'check', question: { type: 'mcq',
       q: 'Four lamps are in parallel on 12 V. One lamp burns out (opens). What happens to the other three?',
       choices: ['They go out', 'They stay at the same brightness', 'They get brighter', 'They get dimmer'], answer: 1,

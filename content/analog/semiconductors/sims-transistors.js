@@ -33,7 +33,9 @@ EL.sim('bjt-inside', {
     let VBE = params.VBE == null ? 0.68 : params.VBE;
     let VCE = params.VCE == null ? 5 : params.VCE;
     let base = params.base === 'thick' ? 'thick' : 'thin';
-    const prm = () => ({ Is: 1.6e-11, n: 1.4, betaF: base === 'thin' ? 100 : 4, betaR: 2, VA: 60 });
+    // thick base: 3.5 times wider, so the electron gradient across it (and with it I_C) is 3.5 times
+    // smaller, and far more electrons recombine on the way (β falls from 100 to 4)
+    const prm = () => ({ Is: base === 'thin' ? 1.6e-11 : 4.6e-12, n: 1.4, betaF: base === 'thin' ? 100 : 4, betaR: 2, VA: 60 });
     const nVt = 1.4 * K.VT;
 
     function region(v, vce) {
@@ -254,7 +256,7 @@ EL.sim('bjt-inside', {
       };
       nm('EMITTER n⁺', 'heavily doped', 0, G.uE1, T.electron);
       nm('COLLECTOR n', 'moderately doped', G.uB1, 1, T.electron);
-      if (!nm('BASE p', 'thin, light', G.uE1, G.uB1, T.hole)) {
+      if (!nm('BASE p', base === 'thin' ? 'thin, light' : 'made thick here', G.uE1, G.uB1, T.hole)) {
         const bx = (X(G.uE1) + X(G.uB1)) / 2;
         K.tag(g, 'BASE p (thin)', bx, die.y + die.h + 13, T, { align: 'center', size: 11, bold: true, color: T.hole });
       }
@@ -356,19 +358,25 @@ EL.sim('bjt-inside', {
       let md;
       if (m.region === 'cutoff') md = '**Cutoff.** $V_{BE}$ is below about 0.5 V, so the base–emitter junction is not forward-biased enough to inject electrons. $I_{B}$ ≈ 0 and $I_{C}$ ≈ 0: between collector and emitter the transistor is an **open switch**.';
       else if (m.region === 'saturation') md = '**Saturation.** $V_{CE}$ is so small that the base–collector junction is forward-biased as well. Some electrons are no longer collected and the collector even injects electrons back into the base (orange), so $I_{C}$ falls below β·$I_{B}$ and the base current grows. $V_{CE(sat)}$ is only about 0.1–0.2 V: the transistor is a **closed switch**.';
-      else if (base === 'thick') md = '**A thick base.** Electrons now take much longer to cross the base, so many more of them meet a hole and recombine. The base current rises, the collector current falls and β collapses to about 4. That is why real transistors have a base only about a micrometre thick.';
+      else if (base === 'thick') md = '**A thick base.** Electrons now take much longer to cross the base, so many more of them meet a hole and recombine. The base current rises, the collector current falls and β collapses to about 4 (compare the readouts with the thin base at the same voltages). That is why real transistors have a base only about a micrometre thick.';
       else md = '**Active region.** The forward-biased base–emitter junction injects electrons into the base. The base is so thin and lightly doped that only a few recombine (the small **base current**); the rest reach the reverse-biased base–collector junction and its field sweeps them into the collector. So $I_C \\approx \\beta I_B$ and $I_E = I_B + I_C$. Changing $V_{CE}$ hardly changes $I_C$ — the flat lines on the graph.';
       ctx.note(md);
     }
 
-    const roB = ctx.readout('Base current IB', { color: 'var(--c-hole)' });
-    const roC = ctx.readout('Collector current IC', { color: 'var(--c-electron)' });
-    const roE = ctx.readout('Emitter current IE');
-    const roBeta = ctx.readout('β = IC / IB', { color: 'var(--c-accent)' });
+    const roB = ctx.readout('Base current $I_B$', { color: 'var(--c-hole)' });
+    const roC = ctx.readout('Collector current $I_C$', { color: 'var(--c-electron)' });
+    const roE = ctx.readout('Emitter current $I_E$');
+    const roBeta = ctx.readout('$\\beta = I_C / I_B$', { color: 'var(--c-accent)' });
     const roR = ctx.readout('Region');
+    let betaSat = false;
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       m = model();
+      // in saturation the ratio is no longer the transistor's β, so the readout says so
+      if ((m.region === 'saturation') !== betaSat) {
+        betaSat = !betaSat;
+        roBeta.label(betaSat ? '$I_C / I_B$ (below β)' : '$\\beta = I_C / I_B$');
+      }
       const G = geo(c.W, c.H);
       step(dt, G);
       c.clear();
@@ -384,8 +392,8 @@ EL.sim('bjt-inside', {
       ctx.emit({ VBE, VCE, IB: m.IB, IC: m.IC, IE: m.IE, beta: m.beta, region: m.region });
     });
     ctx.playbar(loop, { reset: () => { els = []; hs = []; flashes = []; } });
-    const slB = ctx.slider({ label: 'Base–emitter voltage VBE', min: 0, max: 0.8, step: 0.005, value: VBE, fmt: (v) => v.toFixed(3) + ' V', onInput: (v) => { VBE = v; loop.redraw(); } });
-    const slC = ctx.slider({ label: 'Collector–emitter voltage VCE', min: 0.05, max: 10, step: 0.05, value: VCE, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VCE = v; loop.redraw(); } });
+    const slB = ctx.slider({ label: 'Base–emitter voltage $V_{BE}$', min: 0, max: 0.8, step: 0.005, value: VBE, fmt: (v) => v.toFixed(3) + ' V', onInput: (v) => { VBE = v; loop.redraw(); } });
+    const slC = ctx.slider({ label: 'Collector–emitter voltage $V_{CE}$', min: 0.05, max: 10, step: 0.05, value: VCE, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VCE = v; loop.redraw(); } });
     const seg = ctx.segmented({ label: 'Base', options: [['thin', 'Thin (real)'], ['thick', 'Thick']], value: base, onChange: (v) => { base = v; els = []; hs = []; loop.redraw(); } });
     return {
       state: () => ({ VBE, VCE, base, IB: m.IB, IC: m.IC, IE: m.IE, beta: m.beta, region: m.region }),
@@ -428,13 +436,15 @@ EL.sim('mosfet-inside', {
     let VDS = params.VDS == null ? 2 : params.VDS;
     const VT = params.VT || 2;
     const kk = params.k || 0.5e-3;
-    const lam = 0.02;
+    // channel-length modulation: past pinch-off I_D still creeps up about 1 % per volt. The ohmic
+    // region and the pinch-off boundary follow the lesson's formulas exactly.
+    const lam = 0.01;
 
     function idOf(vgs, vds) {
       const ov = vgs - VT;
       if (ov <= 0 || vds <= 0) return 0;
-      if (vds < ov) return kk * (2 * ov * vds - vds * vds) * (1 + lam * vds);
-      return kk * ov * ov * (1 + lam * vds);
+      if (vds < ov) return kk * (2 * ov * vds - vds * vds);
+      return kk * ov * ov * (1 + lam * (vds - ov));
     }
     function regionOf(vgs, vds) {
       if (vgs <= VT) return 'cutoff';
@@ -708,7 +718,7 @@ EL.sim('mosfet-inside', {
       g.rect(r.x, r.y - 2, r.w, r.h + 2);
       g.clip();
       // boundary between ohmic and saturation: VDS = VGS − VT
-      D.plot(g, map, xs.filter((x) => x <= 6 - VT + 0.01).map((x) => [x, kk * x * x * (1 + lam * x)]), { color: T.muted, width: 1.2, dash: [4, 4] });
+      D.plot(g, map, xs.filter((x) => x <= 6 - VT + 0.01).map((x) => [x, kk * x * x]), { color: T.muted, width: 1.2, dash: [4, 4] });
       for (let v = VT + 1; v <= 6.001; v += 1) {
         D.plot(g, map, xs.map((x) => [x, idOf(v, x)]), { color: T.muted, width: 1.2 });
         D.label(g, v.toFixed(0) + ' V', r.x + r.w - 2, Math.max(r.y + 8, map.Y(idOf(v, vmax)) - 7), { size: 9.5, color: T.muted, align: 'right', mono: true });
@@ -734,19 +744,25 @@ EL.sim('mosfet-inside', {
       if (key === 'cutoffzero') md = '**$V_{GS}$ = 0 — off.** Source and drain are n⁺ islands in p-type silicon: two back-to-back PN junctions. Whatever the polarity of $V_{DS}$ one of them is reverse-biased, so **$I_{D}$ = 0**.';
       else if (reg === 'cutoff') md = '**Below threshold.** The + charge on the gate repels the holes near the surface, leaving a **depletion layer** of fixed − ions. There are still too few free electrons to make a path, so $I_{D}$ ≈ 0 until $V_{GS}$ passes the [[threshold voltage]] ($V_T$ = ' + VT + ' V here).';
       else if (reg === 'ohmic') md = '**Ohmic region.** $V_{GS}$ > $V_{T}$ has pulled a thin sheet of electrons up to the surface — an **inversion layer** that joins source to drain. With a small $V_{DS}$ the channel behaves like a resistor whose value $V_{GS}$ controls: more gate voltage, thicker channel, lower resistance.';
-      else md = '**Saturation.** The drain end of the channel is less inverted because the drain is more positive. Once $V_{DS} \\ge V_{GS} - V_T$ the channel **pinches off** there; electrons are shot across the short depleted gap into the drain. Further $V_{DS}$ barely raises $I_D$, which now depends only on $V_{GS}$: $I_D \\approx k(V_{GS} - V_T)^2$.';
+      else md = '**Saturation.** The drain end of the channel is less inverted because the drain is more positive. Once $V_{DS} \\ge V_{GS} - V_T$ the channel **pinches off** there; electrons are shot across the short depleted gap into the drain. Further $V_{DS}$ barely raises $I_D$ (the pinch-off point creeps toward the source, which adds about 1 % per volt), so it now depends almost only on $V_{GS}$: $I_D \\approx k(V_{GS} - V_T)^2$.';
       ctx.note(md);
     }
 
-    const roI = ctx.readout('Drain current ID', { color: 'var(--c-electron)' });
+    const roI = ctx.readout('Drain current $I_D$', { color: 'var(--c-electron)' });
     const roR = ctx.readout('Region');
-    const roO = ctx.readout('VGS − VT');
-    const roRd = ctx.readout('Channel resistance VDS/ID');
-    const roG = ctx.readout('Gate current IG');
+    const roO = ctx.readout('Overdrive $V_{GS} - V_T$');
+    const roRd = ctx.readout('Channel resistance $V_{DS}/I_D$');
+    const roG = ctx.readout('Gate current $I_G$');
+    let rdSat = false;
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       ID = idOf(VGS, VDS);
       reg = regionOf(VGS, VDS);
+      // in saturation V_DS/I_D keeps growing with V_DS: it is a ratio, not the resistance of a channel
+      if ((reg === 'saturation') !== rdSat) {
+        rdSat = !rdSat;
+        roRd.label(rdSat ? '$V_{DS}/I_D$ (not a fixed resistance)' : 'Channel resistance $V_{DS}/I_D$');
+      }
       const G = geo(c.W, c.H);
       step(dt, G);
       c.clear();
@@ -755,15 +771,16 @@ EL.sim('mosfet-inside', {
       drawPlot(T, G);
       roI.set(EL.util.fmt(ID, 'A'));
       roR.set(reg[0].toUpperCase() + reg.slice(1));
-      roO.set((VGS - VT).toFixed(2) + ' V');
-      roRd.set(ID > 1e-9 && VDS > 0 ? EL.util.ohm(VDS / ID) : '∞ (no channel)');
+      roO.set((VGS - VT).toFixed(2).replace('-', '−') + ' V');
+      // with a channel but no drain voltage the channel is still a resistor: 1 / (2k(V_GS − V_T))
+      roRd.set(VGS <= VT ? '∞ (no channel)' : EL.util.ohm(ID > 1e-9 && VDS > 0 ? VDS / ID : 1 / (2 * kk * (VGS - VT))));
       roG.set('0 A');
       narrate();
       ctx.emit({ VGS, VDS, VT, k: kk, ID, region: reg });
     });
     ctx.playbar(loop, { reset: () => { chan = []; } });
-    const slG = ctx.slider({ label: 'Gate–source voltage VGS', min: 0, max: 6, step: 0.05, value: VGS, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VGS = v; loop.redraw(); } });
-    const slD = ctx.slider({ label: 'Drain–source voltage VDS', min: 0, max: 8, step: 0.05, value: VDS, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VDS = v; loop.redraw(); } });
+    const slG = ctx.slider({ label: 'Gate–source voltage $V_{GS}$', min: 0, max: 6, step: 0.05, value: VGS, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VGS = v; loop.redraw(); } });
+    const slD = ctx.slider({ label: 'Drain–source voltage $V_{DS}$', min: 0, max: 8, step: 0.05, value: VDS, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VDS = v; loop.redraw(); } });
     return {
       state: () => ({ VGS, VDS, VT, k: kk, ID: idOf(VGS, VDS), region: regionOf(VGS, VDS) }),
       set(p) {
@@ -919,7 +936,11 @@ EL.sim('bjt-bench', {
       // current flow
       if (op.IB > 1e-7) D.flow(g, [[xb, yMidB], [pins.b[0] - 6, yMidB], [pins.b[0] - 6, pins.b[1]], [pins.b[0], pins.b[1]]], phase.b, { spacing: 22, r: 3 });
       if (op.IC > 1e-6) D.flow(g, [[xcT + 6, topY], [pins.c[0], topY], [pins.c[0], pins.c[1]]], phase.c, { spacing: 22, r: 3 });
-      if (op.IC + op.IB > 1e-6) D.flow(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB], [xb, yB]], phase.c, { spacing: 22, r: 3 });
+      // the emitter current splits at the 0 V rail: I_B goes back to the base supply's − terminal (left),
+      // I_C to the collector supply's − terminal (right, where the rail runs in behind the supply box)
+      if (op.IC + op.IB > 1e-6) D.flow(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB]], phase.c, { spacing: 22, r: 3 });
+      if (op.IB > 1e-7) D.flow(g, [[pins.e[0], yB], [xb, yB]], phase.b, { spacing: 22, r: 3 });
+      if (op.IC > 1e-6) D.flow(g, [[pins.e[0], yB], [xcBox, yB]], phase.c, { spacing: 22, r: 3 });
       D.label(g, 'B', pins.b[0] + 2, pins.b[1] - 9, { size: 10.5, bold: true, color: T.muted });
       D.label(g, 'C', pins.c[0] - 10, pins.c[1] + 2, { size: 10.5, bold: true, color: T.muted });
       D.label(g, 'E', pins.e[0] - 10, pins.e[1] - 2, { size: 10.5, bold: true, color: T.muted });
@@ -979,10 +1000,10 @@ EL.sim('bjt-bench', {
       );
     }
 
-    const roB = ctx.readout('Base current IB', { color: 'var(--c-hole)' });
-    const roC = ctx.readout('Collector current IC', { color: 'var(--c-electron)' });
-    const roV = ctx.readout('VCE');
-    const roBeta = ctx.readout('IC / IB', { color: 'var(--c-accent)' });
+    const roB = ctx.readout('Base current $I_B$', { color: 'var(--c-hole)' });
+    const roC = ctx.readout('Collector current $I_C$', { color: 'var(--c-electron)' });
+    const roV = ctx.readout('Collector–emitter $V_{CE}$');
+    const roBeta = ctx.readout('$I_C / I_B$', { color: 'var(--c-accent)' });
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       const sp = (I) => (I < 1e-8 ? 0 : 10 + 28 * Math.log10(1 + I / 1e-6));
@@ -995,13 +1016,14 @@ EL.sim('bjt-bench', {
       roB.set((op.IB * 1e6).toFixed(1) + ' µA');
       roC.set((op.IC * 1e3).toFixed(2) + ' mA');
       roV.set(op.VCE.toFixed(2) + ' V');
-      roBeta.set(op.IB > 1e-8 ? EL.util.sig(op.IC / op.IB, 3) : '—');
+      // no ratio in cutoff: both meters read zero there
+      roBeta.set(regionOf(op) !== 'cutoff' && op.IB >= 5e-8 ? EL.util.sig(op.IC / op.IB, 3) : '—');
       narrate();
     });
-    const slB = ctx.slider({ label: 'Base supply VBB', min: 0, max: 12, step: 0.01, value: VBB, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VBB = v; update(); loop.redraw(); } });
-    const slC = ctx.slider({ label: 'Collector supply VCC', min: 0, max: 15, step: 0.1, value: VCC, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VCC = v; buildCurve(); update(); loop.redraw(); } });
-    const selRB = ctx.select({ label: 'Base resistor RB', options: [[47000, '47 kΩ'], [100000, '100 kΩ'], [220000, '220 kΩ']], value: RB, onChange: (v) => { RB = Number(v); buildCurve(); update(); loop.redraw(); } });
-    const selRC = ctx.select({ label: 'Collector resistor RC', options: [[470, '470 Ω'], [1000, '1 kΩ'], [2200, '2.2 kΩ']], value: RC, onChange: (v) => { RC = Number(v); buildCurve(); update(); loop.redraw(); } });
+    const slB = ctx.slider({ label: 'Base supply $V_{BB}$', min: 0, max: 12, step: 0.01, value: VBB, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VBB = v; update(); loop.redraw(); } });
+    const slC = ctx.slider({ label: 'Collector supply $V_{CC}$', min: 0, max: 15, step: 0.1, value: VCC, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VCC = v; buildCurve(); update(); loop.redraw(); } });
+    const selRB = ctx.select({ label: 'Base resistor $R_B$', options: [[47000, '47 kΩ'], [100000, '100 kΩ'], [220000, '220 kΩ']], value: RB, onChange: (v) => { RB = Number(v); buildCurve(); update(); loop.redraw(); } });
+    const selRC = ctx.select({ label: 'Collector resistor $R_C$', options: [[470, '470 Ω'], [1000, '1 kΩ'], [2200, '2.2 kΩ']], value: RC, onChange: (v) => { RC = Number(v); buildCurve(); update(); loop.redraw(); } });
     buildCurve();
     update();
     return {

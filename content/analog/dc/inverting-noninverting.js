@@ -61,7 +61,7 @@
     ],
     references: [
       { book: 'grob', where: 'Chapter 33, sections 33-3 and 33-4 (negative feedback circuits and popular op-amp circuits)' },
-      { book: 'floyd', where: 'Chapter 18, sections 18-4 to 18-6 (negative feedback, op-amp configurations, op-amp impedances)' },
+      { book: 'floyd', where: 'Chapter 18, sections 18-4 to 18-6 (negative feedback, op-amp configurations with negative feedback, op-amp resistances)' },
       { book: 'terrell', where: 'Chapter 2, Amplifiers (2.2 Inverting, 2.3 Noninverting, 2.4 Voltage Follower)' },
       { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.4 Negative Feedback)' },
     ],
@@ -155,7 +155,7 @@
         ],
         answer: 'The output clips at about ±10.5 V; inputs up to about 0.95 V peak stay clean.' },
       { type: 'callout', kind: 'tip', title: 'Try it', md:
-        'In either bench above, choose a ±9 V supply and turn the input up. The CLIP lamp lights, the cyan trace flattens and the dashed line shows what the output *should* have been.' },
+        'In either bench above, choose a ±9 V supply and turn the input up. The CLIP lamp lights, the cyan trace flattens and the dashed line shows what the output *should* have been. In the inverting bench, watch the $v_-$ reading as well: on the flat tops it leaves 0 V, because the virtual ground only exists while the output is free to move.' },
 
       { type: 'example', title: 'Designing for a required gain',
         problem: '(a) Design an inverting amplifier with a gain of −22 and an input impedance of 4.7 kΩ. (b) Design a non-inverting amplifier with a gain of 5 using $R_i$ = 10 kΩ.',
@@ -164,6 +164,8 @@
           '(b) $1 + R_f/R_i = 5$, so $R_f = (A_v - 1)R_i$ = 4 × 10 kΩ = **40 kΩ**. With E12 values, 39 kΩ gives 4.9; 33 kΩ + 6.8 kΩ in series gives 4.98.',
         ],
         answer: '(a) $R_f$ ≈ 103 kΩ; (b) $R_f$ = 40 kΩ.' },
+      { type: 'callout', kind: 'note', title: 'Sensible resistor values', md:
+        'Only the ratio sets the gain, but the values still matter. Keep $R_f$ and $R_i$ roughly between 1 kΩ and 1 MΩ. Much smaller, and the op-amp’s output has to push a large current through its own feedback resistors; much larger, and the tiny currents a real op-amp input does draw (and stray pick-up) start to cause errors.' },
       { type: 'check', question: { type: 'mcq',
         q: 'You need to amplify the signal from a sensor that can only supply a few nanoamps. Which circuit is the better first stage?',
         choices: ['Inverting amplifier with $R_i$ = 1 kΩ', 'Non-inverting amplifier', 'Inverting amplifier with $R_f$ = 1 kΩ', 'A voltage divider'], answer: 1,

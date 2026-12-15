@@ -171,6 +171,13 @@
         answer: 'R_sh ≈ 1.01 Ω; the ammeter is about 1 Ω.',
       },
       {
+        type: 'keys',
+        calc: [{ expr: '1e-3*100', label: 'Coil voltage at full scale', store: 'A', unit: 'V' }, { expr: 'A/(100e-3-1e-3)', label: 'Shunt resistance' }],
+        unit: 'Ω',
+        title: 'On the calculator: the shunt for the 100 mA range',
+        caption: 'Subtract the coil’s 1 mA from the range before dividing. Leaving it out gives 1.000 Ω, which makes the meter read 1 % low.',
+      },
+      {
         type: 'text',
         md:
           'An [[ammeter]] goes **in series**, so it must have a **low** resistance. Multi-range meters use a tapped “universal” (Ayrton) shunt so that the movement is never left without a shunt while the range switch is turning — a moment unshunted on a high current would wreck it.\n\n' +
@@ -272,6 +279,19 @@
         md: 'For an error under about 10 %, the meter should have at least **10 times** the resistance of the circuit it is measuring; for about 1 %, **100 times**. A DMM easily manages this in most transistor circuits, but not in megohm circuits (high-value dividers, some sensors and old valve gear).',
       },
       {
+        type: 'check',
+        question: {
+          type: 'numeric',
+          q: 'A test point sits at a true 8.0 V and looks like 10 kΩ to anything connected to it ($R_{TH}$ = 10 kΩ). What does a 1 kΩ/V analog meter read there on its 10 V range?',
+          answer: 4,
+          unit: 'V',
+          tolerance: 0.02,
+          hint: 'Find the meter’s resistance on this range first; it forms a divider with $R_{TH}$.',
+          calc: [{ expr: '1e3*10', label: 'Meter resistance $R_M$', store: 'A', unit: 'Ω' }, { expr: '8*A/(A+10e3)', label: 'Reading' }],
+          explain: '$R_M$ = 1 kΩ/V × 10 V = 10 kΩ, the same as $R_{TH}$, so the meter gets only half: $8 \\times 10/(10 + 10)$ = **4.0 V**, which is 50 % low. A 10 MΩ DMM would read $8 \\times 10\\,000/10\\,010$ = 7.99 V.',
+        },
+      },
+      {
         type: 'text',
         md:
           'Ammeters load circuits too: their small resistance is added **in series**. The voltage across the meter — the **[[burden voltage]]**, often around 0.1 to 0.2 V at full scale — is taken from the circuit, which matters in low-voltage circuits.\n\n' +
@@ -335,7 +355,7 @@
           choices: ['1 mV', '10 mV', '100 mV', '20 mV'],
           answer: 1,
           calc: { expr: '20/2000', unit: 'V' },
-          explain: '20 V ÷ 2000 counts = **0.01 V = 10 mV**. The display shows something like 12.34 V at most two decimal places on this range. Drop to the 2 V range (if the reading fits) for 1 mV resolution.',
+          explain: '20 V ÷ 2000 counts = **0.01 V = 10 mV**. The display shows something like 12.34 V: two decimal places at most on this range. Drop to the 2 V range (if the reading fits) for 1 mV resolution.',
         },
       },
       {
@@ -439,7 +459,7 @@
           '$V^2$ doubles it to 1.08 %; dividing by R adds 1 %: 2.08 % in the worst case.',
           '2.08 % of 0.250 W is about 5 mW.',
         ],
-        answer: '0.250 W ± 5 mW (about ±2 %). The resistor’s tolerance, not the meter, dominates.',
+        answer: '0.250 W ± 5 mW (about ±2 %). The meter and the resistor contribute about equally, because squaring the voltage doubles the meter’s share.',
       },
       {
         type: 'check',

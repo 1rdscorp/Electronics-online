@@ -11,7 +11,7 @@
     let dip = '';
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
-        const x = pA + 46 + c * 46;
+        const x = pA + 37 + c * 46; // five columns, centred between the plates and clear of both
         const y = 78 + r * 34;
         dip +=
           '<ellipse cx="' + x + '" cy="' + y + '" rx="15" ry="7" style="fill:var(--c-panel);stroke:var(--c-muted);stroke-width:1"/>' +
@@ -39,7 +39,7 @@
       t(52, 138, '(+ charge)', 'var(--c-muted)', 'middle', 12.5) +
       t(424, 104, 'plate B', 'var(--c-ink)') +
       t(424, 138, '(− charge)', 'var(--c-muted)', 'middle', 12.5) +
-      t(424, 30, 'A: plate area', 'var(--c-ink)', 'middle', 13) +
+      t(424, 30, 'plate area A', 'var(--c-ink)', 'middle', 13) +
       t(424, 46, 'bigger A → more C', 'var(--c-muted)', 'middle', 12) +
       t((pA + pB + 12) / 2, 38, 'dielectric: polarised molecules', 'var(--c-field)', 'middle', 13) +
       '<line x1="' + (pA + 12) + '" y1="198" x2="' + pB + '" y2="198" style="stroke:var(--c-accent);stroke-width:1.5"/>' +
@@ -161,6 +161,13 @@
         answer: 'C ≈ 2.66 nF, Q ≈ 133 nC',
       },
       {
+        type: 'keys',
+        title: 'On the calculator: $C = \\varepsilon_r\\,\\varepsilon_0\\,A/d$ for the home-made capacitor',
+        unit: 'F',
+        caption: 'Key each power of ten with the EXP key (×10ˣ on the fx-991EX) rather than typing × 10 ^, so that it stays attached to its number: $8.85 \\times 10^{-12}$ is 8.85 EXP (−) 12.',
+        calc: '3*8.85e-12*0.01/1e-4',
+      },
+      {
         type: 'text',
         md:
           'A thinner dielectric gives more capacitance, but it can only stand a certain field before it breaks down and sparks through. Every capacitor therefore has a [[working voltage]] (often printed as “WV” or just “V”). Stay comfortably below it — a punctured dielectric usually means a short-circuited capacitor.',
@@ -184,7 +191,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'Electrolytics have a + and a −',
-        md: 'An electrolytic capacitor’s dielectric is an oxide film that only survives one polarity. The negative lead is marked with a stripe of “−” signs and is usually the shorter lead. Fit it backwards, or apply AC, and it can heat, vent or even burst.',
+        md: 'An electrolytic capacitor’s dielectric is an oxide film that only survives one polarity. The negative lead is marked with a stripe of “−” signs and is usually the shorter lead. Fit it backwards, or apply AC, and it can heat, vent or even burst. Tantalum capacitors are marked the other way round: their stripe or “+” is on the **positive** lead, so check which type you are holding.',
       },
       {
         type: 'reveal',
@@ -262,7 +269,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Capacitors stay charged',
-        md: 'A capacitor can hold its charge long after the power is switched off. Before touching a power supply or a camera-flash circuit, discharge large capacitors through a resistor (a few hundred ohms to a few kilohms, suitably rated) and check with a meter — never short them with a screwdriver.',
+        md: 'A capacitor can hold its charge long after the power is switched off. Before touching a power supply or a camera-flash circuit, discharge large capacitors through a resistor (a few hundred ohms to a few kilohms, suitably rated) and check with a meter — never short them with a screwdriver. Capacitors in mains-powered and high-voltage equipment (switch-mode supplies, flash units, microwave ovens) can hold hundreds or thousands of volts long after it is unplugged, enough to kill: leave that equipment to trained people and keep your own experiments to low voltages.',
       },
       { type: 'text', md: '## Faults and testing' },
       {

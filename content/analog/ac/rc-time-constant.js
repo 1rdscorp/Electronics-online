@@ -82,7 +82,7 @@
       {
         type: 'text',
         md:
-          'In the last lesson the capacitor charged fast at first and then crept up on the supply voltage. This lesson answers the obvious question: **how long does it take?** The answer depends on just two numbers — the resistance the charge must flow through, and the capacitance it is filling.',
+          'In [the last lesson](#lesson-capacitors) the capacitor charged fast at first and then crept up on the supply voltage. This lesson answers the obvious question: **how long does it take?** The answer depends on just two numbers — the resistance the charge must flow through, and the capacitance it is filling.',
       },
       { type: 'text', md: '## Why the curve bends over' },
       {
@@ -145,7 +145,13 @@
       {
         type: 'text',
         md:
-          'The table only gives whole numbers of τ. For any time $t$ we use the exponential function $e^{-t/\\tau}$ — the fraction of the gap that is *still left* after time $t$. Most calculators have an $e^x$ key.',
+          'The table only gives whole numbers of τ. For any time $t$ we use the exponential function $e^{-t/\\tau}$ — the fraction of the gap that is *still left* after time $t$. Scientific calculators have an $e^x$ function, usually as the SHIFT function of the ln key.',
+      },
+      {
+        type: 'keys',
+        title: 'On the calculator: $e^{-1}$, the fraction left after one time constant',
+        caption: 'The result, 0.368, is the 36.8 % in the table, and $1 - 0.368 = 0.632$ is the 63.2 %. Key the minus sign of the power with (−).',
+        calc: 'exp(-1)',
       },
       {
         type: 'formula',
@@ -180,11 +186,21 @@
         steps: [
           '(a) $\\tau = {R}{C} = 22\\,000 \\times 47 \\times 10^{-6} = 1.034$ s.',
           '(b) $t/\\tau = 2/1.034 = 1.934$, and $e^{-1.934} = 0.1446$. So $v_C = 12(1 - 0.1446) = 10.26$ V.',
-          'The starting current is $12/22\\,000 = 545$ µA, so after 2 s $i = 545 \\times 0.1446 = 78.9$ µA.',
+          'The starting current is $12/22\\,000 = 545$ µA, so after 2 s $i = 545 \\times 0.1446 = 78.8$ µA.',
           '(c) $t = \\tau\\,\\text{ln}\\frac{12}{12 - 9} = 1.034 \\times \\text{ln}\\,4 = 1.034 \\times 1.386 = 1.43$ s.',
           'Sanity check: 9 V is 75 % of 12 V, which should take a little more than 1τ (63 %) and less than 2τ (86 %). 1.43 s fits.',
         ],
         answer: 'τ ≈ 1.03 s; $v_C \\approx 10.3$ V and $i \\approx 79$ µA at 2 s; 9 V is reached at about 1.43 s',
+      },
+      {
+        type: 'keys',
+        title: 'On the calculator: part (c), the time to reach 9 V',
+        unit: 's',
+        caption: 'The fraction goes inside the brackets of ln. [Logs, exponentials and angles](#lesson-calc-logs-angles) has more practice with $e^x$ and ln.',
+        calc: [
+          { expr: '22e3*47e-6', label: '$\\tau = RC$ (s)', unit: 's' },
+          { expr: 'Ans*ln(12/(12-9))', label: '$t = \\tau\\,\\text{ln}\\frac{V_S}{V_S - v_C}$' },
+        ],
       },
       {
         type: 'example',
@@ -227,7 +243,7 @@
         id: 'rc-scope',
         title: 'Square wave into an RC circuit',
         params: { mode: 'square', R: 1000, C: 1e-6, f: 50 },
-        caption: 'Here τ = 1 ms and each half-cycle lasts 10 ms: a short time constant. Raise the generator frequency to 5 kHz (half-cycle 0.1 ms) and the same circuit behaves as a long-τ integrator.',
+        caption: 'Here τ = 1 ms and each half-cycle lasts 10 ms: a short time constant. Raise the generator frequency to 5 kHz (half-cycle 0.1 ms) and the same circuit behaves as a long-τ integrator. Give it several sweeps to settle (about five time constants), or raise the speed beside the play button.',
       },
       {
         type: 'check',
@@ -246,8 +262,8 @@
           '- **Timers and oscillators** — the 555 timer and many relaxation oscillators compare $v_C$ with a threshold; the time to reach it is a fixed number of time constants.\n' +
           '- **Power-on reset** — an RC holds a microcontroller’s reset pin low for a few milliseconds while the supply settles.\n' +
           '- **Switch debouncing** — a long τ smooths out the rapid bouncing of a mechanical contact.\n' +
-          '- **Smoothing and filtering** — the same charging behaviour, seen at a single frequency, is the low-pass filter you will meet later.\n' +
-          '- **Inductors** — a resistor and inductor follow exactly the same curves with $\\tau = L/R$, as the inductors lesson shows.',
+          '- **Smoothing and filtering** — the same charging behaviour, seen at a single frequency, is the low-pass filter of [Passive filters and decibels](#lesson-passive-filters).\n' +
+          '- **Inductors** — a resistor and inductor follow exactly the same curves with $\\tau = L/R$, as [Inductors and inductance](#lesson-inductors) shows.',
       },
       {
         type: 'keypoints',

@@ -52,6 +52,7 @@
         if (dt <= 0) return;
         const target = sw === 'charge' ? Vs : sw === 'discharge' ? 0 : v;
         v = K.relax(v, target, dt, tau());
+        if (Math.abs(target - v) < Vs * 1e-3) v = target; // settled: the current reads 0, not a few picoamps
         t += dt;
         const i = current();
         const span = 6 * tau();
@@ -203,6 +204,9 @@
         D.label(g, 'charge', xC1 - 6, yT - 11, { align: 'center', size: 10.5, color: sw === 'charge' ? T.ink : T.muted, bold: sw === 'charge' });
         D.label(g, 'discharge', xC1 + 7, yDC + 1, { size: 10.5, color: sw === 'discharge' ? T.ink : T.muted, bold: sw === 'discharge' });
         D.label(g, 'switch', xP + 3, yT + 14, { size: 10.5, color: T.muted });
+        // the switch is painted here, so record it for the multimeter: each throw is a switch to the pivot
+        D.meterPart(g, 'switch', xC1, yT, xP, yT, { closed: sw === 'charge', v: Vs - vPivot, i: sw === 'charge' ? i : 0 });
+        D.meterPart(g, 'switch', xC1, yDC, xP, yT, { closed: sw === 'discharge', v: -vPivot, i: sw === 'discharge' ? i : 0 });
 
         /* ---------------- plates */
         [[xA, T.pos], [xB, T.neg]].forEach(([x]) => {
@@ -218,6 +222,12 @@
           g.strokeRect(x - pw / 2, pTop, pw, pBot - pTop);
           g.restore();
         });
+        // the capacitor is painted here too: each plate is a conductor the meter can touch, and the
+        // capacitor itself sits between the middles of the two plates (plate A first)
+        const pMid = (pTop + pBot) / 2;
+        D.meterWire(g, [[xA, pTop], [xA, pMid]], { v });
+        D.meterWire(g, [[xB, pMid], [xB, pBot]], { v: 0 });
+        D.meterPart(g, 'capacitor', xA, pMid, xB, pMid, { v, i, label: 'C', across: Math.min(40, (pBot - pTop) / 2) });
         // charges on the inner faces
         const nMax = Math.max(6, Math.min(12, Math.round((pBot - pTop) / 16)));
         const n = Math.round(P * nMax);
@@ -398,11 +408,11 @@
       const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; restartTrace(); loop.redraw(); } });
       const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(CS[k], 'F'), onInput: (k) => { C = CS[k]; restartTrace(); loop.redraw(); } });
 
-      const roV = ctx.readout('Capacitor voltage vC', { color: 'var(--c-analog)' });
-      const roI = ctx.readout('Current i', { color: 'var(--c-accent)' });
-      const roQ = ctx.readout('Charge Q = CvC');
-      const roW = ctx.readout('Energy ½CvC²');
-      const roTau = ctx.readout('τ = RC');
+      const roV = ctx.readout('Capacitor voltage $v_C$', { color: 'var(--c-analog)' });
+      const roI = ctx.readout('Current $i$', { color: 'var(--c-accent)' });
+      const roQ = ctx.readout('Charge $Q = C\\,v_C$');
+      const roW = ctx.readout('Energy ½ $C\\,v_C^2$');
+      const roTau = ctx.readout('$\\tau = RC$');
       const roT = ctx.readout('Time since switching');
 
       function state() {

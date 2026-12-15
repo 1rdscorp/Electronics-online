@@ -397,7 +397,8 @@
           loop.redraw();
         },
       });
-      const tE = ctx.toggle({ label: 'Earth’s field', value: earth, onChange: (v) => { earth = v; lines = null; filings = null; loop.redraw(); } });
+      // in Earth only there is nothing else to show, so the Earth’s field stays on there
+      const tE = ctx.toggle({ label: 'Earth’s field', value: earth, onChange: (v) => { earth = v || mode === 'earth'; tE.input.checked = earth; lines = null; filings = null; loop.redraw(); } });
       const roB = ctx.readout('B at the compass', { color: 'var(--c-field)' });
       const roDir = ctx.readout('Field direction');
       const roF = ctx.readout('Magnets');
@@ -414,9 +415,13 @@
             mode = p.mode;
             segM.set(mode);
             placeMode();
+            if (mode === 'earth') {
+              earth = true;
+              tE.input.checked = true;
+            }
           }
           if (p.earth != null) {
-            earth = !!p.earth;
+            earth = !!p.earth || mode === 'earth';
             tE.input.checked = earth;
             lines = null;
             filings = null;
@@ -443,7 +448,7 @@
       '* Raise the **Current** or the **Turns**: the magnetomotive force $NI$ (ampere-turns) and the field intensity $H = NI/l$ rise in proportion.\n' +
       '* Switch the **Core** to iron: the flux density jumps by about a thousand times — until the iron **saturates** and stops helping.\n' +
       '* **Reverse** the current and the poles swap. The compasses at the ends show the field direction.\n' +
-      '* The number of lines drawn grows with B on a compressed scale, so both air and iron fit on screen. The readouts assume a 10 cm long coil with a 3 cm² cross-section.',
+      '* The number of lines drawn grows with B on a compressed scale, so both air and iron fit on screen. The readouts assume a 10 cm long coil with a 3 cm² cross-section and, with the iron core, a closed iron path of that length (as on a ring core). A short open rod would give much less, because its flux has to return through the air.',
     defaults: { I: 0.5, N: 200, core: 'air', reverse: false },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w < 560 ? Math.max(360, w * 0.92) : Math.min(470, Math.max(360, w * 0.5))) });
@@ -659,7 +664,7 @@
         D.battery(g, bx - 14, yB, bx + 14, yB, { flip: !rev, i: rev ? -I : I });
         K.tag(g, ctx.fmt(I, 'A') + ' × ' + N + ' turns = ' + EL.util.sig(mmf(), 3) + ' At', bx, yB + 24, { align: 'center', size: 11.5, bold: true, mono: true });
         if (I > 0) {
-          // current leaves the + terminal: with ⊙ on top the current enters the coil on the left
+          // current leaves the + terminal: with ⊙ on top it enters the coil at the right-hand end
           const dir = rev ? -1 : 1;
           D.flow(g, [[bx + 14, yB], [rw, yB], [rw, bot]], flowPh, { spacing: 20, r: 3, dir });
           D.flow(g, [[lw, bot], [lw, yB], [bx - 14, yB]], flowPh, { spacing: 20, r: 3, dir });
@@ -717,7 +722,8 @@
         state,
         set(p) {
           if (p.I != null) { I = Number(p.I); sI.set(I); }
-          if (p.N != null) { N = Number(p.N); sN.set(Math.max(0, NS.indexOf(N))); }
+          // the slider only has the listed numbers of turns: take the nearest one
+          if (p.N != null) { const want = Number(p.N); N = NS.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)); sN.set(NS.indexOf(N)); }
           if (p.core) { core = p.core; segC.set(core); }
           if (p.reverse != null) { rev = !!p.reverse; tR.input.checked = rev; }
           lines = null;
@@ -798,6 +804,7 @@
       let phase = 0;
       let trace = [];
       let demag = 0; // >0 while demagnetising
+      let keepPts = 520; // length of the trace kept on the plot (longer for the demagnetising spiral)
       let major = null; // {pts, Br, Hc}
       let shown = [];
       let lastNote = '';
@@ -953,7 +960,7 @@
           D.flow(g, [[xs, cy - 14], [xs, p1[1]], p1], phase * 120, { spacing: 16, r: 2.6, dir });
           D.flow(g, [p0, [xs, p0[1]], [xs, cy + 14]], phase * 120, { spacing: 16, r: 2.6, dir });
         }
-        K.tag(g, 'H = ' + EL.util.sig(H, 3) + ' A/m', cx, r.y + 30, { align: 'center', size: 11.5, bold: true, mono: true, color: T.accent });
+        K.tag(g, 'H = ' + EL.util.sig(H, 3).replace('-', '−') + ' At/m', cx, r.y + 30, { align: 'center', size: 11.5, bold: true, mono: true, color: T.accent });
         // magnifier with domains
         const mx = r.x + r.w * (r.w > 380 ? 0.76 : 0.75);
         const my = cy;
@@ -1041,7 +1048,7 @@
         const fmtH = (v) => (Math.abs(v) >= 1000 ? EL.util.sig(v / 1000, 3) + 'k' : EL.util.sig(v, 3));
         const map = D.axes(g, pa, { x: [-M.Hmax, M.Hmax], y: [-yTop, yTop], ticksX: 4, ticksY: 4, fmtX: fmtH, fmtY: (v) => EL.util.sig(v, 2) });
         D.label(g, 'B (T)', pa.x + pa.w / 2 + 6, pa.y - 6, { size: 11, color: T.muted });
-        D.label(g, 'H (A/m)', pa.x + pa.w, pa.y + pa.h + 26, { align: 'right', size: 11, color: T.muted });
+        D.label(g, 'H (At/m)', pa.x + pa.w, pa.y + pa.h + 26, { align: 'right', size: 11, color: T.muted });
         g.save();
         g.beginPath();
         g.rect(pa.x, pa.y - 2, pa.w, pa.h + 4);
@@ -1079,10 +1086,10 @@
         if (!dt) return;
         if (demag > 0) {
           phase += dt * 1.1;
-          const env = Math.exp(-(phase - demag) * 0.6);
+          const env = Math.exp(-(phase - demag) * 0.3);
           const Hn = M.Hmax * env * Math.sin(TAU * phase);
           apply(Hn);
-          if (env < 0.004) {
+          if (env < 0.02) {
             demag = 0;
             apply(0);
             phase = 0;
@@ -1093,8 +1100,13 @@
           phase += dt * 0.22;
           apply(M.Hmax * amp * Math.sin(TAU * phase));
         }
-        trace.push([H, B()]);
-        if (trace.length > (demag > 0 ? 900 : 520)) trace.shift();
+        // a point is added only when it moves, so the demagnetising spiral stays on the plot afterwards
+        const bNow = B();
+        const lastPt = trace[trace.length - 1];
+        if (!lastPt || lastPt[0] !== H || lastPt[1] !== bNow) {
+          trace.push([H, bNow]);
+          while (trace.length > keepPts) trace.shift();
+        }
         tNow += dt;
         hist.push([tNow, H / M.Hmax, B() / (M.Bs * 1.05)]);
         while (hist.length && hist[0][0] < tNow - 9.5) hist.shift();
@@ -1107,11 +1119,12 @@
         drawRing(T, Lo.left);
         drawPlot(T, Lo.plot);
         const b = B();
-        roH.set(EL.util.sig(H, 3) + ' A/m');
-        roB.set(EL.util.sig(b, 3) + ' T');
-        roMu.set(Math.abs(H) > M.Hmax * 0.01 ? EL.util.sig(Math.abs(b / (MU0 * H)), 3) : '—');
+        roH.set(EL.util.sig(H, 3).replace('-', '−') + ' At/m');
+        roB.set(EL.util.sig(b, 3).replace('-', '−') + ' T');
+        // on the parts of the loop where B and H point opposite ways the ratio is not a permeability
+        roMu.set(Math.abs(H) > M.Hmax * 0.01 && b * H > 0 ? EL.util.sig(b / (MU0 * H), 3) : '—');
         roBr.set(EL.util.sig(major.Br, 3) + ' T');
-        roHc.set(EL.util.sig(major.Hc, 3) + ' A/m');
+        roHc.set(EL.util.sig(major.Hc, 3) + ' At/m');
         narrate(b);
       }
 
@@ -1119,10 +1132,10 @@
         let n;
         const f = Math.abs(b) / M.Bs;
         if (demag > 0) n = '**Demagnetising.** An alternating H that dies away slowly drives the core round smaller and smaller loops, until the domains are left pointing in random directions and B settles at zero. Tape heads and old TV screens were “degaussed” this way.';
-        else if (Math.abs(H) < M.Hmax * 0.04 && f > 0.15) n = '**H ≈ 0 but B is not.** The aligned domains stay put: this leftover flux density is the **retentivity** (residual magnetism). To remove it you must drive H the other way — as far as the **coercivity**, ' + EL.util.sig(major.Hc, 3) + ' A/m, for this material.';
+        else if (Math.abs(H) < M.Hmax * 0.04 && f > 0.15) n = '**H ≈ 0 but B is not.** The aligned domains stay put: this leftover flux density is the **retentivity** (residual magnetism). To remove it you must drive H the other way — as far as the **coercivity**, ' + EL.util.sig(major.Hc, 3) + ' At/m, for this material.';
         else if (f > 0.85) n = '**Saturation.** Nearly every domain points along H; pushing H further adds only the tiny $\\mu_0 H$ of empty space, so the curve flattens.';
         else if (f < 0.1 && Math.abs(H) < M.Hmax * 0.04) n = 'The core is **demagnetised**: equal numbers of domains point each way, so B = 0. Let H rise and watch B climb steeply — the material multiplies the field many hundreds of times compared with air (the dashed line).';
-        else n = matKey === 'hard' ? 'A **hard** magnetic material: a wide, square loop. It takes a huge reverse H to undo the magnetisation, which is exactly what you want in a permanent magnet.' : matKey === 'ferrite' ? 'A soft **ferrite**: a narrow loop and a low saturation flux density, but it is a poor conductor, so it can be used at high frequencies without large eddy currents.' : '**Soft iron**: a tall, narrow loop. It magnetises easily and loses most of its magnetism when H is removed — ideal for electromagnets, relays and transformer cores, where the loop area is energy lost as heat on every cycle.';
+        else n = matKey === 'hard' ? 'A **hard** magnetic material: a wide, square loop. It takes a huge reverse H to undo the magnetisation, which is exactly what you want in a permanent magnet.' : matKey === 'ferrite' ? 'A soft **ferrite**: a narrow loop and a low saturation flux density, but it is a poor conductor, so it can be used at high frequencies without large eddy currents.' : '**Soft iron**: a tall, narrow loop. It magnetises easily, and although this closed ring keeps a good deal of flux at H = 0, a very small reverse H (the coercivity) wipes it out — ideal for electromagnets, relays and transformer cores, where the loop area is energy lost as heat on every cycle.';
         if (n !== lastNote) {
           lastNote = n;
           ctx.note(n);
@@ -1141,12 +1154,13 @@
           demag = 0;
         },
       });
-      ctx.select({
+      const selM = ctx.select({
         label: 'Material',
         options: Object.keys(MATERIALS).map((k) => [k, MATERIALS[k].name]),
         value: matKey,
         onChange: (v) => {
           setMaterial(v);
+          keepPts = 520;
           demag = 0;
           sH.set(0);
           loop.redraw();
@@ -1158,6 +1172,7 @@
         value: drive,
         onChange: (v) => {
           drive = v;
+          keepPts = 520;
           demag = 0;
           if (v === 'manual') {
             loop.pause();
@@ -1166,11 +1181,11 @@
           loop.redraw();
         },
       });
-      const sA = ctx.slider({ label: 'AC amplitude', min: 0, max: 1, step: 0.05, value: amp, fmt: (v) => Math.round(v * 100) + ' %', onInput: (v) => { amp = v; } });
+      const sA = ctx.slider({ label: 'AC amplitude', min: 0, max: 1, step: 0.05, value: amp, fmt: (v) => Math.round(v * 100) + ' %', onInput: (v) => { amp = v; keepPts = 520; } });
       const sH = ctx.slider({
         label: 'Manual H',
         min: -1, max: 1, step: 0.01, value: 0,
-        fmt: (v) => EL.util.sig(v * M.Hmax, 3) + ' A/m',
+        fmt: (v) => EL.util.sig(v * M.Hmax, 3) + ' At/m',
         onInput: (v) => {
           if (drive !== 'manual') {
             drive = 'manual';
@@ -1189,6 +1204,7 @@
         segD.set('ac');
         phase = 0.0001;
         demag = phase;
+        keepPts = 1600;
         loop.play();
       });
       ctx.toggle({ label: 'Show full loop', value: ghost, onChange: (v) => { ghost = v; loop.redraw(); } });
@@ -1204,7 +1220,10 @@
       return {
         state,
         set(p) {
-          if (p.material && MATERIALS[p.material]) setMaterial(p.material);
+          if (p.material && MATERIALS[p.material]) {
+            setMaterial(p.material);
+            selM.input.value = p.material;
+          }
           if (p.H != null) {
             drive = 'manual';
             segD.set('manual');

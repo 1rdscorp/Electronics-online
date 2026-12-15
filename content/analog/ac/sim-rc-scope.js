@@ -46,7 +46,7 @@
       let ch2 = 'vR';
       let showTau = true;
       let showSrc = true;
-      let cursorDiv = 0.7;
+      let cursorDiv = 3; // clear of the channel legend in the corner, and not on a τ marker
       let flowPh = 0;
       let lastNote = '';
       let screen = null; // screen rect, for pointer input
@@ -98,6 +98,7 @@
             }
           }
           vC = K.relax(vC, vS, h, tt);
+          if (Math.abs(vS - vC) < Vs * 1e-6) vC = vS; // settled: the readouts show 0, not 7e-21
           simT += h;
           tEv += h;
           rem -= h;
@@ -413,7 +414,7 @@
           const ratio = h / tt;
           const rs = EL.util.sig(ratio, 2);
           if (ratio >= 5) note = '**Short time constant: T/2 = ' + rs + 'τ.** The capacitor has time to charge and discharge completely in each half-cycle, so $v_C$ is a square wave with rounded corners and $v_R$ is a train of sharp spikes (the circuit acts as a *differentiator*).';
-          else if (ratio <= 0.2) note = '**Long time constant: T/2 = ' + rs + 'τ.** The input flips long before the capacitor gets far, so $v_C$ becomes a small triangle-like ripple around the average of 5 V (an *integrator*), while $v_R$ looks almost like the square input. The first sweeps show $v_C$ creeping up to that average.';
+          else if (ratio <= 0.2) note = '**Long time constant: T/2 = ' + rs + 'τ.** The input flips long before the capacitor gets far, so $v_C$ becomes a small triangle-like ripple around the average of 5 V (an *integrator*), while $v_R$ looks almost like the square input. After a change it takes about five time constants (several sweeps) for $v_C$ to settle around that average; a higher speed setting gets there sooner.';
           else note = '**In between: T/2 = ' + rs + 'τ.** $v_C$ rises and falls along exponential curves but does not quite reach 0 or 10 V before the input switches.';
         }
         if (note !== lastNote) {
@@ -469,19 +470,19 @@
       });
       const sR = ctx.slider({ label: 'Resistance R', min: 0, max: RS.length - 1, step: 1, value: K.nearestIndex(RS, R), fmt: (k) => EL.util.ohm(RS[k]), onInput: (k) => { R = RS[k]; componentChanged(); } });
       const sC = ctx.slider({ label: 'Capacitance C', min: 0, max: CS.length - 1, step: 1, value: K.nearestIndex(CS, C), fmt: (k) => ctx.fmt(CS[k], 'F'), onInput: (k) => { C = CS[k]; componentChanged(); } });
-      const sF = ctx.slider({ label: 'Generator frequency', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(FS[k], 'Hz'), onInput: (k) => { f = FS[k]; if (mode === 'square') { sqPh = 0; vS = Vs; sweep = null; prev = null; } sCur.set(cursorDiv); loop.redraw(); } });
+      const sF = ctx.slider({ label: 'Generator frequency', min: 0, max: FS.length - 1, step: 1, value: K.nearestIndex(FS, f), fmt: (k) => ctx.fmt(FS[k], 'Hz'), onInput: (k) => { f = FS[k]; if (mode === 'square') resetSquare(true); sCur.set(cursorDiv); loop.redraw(); } });
       const selT = ctx.select({ label: 'Time/div', options: [['auto', 'Auto']].concat(TD.map((v) => [String(v), ctx.fmt(v, 's')])), value: 'auto', onChange: (x) => { tdSel = x; if (mode === 'square') { sweep = null; prev = null; } else if (sweep) { sweep = null; } sCur.set(cursorDiv); loop.redraw(); } });
       ctx.select({ label: 'CH2 shows', options: [['vR', 'vR (across R)'], ['i', 'current i = vR/R'], ['off', 'off']], value: ch2, onChange: (x) => { ch2 = x; loop.redraw(); } });
       ctx.toggle({ label: 'τ markers', value: showTau, onChange: (x) => { showTau = x; loop.redraw(); } });
       const tSrc = ctx.toggle({ label: 'Show source (CH3)', value: showSrc, onChange: (x) => { showSrc = x; loop.redraw(); } });
       const sCur = ctx.slider({ label: 'Cursor', min: 0, max: 10, step: 0.02, value: cursorDiv, fmt: (d) => ctx.fmt(d * tdiv(), 's'), onInput: (d) => { cursorDiv = d; loop.redraw(); } });
 
-      const roTau = ctx.readout('τ = RC', { color: 'var(--c-analog)' });
-      const roVC = ctx.readout('vC now');
-      const roVR = ctx.readout('vR now');
-      const roI = ctx.readout('i now');
+      const roTau = ctx.readout('$\\tau = RC$', { color: 'var(--c-analog)' });
+      const roVC = ctx.readout('$v_C$ now');
+      const roVR = ctx.readout('$v_R$ now');
+      const roI = ctx.readout('$i$ now');
       const roCT = ctx.readout('Cursor Δt', { color: 'var(--c-warn)' });
-      const roCV = ctx.readout('vC at cursor', { color: 'var(--c-warn)' });
+      const roCV = ctx.readout('$v_C$ at cursor', { color: 'var(--c-warn)' });
 
       function syncVisibility() {
         segSw.style.display = mode === 'step' ? '' : 'none';
@@ -544,7 +545,7 @@
           if (p.R != null) { R = Number(p.R); sR.set(K.nearestIndex(RS, R)); comp = true; }
           if (p.C != null) { C = Number(p.C); sC.set(K.nearestIndex(CS, C)); comp = true; }
           if (comp) componentChanged();
-          if (p.f != null) { f = Number(p.f); sF.set(K.nearestIndex(FS, f)); if (mode === 'square') { sqPh = 0; sweep = null; prev = null; } }
+          if (p.f != null) { f = Number(p.f); sF.set(K.nearestIndex(FS, f)); if (mode === 'square') resetSquare(true); }
           if (p.tdiv != null) { tdSel = String(p.tdiv); selT.input.value = tdSel; }
           if (p.sw && mode === 'step') { segSw.set(p.sw); throwSwitch(p.sw); if (EL.settings.get('motion') !== 'reduced') loop.play(); }
           if (p.cursorT != null) cursorDiv = Math.max(0, Math.min(10, Number(p.cursorT) / tdiv()));

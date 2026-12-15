@@ -25,7 +25,7 @@
     return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
   };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+  const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']];
   /** Fixed-significance engineering format for canvas labels: 4 -> "4.00 V". */
   function eng(v, unit, digits = 3) {
     if (!isFinite(v)) return (v > 0 ? '∞' : '−∞') + ' ' + unit;
@@ -153,7 +153,7 @@
       '* Each resistor slider steps through standard E12 values. The supply slider sets $V_S$.\n' +
       '* The moving marks show the charge flow; their speed is proportional to the current in that wire, so you can *see* the current split at a node.\n' +
       '* The panel compares the source with the sum of the drops (series, KVL) or the total current with the sum of the branch currents (parallel, KCL).\n' +
-      '* **Fault** opens or shorts one resistor — use it to practise troubleshooting.',
+      '* **Fault** opens or shorts one resistor — use it to practise troubleshooting. The parallel circuit has a fuse in its supply lead: short a branch and see what the fuse does.',
     defaults: { mode: 'series', n: 3, Vs: 12, R: [1000, 2200, 3300, 4700] },
     create(root, params, ctx) {
       const c = rcanvas(ctx, { wideMin: 360, narrowMin: 440, maxHeight: 480 });
@@ -209,6 +209,7 @@
         }
         s.V_sum = sol.V.reduce((a, b) => a + b, 0);
         s.I_sum = sol.I.reduce((a, b) => a + b, 0);
+        s.P = sol.V.map((v, k) => v * sol.I[k]);
         return s;
       }
 
@@ -245,24 +246,35 @@
 
       function writeNote() {
         const f = ctx.fmt;
-        const nm = (k) => 'R' + (k + 1);
+        const nm = (k) => '$R_' + (k + 1) + '$';
+        const names = (ks) => ks.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1');
+        // the resistors that share an extreme value (two equal resistors are both "the largest")
+        const live = R.slice(0, n);
+        const pick = (x) => live.map((r, k) => (r === x ? k : -1)).filter((k) => k >= 0);
         let md;
-        if (sol.ft === 'o' && mode === 'series') {
+        if (!(Vs > 0)) {
+          md = '**The supply is at 0 V**, so no current flows and nothing drops any voltage. Turn the supply voltage up to bring the circuit to life.';
+        } else if (sol.ft === 'o' && mode === 'series') {
           md = '**' + nm(sol.fk) + ' is open.** The only path is broken, so the current is zero everywhere and the other resistors drop nothing. The whole ' + f(Vs, 'V') + ' appears across the break — that is how a voltmeter finds an open in a series string.';
         } else if (sol.ft === 's' && mode === 'series') {
-          md = '**' + nm(sol.fk) + ' is shorted.** It now drops 0 V. $R_T$ falls to ' + ohm(sol.RT) + ', so the current rises to ' + f(sol.IT, 'A') + ' and the remaining resistors share the whole source voltage.';
+          md = '**' + nm(sol.fk) + ' is shorted.** It now drops 0 V. $R_T$ falls to ' + ohm(sol.RT) + ', so the current rises to ' + f(sol.IT, 'A') + ' and ' + (n === 2 ? 'the other resistor takes the whole source voltage.' : 'the remaining resistors share the whole source voltage.');
         } else if (sol.ft === 'o') {
-          md = '**' + nm(sol.fk) + ' is open.** Its branch carries no current, but the other branches still have the full ' + f(Vs, 'V') + ' and keep working. Only the total current falls, to ' + f(sol.IT, 'A') + '.';
+          md = '**' + nm(sol.fk) + ' is open.** Its branch carries no current, but ' + (n === 2 ? 'the other branch still has the full ' + f(Vs, 'V') + ' and keeps working.' : 'the other branches still have the full ' + f(Vs, 'V') + ' and keep working.') + ' Only the total current falls, to ' + f(sol.IT, 'A') + '.';
         } else if (sol.ft === 's') {
-          md = '**' + nm(sol.fk) + ' is shorted** — and a short across one branch is a short across the supply itself. The current tries to become enormous, the fuse blows, and *every* branch goes dead.';
+          md = '**' + nm(sol.fk) + ' is shorted** — and a short across one branch is a short across the supply itself. The current tries to become enormous, the fuse blows, and *every* branch goes dead. A voltmeter now reads the full ' + f(Vs, 'V') + ' across the blown fuse and 0 V across every branch.';
         } else if (mode === 'series') {
-          let big = 0;
-          for (let k = 1; k < n; k++) if (R[k] > R[big]) big = k;
-          md = '**Series:** one path, so the same **' + f(sol.IT, 'A') + '** flows through every part. Each drop is $I \\times R$, so the largest resistor (' + nm(big) + ') takes the largest share — and the drops add up exactly to the ' + f(Vs, 'V') + ' supply (KVL).';
+          const big = pick(Math.max(...live));
+          const share = big.length === n ? 'equal resistors take equal shares' : big.length > 1 ? 'the largest resistors (' + names(big) + ') take the largest shares' : 'the largest resistor (' + nm(big[0]) + ') takes the largest share';
+          md = '**Series:** one path, so the same **' + f(sol.IT, 'A') + '** flows through every part. Each drop is $I \\times R$, so ' + share + ' — and the drops add up exactly to the ' + f(Vs, 'V') + ' supply (KVL).';
         } else {
-          let small = 0;
-          for (let k = 1; k < n; k++) if (R[k] < R[small]) small = k;
-          md = '**Parallel:** every branch has the full ' + f(Vs, 'V') + ' across it. Each branch current is $V/R$, so the smallest resistor (' + nm(small) + ') takes the most current. At node A the branch currents add up to **' + f(sol.IT, 'A') + '** (KCL), and $R_T$ = ' + ohm(sol.RT) + ' is less than the smallest branch.';
+          const small = pick(Math.min(...live));
+          const share = small.length === n ? 'equal branches take equal currents' : small.length > 1 ? 'the smallest resistors (' + names(small) + ') take the most current' : 'the smallest resistor (' + nm(small[0]) + ') takes the most current';
+          md = '**Parallel:** every branch has the full ' + f(Vs, 'V') + ' across it. Each branch current is $V/R$, so ' + share + '. At node A the branch currents add up to **' + f(sol.IT, 'A') + '** (KCL), and $R_T$ = ' + ohm(sol.RT) + ' is less than the smallest branch.';
+        }
+        // a real resistor has a power rating: say so when a part would be overloaded
+        const hot = sol.V.map((v, k) => [v * sol.I[k], k]).filter((x) => x[0] > 0.25 + 1e-9).sort((a, b) => b[0] - a[0]);
+        if (hot.length) {
+          md += ' **Mind the power:** ' + nm(hot[0][1]) + ' would have to dissipate ' + f(hot[0][0], 'W') + (hot.length > 1 ? ' (and ' + names(hot.slice(1).map((x) => x[1])) + ' also more than ¼ W)' : '') + ' — too much for an ordinary ¼ W resistor, which would overheat.';
         }
         if (md !== lastNote) {
           lastNote = md;
@@ -299,9 +311,10 @@
         const isFault = sol.fk === k;
         // every resistor is drawn in the direction its current flows: v and i are its drop and current
         D.resistor(g, x1, y1, x2, y2, { color: isFault ? T.bad : col, len: 54, ohms: isFault && sol.ft === 's' ? 0 : isFault && sol.ft === 'o' ? Infinity : R[k], v: sol.V[k], i: sol.I[k] });
+        // a lying part says OPEN or SHORT in its name label (drawSeries); a standing one gets a tag beside it
         if (isFault && sol.ft === 'o') {
           knock(g, cx, cy, vert ? 26 : 9, vert ? 9 : 26, T);
-          tag(g, 'OPEN', vert ? cx + 16 : cx, vert ? cy - 30 : cy - 19, { align: vert ? 'left' : 'center', size: 10.5, bold: true, color: T.bad }, T);
+          if (vert) tag(g, 'OPEN', cx + 16, cy - 30, { size: 10.5, bold: true, color: T.bad }, T);
         } else if (isFault && sol.ft === 's') {
           g.save();
           g.strokeStyle = T.bad;
@@ -309,15 +322,44 @@
           g.beginPath();
           if (vert) {
             g.moveTo(x1, cy - 30);
-            g.bezierCurveTo(x1 - 26, cy - 22, x1 - 26, cy + 22, x1, cy + 30);
+            g.bezierCurveTo(x1 - 22, cy - 22, x1 - 22, cy + 22, x1, cy + 30);
           } else {
+            // the bypass arcs over the outside of the loop, where the name label has moved out of its way
+            const yc = y1 + (x2 > x1 ? -22 : 22);
             g.moveTo(cx - 30, y1);
-            g.bezierCurveTo(cx - 22, y1 - 26, cx + 22, y1 - 26, cx + 30, y1);
+            g.bezierCurveTo(cx - 22, yc, cx + 22, yc, cx + 30, y1);
           }
           g.stroke();
           g.restore();
-          tag(g, 'SHORT', vert ? cx + 16 : cx, vert ? cy - 30 : cy - 26, { align: vert ? 'left' : 'center', size: 10.5, bold: true, color: T.bad }, T);
+          if (vert) tag(g, 'SHORT', cx + 16, cy - 30, { size: 10.5, bold: true, color: T.bad }, T);
         }
+      }
+      /** A cartridge fuse lying on a wire at (x, y): the fine element parts in the middle once it has blown. */
+      function drawFuse(x, y, half, blown, T) {
+        knock(g, x, y, 2 * half + 2, 16, T);
+        g.save();
+        g.strokeStyle = blown ? T.bad : T.wire;
+        g.fillStyle = T.simBg;
+        g.lineWidth = 2;
+        D.roundRect(g, x - half, y - 6, 2 * half, 12, 4);
+        g.fill();
+        g.stroke();
+        g.lineWidth = 1.6;
+        g.lineCap = 'round';
+        g.beginPath();
+        if (blown) {
+          g.moveTo(x - half, y);
+          g.lineTo(x - 5, y);
+          g.lineTo(x - 2.5, y + 3);
+          g.moveTo(x + half, y);
+          g.lineTo(x + 5, y);
+          g.lineTo(x + 2.5, y - 3);
+        } else {
+          g.moveTo(x - half, y);
+          g.lineTo(x + half, y);
+        }
+        g.stroke();
+        g.restore();
       }
 
       function drawSeries(r, fs, T) {
@@ -345,9 +387,13 @@
           const nmTxt = 'R_' + (k + 1);
           const val = U.ohm(R[k]);
           const vTxt = eng(sol.V[k], 'V');
+          const flt = sol.fk === k ? sol.ft : '';
+          const nmFull = nmTxt + '  ' + (flt === 'o' ? 'OPEN' : flt === 's' ? 'SHORT' : val);
+          const nmCol = flt ? T.bad : col;
+          const out = flt === 's' ? 32 : 24;
           if (s.side === 'top') {
             drawResistor(k, s.x - 34, s.y, s.x + 34, s.y, col, T);
-            D.label(g, nmTxt + '  ' + val, s.x, s.y - 24, { align: 'center', size: fs, bold: true, color: col });
+            D.label(g, nmFull, s.x, s.y - out, { align: 'center', size: fs, bold: true, color: nmCol });
             tag(g, vTxt, s.x, s.y + 24, { align: 'center', size: fs, bold: true, mono: true, color: col }, T);
             sign(g, s.x - 33, s.y + 13, '+', T, fs);
             sign(g, s.x + 33, s.y + 13, '−', T, fs);
@@ -355,12 +401,12 @@
             drawResistor(k, s.x, s.y - 34, s.x, s.y + 34, col, T);
             D.label(g, nmTxt, s.x + 16, s.y - 9, { size: fs, bold: true, color: col });
             D.label(g, val, s.x + 16, s.y + 9, { size: fs - 1, color: T.muted, mono: true });
-            tag(g, vTxt, s.x - 16, s.y, { align: 'right', size: fs, bold: true, mono: true, color: col }, T);
+            tag(g, vTxt, s.x - (flt === 's' ? 25 : 16), s.y, { align: 'right', size: fs, bold: true, mono: true, color: col }, T);
             sign(g, s.x - 13, s.y - 31, '+', T, fs);
             sign(g, s.x - 13, s.y + 31, '−', T, fs);
           } else {
             drawResistor(k, s.x + 34, s.y, s.x - 34, s.y, col, T);
-            D.label(g, nmTxt + '  ' + val, s.x, s.y + 24, { align: 'center', size: fs, bold: true, color: col });
+            D.label(g, nmFull, s.x, s.y + out, { align: 'center', size: fs, bold: true, color: nmCol });
             tag(g, vTxt, s.x, s.y - 24, { align: 'center', size: fs, bold: true, mono: true, color: col }, T);
             sign(g, s.x + 33, s.y - 13, '+', T, fs);
             sign(g, s.x - 33, s.y - 13, '−', T, fs);
@@ -391,9 +437,18 @@
         }
         for (let k = 0; k < n; k++) segs.push([[[xb[k], yT], [xb[k], yB]], sol.I[k]]);
         while (phSeg.length < segs.length) phSeg.push(0);
-        segs.forEach(([pts]) => D.wire(g, pts));
+        // a fuse protects the supply lead; a short across the branches blows it, and the lead is then broken there
+        const fx = (xL + xb[0]) / 2;
+        const fh = Math.max(10, Math.min(17, (xb[0] - xL) / 2 - 14));
+        segs.forEach(([pts], i) => {
+          if (i > 0 || !sol.blown) return D.wire(g, pts);
+          D.wire(g, [[xb[0], yB], [xL, yB], [xL, yT], [fx - fh, yT]]);
+          D.wire(g, [[fx + fh, yT], [xb[0], yT]]);
+        });
         segs.forEach(([pts, I], i) => I > 1e-12 && D.flow(g, pts, phSeg[i], { spacing: 24, r: 3.4 }));
         layoutSegs = segs;
+        drawFuse(fx, yT, fh, sol.blown, T);
+        D.label(g, 'fuse', fx, yT - 16, { align: 'center', size: fs - 2, bold: sol.blown, color: sol.blown ? T.bad : T.muted });
         // junction dots
         for (let k = 0; k < n - 1; k++) {
           D.dot(g, xb[k], yT, 4.5);
@@ -450,8 +505,8 @@
         const ok = Math.abs(sum - srcV) <= 1e-9 + 1e-6 * Math.abs(srcV);
         const sumUnitTxt = eng(sum, unit, 3);
         // unify the prefix in the equation line
-        const pf = eng(full, unit).split(' ')[1] || unit;
-        const scale = { V: 1, mV: 1e-3, µV: 1e-6, kV: 1e3, A: 1, mA: 1e-3, µA: 1e-6, nA: 1e-9 }[pf] || 1;
+        const pf = full > 1.5e-12 ? eng(full, unit).split(' ')[1] || unit : unit;
+        const scale = { V: 1, mV: 1e-3, µV: 1e-6, nV: 1e-9, pV: 1e-12, kV: 1e3, A: 1, mA: 1e-3, µA: 1e-6, nA: 1e-9, pA: 1e-12 }[pf] || 1;
         const eqTerms = parts.map((q) => (q.v / scale).toPrecision(3)).join(' + ');
         if (L.wide) {
           D.label(g, title, p.x + 12, p.y + 18, { size: fs - 0.5, bold: true, color: T.ink });
@@ -550,7 +605,7 @@
     howto:
       '* The **potential bar** on the side is a height scale: ground is the floor, $V_{in}$ is the top. The water level is $V_{out}$.\n' +
       '* Switch the **load** on and watch the level sag below the dashed *no-load* line. Make $R_L$ much larger than $R_2$ and the sag almost disappears.\n' +
-      '* **Potentiometer** mode replaces $R_1$ and $R_2$ with one resistor and a sliding wiper.\n' +
+      '* **Potentiometer** mode replaces $R_1$ and $R_2$ with one resistor and a sliding wiper: the part of the track above the wiper acts as $R_1$, the part below it as $R_2$, and the two always add up to the full value.\n' +
       '* The marks on the wires move at a speed proportional to the current: with a load, the current from $R_1$ splits between $R_2$ and $R_L$.',
     defaults: { Vin: 10, R1: 10000, R2: 10000, RL: 10000, loaded: false, mode: 'fixed', Rpot: 10000, wiper: 0.5 },
     create(root, params, ctx) {
@@ -567,15 +622,17 @@
 
       const par = (a, b) => (a * b) / (a + b);
       function solve() {
-        const r1 = mode === 'pot' ? Math.max(1e-3, (1 - wiper) * Rpot) : R1;
-        const r2 = mode === 'pot' ? Math.max(1e-3, wiper * Rpot) : R2;
-        const Vun = (Vin * r2) / (r1 + r2);
-        const r2eff = loaded ? par(r2, RL) : r2;
-        const Vout = (Vin * r2eff) / (r1 + r2eff);
-        const Vld = (Vin * par(r2, RL)) / (r1 + par(r2, RL));
-        const I1 = (Vin - Vout) / r1;
-        const I2 = Vout / r2;
+        // in a potentiometer the track above the wiper is R1 and the track below it R2; either is 0 Ω at an end
+        const r1 = mode === 'pot' ? (1 - wiper) * Rpot : R1;
+        const r2 = mode === 'pot' ? wiper * Rpot : R2;
+        const out = (bottom) => (r1 + bottom > 0 ? (Vin * bottom) / (r1 + bottom) : 0);
+        const Vun = out(r2);
+        const Vld = out(par(r2, RL));
+        const Vout = loaded ? Vld : Vun;
         const IL = loaded ? Vout / RL : 0;
+        // a 0 Ω part has no V/R: its current is what the other parts leave (KCL at the wiper)
+        const I1 = r1 > 0 ? (Vin - Vout) / r1 : (r2 > 0 ? Vout / r2 : 0) + IL;
+        const I2 = r2 > 0 ? Vout / r2 : I1 - IL;
         s = { r1, r2, Vun, Vout, Vld, I1, I2, IL, err: Vun > 0 ? (Vld - Vun) / Vun : 0 };
       }
       function state() {
@@ -605,15 +662,25 @@
 
       function writeNote() {
         const f = ctx.fmt;
-        const ratioTxt = mode === 'pot' ? 'the wiper is ' + Math.round(wiper * 100) + ' % of the way up, so ' : '';
+        const pot = mode === 'pot';
         let md;
-        if (!loaded) {
-          md = '**No load:** the same current flows through both resistors, so the input divides in proportion to resistance. ' + (mode === 'pot' ? 'In the potentiometer ' + ratioTxt : '') + '$V_{out} = V_{in}\\,R_2/(R_1+R_2)$ = **' + f(s.Vun, 'V') + '**.';
+        if (!(Vin > 0)) {
+          md = '**The input is at 0 V**, so there is nothing to divide: every point of the circuit sits at 0 V. Turn the input voltage up.';
+        } else if (pot && s.r2 === 0) {
+          md = '**Wiper at the bottom:** the output is joined straight to ground, so $V_{out}$ = **0 V**' + (loaded ? ' with or without the load' : '') + '. The whole input is dropped across the track above the wiper.';
+        } else if (pot && s.r1 === 0) {
+          md = '**Wiper at the top:** the output is joined straight to the input, so $V_{out}$ = **' + f(Vin, 'V') + '**' + (loaded ? ', and the load cannot pull it down' : '') + '. The whole track now lies below the wiper.';
+        } else if (!loaded) {
+          md = '**No load:** the same current flows through both ' + (pot ? 'parts of the track' : 'resistors') + ', so the input divides in proportion to resistance. ' +
+            (pot ? 'The wiper is ' + Math.round(wiper * 100) + ' % of the way up: the track below it is $R_2$ = ' + ohm(s.r2) + ' and the track above it is $R_1$ = ' + ohm(s.r1) + '. ' : '') +
+            '$V_{out} = V_{in}\\,R_2/(R_1+R_2)$ = **' + f(s.Vun, 'V') + '**.';
         } else {
           const e = Math.abs(s.err * 100);
-          const stiff = RL >= 10 * s.r2;
-          md = '**Loaded:** $R_L$ sits in parallel with $R_2$, making the bottom of the divider ' + ohm(par(s.r2, RL)) + '. The output sags from ' + f(s.Vun, 'V') + ' to **' + f(s.Vld, 'V') + '** (' + (e < 0.05 ? 'less than 0.1' : e.toFixed(1)) + ' % low). ' +
-            (stiff ? 'Because $R_L \\ge 10\\,R_2$, the divider is *stiff* — the error is small.' : 'Here $R_L$ is not much bigger than $R_2$, so the divider is badly loaded. Aim for $R_L \\ge 10\\,R_2$.');
+          md = '**Loaded:** $R_L$ sits in parallel with ' + (pot ? 'the track below the wiper ($R_2$ = ' + ohm(s.r2) + ')' : '$R_2$') + ', making the bottom of the divider ' + ohm(par(s.r2, RL)) + '. The output sags from ' + f(s.Vun, 'V') + ' to **' + f(s.Vld, 'V') + '** (' + (e < 0.05 ? 'less than 0.1' : e.toFixed(1)) + ' % low). ';
+          // the sag is set by R1 ∥ R2 against RL; RL >= 10 R2 is the rule of thumb that always keeps it under 9.1 %
+          if (RL >= 10 * s.r2) md += 'Because $R_L \\ge 10\\,R_2$, the divider is *stiff* — the error is small.';
+          else if (e < 5) md += 'Here $R_L$ is less than $10\\,R_2$, yet the sag is small: what the load really works against is $R_1 \\parallel R_2$ = ' + ohm(par(s.r1, s.r2)) + ', the resistance the divider shows at its output. $R_L \\ge 10\\,R_2$ is the safe shortcut, because $R_1 \\parallel R_2$ is never more than $R_2$.';
+          else md += 'Here $R_L$ is less than $10\\,R_2$, so the divider is ' + (e >= 25 ? 'badly' : 'noticeably') + ' loaded. Aim for $R_L \\ge 10\\,R_2$.';
         }
         if (md !== lastNote) {
           lastNote = md;
@@ -712,28 +779,49 @@
           sign(g, xC + 12, c2 + 30, '−', T, fs);
         } else {
           knock(g, xC, yM, 26, potLen + 6, T);
-          // two-tone body: upper part (R1 side) and lower part (R2 side). For the multimeter the pot is a
-          // two-terminal part (the wiper is drawn by hand): Vin across it, and the current entering its top
-          D.resistor(g, xC, potTop - 8, xC, potBot + 8, { color: T.wire, len: potLen, ohms: Rpot, v: Vin, i: s.I1 });
-          g.save();
-          g.globalAlpha = 0.9;
-          g.beginPath();
-          g.rect(xC - 14, potTop - 2, 28, yW - potTop + 2);
-          g.clip();
-          D.resistor(g, xC, potTop - 8, xC, potBot + 8, { color: col1, len: potLen });
-          g.restore();
-          g.save();
-          g.beginPath();
-          g.rect(xC - 14, yW, 28, potBot - yW + 2);
-          g.clip();
-          D.resistor(g, xC, potTop - 8, xC, potBot + 8, { color: col2, len: potLen });
-          g.restore();
+          // two-tone track: the part above the wiper is R1, the part below it R2. The track is painted here and
+          // given to the multimeter as those two resistors, joined at the wiper, so that every reading on it
+          // (volts across either part, amps through it, its ohms) is right with or without the load.
+          const track = (y0, y1, col) => {
+            g.save();
+            g.beginPath();
+            g.rect(xC - 14, y0, 28, y1 - y0);
+            g.clip();
+            g.translate(xC, potTop);
+            g.rotate(Math.PI / 2);
+            if (D.realParts(g)) D.paintResistor(g, potLen, { color: col, ohms: Rpot });
+            else {
+              g.strokeStyle = col;
+              g.lineWidth = 2.5;
+              g.lineJoin = 'round';
+              g.beginPath();
+              g.moveTo(0, 0);
+              for (let i = 0; i < 6; i++) {
+                g.lineTo(((i + 0.25) * potLen) / 6, i % 2 ? 8 : -8);
+                g.lineTo(((i + 0.75) * potLen) / 6, i % 2 ? -8 : 8);
+              }
+              g.lineTo(potLen, 0);
+              g.stroke();
+            }
+            g.restore();
+          };
+          track(potTop - 2, yW, col1);
+          track(yW, potBot + 2, col2);
+          D.meterPart(g, 'resistor', xC, potTop - 8, xC, yW, { ohms: s.r1, v: Vin - s.Vout, i: s.I1 });
+          D.meterPart(g, 'resistor', xC, yW, xC, potBot + 8, { ohms: s.r2, v: s.Vout, i: s.I2 });
+          D.meterWire(g, [[xC, yW], [xC + 10, yW]]);
           D.wire(g, [[xC, yT], [xC, potTop - 8]]);
           D.wire(g, [[xC, potBot + 8], [xC, yB]]);
           D.arrow(g, xWa, yW, xC + 11, yW, { color: T.ink, width: 2.5, head: 10 });
-          D.label(g, 'pot', xC - 15, yM - 9, { align: 'right', size: fs, bold: true });
-          D.label(g, U.ohm(Rpot), xC - 15, yM + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
-          D.label(g, Math.round(wiper * 100) + ' %', xWa + 6, yW, { size: fs - 1, mono: true, color: T.muted });
+          D.label(g, 'pot  ' + U.ohm(Rpot), xC + 13, potTop - 22, { size: fs, bold: true });
+          // each part of the track carries its name and value, beside its middle
+          const y1 = Math.max(potTop + 6, (potTop + yW) / 2), y2 = Math.min(potBot - 6, (yW + potBot) / 2);
+          D.label(g, 'R_1', xC - 15, y1 - 9, { align: 'right', size: fs, bold: true, color: col1 });
+          D.label(g, ohm(s.r1), xC - 15, y1 + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
+          D.label(g, 'R_2', xC - 15, y2 - 9, { align: 'right', size: fs, bold: true, color: col2 });
+          D.label(g, ohm(s.r2), xC - 15, y2 + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
+          // the wiper position, kept off the output wire where that runs level with the wiper
+          D.label(g, Math.round(wiper * 100) + ' %', xWa + 6, Math.abs(yW - yM) < 12 ? yM + 14 : yW, { size: fs - 1, mono: true, color: T.muted });
         }
         // output terminal + voltmeter
         D.dot(g, xC, yTap, 4.5);
@@ -828,11 +916,11 @@
           g.lineWidth = 2;
           g.strokeRect(bx, top, bw, bot - top);
           g.restore();
-          if (Y(s.Vout) - Y(Vmax) > 20) D.label(g, mode === 'pot' ? 'upper drop' : 'R_1 drop', bx + bw / 2, (Y(Vmax) + Y(s.Vout)) / 2, { align: 'center', size: fs - 2, color: T.analog, bold: true });
+          if (Y(s.Vout) - Y(Vmax) > 20) D.label(g, 'R_1 drop', bx + bw / 2, (Y(Vmax) + Y(s.Vout)) / 2, { align: 'center', size: fs - 2, color: T.analog, bold: true });
           if (bot - Y(s.Vout) > 20) D.label(g, 'V_{out}', bx + bw / 2, (Y(s.Vout) + bot) / 2, { align: 'center', size: fs - 1, bold: true, color: T.accent });
           // markers
           const tx = bx + bw + 10;
-          D.label(g, 'V_{in} ' + eng(Vin, 'V'), tx, Y(Vmax), { size: fs - 1, mono: true });
+          D.label(g, 'V_{in} ' + eng(Vin, 'V'), bx + bw, top - 14, { align: 'right', size: fs - 1, mono: true });
           if (loaded && Math.abs(s.Vun - s.Vld) > Vmax * 0.004) {
             g.save();
             g.strokeStyle = T.ink;
@@ -845,10 +933,12 @@
             g.restore();
             const yu = Y(s.Vun), yl = Y(s.Vld);
             const sep = Math.max(0, 30 - (yl - yu));
-            D.label(g, 'no load', tx, yu - 8 - sep / 2, { size: fs - 2, color: T.muted });
-            D.label(g, eng(s.Vun, 'V'), tx, yu + 6 - sep / 2, { size: fs - 1, mono: true });
-            D.label(g, 'loaded', tx, yl + 2 + sep / 2, { size: fs - 2, color: T.bad });
-            D.label(g, eng(s.Vld, 'V'), tx, yl + 16 + sep / 2, { size: fs - 1, mono: true, bold: true, color: T.bad });
+            // the two label pairs stay beside the tank, even with the levels at its very top or bottom
+            const sh = Math.max(0, top + 12 - (yu - sep / 2)) - Math.max(0, yl + sep / 2 + 22 - bot);
+            D.label(g, 'no load', tx, yu - 8 - sep / 2 + sh, { size: fs - 2, color: T.muted });
+            D.label(g, eng(s.Vun, 'V'), tx, yu + 6 - sep / 2 + sh, { size: fs - 1, mono: true });
+            D.label(g, 'loaded', tx, yl + 2 + sep / 2 + sh, { size: fs - 2, color: T.bad });
+            D.label(g, eng(s.Vld, 'V'), tx, yl + 16 + sep / 2 + sh, { size: fs - 1, mono: true, bold: true, color: T.bad });
             if (yl - yu > 14) D.arrow(g, bx + bw / 2, yu + 2, bx + bw / 2, yl - 2, { color: T.bad, width: 2, head: 8 });
           } else {
             D.label(g, 'V_{out} ' + eng(s.Vout, 'V'), tx, Y(s.Vout), { size: fs - 1, mono: true, bold: true, color: T.accent });
@@ -933,7 +1023,7 @@
       '* The elevator shows the potential of the marker above ground (node B). The profile on its right is the same thing plotted against distance walked.\n' +
       '* Walking *with* the current through a resistor is a drop ($-IR$); walking *against* it is a rise ($+IR$). Crossing a source from − to + is a rise.\n' +
       '* Wire colour shows potential: warm = high, cool = low. Wires that share a colour are one node.\n' +
-      '* Change $V_1$ and $V_2$ — if $V_2$ gets large, $I_3$ reverses, and the signs in the walk change by themselves.',
+      '* Change $V_1$ and $V_2$. Make one source much weaker than the other (less than two-thirds of it) and the stronger one pushes current *backwards* through the weaker one: $I_3$ turns negative when $V_2$ is the weak one, $I_1$ when $V_1$ is, and the signs in the walk change by themselves.',
     defaults: { V1: 12, V2: 9, R1: 1000, R2: 2000, R3: 1000, focus: 'tour' },
     create(root, params, ctx) {
       const c = rcanvas(ctx, { wideMin: 440, narrowMin: 540, maxHeight: 500, breakpoint: 640 });
@@ -1307,14 +1397,20 @@
       function narrate(wa) {
         let md;
         const f = ctx.fmt;
+        const a = (x) => f(Math.abs(x), 'A');
+        // names arrive as 'R_1', 'V_2': typeset them
+        const nm = wa.cur ? '$' + wa.cur.name + '$' : '';
         if (stage === 'node') {
-          md = '**KCL at node A.** Charge cannot pile up at a junction, so whatever flows in must flow out. Here ' + (sol.I3 >= 0 ? '$I_1 + I_3 = I_2$' : '$I_1 = I_2 + |I_3|$') + ': ' + f(Math.abs(sol.I1), 'A') + ' and ' + f(Math.abs(sol.I3), 'A') + ' meet ' + f(Math.abs(sol.I2), 'A') + '.';
+          md = '**KCL at node A.** Charge cannot pile up at a junction, so whatever flows in must flow out. ' +
+            (sol.I3 < 0 ? 'Here $I_3$ is negative: it really flows *out* of A, towards $V_2$. So $I_1 = I_2 + |I_3|$: ' + a(sol.I1) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I3) + ' flow out.'
+              : sol.I1 < 0 ? 'Here $I_1$ is negative: it really flows *out* of A, towards $V_1$. So $I_3 = I_2 + |I_1|$: ' + a(sol.I3) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I1) + ' flow out.'
+                : 'Here $I_1 + I_3 = I_2$: ' + a(sol.I1) + ' + ' + a(sol.I3) + ' flow in, and ' + a(sol.I2) + ' flows out.');
         } else if (wa.finished) {
           md = '**Back at the start — the potential is exactly where it began.** Every rise was paid back by drops, so the algebraic sum of the voltages around the loop is **zero**. That is Kirchhoff’s voltage law.';
         } else if (wa.cur && wa.cur.kind === 'src') {
-          md = (wa.cur.dV >= 0 ? '**Crossing ' + wa.cur.name + ' from − to +:** the source lifts the potential by ' + f(Math.abs(wa.cur.dV), 'V') + ' — a rise.' : '**Crossing ' + wa.cur.name + ' from + to −:** walking “downhill” through the source loses ' + f(Math.abs(wa.cur.dV), 'V') + '.');
+          md = (wa.cur.dV >= 0 ? '**Crossing ' + nm + ' from − to +:** the source lifts the potential by ' + f(Math.abs(wa.cur.dV), 'V') + ' — a rise.' : '**Crossing ' + nm + ' from + to −:** walking “downhill” through the source loses ' + f(Math.abs(wa.cur.dV), 'V') + '.');
         } else if (wa.cur) {
-          md = (wa.cur.dV <= 0 ? '**Through ' + wa.cur.name + ' in the direction of the current:** the potential falls by $IR$ = ' + f(Math.abs(wa.cur.dV), 'V') + ' — a drop.' : '**Through ' + wa.cur.name + ' against the current:** the potential *rises* by $IR$ = ' + f(Math.abs(wa.cur.dV), 'V') + '.');
+          md = (wa.cur.dV <= 0 ? '**Through ' + nm + ' in the direction of the current:** the potential falls by $IR$ = ' + f(Math.abs(wa.cur.dV), 'V') + ' — a drop.' : '**Through ' + nm + ' against the current:** the potential *rises* by $IR$ = ' + f(Math.abs(wa.cur.dV), 'V') + '.');
         } else {
           md = '**Walking a wire:** an ideal wire has no resistance, so the potential stays the same along it. Only sources and resistors change it.';
         }

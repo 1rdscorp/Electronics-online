@@ -213,13 +213,35 @@
       },
       {
         type: 'example',
+        title: 'From a time to a voltage',
+        problem: 'A 50 Hz sine wave has a peak of 325 V and passes through zero, going positive, at $t = 0$. What is the voltage 2 ms later?',
+        steps: [
+          'Period: $T = 1/f = 1/50 = 20$ ms.',
+          '2 ms is $2/20$ of a cycle, so the angle is $\\theta = 360° \\times 2/20 = 36°$.',
+          '$v = V_p\\,\\text{sin}\\,\\theta = 325 \\times \\text{sin}\\,36° = 325 \\times 0.588 = 191$ V.',
+          'The same thing with $\\omega$: $\\omega t = 2\\pi \\times 50 \\times 0.002 = 0.628$ rad, and the sine of 0.628 rad is 0.588 again. Degrees and radians are two scales for the same angle.',
+        ],
+        answer: 'About 191 V',
+      },
+      {
+        type: 'keys',
+        title: 'On the calculator: 325 V peak, 2 ms into a 20 ms cycle',
+        unit: 'V',
+        caption: 'The calculator must be in **degree** mode for these keys (a small D or DEG in the display). In radian mode the same keys give −322 V, because 36 is then taken as 36 radians. [Logs, exponentials and angles](#lesson-calc-logs-angles) shows how to change the mode.',
+        calc: [
+          { expr: '360*2e-3/20e-3', label: 'Angle $\\theta = 360° \\times t/T$ (degrees)' },
+          { expr: '325*sin(Ans)', label: '$v = V_p\\,\\text{sin}\\,\\theta$' },
+        ],
+      },
+      {
+        type: 'example',
         title: 'Reading a sine wave off an oscilloscope',
         problem: 'On an oscilloscope set to **5 ms/div** and **2 V/div**, one cycle of a sine wave spans 4 horizontal divisions, and the wave reaches 3.2 divisions above and below the centre line. Find $T$, $f$, $V_p$, $V_{pp}$ and $V_{rms}$.',
         steps: [
           'Period: $T = 4 \\text{ div} \\times 5 \\text{ ms/div} = 20$ ms.',
           'Frequency: $f = 1/T = 1/0.020 = 50$ Hz.',
           'Peak: $V_p = 3.2 \\text{ div} \\times 2 \\text{ V/div} = 6.4$ V, so $V_{pp} = 12.8$ V.',
-          'RMS: $V_{rms} = 0.707 \\times 6.4 = 4.53$ V — what a true-rms meter would read.',
+          'RMS: $V_{rms} = 0.7071 \\times 6.4 = 4.53$ V — what a true-rms meter would read.',
         ],
         answer: 'T = 20 ms, f = 50 Hz, Vp = 6.4 V, Vpp = 12.8 V, Vrms ≈ 4.53 V',
       },
@@ -228,7 +250,7 @@
         type: 'text',
         md:
           'Two waves of the same frequency can be shifted in time relative to each other. The shift, measured as an angle, is their **[[phase angle|phase difference]]** $\\phi$. The wave that reaches its peak first **leads**; the other **lags**.\n\n' +
-          'A **[[phasor]]** is a handy picture of this: an arrow as long as the peak value, rotating counter-clockwise once per cycle. Its height at any moment is the instantaneous value. Two waves are two arrows turning together, and the angle between them never changes — that angle *is* the phase difference.',
+          'A **[[phasor]]** is a handy picture of this: an arrow as long as the peak value, rotating anticlockwise once per cycle. Its height at any moment is the instantaneous value. Two waves are two arrows turning together, and the angle between them never changes — that angle *is* the phase difference.',
       },
       {
         type: 'sim',
@@ -278,10 +300,10 @@
       {
         type: 'keypoints',
         items: [
-          'A loop turning in a magnetic field cuts the field at a rate that varies as $\\text{sin}\\,\\theta$, producing $v = V_p\\text{sin}\\,\\theta$.',
+          'A loop turning in a magnetic field cuts the field at a rate that varies as $\\text{sin}\\,\\theta$, producing $v = V_p\\,\\text{sin}\\,\\theta$.',
           '$V_{pp} = 2V_p$, $V_{rms} = 0.707\\,V_p$, half-cycle average $= 0.637\\,V_p$; the full-cycle average is zero.',
           'RMS is the heating-equivalent DC value; meters and nameplates quote rms unless they say otherwise.',
-          '$T = 1/f$; frequency is in hertz; $\\omega = 2\\pi f$ in rad/s; $v = V_p\\text{sin}(\\omega t + \\phi)$.',
+          '$T = 1/f$; frequency is in hertz; $\\omega = 2\\pi f$ in rad/s; $v = V_p\\,\\text{sin}(\\omega t + \\phi)$.',
           'Phase difference is the angle between two waves of the same frequency; the one that peaks first leads.',
           'Non-sinusoidal waves are made of a fundamental plus harmonics at whole-number multiples of $f$.',
         ],
@@ -356,6 +378,14 @@
       },
       { type: 'gen', exercise: 'ac-peak-rms' },
       { type: 'gen', exercise: 'ac-instantaneous' },
+      {
+        type: 'numeric',
+        q: 'Two 1 kHz sine waves are 90° out of phase. How much earlier does the leading wave reach each peak?',
+        answer: 0.00025,
+        unit: 's',
+        calc: [{ expr: '1/1e3', label: 'Period $T = 1/f$ (s)', unit: 's' }, { expr: '90/360*Ans', label: '$\\Delta t = \\frac{\\phi}{360°}\\,T$' }],
+        explain: '$T = 1/1000 = 1$ ms, and 90° is a quarter of a cycle: $\\Delta t = \\frac{90°}{360°} \\times 1\\text{ ms} = 0.25$ ms = **250 µs**.',
+      },
     ],
   });
 })();

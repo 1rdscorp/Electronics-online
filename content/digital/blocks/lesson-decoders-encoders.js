@@ -22,8 +22,8 @@
       const yT = T.y + 20 + i * 20, yB = B.y + 20 + i * 20;
       s += line([[T.x + T.w, yT], [420, yT]]);
       s += line([[B.x + B.w, yB], [420, yB]]);
-      s += txt(428, yT + 4, 'Y' + i, '', 'var(--c-ink)', 12);
-      s += txt(428, yB + 4, 'Y' + (i + 4), '', 'var(--c-ink)', 12);
+      s += txt(428, yT + 4, 'Y' + '₀₁₂₃₄₅₆₇'[i], '', 'var(--c-ink)', 12);
+      s += txt(428, yB + 4, 'Y' + '₀₁₂₃₄₅₆₇'[i + 4], '', 'var(--c-ink)', 12);
     }
     s += txt(470, T.y + 54, 'A₂ = 0', '', 'var(--c-muted)', 11.5);
     s += txt(470, B.y + 54, 'A₂ = 1', '', 'var(--c-muted)', 11.5);
@@ -108,7 +108,7 @@
         type: 'sim',
         id: 'decoder-7seg',
         params: { view: 'dec' },
-        caption: 'Change A1, A0 and EN and follow the signals into the AND gates — only one gate sees all its inputs at 1. Switch on *Active-low* to replace the AND gates by NAND gates: now the selected output is the one that goes to 0.',
+        caption: 'Change A₁, A₀ and EN and follow the signals into the AND gates — only one gate sees all its inputs at 1. Switch on *Active-low* to replace the AND gates by NAND gates: now the selected output is the one that goes to 0.',
       },
       {
         type: 'callout',
@@ -138,6 +138,12 @@
         svg: decoderTreeSvg(),
         caption: 'A 3-to-8 decoder from two 2-to-4 decoders. A₁A₀ go to both; the most significant bit A₂ enables the lower decoder directly and the upper one through an inverter, so exactly one of the eight outputs can be active.',
       },
+      {
+        type: 'callout',
+        kind: 'tip',
+        title: 'On a circuit board: the 74HC138',
+        md: 'The usual 3-to-8 decoder chip is the 74HC138. Its outputs are active-low, and it has **three** enable inputs, two active-low and one active-high, that must all be active together. They are there for exactly this kind of combining: for a 4-to-16 decoder, connect $A_3$ to an active-low enable of the chip for outputs 0–7 and to the active-high enable of the chip for outputs 8–15, and no inverter is needed. The 74HC139 holds two separate 2-to-4 decoders; the 74HC154 is a complete 4-to-16 decoder.',
+      },
       { type: 'text', md: '## Logic functions from a decoder' },
       {
         type: 'text',
@@ -162,7 +168,7 @@
       },
       {
         type: 'text',
-        md: R`A [[Priority encoder|priority encoder]] fixes both. When several inputs are active it reports the one with the **highest priority** (here: the highest number) and ignores the rest, and it has an extra **valid** output $V$ that is 1 only when at least one input is active. Priority encoders are used for keyboards (which key is pressed?) and for interrupt controllers (which device needs the processor most urgently?).`,
+        md: R`A [[Priority encoder|priority encoder]] fixes both. When several inputs are active it reports the one with the **highest priority** (here: the highest number) and ignores the rest, and it has an extra **valid** output $V$ that is 1 only when at least one input is active. Priority encoders are used for keyboards (which key is pressed?) and for interrupt controllers (which device needs the processor most urgently?). As a chip, the 74HC148 is an 8-input priority encoder with active-low inputs and outputs and extra enable pins for cascading two of them; the 74HC147 encodes the nine keys 1–9 of a decimal keypad into a BCD digit.`,
       },
       {
         type: 'table',
@@ -250,12 +256,13 @@
           ['Outputs', 'active-low, open-collector: they sink the segment current', 'active-high: they source the segment current'],
           ['Inputs 1010–1111', 'odd-looking symbols', 'display blanked'],
           ['Extras', 'lamp test; ripple-blanking input and output to blank leading zeros', 'lamp test; blanking; a latch that holds the digit while the input changes'],
-          ['6 and 9', 'drawn without tails', 'drawn with tails'],
+          ['6 and 9', 'drawn without tails', 'drawn without tails'],
         ],
       },
       {
         type: 'text',
-        md: 'Ripple blanking chains a row of digits: a digit that shows 0 while its ripple-blanking input is active stays dark and passes the signal to the next digit, so 0042 shows as 42. Multiplexed displays, LED matrices and LCDs, with their own driver chips, are in [LED, seven-segment and LCD displays](#lesson-displays).',
+        md: 'The last row is worth knowing before you think a chip is faulty: both chips leave segment **a** dark in the 6 and segment **d** dark in the 9, so these digits appear without the “tails” that the segment table above (and the simulator) draws. The 74LS247 is a 7447 that adds the tails.\n\n' +
+          'Ripple blanking chains a row of digits: a digit that shows 0 while its ripple-blanking input is active stays dark and passes the signal to the next digit, so 0042 shows as 42. Multiplexed displays, LED matrices and LCDs, with their own driver chips, are in [LED, seven-segment and LCD displays](#lesson-displays).',
       },
       {
         type: 'keypoints',
@@ -275,6 +282,7 @@
         type: 'numeric',
         q: 'How many outputs does a decoder with 6 input lines have?',
         answer: 64,
+        placeholder: 'a whole number',
         tolerance: 0,
         calc: '2^6',
         explain: 'An n-to-2ⁿ decoder with n = 6 has 2⁶ = **64** outputs, one for each input code.',
@@ -303,6 +311,7 @@
         type: 'numeric',
         q: 'How many 2-to-4 decoders with enable inputs are needed to build a 4-to-16 decoder as a decoder tree?',
         answer: 5,
+        placeholder: 'a whole number',
         tolerance: 0,
         calc: '1+16/4',
         explain: 'One decoder for the two high address bits, whose four outputs enable four decoders for the two low bits: 1 + 4 = **5**.',
