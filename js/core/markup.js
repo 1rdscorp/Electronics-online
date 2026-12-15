@@ -54,7 +54,45 @@
     return [s.slice(i + 1), s.length];
   }
 
+  /* A run of letters is normally a name or a unit and is set upright (BW, GBW, kHz, mA). A few runs are
+   * products of one-letter quantities, which are set in italics like the letters on their own:
+   * τ = RC, V = IR, and Boolean products of the usual variable names (AB, ACD, WXYZ). Write a name that
+   * looks like one with \\text{…}. */
+  const PRODUCTS = new Set(['RC', 'LC', 'IR', 'RI', 'LI', 'CV', 'VI', 'IV', 'NI', 'jX', 'jB', 'jb', 'kT', 'hc', 'hf']);
+  const NOT_BOOLEAN = new Set(['DC', 'CE', 'BE', 'EB', 'ADC', 'DAC']);
+  const isProduct = (m) => PRODUCTS.has(m) || (/^(?:[A-E]{2,5}|[W-Z]{2,4})$/.test(m) && !NOT_BOOLEAN.has(m));
   let scriptLevel = 0; // > 0 while rendering a sub- or superscript
+  /** One delimiter after \left or \right, at s[i]: [text ('' for the invisible "."), nextIndex]. */
+  function delimiter(s, i) {
+    i = skipWs(s, i);
+    if (s[i] === '\\') {
+      const m = s.slice(i).match(/^\\([A-Za-z]+|.)/);
+      const n = m[1];
+      const ch = n === '{' || n === 'lbrace' ? '{' : n === '}' || n === 'rbrace' ? '}' : n === '|' || n === 'Vert' ? '‖' : n === 'vert' ? '|' :
+        n === 'langle' ? '⟨' : n === 'rangle' ? '⟩' : n === 'lfloor' ? '⌊' : n === 'rfloor' ? '⌋' : n === 'lceil' ? '⌈' : n === 'rceil' ? '⌉' : null;
+      return ch === null ? null : [ch, i + m[0].length];
+    }
+    if (i >= s.length) return null;
+    return [s[i] === '.' ? '' : s[i], i + 1];
+  }
+  /** s[i] is just after a \left: finds its \right. Returns {open, inner, close, next} or null. */
+  function leftRight(s, i) {
+    const a = delimiter(s, i);
+    if (!a) return null;
+    let depth = 1;
+    const re = /\\(left|right)(?![A-Za-z])/g;
+    re.lastIndex = a[1];
+    let m;
+    while ((m = re.exec(s))) {
+      depth += m[1] === 'left' ? 1 : -1;
+      if (depth === 0) {
+        const b = delimiter(s, m.index + m[0].length);
+        if (!b) return null;
+        return { open: a[0], inner: s.slice(a[1], m.index), close: b[0], next: b[1] };
+      }
+    }
+    return null;
+  }
   function fxInner(s, upright) {
     let out = '';
     let i = 0;
@@ -81,7 +119,9 @@
         } else if (name === 'sqrt') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
-          out += '<span class="fx-sqrt"><span class="fx-rad">√</span><span class="fx-sq">' + fxInner(a, upright) + '</span></span>';
+          const inner = fxInner(a, upright);
+          // a root over a stacked fraction gets a taller radical sign
+          out += '<span class="fx-sqrt' + (/fx-frac/.test(inner) && scriptLevel === 0 ? ' fx-tall' : '') + '"><span class="fx-rad">√</span><span class="fx-sq">' + inner + '</span></span>';
         } else if (name === 'overline' || name === 'bar' || name === 'not') {
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
@@ -122,8 +162,19 @@
           const [a, i2] = group(s, skipWs(s, i));
           i = i2;
           out += '\u2004(<span class="fx-fn">mod</span>\u2004' + fxInner(a, upright) + ')';
-        } else if (name === 'left' || name === 'right') {
-          // \left( \right) — just output the delimiter
+        } else if (name === 'left') {
+          // \left( … \right): delimiters that grow when what they hold is tall (a stacked fraction)
+          const pair = leftRight(s, i);
+          if (pair) {
+            const inner = fxInner(pair.inner, upright);
+            const tall = /fx-frac/.test(inner) && scriptLevel === 0 ? ' fx-tall' : '';
+            const d = (ch) => (ch ? '<span class="fx-delim">' + esc(ch) + '</span>' : '');
+            out += '<span class="fx-lr' + tall + '">' + d(pair.open) + inner + d(pair.close) + '</span>';
+            i = pair.next;
+          }
+          // no matching \right: the delimiter that follows is written as it is
+        } else if (name === 'right') {
+          // a \right with no \left before it: just the delimiter
         } else if (name in SYM) {
           out += '<span class="fx-sym">' + SYM[name] + '</span>';
         } else if (name === '\\') {
@@ -154,6 +205,7 @@
         const m = s.slice(i).match(/^[A-Za-z]+/)[0];
         i += m.length;
         if (!upright && m.length === 1) out += '<i>' + m + '</i>';
+        else if (!upright && isProduct(m)) out += Array.from(m).map((ch) => '<i>' + ch + '</i>').join('');
         else out += m;
       } else if (c === '*') {
         out += '<span class="fx-sym">·</span>';

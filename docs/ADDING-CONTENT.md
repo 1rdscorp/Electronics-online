@@ -185,8 +185,12 @@ and `\\` for a line break inside a long display formula (useful on phones).
 In a display formula, equations separated by `\quad` or `\qquad` (outside any `{...}`) sit side
 by side on wide screens and wrap onto separate lines on phones; a piece with no `=`, `\approx`,
 `\le` … in it (such as `\text{for}`) stays with the equation after it.
-Single letters are set in italic as variables; a run of letters (`IR`) is read as one upright word,
-so write products as `I \cdot R` or `I R`. Write units with `\text{ V}`. An unknown command shows in
+Single letters are set in italic as variables; a run of letters (`BW`, `GBW`, `kHz`) is read as one upright
+word. A few runs are known products of one-letter quantities and are set in italic letter by letter: `RC`,
+`LC`, `IR`, `VI`, `CV`, `LI`, `NI`, `jX`, `kT`, and Boolean products of the variable names A–E or W–Z (`AB`,
+`ACD`, `WXYZ`). Write any other product as `I \cdot R` or `I R`, and a name that looks like a product as
+`\text{AB}`. Write units with `\text{ V}`. `\left( … \right)` (also `[ ]`, `\{ \}`, `| |`, and `.` for no
+delimiter) and `\sqrt{…}` grow when they hold a stacked fraction. An unknown command shows in
 red and the smoke test reports it.
 
 ## 4. Questions (quizzes, quick checks, tests)

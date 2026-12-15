@@ -8,7 +8,7 @@
   const T = () => EL.theme();
 
   D.roundRect = function (g, x, y, w, h, r = 6) {
-    r = Math.min(r, w / 2, h / 2);
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     g.beginPath();
     g.moveTo(x + r, y);
     g.arcTo(x + w, y, x + w, y + h, r);
