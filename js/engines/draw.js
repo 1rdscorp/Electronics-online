@@ -887,6 +887,81 @@
       const size = tw <= room ? 10 : (10 * room) / tw;
       if (size >= 7) D.label(g, txt, (c0 + c1) / 2 + 6, y, { align: 'center', size, mono: true, color: '#cfd3da' });
     },
+
+    /** A small transistor (TO-92) seen from above, between the symbol's three lead ends. Drawn in the
+     * symbol's own coordinates: control lead from (0, 0), the others to (2u, ∓2u). */
+    transistor(g, u, type, o, t) {
+      const fet = type !== 'npn' && type !== 'pnp';
+      const yl = 0.95 * u, cx = 1.2 * u, r = 0.68 * u;
+      g.strokeStyle = '#9aa1ab';
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(0, 0); g.lineTo(cx, 0);
+      g.moveTo(cx + 0.1 * u, -0.3 * u); g.lineTo(2 * u, -yl); g.lineTo(2 * u, -2 * u);
+      g.moveTo(cx + 0.1 * u, 0.3 * u); g.lineTo(2 * u, yl); g.lineTo(2 * u, 2 * u);
+      g.stroke();
+      // the body: a D whose flat face looks away from the control lead
+      g.beginPath();
+      g.arc(cx, 0, r, Math.PI * 0.3, Math.PI * 1.7);
+      g.closePath();
+      if (o.on > 0.02) {
+        g.shadowColor = t.warn;
+        g.shadowBlur = 4 + 10 * Math.min(1, o.on);
+      }
+      const gr = g.createLinearGradient(cx - r, 0, cx + r, 0);
+      gr.addColorStop(0, '#17181b');
+      gr.addColorStop(0.55, '#3d4047');
+      gr.addColorStop(1, '#22242a');
+      g.fillStyle = gr;
+      g.fill();
+      g.shadowBlur = 0;
+      g.shadowColor = 'transparent';
+      outline(g, o, t.dark ? '#80858f' : '#000');
+      // markings stay upright and unmirrored however the part is turned
+      const text = (s, lx, ly, px, color) => {
+        const M = g.getTransform(), sc = Math.hypot(M.a, M.b) || 1;
+        g.save();
+        g.setTransform(sc, 0, 0, sc, M.a * lx + M.c * ly + M.e, M.b * lx + M.d * ly + M.f);
+        g.font = '600 ' + px + 'px ' + t.mono;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = color;
+        g.fillText(s, 0, 0);
+        g.restore();
+      };
+      const mark = { npn: 'NPN', pnp: 'PNP', nmos: 'N', pmos: 'P', njf: 'N', pjf: 'P' }[type] || '';
+      text(mark, cx - 0.08 * u, 0, Math.max(7, 0.4 * u), '#d6dae0');
+      const n = fet ? ['G', 'D', 'S'] : ['B', 'C', 'E'];
+      const px = Math.max(8, 0.45 * u);
+      text(n[0], 0.3 * u, -0.42 * u, px, t.muted);
+      text(n[1], 2 * u + 0.42 * u, -1.45 * u, px, t.muted);
+      text(n[2], 2 * u + 0.42 * u, 1.45 * u, px, t.muted);
+    },
+
+    /** A trimmer potentiometer along the x axis from 0 to b; its screw slot turns with the setting. */
+    pot(g, b, pos, side, o, t) {
+      leads(g, b);
+      const s = Math.max(9, Math.min(15, b * 0.3)), mx = b / 2;
+      D.roundRect(g, mx - s, -s, 2 * s, 2 * s, 3);
+      g.fillStyle = shade(g, s, '#5f9bea', '#2f6fc4', '#1c4d94');
+      g.fill();
+      outline(g, o, t.dark ? '#8fb4ea' : '#12305e');
+      g.beginPath();
+      g.arc(mx, 0, s * 0.6, 0, Math.PI * 2);
+      g.fillStyle = '#e3c064';
+      g.fill();
+      g.strokeStyle = '#7d611a';
+      g.lineWidth = 1;
+      g.stroke();
+      const a = (-0.75 + 1.5 * pos) * Math.PI * (side < 0 ? 1 : -1) + (side < 0 ? 0 : Math.PI);
+      g.beginPath();
+      g.moveTo(mx - Math.cos(a) * s * 0.5, -Math.sin(a) * s * 0.5);
+      g.lineTo(mx + Math.cos(a) * s * 0.5, Math.sin(a) * s * 0.5);
+      g.strokeStyle = '#4d3b0c';
+      g.lineWidth = 2;
+      g.lineCap = 'butt';
+      g.stroke();
+    },
   };
 
   /** Paint a real resistor body along the x axis from 0 to b (the colour-code dialog's preview).
@@ -1139,6 +1214,179 @@
     mark(g, 'source', m, r, r, o, { type: 'current', edit: R });
     labelNear(g, m, o, r + 14);
     return m;
+  };
+
+  /** Transistor: BJT, MOSFET or JFET. (x, y) is the end of the control lead (base or gate). The other
+   *  two leads end at (x + 2u, y − 2u) and (x + 2u, y + 2u), where u = o.u (default 20 px), so on a
+   *  grid of u every lead ends on a grid point.
+   *  o.type: 'npn' | 'pnp' | 'nmos' | 'pmos' | 'njf' | 'pjf' (enhancement MOSFETs, body tied to source).
+   *  The upper lead is the collector (drain); o.swap puts the emitter (source) on top, as PNP and
+   *  P-channel parts are usually drawn. o.flip mirrors the symbol left to right (control lead on the
+   *  right); o.rot turns it by quarter turns clockwise about (x, y). o.circle: false leaves the circle
+   *  out; o.label names it; o.on (0…1) tints the symbol as it conducts; o.color overrides the line colour.
+   *  For the multimeter: o.i = {c, b, e} (or {d, g, s}) amps flowing INTO each lead (an NPN in its active
+   *  region has c and b positive and e negative) and o.v = {c, b, e} lead potentials.
+   *  Returns the lead ends { b, c, e } or { g, d, s } as [x, y]. Follows the Symbols | Real setting
+   *  (a TO-92 package in real mode). */
+  D.transistor = function (g, x, y, o = {}) {
+    const t = T();
+    const u = o.u || 20;
+    const type = String(o.type || 'npn').toLowerCase();
+    const fet = type !== 'npn' && type !== 'pnp';
+    const mos = type === 'nmos' || type === 'pmos';
+    const pType = type === 'pnp' || type === 'pmos' || type === 'pjf';
+    const sx = o.flip ? -1 : 1, sy = o.swap ? -1 : 1;
+    const rot = (((o.rot | 0) % 4) + 4) % 4;
+    const cs = [1, 0, -1, 0][rot], sn = [0, 1, 0, -1][rot];
+    // local (lx, ly) → drawing coordinates: mirror, then turn about the control lead's end
+    const at = (lx, ly) => [x + cs * lx * sx - sn * ly * sy, y + sn * lx * sx + cs * ly * sy];
+    const R = real(g);
+    const col = o.color || t.wire;
+    const cx = 1.45 * u, r = 1.1 * u, yl = Math.sqrt(r * r - (2 * u - cx) * (2 * u - cx));
+    g.save();
+    g.translate(x, y);
+    g.transform(cs, sn, -sn, cs, 0, 0);
+    g.scale(sx, sy);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (R) RP.transistor(g, u, type, o, t);
+    else {
+      if (o.circle !== false) {
+        g.beginPath();
+        g.arc(cx, 0, r, 0, Math.PI * 2);
+        g.fillStyle = o.fill || (o.on > 0.02 ? (t.dark ? 'rgba(255,196,80,' : 'rgba(240,160,30,') + (0.1 + 0.25 * Math.min(1, o.on)) + ')' : t.simBg);
+        g.fill();
+        g.strokeStyle = o.color || t.muted;
+        g.lineWidth = 1.6;
+        g.stroke();
+      }
+      g.strokeStyle = col;
+      g.fillStyle = col;
+      g.lineWidth = 2.5;
+      const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]); g.stroke(); };
+      const head = (x1, y1, x2, y2, s) => {       // arrowhead with its tip at (x2, y2), pointing away from (x1, y1)
+        const a = Math.atan2(y2 - y1, x2 - x1);
+        g.beginPath();
+        g.moveTo(x2, y2);
+        g.lineTo(x2 - s * Math.cos(a - 0.42), y2 - s * Math.sin(a - 0.42));
+        g.lineTo(x2 - s * Math.cos(a + 0.42), y2 - s * Math.sin(a + 0.42));
+        g.closePath();
+        g.fill();
+      };
+      const hs = Math.max(7, 0.42 * u);
+      if (!fet) {
+        const bx = u, by = 0.3 * u;
+        line(0, 0, bx, 0);
+        g.lineWidth = 4;
+        line(bx, -0.7 * u, bx, 0.7 * u);
+        g.lineWidth = 2.5;
+        line(bx, -by, 2 * u, -yl, 2 * u, -2 * u);
+        line(bx, by, 2 * u, yl, 2 * u, 2 * u);
+        // the arrow is on the emitter: out of the base for NPN, into it for PNP
+        if (pType) head(2 * u, yl, bx + (2 * u - bx) * 0.38, by + (yl - by) * 0.38, hs);
+        else head(bx, by, bx + (2 * u - bx) * 0.86, by + (yl - by) * 0.86, hs);
+      } else if (mos) {
+        const gx = 0.8 * u, chx = 1.05 * u, yy = 0.6 * u;
+        line(0, 0, gx, 0);
+        line(gx, -0.62 * u, gx, 0.62 * u);
+        g.lineWidth = 3;
+        // the broken channel line of an enhancement device
+        line(chx, -yy - 0.2 * u, chx, -yy + 0.2 * u);
+        line(chx, -0.2 * u, chx, 0.2 * u);
+        line(chx, yy - 0.2 * u, chx, yy + 0.2 * u);
+        g.lineWidth = 2.5;
+        line(chx, -yy, 2 * u, -yy, 2 * u, -2 * u);
+        line(chx, yy, 2 * u, yy, 2 * u, 2 * u);
+        line(chx, 0, 2 * u, 0, 2 * u, yy);          // body tied to the source
+        // arrow on the body lead: towards the channel for N, away from it for P
+        if (pType) head(chx, 0, chx + 0.55 * u, 0, hs);
+        else head(2 * u, 0, chx + 0.08 * u, 0, hs);
+      } else {
+        const chx = u, yy = 0.5 * u;
+        line(0, 0, chx, 0);
+        g.lineWidth = 4;
+        line(chx, -0.72 * u, chx, 0.72 * u);
+        g.lineWidth = 2.5;
+        line(chx, -yy, 2 * u, -yy, 2 * u, -2 * u);
+        line(chx, yy, 2 * u, yy, 2 * u, 2 * u);
+        // arrow on the gate: towards the channel for N, away from it for P
+        if (pType) head(chx, 0, 0.3 * u, 0, hs);
+        else head(0, 0, chx - 2.5, 0, hs);
+      }
+    }
+    g.restore();
+    const names = fet ? ['g', 'd', 's'] : ['b', 'c', 'e'];
+    const pins = { [names[0]]: at(0, 0), [names[1]]: at(2 * u, -2 * u), [names[2]]: at(2 * u, 2 * u) };
+    if (o.i || o.v) {
+      names.forEach((k) => {
+        const i = o.i && num(o.i[k]);
+        D.meterPin(g, pins[k][0], pins[k][1], { i: i === undefined ? undefined : -i, v: o.v ? o.v[k] : undefined });
+      });
+    }
+    if (o.label) {
+      // beside the body, on the side away from the control lead
+      const c0 = at(cx, 0), p = at(cx + r + 7, 0);
+      const dx = p[0] - c0[0], dy = p[1] - c0[1];
+      if (Math.abs(dx) > Math.abs(dy)) D.label(g, o.label, p[0], p[1], { align: dx > 0 ? 'left' : 'right', size: o.labelSize || 13, color: o.labelColor, bold: true });
+      else D.label(g, o.label, p[0], p[1] + (dy > 0 ? 7 : -7), { align: 'center', size: o.labelSize || 13, color: o.labelColor, bold: true });
+    }
+    return pins;
+  };
+
+  /** Potentiometer between (x1, y1) and (x2, y2) with a wiper on one side. o.pos (0…1) is where the
+   *  wiper sits, measured from the first terminal; o.side (+1 or −1) picks the side of the wiper lead,
+   *  which ends o.reach px (default 20) from the middle of the part: returned as `wiper` [x, y].
+   *  o.ohms is the end-to-end resistance, o.label / o.value as for a resistor. For the multimeter the
+   *  two halves are separate resistors: o.a = {v, i} for first terminal → wiper, o.b = {v, i} for
+   *  wiper → second terminal (volts across, first end minus second; amps flowing that way). */
+  D.pot = function (g, x1, y1, x2, y2, o = {}) {
+    const t = T();
+    const R = real(g);
+    const pos = Math.max(0, Math.min(1, o.pos == null ? 0.5 : +o.pos));
+    const side = o.side === 1 ? 1 : -1;
+    const reach = o.reach || 20;
+    let tipLocal = 0, len = 0;
+    const m = between(g, x1, y1, x2, y2, o.len || 56, (b) => {
+      len = b;
+      tipLocal = b * (0.1 + 0.8 * pos);
+      if (R) return RP.pot(g, b, pos, side, o, t);
+      g.strokeStyle = o.color || t.wire;
+      g.lineWidth = o.width || 2.5;
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(0, 0);
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        g.lineTo(((i + 0.25) * b) / n, i % 2 ? 8 : -8);
+        g.lineTo(((i + 0.75) * b) / n, i % 2 ? -8 : 8);
+      }
+      g.lineTo(b, 0);
+      g.stroke();
+    }, o);
+    const ux = Math.cos(m.ang), uy = Math.sin(m.ang), nx = -uy * side, ny = ux * side;
+    const L = Math.hypot(x2 - x1, y2 - y1), lead = (L - m.b) / 2;
+    const along = lead + tipLocal;
+    const tip = [x1 + ux * along, y1 + uy * along];                  // on the axis, under the arrow
+    const wiper = [m.mx + nx * reach, m.my + ny * reach];
+    const edge = R ? 0 : 10;
+    const from = [tip[0] + nx * (reach - 1), tip[1] + ny * (reach - 1)];
+    if (!R) {
+      strokeWire(g, [wiper, from], o);
+      D.arrow(g, from[0], from[1], tip[0] + nx * edge, tip[1] + ny * edge, { color: o.color || t.wire, width: 2.5, head: 7 });
+    } else strokeWire(g, [wiper, [m.mx + nx * 9, m.my + ny * 9]], o);
+    // for the meter: two resistors that meet under the wiper, and the wiper lead down to that point
+    const ohms = typeof o.ohms === 'number' && o.ohms >= 0 ? o.ohms : undefined;
+    const half = (xa, ya, xb, yb, part, frac) => {
+      const d = Math.hypot(xb - xa, yb - ya);
+      if (!(d > 0.5)) return;
+      mark(g, 'resistor', { mx: (xa + xb) / 2, my: (ya + yb) / 2, ang: m.ang, x1: xa, y1: ya, x2: xb, y2: yb }, d / 2, 10,
+        Object.assign({ ohms: ohms === undefined ? undefined : ohms * frac }, part || {}), { pot: true });
+    };
+    half(x1, y1, tip[0], tip[1], o.a, pos);
+    half(tip[0], tip[1], x2, y2, o.b, 1 - pos);
+    noteWire(g, [wiper, from, tip], { v: o.vw });
+    labelNear(g, m, Object.assign({}, o, { labelSide: -side }), R ? 27 : 20);
+    return Object.assign(m, { wiper, tip, len });
   };
 
   /** Op-amp (or comparator) triangle. (x, y) = middle of the left edge; o.w, o.h size it (defaults 80 × 76).

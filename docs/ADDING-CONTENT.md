@@ -426,6 +426,12 @@ Rules of thumb:
 Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, `wire`, `dot`, `flow` (moving charges along a
 path), `arrow` (`D.arrow(g, x1, y1, x2, y2, {color, width, head, dash})`: four numbers, not two points),
 `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
+`pot` (a potentiometer: `D.pot(g, x1, y1, x2, y2, {pos, side, ohms, label})`, `pos` 0…1 from the first
+terminal; returns the part with `wiper`, the end of its wiper lead),
+`transistor` (`D.transistor(g, x, y, {type, u, swap, flip, rot, label, on, i, v})`: `type` is `'npn'`, `'pnp'`,
+`'nmos'`, `'pmos'`, `'njf'` or `'pjf'`; (x, y) is the end of the base or gate lead and the other two leads end
+at (x + 2u, y ∓ 2u) with `u` 20 px unless given, collector or drain on top unless `swap`; returns the lead
+ends `{b, c, e}` or `{g, d, s}`; `i: {c, b, e}` gives the amps flowing into each lead, for the multimeter),
 `opamp` (op-amp or comparator triangle: `D.opamp(g, x, y, {w, h, flip, vcc, label, supplies})`, where (x, y) is
 the middle of the left edge; returns `{inM, inP, out, vPos, vNeg}`),
 `ground`, `lamp`, `meterSymbol`, `lcd`, `scope` (oscilloscope screen), `gate` (AND/OR/NOT/NAND/NOR/XOR/XNOR,
@@ -439,8 +445,8 @@ arrow between two bubbles, curved when `bend` is set, a self-loop when both are 
 **Symbols or real components.** The learner chooses how circuit diagrams draw their parts: schematic
 symbols (the default) or pictures of the real parts (setting `parts`: `'schematic'` or `'real'`). The choice is in
 Settings and in a *Symbols | Real* switch in the header of every sim that draws a part. `resistor`, `capacitor`,
-`inductor`, `diode` (with `led` and `zener`), `switch`, `battery`, `acSource`, `lamp`, `meterSymbol` and `opamp`
-switch by themselves, between the same terminals, with the same labels and options. Ground, current sources,
+`inductor`, `diode` (with `led` and `zener`), `switch`, `battery`, `acSource`, `lamp`, `meterSymbol`, `opamp`,
+`pot` (a trimmer) and `transistor` (a small three-legged package seen from above) switch by themselves, between the same terminals, with the same labels and options. Ground, current sources,
 gates and `led` stay as they are. Your sim needs no code for this:
 
 * The header switch appears once the sim draws one of those parts, and a paused sim redraws when it changes.
