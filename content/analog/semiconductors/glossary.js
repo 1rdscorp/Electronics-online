@@ -78,6 +78,6 @@ EL.glossary([
     def: 'The narrowing of a FET channel to (almost) nothing at its drain end when VDS reaches VGS − VT. Beyond pinch-off the drain current is nearly constant.' },
   { term: 'JFET', category: 'analog', see: 'mosfet', aliases: ['junction field-effect transistor', 'JFETs'],
     def: 'A field-effect transistor whose gate is a reverse-biased PN junction beside the channel. It conducts at VGS = 0 and is turned off by reverse gate voltage.' },
-  { term: 'Electrostatic discharge', category: 'analog', see: 'mosfet', aliases: ['ESD', 'static discharge'],
+  { term: 'Electrostatic discharge', category: 'analog', see: 'electrical-safety', aliases: ['ESD', 'static discharge'],
     def: 'A sudden flow of static charge, for example from a person to a component. It can puncture the thin gate oxide of MOSFETs and CMOS chips, so they are handled with grounding straps and antistatic packaging.' },
 ]);

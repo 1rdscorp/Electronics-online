@@ -11,8 +11,6 @@
       def: 'A gate output in the HIGH state pushing current out into the load, which returns it to ground. The data-sheet limit is I_OH.' },
     { term: 'Unit load', see: 'ttl-logic', aliases: ['unit loads'],
       def: 'A unit for input and output currents: one standard TTL input, 40 µA HIGH and 1.6 mA LOW. A 74LS input is 0.5 UL HIGH and 0.25 UL LOW; dividing an output’s current ratings by those of the inputs gives its fan-out.' },
-    { term: 'Speed–power product', see: 'ttl-logic', aliases: ['speed-power product', 'speed power product', 'SPP'],
-      def: 'Propagation delay multiplied by power per gate, in picojoules — another name for the power–delay product. It measures the energy of one switching event; families with a smaller product give more speed for the same power.' },
     { term: 'Emitter-coupled logic', see: 'ttl-logic', aliases: ['ECL', 'emitter coupled logic', 'current-mode logic', 'ECL 10K', 'ECL 100K'],
       def: 'A very fast bipolar logic family built from differential pairs whose transistors never saturate. It runs on a negative supply with a logic swing of under a volt, gives complementary (OR and NOR) outputs, and uses a lot of power.' },
     { term: 'BiCMOS', aliases: ['BiCMOS logic', 'Bi-CMOS'], see: 'ttl-logic',

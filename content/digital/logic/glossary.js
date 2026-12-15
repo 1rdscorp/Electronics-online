@@ -87,7 +87,7 @@
       def: 'A small memory that stores the output column of a truth table; the inputs act as the address. A k-input LUT can implement any function of k inputs, which is how FPGAs build logic.' },
     { term: 'Propagation delay', see: 'cmos-logic', aliases: ['propagation delays', 'gate delay', 't_pd', 'tpd'],
       def: 'The time from an input change of a gate (at 50 % of its swing) to the resulting output change (at 50 %). Quoted as t_PLH for a rising output and t_PHL for a falling one; it grows with the load capacitance the gate drives.' },
-    { term: 'Fan-out', see: 'cmos-logic', aliases: ['fanout'],
+    { term: 'Fan-out', see: 'ttl-logic', aliases: ['fanout'],
       def: 'The number of gate inputs driven by one output. In CMOS each extra load adds capacitance, so higher fan-out means a slower output transition.' },
   ];
 

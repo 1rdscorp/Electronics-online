@@ -12,7 +12,7 @@ EL.glossary([
     def: 'The reverse of a decoder: a circuit with 2ⁿ input lines and n outputs that outputs the binary number of the input line that is active.' },
   { term: 'Priority encoder', category: 'digital', see: 'decoders-encoders', aliases: ['priority encoders'],
     def: 'An encoder that accepts several active inputs at once and outputs the number of the one with the highest priority. A valid output shows whether any input is active at all.' },
-  { term: 'Seven-segment display', category: 'digital', see: 'decoders-encoders', aliases: ['7-segment display', 'seven segment display'],
+  { term: 'Seven-segment display', category: 'digital', see: 'displays', aliases: ['7-segment display', 'seven segment display'],
     def: 'A display that shows a digit with seven bar-shaped LEDs named a to g. A BCD-to-seven-segment decoder converts a 4-bit digit into the seven segment signals.' },
   { term: 'Half adder', category: 'digital', see: 'adders', aliases: ['half adders'],
     def: 'A circuit that adds two bits and produces a sum bit (A ⊕ B) and a carry bit (A · B). It has no carry input.' },

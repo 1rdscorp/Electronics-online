@@ -21,7 +21,7 @@ EL.glossary([
     def: 'A deliberately weak link that melts and opens the circuit when the current is too high for too long, protecting the wiring and the source from overheating. Fast-acting types open quickly on any overload; time-delay (slow-blow) types ride through brief surges.' },
   { term: 'Circuit breaker', category: 'analog', see: 'conductors-and-insulators', aliases: ['circuit breakers', 'breaker', 'MCB'],
     def: 'A resettable switch that opens automatically on overcurrent: a bimetal strip trips it on a slow overload and an electromagnet trips it at once on a short circuit. It does the job of a fuse without needing replacement.' },
-  { term: 'Residual-current device', category: 'analog', see: 'conductors-and-insulators', aliases: ['RCD', 'GFCI', 'ground-fault circuit interrupter', 'RCCB'],
+  { term: 'Residual-current device', category: 'analog', see: 'electrical-safety', aliases: ['RCD', 'GFCI', 'ground-fault circuit interrupter', 'RCCB'],
     def: 'A safety device that compares the current in the live and neutral wires and disconnects the supply in a fraction of a second if they differ by more than a few tens of milliamperes — the sign that current is leaking to earth, perhaps through a person. Fuses cannot do this.' },
 
   /* batteries-and-sources */

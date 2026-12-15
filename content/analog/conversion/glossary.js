@@ -40,7 +40,7 @@
       def: 'Holding each output value constant until the next one arrives, which is what a plain DAC does. The result is a staircase that a reconstruction filter smooths.' },
     { term: 'Reconstruction filter', see: 'dac', aliases: ['smoothing filter', 'reconstruction filters', 'anti-imaging filter'],
       def: 'A low-pass filter after a DAC that removes the sharp steps of the staircase (energy near the sample rate and above), leaving the smooth signal that the samples describe.' },
-    { term: 'Duty cycle', see: 'dac', aliases: ['duty ratio', 'duty factor'],
+    { term: 'Duty cycle', see: 'multivibrators-555', aliases: ['duty ratio', 'duty factor'],
       def: 'The fraction of each period that a pulse wave spends high, $D = t_{on}/T$, often as a percentage. The average of a 0-to-$V$ pulse wave is $D\\cdot V$.' },
     { term: 'Pulse-width modulation', see: 'dac', aliases: ['PWM', 'pulse width modulation', 'PWM DAC'],
       def: 'Sending a value as the duty cycle of a fixed-frequency pulse wave. After a low-pass filter (or the slow response of a motor, heater or eye) only the average $D\\cdot V$ remains.' },

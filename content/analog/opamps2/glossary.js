@@ -35,11 +35,11 @@
       def: 'Two comparators set to a lower and an upper limit, with their outputs combined, so that one output tells whether the input lies inside or outside the window between the limits.' },
     { term: 'Output limiting', see: 'comparators', aliases: ['output bounding', 'bounded output', 'bounded comparator', 'Zener limiting'],
       def: 'Clamping a comparator’s output to levels smaller than its saturation voltages, usually with Zener diodes, so that it can drive logic or another stage safely. Two back-to-back Zeners give about $\\pm(V_Z + 0.7)$ V.' },
-    { term: 'Open-collector output', see: 'comparators', aliases: ['open collector', 'open-collector', 'open-drain output', 'open drain', 'open-drain'],
+    { term: 'Open-collector output', see: 'gate-outputs-interfacing', aliases: ['open collector', 'open-collector', 'open-drain output', 'open drain', 'open-drain'],
       def: 'An output that is just a transistor able to pull the line to ground or let go. It needs a pull-up resistor to make a high level, which can go to any convenient supply, and several such outputs can share one line.' },
     { term: 'Pull-up resistor', see: 'comparators', aliases: ['pull-up resistors', 'pull-up', 'pullup', 'pullup resistor'],
       def: 'A resistor from a signal line to a positive supply that makes the line high when nothing pulls it low. Open-collector and open-drain outputs need one.' },
-    { term: 'Wired-AND', see: 'comparators', aliases: ['wired AND', 'wire-AND'],
+    { term: 'Wired-AND', see: 'gate-outputs-interfacing', aliases: ['wired AND', 'wire-AND'],
       def: 'Several open-collector or open-drain outputs joined on one line with a single pull-up. The line is high only when every output lets go; any one of them can pull it low.' },
 
     // integrators and differentiators
