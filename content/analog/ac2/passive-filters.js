@@ -49,6 +49,33 @@
     { title: 'Band-stop (notch)', series: ['R'], shunt: ['L', 'C'], note: 'LC shorts the output at f₀' },
   ];
 
+  /* T, π and L attenuator pads between a source and a load (drawn once, theme colours). */
+  function padsSvg() {
+    const term = (x, y) => S.circle(x, y, 3.4, S.c.wire, 1.6, 'var(--c-sim-bg)');
+    const yT = 52, yB = 140;
+    const lab = (x, y, a, b, anchor) => S.t(x, y, S.sub(a, b), S.c.ink, anchor || 'middle', 13);
+    let b = '';
+    // (a) T pad
+    b += term(20, yT) + term(20, yB) + term(200, yT) + term(200, yB);
+    b += S.res(24, yT, 104, yT) + S.res(116, yT, 196, yT) + S.line(104, yT, 116, yT) + S.dot(110, yT) + S.res(110, yT, 110, yB) + S.line(24, yB, 196, yB) + S.dot(110, yB);
+    b += lab(64, yT - 16, 'R', '1') + lab(156, yT - 16, 'R', '1') + lab(124, 100, 'R', '2', 'start');
+    b += S.t(110, 178, '(a) T pad', S.c.muted, 'middle', 12.5, 500);
+    // (b) π pad
+    b += term(240, yT) + term(240, yB) + term(420, yT) + term(420, yB);
+    b += S.line(244, yT, 270, yT) + S.res(270, yT, 390, yT) + S.line(390, yT, 416, yT) + S.dot(270, yT) + S.dot(390, yT);
+    b += S.res(270, yT, 270, yB) + S.res(390, yT, 390, yB) + S.line(244, yB, 416, yB) + S.dot(270, yB) + S.dot(390, yB);
+    b += lab(330, yT - 16, 'R', 's') + lab(284, 100, 'R', 'p', 'start') + lab(376, 100, 'R', 'p', 'end');
+    b += S.t(330, 178, '(b) π pad', S.c.muted, 'middle', 12.5, 500);
+    // (c) L pad
+    b += term(460, yT) + term(460, yB) + term(640, yT) + term(640, yB);
+    b += S.res(464, yT, 570, yT) + S.line(570, yT, 636, yT) + S.dot(596, yT) + S.res(596, yT, 596, yB) + S.line(464, yB, 636, yB) + S.dot(596, yB);
+    b += lab(517, yT - 16, 'R', 's') + lab(610, 100, 'R', 'p', 'start');
+    b += S.t(550, 178, '(c) L pad', S.c.muted, 'middle', 12.5, 500);
+    [20, 240, 460].forEach((x) => (b += S.t(x + 2, 32, 'in', S.c.muted, 'start', 11.5, 500)));
+    [200, 420, 640].forEach((x) => (b += S.t(x - 2, 32, 'out', S.c.muted, 'end', 11.5, 500)));
+    return S.svg(660, 190, 'Three resistive attenuator pads. (a) A T pad: two equal series resistors R1 with a shunt resistor R2 from their junction to the common line. (b) A pi pad: a series resistor Rs with equal shunt resistors Rp at each end. (c) An L pad: one series resistor Rs and one shunt resistor Rp across the output', b);
+  }
+
   EL.lesson({
     id: 'passive-filters',
     subcategory: 'ac-circuits',
@@ -66,6 +93,7 @@
     references: [
       { book: 'grob', where: 'Chapter 26, Filters: 26-4 coupling capacitors, 26-5 bypass capacitors, 26-7 low-pass filters, 26-8 high-pass filters, 26-10 decibels and frequency response curves, 26-11 resonant filters, 26-12 interference filters' },
       { book: 'floyd', where: 'Chapter 10, section 10-8 (the RC circuit as a filter); Chapter 12, section 12-8 (RL applications); Chapter 13, sections 13-4 and 13-7 (resonant filters, with the decibel)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.31 Lecture on Decibels; 2.32 Input and Output Impedance; 2.33 Two-Port Networks and Filters, including 2.33.1 Filters and 2.33.2 Attenuators)' },
     ],
     tags: ['filter', 'decibel', 'cutoff frequency', 'bode plot', 'roll-off', 'band-pass', 'notch'],
     blocks: [
@@ -258,6 +286,51 @@
         title: 'Keep the cutoff a decade away',
         md: 'A first-order filter is gentle: at its cutoff it already costs 3 dB and 45° of phase. If a signal band must pass cleanly, place $f_c$ about ten times beyond the edge of the band; if something must be removed, remember that one section only attenuates it by 20 dB per decade.',
       },
+      { type: 'text', md: '## Input and output impedance, and attenuators' },
+      {
+        type: 'text',
+        md:
+          'Every stage in a signal chain has an **[[input impedance]]** — what the previous stage sees when it looks in — and an **[[output impedance]]** — the [Thévenin](#lesson-thevenin-norton) resistance in series with the stage’s own signal. Joining two stages makes a voltage divider: only part of the open-circuit signal arrives.\n\n' +
+          'For **voltage** signals (audio, sensors, logic) the rule is *low out, high in*: make the input impedance at least ten times the output impedance driving it, and less than 1 dB is lost. This is called **bridging**. For **power** transfer, and for fast signals on cables (50 Ω in radio and test gear, 75 Ω for video), the impedances are **matched** instead — equal — which delivers the most power and stops reflections, at the cost of half the voltage. A function generator with a 50 Ω output is a classic trap: its display usually assumes a 50 Ω load, so on a high-impedance scope input it shows twice the amplitude you set.',
+      },
+      {
+        type: 'formula',
+        tex: 'V_{in} = V_S\\,\\frac{Z_{in}}{Z_{out} + Z_{in}}',
+        where: [
+          ['V_S', 'open-circuit signal of the driving stage'],
+          ['Z_{out}', 'output impedance of the driving stage'],
+          ['Z_{in}', 'input impedance of the stage it drives'],
+          ['V_{in}', 'the signal that actually arrives'],
+        ],
+      },
+      {
+        type: 'text',
+        md:
+          'Sometimes a signal must be made *smaller* by an exact amount: to protect an input, to set levels in a mixer, to quieten a tweeter. An **[[attenuator]]** (a *pad*) is a resistor network that does it. The simplest is a divider, the **L pad**. Used in a matched system it can be designed to look like the right impedance from one side only. The symmetrical **T** and **π pads** give the wanted loss *and* keep both the input and the output impedance equal to the system impedance $Z_0$, so they can be dropped into a 50 Ω or 600 Ω line without upsetting anything. With $K$ the voltage ratio ($K = 10^{\\text{dB}/20}$):',
+      },
+      { type: 'figure', svg: padsSvg(), caption: 'Attenuator pads. The T and π pads are symmetrical and match $Z_0$ at both ends; the L pad matches at its input only.' },
+      {
+        type: 'formula',
+        tex: '\\text{T:}\\ R_1 = Z_0\\frac{K-1}{K+1},\\ R_2 = \\frac{2Z_0K}{K^2-1} \\qquad \\pi\\text{:}\\ R_p = Z_0\\frac{K+1}{K-1},\\ R_s = Z_0\\frac{K^2-1}{2K} \\qquad \\text{L:}\\ R_s = Z_0\\frac{K-1}{K},\\ R_p = \\frac{Z_0}{K-1}',
+        where: [
+          ['K', 'voltage ratio, input to output: $10^{\\text{loss in dB}/20}$'],
+          ['Z_0', 'system impedance (source and load)'],
+          ['R_1, R_2', 'T pad: each series arm, and the shunt arm'],
+          ['R_s, R_p', 'π and L pads: series and shunt resistors'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'A 10 dB pad for 50 Ω test gear',
+        problem: 'Design a 10 dB π pad for a 50 Ω system, then check that it presents 50 Ω when the far end is terminated in 50 Ω.',
+        steps: [
+          '$K = 10^{10/20} = 3.162$.',
+          'Shunt arms: $R_p = 50 \\times (3.162 + 1)/(3.162 - 1) = 96.2\\ \\Omega$. Series arm: $R_s = 50 \\times (3.162^2 - 1)/(2 \\times 3.162) = 71.2\\ \\Omega$.',
+          'Check: $96.2 \\parallel 50 = 32.9\\ \\Omega$; add 71.2 to get 104.1 Ω; $96.2 \\parallel 104.1 = 50.0\\ \\Omega$. And the output is $32.9/104.1 = 0.316$ of the input: exactly −10 dB.',
+        ],
+        answer: '$R_p$ = 96.2 Ω (two of them) and $R_s$ = 71.2 Ω; in practice 100 Ω and 68 Ω come within a fraction of a dB.',
+      },
+      { type: 'check', question: { type: 'numeric', q: 'A sensor with an output impedance of 2 kΩ drives an amplifier whose input impedance is 20 kΩ. What is the change in level, in dB, compared with the sensor’s open-circuit signal? (A loss is negative.)', answer: -0.8279, unit: 'dB', tolerance: 0.02, calc: '20*log(20e3/(2e3+20e3))', hint: 'Use the divider $Z_{in}/(Z_{out} + Z_{in})$, then $20\\log$.', explain: '$20\\log(20/22) = -0.83$ dB: the ten-to-one bridging rule keeps the loss under 1 dB.' } },
       {
         type: 'callout',
         kind: 'book',
@@ -309,6 +382,7 @@
       { type: 'numeric', q: 'Express 100 mW in dBm.', answer: 20, unit: 'dBm', tolerance: 0.01, calc: '10*log(100e-3/1e-3)', explain: '$10\\log_{10}(100\\text{ mW}/1\\text{ mW}) = 10\\log_{10}(100) = 20$ dBm.' },
       { type: 'gen', exercise: 'db-voltage-ratio' },
       { type: 'gen', exercise: 'rc-filter-output' },
+      { type: 'numeric', q: 'An 8 Ω tweeter is 6 dB too loud for its woofer. An L pad will cut it while the amplifier still sees 8 Ω. With $K = 10^{6/20} = 1.995$, what series resistor is needed?', answer: 3.991, unit: 'Ω', tolerance: 0.02, calc: [{ expr: '10^(6/20)', label: 'K' }, { expr: '8*(Ans-1)/Ans', label: '$R_s$' }], explain: '$R_s = Z(K-1)/K = 8 \\times 0.995/1.995 = 3.99\\ \\Omega$, with $R_p = Z/(K-1) = 8.04\\ \\Omega$ across the tweeter. The pair looks like 8 Ω to the amplifier and gives the tweeter half the voltage.' },
     ],
   });
 })();

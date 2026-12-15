@@ -64,6 +64,7 @@
     references: [
       { book: 'grob', where: 'Chapter 15, Alternating Voltage and Current (sections 15-1 to 15-14)' },
       { book: 'floyd', where: 'Chapter 8, Introduction to Alternating Current and Voltage (sections 8-1 to 8-4 and 8-8)' },
+      { book: 'scherz', where: 'Chapter 2, Theory (2.20 AC Circuits, 2.20.1 to 2.20.8; 2.21 AC and Resistors, RMS Voltage, and Current; 2.22 Mains Power)' },
     ],
     tags: ['ac', 'sine wave', 'rms', 'frequency', 'period', 'phase', 'harmonics'],
     blocks: [
@@ -259,7 +260,7 @@
         type: 'text',
         md:
           'Electronics is full of other repeating shapes: **square waves** (clocks, switching circuits), **rectangular pulses**, **triangle** waves and **sawtooth** ramps (timebases and sweeps). They still have a period, frequency and peak-to-peak value, but the 0.707 and 0.637 factors apply only to sines.\n\n' +
-          'Any repeating wave can be built by adding sine waves: a **fundamental** at the wave’s own frequency plus [[harmonic|harmonics]] at whole-number multiples of it. A square wave contains only the odd harmonics (3f, 5f, 7f, …), each smaller than the last. The sharper the corners, the more high harmonics are needed — which is why fast digital edges can cause radio interference.',
+          'Any repeating wave can be built by adding sine waves: a **fundamental** at the wave’s own frequency plus [[harmonic|harmonics]] at whole-number multiples of it. A square wave contains only the odd harmonics (3f, 5f, 7f, …), each smaller than the last. The sharper the corners, the more high harmonics are needed — which is why fast digital edges can cause radio interference. [Harmonics and Fourier series](#lesson-fourier-harmonics) shows how big each harmonic is, how they add up to the wave, and what filters and rectifiers do to them.',
       },
       { type: 'figure', svg: harmonicsSvg(), caption: 'Adding just the 3rd and 5th harmonics to a sine wave already starts to square it off.' },
       { type: 'text', md: '## The mains' },

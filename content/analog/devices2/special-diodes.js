@@ -98,6 +98,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 16, section 16-6 Special-Purpose Diodes (Zener, varactor, LED, photodiode) and section 16-5 Power Supplies (line and load regulation)' },
       { book: 'grob', where: 'Chapter 27, section 27-7 Special Diodes (Zener diodes and LEDs)' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.2 Diodes, including 4.2.6 Zener diodes and 4.2.8 varactor diodes; 4.5 Transient Voltage Suppressors); Chapter 5, Optoelectronics (5.3 light-emitting diodes, 5.5 photodiodes, 5.9 optoisolators)' },
     ],
     tags: ['Zener', 'LED', 'photodiode', 'optocoupler', 'Schottky', 'varactor', 'TVS', 'regulator'],
     blocks: [
@@ -181,7 +182,8 @@
       { type: 'text', md:
         '## Light in: photodiodes and optocouplers\n\n' +
         'Run the LED idea backwards. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fibre receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.\n\n' +
-        'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a mains-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.' },
+        'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a mains-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.\n\n' +
+        '[Optoelectronics](#lesson-optoelectronics) takes light further: photon energies and LED colours, photoresistors and phototransistors, solar cells, the current transfer ratio of optocouplers, and optical fibre.' },
       { type: 'figure', svg: optoSvg(), caption: 'An optocoupler. The input current lights the LED; the light turns on the phototransistor. The output current is a fraction of the input current (the *current transfer ratio*, often 50–200 %), but nothing conducts across the barrier.' },
 
       { type: 'text', md:

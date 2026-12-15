@@ -98,6 +98,8 @@
       { book: 'floyd', where: 'Chapter 21, sections 21-1 Temperature Measurement, 21-2 Strain, Pressure and Motion Measurement, 21-3 Signal Conditioning, 21-6 Power Control' },
       { book: 'grob', where: 'Chapter 2, section 2-1 (thermistors among resistor types); Chapter 13, section 13-9 The Hall Effect' },
       { book: 'terrell', where: 'Chapter 8 (the converter that ends the chain)' },
+      { book: 'scherz', where: 'Chapter 6, Sensors (6.2 Temperature: 6.2.1 thermistors, 6.2.2 thermocouples, 6.2.3 RTDs, 6.2.4 analog output thermometer ICs, 6.2.5 digital thermometer ICs)' },
+      { book: 'kleitz', where: 'Chapter 15, Interfacing to the Analog World (15-12 Transducers and Signal Conditioning)' },
     ],
     tags: ['sensor', 'transducer', 'thermocouple', 'RTD', 'thermistor', 'strain gauge', 'bridge', 'LVDT', 'encoder', 'Hall effect', 'photodiode', '4–20 mA'],
     blocks: [
@@ -135,6 +137,21 @@
         'A thermocouple bead is bare metal, and its wires lead straight back to your instrument. Taped to a mains-powered heater, a power transistor\'s tab or a motor winding, it can bring **mains voltage to the meter and to you**. Use insulated or grounded-sheath probes, an instrument with isolated inputs rated for the job, and never attach or move a sensor on a circuit that is powered.' },
       { type: 'check', question: { type: 'numeric', q: 'Using $R_T \\approx R_0(1 + \\alpha T)$ with α = 0.00385 /°C, what is the resistance of a Pt100 at 80 °C?', answer: 130.8, unit: 'Ω', tolerance: 0.01, calc: '100*(1+3.85e-3*80)',
         explain: '$100 \\times (1 + 0.00385 \\times 80) = 100 \\times 1.308 = 130.8$ Ω. (The full platinum equation gives 130.9 Ω.)' } },
+
+      { type: 'text', md:
+        '### IC temperature sensors and fitting the signal to the converter\n\n' +
+        'IC sensors come in three flavours. **Voltage-output** parts give a fixed number of millivolts per degree — commonly 10 mV/°C, and often with an offset (for example 500 mV at 0 °C) so that a single-supply part can still report temperatures below zero. **Current-output** parts (1 µA/K) suit long wires, because a current is not changed by the cable’s resistance. **Digital** parts contain their own converter and send the temperature over a serial bus (1-Wire, I²C or SPI), typically to ±0.5 °C, and several can share one pair of wires. Whatever the type, the chip measures *its own* temperature: glue or clamp it to what you care about, and keep its supply current low so it does not warm itself.\n\n' +
+        'An analogue sensor still has to be matched to the [[analog-to-digital converter|ADC]] that reads it. Two choices make life easy. Pick the converter’s reference so that **one step is a round number of degrees**: with a 10 mV/°C sensor and an 8-bit converter, a 2.56 V full scale gives exactly 10 mV, or 1 °C, per count. Or **amplify and shift** the signal so the range you care about fills the converter’s input: an op-amp stage that subtracts the voltage at the bottom of the range and multiplies the rest spreads, say, 20–40 °C across all the counts instead of a small corner of them. That is signal conditioning in its simplest form.' },
+      { type: 'formula', tex: 'T = \\frac{V_{out} - V_0}{S} \\qquad \\text{resolution} = \\frac{V_{ref}}{2^n \\, S}', caption: 'Reading a linear voltage-output sensor, and the temperature step that one ADC count represents.',
+        where: [['V_{out}', 'sensor output voltage'], ['V_0', 'output at 0 °C (0 V for a plain 10 mV/°C part, 0.5 V for an offset part)'], ['S', 'sensitivity, V/°C (0.01 V/°C for 10 mV/°C)'], ['V_{ref}', 'ADC full-scale (reference) voltage'], ['n', 'number of ADC bits']] },
+      { type: 'example', title: 'An offset sensor on a 10-bit converter',
+        problem: 'A temperature sensor gives 500 mV at 0 °C and 10 mV/°C. It is read by a 10-bit ADC whose full scale is 3.3 V. The ADC reads 223. What is the temperature, and how big is one count in degrees?',
+        steps: [
+          'Voltage: $223 \\times 3.3/1024 = 0.719$ V.',
+          'Temperature: $(0.719 - 0.500)/0.010 = 21.9$ °C.',
+          'One count is $3.3/1024 = 3.22$ mV, which is $0.32$ °C. A 2.048 V reference would make it 0.2 °C, at the cost of a lower top temperature ($(2.048 - 0.5)/0.01 = 155$ °C, still beyond the sensor’s range).',
+        ],
+        answer: '**About 21.9 °C**, in steps of 0.32 °C.' },
 
       { type: 'text', md:
         '## Strain, force and pressure\n\n' +
@@ -198,6 +215,10 @@
       { type: 'callout', kind: 'safety', title: 'Mains power control', md:
         'Triac and SCR circuits run at mains potential, and so may the heat sink, the gate drive and the sensor wiring. Build and test them only with proper isolation (optocouplers between the controller and the power side), enclosures and fuses, and work on them unplugged. A sensor that touches a mains-powered load must be insulated for that voltage.' },
 
+      { type: 'text', md:
+        '## More sensors\n\n' +
+        'Sensors for motion, distance, touch and presence — ultrasonic rangers, capacitive pads, PIR detectors, MEMS accelerometers and gyroscopes — and for pressure, humidity, gas and smoke, together with how to **calibrate** any sensor for offset and gain, are in [Sensors for motion, distance and the environment](#lesson-more-sensors).' },
+
       { type: 'keypoints', items: [
         'Sensors give small, awkward signals; signal conditioning (bridge, amplifier, filter, linearization) turns them into volts an ADC can use.',
         'Thermocouples measure a hot-minus-cold junction difference and need cold-junction compensation; RTDs are accurate and near-linear (+0.385 Ω/°C for a Pt100); NTC thermistors are sensitive but non-linear; IC sensors are linear but limited to about 150 °C.',
@@ -223,6 +244,8 @@
         explain: '$V = I_p \\times R_f = 3\\text{ µA} \\times 470\\text{ kΩ} = 1.41$ V. (Its sign depends on which way round the diode is connected.)' },
       { type: 'mcq', q: 'What is the main advantage of zero-voltage switching for a heater controlled by a triac?', choices: ['The triac switches only at zero crossings, so there are no sudden current steps and almost no interference', 'It allows finer control within each half-cycle', 'It removes the need for a sensor', 'It converts AC to DC'], answer: 0,
         explain: 'Burst firing switches whole half-cycles at the zero crossing. A heater\'s slow thermal response averages the bursts, and the interference that phase control creates is avoided.' },
+      { type: 'numeric', q: 'A temperature sensor IC gives 500 mV at 0 °C and 10 mV/°C. Its output reads 0.82 V. What is the temperature?', answer: 32, unit: '°C', tolerance: 0.01, calc: '(0.82-0.5)/0.01',
+        explain: '$T = (V_{out} - V_0)/S = (0.82 - 0.50)/0.010 = 32$ °C.' },
     ],
   });
 })();
