@@ -2,7 +2,8 @@
  *
  *   EL.highlight(code, lang, { mark: [3, 4] })  ->  safe HTML for the inside of <pre><code>
  *
- * Languages: vhdl, verilog (also v, sv, systemverilog), asm, js (also javascript, json).
+ * Languages: vhdl, verilog (also v, sv, systemverilog), asm, js (also javascript, json), c (also cpp,
+ * arduino).
  * Anything else is escaped and returned unchanged. Every piece of text is escaped, so a listing
  * can never inject markup. `mark` (1-based line numbers) highlights whole lines.
  */
@@ -165,12 +166,32 @@
     ], (cls, text) => (cls === 'id' && JS_KW.has(text) ? 'kw' : cls));
   }
 
-  const LANGS = { vhdl, vhd: vhdl, verilog, v: verilog, sv: verilog, systemverilog: verilog, asm, assembly: asm, js, javascript: js, json: js };
+  const C_KW = words(`auto break case const continue default do else enum extern for goto if inline register
+    return sizeof static struct switch typedef union volatile while true false NULL HIGH LOW INPUT OUTPUT
+    INPUT_PULLUP`);
+  const C_TYPE = words(`void char short int long float double signed unsigned bool byte word boolean size_t
+    int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t String`);
+  /** C as microcontroller programs use it (also Arduino sketches). */
+  function c(src) {
+    return scan(src, [
+      [/\/\/[^\n]*/y, 'com'],
+      [/\/\*[\s\S]*?(\*\/|$)/y, 'com'],
+      [/#[ \t]*[A-Za-z_]+/y, 'dir'],
+      [/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/y, 'str'],
+      [/0[xX][0-9A-Fa-f]+[uUlL]*|0[bB][01]+|\d+(\.\d+)?([eE][-+]?\d+)?[uUlLfF]*/y, 'num'],
+      [/[A-Za-z_]\w*/y, 'id'],
+      [/[-+*\/%&|^~!?:=<>(){}\[\],;.]/y, 'op'],
+      [/\s+/y, null],
+    ], (cls, text) => (cls !== 'id' ? cls : C_KW.has(text) ? 'kw' : C_TYPE.has(text) ? 'type' : cls));
+  }
+
+  const LANGS = { vhdl, vhd: vhdl, verilog, v: verilog, sv: verilog, systemverilog: verilog, asm, assembly: asm, js, javascript: js, json: js,
+    c, cpp: c, arduino: c, ino: c };
 
   EL.codeLangName = function (lang) {
     const k = String(lang || '').toLowerCase();
     return { vhdl: 'VHDL', vhd: 'VHDL', verilog: 'Verilog', v: 'Verilog', sv: 'SystemVerilog', systemverilog: 'SystemVerilog',
-      asm: 'Assembly', assembly: 'Assembly', js: 'JavaScript', javascript: 'JavaScript', json: 'JSON', rtl: 'RTL', tcl: 'Tcl', sdc: 'SDC (Tcl)', xdc: 'XDC (Tcl)' }[k] || (k ? k.toUpperCase() : 'Code');
+      asm: 'Assembly', assembly: 'Assembly', js: 'JavaScript', javascript: 'JavaScript', json: 'JSON', c: 'C', cpp: 'C++', arduino: 'Arduino (C++)', ino: 'Arduino (C++)', rtl: 'RTL', tcl: 'Tcl', sdc: 'SDC (Tcl)', xdc: 'XDC (Tcl)' }[k] || (k ? k.toUpperCase() : 'Code');
   };
 
   EL.highlight = function (code, lang, opts) {

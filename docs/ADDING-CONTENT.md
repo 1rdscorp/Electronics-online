@@ -141,8 +141,8 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 ] }
 ```
 
-* Syntax highlighting for `vhdl`, `verilog` (also `v`, `sv`), `asm` and `js`; other languages are shown
-  plain. Fenced code in markdown (```` ```vhdl ````) is highlighted the same way.
+* Syntax highlighting for `vhdl`, `verilog` (also `v`, `sv`), `asm`, `c` (also `cpp`, `arduino`) and `js`;
+  other languages are shown plain. Fenced code in markdown (```` ```vhdl ````) is highlighted the same way.
 * `mark` highlights whole lines (1-based) — use it to point at the lines the text is talking about.
 * `variants` shows one design in several languages behind tabs (put VHDL first). The learner's choice
   is remembered across the site, and every tabbed listing on the page switches with it. An optional
