@@ -24,7 +24,7 @@ EL.test({
   title: 'Magnetism and electromagnetism',
   category: 'analog',
   subcategory: 'magnetism',
-  description: 'Magnetic fields and flux, electromagnets and the B-H curve, induction, relays, motors and generators.',
+  description: 'Magnetic fields and flux, electromagnets and the B-H curve, induction, relays, motors and generators, and driving DC, stepper and servo motors.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['magnetism'], perExercise: 1 },
 });
@@ -33,7 +33,7 @@ EL.test({
   title: 'AC and reactive components',
   category: 'analog',
   subcategory: 'ac-circuits',
-  description: 'Sine waves, capacitors, inductors, reactance, phasors and impedance, resonance, filters, transformers and the oscilloscope.',
+  description: 'Sine waves, capacitors, inductors, reactance, phasors and impedance, resonance, filters and attenuators, Fourier series and harmonics, transformers and the oscilloscope.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['ac-circuits'], perExercise: 1 },
 });
@@ -42,7 +42,7 @@ EL.test({
   title: 'Semiconductor devices',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'Doping, PN junctions, diodes and rectifiers, special diodes, BJTs and their biasing, MOSFETs, JFETs and thyristors.',
+  description: 'Doping, PN junctions, diodes and rectifiers, special diodes, optoelectronics, BJTs and their biasing, MOSFETs, JFETs, thyristors, IGBTs and UJTs.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['semiconductors'], perExercise: 1 },
 });
@@ -51,7 +51,7 @@ EL.test({
   title: 'Transistor amplifiers',
   category: 'analog',
   subcategory: 'amplifiers',
-  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers, power amplifier classes and the differential pair.',
+  description: 'Common-emitter, common-collector and common-base stages, FET amplifiers, power amplifier classes, the differential pair, and audio: decibels, microphones, loudspeakers and crossovers.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['amplifiers'], perExercise: 1 },
 });
@@ -69,9 +69,18 @@ EL.test({
   title: 'Data conversion and measurement',
   category: 'analog',
   subcategory: 'conversion',
-  description: 'DAC resolution and the R-2R ladder, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors and signal conditioning.',
+  description: 'DAC resolution and accuracy, the R-2R ladder and bipolar DACs, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors, signal conditioning and calibration.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['conversion'], perExercise: 1 },
+});
+EL.test({
+  id: 'practical-test',
+  title: 'Practical electronics',
+  category: 'analog',
+  subcategory: 'practical',
+  description: 'Electrical safety and grounding, building circuits and PCB traces, bench supplies, generators and counters, protecting circuits from transients, and heat sinks and thermal design.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['practical'], perExercise: 1 },
 });
 EL.test({
   id: 'analog-final',
@@ -79,15 +88,15 @@ EL.test({
   category: 'analog',
   description: 'A long mixed exam across every analog lesson written so far.',
   count: 60, minutes: 90, pass: 70,
-  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps', 'conversion'], perExercise: 1 },
+  sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps', 'conversion', 'practical'], perExercise: 1 },
 });
 EL.test({
   id: 'numbers-logic-test',
   title: 'Numbers, gates and Boolean algebra',
   category: 'digital',
   subcategory: 'logic',
-  description: 'Binary, hex and codes, two’s complement, fixed and floating point, gates and NAND/NOR logic, Boolean algebra, Karnaugh maps, multilevel synthesis, CMOS, gate timing and programmable logic.',
-  count: 25, minutes: 30, pass: 70,
+  description: 'Binary, hex and codes, two’s complement, binary multiplication and division, error-correcting codes, fixed and floating point, gates and NAND/NOR logic, Boolean algebra, Karnaugh maps and Quine–McCluskey, multilevel synthesis, CMOS and TTL, gate outputs and interfacing, gate timing, troubleshooting and programmable logic.',
+  count: 30, minutes: 40, pass: 70,
   sources: { subcategories: ['numbers', 'logic', 'logic-families'], perExercise: 1 },
 });
 EL.test({
@@ -95,8 +104,8 @@ EL.test({
   title: 'Combinational and sequential circuits',
   category: 'digital',
   subcategory: 'sequential',
-  description: 'Multiplexers, decoders, adders, carry-lookahead adders and multipliers, comparators, latches, flip-flops, counters, shift registers and timing.',
-  count: 25, minutes: 30, pass: 70,
+  description: 'Multiplexers, decoders and displays, adders, carry-lookahead adders and multipliers, comparators, latches, flip-flops, counters and counter ICs, shift registers, timing, the 555 timer, one-shots and clocks.',
+  count: 30, minutes: 40, pass: 70,
   sources: { subcategories: ['combinational', 'sequential'], perExercise: 1 },
 });
 EL.test({
@@ -127,6 +136,15 @@ EL.test({
   sources: { subcategories: ['computer'], perExercise: 1 },
 });
 EL.test({
+  id: 'microcontrollers-test',
+  title: 'Microprocessors and microcontrollers',
+  category: 'digital',
+  subcategory: 'microcontrollers',
+  description: 'Buses and bus cycles, address decoding and memory maps, microcontroller peripherals, timers and PWM, ADC readings, UART, I²C and SPI, and driving LEDs, keypads, relays and motors from port pins.',
+  count: 15, minutes: 25, pass: 70,
+  sources: { subcategories: ['microcontrollers'], perExercise: 1 },
+});
+EL.test({
   id: 'hdl-fpga-test',
   title: 'HDL and FPGAs',
   category: 'digital',
@@ -141,7 +159,7 @@ EL.test({
   category: 'digital',
   description: 'A long mixed exam across every digital lesson written so far.',
   count: 70, minutes: 100, pass: 70,
-  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory', 'computer', 'hdl-fpga'], perExercise: 1 },
+  sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory', 'computer', 'microcontrollers', 'hdl-fpga'], perExercise: 1 },
 });
 EL.test({
   id: 'calculator-skills-test',
