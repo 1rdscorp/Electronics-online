@@ -98,6 +98,7 @@
     references: [
       { book: 'grob', where: 'Chapter 31, sections 31-1 Classes of Operation, 31-2 Class A Amplifiers, 31-3 Class B Push-Pull Amplifiers and 31-4 Class C Amplifiers' },
       { book: 'floyd', where: 'Chapter 17, sections 17-2 BJT Class A Amplifiers and 17-3 BJT Class B Amplifiers' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.2 Bipolar Transistors: the push-pull follower); Chapter 16, Audio Electronics (16.4 Audio Amplifiers, 16.4.3 Digital Amplifiers)' },
     ],
     tags: ['power amplifier', 'class a', 'class b', 'class ab', 'class c', 'class d', 'push-pull', 'crossover distortion', 'efficiency', 'heat sink', 'thermal runaway'],
     blocks: [
@@ -262,6 +263,12 @@
         type: 'text',
         md:
           '[[Thermal runaway]] is the danger lurking in every bipolar power stage. A warmer transistor needs less $V_{BE}$ for the same current, so at a fixed bias voltage its current *rises* as it heats. More current means more dissipation, more heat, still more current — a loop that can end only in destruction. The defences are the ones used above: small **emitter resistors** (often 0.22–0.47 Ω) in series with each output emitter, which provide negative feedback against rising current; bias diodes or a “$V_{BE}$ multiplier” transistor **thermally coupled** to the output devices; and a generous heat sink.',
+      },
+      {
+        type: 'callout',
+        kind: 'tip',
+        title: 'Choosing the heat sink properly',
+        md: 'The example used a single number for each thermal resistance. Real designs also need the worst-case ambient inside the box, the grease or insulating pad between case and sink, derating of the transistor’s power rating with temperature, and how long a burst of loud music lasts compared with the heat sink’s thermal time constant. The lesson on [heat, thermal resistance and heat sinks](#lesson-thermal-design) works through all of these, with a simulator for picking a heat sink.',
       },
       {
         type: 'callout',

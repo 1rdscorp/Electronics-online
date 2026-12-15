@@ -145,6 +145,7 @@
     references: [
       { book: 'grob', where: 'Chapter 14, Electromagnetism (sections 14-7, Motor Action, and 14-10, Relays); Chapter 15, section 15-15 (Motors and Generators)' },
       { book: 'floyd', where: 'Chapter 7, Magnetism and Electromagnetism (sections 7-3, Electromagnetic Devices; 7-6, DC Generators; 7-7, DC Motors)' },
+      { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.4 Relays: 3.4.1 Specific Kinds of Relays, 3.4.2 A Few Notes about Relays, 3.4.3 Some Simple Relay Circuits); Chapter 15, Motors (15.1 DC Continuous Motors, 15.2 Speed Control of DC Motors, 15.3 Directional Control of DC Motors, 15.4 RC Servos, 15.5 Stepper Motors)' },
     ],
     tags: ['relay', 'motor', 'dc motor', 'commutator', 'back emf', 'generator', 'alternator', 'solenoid', 'stepper', 'loudspeaker', 'flyback diode'],
     blocks: [
@@ -221,6 +222,12 @@
         kind: 'warning',
         title: 'Always fit the flyback diode',
         md: 'When the transistor turns off, the coil’s inductance tries to keep its current flowing. Without a path the voltage at the collector leaps to hundreds of volts — the [[inductive kick]] — and destroys the transistor. A [[flyback diode]] across the coil (cathode to the positive supply) is reverse-biased in normal use, but catches the current at switch-off and lets it die away round the coil. The price is a slightly slower release; where speed matters a Zener diode in series with it releases faster.',
+      },
+      {
+        type: 'callout',
+        kind: 'tip',
+        title: 'Diode, Zener, TVS or snubber?',
+        md: 'The plain diode is the cheapest clamp but the slowest release. [Protecting circuits from transients and faults](#lesson-protection-transients) compares it with a diode-plus-Zener, a TVS and an RC snubber on the same coil, works out how much energy each has to swallow, and shows which to use when the coil is driven from AC.',
       },
       {
         type: 'callout',
@@ -321,6 +328,31 @@
           'A **moving-coil loudspeaker** is a linear motor. A light coil sits in the narrow gap of a permanent magnet; the audio current in the coil makes a force $F = B I l$ that pushes the cone in and out in step with the signal. Run backwards, the same construction is a dynamic microphone.',
       },
       { type: 'figure', svg: speakerSvg(), caption: 'A loudspeaker: the voice coil sits in the radial field of the magnet’s gap and drives the cone.' },
+      { type: 'text', md: '## From relay to motor driver' },
+      {
+        type: 'text',
+        md:
+          'The relay driver above can start and stop a small DC motor, and the same flyback diode protects the transistor, because the motor’s windings are an inductance too. But one transistor or one relay gives only *on* and *off*, in one direction. Real machines need more:\n\n' +
+          '* **Speed.** Switch the motor on and off thousands of times a second and vary the fraction of time it is on ([[pulse-width modulation]]). The winding inductance smooths the current, so the motor runs at a speed set by the average voltage, and the transistor stays cool because it is always fully on or fully off.\n' +
+          '* **Direction.** Four switches arranged as an [[H-bridge]] can connect the motor either way round, and can also brake it by shorting its terminals. A double-pole changeover relay does the same job slowly.\n' +
+          '* **Position.** A hobby [[RC servo]] holds an angle set by the width of a control pulse; a stepper needs a driver that sequences its coils.\n\n' +
+          'Each of these is built up, with simulators, in [Driving motors: H-bridges, PWM, servos and steppers](#lesson-motor-drivers).',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'mcq',
+          q: 'A single transistor with a flyback diode drives a 12 V DC motor. Which of these can it *not* do on its own?',
+          choices: [
+            'Switch the motor on and off',
+            'Vary the speed by PWM',
+            'Reverse the direction of rotation',
+            'Survive the switch-off spike from the windings',
+          ],
+          answer: 2,
+          explain: 'Reversing needs the current to flow the other way through the motor, which takes an H-bridge (four switches) or a changeover relay. One transistor can switch it, and with PWM vary its speed, and the diode takes care of the spike.',
+        },
+      },
       {
         type: 'keypoints',
         items: [
@@ -331,6 +363,7 @@
           'In a DC motor the commutator reverses the loop current every half-turn so the torque always acts one way.',
           'A running motor generates a back-emf proportional to speed: $I = (V - E_b)/R_a$. At start or stall the current is $V/R_a$ — large.',
           'Dynamos use a commutator and give DC; alternators use slip rings and give AC. Steppers move in fixed steps; loudspeakers are linear motors.',
+          'One transistor switches a motor on and off (and with PWM sets its speed); reversing needs an H-bridge or a changeover relay.',
         ],
       },
     ],

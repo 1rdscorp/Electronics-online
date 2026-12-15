@@ -170,6 +170,7 @@
     references: [
       { book: 'floyd', where: 'Chapter 19, section 19-6 Voltage Regulators (series and shunt regulators, switching regulators, IC regulators)' },
       { book: 'terrell', where: 'Chapter 6, Voltage Regulators: 6.1 fundamentals, 6.2–6.3 series and shunt regulators, 6.4 current limiting and foldback, 6.5 IC regulators, 6.6 switching regulators, 6.7 power-supply protection' },
+      { book: 'scherz', where: 'Chapter 11, Voltage Regulators and Power Supplies (11.1 Voltage-Regulator ICs, 11.6 Technical Points about Ripple Reduction, 11.7 Loose Ends, 11.8 Switching Regulator Supplies (Switchers), 11.9 Switch-Mode Power Supplies (SMPS), 11.10 Kinds of Commercial Power Supply Packages, 11.11 Power Supply Construction)' },
     ],
     tags: ['voltage regulator', 'line regulation', 'load regulation', 'series regulator', 'shunt regulator', 'foldback', 'crowbar', '7805', 'lm317', 'buck', 'boost', 'switching regulator', 'power supply'],
     blocks: [
@@ -378,7 +379,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Pass transistors and regulators get hot',
-        md: 'A regulator dissipating a few watts sits at 70–100 °C, enough to burn a finger, and the metal tab is often connected to a circuit node (on a 7805 it is ground, on an LM317 it is the *output*, on a 7912 it is the *input*). Let parts cool before touching, insulate tabs from a shared heat sink with a pad and washer, and never run a power regulator without the heat sink it was designed for. See [Power amplifiers](#lesson-power-amplifiers) for thermal resistance in detail.',
+        md: 'A regulator dissipating a few watts sits at 70–100 °C, enough to burn a finger, and the metal tab is often connected to a circuit node (on a 7805 it is ground, on an LM317 it is the *output*, on a 7912 it is the *input*). Let parts cool before touching, insulate tabs from a shared heat sink with a pad and washer, and never run a power regulator without the heat sink it was designed for. See [Power amplifiers](#lesson-power-amplifiers) for a first look at thermal resistance, and [Heat, thermal resistance and heat sinks](#lesson-thermal-design) for choosing a heat sink.',
       },
       { type: 'text', md: '## Switching regulators' },
       {
@@ -462,6 +463,59 @@
         ],
         caption: 'Linear and switching regulators compared. A common compromise is a switching regulator followed by a low-dropout linear regulator that cleans up the ripple.',
       },
+      { type: 'text', md: '## Buying a ready-made supply' },
+      {
+        type: 'text',
+        md: 'Most projects never need a home-built supply. A bought [[switch-mode power supply]] is cheap, light, efficient and already safety-tested, and it comes in a handful of standard forms.',
+      },
+      {
+        type: 'table',
+        head: ['Form', 'What it is', 'Typical use'],
+        rows: [
+          ['Plug-in adapter', 'A sealed, double-insulated box that plugs straight into the socket, with a low-voltage lead out. USB chargers give 5 V, and 9, 15 or 20 V when the device asks for it (USB Power Delivery).', 'Bench experiments, gadgets, anything a learner builds'],
+          ['Desktop adapter (“brick”)', 'The same idea with a separate mains lead; often 12–24 V and 30–150 W', 'Laptops, LED strips, small motors'],
+          ['Enclosed', 'A perforated metal box with one screw-terminal strip for mains in and DC out', 'Built into equipment and LED lighting'],
+          ['Open-frame', 'A bare circuit board', 'Mounted inside the closed, earthed case of a finished product'],
+          ['DIN-rail', 'Clips onto the standard rail of a control cabinet; usually 24 V, with a small trimmer to adjust it', 'Industrial control and automation'],
+          ['Board-mounted module', 'An encapsulated AC–DC module, or a DC–DC converter soldered onto the board; some DC–DC modules copy the 78xx pin-out as a drop-in replacement', 'Making 3.3 V or 5 V from a 12 V or 24 V rail without the heat of a linear regulator'],
+        ],
+        caption: 'The common forms of bought power supply',
+      },
+      {
+        type: 'callout',
+        kind: 'safety',
+        title: 'Mains terminals are not for beginners',
+        md: 'Enclosed, open-frame and DIN-rail supplies have mains screw terminals or bare parts at mains voltage. Wiring them is a job for someone qualified, and they must end up inside a closed, earthed enclosure. For learning and bench work use a sealed plug-in or desktop adapter, which keeps every mains part inside its own case.',
+      },
+      {
+        type: 'text',
+        md:
+          '### Reading the label\n\n' +
+          '* **Voltage and current.** The current is a *maximum*: the load draws only what it needs. Allow 20–30 % headroom, and more for motors, which draw several times their running current as they start.\n' +
+          '* **[[Derating]].** Full power is usually promised only up to about 40–50 °C with free air around the supply; above that the allowed output falls. A supply shut in a small box runs hotter than you might expect.\n' +
+          '* **Regulation and ripple.** A typical switcher holds its output within ±2 % with perhaps 50–150 mV peak-to-peak of ripple and noise. Heavy, old-style transformer adapters are often unregulated: the label voltage is at full load, and with no load they can read 30–50 % higher.\n' +
+          '* **Input.** “100–240 V AC, 50/60 Hz” works anywhere in the world.\n' +
+          '* **Protection.** On overload most switchers cut out and retry (“hiccup”). A load with a large input capacitance can look like a short at switch-on, so datasheets give a maximum capacitive load.\n' +
+          '* **Connector.** The usual barrel plug is 5.5 mm across with a 2.1 mm or 2.5 mm hole. Most are centre-positive, but not all, so check the polarity symbol on the label first. A 2.5 mm plug on a 2.1 mm pin fits loosely and makes intermittent contact. [Protecting circuits from transients and faults](#lesson-protection-transients) shows how to survive a reversed plug.',
+      },
+      {
+        type: 'text',
+        md:
+          '### Keeping ripple and noise down\n\n' +
+          '* **Linear supplies.** The reservoir capacitor sets the ripple, $V_r \\approx I_L/(f_r C)$ (see [Rectifiers](#lesson-rectifiers)), and the regulator must stay above its dropout at the *bottom* of each ripple trough. The regulator removes most of what is left; a 10 µF capacitor from the LM317’s adjust pin to ground improves its ripple rejection by roughly 15 dB.\n' +
+          '* **Switching supplies.** Their output carries ripple at the switching frequency plus narrow spikes at every switching edge. Use low-ESR capacitors (ceramics beside a polymer or electrolytic) right at the output; add a second filter stage, a small inductor or [[ferrite bead]] followed by a capacitor, to knock down the spikes; and for very quiet analog rails follow the switcher with an [[LDO]], filtering first because an LDO rejects high frequencies poorly.\n' +
+          '* **Layout.** Keep the loop that carries the switched current small and tight, give every IC its own 100 nF [[decoupling capacitor]], and bring grounds back to one point.\n' +
+          '* **Measuring.** A scope probe’s long ground lead picks up spikes that are not really on the rail. Use the short ground spring on the probe tip and the scope’s 20 MHz bandwidth limit when comparing with a datasheet figure.',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'tf',
+          q: 'A 12 V adapter rated at 5 A will push 5 A through a project that needs only 0.5 A, so it is unsafe to use.',
+          answer: false,
+          explain: 'A voltage source sets the voltage; the load decides the current. At 12 V the project still draws 0.5 A. The 5 A rating is only the most the adapter can deliver, and the spare capacity does no harm.',
+        },
+      },
       {
         type: 'callout',
         kind: 'safety',
@@ -476,7 +530,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Floyd’s section 19-6 builds the op-amp series and shunt regulators, adds current limiting and introduces the switching regulator and IC regulators. Terrell’s chapter 6 goes further on every topic: regulation figures, foldback limiting, the three-terminal and adjustable regulators, switching regulator design and power-supply protection, including the crowbar.',
+        md: 'Floyd’s section 19-6 builds the op-amp series and shunt regulators, adds current limiting and introduces the switching regulator and IC regulators. Terrell’s chapter 6 goes further on every topic: regulation figures, foldback limiting, the three-terminal and adjustable regulators, switching regulator design and power-supply protection, including the crowbar. Scherz’s chapter 11 is the practical companion: regulator ICs, ripple reduction, switch-mode supplies and the kinds of commercial supply you can buy.',
       },
       {
         type: 'keypoints',
@@ -488,6 +542,7 @@
           'A crowbar SCR protects the load from over-voltage by shorting the output and blowing the fuse.',
           '78xx/79xx give fixed outputs; the LM317 gives $1.25\\text{ V}(1 + R_2/R_1)$. Check the heat and the heat sink.',
           'Switching regulators set the output with the duty cycle: buck $D\\,V_{in}$, boost $V_{in}/(1 - D)$, inverting $-V_{in}D/(1 - D)$, at 80–95 % efficiency but with switching ripple.',
+          'When buying a supply, check voltage, maximum current (with headroom), derating, ripple, protection and plug polarity; reduce ripple with low-ESR capacitors, an extra LC or ferrite stage, or an LDO after the switcher.',
         ],
       },
     ],
@@ -566,6 +621,27 @@
       },
       { type: 'gen', exercise: 'lm317-resistor' },
       { type: 'gen', exercise: 'buck-duty-cycle' },
+      {
+        type: 'numeric',
+        q: 'A bridge rectifier on 50 Hz mains charges a 2200 µF reservoir capacitor feeding a 7812 regulator, which draws 0.5 A and needs 2 V of headroom. Estimate the lowest *peak* capacitor voltage that keeps the regulator working at the bottom of each ripple trough.',
+        answer: 16.27,
+        unit: 'V',
+        tolerance: 0.02,
+        calc: { steps: [{ expr: '0.5/(100*2200e-6)', eng: false, label: 'Ripple' }, { expr: '12+2+Ans', eng: false, label: 'Peak needed' }] },
+        explain: 'Full-wave ripple is at 100 Hz: $V_r \\approx 0.5/(100 \\times 2200\\text{ µF}) = 2.27$ V. The trough must stay at least 12 + 2 = 14 V, so the peak must be about 14 + 2.27 = 16.3 V.',
+      },
+      {
+        type: 'mcq',
+        q: 'A switch-mode adapter’s output looks clean at low frequency but has sharp spikes at every switching edge, which upset an audio circuit. Which addition removes them most directly?',
+        choices: [
+          'A larger heat sink on the adapter',
+          'A small inductor or ferrite bead followed by a low-ESR capacitor at the circuit’s supply input',
+          'A bigger fuse',
+          'A diode in series with the supply',
+        ],
+        answer: 1,
+        explain: 'The spikes are very high-frequency, so a small LC stage (a few microhenries or a ferrite bead, then a ceramic capacitor) attenuates them strongly. A heat sink, fuse or series diode does nothing to filter them.',
+      },
     ],
   });
 })();

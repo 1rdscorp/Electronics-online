@@ -158,6 +158,7 @@
     references: [
       { book: 'grob', where: 'Chapter 32, sections 32-1 Diacs, 32-2 SCRs and Their Characteristics and 32-3 Triacs' },
       { book: 'floyd', where: 'Chapter 21, section 21-6 Power-Control Circuits (SCR, triac, phase control)' },
+      { book: 'scherz', where: 'Chapter 4, Semiconductors (4.4 Thyristors: 4.4.1 Introduction, 4.4.2 Silicon-Controlled Rectifiers, 4.4.3 Silicon-Controlled Switches, 4.4.4 Triacs, 4.4.5 Four-Layer Diodes and Diacs)' },
     ],
     tags: ['thyristor', 'SCR', 'triac', 'diac', 'phase control', 'holding current', 'snubber', 'dimmer'],
     blocks: [
@@ -247,6 +248,14 @@
         '* **Isolation.** A microcontroller should drive a mains triac through an optocoupler made for the job (an LED inside a package with a light-triggered triac). See [optocouplers](#lesson-special-diodes).\n' +
         '* **Heat.** With 1–2 V across it, a triac carrying 5 A dissipates 5–10 W and needs a heatsink. On many packages the metal tab is connected to MT2 — and therefore live.' },
       { type: 'callout', kind: 'safety', title: 'Mains voltage can kill', md: 'Thyristor circuits usually run directly from the mains, with **no isolation**: every part of a dimmer — the knob shaft, the heatsink, the triac tab — may be at mains potential, even when the lamp is off (a triac in its off state still connects one side of the lamp to the line). Never work on or build mains circuits unless you are qualified and the circuit is disconnected. To experiment safely, use a low-voltage AC transformer (12–24 V) and a low-voltage lamp, or stay with the simulations.' },
+      { type: 'text', md:
+        '## The rest of the family\n\n' +
+        'SCRs and triacs are the thyristors you will meet most, but there are relatives worth recognising:\n\n' +
+        '* A [[Shockley diode]] (four-layer diode) is an SCR with no gate. It stays off until its forward voltage reaches a fixed breakover value, then snaps on and latches — a one-way diac, used as a trigger.\n' +
+        '* A [[silicon-controlled switch]] (SCS) brings out *both* inner layers as gates. A pulse on one gate turns it on, and at small currents a pulse on the other can turn it off again.\n' +
+        '* A **gate turn-off thyristor** (GTO) can be switched off by pulling a large negative current out of its gate, which made it the workhorse of high-power inverters for years.\n' +
+        '* The [[unijunction transistor]] (UJT) and the [[programmable unijunction transistor]] (PUT) are not latching power switches but pulse generators. A capacitor charges through a resistor until the device fires and dumps the charge into the gate of an SCR, giving clean, repeatable trigger pulses.\n\n' +
+        'Where a switch must turn off on command many thousands of times a second — inverters, motor drives, induction cookers — the [[insulated-gate bipolar transistor]] (IGBT) has taken over from the GTO. Thyristors still rule at the very highest powers and in simple mains phase control. [IGBTs, UJTs and power switching](#lesson-igbt-ujt) covers the IGBT, the UJT relaxation oscillator that fires an SCR, and the SCS, Shockley diode and PUT side by side.' },
       { type: 'keypoints', items: [
         'A thyristor is a four-layer PNPN switch that latches: once on, it stays on until its current falls below the holding current $I_H$.',
         'The two-transistor model explains latching: Q1 and Q2 each supply the other’s base current, so a gate pulse starts a self-sustaining loop.',
@@ -254,6 +263,7 @@
         'Phase control delays the firing by α: half-wave SCR average $V_{avg} = (V_m/2\\pi)(1 + \\cos\\alpha)$; full-wave triac power $P = P_{full}(1 - \\alpha/\\pi + \\sin 2\\alpha/2\\pi)$.',
         'A triac conducts both ways with one gate; a diac is a gateless bidirectional trigger that breaks over at about 30 V and gives the triac a sharp gate pulse.',
         'Snubbers prevent false triggering by dv/dt; chokes reduce interference; mains thyristor circuits are not isolated and are dangerous.',
+        'Relatives: the Shockley diode (no gate), the SCS (two gates, gate turn-off at small currents), the GTO (turned off by its gate) and UJT or PUT trigger oscillators; the IGBT has replaced thyristors where fast turn-off is needed.',
       ] },
     ],
     quiz: [
@@ -294,6 +304,7 @@
       ], answer: 0, explain: 'With an inductive load the voltage across the triac jumps up as it turns off at current zero. That high dv/dt can re-trigger it. An RC snubber slows the voltage rise and stops the false triggering.' },
       { type: 'text', q: 'What is the general name for the four-layer PNPN family of latching switches that includes SCRs and triacs?', answer: ['thyristor', 'thyristors'], explain: '**Thyristor** is the family name. SCRs, triacs, diacs (and others such as GTOs) are all thyristors.' },
       { type: 'gen', exercise: 'scr-average-voltage' },
+      { type: 'multi', q: 'Which of these thyristor-family devices can be switched *off* by a signal on a gate? (Select all.)', choices: ['A silicon-controlled switch (SCS), at small currents', 'A gate turn-off thyristor (GTO)', 'An ordinary SCR', 'A triac', 'A Shockley diode'], answer: [0, 1], explain: 'An SCS has a second gate that can turn it off while the current is small, and a GTO is turned off by drawing a large negative current from its gate. An SCR or triac, once latched, ignores its gate until the current falls below the holding current, and a Shockley diode has no gate at all.' },
     ],
   });
 })();
