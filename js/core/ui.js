@@ -10,6 +10,7 @@
     pencil: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
     clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/>',
     gate: '<path d="M7 5h5a7 7 0 0 1 0 14H7z"/><path d="M2 9h5M2 15h5M19 12h3"/>',
+    wave: '<path d="M2 12h3l1.5-5 3 10 3-10 3 10L17 12h5"/>',
     code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
     cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/><path d="M9 9h6v6H9z"/>',
     tools: '<path d="M14 6.5a4 4 0 0 1 5.3-3.8l-2.6 2.6.4 2.6 2.6.4 2.6-2.6A4 4 0 0 1 17.5 10L8 19.5a2.1 2.1 0 0 1-3-3z"/>',

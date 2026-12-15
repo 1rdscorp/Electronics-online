@@ -64,4 +64,10 @@ EL.roadmap = [
       '**Digital:** binary multiplication and division, error-correcting codes, the Quine–McCluskey method, TTL, ECL and the other logic families, open-collector and tri-state outputs and interfacing, troubleshooting digital circuits, multivibrators and the 555 timer, one-shots and clock oscillators, counter ICs, LED and LCD displays, and a new subcategory on microprocessor systems and microcontrollers.\n\n' +
       '**Analog:** a new *Practical Electronics* subcategory (safety and grounding, building and soldering circuits, bench instruments, protecting circuits, heat and heat sinks), optoelectronics, IGBTs and UJTs, motor drivers, harmonics and Fourier series, audio electronics and more sensors.',
   },
+  {
+    title: 'Stage 9 — A full review and the analog circuit builder',
+    status: 'current',
+    md: 'Every lesson, guided lab, practice set and simulator is being read again from start to finish: errors fixed, explanations made clearer, worked examples and checks added where they were thin, and simulators and labs polished.\n\n' +
+      'The **analog circuit builder** joins the logic circuit builder on the [Tools](#tools) page: place resistors, capacitors, inductors, diodes, transistors, op-amps and sources on a grid, wire them up, and measure with voltmeters, ammeters, an oscilloscope and a Bode plot while the circuit runs.',
+  },
 ];

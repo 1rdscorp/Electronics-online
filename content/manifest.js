@@ -33,6 +33,8 @@ EL.manifest = [
   'content/analog/practical/pack.js',
   'content/analog/power/pack.js',
   'content/analog/signals/pack.js',
+  // Analog, stage 9 (the analog circuit builder)
+  'content/analog/builder/pack.js',
 
   // Digital track
   'content/digital/logic/pack.js',

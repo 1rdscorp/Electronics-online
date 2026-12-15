@@ -460,8 +460,11 @@
   };
 
   /* --------------------------------------------------------------- tools */
-  /** The big workbenches, each with its own route (#builder, #cpu, #hdl) and a card on #tools. */
+  /** The big workbenches, each with its own route (#circuits, #builder, #cpu, #hdl) and a card on #tools. */
   const WORKBENCHES = [
+    { route: 'circuits', sim: 'analog-builder', icon: 'wave', title: 'Analog circuit builder',
+      blurb: 'Place resistors, capacitors, diodes, transistors, op-amps and sources on a grid, wire them up and watch the voltages and currents.',
+      points: ['Live DC, transient and AC simulation', 'Voltmeters, ammeters, an oscilloscope and a Bode plot', 'Example circuits from the lessons; save and export your own'] },
     { route: 'builder', sim: 'logic-builder', icon: 'gate', title: 'Logic circuit builder',
       blurb: 'Drag gates, switches, clocks, flip-flops and displays onto a grid, wire them up and watch the circuit run.',
       points: ['Live simulation with gate delays', 'Truth table and the minimal sum of products', 'Timing view; save and export your circuits'] },
@@ -496,7 +499,7 @@
   };
 
   WORKBENCHES.forEach((w) => {
-    /* #builder, #cpu, #hdl: the workbench as a full page (same as #sim-<id>, filed under Tools). */
+    /* #circuits, #builder, #cpu, #hdl: the workbench as a full page (same as #sim-<id>, filed under Tools). */
     P[w.route] = function (view) {
       P.sim(view, w.sim, { crumb: ['#tools', 'Tools'] });
     };

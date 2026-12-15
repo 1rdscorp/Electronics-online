@@ -10,7 +10,7 @@
    * Routes are plain hashes (#lesson-ohms-law) so links work everywhere,
    * including hosts that only pass simple #names through. */
   const PREFIXES = ['lesson', 'lab', 'test', 'practice', 'sim', 'cat', 'sub', 'studio'];
-  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', builder: 'Logic circuit builder', tools: 'Tools', cpu: 'CPU simulator', hdl: 'HDL simulator', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
+  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', builder: 'Logic circuit builder', circuits: 'Analog circuit builder', tools: 'Tools', cpu: 'CPU simulator', hdl: 'HDL simulator', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
 
   function parse(hash) {
     const raw = decodeURIComponent(String(hash || '').replace(/^#/, '')) || 'home';
@@ -71,7 +71,7 @@
     ['tools', 'Tools', 'tools'],
     ['glossary', 'Glossary', 'list'],
   ];
-  const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice', builder: 'tools', cpu: 'tools', hdl: 'tools' };
+  const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice', builder: 'tools', circuits: 'tools', cpu: 'tools', hdl: 'tools' };
   EL.router.groups = NAV_GROUP;
 
   function logo() {
