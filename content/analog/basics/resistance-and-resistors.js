@@ -110,7 +110,7 @@
         steps: [
           'Convert the area to square metres: 1.5 mm² = $1.5 \\times 10^{-6}$ m².',
           'One conductor: $R = \\rho L / A = (1.72 \\times 10^{-8} \\times 25) / (1.5 \\times 10^{-6})$ = **0.287 Ω**.',
-          'Current goes out along one conductor and back along the other, so the loop is 50 m: 2 × 0.287 = **0.573 Ω**.',
+          'Current goes out along one conductor and back along the other, so the loop is 50 m of copper, twice the resistance: 2 × 0.2867 = **0.573 Ω**. (Double the unrounded 0.2867, not the rounded 0.287, or the last digit drifts.)',
           'Small — but with 10 A flowing, Ohm’s law (next lesson) shows a loss of almost 6 V along the cable.',
         ],
         answer: 'About 0.29 Ω per conductor, 0.57 Ω for the loop.',
@@ -162,8 +162,8 @@
           ['green', '5', '× 100 k', '±0.5 %'],
           ['blue', '6', '× 1 M', '±0.25 %'],
           ['violet', '7', '× 10 M', '±0.1 %'],
-          ['grey', '8', '—', '±0.05 %'],
-          ['white', '9', '—', '—'],
+          ['grey', '8', '× 100 M', '±0.05 %'],
+          ['white', '9', '× 1 G', '—'],
           ['gold', '—', '× 0.1', '±5 %'],
           ['silver', '—', '× 0.01', '±10 %'],
           ['no band', '—', '—', '±20 %'],
@@ -228,7 +228,7 @@
             title: 'Potentiometer (3 terminals)',
             md:
               'Both ends of the track are connected across a voltage and the output is taken from the wiper. Turning the knob picks off any fraction of the voltage — a volume control, for example. ' +
-              'See the [[potentiometer]] glossary entry and the voltage-divider lesson.',
+              'See the [[potentiometer]] glossary entry and the [voltage-divider lesson](#lesson-voltage-dividers).',
           },
           {
             title: 'Rheostat (2 terminals)',

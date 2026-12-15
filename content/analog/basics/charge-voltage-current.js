@@ -104,7 +104,7 @@
         tex: '1\\text{ C} \\approx 6.25 \\times 10^{18} \\text{ electrons} \\quad\\quad e = 1.602 \\times 10^{-19}\\text{ C}',
         caption: 'One coulomb is the charge of about six and a quarter billion billion electrons.',
         where: [
-          ['C', 'coulomb, the unit of charge (symbol for the quantity: *Q*)'],
+          ['\\text{C}', 'coulomb, the unit of charge (symbol for the quantity: *Q*)'],
           ['e', 'the charge of one electron (negative) or one proton (positive)'],
         ],
       },
@@ -144,7 +144,7 @@
         type: 'text',
         md:
           '## Current: charge on the move\n\n' +
-          'Connect a wire between the terminals and the free electrons in it feel the push. They keep bumping into the metal’s atoms, but on top of their random jiggling they slowly **drift** from the − terminal toward the + terminal. ' +
+          'Join the two terminals through a lamp and its connecting wires, and the free electrons in the metal feel the push. They keep bumping into the metal’s atoms, but on top of their random jiggling they slowly **drift** from the − terminal toward the + terminal. ' +
           'This steady flow of charge is the [[current]]:',
       },
       {
@@ -243,7 +243,7 @@
         md:
           '## Direct and alternating current\n\n' +
           '[[Direct current]] (DC) flows in **one direction** only, because the source keeps the same polarity — batteries, solar cells and the supplies inside electronic equipment give DC. ' +
-          '[[Alternating current]] (AC) **reverses direction** periodically because the source keeps swapping its polarity; the mains supply does this 50 or 60 times per second.',
+          '[[Alternating current]] (AC) **reverses direction** periodically because the source keeps swapping its polarity; the mains supply goes through 50 or 60 complete back-and-forth cycles every second.',
       },
       { type: 'figure', svg: dcAcSvg(), caption: 'DC stays on one side of zero; AC swings back and forth. Electricity Fundamentals uses DC — AC gets its own section later.' },
       {
@@ -253,7 +253,7 @@
         md:
           'A **voltmeter** is connected *across* the two points you are comparing — nothing needs to be disconnected. ' +
           'An **ammeter** must be put *in* the path of the current, so the circuit is broken and the meter inserted into the gap. ' +
-          'A [[multimeter]] does both; you will use one on the DC bench in the [[Ohm’s law]] lesson.',
+          'A [[multimeter]] does both; you will use one on the DC bench in the [Ohm’s law lesson](#lesson-ohms-law).',
       },
       {
         type: 'check',

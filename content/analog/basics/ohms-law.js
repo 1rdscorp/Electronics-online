@@ -117,7 +117,7 @@
       },
       {
         type: 'example',
-        title: 'An indicator lamp circuit',
+        title: 'A battery and one resistor',
         problem: 'A 9 V battery is connected across a 1.8 kΩ resistor. (a) What current flows? (b) Which resistance would reduce the current to 2 mA? (c) With that new resistor, what current flows if the battery sags to 7.5 V?',
         steps: [
           '(a) $I = V / R$ = 9 V / 1.8 kΩ = **5 mA** (volts over kilohms gives milliamperes).',
@@ -125,6 +125,22 @@
           '(c) $I = V / R$ = 7.5 V / 4.5 kΩ ≈ **1.67 mA** — the current falls in proportion to the voltage.',
         ],
         answer: '5 mA; 4.5 kΩ; about 1.67 mA.',
+      },
+      {
+        type: 'keys',
+        calc: '7.5/4.5e3',
+        unit: 'A',
+        title: 'On the calculator: part (c), 7.5 V ÷ 4.5 kΩ',
+        caption: 'Key the kilohms with the power-of-ten key and the answer comes out in amperes: 1.667 × 10⁻³ A, which is 1.667 mA.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Three slips that catch beginners',
+        md:
+          '* **The wrong voltage.** The $V$ in Ohm’s law is the voltage *across that one resistor*. In the one-resistor circuits of this lesson that is the whole supply voltage; once a circuit has more parts, it usually is not.\n' +
+          '* **Mixed units.** 9 V ÷ 1.8 kΩ is 5 mA, not 5 A. Either put everything in volts, amperes and ohms, or use one of the pairs in the table above. Never half and half.\n' +
+          '* **Dividing the wrong way round.** 1800 ÷ 9 = 200, and a small battery does not push 200 A through a resistor. If an answer looks absurd, check which number went on top: more resistance must always mean *less* current.',
       },
       {
         type: 'check',
@@ -142,7 +158,7 @@
         id: 'dc-bench',
         params: { V: 5, R: 1000, rating: 0.5 },
         title: 'On the bench: measure it',
-        caption: 'A real-looking bench: power supply, resistor, an ammeter in series and a voltmeter across the resistor. Turn the supply knob (or use the slider) and check that the ammeter always reads V ÷ R. Change the load to see different lines.',
+        caption: 'A real-looking bench: power supply, resistor, an ammeter in series and a voltmeter across the resistor. Turn the supply knob (or use the slider) and check that the ammeter always reads V ÷ R. Then choose another resistor with **Load** and check again, or fit the **12 V lamp** to meet a part whose resistance does not stay fixed.',
       },
       {
         type: 'text',

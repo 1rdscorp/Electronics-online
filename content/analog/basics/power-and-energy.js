@@ -28,7 +28,7 @@ EL.lesson({
         'Two related ideas describe this:\n\n' +
         '* **[[Energy]]** is *how much* — the total amount of work done, in **[[joule|joules]]** (J).\n' +
         '* **[[Power]]** is *how fast* — the energy transferred each second, in **[[watt|watts]]** (W). One watt is one joule per second.\n\n' +
-        'A 10 W lamp and a 100 W lamp left on for the same time use energy at rates that differ by ten; the 10 W lamp needs ten times as long to use the same energy.',
+        'A 100 W lamp uses energy ten times as fast as a 10 W lamp: in one hour it uses as much as the 10 W lamp does in ten.',
     },
     {
       type: 'formula',
@@ -114,11 +114,18 @@ EL.lesson({
       problem: 'A 330 Ω resistor will be connected directly across a 12 V supply. How much power will it dissipate, and which rating should you use?',
       steps: [
         'You know V and R, so use $P = V^{2}/R$ = 12² / 330 = 144 / 330 = **0.436 W**.',
-        'Check with the current: $I = V/R$ = 12 / 330 = 36.4 mA, and $P = V \\cdot I$ = 12 × 0.0364 = 0.436 W ✓',
+        'Check with the current: $I = V/R$ = 12 / 330 = 36.36 mA, and $P = V \\cdot I$ = 12 × 0.03636 = 0.436 W ✓',
         'A ¼ W part would burn; a ½ W part would run at 87 % of its rating — hot and short-lived.',
         'With a margin of two you need at least 0.87 W, so choose a **1 W** resistor.',
       ],
       answer: 'About 0.44 W — use a 1 W resistor.',
+    },
+    {
+      type: 'keys',
+      calc: '12^2/330',
+      unit: 'W',
+      title: 'On the calculator: 12² ÷ 330 Ω',
+      caption: 'The x² key squares the voltage before the division; the ENG key then reads the answer as 436.4 mW.',
     },
     {
       type: 'check',
@@ -135,7 +142,7 @@ EL.lesson({
       type: 'text',
       md:
         '## Energy and the kilowatt-hour\n\n' +
-        'The joule is tiny on a household scale — a kettle uses hundreds of thousands of them to boil one cup of water. Electricity suppliers therefore bill in **[[kilowatt-hour|kilowatt-hours]]** (kWh): ' +
+        'The joule is tiny on a household scale — a kettle uses hundreds of thousands of them to boil a litre of water. Electricity suppliers therefore bill in **[[kilowatt-hour|kilowatt-hours]]** (kWh): ' +
         'the energy used by a 1 kW load running for one hour.',
     },
     {
@@ -198,7 +205,7 @@ EL.lesson({
         '* Around **10 mA** or more makes muscles clamp, so you may be unable to let go.\n' +
         '* Around **100 mA** through the chest can stop the heart’s normal rhythm — often fatal.\n\n' +
         'Voltages above roughly 30 V should be treated as dangerous, and mains voltage can kill. On the bench: switch off and unplug before touching a circuit, ' +
-        'keep one hand away from the circuit (so current cannot pass across your chest), remove rings and watches, never work on mains equipment alone, and remember that large capacitors can stay charged after power is removed.',
+        'keep one hand away from the circuit (so current cannot pass across your chest), remove rings and watches, leave live mains work to people trained for it (and never work on mains equipment alone), and remember that large capacitors can stay charged after power is removed.',
     },
     {
       type: 'check',
@@ -212,7 +219,7 @@ EL.lesson({
           'It is not — only the voltage matters',
         ],
         answer: 1,
-        explain: 'With the same voltage, $I = V/R$: dropping the body’s resistance from tens of kilohms to around 1 kΩ raises the current many times — from mildly painful into the range that can stop the heart.',
+        explain: 'With the same voltage, $I = V/R$: dropping the body’s resistance from tens of kilohms to around 1 kΩ raises the current many times — at 230 V from around 10 mA, already enough to stop you letting go, to roughly 230 mA, far beyond what can stop the heart. Dry hands are no protection, though: at mains voltage the skin’s resistance soon breaks down, so a 230 V shock can kill in any conditions.',
       },
     },
     {

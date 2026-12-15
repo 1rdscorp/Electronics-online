@@ -14,7 +14,7 @@
     return (d.neg ? '−' : '') + K.decimalText(d.digits, d.e);
   };
   /** "4.7 × 10⁻⁶" with Unicode superscripts (safe inside choices). */
-  const pow = (m, e) => U.sig(m, 4) + ' × 10' + K.sup(e);
+  const pow = (m, e) => U.group(U.sig(m, 4)) + ' × 10' + K.sup(e);
   const unitWord = { A: 'amperes', V: 'volts', 'Ω': 'ohms', W: 'watts', F: 'farads', Hz: 'hertz' };
   const prefixedWord = (p, unit) => {
     if (unit === 'Ω' && p.p === 'k') return 'kilohms';
@@ -37,7 +37,8 @@
       do {
         tE = rng.pick(allowed[unit]);
         sE = rng.pick(allowed[unit]);
-      } while (sE === tE || Math.abs(sE - tE) > 6);
+        // a jump of two rungs only from the plain unit (4 700 000 Ω → MΩ); from a prefix it gives silly numbers (470 000 000 mV → kV)
+      } while (sE === tE || Math.abs(sE - tE) > 6 || (Math.abs(sE - tE) === 6 && sE !== 0));
       const r = rng.pick([1.5, 2.2, 3.3, 4.7, 6.8, 8.2, 12, 15, 22, 25, 33, 47, 50, 68, 100, 120, 150, 220, 250, 330, 470, 500, 680, 820]);
       const src = nice(r * Math.pow(10, tE - sE), 6);
       const sp = pref(sE), tp = pref(tE);
@@ -197,6 +198,7 @@
       solution: [
         '$R = \\rho L / A$, with A in square metres: {A} mm² = {A} × 10⁻⁶ m².',
         'R = 1.72 × 10⁻⁸ × {L} / ({A} × 10⁻⁶)',
+        'The two powers of ten leave 10⁻², so with L in metres and A in mm² this is simply 0.0172 × {L} / {A}.',
         'R = **{R|fmt:Ω}**',
       ],
       hint: '1 mm² = 10⁻⁶ m². Longer wire → more resistance; thicker wire → less.',
@@ -376,11 +378,13 @@
     description: 'Turn power × time into kWh, then into a running cost.',
     difficulty: 2,
     generate(rng) {
-      const things = [['an LED lamp', 9], ['a laptop', 60], ['a television', 120], ['a desktop computer', 200], ['a fan heater', 1500], ['an electric kettle', 2000], ['a hair dryer', 1800], ['a games console', 150]];
-      let item, P, hrs, days, kWh;
+      // [name, watts, believable hours of use in a day] — nobody runs a kettle or a hair dryer for eight hours
+      const things = [['an LED lamp', 9, [3, 4, 5, 6, 8]], ['a laptop', 60, [2, 3, 4, 5, 6, 8]], ['a television', 120, [1, 2, 3, 4, 5, 6]], ['a desktop computer', 200, [2, 3, 4, 5, 6, 8]],
+        ['a fan heater', 1500, [0.5, 1, 2, 3, 4]], ['an electric kettle', 2000, [0.25, 0.5]], ['a hair dryer', 1800, [0.25, 0.5]], ['a games console', 150, [1, 2, 3, 4]]];
+      let item, P, opts, hrs, days, kWh;
       do {
-        [item, P] = rng.pick(things);
-        hrs = rng.pick([0.5, 1, 2, 3, 4, 5, 6, 8]);
+        [item, P, opts] = rng.pick(things);
+        hrs = rng.pick(opts);
         days = rng.pick([1, 7, 10, 30]);
         kWh = nice((P / 1000) * hrs * days);
       } while (kWh < 1 || kWh >= 1000);

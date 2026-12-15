@@ -166,8 +166,17 @@ EL.lesson({
     {
       type: 'callout',
       kind: 'tip',
-      title: 'Use the calculator’s EE (or EXP) key',
-      md: 'To enter $4.7 \\times 10^{-6}$ type `4.7` `EE` `−6`. Do **not** type `× 10 EE −6` — that multiplies by ten twice and gives an answer ten times too big. Most calculators can also display results in ENG mode, which picks the exponent as a multiple of 3 for you.',
+      title: 'Use the calculator’s power-of-ten key',
+      md: 'Your calculator has one key that means “times ten to the power of”. It is marked **EXP** on the Casio fx-115MS, **×10ˣ** on the fx-991EX and **EE** on many other makes. To enter $4.7 \\times 10^{-6}$ type `4.7`, that key, then the exponent `−6` (use the sign key **(−)**, not the subtract key). ' +
+        'Do **not** type `× 10` in front of it as well: `4.7 × 10 EE −6` multiplies by ten once too often and gives an answer ten times too big. ' +
+        'Most calculators can also display results in ENG mode, which picks the exponent as a multiple of 3 for you. The calculator lesson [Scientific and engineering notation](#lesson-calc-notation) goes through these keys one at a time.',
+    },
+    {
+      type: 'keys',
+      calc: '10/2e6',
+      unit: 'A',
+      title: 'On the calculator: 10 V ÷ 2 MΩ',
+      caption: 'One press of the power-of-ten key enters “× 10⁶”. The exponent of the answer, −6, is a multiple of 3, so 5 × 10⁻⁶ A reads straight off as 5 µA.',
     },
     {
       type: 'check',
@@ -177,6 +186,7 @@ EL.lesson({
         answer: 18.5,
         unit: 'mA',
         tolerance: 0.001,
+        placeholder: 'number of mA',
         calc: '0.0185*1000',
         explain: 'milli is one step smaller than the plain unit, so multiply by 1000 (point 3 places right): 0.0185 A = **18.5 mA**.',
       },
@@ -221,6 +231,7 @@ EL.lesson({
       answer: 470,
       unit: 'kΩ',
       tolerance: 0.001,
+      placeholder: 'number of kΩ',
       calc: '470000/1000',
       explain: 'kilo is a bigger "piece" than the plain ohm, so the number gets smaller: divide by 1000. 470 000 Ω = **470 kΩ**.',
     },

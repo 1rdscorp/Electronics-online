@@ -9,7 +9,8 @@ EL.sim('electron-drift', {
     'Start at **0 V** and watch the dashed counting line: electrons cross both ways and the net count hovers around zero. ' +
     'Raise the voltage: every path still zig-zags, but each bends slightly toward the **+ end** between collisions, and the count climbs steadily. ' +
     'Turn on **Hot wire** to make the ions vibrate harder — collisions become more frequent and the drift slows, which is why a metal’s resistance rises with temperature. ' +
-    'The drift is exaggerated enormously so you can see it; the real numbers are in the narration.',
+    'The drift is exaggerated enormously so you can see it; the real numbers are in the narration. ' +
+    'The per-second count and the drift figure are **averages** over the last seconds, because the random motion makes any single moment jumpy: after a change, give them ten to twenty seconds to settle before you compare.',
   defaults: { V: 1.5, hot: false, trace: true },
   create(root, params, ctx) {
     const K = EL.basicsKit;
@@ -33,6 +34,12 @@ EL.sim('electron-drift', {
     let trail = [];
     let loopPhase = 0;
     let simT = 0;
+    let tMark = 0; // simT when the voltage or the temperature last changed: the averages start again from there
+    const RATE_WIN = 20; // seconds of crossings behind the "per second" figure (5 s was too jumpy to compare hot with cold)
+    function mark() {
+      tMark = simT;
+      gateLog = [];
+    }
 
     function region() {
       const W = c.W, H = c.H;
@@ -169,10 +176,11 @@ EL.sim('electron-drift', {
       // averages
       let sx = 0, sp = 0;
       el.forEach((e) => { sx += e.vx; sp += Math.hypot(e.vx, e.vy); });
-      const k = 1 - Math.exp(-dt / 1.6);
+      // quick to follow just after a change, then slow enough to read: at any one moment the drift is as noisy as it is large
+      const k = 1 - Math.exp(-dt / Math.max(0.4, Math.min(8, simT - tMark)));
       driftAvg += (-sx / el.length - driftAvg) * k;
       speedAvg += (sp / el.length - speedAvg) * k;
-      gateLog = gateLog.filter((x) => simT - x[0] < 5);
+      while (gateLog.length && simT - gateLog[0][0] >= RATE_WIN) gateLog.shift();
       // tracked electron
       if (trace) {
         trail.push([el[0].x, el[0].y]);
@@ -381,7 +389,7 @@ EL.sim('electron-drift', {
         const rx = W - 18;
         D.label(g, 'Net electrons across the line', rx, top + 6, { align: 'right', size: 11.5, bold: true, color: T.muted });
         D.label(g, (netCount > 0 ? '+' : '') + netCount, rx, top + 30, { align: 'right', size: 22, bold: true, mono: true, color: netCount > 0 ? T.electron : T.ink });
-        D.label(g, rate().toFixed(1) + ' per second toward +', rx, top + 52, { align: 'right', size: 11, mono: true, color: T.muted });
+        D.label(g, 'average ' + rate().toFixed(1) + ' per second toward +', rx, top + 52, { align: 'right', size: 11, mono: true, color: T.muted });
       }
     }
     function ins() { return 7; }
@@ -398,7 +406,8 @@ EL.sim('electron-drift', {
     }
     function rate() {
       if (!gateLog.length) return 0;
-      const span = Math.min(5, Math.max(1, simT));
+      // net crossings per second since the last change, over at most the last RATE_WIN seconds
+      const span = Math.min(RATE_WIN, Math.max(2, simT - tMark));
       return gateLog.reduce((a, x) => a + x[1], 0) / span;
     }
 
@@ -410,7 +419,7 @@ EL.sim('electron-drift', {
         md = '**No voltage.** The free electrons still race about at enormous speed, but in random directions — about as many cross the counting line to the left as to the right, so the **net current is zero**.';
       } else {
         md = '**' + ctx.fmt(V, 'V') + ' applied.** The electric field nudges every free electron toward the **+ end** between collisions, so each zig-zag path bends slightly that way. The slow net **drift** is the current. ' +
-          'In a real wire the drift is tiny — well under 0.1 mm per second for 1 A in a 1 mm² copper wire, while the random motion is around a thousand kilometres per second — yet a lamp lights at once, because the push travels along the wire almost at the speed of light and starts every electron moving together.';
+          'In a real wire the drift is tiny — about 0.07 mm per second for 1 A in a 1 mm² copper wire, while the random motion is around a thousand kilometres per second — yet a lamp lights at once, because the push travels along the wire almost at the speed of light and starts every electron moving together.';
         md += flow > 0
           ? ' The arrow shows **conventional current**, + to − through the wire: the opposite way to the electrons.'
           : ' The arrow shows **electron flow**, − to + through the wire: the way the electrons actually drift.';
@@ -420,8 +429,8 @@ EL.sim('electron-drift', {
     }
 
     /* ---------------- controls ---------------- */
-    const vSlider = ctx.slider({ label: 'Applied voltage', min: 0, max: VMAX, step: 0.1, value: V, unit: 'V', onInput: (v) => { V = v; narrate(); loop.redraw(); emit(); } });
-    const hotTg = ctx.toggle({ label: 'Hot wire', value: hot, onChange: (v) => { hot = v; narrate(); loop.redraw(); emit(); } });
+    const vSlider = ctx.slider({ label: 'Applied voltage', min: 0, max: VMAX, step: 0.1, value: V, unit: 'V', onInput: (v) => { V = v; mark(); narrate(); loop.redraw(); emit(); } });
+    const hotTg = ctx.toggle({ label: 'Hot wire', value: hot, onChange: (v) => { hot = v; mark(); narrate(); loop.redraw(); emit(); } });
     ctx.toggle({ label: 'Follow one electron', value: trace, onChange: (v) => { trace = v; trail = []; loop.redraw(); } });
     const roNet = ctx.readout('Net crossings toward +', { color: 'var(--c-electron)' });
     const roDrift = ctx.readout('Drift ÷ random speed', { color: 'var(--c-electron)' });
@@ -455,7 +464,7 @@ EL.sim('electron-drift', {
     // warm up so the first frame already shows a realistic spread
     for (let i = 0; i < 30; i++) { simT += 1 / 60; step(1 / 60); }
     netCount = 0;
-    gateLog = [];
+    mark();
     trail = [];
 
     const loop = ctx.loop((dt) => {
@@ -468,7 +477,7 @@ EL.sim('electron-drift', {
       }
       loopPhase += dt * (V / VMAX) * 46;
       draw();
-      roNet.set((netCount > 0 ? '+' : '') + netCount + '  (' + rate().toFixed(1) + '/s)');
+      roNet.set((netCount > 0 ? '+' : '') + netCount + '  (avg ' + rate().toFixed(1) + '/s)');
       roDrift.set(V > 0 ? Math.max(0, Math.round((100 * driftAvg) / Math.max(1, speedAvg))) + ' %  (real: ~10⁻¹⁰)' : '≈ 0');
       roV.set(ctx.fmt(V, 'V') + (hot ? ', hot' : ''));
     });
@@ -477,7 +486,7 @@ EL.sim('electron-drift', {
         build();
         for (let i = 0; i < 30; i++) { simT += 1 / 60; step(1 / 60); }
         netCount = 0;
-        gateLog = [];
+        mark();
         trail = [];
         driftAvg = 0;
       },
@@ -491,6 +500,7 @@ EL.sim('electron-drift', {
       set: (p) => {
         if (p.V != null) { V = Math.max(0, Math.min(VMAX, Number(p.V))); vSlider.set(V); }
         if (p.hot != null) { hot = !!p.hot; hotTg.input.checked = hot; }
+        if (p.V != null || p.hot != null) mark();
         narrate();
         loop.redraw();
         emit();

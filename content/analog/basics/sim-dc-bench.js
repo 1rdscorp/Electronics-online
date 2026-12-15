@@ -102,7 +102,10 @@ EL.sim('dc-bench', {
         plus = [pj.pos, [pj.pos[0] + 4, 440], [160, 458], [420, 460], [700, 456], [aj.v[0] + 10, 420], [aj.v[0] + 2, 352], [aj.v[0], aj.v[1] + 3]];
         com = [[aj.com[0], aj.com[1] + 3], [aj.com[0] - 4, 352], [620, 382], [540, 372], [cr[0] + 6, cy + 30], [cr[0], cy + 5]];
         ret = [[cl[0], cy + 5], [cl[0] - 8, cy + 36], [300, 356], [220, 380], [pj.neg[0] + 18, 372], [pj.neg[0], pj.neg[1] - 3]];
-        vcom = [[vj.com[0], vj.com[1] + 3], [vj.com[0] - 6, 232], [vl[0] + 20, 256], [vl[0], cy - 5]];
+        vcom = load === 'lamp'
+          // the lamp's glass stands right under the COM socket: swing the lead round it to the left
+          ? [[vj.com[0], vj.com[1] + 3], [vj.com[0] - 17, 208], [vj.com[0] - 43, 232], [vl[0] + 8, 262], [vl[0], cy - 5]]
+          : [[vj.com[0], vj.com[1] + 3], [vj.com[0] - 6, 232], [vl[0] + 20, 256], [vl[0], cy - 5]];
         vpos = [[vj.v[0], vj.v[1] + 3], [vj.v[0] + 4, 232], [vr[0] - 18, 256], [vr[0], cy - 5]];
       } else {
         plus = [pj.pos, [pj.pos[0] + 8, 262], [200, 268], [330, 262], [aj.v[0] + 8, 238], [aj.v[0], aj.v[1] + 3]];
@@ -739,7 +742,13 @@ EL.sim('dc-bench', {
     return {
       state,
       set: (p) => {
-        if (p.load === 'lamp') setLoad('lamp');
+        if (p.load === 'lamp') {
+          setLoad('lamp');
+          rebuildLoadSel(); // keep the Load box in step with the part on the bench
+        } else if (p.load === 'resistor' && load === 'lamp' && p.R == null) {
+          setLoad(String(R));
+          rebuildLoadSel();
+        }
         if (p.R != null && isFinite(p.R) && p.R > 0) {
           R = Number(p.R);
           load = 'resistor';

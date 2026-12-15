@@ -199,7 +199,9 @@ EL.sim('prefix-ladder', {
       roS.set(sci() + ' ' + unit);
       roE.set(inPrefix(er.exp) + ' ' + er.p + unit);
       roC.set(inPrefix(target) + ' ' + rT.p + unit);
-      let md = '**' + inPrefix(0) + ' ' + unit + '** = **' + inPrefix(target) + ' ' + rT.p + unit + '**' + (rT.exp ? ' (' + rT.name + ', × 10' + K.sup(rT.exp) + ')' : '') + '. ';
+      let md = rT.exp
+        ? '**' + inPrefix(0) + ' ' + unit + '** = **' + inPrefix(target) + ' ' + rT.p + unit + '** (' + rT.name + ', × 10' + K.sup(rT.exp) + '). '
+        : '**' + inPrefix(0) + ' ' + unit + '**, written in the plain unit with no prefix. ';
       if (prevTarget !== target) {
         const up = target > prevTarget;
         md += 'Moving to a ' + (up ? '**bigger** prefix makes the number **smaller** (÷ 1000 per rung, point moves left).' : '**smaller** prefix makes the number **bigger** (× 1000 per rung, point moves right).') + ' ';
@@ -231,7 +233,9 @@ EL.sim('prefix-ladder', {
     unitSel.addEventListener('change', () => { unit = unitSel.value; update(); loop.redraw(); });
     const msg = h('span.muted', { style: { fontSize: '.8rem' } });
     const apply = () => {
-      const n = U.parseNum(inp.value, unit);
+      // schematic shorthand, as on the resistor tool: 4k7 = 4.7 k, 2M2 = 2.2 M, 4R7 = 4.7
+      const typed = String(inp.value).trim().replace(/^(\d+)([RkKMGmµunp])(\d+)$/, (s, a, p, b) => a + '.' + b + (p === 'R' ? '' : p === 'K' ? 'k' : p));
+      const n = U.parseNum(typed, unit);
       if (!isFinite(n) || n === 0 || Math.abs(n) > 1e15 || Math.abs(n) < 1e-15) {
         msg.textContent = 'Enter a non-zero number, e.g. 0.0047 or 4.7m';
         return;

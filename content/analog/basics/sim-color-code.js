@@ -211,7 +211,7 @@ EL.sim('resistor-color-code', {
 
     // value -> bands
     const { h } = U;
-    const inp = h('input.q-input', { type: 'text', placeholder: 'e.g. 4.7k, 4k7, 330, 2.2M', 'aria-label': 'Resistance to convert to bands', autocomplete: 'off', spellcheck: 'false' });
+    const inp = h('input.q-input', { type: 'text', placeholder: 'e.g. 4.7k or 4k7', 'aria-label': 'Resistance to convert to bands', autocomplete: 'off', spellcheck: 'false' });
     inp.style.width = '11em';
     const go = EL.ui.button('Show bands', () => fromText(), 'small');
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') fromText(); });
@@ -279,6 +279,7 @@ EL.sim('resistor-color-code', {
           n = p.bands.length;
           seg.set(n);
           bands = p.bands.slice();
+          message = '';
           refresh();
         } else if (p.R != null) {
           if (p.n) seg.set((n = p.n === 5 ? 5 : 4));

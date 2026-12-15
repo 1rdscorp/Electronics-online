@@ -74,6 +74,7 @@ EL.sim('ohm-explorer', {
         D.plot(g, map, [[0, 0], [ve, ie]], { color: T.accent, width: 2.5 });
       }
       // resistor A (or fault)
+      let slope = null;
       if (fault === 'open') {
         D.plot(g, map, [[0, 0], [VMAX, 0]], { color: T.bad, width: 4 });
       } else if (fault === 'short') {
@@ -92,8 +93,7 @@ EL.sim('ohm-explorer', {
         g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]);
         g.stroke();
         g.setLineDash([]);
-        D.label(g, 'ΔV = ' + EL.util.sig(dv, 3) + ' V', (p1[0] + p2[0]) / 2, p2[1] + 12, { align: 'center', size: 11, mono: true, color: T.analog });
-        D.label(g, 'ΔI = ' + EL.util.sig((dv / RA) * 1000, 3) + ' mA', p2[0] + 6, (p2[1] + p3[1]) / 2, { size: 11, mono: true, color: T.analog });
+        slope = { p1, p2, p3, dv };
       }
       // operating points
       const I = IA();
@@ -102,6 +102,13 @@ EL.sim('ohm-explorer', {
         const x = map.X(0);
         D.arrow(g, x + 18, top + 60, x + 18, top + 8, { color: T.bad, width: 3, head: 11 });
       } else point(T, map, V, I, fault === 'open' ? T.bad : T.analog, true);
+      // slope-triangle labels last, on a backing, so no line or dashed guide runs through the figures
+      if (slope) {
+        const { p1, p2, p3, dv } = slope;
+        const bg = K.rgba(T.simBg, 0.85);
+        D.label(g, 'ΔV = ' + EL.util.sig(dv, 3) + ' V', (p1[0] + p2[0]) / 2, p2[1] + 12, { align: 'center', size: 11, mono: true, color: T.analog, bg });
+        D.label(g, 'ΔI = ' + EL.util.sig((dv / RA) * 1000, 3) + ' mA', p2[0] + 6, (p2[1] + p3[1]) / 2, { size: 11, mono: true, color: T.analog, bg });
+      }
       g.restore();
 
       // labels on the lines (outside clip so they never get cut)
@@ -113,8 +120,21 @@ EL.sim('ohm-explorer', {
       } else {
         D.label(g, 'short: R ≈ 0 → I huge, off the scale', map.X(0) + 34, top + 22, { size: 12, bold: true, color: T.bad, bg: K.rgba(T.simBg, 0.85) });
       }
-      // off-scale warning
-      if (fault === 'none' && I > Imax) D.label(g, '↑ ' + ctx.fmt(I, 'A') + ' — off the scale', map.X(V), top + 12, { align: 'center', size: 11.5, bold: true, color: T.warn, bg: K.rgba(T.simBg, 0.9) });
+      // off-scale warning: an arrow where the point left the graph, the words beside it and always inside the plot
+      if (fault === 'none' && I > Imax) {
+        const xv = map.X(V);
+        const txt = ctx.fmt(I, 'A') + ' is off this scale';
+        const w = txt.length * 6.8 + 8;
+        const room = xv + 12 + w <= right;
+        let ty = top + 36;
+        if (!room) {
+          // no room beside the arrow: sit against the right edge, low enough for the line to have passed to the left
+          const vLeft = ((right - 16 - w - Lr.x) / Lr.w) * VMAX;
+          ty = Math.max(ty, map.Y(Math.min(Imax, vLeft / RA)) + 12);
+        }
+        D.arrow(g, xv, top + 26, xv, top + 4, { color: T.warn, width: 2.5, head: 9 });
+        D.label(g, txt, room ? xv + 12 : right - 6, ty, { align: room ? 'left' : 'right', size: 11.5, bold: true, color: T.warn, bg: K.rgba(T.simBg, 0.9) });
+      }
 
       if (Lr.side) sidePanel(T, Lr, dt);
     }
@@ -240,6 +260,8 @@ EL.sim('ohm-explorer', {
         if (compare) {
           md += RA === RB ? ' Both resistors are equal, so the lines coincide.' : ' At the same voltage the **smaller** resistance carries more current — its line is **steeper** (' + (RA < RB ? '$R_1$' : '$R_2$') + ' here). $R_2$ = ' + K.ohm(RB) + ' carries **' + ctx.fmt(V / RB, 'A') + '**.';
         }
+        if (V / RA > Imax) md += ' The point for $R_1$ is above the top of this graph: switch **Current scale** to 0–60 mA to bring it back into view.';
+        else if (compare && V / RB > Imax) md += ' The point for $R_2$ is above the top of this graph: switch **Current scale** to 0–60 mA to see it.';
       }
       ctx.note(md);
       ctx.emit({ V, R: RA, I: V / RA, R2: RB, fault });
@@ -294,7 +316,7 @@ EL.sim('ohm-explorer', {
     const rbSlider = ctx.slider({ label: 'Resistance R₂', min: 0, max: RV.length - 1, step: 1, value: RV.indexOf(RB), fmt: (k) => K.ohm(RV[k]), onInput: (k) => { RB = RV[k]; update(); loop.redraw(); } });
     const cmpTg = ctx.toggle({ label: 'Compare a second resistor', value: compare, onChange: (v) => { compare = v; update(); loop.redraw(); } });
     ctx.segmented({ label: 'Fault', options: [['none', 'Normal'], ['open', 'Open'], ['short', 'Short']], value: fault, onChange: (v) => { fault = v; update(); loop.redraw(); } });
-    ctx.segmented({ label: 'Current scale', options: [['15', '0–15 mA'], ['60', '0–60 mA']], value: Imax > 0.02 ? '60' : '15', onChange: (v) => { Imax = Number(v) / 1000; loop.redraw(); } });
+    ctx.segmented({ label: 'Current scale', options: [['15', '0–15 mA'], ['60', '0–60 mA']], value: Imax > 0.02 ? '60' : '15', onChange: (v) => { Imax = Number(v) / 1000; update(); loop.redraw(); } });
 
     const loop = ctx.loop((dt) => draw(dt));
     ctx.onSettings(() => loop.redraw());
