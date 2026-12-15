@@ -93,6 +93,10 @@
     references: [
       { book: 'floyd', where: 'Chapter 19, section 19-4 Oscillators (Wien-bridge, triangular-wave and square-wave relaxation oscillators)' },
       { book: 'terrell', where: 'Chapter 4, Oscillators: 4.1 fundamentals, 4.2 Wien-bridge, 4.3 voltage-controlled oscillators, 4.4 variable duty cycle, 4.5 triangle-wave oscillators' },
+      { book: 'kleitz', where: 'Chapter 14, Multivibrators and the 555 Timer (14-3 Astable Multivibrators, 14-7 Astable Operation of the 555 IC Timer, 14-9 Crystal Oscillators)' },
+      { book: 'scherz', where: 'Chapter 10, Oscillators and Timers (10.1 RC Relaxation Oscillators, 10.2 The 555 Timer IC, 10.6 Crystal Oscillators)' },
+      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.1 Multivibrator, 10.2 Integrated Circuit (IC) Multivibrators)' },
+      { book: 'sarkar', where: 'Chapter 4, Timing Circuit (4.2 Multivibrators, 4.3 555 Timer)' },
     ],
     tags: ['oscillator', 'positive feedback', 'barkhausen', 'wien bridge', 'phase shift', 'crystal', 'astable', 'relaxation', 'function generator', 'vco'],
     blocks: [
@@ -317,7 +321,7 @@
       {
         type: 'reveal',
         title: 'The 555 timer',
-        md: 'The 555 timer IC packages a relaxation oscillator: two comparators with thresholds at one third and two thirds of the supply, a flip-flop that remembers which way the capacitor is heading, and a transistor that discharges the capacitor. With two resistors $R_A$, $R_B$ and a capacitor it runs as an astable at about $f = 1.44/((R_A + 2R_B)C)$. It is not covered in the course books, but you will meet it in countless hobby circuits; it works on exactly the charge-to-a-threshold principle of this section.',
+        md: 'The 555 timer IC packages a relaxation oscillator: two comparators with thresholds at one third and two thirds of the supply, a flip-flop that remembers which way the capacitor is heading, and a transistor that discharges the capacitor. With two resistors $R_A$, $R_B$ and a capacitor it runs as an astable at about $f = 1.44/((R_A + 2R_B)C)$, and with one resistor and a trigger it makes single timed pulses. It works on exactly the charge-to-a-threshold principle of this section. [Multivibrators and the 555 timer](#lesson-multivibrators-555) takes it apart, with a simulator of its insides, the diode trick for duty cycles below 50 % and the control pin that turns it into a VCO.',
       },
       {
         type: 'callout',

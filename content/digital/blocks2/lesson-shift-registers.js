@@ -77,6 +77,8 @@
       { book: 'brown', where: 'Chapter 5, sections 5.8 Registers (5.8.1 Shift Register, 5.8.2 Parallel-Access Shift Register) and 5.11 Other Types of Counters (5.11.2 Ring Counter, 5.11.3 Johnson Counter); Chapter 11, section 11.7 Built-in Self-Test (pseudo-random sequences from an LFSR)' },
       { book: 'mano', where: 'Chapter 6, sections 6-1 Registers and Load Enable, 6-6 Microoperations on a Single Register (Shift Registers, Bidirectional Shift Register with Parallel Load), 6-9 Serial Transfer and Microoperations and 6-12 HDL Representation for Shift Registers and Counters—Verilog' },
       { book: 'hwang', where: 'Chapter 8, sections 8.1 Registers and 8.2 Shift Registers (8.2.1 Serial-to-Parallel, 8.2.2 Serial-to-Parallel and Parallel-to-Serial)' },
+      { book: 'kleitz', where: 'Chapter 13, Shift Registers (13-7 Shift Register ICs, 13-8 System Design Applications for Shift Registers, 13-9 Driving a Stepper Motor with a Shift Register)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.8.6 Shift Register ICs, 12.8.7 Simple Shift Register Applications)' },
     ],
     tags: ['register', 'load enable', 'shift register', 'SISO', 'SIPO', 'PISO', 'PIPO', 'universal shift register', 'serial', 'ring counter', 'Johnson counter', 'LFSR', 'Verilog'],
     blocks: [
@@ -360,6 +362,28 @@
             'endmodule' },
         ],
       },
+      { type: 'text', md: '## Shift-register chips' },
+      {
+        type: 'text',
+        md: 'Outside an FPGA, shift registers come as 8-bit chips. Three of them cover most jobs; a fourth, the 4-bit 74HC194, is the universal shift register described above in a single package:',
+      },
+      {
+        type: 'table',
+        caption: 'Common 8-bit shift-register ICs',
+        head: ['Chip', 'Type', 'What makes it useful'],
+        rows: [
+          ['74HC164', 'SIPO', 'Two serial inputs ANDed together (one can act as an enable), asynchronous clear. The outputs change as the bits shift through.'],
+          ['74HC165', 'PISO', 'Taking $\\overline{\\text{PL}}$ low copies all eight inputs at once (asynchronously); clock pulses then shift them out of $Q_7$. A serial input lets chips be chained.'],
+          ['74HC595', 'SIPO with output latch', 'Bits shift in on SRCLK, but the outputs only change when RCLK copies the whole byte into a second register. Three-state outputs, and a serial output for chaining.'],
+        ],
+      },
+      {
+        type: 'text',
+        md:
+          '* **More outputs from three pins.** A microcontroller clocks 8 bits into a 74HC595 and then pulses RCLK once. Because the outputs are latched, the LEDs or relay drivers never show the bits rippling past. Chain the serial output of one chip into the next and the same three pins drive 16, 24 or more outputs; only the time to shift grows.\n' +
+          '* **Many switches into one pin.** The mirror image uses 74HC165s: one pulse on $\\overline{\\text{PL}}$ takes a snapshot of every switch at the same instant, then the bits are clocked out one by one into a single input. Keyboards, DIP-switch banks and game controllers have long been read this way.\n' +
+          '* **Driving a stepper motor.** The coils of a four-phase stepper must be energised in turn. A 4-bit register circulating 1100 → 0110 → 0011 → 1001 is exactly that sequence: every clock pulse is one step, and shifting the other way reverses the motor. The register supplies logic levels only; the coil currents go through a driver with flyback diodes (see [Motor drivers](#lesson-motor-drivers)).',
+      },
       {
         type: 'keypoints',
         items: [
@@ -370,6 +394,7 @@
           R`Serial transfer needs one data wire but $n$ clock periods: $t = n / f_{clk}$.`,
           R`Ring counter: $n$ states, no decoding. Johnson counter: $2n$ states, 2-input AND decoding. Both must be reset into a legal state.`,
           R`An LFSR feeds back the XOR of tapped stages; good taps give $2^n - 1$ states. All zeros is a trap.`,
+          'Chips: 74HC164 (SIPO), 74HC165 (PISO with parallel load), 74HC595 (SIPO with an output latch). Chained, they expand outputs or inputs from a few microcontroller pins.',
         ],
       },
     ],
@@ -455,6 +480,18 @@
         explain: 'A ring counter has as many states as flip-flops: **12**. (A Johnson counter would need 6, a binary counter 4.)',
       },
       { type: 'gen', exercise: 'shift-register-contents' },
+      {
+        type: 'mcq',
+        q: 'Why does the 74HC595 have a storage register clocked by RCLK as well as its shift register?',
+        choices: [
+          'So that its outputs change once, all together, after the new byte has been shifted in completely',
+          'So that it can shift left as well as right',
+          'So that it can count in binary',
+          'So that its serial output can be read while it is being loaded',
+        ],
+        answer: 0,
+        explain: 'Without the latch (as in the 74HC164) the outputs show every intermediate pattern while bits shift through — a visible flicker on LEDs, and false commands to relays or motors. The 595 shifts behind the scenes and copies the finished byte to its outputs with one RCLK pulse.',
+      },
     ],
   });
 })();

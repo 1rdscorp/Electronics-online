@@ -69,6 +69,8 @@
       { book: 'mano', where: 'Chapter 4, sections 4-3 Flip-Flops, 4-9 Flip-Flop Timing and 4-12 Synchronization and Metastability' },
       { book: 'hwang', where: 'Chapter 6, sections 6.6 Clock, 6.7 D Flip-Flop, 6.9 Asynchronous Inputs, 6.10 Description of a Flip-Flop, 6.11 Timing Issues and 6.14 Flip-Flop Types' },
       { book: 'merrick', where: 'Chapter 4, Storing State with the Flip-Flop (How a Flip-Flop Works, The Clock Signal, The Dangers of Latches, Resetting a Flip-Flop)' },
+      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.9 Flip-Flop Timing Parameters, 10.10 Flip-Flop Applications)' },
+      { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-1 Flip-Flop Time Parameters)' },
     ],
     tags: ['flip-flop', 'edge-triggered', 'master-slave', 'D flip-flop', 'JK flip-flop', 'T flip-flop', 'setup time', 'hold time', 'clock'],
     blocks: [
@@ -265,6 +267,33 @@
             'endmodule' },
         ],
       },
+      { type: 'text', md: '## Reading a flip-flop data sheet' },
+      {
+        type: 'text',
+        md: 'Setup, hold and clock-to-Q delay are what a timing analysis needs, but the data sheet of a flip-flop chip such as the 74HC74 lists a few more limits. Each is a guaranteed minimum or maximum that the rest of the circuit has to respect:',
+      },
+      {
+        type: 'table',
+        caption: 'Flip-flop timing parameters on a data sheet (the sizes are typical of 74HC parts at 5 V)',
+        head: ['Parameter', 'Symbol', 'What it limits', 'Typical size'],
+        rows: [
+          ['Propagation delay', '$t_{PLH}$, $t_{PHL}$', 'Clock edge (or PRE, CLR) to Q, given separately for Q rising and falling; the larger one goes into timing sums', '10–40 ns'],
+          ['Setup and hold time', '$t_{su}$, $t_h$', 'How long D must be steady before and after the edge', '10–20 ns, 0–5 ns'],
+          ['Minimum clock pulse width', '$t_{W(H)}$, $t_{W(L)}$', 'How long the clock must stay HIGH and stay LOW so the internal latches settle', '10–20 ns each'],
+          ['Maximum clock frequency', '$f_{max}$', 'Fastest toggling, measured with nothing but a wire from $\\overline{Q}$ to D', '25–80 MHz'],
+          ['Asynchronous pulse width', '$t_{W(PRE)}$, $t_{W(CLR)}$', 'How long PRE or CLR must stay active to take effect reliably', '10–20 ns'],
+          ['Recovery time', '$t_{rec}$', 'How long after PRE or CLR is released the next clock edge may arrive: a setup time for the asynchronous inputs', '5–15 ns'],
+        ],
+      },
+      {
+        type: 'text',
+        md:
+          R`The data-sheet $f_{max}$ is a best case — no logic between the flip-flops — and it can never exceed $1/(t_{W(H)} + t_{W(L)})$. The recovery time is the one that catches people out: release a clear too close to a clock edge and some flip-flops leave reset on that edge and others on the next, which is why a reset is released through a [[Reset synchronizer|reset synchronizer]].` + '\n\n' +
+          'Three jobs for single flip-flops come up again and again:\n\n' +
+          R`* **Frequency division.** A D flip-flop with $\overline{Q}$ fed back to D (or a T flip-flop with T = 1) changes state at every active edge, so its output is $f_{clk}/2$ with exactly 50 % duty, whatever the duty cycle of the clock. A chain of n divides by $2^n$ — the start of a [ripple counter](#lesson-counters).` + '\n' +
+          '* **Parallel data storage.** Several flip-flops sharing one clock capture a whole word at the same instant: a register, such as the eight D flip-flops of a 74HC574 that hold a byte from a data bus.\n' +
+          '* **Synchronising an input.** A push button or a signal from another clock domain can change at any moment. A flip-flop clocked by the system clock samples it, so the logic behind it only sees changes just after an edge; a second flip-flop gives the first time to recover if it went metastable (see [Clock domains](#lesson-clock-domains)).',
+      },
       {
         type: 'keypoints',
         items: [
@@ -274,6 +303,7 @@
           'Asynchronous preset and clear act immediately, without a clock edge; synchronous resets act at the next edge.',
           R`D must be stable for the setup time before and the hold time after the edge; violations can cause metastability. $T_{clk} \ge t_{cq} + t_{logic} + t_{su}$.`,
           'Synchronous designs, and FPGA designs in particular, store state in flip-flops and avoid latches.',
+          R`Data sheets also give minimum clock HIGH and LOW widths, minimum PRE and CLR widths and a recovery time after them; the quoted $f_{max}$ is a best case.`,
         ],
       },
     ],
@@ -353,6 +383,13 @@
         explain: 'Setup comes before the edge, hold just after it, and the output appears a clock-to-Q delay after the edge.',
       },
       { type: 'gen', exercise: 'flip-flop-next' },
+      {
+        type: 'numeric',
+        q: 'A flip-flop’s data sheet gives minimum clock pulse widths $t_{W(H)}$ = 16 ns and $t_{W(L)}$ = 20 ns. What is the highest clock frequency these two limits allow, in MHz?',
+        answer: 27.8, unit: 'MHz', tolerance: 0.02,
+        calc: '1/(16e-9+20e-9)',
+        explain: 'One clock period must contain a whole HIGH and a whole LOW phase: $T \\ge$ 16 ns + 20 ns = 36 ns, so f ≤ 1/36 ns = **27.8 MHz** — and only with a clock whose duty cycle is exactly 16 : 20. Any logic between flip-flops lowers it further.',
+      },
     ],
   });
 })();

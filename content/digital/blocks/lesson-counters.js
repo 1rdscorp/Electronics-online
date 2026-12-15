@@ -71,6 +71,10 @@
       { book: 'mano', where: 'Chapter 6, section 6-6 Microoperations on a Single Register: Ripple Counter, Synchronous Binary Counters and Other Counters' },
       { book: 'hwang', where: 'Chapter 8, section 8.3 Counters (binary up and up-down counters, BCD counters)' },
       { book: 'merrick', where: 'Chapter 6, Project #5: Selectively Blinking an LED (a counter divides the board clock); Chapter 5, Measuring Time on an FPGA' },
+      { book: 'maini', where: 'Chapter 11, Counters and Registers (11.1 to 11.6 on ripple, synchronous and up/down counters, 11.7 Decade and BCD Counters)' },
+      { book: 'kleitz', where: 'Chapter 12, Counter Circuits and VHDL State Machines (12-1 Analysis of Sequential Circuits, 12-7 Synchronous Counters)' },
+      { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.8 Counters)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.7 Counter ICs)' },
     ],
     tags: ['counter', 'ripple counter', 'synchronous counter', 'modulus', 'BCD counter', 'frequency divider', 'up/down counter'],
     blocks: [
@@ -274,6 +278,13 @@
         id: 'logic-builder',
         params: { preset: 'counter-2bit', height: 400, panels: ['timing'] },
         caption: 'A 2-bit synchronous counter from two D flip-flops in the logic circuit builder. Step the clock and follow Q1 Q0 through 00, 01, 10, 11 on the timing view; then try making it count down. The guided lab [Build a 2-bit synchronous counter](#lab-build-counter-lab) takes it step by step.',
+      },
+      { type: 'text', md: '## Counters on a circuit board' },
+      {
+        type: 'text',
+        md:
+          'In an FPGA you write a counter in a few lines of HDL. On a circuit board you buy it: a single chip holds four flip-flops with the counting logic and the extra pins a real design needs. The 74HC160–163 family are synchronous decade and binary counters with a clear, a parallel load to start from any value, two count-enable inputs and a terminal-count output that enables the next chip, so two or three of them cascade into a counter for 00–99 or 000–999. Ripple counter chips such as the 74HC393 or the 12-stage 74HC4040 are cheaper still for plain frequency division. [Counter ICs](#lesson-counter-ics) shows how to read their function tables, cascade them, make them divide by any N with a clear or a preset, and decode their outputs without the spikes a ripple counter produces.\n\n' +
+          'A counter is only as good as the clock that drives it. For a rough clock — a blinking LED, a tone — a [555 astable](#lesson-multivibrators-555) or a Schmitt-trigger RC oscillator will do; anything that keeps time needs a crystal oscillator divided down by a chain of counters, which [One-shots, clock oscillators and power-on reset](#lesson-monostables-clocks) explains.',
       },
       {
         type: 'keypoints',
