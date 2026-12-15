@@ -223,7 +223,7 @@
           '$\\Delta R$ = 350 Ω × 2.0 × 500 × 10⁻⁶ = 0.35 Ω, so the gauge reads **350.35 Ω**.',
           'Exact: $V_A$ = 10 V × 350.35 / 700.35 = 5.002 499 V; $V_B$ = 5 V; $V_{out}$ = **2.499 mV**.',
           'Quick formula: 10 V × 2.0 × 500 × 10⁻⁶ / 4 = 2.500 mV — within 0.05 %.',
-          'A 0.1 % change of resistance gives a few millivolts. In practice an **instrumentation amplifier** raises it to volts for a converter or a display.',
+          'A 0.1 % change of resistance gives a few millivolts. In practice an **instrumentation amplifier** raises it to volts for a converter or a display (see [Instrumentation, log and special amplifiers](#lesson-instrumentation-amps)).',
         ],
         answer: 'Gauge 350.35 Ω; $V_{out}$ ≈ 2.50 mV',
       },
@@ -231,7 +231,7 @@
         type: 'sim',
         id: 'wheatstone-bridge',
         title: 'Strain gauge and thermistor bridges',
-        params: { mode: 'strain', strain: 500, Vs: 10 },
+        params: { mode: 'strain', strain: 500, Vs: 10, detector: 'mV' },
         caption: 'Drag the strain and compare the exact output (solid) with the $V_S \\cdot GF \\cdot \\varepsilon/4$ line (dashed): almost the same. Then switch to **Thermistor**: an NTC thermistor changes by several per cent per degree, so the output is large — and clearly curved.',
       },
       {
@@ -259,7 +259,7 @@
       {
         type: 'text',
         md:
-          'How much current actually flows in the galvanometer of an unbalanced bridge? The detector connects to A and B, so [[Thevenin’s theorem]] answers directly. With the detector removed, the voltage between A and B is $V_{out}$ — that is $V_{TH}$. With the source shorted, the top and bottom of the bridge are joined, so from A you see $R_1 \\parallel R_x$ and from B you see $R_2 \\parallel R_3$, in series:',
+          'How much current actually flows in the galvanometer of an unbalanced bridge? The detector connects to A and B, so [[Thevenin’s theorem]] (from [Thevenin’s and Norton’s theorems](#lesson-thevenin-norton)) answers directly. With the detector removed, the voltage between A and B is $V_{out}$ — that is $V_{TH}$. With the source shorted, the top and bottom of the bridge are joined, so from A you see $R_1 \\parallel R_x$ and from B you see $R_2 \\parallel R_3$, in series:',
       },
       {
         type: 'formula',
@@ -350,7 +350,7 @@
       },
       {
         type: 'multi',
-        q: 'Which changes make the output of a slightly unbalanced bridge **larger**? Select all that apply.',
+        q: 'Which changes make the output voltage $V_{out}$ of a slightly unbalanced bridge **larger**? Select all that apply.',
         choices: ['A higher supply voltage', 'A larger resistance change in the sensor arm', 'A galvanometer with a smaller full-scale current', 'Putting an identical sensor that changes the same way in the arm next to it'],
         answer: [0, 1],
         explain: 'The open-circuit output $V_S \\Delta R/4R$ grows with $V_S$ and with $\\Delta R$. A more sensitive galvanometer shows a small output more clearly but does not change it. An identical sensor in the **adjacent** arm, changing the same way, cancels the change — that is how temperature compensation works.',

@@ -208,15 +208,15 @@
           ['I', 'current drawn by the load, out of terminal A'],
         ],
       },
-      { type: 'text', md: '## Finding V_TH and R_TH' },
+      { type: 'text', md: '## Finding $V_{TH}$ and $R_{TH}$' },
       {
         type: 'steps',
         title: 'Thevenizing a circuit',
         items: [
           { title: 'Mark the terminals and remove the load', md: 'Decide which part is the load; take it out and label the terminals A and B.' },
-          { title: 'Find V_TH', md: 'Calculate (or measure) the voltage between A and B with nothing connected. No current flows out of the terminals, which usually makes this a simple divider problem.' },
+          { title: 'Find $V_{TH}$', md: 'Calculate (or measure) the voltage between A and B with nothing connected. No current flows out of the terminals, which usually makes this a simple divider problem.' },
           { title: 'Kill the sources', md: 'Replace every ideal **voltage source by a short** (it keeps zero volts) and every ideal **current source by an open** (it keeps zero amperes). Keep any internal resistances.' },
-          { title: 'Find R_TH', md: 'Work out the resistance looking back into A–B. Alternatively, calculate the short-circuit current and use $R_{TH} = V_{oc}/I_{sc}$ — both must agree.' },
+          { title: 'Find $R_{TH}$', md: 'Work out the resistance looking back into A–B. Alternatively, calculate the short-circuit current and use $R_{TH} = V_{oc}/I_{sc}$ — both must agree.' },
           { title: 'Reconnect the load', md: 'Put the load across $V_{TH}$ and $R_{TH}$: $I_L = V_{TH}/(R_{TH} + R_L)$.' },
         ],
       },
@@ -265,7 +265,7 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Measuring R_TH on the bench',
+        title: 'Measuring $R_{TH}$ on the bench',
         md: 'On paper $I_{sc}$ is harmless; on the bench, shorting a battery, a bench supply or a mains adapter can deliver a large current, melt wires and damage the source. Measure $V_{oc}$ with a voltmeter, then connect a **variable load** and turn it until the load voltage is exactly $V_{oc}/2$. At that point $R_L = R_{TH}$ — measure the load (power off) and you have $R_{TH}$ without ever shorting anything.',
       },
       { type: 'text', md: '## Norton’s theorem' },
@@ -339,8 +339,8 @@
       {
         type: 'sim',
         id: 'max-power-transfer',
-        params: { VTH: 7.5, RTH: 3300, RL: 1000 },
-        caption: 'Sweep $R_L$ and watch the operating point climb to the peak at $R_L = R_{TH}$ and fall again. The glows show where the heat goes: at the peak, the source’s own resistance gets exactly as much as the load.',
+        params: { VTH: 7.5, RTH: 3200, RL: 1800 },
+        caption: 'The source is the Thevenin equivalent found earlier (7.5 V, 3.2 kΩ), starting with the 1.8 kΩ load. Sweep $R_L$ and watch the operating point climb to the peak at $R_L = R_{TH}$ and fall again. The glows show where the heat goes: at the peak, the source’s own resistance gets exactly as much as the load.',
       },
       {
         type: 'example',
@@ -350,7 +350,7 @@
           'Matched load: $R_L$ = 3.2 kΩ, $P_{max}$ = 7.5² / (4 × 3.2 k) = 56.25 / 12.8 k = **4.39 mW**.',
           '1.8 kΩ: $I_L$ = 1.5 mA, so $P_L$ = (1.5 mA)² × 1.8 kΩ = **4.05 mW**.',
           '6.8 kΩ: $I_L$ = 0.75 mA, so $P_L$ = (0.75 mA)² × 6.8 kΩ = **3.83 mW**.',
-          'The peak is broad: loads from about half to twice $R_{TH}$ all get roughly 90 % of the maximum or more.',
+          'The peak is broad: any load from half to twice $R_{TH}$ still gets at least 89 % of the maximum (exactly 8/9 at either end).',
         ],
         answer: '$P_{max}$ ≈ 4.39 mW at 3.2 kΩ; 4.05 mW at 1.8 kΩ and 3.83 mW at 6.8 kΩ',
       },

@@ -198,14 +198,16 @@
         roO.set(fmtV(s.VA - s.VB));
         roG.set(detector === 'G' ? K.eng(s.IG, 'A') + (s.pegged ? ' (off scale)' : '') : fmtV(s.Vout));
         let md;
+        // V_out in the sensor notes is the open-circuit output; a galvanometer across A–B loads the bridge
+        const loaded = detector === 'G' && Math.abs(s.Vout) > 1e-9 ? ' That is the **open-circuit** output: the galvanometer’s low resistance loads the bridge, so with it connected only ' + fmtV(s.VA - s.VB) + ' is left across A–B. Switch to the **millivoltmeter** to read $V_{out}$ itself.' : '';
         if (s.hot) md = '⚠ **Too much power:** one arm is dissipating ' + U.fmt(s.Pmax, 'W') + '. A small resistor (or a sensor) would heat up and change its value — turn $V_S$ down. Low-value unknowns need a low supply.';
         else if (uk && s.pegged) md = '⚠ **Needle against the stop.** The bridge is far from balance' + (shunt ? '' : ' — switch the **shunt** on while you search') + '. Needle to the ' + (s.defl > 0 ? 'right: $R_3$ is too small.' : 'left: $R_3$ is too large.');
         else if (uk && s.balanced && detector === 'G' && !shunt) md = '✓ **Balanced** on the sensitive range: no current through the galvanometer, so $V_A = V_B$. $R_x = (R_1/R_2) \\times R_3$ = ' + ratioLabel(ratio).slice(1) + ' × ' + R3 + ' Ω = **' + exactOhm(s.RxEst, ratio) + '**.';
         else if (uk && s.balanced) md = '✓ **Balanced:** $V_A = V_B$ and no current flows A–B. $R_x = (R_1/R_2) \\times R_3$ = **' + exactOhm(s.RxEst, ratio) + '**.' + (detector === 'G' && shunt ? ' Switch the shunt off to confirm on the sensitive range.' : '');
         else if (uk && R3 * ratio > 0 && (ratio * 9999 < s.Rx * 0.98 || ratio * 1000 > s.Rx * 1.02)) md = 'Not balanced. With ratio ' + ratioLabel(ratio) + ', $R_3$ would need ' + (ratio * 9999 < s.Rx ? 'more than 9999 Ω — choose a larger ratio.' : 'fewer than four digits — a smaller ratio gives a more precise reading.');
         else if (uk) md = 'Not balanced: ' + (s.Vout > 0 ? '$V_A > V_B$, so $R_3$ is too small (needle right).' : '$V_A < V_B$, so $R_3$ is too large (needle left).');
-        else if (mode === 'strain') md = 'Quarter bridge: one 350 Ω gauge (gauge factor 2.0) and three fixed 350 Ω arms. At ' + Math.round(strain) + ' µε the gauge is ' + U.fmt(s.Rgauge, 'Ω', { digits: 6 }) + ' and $V_{out}$ = ' + fmtV(s.Vout) + ' — close to $V_S \\cdot GF \\cdot \\varepsilon / 4$ = ' + fmtV(s.Vlin) + '.';
-        else md = 'NTC thermistor (10 kΩ at 25 °C) against three 10 kΩ arms. At ' + Math.round(Tc) + ' °C it is ' + U.fmt(s.Rtherm, 'Ω', { digits: 4 }) + ', so $V_{out}$ = ' + fmtV(s.Vout) + '. The bridge is balanced only at 25 °C, and the output is not a straight line.';
+        else if (mode === 'strain') md = 'Quarter bridge: one 350 Ω gauge (gauge factor 2.0) and three fixed 350 Ω arms. At ' + Math.round(strain) + ' µε the gauge is ' + U.fmt(s.Rgauge, 'Ω', { digits: 6 }) + ' and $V_{out}$ = ' + fmtV(s.Vout) + ' — close to $V_S \\cdot GF \\cdot \\varepsilon / 4$ = ' + fmtV(s.Vlin) + '.' + loaded;
+        else md = 'NTC thermistor (10 kΩ at 25 °C) against three 10 kΩ arms. At ' + Math.round(Tc) + ' °C it is ' + U.fmt(s.Rtherm, 'Ω', { digits: 4 }) + ', so $V_{out}$ = ' + fmtV(s.Vout) + '. The bridge is balanced only at 25 °C, and the output is not a straight line.' + loaded;
         ctx.note(md);
         if (!loop.running) {
           theta = K.clamp(deflection(sol), -1.15, 1.15);

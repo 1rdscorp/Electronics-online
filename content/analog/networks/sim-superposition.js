@@ -48,10 +48,12 @@
         if (src2 === 'V') els.push(on2 ? { t: 'V', a: 3, b: 0, V: V2 } : { t: 'R', a: 3, b: 0, R: 0 });
         else if (on2) els.push({ t: 'I', a: 0, b: 3, I: Is });
         const s = K.solve(4, els);
-        const I1 = s.cur[1];
-        const I2 = s.cur[2];
-        const I3 = s.cur[3];
-        return { I1, I2, I3, VA: s.v[2], P2: I2 * I2 * R2 };
+        // the solver's tiny leak (and its 1 µΩ shorts) leave picoamps in a dead branch: call that zero
+        const z = (x) => (Math.abs(x) < 1e-9 ? 0 : x);
+        const I1 = z(s.cur[1]);
+        const I2 = z(s.cur[2]);
+        const I3 = z(s.cur[3]);
+        return { I1, I2, I3, VA: z(s.v[2]), P2: I2 * I2 * R2 };
       }
       function solve() {
         const a = run(true, false);
@@ -100,7 +102,11 @@
         const kill2 = src2 === 'V' ? '$V_2$ is replaced by a **short circuit** (an ideal voltage source has no internal resistance)' : 'the current source is replaced by an **open circuit** (an ideal current source has infinite internal resistance)';
         if (mode === 'v1') md = '**$V_1$ alone:** ' + kill2 + '. Now it is a plain series-parallel circuit: $I_2$ = ' + U.fmt(s.I2a, 'A') + '.';
         else if (mode === 's2') md = '**Source 2 alone:** $V_1$ is replaced by a **short circuit**. ' + (src2 === 'V' ? '$V_2$' : 'The current source') + ' alone drives $I_2$ = ' + U.fmt(s.I2b, 'A') + '.';
-        else md = '**Both sources on:** $I_2$ = ' + U.fmt(s.I2t, 'A') + ' = ' + U.fmt(s.I2a, 'A') + ' + ' + U.fmt(s.I2b, 'A') + ' — the sum of the two partial currents. The power in $R_2$ is ' + U.fmt(s.P2t, 'W') + ', not ' + U.fmt(s.P2sum, 'W') + '.';
+        else {
+          const p2same = Math.abs(s.P2sum - s.P2t) <= 1e-9 + 1e-6 * s.P2t;
+          md = '**Both sources on:** $I_2$ = ' + U.fmt(s.I2t, 'A') + ' = ' + U.fmt(s.I2a, 'A') + (s.I2b < 0 ? ' − ' : ' + ') + U.fmt(Math.abs(s.I2b), 'A') + ' — the sum of the two partial currents. ' +
+            (p2same ? 'One of the partial currents is zero here, so the partial powers happen to add up as well; with two sources really at work they do not.' : 'The power in $R_2$ is ' + U.fmt(s.P2t, 'W') + ', not the ' + U.fmt(s.P2sum, 'W') + ' you get by adding the two partial powers.');
+        }
         if (md !== lastNote) {
           lastNote = md;
           ctx.note(md);
@@ -143,8 +149,10 @@
         K.knock(g, xL, ym, 44, 34, T);
         if (on1) {
           D.battery(g, xL, ym - 8, xL, ym + 8, { volts: V1, i: -s.I1 });
-          D.label(g, 'V_1', xL - 18, ym - 9, { align: 'right', size: fs + 0.5, bold: true });
-          D.label(g, K.eng(V1, 'V'), xL - 18, ym + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
+          // a real power source is a wide box: keep the label clear of it
+          const lx = xL - (D.realParts(g) ? 27 : 18);
+          D.label(g, 'V_1', lx, ym - 9, { align: 'right', size: fs + 0.5, bold: true });
+          D.label(g, K.eng(V1, 'V'), lx, ym + 9, { align: 'right', size: fs - 1, mono: true, color: T.muted });
         } else {
           D.wire(g, [[xL, ym - 17], [xL, ym + 17]], { color: T.warn, width: 3.5 });
           D.label(g, 'V_1', xL - 12, ym - 9, { align: 'right', size: fs + 0.5, bold: true, color: T.muted });
@@ -163,7 +171,7 @@
             D.label(g, 'short', xR + 12, ym + 9, { size: fs - 1, bold: true, color: T.warn });
           }
         } else if (on2) {
-          K.currentSource(g, xR, ym + 20, xR, ym - 20, { r: 15, v1: 0, v2: V3 });
+          K.currentSource(g, xR, ym + 20, xR, ym - 20, { r: 15, v1: 0, v2: V3, amps: Is, v: -V3 });
           D.label(g, 'I_S', xR + 22, ym - 9, { size: fs + 0.5, bold: true });
           D.label(g, K.eng(Is, 'A'), xR + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         } else {

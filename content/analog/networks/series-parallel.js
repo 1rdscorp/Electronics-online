@@ -108,7 +108,7 @@
         type: 'text',
         md:
           'In the DC circuits lessons you met [[series circuit|series]] strings, where one current flows through everything, and [[parallel circuit|parallel]] banks, where every branch sees the same voltage. Almost no useful circuit is purely one or the other. A transistor stage, a sensor interface or a battery charger is a **[[series-parallel circuit]]**: some parts in series, some in parallel, and groups of parts nested inside other groups.\n\n' +
-          'The good news is that you do not need any new laws. Ohm’s law, KVL and KCL still do all the work. What you need is a **method** — a reliable way to break the network into pieces you already know how to handle, and then to put the answers back together.',
+          'The good news is that you do not need any new laws. Ohm’s law, KVL and KCL (from [Kirchhoff’s laws](#lesson-kirchhoffs-laws)) still do all the work. What you need is a **method** — a reliable way to break the network into pieces you already know how to handle, and then to put the answers back together.',
       },
       { type: 'text', md: '## Seeing series and parallel' },
       {
@@ -258,7 +258,7 @@
         type: 'reveal',
         title: 'Dig deeper: the R-2R ladder in a D/A converter',
         md:
-          'The halving you just saw is no accident. A ladder of rails $R$ and rungs $2R$, ended with $2R$, presents exactly $R$ when you look into it from any node, so the current divides in two at every node. A **digital-to-analog converter** uses this: each bit of a binary number switches one rung between ground and the output line, and each rung carries half the current of the rung before it. The output is then proportional to the binary number — and the converter needs only two resistor values, which are easy to match on a chip. You will meet it again with the op-amp circuits that turn the current into a voltage.',
+          'The halving you just saw is no accident. A ladder of rails $R$ and rungs $2R$, ended with $2R$, presents exactly $R$ when you look into it from any node, so the current divides in two at every node. A **digital-to-analog converter** uses this: each bit of a binary number switches one rung between ground and the output line, and each rung carries half the current of the rung before it. The output is then proportional to the binary number — and the converter needs only two resistor values, which are easy to match on a chip. You will meet it again with the op-amp circuits that turn the current into a voltage, in [Digital-to-analog converters](#lesson-dac).',
       },
       { type: 'text', md: '## Troubleshooting: opens and shorts' },
       {
@@ -273,19 +273,21 @@
           ['none (normal)', '2.5 kΩ', '4.8 mA', '7.2 V', '4.8 V'],
           ['$R_1$ open', '∞', '0', '0 V', '0 V'],
           ['$R_2$ open', '4 kΩ', '3 mA', '9 V', '6 V'],
+          ['$R_3$ open', '4 kΩ', '3 mA', '9 V', '0 V'],
           ['$R_4$ open', '4 kΩ', '3 mA', '9 V', '9 V'],
+          ['$R_1$ shorted', '1.5 kΩ', '8 mA', '12 V', '8 V'],
           ['$R_2$ shorted', '1 kΩ', '12 mA', '0 V', '0 V'],
           ['$R_3$ shorted', '2.2 kΩ', '5.45 mA', '6.55 V', '6.55 V'],
           ['$R_4$ shorted', '1.75 kΩ', '6.86 mA', '5.14 V', '0 V'],
         ],
-        caption: 'Fault fingerprints for the example circuit ($V_S$ = 12 V). With $R_1$ open the full 12 V appears across the break.',
+        caption: 'Fault fingerprints for the example circuit ($V_S$ = 12 V). With $R_1$ open the full 12 V appears across the break. An open $R_3$ and an open $R_4$ look the same at node A; only $V_B$ tells them apart.',
       },
       {
         type: 'compare',
         items: [
           {
             title: 'An open resistor',
-            md: '- Total resistance **rises**, total current falls.\n- Its own branch current stops; the whole source voltage of that loop appears **across the break**.\n- Parallel parts next to it get **more** voltage (the divider shifts towards them).\n- A node beyond an open in a branch with no current takes the voltage of the node before it — as $V_B$ does when $R_4$ opens.',
+            md: '- Total resistance **rises**, total current falls.\n- Its own branch current stops, and the voltage that the rest of that branch used to drop now appears **across the break**: the full 12 V when $R_1$ opens, but only the 9 V at node A when $R_3$ or $R_4$ opens.\n- Parallel parts next to it get **more** voltage (the divider shifts towards them).\n- With no current in the branch, a node takes the voltage of the side it is still connected to: $V_B$ rises to 9 V (the same as $V_A$) when $R_4$ opens, but falls to 0 V when $R_3$ opens. The break lies between the last node that reads right and the first that reads wrong.',
           },
           {
             title: 'A shorted resistor',
@@ -306,7 +308,7 @@
           q: 'In the example circuit you measure $V_A$ = 9 V and $V_B$ = 6 V. Which fault fits?',
           choices: ['$R_1$ open', '$R_2$ open', '$R_4$ open', '$R_3$ shorted'],
           answer: 1,
-          explain: 'With $R_2$ open only the $R_3$–$R_4$ branch is left: $R_T$ = 4 kΩ, 3 mA, $V_A$ = 9 V, and $R_3$, $R_4$ divide it into 6 V at B. An open $R_4$ gives the same 9 V at A but 9 V at B as well, because no current flows through $R_3$. Measuring two nodes tells these faults apart.',
+          explain: 'With $R_2$ open only the $R_3$–$R_4$ branch is left: $R_T$ = 4 kΩ, 3 mA, $V_A$ = 9 V, and $R_3$, $R_4$ divide it into 6 V at B. An open $R_4$ gives the same 9 V at A but 9 V at B as well, because no current flows through $R_3$; an open $R_3$ leaves B at 0 V. Measuring two nodes tells these faults apart.',
         },
       },
       {
@@ -317,7 +319,7 @@
           '$I_T = V_S / R_T$; then work back out: series parts share a current ($V = IR$), parallel parts share a voltage ($I = V/R$). Check with KVL and KCL.',
           'Node voltages are measured from ground; a resistor’s voltage is the difference of the node voltages at its ends. Moving ground changes node voltages, never differences.',
           'Solve ladders from the far end. A rail-$R$ / rung-$2R$ ladder halves the voltage at each node.',
-          'An open raises $R_T$ and puts the loop voltage across the break; a short lowers $R_T$ and makes the voltage across itself zero. Measure several nodes to locate a fault.',
+          'An open raises $R_T$ and puts the whole voltage of its branch across the break; a short lowers $R_T$ and makes the voltage across itself zero. Measure several nodes to locate a fault.',
         ],
       },
     ],

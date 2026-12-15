@@ -308,7 +308,7 @@
         type: 'reveal',
         title: 'Dig deeper: superposition versus node and mesh analysis',
         md:
-          'The [[node-voltage method]] and [[mesh current|mesh analysis]] you met with Kirchhoff’s laws handle any number of sources in one go. Millman’s theorem is the node-voltage method for a circuit with only **one** unknown node: KCL at that node, $\\sum (V_k - V_M)/R_k = 0$, rearranged for $V_M$.\n\n' +
+          'The [[node-voltage method]] and [[mesh current|mesh analysis]] you met with [Kirchhoff’s laws](#lesson-kirchhoffs-laws) handle any number of sources in one go. Millman’s theorem is the node-voltage method for a circuit with only **one** unknown node: KCL at that node, $\\sum (V_k - V_M)/R_k = 0$, rearranged for $V_M$.\n\n' +
           'For two or more unknown nodes the node method gives simultaneous equations, which a calculator or a computer solves easily — circuit simulators do exactly this. Superposition takes more steps but each one is a simple circuit, and it shows **how much each source contributes**. That insight matters when a source is unwanted: hum from the mains, or noise from a digital supply leaking into an analog signal. You ask “what does this one source do on its own?” — a superposition question.',
       },
       {

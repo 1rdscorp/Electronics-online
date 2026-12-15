@@ -14,7 +14,7 @@
     kind: 'interactive',
     category: 'analog',
     subcategory: 'dc-circuits',
-    description: 'Drive a load from a Thevenin source and sweep its resistance: the load power peaks when R_L equals R_TH, but only half of the power then reaches the load.',
+    description: 'Drive a load from a Thevenin source and sweep its resistance: the load power peaks when $R_L$ equals $R_{TH}$, but only half of the power then reaches the load.',
     howto:
       '* Drag **$R_L$** and watch the operating point move along the power curve. The peak is always at $R_L = R_{TH}$.\n' +
       '* The glow around each resistor shows how much power it turns into heat. At the peak, $R_{TH}$ and $R_L$ glow equally: the efficiency is 50 %.\n' +
@@ -39,10 +39,18 @@
       }
 
       const slV = ctx.slider({ label: '$V_{TH}$', min: 1, max: 24, step: 0.5, value: VTH, unit: 'V', onInput: (v) => { VTH = v; update(); } });
-      const slRth = K.listSlider(ctx, { label: '$R_{TH}$', min: 10, max: 10000, value: RTH, onInput: (v) => { RTH = v; update(); } });
+      // A lesson may ask for a source resistance that is not a standard value (3.2 kΩ from a worked
+      // example): it joins both lists, so the source can be shown and the load can match it exactly.
+      const withValue = (vals, v) => (v >= vals[0] && v <= vals[vals.length - 1] && vals.indexOf(v) < 0 ? vals.concat([v]).sort((a, b) => a - b) : vals);
+      const slRth = K.listSlider(ctx, { label: '$R_{TH}$', values: withValue(K.eValues(10, 10000), RTH), value: RTH, onInput: (v) => { RTH = v; update(); } });
       RTH = slRth.snap(RTH);
-      const slRL = K.listSlider(ctx, { label: '$R_L$', min: 1, max: 1000000, series: 'E24', value: RL, onInput: (v) => { RL = v; update(); } });
+      const slRL = K.listSlider(ctx, { label: '$R_L$', values: withValue(K.eValues(1, 1000000, 'E24'), RTH), value: RL, onInput: (v) => { RL = v; update(); } });
       RL = slRL.snap(RL);
+      /** Efficiency as text: whole per cent in the middle, finer near 0 % and 100 % so it never rounds to them. */
+      const pct = (e) => {
+        const p = e * 100;
+        return (p < 1 || p > 99 ? Math.min(p, 99.99).toFixed(2) : p < 10 || p > 90 ? p.toFixed(1) : String(Math.round(p))) + ' %';
+      };
       ctx.button('Match the load', () => { RL = slRL.setValue(RTH); update(); }, 'small ghost');
       const roP = ctx.readout('$P_L$');
       const roE = ctx.readout('Efficiency');
@@ -51,20 +59,21 @@
       function update() {
         const s = state();
         roP.set(U.fmt(s.PL, 'W'));
-        roE.set(Math.round(s.eff * 100) + ' %');
+        roE.set(pct(s.eff));
         roM.set(U.fmt(s.Pmax, 'W'));
         let md;
         if (s.matched) md = '**Matched:** $R_L = R_{TH}$. The load gets the most power it can, $V_{TH}^2/4R_{TH}$ = ' + U.fmt(s.Pmax, 'W') + ' — and exactly the same amount is wasted inside the source.';
-        else if (RL < RTH) md = '$R_L$ is **smaller** than $R_{TH}$: plenty of current, but most of the voltage — and most of the power — is lost inside the source. Efficiency ' + Math.round(s.eff * 100) + ' %.';
-        else md = '$R_L$ is **larger** than $R_{TH}$: the load takes most of the voltage and the efficiency is high (' + Math.round(s.eff * 100) + ' %), but the current is small, so the load power is below the maximum.';
+        else if (RL < RTH) md = '$R_L$ is **smaller** than $R_{TH}$: plenty of current, but most of the voltage — and most of the power — is lost inside the source. Efficiency ' + pct(s.eff) + '.';
+        else md = '$R_L$ is **larger** than $R_{TH}$: the load takes most of the voltage and the efficiency is high (' + pct(s.eff) + '), but the current is small, so the load power is below the maximum.';
         ctx.note(md);
         ctx.emit(s);
         if (!loop.running) loop.redraw();
       }
 
+      /** Heat glow. f = power / P_max, the same scale for both resistors (R_TH can reach 4 × P_max). */
       function glow(x, y, f, T) {
         if (f < 0.01) return;
-        const r = 18 + 30 * Math.sqrt(f);
+        const r = 18 + 22 * Math.sqrt(Math.min(f, 4));
         const gr = g.createRadialGradient(x, y, 4, x, y, r);
         gr.addColorStop(0, K.alpha(T.analog, 0.55 * Math.min(1, f + 0.15)));
         gr.addColorStop(1, K.alpha(T.analog, 0));
@@ -85,8 +94,6 @@
         const yB = r.y + r.h - 46;
         const ym = (yT + yB) / 2;
         const pm = Pmax();
-        glow((x0 + xA) / 2, yT, s.Pint / (2 * pm), T);
-        glow(xL, ym, s.PL / pm, T);
         // source box
         g.save();
         D.roundRect(g, r.x + 12, r.y + 20, xA - r.x - 12, r.h - 40, 10);
@@ -104,10 +111,12 @@
         D.label(g, 'V_{TH}', x0 + 22, ym - 9, { size: fs, bold: true });
         D.label(g, K.eng(VTH, 'V'), x0 + 22, ym + 9, { size: fs - 1, mono: true, color: T.muted });
         K.knock(g, (x0 + xA) / 2, yT, 58, 22, T);
+        glow((x0 + xA) / 2, yT, s.Pint / pm, T);
         D.resistor(g, (x0 + xA) / 2 - 27, yT, (x0 + xA) / 2 + 27, yT, { len: 50, ohms: RTH, v: s.IL * RTH, i: s.IL });
         D.label(g, 'R_{TH} ' + K.ohm(RTH), (x0 + xA) / 2, yT - 22, { align: 'center', size: fs, bold: true });
         K.tag(g, K.eng(s.Pint, 'W') + ' heat', (x0 + xA) / 2, yT + 24, { align: 'center', size: fs - 1, mono: true, color: T.analog }, T);
         K.knock(g, xL, ym, 22, 58, T);
+        glow(xL, ym, s.PL / pm, T);
         D.resistor(g, xL, ym - 27, xL, ym + 27, { len: 50, ohms: RL, v: s.VL, i: s.IL });
         D.label(g, 'R_L', xL + 13, ym - 9, { size: fs, bold: true });
         D.label(g, K.ohm(RL), xL + 13, ym + 9, { size: fs - 1, mono: true, color: T.muted });
@@ -120,8 +129,9 @@
 
       function drawPlot(r, T, fs) {
         K.panel(g, r, T, { fill: K.alpha(T.panel, 0.5) });
-        const lo = Math.log10(RTH / 50);
-        const hi = Math.log10(RTH * 50);
+        // two decades either side of R_TH, stretched when the load is further out so the point stays on the curve
+        const lo = Math.log10(Math.min(RTH / 50, RL));
+        const hi = Math.log10(Math.max(RTH * 50, RL));
         const pr = { x: r.x + 46, y: r.y + 30, w: r.w - 92, h: r.h - 76 };
         const pm = Pmax();
         const X = (R) => pr.x + ((Math.log10(R) - lo) / (hi - lo)) * pr.w;
@@ -154,7 +164,7 @@
         g.restore();
         for (let d = Math.ceil(lo); d <= Math.floor(hi); d++) {
           const v = Math.pow(10, d);
-          D.label(g, K.ohm(v).replace(' ', ''), X(v), pr.y + pr.h + 12, { align: 'center', size: 10.5, mono: true, color: T.muted });
+          D.label(g, K.ohm(v), X(v), pr.y + pr.h + 12, { align: 'center', size: 10.5, mono: true, color: T.muted });
         }
         D.label(g, 'R_L (log scale)', pr.x + pr.w, pr.y + pr.h + 28, { align: 'right', size: 11.5, color: T.muted });
         D.label(g, 'P_L', pr.x - 6, pr.y - 12, { align: 'center', size: 12, bold: true, color: T.analog });

@@ -615,7 +615,7 @@
   EL.exercise({
     id: 'bridge-output', subcategory: 'dc-circuits', lesson: 'wheatstone-bridge',
     title: 'Output of an unbalanced bridge',
-    description: 'Two dividers: find V_A − V_B, or the output of a strain-gauge quarter bridge.',
+    description: 'Two dividers: find $V_A - V_B$, or the output of a strain-gauge quarter bridge.',
     difficulty: 2,
     generate(rng, { fmt, ohm }) {
       if (rng.bool()) {

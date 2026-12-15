@@ -44,7 +44,7 @@
     howto:
       '* **Across A–B** chooses what is connected to the terminals: nothing, an ideal voltmeter, an ideal ammeter (a short circuit) or a load resistor $R_L$.\n' +
       '* Every reading is added to the **V–I plot** on the right. Measure a few loads and the points fall on one straight line — the signature of a linear network.\n' +
-      '* Set **Your V_TH** and **Your R_TH** so that the lower circuit gives the same readings as the box. When both match, the two circuits are indistinguishable for every load.\n' +
+      '* Set **Your $V_{TH}$** and **Your $R_{TH}$** so that the lower circuit gives the same readings as the box. When both match, the two circuits are indistinguishable for every load.\n' +
       '* **Draw as Norton** redraws your equivalent as a current source $I_N = V_{TH}/R_{TH}$ in parallel with $R_N = R_{TH}$.\n' +
       '* **Show inside** opens the box. The mystery box gets new values each time you ask for one.',
     defaults: { box: 1, hidden: false, meter: 'volt', RL: 4700, VTH: 5, RTH: 1000 },
@@ -84,7 +84,8 @@
         // source: 'box' or 'eq'; returns {V, I}
         if (meter === 'open' || meter === 'volt') return source === 'box' ? { V: term.Voc, I: 0 } : { V: VTH, I: 0 };
         const R = meter === 'amp' ? 0 : RL;
-        if (source === 'box') return term.withLoad(R);
+        // an ideal ammeter is a perfect short: exactly 0 V (the solver's 1 µΩ link would leave nanovolts)
+        if (source === 'box') return meter === 'amp' ? { V: 0, I: term.Isc } : term.withLoad(R);
         const I = VTH / (RTH + R);
         return { V: I * R, I };
       }
@@ -140,7 +141,8 @@
         btnNew.style.display = boxId === 'M' ? '' : 'none';
         slRL.style.opacity = meter === 'load' ? '' : '0.55';
         const s = state();
-        roV.set(U.fmt(s.VAB, 'V'));
+        // a sealed box with nothing connected: no meter, so no reading yet (the lab asks you to measure it)
+        roV.set(meter === 'open' && hidden ? '—' : U.fmt(s.VAB, 'V'));
         roI.set(meter === 'volt' || meter === 'open' ? '0 A' : U.fmt(s.IL, 'A'));
         roP.set(U.fmt(s.PL, 'W'));
         narrate(s);
@@ -208,7 +210,9 @@
         };
         // element 0 is V_S (node 1 to ground): its current is the one it delivers out of its + terminal
         batt(x0, yT, yB, { volts: b.Vs, i: -cur[0] });
-        lab('V_S', x0 - 10, ym, 'right');
+        // a real power source is a wide box that would cover a label on its left
+        if (D.realParts(g)) lab('V_S', x0 + 24, ym - 4, 'left');
+        else lab('V_S', x0 - 14, ym, 'right');
         if (b.kind === 'divider') {
           const xX = br.x + br.w * 0.5;
           res(x0, yT, xX, yT, rv(b.R1, 1, 2, 1));
@@ -227,7 +231,7 @@
           res(xX, yT, xX, yB, rv(b.R2, 2, 0, 2));
           lab('R_2', xX - 10, ym + 16, 'right');
           D.wire(g, [[xX, yT], [xI, yT]]);
-          K.currentSource(g, xI, yB, xI, yT, { r: 12 });
+          K.currentSource(g, xI, yB, xI, yT, { r: 12, amps: b.Is, v: -nv[2] });
           lab('I', xI + 16, ym, 'left');
           res(xI, yT, xA, yT, rv(b.R3, 2, 3, 4));
           lab('R_3', (xI + xA) / 2, yT - 16);
@@ -291,7 +295,7 @@
         } else {
           const xI = br.x + 34;
           const xR = br.x + br.w * 0.62;
-          K.currentSource(g, xI, yB, xI, yT, { r: 13, color: T.accent });
+          K.currentSource(g, xI, yB, xI, yT, { r: 13, color: T.accent, amps: VTH / RTH, v: -rd.V });
           D.label(g, 'I_N', xI + 19, ym - 9, { size: fs, bold: true, color: T.accent });
           D.label(g, K.eng(VTH / RTH, 'A'), xI + 19, ym + 9, { size: fs - 1, mono: true, color: T.muted });
           D.resistor(g, xR, yT, xR, yB, { len: 36, color: T.accent, ohms: RTH, v: rd.V, i: rd.V / RTH });
@@ -326,17 +330,32 @@
         if (meter === 'open') {
           post(ya, 'A');
           post(yb, 'B');
-          K.tag(g, 'open: ' + K.eng(rd.V, 'V') + ' across A–B', Math.min(xa + 70, r.x + r.w - 70), yMid, { align: 'center', size: fs - 1, color: T.muted }, T);
+          const sealed = which === 'box' && hidden;
+          if (!sealed) {
+            // terminals with nothing on them, for the multimeter: no current leaves either one
+            D.meterPin(g, xa, ya, { i: 0 });
+            D.meterPin(g, xa, yb, { i: 0 });
+          }
+          K.tag(g, sealed ? 'open — no meter connected' : 'open: ' + K.eng(rd.V, 'V') + ' across A–B', xa + 14, yMid, { align: 'left', size: fs - 1, color: T.muted }, T);
           return;
         }
         D.wire(g, pathOut);
         D.wire(g, pathBack);
+        if (which === 'box' && hidden) {
+          // the sealed box is one device to the multimeter: current leaves at A and returns at B
+          D.meterPin(g, xa, ya, { i: rd.I, v: rd.V });
+          D.meterPin(g, xa, yb, { i: -rd.I, v: 0 });
+        }
+        const flowNow = () => {
+          if (meter !== 'volt' && Math.abs(rd.I) > 1e-9) D.flow(g, [[xa, ya], [xi, ya], [xi, yb], [xa, yb]], flowPh * K.speedFor(rd.I) / 60, { spacing: 24, r: 3.2 });
+        };
         if (meter === 'load') {
           D.resistor(g, xi, ya, xi, yb, { len: 40, ohms: RL, v: rd.V, i: rd.I });
           D.label(g, 'R_L', xi + 12, yMid - 9, { size: fs, bold: true });
           D.label(g, K.ohm(RL), xi + 12, yMid + 9, { size: fs - 1, mono: true, color: T.muted });
           D.label(g, K.eng(rd.V, 'V'), xi - 12, yMid - 9, { align: 'right', size: fs - 0.5, bold: true, mono: true, color: T.field });
           D.label(g, K.eng(rd.I, 'A'), xi - 12, yMid + 9, { align: 'right', size: fs - 0.5, bold: true, mono: true, color: T.analog });
+          flowNow();
         } else {
           const mw = Math.min(96, r.x + r.w - xi + 40);
           const mh = Math.min(50, yb - ya - 18);
@@ -345,11 +364,10 @@
           D.wire(g, [[xi, ya], [xi, my]]);
           D.wire(g, [[xi, my + mh], [xi, yb]]);
           const txt = meter === 'volt' ? K.eng(rd.V, 'V') : K.eng(rd.I, 'A');
+          flowNow(); // before the meter body, so the markers pass behind it instead of over its display
           K.dmm(g, mx, my, mw, mh, txt, { caption: meter === 'volt' ? 'VOLTMETER' : 'AMMETER (short)', size: Math.min(15, mh * 0.36) });
-        }
-        if (meter !== 'volt' && Math.abs(rd.I) > 1e-9) {
-          const loop = [[xa, ya], [xi, ya], [xi, yb], [xa, yb]];
-          D.flow(g, loop, flowPh * K.speedFor(rd.I) / 60, { spacing: 24, r: 3.2 });
+          // the painted meter, for the multimeter: a voltmeter draws nothing, an ammeter is a short
+          D.meterFace(g, xi, yMid, meter === 'volt' ? 'V' : 'A', meter === 'volt' ? { r: mh / 2, v: rd.V, i: 0 } : { r: mh / 2, v: 0, i: rd.I });
         }
         post(ya, 'A');
         post(yb, 'B');
@@ -408,7 +426,7 @@
         const pr = { x: r.x + 50, y: r.y + 40, w: r.w - 66, h: r.h - (L.narrow ? 112 : 128) };
         const map = D.axes(g, pr, {
           x: [0, Imax * 1000], y: [0, Vmax], ticksX: 4, ticksY: 4,
-          fmtX: (v) => U.sig(v, 3), fmtY: (v) => U.sig(v, 3),
+          fmtX: (v) => U.sig(v, 3), fmtY: (v) => U.sig(v, 3) + ' ', // the space keeps the labels clear of points on the V axis (I = 0)
           xLabel: 'I (mA)', yLabel: 'V_{AB} (V)',
         });
         // the learner's equivalent: V = V_TH − I·R_TH

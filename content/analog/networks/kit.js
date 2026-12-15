@@ -33,7 +33,7 @@
   K.ease = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
 
   /* ------------------------------------------------------------ numbers */
-  const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']];
+  const PFX = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']];
   /** Engineering label with a fixed number of significant digits: eng(0.0048,'A') -> "4.80 mA". */
   K.eng = function (v, unit, digits) {
     digits = digits || 3;
@@ -146,8 +146,11 @@
 
   /**
    * Ideal current source between two terminals: a circle with an arrow pointing from (x1,y1)
-   * towards (x2,y2) — the direction the source pushes current. o: {r, color, label, value, v1, v2}
+   * towards (x2,y2) — the direction the source pushes current. o: {r, color, label, value, v1, v2, amps, v}
    * v1 / v2: potentials of the two terminals above 0 V, given to the lead wires for the multimeter.
+   * amps: the source current. With it the source is recorded for the multimeter (it is painted here, so
+   * the meter would otherwise see a gap and lose its current); v is then the voltage across it,
+   * first terminal minus second.
    */
   K.currentSource = function (g, x1, y1, x2, y2, o) {
     o = o || {};
@@ -173,6 +176,7 @@
     const dx = Math.cos(ang) * r * 0.62;
     const dy = Math.sin(ang) * r * 0.62;
     D.arrow(g, cx - dx, cy - dy, cx + dx, cy + dy, { color: col, width: 2, head: 7 });
+    if (o.amps != null && D.meterPart) D.meterPart(g, 'source', x1, y1, x2, y2, { type: 'current', amps: o.amps, i: o.amps, v: o.v, across: r });
     return { cx, cy };
   };
 
