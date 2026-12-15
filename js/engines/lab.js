@@ -20,6 +20,10 @@
   'use strict';
   const EL = window.EL;
   const U = EL.util;
+  // a reading in a table: 4 significant figures, but every digit left of the point is kept
+  // (a counter reading of 10 000 104 Hz must not show as 10 000 000)
+  const shown = (v) => (typeof v === 'number' && isFinite(v) && v !== 0
+    ? U.sig(v, Math.max(4, Math.min(15, Math.floor(Math.log10(Math.abs(v))) + 1))) : U.sig(v, 4));
   const { h } = U;
 
   function val(expr, state, data) {
@@ -183,7 +187,7 @@
       const tb = h('tbody');
       recKeys.forEach((r) => {
         const v = data[r.key];
-        tb.appendChild(h('tr', h('td', { html: EL.inline(r.label) }), h('td.num', v == null ? '—' : U.sig(v, 4) + (r.unit ? ' ' + r.unit : ''))));
+        tb.appendChild(h('tr', h('td', { html: EL.inline(r.label) }), h('td.num', v == null ? '—' : shown(v) + (r.unit ? ' ' + r.unit : ''))));
       });
       t.appendChild(tb);
       dataTable.appendChild(h('div.table-wrap', t));
@@ -339,7 +343,7 @@
       if (s.plot) b.appendChild((plotEl = miniPlot(s, data)));
       if (s.table) {
         const t = h('table.md-table.compact');
-        t.appendChild(h('tbody', s.table.rows.map(([label, key, unit]) => h('tr', h('td', { html: EL.inline(label) }), h('td.num', data[key] == null ? '—' : U.sig(data[key], 4) + ' ' + (unit || ''))))));
+        t.appendChild(h('tbody', s.table.rows.map(([label, key, unit]) => h('tr', h('td', { html: EL.inline(label) }), h('td.num', data[key] == null ? '—' : shown(data[key]) + ' ' + (unit || ''))))));
         b.appendChild(h('div.table-wrap', t));
       }
 
