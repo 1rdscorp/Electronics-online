@@ -102,7 +102,7 @@ EL.lesson({
 });
 ```
 
-Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`.
+Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `kleitz`, `maini`, `sarkar`, `scherz`, and for the calculator lessons `casio-ms` and `casio-ex`.
 
 ### Block types
 

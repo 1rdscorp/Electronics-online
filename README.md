@@ -22,7 +22,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Settings**: light, dark or sepia theme, text size, line spacing, page width (fit big screens, with lesson contents in a side rail; a reading column; or full width), an easy-to-read font, reduced motion, animation speed, conventional vs electron current flow, number notation, calculator keystrokes (fx-115MS, fx-991EX, both or off), schematic symbols or real components in circuit diagrams, quiz feedback style, test timer, and more
 - **A Content Studio** for adding your own lessons, quizzes, practice sets and tests in the browser, without writing code
 
-Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, and others) where the topic is covered in more depth.
+Lesson text is original and written for this site. Each lesson points to the chapters of the reference textbooks (Grob, Floyd, Mano, Brown & Vranesic, Kleitz, Maini, Scherz and others) where the topic is covered in more depth.
 
 Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.
 

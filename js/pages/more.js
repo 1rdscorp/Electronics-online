@@ -222,7 +222,7 @@
 
   /* --------------------------------------------------------------- about */
   P.about = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in seven stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, and then calculator skills for the Casio fx-115MS and fx-991EX. The course keeps growing as new material is added.')));
+    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in eight stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, then calculator skills for the Casio fx-115MS and fx-991EX, and then the topics that four more books add: practical bench skills, power and protection, the 555 timer, logic families and interfacing, and microcontrollers. The course keeps growing as new material is added.')));
     const stages = EL.roadmap || [];
     const rm = h('ol.roadmap');
     stages.forEach((s) => rm.appendChild(h('li.rm-' + (s.status || 'planned'), h('div.rm-head', h('b', s.title), h('span.badge' + (s.status === 'done' ? '.badge-good' : s.status === 'current' ? '.badge-accent' : ''), s.status === 'done' ? 'Delivered' : s.status === 'current' ? 'In progress' : 'Planned')), h('div.prose', { html: EL.md(s.md) }))));
