@@ -197,8 +197,11 @@ red and the smoke test reports it.
 
 Every question has `q` (markdown), and should have `explain` (markdown shown after answering).
 Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the grey
-example in the empty answer box (default "4.7k or 0.0047" / "Type your answer"), e.g.
-`placeholder: '1011 0010'`; a leading "e.g." is dropped. Numeric answer boxes are half the width of
+example in the empty answer box, e.g. `placeholder: '1011 0010'`; a leading "e.g." is dropped. Without
+one a text box shows "Type your answer" and a numeric box shows "4.7k or 0.0047", or "number in mA" when
+the answer is asked for in a prefixed or non-SI unit (mA, kΩ, dB, %), or "whole number" for a count (no
+unit, `tolerance: 0`, an integer answer). Typed answers may use prefixes and the shorthand on parts
+("4.7k", "4k7", "2.5 mA", "3e-3"). Numeric answer boxes are half the width of
 text ones, so keep a numeric placeholder to about 14 characters. Template exercises take
 `placeholder` in `template` too.
 

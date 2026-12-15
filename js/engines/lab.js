@@ -131,7 +131,11 @@
         EL.draw.plot(g, map, [[minX, k * minX], [maxX, k * maxX]], { color: t.muted, dash: [5, 4], width: 1.5 });
         g.restore();
         // bottom-right of the plot area: below a rising fit line, clear of it
-        EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3), W - 24, H - 52, { align: 'right', size: 12, color: t.muted, mono: true });
+        // its unit comes from the axis labels, "I (mA)" against "V (V)" → mA/V, unless the step gives slopeUnit
+        const unitOf = (label) => { const u = /\(([^()]+)\)\s*$/.exec(String(label || '')); return u ? u[1].trim() : ''; };
+        const ux = unitOf(step.plot.xLabel), uy = unitOf(step.plot.yLabel);
+        const su = step.plot.slopeUnit != null ? String(step.plot.slopeUnit) : ux && uy ? uy + '/' + ux : '';
+        EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3) + (su ? ' ' + su : ''), W - 24, H - 52, { align: 'right', size: 12, color: t.muted, raw: true });
       }
       if (xLog && P.length > 1 && step.plot.line !== false) {
         // join the readings in order of x, which shows a response curve

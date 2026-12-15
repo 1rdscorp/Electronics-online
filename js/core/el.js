@@ -219,7 +219,7 @@
     return s.replace(/(\d)_(?=\d)/g, '$1').replace(/(\d)[ \u2009\u202f](?=\d{3}(?:[ \u2009\u202f]\d{3})*(?!\d))/g, '$1');
   }
   /**
-   * Parse what a learner types: "4.7k", "2.5 mA", "3e-3", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
+   * Parse what a learner types: "4.7k", "4k7", "2.5 mA", "3e-3", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
    * Returns a Number or NaN. Unit letters after the prefix are ignored.
    */
   U.parseNum = (str, unit = '') => {
@@ -244,6 +244,12 @@
     const pw = s.match(/^([-+]?\d+(?:\.\d+)?)\s*\^\s*\(?([-+]?\d+)\)?(.*)$/);
     if (pw) s = String(Math.pow(parseFloat(pw[1]), parseInt(pw[2], 10))) + pw[3];
     if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    // the letter-for-point shorthand printed on parts: 4k7 = 4.7 k, 4R7 = 4.7, 2M2 = 2.2 M, 4n7 = 4.7 n
+    const rkm = s.match(/^([-+]?\d+)([RkKMGmuµμnp])(\d+)\s*([a-zΩω]*)$/i);
+    if (rkm && /^[RkKMGmuµμnp]$/.test(rkm[2])) {
+      const mult = rkm[2] === 'R' ? 1 : PREFIX_VAL[rkm[2] === 'K' ? 'k' : rkm[2]];
+      if (mult) return parseFloat(rkm[1] + '.' + rkm[3]) * mult;
+    }
     s = s.replace(/\s*[×·]\s*10\s*\^?\s*/g, 'e').replace(/\s*[x*]\s*10\s*\^\s*/gi, 'e');
     const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
     if (!m) return NaN;
