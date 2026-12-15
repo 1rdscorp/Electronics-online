@@ -48,6 +48,62 @@
     return s + S.close();
   }
 
+  /* Stage 8: a seven-segment digit with its segment names, the digit 4 lit, and the segment byte DP g f e d c b a. */
+  function segFig() {
+    const W = 470;
+    const H = 206;
+    const L = 62;
+    const T = 11;
+    const gap = 2;
+    const hseg = (x, y, on) => {
+      const a = x + gap;
+      const b = x + L - gap;
+      const pts = [[a, y], [a + T / 2, y - T / 2], [b - T / 2, y - T / 2], [b, y], [b - T / 2, y + T / 2], [a + T / 2, y + T / 2]];
+      return '<polygon points="' + pts.map((q) => q.join(',')).join(' ') + '" style="fill:' + (on ? 'var(--c-accent)' : 'var(--c-panel)') + ';stroke:' + (on ? 'var(--c-accent)' : 'var(--c-line)') + ';stroke-width:1.3"/>';
+    };
+    const vseg = (x, y, on) => {
+      const a = y + gap;
+      const b = y + L - gap;
+      const pts = [[x, a], [x + T / 2, a + T / 2], [x + T / 2, b - T / 2], [x, b], [x - T / 2, b - T / 2], [x - T / 2, a + T / 2]];
+      return '<polygon points="' + pts.map((q) => q.join(',')).join(' ') + '" style="fill:' + (on ? 'var(--c-accent)' : 'var(--c-panel)') + ';stroke:' + (on ? 'var(--c-accent)' : 'var(--c-line)') + ';stroke-width:1.3"/>';
+    };
+    const digit = (X, Y, lit, labels) => {
+      const on = (k) => lit.includes(k);
+      let d = hseg(X, Y, on('a')) + hseg(X, Y + L, on('g')) + hseg(X, Y + 2 * L, on('d'));
+      d += vseg(X, Y, on('f')) + vseg(X + L, Y, on('b')) + vseg(X, Y + L, on('e')) + vseg(X + L, Y + L, on('c'));
+      d += S.circle(X + L + 14, Y + 2 * L + 2, 4.5, { fill: on('p') ? 'var(--c-accent)' : 'var(--c-panel)', color: 'var(--c-line)', width: 1.3 });
+      if (labels) {
+        const o = { anchor: 'middle', size: 12.5, weight: 700, color: 'var(--c-ink)', mono: true };
+        d += S.text(X + L / 2, Y - 10, 'a', o) + S.text(X + L + 17, Y + L / 2 + 4, 'b', o) + S.text(X + L + 17, Y + 1.5 * L + 4, 'c', o);
+        d += S.text(X + L / 2, Y + 2 * L + 22, 'd', o) + S.text(X - 17, Y + 1.5 * L + 4, 'e', o) + S.text(X - 17, Y + L / 2 + 4, 'f', o);
+        d += S.text(X + L / 2, Y + L - 10, 'g', o) + S.text(X + L + 25, Y + 2 * L + 20, 'DP', Object.assign({}, o, { size: 10.5 }));
+      }
+      return d;
+    };
+    let s = S.open(W, H, 'A seven-segment digit with segments a to g and the decimal point labelled, the digit 4 lit (segments b, c, f, g), and the segment byte DP g f e d c b a = 0110 0110 = 0x66');
+    s += digit(40, 34, [], true);
+    s += digit(160, 34, ['b', 'c', 'f', 'g'], false);
+    s += S.text(71, 196, 'segment names', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
+    s += S.text(191, 196, 'digit 4', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
+    // the byte: bit 7 … bit 0 = DP g f e d c b a
+    const names = ['DP', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
+    const bits = [0, 1, 1, 0, 0, 1, 1, 0];
+    const cx = 268;
+    const cw = 24;
+    names.forEach((nm, i) => {
+      const x = cx + i * cw;
+      s += S.text(x + cw / 2, 70, nm, { anchor: 'middle', size: 11.5, weight: 700, mono: true, color: 'var(--c-muted)' });
+      s += S.rect(x, 78, cw, 28, { rx: 3, fill: bits[i] ? 'var(--c-accent)' : 'var(--c-panel)', color: bits[i] ? 'var(--c-accent)' : 'var(--c-line)', width: 1.2 });
+      s += S.text(x + cw / 2, 97, String(bits[i]), { anchor: 'middle', size: 13, weight: 700, mono: true, color: bits[i] ? 'var(--c-panel)' : 'var(--c-ink)' });
+    });
+    s += S.text(cx, 52, 'bit 7', { size: 10.5, color: 'var(--c-muted)' }) + S.text(cx + 8 * cw, 52, 'bit 0', { anchor: 'end', size: 10.5, color: 'var(--c-muted)' });
+    s += S.text(cx + 4 * cw, 132, '0110 0110 = 0x66', { anchor: 'middle', size: 13, weight: 700, mono: true });
+    s += S.text(cx + 4 * cw, 152, 'active-high (common cathode)', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+    s += S.text(cx + 4 * cw, 176, 'inverted: 1001 1001 = 0x99', { anchor: 'middle', size: 12, weight: 600, mono: true, color: 'var(--c-ink)' });
+    s += S.text(cx + 4 * cw, 194, 'active-low (common anode)', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+    return s + S.close();
+  }
+
   EL.lesson({
     id: 'digital-codes',
     subcategory: 'numbers',
@@ -65,6 +121,7 @@
       { book: 'brown', where: 'Chapter 1, section 1.5.3 ASCII Character Code; Chapter 3, section 3.7.3 Binary-Coded-Decimal Representation; Chapter 2, section 2.11 Minimization and Karnaugh Maps (Gray-code order of rows and columns)' },
       { book: 'mano', where: 'Chapter 1, sections 1-5 Decimal Codes, 1-6 Alphanumeric Codes (including the parity bit) and 1-7 Gray Codes' },
       { book: 'mano', where: 'Chapter 2, section 2-6 Exclusive-OR Operator and Gates (odd function, parity generation and checking)' },
+      { book: 'maini', where: 'Chapter 2, sections 2.1 Binary Coded Decimal (8421, 4221 and 5421 BCD), 2.2 Excess-3 Code, 2.5 Seven-segment Display Code and 2.6 Error Detection and Correction Codes' },
     ],
     tags: ['BCD', 'binary-coded decimal', 'excess-3', 'Gray code', 'ASCII', 'Unicode', 'UTF-8', 'parity', 'Hamming code', 'codes'],
     blocks: [
@@ -152,6 +209,54 @@
         kind: 'note',
         title: 'Excess-3: a code that complements itself',
         md: 'In **[[Excess-3 code|excess-3]]** each digit is stored as its value plus 3 (see the table above). Its useful property: inverting all four bits gives the code of $9 - d$, the *nines’ complement* that old decimal adders used for subtraction. For example 2 is `0101`; inverted, `1010` is the excess-3 code of 7 = 9 − 2. Excess-3 is mostly of historical interest today, but it shows that a well-chosen code can make a later operation almost free.',
+      },
+      { type: 'text', md: '## Weighted and self-complementing codes' },
+      {
+        type: 'text',
+        md:
+          'BCD is more precisely the **8421 code**: the four bits carry the weights 8, 4, 2 and 1, and a digit is the sum of the weights of its 1 bits. Any code that works like this is a [[Weighted code|weighted code]], and 8421 is not the only one. With the weights 2, 4, 2, 1 (the *2421* or Aiken code) or 5, 4, 2, 1 some digits could be written in two ways — in 2421 the digit 2 is `0010` or `1000` — so each code simply fixes one pattern per digit, as in the table. Excess-3 is **not** weighted: if `0011` is 0 and `0100` is 1, no four weights can also make `0110` equal to 3.\n\n' +
+          'A code is [[Self-complementing code|self-complementing]] when inverting all four bits of the digit $d$ gives the code of $9 - d$, its nines’ complement. Excess-3 has this property, and so has 2421: 3 = `0011` inverts to `1100` = 2 + 4 = 6. 8421 has not: 3 = `0011` inverts to `1100`, which is not a BCD digit at all.\n\n' +
+          'For a weighted code there is a quick test. Inverting every bit turns a value $d$ into (sum of the weights) − $d$, so the weights must add up to **9**: 2 + 4 + 2 + 1 = 9 works, 8 + 4 + 2 + 1 = 15 and 5 + 4 + 2 + 1 = 12 cannot. (The sum is necessary, not sufficient: the patterns must also be chosen in complementary pairs, as 2421 does.)\n\n' +
+          'Why did anyone care? Decimal machines subtracted by adding the nines’ complement of the subtrahend and an end-around carry — the decimal cousin of [one’s complement arithmetic](#lesson-signed-numbers). With a self-complementing code that complement costs nothing but one inverter per bit.',
+      },
+      {
+        type: 'formula',
+        tex: R`d = w_{3}\,b_{3} + w_{2}\,b_{2} + w_{1}\,b_{1} + w_{0}\,b_{0}`,
+        caption: 'The value of a digit in a weighted code',
+        where: [
+          ['d', 'the decimal digit the 4-bit pattern stands for'],
+          ['w_3 \\ldots w_0', 'the fixed weights of the four bit positions (8, 4, 2, 1 for BCD; 2, 4, 2, 1 for the 2421 code)'],
+          ['b_3 \\ldots b_0', 'the bits of the pattern, 0 or 1'],
+        ],
+      },
+      {
+        type: 'table',
+        caption: 'The ten decimal digits in three weighted codes and in excess-3. Self-complementing codes pair 0 with 9, 1 with 8, 2 with 7, 3 with 6 and 4 with 5: each pair is the bitwise inverse of the other.',
+        head: ['Digit', '8421 (BCD)', '2421', '5421', 'Excess-3'],
+        rows: [
+          ['0', '`0000`', '`0000`', '`0000`', '`0011`'],
+          ['1', '`0001`', '`0001`', '`0001`', '`0100`'],
+          ['2', '`0010`', '`0010`', '`0010`', '`0101`'],
+          ['3', '`0011`', '`0011`', '`0011`', '`0110`'],
+          ['4', '`0100`', '`0100`', '`0100`', '`0111`'],
+          ['5', '`0101`', '`1011`', '`1000`', '`1000`'],
+          ['6', '`0110`', '`1100`', '`1001`', '`1001`'],
+          ['7', '`0111`', '`1101`', '`1010`', '`1010`'],
+          ['8', '`1000`', '`1110`', '`1011`', '`1011`'],
+          ['9', '`1001`', '`1111`', '`1100`', '`1100`'],
+          ['weighted?', 'yes (sum 15)', 'yes (sum 9)', 'yes (sum 12)', 'no'],
+          ['self-complementing?', 'no', 'yes', 'no', 'yes'],
+        ],
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'text',
+          q: 'In the 2421 code the digit 1 is `0001`. Without looking at the table, use the self-complementing property to write the code of 8.',
+          answer: ['1110', '0b1110'],
+          placeholder: '4 bits',
+          explain: '8 = 9 − 1, so its code is the bitwise inverse of the code of 1: `0001` → **`1110`**. Check with the weights: 2 + 4 + 2 + 0 = 8 ✓.',
+        },
       },
       { type: 'text', md: '## Gray code: only one bit changes' },
       {
@@ -276,6 +381,47 @@
           '* `10` + `101100` → `1010 1100` = `0xAC`\n\n' +
           'So “€” is stored as the three bytes `E2 82 AC`. A program that wrongly assumes one byte per character would show three strange symbols instead — a familiar sight on badly configured web pages.',
       },
+      { type: 'text', md: '## The seven-segment code' },
+      {
+        type: 'text',
+        md:
+          'A [[Seven-segment display|seven-segment display]] shows a digit by lighting some of its seven bars, named **a** to **g** clockwise from the top with **g** in the middle (figure). Seen from the logic side it is just one more code: every digit becomes a 7-bit word with one bit per segment, usually stored as a byte together with the decimal point. Software that drives a display directly keeps a ten-entry table of these bytes; hardware uses a BCD-to-seven-segment decoder, worked out segment by segment in [Decoders, encoders and seven-segment displays](#lesson-decoders-encoders).\n\n' +
+          'As a code it has odd properties. Only 10 of the 128 patterns are needed for the digits (a few more for the hex letters A–F), it is not weighted, and neighbouring digits often differ in several bits. Which level lights a segment depends on the display: with a common cathode a 1 lights it (active-high), with a common anode a 0 does, so every bit of the byte is inverted. Some decoders also draw 6, 7 and 9 with or without an extra “tail” segment, so check the data sheet. How the LEDs and LCDs themselves are built and multiplexed is the subject of [LED, seven-segment and LCD displays](#lesson-displays).\n\n' +
+          'Seen with the eyes of the next section, the code is fragile: 8 and 0 differ only in segment **g**, so one dead segment silently turns 8 into 0 — the [[Hamming distance]] between those two code words is just 1.',
+      },
+      {
+        type: 'figure',
+        svg: segFig(),
+        caption: 'Segment names and the byte for the digit 4. With the bit order DP g f e d c b a, an active-high display needs 0x66; a common-anode display needs the inverse, 0x99.',
+      },
+      {
+        type: 'table',
+        caption: 'The seven-segment code as bytes (bit 7 … bit 0 = DP g f e d c b a, decimal point off)',
+        head: ['Digit', 'Segments lit', 'Active-high (common cathode)', 'Active-low (common anode)'],
+        rows: [
+          ['0', 'a b c d e f', '`0x3F`', '`0xC0`'],
+          ['1', 'b c', '`0x06`', '`0xF9`'],
+          ['2', 'a b d e g', '`0x5B`', '`0xA4`'],
+          ['3', 'a b c d g', '`0x4F`', '`0xB0`'],
+          ['4', 'b c f g', '`0x66`', '`0x99`'],
+          ['5', 'a c d f g', '`0x6D`', '`0x92`'],
+          ['6', 'a c d e f g', '`0x7D`', '`0x82`'],
+          ['7', 'a b c', '`0x07`', '`0xF8`'],
+          ['8', 'a b c d e f g', '`0x7F`', '`0x80`'],
+          ['9', 'a b c d f g', '`0x6F`', '`0x90`'],
+        ],
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'text',
+          q: 'A common-anode display is wired DP g f e d c b a to an 8-bit port. Which byte (in hex) makes it show **7** with the decimal point off? Segments a, b and c must be 0, everything else 1.',
+          answer: ['F8', '0xF8', 'f8', '0xf8', 'F8h'],
+          placeholder: 'hex',
+          calc: { base: 'bin', value: '11111000', to: 'hex', label: 'DP g f e d = 1 1 1 1 1 (off), c b a = 0 0 0 (lit): type 1111 1000 in BIN, read it in HEX' },
+          explain: 'Active-low: lit segments a, b, c are 0, the rest (and DP) are 1: `1111 1000` = **0xF8** — the inverse of the common-cathode byte 0x07.',
+        },
+      },
       { type: 'text', md: '## Parity: catching a flipped bit' },
       {
         type: 'text',
@@ -320,7 +466,7 @@
         type: 'text',
         md:
           '### A glimpse of Hamming codes\n\n' +
-          'Richard Hamming’s idea was to use **several** parity bits, each covering a different, overlapping group of positions. When one bit flips, some checks fail and others pass, and the *pattern* of failed checks — the **syndrome** — is the binary number of the damaged position. The receiver flips that bit back: the code **corrects** single errors. The classic [[Hamming code]] (7,4) protects 4 data bits with 3 check bits; computer memory with ECC uses larger versions of the same idea.',
+          'Richard Hamming’s idea was to use **several** parity bits, each covering a different, overlapping group of positions. When one bit flips, some checks fail and others pass, and the *pattern* of failed checks — the **syndrome** — is the binary number of the damaged position. The receiver flips that bit back: the code **corrects** single errors. The classic [[Hamming code]] (7,4) protects 4 data bits with 3 check bits; computer memory with ECC uses larger versions of the same idea. Hamming distance, SEC-DED memory, checksums and CRCs are worked out in full in [Error-detecting and error-correcting codes](#lesson-error-correcting-codes).',
       },
       {
         type: 'reveal',
@@ -429,6 +575,13 @@
         explain: 'Two flips change the count of 1s by 0 or ±2, so the parity is unchanged and the error goes unnoticed. Parity detects any **odd** number of errors.',
       },
       { type: 'gen', exercise: 'bcd-addition' },
+      {
+        type: 'mcq',
+        q: 'Which of these weighted codes can be self-complementing?',
+        choices: ['2421', '8421', '5421', '7421'],
+        answer: 0,
+        explain: 'Inverting every bit of a weighted code turns $d$ into (sum of weights) − $d$, so the weights must add up to 9. Only **2421** does (2 + 4 + 2 + 1 = 9); 8421 sums to 15, 5421 to 12 and 7421 to 14.',
+      },
     ],
   });
 })();

@@ -44,6 +44,77 @@
     return s + '</svg>';
   }
 
+  /* Stage 8: the same gates as distinctive-shape symbols and as rectangular-outline (IEC / IEEE Std 91) symbols. */
+  function symbolsSvg() {
+    const W = 560;
+    const rh = 58;
+    const top = 50;
+    const rows = [
+      ['AND', 'and', '&', false],
+      ['OR', 'or', '≥1', false],
+      ['XOR', 'xor', '=1', false],
+      ['NAND', 'and', '&', true],
+      ['NOR', 'or', '≥1', true],
+      ['NOT', 'not', '1', true],
+    ];
+    const H = top + rows.length * rh + 8;
+    const ink = 'var(--c-ink)';
+    const body = 'style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8;stroke-linejoin:round"';
+    const ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + ink + ';stroke-width:1.6"/>';
+    const bub = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.6"/>';
+    const tx = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 600) + ' ' + (o.size || 12.5) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || ink) + '">' + t + '</text>';
+    /* distinctive shape: (x, y) = middle of the input side */
+    function shape(kind, inv, x, y) {
+      const w = 50;
+      const h = 34;
+      const t = y - h / 2;
+      const b = y + h / 2;
+      let s = '';
+      const one = kind === 'not';
+      if (one) s += ln(x - 22, y, x + 2, y);
+      else s += ln(x - 22, y - 9, x + 9, y - 9) + ln(x - 22, y + 9, x + 9, y + 9);
+      if (kind === 'and') s += '<path d="M' + x + ',' + t + ' H' + (x + w - h / 2) + ' A' + h / 2 + ',' + h / 2 + ' 0 0 1 ' + (x + w - h / 2) + ',' + b + ' H' + x + ' Z" ' + body + '/>';
+      else if (kind === 'not') s += '<path d="M' + x + ',' + t + ' L' + (x + w * 0.72) + ',' + y + ' L' + x + ',' + b + ' Z" ' + body + '/>';
+      else {
+        s += '<path d="M' + x + ',' + t + ' Q' + (x + w * 0.6) + ',' + t + ' ' + (x + w) + ',' + y + ' Q' + (x + w * 0.6) + ',' + b + ' ' + x + ',' + b + ' Q' + (x + 9) + ',' + y + ' ' + x + ',' + t + ' Z" ' + body + '/>';
+        if (kind === 'xor') s += '<path d="M' + (x - 6) + ',' + t + ' Q' + (x + 3) + ',' + y + ' ' + (x - 6) + ',' + b + '" style="fill:none;stroke:' + ink + ';stroke-width:1.8"/>';
+      }
+      const xo = one ? x + w * 0.72 : x + w;
+      if (inv) s += bub(xo + 4.5, y) + ln(xo + 9, y, xo + 28, y);
+      else s += ln(xo, y, xo + 24, y);
+      return s;
+    }
+    /* rectangular outline with a qualifying symbol; mark: 'bubble' | 'polarity' | null */
+    function rectSym(q, n, mark, x, y) {
+      const w = 44;
+      const h = 42;
+      let s = '';
+      if (n === 1) s += ln(x - 20, y, x, y);
+      else s += ln(x - 20, y - 10, x, y - 10) + ln(x - 20, y + 10, x, y + 10);
+      s += '<rect x="' + x + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '" style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8"/>';
+      s += tx(x + w / 2, y - h / 2 + 16, q, { size: 13, weight: 700, mono: true, color: 'var(--c-accent)' });
+      const xo = x + w;
+      if (mark === 'bubble') s += bub(xo + 4.5, y) + ln(xo + 9, y, xo + 26, y);
+      else if (mark === 'polarity') s += '<polygon points="' + xo + ',' + (y - 8) + ' ' + xo + ',' + y + ' ' + (xo + 12) + ',' + y + '" style="fill:none;stroke:' + ink + ';stroke-width:1.5;stroke-linejoin:round"/>' + ln(xo, y, xo + 26, y);
+      else s += ln(xo, y, xo + 22, y);
+      return s;
+    }
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="AND, OR, XOR, NAND, NOR and NOT drawn as distinctive-shape symbols and as rectangular-outline symbols with the qualifying symbols ampersand, greater-or-equal 1, equals 1 and 1; the inverting gates are shown with a negation circle and with a polarity indicator triangle">';
+    s += tx(40, 22, 'gate', { color: 'var(--c-muted)', size: 11.5 });
+    s += tx(185, 22, 'distinctive shape', { color: 'var(--c-muted)', size: 11.5 });
+    s += tx(330, 22, 'rectangular outline', { color: 'var(--c-muted)', size: 11.5 });
+    s += tx(470, 22, 'with polarity indicator', { color: 'var(--c-muted)', size: 11.5 });
+    rows.forEach((r, i) => {
+      const y = top + i * rh + rh / 2 - 4;
+      s += tx(40, y + 5, r[0], { size: 13, weight: 700 });
+      s += shape(r[1], r[3], 162, y);
+      s += rectSym(r[2], r[1] === 'not' ? 1 : 2, r[3] ? 'bubble' : null, 312, y);
+      if (r[3]) s += rectSym(r[2], r[1] === 'not' ? 1 : 2, 'polarity', 450, y);
+      if (i) s += '<line x1="14" y1="' + (top + i * rh - 6) + '" x2="' + (W - 14) + '" y2="' + (top + i * rh - 6) + '" style="stroke:var(--c-line);stroke-width:1"/>';
+    });
+    return s + '</svg>';
+  }
+
   EL.lesson({
     id: 'logic-gates',
     subcategory: 'logic',
@@ -64,6 +135,9 @@
       { book: 'brown', where: 'Chapter 2, sections 2.1–2.4 Variables and Functions, Inversion, Truth Tables, Logic Gates and Networks; Appendix B, section B.8.3 Voltage Levels in Logic Gates' },
       { book: 'hwang', where: 'Chapter 2, sections 2.2 Binary Switch, 2.3 Basic Logic Operators and Logic Expressions, 2.4 Truth Tables, 2.8 Logic Gates and Circuit Diagrams' },
       { book: 'merrick', where: 'Chapter 3, Boolean Algebra and the Look-Up Table' },
+      { book: 'maini', where: 'Chapter 4, sections 4.1 Positive and Negative Logic and 4.12 IEEE/ANSI Standard Symbols (4.12.1 Salient Features, 4.12.2 ANSI Symbols for Logic Gate ICs)' },
+      { book: 'kleitz', where: 'Chapter 3, section 3-12 Summary of the Basic Logic Gates and IEEE/IEC Standard Logic Symbols; Appendix C, Explanation of the IEEE/IEC Standard for Logic Symbols (Dependency Notation)' },
+      { book: 'sarkar', where: 'Chapter 1, section 1.5 Definition of Truth Table and Various Logic Conventions (1.5.4 Logical Convention: 1.5.4.1 Positive Logic, 1.5.4.2 Negative Logic)' },
     ],
     tags: ['logic gates', 'truth table', 'AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', 'look-up table'],
     blocks: [
@@ -237,6 +311,63 @@
         title: 'How many different functions are there?',
         md: 'A function of $n$ inputs is fixed by its output column of $2^n$ bits, and each bit can be 0 or 1, so there are $2^{2^n}$ different functions. With 2 inputs that is $2^4 = 16$ functions (AND, OR, XOR … and some trivial ones such as “always 0”). A 4-input LUT can be any of $2^{16} = 65\\,536$ functions.',
       },
+      { type: 'text', md: '## Positive and negative logic' },
+      {
+        type: 'text',
+        md:
+          'A gate knows nothing about 0 and 1. It only sees HIGH and LOW voltages, and a data sheet describes it by a table of levels, **H** and **L**. Which level is called 1 is a convention. [[Positive logic]] (H = 1) is used almost everywhere, but [[Negative logic|negative logic]] (L = 1) is just as consistent — and with it the very same circuit performs a **different function**.\n\n' +
+          'Take the gate in the table: its output is H only when both inputs are H. Read with H = 1, that is AND. Read with L = 1, its output is 1 (L) whenever at least one input is 1 (L): the same transistors form an OR gate. Swapping the convention always turns a function into its **dual** — AND ↔ OR, NAND ↔ NOR, XOR ↔ XNOR, while NOT stays NOT. It is De Morgan’s theorem seen from the hardware side: inverting every input and the output of an AND gives an OR.\n\n' +
+          'This matters because many control signals are **active-low**: a chip select, a reset or an interrupt request is asserted by pulling the line LOW. Such a signal is in effect negative logic, and drawings mark it with a bubble (or a polarity indicator, below) at the pin. Combining two active-low requests into one active-low output is an OR in meaning — and an ordinary positive-logic AND chip does it.',
+      },
+      {
+        type: 'table',
+        caption: 'One gate, two readings. The level table is what the chip does; the two conventions name it differently.',
+        head: ['A', 'B', 'Y', 'H = 1: A B → Y', 'L = 1: A B → Y'],
+        rows: [
+          ['L', 'L', 'L', '0 0 → 0', '1 1 → 1'],
+          ['L', 'H', 'L', '0 1 → 0', '1 0 → 1'],
+          ['H', 'L', 'L', '1 0 → 0', '0 1 → 1'],
+          ['H', 'H', 'H', '1 1 → 1', '0 0 → 0'],
+          ['', '', '', '**AND**', '**OR**'],
+        ],
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'mcq',
+          q: 'A gate’s output is L only when both of its inputs are H. What is this gate in **negative** logic?',
+          choices: ['NOR', 'NAND', 'AND', 'XNOR'],
+          answer: 0,
+          explain: 'In positive logic it is a NAND (output 0 only when both inputs are 1). With L = 1 the output is 1 only when both inputs are 0 — a **NOR**, the dual of NAND.',
+        },
+      },
+      { type: 'text', md: '## Distinctive shapes and rectangular symbols' },
+      {
+        type: 'text',
+        md:
+          'The curved symbols used so far are the **distinctive-shape** symbols, the usual choice in the USA, in most textbooks and in many data sheets. The international standard IEC 60617, and IEEE Std 91 alongside the curved shapes, also define [[Rectangular-outline symbol (IEEE/IEC)|rectangular-outline symbols]]: every element is the same rectangle, and a **qualifying symbol** inside it says what it does.\n\n' +
+          '* **&** — AND: the output is active when all inputs are.\n' +
+          '* **≥1** — OR: active when at least one input is.\n' +
+          '* **=1** — XOR: active when exactly one of two inputs is (for more inputs the odd-parity element is marked **2k+1**).\n' +
+          '* **1** — a single input passed on: a buffer, or a NOT gate when the output is marked as inverted.\n\n' +
+          'Inversion is shown in one of two ways. The **negation circle** is the familiar bubble. In drawings that describe every signal by its voltage level, a small right-angled triangle on the line, the **polarity indicator**, says that the input or output is active when it is LOW. Either way a NAND is an & box with a marked output and a NOR a ≥1 box with a marked output.\n\n' +
+          'Rectangles look plainer, but they scale: a decoder, a counter or a whole IC is just a larger rectangle with more qualifying symbols and labelled pins, which is why many data sheets draw their chips this way.',
+      },
+      {
+        type: 'figure',
+        svg: symbolsSvg(),
+        caption: 'The same six gates in both styles. Only the qualifying symbol distinguishes the rectangles; a circle or a polarity triangle on the output marks the inverting gates.',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'mcq',
+          q: 'A rectangular symbol contains **≥1** and has a small circle on its output. Which gate is it?',
+          choices: ['NOR', 'OR', 'NAND', 'XNOR'],
+          answer: 0,
+          explain: '≥1 is the OR function (at least one input active); the negation circle inverts the output, so the symbol is a **NOR** gate.',
+        },
+      },
       {
         type: 'keypoints',
         items: [
@@ -323,6 +454,17 @@
         explain: 'Rows first (so no combination is missed), then intermediate signals, then the final output.',
       },
       { type: 'gen', exercise: 'logic-gate-output' },
+      {
+        type: 'match',
+        q: 'Match each qualifying symbol of a rectangular-outline gate with its function (no inversion marks on the pins).',
+        pairs: [
+          ['`&`', 'AND'],
+          ['`≥1`', 'OR'],
+          ['`=1`', 'XOR'],
+          ['`1`', 'buffer'],
+        ],
+        explain: '& means all inputs must be active, ≥1 at least one, =1 exactly one; 1 marks a single-input element. A circle or polarity indicator on the output would turn them into NAND, NOR, XNOR and NOT.',
+      },
     ],
   });
 })();

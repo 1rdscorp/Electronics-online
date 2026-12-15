@@ -11,6 +11,96 @@
     loops: [{ cells: [4, 5], color: 'var(--c-analog)' }],
   });
 
+  /* Stage 8: five- and six-variable maps, drawn as 4-variable maps side by side (raw SVG, theme colours). */
+  const G2 = ['00', '01', '11', '10'];
+  const T = (x, y, t, o = {}) =>
+    '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 500) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || 'var(--c-ink)') + '">' + t + '</text>';
+  const bar = (v) => '<tspan style="text-decoration:overline">' + v + '</tspan>';
+  /** One 4 × 4 map: rows rv, columns cv in Gray order. cell(r, c) → {text, idx, hi}. loops: [{r0, r1, c0, c1, color, ins}] */
+  function grid(x0, y0, cs, title, rv, cv, cell, loops, o = {}) {
+    let s = T(x0 + 2 * cs, y0 - (o.small ? 26 : 32), title, { size: o.small ? 12 : 13.5, weight: 700, color: 'var(--c-accent)' });
+    s += T(x0 - 6, y0 - 6, rv + '\\' + cv, { anchor: 'end', size: o.small ? 9 : 10.5, weight: 600, color: 'var(--c-muted)', mono: true });
+    for (let i = 0; i < 4; i++) {
+      s += T(x0 + i * cs + cs / 2, y0 - 6, G2[i], { size: o.small ? 9.5 : 11, mono: true, color: 'var(--c-muted)' });
+      s += T(x0 - 6, y0 + i * cs + cs / 2 + 4, G2[i], { anchor: 'end', size: o.small ? 9.5 : 11, mono: true, color: 'var(--c-muted)' });
+    }
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const k = cell(r, c);
+        const x = x0 + c * cs;
+        const y = y0 + r * cs;
+        s += '<rect x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" style="fill:' + (k.text === '1' ? 'var(--c-panel)' : 'none') + ';stroke:var(--c-line);stroke-width:1.1"/>';
+        if (k.idx != null) s += T(x + 3, y + 10, String(k.idx), { anchor: 'start', size: 8.5, color: 'var(--c-muted)' });
+        if (k.text) s += T(x + cs / 2, y + cs / 2 + 6, k.text, { size: o.small ? 13 : 16, weight: 700, mono: true, color: 'var(--c-digital)' });
+      }
+    }
+    s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + 4 * cs + '" height="' + 4 * cs + '" style="fill:none;stroke:var(--c-ink);stroke-opacity:.55;stroke-width:1.4"/>';
+    loops.forEach((l) => {
+      const ins = l.ins || 4;
+      s += '<rect x="' + (x0 + l.c0 * cs + ins) + '" y="' + (y0 + l.r0 * cs + ins) + '" width="' + ((l.c1 - l.c0 + 1) * cs - 2 * ins) + '" height="' + ((l.r1 - l.r0 + 1) * cs - 2 * ins) + '" rx="10" style="fill:none;stroke:' + l.color + ';stroke-width:2.4"/>';
+    });
+    return s;
+  }
+  const dblArrow = (x1, y1, x2, y2, col) => {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    const hd = 7;
+    const head = (x, y, d) => '<polygon points="' + x + ',' + y + ' ' + (x - d * hd * Math.cos(a - 0.4)) + ',' + (y - d * hd * Math.sin(a - 0.4)) + ' ' + (x - d * hd * Math.cos(a + 0.4)) + ',' + (y - d * hd * Math.sin(a + 0.4)) + '" style="fill:' + col + '"/>';
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + col + ';stroke-width:1.5;stroke-dasharray:5 4"/>' + head(x2, y2, 1) + head(x1, y1, -1);
+  };
+  const ones5 = [0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31];
+  function map5Svg() {
+    const cs = 38;
+    const W = 600;
+    const H = 300;
+    const cell = (a) => (r, c) => {
+      const m = a * 16 + parseInt(G2[r] + G2[c], 2);
+      return { text: ones5.includes(m) ? '1' : '', idx: m };
+    };
+    const ce = { r0: 1, r1: 2, c0: 1, c1: 2, color: 'var(--c-accent)', ins: 3 };
+    const bcd = { r0: 0, r1: 0, c0: 0, c1: 1, color: 'var(--c-good)', ins: 4 };
+    const abcd = { r0: 2, r1: 2, c0: 2, c1: 3, color: 'var(--c-warn)', ins: 7 };
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only">';
+    s += grid(70, 62, cs, 'A = 0', 'BC', 'DE', cell(0), [ce, bcd]);
+    s += grid(380, 62, cs, 'A = 1', 'BC', 'DE', cell(1), [ce, bcd, abcd]);
+    s += dblArrow(70 + 4 * cs + 10, 62 + 2 * cs, 380 - 46, 62 + 2 * cs, 'var(--c-muted)');
+    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs - 10, 'same cell', { size: 11, color: 'var(--c-muted)' });
+    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs + 20, '= neighbours', { size: 11, color: 'var(--c-muted)' });
+    // legend
+    const ly = 62 + 4 * cs + 34;
+    const leg = [['var(--c-accent)', 'C E', '8 cells, both maps'], ['var(--c-good)', bar('B') + ' ' + bar('C') + ' ' + bar('D'), '4 cells, both maps'], ['var(--c-warn)', 'A B C D', '2 cells, A = 1 only']];
+    leg.forEach((l, i) => {
+      const x = 40 + i * 190;
+      s += '<rect x="' + x + '" y="' + (ly - 11) + '" width="22" height="14" rx="5" style="fill:none;stroke:' + l[0] + ';stroke-width:2.4"/>';
+      s += T(x + 30, ly, l[1], { anchor: 'start', size: 13, weight: 700, mono: true });
+      s += T(x + 30, ly + 17, l[2], { anchor: 'start', size: 11, color: 'var(--c-muted)' });
+    });
+    return s + '</svg>';
+  }
+  function map6Svg() {
+    const cs = 24;
+    const W = 470;
+    const H = 372;
+    const pos = { '00': [70, 60], '01': [300, 60], '10': [70, 252], '11': [300, 252] };
+    const target = [1, 2]; // CD = 01, EF = 11
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbours, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps">';
+    Object.keys(pos).forEach((ab) => {
+      const [x, y] = pos[ab];
+      const cell = (r, c) => (r === target[0] && c === target[1] ? { text: '1' } : { text: '' });
+      s += grid(x, y, cs, 'AB = ' + ab, 'CD', 'EF', cell, [{ r0: target[0], r1: target[0], c0: target[1], c1: target[1], color: 'var(--c-accent)', ins: 2 }], { small: true });
+    });
+    const mid = (k, d) => pos[k][d] + 2 * cs;
+    s += dblArrow(70 + 4 * cs + 10, mid('00', 1), 300 - 40, mid('01', 1), 'var(--c-muted)');
+    s += T(((70 + 4 * cs + 10) + 260) / 2, mid('00', 1) - 8, 'B differs', { size: 11, color: 'var(--c-muted)' });
+    s += dblArrow(70 + 4 * cs + 10, mid('10', 1), 300 - 40, mid('11', 1), 'var(--c-muted)');
+    s += T(((70 + 4 * cs + 10) + 260) / 2, mid('10', 1) - 8, 'B differs', { size: 11, color: 'var(--c-muted)' });
+    s += dblArrow(mid('00', 0), 60 + 4 * cs + 10, mid('10', 0), 252 - 44, 'var(--c-muted)');
+    s += T(mid('00', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
+    s += dblArrow(mid('01', 0), 60 + 4 * cs + 10, mid('11', 0), 252 - 44, 'var(--c-muted)');
+    s += T(mid('01', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
+    s += T(W / 2, H - 6, 'diagonal maps (00 and 11, 01 and 10) differ in two variables: not neighbours', { size: 11, color: 'var(--c-muted)' });
+    return s + '</svg>';
+  }
+
   EL.lesson({
     id: 'karnaugh-maps',
     subcategory: 'logic',
@@ -29,6 +119,8 @@
       { book: 'mano', where: 'Chapter 2, sections 2-4 Two-Level Circuit Optimization and 2-5 Map Manipulation (essential prime implicants, product-of-sums, don’t-cares); Chapter 1, section 1-7 Gray codes' },
       { book: 'brown', where: 'Chapter 2, sections 2.11 Minimization and Karnaugh Maps, 2.12 Strategy for Minimization, 2.13 Minimization of Product-of-Sums Forms, 2.14 Incompletely Specified Functions' },
       { book: 'hwang', where: 'Chapter 3, section 3.4 Minimization of Combinational Circuits (3.4.1 Karnaugh maps, 3.4.2 Don’t-cares)' },
+      { book: 'maini', where: 'Chapter 6, section 6.6 Karnaugh Map Method (6.6.1 Construction of a Karnaugh Map, 6.6.2 Karnaugh Map for Boolean Expressions with a Larger Number of Variables)' },
+      { book: 'sarkar', where: 'Chapter 1, sections 1.20 Karnaugh Map, 1.20.3 Five Variable K map and 1.20.4 Six Variable K map' },
     ],
     tags: ['Karnaugh map', 'K-map', 'minimisation', 'prime implicant', 'essential prime implicant', 'don’t-care', 'Gray code', 'SOP', 'POS'],
     blocks: [
@@ -54,7 +146,7 @@
       {
         type: 'text',
         md:
-          'A 2-variable map is just a 2 × 2 square (rows A, columns B). For more than four variables maps become hard to read; tools use algorithms such as Quine–McCluskey or Espresso instead, but they follow the same ideas you will learn here.',
+          'A 2-variable map is just a 2 × 2 square (rows A, columns B). Five and six variables still fit on two or four maps side by side (see the end of this lesson), but beyond that maps become hard to read; tools use algorithms such as [Quine–McCluskey](#lesson-quine-mccluskey) or Espresso instead, but they follow the same ideas you will learn here.',
       },
       { type: 'text', md: '## Grouping rules' },
       {
@@ -199,6 +291,49 @@
         title: 'Try it in the map',
         md: 'In any of the maps above switch **Cover** to *0s → POS*. The sim loops the zeros and shows the product-of-sums result next to its cost, so you can compare SOP and POS for the same function.',
       },
+      { type: 'text', md: '## Five and six variables' },
+      {
+        type: 'text',
+        md:
+          'A map works because every cell touches each cell that differs from it in one variable. With four variables a cell has four such neighbours, and the 4 × 4 grid with its wrap-around edges provides them all. A fifth variable gives every cell a **fifth** neighbour, and a flat grid has no room left for it.\n\n' +
+          'The usual way out is to draw **two 4-variable maps side by side**: one for A = 0 and one for A = 1, both with rows BC and columns DE in Gray order. A cell keeps its four neighbours inside its own map and gains one more — the cell in the **same position** on the other map. Imagine the two maps printed on two sheets of paper, one lying on top of the other.\n\n' +
+          'The grouping rules do not change. A loop inside one map keeps A (or $\\overline{A}$) in its term. The same loop drawn in the same place on both maps is a single group of twice the size, and A drops out of it. Six variables need four maps, for AB = 00, 01, 11 and 10, laid out like the cells of a 2-variable map: maps side by side or one above the other differ in one of A and B and are neighbours, maps on a diagonal differ in both and are not. A group can then cover one, two or all four maps.\n\n' +
+          'Beyond six variables these “same place on another map” neighbours become impossible to see reliably. That is where the tabular [Quine–McCluskey method](#lesson-quine-mccluskey) takes over: it finds the same prime implicants by comparing minterms that differ in one bit, without any drawing.',
+      },
+      {
+        type: 'figure',
+        svg: map5Svg(),
+        caption: '$F(A,B,C,D,E) = \\Sigma m(0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31)$ on two maps. The small numbers are the minterm numbers: the A = 1 map holds minterms 16 to 31.',
+      },
+      {
+        type: 'example',
+        title: 'A five-variable function',
+        problem: 'Find a minimal sum of products for $F(A,B,C,D,E) = \\Sigma m(0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31)$.',
+        steps: [
+          'Minterms below 16 have A = 0 and go on the left map; from 16 up they have A = 1 and go on the right map, in the cell of $m - 16$.',
+          'Both maps have a 2 × 2 block of 1s in rows BC = 01, 11 and columns DE = 01, 11 (m5, 7, 13, 15 and m21, 23, 29, 31). Together they are one group of 8 in which only C = 1 and E = 1 stay fixed: $C\\,E$.',
+          'Both maps have 1s in row BC = 00, columns DE = 00, 01 (m0, 1 and m16, 17): a group of 4 with B = C = D = 0: $\\overline{B}\\,\\overline{C}\\,\\overline{D}$.',
+          'm30 is the only 1 left. It exists only on the A = 1 map, and its largest group is the pair m30, m31 (row 11, columns 11 and 10): $A\\,B\\,C\\,D$.',
+          'Each of the three loops is the only one covering some 1 (m7, m0 and m30), so all three are essential. The loop m1, 5, 17, 21 ($\\overline{B}\\,\\overline{D}\\,E$) is also a prime implicant, but every one of its cells is already covered.',
+        ],
+        answer: '$F = C\\,E + \\overline{B}\\,\\overline{C}\\,\\overline{D} + A\\,B\\,C\\,D$ (3 terms, 9 literals)',
+      },
+      {
+        type: 'figure',
+        svg: map6Svg(),
+        caption: 'A six-variable map as four maps. The same cell (CD = 01, EF = 11) on all four maps is one group of 4 cells: A and B both drop out and the term is $\\overline{C}\\,D\\,E\\,F$ (m7, m23, m39, m55).',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'numeric',
+          q: 'On a five-variable map, a loop covers the same 2 × 2 block on **both** maps. How many literals does its product term have?',
+          answer: 2,
+          tolerance: 0,
+          calc: { expr: '5-3', label: 'n − k literals for a group of 2^k = 8 cells (k = 3)' },
+          explain: 'The block on both maps covers 2 × 4 = 8 = 2³ cells, so 3 of the 5 variables drop out (A and two of B, C, D, E): **2** literals remain.',
+        },
+      },
       {
         type: 'keypoints',
         items: [
@@ -288,6 +423,12 @@
       },
       { type: 'gen', exercise: 'kmap-term-count' },
       { type: 'gen', exercise: 'simplify-sop' },
+      {
+        type: 'tf',
+        q: 'On a six-variable map drawn as four maps (AB = 00, 01, 10, 11), a cell on the AB = 00 map and the cell in the same position on the AB = 11 map are neighbours.',
+        answer: false,
+        explain: 'Their minterms differ in both A and B — two variables — so they cannot be merged. Only maps side by side or one above the other (differing in one of A, B) are neighbours.',
+      },
     ],
   });
 })();

@@ -1,6 +1,7 @@
 /* Number systems — lesson: Binary arithmetic and two's complement */
 (function () {
   'use strict';
+  const R = String.raw;
 
   const minus = (v) => (v < 0 ? '−' + -v : v === 0 && Object.is(v, -0) ? '−0' : String(v));
 
@@ -35,6 +36,8 @@
       { book: 'brown', where: 'Chapter 3, sections 3.2 Addition of Unsigned Numbers and 3.3 Signed Numbers' },
       { book: 'hwang', where: 'Chapter 4, section 4.3 Two’s Complement Binary Numbers' },
       { book: 'merrick', where: 'Chapter 10, Numbers and Math — signed vs unsigned and two’s complement' },
+      { book: 'maini', where: 'Chapter 3, sections 3.1 Basic Rules of Binary Addition and Subtraction, 3.2 Addition of Larger-Bit Binary Numbers and 3.3 Subtraction of Larger-Bit Binary Numbers (the 2’s complement method)' },
+      { book: 'kleitz', where: 'Chapter 7, sections 7-1 Binary Arithmetic, 7-2 Two’s-Complement Representation and 7-3 Two’s-Complement Arithmetic' },
     ],
     tags: ['binary addition', 'carry', 'two’s complement', 'one’s complement', 'sign-magnitude', 'overflow', 'sign extension'],
     blocks: [
@@ -201,6 +204,53 @@
         params: { bits: 4, a: 3, b: 5, op: 'sub' },
         caption: 'Subtract mode: the B row is shown inverted and a 1 enters as the first carry. 3 − 5 should give `1110` = −2.',
       },
+      { type: 'text', md: '## One’s complement arithmetic: the end-around carry' },
+      {
+        type: 'text',
+        md:
+          'One’s complement lost the race inside processors, but its arithmetic is still in daily use: the checksum in every IPv4, TCP and UDP header is a one’s complement sum, and several early computers calculated this way. Negating is just inverting every bit. Adding uses an ordinary binary adder with one twist: a carry out of the MSB is **not thrown away but added back in at the LSB**. This is the **end-around carry**.\n\n' +
+          'Why is it needed? Inverting $n$ bits turns $x$ into $2^{n} - 1 - x$, one less than the two’s complement $2^{n} - x$. When a sum runs past $2^{n}$, the carry out removes $2^{n}$, but one’s complement only wanted $2^{n} - 1$ removed — so the 1 has to be put back. In hardware the carry-out wire simply loops round to the carry-in of the LSB.\n\n' +
+          'The price is the second zero. $3 + (-3)$ gives `0011` + `1100` = `1111`, which is −0: every comparison with zero has to accept both `0000` and `1111`. Overflow is detected as in two’s complement: two operands of the same sign must not give a result of the other sign.',
+      },
+      {
+        type: 'formula',
+        tex: R`S = \left(A + \overline{B}\right) \;\mathrm{mod}\; 2^{n} + c_{n}`,
+        caption: 'A − B in n-bit one’s complement: add the inverted B, then add the carry out back in at the LSB',
+        where: [
+          ['\\overline{B}', 'B with every bit inverted (the one’s complement of B, which stands for −B)'],
+          ['c_n', 'the carry out of the MSB of the first addition (0 or 1): the end-around carry'],
+          ['S', 'the n-bit result, read as a one’s complement number'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'Subtracting in 4-bit one’s complement',
+        problem: 'Work out $6 - 2$ and $2 - 6$ with 4-bit one’s complement numbers.',
+        steps: [
+          '6 = `0110`, 2 = `0010`, so −2 = `1101` and −6 = `1001` (invert every bit).',
+          '6 − 2: `0110` + `1101` = `1 0011`. A carry comes out of the MSB, so add it back at the LSB: `0011` + 1 = `0100` = **4** ✓.',
+          '2 − 6: `0010` + `1001` = `1011` with no carry out, so nothing is added back.',
+          '`1011` has MSB 1, so it is negative; inverting gives `0100` = 4, so the result is **−4** ✓.',
+        ],
+        answer: '6 − 2 = `0100` (after the end-around carry), 2 − 6 = `1011` = −4',
+      },
+      {
+        type: 'compare',
+        items: [
+          { title: 'Two’s complement', md: 'Negate: invert and add 1. One zero. A carry out of the MSB is **discarded**; subtraction feeds a 1 into the carry-in once.' },
+          { title: 'One’s complement', md: 'Negate: invert only. Two zeros (`0000`, `1111`). A carry out of the MSB is **added back** at the LSB, which can ripple through the adder a second time.' },
+        ],
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'text',
+          q: 'Add `0101` (+5) and `1011` (−4) in 4-bit one’s complement. Give the 4-bit result after the end-around carry.',
+          answer: ['0001', '1'],
+          placeholder: '4 bits',
+          explain: '`0101` + `1011` = `1 0000`: the carry out goes round to the LSB, `0000` + 1 = **`0001`** = +1 ✓. Without the end-around carry the result would be `0000` — one too small, the typical one’s complement error.',
+        },
+      },
       { type: 'text', md: '## Overflow: when the answer does not fit' },
       {
         type: 'text',
@@ -252,6 +302,12 @@
         kind: 'key',
         title: 'The bits do not know whether they are signed',
         md: 'The pattern `1111 1011` is 251 if you treat it as unsigned and −5 if you treat it as two’s complement. The adder produces the same bits either way; only the **interpretation** — and things like overflow checks, comparisons and widening — differ. That is why hardware description languages make you declare a signal as *signed* or *unsigned*: `>` and sign extension behave differently for the two.',
+      },
+      {
+        type: 'callout',
+        kind: 'note',
+        title: 'Multiplying and dividing',
+        md: 'Addition, subtraction and sign extension are all an adder needs. Shifting, multiplying signed numbers with Booth’s algorithm and dividing with the restoring and non-restoring methods build on them in [Binary multiplication and division](#lesson-binary-multiply-divide).',
       },
       {
         type: 'keypoints',
@@ -328,6 +384,13 @@
       },
       { type: 'gen', exercise: 'twos-complement-value' },
       { type: 'gen', exercise: 'binary-add-overflow' },
+      {
+        type: 'mcq',
+        q: 'In 8-bit one’s complement, `1111 1100` + `0000 0110` gives `1 0000 0010` in the adder. What is the correct 8-bit result?',
+        choices: ['`0000 0011` (+3)', '`0000 0010` (+2)', '`1111 1101` (−2)', 'Overflow: the result is invalid'],
+        answer: 0,
+        explain: '`1111 1100` is −3 (invert: `0000 0011`) and `0000 0110` is +6. The carry out of the MSB goes round to the LSB: `0000 0010` + 1 = **`0000 0011`** = +3 = −3 + 6 ✓. Operands of opposite sign can never overflow.',
+      },
     ],
   });
 })();
