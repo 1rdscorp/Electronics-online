@@ -13,6 +13,7 @@
  *   WIDTH=390 SHOTS=1 node tools/smoke-test.js ...    # phone-sized viewport
  *   PARTS=real node tools/smoke-test.js ...         # circuit diagrams drawn with real components (shots get -real)
  *   FULL=1 SHOTS=1 node tools/smoke-test.js ...      # whole-page screenshots (sims pause off screen)
+ *   SHOTDIR=/some/folder SHOTS=1 node tools/smoke-test.js ...   # save the screenshots there instead
  *
  * Needs Playwright (npm i -D playwright) — or any environment where require('playwright') works.
  */
@@ -141,7 +142,7 @@ async function autoplayLab(page) {
         if (ok) { errors.push('[' + r + '] generator: ' + ok); break; }
       }
     }
-    if (shots) await page.screenshot({ path: path.join(__dirname, 'shots', r + (theme ? '-' + theme : '') + (parts ? '-' + parts : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
+    if (shots) await page.screenshot({ path: path.join(process.env.SHOTDIR || path.join(__dirname, 'shots'), r + (theme ? '-' + theme : '') + (parts ? '-' + parts : '') + (process.env.WIDTH ? '-' + process.env.WIDTH : '') + '.png'), fullPage: !!process.env.FULL });
   }
   // Site-wide checks below cover everything on a full run, and only the named routes on a filtered run.
   const scope = only.length

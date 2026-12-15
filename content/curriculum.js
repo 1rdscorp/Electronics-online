@@ -52,6 +52,7 @@ EL.curriculum({
             { id: 'electromagnetism', title: 'Electromagnetism and the B-H curve', stage: 2 },
             { id: 'electromagnetic-induction', title: 'Electromagnetic induction', stage: 2 },
             { id: 'relays-and-motors', title: 'Relays, motors and generators', stage: 2 },
+            { id: 'motor-drivers', title: 'Driving motors: H-bridges, PWM, servos and steppers', stage: 8 },
           ],
         },
         {
@@ -68,6 +69,7 @@ EL.curriculum({
             { id: 'phasors-impedance', title: 'Phasors, complex numbers and impedance', stage: 2 },
             { id: 'resonance', title: 'RLC circuits and resonance', stage: 2 },
             { id: 'passive-filters', title: 'Passive filters and decibels', stage: 2 },
+            { id: 'fourier-harmonics', title: 'Harmonics and Fourier series', stage: 8 },
             { id: 'transformers', title: 'Transformers', stage: 2 },
             { id: 'oscilloscope', title: 'Using the oscilloscope', stage: 2 },
           ],
@@ -86,6 +88,8 @@ EL.curriculum({
             { id: 'bjt-biasing', title: 'Transistor biasing', stage: 2 },
             { id: 'jfet', title: 'JFETs', stage: 2 },
             { id: 'thyristors', title: 'SCRs, triacs and diacs', stage: 2 },
+            { id: 'optoelectronics', title: 'Optoelectronics: light in, light out', stage: 8 },
+            { id: 'igbt-ujt', title: 'IGBTs, UJTs and power switching', stage: 8 },
           ],
         },
         {
@@ -98,6 +102,7 @@ EL.curriculum({
             { id: 'fet-amplifiers', title: 'FET amplifiers', stage: 2 },
             { id: 'power-amplifiers', title: 'Power amplifiers: classes A, B, AB and C', stage: 2 },
             { id: 'differential-amplifier', title: 'The differential amplifier', stage: 3 },
+            { id: 'audio-electronics', title: 'Audio electronics: microphones, speakers and amplifiers', stage: 8 },
           ],
         },
         {
@@ -125,6 +130,19 @@ EL.curriculum({
             { id: 'dac', title: 'Digital-to-analog converters', stage: 3 },
             { id: 'adc', title: 'Analog-to-digital converters', stage: 3 },
             { id: 'sensors-and-measurement', title: 'Sensors, transducers and measurement', stage: 3 },
+            { id: 'more-sensors', title: 'Sensors for motion, distance and the environment', stage: 8 },
+          ],
+        },
+        {
+          id: 'practical',
+          title: 'Practical Electronics',
+          blurb: 'Safety and grounding, building and soldering circuits, bench instruments, protecting circuits and keeping them cool.',
+          topics: [
+            { id: 'electrical-safety', title: 'Electrical safety, grounding and ESD', stage: 8 },
+            { id: 'building-circuits', title: 'Building circuits: breadboards, soldering and PCBs', stage: 8 },
+            { id: 'bench-instruments', title: 'Bench instruments: supplies, generators and counters', stage: 8 },
+            { id: 'protection-transients', title: 'Protecting circuits from transients and faults', stage: 8 },
+            { id: 'thermal-design', title: 'Heat, thermal resistance and heat sinks', stage: 8 },
           ],
         },
       ],
@@ -144,6 +162,8 @@ EL.curriculum({
             { id: 'signed-numbers', title: 'Binary arithmetic and two’s complement', stage: 1 },
             { id: 'digital-codes', title: 'BCD, Gray code and ASCII', stage: 2 },
             { id: 'fixed-floating-point', title: 'Fixed-point and floating-point numbers', stage: 4 },
+            { id: 'binary-multiply-divide', title: 'Binary multiplication and division', stage: 8 },
+            { id: 'error-correcting-codes', title: 'Error-detecting and error-correcting codes', stage: 8 },
           ],
         },
         {
@@ -156,6 +176,7 @@ EL.curriculum({
             { id: 'karnaugh-maps', title: 'Karnaugh maps and minimisation', stage: 1 },
             { id: 'universal-gates', title: 'NAND/NOR logic and XOR circuits', stage: 2 },
             { id: 'multilevel-synthesis', title: 'Multilevel synthesis and optimisation', stage: 4 },
+            { id: 'quine-mccluskey', title: 'The Quine–McCluskey method', stage: 8 },
           ],
         },
         {
@@ -166,6 +187,9 @@ EL.curriculum({
             { id: 'cmos-logic', title: 'Transistor switches and CMOS gates', stage: 1 },
             { id: 'gate-timing', title: 'Propagation delay, fan-out and noise margins', stage: 2 },
             { id: 'programmable-logic', title: 'PLAs, CPLDs and FPGAs', stage: 2 },
+            { id: 'ttl-logic', title: 'TTL, ECL and the logic families', stage: 8 },
+            { id: 'gate-outputs-interfacing', title: 'Open-collector, tri-state and interfacing logic', stage: 8 },
+            { id: 'digital-troubleshooting', title: 'Troubleshooting digital circuits', stage: 8 },
           ],
         },
         {
@@ -178,6 +202,7 @@ EL.curriculum({
             { id: 'adders', title: 'Adders and subtractors', stage: 1 },
             { id: 'comparators-digital', title: 'Magnitude comparators and code converters', stage: 2 },
             { id: 'fast-adders', title: 'Carry-lookahead adders and multipliers', stage: 4 },
+            { id: 'displays', title: 'LED, seven-segment and LCD displays', stage: 8 },
           ],
         },
         {
@@ -190,6 +215,9 @@ EL.curriculum({
             { id: 'counters', title: 'Counters', stage: 1 },
             { id: 'shift-registers', title: 'Registers and shift registers', stage: 2 },
             { id: 'sequential-timing', title: 'Setup, hold and metastability', stage: 2 },
+            { id: 'multivibrators-555', title: 'Multivibrators and the 555 timer', stage: 8 },
+            { id: 'monostables-clocks', title: 'One-shots, clock oscillators and power-on reset', stage: 8 },
+            { id: 'counter-ics', title: 'Counter ICs: presettable, cascaded and decoded', stage: 8 },
           ],
         },
         {
@@ -226,6 +254,16 @@ EL.curriculum({
             { id: 'instruction-sets', title: 'Instruction sets and addressing modes', stage: 5 },
             { id: 'pipelining', title: 'Pipelining, RISC and CISC', stage: 5 },
             { id: 'io-interrupts', title: 'Input/output and interrupts', stage: 5 },
+          ],
+        },
+        {
+          id: 'microcontrollers',
+          title: 'Microprocessors & Microcontrollers',
+          blurb: 'Real processor systems: buses, memory maps and address decoding, microcontrollers and their peripherals, and connecting them to switches, sensors and loads.',
+          topics: [
+            { id: 'microprocessor-systems', title: 'Microprocessor systems: buses, memory maps and address decoding', stage: 8 },
+            { id: 'microcontrollers', title: 'Microcontrollers: a computer on one chip', stage: 8 },
+            { id: 'mcu-interfacing', title: 'Interfacing a microcontroller', stage: 8 },
           ],
         },
         {

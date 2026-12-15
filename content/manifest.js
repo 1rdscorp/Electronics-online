@@ -29,6 +29,10 @@ EL.manifest = [
   'content/analog/opamps3/pack.js',
   'content/analog/diffamps/pack.js',
   'content/analog/conversion/pack.js',
+  // Analog, stage 8 (more from the books: practical skills, power, signals and sensors)
+  'content/analog/practical/pack.js',
+  'content/analog/power/pack.js',
+  'content/analog/signals/pack.js',
 
   // Digital track
   'content/digital/logic/pack.js',
@@ -49,6 +53,11 @@ EL.manifest = [
   'content/digital/hdl/pack.js',
   'content/digital/hdlsim/pack.js',
   'content/digital/fpga/pack.js',
+  // Digital, stage 8 (more from the books: arithmetic and codes, logic families, timing circuits, microcontrollers)
+  'content/digital/numbers2/pack.js',
+  'content/digital/families/pack.js',
+  'content/digital/timing/pack.js',
+  'content/digital/mcu/pack.js',
 
   // Extra Materials: reference tools (the Ohm's law wheel), and calculator skills for the
   // Casio fx-115MS and fx-991EX (stage 7)

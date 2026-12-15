@@ -57,4 +57,11 @@ EL.roadmap = [
       '**Calculator keys everywhere:** practice problems, quiz questions and tests across the course show how to key each calculation on the fx-115MS, the fx-991EX or both (*Settings → Calculator keystrokes*), what the display shows, and how to read it with a prefix. *Play the keys* steps through them one at a time.\n\n' +
       'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.',
   },
+  {
+    title: 'Stage 8 — More from the books',
+    status: 'current',
+    md: 'Four more books were compared with the course: Kleitz’s *Digital Electronics: A Practical Approach with VHDL*, Maini’s *Digital Electronics: Principles, Devices and Applications*, Sarkar, De and Sarkar’s *Foundation of Digital Electronics and Logic Design*, and Scherz and Monk’s *Practical Electronics for Inventors*. This stage adds what they cover and the course did not, and points every lesson to the chapters to read in them.\n\n' +
+      '**Digital:** binary multiplication and division, error-correcting codes, the Quine–McCluskey method, TTL, ECL and the other logic families, open-collector and tri-state outputs and interfacing, troubleshooting digital circuits, multivibrators and the 555 timer, one-shots and clock oscillators, counter ICs, LED and LCD displays, and a new subcategory on microprocessor systems and microcontrollers.\n\n' +
+      '**Analog:** a new *Practical Electronics* subcategory (safety and grounding, building and soldering circuits, bench instruments, protecting circuits, heat and heat sinks), optoelectronics, IGBTs and UJTs, motor drivers, harmonics and Fourier series, audio electronics and more sensors.',
+  },
 ];
