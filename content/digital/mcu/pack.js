@@ -1,2 +1,17 @@
 EL.include([
+  'kit.js',
+  'sim-address-decoder.js',
+  'sim-bus-cycle.js',
+  'sim-mcu-timer.js',
+  'sim-keypad-scan.js',
+  'sim-serial-bus.js',
+  'sim-display-mux.js',
+  'sim-lcd-cell.js',
+  'lesson-microprocessor-systems.js',
+  'lesson-microcontrollers.js',
+  'lesson-mcu-interfacing.js',
+  'lesson-displays.js',
+  'labs.js',
+  'exercises.js',
+  'glossary.js',
 ], 'content/digital/mcu/');

@@ -118,9 +118,9 @@
     id: 'memory-basics',
     subcategory: 'memory',
     title: 'Memory basics: ROM and RAM',
-    summary: 'How a memory chip keeps thousands of words at numbered addresses: capacity and address lines, the chip-select, write-enable and output-enable inputs, read timing and access time, ROM as a lookup table, the ROM family from mask ROM to flash, and how to build a big memory from small chips.',
+    summary: 'How a memory chip keeps thousands of words at numbered addresses: capacity and address lines, the chip-select, write-enable and output-enable inputs, read timing and access time, ROM as a lookup table, the ROM family from mask ROM to flash, how to build a big memory from small chips, and a look at magnetic and optical storage.',
     level: 'intermediate',
-    minutes: 50,
+    minutes: 55,
     objectives: [
       R`Relate the number of address and data lines of a memory to its capacity, $2^k \times n$ bits`,
       R`Explain what $\overline{CS}$, $\overline{WE}$ and $\overline{OE}$ do and why memory outputs are tri-state`,
@@ -133,8 +133,11 @@
       { book: 'mano', where: 'Chapter 5, section 5-2 Programmable Implementation Technologies (read-only memory)' },
       { book: 'brown', where: 'Appendix B, section B.9 Static Random Access Memory (SRAM)' },
       { book: 'hwang', where: 'Chapter 8, sections 8.5 Static Random Access Memory and 8.6 Larger Memories (8.6.1 More Memory Locations, 8.6.2 Wider Bit Width)' },
+      { book: 'kleitz', where: 'Chapter 16, Semiconductor, Magnetic, and Optical Memory (16-5 Memory Expansion and Address Decoding Applications, 16-6 Magnetic and Optical Storage)' },
+      { book: 'maini', where: 'Chapter 15, Computer Fundamentals (15.7 Expanding Memory Capacity, 15.10 Secondary Storage or Auxiliary Storage)' },
+      { book: 'sarkar', where: 'Chapter 3, Memory (3.9 Ferrite Core Memories, 3.10 Compact Disc-Read Only Memory, 3.14 Memory Interfacing by Fully Decoded Addressing)' },
     ],
-    tags: ['memory', 'ROM', 'RAM', 'address', 'word', 'capacity', 'chip select', 'output enable', 'write enable', 'tri-state', 'access time', 'EPROM', 'EEPROM', 'flash', 'memory map', 'memory expansion'],
+    tags: ['memory', 'ROM', 'RAM', 'address', 'word', 'capacity', 'chip select', 'output enable', 'write enable', 'tri-state', 'access time', 'EPROM', 'EEPROM', 'flash', 'memory map', 'memory expansion', 'hard disk', 'optical disc', 'storage hierarchy'],
     blocks: [
       {
         type: 'text',
@@ -397,6 +400,62 @@
         answer: '4 chips; a 2-to-4 decoder on A14 A13, enabled when A15 = 0; ranges 0000–1FFF, 2000–3FFF, 4000–5FFF and 6000–7FFF.',
       },
       {
+        type: 'text',
+        md: 'A real processor system also needs room for ROM and I/O, and its designer may save gates by leaving some address lines out of the decoding. [Microprocessor systems](#lesson-microprocessor-systems) builds a complete memory map with a 3-to-8 decoder and shows the copies (aliases) that partial decoding creates.',
+      },
+      { type: 'text', md: '## Beyond chips: magnetic and optical storage' },
+      {
+        type: 'text',
+        md:
+          'Semiconductor memory is fast but, per bit, expensive. For decades the bulk of a computer’s data lived on spinning surfaces instead — and still does in data centres and archives.\n\n' +
+          '* **Magnetic core memory**, the main memory of the 1950s and 1960s, stored each bit as the direction of magnetisation of a tiny ferrite ring threaded with wires. It kept its data without power, but reading a bit erased it, so every read had to be followed by a write-back. Semiconductor RAM replaced it in the 1970s.\n' +
+          '* A **[[Hard disk drive|hard disk drive]]** (HDD) stores bits as tiny magnetised regions in a thin film on rigid platters spinning at 5400–15 000 rpm. A head on a swinging arm flies a few nanometres above the surface; it writes by magnetising regions one way or the other and reads by sensing where the magnetisation changes. Data lies in concentric **tracks** divided into **sectors** of 512 bytes or 4 KB.\n' +
+          '* An **[[Optical disc|optical disc]]** carries a single spiral track of microscopic **pits** in a reflective layer. A focused laser follows the track; the light returning from a pit differs from that returning from the flat **land** around it, and each change between pit and land marks a 1. Shorter wavelengths focus to smaller spots and pack the pits tighter: a CD (780 nm infrared) holds about 700 MB, a DVD (650 nm red) 4.7 GB per layer, a Blu-ray disc (405 nm violet) 25 GB per layer. Recordable discs replace the pressed pits with a dye that the laser darkens; rewritable ones use an alloy that the laser switches between a shiny crystalline and a dull amorphous state.\n\n' +
+          'Both are non-volatile and cheap per bit, but slow to reach: before a sector can be read the head must move to its track (the **seek**, a few milliseconds on a hard disk) and then wait for the sector to come round under it (the **rotational latency**).',
+      },
+      {
+        type: 'formula',
+        tex: R`t_{rot} = \frac{60}{\text{rpm}} \qquad \bar t_{lat} = \frac{t_{rot}}{2} \qquad t_{access} \approx t_{seek} + \bar t_{lat} + t_{transfer}`,
+        caption: 'Time to reach data on a spinning disk',
+        where: [
+          ['t_{rot}', 'time for one revolution, in seconds'],
+          ['\\text{rpm}', 'speed in revolutions per minute'],
+          ['\\bar t_{lat}', 'average rotational latency: on average the sector is half a turn away'],
+          ['t_{seek}', 'time to move the head to the right track'],
+          ['t_{transfer}', 'time to read the sector once it is under the head'],
+        ],
+      },
+      {
+        type: 'example',
+        title: 'Waiting for a disk',
+        problem: 'A 7200 rpm hard disk has an average seek time of 8.5 ms and reads 150 MB/s from the surface. Estimate the average time to read one random 4 KB sector, and compare it with a 60 ns DRAM access.',
+        steps: [
+          R`One revolution takes $60/7200 = 8.33$ ms, so the average latency is half of that: $4.17$ ms.`,
+          R`Transfer: $4096\text{ B}/150\text{ MB/s} \approx 27\ \mu$s — negligible.`,
+          R`Total: $8.5 + 4.17 + 0.03 \approx 12.7$ ms.`,
+          R`$12.7\text{ ms}/60\text{ ns} \approx 210\,000$: the disk is about a fifth of a million times slower than DRAM, which is why computers keep the data they are working on in RAM and why flash-based solid-state drives, with access times of tens of microseconds, have replaced hard disks in most laptops.`,
+        ],
+        answer: 'About 12.7 ms (8.5 ms seek + 4.17 ms latency), roughly 200 000 times a DRAM access.',
+      },
+      {
+        type: 'keys',
+        title: 'Average rotational latency at 7200 rpm',
+        calc: { expr: '0.5*60/7200', unit: 's' },
+      },
+      {
+        type: 'table',
+        caption: 'The storage hierarchy (typical figures)',
+        head: ['Storage', 'Typical access time', 'Keeps data without power?', 'Cost per bit'],
+        rows: [
+          ['SRAM (processor caches)', 'about 1 ns', 'no', 'highest'],
+          ['DRAM (main memory)', '50–100 ns', 'no', 'high'],
+          ['Flash (SSD, memory card)', '25–100 µs to read', 'yes', 'medium'],
+          ['Hard disk drive', '5–15 ms', 'yes', 'low'],
+          ['Optical disc', '100 ms or more', 'yes', 'low; good for distribution'],
+          ['Magnetic tape', 'seconds to minutes (sequential)', 'yes', 'lowest; archives and backups'],
+        ],
+      },
+      {
         type: 'keypoints',
         items: [
           R`A memory with $k$ address lines and $n$ data lines holds $2^k$ words of $n$ bits: capacity $2^k \times n$ bits. In memory sizes K = 1024, M = 2²⁰.`,
@@ -408,6 +467,7 @@
           'Mask ROM and PROM cannot be changed; EPROM (UV erase), EEPROM (byte erase) and flash (block erase) store charge on floating gates and survive a limited number of writes.',
           'RAM is volatile: SRAM keeps bits in latches, DRAM as charge on capacitors that must be refreshed.',
           R`Chips side by side make wider words; a decoder on the high address bits driving the $\overline{CS}$ inputs adds more words. The memory map lists each chip's address range.`,
+          'Hard disks and optical discs store bits magnetically or as pits on a spinning surface: non-volatile and cheap per bit, but milliseconds away, because the head must seek and then wait for the data to rotate under it.',
         ],
       },
     ],

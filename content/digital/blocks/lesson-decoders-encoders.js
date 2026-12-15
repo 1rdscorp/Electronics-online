@@ -69,8 +69,11 @@
       { book: 'mano', where: 'Chapter 3, sections 3-5 Decoding and 3-6 Encoding' },
       { book: 'hwang', where: 'Chapter 4, sections 4.7 Decoder and 4.8 Encoder' },
       { book: 'merrick', where: 'Chapter 8, Using the Seven-Segment Display (memory game project)' },
+      { book: 'kleitz', where: 'Chapter 12, section 12-6 Seven-Segment LED Display Decoders: The 7447 IC and VHDL Description' },
+      { book: 'maini', where: 'Chapter 2, section 2.5 Seven-segment Display Code' },
+      { book: 'sarkar', where: 'Chapter 1, sections 1.32 Seven Segment LED Display and 1.33 Decoder Driver IC and Its Application' },
     ],
-    tags: ['decoder', 'encoder', 'priority encoder', 'seven-segment', 'BCD', 'enable', 'one-hot'],
+    tags: ['decoder', 'encoder', 'priority encoder', 'seven-segment', 'BCD', 'enable', 'one-hot', 'decoder/driver', '7447', '4511'],
     blocks: [
       {
         type: 'text',
@@ -232,6 +235,28 @@
         title: 'Common cathode or common anode?',
         md: 'In a **common-cathode** display all LED cathodes are tied to ground, so a segment lights when its driver outputs **1** (active-high). In a **common-anode** display the anodes go to the supply and a segment lights when its driver pulls it to **0** (active-low). The FPGA boards used in many courses have common-anode displays, so the segment signals are simply inverted.',
       },
+      { type: 'text', md: '## Decoder/driver chips for real displays' },
+      {
+        type: 'text',
+        md:
+          'A gate output can rarely supply the 10–20 mA a segment needs, so real displays are usually fed by a **[[Decoder/driver|decoder/driver]]**: a BCD-to-seven-segment decoder whose outputs are strong enough to light the LEDs through their resistors (one resistor per segment). The two classic types match the two kinds of display:',
+      },
+      {
+        type: 'table',
+        caption: 'Two classic BCD-to-seven-segment decoder/drivers',
+        head: ['', '7447 / 74LS47 style', '4511 style (CMOS)'],
+        rows: [
+          ['Suits', 'common-anode displays', 'common-cathode displays'],
+          ['Outputs', 'active-low, open-collector: they sink the segment current', 'active-high: they source the segment current'],
+          ['Inputs 1010–1111', 'odd-looking symbols', 'display blanked'],
+          ['Extras', 'lamp test; ripple-blanking input and output to blank leading zeros', 'lamp test; blanking; a latch that holds the digit while the input changes'],
+          ['6 and 9', 'drawn without tails', 'drawn with tails'],
+        ],
+      },
+      {
+        type: 'text',
+        md: 'Ripple blanking chains a row of digits: a digit that shows 0 while its ripple-blanking input is active stays dark and passes the signal to the next digit, so 0042 shows as 42. Multiplexed displays, LED matrices and LCDs, with their own driver chips, are in [LED, seven-segment and LCD displays](#lesson-displays).',
+      },
       {
         type: 'keypoints',
         items: [
@@ -241,6 +266,7 @@
           'Any function of $n$ variables = OR of the decoder outputs for its minterms; one decoder can serve many functions.',
           'A binary encoder outputs the number of the active input; a priority encoder reports the highest-priority active input and has a valid output $V$.',
           'A BCD-to-seven-segment decoder is a code converter: each segment a–g is a separate function of the four BCD bits, with 1010–1111 as don’t cares.',
+          'Decoder/drivers light the segments directly: 7447-style chips have active-low open-collector outputs for common-anode displays, 4511-style chips active-high outputs and a latch for common-cathode ones.',
         ],
       },
     ],
@@ -278,6 +304,7 @@
         q: 'How many 2-to-4 decoders with enable inputs are needed to build a 4-to-16 decoder as a decoder tree?',
         answer: 5,
         tolerance: 0,
+        calc: '1+16/4',
         explain: 'One decoder for the two high address bits, whose four outputs enable four decoders for the two low bits: 1 + 4 = **5**.',
       },
       {
