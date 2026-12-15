@@ -29,6 +29,7 @@
     summary: 'Why materials resist current, what sets the resistance of a wire, and how to read, choose and check real resistors.',
     level: 'beginner',
     minutes: 35,
+    sims: ['resistor-colour-chart'],
     objectives: [
       'Explain resistance as collisions between drifting electrons and the atoms of a conductor',
       'Use $R = \\rho L / A$ for the resistance of a wire',

@@ -42,7 +42,7 @@ content/
   sims/core.js           site-level animations
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
-  extra/pack.js          Extra Materials: reference tools such as the Ohm's law wheel
+  extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor colour code chart)
   calculator/pack.js     Extra Materials: the calculator lessons (Casio fx-115MS and fx-991EX)
   tests/tests.js         test definitions
 tools/

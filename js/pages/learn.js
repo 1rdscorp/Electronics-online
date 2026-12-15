@@ -106,7 +106,7 @@
 
   /* ----------------------------------------------------------- catalogue */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor colour code chart and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);

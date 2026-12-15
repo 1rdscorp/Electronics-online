@@ -1,6 +1,6 @@
 # Electronics Online
 
-An interactive course in **analog and digital electronics**, organised into categories and subcategories, with a third track, **Extra Materials**, that holds an interactive Ohm’s law wheel and lessons on using the **Casio fx-115MS and fx-991EX** scientific calculators for electronics, and:
+An interactive course in **analog and digital electronics**, organised into categories and subcategories, with a third track, **Extra Materials**, that holds an interactive Ohm’s law wheel, a resistor colour code chart and lessons on using the **Casio fx-115MS and fx-991EX** scientific calculators for electronics, and:
 
 - **Lessons** written in plain language, with formulas, worked examples you reveal step by step, quick checks and an end-of-lesson quiz
 - **Animations of what happens inside components**: electrons drifting in a wire, a capacitor charging, a PN junction forming its depletion region, a MOSFET channel opening, a flip-flop catching a clock edge, and more
@@ -13,6 +13,7 @@ An interactive course in **analog and digital electronics**, organised into cate
 - **Practice sets** that make new problems with fresh numbers every time
 - **Calculator keystrokes for the Casio fx-115MS and fx-991EX**: practice problems, quiz and test questions show how to key each calculation on either calculator or both, what the display shows, and how to read it with a prefix (ENG); *Play the keys* steps through them on an animated display. The calculator lessons in *Extra Materials* teach the two calculators for electronics: modes and setup, entering calculations, engineering notation, memory and formulas, logs and angles, complex impedance, simultaneous equations, number bases and statistics
 - **An Ohm’s law wheel** (in *Extra Materials*, and on the *Tools* page): the twelve formulas that link voltage, current, resistance and power. Type any two values to get the other two, or click a slice for its formula, a plain explanation and a worked example you can change
+- **A resistor colour code chart** (in *Extra Materials*, and on the *Tools* page): a 4- and 5-band colour code calculator with the whole chart in view; it shows the tolerance range, E-series and RKM code, and sets the bands from a typed value
 - **Timed tests** drawn from the lessons and practice sets, with a score breakdown and history; select the date of any of your last five attempts to see its questions again with your answers and the right ones
 - **A review deck**: questions you miss in quizzes, tests and practice come back after 1, 3, 7, 14 and 30 days until you know them, with fresh numbers for calculated problems
 - **Certificates** for passed tests, with your name, score and the topics covered, to print on A4 or save as an image (a record of self-study, not an accredited qualification)
