@@ -409,6 +409,8 @@ Rules of thumb:
   `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
   `readout.label('$V_{pp}$')` changes a readout's label later. Segmented-control buttons carry
   `data-value` (the option's value), so scripts can click `button[data-value="lp"]`.
+* Every control returned by `ctx.slider` / `toggle` / `select` / `segmented` has `.set(v)`, which shows
+  a value chosen in code (for example from the sim's own `set()`) without calling `onInput` / `onChange`.
 * A lab's bench keeps running when it is scrolled off screen; other sims pause until they are visible.
 
 Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, `wire`, `dot`, `flow` (moving charges along a

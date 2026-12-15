@@ -328,6 +328,10 @@
     const wrap = h('label.ctl.ctl-select', { for: id }, ctlLabel(opts.label), sel);
     wrap.input = sel;
     wrap.labelText = String(opts.label || '');
+    // like slider.set: show a value chosen in code, without calling onChange
+    wrap.set = (v) => {
+      sel.value = String(v);
+    };
     return wrap;
   };
 
@@ -339,6 +343,9 @@
     inp.addEventListener('change', () => opts.onChange && opts.onChange(inp.checked));
     const wrap = h('label.ctl.ctl-toggle', { for: id }, inp, h('span.switch'), ctlLabel(opts.label));
     wrap.input = inp;
+    wrap.set = (v) => {
+      inp.checked = !!v;
+    };
     return wrap;
   };
 
