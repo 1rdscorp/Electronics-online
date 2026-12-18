@@ -337,6 +337,9 @@
         title: 'In the books',
         md: 'Grob’s Chapter 26 covers coupling and bypass capacitors (26-4, 26-5), low-pass and high-pass filters (26-7, 26-8), decibels and response curves (26-10), resonant filters (26-11) and interference filters (26-12). Floyd treats the RC circuit as a filter in section 10-8 and resonant band-pass and band-stop filters, with the decibel, in sections 13-4 and 13-7.',
       },
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'rc-low-pass', height: 380 }, title: 'A low-pass filter with a scope and a Bode plot',
+        caption: 'Select the generator and change its frequency: below the cut-off the two traces match, above it the output shrinks and lags. The Bode plot tab shows the whole response at once.' },
       {
         type: 'keypoints',
         items: [

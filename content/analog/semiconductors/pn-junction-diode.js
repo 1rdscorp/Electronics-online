@@ -178,6 +178,9 @@
       { type: 'text', md:
         'The next lesson puts the one-way property to work: [rectifiers and power supplies](#lesson-rectifiers) turn AC into DC with one, two or four diodes.' },
 
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'led-resistor', height: 380 }, title: 'An LED and its series resistor',
+        caption: 'The resistor sets the LED current. Make it smaller and the current rises until the builder warns that the LED is over its limit; turn the LED around and no current flows at all.' },
       { type: 'keypoints', items: [
         'At a PN junction, diffusion and recombination leave a **depletion region** of fixed ions with no free carriers; its field is the **barrier potential** (≈0.7 V Si, ≈0.3 V Ge).',
         '**Forward bias** (+ to anode/P) lowers the barrier and narrows the depletion region; current rises steeply above the knee and must be limited by a resistor.',

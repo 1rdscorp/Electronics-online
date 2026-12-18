@@ -201,6 +201,9 @@
           explain: 'Zero current with the full supply voltage across the resistor means the path is broken inside the resistor: it has gone **open**. A dead supply would show 0 V; a short would show a large current and about 0 V.',
         },
       },
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'ohms-law', height: 380 }, title: 'Ohm’s law on the workbench',
+        caption: 'Select the battery or the resistor and type a new value: the ammeter follows $I = V / R$. Try 9 V across 470 Ω and predict the reading first.' },
       {
         type: 'keypoints',
         items: [

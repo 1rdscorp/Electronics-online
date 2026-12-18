@@ -297,6 +297,9 @@
           explain: 'Both dividers scale by the same factor, so $V_A$ and $V_B$ stay equal. Only the **sensitivity** changes: away from balance, a higher supply gives a larger output.',
         },
       },
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'wheatstone', height: 380 }, title: 'A bridge to balance',
+        caption: 'The meter between the two dividers reads zero only when the ratios match. Select R4 and change it until the bridge balances, then unbalance it a little and see how sensitive the reading is.' },
       {
         type: 'keypoints',
         items: [

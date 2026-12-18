@@ -311,6 +311,9 @@
           explain: 'With $R_2$ open only the $R_3$–$R_4$ branch is left: $R_T$ = 4 kΩ, 3 mA, $V_A$ = 9 V, and $R_3$, $R_4$ divide it into 6 V at B. An open $R_4$ gives the same 9 V at A but 9 V at B as well, because no current flows through $R_3$; an open $R_3$ leaves B at 0 V. Measuring two nodes tells these faults apart.',
         },
       },
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'series-parallel', height: 380 }, title: 'A series-parallel network to measure',
+        caption: 'Hover over any part to read its voltage, current and power. Reduce the network by hand first, then check each of your values against the readings.' },
       {
         type: 'keypoints',
         items: [

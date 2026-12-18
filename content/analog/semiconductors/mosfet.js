@@ -164,6 +164,9 @@
       { type: 'callout', kind: 'safety', title: 'ESD habits protect every part', md:
         'CMOS logic chips, microcontrollers and many op-amps have MOSFET inputs too. Treat all of them as static-sensitive.' },
 
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'mosfet-switch', height: 380 }, title: 'A MOSFET switching a lamp',
+        caption: 'Click the switch to raise the gate above the threshold voltage and the lamp lights. Notice that no current flows in the gate wire: only the gate voltage matters.' },
       { type: 'keypoints', items: [
         'A MOSFET is voltage-controlled: the gate is insulated by oxide, so the steady gate current is essentially zero.',
         'n-channel enhancement: P body with N⁺ source and drain; no channel and no current until $V_{GS} > V_T$.',

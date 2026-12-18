@@ -197,6 +197,9 @@
         choices: ['The collector–base junction is open', 'The base–emitter junction is shorted', 'Nothing — that is normal', 'It is really a PNP transistor'], answer: 0,
         explain: 'A good NPN conducts from base to **both** emitter and collector. OL from base to collector means that junction is **open**. (A PNP would read OL from base to both, with the red lead on the base.)' } },
 
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'bjt-switch', height: 380 }, title: 'A transistor switching an LED',
+        caption: 'Click the switch: a base current of less than half a milliamp turns on about 12 mA in the collector. Hover over the transistor to see it go from cut off to saturated.' },
       { type: 'keypoints', items: [
         'A BJT is an NPN or PNP sandwich: heavily doped emitter, thin lightly doped base, larger collector.',
         'Active region: BE junction forward-biased (≈0.7 V), CB junction reverse-biased.',

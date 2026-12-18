@@ -221,6 +221,9 @@
         ['Laser diode', 'forward, above threshold', 'coherent narrow beam', 'optical drives, fiber links'],
         ['TVS', 'reverse (clamping)', 'absorbs short surges', 'protecting inputs and data lines'],
       ], caption: 'The special-purpose diodes at a glance.' },
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'zener-regulator', height: 380 }, title: 'A Zener regulator to test',
+        caption: 'Change the supply between 9 V and 15 V and the output hardly moves. Then make the load much smaller, such as 100 Ω, and watch regulation fail when the Zener runs out of current.' },
       { type: 'keypoints', items: [
         'A Zener diode works in reverse breakdown, where its voltage stays close to $V_Z$ over a wide range of current.',
         'In a shunt regulator, $I_S = (V_{in} - V_Z)/R_S$ splits into $I_Z + I_L$. Size $R_S$ at minimum input and maximum load; check Zener power at maximum input with no load.',

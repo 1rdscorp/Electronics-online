@@ -203,6 +203,9 @@
       { type: 'sim', id: 'diode-iv-tracer', params: { type: 'zener', R: 470 }, title: 'A Zener in breakdown',
         caption: 'Drive the 5.1 V Zener in reverse (negative supply voltages). Once breakdown is reached the voltage across it barely changes while the current grows — exactly what a regulator needs.' },
 
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'bridge-rectifier', height: 380 }, title: 'A bridge rectifier to experiment with',
+        caption: 'The supply is a 12 V RMS, 60 Hz transformer secondary. Select the capacitor and make it ten times larger or smaller, and watch the 120 Hz ripple on the oscilloscope change in step.' },
       { type: 'keypoints', items: [
         'Power supply chain: transformer → rectifier → filter → regulator.',
         'Half-wave: one diode, $V_{p(out)} = V_{p(sec)} - 0.7$, $V_{DC} = V_{p(out)}/\\pi$, output at the line frequency.',

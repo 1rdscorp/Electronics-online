@@ -102,6 +102,9 @@ EL.lesson({
       choices: ['1 kΩ', '10 kΩ', '47 kΩ', '1 MΩ'], answer: 3,
       explain: 'The larger the load, the less current it draws and the less it lowers $R_2 \\parallel R_L$. 1 MΩ is 100× $R_2$, so the output is only about 0.5 % low (4.98 V).' } },
 
+    { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+    { type: 'sim', id: 'analog-builder', params: { preset: 'loaded-divider', height: 380 }, title: 'A loaded divider you can rewire',
+      caption: 'Select the potentiometer and drag its slider, then click the switch to connect the 10 kΩ load and watch the output sag. Every part can be changed, moved or replaced.' },
     { type: 'keypoints', items: [
       'Voltage-divider rule: $V_x = V_S\\,R_x/R_T$; two resistors: $V_{out} = V_{in}R_2/(R_1+R_2)$.',
       'Only the ratio sets an unloaded divider’s output; the values set its current and stiffness.',

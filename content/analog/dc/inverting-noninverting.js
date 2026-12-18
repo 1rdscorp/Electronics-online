@@ -171,6 +171,9 @@
         choices: ['Inverting amplifier with $R_i$ = 1 kΩ', 'Non-inverting amplifier', 'Inverting amplifier with $R_f$ = 1 kΩ', 'A voltage divider'], answer: 1,
         explain: 'The non-inverting input draws almost no current, so the weak sensor is not loaded. An inverting amplifier would draw $v_{in}/R_i$ from it.' } },
 
+      { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'inverting-amp', height: 380 }, title: 'An inverting amplifier on the scope',
+        caption: 'This example has a gain of −2.2, set by its two resistors. Select R2 and change it to set another gain, then raise the generator amplitude until the output clips at the supply limits.' },
       { type: 'keypoints', items: [
         'Inverting: $A_v = -R_f/R_i$, output inverted, − input at 0 V (virtual ground), $Z_{in} = R_i$.',
         'Non-inverting: $A_v = 1 + R_f/R_i$, in phase, gain ≥ 1, very high input impedance.',
