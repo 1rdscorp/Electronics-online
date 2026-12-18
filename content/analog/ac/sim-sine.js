@@ -14,7 +14,7 @@
     '**θ ≈ 90°.** The conductors move straight across the field — the fastest possible cutting — so the voltage is at its **positive peak, $+V_p$**.',
     '**Falling.** The cutting becomes more and more slanted, so the voltage drops back toward zero.',
     '**θ ≈ 180°.** Moving along the field lines again: zero volts. From here each conductor crosses the field the *other way*, so the polarity reverses.',
-    '**Negative half-cycle.** Same shape, opposite polarity — the current now circulates the other way round the loop (watch the ⊙ and ⊗ marks swap).',
+    '**Negative half-cycle.** Same shape, opposite polarity — the current now circulates the other way around the loop (watch the ⊙ and ⊗ marks swap).',
     '**θ ≈ 270°.** Maximum cutting in the reverse direction: the **negative peak, $-V_p$**.',
     '**Back toward zero.** At 360° the loop is where it started. That was one **cycle**; the time it took is the **period** T.',
   ];
@@ -51,8 +51,8 @@
       '* **Generator view** shows a coil seen end-on, turning between the N and S poles. The voltage depends on how fast its sides *cut across* the field lines (the orange arrow is the cutting part of their motion).\n' +
       '* **Phasor view** shows the same thing as a rotating arrow whose length is the peak value. Its height is the instantaneous voltage.\n' +
       '* Turn on **Second wave B** and change **φ** to see one wave leading or lagging another.\n' +
-      '* The rotation is shown in slow motion — a real 50 Hz generator turns 50 times every second.',
-    defaults: { Vp: 10, f: 50, phase: 0, phi: 90, showB: false, view: 'generator', units: 'deg' },
+      '* The rotation is shown in slow motion — a real 60 Hz generator of this simple kind turns 60 times every second.',
+    defaults: { Vp: 10, f: 60, phase: 0, phi: 90, showB: false, view: 'generator', units: 'deg' },
     create(root, params, ctx) {
       const c = ctx.canvas({ aspect: 2.05, minHeight: 236, maxHeight: 440 });
       const g = c.g;
@@ -287,7 +287,7 @@
 
         /* ---------- generator loop or phasors */
         if (view === 'generator') {
-          // coil seen end-on: line through the centre with two conductors
+          // coil seen end-on: line through the center with two conductors
           const oppX = cx - r * Math.cos(a * RAD);
           const oppY = cy + r * Math.sin(a * RAD);
           if (showB) {

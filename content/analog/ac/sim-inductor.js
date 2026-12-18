@@ -362,9 +362,9 @@
           else note = '**Steady.** After about five time constants the current has settled at $V/R$ = ' + ctx.fmt(Imax(), 'A') + ', so the field is steady and nothing is induced: the coil acts like a plain wire. Energy $\\frac{1}{2} {L}{I}^2$ = ' + ctx.fmt(0.5 * L * i * i, 'J') + ' is stored in the field. Now press **Open**' + (diode ? '.' : ' to see the inductive kick.');
         } else if (diode) {
           note = i > Imax() * 0.01
-            ? '**Switch opened — with a flyback diode.** The collapsing field keeps pushing the current the same way, now round the loop through the diode. The coil’s voltage reverses but is clamped to about $V_S$ plus 0.7 V, and the current dies away with the same $\\tau = L/R$. **No spark.**'
+            ? '**Switch opened — with a flyback diode.** The collapsing field keeps pushing the current the same way, now around the loop through the diode. The coil’s voltage reverses but is clamped to about $V_S$ plus 0.7 V, and the current dies away with the same $\\tau = L/R$. **No spark.**'
             : '**Decayed.** The stored energy was turned into heat in R and the diode. Close the switch to build the field again.';
-        } else if (spark > 0) note = '**Switch opened — inductive kick!** The current cannot stop instantly: the field collapses in microseconds, and $v = L\\,di/dt$ becomes enormous — about **' + ctx.fmt(kickV, 'V') + '** here. That voltage ionises the air between the contacts and a **spark** jumps across.';
+        } else if (spark > 0) note = '**Switch opened — inductive kick!** The current cannot stop instantly: the field collapses in microseconds, and $v = L\\,di/dt$ becomes enormous — about **' + ctx.fmt(kickV, 'V') + '** here. That voltage ionizes the air between the contacts and a **spark** jumps across.';
         else if (events > 0) note = 'The field’s energy was dumped into the spark. Repeated sparks burn switch contacts, and the spike can destroy a transistor that switches a coil. Turn on the **flyback diode** and repeat.';
         else note = 'The switch is open and the coil carries no current. Close it to start.';
         if (note !== lastNote) {

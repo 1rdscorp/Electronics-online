@@ -11,7 +11,7 @@
     let dip = '';
     for (let r = 0; r < 3; r++) {
       for (let c = 0; c < 5; c++) {
-        const x = pA + 37 + c * 46; // five columns, centred between the plates and clear of both
+        const x = pA + 37 + c * 46; // five columns, centered between the plates and clear of both
         const y = 78 + r * 34;
         dip +=
           '<ellipse cx="' + x + '" cy="' + y + '" rx="15" ry="7" style="fill:var(--c-panel);stroke:var(--c-muted);stroke-width:1"/>' +
@@ -41,7 +41,7 @@
       t(424, 138, '(− charge)', 'var(--c-muted)', 'middle', 12.5) +
       t(424, 30, 'plate area A', 'var(--c-ink)', 'middle', 13) +
       t(424, 46, 'bigger A → more C', 'var(--c-muted)', 'middle', 12) +
-      t((pA + pB + 12) / 2, 38, 'dielectric: polarised molecules', 'var(--c-field)', 'middle', 13) +
+      t((pA + pB + 12) / 2, 38, 'dielectric: polarized molecules', 'var(--c-field)', 'middle', 13) +
       '<line x1="' + (pA + 12) + '" y1="198" x2="' + pB + '" y2="198" style="stroke:var(--c-accent);stroke-width:1.5"/>' +
       '<path d="M' + (pA + 12) + ' 198 l8 -5 v10 z M' + pB + ' 198 l-8 -5 v10 z" style="fill:var(--c-accent)"/>' +
       t((pA + pB + 12) / 2, 222, 'd: spacing (smaller d → more C)', 'var(--c-accent)') +
@@ -60,7 +60,7 @@
       'Describe what happens inside a capacitor while it charges and discharges',
       'Use $Q = {C}{V}$ and the unit of capacitance, the farad',
       'Explain how plate area, spacing and the dielectric set the capacitance',
-      'Recognise the main capacitor types and connect polarised capacitors the right way round',
+      'Recognize the main capacitor types and connect polarized capacitors the right way around',
       'Combine capacitors in series and in parallel',
       'Calculate the energy stored, $W = \\frac{1}{2}{C}{V}^2$, and handle charged capacitors safely',
     ],
@@ -91,7 +91,7 @@
           { title: 'Voltage builds', md: 'Every electron moved makes the plates more strongly charged, so the capacitor’s voltage $v_C$ grows and opposes the source.' },
           { title: 'Current tapers', md: 'The difference between source and capacitor shrinks, so the current falls. Charging is fast at first and slows down.' },
           { title: 'Fully charged', md: 'When $v_C$ equals the source voltage, the current stops. Disconnect the source and the charge stays put — an ideal capacitor would hold it for ever.' },
-          { title: 'Discharge', md: 'Connect a path between the plates and the extra electrons on plate B flow round to plate A. The current is now in the opposite direction, and $v_C$ falls towards zero.' },
+          { title: 'Discharge', md: 'Connect a path between the plates and the extra electrons on plate B flow around to plate A. The current is now in the opposite direction, and $v_C$ falls toward zero.' },
         ],
       },
       {
@@ -178,9 +178,9 @@
         head: ['Type', 'Typical range', 'Good for', 'Notes'],
         rows: [
           ['Ceramic (disc or multilayer)', '1 pF – 100 µF', 'Decoupling, high frequency, general use', 'Small and cheap; high-value types change with voltage and temperature'],
-          ['Plastic film (polyester, polypropylene)', '1 nF – 10 µF', 'Audio, timing, filters, mains-rated uses', 'Stable and low loss; larger for their value'],
-          ['Aluminium [[electrolytic capacitor|electrolytic]]', '1 µF – 100 000 µF', 'Power-supply smoothing, bulk storage', '**Polarised**; dielectric is a very thin oxide layer'],
-          ['Tantalum', '0.1 µF – 1000 µF', 'Compact bulk capacitance', '**Polarised**; fails short if reversed or over-stressed'],
+          ['Plastic film (polyester, polypropylene)', '1 nF – 10 µF', 'Audio, timing, filters, line-voltage-rated uses', 'Stable and low loss; larger for their value'],
+          ['Aluminum [[electrolytic capacitor|electrolytic]]', '1 µF – 100,000 µF', 'Power-supply smoothing, bulk storage', '**Polarized**; dielectric is a very thin oxide layer'],
+          ['Tantalum', '0.1 µF – 1000 µF', 'Compact bulk capacitance', '**Polarized**; fails short if reversed or over-stressed'],
           ['Mica / silver mica', '1 pF – 10 nF', 'Precise RF circuits', 'Very stable, expensive'],
           ['Supercapacitor', '0.1 F – 3000 F', 'Memory back-up, energy buffering', 'Low working voltage (around 2.7 V per cell)'],
           ['Variable (tuning, trimmer)', 'a few pF – 500 pF', 'Radio tuning, adjustment', 'Changes the plate overlap or spacing'],
@@ -191,14 +191,14 @@
         type: 'callout',
         kind: 'warning',
         title: 'Electrolytics have a + and a −',
-        md: 'An electrolytic capacitor’s dielectric is an oxide film that only survives one polarity. The negative lead is marked with a stripe of “−” signs and is usually the shorter lead. Fit it backwards, or apply AC, and it can heat, vent or even burst. Tantalum capacitors are marked the other way round: their stripe or “+” is on the **positive** lead, so check which type you are holding.',
+        md: 'An electrolytic capacitor’s dielectric is an oxide film that only survives one polarity. The negative lead is marked with a stripe of “−” signs and is usually the shorter lead. Fit it backward, or apply AC, and it can heat, vent or even burst. Tantalum capacitors are marked the other way around: their stripe or “+” is on the **positive** lead, so check which type you are holding.',
       },
       {
         type: 'reveal',
         title: 'Reading capacitor markings',
         md:
           'Large capacitors print their value in full (for example “470 µF 25 V”). Small ceramics use a three-digit code in **picofarads**: two significant figures and then the number of zeros.\n\n' +
-          '- **104** → 10 followed by 4 zeros = 100 000 pF = 100 nF = 0.1 µF\n' +
+          '- **104** → 10 followed by 4 zeros = 100,000 pF = 100 nF = 0.1 µF\n' +
           '- **472** → 4700 pF = 4.7 nF\n' +
           '- **220** → 22 pF (no zeros added)\n\n' +
           'A letter after the code gives the tolerance, for example J = ±5 %, K = ±10 %, M = ±20 %. Writing “4n7” means 4.7 nF — the letter replaces the decimal point so it can’t be lost when printed small.',
@@ -269,7 +269,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Capacitors stay charged',
-        md: 'A capacitor can hold its charge long after the power is switched off. Before touching a power supply or a camera-flash circuit, discharge large capacitors through a resistor (a few hundred ohms to a few kilohms, suitably rated) and check with a meter — never short them with a screwdriver. Capacitors in mains-powered and high-voltage equipment (switch-mode supplies, flash units, microwave ovens) can hold hundreds or thousands of volts long after it is unplugged, enough to kill: leave that equipment to trained people and keep your own experiments to low voltages.',
+        md: 'A capacitor can hold its charge long after the power is switched off. Before touching a power supply or a camera-flash circuit, discharge large capacitors through a resistor (a few hundred ohms to a few kilohms, suitably rated) and check with a meter — never short them with a screwdriver. Capacitors in line-powered and high-voltage equipment (switch-mode supplies, flash units, microwave ovens) can hold hundreds or thousands of volts long after it is unplugged, enough to kill: leave that equipment to trained people and keep your own experiments to low voltages.',
       },
       { type: 'text', md: '## Faults and testing' },
       {
@@ -279,7 +279,7 @@
           '- **Open circuit** — a lead or internal connection has failed; the capacitor does nothing.\n' +
           '- **Leaky** — the dielectric lets a little current through, so the capacitor cannot hold a charge.\n' +
           '- **Dried-out electrolytic** — common in old equipment: the capacitance drops and its internal resistance (ESR) rises. A bulging top is a giveaway.\n\n' +
-          'A capacitance meter (many multimeters have one) gives the value directly. On the resistance range, a good capacitor first reads low while the meter’s small current charges it, then the reading climbs towards infinity. A reading that stays low means a short; one that never moves on a large capacitor means it is open.',
+          'A capacitance meter (many multimeters have one) gives the value directly. On the resistance range, a good capacitor first reads low while the meter’s small current charges it, then the reading climbs toward infinity. A reading that stays low means a short; one that never moves on a large capacitor means it is open.',
       },
       {
         type: 'check',
@@ -298,7 +298,7 @@
           '$Q = {C}{V}$; one farad holds one coulomb per volt. Practical values are in µF, nF and pF.',
           '$C = \\varepsilon_r\\varepsilon_0 A/d$: more area, less spacing or a higher dielectric constant gives more capacitance.',
           'Parallel capacitances add; in series reciprocals add and the smallest capacitor takes the largest voltage.',
-          '$W = \\frac{1}{2}{C}{V}^2$. Electrolytics are polarised. Respect the working voltage and discharge large capacitors before handling.',
+          '$W = \\frac{1}{2}{C}{V}^2$. Electrolytics are polarized. Respect the working voltage and discharge large capacitors before handling.',
         ],
       },
     ],
@@ -333,12 +333,12 @@
         type: 'match',
         q: 'Match each capacitor type with the description that fits it best.',
         pairs: [
-          ['Aluminium electrolytic', 'Large polarised values for smoothing'],
+          ['Aluminum electrolytic', 'Large polarized values for smoothing'],
           ['Multilayer ceramic', 'Small, cheap, good at high frequency'],
           ['Polypropylene film', 'Stable and low-loss for audio and timing'],
           ['Supercapacitor', 'Farads of capacitance at a few volts'],
         ],
-        explain: 'Electrolytics give the most capacitance for the size but are polarised; ceramics are the everyday small-value choice; film types are stable; supercapacitors trade voltage rating for huge capacitance.',
+        explain: 'Electrolytics give the most capacitance for the size but are polarized; ceramics are the everyday small-value choice; film types are stable; supercapacitors trade voltage rating for huge capacitance.',
       },
       {
         type: 'numeric',
@@ -353,7 +353,7 @@
         q: 'A ceramic capacitor is marked **103**. What is its value?',
         choices: ['103 pF', '1 nF', '10 nF', '100 nF'],
         answer: 2,
-        explain: '10 followed by 3 zeros = 10 000 pF = **10 nF** (0.01 µF).',
+        explain: '10 followed by 3 zeros = 10,000 pF = **10 nF** (0.01 µF).',
       },
       { type: 'gen', exercise: 'cap-charge-q' },
       { type: 'gen', exercise: 'cap-energy' },

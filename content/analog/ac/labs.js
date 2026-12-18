@@ -153,7 +153,7 @@
       },
     ],
     conclusion:
-      'You measured the time constant directly as the time to reach 63.2 % and found it equal to ${R}{C}$ for two quite different pairs, and saw the discharge fall to 36.8 % in the same time. With a square wave, a **short** τ turned the edges into spikes across R, while a **long** τ left only a small triangle across C and passed the waveform to R. Those two behaviours — differentiating and integrating/coupling — appear all over electronics.',
+      'You measured the time constant directly as the time to reach 63.2 % and found it equal to ${R}{C}$ for two quite different pairs, and saw the discharge fall to 36.8 % in the same time. With a square wave, a **short** τ turned the edges into spikes across R, while a **long** τ left only a small triangle across C and passed the waveform to R. Those two behaviors — differentiating and integrating/coupling — appear all over electronics.',
   });
 
   /* ------------------------------------------------------------------ Reactance */
@@ -165,12 +165,12 @@
     level: 'intermediate',
     minutes: 20,
     intro:
-      'A capacitor’s opposition to AC depends on frequency. In this lab you connect a 1 µF capacitor to a variable-frequency source, measure the current at several frequencies, and use your readings to show that the capacitive reactance is inversely proportional to frequency. Finally you swap in an inductor to see the opposite behaviour.',
+      'A capacitor’s opposition to AC depends on frequency. In this lab you connect a 1 µF capacitor to a variable-frequency source, measure the current at several frequencies, and use your readings to show that the capacitive reactance is inversely proportional to frequency. Finally you swap in an inductor to see the opposite behavior.',
     objectives: [
       'Measure the current through a capacitor at four frequencies',
       'Calculate $X_C = V/I$ from measurements and compare with $1/(2\\pi {f}{C})$',
       'Show from a graph that current is proportional to frequency, so $X_C \\propto 1/f$',
-      'Contrast the behaviour of an inductor',
+      'Contrast the behavior of an inductor',
     ],
     equipment: ['Sine-wave generator, 5 V rms, 20 Hz – 2 kHz', '1 µF capacitor', '100 mH inductor', 'AC ammeter', 'Two-channel oscilloscope'],
     sim: { id: 'reactance-explorer', params: { comp: 'C', C: 1e-6, V: 5, range: 2000, f: 500 } },

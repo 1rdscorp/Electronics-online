@@ -104,7 +104,7 @@
         head: ['Frequency', '$X_C$ of a 1 µF capacitor', 'Behaves like…'],
         rows: [
           ['0 Hz (DC)', '∞', 'an open circuit (after charging)'],
-          ['50 Hz', '3.18 kΩ', 'a fairly large opposition'],
+          ['60 Hz', '2.65 kΩ', 'a fairly large opposition'],
           ['1 kHz', '159 Ω', 'a modest resistance'],
           ['100 kHz', '1.59 Ω', 'nearly a short circuit'],
           ['10 MHz', '0.016 Ω', 'a piece of wire'],
@@ -126,7 +126,7 @@
         type: 'keys',
         title: 'On the calculator: $X_C$ and the current',
         unit: 'A',
-        caption: 'Keep the whole of $2\\pi f C$ inside brackets. Without them the calculator divides 1 by 2 and then multiplies by everything else. [Entering calculations correctly](#lesson-calc-entering) explains why.',
+        caption: 'Keep the whole of $2\\pi f C$ inside parentheses. Without them the calculator divides 1 by 2 and then multiplies by everything else. [Entering calculations correctly](#lesson-calc-entering) explains why.',
         calc: [
           { expr: '1/(2*pi*400*0.47e-6)', label: '$X_C = \\frac{1}{2\\pi f C}$ (Ω)', unit: 'Ω' },
           { expr: '12/Ans', label: '$I = V/X_C$' },
@@ -243,7 +243,7 @@
           q: 'In a capacitor connected to an AC source, when is the current at its positive peak?',
           choices: ['When the voltage is at its positive peak', 'When the voltage crosses zero going positive', 'When the voltage is at its negative peak', 'The current is always zero'],
           answer: 1,
-          explain: 'The voltage is rising fastest as it crosses zero going upwards, so $C\\,\\Delta v/\\Delta t$ — the current — is at its positive peak then. That is the 90° lead.',
+          explain: 'The voltage is rising fastest as it crosses zero going upward, so $C\\,\\Delta v/\\Delta t$ — the current — is at its positive peak then. That is the 90° lead.',
         },
       },
       {
@@ -268,11 +268,11 @@
       },
       {
         type: 'numeric',
-        q: 'A 2.2 µF capacitor is connected to 230 V rms at 50 Hz. What current flows?',
-        answer: 0.159,
+        q: 'A 2.2 µF capacitor is connected to 120 V rms at 60 Hz. What current flows?',
+        answer: 0.0995,
         unit: 'A',
-        calc: [{ expr: '1/(2*pi*50*2.2e-6)', label: 'Reactance $X_C$ (Ω)', unit: 'Ω' }, { expr: '230/Ans', label: 'Current $I = V/X_C$' }],
-        explain: '$X_C = \\frac{1}{2\\pi \\times 50 \\times 2.2 \\times 10^{-6}} = 1447$ Ω, so $I = 230/1447 = 0.159$ A = 159 mA.',
+        calc: [{ expr: '1/(2*pi*60*2.2e-6)', label: 'Reactance $X_C$ (Ω)', unit: 'Ω' }, { expr: '120/Ans', label: 'Current $I = V/X_C$' }],
+        explain: '$X_C = \\frac{1}{2\\pi \\times 60 \\times 2.2 \\times 10^{-6}} = 1206$ Ω, so $I = 120/1206 = 0.0995$ A = 99.5 mA.',
       },
       {
         type: 'tf',

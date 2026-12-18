@@ -1,6 +1,6 @@
 /* AC & Reactive Circuits — sim: capacitor-inside
  * Cutaway of a capacitor being charged and discharged through a resistor: charges on the plates,
- * polarising dielectric molecules, field lines, carriers moving in the wires, and the exponential graphs.
+ * polarizing dielectric molecules, field lines, carriers moving in the wires, and the exponential graphs.
  */
 (function () {
   'use strict';
@@ -13,7 +13,7 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'ac-circuits',
-    description: 'Watch charge pile up on the plates, the dielectric molecules polarise and the current die away exponentially — then discharge it again.',
+    description: 'Watch charge pile up on the plates, the dielectric molecules polarize and the current die away exponentially — then discharge it again.',
     howto:
       '* The switch starts in the **Charge** position. Charges move in the wires (shown with your current-direction setting) but **none cross the dielectric**.\n' +
       '* Move the switch to **Open** to see that a charged capacitor holds its voltage, then to **Discharge** to empty it through the resistor.\n' +
@@ -124,7 +124,7 @@
             D.arrow(g, dx1 + 3, yy, dx2 - 3, yy, { color: K.alpha(T.field, 0.12 + 0.7 * P), width: 1 + 1.4 * P, head: 7 });
           }
         }
-        // polarising molecules (dipoles: − end toward the + plate)
+        // polarizing molecules (dipoles: − end toward the + plate)
         const align = Math.min(1, P * 1.25);
         const rows = Math.max(4, Math.min(ROWS, Math.round((pBot - pTop) / 26)));
         const mx1 = dx1 + 12;
@@ -291,7 +291,7 @@
             ? '**Switch open.** The charge has no path to leave by, so the capacitor **holds its voltage** — an ideal one forever, a real one leaks slowly. This is why a charged capacitor can still give a shock after the power is switched off.'
             : '**Switch open** with an empty capacitor: nothing happens. Choose **Charge** to start.';
         } else if (P < 0.007) note = '**Empty.** The plates are neutral again, the field is gone and the molecules have relaxed. The stored energy was turned into heat in R.';
-        else note = '**Discharging.** With the battery out of the circuit, the extra electrons on plate B flow round through R back to plate A. The current now flows the **opposite way** to charging; it starts at $v_C/R$ and decays with the same τ — after one τ only 37 % of the voltage is left.';
+        else note = '**Discharging.** With the battery out of the circuit, the extra electrons on plate B flow around through R back to plate A. The current now flows the **opposite way** to charging; it starts at $v_C/R$ and decays with the same τ — after one τ only 37 % of the voltage is left.';
         if (note !== lastNote) {
           lastNote = note;
           ctx.note(note);

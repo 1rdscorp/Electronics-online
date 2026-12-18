@@ -22,7 +22,7 @@
     return Number((rng.pick(series) * Math.pow(10, e)).toPrecision(3));
   };
   const deg = (d) => (d * Math.PI) / 180;
-  /** A sine value for a worked product, with a negative one in brackets: 170 × (−0.423). */
+  /** A sine value for a worked product, with a negative one in parentheses: 170 × (−0.423). */
   const SN = (x) => (x < 0 ? '(' + S(x, 3) + ')' : S(x, 3));
   /** Calculator keys (q.calc): EL.calc.expr writes the numbers the way the learner keys them. */
   const K = (s, ...v) => EL.calc.expr(s, ...v);
@@ -41,7 +41,7 @@
     generate(rng) {
       const kind = rng.pick(['fToT', 'TToF', 'scope']);
       if (kind === 'fToT') {
-        const f = rng.pick([50, 60, 120, 400, 800, 1000, 2500, 4000, 12500, 20000, 50000, 100000, 455000, 2e6]);
+        const f = rng.pick([60, 100, 120, 400, 800, 1000, 2500, 4000, 12500, 20000, 50000, 100000, 455000, 2e6]);
         const T = 1 / f;
         return {
           type: 'numeric',
@@ -54,7 +54,7 @@
         };
       }
       if (kind === 'TToF') {
-        const T = rng.pick([20e-3, 16.67e-3, 10e-3, 2.5e-3, 1e-3, 400e-6, 250e-6, 125e-6, 50e-6, 20e-6, 8e-6, 1e-6, 0.5e-6]);
+        const T = rng.pick([40e-3, 16.67e-3, 10e-3, 2.5e-3, 1e-3, 400e-6, 250e-6, 125e-6, 50e-6, 20e-6, 8e-6, 1e-6, 0.5e-6]);
         const f = 1 / T;
         return {
           type: 'numeric',
@@ -105,7 +105,7 @@
       let to;
       do to = rng.pick(keys);
       while (to === from);
-      const given = rng.pick([1.5, 2.5, 3.3, 5, 6, 8.5, 10, 12, 15, 24, 30, 48, 100, 120, 170, 230, 325]);
+      const given = rng.pick([1.5, 2.5, 3.3, 5, 6, 8.5, 10, 12, 15, 24, 30, 48, 100, 120, 170, 240, 340]);
       const Vp = given / SINE_VALUES[from].k;
       const ans = Vp * SINE_VALUES[to].k;
       const steps = [];
@@ -143,10 +143,10 @@
       while (Math.abs(Math.sin(deg(th))) < 0.25);
       const useRms = rng.bool(0.35);
       const useTime = !useRms && rng.bool(0.35);
-      const Vp = rng.pick([5, 10, 12, 15, 20, 40, 50, 100, 170, 325]);
+      const Vp = rng.pick([5, 10, 12, 15, 20, 40, 50, 100, 170, 340]);
       const v = Vp * Math.sin(deg(th));
       if (useTime) {
-        const f = rng.pick([50, 60, 100, 1000]);
+        const f = rng.pick([60, 100, 400, 1000]);
         const t = th / 360 / f;
         return {
           type: 'numeric',
@@ -167,7 +167,7 @@
         };
       }
       if (useRms) {
-        const Vrms = rng.pick([6, 10, 12, 24, 120, 230]);
+        const Vrms = rng.pick([6, 10, 12, 24, 120, 240]);
         const Vp2 = Vrms * Math.SQRT2;
         const v2 = Vp2 * Math.sin(deg(th));
         return {
@@ -436,7 +436,7 @@
     generate(rng) {
       let f, C, Xc;
       do {
-        f = rng.pick([50, 60, 100, 400, 1000, 2000, 5000, 10000, 50000, 100000, 1e6]);
+        f = rng.pick([60, 100, 120, 400, 1000, 2000, 5000, 10000, 50000, 100000, 1e6]);
         C = pickSeries(rng, E6, -10, -5);
         Xc = 1 / (2 * Math.PI * f * C);
       } while (Xc < 10 || Xc > 1e6);
@@ -487,7 +487,7 @@
     generate(rng) {
       let f, L, XL;
       do {
-        f = rng.pick([50, 60, 400, 1000, 2000, 5000, 10000, 100000, 1e6]);
+        f = rng.pick([60, 120, 400, 1000, 2000, 5000, 10000, 100000, 1e6]);
         L = pickSeries(rng, E6, -5, 0); // 10 µH … 680 mH
         XL = 2 * Math.PI * f * L;
       } while (XL < 5 || XL > 500e3);

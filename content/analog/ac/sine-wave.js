@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  /* A square wave approximated by its first three odd harmonics (drawn once, uses theme colours). */
+  /* A square wave approximated by its first three odd harmonics (drawn once, uses theme colors). */
   function harmonicsSvg() {
     const W = 460;
     const H = 246;
@@ -59,7 +59,7 @@
       'Relate period, frequency and angular frequency: $T = 1/f$ and $\\omega = 2\\pi f$',
       'Find an instantaneous value with $v = V_p \\text{sin}\\,\\theta$',
       'Describe phase angle and the phase difference between two waves',
-      'Recognise square, triangle and sawtooth waves and the idea of harmonics',
+      'Recognize square, triangle and sawtooth waves and the idea of harmonics',
     ],
     references: [
       { book: 'grob', where: 'Chapter 15, Alternating Voltage and Current (sections 15-1 to 15-14)' },
@@ -71,7 +71,7 @@
       {
         type: 'text',
         md:
-          'A battery pushes current one way only: that is [[direct current]]. The supply in your wall socket is different. Its voltage swings positive, falls through zero, swings negative and comes back — dozens of times every second — so the current it drives keeps reversing. That is [[alternating current]] (AC).\n\n' +
+          'A battery pushes current one way only: that is [[direct current]]. The supply at your wall outlet is different. Its voltage swings positive, falls through zero, swings negative and comes back — dozens of times every second — so the current it drives keeps reversing. That is [[alternating current]] (AC).\n\n' +
           'AC is not just how power is delivered. A microphone, a radio antenna and a guitar pickup all produce alternating voltages, so the language of AC — peak, rms, frequency, phase — is the language of almost every signal in electronics. The basic shape behind all of it is the [[sine wave]].',
       },
       { type: 'text', md: '## Where the sine wave comes from' },
@@ -190,7 +190,7 @@
       {
         type: 'text',
         md:
-          'The **[[period]]** $T$ is the time one cycle takes. The **[[frequency]]** $f$ is how many cycles happen each second, measured in hertz (1 Hz = one cycle per second). They are reciprocals: a 50 Hz wave repeats every $1/50$ s = 20 ms.\n\n' +
+          'The **[[period]]** $T$ is the time one cycle takes. The **[[frequency]]** $f$ is how many cycles happen each second, measured in hertz (1 Hz = one cycle per second). They are reciprocals: a 60 Hz wave repeats every $1/60$ s ≈ 16.7 ms.\n\n' +
           'Because one cycle is $2\\pi$ radians, a wave at $f$ cycles per second sweeps through $2\\pi f$ radians per second. That rate is the **[[angular frequency]]** $\\omega$, and it lets us write the wave as a function of time instead of angle.',
       },
       {
@@ -214,43 +214,43 @@
       {
         type: 'example',
         title: 'From a time to a voltage',
-        problem: 'A 50 Hz sine wave has a peak of 325 V and passes through zero, going positive, at $t = 0$. What is the voltage 2 ms later?',
+        problem: 'The 120 V line voltage at a US outlet is a 60 Hz sine wave with a peak of 170 V. Take $t = 0$ where it passes through zero, going positive. What is the voltage 2 ms later?',
         steps: [
-          'Period: $T = 1/f = 1/50 = 20$ ms.',
-          '2 ms is $2/20$ of a cycle, so the angle is $\\theta = 360° \\times 2/20 = 36°$.',
-          '$v = V_p\\,\\text{sin}\\,\\theta = 325 \\times \\text{sin}\\,36° = 325 \\times 0.588 = 191$ V.',
-          'The same thing with $\\omega$: $\\omega t = 2\\pi \\times 50 \\times 0.002 = 0.628$ rad, and the sine of 0.628 rad is 0.588 again. Degrees and radians are two scales for the same angle.',
+          'Period: $T = 1/f = 1/60 = 16.67$ ms.',
+          '2 ms is $2/16.67$ of a cycle, so the angle is $\\theta = 360° \\times 2/16.67 = 43.2°$.',
+          '$v = V_p\\,\\text{sin}\\,\\theta = 170 \\times \\text{sin}\\,43.2° = 170 \\times 0.685 = 116$ V.',
+          'The same thing with $\\omega$: $\\omega t = 2\\pi \\times 60 \\times 0.002 = 0.754$ rad, and the sine of 0.754 rad is 0.685 again. Degrees and radians are two scales for the same angle.',
         ],
-        answer: 'About 191 V',
+        answer: 'About 116 V',
       },
       {
         type: 'keys',
-        title: 'On the calculator: 325 V peak, 2 ms into a 20 ms cycle',
+        title: 'On the calculator: 170 V peak, 2 ms into a 60 Hz cycle',
         unit: 'V',
-        caption: 'The calculator must be in **degree** mode for these keys (a small D or DEG in the display). In radian mode the same keys give −322 V, because 36 is then taken as 36 radians. [Logs, exponentials and angles](#lesson-calc-logs-angles) shows how to change the mode.',
+        caption: 'The calculator must be in **degree** mode for these keys (a small D or DEG in the display). In radian mode the same keys give −120 V, because 43.2 is then taken as 43.2 radians. [Logs, exponentials and angles](#lesson-calc-logs-angles) shows how to change the mode.',
         calc: [
-          { expr: '360*2e-3/20e-3', label: 'Angle $\\theta = 360° \\times t/T$ (degrees)' },
-          { expr: '325*sin(Ans)', label: '$v = V_p\\,\\text{sin}\\,\\theta$' },
+          { expr: '360*2e-3*60', label: 'Angle $\\theta = 360° \\times t/T = 360° \\times t \\times f$ (degrees)' },
+          { expr: '170*sin(Ans)', label: '$v = V_p\\,\\text{sin}\\,\\theta$' },
         ],
       },
       {
         type: 'example',
         title: 'Reading a sine wave off an oscilloscope',
-        problem: 'On an oscilloscope set to **5 ms/div** and **2 V/div**, one cycle of a sine wave spans 4 horizontal divisions, and the wave reaches 3.2 divisions above and below the centre line. Find $T$, $f$, $V_p$, $V_{pp}$ and $V_{rms}$.',
+        problem: 'On an oscilloscope set to **0.5 ms/div** and **2 V/div**, one cycle of a sine wave spans 4 horizontal divisions, and the wave reaches 3.2 divisions above and below the center line. Find $T$, $f$, $V_p$, $V_{pp}$ and $V_{rms}$.',
         steps: [
-          'Period: $T = 4 \\text{ div} \\times 5 \\text{ ms/div} = 20$ ms.',
-          'Frequency: $f = 1/T = 1/0.020 = 50$ Hz.',
+          'Period: $T = 4 \\text{ div} \\times 0.5 \\text{ ms/div} = 2$ ms.',
+          'Frequency: $f = 1/T = 1/0.002 = 500$ Hz.',
           'Peak: $V_p = 3.2 \\text{ div} \\times 2 \\text{ V/div} = 6.4$ V, so $V_{pp} = 12.8$ V.',
           'RMS: $V_{rms} = 0.7071 \\times 6.4 = 4.53$ V — what a true-rms meter would read.',
         ],
-        answer: 'T = 20 ms, f = 50 Hz, Vp = 6.4 V, Vpp = 12.8 V, Vrms ≈ 4.53 V',
+        answer: 'T = 2 ms, f = 500 Hz, Vp = 6.4 V, Vpp = 12.8 V, Vrms ≈ 4.53 V',
       },
       { type: 'text', md: '## Phase: where a wave is in its cycle' },
       {
         type: 'text',
         md:
           'Two waves of the same frequency can be shifted in time relative to each other. The shift, measured as an angle, is their **[[phase angle|phase difference]]** $\\phi$. The wave that reaches its peak first **leads**; the other **lags**.\n\n' +
-          'A **[[phasor]]** is a handy picture of this: an arrow as long as the peak value, rotating anticlockwise once per cycle. Its height at any moment is the instantaneous value. Two waves are two arrows turning together, and the angle between them never changes — that angle *is* the phase difference.',
+          'A **[[phasor]]** is a handy picture of this: an arrow as long as the peak value, rotating counterclockwise once per cycle. Its height at any moment is the instantaneous value. Two waves are two arrows turning together, and the angle between them never changes — that angle *is* the phase difference.',
       },
       {
         type: 'sim',
@@ -285,17 +285,17 @@
           'Any repeating wave can be built by adding sine waves: a **fundamental** at the wave’s own frequency plus [[harmonic|harmonics]] at whole-number multiples of it. A square wave contains only the odd harmonics (3f, 5f, 7f, …), each smaller than the last. The sharper the corners, the more high harmonics are needed — which is why fast digital edges can cause radio interference. [Harmonics and Fourier series](#lesson-fourier-harmonics) shows how big each harmonic is, how they add up to the wave, and what filters and rectifiers do to them.',
       },
       { type: 'figure', svg: harmonicsSvg(), caption: 'Adding just the 3rd and 5th harmonics to a sine wave already starts to square it off.' },
-      { type: 'text', md: '## The mains' },
+      { type: 'text', md: '## Line voltage: the AC at the wall' },
       {
         type: 'text',
         md:
-          'Power stations use huge three-phase generators, so the mains is a sine wave. In Europe, most of Asia, Africa and Australia it is nominally **230 V rms at 50 Hz** (peak about 325 V); in North America it is **120 V rms at 60 Hz** (peak about 170 V). AC is used for distribution because transformers can step it up to very high voltages for efficient transmission and back down for use — something they cannot do with DC.',
+          'Power plants use huge three-phase generators, so the voltage at a wall outlet is a sine wave. In North America it is nominally **120 V rms at 60 Hz**: a peak of about 170 V, 340 V peak to peak, and a period of 16.7 ms. Large appliances such as dryers and ranges use 240 V. Most of the rest of the world uses about 230 V rms at 50 Hz. AC is used for distribution because transformers can step it up to very high voltages for efficient transmission and back down for use — something they cannot do with DC.',
       },
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Mains voltage can kill',
-        md: 'Never experiment with mains wiring. The peak voltage is higher than the rms figure on the label, and a current of only a few tens of milliamps through the chest can stop the heart. Use a low-voltage transformer or a signal generator for AC experiments.',
+        title: 'Line voltage can kill',
+        md: 'Never experiment with house wiring or with anything connected directly to a wall outlet. The peak voltage is higher than the rms figure on the label, and a current of only a few tens of milliamps through the chest can stop the heart. Use a low-voltage transformer or a signal generator for AC experiments.',
       },
       {
         type: 'keypoints',

@@ -49,7 +49,7 @@
           { title: 'Switch closes', md: 'The current tries to start. Its growing field induces a back-emf that opposes the source, so the current can only rise gradually.' },
           { title: 'Current builds', md: 'As the current approaches its final value $V/R$, it changes more slowly, the field changes more slowly and the back-emf shrinks.' },
           { title: 'Steady current', md: 'Constant current means a constant field: nothing is induced. An ideal coil is then just a piece of wire — only its resistance matters.' },
-          { title: 'Switch opens', md: 'The current is suddenly forced towards zero. The collapsing field induces a large voltage that tries to keep the current going — enough to spark across the switch contacts.' },
+          { title: 'Switch opens', md: 'The current is suddenly forced toward zero. The collapsing field induces a large voltage that tries to keep the current going — enough to spark across the switch contacts.' },
         ],
       },
       { type: 'text', md: '## Inductance and the henry' },
@@ -126,7 +126,7 @@
         rows: [
           ['Air core', 'nH – tens of µH', 'Radio-frequency tuned circuits; no core losses or saturation'],
           ['Ferrite core (rod, pot, toroid)', 'µH – tens of mH', 'Switch-mode power supplies, filters, EMI chokes'],
-          ['Laminated iron core', '0.1 H – 10 H', 'Mains-frequency chokes and filters'],
+          ['Laminated iron core', '0.1 H – 10 H', 'Line-frequency (60 Hz) chokes and filters'],
           ['Chip (surface mount)', 'nH – hundreds of µH', 'Phones, computers, compact converters'],
           ['Variable (slug-tuned)', 'small adjustable ranges', 'Tuning; a ferrite slug screws in or out of the coil'],
         ],
@@ -146,7 +146,7 @@
       {
         type: 'text',
         md:
-          'A 10 mH and a 40 mH inductor give $10 + 40 = 50$ mH in series and $\\frac{10 \\times 40}{10 + 40} = 8$ mH in parallel. When two coils do share some of their field, the total comes out larger or smaller than these figures, depending on which way round each winding is connected. That sharing is called mutual inductance, and the [transformer](#lesson-transformers) is built on it.',
+          'A 10 mH and a 40 mH inductor give $10 + 40 = 50$ mH in series and $\\frac{10 \\times 40}{10 + 40} = 8$ mH in parallel. When two coils do share some of their field, the total comes out larger or smaller than these figures, depending on which way around each winding is connected. That sharing is called mutual inductance, and the [transformer](#lesson-transformers) is built on it.',
       },
       { type: 'text', md: '## Energy in the magnetic field' },
       {
@@ -219,7 +219,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'Always fit a flyback diode',
-        md: 'Put a diode across every relay coil, solenoid or motor winding driven from DC, connected so it is reverse-biased in normal operation (cathode to the positive side). When the switch opens, the coil’s current simply carries on round through the diode and dies away gently, and the voltage is clamped to under a volt above the supply. This [[flyback diode]] costs a few cents and saves a lot of dead transistors.',
+        md: 'Put a diode across every relay coil, solenoid or motor winding driven from DC, connected so it is reverse-biased in normal operation (cathode to the positive side). When the switch opens, the coil’s current simply carries on around through the diode and dies away gently, and the voltage is clamped to under a volt above the supply. This [[flyback diode]] costs a few cents and saves a lot of dead transistors.',
       },
       { type: 'text', md: '## Inductors and AC: inductive reactance' },
       {

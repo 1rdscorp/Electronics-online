@@ -1,6 +1,6 @@
 /* AC & Reactive Circuits — small helpers shared by the sims of this area.
  * Exposed as EL.acKit so the sim files in content/analog/ac/ can share them.
- * Everything here is theme-aware: colours are read from EL.theme() at draw time.
+ * Everything here is theme-aware: colors are read from EL.theme() at draw time.
  */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   const D = EL.draw;
   const K = (EL.acKit = {});
 
-  /** Colour with alpha, from '#rgb', '#rrggbb' or 'rgb(...)' strings. */
+  /** Color with alpha, from '#rgb', '#rrggbb' or 'rgb(...)' strings. */
   K.alpha = function (col, a) {
     col = String(col || '').trim();
     let m = col.match(/^#([0-9a-f]{3})$/i);

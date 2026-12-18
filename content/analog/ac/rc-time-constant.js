@@ -196,7 +196,7 @@
         type: 'keys',
         title: 'On the calculator: part (c), the time to reach 9 V',
         unit: 's',
-        caption: 'The fraction goes inside the brackets of ln. [Logs, exponentials and angles](#lesson-calc-logs-angles) has more practice with $e^x$ and ln.',
+        caption: 'The fraction goes inside the parentheses of ln. [Logs, exponentials and angles](#lesson-calc-logs-angles) has more practice with $e^x$ and ln.',
         calc: [
           { expr: '22e3*47e-6', label: '$\\tau = RC$ (s)', unit: 's' },
           { expr: 'Ans*ln(12/(12-9))', label: '$t = \\tau\\,\\text{ln}\\frac{V_S}{V_S - v_C}$' },
@@ -262,7 +262,7 @@
           '- **Timers and oscillators** — the 555 timer and many relaxation oscillators compare $v_C$ with a threshold; the time to reach it is a fixed number of time constants.\n' +
           '- **Power-on reset** — an RC holds a microcontroller’s reset pin low for a few milliseconds while the supply settles.\n' +
           '- **Switch debouncing** — a long τ smooths out the rapid bouncing of a mechanical contact.\n' +
-          '- **Smoothing and filtering** — the same charging behaviour, seen at a single frequency, is the low-pass filter of [Passive filters and decibels](#lesson-passive-filters).\n' +
+          '- **Smoothing and filtering** — the same charging behavior, seen at a single frequency, is the low-pass filter of [Passive filters and decibels](#lesson-passive-filters).\n' +
           '- **Inductors** — a resistor and inductor follow exactly the same curves with $\\tau = L/R$, as [Inductors and inductance](#lesson-inductors) shows.',
       },
       {
