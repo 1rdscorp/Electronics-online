@@ -144,7 +144,7 @@
       {
         type: 'text',
         md:
-          'To calculate with arrows we label the vertical direction with a marker, the [[j operator]]. A number with j in front of it points straight up: $j4$ is an arrow of length 4 at +90°. Multiplying any phasor by j turns it 90° counterclockwise; doing that twice turns it round to point backwards, so $j \\times j = j^2 = -1$. (Mathematicians call j the imaginary unit and write i; in electronics i is already the current.)',
+          'To calculate with arrows we label the vertical direction with a marker, the [[j operator]]. A number with j in front of it points straight up: $j4$ is an arrow of length 4 at +90°. Multiplying any phasor by j turns it 90° counterclockwise; doing that twice turns it round to point backward, so $j \\times j = j^2 = -1$. (Mathematicians call j the imaginary unit and write i; in electronics i is already the current.)',
       },
       { type: 'figure', svg: planeSvg(false), svgNarrow: planeSvg(true), caption: 'Left: the point 3 + j4 is 3 units along the real axis and 4 up the j axis — an arrow of length 5 at 53.1°. Right: every multiplication by j turns a phasor a further 90°.' },
       {

@@ -379,7 +379,7 @@
         q: 'In a Millman calculation, one branch comes out with a **negative** current (defined as flowing out of its source into the common node). What does that mean?',
         choices: [
           'The calculation is wrong',
-          'Current flows into that branch’s source — it is being charged (or driven backwards)',
+          'Current flows into that branch’s source — it is being charged (or driven backward)',
           'That branch is open-circuited',
           'That branch has no source',
         ],

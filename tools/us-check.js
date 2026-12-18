@@ -73,6 +73,7 @@ const SAFE = [
   ['mould(s|ed|ing)?', 'mold$1'], ['smoulder(s|ed|ing)?', 'smolder$1'], ['plough', 'plow'], ['sceptic(al|s|ism)?', 'skeptic$1'],
   ['draught', 'draft'], ['sizeable', 'sizable'], ['likeable', 'likable'], ['kilogramme', 'kilogram'], ['cypher', 'cipher'],
   ['marvellous', 'marvelous'], ['jewellery', 'jewelry'], ['woollen', 'woolen'], ['counsellor', 'counselor'], ['traveller', 'traveler'],
+  ['backwards', 'backward'], ['spanner', 'wrench'], ['electricity meter', 'electric meter'],
   ['crocodile clip', 'alligator clip'], ['croc clip', 'alligator clip'], ['mobile phone', 'cell phone'],
 ].map(([src, to]) => ({ re: new RegExp('(?<![A-Za-z0-9_])(?:' + src + ')(s|es|ed|ing|ful|fully|less|ly|able|ite|ites)?(?![A-Za-z0-9_])', 'gi'), src, to }));
 
@@ -86,7 +87,9 @@ const REVIEW = [
   [/\btorch(es)?\b/gi, 'torch → flashlight'],
   [/\bvalves?\b/gi, 'valve → vacuum tube (a water valve is fine)'],
   [/\b(RCDs?|RCBOs?|MCBs?|consumer unit|ring main|fused plug|plug fuse)\b|\b13\s?A\b/g, 'UK wiring term → GFCI / breaker panel / 15 A or 20 A circuit'],
-  [/\blive (wire|conductor|terminal|pin|side|rail|lead|and neutral)|\b(the|a) live\b(?! (demo|sim|read|view|update|value|plot|trace|circuit|region|data))/gi, 'live → hot (as a power-line conductor)'],
+  [/\bflat (battery|batteries|cell|cells)\b|\b(battery|cell) (is|goes|went|has gone) flat\b/gi, 'flat battery → dead battery'],
+  [/\b(multicore|distribution board|fuse in the plug|plug top|socket circuit)\b/gi, 'UK wiring term'],
+  [/\*{0,2}\blive\*{0,2} (wire|conductor|terminal|pin|side|rail|lead|and neutral)|\b(the|a) live\b(?! (demo|sim|read|view|update|value|plot|trace|circuit|region|data))/gi, 'live → hot (as a power-line conductor)'],
   [/\bkettle\b/gi, 'kettle example: check the wattage for 120 V'],
   [/£|\bpence\b|\b\d+(\.\d+)?\s?p\b(?= (per|a|each|for))/g, 'pounds/pence → dollars/cents'],
   [/\bSWG\b|mm²|mm\^2/g, 'wire size → AWG'],

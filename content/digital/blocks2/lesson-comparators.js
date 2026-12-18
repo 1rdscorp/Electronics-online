@@ -286,7 +286,7 @@
       {
         type: 'text',
         md:
-          '**BCD → binary.** A two-digit BCD number holds a tens digit $T$ and a units digit $U$, four bits each. Its value is $10T + U$, and since $10T = 8T + 2T$, the converter only needs shifted copies of T and two additions: $T$ shifted left by three places, plus $T$ shifted left by one, plus $U$. For BCD $0100\\;0111$ (47): $32 + 8 + 7 = 47 = 101111_2$. Wider BCD numbers repeat the idea with more adders. (The well-known shift-and-add-3 method, “double dabble”, goes the **other** way, from binary to BCD. Run backwards — shift right, then subtract 3 from every digit that is 8 or more — it also turns BCD into binary, one bit per clock, in a sequential circuit.)\n\n' +
+          '**BCD → binary.** A two-digit BCD number holds a tens digit $T$ and a units digit $U$, four bits each. Its value is $10T + U$, and since $10T = 8T + 2T$, the converter only needs shifted copies of T and two additions: $T$ shifted left by three places, plus $T$ shifted left by one, plus $U$. For BCD $0100\\;0111$ (47): $32 + 8 + 7 = 47 = 101111_2$. Wider BCD numbers repeat the idea with more adders. (The well-known shift-and-add-3 method, “double dabble”, goes the **other** way, from binary to BCD. Run backward — shift right, then subtract 3 from every digit that is 8 or more — it also turns BCD into binary, one bit per clock, in a sequential circuit.)\n\n' +
           '**BCD → seven segments** is the decoder you met in the [decoders lesson](#lesson-decoders-encoders): one output per segment, each a function of the four BCD bits.',
       },
       { type: 'text', md: '## Designing a converter from its truth table' },
