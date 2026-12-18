@@ -141,6 +141,9 @@
     return String(r);
   };
 
+  /* Counted things and everyday units never take an SI prefix: 8000 rpm, 600 At, 2000 At/m (not 8 krpm, 600 mAt). */
+  const NO_PREFIX = /^(rpm|rev|cycles?|turns?|At|τ|h|min|days?|years?|poles?|bits?|bytes?|LSB|mils?|rad|steps?|levels?|counts?|pulses?|samples?|states?|gates?|words?|ft|in|lb|mi)(\/.+)?$/;
+
   /**
    * Format a value with an SI prefix: U.fmt(0.0047,'F') -> "4.7 mF".
    * Respects the "notation" setting unless opts.notation is given.
@@ -163,12 +166,12 @@
     }
     // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ, ms/kΩ, V/µs) and units that
     // never take one (%, ppm, dB, °, °C) get no SI prefix; kΩ/V and kV/s still work
-    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || unit.split('/').some((part) => U.unitScale(part))) {
-      if (a >= 1e-3 && a < 1e6) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
+    if (/[²³]|\^/.test(unit) || /^(%|‰|ppm|dB\w*|°\w*)$/.test(unit) || NO_PREFIX.test(unit) || unit.split('/').some((part) => U.unitScale(part))) {
+      if (a >= 1e-3 && a < 1e6) return U.group(U.sig(v, digits)).replace(/-/g, '−') + sp + unit;
       const e = Math.floor(Math.log10(a));
       return (U.sig(v / 10 ** e, digits) + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
     }
-    // seconds take ms, µs, ns, ps but never ks, Ms or Gs: 86 400 s, 6.3 × 10⁹ s
+    // seconds take ms, µs, ns, ps but never ks, Ms or Gs: 86,400 s, 6.3 × 10⁹ s
     if (unit === 's' && a >= 0.9995) {
       const r = Number(U.sig(v, digits));
       if (Math.abs(r) < 1e6) return U.group(String(r)).replace(/-/g, '−') + sp + unit;
@@ -185,8 +188,8 @@
   const SUP_CHARS = { '-': '⁻', '−': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   U.sup = (n) => String(n).replace(/[-−0-9]/g, (c) => SUP_CHARS[c]);
 
-  /** Group the digits of a plain number string in threes with thin spaces: "86400" -> "86 400" (4-digit numbers stay whole). */
-  U.group = (s) => String(s).replace(/^([-+−]?)(\d{5,})/, (m, sign, d) => sign + d.replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009'));
+  /** Group the digits of a plain number string in threes with commas: "86400" -> "86,400" (4-digit numbers stay whole). */
+  U.group = (s) => String(s).replace(/^([-+−]?)(\d{5,})/, (m, sign, d) => sign + d.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
 
   /** Shorthand for resistor values: 4700 -> "4.7 kΩ". */
   U.ohm = (v) => U.fmt(v, 'Ω', { notation: 'engineering' });
@@ -216,10 +219,14 @@
       if (ok.test(digits)) return (m[1] === '-' || m[1] === '−' ? '-' : '') + parseInt(digits, base) + m[4];
     }
     // 1_000_000 and 86 400 (space or thin space before each group of three digits) group digits
-    return s.replace(/(\d)_(?=\d)/g, '$1').replace(/(\d)[ \u2009\u202f](?=\d{3}(?:[ \u2009\u202f]\d{3})*(?!\d))/g, '$1');
+    s = s.replace(/(\d)_(?=\d)/g, '$1').replace(/(\d)[ \u2009\u202f](?=\d{3}(?:[ \u2009\u202f]\d{3})*(?!\d))/g, '$1');
+    // so do commas, the US way: 13,320 and 1,000,000.5 (groups of exactly three digits after a leading 1–999).
+    // Any other comma between digits is a decimal comma: 1,5 and 0,470 and 12,5 mA
+    s = s.replace(/^([-+−]?)([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])/, (m, sign, n) => sign + n.replace(/,/g, ''));
+    return s.replace(/^([-+−]?\d+),(\d+)(?![\d,.])/, '$1.$2');
   }
   /**
-   * Parse what a learner types: "4.7k", "4k7", "2.5 mA", "3e-3", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
+   * Parse what a learner types: "4.7k", "4k7", "2.5 mA", "3e-3", "13,320", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
    * Returns a Number or NaN. Unit letters after the prefix are ignored.
    */
   U.parseNum = (str, unit = '') => {
