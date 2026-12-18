@@ -713,7 +713,7 @@ group('Mistakes a learner makes', () => {
     sim.thevenin('a', 'zz'), sim.thevenin('a', 'a'), sim.reset({ from: 'x' }), sim.set('R7', { value: 1 }), sim.set('R1', { value: 0 }), sim.set('R1', { nodes: ['a', 'c'] }), sim.set('R1')];
   yes('20 wrong calls (bad arguments, unknown names): each returns ok: false with a code and a message, none throws', bad.every((x) => seen(x).ok === false && typeof x.code === 'string' && typeof x.error === 'string' && x.error.length > 10), bad.filter((x) => x.ok !== false || !x.code));
   yes('unknown names in the read-outs give 0, {} and null', sim.v('zz') === 0 && sim.i('zz') === 0 && sim.p('zz') === 0 && Object.keys(sim.pins('zz')).length === 0 && sim.info('zz') === null);
-  yes('…and the sim still works afterwards', seen(sim.advance(1e-3)).ok && sim.v('b') > 4.9);
+  yes('…and the sim still works afterward', seen(sim.advance(1e-3)).ok && sim.v('b') > 4.9);
 });
 
 group('Robustness', () => {
@@ -820,6 +820,112 @@ group('Robustness', () => {
   near('op-amp slew rate 0.5 V/µs: the output ramps at that rate after an edge', (r.series[0][512] - r.series[0][505]) / (r.t[512] - r.t[505]), -0.5e6, 0.02);
   r = tran(fol({ ilimit: 0.02 }, 100), { tstop: 1e-3, points: 100, probes: [{ v: 'out' }, { i: 'U1' }] });
   near('op-amp current limit 20 mA into 100 Ω: output held at 2 V', r.series[0][40], 2, 0.01);
+
+  // set() on a transistor. NMOS, vt 2 V, V_GS 3 V, in saturation: I_D = ½·k·(V_GS − V_t)² = 10 mA with k 0.02, 5 mA with k 0.01
+  sim = make([N('VDD V vdd 0', { dc: 12 }), N('VG V g 0', { dc: 3 }), N('RD R vdd d', { value: 100 }), N('M1 NMOS d g 0', { k: 0.02 })], { mismatch: 0 });
+  near('MOSFET in saturation: I_D = ½·k·(V_GS − V_t)² = 10 mA', seen(sim.dc()).i('RD'), 0.01, 1e-6);
+  yes('set(M1, {k}) is accepted', seen(sim.set('M1', { k: 0.01 })).ok);
+  near('set(M1, {k: 0.01}): I_D is now 5 mA', seen(sim.dc()).i('RD'), 0.005, 1e-6);
+  let refused = seen(sim.set('M1', { k: -1 }));
+  yes('set() with a bad value is refused, naming the part and the field, and changes nothing', !refused.ok && refused.code === 'bad-value' && /M1/.test(refused.error) && refused.field === 'k' && Math.abs(sim.dc().i('RD') - 0.005) < 1e-8, refused);
+  refused = seen(sim.set('M9', { k: 1 }));
+  yes('set() on a part that does not exist: "unknown-id"', !refused.ok && refused.code === 'unknown-id', refused);
+  refused = seen(sim.set('M1', { nodes: ['a', 'b', 'c'] }));
+  yes('set() cannot rewire: "topology"', !refused.ok && refused.code === 'topology', refused);
+
+  // a step budget: advance() gives up for this frame, says so with lag: true, and carries on next time
+  sim = make(astable());
+  let fr = seen(sim.advance(10e-3, { maxSteps: 50 }));
+  yes('advance(dt, {maxSteps: 50}) on the astable: ok, lag: true, 50 steps, time short of the target', fr.ok && fr.lag === true && fr.steps === 50 && fr.t < 10e-3 && fr.t > 0 && sim.t === fr.t, fr);
+  fr = seen(sim.advance(1e-4));
+  yes('…the next advance() carries on from there without lag', fr.ok && !fr.lag && fr.steps > 0, fr);
+  yes('status() of a healthy run: ok, the time, no error', seen(sim.status()).ok === true && sim.status().t === sim.t && sim.status().error === undefined, sim.status());
+  fr = seen(sim.advance(-1));
+  yes('advance() with a bad time step is refused ("bad-value") and time does not move', !fr.ok && fr.code === 'bad-value' && fr.t === sim.t, fr);
+
+  // the length of the frames handed to advance() must not change what the circuit does: the astable, switched
+  // on from nothing, has to start and run at the same frequency in 20 µs frames and in 10 ms frames
+  const inFrames = (dt) => {
+    const sm = make(astable()), ups = [];
+    let prev = null, pt = 0, allOk = true;
+    const onStep = (q) => { const v = q.v('c1'); if (q.t > 8e-3 && prev !== null && prev < 4.5 && v >= 4.5) ups.push(pt + (4.5 - prev) / (v - prev) * (q.t - pt)); prev = v; pt = q.t; };
+    while (sm.t < 30e-3 * (1 - 1e-9) && allOk) allOk = seen(sm.advance(Math.min(dt, 30e-3 - sm.t), { onStep, maxSteps: 20000 })).ok;
+    return allOk && ups.length > 2 ? (ups.length - 1) / (ups[ups.length - 1] - ups[0]) : NaN;
+  };
+  const fFine = inFrames(20e-6), fCoarse = inFrames(10e-3);
+  near('astable in 20 µs frames: starts, and runs near 1/(1.38·R·C)', fFine, 1 / (1.38 * 47e3 * 10e-9), 0.05);
+  near('astable in 10 ms frames (15 periods a frame): starts just the same, same frequency to 0.2 %', fCoarse, fFine, 0.002);
+
+  // a loop with a capacitor in it and no connection to ground at all: solved, held by the 1 pS leaks, and reported
+  sim = make([N('V1 V a b', { dc: 1 }), N('R1 R a x', { value: 10e3 }), N('R2 R x y', { value: 10e3 }), N('C1 C y b', { value: 1e-9 }), N('RG R g 0', { value: 1000 })]);
+  r = seen(sim.dc());
+  yes('a floating island with a capacitor in it: dc() still answers, with a "floating" warning', r.ok && r.warnings.some((w) => w.code === 'floating'), r.warnings || r);
+  near('…and the capacitor has the source\'s 1 V across it', r.ok ? r.v('y') - r.v('b') : NaN, 1, 1e-6);
+
+  // a current source into a node that only transistors hang on: no steady state, said plainly, and the live run survives
+  sim = make([N('V1 V a 0', { dc: 5 }), N('R1 R a 0', { value: 1000 }), N('I1 I 0 x', { dc: 2e-3 }), N('M1 NMOS x - y'), N('J1 PJF y y y')]);
+  r = seen(sim.dc());
+  yes('2 mA pushed into a node with no way out (an open-gate MOSFET): dc() says "no-dc-path"', !r.ok && r.code === 'no-dc-path' && typeof r.error === 'string', r);
+  fr = seen(sim.advance(1e-3, { maxSteps: 2000 }));
+  yes('…advance() still returns (ok or a clean error), with finite numbers', (fr.ok || typeof fr.error === 'string') && isFinite(sim.v('x')) && Math.abs(sim.v('x')) <= 1.01e9, fr);
+  near('…and the rest of the circuit is unaffected (5 mA in R1)', sim.i('R1'), 5e-3, 1e-6);
+
+  // 300 random circuits made of every kind of part, wired at random (most are nonsense): nothing may throw, hang or give NaN
+  (function nonsense() {
+    let seed2 = 2024;
+    const rnd2 = () => { seed2 = (Math.imul(seed2, 1103515245) + 12345) >>> 0; return (seed2 >>> 8) / 16777216; };
+    const pk = (n) => Math.floor(rnd2() * n);
+    const types = Object.keys(S.TYPES), models = Object.keys(S.DIODES);
+    const tally = { made: 0, dc: 0, noState: 0, stuck: 0, ran: 0, stopped: 0, lag: 0, ac: 0, shapeless: 0, thrown: 0 };
+    const shaped = (o) => o && typeof o.ok === 'boolean' && (o.ok || (typeof o.error === 'string' && o.error.length > 10 && typeof o.code === 'string'));
+    const t0 = Date.now();
+    for (let c = 0; c < 300; c++) {
+      const nNodes = 2 + pk(6), node = () => { const k = pk(nNodes + 1); return k === 0 ? '0' : 'n' + k; };
+      const els = [{ id: 'VS', type: 'V', nodes: ['n1', '0'], wave: ['dc', 'sine', 'square', 'triangle', 'pulse'][pk(5)], dc: 5 + pk(10), amp: 1 + pk(10), offset: pk(5), freq: Math.pow(10, 1 + 4 * rnd2()), v2: 5 }];
+      for (let k = 2 + pk(9); k > 0; k--) {
+        const type = types[pk(types.length)], e = { id: type + k, type, nodes: S.TYPES[type].pins.map(() => (rnd2() < 0.03 ? null : node())) };
+        if (type === 'R') e.value = Math.pow(10, 6 * rnd2());
+        if (type === 'C') { e.value = Math.pow(10, -12 + 9 * rnd2()); if (rnd2() < 0.2) e.ic = 5 * rnd2(); }
+        if (type === 'L') e.value = Math.pow(10, -6 + 6 * rnd2());
+        if (type === 'V') { e.dc = 10 * rnd2() - 5; if (rnd2() < 0.5) e.rs = 10; }
+        if (type === 'I') e.dc = 0.02 * rnd2() - 0.01;
+        if (type === 'SW') e.closed = rnd2() < 0.5;
+        if (type === 'D') e.model = models[pk(models.length)];
+        if (type === 'POT') e.pos = rnd2();
+        els.push(e);
+      }
+      try {
+        const sm = make(els);
+        if (!sm.ok) { if (typeof sm.error !== 'string') tally.shapeless++; continue; }
+        tally.made++;
+        const d = seen(sm.dc());
+        if (!shaped(d)) tally.shapeless++;
+        if (d.ok) { tally.dc++; for (const id of sm.ids) seen([d.i(id), d.p(id), d.pins(id), d.info(id)]); }
+        else if (d.code === 'no-dc-path') tally.noState++; else tally.stuck++;
+        let alive = true;
+        for (let f = 0; f < 10 && alive; f++) {
+          const a = seen(sm.advance(1e-3 / 3, { maxSteps: 1500, maxMs: 50 }));
+          if (!shaped(a)) tally.shapeless++;
+          seen(sm.nodes.map((nn) => sm.v(nn))); seen(sm.ids.map((id) => [sm.i(id), sm.p(id), sm.pins(id), sm.info(id)])); seen(sm.status());
+          if (!a.ok) { alive = false; tally.stopped++; }
+          if (a.lag) { tally.lag++; break; }
+        }
+        if (alive) tally.ran++;
+        const ac = seen(sm.ac({ source: 'VS', fstart: 10, fstop: 1e5, pointsPerDecade: 3, probes: [{ v: 'n1' }, { v: 'n2' }] }));
+        if (!shaped(ac)) tally.shapeless++;
+        if (ac.ok) tally.ac++;
+        const sw = seen(sm.dcSweep({ source: 'VS', from: -5, to: 5, steps: 4, probes: [{ v: 'n1' }, { i: 'VS' }] }));
+        if (!shaped(sw)) tally.shapeless++;
+        const th = seen(sm.thevenin('n1', '0'));
+        if (!shaped(th)) tally.shapeless++;
+      } catch (e) { tally.thrown++; }
+    }
+    const ms = Date.now() - t0;
+    yes('300 random circuits of every kind of part: nothing throws', tally.thrown === 0, tally);
+    yes('300 random circuits: every result has ok, and a code and a message when it is not', tally.shapeless === 0, tally);
+    yes('300 random circuits: an operating point for all but those with no steady state (' + tally.dc + ' solved, ' + tally.noState + ' "no-dc-path", ' + tally.stuck + ' not found; at most 3 allowed)', tally.stuck <= 3 && tally.dc + tally.noState + tally.stuck === tally.made, tally);
+    yes('300 random circuits: the live run never hangs (' + tally.ran + ' ran, ' + tally.stopped + ' stopped with an error, ' + tally.lag + ' fell behind their step budget; ' + ms + ' ms for all of it)', tally.ran + tally.stopped === tally.made && ms < 60000, tally);
+  })();
 
   yes('no result contained NaN or ±Infinity (' + scanned + ' results examined)', badNumbers === 0, badNumbers + ' bad numbers');
 });

@@ -1,4 +1,195 @@
-/* header to be written */
+/* Analog circuit simulator for the analog circuit builder: no DOM, no dependencies, nothing random.
+ * Runs unchanged in a browser <script> and in node (global.EL = {}; require('…/engine.js')).
+ * Everything hangs off EL.analogSim. tools/analog-sim-check.js checks it against hand calculations.
+ *
+ * Method: modified nodal analysis. DC operating point by Newton–Raphson (junction-limited, with gmin
+ * stepping, source stepping and a "switch the power on" fallback); transient by the trapezoidal rule with
+ * backward-Euler steps after every jump, step size from the local error; AC by complex nodal analysis
+ * around the operating point. All units SI: Ω, F, H, V, A, Hz, s, W; angles in degrees.
+ *
+ * ---------------------------------------------------------------------------------------------- NETLIST
+ *   { elements: [ { id: 'R1', type: 'R', nodes: ['in', 'out'], value: 1000 }, … ] }
+ *   id     the part's name (string or number, unique); every message uses it
+ *   type   one of the types below
+ *   nodes  one node name per pin, in the pin order given below. Any string; '0' is ground (0 V).
+ *          null, undefined or '' = that pin is not connected.
+ *   …      the part's parameters; anything left out takes the default shown. Numbers must be finite numbers
+ *          (never strings); a wrong value is an error from validate(), naming the part and the field.
+ *
+ * type   pins                parameters = default                                    notes
+ * R      a b                 value = 1000 Ω
+ * POT    a w b               value = 10000 Ω (a to b), pos = 0.5                     pos 0 … 1: the wiper's place from a (0) to b (1);
+ *                                                                                    R(a–w) = pos·value, R(w–b) = (1 − pos)·value, each at
+ *                                                                                    least 0.01 % of value (never 0 Ω)
+ * C      a b                 value = 100e-9 F, ic (none)                             ic: volts on it (a positive) after reset({from:'zero'})
+ * L      a b                 value = 10e-3 H, ic (none), rs = 0 Ω                    ic: amps (a → b) after a zero reset; rs: winding resistance
+ * V      p n                 wave = 'dc', dc = 5, offset = 0, amp = 5, freq = 1000,  v(p) − v(n) is the waveform. rs: series resistance.
+ *                            phase = 0, duty = 0.5, v1 = 0, v2 = 5, delay = 0,       ac: its amplitude in an AC sweep. See WAVEFORMS.
+ *                            rise = 0, fall = 0, width = 5e-4, period = 1e-3,
+ *                            rs = 0 Ω, ac = 1
+ * I      a b                 as V without rs; dc = 1e-3, amp = 1e-3, v2 = 1e-3       the current flows a → b inside the source, so it comes
+ *                                                                                    OUT of pin b into the circuit
+ * SW     a b                 closed = false, ron = 1e-3 Ω, roff = 1e12 Ω
+ * SW2    com a b             pos = 0, ron = 1e-3 Ω, roff = 1e12 Ω                    changeover: pos 0 joins com–a, pos 1 joins com–b
+ * D      a k                 model = 'silicon'; optional is, n, rs, bv, ibv, nbv     anode, cathode. See DIODES. Giving bv makes any model
+ *                            override the model's figures                            break down at that reverse voltage
+ * NPN    c b e               bf = 100, br = 0.1, is = 1e-14 A, va (none)             Ebers–Moll; va = Early voltage (V)
+ * PNP    c b e               the same                                                the mirror image of NPN
+ * NMOS   d g s               vt = 2 V, k = 0.1 A/V², lambda = 0 /V,                  enhancement, 2N7000-like; body tied to source
+ *                            bodyDiode = true
+ * PMOS   d g s               the same                                                vt is given positive: it conducts when V_GS < −vt
+ * NJF    d g s               idss = 8e-3 A, vp = −4 V, lambda = 0 /V, is = 1e-14 A   the sign of vp is ignored (its size is the pinch-off voltage)
+ * PJF    d g s               the same                                                the mirror image of NJF
+ * OPAMP  inp inn out         gain = 1e5, gbw = 1e6 Hz, rin = 2e6 Ω, rout = 75 Ω,     supplies are implicit: the output stops at vpos − headroom
+ *                            vos = 1e-3 V, vpos = 15, vneg = −15, headroom = 1.5 V,  and vneg + headroom. slew (V/s) and ilimit (A): 0 = no limit.
+ *                            slew = 0, ilimit = 0                                    vos adds to the + input (real, and it starts oscillators)
+ * COMP   inp inn out         as OPAMP with gain = 2e5, gbw = 1e8, rin = 1e7,         comparator: push-pull output that swings from vneg to vpos
+ *                            headroom = 0                                            (for logic levels give vpos: 5, vneg: 0)
+ * VM     p n                 r = 10e6 Ω                                              voltmeter: info(id).v, or vd() of its nodes
+ * AM     p n                 r = 0 Ω                                                 ammeter: i(id) is the current p → n through it
+ * NE555  gnd trig out reset  rdiv = 5000 Ω, vdrop = 1.3 V, vlow = 0.1 V,             pins in the order of the package (1 … 8). reset and ctrl
+ *        ctrl thr dis vcc    rout = 10 Ω, rdis = 10 Ω                                may be left unconnected. See MODELS.
+ * XFMR   p1 p2 s1 s2         lp = 1 H, ratio = 10, k = 0.999, rp = 0 Ω, rs = 0 Ω     ratio = primary turns / secondary turns (10 steps down
+ *                                                                                    10 : 1); lp = primary inductance; k = coupling (≤ 1);
+ *                                                                                    dots at p1 and s1
+ * EL.analogSim.TYPES[type] = { name, pins: [...], params: { field: { kind, def, unit } } } holds the same table as data
+ * (kind: 'pos' > 0, 'nonneg' ≥ 0, 'num', 'frac' 0…1, 'bool', 'bit' 0|1, 'enum' with list, 'model', 'nonzero', 'coupling').
+ *
+ * WAVEFORMS (V and I sources). The operating point uses the "DC value" given in brackets.
+ *   dc        the value dc                                                              [dc]
+ *   sine      offset + amp·sin(2π·freq·t + phase)                                       [offset]
+ *   square    offset + amp for the first `duty` of each period, then offset − amp       [offset]
+ *   triangle  offset ± amp, starting at offset and rising                               [offset]
+ *   saw       rises from offset − amp to offset + amp each period, then drops           [offset]
+ *   pulse     v1; after `delay` rises in `rise` to v2, stays `width`, falls in `fall`   [v1]
+ *             back to v1; repeats every `period` (period 0 = a single pulse)
+ *   amp is the peak, phase in degrees. Changing freq with set() keeps the phase continuous (no jump).
+ *
+ * DIODES (model → forward voltage at 1 / 10 / 100 mA; all are the Shockley equation with series resistance)
+ *   silicon     0.65 / 0.73 / 0.85 V   1N4148-like, bv 100 V     (aliases '1N4148', '1N914')
+ *   rectifier   0.56 / 0.66 / 0.77 V   1N4007-like, bv 1000 V    (aliases '1N4001', '1N4007')
+ *   schottky    0.25 / 0.32 / 0.43 V   bv 30 V
+ *   germanium   0.28 / 0.40 / 0.93 V   bv 60 V                   (alias 'ge')
+ *   led-red     1.66 / 1.80 / 2.18 V   (alias 'led');  led-yellow 2.00 V, led-green 2.10 V, led-blue and led-white 3.00 V at 10 mA
+ *   zener       bv = 5.1 V by default (give bv for another): the reverse voltage is bv at 5 mA, about 12 Ω slope;
+ *               forward it is an ordinary diode (0.73 V at 10 mA). Connect it cathode to the positive side.
+ *   EL.analogSim.DIODES[model] = { is, n, rs, bv, … } has the numbers.
+ *
+ * ---------------------------------------------------------------------------------------------- API
+ * EL.analogSim.validate(netlist, options?) → { ok, errors: [{ code, id?, field?, message }], warnings: [{ code, id?, ids?, nodes?, message }] }
+ * EL.analogSim.create(netlist, options?)   → sim. Never throws. On a bad netlist sim.ok is false, sim.errors lists why,
+ *                                            every analysis returns { ok: false, code, error, errors } and the read-outs give 0.
+ *   options: ground   '0'      name of the node to take as 0 V (so the editor can pick a reference when there is no ground)
+ *            carry    —        an older sim: capacitor voltages, inductor currents, node voltages, time, source phases and
+ *                              555 latches are taken over for parts with the same id and type (a wire was added: carry on)
+ *            maxStep  ∞        longest internal time step, seconds
+ *            mismatch 0.0025   spread of "identical" parts: each BJT's is, MOSFET's k and JFET's idss is moved by up to
+ *                              ±0.25 %, fixed by its id, so that symmetric circuits start as real ones do. 0 = ideal.
+ *            vt       0.025852 thermal voltage (300 K)
+ *            cmin     1e-13    stray capacitance from every node to ground in the transient, farads (at least 1e-15)
+ *
+ * sim.ok, sim.error, sim.code, sim.errors, sim.warnings   as from validate(); sim.error/code = the first error
+ * sim.nodes   node names (ground included);   sim.ids   part ids in netlist order
+ * sim.t       simulated time, seconds;        sim.stats = { steps, rejected, factor } counters since create()
+ *
+ * Read-outs of the live (transient) state; an unknown name gives 0, {} or null, never an exception:
+ *   sim.v(node)      volts            sim.vd(a, b)   v(a) − v(b)
+ *   sim.i(id)        amps. Two-terminal parts: through the part from its first pin to its second (so a source that is
+ *                    delivering has a NEGATIVE current). POT: into pin a. SW2: into com. NPN/PNP: into the collector.
+ *                    FETs: into the drain. OPAMP/COMP/NE555: out of the output pin. XFMR: primary, p1 → p2.
+ *   sim.pins(id)     { pinName: amps flowing INTO that pin, … }  (they add up to zero, except for OPAMP, COMP: implicit supplies)
+ *   sim.p(id)        watts absorbed = Σ v(pin)·i(into pin): positive when dissipating, negative when delivering
+ *   sim.info(id)     teaching status, always with .type:
+ *       D            { state: 'off'|'on'|'breakdown', v, i, rd, model }
+ *       NPN, PNP     { region: 'cutoff'|'active'|'saturation'|'reverse', vbe, vce, vbc, ic, ib, ie, beta, gm, rpi, ro }
+ *                    (voltages and currents with their real signs: negative for a PNP; beta = ic/ib in use)
+ *       NMOS, PMOS   { region: 'cutoff'|'triode'|'saturation', vgs, vds, id, vov, gm, gds }
+ *       NJF, PJF     { region: 'cutoff'|'triode'|'saturation', vgs, vds, id, ig, gm }
+ *       OPAMP, COMP  { state: 'linear'|'sat+'|'sat-', vd, vout, iout, slewing, limiting, vmax, vmin }
+ *       NE555        { latch: 'set'|'reset', out: 'high'|'low', discharge: true|false, vcc, ctrl, trig, thr }
+ *       C { v, q, energy }   L { i, energy }   XFMR { ip, is, vp, vs }   POT { ra, rb }   SW { closed }   SW2 { pos }
+ *       V { v }   I { i }   VM { v }   AM { i }   R { }
+ *
+ * sim.dc() → { ok, voltages: { node: V }, currents: { id: A }, method, warnings, v, vd, i, pins, p, info }
+ *     Operating point: capacitors open, inductors shorted, sources at their DC value. v … info are the read-outs above
+ *     for THIS solution (r.v('out'), r.info('Q1')). method: 'newton' | 'gmin stepping' | 'source stepping' | 'power-up'.
+ *     It does not disturb the live transient. A circuit with several stable states (flip-flop, Schmitt trigger) gives
+ *     one stable state, the same every time. An oscillator has no steady state, so its balance point is returned;
+ *     warning 'unstable' is added only where that can be told from the DC equations (a relaxation oscillator
+ *     around a Schmitt trigger), not for sine oscillators or the two-transistor astable.
+ * sim.reset({ from: 'zero' | 'dc' }) → { ok, t: 0, warnings }
+ *     'zero' (default): t = 0, every capacitor and inductor empty (or at its ic), the power about to be switched on.
+ *     Until the first advance() all node voltages read 0. 'dc': start from the operating point.
+ * sim.advance(dt, { maxSteps = 5000, maxMs, onStep }?) → { ok: true, t, steps, lag? } | { ok: false, code, error, t, steps }
+ *     Moves time on by dt seconds in as many internal steps as it needs (none longer than dt, than maxStep, or than
+ *     1/64 of a sine source's period, 1/32 for the other waveforms; after any sudden change the first step is a
+ *     fraction of the circuit's fastest RC or L/R time, so what the circuit does never depends on the length of dt).
+ *     lag: true = the budget of steps (or maxMs milliseconds of real time) ran out first, so sim.t is behind; just
+ *     call again. After ok: false the state is the last good one and further calls fail the same way until set() or
+ *     reset() changes something. onStep(sim) is called after every internal step.
+ * sim.status() → { ok, t, warnings, code?, error? }   the wiring warnings, plus 'huge-current' if one flows right now, plus
+ *     the error that stopped the last advance()
+ * sim.set(id, patch) → { ok: true } | { ok: false, code, error, field? }
+ *     Changes parameters while running (a slider, a pot, a switch, a source's frequency): sim.set('R1', { value: 2200 }).
+ *     Stored charge, flux and time are kept. It cannot rewire: for that, create(newNetlist, { carry: sim }).
+ * sim.transient({ tstop, points = 400 | step, probes, from = 'zero', tstart = 0, maxSteps = 2e6 })
+ *     → { ok, t: [...], series: [[...], …], steps, warnings }   (on failure ok: false, code, error, and what was recorded)
+ *     Records points + 1 samples from tstart to tstop. from: 'zero' | 'dc' | 'now' (carry on from the live state; t then
+ *     counts from the start of the run). It uses and moves the live state. probes default to every node's voltage.
+ * sim.ac({ source, fstart, fstop, pointsPerDecade = 20, probes }) → { ok, f: [...], series: [{ mag: [...], db: [...], phase: [...] }, …], warnings }
+ *     Small-signal sweep around the operating point with `source` (a V or I) as the only signal, of amplitude its `ac`
+ *     (1 by default, so mag is the ratio to the source). phase in degrees, unwrapped. Probes: v, or i of R C L D V I AM VM SW.
+ * sim.dcSweep({ source, from, to, steps = 50, probes, param? }) → { ok, x: [...], series: [[...], …], source, param }
+ *     Operating point at steps + 1 values of a source's DC value (or of any numeric parameter: source: 'R2', param:
+ *     'value'). Each point starts from the last, so a Schmitt trigger shows its hysteresis when swept both ways.
+ * sim.thevenin(a, b) → { ok, vth, rth, isc }   seen between nodes a and b at DC; refuses circuits with diodes or
+ *     transistors (code 'nonlinear'), and op-amps that are saturated
+ * Probes: { v: 'out' }  { v: ['a', 'b'] } (difference)  { i: 'R1' }  { i: 'Q1', pin: 'b' } (into a pin)  { p: 'R1' }
+ *
+ * ---------------------------------------------------------------------------------------------- CODES
+ * Errors of validate()/create():  bad-netlist  bad-element  bad-id  duplicate-id  unknown-type  bad-nodes
+ *     bad-value (with .field)  empty  no-ground
+ * Warnings of validate()/create() (the circuit is still solved):
+ *     open-pin (.id)        a pin connected to nothing
+ *     shorted (.id)         both ends of a part on one node;   shorted-source (.id) the same for a voltage source
+ *     floating (.ids, .nodes)  parts with no path to ground; they are solved as if tied to ground by 1 pS
+ *     source-loop (.ids)    voltage sources / ammeters in a loop with no resistance (unequal sources in parallel)
+ * Warnings added by dc() and status() (the last two also by reset({ from: 'dc' })):
+ *     huge-current (.ids)   more than 1 kA through these parts: a short circuit, solved thanks to the 1 µΩ in sources
+ *     unstable              the operating point is a balance the circuit would leave by itself
+ *     no-dc-state           a 555 that oscillates has no operating point; one instant is shown
+ * Errors of analyses and calls:
+ *     no-convergence   no operating point found / the transient is stuck      no-dc-path  a current source feeds a node
+ *     runaway          a voltage or current passed 1e9 (transient)                        with no DC way out (dc)
+ *     too-slow         transient() needed more than maxSteps steps             singular    AC matrix could not be solved
+ *     bad-value  bad-probe  bad-source  bad-node  unknown-id  topology (set() asked to rewire)  nonlinear (thevenin)
+ *     internal         a bug in this file was caught; nothing is thrown
+ * No result ever contains NaN or ±Infinity.
+ *
+ * ---------------------------------------------------------------------------------------------- MODELS
+ * Everywhere: 1 pS from every node to ground and across every junction (GMIN); 1 µΩ in series with every voltage
+ *   source, ammeter, inductor and transformer winding (so loops of them solve); 0.1 pF from every node to ground in
+ *   the transient (so a 100 pF capacitor reads 0.1 % high; see option cmin).
+ * D      i = is·(e^(vj/(n·VT)) − 1) − ibv·e^(−(vj + bv)/(nbv·VT)),  v = vj + rs·i
+ * BJT    Ebers–Moll transport model: I_C = I_T − I_BC, I_B = I_BE + I_BC with I_T = is·(e^(Vbe/VT) − e^(Vbc/VT))·(1 − Vbc/va),
+ *        I_BE = (is/bf)·(e^(Vbe/VT) − 1), I_BC = (is/br)·(e^(Vbc/VT) − 1). No capacitances and no base resistance:
+ *        switching speed comes from the circuit. V_BE ≈ 0.66 V at 1 mA; br = 0.1 gives V_CE(sat) ≈ 0.1–0.2 V.
+ * MOSFET I_D = ½·k·(V_GS − vt)²·(1 + lambda·V_DS) in saturation, k·((V_GS − vt)·V_DS − ½·V_DS²)·(1 + lambda·V_DS) in the
+ *        triode region; symmetric (works with drain and source swapped); a body diode source → drain (NMOS).
+ * JFET   the same square law with vt = −|vp| and k = 2·idss/vp², i.e. I_D = idss·(1 − V_GS/vp)²; gate junctions are diodes.
+ * OPAMP  (v+ − v− + vos) → gain with one pole at gbw/gain → clamp at the output limits → rout. Clipping is therefore
+ *        at vpos − headroom less the drop in rout. slew limits the inner stage (the output follows through rout).
+ *        Its p() is negative when it delivers power, because the supplies are not in the circuit.
+ * NE555  three rdiv resistors from vcc to gnd (ctrl at ⅔, and it can be pulled); the latch is set when trig falls below
+ *        ctrl/2 and reset when thr rises above ctrl (trig wins) or reset is below 0.7 V (reset has a 100 kΩ pull-up).
+ *        Output high = vcc − vdrop, low = gnd + vlow, through rout; dis is a switch (rdis) to gnd while the output is low.
+ *        The comparators draw no current. With R_A small against rdis the frequency comes out a little low, as in life.
+ * XFMR   two coupled inductors: L_p = lp, L_s = lp/ratio², M = k·√(L_p·L_s). At DC it is two wires (plus rp, rs).
+ * Things to know: a circuit with nothing but capacitors on a current source has no operating point (no-dc-path);
+ *   an oscillator started from 'dc' sits exactly on its balance point and may never leave it (there is no noise
+ *   here to push it off): start oscillators from 'zero', as a real one starts when the power comes on;
+ *   two-state circuits fall the same way on every run, but dc() and a transient need not pick the same state.
+ */
 (function () {
   'use strict';
   const root = typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : global;
@@ -13,6 +204,7 @@
   const VLIMIT = 1e9;         // a node beyond this many volts (or a branch beyond this many amps) has "run away"
   const HFLOOR = 1e-16;       // smallest internal time step
   const HSIGN = 1e-15;        // smallest step taken to follow a circuit that is regenerating (see _run)
+  const TAUDIV = 32;         // first step after a sudden change: the circuit's fastest time constant divided by this
   const TWO_PI = 2 * Math.PI;
 
   const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -218,7 +410,7 @@
     this.ci = i; this.cg = g;
   };
   /** Terminal current this.i and conductance this.g at terminal voltage v. */
-  Junction.prototype.eval = function (v) {
+  Junction.prototype.calc = function (v) {
     const rs = this.rs;
     if (rs === 0) { this.core(v); this.vj = v; this.i = this.ci; this.g = this.cg; return; }
     let lo = v < 0 ? v : 0, hi = v > 0 ? v : 0, vj;
@@ -238,7 +430,7 @@
     this.core(vj);
     this.vj = vj; this.i = this.ci; this.g = this.cg / (1 + rs * this.cg);
   };
-  /** Limit a Newton step from vold (where eval() was last called) to vnew. */
+  /** Limit a Newton step from vold (where calc() was last called) to vnew. */
   Junction.prototype.limit = function (vnew, vold) {
     if (vnew > this.vcrit && vnew > vold) {
       const il = this.i + this.g * (vnew - vold);
@@ -799,17 +991,17 @@
         const vl = j.limit(v, this.vo);
         if (vl !== v) { lim = Math.abs(vl - v) > 1e-9; v = vl; }
       }
-      j.eval(v);
+      j.calc(v);
       this.vo = v;
       const g = j.g, ieq = j.i - g * v;
       cond(A, M, a, k, g);
       b[a] -= ieq; b[k] += ieq;
       return lim;
     }
-    cur(x) { this.j.eval(x[this.n[0]] - x[this.n[1]]); return this.j.i; }
+    cur(x) { this.j.calc(x[this.n[0]] - x[this.n[1]]); return this.j.i; }
     info(x) {
       const v = x[this.n[0]] - x[this.n[1]], j = this.j;
-      j.eval(v);
+      j.calc(v);
       const i = j.i;
       return { state: j.bv && i < -1e-6 && v < -0.5 * j.bv ? 'breakdown' : i > 1e-6 ? 'on' : 'off', v, i, rd: 1 / j.g, model: this.p.model };
     }
@@ -906,7 +1098,7 @@
     calc(vgs, vds) {
       fet(this, vgs, vds, this.k, this.p.vt, this.p.lambda);
       this.gds += GMIN; this.ich += GMIN * vds;
-      if (this.body) { this.body.eval(-vds); this.ich -= this.body.i; this.gds += this.body.g; }
+      if (this.body) { this.body.calc(-vds); this.ich -= this.body.i; this.gds += this.body.g; }
     }
     load(A, b, x, M, first) {
       const d = this.n[0], g = this.n[1], s = this.n[2], pol = this.pol;
@@ -948,7 +1140,7 @@
     }
     calc(vgs, vgd) {
       fet(this, vgs, vgs - vgd, this.k, this.vp, this.p.lambda);
-      this.jgs.eval(vgs); this.jgd.eval(vgd);
+      this.jgs.calc(vgs); this.jgd.calc(vgd);
     }
     load(A, b, x, M, first) {
       const d = this.n[0], g = this.n[1], s = this.n[2], pol = this.pol;
@@ -1216,6 +1408,20 @@
       let hs = Infinity;
       for (const d of this.srcs) if (d.wave) hs = Math.min(hs, d.wave.maxStep());
       this.hsrc = hs;
+      // the fastest time constant the linear parts can show: C/G at a node, L·G for an inductor, √(LC).
+      // The first step after any sudden change is a fraction of it, however long a step the caller allows.
+      let tau = Infinity, cLow = Infinity, lLow = Infinity;
+      for (let i = 1; i <= this.nv; i++) {
+        const c = C[i * M + i], g = G[i * M + i];
+        if (c > 0) { if (c < cLow) cLow = c; if (g > 1e-9 && c / g < tau) tau = c / g; }
+      }
+      for (const d of this.react) {
+        if (!(d.l > 0)) continue;
+        if (d.l < lLow) lLow = d.l;
+        for (let j = 0; j < 2; j++) { const i = d.n[j], g = i ? G[i * M + i] : 0; if (g > 1e-9 && d.l * g < tau) tau = d.l * g; }
+      }
+      if (cLow < Infinity && lLow < Infinity) tau = Math.min(tau, Math.sqrt(cLow * lLow));
+      this.tauMin = tau;
     }
     /** Alin = G + k·C + ks·(stray capacitance) (+ a shunt on every node while gmin stepping). */
     _alin(k, ks) {
@@ -1364,7 +1570,8 @@
       if (!x && saddle) { x = stepSources(); if (x && this._unstable()) x = null; if (x) how = 'source stepping'; }
       if (!x && !saddle) { x = stepGmin(); if (x) how = 'gmin stepping'; }
       if (!x && !saddle) { x = stepSources(); if (x) how = 'source stepping'; }
-      if (!x) { x = this._powerUp(); if (x) how = 'power-up'; }
+      let ranAway = 0;
+      if (!x) { x = this._powerUp(); if (x) how = 'power-up'; else ranAway = this.ranAway; }
       this.scale = 1; this.gshunt = 0;
       const warnings = [];
       let res;
@@ -1388,6 +1595,8 @@
         if (this.wobble) warnings.push({ code: 'no-dc-state', message: list(this.timers.map((d) => d.id)) + ': the 555 has no steady state here (the circuit oscillates), so the operating point shows one moment of it.' });
         this.timers.forEach((d) => { d.qdc = d.q; });
         res = { ok: true, x, how, warnings };
+      } else if (ranAway) {
+        res = { ok: false, code: 'no-dc-path', error: 'There is no steady state: the current flowing into ' + this._nameOf(ranAway) + ' has no DC path to leave by, so the voltage there would rise without limit.' };
       } else {
         res = { ok: false, code: 'no-convergence', error: 'No operating point could be found: the equations did not settle. Check that every transistor, diode and op-amp is wired as intended.' };
       }
@@ -1399,6 +1608,7 @@
     _powerUp() {
       const snap = this._snap(), M = this.M;
       let x = new Float64Array(M), h = 1e-9, done = null;
+      this.ranAway = 0;
       this.x.fill(0);
       for (const d of this.devs) if (d.zero) d.zero(this.x);
       this.cv.fill(0);
@@ -1412,6 +1622,10 @@
         let delta = 0, big = 0;
         for (let i = 1; i <= this.nv; i++) { delta = Math.max(delta, Math.abs(this.xn[i] - x[i])); big = Math.max(big, Math.abs(this.xn[i])); this.cv[i] = this.xn[i]; }
         x.set(this.xn);
+        if (big > 1e6) {                  // a node is being charged without limit: there is no steady state to find
+          for (let i = 1; i <= this.nv; i++) if (Math.abs(x[i]) > Math.abs(x[this.ranAway])) this.ranAway = i;
+          break;
+        }
         if (h > 1e4 && delta < 1e-9 * (1 + big)) done = x;
         h *= n <= 4 ? 4 : n <= 10 ? 2 : 1;
       }
@@ -1431,7 +1645,7 @@
     _zero() {
       this.t = 0; this.x.fill(0); this.cv.fill(0);
       for (const d of this.devs) if (d.zero) d.zero(this.x);
-      this.hcur = 0; this.tb = -1; this.failure = null; this.wall = -1;
+      this.hcur = 0; this.tb = -1; this.failure = null; this.wall = -1; this.wallH = 0;
       this._disc();
     }
     /** Something jumped: take two backward-Euler steps (no ringing), start small, forget the error history. */
@@ -1467,21 +1681,22 @@
       return worst;
     }
     /** Move the live state on to time tEnd in steps no longer than hCap. Returns the number of steps taken;
-     *  this.failure is set if it had to give up, this.lag if it ran out of its step budget. */
-    _run(tEnd, maxSteps, onStep, hCap) {
+     *  this.failure is set if it had to give up, this.lag if it ran out of its budget of steps or of real time. */
+    _run(tEnd, maxSteps, onStep, hCap, maxMs) {
       this._assemble();
       this.lag = false; this.failure = null;
       const t0 = this.t, span = tEnd - t0, M = this.M, x = this.x, xn = this.xn;
       if (!(span > 0)) return 0;
       const hmax = Math.min(hCap, this.maxStep, this.hsrc, span);
       const hLteFloor = Math.max(1e-13, hmax * 1e-9), nState = this.lteA.length;
+      const deadline = maxMs > 0 ? Date.now() + maxMs : 0;
       let tau = 0, steps = 0, tries = 0, forceH = 0, evtTries = 0;
       if (!(this.hcur > 0) || this.hcur > hmax) this.hcur = hmax;
       while (span - tau > 1e-12 * span) {
-        if (steps >= maxSteps || tries > 8 * maxSteps + 1000) { this.lag = true; break; }
+        if (steps >= maxSteps || tries > 4 * maxSteps + 200 || (deadline && (tries & 15) === 15 && Date.now() > deadline)) { this.lag = true; break; }
         tries++; this.stats.rejected++;
         const t = t0 + tau;
-        if (this.fresh) { this.fresh = false; this.hcur = Math.min(this.hcur, hmax / 64); }
+        if (this.fresh) { this.fresh = false; this.hcur = Math.max(Math.min(this.hcur, hmax / 64, this.tauMin / TAUDIV), 1e-9 * hmax); }
         if (!(this.tb > t)) this.tb = this._nextBreak(t);
         let rem = span - tau, toBreak = false;
         if (this.tb - t <= rem * (1 + 1e-12)) { rem = this.tb - t; toBreak = true; }
@@ -1497,16 +1712,24 @@
           if (bad && h <= 1e-9 * hmax) {
             let worst = 1;
             for (let i = 1; i < M; i++) if (Math.abs(xn[i]) > Math.abs(xn[worst]) || xn[i] !== xn[i]) worst = i;
-            this.failure = { code: 'runaway', error: 'The ' + (worst <= this.nv ? 'voltage' : 'current') + ' at ' + this._nameOf(worst) + ' has run away beyond a billion ' + (worst <= this.nv ? 'volts' : 'amps') + ' (t = ' + eng(t, 's') + '). The simulation has stopped at the last sensible state.' };
+            this.failure = { code: 'runaway', error: 'The ' + (worst <= this.nv ? 'voltage' : 'current') + ' at ' + this._nameOf(worst) + ' has run away beyond a billion ' + (worst <= this.nv ? 'volts' : 'amps') + ' (t = ' + eng(t, 's') + '). The simulation has stopped at the last sensible state.' + (worst <= this.nv ? ' Current is being pushed into a place it has no way out of, such as a capacitor or an unconnected pin.' : '') };
             break;
           }
         }
         if (bad) {
           forceH = 0;
           this.hcur = h / 8; this.be = Math.max(this.be, 1); this.hold = 3;
-          this.wall = tNew;               // the trouble lies before here: no longer steps until it is passed
+          this.wall = tNew; this.wallH = h / 8;      // the trouble lies before here: no longer steps than this until it is passed
           if (this.hcur < HFLOOR) {
-            if (!this.failure) this.failure = { code: n ? 'runaway' : 'no-convergence', error: n ? 'The circuit\'s voltages have run away (t = ' + eng(t, 's') + ').' : 'The simulation is stuck at t = ' + eng(t, 's') + ': the equations will not settle even with a tiny time step. Check for a part connected backwards or a missing resistor.' };
+            if (!this.failure) {
+              let w = 1;
+              for (let i = 2; i <= this.nExt; i++) if (Math.abs(x[i]) > Math.abs(x[w])) w = i;
+              if (n || (this.nExt && Math.abs(x[w]) > 1e5)) {
+                this.failure = { code: 'runaway', error: 'The voltage at ' + this._nameOf(w) + ' has run away (' + eng(x[w], 'V') + ' at t = ' + eng(t, 's') + '), so the simulation has stopped. Current is being pushed into a part of the circuit that it has no way out of.' };
+              } else {
+                this.failure = { code: 'no-convergence', error: 'The simulation is stuck at t = ' + eng(t, 's') + ': the equations will not settle even with a tiny time step. Check for a part connected the wrong way around or a missing resistor.' };
+              }
+            }
             this.hcur = 0;
             break;
           }
@@ -1554,8 +1777,10 @@
         if (land && toBreak) { this._disc(); this.tb = -1; }
         else if (!forceH && !flips) {
           if (this.hold > 0) this.hold--;
-          else if (this.t < this.wall) { /* approaching a switching instant found by a failed step */ }
-          else if ((!nState || (trap && this.nh >= 3 && ratio < 0.0625)) && this.hcur < hmax) this.hcur = Math.min((ratio < 0.001 ? 4 : 2) * this.hcur, hmax);
+          else {
+            const cap = this.t < this.wall ? Math.min(hmax, this.wallH) : hmax;      // (a switching instant found by a failed step lies ahead)
+            if ((!nState || (trap && this.nh >= 3 && ratio < 0.0625)) && this.hcur < cap) this.hcur = Math.min((ratio < 0.001 ? 4 : 2) * this.hcur, cap);
+          }
         }
         forceH = 0; evtTries = 0;
         if (onStep) onStep(this);
@@ -1697,12 +1922,12 @@
     return { ok: true, t: 0, warnings };
   });
 
-  /** Move simulated time on by dt seconds. o: {maxSteps (5000), onStep(sim)}. */
+  /** Move simulated time on by dt seconds. o: {maxSteps (5000), maxMs (no limit), onStep(sim)}. */
   P.advance = safe(function (dt, o) {
     if (!isNum(dt) || dt <= 0) return { ok: false, code: 'bad-value', error: 'advance(dt): dt must be a positive number of seconds.', t: this.t, steps: 0 };
     const target = this.t + dt;
     const maxSteps = o && isNum(o.maxSteps) && o.maxSteps >= 1 ? o.maxSteps : 5000;
-    const steps = this._run(target, maxSteps, o && typeof o.onStep === 'function' ? o.onStep : null, dt);
+    const steps = this._run(target, maxSteps, o && typeof o.onStep === 'function' ? o.onStep : null, dt, o && isNum(o.maxMs) ? o.maxMs : 0);
     if (this.failure) { const f = this.failure; return { ok: false, code: f.code, error: f.error, t: this.t, steps }; }
     const out = { ok: true, t: this.t, steps };
     if (this.lag) out.lag = true;
@@ -1818,7 +2043,7 @@
         if (d.type === 'V' || d.type === 'AM' || d.type === 'L' || d.type === 'SW') probes.push(() => [xr[d.n[2]], xi[d.n[2]]]);
         else if (d.type === 'R' || d.type === 'VM') probes.push(() => [d.g * (xr[a] - xr[b]), d.g * (xi[a] - xi[b])]);
         else if (d.type === 'C') probes.push(() => [-w * d.c * (xi[a] - xi[b]), w * d.c * (xr[a] - xr[b])]);
-        else if (d.type === 'D') { d.j.eval(x[a] - x[b]); const g = d.j.g; probes.push(() => [g * (xr[a] - xr[b]), g * (xi[a] - xi[b])]); }
+        else if (d.type === 'D') { d.j.calc(x[a] - x[b]); const g = d.j.g; probes.push(() => [g * (xr[a] - xr[b]), g * (xi[a] - xi[b])]); }
         else if (d.type === 'I') probes.push(() => [d === src ? amp : 0, 0]);
         else return bad('a current probe in an AC sweep must be on a two-terminal part (R, C, L, D, V, AM, VM, SW).', 'bad-probe');
       } else return bad('a probe needs v (a node or two) or i (a two-terminal part).', 'bad-probe');
