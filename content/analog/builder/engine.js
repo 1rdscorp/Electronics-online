@@ -8,10 +8,11 @@
   /* ================================================================ constants */
   const VT = 0.025852;        // thermal voltage kT/q at 300 K
   const GMIN = 1e-12;         // conductance from every node to ground, and across every junction
-  const CMIN = 1e-12;         // stray capacitance from every node to ground (transient only)
+  const CMIN = 1e-13;         // stray capacitance from every node to ground (transient only): 0.1 pF
   const RMIN = 1e-6;          // least series resistance of a voltage source, ammeter or inductor
   const VLIMIT = 1e9;         // a node beyond this many volts (or a branch beyond this many amps) has "run away"
   const HFLOOR = 1e-16;       // smallest internal time step
+  const HSIGN = 1e-15;        // smallest step taken to follow a circuit that is regenerating (see _run)
   const TWO_PI = 2 * Math.PI;
 
   const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -51,24 +52,37 @@
    * the cost follows the number of non-zeros rather than M cubed. */
   const PIVOT_KEEP = 0.01;
 
-  /** Factorise in place. perm[i] = original row now at i. Returns the sign of the determinant, 0 if singular. */
+  /** Factorize in place. perm[i] = original row now at i. Returns the sign of the determinant, 0 if singular.
+   *  Pivots are compared after dividing each row by its largest entry (a branch equation with entries of 1
+   *  and a node equation with entries of a picosiemens must not be compared raw). */
+  let rowScale = new Float64Array(64);
   function luFactor(a, M, perm, cols) {
+    if (rowScale.length < M) rowScale = new Float64Array(2 * M);
+    const sc = rowScale;
     let sign = 1;
-    for (let i = 1; i < M; i++) perm[i] = i;
+    for (let i = 1; i < M; i++) {
+      perm[i] = i;
+      const iM = i * M;
+      let m = 0;
+      for (let j = 1; j < M; j++) { const v = a[iM + j]; if (v > m) m = v; else if (-v > m) m = -v; }
+      if (!(m > 0) || m === Infinity) return 0;
+      sc[i] = 1 / m;
+    }
     for (let k = 1; k < M; k++) {
       const kM = k * M;
-      let p = k, max = Math.abs(a[kM + k]);
+      let p = k, max = Math.abs(a[kM + k]) * sc[k];
       const diag = max;
       for (let i = k + 1; i < M; i++) {
-        const v = Math.abs(a[i * M + k]);
+        const v = Math.abs(a[i * M + k]) * sc[i];
         if (v > max) { max = v; p = i; }
       }
-      if (!(max > 1e-300) || max === Infinity) return 0;
+      if (!(max > 1e-300)) return 0;
       if (p !== k && diag >= PIVOT_KEEP * max) p = k;
       if (p !== k) {
         const pM = p * M;
         for (let j = 1; j < M; j++) { const t = a[kM + j]; a[kM + j] = a[pM + j]; a[pM + j] = t; }
         const t = perm[k]; perm[k] = perm[p]; perm[p] = t;
+        sc[p] = sc[k];
         sign = -sign;
       }
       const piv = a[kM + k];
@@ -111,15 +125,25 @@
 
   /** Complex solve (ar + j·ai) x = (br + j·bi) in place by LU with partial pivoting; the answer replaces b. */
   function complexSolve(ar, ai, M, br, bi) {
+    if (rowScale.length < M) rowScale = new Float64Array(2 * M);
+    const sc = rowScale;                  // 1 / (largest |entry|² of each row), as in luFactor
+    for (let i = 1; i < M; i++) {
+      const iM = i * M;
+      let m = 0;
+      for (let j = 1; j < M; j++) { const v = ar[iM + j] * ar[iM + j] + ai[iM + j] * ai[iM + j]; if (v > m) m = v; }
+      if (!(m > 0) || m === Infinity) return false;
+      sc[i] = 1 / m;
+    }
     for (let k = 1; k < M; k++) {
       const kM = k * M;
-      let p = k, max = ar[kM + k] * ar[kM + k] + ai[kM + k] * ai[kM + k];
+      let p = k, max = (ar[kM + k] * ar[kM + k] + ai[kM + k] * ai[kM + k]) * sc[k];
       for (let i = k + 1; i < M; i++) {
-        const v = ar[i * M + k] * ar[i * M + k] + ai[i * M + k] * ai[i * M + k];
+        const v = (ar[i * M + k] * ar[i * M + k] + ai[i * M + k] * ai[i * M + k]) * sc[i];
         if (v > max) { max = v; p = i; }
       }
-      if (!(max > 1e-300) || max === Infinity) return false;
+      if (!(max > 1e-300)) return false;
       if (p !== k) {
+        sc[p] = sc[k];
         const pM = p * M;
         for (let j = k; j < M; j++) {
           let t = ar[kM + j]; ar[kM + j] = ar[pM + j]; ar[pM + j] = t;
@@ -336,7 +360,7 @@
     wave: { kind: 'enum', list: WAVES, def: 'dc' },
     dc: num(dc, unit), offset: num(0, unit), amp: num(dc, unit), freq: pos(1000, 'Hz'), phase: num(0, 'degrees'), duty: frac(0.5),
     v1: num(0, unit), v2: num(dc, unit), delay: nonneg(0, 's'), rise: nonneg(0, 's'), fall: nonneg(0, 's'), width: nonneg(5e-4, 's'), period: nonneg(1e-3, 's'),
-    ac: nonneg(1, unit),
+    ac: pos(1, unit),
   });
   const opamp = (gain, gbw, rin, headroom) => ({
     gain: pos(gain), gbw: pos(gbw, 'Hz'), rin: pos(rin, 'Ω'), rout: pos(75, 'Ω'), vos: num(1e-3, 'V'),
@@ -353,7 +377,7 @@
     V: { name: 'voltage source', pins: ['p', 'n'], params: Object.assign(source(5, 'V'), { rs: nonneg(0, 'Ω') }) },
     I: { name: 'current source', pins: ['a', 'b'], params: source(1e-3, 'A') },
     SW: { name: 'switch', pins: ['a', 'b'], params: { closed: bool(false), ron: pos(1e-3, 'Ω'), roff: pos(1e12, 'Ω') } },
-    SW2: { name: 'changeover switch', pins: ['com', 'a', 'b'], params: { pos: { kind: 'bit', def: 0 }, ron: pos(1e-3, 'Ω'), roff: pos(1e12, 'Ω') } },
+    SW2: { name: 'changeover (SPDT) switch', pins: ['com', 'a', 'b'], params: { pos: { kind: 'bit', def: 0 }, ron: pos(1e-3, 'Ω'), roff: pos(1e12, 'Ω') } },
     D: { name: 'diode', pins: ['a', 'k'], params: { model: { kind: 'model', def: 'silicon' }, is: opt('pos', 'A'), n: opt('pos'), rs: opt('nonneg', 'Ω'), bv: opt('pos', 'V'), ibv: opt('pos', 'A'), nbv: opt('pos') } },
     NPN: { name: 'NPN transistor', pins: ['c', 'b', 'e'], params: { bf: pos(100), br: pos(0.1), is: pos(1e-14, 'A'), va: opt('pos', 'V') } },
     PNP: { name: 'PNP transistor', pins: ['c', 'b', 'e'], params: { bf: pos(100), br: pos(0.1), is: pos(1e-14, 'A'), va: opt('pos', 'V') } },
@@ -623,15 +647,20 @@
     info() { return {}; }
   }
 
-  class Resistor extends Dev {            // also the voltmeter and the switch
-    setup() {
-      const p = this.p;
-      const r = this.type === 'VM' ? p.r : this.type === 'SW' ? (p.closed ? p.ron : p.roff) : p.value;
-      this.g = 1 / Math.max(r, 1e-9);
-    }
+  class Resistor extends Dev {            // also the voltmeter
+    setup() { this.g = 1 / Math.max(this.type === 'VM' ? this.p.r : this.p.value, 1e-9); }
     stampG(G, M) { cond(G, M, this.n[0], this.n[1], this.g); }
     cur(x) { return (x[this.n[0]] - x[this.n[1]]) * this.g; }
-    info(x) { return this.type === 'SW' ? { closed: !!this.p.closed } : this.type === 'VM' ? { v: x[this.n[0]] - x[this.n[1]] } : {}; }
+    info(x) { return this.type === 'VM' ? { v: x[this.n[0]] - x[this.n[1]] } : {}; }
+  }
+
+  /** Switches are branches (v(a) − v(b) − r·i = 0, the current an unknown) rather than conductances: a closed
+   *  switch is a thousand siemens, and added into a node equation that would swamp the picoamp terms next to it. */
+  class Switch extends Dev {              // a b, branch current n[2]
+    setup() { this.r = this.p.closed ? this.p.ron : this.p.roff; }
+    stampG(G, M) { branch(G, M, this.n[0], this.n[1], this.n[2], this.r); }
+    cur(x) { return x[this.n[2]]; }
+    info() { return { closed: !!this.p.closed }; }
   }
 
   class Pot extends Dev {                 // a – w – b
@@ -650,19 +679,11 @@
     info() { return { ra: 1 / this.ga, rb: 1 / this.gb }; }
   }
 
-  class Switch2 extends Dev {             // com – a (pos 0) or com – b (pos 1)
-    setup() {
-      const p = this.p;
-      this.ga = 1 / (p.pos ? p.roff : p.ron);
-      this.gb = 1 / (p.pos ? p.ron : p.roff);
-    }
-    stampG(G, M) { cond(G, M, this.n[0], this.n[1], this.ga); cond(G, M, this.n[0], this.n[2], this.gb); }
-    pinCur(x, view, out) {
-      out[1] = (x[this.n[1]] - x[this.n[0]]) * this.ga;
-      out[2] = (x[this.n[2]] - x[this.n[0]]) * this.gb;
-      out[0] = -out[1] - out[2];
-    }
-    cur(x) { return (x[this.n[0]] - x[this.n[1]]) * this.ga + (x[this.n[0]] - x[this.n[2]]) * this.gb; }
+  class Switch2 extends Dev {             // com a b; branch currents n[3] (com → a) and n[4] (com → b); pos 0 joins com to a
+    setup() { const p = this.p; this.ra = p.pos ? p.roff : p.ron; this.rb = p.pos ? p.ron : p.roff; }
+    stampG(G, M) { branch(G, M, this.n[0], this.n[1], this.n[3], this.ra); branch(G, M, this.n[0], this.n[2], this.n[4], this.rb); }
+    pinCur(x, view, out) { out[1] = -x[this.n[3]]; out[2] = -x[this.n[4]]; out[0] = x[this.n[3]] + x[this.n[4]]; }
+    cur(x) { return x[this.n[3]] + x[this.n[4]]; }
     info() { return { pos: this.p.pos }; }
   }
 
@@ -863,11 +884,11 @@
       dev.cid = 0.5 * k * vov * vov * m; dev.cgm = k * vov * m; dev.cgd = 0.5 * k * vov * vov * lambda;
     }
   }
-  /** Channel current id (d → s) with slopes gm, gds at vgs, vds of either sign (the channel is symmetrical). */
+  /** Channel current ich (d → s) with slopes gm, gds at vgs, vds of either sign (the channel is symmetric). */
   function fet(dev, vgs, vds, k, vt, lambda) {
-    if (vds >= 0) { channel(dev, vgs, vds, k, vt, lambda); dev.id = dev.cid; dev.gm = dev.cgm; dev.gds = dev.cgd; return; }
+    if (vds >= 0) { channel(dev, vgs, vds, k, vt, lambda); dev.ich = dev.cid; dev.gm = dev.cgm; dev.gds = dev.cgd; return; }
     channel(dev, vgs - vds, -vds, k, vt, lambda);
-    dev.id = -dev.cid; dev.gm = -dev.cgm; dev.gds = dev.cgm + dev.cgd;
+    dev.ich = -dev.cid; dev.gm = -dev.cgm; dev.gds = dev.cgm + dev.cgd;
   }
   const fetRegion = (vgs, vds, vt) => {
     const vg = vds >= 0 ? vgs : vgs - vds, vd = Math.abs(vds);
@@ -884,8 +905,8 @@
     }
     calc(vgs, vds) {
       fet(this, vgs, vds, this.k, this.p.vt, this.p.lambda);
-      this.gds += GMIN; this.id += GMIN * vds;
-      if (this.body) { this.body.eval(-vds); this.id -= this.body.i; this.gds += this.body.g; }
+      this.gds += GMIN; this.ich += GMIN * vds;
+      if (this.body) { this.body.eval(-vds); this.ich -= this.body.i; this.gds += this.body.g; }
     }
     load(A, b, x, M, first) {
       const d = this.n[0], g = this.n[1], s = this.n[2], pol = this.pol;
@@ -900,19 +921,19 @@
       }
       this.vgso = vgs; this.vdso = vds;
       this.calc(vgs, vds);
-      const gm = this.gm, gds = this.gds, ieq = pol * (this.id - gm * vgs - gds * vds);
+      const gm = this.gm, gds = this.gds, ieq = pol * (this.ich - gm * vgs - gds * vds);
       A[d * M + g] += gm; A[d * M + s] -= gm + gds; A[d * M + d] += gds;
       A[s * M + g] -= gm; A[s * M + s] += gm + gds; A[s * M + d] -= gds;
       b[d] -= ieq; b[s] += ieq;
       return lim;
     }
     at(x) { this.calc(this.pol * (x[this.n[1]] - x[this.n[2]]), this.pol * (x[this.n[0]] - x[this.n[2]])); }
-    pinCur(x, view, out) { this.at(x); out[0] = this.pol * this.id; out[1] = 0; out[2] = -out[0]; }
-    cur(x) { this.at(x); return this.pol * this.id; }
+    pinCur(x, view, out) { this.at(x); out[0] = this.pol * this.ich; out[1] = 0; out[2] = -out[0]; }
+    cur(x) { this.at(x); return this.pol * this.ich; }
     info(x) {
       const pol = this.pol, vgs = pol * (x[this.n[1]] - x[this.n[2]]), vds = pol * (x[this.n[0]] - x[this.n[2]]);
       this.calc(vgs, vds);
-      return { region: fetRegion(vgs, vds, this.p.vt), vgs: pol * vgs, vds: pol * vds, id: pol * this.id, vov: vgs - this.p.vt, gm: Math.abs(this.gm), gds: this.gds };
+      return { region: fetRegion(vgs, vds, this.p.vt), vgs: pol * vgs, vds: pol * vds, id: pol * this.ich, vov: vgs - this.p.vt, gm: Math.abs(this.gm), gds: this.gds };
     }
   }
 
@@ -940,7 +961,7 @@
       this.vgso = vgs; this.vgdo = vgd;
       this.calc(vgs, vgd);
       const vds = vgs - vgd, gm = this.gm, gds = this.gds + GMIN, ggs = this.jgs.g, ggd = this.jgd.g;
-      const deq = pol * (this.id - gm * vgs - this.gds * vds - (this.jgd.i - ggd * vgd));
+      const deq = pol * (this.ich - gm * vgs - this.gds * vds - (this.jgd.i - ggd * vgd));
       const geq = pol * (this.jgs.i - ggs * vgs + this.jgd.i - ggd * vgd);
       A[d * M + g] += gm - ggd; A[d * M + s] -= gm + gds; A[d * M + d] += gds + ggd;
       A[g * M + g] += ggs + ggd; A[g * M + s] -= ggs; A[g * M + d] -= ggd;
@@ -951,13 +972,13 @@
     at(x) { this.calc(this.pol * (x[this.n[1]] - x[this.n[2]]), this.pol * (x[this.n[1]] - x[this.n[0]])); }
     pinCur(x, view, out) {
       this.at(x);
-      out[0] = this.pol * (this.id - this.jgd.i); out[1] = this.pol * (this.jgs.i + this.jgd.i); out[2] = -out[0] - out[1];
+      out[0] = this.pol * (this.ich - this.jgd.i); out[1] = this.pol * (this.jgs.i + this.jgd.i); out[2] = -out[0] - out[1];
     }
-    cur(x) { this.at(x); return this.pol * (this.id - this.jgd.i); }
+    cur(x) { this.at(x); return this.pol * (this.ich - this.jgd.i); }
     info(x) {
       const pol = this.pol, vgs = pol * (x[this.n[1]] - x[this.n[2]]), vgd = pol * (x[this.n[1]] - x[this.n[0]]);
       this.calc(vgs, vgd);
-      return { region: fetRegion(vgs, vgs - vgd, this.vp), vgs: pol * vgs, vds: pol * (vgs - vgd), id: pol * this.id, ig: pol * (this.jgs.i + this.jgd.i), gm: Math.abs(this.gm) };
+      return { region: fetRegion(vgs, vgs - vgd, this.vp), vgs: pol * vgs, vds: pol * (vgs - vgd), id: pol * this.ich, ig: pol * (this.jgs.i + this.jgd.i), gm: Math.abs(this.gm) };
     }
   }
 
@@ -1037,7 +1058,7 @@
     }
   }
 
-  /** 555 timer, behavioural: gnd trig out reset ctrl thr dis vcc, one inside node n[8] (the ⅓ point).
+  /** 555 timer, behavioral: gnd trig out reset ctrl thr dis vcc, one inside node n[8] (the ⅓ point).
    *  The latch q is a stored state changed only between time steps (an "event"), so within a step the
    *  part is linear: a divider, an output stage (to vcc when high, to gnd when low) and the discharge switch. */
   class Timer555 extends Dev {
@@ -1099,15 +1120,15 @@
   }
 
   const MAKE = {
-    R: Resistor, VM: Resistor, SW: Resistor, POT: Pot, SW2: Switch2, C: Capacitor, L: Inductor, XFMR: Transformer,
+    R: Resistor, VM: Resistor, SW: Switch, POT: Pot, SW2: Switch2, C: Capacitor, L: Inductor, XFMR: Transformer,
     V: VSource, AM: VSource, I: ISource, D: Diode, NPN: BJT, PNP: BJT, NMOS: Mosfet, PMOS: Mosfet, NJF: Jfet, PJF: Jfet,
     OPAMP: OpAmp, COMP: OpAmp, NE555: Timer555,
   };
   /** Unknowns a part needs besides its pins: inside nodes and branch currents. */
-  const EXTRA = { L: [0, 1], V: [0, 1], AM: [0, 1], XFMR: [0, 2], OPAMP: [1, 0], COMP: [1, 0], NE555: [1, 0] };
+  const EXTRA = { L: [0, 1], V: [0, 1], AM: [0, 1], SW: [0, 1], SW2: [0, 2], XFMR: [0, 2], OPAMP: [1, 0], COMP: [1, 0], NE555: [1, 0] };
 
   /* ================================================================ the simulator */
-  const CACHE_MAX = 12;                   // factorised matrices kept (one per step size and op-amp/555 state)
+  const CACHE_MAX = 12;                   // factorized matrices kept (one per step size and op-amp/555 state)
   const KREF = 1e9;
 
   class Sim {
@@ -1124,7 +1145,7 @@
       this.vt = isNum(o.vt) && o.vt > 0 ? o.vt : VT;
       this.mismatch = isNum(o.mismatch) && o.mismatch >= 0 ? Math.min(o.mismatch, 0.2) : 0.0025;
       this.maxStep = isNum(o.maxStep) && o.maxStep > 0 ? o.maxStep : Infinity;
-      this.cmin = isNum(o.cmin) && o.cmin >= 0 ? o.cmin : CMIN;
+      this.cmin = isNum(o.cmin) && o.cmin >= 0 ? Math.max(o.cmin, 1e-15) : CMIN;
       if (!res.ok) { this.error = res.errors[0].message; this.code = res.errors[0].code; return; }
       // unknowns: circuit nodes, then nodes inside parts, then branch currents
       const index = new Map([['n:' + res.ground, 0]]), names = [res.ground];
@@ -1246,7 +1267,7 @@
       }
       const xn = this.xn, b = this.b;
       if (!this.hasSmooth) {
-        // linear, or linear between changes of region: factorise once per region and step size
+        // linear, or linear between changes of region: factorize once per region and step size
         const pwl = this.pwl;
         if (!this.keep) for (const d of pwl) d.region(x0);
         for (let it = 1; it <= maxIter; it++) {
@@ -1384,8 +1405,8 @@
       x.set(this.x);
       for (let step = 0; step < 3000 && !done; step++) {
         const k = 1 / h, n = this._solve(k, false, 0, x, true, 40);
-        if (!n) { h /= 8; if (h < 1e-15) break; continue; }
-        if (this._unstable() && h > 1e-13) { h /= 4; continue; }     // let a latch fall to one side at its own pace
+        if (!n) { h /= 8; if (h < HFLOOR) break; continue; }
+        if (this._unstable() && h > HSIGN) { h /= 4; continue; }     // let a latch fall to one side at its own pace
         for (const d of this.timers) d.q = d.want(this.xn);
         for (const d of this.react) d.accept(this.xn, k, false);
         let delta = 0, big = 0;
@@ -1485,7 +1506,7 @@
           this.hcur = h / 8; this.be = Math.max(this.be, 1); this.hold = 3;
           this.wall = tNew;               // the trouble lies before here: no longer steps until it is passed
           if (this.hcur < HFLOOR) {
-            if (!this.failure) this.failure = { code: n ? 'runaway' : 'no-convergence', error: n ? 'The circuit\'s voltages have run away (t = ' + eng(t, 's') + ').' : 'The simulation is stuck at t = ' + eng(t, 's') + ': the equations will not settle even with a tiny time step. Check for a part connected the wrong way round or a missing resistor.' };
+            if (!this.failure) this.failure = { code: n ? 'runaway' : 'no-convergence', error: n ? 'The circuit\'s voltages have run away (t = ' + eng(t, 's') + ').' : 'The simulation is stuck at t = ' + eng(t, 's') + ': the equations will not settle even with a tiny time step. Check for a part connected backwards or a missing resistor.' };
             this.hcur = 0;
             break;
           }
@@ -1493,7 +1514,7 @@
         }
         // a real pole in the right half-plane faster than this step can follow (a latch or Schmitt trigger
         // in the act of switching): take smaller steps so that the circuit, not the arithmetic, decides
-        if (this.hasNL && this.sign !== this.refSign && h > 1e-13) { forceH = 0; this.hcur = h / 4; this.hold = 3; continue; }
+        if (this.hasNL && this.sign !== this.refSign && h > HSIGN) { forceH = 0; this.hcur = h / 4; this.hold = 3; continue; }
         // truncation error of a trapezoidal step
         let ratio = 0;
         if (trap && nState && this.nh >= 3) {
@@ -1688,6 +1709,14 @@
     return out;
   });
 
+  /** What is worth telling the learner about the live state: the wiring warnings, any absurd current
+   *  flowing right now, and the error that stopped the last advance() (if one did). */
+  P.status = safe(function () {
+    const out = { ok: !this.failure, t: this.t, warnings: this.warnings.concat(this._bigCurrents(this.x, this.view)) };
+    if (this.failure) { out.code = this.failure.code; out.error = this.failure.error; }
+    return out;
+  });
+
   /** Change parameters of one part while running; the stored charge and current are kept. */
   P.set = safe(function (id, patch) {
     const d = this.byId.get(String(id));
@@ -1762,7 +1791,7 @@
     if (n > 50000) return bad('too many points.');
     const r = this._op(null);
     if (!r.ok) return { ok: false, code: r.code, error: r.error };
-    const M = this.M, x = r.x;
+    const M = this.M, x = r.x, amp = src.p.ac;
     // conductances at the operating point (the DC Jacobian) and the capacitances (without the stray ones)
     const liveQ = this.timers.map((d) => d.q);
     this.timers.forEach((d) => { d.q = d.qdc; });
@@ -1786,11 +1815,11 @@
         const d = this.byId.get(String(pr.i));
         if (!d) return bad('there is no part called "' + pr.i + '".', 'bad-probe');
         const a = d.n[0], b = d.n[1];
-        if (d.type === 'V' || d.type === 'AM' || d.type === 'L') probes.push(() => [xr[d.n[2]], xi[d.n[2]]]);
-        else if (d.type === 'R' || d.type === 'VM' || d.type === 'SW') probes.push(() => [d.g * (xr[a] - xr[b]), d.g * (xi[a] - xi[b])]);
+        if (d.type === 'V' || d.type === 'AM' || d.type === 'L' || d.type === 'SW') probes.push(() => [xr[d.n[2]], xi[d.n[2]]]);
+        else if (d.type === 'R' || d.type === 'VM') probes.push(() => [d.g * (xr[a] - xr[b]), d.g * (xi[a] - xi[b])]);
         else if (d.type === 'C') probes.push(() => [-w * d.c * (xi[a] - xi[b]), w * d.c * (xr[a] - xr[b])]);
         else if (d.type === 'D') { d.j.eval(x[a] - x[b]); const g = d.j.g; probes.push(() => [g * (xr[a] - xr[b]), g * (xi[a] - xi[b])]); }
-        else if (d.type === 'I') probes.push(() => [d === src ? 1 : 0, 0]);
+        else if (d.type === 'I') probes.push(() => [d === src ? amp : 0, 0]);
         else return bad('a current probe in an AC sweep must be on a two-terminal part (R, C, L, D, V, AM, VM, SW).', 'bad-probe');
       } else return bad('a probe needs v (a node or two) or i (a two-terminal part).', 'bad-probe');
     }
@@ -1802,7 +1831,7 @@
       ar.set(G);
       for (let i = 0; i < M * M; i++) ai[i] = w * C[i];
       xr.fill(0); xi.fill(0);
-      if (src.type === 'V') xr[src.n[2]] = 1; else { xr[src.n[0]] -= 1; xr[src.n[1]] += 1; }
+      if (src.type === 'V') xr[src.n[2]] = amp; else { xr[src.n[0]] -= amp; xr[src.n[1]] += amp; }
       if (!complexSolve(ar, ai, M, xr, xi)) return { ok: false, code: 'singular', error: 'ac: the circuit could not be solved at ' + eng(fk, 'Hz') + '.' };
       f.push(fk);
       probes.forEach((pf, q) => {
