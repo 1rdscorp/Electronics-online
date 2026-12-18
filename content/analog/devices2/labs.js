@@ -39,8 +39,8 @@
         apply: { Vin: 12, RS: 220, Vz: 5.1, load: false },
         record: [
           { key: 'VNL', label: 'Output voltage $V_{NL}$ (no load, 12 V in)', unit: 'V', expect: when(zAt(12, false, 0, 220), (s) => s.Vout), tolerance: 0.01 },
-          { key: 'IS0', label: 'Current through $R_S$', unit: 'mA', expect: when(zAt(12, false, 0, 220), (s) => s.IS * 1000), tolerance: 0.03 },
-          { key: 'IZ0', label: 'Zener current', unit: 'mA', expect: when(zAt(12, false, 0, 220), (s) => s.IZ * 1000), tolerance: 0.03 },
+          { key: 'IS0', label: 'Current through $R_S$ (no load)', unit: 'mA', expect: when(zAt(12, false, 0, 220), (s) => s.IS * 1000), tolerance: 0.03 },
+          { key: 'IZ0', label: 'Zener current (no load)', unit: 'mA', expect: when(zAt(12, false, 0, 220), (s) => s.IZ * 1000), tolerance: 0.03 },
         ],
         question: { type: 'numeric', q: 'Check the current through $R_S$ with Ohm’s law: what is $(12 - V_{NL})/220\\ \\Omega$ if $V_{NL}$ = 5.18 V?', answer: 31.0, unit: 'mA', tolerance: 0.03, explain: '$(12 - 5.18)/220 = 31.0$ mA — the same as the ammeter, and all of it flows in the Zener because there is no load.' },
       },
@@ -77,8 +77,8 @@
         apply: { Vin: 12, RL: 1000, load: true },
         record: [
           { key: 'VFL', label: 'Output with the 1 kΩ load', unit: 'V', expect: when(zAt(12, true, 1000, 220), (s) => s.Vout), tolerance: 0.01 },
-          { key: 'IL1k', label: 'Load current', unit: 'mA', expect: when(zAt(12, true, 1000, 220), (s) => s.IL * 1000), tolerance: 0.03 },
-          { key: 'IZ1k', label: 'Zener current', unit: 'mA', expect: when(zAt(12, true, 1000, 220), (s) => s.IZ * 1000), tolerance: 0.03 },
+          { key: 'IL1k', label: 'Load current (1 kΩ)', unit: 'mA', expect: when(zAt(12, true, 1000, 220), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'IZ1k', label: 'Zener current (1 kΩ)', unit: 'mA', expect: when(zAt(12, true, 1000, 220), (s) => s.IZ * 1000), tolerance: 0.03 },
         ],
         hint: 'Notice that $I_S$ barely changed: the Zener simply gave up the current the load now takes.',
       },
@@ -94,8 +94,8 @@
         apply: { RL: 180 },
         record: [
           { key: 'V180', label: 'Output with 180 Ω', unit: 'V', expect: when(zAt(12, true, 180, 220), (s) => s.Vout), tolerance: 0.01 },
-          { key: 'IL180', label: 'Load current', unit: 'mA', expect: when(zAt(12, true, 180, 220), (s) => s.IL * 1000), tolerance: 0.03 },
-          { key: 'IZ180', label: 'Zener current', unit: 'mA', expect: when(zAt(12, true, 180, 220), (s) => s.IZ * 1000), tolerance: 0.05 },
+          { key: 'IL180', label: 'Load current (180 Ω)', unit: 'mA', expect: when(zAt(12, true, 180, 220), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'IZ180', label: 'Zener current (180 Ω)', unit: 'mA', expect: when(zAt(12, true, 180, 220), (s) => s.IZ * 1000), tolerance: 0.05 },
         ],
       },
       {
@@ -105,7 +105,7 @@
         apply: { RL: 150 },
         record: [
           { key: 'V150', label: 'Output with 150 Ω', unit: 'V', expect: when(zAt(12, true, 150, 220), (s) => s.Vout), tolerance: 0.01 },
-          { key: 'IL150', label: 'Load current', unit: 'mA', expect: when(zAt(12, true, 150, 220), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'IL150', label: 'Load current (150 Ω)', unit: 'mA', expect: when(zAt(12, true, 150, 220), (s) => s.IL * 1000), tolerance: 0.03 },
         ],
         question: { type: 'mcq', q: 'Why did the output fall noticeably this time?', choices: [
           'The Zener current dropped below its knee current, so the Zener stopped regulating',
@@ -117,7 +117,7 @@
       {
         title: 'Plot the load test',
         md: 'Your three loaded readings show the output staying flat and then falling away once the Zener runs out of current.',
-        plot: { x: ['IL1k', 'IL180', 'IL150'], y: ['VFL', 'V180', 'V150'], xLabel: 'load current (mA)', yLabel: 'V_out (V)' },
+        plot: { x: ['IL1k', 'IL180', 'IL150'], y: ['VFL', 'V180', 'V150'], xLabel: 'load current (mA)', yLabel: 'V_out (V)', fit: false },
         question: { type: 'numeric', q: 'Estimate the maximum load current for this regulator at 12 V in: $I_{L(max)} \\approx I_S - I_{ZK}$ with $I_S$ ≈ 31 mA and $I_{ZK}$ ≈ 1 mA.', answer: 30, unit: 'mA', tolerance: 0.05, explain: 'About 30 mA. Any more and the Zener falls out of breakdown. To deliver more, use a smaller $R_S$ — but then check the Zener power with no load.' },
       },
       {
@@ -125,7 +125,7 @@
         md: 'Now the opposite extreme. Switch the load **off**, set $R_S$ to **100 Ω** and turn the supply up to **20 V**.',
         check: (s) => near(s.Vin, 20, 0.005) && !s.load && near(s.RS, 100) && near(s.Vz, 5.1),
         apply: { load: false, RS: 100, Vin: 20 },
-        record: [{ key: 'PZhot', label: 'Zener power', unit: 'mW', expect: when((s) => near(s.Vin, 20, 0.005) && !s.load && near(s.RS, 100), (s) => s.PZ * 1000), tolerance: 0.03 }],
+        record: [{ key: 'PZhot', label: 'Zener power (20 V in, $R_S$ = 100 Ω, no load)', unit: 'mW', expect: when((s) => near(s.Vin, 20, 0.005) && !s.load && near(s.RS, 100), (s) => s.PZ * 1000), tolerance: 0.03 }],
         question: { type: 'tf', q: 'This Zener (rated 0.5 W) is safe in this condition.', answer: false, explain: 'With no load, the whole $I_S = (20 - 5.9)/100 ≈ 140$ mA flows in the Zener, dissipating over 0.8 W — well beyond its 0.5 W rating. A design must survive maximum input with no load.' },
       },
     ],
@@ -178,8 +178,8 @@
         check: sw('led', 10000, 150, 'high'),
         apply: { input: 'high', RB: 10000, beta: 150, load: 'led', logic: 5 },
         record: [
-          { key: 'IB10k', label: 'Base current $I_B$', unit: 'mA', expect: when(sw('led', 10000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
-          { key: 'IC10k', label: 'Collector current $I_C$', unit: 'mA', expect: when(sw('led', 10000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
+          { key: 'IB10k', label: 'Base current $I_B$ (10 kΩ)', unit: 'mA', expect: when(sw('led', 10000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
+          { key: 'IC10k', label: 'Collector current $I_C$ (10 kΩ)', unit: 'mA', expect: when(sw('led', 10000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
           { key: 'VCEsat', label: '$V_{CE(sat)}$', unit: 'V', expect: when(sw('led', 10000, 150, 'high'), (s) => s.VCE), tolerance: 0.05 },
         ],
       },
@@ -200,9 +200,9 @@
         check: sw('led', 47000, 150, 'high'),
         apply: { RB: 47000 },
         record: [
-          { key: 'IB47k', label: 'Base current', unit: 'mA', expect: when(sw('led', 47000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
-          { key: 'IC47k', label: 'Collector current', unit: 'mA', expect: when(sw('led', 47000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
-          { key: 'VCE47k', label: '$V_{CE}$', unit: 'V', expect: when(sw('led', 47000, 150, 'high'), (s) => s.VCE), tolerance: 0.03 },
+          { key: 'IB47k', label: 'Base current (47 kΩ)', unit: 'mA', expect: when(sw('led', 47000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
+          { key: 'IC47k', label: 'Collector current (47 kΩ)', unit: 'mA', expect: when(sw('led', 47000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
+          { key: 'VCE47k', label: '$V_{CE}$ (47 kΩ)', unit: 'V', expect: when(sw('led', 47000, 150, 'high'), (s) => s.VCE), tolerance: 0.03 },
         ],
       },
       {
@@ -211,9 +211,9 @@
         check: sw('led', 100000, 150, 'high'),
         apply: { RB: 100000 },
         record: [
-          { key: 'IB100k', label: 'Base current', unit: 'mA', expect: when(sw('led', 100000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
-          { key: 'IC100k', label: 'Collector current', unit: 'mA', expect: when(sw('led', 100000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
-          { key: 'PD100k', label: 'Power in the transistor', unit: 'mW', expect: when(sw('led', 100000, 150, 'high'), (s) => s.PD * 1000), tolerance: 0.04 },
+          { key: 'IB100k', label: 'Base current (100 kΩ)', unit: 'mA', expect: when(sw('led', 100000, 150, 'high'), (s) => s.IB * 1000), tolerance: 0.03 },
+          { key: 'IC100k', label: 'Collector current (100 kΩ)', unit: 'mA', expect: when(sw('led', 100000, 150, 'high'), (s) => s.IC * 1000), tolerance: 0.03 },
+          { key: 'PD100k', label: 'Power in the transistor (100 kΩ)', unit: 'mW', expect: when(sw('led', 100000, 150, 'high'), (s) => s.PD * 1000), tolerance: 0.04 },
         ],
         question: { type: 'multi', q: 'With 100 kΩ, which of these are true? (Select all.)', choices: [
           'The transistor is in the active region',
@@ -224,8 +224,8 @@
       },
       {
         title: 'Plot collector current against base current',
-        md: 'Your three readings trace the transfer from active region to saturation.',
-        plot: { x: ['IB100k', 'IB47k', 'IB10k'], y: ['IC100k', 'IC47k', 'IC10k'], xLabel: 'I_B (mA)', yLabel: 'I_C (mA)' },
+        md: 'Your three readings trace the transfer from active region to saturation. Picture a straight line from the origin through the first two points: that is $I_C = \\beta I_B$.',
+        plot: { x: ['IB100k', 'IB47k', 'IB10k'], y: ['IC100k', 'IC47k', 'IC10k'], xLabel: 'I_B (mA)', yLabel: 'I_C (mA)', fit: false },
         question: { type: 'mcq', q: 'Why does the last point not lie on the straight line through the first two?', choices: [
           'In saturation $I_C$ is limited by the load, not by $\\beta I_B$',
           'The transistor’s β fell to zero',
@@ -247,8 +247,8 @@
         check: (s) => sw('relay', 4700, 150, 'high')(s) && s.flyback,
         apply: { load: 'relay', beta: 150, RB: 4700, flyback: true, input: 'high' },
         record: [
-          { key: 'ICrelay', label: 'Coil current', unit: 'mA', expect: when((s) => sw('relay', 4700, 150, 'high')(s), (s) => s.IC * 1000), tolerance: 0.03 },
-          { key: 'VCErelay', label: '$V_{CE}$', unit: 'V', expect: when((s) => sw('relay', 4700, 150, 'high')(s), (s) => s.VCE), tolerance: 0.06 },
+          { key: 'ICrelay', label: 'Relay coil current', unit: 'mA', expect: when((s) => sw('relay', 4700, 150, 'high')(s), (s) => s.IC * 1000), tolerance: 0.03 },
+          { key: 'VCErelay', label: '$V_{CE}$ driving the relay', unit: 'V', expect: when((s) => sw('relay', 4700, 150, 'high')(s), (s) => s.VCE), tolerance: 0.06 },
         ],
         hint: 'The relay needs about 50 mA, so it needs more base current than the LED did: that is why $R_B$ is smaller.',
       },
@@ -272,7 +272,7 @@
   });
 
   /* ============================================================ Rectifier filter */
-  const rf = (mode, C, RL) => (s) => s.mode === mode && s.filter === true && near(s.C, C) && near(s.RL, RL) && near(s.Vin, 12, 0.005) && near(s.f, 50);
+  const rf = (mode, C, RL) => (s) => s.mode === mode && s.filter === true && near(s.C, C) && near(s.RL, RL) && near(s.Vin, 12, 0.005) && near(s.f, 60);
   EL.lab({
     id: 'rectifier-filter-lab',
     subcategory: SUB,
@@ -281,41 +281,41 @@
     level: 'intermediate',
     minutes: 25,
     intro:
-      'A rectifier with a reservoir capacitor gives DC with a small sawtooth **ripple** on top. In this lab you measure the ripple for several capacitor sizes and load currents and compare it with the estimate $V_{r(pp)} \\approx I_L/(f_r C)$, where $f_r$ is the ripple frequency: 100 Hz for a full-wave rectifier on 50 Hz mains, 50 Hz for half-wave.',
+      'A rectifier with a reservoir capacitor gives DC with a small sawtooth **ripple** on top. In this lab you measure the ripple for several capacitor sizes and load currents and compare it with the estimate $V_{r(pp)} \\approx I_L/(f_r C)$, where $f_r$ is the ripple frequency: 120 Hz for a full-wave rectifier on the 60 Hz AC line, 60 Hz for half-wave.',
     objectives: [
       'Measure the DC output and the peak-to-peak ripple of a bridge rectifier with a capacitor filter',
       'Show that the ripple is inversely proportional to the capacitance and proportional to the load current',
       'Compare full-wave and half-wave ripple and explain the factor of two',
       'Judge how good the estimate $I_L/(f_r C)$ is',
     ],
-    equipment: ['12 V (peak) 50 Hz transformer secondary', 'Bridge rectifier and a single diode', 'Reservoir capacitors 470 µF, 1000 µF, 2200 µF', 'Load resistors 470 Ω and 220 Ω', 'Oscilloscope and DC voltmeter'],
-    sim: { id: 'rectifier-scope', params: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 50 } },
+    equipment: ['12 V (peak) 60 Hz transformer secondary', 'Bridge rectifier and a single diode', 'Reservoir capacitors 470 µF, 1000 µF, 2200 µF', 'Load resistors 470 Ω and 220 Ω', 'Oscilloscope and DC voltmeter'],
+    sim: { id: 'rectifier-scope', params: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 60 } },
     steps: [
       {
         title: 'Set up a filtered bridge',
-        md: 'Select the **bridge** rectifier, turn the **filter capacitor on**, and set **C = 470 µF**, **$R_L$ = 470 Ω**, **12 V** peak and **50 Hz**.',
+        md: 'Select the **bridge** rectifier, turn the **filter capacitor on**, and set **C = 470 µF**, **$R_L$ = 470 Ω**, **12 V** peak and **60 Hz**.',
         check: rf('bridge', 470e-6, 470),
-        apply: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 50 },
+        apply: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 60 },
         hint: 'Use the rectifier selector, the filter toggle and the C, R_L, voltage and frequency controls.',
       },
       {
         title: 'First readings',
         md: 'Read the DC output, the ripple (peak-to-peak) and the load current.',
         check: rf('bridge', 470e-6, 470),
-        apply: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 50 },
+        apply: { mode: 'bridge', filter: true, C: 470e-6, RL: 470, Vs: 12, f: 60 },
         record: [
-          { key: 'Vdc470', label: 'DC output voltage', unit: 'V', expect: when(rf('bridge', 470e-6, 470), (s) => s.Vdc), tolerance: 0.02 },
-          { key: 'IL470', label: 'Load current $I_L$', unit: 'mA', expect: when(rf('bridge', 470e-6, 470), (s) => s.IL * 1000), tolerance: 0.03 },
-          { key: 'C470', label: 'Capacitance', unit: 'µF', expect: when(rf('bridge', 470e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
-          { key: 'r470', label: 'Ripple (peak-to-peak)', unit: 'V', expect: when(rf('bridge', 470e-6, 470), (s) => s.ripple), tolerance: 0.06 },
+          { key: 'Vdc470', label: 'DC output voltage (470 µF)', unit: 'V', expect: when(rf('bridge', 470e-6, 470), (s) => s.Vdc), tolerance: 0.02 },
+          { key: 'IL470', label: 'Load current $I_L$ (470 µF, 470 Ω)', unit: 'mA', expect: when(rf('bridge', 470e-6, 470), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'C470', label: 'Capacitance (first)', unit: 'µF', expect: when(rf('bridge', 470e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
+          { key: 'r470', label: 'Ripple, peak-to-peak (470 µF)', unit: 'V', expect: when(rf('bridge', 470e-6, 470), (s) => s.ripple), tolerance: 0.06 },
         ],
       },
       {
         title: 'Compare with the estimate',
-        md: 'Full-wave on 50 Hz mains recharges the capacitor 100 times a second, so $f_r$ = 100 Hz. Between recharges the load drains the capacitor: $\\Delta V \\approx I_L \\Delta t / C$.',
-        record: [{ key: 'pred470', label: 'Estimate $I_L/(100\\text{ Hz} \\times C)$ using your $I_L$', unit: 'V', expect: (s, d) => d.IL470 / 1000 / (100 * 470e-6), tolerance: 0.05 }],
+        md: 'Full-wave rectification of the 60 Hz line recharges the capacitor 120 times a second, so $f_r$ = 120 Hz and the recharges are 8.33 ms apart. Between recharges the load drains the capacitor: $\\Delta V \\approx I_L \\Delta t / C$.',
+        record: [{ key: 'pred470', label: 'Estimate $I_L/(120\\text{ Hz} \\times C)$ using your $I_L$', unit: 'V', expect: (s, d) => d.IL470 / 1000 / (120 * 470e-6), tolerance: 0.05 }],
         question: { type: 'mcq', q: 'The measured ripple is about 15 % smaller than the estimate. Why?', choices: [
-          'The estimate assumes the capacitor discharges for the whole 10 ms, but it actually starts recharging a little earlier',
+          'The estimate assumes the capacitor discharges for the whole 8.33 ms, but it actually starts recharging a little earlier',
           'The estimate ignores the diodes, which add ripple',
           'The oscilloscope reads too low',
           'The capacitor is larger than marked',
@@ -327,8 +327,8 @@
         check: rf('bridge', 1000e-6, 470),
         apply: { C: 1000e-6 },
         record: [
-          { key: 'C1000', label: 'Capacitance', unit: 'µF', expect: when(rf('bridge', 1000e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
-          { key: 'r1000', label: 'Ripple (peak-to-peak)', unit: 'V', expect: when(rf('bridge', 1000e-6, 470), (s) => s.ripple), tolerance: 0.06 },
+          { key: 'C1000', label: 'Capacitance (second)', unit: 'µF', expect: when(rf('bridge', 1000e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
+          { key: 'r1000', label: 'Ripple, peak-to-peak (1000 µF)', unit: 'V', expect: when(rf('bridge', 1000e-6, 470), (s) => s.ripple), tolerance: 0.06 },
         ],
       },
       {
@@ -337,14 +337,14 @@
         check: rf('bridge', 2200e-6, 470),
         apply: { C: 2200e-6 },
         record: [
-          { key: 'C2200', label: 'Capacitance', unit: 'µF', expect: when(rf('bridge', 2200e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
-          { key: 'r2200', label: 'Ripple (peak-to-peak)', unit: 'V', expect: when(rf('bridge', 2200e-6, 470), (s) => s.ripple), tolerance: 0.06 },
+          { key: 'C2200', label: 'Capacitance (third)', unit: 'µF', expect: when(rf('bridge', 2200e-6, 470), (s) => s.C * 1e6), tolerance: 0.01 },
+          { key: 'r2200', label: 'Ripple, peak-to-peak (2200 µF)', unit: 'V', expect: when(rf('bridge', 2200e-6, 470), (s) => s.ripple), tolerance: 0.06 },
         ],
       },
       {
         title: 'Plot ripple against capacitance',
-        md: 'Your three points show how the ripple falls as C grows.',
-        plot: { x: ['C470', 'C1000', 'C2200'], y: ['r470', 'r1000', 'r2200'], xLabel: 'C (µF)', yLabel: 'ripple (V p-p)' },
+        md: 'Your three points show how the ripple falls as C grows — not along a straight line, but so that ripple × C stays nearly constant.',
+        plot: { x: ['C470', 'C1000', 'C2200'], y: ['r470', 'r1000', 'r2200'], xLabel: 'C (µF)', yLabel: 'ripple (V p-p)', fit: false },
         question: { type: 'mcq', q: 'Roughly what C would halve the ripple you measured with 2200 µF?', choices: ['About 4700 µF', 'About 3300 µF', 'About 1000 µF', 'About 22,000 µF'], answer: 0, explain: 'Ripple is inversely proportional to C, so halving it needs twice the capacitance: about 4400 µF, i.e. a standard 4700 µF part.' },
       },
       {
@@ -353,8 +353,8 @@
         check: rf('bridge', 1000e-6, 220),
         apply: { C: 1000e-6, RL: 220 },
         record: [
-          { key: 'IL220', label: 'Load current', unit: 'mA', expect: when(rf('bridge', 1000e-6, 220), (s) => s.IL * 1000), tolerance: 0.03 },
-          { key: 'r220', label: 'Ripple (peak-to-peak)', unit: 'V', expect: when(rf('bridge', 1000e-6, 220), (s) => s.ripple), tolerance: 0.06 },
+          { key: 'IL220', label: 'Load current (220 Ω)', unit: 'mA', expect: when(rf('bridge', 1000e-6, 220), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'r220', label: 'Ripple, peak-to-peak (220 Ω, 1000 µF)', unit: 'V', expect: when(rf('bridge', 1000e-6, 220), (s) => s.ripple), tolerance: 0.06 },
         ],
         question: { type: 'tf', q: 'Doubling the load current roughly doubles the ripple.', answer: true, explain: 'The capacitor loses charge $I_L \\Delta t$ between recharges, so the voltage dip is proportional to $I_L$. Compare your 1000 µF readings at 470 Ω and 220 Ω.' },
       },
@@ -364,23 +364,23 @@
         check: rf('half', 1000e-6, 470),
         apply: { mode: 'half', RL: 470, C: 1000e-6 },
         record: [
-          { key: 'ILhalf', label: 'Load current', unit: 'mA', expect: when(rf('half', 1000e-6, 470), (s) => s.IL * 1000), tolerance: 0.03 },
-          { key: 'rhalf', label: 'Ripple (peak-to-peak)', unit: 'V', expect: when(rf('half', 1000e-6, 470), (s) => s.ripple), tolerance: 0.06 },
+          { key: 'ILhalf', label: 'Load current (half-wave)', unit: 'mA', expect: when(rf('half', 1000e-6, 470), (s) => s.IL * 1000), tolerance: 0.03 },
+          { key: 'rhalf', label: 'Ripple, peak-to-peak (half-wave)', unit: 'V', expect: when(rf('half', 1000e-6, 470), (s) => s.ripple), tolerance: 0.06 },
         ],
       },
       {
         title: 'Why twice the ripple?',
         md: 'Compare the half-wave ripple with your full-wave reading for the same C and load.',
-        record: [{ key: 'predHalf', label: 'Estimate $I_L/(50\\text{ Hz} \\times C)$ using your half-wave $I_L$', unit: 'V', expect: (s, d) => d.ILhalf / 1000 / (50 * 1000e-6), tolerance: 0.05 }],
+        record: [{ key: 'predHalf', label: 'Estimate $I_L/(60\\text{ Hz} \\times C)$ using your half-wave $I_L$', unit: 'V', expect: (s, d) => d.ILhalf / 1000 / (60 * 1000e-6), tolerance: 0.05 }],
         question: { type: 'mcq', q: 'Why is the half-wave ripple about twice the full-wave ripple?', choices: [
-          'The capacitor is recharged only once per cycle (50 Hz), so it discharges for twice as long',
+          'The capacitor is recharged only once per cycle (60 Hz), so it discharges for twice as long',
           'The half-wave rectifier has a higher peak voltage',
           'Half-wave rectifiers use smaller capacitors',
           'The load current is twice as large',
-        ], answer: 0, explain: 'With one pulse per cycle the gap between recharges is 20 ms instead of 10 ms, so the capacitor loses about twice as much voltage: $f_r$ = 50 Hz instead of 100 Hz in $I_L/(f_r C)$.' },
+        ], answer: 0, explain: 'With one pulse per cycle the gap between recharges is 16.7 ms instead of 8.33 ms, so the capacitor loses about twice as much voltage: $f_r$ = 60 Hz instead of 120 Hz in $I_L/(f_r C)$.' },
       },
     ],
     conclusion:
-      'The ripple of a capacitor-input filter follows $V_{r(pp)} \\approx I_L/(f_r C)$: inversely proportional to the capacitance, proportional to the load current, and twice as large for half-wave (50 Hz) as for full-wave (100 Hz) rectification. The formula slightly overestimates, which is the safe direction for a designer. A Zener or an IC regulator after the filter then removes most of what is left.',
+      'The ripple of a capacitor-input filter follows $V_{r(pp)} \\approx I_L/(f_r C)$: inversely proportional to the capacitance, proportional to the load current, and twice as large for half-wave (60 Hz) as for full-wave (120 Hz) rectification. The formula slightly overestimates, which is the safe direction for a designer. A Zener or an IC regulator after the filter then removes most of what is left.',
   });
 })();

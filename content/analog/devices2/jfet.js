@@ -177,7 +177,7 @@
       { type: 'example', title: 'Self-bias Q-point by algebra', problem: 'A JFET with $I_{DSS}$ = 10 mA and $V_{GS(off)}$ = −4 V is self-biased with $R_S$ = 470 Ω, $R_D$ = 1.5 kΩ and $V_{DD}$ = 15 V. Find $I_D$, $V_{GS}$ and $V_{DS}$.', steps: [
         'Substitute $V_{GS} = -I_D R_S$ into the square law: $I_D = 10\\text{ mA} \\left(1 - \\frac{470\\, I_D}{4}\\right)^2$.',
         'Working in mA (so $R_S$ = 0.47 kΩ): $x = 10(1 - 0.1175x)^2$, which expands to $0.138x^2 - 3.35x + 10 = 0$.',
-        'The quadratic formula gives $x$ = 3.49 or 20.8 mA. The second is impossible (it is more than $I_{DSS}$ and would put $V_{GS}$ beyond cutoff), so **$I_D$ = 3.49 mA**.',
+        'The quadratic formula gives $x$ = 3.49 or 20.8 mA. The second is impossible: it would make $V_{GS} = -20.8\\text{ mA} \\times 470\\ \\Omega = -9.8$ V, far beyond $V_{GS(off)}$ = −4 V, where the JFET is cut off and carries no current at all (it is also more than $I_{DSS}$). Always keep the root that leaves $V_{GS}$ between $V_{GS(off)}$ and 0, which is the smaller one: **$I_D$ = 3.49 mA**.',
         '$V_{GS} = -3.49\\text{ mA} \\times 470\\ \\Omega$ = **−1.64 V**.',
         '$V_{DS} = 15 - 3.49\\text{ mA} \\times (1.5\\text{ kΩ} + 0.47\\text{ kΩ}) = 15 - 6.9$ = **8.1 V** — well above pinch-off ($-1.64 + 4 = 2.4$ V), so the JFET is in the constant-current region.',
       ], answer: '$I_D$ ≈ 3.5 mA, $V_{GS}$ ≈ −1.64 V, $V_{DS}$ ≈ 8.1 V. Try it in the sim: Self-bias mode, $R_S$ = 470 Ω.' },
@@ -218,7 +218,7 @@
         'Raising $V_{DS}$ pinches the channel off at the drain end at $V_{DS} = V_{GS} - V_{GS(off)}$; beyond that the current is nearly constant.',
         'In the constant-current region $I_D = I_{DSS}(1 - V_{GS}/V_{GS(off)})^2$.',
         'Self-bias ($V_{GS} = -I_D R_S$) and voltage-divider bias ($V_{GS} = V_G - I_D R_S$) give stable Q-points despite the large spread in $I_{DSS}$ and $V_{GS(off)}$. The Q-point is where the bias line crosses the transfer curve.',
-        'Below pinch-off a JFET is a voltage-controlled resistor; between the extremes it is an analog switch.',
+        'Below pinch-off a JFET is a voltage-controlled resistor; switched between the two extremes ($V_{GS}$ = 0 and beyond $V_{GS(off)}$) it is an analog switch.',
       ] },
     ],
     quiz: [

@@ -169,7 +169,7 @@
         '$$R_2 \\le \\frac{\\beta_{min} R_E}{10}$$\n\n' +
         'If it is not, use the exact method: replace the divider with its Thevenin equivalent, $V_{TH} = V_{CC} R_2/(R_1 + R_2)$ and $R_{TH} = R_1 \\parallel R_2$, and solve the base loop: $I_B = (V_{TH} - V_{BE})/(R_{TH} + (\\beta + 1) R_E)$. See the [[stiff voltage divider]] entry and the [[loading effect]].' },
       { type: 'example', title: 'Analyze a divider-biased stage', problem: '$V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ = 3.3 kΩ, $R_E$ = 1 kΩ, β = 150 (minimum 100). Find $V_B$, $V_E$, $I_C$, $V_C$ and $V_{CE}$.', steps: [
-        'Stiffness check: $\\beta_{min} R_E / 10 = 100 \\times 1\\text{ kΩ}/10 = 10$ kΩ, and $R_2$ = 10 kΩ — just stiff enough, so the approximation will be within a few percent.',
+        'Stiffness check: $\\beta_{min} R_E / 10 = 100 \\times 1\\text{ kΩ}/10 = 10$ kΩ, and $R_2$ = 10 kΩ — just stiff enough, so the approximation will be good to within about 10 %.',
         '$V_B = 12 \\times 10/(47 + 10) = 2.11$ V, and $V_E = 2.11 - 0.7 = 1.41$ V.',
         '$I_C \\approx I_E = 1.41\\text{ V} / 1\\text{ kΩ} = 1.41$ mA.',
         '$V_C = 12 - 1.41\\text{ mA} \\times 3.3\\text{ kΩ} = 7.35$ V, and $V_{CE} = V_C - V_E = 7.35 - 1.41 = 5.9$ V.',
@@ -264,7 +264,7 @@
         ['Emitter bias', 'Needs a negative supply; very stable'],
         ['Collector-feedback bias', '$R_B$ from the collector; can never saturate'],
       ], explain: 'Only base bias lacks any form of feedback, so its collector current follows β directly. The others use an emitter resistor or collector feedback to stabilize $I_C$.' },
-      { type: 'numeric', q: 'An NPN switch must carry $I_{C(sat)}$ = 80 mA. The minimum β is 50 and the base is driven from 3.3 V. For an overdrive factor of 2, what base resistor is needed (before rounding)?', answer: 812, unit: 'Ω', tolerance: 0.03, calc: [{ expr: '80e-3/50', label: '$I_{B(min)}$' }, { expr: '2*Ans', label: '$I_B$ (overdrive 2)' }, { expr: '(3.3-0.7)/Ans', label: '$R_B$' }], explain: '$I_{B(min)} = 80\\text{ mA}/50 = 1.6$ mA; with an overdrive of 2, $I_B$ = 3.2 mA. $R_B = (3.3 - 0.7)/3.2\\text{ mA} = 812\\ \\Omega$, so choose 750 Ω (the next lower E12 value) for a little extra margin. Note that 3.2 mA is more than some logic pins can supply.' },
+      { type: 'numeric', q: 'An NPN switch must carry $I_{C(sat)}$ = 80 mA. The minimum β is 50 and the base is driven from 3.3 V. For an overdrive factor of 2, what base resistor is needed (before rounding)?', answer: 812, unit: 'Ω', tolerance: 0.03, calc: [{ expr: '80e-3/50', label: '$I_{B(min)}$' }, { expr: '2*Ans', label: '$I_B$ (overdrive 2)' }, { expr: '(3.3-0.7)/Ans', label: '$R_B$' }], explain: '$I_{B(min)} = 80\\text{ mA}/50 = 1.6$ mA; with an overdrive of 2, $I_B$ = 3.2 mA. $R_B = (3.3 - 0.7)/3.2\\text{ mA} = 812\\ \\Omega$, so choose 680 Ω (the next lower E12 value; 750 Ω if you stock E24) for a little extra margin. Note that 3.2 mA is more than some logic pins can supply.' },
       { type: 'order', q: 'Put the steps for designing a saturated transistor switch in order.', items: [
         'Work out $I_{C(sat)}$ from the supply and the load',
         'Divide by the minimum β to get $I_{B(min)}$',

@@ -113,7 +113,7 @@
     let b = '';
     const yT = 40, yB = 226;
     b += S.ac(xs, 133, narrow ? 15 : 17) + S.W([[xs, 116], [xs, yT], [xc, yT]]) + S.W([[xs, 150], [xs, yB], [xsn, yB]]);
-    b += S.t(xs + 24, 182, 'mains', { size: 11.5, anchor: 'start', color: 'var(--c-bad)' });
+    b += S.t(xs + 24, 182, 'AC line', { size: 11.5, anchor: 'start', color: 'var(--c-bad)' });
     // choke: bumps
     let d = 'M' + xc + ' ' + yT;
     for (let k = 0; k < 4; k++) d += ' a7 7 0 0 1 14 0';
@@ -305,6 +305,7 @@
       { type: 'text', q: 'What is the general name for the four-layer PNPN family of latching switches that includes SCRs and triacs?', answer: ['thyristor', 'thyristors'], explain: '**Thyristor** is the family name. SCRs, triacs, diacs (and others such as GTOs) are all thyristors.' },
       { type: 'gen', exercise: 'scr-average-voltage' },
       { type: 'multi', q: 'Which of these thyristor-family devices can be switched *off* by a signal on a gate? (Select all.)', choices: ['A silicon-controlled switch (SCS), at small currents', 'A gate turn-off thyristor (GTO)', 'An ordinary SCR', 'A triac', 'A Shockley diode'], answer: [0, 1], explain: 'An SCS has a second gate that can turn it off while the current is small, and a GTO is turned off by drawing a large negative current from its gate. An SCR or triac, once latched, ignores its gate until the current falls below the holding current, and a Shockley diode has no gate at all.' },
+      { type: 'numeric', q: 'A triac dimmer on the 120 V RMS line fires at α = 90°. What RMS voltage does the lamp get?', answer: 84.9, unit: 'V', tolerance: 0.02, calc: [{ expr: '1-90/180+sin(2*90)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '120*sqrt(Ans)', label: '$V_{rms(load)}$' }], hint: 'Half of each half-cycle is passed, so the power is halved — but voltage goes with the square root of power.', explain: 'At 90° the power fraction is $1 - 0.5 + 0 = 0.5$. RMS voltage follows the square root: $120\\sqrt{0.5}$ = 84.9 V, not 60 V. Half the power needs 71 % of the voltage, which is why a dimmer set to the middle still leaves an incandescent lamp fairly bright.' },
     ],
   });
 })();

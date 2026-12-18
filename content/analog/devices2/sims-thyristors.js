@@ -249,7 +249,7 @@
           g.moveTo(x + 6, y0 + 2); g.lineTo(x, y0 + 2); g.lineTo(x, y1 - 2); g.lineTo(x + 6, y1 - 2);
           g.stroke();
           g.restore();
-          D.label(g, label, x - 4, ly, { align: 'right', size: 10, bold: true, color: col });
+          D.label(g, label, x - 4, ly, { align: 'right', size: 10, bold: true, color: T.dark ? col : SK.mix(col, '#000000', 0.4) });
         };
         br(sx - 8, sy, sy + 3 * lh, 'Q1', sy + 0.5 * lh, T.trace1);
         br(sx - 20, sy + lh, sy + 4 * lh, 'Q2', sy + 3.5 * lh, T.trace2);
@@ -265,8 +265,9 @@
         const c2 = hot(1) ? T.trace2 : T.wire;
         const P1 = bjt(g, q1[0], q1[1], s, T, { pnp: true, mirror: true, color: c1 });
         const P2 = bjt(g, q2[0], q2[1], s, T, { color: c2 });
-        D.label(g, 'Q1 (PNP)', q1[0] - s - 6, q1[1] - s - 2, { align: 'right', size: 10, bold: true, color: T.trace1 });
-        D.label(g, 'Q2 (NPN)', q2[0] + s + 6, q2[1] + s + 2, { size: 10, bold: true, color: T.trace2 });
+        // the scope yellow and cyan are too pale for text on a light page: darken the labels there
+        D.label(g, 'Q1 (PNP)', q1[0] - s - 6, q1[1] - s - 2, { align: 'right', size: 10, bold: true, color: T.dark ? T.trace1 : SK.mix(T.trace1, '#000000', 0.4) });
+        D.label(g, 'Q2 (NPN)', q2[0] + s + 6, q2[1] + s + 2, { size: 10, bold: true, color: T.dark ? T.trace2 : SK.mix(T.trace2, '#000000', 0.4) });
         const yA = sy - 14, yK = sy + sh + 14;
         // anode to Q1 emitter, Q2 emitter to cathode
         D.wire(g, [[P1.e[0], yA], [P1.e[0], P1.e[1]]], { color: c1 });
@@ -333,14 +334,19 @@
         const txt = { off: 'OFF — forward blocking', gated: 'ON only while gate current flows', latched: 'LATCHED ON' }[op.state];
         const col = { off: T.muted, gated: T.warn, latched: T.good }[op.state];
         badge(g, r.x, y, r.w, txt, col, T);
-        D.label(g, 'I_H = 6 mA  ·  I_L = 10 mA  ·  I_{GT} = 0.5 mA', r.x + 2, y + 40, { size: 10.5, mono: true, color: T.muted });
+        if (r.w >= 272) D.label(g, 'I_H = 6 mA  ·  I_L = 10 mA  ·  I_{GT} = 0.5 mA', r.x + 2, y + 40, { size: 10.5, mono: true, color: T.muted });
+        else {
+          // narrow panel (1024 px pages): two lines instead of running off the edge
+          D.label(g, 'I_H = 6 mA  ·  I_L = 10 mA', r.x + 2, y + 40, { size: 10.5, mono: true, color: T.muted });
+          D.label(g, 'I_{GT} = 0.5 mA', r.x + 2, y + 55, { size: 10.5, mono: true, color: T.muted });
+        }
       }
 
       function drawScope(T, r) {
         const span = 6;
         const imax = Math.max(0.02, SK.niceScale(((VAA - VT0) / (RL + RON)) * 1.1, 2).top);
         K.strip(g, r, [
-          { data: hist.map((h) => [h.t, h.ig]), color: T.trace3, label: 'I_G (0–3 mA)', max: 0.003 },
+          { data: hist.map((h) => [h.t, h.ig]), color: T.trace3, label: 'I_G (0–4 mA)', max: 0.004 },
           { data: hist.map((h) => [h.t, h.ia]), color: T.trace1, label: 'I_A (0–' + U.sig(imax * 1000, 3) + ' mA)', max: imax },
         ], tNow, span, T, { footer: '0.6 s/div' });
       }

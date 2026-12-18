@@ -11,7 +11,7 @@ EL.sim('load-line', {
   kind: 'interactive',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'Collector characteristic curves with the DC load line set by VCC and RC (+RE). Change the bias resistors or the transistor’s β and watch the Q-point slide along the load line — a lot with base bias, hardly at all with voltage-divider bias.',
+  description: 'Collector characteristic curves with the DC load line set by $V_{CC}$ and $R_C$ (plus $R_E$). Change the bias resistors or the transistor’s β and watch the Q-point slide along the load line — a lot with base bias, hardly at all with voltage-divider bias.',
   howto:
     '* The gray curves are the transistor’s collector characteristics, one for each base current. The straight **load line** joins $I_{C(sat)} = V_{CC}/(R_C + R_E)$ on the current axis to $V_{CE(off)} = V_{CC}$ on the voltage axis: every possible combination of $I_C$ and $V_{CE}$ for this collector circuit lies on it.\n' +
     '* The **Q-point** (orange) is where the load line crosses the curve for the actual base current. Choose its position with the bias resistors.\n' +
@@ -114,8 +114,10 @@ EL.sim('load-line', {
         D.wire(g, [[pins.e[0], re1], [pins.e[0], yB]]);
         SK.sideLabel(g, pins.e[0] + 4, (re0 + re1) / 2, 'R_E', U.ohm(RE), 1, T);
       } else D.wire(g, [[pins.e[0], pins.e[1]], [pins.e[0], yB]]);
-      D.wire(g, [[xl, yB], [pins.e[0], yB]]);
-      D.ground(g, (xl + pins.e[0]) / 2, yB + 10);
+      // ground rail: it runs left to the divider's R2; in base bias nothing is out there, so keep it short
+      const xg0 = mode === 'divider' ? xl : pins.e[0] - 44;
+      D.wire(g, [[xg0, yB], [pins.e[0], yB]]);
+      D.ground(g, (xg0 + pins.e[0]) / 2, yB + 10);
       // base network
       const bx = xl;
       if (mode === 'base') {
@@ -245,17 +247,17 @@ EL.sim('load-line', {
       noteKey = key;
       let md;
       if (q.region === 'cutoff') md = '**Cutoff.** The base voltage is below about 0.7 V, so no base current flows and the Q-point sits at the bottom end of the load line: $I_C = 0$, $V_{CE} = V_{CC}$.';
-      else if (q.region === 'saturation') md = '**Saturated.** The bias asks for more collector current than the collector circuit can pass, so the Q-point is jammed against the top end of the load line ($V_{CE}$ ≈ 0.1–0.2 V). Fine for a switch, useless for an amplifier: there is no room for the signal to swing.';
+      else if (q.region === 'saturation') md = '**Saturated.** The bias asks for more collector current than the collector circuit can pass, so the Q-point is jammed against the top end of the load line ($V_{CE}$ below about 0.2 V). Fine for a switch, useless for an amplifier: there is no room for the signal to swing.';
       else if (mode === 'base') md = '**Base bias.** $I_B = (V_{CC} - 0.7)/R_B$ is fixed, so $I_C = \\beta I_B$ depends directly on β. The shaded strip shows the Q-point for β/2 … 2β: ' + (big ? 'it covers **most of the load line** — a different transistor of the same type could end up saturated or nearly cut off.' : 'still a wide range.') + ' This is why base bias is not used for amplifiers.';
       else md = '**Voltage-divider bias.** The divider fixes the base voltage, $R_E$ then fixes the emitter current: $I_E \\approx (V_B - 0.7)/R_E$, almost independent of β. The strip for β/2 … 2β is **short** — the Q-point barely moves. That stability is why this is the standard bias circuit.';
       ctx.note(md);
     }
 
-    const roB = ctx.readout('IB', { color: 'var(--c-hole)' });
-    const roC = ctx.readout('IC', { color: 'var(--c-electron)' });
-    const roV = ctx.readout('VCE');
+    const roB = ctx.readout('$I_B$', { color: 'var(--c-hole)' });
+    const roC = ctx.readout('$I_C$', { color: 'var(--c-electron)' });
+    const roV = ctx.readout('$V_{CE}$');
     const roR = ctx.readout('Region');
-    const roS = ctx.readout('IC for β/2 … 2β', { color: 'var(--c-warn)' });
+    const roS = ctx.readout('$I_C$ for β/2 … 2β', { color: 'var(--c-warn)' });
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       const sp = (I) => (I < 1e-8 ? 0 : 12 + 24 * Math.log10(1 + I / 1e-6));
@@ -276,13 +278,13 @@ EL.sim('load-line', {
     const redo = () => { update(); showCtl(); loop.redraw(); };
     const segM = ctx.segmented({ label: 'Bias circuit', options: [['base', 'Base bias'], ['divider', 'Voltage divider']], value: mode, onChange: (v) => { mode = v; redo(); } });
     const slB = ctx.slider({ label: 'Current gain β', min: 50, max: 400, step: 5, value: beta, fmt: (v) => String(Math.round(v)), onInput: (v) => { beta = v; redo(); } });
-    const slV = ctx.slider({ label: 'Supply VCC', min: 6, max: 20, step: 0.5, value: VCC, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VCC = v; redo(); } });
+    const slV = ctx.slider({ label: 'Supply $V_{CC}$', min: 6, max: 20, step: 0.5, value: VCC, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VCC = v; redo(); } });
     const opt = (arr) => arr.map((v) => [v, U.ohm(v)]);
-    const selRC = ctx.select({ label: 'RC', options: opt([1000, 1500, 2200, 3300, 4700]), value: RC, onChange: (v) => { RC = Number(v); redo(); } });
-    const selRB = ctx.select({ label: 'RB', options: opt([220000, 330000, 470000, 680000, 820000, 1000000, 1500000, 2200000]), value: RB, onChange: (v) => { RB = Number(v); redo(); } });
-    const selR1 = ctx.select({ label: 'R1', options: opt([22000, 33000, 47000, 68000, 100000]), value: R1, onChange: (v) => { R1 = Number(v); redo(); } });
-    const selR2 = ctx.select({ label: 'R2', options: opt([4700, 6800, 10000, 15000, 22000]), value: R2, onChange: (v) => { R2 = Number(v); redo(); } });
-    const selRE = ctx.select({ label: 'RE', options: opt([470, 680, 1000, 1500, 2200]), value: RE, onChange: (v) => { RE = Number(v); redo(); } });
+    const selRC = ctx.select({ label: '$R_C$', options: opt([1000, 1500, 2200, 3300, 4700]), value: RC, onChange: (v) => { RC = Number(v); redo(); } });
+    const selRB = ctx.select({ label: '$R_B$', options: opt([220000, 330000, 470000, 680000, 820000, 1000000, 1500000, 2200000]), value: RB, onChange: (v) => { RB = Number(v); redo(); } });
+    const selR1 = ctx.select({ label: '$R_1$', options: opt([22000, 33000, 47000, 68000, 100000]), value: R1, onChange: (v) => { R1 = Number(v); redo(); } });
+    const selR2 = ctx.select({ label: '$R_2$', options: opt([4700, 6800, 10000, 15000, 22000]), value: R2, onChange: (v) => { R2 = Number(v); redo(); } });
+    const selRE = ctx.select({ label: '$R_E$', options: opt([470, 680, 1000, 1500, 2200]), value: RE, onChange: (v) => { RE = Number(v); redo(); } });
     const tgS = ctx.toggle({ label: 'Show β spread', value: spread, onChange: (v) => { spread = v; redo(); } });
     function showCtl() {
       selRB.style.display = mode === 'base' ? '' : 'none';
@@ -317,7 +319,7 @@ EL.sim('transistor-switch', {
   kind: 'bench',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'A logic output drives an NPN transistor through RB to switch an LED or a 12 V relay. Measure IB, IC and VCE, find the base resistor that saturates the transistor, and see why a relay needs a flyback diode.',
+  description: 'A logic output drives an NPN transistor through $R_B$ to switch an LED or a 12 V relay. Measure $I_B$, $I_C$ and $V_{CE}$, find the base resistor that saturates the transistor, and see why a relay needs a flyback diode.',
   howto:
     '* Set the input **HIGH**. Base current $I_B = (V_{in} - V_{BE})/R_B$ flows and the transistor turns on.\n' +
     '* For a good switch the transistor must be **saturated**: $V_{CE}$ only about 0.1–0.2 V, so almost all of the 12 V is across the load. That needs $I_B \\ge I_{C(sat)}/\\beta$ — and in practice 2 to 10 times more (**overdrive**), because β varies.\n' +
@@ -422,7 +424,7 @@ EL.sim('transistor-switch', {
       // collector voltage including the turn-off transient (drawn widened so it is visible)
       if (load === 'relay' && t - spike.t >= 0 && t - spike.t < 0.12) {
         const k = (t - spike.t) / 0.12;
-        return flyback ? VCC + 0.7 - (0.7 * k) : spike.v * Math.exp(-k * 6);
+        return flyback ? VCC + 0.7 - (0.7 * k) : VCC + (spike.v - VCC) * Math.exp(-k * 6); // the spike dies away to V_CC, not to 0
       }
       return null;
     };
@@ -503,6 +505,9 @@ EL.sim('transistor-switch', {
         const clen = Math.min(84, c1 - c0 - 8);
         D.inductor(g, cx, c0, cx, c1, { len: clen, turns: Math.max(4, Math.round(clen / 14)), core: true, ohms: RCOIL, v: op.IC * RCOIL, i: op.IC });
         D.wire(g, [[cx, c1], [cx, lBot]], { v: op.VCE });
+        // the coil and its diode share both end nodes: tell the meter what enters from the rail and leaves to the collector
+        D.meterPin(g, cx, lTop, { i: op.IC });
+        D.meterPin(g, cx, lBot, { i: -op.IC });
         SK.sideLabel(g, cx + 34, (c0 + c1) / 2 - 4, 'coil', '240 Ω', 1, T);
         if (flyback) {
           const dx = cx - 36;
@@ -517,7 +522,10 @@ EL.sim('transistor-switch', {
         // contacts
         const kx = cx + 70, ky = (c0 + c1) / 2 + 22;
         if (kx + 30 < r.x + r.w) {
-          D.switch(g, kx, ky, kx + 30, ky, { closed: relayOn, len: 28 });
+          // the relay's own contacts: a separate, unpowered pair of terminals
+          D.wire(g, [[kx - 7, ky], [kx, ky]]);
+          D.wire(g, [[kx + 30, ky], [kx + 37, ky]]);
+          D.switch(g, kx, ky, kx + 30, ky, { closed: relayOn, len: 28, i: 0 });
           D.label(g, relayOn ? 'contacts closed' : 'contacts open', kx + 15, ky + 16, { align: 'center', size: 10, color: relayOn ? T.good : T.muted });
           g.save();
           g.strokeStyle = T.muted;
@@ -592,11 +600,11 @@ EL.sim('transistor-switch', {
 
     function drawScope(T, r) {
       const span = 4;
-      const vmax = load === 'relay' && !flyback ? 40 : 15;
+      const vmax = load === 'relay' && !flyback ? 40 : 20; // 12 V sits clear of the channel label
       const data1 = hist.map((h) => [h.t, h.vin]);
       const data2 = hist.map((h) => [h.t, h.vce]);
       K.strip(g, r, [
-        { data: data1, color: T.trace1, label: 'V_{IN} (logic)', max: 6 },
+        { data: data1, color: T.trace1, label: 'V_{IN}  (0–8 V)', max: 8 },
         { data: data2, color: T.trace2, label: 'V_{CE}  (0–' + vmax + ' V)', max: vmax },
       ], tNow, span, T, { footer: '0.4 s/div' });
       if (load === 'relay' && tNow - spike.t < span && spike.v > 30) {
@@ -632,10 +640,10 @@ EL.sim('transistor-switch', {
       ctx.note(md);
     }
 
-    const roB = ctx.readout('IB', { color: 'var(--c-hole)' });
-    const roC = ctx.readout('IC', { color: 'var(--c-electron)' });
-    const roV = ctx.readout('VCE');
-    const roK = ctx.readout('Overdrive β·IB/IC', { color: 'var(--c-accent)' });
+    const roB = ctx.readout('$I_B$', { color: 'var(--c-hole)' });
+    const roC = ctx.readout('$I_C$', { color: 'var(--c-electron)' });
+    const roV = ctx.readout('$V_{CE}$');
+    const roK = ctx.readout('Overdrive $\\beta I_B/I_C$', { color: 'var(--c-accent)' });
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       tNow += dt;
@@ -679,7 +687,7 @@ EL.sim('transistor-switch', {
     };
     const segI = ctx.segmented({ label: 'Logic input', options: [['low', 'LOW'], ['high', 'HIGH'], ['pulse', 'Pulse']], value: input, onChange: setInput });
     const segL = ctx.segmented({ label: 'Logic level', options: [[5, '5 V'], [3.3, '3.3 V']], value: logic, onChange: (v) => { logic = Number(v); recompute(level); loop.redraw(); } });
-    const slR = ctx.slider({ label: 'Base resistor RB', min: 0, max: RBS.length - 1, step: 1, value: RBS.indexOf(RB), fmt: (i) => U.ohm(RBS[Math.round(i)]), onInput: (i) => { RB = RBS[Math.round(i)]; recompute(level); loop.redraw(); } });
+    const slR = ctx.slider({ label: 'Base resistor $R_B$', min: 0, max: RBS.length - 1, step: 1, value: RBS.indexOf(RB), fmt: (i) => U.ohm(RBS[Math.round(i)]), onInput: (i) => { RB = RBS[Math.round(i)]; recompute(level); loop.redraw(); } });
     const slB = ctx.slider({ label: 'This transistor’s β', min: 50, max: 300, step: 5, value: beta, fmt: (v) => String(Math.round(v)), onInput: (v) => { beta = v; recompute(level); loop.redraw(); } });
     const segLd = ctx.segmented({ label: 'Load', options: [['led', 'LED + 470 Ω'], ['relay', '12 V relay']], value: load, onChange: (v) => { load = v; recompute(level); loop.redraw(); } });
     const tgF = ctx.toggle({ label: 'Flyback diode (relay)', value: flyback, onChange: (v) => { flyback = v; recompute(level); loop.redraw(); } });

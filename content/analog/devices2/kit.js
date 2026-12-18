@@ -341,11 +341,11 @@
   /** LED materials: band gap (eV), wavelength (nm), forward voltage at 20 mA, ideality, series resistance. */
   K.LEDS = {
     si: { id: 'si', name: 'Silicon diode', mat: 'Si (indirect gap)', Eg: 1.12, nm: 1107, VF: 0.75, n: 1.6, rs: 1, light: false },
-    ir: { id: 'ir', name: 'Infrared', mat: 'GaAs', Eg: 1.42, nm: 870, VF: 1.3, n: 1.8, rs: 3, light: true },
-    red: { id: 'red', name: 'Red', mat: 'AlGaInP', Eg: 1.91, nm: 650, VF: 2.0, n: 2, rs: 6, light: true },
+    ir: { id: 'ir', name: 'Infrared', mat: 'GaAs', Eg: 1.42, nm: 873, VF: 1.3, n: 1.8, rs: 3, light: true },
+    red: { id: 'red', name: 'Red', mat: 'AlGaInP', Eg: 1.91, nm: 649, VF: 2.0, n: 2, rs: 6, light: true },
     amber: { id: 'amber', name: 'Amber', mat: 'AlGaInP', Eg: 2.1, nm: 590, VF: 2.1, n: 2, rs: 6, light: true },
-    green: { id: 'green', name: 'Green', mat: 'InGaN', Eg: 2.4, nm: 520, VF: 3.0, n: 2.6, rs: 10, light: true },
-    blue: { id: 'blue', name: 'Blue', mat: 'InGaN', Eg: 2.7, nm: 460, VF: 3.2, n: 2.6, rs: 10, light: true },
+    green: { id: 'green', name: 'Green', mat: 'InGaN', Eg: 2.4, nm: 517, VF: 3.0, n: 2.6, rs: 10, light: true },
+    blue: { id: 'blue', name: 'Blue', mat: 'InGaN', Eg: 2.7, nm: 459, VF: 3.2, n: 2.6, rs: 10, light: true },
   };
   /** Diode model (for EL.semiKit.solveSeries) that gives forward voltage VF at 20 mA. */
   K.ledModel = (m) => {

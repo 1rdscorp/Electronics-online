@@ -15,6 +15,10 @@
   const above = (v) => ALL.find((x) => x >= v * 0.9999) || ALL[ALL.length - 1];
   const r3 = (v) => Number(v.toPrecision(3));
   const deg = (a) => (a * Math.PI) / 180;
+  /** A value to 3 s.f. with a true minus sign; rounding dust such as cos 90° = 6e-17 is shown as 0. */
+  const sg = (v) => { const r = Math.abs(v) < 1e-9 ? 0 : r3(v); return r < 0 ? '−' + -r : String(r); };
+  /** " + 0.138" or " − 0.138": a signed term inside a sum. */
+  const term = (v) => { const r = Math.abs(v) < 1e-9 ? 0 : r3(v); return r < 0 ? ' - ' + -r : ' + ' + r; };
   const VBE = 0.7;
   // calculator keys: numbers in engineering form (4.7e3, 20e-3; plain from 1 to 999)
   const X = EL.calc.expr;
@@ -47,7 +51,7 @@
       const pick = below(R);
       return {
         type: 'numeric',
-        q: 'A ' + Vz + ' V Zener regulator is fed from a ' + Vnom + ' V supply' + (drop ? ' that can sag by ' + drop + ' %' : '') + '. The load draws up to ' + fmt(IL, 'A') + ' and the Zener needs at least ' + fmt(IZ, 'A') + ' to stay in regulation. What is the largest series resistance $R_S$ that still works? (Give the calculated value, before rounding.)',
+        q: 'A ' + Vz + ' V Zener regulator is fed from ' + (Vnom === 18 ? 'an ' : 'a ') + Vnom + ' V supply' + (drop ? ' that can sag by ' + drop + ' %' : '') + '. The load draws up to ' + fmt(IL, 'A') + ' and the Zener needs at least ' + fmt(IZ, 'A') + ' to stay in regulation. What is the largest series resistance $R_S$ that still works? (Give the calculated value, before rounding.)',
         answer: R, unit: 'Ω', tolerance: 0.02,
         calc: drop
           ? [{ expr: X`${Vnom}*${1 - drop / 100}`, label: '$V_{in(min)}$' }, { expr: X`(Ans-${Vz})/(${en(IL)}+${en(IZ)})`, label: '$R_{S(max)}$' }]
@@ -131,7 +135,7 @@
           answer: reg, unit: '%', tolerance: 0.02,
           calc: X`(${VNL}-${VFL})/${VFL}*100`,
           hint: 'Load regulation = $(V_{NL} - V_{FL})/V_{FL} \\times 100\\%$.',
-          solution: ['$\\frac{' + VNL.toFixed(3) + ' - ' + VFL.toFixed(3) + '}{' + VFL.toFixed(3) + '} \\times 100\\%$ = **' + reg.toFixed(2) + ' %**.'],
+          solution: ['$\\frac{' + VNL.toFixed(3) + ' - ' + VFL.toFixed(3) + '}{' + VFL.toFixed(3) + '} \\times 100\\%$ = **' + r3(reg) + ' %**.'],
         };
       }
       const V1 = rng.pick([10, 12, 14, 15]);
@@ -144,7 +148,7 @@
         answer: reg, unit: '%', tolerance: 0.02,
         calc: X`${en(dVout)}/${dVin}*100`,
         hint: 'Line regulation = $(\\Delta V_{out}/\\Delta V_{in}) \\times 100\\%$.',
-        solution: ['$\\frac{' + dVout.toFixed(3) + '\\text{ V}}{' + dVin + '\\text{ V}} \\times 100\\%$ = **' + reg.toFixed(2) + ' %**.'],
+        solution: ['$\\frac{' + dVout.toFixed(3) + '\\text{ V}}{' + dVin + '\\text{ V}} \\times 100\\%$ = **' + r3(reg) + ' %**.'],
       };
     },
   });
@@ -167,12 +171,12 @@
         const Rstd = above(R);
         return {
           type: 'numeric',
-          q: (n === 1 ? 'One ' + col + ' LED' : n + ' ' + col + ' LEDs in series') + ' ($V_F$ = ' + VF.toFixed(1) + ' V each) must run at ' + fmt(IF, 'A') + ' from a ' + Vs + ' V supply. What series resistance is needed (before rounding)?',
+          q: (n === 1 ? 'One ' + col + ' LED' : n + ' ' + col + ' LEDs in series') + ' ($V_F$ = ' + VF.toFixed(1) + (n === 1 ? ' V' : ' V each') + ') must run at ' + fmt(IF, 'A') + ' from a ' + Vs + ' V supply. What series resistance is needed (before rounding)?',
           answer: R, unit: 'Ω', tolerance: 0.02,
           calc: [{ expr: n === 1 ? X`${Vs}-${VF}` : X`${Vs}-${n}*${VF}`, label: '$V_R$' }, { expr: X`Ans/${en(IF)}`, label: '$R$' }],
           hint: 'The resistor drops whatever the LEDs do not: $R = (V_S - nV_F)/I_F$.',
           solution: [
-            'Voltage across the resistor: $' + Vs + ' - ' + n + ' \\times ' + VF.toFixed(1) + ' = ' + r3(VR) + '$ V.',
+            'Voltage across the resistor: $' + Vs + ' - ' + (n === 1 ? '' : n + ' \\times ') + VF.toFixed(1) + ' = ' + r3(VR) + '$ V.',
             '$R = ' + r3(VR) + '\\text{ V} / ' + fmt(IF, 'A') + '$ = **' + ohm(r3(R)) + '**.',
             'Choose the next higher standard value, ' + ohm(Rstd) + ' (current ' + fmt(VR / Rstd, 'A') + '), and check its power: ' + fmt(VR * VR / Rstd, 'W') + '.',
           ],
@@ -386,7 +390,7 @@
         hint: 'Rearrange the square law: $V_{GS} = V_{GS(off)}(1 - \\sqrt{I_D/I_{DSS}})$.',
         solution: [
           '$\\sqrt{I_D/I_{DSS}} = \\sqrt{' + fmt(ID, 'A') + '/' + fmt(IDSS, 'A') + '} = ' + r3(Math.sqrt(ID / IDSS)) + '$.',
-          '$V_{GS} = −' + Math.abs(Voff) + ' \\times (1 - ' + r3(Math.sqrt(ID / IDSS)) + ')$ = **−' + Math.abs(VGS).toFixed(2) + ' V**.',
+          '$V_{GS} = −' + Math.abs(Voff) + ' \\times (1 - ' + r3(Math.sqrt(ID / IDSS)) + ')$ = **−' + r3(Math.abs(VGS)) + ' V**.',
         ],
       };
     },
@@ -421,12 +425,12 @@
             { keys: { ms: '[MODE] 1', ex: '[MENU] {Calculate}' }, label: 'Back to normal calculations' },
             { expr: X`-${Number(xr.toPrecision(4))}*${R}`, label: '$V_{GS} = -I_D R_S$, typing the root $x_2$' },
           ] : []),
-          hint: 'Substitute $V_{GS} = -I_D R_S$ into the square law and solve the quadratic (take the root below $I_{DSS}$). Working in mA and kΩ keeps the numbers simple.',
+          hint: 'Substitute $V_{GS} = -I_D R_S$ into the square law and solve the quadratic. Take the smaller root: the larger one would put $V_{GS}$ beyond $V_{GS(off)}$, where no current flows. Working in mA and kΩ keeps the numbers simple.',
           solution: [
             'With $I_D$ in mA and $R_S$ = ' + R + ' kΩ: $I_D = ' + I + '(1 - ' + r3(a) + ' I_D)^2$.',
             'Expanded: $' + r3(A) + ' I_D^2 - ' + r3(-B) + ' I_D + ' + I + ' = 0$.',
-            'Quadratic formula, smaller root: $I_D$ = ' + (askV ? r3(x) + ' mA' : '**' + r3(x) + ' mA**') + ' (the other root, ' + r3((-B + Math.sqrt(disc)) / (2 * A)) + ' mA, is beyond cutoff).',
-            '$V_{GS} = -I_D R_S$ = ' + (askV ? '**−' + Math.abs(VGS).toFixed(2) + ' V**' : '−' + Math.abs(VGS).toFixed(2) + ' V') + '.',
+            'Quadratic formula, smaller root: $I_D$ = ' + (askV ? r3(x) + ' mA' : '**' + r3(x) + ' mA**') + ' (the other root, ' + r3((-B + Math.sqrt(disc)) / (2 * A)) + ' mA, would put $V_{GS}$ beyond $V_{GS(off)}$, where the JFET is cut off).',
+            '$V_{GS} = -I_D R_S$ = ' + (askV ? '**−' + r3(Math.abs(VGS)) + ' V**' : '−' + r3(Math.abs(VGS)) + ' V') + '.',
           ],
         };
       }
@@ -440,8 +444,8 @@
     description: 'Find the average load voltage of a half-wave SCR controller from the firing angle.',
     difficulty: 2,
     generate(rng) {
-      const Vrms = rng.pick([12, 24, 48, 120, 230]);
-      const a = rng.pick([0, 30, 45, 60, 90, 120, 135, 150]);
+      const Vrms = rng.pick([9, 12, 18, 24, 48, 120]);
+      const a = rng.pick([0, 30, 45, 60, 75, 90, 105, 120, 135, 150]);
       const Vm = Math.SQRT2 * Vrms;
       const Vavg = (Vm / (2 * Math.PI)) * (1 + Math.cos(deg(a)));
       return {
@@ -452,8 +456,8 @@
         hint: '$V_{avg} = \\frac{V_m}{2\\pi}(1 + \\cos\\alpha)$ with $V_m = \\sqrt{2}\\,V_{rms}$.',
         solution: [
           '$V_m = \\sqrt{2} \\times ' + Vrms + ' = ' + r3(Vm) + '$ V.',
-          '$\\cos ' + a + '° = ' + r3(Math.cos(deg(a))) + '$.',
-          '$V_{avg} = \\frac{' + r3(Vm) + '}{2\\pi}(1 + ' + r3(Math.cos(deg(a))) + ')$ = **' + r3(Vavg) + ' V** (conduction angle ' + (180 - a) + '°).',
+          '$\\cos ' + a + '° = ' + sg(Math.cos(deg(a))) + '$.',
+          '$V_{avg} = \\frac{' + r3(Vm) + '}{2\\pi}(1' + term(Math.cos(deg(a))) + ')$ = **' + r3(Vavg) + ' V** (conduction angle ' + (180 - a) + '°).',
         ],
       };
     },
@@ -465,20 +469,20 @@
     description: 'Find the power a triac controller delivers to a resistive load at a given firing angle.',
     difficulty: 2,
     generate(rng) {
-      const P = rng.pick([40, 60, 75, 100, 500, 1000, 2000]);
+      const P = rng.pick([40, 60, 75, 100, 500, 1000, 1500]);
       const a = rng.pick([30, 45, 60, 72, 90, 108, 120, 135]);
       const ar = deg(a);
       const f = 1 - ar / Math.PI + Math.sin(2 * ar) / (2 * Math.PI);
       const what = P <= 100 ? 'a ' + P + ' W lamp' : 'a ' + P + ' W heater';
       return {
         type: 'numeric',
-        q: 'A triac controls ' + what + ' (rated at the mains voltage; assume its resistance is constant). The firing angle is ' + a + '°. What power does it take?',
+        q: 'A triac controls ' + what + ' (rated at the line voltage; assume its resistance is constant). The firing angle is ' + a + '°. What power does it take?',
         answer: P * f, unit: 'W', tolerance: 0.02,
         calc: [{ expr: X`1-${a}/180+sin(2*${a})/(2*pi)`, label: 'Power fraction (α/π = α°/180)', eng: false }, { expr: X`${P}*Ans`, label: '$P$' }],
         hint: '$P = P_{full}(1 - \\alpha/\\pi + \\sin 2\\alpha / 2\\pi)$ with α in radians.',
         solution: [
-          'α = ' + a + '° = ' + r3(ar) + ' rad, so $\\alpha/\\pi = ' + r3(ar / Math.PI) + '$ and $\\sin 2\\alpha/2\\pi = ' + r3(Math.sin(2 * ar)) + '/6.283 = ' + r3(Math.sin(2 * ar) / (2 * Math.PI)) + '$.',
-          'Fraction $= 1 - ' + r3(ar / Math.PI) + ' + ' + r3(Math.sin(2 * ar) / (2 * Math.PI)) + ' = ' + r3(f) + '$.',
+          'α = ' + a + '° = ' + r3(ar) + ' rad, so $\\alpha/\\pi = ' + r3(ar / Math.PI) + '$ and $\\sin 2\\alpha/2\\pi = ' + sg(Math.sin(2 * ar)) + '/6.283 = ' + sg(Math.sin(2 * ar) / (2 * Math.PI)) + '$.',
+          'Fraction $= 1 - ' + r3(ar / Math.PI) + term(Math.sin(2 * ar) / (2 * Math.PI)) + ' = ' + r3(f) + '$.',
           '$P = ' + r3(f) + ' \\times ' + P + '$ = **' + r3(P * f) + ' W**.',
         ],
       };

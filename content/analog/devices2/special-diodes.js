@@ -159,7 +159,7 @@
 
       { type: 'text', md:
         '## LEDs: recombination that makes light\n\n' +
-        'In any forward-biased diode, electrons cross the junction and fall into holes: [[recombination]]. Each fall releases a fixed parcel of energy equal to the [[band gap]] $E_g$ of the material. In silicon the energy is shared out as vibrations of the crystal — heat. In *direct band gap* materials such as gallium arsenide, gallium phosphide and indium gallium nitride it comes out as a **photon** of light.\n\n' +
+        'In any forward-biased diode, electrons cross the junction and fall into holes: [[recombination]]. Each fall releases a fixed parcel of energy equal to the [[band gap]] $E_g$ of the material. In silicon the energy is shared out as vibrations of the crystal — heat. In *direct band gap* materials such as gallium arsenide, aluminum gallium indium phosphide and indium gallium nitride it comes out as a **photon** of light.\n\n' +
         'The color depends on the parcel size: a bigger band gap gives a more energetic photon, which means a shorter wavelength (toward blue). And because an electron has to be pushed up to that energy before it can fall, the [[knee voltage|forward voltage]] of an LED is roughly its band gap in volts: red LEDs drop about 2 V, blue and white ones about 3 V or more.' },
       { type: 'sim', id: 'led-inside', caption: 'Inside an LED. Electrons and holes are injected into the thin active layer where they recombine. Pick a material: in silicon the energy turns into heat; in the LED materials each recombination releases a photon whose color matches the band gap. Watch the forward voltage change with the material.' },
       { type: 'formula', tex: '\\lambda \\approx \\frac{1240}{E_g} \\qquad R = \\frac{V_S - n V_F}{I_F}', caption: 'Wavelength from band gap, and the series resistor for a string of n identical LEDs', where: [['\\lambda', 'wavelength of the light (nm)'], ['E_g', 'band gap of the LED material (eV)'], ['R', 'series resistor (Ω)'], ['V_S', 'supply voltage (V)'], ['n', 'number of LEDs in series'], ['V_F', 'forward voltage of one LED (V)'], ['I_F', 'chosen forward current (A)']] },
@@ -182,7 +182,7 @@
       { type: 'text', md:
         '## Light in: photodiodes and optocouplers\n\n' +
         'Run the LED idea backward. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fiber receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.\n\n' +
-        'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a mains-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.\n\n' +
+        'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a line-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.\n\n' +
         '[Optoelectronics](#lesson-optoelectronics) takes light further: photon energies and LED colors, photoresistors and phototransistors, solar cells, the current transfer ratio of optocouplers, and optical fiber.' },
       { type: 'figure', svg: optoSvg(), caption: 'An optocoupler. The input current lights the LED; the light turns on the phototransistor. The output current is a fraction of the input current (the *current transfer ratio*, often 50–200 %), but nothing conducts across the barrier.' },
 
@@ -193,7 +193,7 @@
         '* **Very fast switching**, nanoseconds or less, so it works in switch-mode power supplies at hundreds of kilohertz.\n\n' +
         'The price is a larger reverse leakage current and lower reverse voltage ratings (typically under 100 V). You will find Schottkys at the output of switching supplies, as reverse-polarity protection, and as bypass diodes in solar panels.' },
       { type: 'compare', items: [
-        { title: 'Silicon PN rectifier (e.g. 1N4007)', md: '* $V_F$ ≈ 0.7–1.0 V\n* Slow to turn off (stored charge)\n* Very low leakage\n* Reverse ratings up to 1000 V and more\n* Best for: 50/60 Hz mains rectifiers' },
+        { title: 'Silicon PN rectifier (e.g. 1N4007)', md: '* $V_F$ ≈ 0.7–1.0 V\n* Slow to turn off (stored charge)\n* Very low leakage\n* Reverse ratings up to 1000 V and more\n* Best for: 60 Hz (or 50 Hz) power-line rectifiers' },
         { title: 'Schottky (e.g. 1N5819)', md: '* $V_F$ ≈ 0.2–0.45 V\n* Practically no turn-off delay\n* Higher leakage, rises fast with temperature\n* Reverse ratings usually 20–100 V\n* Best for: switching supplies, low-voltage power paths' },
       ] },
       { type: 'check', question: { type: 'mcq', q: 'A 5 V, 3 A switch-mode supply runs at 200 kHz. Why is a Schottky diode the usual choice for its output rectifier?', choices: [
@@ -245,7 +245,7 @@
         'Increasing the load current',
         'Using a larger series resistor',
       ], answer: [0, 1, 2], explain: 'A higher input or a smaller $R_S$ raises $I_S$; removing the load sends all of $I_S$ through the Zener. Increasing the load current or using a larger $R_S$ leaves *less* current for the Zener.' },
-      { type: 'tf', q: 'A Schottky diode has a higher forward voltage than an ordinary silicon PN diode, but blocks higher reverse voltages.', answer: false, explain: 'It is the other way round: a Schottky drops only about 0.2–0.45 V forward, but its reverse voltage rating is usually lower (and its leakage higher) than a silicon PN diode’s.' },
+      { type: 'tf', q: 'A Schottky diode has a higher forward voltage than an ordinary silicon PN diode, but blocks higher reverse voltages.', answer: false, explain: 'It is the other way around: a Schottky drops only about 0.2–0.45 V forward, but its reverse voltage rating is usually lower (and its leakage higher) than a silicon PN diode’s.' },
       { type: 'mcq', q: 'Why does an ordinary silicon diode not glow when it conducts?', choices: [
         'Silicon has an indirect band gap, so the recombination energy mostly becomes heat',
         'Silicon diodes have no recombination',
@@ -264,9 +264,9 @@
         'Find the input range and the maximum load current',
         'Choose $V_Z$ and a minimum Zener current',
         'Calculate $R_S$ at minimum input and maximum load, and round down to a standard value',
-        'Check the Zener power at maximum input with no load',
-        'Check the resistor power and choose its rating',
-      ], explain: 'You need the conditions first, then the Zener, then $R_S$ from the low-input/full-load case. Only once $R_S$ is fixed can you check the worst-case dissipations.' },
+        'Work out the worst-case Zener and resistor power at maximum input with no load',
+        'Choose Zener and resistor power ratings comfortably above those figures',
+      ], explain: 'You need the conditions first, then the Zener, then $R_S$ from the low-input/full-load case. Only once $R_S$ is fixed can you work out the worst-case dissipations, and only then pick the power ratings.' },
       { type: 'text', q: 'What is the name of the small reverse current that flows through a photodiode when no light falls on it? (two words)', answer: ['dark current', 'dark-current'], explain: 'The **dark current** is the photodiode’s reverse leakage current. It sets the smallest light level the diode can detect, and it roughly doubles for every 10 °C rise in temperature.' },
       { type: 'gen', exercise: 'zener-series-resistor' },
     ],

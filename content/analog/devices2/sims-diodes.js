@@ -327,9 +327,9 @@ EL.sim('zener-regulator', {
       ctx.note(md);
     }
 
-    const roV = ctx.readout('Output VOUT', { color: 'var(--c-accent)' });
-    const roZ = ctx.readout('Zener current IZ', { color: 'var(--c-good)' });
-    const roP = ctx.readout('Zener power PZ');
+    const roV = ctx.readout('Output $V_{out}$', { color: 'var(--c-accent)' });
+    const roZ = ctx.readout('Zener current $I_Z$', { color: 'var(--c-good)' });
+    const roP = ctx.readout('Zener power $P_Z$');
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       ph.s += sp(op.IS) * dt;
@@ -349,10 +349,10 @@ EL.sim('zener-regulator', {
     });
     ctx.playbar(loop);
     const redo = () => { update(); loop.redraw(); };
-    const slV = ctx.slider({ label: 'Input voltage VIN', min: 0, max: 20, step: 0.1, value: Vin, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { Vin = v; redo(); } });
-    const selRS = ctx.select({ label: 'Series resistor RS', options: RSS.map((v) => [v, U.ohm(v)]), value: RS, onChange: (v) => { RS = Number(v); redo(); } });
-    const selZ = ctx.select({ label: 'Zener voltage VZ', options: K.ZENERS.map((z) => [z.v, z.v + ' V']), value: Vz, onChange: (v) => { Vz = Number(v); Z = zOf(Vz); redo(); } });
-    const slL = ctx.slider({ label: 'Load resistor RL', min: 0, max: RLS.length - 1, step: 1, value: RLS.indexOf(RL), fmt: (i) => U.ohm(RLS[Math.round(i)]), onInput: (i) => { RL = RLS[Math.round(i)]; redo(); } });
+    const slV = ctx.slider({ label: 'Input voltage $V_{in}$', min: 0, max: 20, step: 0.1, value: Vin, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { Vin = v; redo(); } });
+    const selRS = ctx.select({ label: 'Series resistor $R_S$', options: RSS.map((v) => [v, U.ohm(v)]), value: RS, onChange: (v) => { RS = Number(v); redo(); } });
+    const selZ = ctx.select({ label: 'Zener voltage $V_Z$', options: K.ZENERS.map((z) => [z.v, z.v + ' V']), value: Vz, onChange: (v) => { Vz = Number(v); Z = zOf(Vz); redo(); } });
+    const slL = ctx.slider({ label: 'Load resistor $R_L$', min: 0, max: RLS.length - 1, step: 1, value: RLS.indexOf(RL), fmt: (i) => U.ohm(RLS[Math.round(i)]), onInput: (i) => { RL = RLS[Math.round(i)]; redo(); } });
     const tgL = ctx.toggle({ label: 'Load connected', value: load, onChange: (v) => { load = v; redo(); } });
     const segG = ctx.segmented({ label: 'Graph', options: [['line', 'Line'], ['load', 'Load']], value: graph, onChange: (v) => { graph = v; redo(); } });
     update();
@@ -668,9 +668,9 @@ EL.sim('led-inside', {
       ctx.note(md);
     }
 
-    const roVF = ctx.readout('Forward voltage VF');
-    const roIF = ctx.readout('Current IF', { color: 'var(--c-analog)' });
-    const roEg = ctx.readout('Band gap Eg');
+    const roVF = ctx.readout('Forward voltage $V_F$');
+    const roIF = ctx.readout('Current $I_F$', { color: 'var(--c-analog)' });
+    const roEg = ctx.readout('Band gap $E_g$');
     const roL = ctx.readout('Wavelength λ');
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
@@ -681,7 +681,7 @@ EL.sim('led-inside', {
       drawDie(T, G);
       drawBand(T, G);
       const m = K.LEDS[mat];
-      roVF.set(op.Vd.toFixed(2) + ' V');
+      roVF.set((Math.abs(op.Vd) < 0.005 ? 0 : op.Vd).toFixed(2) + ' V'); // never “-0.00 V”
       roIF.set((op.Id * 1000).toFixed(1) + ' mA');
       roEg.set(m.Eg.toFixed(2) + ' eV');
       roL.set(m.light ? m.nm + ' nm' : '— (heat)');
@@ -689,7 +689,7 @@ EL.sim('led-inside', {
     });
     ctx.playbar(loop, { reset: () => { els = []; hs = []; flashes = []; photons = []; drops = []; } });
     const segM = ctx.segmented({ label: 'Material', options: [['si', 'Si'], ['ir', 'IR'], ['red', 'Red'], ['amber', 'Amber'], ['green', 'Green'], ['blue', 'Blue']], value: mat, onChange: (v) => { mat = v; els = []; hs = []; photons = []; update(); loop.redraw(); } });
-    const slV = ctx.slider({ label: 'Supply voltage VS', min: 0, max: 5, step: 0.05, value: Vs, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { Vs = v; update(); loop.redraw(); } });
+    const slV = ctx.slider({ label: 'Supply voltage $V_S$', min: 0, max: 5, step: 0.05, value: Vs, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { Vs = v; update(); loop.redraw(); } });
     update();
     return {
       state,

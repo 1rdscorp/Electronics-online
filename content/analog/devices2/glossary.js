@@ -42,7 +42,7 @@
     { term: 'Transistor switch', see: 'bjt-biasing', aliases: ['transistor switches', 'saturated switch'],
       def: 'A transistor used only at the two ends of its load line: cutoff (off, no current) and hard saturation (on, $V_{CE}$ ≈ 0.1–0.2 V). The base current is made several times larger than the minimum needed so that every transistor of the type saturates.' },
     { term: 'Forced beta', see: 'bjt-biasing', aliases: ['forced β', 'overdrive factor', 'overdrive'],
-      def: 'The ratio $I_C/I_B$ of a transistor held in saturation, set by the circuit rather than the transistor. A switch is designed with a forced beta well below the minimum β (often 10–20) so it saturates hard.' },
+      def: 'The ratio $I_C/I_B$ of a transistor held in saturation, set by the circuit rather than the transistor. A switch is designed with a forced beta well below the minimum β (often 10–20) so it saturates hard. The **overdrive factor** is the same idea seen from the base: $\\beta_{min} I_B/I_{C(sat)}$, how many times the base current exceeds the least that would saturate the transistor (typically 2–10).' },
 
     // JFETs
     { term: 'Gate–source cutoff voltage', see: 'jfet', aliases: ['gate-source cutoff voltage', 'V_GS(off)', 'VGS(off)', 'cutoff voltage'],
@@ -58,7 +58,7 @@
 
     // thyristors
     { term: 'Thyristor', see: 'thyristors', aliases: ['thyristors'],
-      def: 'The family of four-layer (PNPN) semiconductor switches that latch: once triggered they stay on until the current through them falls below the holding current. Includes the SCR, triac and diac.' },
+      def: 'The family of four-layer (PNPN) semiconductor switches that latch: once triggered they stay on until the current through them falls below the holding current. Includes the SCR and the triac; the diac, a three-layer trigger device, is usually counted with them.' },
     { term: 'SCR', see: 'thyristors', aliases: ['SCRs', 'silicon-controlled rectifier', 'silicon controlled rectifier'],
       def: 'Silicon-controlled rectifier: a PNPN thyristor with anode, cathode and gate. A gate pulse turns it on in the anode-to-cathode direction; it stays on until the anode current drops below the holding current.' },
     { term: 'Triac', see: 'thyristors', aliases: ['triacs'],
