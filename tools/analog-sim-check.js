@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Checks the analog circuit solver (content/analog/builder/engine.js) against hand calculations.
+/* Checks the analog circuit solver (content/analog/builder/engine.js) against hand calculations, and the builder's
+ * circuit format, netlist extraction and example circuits (circuit.js, presets.js) with it.
  *
  *   node tools/analog-sim-check.js            every check, one line each, then a summary
  *   node tools/analog-sim-check.js --quiet    only the failures, the timings and the summary
@@ -930,7 +931,359 @@ group('Robustness', () => {
   yes('no result contained NaN or ±Infinity (' + scanned + ' results examined)', badNumbers === 0, badNumbers + ' bad numbers');
 });
 
-/* ================================================================== 7. timings (for information) */
+/* ================================================================== 7. the builder: circuit format, netlist extraction, presets */
+['circuit.js', 'edit.js', 'runner.js', 'presets.js'].forEach((f) => require(path.join(__dirname, '..', 'content', 'analog', 'builder', f)));
+const AB = global.EL.analogBuilder;
+
+group('Builder: the circuit format (validate) and the connection rule (netlist)', () => {
+  const P = (id, type, x, y, o) => Object.assign({ id, type, x, y }, o || {});
+  // pins turn and mirror as the format says
+  const pins = (p) => AB.pins(p).map((q) => q.name + '@' + q.x + ',' + q.y).join(' ');
+  yes('a resistor at (10, 4) turned once runs down: pins at (10, 4) and (10, 8)', pins(P('R1', 'R', 10, 4, { rot: 1 })) === 'a@10,4 b@10,8', pins(P('R1', 'R', 10, 4, { rot: 1 })));
+  yes('an NPN has its collector up right and its emitter down right of the base', pins(P('Q1', 'NPN', 5, 5)) === 'c@7,3 b@5,5 e@7,7', pins(P('Q1', 'NPN', 5, 5)));
+  yes('mirrored and turned twice, the emitter is on top (the way a PNP is drawn)', pins(P('Q1', 'PNP', 5, 5, { rot: 2, flip: true })) === 'c@7,7 b@5,5 e@7,3', pins(P('Q1', 'PNP', 5, 5, { rot: 2, flip: true })));
+  yes('a mirrored op-amp has its + input on top', pins(P('U1', 'OPAMP', 0, 0, { flip: true })) === 'inp@0,-1 inn@0,1 out@4,0', pins(P('U1', 'OPAMP', 0, 0, { flip: true })));
+  // the connection rule
+  const cross = { v: 1, parts: [P('R1', 'R', 0, 2), P('R2', 'R', 6, 0, { rot: 1 }), P('R3', 'R', 12, 2), P('R4', 'R', 6, 8, { rot: 1 })],
+    wires: [[[4, 2], [12, 2]], [[6, 4], [6, 8]]] };
+  let nl = AB.netlist(cross);
+  yes('two wires that cross are not joined', nl.pinNode['R1.b'] === nl.pinNode['R3.a'] && nl.pinNode['R2.b'] === nl.pinNode['R4.a'] && nl.pinNode['R1.b'] !== nl.pinNode['R2.b'], nl.pinNode);
+  yes('a crossing gets no junction dot', nl.junctions.length === 0, nl.junctions);
+  const tee = { v: 1, parts: [P('R1', 'R', 0, 2), P('R3', 'R', 12, 2), P('R4', 'R', 6, 8, { rot: 1 })], wires: [[[4, 2], [12, 2]], [[6, 2], [6, 8]]] };
+  nl = AB.netlist(tee);
+  yes('a wire end on the middle of a wire joins it, with a dot there', nl.pinNode['R1.b'] === nl.pinNode['R4.a'] && nl.junctions.length === 1 && nl.junctions[0].join() === '6,2', nl.junctions);
+  const onWire = { v: 1, parts: [P('R1', 'R', 0, 2), P('R3', 'R', 12, 2), P('R4', 'R', 6, 2, { rot: 1 })], wires: [[[4, 2], [12, 2]]] };
+  nl = AB.netlist(onWire);
+  yes('a pin on the middle of a wire joins it', nl.pinNode['R1.b'] === nl.pinNode['R4.a'] && nl.junctions.length === 1, nl.pinNode);
+  const corner = { v: 1, parts: [P('R1', 'R', 0, 2), P('R4', 'R', 6, 8, { rot: 1 })], wires: [[[4, 2], [6, 2], [6, 0]], [[6, 8], [6, 2]]] };
+  nl = AB.netlist(corner);
+  yes('a wire end on another wire\'s corner joins it', nl.pinNode['R1.b'] === nl.pinNode['R4.a'], nl.pinNode);
+  yes('pins that are joined to nothing are listed as open', nl.open.sort().join() === 'R1.a,R4.b', nl.open);
+  yes('a loose wire end is listed', nl.dangling.length === 1 && nl.dangling[0].join() === '6,0', nl.dangling);
+  const two = { v: 1, parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 6 }), P('R1', 'R', 0, 0), P('R2', 'R', 4, 0, { rot: 1 }), P('G1', 'GND', 0, 4), P('G2', 'GND', 4, 4), P('PR1', 'PROBE', 4, 0, { label: 'mid' })], wires: [] };
+  nl = AB.netlist(AB.validate(two).circuit);
+  yes('pins that share a point are joined without a wire, and every ground is node 0', nl.pinNode['R1.b'] === 'mid' && nl.pinNode['R2.b'] === '0' && nl.pinNode['V1.n'] === '0' && nl.hasGround && nl.probes.mid === 'mid', nl.pinNode);
+  let sim = S.create({ elements: nl.elements }, { ground: nl.ground });
+  near('that divider of two equal resistors on 6 V reads 3 V at the probe', seen(sim.dc()).v('mid'), 3, 1e-6);
+  const noGnd = { v: 1, parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 6 }), P('R1', 'R', 0, 0), P('R2', 'R', 4, 0, { rot: 1 })], wires: [[[4, 4], [0, 4]]] };
+  nl = AB.netlist(AB.validate(noGnd).circuit);
+  sim = S.create({ elements: nl.elements }, { ground: nl.ground });
+  yes('with no ground symbol the negative end of the source is the reference', !nl.hasGround && nl.ground === nl.pinNode['V1.n'] && sim.ok, nl.ground);
+  near('… and the circuit still solves: 3 V across the lower resistor', seen(sim.dc()).vd(nl.pinNode['R2.a'], nl.pinNode['R2.b']), 3, 1e-6);
+  // validate is tolerant and never throws
+  const junk = [undefined, null, 42, '', 'hello', '{', '[]', '{"parts": 3}', { parts: [null, 5, 'x', { type: 'R' }, { type: 'NOPE', x: 1, y: 1 }], wires: 'no' },
+    { parts: [{ type: 'R', x: 1e99, y: -1e99, value: 'big' }], wires: [[[0, 0]], [[0, 0], [1, NaN]], 7] }, { parts: [], wires: [], v: 99 }];
+  let threw = 0, okCount = 0;
+  junk.forEach((j) => {
+    try {
+      const v = AB.validate(j);
+      if (v.ok) { okCount++; AB.netlist(v.circuit); } else if (!v.errors.length || typeof v.errors[0] !== 'string') threw++;
+    } catch (e) { threw++; }
+  });
+  yes('validate() never throws on rubbish, and says why when it cannot read it', threw === 0, threw + ' problems');
+  yes('… and what can be read is read: three of those eleven are circuits', okCount === 3, okCount);
+  let v = AB.validate({ parts: [{ id: 'R1', type: 'resistor', x: 2.4, y: 3, value: -5 }, { id: 'R1', type: 'R', x: 0, y: 0, rot: 7 }, { id: '9x', type: 'C', x: 0, y: 9, value: '1u' }], wires: [[[0, 0], [3, 2]], [[1, 1], [1, 1]]] });
+  yes('a bad value takes the default, a repeated or invalid name is replaced, with warnings', v.ok && v.circuit.parts[0].value === 1000 && v.circuit.parts[0].x === 2 && v.circuit.parts[1].id === 'R2' && v.circuit.parts[1].rot === 3 &&
+    v.circuit.parts[2].id === 'C1' && v.circuit.parts[2].value === 1e-6 && v.warnings.length >= 4, v.warnings);
+  yes('a slanted wire becomes an L and an empty wire is dropped', v.circuit.wires.length === 1 && JSON.stringify(v.circuit.wires[0]) === '[[0,0],[3,0],[3,2]]', v.circuit.wires);
+  yes('JSON text is read too', AB.validate(JSON.stringify(cross)).ok);
+  yes('tidyWire merges straight runs', JSON.stringify(AB.tidyWire([[0, 0], [2, 0], [5, 0], [5, 0], [5, 3]])) === '[[0,0],[5,0],[5,3]]');
+  yes('E12 steps: 4.7 kΩ → 5.6 kΩ up, 3.9 kΩ down; 8.2 → 10; 1 → 0.82', AB.e12Step(4700, 1) === 5600 && AB.e12Step(4700, -1) === 3900 && AB.e12Step(8.2, 1) === 10 && AB.e12Step(1, -1) === 0.82,
+    [AB.e12Step(4700, 1), AB.e12Step(4700, -1), AB.e12Step(8.2, 1), AB.e12Step(1, -1)]);
+  yes('values are printed with a prefix: 4.7 kΩ, 100 nF, 15.3 mA', AB.fmt(4700, 'Ω') === '4.7 kΩ' && AB.fmt(100e-9, 'F') === '100 nF' && AB.fmt(0.01532, 'A') === '15.3 mA', [AB.fmt(4700, 'Ω'), AB.fmt(100e-9, 'F'), AB.fmt(0.01532, 'A')]);
+  // every part type gives the engine an element it understands
+  let unknown = [];
+  Object.keys(AB.TYPES).forEach((type) => {
+    const vv = AB.validate({ parts: [{ type, x: 0, y: 0 }] });
+    const el = AB.element(vv.circuit.parts[0]);
+    if (!el) return;
+    const known = S.TYPES[el.type];
+    if (!known) return void unknown.push(type + ': no engine type ' + el.type);
+    Object.keys(el).forEach((k) => k !== 'type' && !(k in known.params) && unknown.push(type + '.' + k));
+    if (known.pins.length !== AB.TYPES[type].pins.length + (type === 'RAIL' ? 1 : 0)) unknown.push(type + ': pin count');
+    else if (type !== 'RAIL' && known.pins.join() !== AB.TYPES[type].pins.map((q) => q[0]).join()) unknown.push(type + ': pin order ' + known.pins.join());
+  });
+  yes('every parameter the builder emits is one the engine knows, and the pins are in the engine\'s order', unknown.length === 0, unknown);
+});
+
+/** A preset, extracted and given to the engine. V(id) is the voltage across a two-pin part (first pin minus second). */
+function preset(id, patch) {
+  const pr = AB.getPreset(id);
+  if (!pr) throw new Error('no preset "' + id + '"');
+  const c = pr.circuit;
+  Object.keys(patch || {}).forEach((pid) => Object.assign(c.parts.find((p) => p.id === pid), patch[pid]));
+  const nl = AB.netlist(c);
+  const sim = S.create({ elements: nl.elements }, { ground: nl.ground });
+  const node = (pin) => (pin in nl.pinNode ? nl.pinNode[pin] : pin in nl.probes ? nl.probes[pin] : pin);
+  const two = (pid) => AB.TYPES[c.parts.find((p) => p.id === pid).type].pins.map((q) => node(pid + '.' + q[0]));
+  return { c, nl, sim, node, two, V: (pid, r) => (r || sim).vd(two(pid)[0], two(pid)[1]) };
+}
+
+group('Builder: every example circuit validates, extracts and solves', () => {
+  yes('there are at least 24 example circuits', AB.presets.length >= 24, AB.presets.length);
+  AB.presets.forEach((row) => {
+    const pr = AB.getPreset(row.id);
+    const again = AB.validate(pr.circuit);
+    const P = preset(row.id);
+    const problems = [];
+    if (!again.ok || again.warnings.length) problems.push('validate: ' + (again.errors.concat(again.warnings)[0]));
+    if (!row.title || row.description.length < 40) problems.push('needs a title and a description that says what to try');
+    if (!P.nl.hasGround) problems.push('no ground');
+    if (P.nl.open.length) problems.push('open pins: ' + P.nl.open.join(' '));
+    if (P.nl.dangling.length) problems.push('loose wire ends: ' + JSON.stringify(P.nl.dangling));
+    P.nl.elements.forEach((el) => Object.keys(el).forEach((k) => k !== 'id' && k !== 'type' && k !== 'nodes' && !(k in S.TYPES[el.type].params) && problems.push(el.id + ': unknown parameter ' + k)));
+    if (!P.sim.ok) problems.push('engine: ' + P.sim.error);
+    P.sim.warnings.forEach((wn) => problems.push('engine warning: ' + wn.message));
+    // overlapping parts and pins that touch a wire by accident show up as shorted parts or source loops above;
+    // then run it the way the page does: from power-on, 40 frames
+    if (P.sim.ok) {
+      P.sim.reset({ from: 'zero' });
+      const span = pr.circuit.speed || 1e-3;
+      for (let f = 0; f < 40; f++) {
+        const a = seen(P.sim.advance(span / 30, { maxMs: 200 }));
+        if (!a.ok) { problems.push('transient: ' + a.error); break; }
+      }
+      seen(P.sim.status());
+    }
+    yes('example "' + row.id + '" is sound', problems.length === 0, problems);
+  });
+});
+
+group('Builder: the examples do what their descriptions say', () => {
+  let P = preset('voltage-divider');
+  let r = seen(P.sim.dc());
+  near('voltage-divider: 12 V across 10 kΩ and 4.7 kΩ leaves 3.84 V on the lower one (the 10 MΩ meter takes 1 mV)', P.V('R2', r), 12 * 4700 / 14700, 5e-4);
+  near('voltage-divider: the voltmeter reads the same', r.info('VM1').v, P.V('R2', r), 1e-9);
+
+  P = preset('rc-charge', { S1: { pos: 0 } });
+  P.sim.reset({ from: 'zero' });
+  P.sim.advance(4700 * 220e-6);
+  near('rc-charge: one time constant (4.7 kΩ × 220 µF = 1.034 s) after the switch closes the capacitor is at 63.2 % of 9 V', P.V('C1'), 9 * (1 - Math.exp(-1)), 2e-3);
+  P.sim.advance(10);
+  P.sim.set('S1', { pos: 1 });
+  P.sim.advance(4700 * 220e-6);
+  near('rc-charge: flipped back, it falls to 36.8 % in one time constant', P.V('C1'), 9 * Math.exp(-1), 3e-3);
+
+  P = preset('rc-low-pass');
+  r = seen(P.sim.ac({ source: 'V1', fstart: 1 / (2 * Math.PI * 1000 * 100e-9), fstop: 1e5, pointsPerDecade: 10, probes: [{ v: P.node('out') }] }));
+  near('rc-low-pass: at the cut-off 1/(2πRC) = 1.59 kHz the output is 3.01 dB down', r.series[0].db[0], -3.0103, 0, 0.01);
+  near('rc-low-pass: … and 45° behind', r.series[0].phase[0], -45, 0, 0.1);
+
+  P = preset('led-resistor');
+  r = seen(P.sim.dc());
+  within('led-resistor: about 15 mA flows, (9 V − 1.8 V) / 470 Ω', r.i('AM1'), 0.0148, 0.0158);
+  P = preset('led-resistor', { R1: { value: 220 } });
+  yes('led-resistor: with 220 Ω the LED is over its 30 mA limit', seen(P.sim.dc()).i('AM1') > 0.030);
+
+  P = preset('inverting-amp');
+  r = seen(P.sim.ac({ source: 'V1', fstart: 1000, fstop: 1e4, pointsPerDecade: 4, probes: [{ v: P.node('out') }] }));
+  near('inverting-amp: gain R2/R1 = 2.2 at 1 kHz', r.series[0].mag[0], 2.2, 0.005);
+  near('inverting-amp: … and inverted (180°)', Math.abs(r.series[0].phase[0]), 180, 0, 1);
+
+  // direct-current examples
+  near('ohms-law: 9 V across 1 kΩ drives 9 mA through the ammeter', seen(preset('ohms-law').sim.dc()).i('AM1'), 0.009, 2e-3);
+  P = preset('loaded-divider');
+  near('loaded-divider: with the switch open the pot at half way gives 6 V', P.V('VM1', seen(P.sim.dc())), 6, 1e-3);
+  P = preset('loaded-divider', { S1: { closed: true } });
+  near('loaded-divider: the 10 kΩ load pulls it down to 4.8 V', P.V('VM1', seen(P.sim.dc())), 4.8, 1e-3);
+  P = preset('series-parallel');
+  r = seen(P.sim.dc());
+  near('series-parallel: 5.17 V across R1', P.V('R1', r), 12 * 1000 / 2320, 1e-3);
+  near('series-parallel: … and 6.83 V across the parallel pair', P.V('R2', r), 12 * 1320 / 2320, 1e-3);
+  P = preset('wheatstone');
+  near('wheatstone: with R4 = 2.7 kΩ the meter reads −0.38 V', P.V('VM1', seen(P.sim.dc())), 9 * (2200 / 3200 - 2700 / 3700), 2e-3);
+  P = preset('wheatstone', { R4: { value: 2200 } });
+  near('wheatstone: with R4 = 2.2 kΩ it balances', P.V('VM1', seen(P.sim.dc())), 0, 0, 1e-6);
+  r = seen(preset('current-divider').sim.dc());
+  near('current-divider: 7.67 mA takes the 1 kΩ branch', r.i('AM1'), 0.01 * 3300 / 4300, 1e-3);
+  near('current-divider: … and 2.33 mA the 3.3 kΩ branch', r.i('AM2'), 0.01 * 1000 / 4300, 1e-3);
+  const zen = (v) => { const Z = preset('zener-regulator', { V1: { value: v } }); return Z.V('VM1', seen(Z.sim.dc())); };
+  within('zener-regulator: about 5.2 V on the load from 12 V', zen(12), 5.0, 5.4);
+  within('zener-regulator: from 9 V to 15 V in, the output moves by less than 0.15 V', zen(15) - zen(9), 0, 0.15);
+  yes('zener-regulator: a 100 Ω load is too much, and regulation is lost', (() => { const Z = preset('zener-regulator', { R2: { value: 100 } }); return Z.V('VM1', seen(Z.sim.dc())) < 4.5; })());
+  P = preset('bjt-switch');
+  r = seen(P.sim.dc());
+  yes('bjt-switch: switch open, the transistor is cut off and the LED is dark', r.info('Q1').region === 'cutoff' && Math.abs(r.i('LED1')) < 1e-6, r.info('Q1').region);
+  P = preset('bjt-switch', { S1: { closed: true } });
+  r = seen(P.sim.dc());
+  yes('bjt-switch: switch closed, it saturates', r.info('Q1').region === 'saturation', r.info('Q1').region);
+  within('bjt-switch: … and about 12 mA lights the LED', r.i('LED1'), 0.011, 0.014);
+  P = preset('mosfet-switch', { S1: { closed: true } });
+  within('mosfet-switch: gate at 6 V, nearly the whole supply is across the lamp', P.V('LA1', seen(P.sim.dc())), 5.5, 6);
+  P = preset('mosfet-switch');
+  within('mosfet-switch: gate pulled to 0 V by R1, the lamp is off', Math.abs(P.V('LA1', seen(P.sim.dc()))), 0, 0.01);
+  P = preset('follower');
+  near('follower: the load sees the divider\'s 4.5 V', P.V('VM1', seen(P.sim.dc())), 4.5, 2e-3);
+  P = preset('ce-amplifier');
+  r = seen(P.sim.dc());
+  within('ce-amplifier: the collector sits near 7.6 V', r.v(P.node('Q1.c')), 7.3, 7.9);
+  within('ce-amplifier: … with about 1.3 mA through the transistor', r.info('Q1').ic, 0.0012, 0.0014);
+
+  // frequency responses
+  const gain = (id, f, probe) => { const A = preset(id); const a = seen(A.sim.ac({ source: 'V1', fstart: f, fstop: f * 10, pointsPerDecade: 1, probes: [{ v: A.node(probe || 'out') }] })); return a.series[0]; };
+  let sr = gain('rc-high-pass', 1 / (2 * Math.PI * 1000 * 100e-9));
+  near('rc-high-pass: 3.01 dB down at 1.59 kHz', sr.db[0], -3.0103, 0, 0.01);
+  near('rc-high-pass: … and 45° ahead', sr.phase[0], 45, 0, 0.1);
+  sr = gain('ce-amplifier', 1000);
+  within('ce-amplifier: gain about 2.4 at 1 kHz', sr.mag[0], 2.2, 2.6);
+  near('ce-amplifier: … inverted', Math.abs(sr.phase[0]), 180, 0, 8);
+  within('emitter-follower: gain just under 1', gain('emitter-follower', 1000).mag[0], 0.9, 1);
+  near('non-inverting-amp: gain 1 + R2/R1 = 3.2', gain('non-inverting-amp', 1000).mag[0], 3.2, 0.005);
+  sr = gain('sallen-key', 3000);
+  near('sallen-key: 40 dB per decade above the cut-off (3 kHz to 30 kHz)', sr.db[1] - sr.db[0], -40, 0, 2);
+  let bd = AB.bode(AB.getPreset('sallen-key').circuit);
+  yes('sallen-key: the Bode plot finds the cut-off near 1.1 kHz', bd.ok && bd.f3.length === 1 && bd.f3[0] > 1050 && bd.f3[0] < 1200, bd.f3);
+  bd = AB.bode(AB.getPreset('parallel-resonance').circuit);
+  yes('parallel-resonance: the response peaks at 1/(2π√(LC)) = 5.03 kHz', bd.ok && Math.abs(bd.peakF - 5033) < 300 && bd.f3.length === 2, [bd.peakF, bd.f3]);
+  bd = AB.bode(AB.getPreset('rc-low-pass').circuit);
+  near('rc-low-pass: the Bode plot marks −3 dB at 1.59 kHz', bd.f3[0], 1591.5, 2e-3);
+  near('rc-low-pass: bodeAt reads −45° there', AB.bodeAt(bd, 1591.5).phase, -45, 0, 0.5);
+});
+
+/** A preset running the way the page runs it: frames of 1/60 s at the circuit's own speed. */
+function live(id) {
+  const run = AB.createRunner();
+  run.load(AB.getPreset(id).circuit);
+  const part = (pid) => run.circ.parts.find((p) => p.id === pid);
+  const L = {
+    run, part,
+    go(sec) { for (let k = 0, n = Math.round(sec * 60); k < n; k++) { run.frame(1 / 60); run.currents(1 / 60); } return L; },
+    set(pid, k, v) { part(pid)[k] = v; run.param(part(pid)); return L; },
+    stat(label) { const k = run.channels.findIndex((ch) => ch.label === label); return run.scopeView().stats[k]; },
+    codes() { return run.problems().map((p) => p.code); },
+  };
+  return L;
+}
+
+group('Builder: the examples running live (the simulation driver, as the page runs it)', () => {
+  let L = live('rc-low-pass').go(4);
+  near('rc-low-pass: the scope reads 1 kHz on the output', L.stat('out').freq, 1000, 0.01);
+  near('rc-low-pass: … and 1.69 V peak to peak (2 V in)', L.stat('out').vpp, 2 / Math.sqrt(1 + Math.pow(1000 / 1591.55, 2)), 0.02);
+  yes('rc-low-pass: the speed and the time base suit a 1 kHz signal (2 ms a second, 0.2 ms a division)', L.run.speed === 0.002 && L.run.tdiv === 0.0002, [L.run.speed, L.run.tdiv]);
+  L = live('rl-rise').go(0.5).set('S1', 'pos', 0);
+  const t0 = L.run.sim.t;
+  while (L.run.sim.t - t0 < 0.01) L.go(1 / 60);
+  within('rl-rise: one time constant (10 ms) after the switch, the current is near 63 % of 255 mA', L.run.read(L.part('L1')).i, 0.15, 0.175);
+  L = live('half-wave').go(4);
+  within('half-wave: the load peaks about 0.7 V below the 17 V input peak', L.stat('out').hi, 16, 16.6);
+  within('half-wave: … and never goes negative', L.stat('out').lo, -0.01, 0.01);
+  L = live('bridge-rectifier').go(10);
+  within('bridge-rectifier: about 15 V on the capacitor', L.stat('out').mean, 14.5, 15.6);
+  within('bridge-rectifier: … with about 1 V of ripple', L.stat('out').vpp, 0.8, 1.3);
+  near('bridge-rectifier: … at 120 Hz, twice the 60 Hz supply', L.stat('out').freq, 120, 0.02);
+  yes('bridge-rectifier: nothing is over its limits', L.codes().length === 0, L.codes());
+  L = live('clipper').go(4);
+  within('clipper: 10 V peak to peak in, about 1.4 V out', L.stat('out').vpp, 1.25, 1.5);
+  L = live('rlc-ringing').go(12);
+  within('rlc-ringing: the capacitor overshoots well past the 1 V step', L.stat('out').hi, 2, 2.8);
+  L = live('astable').go(10);
+  within('astable: the two transistors swap about every 0.3 s', 0.5 / L.stat('Q2').freq, 0.24, 0.34);
+  L = live('integrator').go(6);
+  within('integrator: a 1 V square wave at 1 kHz gives a triangle of about 0.5 V', L.stat('out').vpp, 0.45, 0.6);
+  L = live('comparator').go(4);
+  within('comparator: the output swings from 0 V to near 5 V', L.stat('out').vpp, 4.3, 5);
+  within('comparator: … high for about half of each cycle', L.stat('out').mean / L.stat('out').hi, 0.42, 0.58);
+  L.set('P1', 'pos', 0.8).go(4);
+  within('comparator: a lower reference (pot at 0.8: 1 V) makes the high part longer', L.stat('out').mean / L.stat('out').hi, 0.62, 0.8);
+  L = live('schmitt-trigger').go(4);
+  within('schmitt-trigger: the output swings between the supply limits', L.stat('out').vpp, 26, 28);
+  L.set('V1', 'value', 2).go(4);
+  within('schmitt-trigger: a 2 V input never reaches the 2.9 V thresholds, so it stops switching', L.stat('out').vpp, 0, 0.5);
+  L = live('summing-amp').go(4);
+  within('summing-amp: the sum of a 1 V and a 0.5 V sine swings about 2.15 V', L.stat('out').vpp, 2.05, 2.25);
+  L = live('relaxation-osc').go(6);
+  near('relaxation-osc: period 2.2 × R3 × C1 = 2.2 ms', 1 / L.stat('out').freq, 2 * 10e3 * 100e-9 * Math.log(3), 0.03);
+  L = live('wien-bridge').go(10);
+  within('wien-bridge: it starts by itself and oscillates near 1.59 kHz', L.stat('out').freq, 1500, 1620);
+  within('wien-bridge: … growing until it clips', L.stat('out').vpp, 24, 28);
+  L = live('555-astable').go(20);
+  near('555-astable: 0.693 × (R1 + 2 R2) × C1 gives 481 Hz', L.stat('out').freq, 1 / (Math.log(2) * 30e3 * 100e-9), 0.02);
+  within('555-astable: the capacitor swings between one third and two thirds of 9 V', L.stat('C1 voltage').vpp, 2.9, 3.1);
+  L = live('555-monostable').go(0.5);
+  yes('555-monostable: idle, the output is low and the LED dark', L.run.read(L.part('LED1')).i < 1e-6);
+  L.set('S1', 'closed', true).go(0.1).set('S1', 'closed', false);
+  let lit = 0.1;
+  for (let k = 0; k < 150; k++) { L.go(1 / 60); if (L.run.read(L.part('LED1')).i > 1e-3) lit += 1 / 60; }
+  within('555-monostable: a short press lights the LED for about 1.1 × R1 × C1 = 1.14 s', lit, 1.05, 1.25);
+  L = live('led-resistor').go(0.5);
+  yes('led-resistor: no teaching warnings with 470 Ω', L.codes().length === 0, L.codes());
+  L.set('R1', 'value', 100).go(1.5);
+  yes('led-resistor: with 100 Ω the LED is flagged as over its limit', L.run.problems().some((q) => q.code === 'over-limit' && q.ids.includes('LED1')), L.run.problems());
+  yes('every reading the meters show is text', AB.presets.every((row) => { const M = live(row.id).go(0.2); return Object.keys(M.run.meters).every((k) => typeof M.run.meters[k].text === 'string' && M.run.meters[k].text.length > 0); }));
+});
+
+group('Builder: editing operations and the driver on awkward circuits', () => {
+  const P = (id, type, x, y, o) => Object.assign({ id, type, x, y }, o || {});
+  const solveV = (c, pid) => { const nl = AB.netlist(c); const sim = S.create({ elements: nl.elements }, { ground: nl.ground }); const r = sim.dc(); return { nl, v: r.ok ? r.vd(nl.pinNode[pid + '.a'], nl.pinNode[pid + '.b']) : NaN }; };
+  const base = AB.getPreset('voltage-divider').circuit;
+  const before = solveV(base, 'R2').v;
+  [[2, 0], [0, 3], [-3, -2], [5, 5]].forEach(([dx, dy]) => {
+    const m = AB.moveParts(base, new Set(['R2']), new Set(), dx, dy);
+    const a = solveV(m.circuit, 'R2');
+    yes('moving R2 by (' + dx + ', ' + dy + ') keeps it connected: same voltage, nothing open', Math.abs(a.v - before) < 1e-9 && a.nl.open.length === 0 && a.nl.dangling.length === 0 && AB.validate(m.circuit).warnings.length === 0, [a.v, a.nl.open, a.nl.dangling]);
+  });
+  const m2 = AB.moveParts(base, new Set(base.parts.map((p) => p.id)), new Set(base.wires.map((w, i) => i)), 7, -4);
+  yes('moving everything moves the wires with it', Math.abs(solveV(m2.circuit, 'R2').v - before) < 1e-9 && m2.circuit.wires.length === base.wires.length && m2.circuit.wires[0][0][0] === base.wires[0][0][0] + 7);
+  let c = AB.validate({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 5 }), P('R1', 'R', 4, 0), P('G1', 'GND', 0, 4)], wires: [[[0, 0], [12, 0], [12, 4], [0, 4]]] }).circuit;
+  yes('a resistor dropped on a wire is shorted by it until the wire is cut', AB.netlist(c).pinNode['R1.a'] === AB.netlist(c).pinNode['R1.b']);
+  yes('cutUnder cuts the wire under it', AB.cutUnder(c, new Set(['R1'])) === true && c.wires.length === 2 && AB.netlist(c).pinNode['R1.a'] !== AB.netlist(c).pinNode['R1.b'], c.wires);
+  near('… and the resistor is then in the loop: 5 V across it', solveV(c, 'R1').v, 5, 1e-6);
+  c = AB.clone(base);
+  const where = () => { const p = c.parts.find((q) => q.id === 'R1'); return AB.pins(p).map((q) => q.x + ',' + q.y).join(' ') + ' rot ' + (p.rot || 0); };
+  const r0 = where();
+  for (let k = 0; k < 4; k++) AB.rotateSel(c, new Set(['R1']), new Set());
+  yes('four quarter turns bring a part back where it was', where() === r0, where());
+  AB.mirrorSel(c, new Set(['R1']));
+  const pinsNow = AB.pins(c.parts.find((p) => p.id === 'R1')).map((q) => q.x + ',' + q.y).join(' ');
+  yes('mirroring a two-terminal part turns it end for end in place', pinsNow === '14,8 14,4', pinsNow);
+  AB.mirrorSel(c, new Set(['R1']));
+  yes('… and twice puts it back', where() === r0, where());
+  c = AB.clone(base);
+  const clip = AB.extract(c, new Set(['R1', 'R2']), new Set());
+  const ins = AB.insert(c, clip, 10, 0);
+  yes('a pasted copy gets new names and brings the wires between its parts', ins.ids.join() === 'R3,R4' && c.parts.length === base.parts.length + 2 && AB.validate(c).warnings.length === 0, ins.ids);
+  yes('routeL makes an L, or a straight line when it can', JSON.stringify(AB.routeL([0, 0], [3, 2], true)) === '[[0,0],[3,0],[3,2]]' && AB.routeL([0, 0], [0, 5], true).length === 2);
+  yes('wireAt finds the wire through a point', AB.wireAt(base, 10, 4) >= 0 && AB.wireAt(base, 10, 5) === -1);
+
+  // the driver never throws and always has something to say
+  const run = AB.createRunner();
+  const tryIt = (circ, frames) => { run.load(AB.validate(circ).circuit); for (let k = 0; k < (frames || 30); k++) { run.frame(1 / 60); run.currents(1 / 60); } run.scopeView(); return run.problems(); };
+  let pr = tryIt({ parts: [], wires: [] });
+  yes('an empty drawing: a friendly note, no error', pr.length === 1 && pr[0].code === 'empty' && pr[0].level === 'note', pr);
+  pr = tryIt({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 9 }), P('R1', 'R', 0, 0, { rot: 0 })], wires: [[[4, 0], [4, 4], [0, 4]]] });
+  yes('no ground symbol: it still runs, with a note asking for one', run.ok && pr.some((q) => q.code === 'no-ground-symbol'), pr.map((q) => q.code));
+  pr = tryIt({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 9 }), P('G1', 'GND', 0, 4)], wires: [[[0, 0], [4, 0], [4, 4], [0, 4]]] });
+  yes('a wire straight across a battery: the first thing said names the battery and the short circuit, in words', pr.length > 0 && pr[0].code === 'shorted-source' && pr[0].ids.includes('V1') && /short/.test(pr[0].text), pr);
+  pr = tryIt({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 9 }), P('R1', 'R', 0, 0), P('G1', 'GND', 0, 4)], wires: [[[0, 4], [3, 4]]] });
+  yes('an unconnected resistor end and a loose wire end are reported, not fatal', pr.some((q) => q.code === 'loose-wire') && pr.every((q) => typeof q.text === 'string'), pr.map((q) => q.code));
+  pr = tryIt({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 9 }), P('R1', 'R', 0, 0, { value: 10 }), P('G1', 'GND', 0, 4)], wires: [[[4, 0], [4, 4], [0, 4]]] }, 120);
+  yes('8.1 W in a ¼ W resistor is flagged on that resistor', pr.some((q) => q.code === 'over-limit' && q.ids.includes('R1')), pr);
+  const odd = [0, -5, 1e-30, 1e30, NaN, Infinity, 'abc', '', null, undefined, '4k7', {}, []];
+  let bad = 0;
+  odd.forEach((val) => ['R', 'C', 'L', 'VDC', 'VSIG', 'POT', 'ZENER', 'LAMP'].forEach((type) => {
+    try {
+      const pp = P('X1', type, 0, 0, { rot: 0, value: val, freq: val, pos: val, volts: val, watts: val, offset: val, duty: val });
+      tryIt({ parts: [P('V1', 'VDC', 0, 4, { rot: 1, value: 9 }), pp, P('R9', 'R', 4, 0, { rot: 1 }), P('G1', 'GND', 0, 8)], wires: [[[0, 4], [0, 0]], [[4, 4], [4, 8], [0, 8]]] }, 6);
+      if (!run.problems().every((q) => typeof q.text === 'string')) bad++;
+    } catch (e) { bad++; }
+  }));
+  yes('zero, negative, absurd and non-numeric values in any field never throw', bad === 0, bad + ' problems');
+  // a 200-part ladder: loads, runs within its time budget, and reports honestly if it falls behind
+  const big = { parts: [P('V1', 'VSIG', 0, 4, { rot: 1, wave: 'sine', value: 5, freq: 1000 }), P('G1', 'GND', 0, 8)], wires: [[[0, 4], [0, 0]]] };
+  for (let k = 0; k < 100; k++) { big.parts.push(P('R' + (k + 1), 'R', 4 * k, 0), P('C' + (k + 1), 'C', 4 * k + 4, 0, { rot: 1, value: 1e-9 })); big.wires.push([[4 * k + 4, 4], [4 * k + 4, 8], [4 * k, 8]]); }
+  const tb = Date.now();
+  pr = tryIt(big, 30);
+  const perFrame = (Date.now() - tb) / 30;
+  yes('a 200-part RC ladder loads and runs (' + perFrame.toFixed(1) + ' ms a frame here)', run.ok && run.nl.elements.length === 201 && perFrame < 60, [run.ok, run.nl.elements.length, perFrame]);
+  // a loop of wire with nothing in it, and wires on top of each other
+  pr = tryIt({ parts: [P('V1', 'VDC', 0, 0, { rot: 1, value: 9 }), P('R1', 'R', 0, 0), P('G1', 'GND', 0, 4)], wires: [[[4, 0], [4, 4], [0, 4]], [[4, 0], [8, 0], [8, 4], [4, 4]], [[4, 0], [4, 4]], [[4, 0], [4, 4]]] });
+  yes('a closed loop of wire and doubled wires are harmless', run.ok && Math.abs(run.read(run.circ.parts[1]).i - 0.009) < 1e-6, run.ok && run.read(run.circ.parts[1]));
+  yes('timing: nice125 rounds to 1-2-5 steps', AB.nice125(0.0015) === 0.002 && AB.nice125(0.0012) === 0.001 && AB.nice125(40) === 50, [AB.nice125(0.0015), AB.nice125(0.0012), AB.nice125(40)]);
+  const tm = AB.timing(AB.getPreset('rc-charge').circuit);
+  yes('timing: an RC circuit with no generator is paced by its time constant (about 1 s)', !tm.periodic && Math.abs(tm.tc - 1.034) < 0.01 && tm.speed === 0.5, tm);
+});
+
+/* ================================================================== 8. timings (for information) */
 (function timings() {
   const ladder = (n) => {            // n-node RC ladder driven by a sine: linear
     const els = [N('V1 V n0 0', { wave: 'sine', amp: 5, freq: 1000 })];

@@ -223,7 +223,7 @@
         if (ar.top < sr.top || ar.bottom > sr.bottom) act.scrollIntoView({ block: 'center' });
       }
     }
-    const hideSide = ['home', 'studio', 'lab', 'test', 'sim'].includes(r.page);
+    const hideSide = ['home', 'studio', 'lab', 'test', 'sim', 'circuits', 'builder', 'cpu', 'hdl'].includes(r.page); // workbenches need the room
     document.body.classList.toggle('wide-view', hideSide);
   }
 

@@ -738,6 +738,198 @@ were just before it. A gate output that keeps changing long after the last input
 oscillating (warning color), and the simulator caps the work per frame so a runaway circuit never
 freezes the page.
 
+### The analog circuit builder (`analog-builder`)
+
+A drag-and-drop schematic editor with a live circuit simulator, an oscilloscope and a Bode plot (folder
+`content/analog/builder/`, namespace `EL.analogBuilder`). It opens full-width at `#circuits` (and
+`#sim-analog-builder`) and can be embedded in any lesson or lab like other sims. The site's multimeter
+works on it in Symbols and Real modes.
+
+Files, in load order (`pack.js`): `engine.js` (the solver, `EL.analogSim`; no DOM), `circuit.js` (format,
+part library, netlist, presets API; no DOM), `edit.js` (editing operations; no DOM), `runner.js` (the
+simulation driver; no DOM), `presets.js` (34 examples), `parts-draw.js`, `scope.js`,
+`sim-analog-builder.js` (the UI), `labs.js`. The first five also load in node, which is how
+`node tools/analog-sim-check.js` tests them.
+
+#### Embedding in a lesson
+
+```js
+{ type: 'sim', id: 'analog-builder', params: { preset: 'rc-low-pass', height: 340 }, caption: 'Change the frequency and compare the traces.' }
+```
+
+| param | default | meaning |
+|---|---|---|
+| `preset` | `''` | id of an example to load (`'empty'` = blank grid). See *Presets* below. An unknown id loads the starter circuit (`led-resistor`) with a note. |
+| `circuit` | `null` | a circuit (object or JSON string, format below) to load instead of a preset. Invalid input falls back to the starter circuit with a note; it never throws. |
+| `palette` | all parts | restrict the parts palette, e.g. `['VDC', 'R', 'LED', 'GND', 'VM']` (an array or a comma-separated string of part types). |
+| `readOnly` | `false` | no palette, inspector or editing; switches, push buttons, pot sliders, the run controls and the instruments still work. |
+| `height` | auto | canvas height in px (min 240). |
+| `panels` | `['scope', 'bode']` | instruments to show beside the canvas; `[]` or `false` hides them. |
+| `speed` | `''` (auto) | circuit seconds shown per second of real time, e.g. `0.001`; `'auto'` picks one from the circuit (real time for slow circuits, about two periods per second for fast ones). |
+
+Only the full-page builder (`#circuits` with no `preset`/`circuit` param) keeps an autosave
+(`localStorage` key `el-circuits-autosave`) and named saves (`el-circuits-saves`). Embedded copies work
+in memory only; their *Open in builder* button hands the current circuit to the full page
+(`el-circuits-handoff`), where Undo brings back the user's previous work.
+
+#### state() — what labs can check
+
+| key | example | notes |
+|---|---|---|
+| `parts`, `wires` | `5`, `4` | counts |
+| `types` | `{VDC: 1, R: 2, VM: 1, GND: 1}` | part count per type |
+| `kinds` | `{V1: 'VDC', R1: 'R'}` | type of each part by id |
+| `values` | `{V1: 12, R1: 10000, C1: 1e-7}` | main value of each part in SI units (Ω, F, H, V, A) |
+| `freq` | `{V1: 1000}` | frequency of each AC source or signal generator, Hz |
+| `v`, `i`, `p` | `{R2: 3.837}`, `{R2: 0.000816}`, `{R2: 0.00313}` | voltage across, current through and power in each part right now (V, A, W) |
+| `nodes` | `{'0': 0, n1: 12, n2: 3.837}` | node voltages |
+| `meters` | `{VM1: {value: 3.837, mean: 3.837, rms: 3.837, steady: true, unit: 'V'}}` | voltmeter and ammeter parts by id; `mean` and `rms` are taken over the last periods, `steady` is false while the reading still moves |
+| `scope` | `{out: {vpp: 1.693, mean: 0, rms: 0.599, freq: 1000, last: 0.21}}` | one entry per trace, keyed by probe label (or part id for *Show on scope*); `freq` is `null` when no period is found |
+| `bode` | `{ok: true, source: 'V1', probe: 'out', f3db: [1591], peakDb: 0, peakF: 10}` | the small-signal sweep from the first source to the chosen probe; `f3db` lists the −3 dB frequencies; `null` when there is no probe or source |
+| `switches`, `pots` | `{S1: true, S2: 0}`, `{P1: 0.5}` | switch and push button closed (changeover: 0 or 1); wiper position 0–1 |
+| `info` | `{Q1: {region: 'active', vbe: 0.66, vce: 5.6, ic: 0.0013}}` | operating point of transistors, diodes, op-amps (`state: 'linear'` or saturated), comparators and the 555 |
+| `ok` | `true` | the circuit solved; `false` when it is empty or cannot be solved |
+| `errors`, `warnings` | `[]`, `['over-limit']` | problem codes: `empty`, `singular`, `no-convergence`, `runaway` (errors); `no-dc-path`, `over-limit`, `breakdown`, `loose-wire`, `shorted-source`, `lag` (warnings), among others. A missing ground symbol is only a note in the status line, not a warning |
+| `open` | `0` | pins connected to nothing |
+| `running`, `t`, `speed` | `true`, `0.0124`, `'auto'` | run state, simulated time in seconds, speed setting |
+| `tab`, `tdiv` | `'scope'`, `'auto'` | instrument tab (`'scope'` or `'bode'`) and the scope's time per division (seconds or `'auto'`) |
+| `preset`, `selected` | `'voltage-divider'`, `['R1']` | current example id (or `null` once edited from a file) and the selected part ids |
+
+#### set(patch)
+
+`{preset: 'ce-amplifier'}`, `{circuit: {...}}` (undoable), `{values: {R1: 22000}}` or
+`{values: {V1: {value: 2, freq: 5000}, LED1: {color: 'blue'}}}` (any inspector field; bad values are
+ignored), `{switches: {S1: true}}` (changeover: `0`/`1`; push button: pressed while `true`),
+`{pots: {P1: 0.25}}`, `{speed: 0.001}` or `{speed: 'auto'}`, `{tdiv: 0.0005}` or `{tdiv: 'auto'}`,
+`{reset: true}` (time back to 0, capacitors discharged), `{running: false}`, `{tab: 'bode'}`,
+`{select: ['R1']}`, `{fit: true}`. Several keys may be combined; they apply in the order preset →
+circuit → values → switches → pots → speed → tdiv → reset → running → tab → select → fit.
+
+#### Checking a circuit in a lab
+
+```js
+sim: { id: 'analog-builder', params: { preset: 'empty' } },
+steps: [
+  { title: 'Build the divider', md: '…',
+    check: (s) => s.ok && s.types.R === 2 && s.types.VM === 1 && Math.abs(s.meters.VM1.value - 3.84) < 0.1,
+    apply: { circuit: DIVIDER } },                              // "Do it for me" loads a finished circuit
+  { title: 'Too much current', md: '…', latch: true,
+    check: (s) => s.warnings.includes('over-limit'),
+    apply: { values: { R1: 100 } } },
+  { title: 'Read the cut-off', md: '…',
+    check: (s) => s.tab === 'bode' && !!s.bode && s.bode.ok,
+    apply: [{ values: { R2: 100000 } }, { tab: 'bode' }],
+    record: [{ key: 'f3', label: '−3 dB frequency', unit: 'kHz', expect: 90, tolerance: 0.15 }] },
+]
+```
+
+Check what the circuit does (meter readings, `scope` figures, `bode.f3db`, warnings), not how it is
+wired, and tell the student which names to use: parts are numbered as they are placed (R1, R2, V1, VM1 …)
+and probes are named by their label. Readings settle over a few periods, so compare with a tolerance.
+See `content/analog/builder/labs.js` (`build-divider-lab`, `scope-rc-lab`, `led-resistor-lab`,
+`inverting-amp-lab`) for complete examples.
+
+#### Circuit JSON (version 1)
+
+```json
+{ "v": 1, "name": "Voltage divider",
+  "parts": [
+    {"id": "V1",  "type": "VDC", "x": 6,  "y": 6,  "rot": 1, "value": 12},
+    {"id": "R1",  "type": "R",   "x": 14, "y": 4,  "rot": 1, "value": 10000},
+    {"id": "R2",  "type": "R",   "x": 14, "y": 8,  "rot": 1, "value": 4700},
+    {"id": "VM1", "type": "VM",  "x": 20, "y": 8,  "rot": 1},
+    {"id": "G1",  "type": "GND", "x": 6,  "y": 12}
+  ],
+  "wires": [
+    [[6, 6], [6, 4], [14, 4]],
+    [[6, 10], [6, 12], [14, 12]],
+    [[14, 8], [20, 8]],
+    [[14, 12], [20, 12]]
+  ] }
+```
+
+- `x`, `y`: the grid point (20 px squares) of the part's **first pin** (for `NE555`, `XFMR` and `NOTE`:
+  its top-left corner); `rot` 0–3 quarter turns clockwise (0 = the part runs to the right from its first
+  pin); `flip: true` mirrors it before turning (for op-amps and comparators the two inputs swap).
+  A two-pin part is 4 squares long.
+- Optional per part: `scope: 'v'` or `'i'` (show its voltage or current on the oscilloscope),
+  `labelFlip: true` (name and value on the other side). Optional per circuit: `speed` (circuit seconds
+  per second) and `tdiv` (scope time per division, seconds).
+- `id`: letters, digits or `_`, at most 12 characters, unique. Display formatting is automatic
+  (R1 → R₁).
+- Wires are paths of horizontal and vertical pieces through grid points. **Connection rule:** things
+  that share a point are joined (pin on pin, wire end on pin, corner on corner); a pin, corner or wire
+  end that lies on the middle of a wire joins it (the editor draws a dot there); two wires that merely
+  cross are not joined. Every `GND` is the same node, 0 V.
+- Values are plain SI numbers (ohms, farads, henries, volts, amperes, hertz). Anything left out or
+  unreadable takes its default. Limits: 300 parts, 800 wires.
+- Part types, pins and values (defaults in brackets):
+  - Sources: `VDC` battery `p, n` (`value` 9 V); `VAC` sine source `p, n` (`value` 10 V peak, `freq`
+    60 Hz, `offset`, `phase`); `VSIG` signal generator `p, n` (`wave` sine/square/triangle/saw, `value`
+    1 V peak, `freq` 1000 Hz, `offset`, `duty`, `phase`); `IDC` current source `a, b` (`value` 1 mA,
+    leaves by `b`); `RAIL` supply flag `p` (`value` 9 V, a source from that point to ground); `GND` `p`.
+  - Passive: `R` `a, b` (`value` 1 kΩ, `rating` 0.25 W); `POT` `a, w, b` (`value` 10 kΩ, `pos` 0–1);
+    `C` `a, b` (`value` 1 µF); `L` `a, b` (`value` 10 mH, `rs` winding resistance); `SW` `a, b`
+    (`closed`); `SW2` changeover `com, a, b` (`pos` 0/1); `PB` push button `a, b`; `LAMP` `a, b`
+    (`volts` 6, `watts` 0.6); `XFMR` transformer `p1, p2, s1, s2` (`ratio` 10, `lp` 1 H).
+  - Semiconductors: `D` `a, k` (`model` silicon/rectifier/germanium); `SCHOTTKY` `a, k`; `ZENER` `a, k`
+    (`value` 5.1 V); `LED` `a, k` (`color` red/yellow/green/blue/white); `NPN`, `PNP` `c, b, e` (`bf`
+    100); `NMOS`, `PMOS` `d, g, s` (`vt` 2 V, `k` 0.1 A/V²); `NJF`, `PJF` `d, g, s` (`idss` 8 mA, `vp`
+    4 V).
+  - ICs: `OPAMP` `inp, inn, out` (`vpos` 15, `vneg` −15, `model` general/rail/ideal; the supplies are
+    values, not pins); `COMP` comparator `inp, inn, out` (`vpos` 5, `vneg` 0); `NE555` `gnd, trig, out,
+    reset, ctrl, thr, dis, vcc`.
+  - Instruments: `VM` voltmeter `p, n` (in parallel); `AM` ammeter `p, n` (in series); `PROBE` scope
+    probe `p` (`label`, up to four traces); `NOTE` (`text`, no pins).
+- `EL.analogBuilder.validate(input)` returns `{ok, circuit, errors, warnings}`: unknown types, bad ids,
+  bad numbers and broken wires are dropped or repaired with a warning; only input that cannot be read
+  as a circuit fails. It never throws. Imported files go through it field by field; no learner text is
+  ever run as code or inserted as HTML.
+
+#### Public API
+
+- `EL.analogBuilder.addPreset(id, {title, description, group, circuit})` — adds (or replaces) an
+  example; it appears in the builder's *Examples* menu under `group` and can be loaded with
+  `params.preset`. A pack that loads **before** the builder pack can queue examples instead:
+  `(EL.analogBuilderQueue = EL.analogBuilderQueue || []).push([id, def])`.
+- `EL.analogBuilder.presets` — read-only list `[{id, title, description, group}]`;
+  `EL.analogBuilder.getPreset(id)` — a copy including the circuit.
+- `EL.analogBuilder.presetHelpers` — short constructors (`R`, `C`, `VDC`, `GND`, `OPAMP`, `w` …) used by
+  `presets.js` to write a circuit compactly.
+- `EL.analogBuilder.validate`, `netlist(circuit)` (→ `{elements, ground, pinNode, wireNode, nodes,
+  probes, open, dangling, junctions}`), `TYPES`, `pins(part)`, `bbox(part)`, `valueText(part)`,
+  `createRunner()` (the simulation driver the UI uses), `timing(circuit)`, `bode(circuit, …)` — usable
+  without the UI, e.g. to check a circuit in an exercise. The solver itself is `EL.analogSim`
+  (`create({elements}, {ground})`, `dc()`, `advance(dt)`, `ac(…)`; see the header of `engine.js`).
+
+Built-in presets (34, plus `empty`):
+*Basics* `ohms-law`, `voltage-divider`, `loaded-divider`, `series-parallel`, `wheatstone`,
+`current-divider`; *Capacitors and inductors* `rc-charge`, `rc-low-pass`, `rc-high-pass`, `rl-rise`,
+`rlc-ringing`, `parallel-resonance`; *Diodes* `led-resistor`, `half-wave`, `bridge-rectifier`,
+`zener-regulator`, `clipper`; *Transistors* `bjt-switch`, `ce-amplifier`, `emitter-follower`,
+`mosfet-switch`, `astable`; *Op-amps* `inverting-amp`, `non-inverting-amp`, `follower`, `summing-amp`,
+`integrator`, `comparator`, `schmitt-trigger`, `relaxation-osc`, `wien-bridge`, `sallen-key`; *Timers*
+`555-astable`, `555-monostable`.
+
+#### Simulation model (for writing text about it)
+
+The builder solves the circuit by modified nodal analysis: a DC operating point first, then a transient
+simulation in small time steps (trapezoidal, with the step shortened around fast edges), so capacitors
+charge, inductors ring and oscillators start up as on a bench. Diodes, LEDs and Zeners follow the
+exponential diode law (a red LED drops about 1.8 V, a silicon diode about 0.65 V); BJTs use the
+Ebers–Moll model with a fixed β; MOSFETs and JFETs the square-law model. The op-amp has a large but
+finite gain, a 1 MHz gain-bandwidth product and an output that saturates about 1.5 V inside its supplies
+(±13.5 V on ±15 V); its supplies are values of the part, not pins. The comparator has a push-pull
+output; the 555 is modeled by its two comparators, latch and discharge transistor. Wires and switches
+are ideal, a battery has no internal resistance, and parts have no tolerance, noise or temperature
+drift. The Bode plot is a small-signal sweep around the operating point from the first source to the
+chosen probe, so it shows the linear response and not clipping. Parts never burn out: the builder
+warns instead (`over-limit` when a resistor passes its power rating, an LED 30 mA or a lamp far more than
+its rated power; `breakdown` for a diode reversed across too much voltage). The simulator caps the work per
+frame, so a large or fast circuit slows down (`lag`) instead of freezing the page. With the
+*current flow* setting on *electron*, the moving charges are drawn the other way; with reduced motion
+they are not animated, and readings still update.
+
 ### The CPU simulator (`cpu-sim`) and the EO-8 processor
 
 Folder: `content/digital/cpu/`. Namespace: `EL.cpu`.

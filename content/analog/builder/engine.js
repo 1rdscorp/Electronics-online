@@ -158,7 +158,7 @@
  *     huge-current (.ids)   more than 1 kA through these parts: a short circuit, solved thanks to the 1 µΩ in sources
  *     unstable              the operating point is a balance the circuit would leave by itself
  *     no-dc-state           a 555 that oscillates has no operating point; one instant is shown
- * Errors of analyses and calls:
+ * Errors of an analysis or a call:
  *     no-convergence   no operating point found / the transient is stuck      no-dc-path  a current source feeds a node
  *     runaway          a voltage or current passed 1e9 (transient)                        with no DC way out (dc)
  *     too-slow         transient() needed more than maxSteps steps             singular    AC matrix could not be solved
