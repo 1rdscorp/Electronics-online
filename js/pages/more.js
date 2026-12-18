@@ -177,7 +177,7 @@
     sec('Quizzes, practice and tests', EL.ui.select({ label: 'Show quiz feedback', options: O.quizFeedback, value: S.get('quizFeedback'), onChange: (v) => S.set('quizFeedback', v) }),
       tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'),
       seg('calculator', 'Calculator keystrokes'),
-      h('p.ctl-help', 'Questions that need a calculation show how to key it on a Casio fx-115MS, fx-991EX or both: after you answer, and in practice and quizzes before you answer too. During a test they appear only in the review.'));
+      h('p.ctl-help', 'Questions that need a calculation show how to key it on the site’s engineering calculator, with metric prefixes: after you answer, and in practice and quizzes before you answer too. During a test they appear only in the review.'));
     sec('Course content', tog('showPlanned', 'Show topics planned for later stages'), tog('showStudio', 'Show the Content Studio (add your own lessons)'));
     EL.ext.run('prefs', form, { sec, tog, seg });
     form.appendChild(h('div.btn-row', EL.ui.button('Restore default settings', async () => {
@@ -222,15 +222,14 @@
 
   /* --------------------------------------------------------------- about */
   P.about = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in eight stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, then calculator skills for the Casio fx-115MS and fx-991EX, and then the topics that four more books add: practical bench skills, power and protection, the 555 timer, logic families and interfacing, and microcontrollers. The course keeps growing as new material is added.')));
+    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in eight stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, then calculator skills, now taught on the site’s own engineering calculator, and then the topics that four more books add: practical bench skills, power and protection, the 555 timer, logic families and interfacing, and microcontrollers. The course keeps growing as new material is added.')));
     const stages = EL.roadmap || [];
     const rm = h('ol.roadmap');
     stages.forEach((s) => rm.appendChild(h('li.rm-' + (s.status || 'planned'), h('div.rm-head', h('b', s.title), h('span.badge' + (s.status === 'done' ? '.badge-good' : s.status === 'current' ? '.badge-accent' : ''), s.status === 'done' ? 'Delivered' : s.status === 'current' ? 'In progress' : 'Planned')), h('div.prose', { html: EL.md(s.md) }))));
     view.appendChild(h('section', h('h2', 'Stages'), rm));
     const bl = h('ul.book-refs');
     Object.values(R.books).forEach((b) => bl.appendChild(h('li', h('b', b.title), ' — ', b.authors, b.publisher ? ', ' + b.publisher : '', h('br'), h('span.muted.small', b.covers || ''))));
-    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organized around these texts. Each lesson lists the chapters to read for more depth.'), bl,
-      h('p.muted.small', 'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.')));
+    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organized around these texts. Each lesson lists the chapters to read for more depth.'), bl));
     view.appendChild(h('section.prose', { html: EL.md(
       '## Adding new material\n\n' +
       'There are two ways to extend the course:\n\n' +

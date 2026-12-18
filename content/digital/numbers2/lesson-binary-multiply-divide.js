@@ -328,18 +328,10 @@
       {
         type: 'keys',
         title: 'Hex arithmetic on the calculator',
-        caption: 'Base-N mode adds and subtracts in hex directly. Hex digits A to F are on the keys marked A … F in this mode.',
+        caption: 'The calculator adds and subtracts hex numbers directly. Start each one with 0x, use the letter keys A to F for the digits above 9, and read HEX on the line under the result.',
         calc: [
-          {
-            keys: { ms: '[MODE] [MODE] 3 [HEX] 7 [A] 3 [+] 1 [C] 9 [=]', ex: '[MENU] {Base-N} [HEX] 7 [A] 3 [+] 1 [C] 9 [=]' },
-            shows: { ms: '96C', ex: '96C' },
-            label: '7A3 + 1C9 in HEX',
-          },
-          {
-            keys: { ms: '5 [B] 2 [−] 2 [E] 7 [=]', ex: '5 [B] 2 [−] 2 [E] 7 [=]' },
-            shows: { ms: '2CB', ex: '2CB' },
-            label: '5B2 − 2E7 in HEX',
-          },
+          { hex: '7A3+1C9', label: '7A3 + 1C9 in hex' },
+          { hex: '5B2-2E7', label: '5B2 − 2E7 in hex' },
           { base: 'hex', value: '2CB', to: 'dec', label: 'Check: 2CB in decimal' },
         ],
       },
@@ -418,13 +410,7 @@
         type: 'text',
         q: 'Add the hexadecimal numbers `4B7` + `3C9`.',
         answer: ['880', '0x880', '880h'],
-        calc: [
-          {
-            keys: { ms: '[MODE] [MODE] 3 [HEX] 4 [B] 7 [+] 3 [C] 9 [=]', ex: '[MENU] {Base-N} [HEX] 4 [B] 7 [+] 3 [C] 9 [=]' },
-            shows: { ms: '880', ex: '880' },
-            label: '4B7 + 3C9 in HEX',
-          },
-        ],
+        calc: [{ hex: '4B7+3C9', label: '4B7 + 3C9 in hex' }],
         explain: '7 + 9 = 16 → 0 carry 1; B + C + 1 = 11 + 12 + 1 = 24 → 8 carry 1; 4 + 3 + 1 = 8. Sum **880** (1207 + 969 = 2176).',
       },
       {

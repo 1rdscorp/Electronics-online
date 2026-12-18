@@ -205,7 +205,7 @@
         calc: '180e-6/6e-4',
         unit: 'T',
         title: 'On the calculator: the pole-face example, $B = \\Phi/A$',
-        caption: 'Key each power of ten with the EXP (×10ˣ) key, so the calculator keeps the number and its exponent together.',
+        caption: 'Where a power of ten is a metric prefix, key the prefix with SHIFT; any other power goes in with the EXP key, which keeps the number and its exponent together.',
       },
       {
         type: 'callout',
