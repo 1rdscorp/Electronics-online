@@ -1,5 +1,5 @@
 /* Power, protection and motors — thermal sims:
- *   thermal-circuit           the thermal circuit of a power device on a heat sink: a cross-section coloured
+ *   thermal-circuit           the thermal circuit of a power device on a heat sink: a cross-section colored
  *                             by temperature, the θ ladder with its heat capacities, temperature levels and a
  *                             temperature–time chart (backward-Euler ladder, clock speeded up 60×)
  *   regulator-heatsink-bench  a 5 V linear regulator on a bench: input voltage, load current, heat sink,
@@ -26,7 +26,7 @@
     pad: { name: 'Silicone pad', theta: 1.6 },
   };
 
-  /** Side view of a TO-220 package on an optional heat sink, coloured by temperature.
+  /** Side view of a TO-220 package on an optional heat sink, colored by temperature.
    *  o: {Tj, Tc, Ts, Ta, sink (SINKS entry), tim (id), fan, flows: {jc, cs, sa} watts, phase, Pmax} */
   function crossSection(g, r, T, o) {
     const cx = r.x + r.w / 2;
@@ -34,7 +34,7 @@
     const sk = o.sink;
     const yTab = r.y + r.h * (sk.fins ? 0.36 : 0.52);
     const bodyH = 46;
-    // air around: a faint wash coloured by ambient
+    // air around: a faint wash colored by ambient
     g.save();
     D.roundRect(g, r.x, r.y, r.w, r.h, 8);
     g.fillStyle = K.tempColor(o.Ta, T, T.dark ? 0.12 : 0.1);
@@ -114,7 +114,7 @@
     }
     // temperature tags
     const tag = (txt, x, y, col) => D.label(g, txt, x, y, { size: 11, bold: true, mono: true, color: col, bg: SK.rgba(T.simBg, 0.85), pad: 2 });
-    tag('T_{J} ' + o.Tj.toFixed(0) + ' °C', r.x + 8, yTab - 20, K.tempColor(Math.max(o.Tj, 60), T));
+    tag('T_{J} ' + o.Tj.toFixed(0) + ' °C', r.x + 8, yTab - 20, o.Tj >= 115 ? K.tempColor(o.Tj, T) : T.ink); // ink while cool (the pale mid-scale colors are hard to read), orange to red when hot
     tag('T_{C} ' + o.Tc.toFixed(0) + ' °C', r.x + 8, yTab + 2, T.ink);
     if (sk.fins) tag('T_{S} ' + o.Ts.toFixed(0) + ' °C', r.x + 8, yBot + 22, T.ink);
     tag('T_{A} ' + o.Ta.toFixed(0) + ' °C', r.x + r.w - 8 - 74, r.y + 14, T.muted);
@@ -222,7 +222,7 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'practical',
-    description: 'Heat made in a power transistor’s die flows through the case, the interface material and the heat sink into the air. The cross-section is coloured by temperature, the ladder shows the thermal resistances and heat capacities as an electrical-style circuit, the columns show each temperature as a level, and the chart shows the junction warming up with the clock running 60 times faster than real time.',
+    description: 'Heat made in a power transistor’s die flows through the case, the interface material and the heat sink into the air. The cross-section is colored by temperature, the ladder shows the thermal resistances and heat capacities as an electrical-style circuit, the columns show each temperature as a level, and the chart shows the junction warming up with the clock running 60 times faster than real time.',
     howto:
       '* Set the **power** and watch the temperatures climb. The dashed marks on the columns are where each one will finally settle: $T = T_A + P \\times$ (the thermal resistances below it).\n' +
       '* Each **step** between columns is $P \\times \\theta$: a big thermal resistance makes a big step.\n' +
@@ -279,7 +279,7 @@
       const roJ = ctx.readout('$T_J$ now', { color: 'var(--c-trace1)' });
       const roF = ctx.readout('$T_J$ will settle at');
       const roR = ctx.readout('$\\theta_{JA}$ total');
-      const roTau = ctx.readout('Time to settle (≈ 4τ)');
+      const roTau = ctx.readout('Time to settle (≈ 5τ)');
       const roT = ctx.readout('Clock (×60)');
 
       function restartTemps() {
@@ -361,7 +361,7 @@
         roF.set(f[0].toFixed(0) + ' °C' + (f[0] > TJMAX ? ' ✗' : ''));
         const st = state();
         roR.set(st.thetaJA.toFixed(1) + ' °C/W');
-        roTau.set(((4 * st.tau) / 60).toFixed(1) + ' min');
+        roTau.set(((5 * st.tau) / 60).toFixed(1) + ' min');
         roT.set(Math.floor(tSim / 60) + ' min ' + String(Math.floor(tSim % 60)).padStart(2, '0') + ' s');
         ctx.note(f[0] > TJMAX ? '**Too hot**: the junction would settle at ' + f[0].toFixed(0) + ' °C, above its ' + TJMAX + ' °C limit. Use a bigger heat sink, a better interface, a fan, or less power.' : '');
       }
@@ -388,11 +388,11 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'practical',
-    description: 'A 5 V three-terminal linear regulator in a TO-220 package feeds an adjustable load. Its dissipation, (V_in − V_out)·I plus a little quiescent power, flows through θ_JC, the interface and the heat sink into the air. Choose the heat sink and the interface so that the junction stays below 125 °C; push too hard and the regulator protects itself with thermal shutdown.',
+    description: 'A 5 V three-terminal linear regulator in a TO-220 package feeds an adjustable load. Its dissipation, the input-to-output voltage drop times the load current plus a little quiescent power, flows through the junction-to-case resistance, the interface and the heat sink into the air. Choose the heat sink and the interface so that the junction stays below 125 °C; push too hard and the regulator protects itself with thermal shutdown.',
     howto:
       '* Set the **input voltage** and the **load current**: the regulator dissipates $P = (V_{in} - 5\\text{ V})\\,I_L + V_{in} I_Q$.\n' +
       '* **Steady $T_J$** is where the junction will settle: $T_J = T_A + P(\\theta_{JC} + \\theta_{CS} + \\theta_{SA})$. Keep it at or below **125 °C**.\n' +
-      '* The live junction temperature follows with the clock running 60× fast. Without enough heat sink it reaches about 160 °C and the regulator’s **thermal shutdown** switches the output off until it cools: the output pulses on and off.\n' +
+      '* The junction temperature follows in real time, with the clock running 60× fast. Without enough heat sink it reaches about 160 °C and the regulator’s **thermal shutdown** switches the output off until it cools: the output pulses on and off.\n' +
       '* Below about 7 V in, the regulator **drops out**: the output falls below 5 V.',
     defaults: { Vin: 12, I: 1, sink: 'none', tim: 'grease', Ta: 25 },
     create(root, params, ctx) {

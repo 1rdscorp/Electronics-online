@@ -6,6 +6,8 @@
   const s4 = (v) => String(Number(v.toPrecision(4)));
   const deg = (v) => s3(v) + ' °C';
   const cw = (v) => s3(v) + ' °C/W';
+  /** "a 12 V" but "an 8.2 kΩ", "an 18 V": the article that fits how the number is read. */
+  const an = (t) => (/^(8|11(?!\d)|18(?!\d))/.test(String(t)) ? 'an ' : 'a ') + t;
   /** Draw until ok() accepts, so every problem has a sensible answer. */
   function draw(make, ok) {
     let p;
@@ -116,7 +118,7 @@
         const R = rng.resistor(Math.max(1000, Rmin * 0.6), Rmin * 4, 'E12');
         const I = (Vin - Vc) / R;
         return {
-          type: 'numeric', q: intro + 'With a ' + ohm(R) + ' series resistor, how much current flows into the clamp diode when the signal is at ' + Vin + ' V?',
+          type: 'numeric', q: intro + 'With ' + an(ohm(R)) + ' series resistor, how much current flows into the clamp diode when the signal is at ' + Vin + ' V?',
           answer: I, unit: 'A', tolerance: 0.02, calc: X`(${Vin}-${Vc})/${R}`,
           hint: 'The resistor has the input voltage minus the clamp voltage across it.',
           solution: ['Voltage across the resistor: ' + Vin + ' − ' + s3(Vc) + ' = ' + s3(Vin - Vc) + ' V.', 'Clamp current: ' + s3(Vin - Vc) + ' V / ' + ohm(R) + ' = **' + fmt(I, 'A') + '**. That current flows into the ' + Vdd + ' V rail whenever the input is high.'],
@@ -149,7 +151,7 @@
         const Vin = Vout + rng.pick([2, 3, 4, 5, 7, 9]);
         const I = rng.pick([0.1, 0.2, 0.25, 0.3, 0.5, 0.8, 1, 1.5]);
         P = (Vin - Vout) * I;
-        pText = 'A linear regulator makes ' + Vout + ' V at ' + I + ' A from a ' + Vin + ' V input (ignore its own small supply current). ';
+        pText = 'A linear regulator makes ' + Vout + ' V at ' + I + ' A from ' + an(Vin) + ' V input (ignore its own small supply current). ';
         pStep = 'Power: $P = (V_{in} - V_{out})I$ = (' + Vin + ' − ' + Vout + ') × ' + I + ' = ' + s3(P) + ' W.';
       } else {
         P = rng.pick([0.5, 0.8, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]);
@@ -352,7 +354,7 @@
   EL.exercise({
     id: 'igbt-conduction-loss', subcategory: 'semiconductors', lesson: 'igbt-ujt',
     title: 'IGBT and MOSFET conduction loss',
-    description: 'Compare the conduction loss of an IGBT ($V_0 + Ir$) and a MOSFET ($I^2R_{DS(on)}$), or find the current where their on-voltages are equal.',
+    description: 'Compare the conduction loss of an IGBT ($V_0 + I r$) and a MOSFET ($I^2R_{DS(on)}$), or find the current where their on-voltages are equal.',
     difficulty: 2,
     generate(rng, U) {
       const { fmt } = U;
@@ -368,8 +370,8 @@
         return {
           type: 'numeric', q: 'An IGBT has a knee voltage $V_0$ = ' + V0 + ' V and a slope resistance $r$ = ' + fmt(r, 'Ω') + '. A MOSFET for the same job has $R_{DS(on)}$ = ' + fmt(Rds, 'Ω') + '. Above what current does the IGBT drop less voltage?',
           answer: Ix, unit: 'A', tolerance: 0.02, calc: X`${V0}/(${Rds}-${r})`,
-          hint: 'Set $V_0 + Ir = IR_{DS(on)}$ and solve for $I$.',
-          solution: ['$V_0 + Ir = IR_{DS(on)}$ gives $I = V_0/(R_{DS(on)} - r)$.', '$I$ = ' + V0 + ' / (' + Rds + ' − ' + r + ') = **' + fmt(Ix, 'A') + '**. Above this the IGBT wins.'],
+          hint: 'Set $V_0 + I r = I R_{DS(on)}$ and solve for $I$.',
+          solution: ['$V_0 + I r = I R_{DS(on)}$ gives $I = V_0/(R_{DS(on)} - r)$.', '$I$ = ' + V0 + ' / (' + Rds + ' − ' + r + ') = **' + fmt(Ix, 'A') + '**. Above this the IGBT wins.'],
         };
       }
       if (mode === 'mos') {
@@ -386,7 +388,7 @@
       return {
         type: 'numeric', q: 'An IGBT with $V_0$ = ' + V0 + ' V and $r$ = ' + fmt(r, 'Ω') + ' carries ' + I + ' A ' + dText + '. What is its average conduction loss?',
         answer: P, unit: 'W', tolerance: 0.02, calc: X`${D}*${I}*(${V0}+${I}*${r})`,
-        hint: 'On-voltage $V_{CE} = V_0 + Ir$; loss while on is $IV_{CE}$; multiply by the duty cycle.',
+        hint: 'On-voltage $V_{CE} = V_0 + I r$; loss while on is $I V_{CE}$; multiply by the duty cycle.',
         solution: ['$V_{CE}$ = ' + V0 + ' + ' + I + ' × ' + r + ' = ' + s3(Vce) + ' V.', 'While on: ' + I + ' × ' + s3(Vce) + ' = ' + s3(I * Vce) + ' W; average over the duty cycle: **' + s3(P) + ' W**.'],
       };
     },
@@ -415,14 +417,14 @@
         };
       }
       if (mode === 'ripple') {
-        const L = rng.pick([0.5e-3, 1e-3, 2e-3, 3.3e-3, 5e-3]);
-        const f = rng.pick([1000, 2000, 5000, 10000, 20000, 25000]);
+        // keep the ripple to a size a small motor could really carry (the estimate assumes continuous current)
+        const { L, f } = draw(() => ({ L: rng.pick([0.5e-3, 1e-3, 2e-3, 3.3e-3, 5e-3]), f: rng.pick([1000, 2000, 5000, 10000, 20000, 25000]) }), (c) => (Vs * D * (1 - D)) / (c.L * c.f) <= 3);
         const dI = (Vs * D * (1 - D)) / (L * f);
         return {
           type: 'numeric', q: 'A motor with ' + fmt(L, 'H', { notation: 'engineering' }) + ' of winding inductance is driven from ' + Vs + ' V by PWM at ' + fmt(f, 'Hz') + ' and ' + Math.round(D * 100) + ' % duty. Estimate the peak-to-peak current ripple.',
           answer: dI, unit: 'A', tolerance: 0.02, calc: X`${Vs}*${D}*(1-${D})/(${L}*${f})`,
-          hint: '$\\Delta I \\approx V_S D(1-D)/(Lf)$.',
-          solution: ['$\\Delta I \\approx V_SD(1-D)/(Lf)$ = ' + Vs + ' × ' + D + ' × ' + s3(1 - D) + ' / (' + fmt(L, 'H') + ' × ' + fmt(f, 'Hz') + ') = **' + fmt(dI, 'A') + '**.'],
+          hint: '$\\Delta I \\approx V_S D(1-D)/(L f)$.',
+          solution: ['$\\Delta I \\approx V_S D(1-D)/(L f)$ = ' + Vs + ' × ' + D + ' × ' + s3(1 - D) + ' / (' + fmt(L, 'H') + ' × ' + fmt(f, 'Hz') + ') = **' + fmt(dI, 'A') + '**.'],
         };
       }
       const p = draw(() => {
@@ -436,8 +438,8 @@
         type: 'numeric', q: 'A DC motor with $R$ = ' + fmt(p.R, 'Ω') + ' and $k$ = ' + p.k + ' V·s/rad is driven by PWM from ' + Vs + ' V at ' + Math.round(D * 100) + ' % duty, and draws an average of ' + p.I + ' A. Treating it as fed by the average voltage, what is its speed in rpm?',
         answer: p.rpm, unit: 'rpm', tolerance: 0.02,
         calc: [{ expr: X`(${D}*${Vs}-${p.I}*${p.R})/${p.k}`, label: 'Speed in rad/s', unit: 'rad/s', eng: false }, { expr: 'Ans*60/(2*pi)', label: 'Speed in rpm', eng: false }],
-        hint: '$V_{avg} = DV_S$, then $\\omega = (V_{avg} - IR)/k$; multiply by $60/(2\\pi)$ for rpm.',
-        solution: ['$V_{avg}$ = ' + D + ' × ' + Vs + ' = ' + s3(D * Vs) + ' V.', '$\\omega = (V_{avg} - IR)/k$ = (' + s3(D * Vs) + ' − ' + p.I + ' × ' + p.R + ') / ' + p.k + ' = ' + s3(p.w) + ' rad/s.', 'In rpm: ' + s3(p.w) + ' × 60/(2π) = **' + Math.round(p.rpm) + ' rpm**.'],
+        hint: '$V_{avg} = D V_S$, then $\\omega = (V_{avg} - IR)/k$; multiply by $60/(2\\pi)$ for rpm.',
+        solution: ['$V_{avg}$ = ' + D + ' × ' + Vs + ' = ' + s3(D * Vs) + ' V.', '$\\omega = (V_{avg} - IR)/k$ = (' + s3(D * Vs) + ' − ' + p.I + ' × ' + p.R + ') / ' + p.k + ' = ' + s3(p.w) + ' rad/s.', 'In rpm: ' + s3(p.w) + ' × 60/(2π) = **' + EL.util.group(Math.round(p.rpm)) + ' rpm**.'],
       };
     },
   });
@@ -471,10 +473,11 @@
           type: 'numeric', q: intro + 'What step rate (pulses per second) turns it at ' + rpm + ' rpm?',
           answer: fstep, unit: 'Hz', tolerance: 0.01, calc: X`${rpm}/60*360/(${ang}/${div})`,
           hint: 'Revolutions per second × steps per revolution.',
-          solution: ['Steps per revolution: 360 / (' + ang + '/' + div + ') = ' + Math.round(spr) + '.', rpm + ' rpm = ' + s4(rpm / 60) + ' rev/s, so the step rate is ' + s4(rpm / 60) + ' × ' + Math.round(spr) + ' = **' + s4(fstep) + ' steps per second**.'],
+          solution: ['Steps per revolution: 360 / (' + ang + '/' + div + ') = ' + Math.round(spr) + '.', rpm + ' rpm = ' + s4(rpm / 60) + ' rev/s, so the step rate is ' + s4(rpm / 60) + ' × ' + Math.round(spr) + ' = **' + EL.util.group(s4(fstep)) + ' steps per second**.'],
         };
       }
-      const fstep = rng.pick([100, 200, 250, 400, 500, 800, 1000, 1600, 2000, 3200, 4000, 6400]);
+      // keep the speed believable for a stepper (a few hundred rpm at most)
+      const fstep = rng.pick([100, 200, 250, 400, 500, 800, 1000, 1600, 2000, 3200, 4000, 6400].filter((f) => (f * step) / 6 <= 600));
       const rpm = (fstep * step) / 6;
       return {
         type: 'numeric', q: intro + 'It receives ' + fstep + ' step pulses per second. What is its speed?',

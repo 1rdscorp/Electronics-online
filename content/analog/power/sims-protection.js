@@ -333,7 +333,7 @@
         // cursor
         K.line(g, [[mv.X(Math.max(t0, tc)), top.y], [mv.X(Math.max(t0, tc)), bot.y + bot.h]], T.muted, 1, [3, 3]);
         D.label(g, 'switch off', mv.X(0) + 4, top.y + 8, { size: 10.5, color: T.muted });
-        if (u >= 1) D.label(g, 'peak ' + K.fmtV(M.peak), top.x + top.w - 4, top.y + 8, { align: 'right', size: 11, mono: true, bold: true, color: T.trace1 });
+        if (u >= 1) D.label(g, 'peak ' + K.fmtV(M.peak), top.x + top.w - 4, top.y + 8, { align: 'right', size: 11, mono: true, bold: true, color: T.ink });
       }
 
       function drawEnergy(T, r, s) {
@@ -391,7 +391,7 @@
       function noteText() {
         const st = state();
         if (prot === 'none') return 'No path for the coil current: it charges the MOSFET’s own capacitance until the drain reaches **breakdown** (≈ ' + VAV + ' V). An ideal switch with no breakdown would have seen about **' + K.fmtV(M.Videal) + '**. The MOSFET absorbs ' + K.fmtE(M.E.sw) + ' every time it switches off.';
-        if (prot === 'diode') return 'The diode carries the coil current round in a loop, so $V_{DS}$ stops one diode drop above the supply. Safe, but the current decays slowly (time constant $L/R$ = ' + K.fmtT(COILS[coil].L / COILS[coil].R) + '), so a relay releases late.';
+        if (prot === 'diode') return 'The diode carries the coil current around in a loop, so $V_{DS}$ stops one diode drop above the supply. Safe, but the current decays slowly (time constant $L/R$ = ' + K.fmtT(COILS[coil].L / COILS[coil].R) + '), so a relay releases late.';
         if (prot === 'zener') return 'The Zener lets the coil voltage reach about ' + (VZ + 0.7).toFixed(1) + ' V, so the current falls much faster, while $V_{DS}$ peaks at ' + K.fmtV(M.peak) + ' — inside the rating.';
         if (prot === 'snub') return st.safe ? 'The capacitor takes the current while the voltage rises slowly; the peak stays at ' + K.fmtV(M.peak) + '. The supply recharges $C_S$ through the coil, so the snubber resistor also dissipates energy every cycle.' : 'The snubber capacitor is too small for this coil: the voltage still reaches the MOSFET’s breakdown. You need roughly $C \\ge LI^2/(\\Delta V)^2$.';
         return M.vbrT < VS ? '**This TVS breaks down below the 12 V supply**: even with the MOSFET off it conducts ' + K.fmtI(M.iF) + ' all the time, and the coil never fully turns off. The standoff voltage must be above the highest working voltage.' : 'The TVS clamps the drain at about ' + K.fmtV(M.peak) + '. While it clamps, the supply keeps pushing current through the coil into the TVS, so it absorbs more than the coil stored.';
@@ -662,7 +662,14 @@
             g.fill();
             g.restore();
           }
-          D.label(g, name, xs[0], y, { size: 12, bold: true, color: cols[d] });
+          // a swatch in the curve's color, the name in ink (the pale trace colors are hard to read as text)
+          g.save();
+          g.fillStyle = cols[d];
+          g.beginPath();
+          g.arc(xs[0] + 4, y, 4, 0, 2 * Math.PI);
+          g.fill();
+          g.restore();
+          D.label(g, name, xs[0] + 14, y, { size: 12, bold: true, color: T.ink });
           D.label(g, K.fmtV(rr.peakV), xs[1], y, { size: 11.5, mono: true, color: rr.peakV > VMAXIN ? T.bad : T.ink });
           D.label(g, d === 'none' ? '—' : K.fmtI(rr.peakI), xs[2], y, { size: 11.5, mono: true, color: T.ink });
           D.label(g, d === 'none' ? '—' : K.fmtE(rr.E), xs[3], y, { size: 11.5, mono: true, color: T.ink });
@@ -701,7 +708,7 @@
         if (dev === 'none') return 'With nothing to clamp it, the whole surge reaches the input.';
         if (dev === 'tvs') return rated('tvs', rr) ? 'The TVS clamps hard and fast, just above its breakdown voltage. Its weakness is energy: a small TVS is quickly overloaded by a low-impedance surge.' : 'The TVS would have to carry ' + K.fmtI(rr.peakI) + ', far beyond its rating: it fails short-circuit, and the line’s fuse must then blow.';
         if (dev === 'mov') return 'The varistor carries large currents, but its clamping voltage rises a long way above its 1 mA voltage. ' + (movDrift >= 0.1 ? '**After ' + movHits + ' surges its $V_{1mA}$ has drifted by more than 10 %: replace it.**' : 'Every big surge shifts its $V_{1mA}$ a little: press Fire surge several times at 4 kV, 2 Ω.');
-        if (dev === 'gdt') return 'The gas tube is an open circuit until the gas ionises, which takes time on a fast edge: it fired at about ' + K.fmtV(rr.vfire || 0) + '. Then the arc holds the line near 15 V. ' + (rr.follow ? 'Because the 24 V line can push more than the arc’s holding current, **the arc does not go out by itself**.' : 'Here the line cannot supply enough current to keep the arc going, so it goes out after the surge.');
+        if (dev === 'gdt') return 'The gas tube is an open circuit until the gas ionizes, which takes time on a fast edge: it fired at about ' + K.fmtV(rr.vfire || 0) + '. Then the arc holds the line near 15 V. ' + (rr.follow ? 'Because the 24 V line can push more than the arc’s holding current, **the arc does not go out by itself**.' : 'Here the line cannot supply enough current to keep the arc going, so it goes out after the surge.');
         return 'Two stages: the TVS clamps the first fast edge through the 22 Ω resistor, then the gas tube fires and takes the bulk of the current. Signal and telecom lines are protected this way.';
       }
       ctx.onSettings(() => loop.redraw());

@@ -27,7 +27,16 @@
     const taud = CT * ((RT * RS) / (RT + RS));
     const out = { VBB, eta, RT, CT, VP, VV, RTmin, RTmax, Tform, fForm: 1 / Tform, veq, taud };
     if (RT < RTmin || veq >= VV) return Object.assign(out, { mode: 'latched', T: Infinity, f: 0, Tc: Infinity, Td: Infinity, pulse: R1 * (IV + (veq - VV) / RS) });
-    if (RT > RTmax) return Object.assign(out, { mode: 'stuck', T: Infinity, f: 0, Tc: Infinity, Td: 0, pulse: 0, vStuck: VBB - IP * RT });
+    if (RT > RTmax) {
+      // R_T cannot supply I_P at V_P: the capacitor settles just below V_P, where the current through R_T
+      // equals the small emitter current on the cut-off branch (the same curve the I–V dot follows)
+      let lo = VV, hi = VP;
+      for (let k = 0; k < 50; k++) {
+        const v = (lo + hi) / 2;
+        if ((VBB - v) / RT > IP * Math.pow((v - VV) / (VP - VV), 6)) lo = v; else hi = v;
+      }
+      return Object.assign(out, { mode: 'stuck', T: Infinity, f: 0, Tc: Infinity, Td: 0, pulse: 0, vStuck: (lo + hi) / 2 });
+    }
     const Tc = RT * CT * Math.log((VBB - VV) / (VBB - VP));
     const Td = taud * Math.log((VP - veq) / (VV - veq));
     const iPk = IV + (VP - VV) / RS;
@@ -42,12 +51,12 @@
     if (m.mode === 'stuck') {
       const tau = m.RT * m.CT;
       const v = m.vStuck - (m.vStuck - VV) * Math.exp(-t / tau);
-      return { vE: Math.min(v, m.VP - 0.01), iE: IP * Math.max(0, (v - (m.VP - 1)) / 1), on: false, phase: 'charge' };
+      return { vE: v, iE: IP * Math.pow(Math.max(0, (v - VV) / (m.VP - VV)), 6), on: false, phase: 'charge' };
     }
     const tt = ((t % m.T) + m.T) % m.T;
     if (tt < m.Tc) {
       const v = m.VBB - (m.VBB - VV) * Math.exp(-tt / (m.RT * m.CT));
-      // a tiny emitter current that rises towards I_P just before firing (for the I–V dot only)
+      // a tiny emitter current that rises toward I_P just before firing (for the I–V dot only)
       const iE = IP * Math.pow(Math.max(0, (v - VV) / (m.VP - VV)), 6);
       return { vE: v, iE, on: false, phase: 'charge', tt };
     }
@@ -61,12 +70,12 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'semiconductors',
-    description: 'A unijunction transistor relaxation oscillator: the timing capacitor charges through R_T until the emitter reaches the peak-point voltage ηV_BB + V_D, the UJT fires, the capacitor dumps its charge through the base-1 resistor (a sharp pulse) and the cycle starts again. See the sawtooth, the pulses, the operating point moving round the emitter characteristic, and what happens if R_T is too small or too large.',
+    description: 'A unijunction transistor relaxation oscillator: the timing capacitor charges through the timing resistor until the emitter reaches the peak-point voltage (the fraction η of the supply, plus one diode drop), the UJT fires, the capacitor dumps its charge through the base-1 resistor (a sharp pulse) and the cycle starts again. See the sawtooth, the pulses, the operating point moving around the emitter characteristic, and what happens if R_T is too small or too large.',
     howto:
       '* Watch one cycle: the dot climbs the **cut-off** part of the emitter curve while $C_T$ charges, jumps across the **negative-resistance** region when the UJT fires, slides down the **saturation** part as $C_T$ discharges, and drops back at the **valley point**. (The discharge really lasts only microseconds; the animation slows it down so you can see it.)\n' +
       '* Change $R_T$ and $C_T$: the period follows $T \\approx R_T C_T \\ln\\frac{1}{1-\\eta}$. The readouts compare that formula with the full calculation.\n' +
       '* Change $\\eta$ and $V_{BB}$: the peak voltage is $V_P = \\eta V_{BB} + V_D$, so the frequency depends on $\\eta$ but hardly on $V_{BB}$.\n' +
-      '* Make $R_T$ very small (the UJT stays on: it cannot reach the valley current) or very large (it never gets the peak-point current to fire).',
+      '* Make $R_T$ very small (the UJT stays on: $R_T$ keeps feeding it more than the valley current, so it never switches off) or very large (it never gets the peak-point current it needs to fire, and the capacitor stalls just below $V_P$).',
     defaults: { VBB: 15, eta: 0.62, RT: 47e3, CT: 0.22e-6 },
     create(root, params, ctx) {
       const near = (arr, v) => arr.reduce((b, x) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(b / v)) ? x : b), arr[0]);
@@ -129,7 +138,7 @@
         const xB = r.x + 32, xR = r.x + r.w * 0.36, xU = r.x + r.w * 0.66;
         const yT = r.y + 40, yB = r.y + r.h - 28;
         const yE = r.y + r.h * 0.56;
-        // UJT body centre: emitter lead must meet the node at yE
+        // UJT body center: emitter lead must meet the node at yE
         const ux = xU, uy = yE - 12;
         const vE = s.vE, iE = s.on ? s.iE : 0;
         const iBB = (VBB - 0) / (RBB + R1);
@@ -334,7 +343,7 @@
         roW.set(U.ohm(m.RTmin) + ' and ' + U.ohm(m.RTmax));
         ctx.note(m.mode === 'latched' ? '**$R_T$ is too small**: it can feed more than the valley current (' + K.fmtI(IV) + '), so once fired the UJT never switches off. Use at least ' + U.ohm(m.RTmin) + '.' :
           m.mode === 'stuck' ? '**$R_T$ is too large**: by the time the capacitor nears $V_P$ the current through $R_T$ is below the peak-point current (' + K.fmtI(IP) + '), so the UJT never fires.' :
-            s.on ? 'Fired: the emitter–B1 junction conducts, holes flood the lower part of the bar and its resistance collapses. The capacitor empties through $R_1$ in about ' + K.fmtT(m.Td) + ', giving a ' + K.fmtV(m.pulse) + ' pulse at B1.' : '');
+            s.on ? 'Fired: the emitter–B1 junction conducts, holes flood the lower part of the bar and its resistance collapses. The capacitor empties through $R_1$ in about ' + K.fmtT(m.Td) + ', giving a pulse of ' + K.fmtV(m.pulse) + ' at B1.' : '');
       }
       ctx.onSettings(() => loop.redraw());
       ctx.emit(state());
@@ -355,7 +364,7 @@
     kind: 'interactive',
     category: 'analog',
     subcategory: 'semiconductors',
-    description: 'Compare a MOSFET and an IGBT of the same voltage class and similar size. The MOSFET’s on-state voltage is I·R_DS(on); the IGBT’s is a fixed knee of about 0.7–1 V plus a small slope, so at high current and high voltage the IGBT conducts better. But the IGBT turns off with a tail current, so its switching loss is larger and grows with frequency.',
+    description: 'Compare a MOSFET and an IGBT of the same voltage class and similar size. The MOSFET’s on-state voltage is its current times its on-resistance; the IGBT’s is a fixed knee of about 0.7–1 V plus a small slope, so at high current and high voltage the IGBT conducts better. But the IGBT turns off with a tail current, so its switching loss is larger and grows with frequency.',
     howto:
       '* The left chart shows **on-state voltage** against current. Where the lines cross, the two devices conduct equally well; above that current the IGBT wins.\n' +
       '* Try each **voltage class**: a 100 V MOSFET has a tiny $R_{DS(on)}$ and wins everywhere; at 1200 V the silicon MOSFET’s $R_{DS(on)}$ is large and the IGBT wins easily on conduction.\n' +
@@ -444,13 +453,13 @@
         K.line(g, [[m.X(I), pr.y], [m.X(I), pr.y + pr.h]], T.muted, 1.2, [3, 3]);
         D.label(g, 'MOSFET: I·R_{DS(on)}, R = ' + (Rm() * 1000).toFixed(0) + ' mΩ', pr.x + 8, pr.y + 8, { size: 11, bold: true, color: cM, bg: SK.rgba(T.panel, 0.85) });
         D.label(g, 'IGBT: ' + ig().V0.toFixed(1) + ' V + ' + (ig().r * 1000).toFixed(0) + ' mΩ·I', pr.x + 8, pr.y + 25, { size: 11, bold: true, color: cI, bg: SK.rgba(T.panel, 0.85) });
-        D.label(g, 'at ' + I + ' A:  V_{DS} = ' + st.Vds.toFixed(2) + ' V,  V_{CE(sat)} = ' + st.Vce.toFixed(2) + ' V', pr.x + 8, pr.y + 44, { size: 10.5, mono: true, color: T.ink, bg: SK.rgba(T.panel, 0.85) });
+        D.label(g, 'at ' + I + ' A:  V_{DS} = ' + st.Vds.toFixed(2) + ' V,  V_{CE(on)} = ' + st.Vce.toFixed(2) + ' V', pr.x + 8, pr.y + 44, { size: 10.5, mono: true, color: T.ink, bg: SK.rgba(T.panel, 0.85) });
         // loss bars
         K.panel(g, L.b, T, 'Losses at ' + I + ' A, ' + U.fmt(f, 'Hz') + ', 50 % duty, ' + CLASSES[cls].bus + ' V bus');
         const bx = L.b.x + 96, bw = L.b.w - 160;
         const maxP = Math.max(st.Pmos, st.Pigbt) * 1.05 || 1;
         const row = (y, name, pc, ps, col) => {
-          D.label(g, name, L.b.x + 12, y + 9, { size: 12, bold: true, color: col });
+          D.label(g, name, L.b.x + 12, y + 9, { size: 12, bold: true, color: T.ink }); // the bar carries the color; ink keeps the name readable
           g.save();
           g.fillStyle = col;
           g.fillRect(bx, y, (pc / maxP) * bw, 18);
@@ -462,7 +471,7 @@
         };
         row(L.b.y + 40, 'MOSFET', st.PcondM, st.PswM, cM);
         row(L.b.y + 104, 'IGBT', st.PcondI, st.PswI, cI);
-        D.label(g, (st.winner === 'igbt' ? 'IGBT' : 'MOSFET') + ' runs cooler here', L.b.x + L.b.w - 12, L.b.y + L.b.h - 16, { align: 'right', size: 12, bold: true, color: st.winner === 'igbt' ? cI : cM });
+        D.label(g, (st.winner === 'igbt' ? 'IGBT' : 'MOSFET') + ' runs cooler here', L.b.x + L.b.w - 12, L.b.y + L.b.h - 16, { align: 'right', size: 12, bold: true, color: T.ink });
         // turn-off waveforms
         K.panel(g, L.t, T, 'Turn-off current (sketch): the IGBT’s tail');
         const tr = { x: L.t.x + 40, y: L.t.y + 34, w: L.t.w - 54, h: L.t.h - 64 };

@@ -20,8 +20,8 @@
     b += S.t(298, 116, 'E_{b} = kω', { size: 13, anchor: 'start', color: ACC }) + S.t(298, 133, 'back EMF', { size: 11, anchor: 'start', color: MUTED, weight: 500 });
     b += S.W([[270, 140], [270, yB], [40, yB]]);
     b += S.arrow(96, yT + 20, 140, yT + 20, { color: ACC, w: 2, head: 7 }) + S.t(118, yT + 38, 'I', { size: 13, color: ACC });
-    b += S.rect(60, 18, 250, 196, { color: MUTED, w: 1.2, dash: '5 4', r: 8 });
-    b += S.t(185, 232, 'inside the motor', { size: 11.5, color: MUTED, weight: 500 });
+    b += S.rect(60, 18, 316, 196, { color: MUTED, w: 1.2, dash: '5 4', r: 8 });
+    b += S.t(218, 232, 'inside the motor', { size: 11.5, color: MUTED, weight: 500 });
     // speed–torque line
     const x0 = 420, x1 = 610, y0 = 196, y1 = 40;
     b += S.L(x0, y0, x1, y0, { color: 'var(--c-ink)', w: 1.6 }) + S.L(x0, y0, x0, y1, { color: 'var(--c-ink)', w: 1.6 });
@@ -79,7 +79,7 @@
       b += S.t(x0 + n * per + 10, ya + 4, 'average ' + (D * 12).toFixed(0) + ' V', { size: 12, anchor: 'start', color: ACC });
     });
     b += S.t(x0 + 2 * per, 214, 'a 12 V supply switched at a fixed frequency; only the on-time changes', { size: 11.5, color: MUTED, weight: 500 });
-    return S.svg(640, 224, b, 'PWM waveforms from a 12 V supply at duty cycles of 25, 50 and 75 per cent, with dashed lines at their averages of 3, 6 and 9 volts');
+    return S.svg(640, 224, b, 'PWM waveforms from a 12 V supply at duty cycles of 25, 50 and 75 percent, with dashed lines at their averages of 3, 6 and 9 volts');
   }
 
   // RC servo pulse timing and horn positions.
@@ -174,11 +174,11 @@
         'When the switch opens, the winding’s inductance keeps the current flowing, so it needs a **freewheel path**: a diode across the motor (or, in a bridge, the opposite transistor switched on). Without it the switch is hit by the inductive kick every cycle — see [protecting circuits](#lesson-protection-transients).\n\n' +
         'Choosing the frequency is a compromise. At a few hundred hertz the current ripples heavily, the motor runs rough and whines audibly. Above about 20 kHz the ripple is small and the switching is above human hearing — but every transition costs some switching loss in the transistors, so going much higher only wastes power. Most small motor drivers run at 15–30 kHz.' },
       { type: 'example', title: 'Ripple at 20 kHz and at 1 kHz', problem: 'A 12 V motor with 2 mH of inductance is driven at 50 % duty. Estimate the current ripple at 20 kHz and at 1 kHz.', steps: [
-        'At 20 kHz: $\\Delta I \\approx 12 \\times 0.5 \\times 0.5/(0.002 \\times 20\\,000) = 3/40 = 0.075$ A.',
+        'At 20 kHz: $\\Delta I \\approx 12 \\times 0.5 \\times 0.5/(0.002 \\times 20,000) = 3/40 = 0.075$ A.',
         'At 1 kHz: twenty times larger, $\\Delta I \\approx 1.5$ A — comparable to the average current, which makes extra heating and noise.',
       ], answer: 'About 0.075 A at 20 kHz, 1.5 A at 1 kHz' },
       { type: 'sim', id: 'pwm-motor', caption: 'A DC motor driven by a MOSFET with PWM. Change the duty cycle and watch the average voltage and the speed follow it; change the PWM frequency and watch the current ripple. Then remove the freewheel diode and look at the drain voltage at every turn-off.' },
-      { type: 'check', question: { type: 'numeric', q: 'A 24 V supply drives a motor through a PWM switch at 35 % duty. Ignoring the freewheel diode’s drop, what average voltage does the motor see?', answer: 8.4, unit: 'V', tolerance: 0.01, calc: '0.35*24', hint: '$V_{avg} = DV_S$.', explain: '$V_{avg} = 0.35 \\times 24 = 8.4$ V. (During the off-time the diode holds the motor terminal about 0.7 V below its supply end, so the real average is a little lower.)' } },
+      { type: 'check', question: { type: 'numeric', q: 'A 24 V supply drives a motor through a PWM switch at 35 % duty. Ignoring the freewheel diode’s drop, what average voltage does the motor see?', answer: 8.4, unit: 'V', tolerance: 0.01, calc: '0.35*24', hint: '$V_{avg} = D V_S$.', explain: '$V_{avg} = 0.35 \\times 24 = 8.4$ V. (During the off-time the diode holds the motor terminal about 0.7 V below its supply end, so the real average is a little lower.)' } },
 
       { type: 'text', md: '## Both directions: the H-bridge' },
       { type: 'text', md:
@@ -200,7 +200,7 @@
       { type: 'text', md: '## RC servos: an angle from a pulse' },
       { type: 'text', md:
         'A hobby [[RC servo]] is a small DC motor, a gearbox, a potentiometer on the output shaft and a control circuit, all in one box with three wires: positive supply (usually red, 4.8–6 V), ground (black or brown) and signal (orange, yellow or white). The control circuit compares the pulse it receives with the potentiometer’s position and drives the motor until they match — a closed-loop position control.\n\n' +
-        'The signal is a pulse repeated about every 20 ms (50 Hz). Its **width**, not its repetition rate, sets the angle: about 1 ms for one end, 1.5 ms for the centre, 2 ms for the other end. Many servos cover about 180° over that range, others only 90–120°, and the exact limits vary, so check the servo before driving it hard against its end stops. A *continuous-rotation* servo uses the same signal for speed and direction instead: 1.5 ms is stop.' },
+        'The signal is a pulse repeated about every 20 ms (50 Hz). Its **width**, not its repetition rate, sets the angle: about 1 ms for one end, 1.5 ms for the center, 2 ms for the other end. Many servos cover about 180° over that range, others only 90–120°, and the exact limits vary, so check the servo before driving it hard against its end stops. A *continuous-rotation* servo uses the same signal for speed and direction instead: 1.5 ms is stop.' },
       { type: 'figure', svg: servoSvg(), caption: 'The servo signal (time not to scale). Only the pulse width matters; the 20 ms gap may vary a little.' },
       { type: 'formula', tex: 't_{pulse} \\approx 1\\ \\text{ms} + \\frac{\\theta}{180^{\\circ}} \\times 1\\ \\text{ms}', caption: 'Pulse width for an angle θ on a typical 180° servo', where: [
         ['t_{pulse}', 'pulse width (ms)'],
@@ -210,11 +210,11 @@
 
       { type: 'text', md: '## Stepper motors: position by counting' },
       { type: 'text', md:
-        'A [[stepper motor]] moves its shaft by a fixed [[step angle]] each time its coils are energised in the next pattern. Count the steps and you know the position without any sensor — which is why steppers drive 3D printers, scanners and camera sliders. A common hybrid stepper has a step angle of 1.8°: 200 steps per revolution.\n\n' +
-        'There are three kinds. **Permanent-magnet** steppers have a magnetised rotor and large steps (7.5–15°); they are cheap and common in small mechanisms. **Variable-reluctance** steppers have a toothed soft-iron rotor that lines up with whichever stator poles are energised; they have no detent torque when unpowered. **Hybrid** steppers combine both — a magnetised rotor with fine teeth — and give small steps (1.8° or 0.9°) with good torque.' },
+        'A [[stepper motor]] moves its shaft by a fixed [[step angle]] each time its coils are energized in the next pattern. Count the steps and you know the position without any sensor — which is why steppers drive 3D printers, scanners and camera sliders. A common hybrid stepper has a step angle of 1.8°: 200 steps per revolution.\n\n' +
+        'There are three kinds. **Permanent-magnet** steppers have a magnetized rotor and large steps (7.5–15°); they are cheap and common in small mechanisms. **Variable-reluctance** steppers have a toothed soft-iron rotor that lines up with whichever stator poles are energized; they have no detent torque when unpowered. **Hybrid** steppers combine both — a magnetized rotor with fine teeth — and give small steps (1.8° or 0.9°) with good torque.' },
       { type: 'compare', items: [
-        { title: 'Unipolar (5 or 6 wires)', md: 'Each coil has a centre tap connected to the supply. Four simple low-side transistors (or a Darlington array) ground one end or the other, so current only ever flows one way in each half-coil. Easy to drive, but only half of each winding works at a time.' },
-        { title: 'Bipolar (4 wires)', md: 'Two coils, each driven by its own H-bridge, so current flows both ways through the whole coil. About 40 % more torque from the same motor, at the cost of two bridges — which a single driver IC now provides. A 6-wire unipolar motor can run as bipolar by ignoring the centre taps.' },
+        { title: 'Unipolar (5 or 6 wires)', md: 'Each coil has a center tap connected to the supply. Four simple low-side transistors (or a Darlington array) ground one end or the other, so current only ever flows one way in each half-coil. Easy to drive, but only half of each winding works at a time.' },
+        { title: 'Bipolar (4 wires)', md: 'Two coils, each driven by its own H-bridge, so current flows both ways through the whole coil. About 40 % more torque from the same motor, at the cost of two bridges — which a single driver IC now provides. A 6-wire unipolar motor can run as bipolar by ignoring the center taps.' },
       ] },
       { type: 'table', head: ['Drive mode', 'Coil pattern (two-phase motor)', 'Steps per revolution (1.8° motor)', 'Notes'], rows: [
         ['Wave drive', 'one coil at a time: A, B, A̅, B̅', '200', 'simplest, least torque'],
@@ -236,11 +236,11 @@
         'In full steps that is $2 \\times 200 = 400$ steps/s. Check with the formula: $n = 400 \\times 1.8/6 = 120$ rpm. ✓',
       ], answer: '3200 microsteps per revolution; 6400 STEP pulses per second (400 full steps per second)' },
       { type: 'keys', calc: [{ expr: '360/1.8*16', label: 'Microsteps per revolution', store: 'A', eng: false }, { expr: '120/60*A', label: 'STEP rate at 120 rpm' }], unit: 'Hz', title: 'STEP rate for 120 rpm at 1/16 microstepping' },
-      { type: 'reveal', title: 'Identifying an unknown stepper’s wires', md: 'With an ohmmeter: on a 4-wire motor you find two pairs, each a coil of a few ohms, and no connection between the pairs. On a 6-wire motor you find two groups of three; in each, the centre tap reads half the end-to-end resistance. A 5-wire motor has both centre taps joined to one common wire. If you swap the two wires of one coil, the motor simply turns the other way — a safe experiment — but connecting a centre tap as a coil end gives weak, erratic motion.' },
+      { type: 'reveal', title: 'Identifying an unknown stepper’s wires', md: 'With an ohmmeter: on a 4-wire motor you find two pairs, each a coil of a few ohms, and no connection between the pairs. On a 6-wire motor you find two groups of three; in each, the center tap reads half the end-to-end resistance. A 5-wire motor has both center taps joined to one common wire. If you swap the two wires of one coil, the motor simply turns the other way — a safe experiment — but connecting a center tap as a coil end gives weak, erratic motion.' },
       { type: 'callout', kind: 'safety', title: 'Motors bite', md: '- Stall and start-up currents can be many amps: use a fuse sized for the wiring, and never short a lithium battery pack — it can deliver hundreds of amps and catch fire.\n- Keep fingers, hair and loose clothing away from moving shafts, gears and propellers, and remove the propeller or load while testing software.\n- Motors and their drivers get hot; a stalled motor overheats quickly.\n- Disconnecting a running motor’s supply can cause large voltage spikes: always provide the freewheel path.' },
       { type: 'keypoints', items: [
-        'A DC motor is $R$ + $L$ + a back EMF $k\\omega$; torque is $kI$. Stall current $V/R$ flows at every start; no-load speed is about $V/k$.',
-        'PWM sets the average voltage $DV_S$ with little loss; the motor’s inductance smooths the current, ripple $\\approx V_SD(1 - D)/(Lf)$; about 20 kHz is silent and efficient. A freewheel path is essential.',
+        'A DC motor is $R$ + $L$ + a back EMF $k\\omega$; torque is $k I$. Stall current $V/R$ flows at every start; no-load speed is about $V/k$.',
+        'PWM sets the average voltage $D V_S$ with little loss; the motor’s inductance smooths the current, ripple $\\approx V_S D(1 - D)/(L f)$; about 20 kHz is silent and efficient. A freewheel path is essential.',
         'An H-bridge gives forward (Q1 + Q4), reverse (Q2 + Q3), brake and coast; never close both switches of one leg (shoot-through) — dead time prevents it.',
         'An RC servo takes a 1–2 ms pulse about every 20 ms; the pulse width sets the angle.',
         'Steppers move by a fixed step angle per pulse ($360°/\\theta_{step}$ steps per revolution); wave, full, half and microstep modes trade simplicity for torque and smoothness; translator drivers take STEP and DIR.',

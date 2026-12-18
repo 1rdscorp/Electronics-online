@@ -28,7 +28,7 @@
     b += S.W([[xr, 206], [xr, 218]]) + S.t(xr + 12, 222, 'E', { size: 13, anchor: 'start' });
     b += S.W([m.g, [276, m.g[1]]]) + S.t(270, m.g[1] + 5, 'G', { size: 13, anchor: 'end' });
     b += S.t(xr + 30, 96, 'PNP', { size: 11.5, anchor: 'start', color: MUTED, weight: 500 });
-    b += S.t(m.d[0] + 32, 162, 'MOSFET', { size: 11.5, anchor: 'start', color: MUTED, weight: 500 });
+    b += S.t(m.s[0] - 10, 196, 'MOSFET', { size: 11.5, anchor: 'end', color: MUTED, weight: 500 });
     b += S.t(380, 246, 'simplified equivalent', { size: 12.5 });
     return S.svg(520, 256, b, 'IGBT symbol with collector, gate and emitter, and its simplified equivalent circuit: an N-channel MOSFET whose drain supplies the base current of a PNP transistor connected between collector and emitter');
   }
@@ -163,7 +163,7 @@
       'Compare the conduction and switching losses of an IGBT and a MOSFET and say where each wins',
       'Describe the UJT’s intrinsic standoff ratio, peak point and negative-resistance region',
       'Calculate the frequency of a UJT relaxation oscillator and use it to trigger an SCR',
-      'Recognise the PUT, the SCS and the Shockley diode and what each is used for',
+      'Recognize the PUT, the SCS and the Shockley diode and what each is used for',
     ],
     references: [
       { book: 'scherz', where: 'Chapter 4, Semiconductors (4.3.5 Insulated Gate Bipolar Transistors (IGBTs), 4.3.6 Unijunction Transistors, 4.4.3 Silicon-Controlled Switches, 4.4.5 Four-Layer Diodes and Diacs)' },
@@ -172,7 +172,7 @@
     tags: ['IGBT', 'UJT', 'PUT', 'SCS', 'Shockley diode', 'four-layer diode', 'relaxation oscillator', 'negative resistance', 'power switching', 'switching loss'],
     blocks: [
       { type: 'text', md:
-        'Power MOSFETs and bipolar transistors cover most switching jobs, and [[thyristor|thyristors]] handle mains power. Two more devices fill the gaps. The **insulated-gate bipolar transistor** switches hundreds of amps at hundreds of volts in motor drives, induction hobs, welders and electric-car inverters. The **unijunction transistor** is an older, humbler part, but its strange negative-resistance behaviour makes a one-transistor oscillator, and with its four-layer cousins it shows how simple trigger circuits work.' },
+        'Power MOSFETs and bipolar transistors cover most switching jobs, and [[thyristor|thyristors]] handle AC line power. Two more devices fill the gaps. The **insulated-gate bipolar transistor** switches hundreds of amps at hundreds of volts in motor drives, induction cooktops, welders and electric-car inverters. The **unijunction transistor** is an older, humbler part, but its strange negative-resistance behavior makes a one-transistor oscillator, and with its four-layer cousins it shows how simple trigger circuits work.' },
 
       { type: 'text', md: '## The IGBT: a MOSFET’s gate, a bipolar’s output' },
       { type: 'text', md:
@@ -189,7 +189,7 @@
         ['I_{cross}', 'current above which the IGBT has the lower voltage (A)'],
       ] },
       { type: 'figure', svg: viSvg(), caption: 'Two 650 V devices of similar size, hot. The MOSFET (120 mΩ) is a straight line; the IGBT has a knee of 0.7 V and a slope of 28 mΩ. Above about 7.6 A the IGBT drops less voltage, and at 30 A it drops 1.5 V against the MOSFET’s 3.6 V.' },
-      { type: 'check', question: { type: 'numeric', q: 'An IGBT has $V_0$ = 0.8 V and $r$ = 20 mΩ. A MOSFET for the same job has $R_{DS(on)}$ = 100 mΩ. Above what current does the IGBT have the lower on-state voltage?', answer: 10, unit: 'A', tolerance: 0.01, calc: '0.8/(0.1-0.02)', hint: 'Set $V_0 + Ir = IR_{DS(on)}$ and solve for $I$.', explain: '$I = V_0/(R_{DS(on)} - r) = 0.8/(0.1 - 0.02) = 10$ A. Both drop 1.0 V there; above 10 A the IGBT is better.' } },
+      { type: 'check', question: { type: 'numeric', q: 'An IGBT has $V_0$ = 0.8 V and $r$ = 20 mΩ. A MOSFET for the same job has $R_{DS(on)}$ = 100 mΩ. Above what current does the IGBT have the lower on-state voltage?', answer: 10, unit: 'A', tolerance: 0.01, calc: '0.8/(0.1-0.02)', hint: 'Set $V_0 + I r = I R_{DS(on)}$ and solve for $I$.', explain: '$I = V_0/(R_{DS(on)} - r) = 0.8/(0.1 - 0.02) = 10$ A. Both drop 1.0 V there; above 10 A the IGBT is better.' } },
       { type: 'text', md:
         'There is a price. The holes that make the IGBT conduct so well must disappear before it can block again. At turn-off the channel stops at once, but the stored holes keep a **tail current** flowing for a fraction of a microsecond to a few microseconds while they recombine — with the full voltage already across the device. Each turn-off therefore costs an energy $E_{off}$, and switching losses grow in proportion to frequency. That is why IGBTs usually switch at a few kHz to a few tens of kHz, while MOSFETs run at hundreds of kHz.' },
       { type: 'formula', tex: 'P_{cond} = D\\,I\\,(V_0 + I\\,r) \\qquad P_{sw} = (E_{on} + E_{off})\\,f', caption: 'IGBT losses for a current I switched at frequency f with duty cycle D', where: [
@@ -201,21 +201,21 @@
       ] },
       { type: 'example', title: 'IGBT or MOSFET for a 400 V motor drive?', problem: 'One switch of a 400 V motor drive carries 30 A for half of each cycle ($D$ = 0.5) at 20 kHz. The IGBT (hot) has $V_0$ = 0.7 V, $r$ = 28 mΩ and loses 1.2 mJ per on–off cycle. A 650 V MOSFET of similar size has $R_{DS(on)}$ = 120 mΩ when hot and loses 0.25 mJ per cycle. Compare the total losses.', steps: [
         'IGBT conduction: $0.5 \\times 30 \\times (0.7 + 30 \\times 0.028) = 0.5 \\times 30 \\times 1.54 = 23.1$ W.',
-        'IGBT switching: $1.2\\ \\text{mJ} \\times 20\\,000 = 24$ W. Total **47.1 W**.',
-        'MOSFET conduction: $0.5 \\times 30^2 \\times 0.12 = 54$ W. Switching: $0.25\\ \\text{mJ} \\times 20\\,000 = 5$ W. Total **59 W**.',
+        'IGBT switching: $1.2\\ \\text{mJ} \\times 20,000 = 24$ W. Total **47.1 W**.',
+        'MOSFET conduction: $0.5 \\times 30^2 \\times 0.12 = 54$ W. Switching: $0.25\\ \\text{mJ} \\times 20,000 = 5$ W. Total **59 W**.',
         'The IGBT wins here, but only just — at higher frequency its switching loss would take over, and at lower current the MOSFET’s conduction loss falls fast ($\\propto I^2$).',
       ], answer: 'IGBT about 47 W, MOSFET about 59 W: the IGBT wins at 30 A and 20 kHz' },
       { type: 'keys', calc: [{ expr: '0.5*30*(0.7+30*0.028)', label: 'IGBT conduction loss', store: 'A', unit: 'W' }, { expr: 'A+1.2e-3*20e3', label: 'IGBT total' }], unit: 'W', title: 'Total IGBT loss in the motor-drive example' },
       { type: 'sim', id: 'igbt-vs-mosfet', caption: 'Conduction and switching losses of an IGBT and a MOSFET of the same voltage class. Change the voltage class, the current and the switching frequency, and watch where the crossover falls. At 100 V the MOSFET wins almost everywhere; at 1200 V the IGBT wins unless the frequency is high.' },
       { type: 'table', head: ['', 'Power MOSFET', 'IGBT'], rows: [
         ['Gate drive', 'voltage, tiny current', 'the same: typically +15 V on, 0 V or negative off'],
-        ['On-state', 'resistor: $I R_{DS(on)}$', 'knee + small resistance: $V_0 + Ir$'],
-        ['Best voltage range', 'up to about 200 V (silicon)', '600 V to several kV'],
+        ['On-state', 'resistor: $I R_{DS(on)}$', 'knee + small resistance: $V_0 + I r$'],
+        ['Best voltage range', 'up to about 200 V (ordinary silicon); superjunction parts reach 600–900 V at moderate current', '600 V to several kV'],
         ['Switching speed', 'fast: tens of ns, hundreds of kHz', 'slower: tail current, usually below 50 kHz'],
         ['Reverse conduction', 'built-in body diode', 'none: a separate diode is packed beside it'],
-        ['Typical uses', 'DC–DC converters, low-voltage motor drives, battery switches', 'mains motor drives, inverters, induction heating, welders, traction'],
+        ['Typical uses', 'DC–DC converters, low-voltage motor drives, battery switches', 'line-powered motor drives, inverters, induction heating, welders, traction'],
       ], caption: 'Where each one wins. Silicon-carbide MOSFETs now push into the IGBT’s territory, switching high voltages fast with low loss — at a higher price.' },
-      { type: 'callout', kind: 'safety', title: 'IGBT circuits work at lethal voltages', md: 'IGBTs are used where the voltages are hundreds of volts and the energies stored in DC-link capacitors are large enough to kill. These capacitors stay charged long after switch-off. Experiment with IGBTs only on low-voltage supplies (a bench supply below 30 V shows all of the behaviour in this lesson), and leave mains-powered drives to trained people.' },
+      { type: 'callout', kind: 'safety', title: 'IGBT circuits work at lethal voltages', md: 'IGBTs are used where the voltages are hundreds of volts and the energies stored in DC-link capacitors are large enough to kill. These capacitors stay charged long after switch-off. Experiment with IGBTs only on low-voltage supplies (a bench supply below 30 V shows all of the behavior in this lesson), and leave line-powered drives to trained people.' },
 
       { type: 'text', md: '## The unijunction transistor' },
       { type: 'text', md:
@@ -234,8 +234,8 @@
 
       { type: 'text', md: '## A one-transistor oscillator' },
       { type: 'text', md:
-        'Put a capacitor on the emitter and charge it through a resistor, and the negative resistance makes a [[relaxation oscillator]]. The capacitor charges towards $V_{BB}$ until it reaches $V_P$; the UJT fires and dumps the capacitor through B1 and the small resistor $R_1$, making a sharp pulse; when the current falls below the valley current the UJT switches off, and the capacitor starts charging again. The emitter shows a sawtooth, $R_1$ shows a train of narrow pulses — just right for firing an [[SCR]].' },
-      { type: 'figure', svg: oscSvg(), caption: 'UJT relaxation oscillator driving an SCR. $R_T$ and $C_T$ set the timing, $R_2$ (a few hundred ohms) stabilises $V_P$ against temperature, and the pulses across $R_1$ (tens of ohms) fire the SCR. On a steady DC load supply the SCR would latch on after the first pulse; in phase control the load supply is AC or rectified AC, so the SCR turns off at every zero crossing.' },
+        'Put a capacitor on the emitter and charge it through a resistor, and the negative resistance makes a [[relaxation oscillator]]. The capacitor charges toward $V_{BB}$ until it reaches $V_P$; the UJT fires and dumps the capacitor through B1 and the small resistor $R_1$, making a sharp pulse; when the current falls below the valley current the UJT switches off, and the capacitor starts charging again. The emitter shows a sawtooth, $R_1$ shows a train of narrow pulses — just right for firing an [[SCR]].' },
+      { type: 'figure', svg: oscSvg(), caption: 'UJT relaxation oscillator driving an SCR. $R_T$ and $C_T$ set the timing, $R_2$ (a few hundred ohms) stabilizes $V_P$ against temperature, and the pulses across $R_1$ (tens of ohms) fire the SCR. On a steady DC load supply the SCR would latch on after the first pulse; in phase control the load supply is AC or rectified AC, so the SCR turns off at every zero crossing (120 times a second on a 60 Hz line).' },
       { type: 'formula', tex: 'T \\approx R_T C_T \\ln\\frac{1}{1 - \\eta} \\qquad f = \\frac{1}{T}', caption: 'Period of the relaxation oscillator (discharge time neglected)', where: [
         ['T', 'period (s)'],
         ['R_T, C_T', 'timing resistor (Ω) and capacitor (F)'],
@@ -252,8 +252,8 @@
         '47 kΩ sits comfortably inside the window, so the circuit oscillates.',
       ], answer: '$V_P$ ≈ 9.9 V, $T$ ≈ 10 ms, $f$ ≈ 100 Hz; $R_T$ must lie between about 3.3 kΩ and 1 MΩ' },
       { type: 'keys', calc: '1/(47e3*0.22e-6*ln(1/(1-0.62)))', unit: 'Hz', title: 'Frequency of the UJT oscillator' },
-      { type: 'sim', id: 'ujt-oscillator', caption: 'A UJT relaxation oscillator. Watch the emitter sawtooth and the pulses at B1, and the operating point moving round the emitter characteristic. Change $R_T$, $C_T$, η and $V_{BB}$ and compare the measured frequency with the formula. Push $R_T$ outside its window in either direction to see the two ways the oscillator stops.' },
-      { type: 'check', question: { type: 'mcq', q: 'A UJT oscillator stops when $R_T$ is made very small: the emitter sits at a low, steady voltage. What has happened?', choices: ['$R_T$ supplies more than the valley current, so the UJT stays on instead of switching off', '$R_T$ cannot supply the peak-point current, so the capacitor never reaches $V_P$', 'The capacitor has been charged past $V_{BB}$', 'η has fallen to zero'], answer: 0, explain: 'After the UJT fires, $R_T$ alone keeps feeding the emitter. If that current exceeds $I_V$, the UJT never leaves the conducting region and the circuit latches at the low on-voltage. A too-large $R_T$ fails the other way: the voltage creeps towards $V_P$ but there is not enough current to fire.' } },
+      { type: 'sim', id: 'ujt-oscillator', caption: 'A UJT relaxation oscillator. Watch the emitter sawtooth and the pulses at B1, and the operating point moving around the emitter characteristic. Change $R_T$, $C_T$, η and $V_{BB}$ and compare the measured frequency with the formula. Push $R_T$ outside its window in either direction to see the two ways the oscillator stops.' },
+      { type: 'check', question: { type: 'mcq', q: 'A UJT oscillator stops when $R_T$ is made very small: the emitter sits at a low, steady voltage. What has happened?', choices: ['$R_T$ supplies more than the valley current, so the UJT stays on instead of switching off', '$R_T$ cannot supply the peak-point current, so the capacitor never reaches $V_P$', 'The capacitor has been charged past $V_{BB}$', 'η has fallen to zero'], answer: 0, explain: 'After the UJT fires, $R_T$ alone keeps feeding the emitter. If that current exceeds $I_V$, the UJT never leaves the conducting region and the circuit latches at the low on-voltage. A too-large $R_T$ fails the other way: the voltage creeps toward $V_P$ but there is not enough current to fire.' } },
 
       { type: 'text', md: '## The four-layer family: PUT, SCS and Shockley diode' },
       { type: 'text', md:
@@ -268,7 +268,7 @@
         'The PUT is worth a second look. Its gate is held by a divider $R_A$ (top) and $R_B$ (bottom), so its “η” is $R_B/(R_A + R_B)$ and its peak voltage is $\\eta V_{BB} + 0.6$ V — just like a UJT, but you choose η with two resistors and can change the peak and valley currents with their values. In the sim above you can picture the PUT as a UJT whose η you are free to set anywhere.\n\n' +
         'In new designs most of these trigger jobs are done by a microcontroller, a 555 timer or an optotriac. The devices survive in simple, robust circuits such as dimmers, chargers and flashers — and as the clearest illustration of negative resistance you will meet (see also [thyristors](#lesson-thyristors)).' },
       { type: 'keypoints', items: [
-        'An IGBT is a MOSFET-gated bipolar device: voltage-driven gate, on-voltage $V_0 + Ir$ with a knee of about 0.7–1 V, thanks to conductivity modulation.',
+        'An IGBT is a MOSFET-gated bipolar device: voltage-driven gate, on-voltage $V_0 + I r$ with a knee of about 0.7–1 V, thanks to conductivity modulation.',
         'IGBTs beat high-voltage MOSFETs at high current; MOSFETs win at low voltage, low current and high frequency. The IGBT’s tail current makes its switching loss $(E_{on} + E_{off})f$ grow with frequency.',
         'A UJT is a resistive bar with an emitter tap at the fraction η; it fires at $V_P = \\eta V_{BB} + V_D$ and shows negative resistance down to its valley point.',
         'A UJT relaxation oscillator has $T \\approx R_TC_T\\ln(1/(1 - \\eta))$ and works only if $(V_{BB} - V_V)/I_V < R_T < (V_{BB} - V_P)/I_P$; its pulses at B1 fire SCRs.',
@@ -280,7 +280,7 @@
       { type: 'numeric', q: 'A UJT with η = 0.58 has $V_{BB}$ = 20 V. Taking the emitter diode drop as 0.6 V, what is its peak-point voltage?', answer: 12.2, unit: 'V', tolerance: 0.01, calc: '0.58*20+0.6', explain: '$V_P = \\eta V_{BB} + V_D = 0.58 \\times 20 + 0.6 = 12.2$ V.' },
       { type: 'numeric', q: 'A UJT oscillator has $R_T$ = 33 kΩ, $C_T$ = 0.1 µF and η = 0.65. Estimate its frequency.', answer: 288.6, unit: 'Hz', tolerance: 0.02, calc: '1/(33e3*0.1e-6*ln(1/(1-0.65)))', explain: '$T = 33\\ \\text{k}\\Omega \\times 0.1\\ \\mu\\text{F} \\times \\ln(1/0.35) = 3.3\\ \\text{ms} \\times 1.050 = 3.46$ ms, so $f$ ≈ 289 Hz.' },
       { type: 'tf', q: 'An IGBT’s turn-off is slowed by a tail current, which flows while the stored carriers in its drift region recombine.', answer: true, explain: 'The holes that give the IGBT its low on-voltage must disappear before it can block. While they do, current keeps flowing with high voltage across the device, which costs switching energy at every turn-off.' },
-      { type: 'multi', q: 'In which of these would an IGBT usually be preferred to a silicon MOSFET? Select all that apply.', choices: ['A 400 V, 50 A inverter for an industrial motor switching at 10 kHz', 'An induction hob running from rectified mains', 'A 12 V phone charger converter switching at 500 kHz', 'A 1200 V traction inverter in a train', 'A 3.3 V, 2 A buck converter on a computer board'], answer: [0, 1, 3], explain: 'High voltage, high current and modest frequency favour the IGBT. Low-voltage converters and anything switching at hundreds of kHz use MOSFETs.' },
+      { type: 'multi', q: 'In which of these would an IGBT usually be preferred to a silicon MOSFET? Select all that apply.', choices: ['A 400 V, 50 A inverter for an industrial motor switching at 10 kHz', 'An induction cooktop running from the rectified AC line', 'A 12 V phone charger converter switching at 500 kHz', 'A 1200 V traction inverter in a train', 'A 3.3 V, 2 A buck converter on a computer board'], answer: [0, 1, 3], explain: 'High voltage, high current and modest frequency favor the IGBT. Low-voltage converters and anything switching at hundreds of kHz use MOSFETs.' },
       { type: 'match', q: 'Match each device to its description.', pairs: [['UJT', 'A resistive bar with one emitter; η fixed when made'], ['PUT', 'A four-layer device whose η is set by two external resistors'], ['SCS', 'A four-layer device with both an anode gate and a cathode gate'], ['Shockley diode', 'A two-terminal four-layer device that fires at its breakover voltage']], explain: 'Only the UJT has a single junction. The other three are PNPN devices like the SCR, differing in which layers are connected.' },
       { type: 'numeric', q: 'An IGBT with $V_0$ = 0.8 V and $r$ = 20 mΩ carries 40 A for half of every cycle. What is its average conduction loss?', answer: 32, unit: 'W', tolerance: 0.01, calc: '0.5*40*(0.8+0.02*40)', explain: '$V_{CE} = 0.8 + 40 \\times 0.02 = 1.6$ V, so the loss while on is 64 W and the average over the 50 % duty cycle is 32 W.' },
       { type: 'order', q: 'Put one cycle of a UJT relaxation oscillator in order, starting just after the UJT has switched off.', items: ['$C_T$ charges through $R_T$', 'The emitter voltage reaches $V_P$', 'The emitter junction conducts and $R_{B1}$ collapses', '$C_T$ discharges through B1 and $R_1$, giving a pulse', 'The current falls below the valley current and the UJT switches off'], explain: 'Charge slowly, fire at $V_P$, discharge quickly through the negative-resistance region, switch off below $I_V$ — and repeat.' },

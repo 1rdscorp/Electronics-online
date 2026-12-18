@@ -295,11 +295,11 @@
     subcategory: 'magnetism',
     description: 'A two-phase permanent-magnet stepper motor drawn as a simple teaching model: two coil phases (A and B) on four stator poles and a two-pole magnet rotor, so a full step is 90°. Each step pattern of coil currents turns the stator field, and the rotor follows it. Compare wave drive, full step, half step and microstepping, and see what the same steps would do on a real 1.8° motor.',
     howto:
-      '* Press **Step** to advance one step, or switch on **Run**. The table shows which way current flows in each phase for each step; the coloured pole faces show the magnetic poles it makes.\n' +
-      '* **Wave drive** energises one phase at a time; **full step** energises both, so the rotor sits between poles with about 1.4 times the torque.\n' +
+      '* Press **Step** to advance one step, or switch on **Run**. The table shows which way current flows in each phase for each step; the colored pole faces show the magnetic poles it makes.\n' +
+      '* **Wave drive** energizes one phase at a time; **full step** energizes both, so the rotor sits between poles with about 1.4 times the torque.\n' +
       '* **Half step** alternates one and two phases: twice as many steps per turn. **Microstepping** shares the current between the phases as sine and cosine, so the field turns in small, smooth increments.\n' +
       '* Watch the rotor overshoot and ring after each step at low speed; raise the step rate and the motion becomes smoother.\n' +
-      '* Reverse the **direction**: the sequence simply runs backwards.',
+      '* Reverse the **direction**: the sequence simply runs backward.',
     defaults: { mode: 'full', dir: 1, rate: 2, run: true },
     create(root, params, ctx) {
       let mode = SEQ[params.mode] ? params.mode : 'full';
@@ -307,7 +307,7 @@
       let rate = U.clamp(Number(params.rate || 2), 0.5, 12);
       let run = params.run == null ? true : !!params.run;
       let k = 0, steps = 0, acc = 0;
-      let th = Math.PI / 4, om = 0; // rotor angle (rad, maths sense) and speed
+      let th = Math.PI / 4, om = 0; // rotor angle (rad, math sense) and speed
       const c = ctx.canvas({ height: (w) => (w >= 700 ? 400 : 760) });
       const g = c.g;
       const api = { state: () => state(), set: (p) => set(p), destroy() {} };
@@ -341,7 +341,7 @@
       }
       const gM = ctx.group('Drive');
       const segM = ctx.segmented({ label: 'Mode', group: gM, value: mode, options: Object.keys(SEQ).map((x) => [x, SEQ[x].name]), onChange: (v) => { setMode(v); } });
-      const segD = ctx.segmented({ label: 'Direction', group: gM, value: dir, options: [[1, 'Clockwise'], [-1, 'Anticlockwise']], onChange: (v) => { dir = Number(v); ctx.emit(state()); } });
+      const segD = ctx.segmented({ label: 'Direction', group: gM, value: dir, options: [[1, 'Clockwise'], [-1, 'Counterclockwise']], onChange: (v) => { dir = Number(v); ctx.emit(state()); } });
       const gR = ctx.group('Stepping');
       ctx.button('Step', () => doStep(1), 'small', 'step', gR);
       const tgR = ctx.toggle({ label: 'Run', group: gR, value: run, onChange: (v) => { run = v; ctx.emit(state()); } });
@@ -515,7 +515,7 @@
             acc += dt * rate;
             while (acc >= 1) { acc -= 1; k += dir; steps += dir; ctx.emit(state()); }
           }
-          // rotor dynamics: torque towards the field, with damping (sub-stepped)
+          // rotor dynamics: torque toward the field, with damping (sub-stepped)
           const q = cur();
           const mag = Math.hypot(q.A, q.B);
           const fa = fieldAng();
@@ -626,7 +626,7 @@
     description: 'A 12 V DC motor switched by a low-side MOSFET at a chosen PWM duty cycle and frequency, with a freewheel diode across the motor. The motor’s inductance smooths the current, so the motor responds to the average voltage, D × 12 V; its speed settles where the back EMF and the load torque balance. The PWM cycle is shown slowed down.',
     howto:
       '* Change the **duty cycle**: the average motor voltage is close to $D \\times 12$ V and the speed follows it.\n' +
-      '* Watch one PWM cycle (slowed down): while the MOSFET is on, current flows from the supply through the motor; while it is off, the motor’s inductance keeps the current flowing round through the **freewheel diode**.\n' +
+      '* Watch one PWM cycle (slowed down): while the MOSFET is on, current flows from the supply through the motor; while it is off, the motor’s inductance keeps the current flowing around through the **freewheel diode**.\n' +
       '* Try the **frequency**: at 100 Hz the current rises and falls a lot in each cycle (and can stop altogether: discontinuous conduction); at 20 kHz it is almost steady and above the range of hearing.\n' +
       '* Add **load** torque: the motor slows and takes more current. Remove the **freewheel diode** and see what happens to the MOSFET at every turn-off.',
     defaults: { D: 0.5, f: 20000, load: 0.02, diode: true },

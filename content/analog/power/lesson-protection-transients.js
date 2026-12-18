@@ -39,7 +39,7 @@
     b += S.res(cx + 8, cy + 30, cx + 8, yB) + S.dot(cx + 8, yB);
     b += S.t(cx - 4, cy + 66, 'R_{G}', { size: 11.5, anchor: 'end' });
     b += S.t(cx - 32, yT + 22, 'D', { size: 11, color: MUTED }) + S.t(cx + 34, yT + 22, 'S', { size: 11, color: MUTED });
-    return S.svg(636, 196, b, 'Three reverse-polarity protections: a series Schottky diode in the positive line; a fuse followed by a diode across the supply that blows the fuse if the supply is reversed; and a P-channel MOSFET in the positive line with its drain towards the input, its source towards the load and its gate pulled to 0 V through a resistor');
+    return S.svg(636, 196, b, 'Three reverse-polarity protections: a series Schottky diode in the positive line; a fuse followed by a diode across the supply that blows the fuse if the supply is reversed; and a P-channel MOSFET in the positive line with its drain toward the input, its source toward the load and its gate pulled to 0 V through a resistor');
   }
 
   // Four ways to tame the kick from a switched coil.
@@ -134,20 +134,20 @@
     tags: ['transient', 'surge', 'fuse', 'PTC', 'reverse polarity', 'flyback diode', 'snubber', 'TVS', 'MOV', 'GDT', 'ESD', 'EMC'],
     blocks: [
       { type: 'text', md:
-        'Most electronic parts do not die from the job they were designed for. They die in a few microseconds: a spike when a relay lets go, a spark from a finger, a surge on the mains during a thunderstorm, a battery connected the wrong way round, a short circuit in a cable. These brief events are called [[transient|transients]] and faults, and a few cheap parts in the right places stop almost all of them.\n\n' +
+        'Most electronic parts do not die from the job they were designed for. They die in a few microseconds: a spike when a relay lets go, a spark from a finger, a surge on the AC line during a thunderstorm, a battery connected backward, a short circuit in a cable. These brief events are called [[transient|transients]] and faults, and a few cheap parts in the right places stop almost all of them.\n\n' +
         'Every protection does one of three things. It **disconnects** the circuit when the current is wrong (fuses), it **blocks** a wrong voltage (reverse-polarity protection), or it **diverts** the energy of a spike around the circuit and turns it into heat (clamps such as TVS diodes and varistors). Knowing how much energy is involved, and how fast it arrives, tells you which to use.' },
 
       { type: 'text', md: '## Where transients come from' },
       { type: 'table', head: ['Source', 'Typical size', 'How fast / how long', 'Usual protection'], rows: [
         ['Switching off a coil (relay, solenoid, motor)', 'tens to hundreds of volts; in theory unlimited', 'rises in microseconds; lasts until the stored energy is gone', 'flyback diode, Zener or TVS, RC snubber'],
-        ['[[Electrostatic discharge]] from a person', '2–15 kV, a few amps', 'rises in about a nanosecond; over in ~100 ns', 'TVS diode at the connector, series resistor, careful handling'],
-        ['Lightning and switching [[surge|surges]] on mains or long cables', 'up to several kV and kA', 'microseconds to tens of µs', 'MOV, gas discharge tube, TVS, often in stages'],
+        ['[[Electrostatic discharge]] from a person', '2–15 kV, amps to tens of amps', 'rises in about a nanosecond; over in ~100 ns', 'TVS diode at the connector, series resistor, careful handling'],
+        ['Lightning and switching [[surge|surges]] on the AC line or long cables', 'up to several kV and kA', 'microseconds to tens of µs', 'MOV, gas discharge tube, TVS, often in stages'],
         ['Load dump in a vehicle (battery disconnected while charging)', 'tens of volts above the battery', 'hundreds of milliseconds', 'large TVS, or a regulator or switch that tolerates it'],
         ['Hot-plugging a supply into ceramic capacitors', 'up to about twice the supply voltage', 'ringing for tens of µs', 'TVS, an electrolytic capacitor to damp the ringing, soft-start'],
         ['Short circuit or overload', 'many times the normal current', 'until something gives', 'fuse, resettable fuse, current limit'],
       ], caption: 'The usual suspects. Numbers are typical orders of magnitude, not limits.' },
 
-      { type: 'text', md: '## Fuses: the last line of defence' },
+      { type: 'text', md: '## Fuses: the last line of defense' },
       { type: 'text', md:
         'A [[fuse]] is a deliberately weak link: a short wire or strip that melts when the current is too high for too long, opening the circuit before wiring catches fire or a fault spreads. It protects against **faults**, not spikes — it is far too slow to stop a microsecond transient, and it does not save the part that failed; it stops the failure from becoming a fire.\n\n' +
         'Four numbers matter: the **current rating** (the current it carries indefinitely), the **voltage rating** (the highest voltage it can safely interrupt), the **breaking capacity** (the largest fault current it can clear without exploding) and its **speed**. *Fast-acting* fuses protect sensitive parts; *time-lag* (slow-blow) fuses ride through the inrush of motors, transformers and capacitors that would blow a fast fuse at every switch-on.' },
@@ -168,11 +168,11 @@
       ], answer: 'About 48 A peak and 0.58 A²s' },
       { type: 'keys', calc: [{ expr: '24/0.5', label: 'Peak current', store: 'A', unit: 'A' }, { expr: 'A^2*0.5*1000e-6/2', label: '$I^2t$' }], unit: 'A²s', title: 'Inrush $I^2t$ into the 1000 µF capacitor' },
       { type: 'text', md:
-        'A [[PTC resettable fuse]] (often sold as a *polyfuse*) is a polymer filled with carbon. Above its **trip current** it heats, swells and its resistance jumps from a fraction of an ohm to many kilohms, cutting the current to a trickle that keeps it hot. Remove the fault (and usually the power) and it cools and resets. It is ideal where faults are likely and a replaceable fuse would be a nuisance — USB ports, battery packs, sensor outputs — but it is slow (seconds at modest overloads), its resistance drops some voltage, and it never quite opens. A [[circuit breaker]] does the same job mechanically for wiring and large currents.' },
+        'A [[PTC resettable fuse]] (often sold as a *polyfuse*) is a polymer filled with carbon. Above its **trip current** it heats, swells and its resistance jumps from a fraction of an ohm to many kilohms, cutting the current to a trickle that keeps it hot. Remove the fault (and usually the power) and it cools and resets. It is ideal where faults are likely and a replaceable fuse would be a nuisance — USB ports, battery packs, sensor outputs — but it is slow (seconds at modest overloads), its resistance drops some voltage, and it never quite opens. A [[circuit breaker]] does the same job mechanically for wiring and large currents: in a US home a 15 A breaker protects 14 AWG branch wiring and a 20 A breaker protects 12 AWG. Like a fuse, it is sized to protect the *wire*, not the appliance at the end of it.' },
 
       { type: 'text', md: '## Reverse polarity' },
       { type: 'text', md:
-        'Batteries get inserted backwards and bench supplies get wired the wrong way round. Most ICs survive a reversed supply for no more than a moment: the internal diodes conduct and something melts. [[Reverse-polarity protection]] blocks or diverts the wrong-way current.' },
+        'Batteries get inserted backward and bench supplies get wired the wrong way around. Most ICs survive a reversed supply for no more than a moment: the internal diodes conduct and something melts. [[Reverse-polarity protection]] blocks or diverts the wrong-way current.' },
       { type: 'figure', svg: reverseSvg(), caption: '(a) A series diode is simple but drops its forward voltage all the time. (b) A diode across the supply after the fuse does nothing normally; reversed, it conducts heavily and blows the fuse. (c) A P-channel MOSFET in the positive line: the body diode conducts first, the gate is then pulled below the source and the channel turns fully on. Reversed, the gate is at the same voltage as the source and the MOSFET stays off.' },
       { type: 'compare', items: [
         { title: 'Series diode', md: 'One part, nothing to go wrong. But it wastes $V_F \\times I$ and lowers the supply: 2 A through a silicon diode (0.7 V) is 1.4 W; a [[Schottky diode]] (≈ 0.45 V) still wastes 0.9 W. Fine for small currents and batteries with headroom.' },
@@ -182,7 +182,7 @@
 
       { type: 'text', md: '## Taming the inductive kick' },
       { type: 'text', md:
-        'An inductor stores energy in its magnetic field, $\\frac{1}{2}LI^2$, and its current cannot stop instantly. Open the switch and the coil drives its voltage as high as it must — $v = L\\,di/dt$ — to keep the current flowing somewhere: through the switch’s breakdown, through an arc across relay contacts, or through whatever protection you provide. This is the [[inductive kick]]. A relay coil of 0.2 H carrying 30 mA, switched off in 1 µs, would in theory reach 6000 V; in practice the transistor breaks down or the contacts arc first, and repeated punishment kills them.' },
+        'An inductor stores energy in its magnetic field, ½$LI^2$, and its current cannot stop instantly. Open the switch and the coil drives its voltage as high as it must — $v = L\\,di/dt$ — to keep the current flowing somewhere: through the switch’s breakdown, through an arc across relay contacts, or through whatever protection you provide. This is the [[inductive kick]]. A relay coil of 0.2 H carrying 30 mA, switched off in 1 µs, would in theory reach 6000 V; in practice the transistor breaks down or the contacts arc first, and repeated punishment kills them.' },
       { type: 'formula', tex: 'v = L\\frac{di}{dt} \\qquad E = \\tfrac{1}{2}LI^2', caption: 'Why coils kick, and how much energy the protection must absorb at each switch-off', where: [
         ['v', 'voltage the coil develops (V)'],
         ['L', 'inductance (H)'],
@@ -194,7 +194,7 @@
       { type: 'sim', id: 'inductive-spike-bench', params: { coil: 'relay', prot: 'none' }, caption: 'A MOSFET switching a relay coil or a solenoid from 12 V. With no protection the drain flies up until the MOSFET avalanches at about 50 V — above its 40 V rating. Try each protection and compare the peak voltage, how long the current takes to die away (which sets how fast a relay releases), and where the energy goes.' },
       { type: 'text', md:
         'The sim shows the trade-off. A plain [[flyback diode]] gives the lowest spike (one diode drop above the supply), but the current then circulates slowly through the coil’s own resistance — a relay releases several times later, and a solenoid drags. A **diode plus Zener** lets the voltage rise to the supply plus the Zener voltage, which kills the current much faster: the energy is removed at a higher voltage. A **TVS** across the switch does the same in one part. Pick the clamp voltage above the supply but safely below the switch’s rating: the higher the clamp, the faster the release.\n\n' +
-        'An RC [[snubber]] across the switch soaks up the energy in its capacitor. It works well for small inductances, for damping ringing, and across relay contacts switching AC (where a diode cannot be used), but for a big coil the capacitor gets large: the energy $\\frac{1}{2}LI^2$ must fit into $\\frac{1}{2}C\\,\\Delta V^2$.' },
+        'An RC [[snubber]] across the switch soaks up the energy in its capacitor. It works well for small inductances, for damping ringing, and across relay contacts switching AC (where a diode cannot be used), but for a big coil the capacitor gets large: the energy ½$LI^2$ must fit into ½$C\\,\\Delta V^2$.' },
       { type: 'formula', tex: 'C \\ge \\frac{L I^2}{\\Delta V^2} \\qquad R \\approx \\frac{\\Delta V}{I}', caption: 'Rough size of an RC snubber that limits the rise of the switch voltage to ΔV', where: [
         ['C', 'snubber capacitance (F)'],
         ['L', 'coil inductance (H)'],
@@ -204,11 +204,11 @@
       ] },
       { type: 'example', title: 'A snubber for a solenoid?', problem: 'A 50 mH solenoid carries 0.5 A from 12 V through a MOSFET rated 40 V. You would like an RC snubber across the MOSFET. Estimate the parts, and compare with a diode + Zener.', steps: [
         'Allowed rise: $\\Delta V = 40 - 12 = 28$ V (better to aim lower and keep a margin).',
-        'Capacitor: $C \\ge 0.05 \\times 0.5^2/28^2 = 15.9\\ \\mu F$ — and it must be a non-polarised part rated for the pulses.',
-        'Resistor: $R \\le 28/0.5 = 56\\ \\Omega$. Each switch-off dumps $\\frac{1}{2}LI^2$ = 6.25 mJ, and each switch-on discharges the capacitor through the MOSFET as well.',
+        'Capacitor: $C \\ge 0.05 \\times 0.5^2/28^2 = 15.9\\ \\mu F$ — and it must be a non-polarized part rated for the pulses.',
+        'Resistor: $R \\le 28/0.5 = 56\\ \\Omega$. Each switch-off dumps ½$LI^2$ = 6.25 mJ, and each switch-on discharges the capacitor through the MOSFET as well.',
         'That is bulky. A diode in series with an 18–24 V Zener (or a TVS across the MOSFET) clamps the drain to roughly 30–37 V and does the same job with two small parts. Snubbers earn their place across contacts and on small, fast-switching inductances.',
       ], answer: 'About 16 µF and ≤ 56 Ω — practical, but a diode + Zener or a TVS is simpler here' },
-      { type: 'callout', kind: 'safety', title: 'Snubbers across mains contacts', md: 'An RC snubber across a switch or relay contact on the mains passes a small current even when the contact is open, so the load is **not** dead when “off”. Only use capacitors and resistors specifically rated for across-the-line use (X-class), and leave mains wiring to people trained for it. Never measure or modify a circuit while it is connected to the mains.' },
+      { type: 'callout', kind: 'safety', title: 'Snubbers across line-voltage contacts', md: 'An RC snubber across a switch or relay contact on the AC line passes a small current even when the contact is open, so the load is **not** dead when “off”. Only use capacitors and resistors specifically rated for across-the-line use (X-class), and leave line-voltage wiring to people trained for it. Never measure or modify a circuit while it is connected to the AC line.' },
 
       { type: 'text', md: '## Clamping surges: TVS diodes, varistors and gas tubes' },
       { type: 'text', md:
@@ -221,12 +221,12 @@
         { title: 'Low capacitance for fast signals', md: 'Large TVS diodes have hundreds of picofarads. On USB, Ethernet or HDMI lines use special low-capacitance ESD arrays.' },
       ] },
       { type: 'table', head: ['', 'TVS diode', '[[Metal-oxide varistor]] (MOV)', '[[Gas discharge tube]] (GDT)'], rows: [
-        ['How it works', 'silicon avalanche junction', 'zinc-oxide grains that conduct above a threshold', 'gas between electrodes that ionises into an arc'],
+        ['How it works', 'silicon avalanche junction', 'zinc-oxide grains that conduct above a threshold', 'gas between electrodes that ionizes into an arc'],
         ['Speed', 'fastest (sub-nanosecond)', 'fast (nanoseconds)', 'slow: microseconds to strike'],
         ['Clamping', 'tight: $V_C$ ≈ 1.3–1.6 × $V_{BR}$', 'loose: often 2–3 × its rated voltage at high current', 'strikes at hundreds of volts on a fast edge, then drops to an arc of 10–20 V'],
         ['Surge current', 'amps to tens of amps', 'hundreds to thousands of amps', 'thousands of amps'],
-        ['Ageing', 'stable', 'wears with each big surge; can fail short and overheat', 'stable; on a DC line the arc may not go out (follow current)'],
-        ['Typical place', 'signal lines, DC supplies, ESD', 'mains inputs, with a thermal fuse', 'telecom lines, the first stage of a surge protector'],
+        ['Aging', 'stable', 'wears with each big surge; can fail short and overheat', 'stable; on a DC line the arc may not go out (follow current)'],
+        ['Typical place', 'signal lines, DC supplies, ESD', 'AC line inputs (parts rated 130–150 V RMS on a 120 V line), with a thermal fuse', 'telecom lines, the first stage of a surge protector'],
       ], caption: 'The three clamp families. Combining a GDT or MOV (big current, rough clamp) with a series resistor and a TVS (small current, tight clamp) gives both.' },
       { type: 'sim', id: 'surge-clamp-compare', params: { dev: 'tvs', Vp: 1000, Zs: 42 }, caption: 'A standard 1.2/50 µs surge hits a 24 V line whose circuit survives 60 V. Compare a TVS, a varistor, a gas tube and a two-stage protector, change the surge voltage and the source impedance, and watch the varistor’s threshold drift after repeated hits.' },
       { type: 'check', question: { type: 'mcq', q: 'A 12 V line can reach 13.8 V in normal use, and the circuit on it survives 30 V. Which TVS is the best choice?', choices: ['Standoff 15 V, clamping about 24 V at the expected surge current', 'Standoff 10 V, clamping about 17 V', 'Standoff 24 V, clamping about 39 V', 'Standoff 33 V, clamping about 53 V'], answer: 0, explain: 'The standoff must exceed 13.8 V, or the TVS conducts in normal use (the 10 V part would get hot and drag the line down). The clamping voltage must stay below 30 V, which rules out the 24 V and 33 V parts. Only the 15 V part meets both.' } },
@@ -234,7 +234,7 @@
 
       { type: 'text', md: '## Protecting inputs' },
       { type: 'text', md:
-        'Logic and analogue inputs have small clamp diodes from the pin to each supply rail, mainly to survive [[electrostatic discharge|ESD]] during handling. They can also absorb a modest overvoltage — but only if a series resistor limits the current to what the datasheet allows (often 1 mA or a few mA).' },
+        'Logic and analog inputs have small clamp diodes from the pin to each supply rail, mainly to survive [[electrostatic discharge|ESD]] during handling. They can also absorb a modest overvoltage — but only if a series resistor limits the current to what the datasheet allows (often 1 mA or a few mA).' },
       { type: 'figure', svg: clampSvg(), caption: 'A series resistor and two clamp diodes. When the input goes above $V_{DD}$, D1 conducts and the resistor drops the excess; below ground, D2 conducts. The resistor sets the current.' },
       { type: 'formula', tex: 'R_S \\ge \\frac{V_{in(max)} - (V_{DD} + V_F)}{I_{clamp(max)}}', caption: 'Series resistor for an input that may see more than its supply', where: [
         ['R_S', 'series resistor (Ω)'],
@@ -245,8 +245,8 @@
       ] },
       { type: 'example', title: 'A 24 V signal into a 3.3 V input', problem: 'A 24 V on/off signal from a machine is to be read by a 3.3 V logic input. The datasheet allows 1 mA through the clamp diodes. Choose the series resistor, and say what to watch out for.', steps: [
         '$R_S \\ge (24 - 3.3 - 0.3)/1\\ \\text{mA} = 20.4$ kΩ, so choose **22 kΩ**, giving about 0.93 mA.',
-        'That current flows *into the 3.3 V rail* whenever the input is high. If the rest of the circuit draws less than that (say, a microcontroller asleep), the rail is pushed upwards. Make sure the regulator can sink it, or',
-        'better, use a divider (for example 22 kΩ and 3.9 kΩ gives about 3.6 V, just within the clamp) so the clamp only works during faults, and add a TVS at the connector for spikes.',
+        'That current flows *into the 3.3 V rail* whenever the input is high. If the rest of the circuit draws less than that (say, a microcontroller asleep), the rail is pushed upward. Make sure the regulator can sink it.',
+        'Better still, use a divider: 22 kΩ on top and 3.3 kΩ to ground give 24 × 3.3/25.3 ≈ 3.1 V at the pin, a clear logic high that stays below the 3.3 V rail. Then the clamp diodes conduct only during faults. Add a TVS at the connector for spikes.',
       ], answer: 'At least 20.4 kΩ: 22 kΩ, ideally as part of a divider' },
 
       { type: 'text', md: '## Habits that keep interference out' },
@@ -255,15 +255,18 @@
         '- **Kill spikes at the source.** A diode on the relay coil or a snubber across the contacts is cheaper than filtering everything else.\n' +
         '- **Keep current loops small.** Route the return path right beside the supply (or over a ground plane); a large loop is an antenna.\n' +
         '- **Decouple every IC** with a 100 nF [[decoupling capacitor]] close to its pins, plus bulk capacitance where the supply enters the board.\n' +
-        '- **Separate noisy and quiet currents.** Motor and relay currents should not share a thin ground track with an analogue sensor.\n' +
+        '- **Separate noisy and quiet currents.** Motor and relay currents should not share a thin ground track with an analog sensor.\n' +
         '- **Filter cables at the connector**: a ferrite bead, a small RC or LC filter, a TVS. Twist the pair of wires to a motor or a sensor.\n' +
         '- **Mind edges**: very fast switching edges radiate; a small gate resistor that slows them slightly often fixes an emissions problem.' },
-      { type: 'callout', kind: 'safety', title: 'Mains surge protection is specialist work', md: 'Surge protection on the mains side (MOVs across the line, GDTs to earth) must use parts rated and certified for it, with thermal and over-current protection in case they fail. A varistor that wears out can fail short and catch fire. Design and test such circuits only with proper training, isolation and test equipment — never by experimenting on a live mains circuit.' },
+      { type: 'callout', kind: 'safety', title: 'AC line surge protection is specialist work', md: 'Surge protection on the line-voltage side (MOVs across the line, GDTs to ground) must use parts rated and certified for it, with thermal and over-current protection in case they fail. A varistor that wears out can fail short and catch fire. Design and test such circuits only with proper training, isolation and test equipment — never by experimenting on an energized line-voltage circuit.' },
+      { type: 'text', md: '## Build it yourself\n\nA close relative of the input clamp is ready in the **analog circuit builder**: a series resistor and two clamp diodes. Here both diodes go to ground, one each way, so the output is held within about one diode drop of 0 V instead of between two supply rails. Change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'clipper', height: 400 }, title: 'A series resistor and two clamp diodes',
+        caption: 'The input swings ±5 V, but the output stays within about ±0.7 V: whichever way the input goes, one diode conducts and R1 drops the rest, with about 4 mA through the diode at each peak. Make R1 ten times larger and the diode current falls ten times while the clamp level barely moves — the job $R_S$ does in front of a logic input.' },
       { type: 'keypoints', items: [
         'Transients come from switched coils, ESD, lightning and switching surges, load dump and hot-plugging; faults (shorts, overloads, reversed supplies) last longer.',
         'Fuses open on sustained overcurrent; pick the rating, speed and melting $I^2t$ so inrush ($I_{pk}^2\\tau/2$ for a capacitor) does not blow them. PTC fuses reset themselves.',
         'Reverse polarity: a series diode is simple but lossy; a P-channel MOSFET drops only $I R_{DS(on)}$.',
-        'A coil stores $\\frac{1}{2}LI^2$ and kicks when switched off: a diode gives the lowest spike but slow release; a diode + Zener or a TVS clamps higher and releases faster; an RC snubber needs $C \\ge LI^2/\\Delta V^2$.',
+        'A coil stores ½$LI^2$ and kicks when switched off: a diode gives the lowest spike but slow release; a diode + Zener or a TVS clamps higher and releases faster; an RC snubber needs $C \\ge LI^2/\\Delta V^2$.',
         'Clamps divert surges: TVS diodes are fast and tight, MOVs absorb big energy but wear out, GDTs carry huge currents but strike slowly. Choose a TVS with $V_{WM}$ above the working voltage and $V_C$ below the damage level.',
         'Protect inputs with a series resistor sized for the clamp-diode current, and keep loops small and ICs decoupled.',
       ] },
@@ -272,8 +275,8 @@
       { type: 'mcq', q: 'A plain diode across a relay coil protects the driving transistor perfectly. What is its main drawback?', choices: ['The relay releases more slowly, because the coil current decays slowly through the diode', 'The relay pulls in more slowly', 'The diode conducts all the time and wastes power', 'It lets the coil voltage reach several hundred volts'], answer: 0, explain: 'At switch-off the coil current circulates through the diode at only about 0.7 V, so it decays slowly (time constant L/R). Adding a Zener in series, or using a TVS, removes the energy faster at a higher voltage.' },
       { type: 'numeric', q: 'A solenoid of 0.12 H carries 80 mA when it is switched off. How much energy must the protection absorb?', answer: 384, unit: 'µJ', tolerance: 0.01, calc: '0.5*0.12*0.08^2', explain: '$E = \\frac{1}{2}LI^2 = 0.5 \\times 0.12 \\times 0.08^2 = 3.84 \\times 10^{-4}$ J = 384 µJ at every switch-off.' },
       { type: 'multi', q: 'Which of these can produce damaging transients? Select all that apply.', choices: ['Switching off a relay coil', 'A person touching a connector after walking across a carpet', 'A lightning strike near an overhead power line', 'Disconnecting a car battery while the alternator is charging', 'A resistor carrying a steady 10 mA'], answer: [0, 1, 2, 3], explain: 'Inductive kick, ESD, lightning surges and load dump are all classic transient sources. A steady current in a resistor stores no energy and produces no spike.' },
-      { type: 'tf', q: 'A metal-oxide varistor can absorb any number of large surges without its characteristics changing.', answer: false, explain: 'Each large surge damages some of the zinc-oxide grain boundaries, so the threshold drifts (usually downwards) and the leakage rises. Eventually it can fail short and overheat, which is why mains varistors are paired with a thermal fuse.' },
-      { type: 'match', q: 'Match each protective device to its description.', pairs: [['TVS diode', 'Fastest, tightest clamp, modest energy'], ['Metal-oxide varistor', 'Large energy on mains lines, but wears out'], ['Gas discharge tube', 'Huge current, slow to strike, may keep arcing on DC'], ['Fuse', 'Opens the circuit on a sustained overcurrent'], ['PTC resettable fuse', 'Trips to high resistance when hot, resets when cooled']], explain: 'Clamps (TVS, MOV, GDT) divert spikes in parallel with the circuit; fuses and PTCs sit in series and disconnect on faults.' },
+      { type: 'tf', q: 'A metal-oxide varistor can absorb any number of large surges without its characteristics changing.', answer: false, explain: 'Each large surge damages some of the zinc-oxide grain boundaries, so the threshold drifts (usually downward) and the leakage rises. Eventually it can fail short and overheat, which is why AC line varistors are paired with a thermal fuse.' },
+      { type: 'match', q: 'Match each protective device to its description.', pairs: [['TVS diode', 'Fastest, tightest clamp, modest energy'], ['Metal-oxide varistor', 'Large energy on AC power lines, but wears out'], ['Gas discharge tube', 'Huge current, slow to strike, may keep arcing on DC'], ['Fuse', 'Opens the circuit on a sustained overcurrent'], ['PTC resettable fuse', 'Trips to high resistance when hot, resets when cooled']], explain: 'Clamps (TVS, MOV, GDT) divert spikes in parallel with the circuit; fuses and PTCs sit in series and disconnect on faults.' },
       { type: 'numeric', q: 'A 48 V signal must be connected to a 3.3 V logic input whose clamp diode may carry 0.5 mA. Taking the clamp point as 3.6 V, what is the smallest series resistance?', answer: 88.8, unit: 'kΩ', tolerance: 0.01, calc: '(48-3.6)/0.5e-3', explain: '$R_S \\ge (48 - 3.6)/0.5\\ \\text{mA} = 88.8$ kΩ; choose 100 kΩ.' },
       { type: 'order', q: 'Put these protective devices in order of how quickly they respond, fastest first.', items: ['TVS diode', 'Metal-oxide varistor', 'Gas discharge tube', 'Fuse'], explain: 'TVS diodes respond in well under a nanosecond, varistors in nanoseconds, gas tubes need around a microsecond to strike, and a fuse needs milliseconds or longer to melt.' },
       { type: 'mcq', q: 'Why is a P-channel MOSFET usually preferred to a series diode for reverse-polarity protection of a 5 A load?', choices: ['It drops only $I R_{DS(on)}$ — tens of millivolts — instead of a diode’s 0.4–0.8 V', 'It also limits the current during a short circuit', 'It needs no gate connection', 'It blocks surges as well as reversed supplies'], answer: 0, explain: 'At 5 A a diode would waste 2–4 W; a 10 mΩ MOSFET wastes 0.25 W. It is not a current limiter or a surge clamp — those need their own parts.' },

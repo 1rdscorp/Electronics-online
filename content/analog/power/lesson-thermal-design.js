@@ -84,19 +84,19 @@
       'Draw the thermal circuit of a power device and calculate its junction temperature from the power and the thermal resistances',
       'Choose a heat sink by working back from the maximum junction temperature to the largest allowed $\\theta_{SA}$',
       'Read a power derating curve and explain thermal time constants',
-      'Use PCB copper, interface materials and airflow sensibly, and recognise when a linear design wastes too much power',
+      'Use PCB copper, interface materials and airflow sensibly, and recognize when a linear design wastes too much power',
     ],
     references: [
       { book: 'scherz', where: 'Chapter 2, Theory (2.7 Heat and Power, 2.8 Thermal Heat Conduction and Thermal Resistance, 2.8.1 Importance of Heat Production)' },
       { book: 'scherz', where: 'Chapter 7, Hands-on Electronics (7.2.6 Special Pieces of Hardware Used in Circuit Construction, 7.2.9 Enclosing the Circuit)' },
       { book: 'scherz', where: 'Chapter 11, Voltage Regulators and Power Supplies (11.1.3 Regulator Specifications)' },
       { book: 'terrell', where: 'Appendix 10, Thermal Calculations for Transistors' },
-      { book: 'floyd', where: 'Chapter 16, section 16-5 Power Supplies (IC regulators and heat sinking)' },
+      { book: 'floyd', where: 'Chapter 15, Diodes and Applications (15–5 Power Supplies: IC regulators and heat sinking)' },
     ],
     tags: ['heat sink', 'thermal resistance', 'junction temperature', 'derating', 'thermal interface material', 'thermal time constant', 'linear regulator', 'power dissipation'],
     blocks: [
       { type: 'text', md:
-        'Every part that carries current and drops voltage turns power into heat: $P = VI$ watts, every second, for as long as it runs. A [[linear regulator]] dropping 7 V at 1 A makes 7 W of heat — as much as a small soldering iron. That heat has to get out of a speck of silicon a few millimetres across, and on its way it meets resistance. If it cannot escape fast enough, the silicon gets hotter until it fails.\n\n' +
+        'Every part that carries current and drops voltage turns power into heat: $P = VI$ watts, every second, for as long as it runs. A [[linear regulator]] dropping 7 V at 1 A makes 7 W of heat — as much as a night-light bulb, which is too hot to hold. That heat has to get out of a speck of silicon a few millimeters across, and on its way it meets resistance. If it cannot escape fast enough, the silicon gets hotter until it fails.\n\n' +
         'The good news is that heat flow behaves almost exactly like current in a circuit. Power is the current, temperature difference is the voltage, and every layer the heat crosses has a **thermal resistance** in degrees per watt. Once you see it that way, choosing a [[heat sink]] is an Ohm’s-law problem.' },
       { type: 'figure', svg: stackSvg(), caption: 'Where the heat goes. It is made in the silicon die (the junction), crosses into the metal tab (the case), through a thin interface layer into the heat sink, and finally from the fins into the air. Each crossing needs a temperature difference to push the heat along.' },
 
@@ -121,16 +121,16 @@
         ['Ground (0 V)', 'Ambient air at $T_A$'],
         ['Capacitance $C$ (F), time constant $RC$', 'Heat capacity $C_{th}$ (J/°C), time constant $\\theta C_{th}$'],
       ], caption: 'The analogy that makes thermal design easy.' },
-      { type: 'sim', id: 'thermal-circuit', caption: 'The thermal circuit of a power transistor dissipating P watts. Choose the heat sink, the interface material and the air temperature, and add a fan. The bars show each temperature climbing towards its steady value; the junction must stay below 150 °C. The default 15 W with a small heat sink is too hot: find two different fixes.' },
+      { type: 'sim', id: 'thermal-circuit', caption: 'The thermal circuit of a power transistor dissipating P watts. Choose the heat sink, the interface material and the air temperature, and add a fan. The bars show each temperature climbing toward its steady value; the junction must stay below 150 °C. The default 15 W with a small heat sink is too hot: find two different fixes.' },
       { type: 'text', md:
-        'Where do the numbers come from? $\\theta_{JC}$ is on the part’s datasheet; you cannot change it. Datasheets also give $\\theta_{JA}$ for the part alone in still air (or on a stated area of PCB copper); use it when there is no heat sink. $\\theta_{CS}$ depends on how the part is mounted, and $\\theta_{SA}$ comes from the heat-sink maker’s catalogue — usually quoted for natural convection with the fins vertical. The values below are typical; always use the real datasheet figures for a design.' },
+        'Where do the numbers come from? $\\theta_{JC}$ is on the part’s datasheet; you cannot change it. Datasheets also give $\\theta_{JA}$ for the part alone in still air (or on a stated area of PCB copper); use it when there is no heat sink. $\\theta_{CS}$ depends on how the part is mounted, and $\\theta_{SA}$ comes from the heat-sink maker’s catalog — usually quoted for natural convection with the fins vertical. The values below are typical; always use the real datasheet figures for a design.' },
       { type: 'table', head: ['Item', 'Typical thermal resistance'], rows: [
         ['Small plastic part (TO-92, SOT-23), no heat sink', '$\\theta_{JA}$ ≈ 150–350 °C/W'],
         ['TO-220 part, no heat sink, still air', '$\\theta_{JA}$ ≈ 50–70 °C/W'],
         ['TO-220 or TO-247 power part, junction to case', '$\\theta_{JC}$ ≈ 0.5–5 °C/W'],
         ['Bare metal-to-metal contact, no grease', '$\\theta_{CS}$ ≈ 1–1.5 °C/W'],
         ['Thin layer of thermal grease', '$\\theta_{CS}$ ≈ 0.2–0.5 °C/W'],
-        ['Insulating pad or mica washer (with grease)', '$\\theta_{CS}$ ≈ 0.4–1.5 °C/W'],
+        ['Insulating pad or mica washer (with grease)', '$\\theta_{CS}$ ≈ 0.4–2 °C/W'],
         ['Clip-on or small stamped heat sink', '$\\theta_{SA}$ ≈ 15–30 °C/W'],
         ['Medium finned extrusion (palm-sized)', '$\\theta_{SA}$ ≈ 3–10 °C/W'],
         ['Large finned extrusion', '$\\theta_{SA}$ ≈ 0.5–3 °C/W; a fan can halve it'],
@@ -145,7 +145,7 @@
 
       { type: 'text', md: '## Choosing a heat sink' },
       { type: 'text', md:
-        'Work backwards. Decide the highest junction temperature you will accept — leave a margin below $T_{J(max)}$, because parts that run cooler last longer — and the highest ambient temperature the equipment will see. The difference divided by the power is the total thermal resistance you can afford. Subtract the parts you cannot change ($\\theta_{JC}$) and the interface ($\\theta_{CS}$); what is left is the largest $\\theta_{SA}$ the heat sink may have. Pick a heat sink with a **smaller** value.' },
+        'Work backward. Decide the highest junction temperature you will accept — leave a margin below $T_{J(max)}$, because parts that run cooler last longer — and the highest ambient temperature the equipment will see. The difference divided by the power is the total thermal resistance you can afford. Subtract the parts you cannot change ($\\theta_{JC}$) and the interface ($\\theta_{CS}$); what is left is the largest $\\theta_{SA}$ the heat sink may have. Pick a heat sink with a **smaller** value.' },
       { type: 'formula', tex: '\\theta_{SA} \\le \\frac{T_{J} - T_{A(max)}}{P} - \\theta_{JC} - \\theta_{CS}', caption: 'The largest heat-sink thermal resistance you can use', where: [
         ['T_{J}', 'the highest junction temperature you will accept, below $T_{J(max)}$ (°C)'],
         ['T_{A(max)}', 'the hottest the surrounding air will get (°C)'],
@@ -161,17 +161,17 @@
       { type: 'keys', calc: [{ expr: '(12-5)*1+12*0.005', label: 'Power $P$', store: 'A', unit: 'W' }, { expr: '(110-45)/A-5-0.5', label: 'Largest $\\theta_{SA}$' }], unit: '°C/W', title: 'Largest heat-sink rating for the 1 A regulator', caption: 'Store the power in memory A, then work back from the temperature budget.' },
       { type: 'check', question: { type: 'numeric', q: 'A MOSFET dissipates 3 W. It has $\\theta_{JC}$ = 1.2 °C/W, sits on a 6 °C/W heat sink through a pad of 0.5 °C/W, and the air is at 35 °C. What is its junction temperature?', answer: 58.1, unit: '°C', tolerance: 0.01, calc: '35+3*(1.2+0.5+6)', hint: 'Add the three thermal resistances, multiply by the power, add the ambient temperature.', explain: '$\\theta_{JA} = 1.2 + 0.5 + 6 = 7.7$ °C/W, so $T_J = 35 + 3 \\times 7.7 = 58.1$ °C — a comfortable margin.' } },
       { type: 'sim', id: 'regulator-heatsink-bench', caption: 'A 5 V linear regulator on the bench. Set the input voltage, the load current and the air temperature, then pick a heat sink and interface. The readouts give the power, the steady junction temperature and the largest $\\theta_{SA}$ that keeps the junction at or below 125 °C. Starve it of cooling and it hits its 160 °C thermal shutdown and cycles on and off.' },
-      { type: 'callout', kind: 'safety', title: 'Hot and possibly live', md:
-        '- Heat sinks and the tabs of power parts often run at 60–100 °C, hot enough to burn. Let them cool before touching.\n- The metal tab of most power devices is connected to one of its terminals (the drain, collector or output). A heat sink bolted straight onto it is at that voltage. Use an insulating pad or washer and an insulating bush under the screw when the sink is shared or touchable, and check the isolation with a meter before power-up.\n- In mains-powered equipment a heat sink can be at a dangerous voltage. Do not work on mains equipment unless you are trained and it is isolated.' },
+      { type: 'callout', kind: 'safety', title: 'Hot and possibly energized', md:
+        '- Heat sinks and the tabs of power parts often run at 60–100 °C, hot enough to burn. Let them cool before touching.\n- The metal tab of most power devices is connected to one of its terminals (the drain, collector or output). A heat sink bolted straight onto it is at that voltage. Use an insulating pad or washer and an insulating shoulder washer under the screw when the sink is shared or touchable, and check the isolation with a meter before power-up.\n- In line-powered equipment a heat sink can be at a dangerous voltage. Do not work on line-powered equipment unless you are trained and it is isolated from the AC line.' },
 
       { type: 'text', md: '## Interface materials and mounting' },
       { type: 'text', md:
         'Two flat metal faces pressed together touch only at their high points; the gaps hold air, which conducts heat poorly. A [[thermal interface material]] fills those gaps. A thin smear of thermal grease (just enough to cover, squeezed out to a film) cuts $\\theta_{CS}$ by a factor of two or three. Where the tab must be insulated, use a silicone pad, or a mica or polyimide washer with grease on both sides. More grease is not better: a thick layer adds resistance instead of removing it.\n\n' +
-        'The heat sink only reaches its catalogue rating if air can move past it. Mount it with the fins vertical so warm air rises out between them, leave space above and below, and keep it away from other hot parts. In a closed box the “ambient” is the air inside, which may be 15–25 °C warmer than the room — this catches many designs out. Above roughly 10 W in a small box, plan for ventilation slots or a fan.' },
+        'The heat sink only reaches its catalog rating if air can move past it. Mount it with the fins vertical so warm air rises out between them, leave space above and below, and keep it away from other hot parts. In a closed box the “ambient” is the air inside, which may be 15–25 °C warmer than the room — this trips up many designs. Above roughly 10 W in a small box, plan for ventilation slots or a fan.' },
       { type: 'steps', title: 'Mounting a TO-220 part on a heat sink', items: [
         { title: 'Prepare', md: 'Check the hole positions, remove burrs from the heat-sink hole, and wipe both faces clean.' },
         { title: 'Interface', md: 'Spread a very thin film of grease, or place the insulating pad (with grease if it is mica).' },
-        { title: 'Fix', md: 'Use the screw, an insulating bush if the tab must be isolated, and a washer. Tighten firmly but not so hard that the tab bends.' },
+        { title: 'Fix', md: 'Use the screw, an insulating shoulder washer if the tab must be isolated, and a flat washer. Tighten firmly but not so hard that the tab bends.' },
         { title: 'Check', md: 'Measure the resistance between tab and heat sink if they should be insulated, then run the circuit at full load and check the temperature with a thermometer or thermocouple after it has settled.' },
       ] },
 
@@ -195,10 +195,10 @@
         ['\\theta', 'thermal resistance the heat must cross to escape (°C/W)'],
         ['C_{th}', 'heat capacity of the mass being warmed (J/°C)'],
         ['m', 'mass (g)'],
-        ['c', 'specific heat: about 0.9 J/(g·°C) for aluminium, 0.39 for copper'],
+        ['c', 'specific heat: about 0.9 J/(g·°C) for aluminum, 0.39 for copper'],
       ] },
       { type: 'text', md:
-        'A 100 g aluminium heat sink holds $100 \\times 0.9 = 90$ J/°C. On a 2.5 °C/W rating its time constant is $2.5 \\times 90 = 225$ s, so it takes nearly 20 minutes to settle. Two lessons follow. First, **measure temperatures only after things have settled** — a heat sink that feels fine after one minute may be far too hot after twenty. Second, short bursts of power are much easier than steady power: the sink’s mass soaks them up. The junction itself has very little mass, though (a time constant of milliseconds), so a single long pulse can still overheat the die before any heat reaches the sink. Datasheets give a *transient thermal impedance* curve for exactly this case.' },
+        'A 100 g aluminum heat sink holds $100 \\times 0.9 = 90$ J/°C. On a 2.5 °C/W rating its time constant is $2.5 \\times 90 = 225$ s, so it takes nearly 20 minutes to settle. Two lessons follow. First, **measure temperatures only after things have settled** — a heat sink that feels fine after one minute may be far too hot after twenty. Second, short bursts of power are much easier than steady power: the sink’s mass soaks them up. The junction itself has very little mass, though (a time constant of milliseconds), so a single long pulse can still overheat the die before any heat reaches the sink. Datasheets give a *transient thermal impedance* curve for exactly this case.' },
       { type: 'check', question: { type: 'mcq', q: 'A heat sink has $\\theta_{SA}$ = 4 °C/W and a heat capacity of 150 J/°C. You switch on a steady 10 W load. Roughly when is it sensible to read its final temperature?', choices: ['After about 50 minutes (five time constants of 10 minutes)', 'After about 1 minute', 'Immediately: thermal resistance sets the temperature at once', 'After about 4 seconds'], answer: 0, explain: '$\\tau = 4 \\times 150 = 600$ s = 10 minutes, and the rise is complete after about 5τ ≈ 50 minutes. After one time constant it has reached only 63 % of its final 40 °C rise.' } },
 
       { type: 'text', md: '## PCB copper as a heat sink' },
@@ -219,11 +219,11 @@
         { title: 'Buck converter, 90 % efficient', md: 'Output 2.64 W, input 2.93 W, loss **0.29 W** — about 24 times less heat. Runs on PCB copper with no heat sink. Costs an inductor, more layout care and some switching noise.' },
       ] },
       { type: 'text', md: 'A practical guide: if a linear regulator would dissipate more than a watt or two, or its input is more than a few volts above its output at more than a few hundred milliamps, look at a switcher (see [voltage regulators](#lesson-voltage-regulators)). The same thinking applies to motor drives and amplifiers: switching designs (class D, PWM) run cool because their transistors are either fully on or fully off.' },
-      { type: 'reveal', title: 'Dig deeper: why do thermal resistances add like resistors?', md: 'Heat conduction through a slab obeys the same law as current through a resistor: heat flow is proportional to temperature difference and to area, and inversely proportional to thickness. So a layer has $\\theta = L/(kA)$, where $L$ is the thickness, $A$ the area and $k$ the thermal conductivity (about 400 W/(m·°C) for copper, 200 for aluminium, 0.03 for still air). The same total heat crosses every layer in turn — the series circuit — so the temperature drops add. Convection from fins to air is messier (it depends on airflow and on the temperature itself), which is why heat-sink makers simply measure $\\theta_{SA}$ and publish it, sometimes as a graph against power or air speed.' },
+      { type: 'reveal', title: 'Dig deeper: why do thermal resistances add like resistors?', md: 'Heat conduction through a slab obeys the same law as current through a resistor: heat flow is proportional to temperature difference and to area, and inversely proportional to thickness. So a layer has $\\theta = L/(k A)$, where $L$ is the thickness, $A$ the area and $k$ the thermal conductivity (about 400 W/(m·°C) for copper, 200 for aluminum, 0.03 for still air). The same total heat crosses every layer in turn — the series circuit — so the temperature drops add. Convection from fins to air is messier (it depends on airflow and on the temperature itself), which is why heat-sink makers simply measure $\\theta_{SA}$ and publish it, sometimes as a graph against power or air speed.' },
       { type: 'keypoints', items: [
         'Heat flow is like current, temperature difference like voltage: $T_J = T_A + P\\,\\theta_{JA}$, with $\\theta_{JA} = \\theta_{JC} + \\theta_{CS} + \\theta_{SA}$.',
-        'Size a heat sink backwards: $\\theta_{SA} \\le (T_J - T_{A(max)})/P - \\theta_{JC} - \\theta_{CS}$, using the worst-case power and the hottest air inside the box.',
-        'Use a thin layer of thermal interface material, fins vertical, and remember the tab is usually live.',
+        'Size a heat sink backward: $\\theta_{SA} \\le (T_J - T_{A(max)})/P - \\theta_{JC} - \\theta_{CS}$, using the worst-case power and the hottest air inside the box.',
+        'Use a thin layer of thermal interface material, fins vertical, and remember the tab is usually connected to a terminal, so a bare heat sink may be energized.',
         'Power ratings are derated above 25 °C case temperature by $1/\\theta_{JC}$ W/°C; leave a generous margin for long life.',
         'Thermal time constants ($\\tau = \\theta C_{th}$) are seconds to minutes for heat sinks, milliseconds for dies: measure after things settle.',
         'When a linear design dissipates more than a watt or two, a switching design is usually the better fix than a bigger heat sink.',
@@ -237,7 +237,7 @@
       { type: 'multi', q: 'For the same power, which of these lower the junction temperature of a part on a heat sink? Select all that apply.', choices: ['Replacing a dry joint with a thin layer of thermal grease', 'Turning the heat sink so its fins run vertically', 'Adding a small fan blowing across the fins', 'Using a thicker insulating washer', 'Closing the ventilation slots of the enclosure'], answer: [0, 1, 2], explain: 'Grease lowers $\\theta_{CS}$; vertical fins and a fan lower $\\theta_{SA}$. A thicker washer raises $\\theta_{CS}$, and closing the vents raises the air temperature inside the box.' },
       { type: 'order', q: 'Put the steps of choosing a heat sink in order.', items: ['Work out the worst-case power dissipation', 'Decide the highest junction temperature you will accept and the hottest ambient', 'Divide the temperature budget by the power to get the total allowed thermal resistance', 'Subtract $\\theta_{JC}$ and $\\theta_{CS}$ to find the largest allowed $\\theta_{SA}$', 'Pick a heat sink with a lower $\\theta_{SA}$ and check $T_J$ again'], explain: 'Power and temperature budget first, then the total thermal resistance, then subtract what you cannot change, and finally choose and check.' },
       { type: 'match', q: 'Match each thermal resistance to what sets it.', pairs: [['θ_JC', 'The die and the package'], ['θ_CS', 'The grease, pad or washer and how tightly it is clamped'], ['θ_SA', 'The heat sink’s size, fins and airflow'], ['θ_JA (no heat sink)', 'The bare package in still air, or on PCB copper']], explain: 'Only the last two are in the designer’s hands once a part is chosen: the interface and the heat sink (or the board copper).' },
-      { type: 'numeric', q: 'An aluminium heat sink has a heat capacity of 120 J/°C and $\\theta_{SA}$ = 3 °C/W. What is its thermal time constant?', answer: 360, unit: 's', tolerance: 0.01, calc: '120*3', explain: '$\\tau = \\theta C_{th} = 3 \\times 120 = 360$ s — six minutes, so it needs about half an hour to settle.' },
+      { type: 'numeric', q: 'An aluminum heat sink has a heat capacity of 120 J/°C and $\\theta_{SA}$ = 3 °C/W. What is its thermal time constant?', answer: 360, unit: 's', tolerance: 0.01, calc: '120*3', explain: '$\\tau = \\theta C_{th} = 3 \\times 120 = 360$ s — six minutes, so it needs about half an hour to settle.' },
       { type: 'text', q: 'What general name is given to the grease, pad or compound placed between a part’s case and its heat sink to fill the air gaps? (Three words.)', answer: ['thermal interface material', 'thermal interface materials', 'TIM'], explain: 'A **thermal interface material** (TIM) — grease, paste, silicone pad or phase-change film — replaces the air in the microscopic gaps between the two surfaces and lowers $\\theta_{CS}$.' },
       { type: 'gen', exercise: 'heatsink-theta' },
     ],

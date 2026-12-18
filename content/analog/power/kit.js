@@ -2,7 +2,7 @@
  *   svg.*      the EL.dev2Kit schematic kit plus inductor, fuse, MOSFET, IGBT, UJT, motor, varistor and
  *              gas-discharge-tube symbols, all theme-aware SVG strings for lesson figures
  *   canvas     panels, bars, a zigzag "thermal resistor" the multimeter ignores, a motor symbol the meter
- *              reads as a two-terminal part, MOSFET symbol with meter pins, temperature colours
+ *              reads as a two-terminal part, MOSFET symbol with meter pins, temperature colors
  *   models     thermal ladder (steady state and one backward-Euler step), PN junction exponential
  * EL.dev2Kit and EL.semiKit are used read-only.
  */
@@ -49,7 +49,7 @@
   S.mov = (x1, y1, x2, y2, o = {}) =>
     part(x1, y1, x2, y2, o.len || 34, (b) => S.rect(0, -7, b, 14, { color: o.color || WIRE, w: 2, fill: BG }) +
       S.path('M' + f1(b * 0.12) + ' 12 L' + f1(b * 0.3) + ' 12 L' + f1(b * 0.82) + ' -12', { color: o.color || WIRE, w: 1.6 }), o);
-  /** Gas discharge tube: two facing electrodes inside a circle, a dot for the gas. Vertical, centre (x, y). */
+  /** Gas discharge tube: two facing electrodes inside a circle, a dot for the gas. Vertical, center (x, y). */
   S.gdt = (x, y, r = 14, o = {}) =>
     S.circ(x, y, r, { color: o.color || WIRE, fill: BG }) + S.L(x, y - r - 10, x, y - 4, { color: o.color }) + S.L(x, y + 4, x, y + r + 10, { color: o.color }) +
     S.L(x - 7, y - 4, x + 7, y - 4, { w: 2.4, color: o.color }) + S.L(x - 7, y + 4, x + 7, y + 4, { w: 2.4, color: o.color }) + S.dot(x + 8, y + 9, 1.8, o.color || WIRE);
@@ -57,7 +57,7 @@
   S.motor = (x, y, r = 16, o = {}) =>
     S.circ(x, y, r, { color: o.color || WIRE, fill: o.fill || BG, w: 2.2 }) + S.t(x, y + 5, 'M', { size: r * 0.9, weight: 700, color: o.color || INK });
 
-  /** N- or P-channel enhancement MOSFET, vertical, centre (x, y), gate on the left.
+  /** N- or P-channel enhancement MOSFET, vertical, center (x, y), gate on the left.
    *  N: drain at the top, source at the bottom; P: source at the top, drain at the bottom.
    *  o.body adds the body diode drawn beside it. Returns {svg, d, s, g}. */
   S.mos = (x, y, o = {}) => {
@@ -86,7 +86,7 @@
     }
     return p ? { svg: out, s: top, d: bot, g: [x - r - 10, y - 8] } : { svg: out, d: top, s: bot, g: [x - r - 10, y + 8] };
   };
-  /** IGBT: insulated gate (as a MOSFET) with bipolar collector and emitter leads. Vertical, centre (x, y).
+  /** IGBT: insulated gate (as a MOSFET) with bipolar collector and emitter leads. Vertical, center (x, y).
    *  Returns {svg, c, e, g}. */
   S.igbt = (x, y, o = {}) => {
     const c = o.color || WIRE;
@@ -103,7 +103,7 @@
     return { svg: out, c: [xr, y - r - 8], e: [xr, y + r + 8], g: [x - r - 10, y + 8] };
   };
   /** Unijunction transistor: a vertical base bar (B2 top, B1 bottom) and a slanted emitter with an arrow
-   *  pointing in towards the bar. o.put draws a programmable UJT (an SCR-like symbol with anode gate) instead.
+   *  pointing in toward the bar. o.put draws a programmable UJT (an SCR-like symbol with anode gate) instead.
    *  Returns {svg, e, b1, b2}. */
   S.ujt = (x, y, o = {}) => {
     const c = o.color || WIRE;
@@ -306,7 +306,7 @@
     return pins;
   };
 
-  /** Colour for a temperature in °C: blue (cool) through yellow to red (hot). */
+  /** Color for a temperature in °C: blue (cool) through yellow to red (hot). */
   K.tempColor = (t, T, a = 1) => {
     const stops = [[20, [70, 130, 220]], [50, [60, 180, 170]], [80, [230, 200, 60]], [115, [240, 130, 40]], [150, [220, 40, 40]], [200, [150, 20, 60]]];
     let i = 0;
