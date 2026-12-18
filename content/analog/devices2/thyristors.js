@@ -138,14 +138,14 @@
     // snubber
     b += S.dot(xsn, yT) + S.res(xsn, yT, xsn, 120, { len: 32 }) + S.cap(xsn, 120, xsn, yB) + S.dot(xsn, yB);
     b += S.t(xsn + 12, 84, 'R_{s}', { size: 11.5, anchor: 'start' }) + S.t(xsn + 12, 178, 'C_{s}', { size: 11.5, anchor: 'start' }) + S.t(xsn, 250, 'snubber', { size: 11.5, color: MUTED, weight: 500, anchor: narrow ? 'end' : 'middle' });
-    return S.svg(P.w, 258, b, 'A lamp dimmer: mains, interference choke and lamp in series with a triac; an RC network of resistor, potentiometer and capacitor across the triac drives its gate through a diac; an RC snubber sits across the triac');
+    return S.svg(P.w, 258, b, 'A lamp dimmer: AC line, interference choke and lamp in series with a triac; an RC network of resistor, potentiometer and capacitor across the triac drives its gate through a diac; an RC snubber sits across the triac');
   }
 
   EL.lesson({
     id: 'thyristors',
     subcategory: 'semiconductors',
     title: 'SCRs, triacs and diacs',
-    summary: 'Thyristors are four-layer switches that latch: one gate pulse turns them on and they stay on until the current stops. They control mains power in dimmers, motor speed controls, heaters and protection circuits.',
+    summary: 'Thyristors are four-layer switches that latch: one gate pulse turns them on and they stay on until the current stops. They control AC line power in dimmers, motor speed controls, heaters and protection circuits.',
     level: 'intermediate',
     minutes: 55,
     objectives: [
@@ -153,7 +153,7 @@
       'Describe the ways to turn an SCR off, including natural commutation on AC',
       'Calculate the average output of a half-wave SCR phase controller and the power delivered by a triac controller from the firing angle',
       'Explain how a triac and a diac work together in a lamp dimmer, and why snubbers and filters are added',
-      'Recognize the hazards of mains thyristor circuits and the precautions they need',
+      'Recognize the hazards of line-voltage thyristor circuits and the precautions they need',
     ],
     references: [
       { book: 'grob', where: 'Chapter 32, sections 32-1 Diacs, 32-2 SCRs and Their Characteristics and 32-3 Triacs' },
@@ -164,7 +164,7 @@
     blocks: [
       { type: 'text', md:
         'A transistor switch needs its base or gate drive for as long as it stays on. A [[thyristor]] needs only a nudge. Give its gate a short pulse and it switches on — and then it **stays on by itself** until the current through it falls to almost nothing. It behaves like a latch, the electronic cousin of a mechanical toggle switch that clicks over and stays.\n\n' +
-        'That makes thyristors ideal for controlling **AC power**. The mains current falls to zero 100 or 120 times a second anyway, so a thyristor switched on part-way through each half-cycle turns itself off at the end of it, ready to be fired again. Lamp dimmers, the speed controls of power tools and kitchen mixers, electric heater controls and battery chargers all work this way. This lesson covers the three most common members of the family: the [[SCR]], the [[triac]] and the [[diac]].' },
+        'That makes thyristors ideal for controlling **AC power**. The line current falls to zero 120 times a second anyway (100 times where the line frequency is 50 Hz), so a thyristor switched on part-way through each half-cycle turns itself off at the end of it, ready to be fired again. Lamp dimmers, the speed controls of power tools and kitchen mixers, electric heater controls and battery chargers all work this way. This lesson covers the three most common members of the family: the [[SCR]], the [[triac]] and the [[diac]].' },
 
       { type: 'text', md:
         '## The SCR: four layers that latch\n\n' +
@@ -187,7 +187,7 @@
         'Once latched, the gate has lost control. The only way to turn an SCR off is to make the anode current fall below $I_H$ for long enough — this is called [[commutation]]:\n\n' +
         '* **Anode current interruption**: open a switch in series with the anode, or short the SCR briefly with a switch across it.\n' +
         '* **Forced commutation**: a charged capacitor is switched across the SCR to reverse-bias it for a few microseconds (used in DC inverters and choppers).\n' +
-        '* **Natural (line) commutation**: on AC the current falls to zero at the end of every half-cycle, so the SCR turns itself off automatically. This is why thyristors are at home on the mains.' },
+        '* **Natural (line) commutation**: on AC the current falls to zero at the end of every half-cycle, so the SCR turns itself off automatically. This is why thyristors are at home on the AC line.' },
       { type: 'figure', svg: ivSvg(), svgNarrow: ivSvg(true), caption: 'SCR characteristic. In forward blocking almost no current flows until the [[breakover voltage]] $V_{BR(F)}$; gate current lowers it dramatically, which is how the gate fires the SCR at a safe, low voltage. Once on, the voltage drops to 1–2 V; if the current falls below $I_H$ it turns off. In reverse it blocks like a diode.' },
       { type: 'callout', kind: 'warning', title: 'Unwanted triggering', md: 'Gate current is the proper way to fire an SCR, but not the only one. Exceeding the forward breakover voltage, a very fast-rising anode voltage (high **dv/dt**, which pushes current through the junction capacitance into the gate region) and high temperature can all fire it by themselves. A resistor from gate to cathode and a [[snubber]] across the device guard against false triggering.' },
       { type: 'check', question: { type: 'mcq', q: 'An SCR in a DC circuit is latched on with 50 mA flowing. Its holding current is 6 mA. Which action turns it off?', choices: [
@@ -203,7 +203,7 @@
       { type: 'text', md:
         '## AC phase control\n\n' +
         'On AC, an SCR can only conduct in the half-cycles when its anode is positive. If it is fired at the very start of each positive half-cycle it acts as a plain half-wave rectifier. If the gate pulse is delayed, the SCR blocks for part of the half-cycle and conducts for the rest.\n\n' +
-        'The delay, measured in degrees of the mains cycle from the zero crossing, is the [[firing angle]] α. The part of the half-cycle during which it conducts is the **conduction angle**, $180° - α$. Change α and you change how much of each half-cycle reaches the load: that is [[phase control]]. Fire early (small α) for full power, late (α near 180°) for very little.' },
+        'The delay, measured in degrees of the AC cycle from the zero crossing, is the [[firing angle]] α. The part of the half-cycle during which it conducts is the **conduction angle**, $180° - α$. Change α and you change how much of each half-cycle reaches the load: that is [[phase control]]. Fire early (small α) for full power, late (α near 180°) for very little.' },
       { type: 'formula', tex: 'V_{avg} = \\frac{V_m}{2\\pi}(1 + \\cos\\alpha) \\qquad \\text{conduction angle} = 180° - \\alpha', caption: 'Average (DC) load voltage of a half-wave SCR phase controller, resistive load', where: [['V_{avg}', 'average voltage across the load (V)'], ['V_m', 'peak value of the AC supply (V); $V_m = \\sqrt{2}\\,V_{rms}$'], ['\\alpha', 'firing angle (degrees or radians)']] },
       { type: 'example', title: 'Speed control for a 24 V DC motor', problem: 'An SCR feeds a small DC motor (treat it as resistive) from a 24 V RMS transformer winding. Find the average voltage for firing angles of 0°, 60° and 90°.', steps: [
         'Peak voltage: $V_m = \\sqrt{2} \\times 24 = 33.9$ V.',
@@ -216,24 +216,24 @@
         '## Triacs: conducting both ways\n\n' +
         'An SCR wastes the negative half-cycles. A **triac** is, in effect, two SCRs connected in inverse parallel on one chip, with a single gate. Its main terminals are called **MT1** and **MT2** (not anode and cathode, because current flows both ways), and the gate is referred to MT1. A gate pulse of either polarity fires it in either direction, so one triac controls both half-cycles: **full-wave phase control**. Like the SCR, it turns off by itself whenever the current passes through zero.\n\n' +
         'A lamp or heater does not care about the average voltage of a symmetrical waveform (it is zero); it cares about the [[RMS value]], which sets the power.' },
-      { type: 'formula', tex: 'P = P_{full} \\left( 1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi} \\right) \\qquad V_{rms(load)} = V_{rms}\\sqrt{1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi}}', caption: 'Power in a resistive load with full-wave (triac) phase control; α in radians', where: [['P', 'power delivered to the load (W)'], ['P_{full}', 'power with the load connected directly to the mains, $V_{rms}^2/R$ (W)'], ['\\alpha', 'firing angle in radians (π rad = 180°)'], ['V_{rms(load)}', 'RMS voltage across the load (V)']] },
+      { type: 'formula', tex: 'P = P_{full} \\left( 1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi} \\right) \\qquad V_{rms(load)} = V_{rms}\\sqrt{1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi}}', caption: 'Power in a resistive load with full-wave (triac) phase control; α in radians', where: [['P', 'power delivered to the load (W)'], ['P_{full}', 'power with the load connected directly to the AC line, $V_{rms}^2/R$ (W)'], ['\\alpha', 'firing angle in radians (π rad = 180°)'], ['V_{rms(load)}', 'RMS voltage across the load (V)']] },
       { type: 'sim', id: 'phase-control', caption: 'Phase control. Drag the firing angle and watch the shaded part of each half-cycle — that is what reaches the lamp. Switch between triac (full-wave) and SCR (half-wave), and try the dimmer-knob mode, where a pot and capacitor delay the trigger.' },
-      { type: 'example', title: 'Dimming a lamp', problem: 'A triac dimmer controls a 60 W, 230 V lamp (assume its resistance stays at $230^2/60 = 882\\ \\Omega$). Find the lamp power at α = 90° and α = 120°.', steps: [
-        'α = 90° = π/2: $1 - 0.5 + \\sin(180°)/(2\\pi) = 0.5$, so $P = 0.5 \\times 60$ = **30 W**. The load RMS voltage is $230\\sqrt{0.5}$ = 163 V.',
+      { type: 'example', title: 'Dimming a lamp', problem: 'A triac dimmer controls a 60 W, 120 V lamp (assume its resistance stays at $120^2/60 = 240\\ \\Omega$). Find the lamp power at α = 90° and α = 120°.', steps: [
+        'α = 90° = π/2: $1 - 0.5 + \\sin(180°)/(2\\pi) = 0.5$, so $P = 0.5 \\times 60$ = **30 W**. The load RMS voltage is $120\\sqrt{0.5}$ = 84.9 V.',
         'α = 120° = 2π/3: $1 - 0.667 + \\sin(240°)/(2\\pi) = 0.333 - 0.866/6.283 = 0.333 - 0.138 = 0.195$.',
         '$P = 0.195 \\times 60$ = **11.7 W**.',
         'Notice the S-shaped curve: from 0° to 30° the power barely changes (it is still 97 %), while the middle range changes quickly.',
       ], answer: '30 W at 90°, about 11.7 W at 120°. (A real filament’s resistance falls as it cools, so the dim settings give a little more power than this.)' },
-      { type: 'check', question: { type: 'numeric', q: 'A triac controls a 1000 W heater (rated at the mains voltage) with a firing angle of 60°. What power does the heater take? (Assume the heater’s resistance is constant.)', answer: 804, unit: 'W', tolerance: 0.02, calc: [{ expr: '1-60/180+sin(2*60)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '1000*Ans', label: '$P$' }], hint: 'Convert 60° to radians (π/3) and use the power fraction formula.', explain: 'Fraction $= 1 - \\frac{1}{3} + \\frac{\\sin 120°}{2\\pi} = 0.667 + 0.138 = 0.804$, so $P = 0.804 \\times 1000 = 804$ W.' } },
+      { type: 'check', question: { type: 'numeric', q: 'A triac controls a 1000 W heater (rated at the line voltage) with a firing angle of 60°. What power does the heater take? (Assume the heater’s resistance is constant.)', answer: 804, unit: 'W', tolerance: 0.02, calc: [{ expr: '1-60/180+sin(2*60)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '1000*Ans', label: '$P$' }], hint: 'Convert 60° to radians (π/3) and use the power fraction formula.', explain: 'Fraction $= 1 - \\frac{1}{3} + \\frac{\\sin 120°}{2\\pi} = 0.667 + 0.138 = 0.804$, so $P = 0.804 \\times 1000 = 804$ W.' } },
 
       { type: 'text', md:
         '## Diacs and the lamp dimmer\n\n' +
         'A triac needs a sharp, well-defined gate pulse at the same angle in every half-cycle. The cheap way to make one is a **diac**: a two-terminal, bidirectional trigger device with no gate. It blocks in both directions until the voltage across it reaches its breakover voltage $V_{BO}$ (about 30–35 V), then snaps on, its voltage dropping by several volts. That sudden drop dumps the charge of a capacitor into the triac gate as a clean pulse.\n\n' +
-        'In a household dimmer a resistor and potentiometer charge a capacitor from the mains. The capacitor voltage lags behind the mains; the more resistance, the bigger the lag and the smaller its peak. Each half-cycle, when the capacitor reaches $\\pm V_{BO}$ the diac fires the triac. Turning the knob up adds resistance, delays the firing and dims the lamp.' },
+        'In a household dimmer a resistor and potentiometer charge a capacitor from the AC line. The capacitor voltage lags behind the line voltage; the more resistance, the bigger the lag and the smaller its peak. Each half-cycle, when the capacitor reaches $\\pm V_{BO}$ the diac fires the triac. Turning the knob toward dim adds resistance, delays the firing and dims the lamp; turning it toward bright removes resistance, so the diac fires earlier in each half-cycle.' },
       { type: 'figure', svg: triacDiacSvg(false), svgNarrow: triacDiacSvg(true), caption: 'Triac and diac symbols. The diac characteristic is the same in both directions: almost no current until $\\pm V_{BO}$, then a sudden “snap-back” to a lower voltage while the current rises.' },
       { type: 'figure', svg: dimmerSvg(), svgNarrow: dimmerSvg(true), caption: 'A complete lamp dimmer. The RC network sets the firing angle, the diac turns the capacitor voltage into a sharp gate pulse, the snubber $R_s C_s$ slows down voltage changes across the triac, and the choke L softens the sudden current steps that would otherwise radiate radio interference.' },
       { type: 'table', head: ['', 'SCR', 'Triac', 'Diac'], rows: [
-        ['Layers / terminals', 'PNPN; anode, cathode, gate', 'two SCR structures in inverse parallel; MT1, MT2, gate', 'PNPN both ways; two terminals, no gate'],
+        ['Layers / terminals', 'PNPN; anode, cathode, gate', 'two SCR structures in inverse parallel; MT1, MT2, gate', 'three layers, the same in both directions (like a transistor with no base lead); two terminals, no gate'],
         ['Conducts', 'anode → cathode only', 'both directions', 'both directions, above $V_{BO}$'],
         ['Turned on by', 'gate current (positive)', 'gate current of either polarity', 'voltage reaching $\\pm V_{BO}$ (≈ 30 V)'],
         ['Turned off by', 'anode current < $I_H$', 'main current < $I_H$ (each zero crossing)', 'current falling below holding value'],
@@ -242,12 +242,12 @@
 
       { type: 'text', md:
         '## Practical matters\n\n' +
-        '* **Snubbers.** With inductive loads (motors, transformers) the current lags the voltage, so when the triac turns off at current zero the voltage across it jumps up suddenly. That high dv/dt can re-fire the triac by itself. An RC [[snubber]] across the triac (typically 47–100 Ω in series with 47–100 nF, rated for mains) slows the rise.\n' +
-        '* **Interference.** Switching on part-way through the cycle creates steep current steps full of harmonics that buzz in the lamp and hiss in radios. A series choke and a capacitor across the mains reduce it.\n' +
+        '* **Snubbers.** With inductive loads (motors, transformers) the current lags the voltage, so when the triac turns off at current zero the voltage across it jumps up suddenly. That high dv/dt can re-fire the triac by itself. An RC [[snubber]] across the triac (typically 47–100 Ω in series with 47–100 nF, rated for line voltage) slows the rise.\n' +
+        '* **Interference.** Switching on part-way through the cycle creates steep current steps full of harmonics that buzz in the lamp and hiss in radios. A series choke and a capacitor across the line reduce it.\n' +
         '* **Zero-crossing switching.** For heaters, which react slowly, it is better to switch whole cycles on and off, always at the zero crossing — no interference at all. Solid-state relays do this.\n' +
-        '* **Isolation.** A microcontroller should drive a mains triac through an optocoupler made for the job (an LED inside a package with a light-triggered triac). See [optocouplers](#lesson-special-diodes).\n' +
-        '* **Heat.** With 1–2 V across it, a triac carrying 5 A dissipates 5–10 W and needs a heatsink. On many packages the metal tab is connected to MT2 — and therefore live.' },
-      { type: 'callout', kind: 'safety', title: 'Mains voltage can kill', md: 'Thyristor circuits usually run directly from the mains, with **no isolation**: every part of a dimmer — the knob shaft, the heatsink, the triac tab — may be at mains potential, even when the lamp is off (a triac in its off state still connects one side of the lamp to the line). Never work on or build mains circuits unless you are qualified and the circuit is disconnected. To experiment safely, use a low-voltage AC transformer (12–24 V) and a low-voltage lamp, or stay with the simulations.' },
+        '* **Isolation.** A microcontroller should drive a line-voltage triac through an optocoupler made for the job (an LED inside a package with a light-triggered triac). See [optocouplers](#lesson-special-diodes).\n' +
+        '* **Heat.** With 1–2 V across it, a triac carrying 5 A dissipates 5–10 W and needs a heatsink. On many packages the metal tab is connected to MT2 — and therefore at line voltage.' },
+      { type: 'callout', kind: 'safety', title: 'Line voltage can kill', md: 'Thyristor circuits usually run directly from the AC line, with **no isolation**: every part of a dimmer — the knob shaft, the heatsink, the triac tab — may be at line voltage, even when the lamp is off (a triac in its off state still connects one side of the lamp to the line). Never work on or build line-voltage circuits unless you are qualified and the circuit is disconnected. To experiment safely, use a low-voltage AC transformer (12–24 V) and a low-voltage lamp, or stay with the simulations.' },
       { type: 'text', md:
         '## The rest of the family\n\n' +
         'SCRs and triacs are the thyristors you will meet most, but there are relatives worth recognizing:\n\n' +
@@ -255,14 +255,14 @@
         '* A [[silicon-controlled switch]] (SCS) brings out *both* inner layers as gates. A pulse on one gate turns it on, and at small currents a pulse on the other can turn it off again.\n' +
         '* A **gate turn-off thyristor** (GTO) can be switched off by pulling a large negative current out of its gate, which made it the workhorse of high-power inverters for years.\n' +
         '* The [[unijunction transistor]] (UJT) and the [[programmable unijunction transistor]] (PUT) are not latching power switches but pulse generators. A capacitor charges through a resistor until the device fires and dumps the charge into the gate of an SCR, giving clean, repeatable trigger pulses.\n\n' +
-        'Where a switch must turn off on command many thousands of times a second — inverters, motor drives, induction cookers — the [[insulated-gate bipolar transistor]] (IGBT) has taken over from the GTO. Thyristors still rule at the very highest powers and in simple mains phase control. [IGBTs, UJTs and power switching](#lesson-igbt-ujt) covers the IGBT, the UJT relaxation oscillator that fires an SCR, and the SCS, Shockley diode and PUT side by side.' },
+        'Where a switch must turn off on command many thousands of times a second — inverters, motor drives, induction cookers — the [[insulated-gate bipolar transistor]] (IGBT) has taken over from the GTO. Thyristors still rule at the very highest powers and in simple AC line phase control. [IGBTs, UJTs and power switching](#lesson-igbt-ujt) covers the IGBT, the UJT relaxation oscillator that fires an SCR, and the SCS, Shockley diode and PUT side by side.' },
       { type: 'keypoints', items: [
         'A thyristor is a four-layer PNPN switch that latches: once on, it stays on until its current falls below the holding current $I_H$.',
         'The two-transistor model explains latching: Q1 and Q2 each supply the other’s base current, so a gate pulse starts a self-sustaining loop.',
         'An SCR fires when the gate supplies $I_{GT}$ and the anode current reaches $I_L$. It turns off only by commutation: interrupting the anode current, forcing it off, or natural commutation at an AC zero crossing.',
         'Phase control delays the firing by α: half-wave SCR average $V_{avg} = (V_m/2\\pi)(1 + \\cos\\alpha)$; full-wave triac power $P = P_{full}(1 - \\alpha/\\pi + \\sin 2\\alpha/2\\pi)$.',
         'A triac conducts both ways with one gate; a diac is a gateless bidirectional trigger that breaks over at about 30 V and gives the triac a sharp gate pulse.',
-        'Snubbers prevent false triggering by dv/dt; chokes reduce interference; mains thyristor circuits are not isolated and are dangerous.',
+        'Snubbers prevent false triggering by dv/dt; chokes reduce interference; line-voltage thyristor circuits are not isolated and are dangerous.',
         'Relatives: the Shockley diode (no gate), the SCS (two gates, gate turn-off at small currents), the GTO (turned off by its gate) and UJT or PUT trigger oscillators; the IGBT has replaced thyristors where fast turn-off is needed.',
       ] },
     ],
@@ -281,7 +281,7 @@
         'Reverse-biasing the anode',
         'Reducing the anode current below $I_H$',
       ], answer: [0, 1, 2], explain: 'Gate current is the intended trigger. Exceeding breakover and a high dv/dt can also fire it — usually unwanted, which is why snubbers are used. Reverse bias or a current below $I_H$ turn it *off*.' },
-      { type: 'numeric', q: 'A half-wave SCR controller runs from 120 V RMS mains into a resistive load with a firing angle of 90°. What is the average load voltage?', answer: 27.0, unit: 'V', tolerance: 0.02, calc: [{ expr: 'sqrt(2)*120', label: '$V_m$' }, { expr: 'Ans/(2*pi)*(1+cos(90))', label: '$V_{avg}$' }], explain: '$V_m = \\sqrt{2} \\times 120 = 169.7$ V. $V_{avg} = \\frac{169.7}{2\\pi}(1 + \\cos 90°) = 27.0 \\times 1 = 27.0$ V.' },
+      { type: 'numeric', q: 'A half-wave SCR controller runs from the 120 V RMS AC line into a resistive load with a firing angle of 90°. What is the average load voltage?', answer: 27.0, unit: 'V', tolerance: 0.02, calc: [{ expr: 'sqrt(2)*120', label: '$V_m$' }, { expr: 'Ans/(2*pi)*(1+cos(90))', label: '$V_{avg}$' }], explain: '$V_m = \\sqrt{2} \\times 120 = 169.7$ V. $V_{avg} = \\frac{169.7}{2\\pi}(1 + \\cos 90°) = 27.0 \\times 1 = 27.0$ V.' },
       { type: 'numeric', q: 'A triac dimmer controls a 100 W lamp (assume constant resistance) with a firing angle of 150°. What power does the lamp take?', answer: 2.88, unit: 'W', tolerance: 0.04, calc: [{ expr: '1-150/180+sin(2*150)/(2*pi)', label: 'Power fraction', eng: false }, { expr: '100*Ans', label: '$P$' }], explain: 'α = 150° = 5π/6 rad. Fraction $= 1 - 0.8333 + \\sin(300°)/(2\\pi) = 0.1667 - 0.866/6.283 = 0.1667 - 0.1378 = 0.0288$, so $P$ ≈ 2.9 W — very dim.' },
       { type: 'match', q: 'Match each device with its description.', pairs: [
         ['SCR', 'Conducts one way, fired by its gate'],
@@ -290,8 +290,8 @@
         ['Snubber', 'RC network that limits dv/dt'],
       ], explain: 'The SCR is a controlled rectifier; the triac is a bidirectional SCR; the diac has no gate and triggers at its breakover voltage; the snubber protects against false triggering.' },
       { type: 'order', q: 'Put the events of one half-cycle in a triac lamp dimmer in order.', items: [
-        'The mains voltage starts a new half-cycle and the triac is blocking',
-        'The capacitor charges through the resistor and pot, lagging the mains',
+        'The line voltage starts a new half-cycle and the triac is blocking',
+        'The capacitor charges through the resistor and pot, lagging the line voltage',
         'The capacitor voltage reaches the diac’s breakover voltage',
         'The diac snaps on and fires the triac',
         'The lamp conducts until the current reaches zero at the end of the half-cycle',

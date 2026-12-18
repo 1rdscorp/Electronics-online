@@ -11,7 +11,7 @@ EL.sim('jfet-inside', {
   howto:
     '* The **channel** is a bar of n-type silicon from source to drain. The **gate** is two p-type regions on either side, so gate and channel form PN junctions that are always kept **reverse-biased** (gate negative). Almost no gate current flows.\n' +
     '* Make $V_{GS}$ more negative: the depletion regions (no free carriers) grow into the channel and leave a narrower path, so less current flows. At $V_{GS(off)}$ they meet and the channel is cut off.\n' +
-    '* Raise $V_{DS}$ with $V_{GS}$ fixed. The channel is more reverse-biased near the drain, so it narrows there. At $V_{DS} = V_{GS} - V_{GS(off)}$ it **pinches off** and $I_D$ stops rising: the constant-current region.\n' +
+    '* Raise $V_{DS}$ with $V_{GS}$ fixed. The channel is more reverse-biased near the drain, so it narrows there. At $V_{DS} = V_{GS} - V_{GS(off)}$ it **pinches off** and $I_D$ stops rising: the constant-current region. (The model is the ideal square law, so the curves are flat there; a real JFET’s current still creeps up a few percent as $V_{DS}$ rises.)\n' +
     '* Choose **Self-bias**: the gate is grounded and a source resistor $R_S$ makes $V_{GS} = -I_D R_S$. The straight bias line on the transfer curve crosses the curve at the Q-point.',
   defaults: { VGS: -1, VDS: 8, part: 'typ', mode: 'manual', RS: 470 },
   create(root, params, ctx) {
@@ -32,7 +32,9 @@ EL.sim('jfet-inside', {
     let VDS = params.VDS == null ? 8 : params.VDS;
     let mode = params.mode === 'self' ? 'self' : 'manual';
     let RS = RSS[nearestIdx(RSS, params.RS || 470)];
-    const lam = 0.006;
+    // ideal square-law device: flat curves beyond pinch-off, so the readings agree with the lesson's formula
+    // (a real JFET's current creeps up a few percent with V_DS: channel-length modulation)
+    const lam = 0;
     const P = () => PARTS[part];
 
     function idOf(vgs, vds) {
@@ -358,10 +360,10 @@ EL.sim('jfet-inside', {
       ctx.note(md);
     }
 
-    const roG = ctx.readout('VGS', { color: 'var(--c-hole)' });
-    const roD = ctx.readout('ID', { color: 'var(--c-electron)' });
+    const roG = ctx.readout('$V_{GS}$', { color: 'var(--c-hole)' });
+    const roD = ctx.readout('$I_D$', { color: 'var(--c-electron)' });
     const roR = ctx.readout('Region');
-    const roP = ctx.readout('Pinch-off at VDS');
+    const roP = ctx.readout('Pinch-off at $V_{DS}$');
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
       const G = geo(c.W, c.H);
@@ -371,7 +373,7 @@ EL.sim('jfet-inside', {
       drawDie(T, G);
       drawDrain(T, G.p1);
       drawTransfer(T, G.p2);
-      roG.set(VGS.toFixed(2) + ' V');
+      roG.set(VGS.toFixed(2).replace('-', '−') + ' V');
       roD.set((ID * 1000).toFixed(2) + ' mA');
       const reg = region();
       roR.set(reg === 'saturation' ? 'Constant current' : reg[0].toUpperCase() + reg.slice(1));
@@ -379,10 +381,10 @@ EL.sim('jfet-inside', {
       narrate();
     });
     ctx.playbar(loop, { reset: () => { els = []; } });
-    const segM = ctx.segmented({ label: 'Gate drive', options: [['manual', 'Set VGS'], ['self', 'Self-bias RS']], value: mode, onChange: (v) => { mode = v; if (mode === 'manual') slG.set(VGS); showCtl(); update(); loop.redraw(); } });
-    const slG = ctx.slider({ label: 'Gate–source voltage VGS', min: -6.5, max: 0, step: 0.05, value: VGS, fmt: (v) => v.toFixed(2) + ' V', onInput: (v) => { VGS = v; update(); loop.redraw(); } });
-    const slS = ctx.slider({ label: 'Source resistor RS', min: 0, max: RSS.length - 1, step: 1, value: RSS.indexOf(RS), fmt: (i) => U.ohm(RSS[Math.round(i)]), onInput: (i) => { RS = RSS[Math.round(i)]; update(); loop.redraw(); } });
-    const slD = ctx.slider({ label: 'Drain–source voltage VDS', min: 0, max: 15, step: 0.1, value: VDS, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VDS = v; update(); loop.redraw(); } });
+    const segM = ctx.segmented({ label: 'Gate drive', options: [['manual', 'Set $V_{GS}$'], ['self', 'Self-bias $R_S$']], value: mode, onChange: (v) => { mode = v; if (mode === 'manual') slG.set(VGS); showCtl(); update(); loop.redraw(); } });
+    const slG = ctx.slider({ label: 'Gate–source voltage $V_{GS}$', min: -6.5, max: 0, step: 0.05, value: VGS, fmt: (v) => v.toFixed(2).replace('-', '−') + ' V', onInput: (v) => { VGS = v; update(); loop.redraw(); } });
+    const slS = ctx.slider({ label: 'Source resistor $R_S$', min: 0, max: RSS.length - 1, step: 1, value: RSS.indexOf(RS), fmt: (i) => U.ohm(RSS[Math.round(i)]), onInput: (i) => { RS = RSS[Math.round(i)]; update(); loop.redraw(); } });
+    const slD = ctx.slider({ label: 'Drain–source voltage $V_{DS}$', min: 0, max: 15, step: 0.1, value: VDS, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VDS = v; update(); loop.redraw(); } });
     const selP = ctx.select({ label: 'JFET', options: Object.keys(PARTS).map((k) => [k, PARTS[k].name.replace('I_DSS', 'IDSS').replace('V_GS(off)', 'VGS(off)')]), value: part, onChange: (v) => { part = v; update(); loop.redraw(); } });
     function showCtl() {
       slG.style.display = mode === 'manual' ? '' : 'none';

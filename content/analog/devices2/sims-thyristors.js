@@ -347,7 +347,7 @@
 
       let noteKey = '';
       function narrate() {
-        const key = op.state + (anodeClosed ? '' : 'open') + (op.state === 'off' && tOff > 0 && tNow - tOff < 3 ? 'drop' : '');
+        const key = op.state + (anodeClosed ? '' : 'open') + (op.state === 'off' && tOff > 0 && tNow - tOff < 3 ? 'drop' : '') + (op.IA > 0 ? fmtI(op.IA) : '');
         if (key === noteKey) return;
         noteKey = key;
         let md;
@@ -384,8 +384,8 @@
       ctx.button('Trigger (gate pulse)', () => { pulseLeft = 0.35; update(); loop.redraw(); }, 'small');
       ctx.button('Reset (open anode)', () => { resetLeft = 0.5; update(); loop.redraw(); }, 'small');
       const tgH = ctx.toggle({ label: 'Hold trigger down', value: false, onChange: (v) => { hold = v; update(); loop.redraw(); } });
-      const slV = ctx.slider({ label: 'Supply VAA', min: 0, max: 24, step: 0.1, value: VAA, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VAA = v; update(); loop.redraw(); } });
-      const slR = ctx.slider({ label: 'Lamp resistance RL', min: 0, max: RLS.length - 1, step: 1, value: RLS.indexOf(RL), fmt: (i) => U.ohm(RLS[Math.round(i)]), onInput: (i) => { RL = RLS[Math.round(i)]; update(); loop.redraw(); } });
+      const slV = ctx.slider({ label: 'Supply $V_{AA}$', min: 0, max: 24, step: 0.1, value: VAA, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { VAA = v; update(); loop.redraw(); } });
+      const slR = ctx.slider({ label: 'Lamp resistance $R_L$', min: 0, max: RLS.length - 1, step: 1, value: RLS.indexOf(RL), fmt: (i) => U.ohm(RLS[Math.round(i)]), onInput: (i) => { RL = RLS[Math.round(i)]; update(); loop.redraw(); } });
       update();
       return {
         state,
@@ -408,19 +408,20 @@
     kind: 'interactive',
     category: 'analog',
     subcategory: 'semiconductors',
-    description: 'A triac (or an SCR) switches a mains lamp on part-way through every half-cycle. Move the firing angle and watch the load waveform, the RMS voltage and the lamp power change; switch to the RC + diac trigger to see how a real dimmer knob sets the angle.',
+    description: 'A triac (or an SCR) switches a line-voltage lamp on part-way through every half-cycle. Move the firing angle and watch the load waveform, the RMS voltage and the lamp power change; switch to the RC + diac trigger to see how a real dimmer knob sets the angle.',
     howto:
       '* The thyristor blocks at the start of each half-cycle. At the **firing angle** α a gate pulse turns it on and it conducts until the current falls to zero at the end of the half-cycle (natural commutation).\n' +
       '* **Triac**: both half-cycles are switched (full-wave control). **SCR**: only the positive half-cycles; the negative ones are blocked.\n' +
-      '* Choose **Dimmer knob**: the pot and capacitor delay the capacitor voltage behind the mains; the diac fires the triac when that voltage reaches its breakover voltage (about 32 V). More resistance → more delay → later firing → dimmer lamp.\n' +
+      '* Choose **Dimmer knob**: the pot and capacitor delay the capacitor voltage behind the line voltage; the diac fires the triac when that voltage reaches its breakover voltage (about 32 V). More resistance → more delay → later firing → dimmer lamp. The orange $V_C$ curve is the simple model used here: the capacitor voltage as it would be if the thyristor never fired. In a real dimmer the capacitor is partly discharged at each firing, so the knob behaves a little differently on the way up and on the way down.\n' +
       '* The lower graph is load power against firing angle. Notice the S-shape: the first and last 30° change very little.\n' +
-      '* ⚠ This is a simulation. Real dimmers run at **mains voltage**, which can kill: do not build or open one unless you are qualified.',
-    defaults: { mains: '230', device: 'triac', mode: 'angle', alpha: 90, Rpot: 100000 },
+      '* ⚠ This is a simulation. Real dimmers run at **line voltage**, which can kill: do not build or open one unless you are qualified.',
+    defaults: { mains: '120', device: 'triac', mode: 'angle', alpha: 90, Rpot: 100000 },
     create(root, params, ctx) {
-      const MAINS = { 230: { V: 230, f: 50, name: '230 V 50 Hz' }, 120: { V: 120, f: 60, name: '120 V 60 Hz' } };
-      const PLAMP = 100; // lamp rating in W at its rated mains voltage (treated as a fixed resistance)
-      const C = 100e-9, R1 = 3300, VBO = 32;
-      let mains = MAINS[params.mains] ? String(params.mains) : '230';
+      // the timing capacitor is chosen for the line voltage, as in real dimmers, so the knob covers a similar range on both
+      const MAINS = { 230: { V: 230, f: 50, name: '230 V 50 Hz', C: 100e-9 }, 120: { V: 120, f: 60, name: '120 V 60 Hz', C: 47e-9 } };
+      const PLAMP = 100; // lamp rating in W at its rated line voltage (treated as a fixed resistance)
+      const R1 = 3300, VBO = 32;
+      let mains = MAINS[params.mains] ? String(params.mains) : '120';
       let device = params.device === 'scr' ? 'scr' : 'triac';
       let mode = params.mode === 'diac' ? 'diac' : 'angle';
       let alphaSet = params.alpha == null ? 90 : U.clamp(Number(params.alpha), 0, 180);
@@ -434,7 +435,7 @@
       function diacInfo() {
         const w = TAU * M().f;
         const Rt = R1 + Rpot;
-        const x = w * Rt * C;
+        const x = w * Rt * M().C;
         const Vm = M().V * Math.SQRT2;
         const VCm = Vm / Math.sqrt(1 + x * x);
         const lag = Math.atan(x);
@@ -473,7 +474,7 @@
         return { wide: false, circ: { x: 4, y: 6, w: W - 8, h: 290 }, wave: { x: 48, y: 334, w: W - 64, h: 210 }, pow: { x: 48, y: 606, w: W - 64, h: H - 606 - 46 } };
       }
 
-      /** Conducting at mains phase θ (radians, 0..2π)? */
+      /** Conducting at line phase θ (radians, 0..2π)? */
       function conducting(theta) {
         const a = (alpha() * Math.PI) / 180;
         if (a >= Math.PI - 1e-6) return false;
@@ -489,15 +490,15 @@
         const xLamp = r.x + r.w * 0.42;
         const my = (yT + yB) / 2;
         // meter values (rms): the load gets V_avg as DC (SCR only) plus an AC part; the thyristor has the
-        // rest of the mains wave across it (at each instant one of the two has the whole mains voltage)
+        // rest of the line wave across it (at each instant one of the two has the whole line voltage)
         const Vdc = device === 'scr' ? op.Vavg : 0;
         const VLac = Math.sqrt(Math.max(0, op.VloadRms * op.VloadRms - Vdc * Vdc));
         const VTac = Math.sqrt(Math.max(0, op.Vrms * op.Vrms - op.VloadRms * op.VloadRms - Vdc * Vdc));
         const Idc = Vdc / op.R, Iac = VLac / op.R;
-        // 0 V is the mains return (the bottom wire)
+        // 0 V is the line return (the bottom wire)
         D.acSource(g, xS, yT, xS, yB, { r: 20, v: 0, vac: op.Vrms, i: -Idc, iac: Iac });
         D.label(g, M().name, xS - 4, yT - 26, { size: 10.5, bold: true, color: T.bad });
-        D.label(g, 'MAINS', xS - 4, yT - 12, { size: 9.5, bold: true, color: T.muted });
+        D.label(g, 'AC LINE', xS - 4, yT - 12, { size: 9.5, bold: true, color: T.muted });
         const lampOn = conducting(theta);
         D.wire(g, [[xS, yT], [xLamp - 18, yT]], { v: 0, vac: op.Vrms });
         D.lamp(g, xLamp, yT, 18, Math.pow(op.Pfrac, 0.7), { ohms: op.R, v: Vdc, vac: VLac, i: Idc, iac: Iac });
@@ -518,9 +519,10 @@
         D.wire(g, [[xR, my + 34], [xR, yB], [xS, yB]], { v: 0, vac: 0 });
         // trigger
         if (mode === 'diac') {
-          // the RC network as the sim models it: driven by the mains, V_C lags it; the capacitor also
+          // the RC network as the sim models it: driven by the line, V_C lags it; the capacitor also
           // holds the DC level of the thyristor's anode (an SCR's average), so the resistor has no DC
           const di = diacInfo();
+          const C = M().C;
           const xRC = TAU * M().f * (R1 + Rpot) * C;
           const VCac = di.VCm / Math.SQRT2;
           const xN = r.x + r.w * 0.52;
@@ -538,7 +540,7 @@
           D.wire(g, [[xN, yC - 8], [xN, yC]], { v: -Vdc, vac: VCac });
           D.dot(g, xN, yC, 3.5, T.wire);
           D.capacitor(g, xN, yC, xN, yB, { len: 16, v: -Vdc, vac: VCac, i: 0, iac: VCac * TAU * M().f * C });
-          D.label(g, 'C 100 nF', xN - 18, (yC + yB) / 2 - 4, { align: 'right', size: 10, color: T.muted });
+          D.label(g, 'C ' + Math.round(C * 1e9) + ' nF', xN - 18, (yC + yB) / 2 - 4, { align: 'right', size: 10, color: T.muted });
           D.dot(g, xN, yB, 3.5, T.wire);
           // diac from node to gate, horizontal
           const xd0 = xN + 8, xd1 = gp[0] - 8;
@@ -584,7 +586,7 @@
         const Vm = op.Vm;
         const top = SK.niceScale(Vm * 1.1, 2).top;
         const map = D.axes(g, r, { x: [0, 720], y: [-top, top], ticksX: 4, ticksY: 4, fmtX: (v) => v.toFixed(0) + '°', fmtY: (v) => U.sig(v, 3).replace('-', '−') });
-        D.label(g, 'Mains and load voltage over two cycles', r.x - 40, r.y - 26, { size: 12, bold: true, color: T.ink });
+        D.label(g, 'Line and load voltage over two cycles', r.x - 40, r.y - 26, { size: 12, bold: true, color: T.ink });
         D.label(g, 'V', r.x - 40, r.y - 10, { size: 11, color: T.muted });
         const N = 360;
         const pts = [], load = [], vc = [];
@@ -620,7 +622,7 @@
           const fires = device === 'triac' ? [a, a + 180, a + 360, a + 540] : [a, a + 360];
           fires.forEach((d) => D.plot(g, map, [[d, -top], [d, top]], { color: T.warn, width: 1.3, dash: [3, 3] }));
         }
-        // the load voltage: zero until the firing instant, then it follows the mains
+        // the load voltage: zero until the firing instant, then it follows the line
         D.plot(g, map, load, { color: T.good, width: 2.4 });
         g.restore();
         // cursor
@@ -634,7 +636,7 @@
         g.stroke();
         g.restore();
         // legend
-        const lg = [['mains', T.muted], ['load', T.good], ['gate pulse', T.warn]];
+        const lg = [['line', T.muted], ['load', T.good], ['gate pulse', T.warn]];
         if (di) lg.push(['capacitor V_C', T.trace3]);
         let lx = r.x + r.w;
         lg.slice().reverse().forEach(([t, col]) => {
@@ -652,7 +654,7 @@
         });
         if (di) {
           SK.tag(g, 'diac V_{BO} ±' + VBO + ' V', r.x + 4, map.Y(VBO) - 10, T, { size: 9.5, color: T.trace3 });
-          if (!di.fires) SK.tag(g, 'V_C never reaches ' + VBO + ' V: triac never fires', r.x + r.w / 2, r.y + 18, T, { align: 'center', size: 11, bold: true, color: T.bad });
+          if (!di.fires) SK.tag(g, 'V_C never reaches ' + VBO + ' V: ' + (device === 'scr' ? 'SCR' : 'triac') + ' never fires', r.x + r.w / 2, r.y + 18, T, { align: 'center', size: 11, bold: true, color: T.bad });
         }
       }
 
@@ -690,11 +692,11 @@
         if (key === noteKey) return;
         noteKey = key;
         let md;
-        if (band === 'off') md = mode === 'diac' ? '**Lamp off.** With this much resistance the capacitor voltage never reaches the diac\'s breakover voltage, so the triac is never triggered.' : '**Lamp off.** A firing angle of 180° means the pulse arrives just as the half-cycle ends: nothing is passed.';
+        if (band === 'off') md = mode === 'diac' ? '**Lamp off.** With this much resistance the capacitor voltage never reaches the diac\'s breakover voltage, so the ' + (device === 'scr' ? 'SCR' : 'triac') + ' is never triggered.' : '**Lamp off.** A firing angle of 180° means the pulse arrives just as the half-cycle ends: nothing is passed.';
         else if (band === 'full') md = '**Nearly full power.** Firing early in each half-cycle passes almost the whole sine wave. The thyristor turns off by itself at every zero crossing, when its current falls below the holding current (**natural commutation**), and must be re-triggered each half-cycle.';
         else if (band === 'dim') md = '**Very dim.** Only a thin sliver at the end of each half-cycle reaches the lamp. The sudden switch-on part-way through the cycle is what makes dimmers buzz and radiate interference; real dimmers add an LC filter.';
         else md = device === 'triac' ? '**Full-wave phase control.** The triac blocks until the gate pulse at α, then conducts to the end of the half-cycle — in both directions. The lamp sees the shaded part of the wave; its power is the RMS of that, not the average.' : '**Half-wave control with an SCR.** The SCR can only conduct when its anode is positive, so the negative half-cycles are lost and the maximum power is half of full. The load also gets a DC component (the average voltage).';
-        if (mode === 'diac' && band !== 'off') md += ' The pot and capacitor make $V_C$ lag the mains; the diac snaps on when $V_C$ reaches about ±' + VBO + ' V and dumps a pulse into the gate.';
+        if (mode === 'diac' && band !== 'off') md += ' The pot and capacitor make $V_C$ lag the line voltage; the diac snaps on when $V_C$ reaches about ±' + VBO + ' V and dumps a pulse into the gate.';
         ctx.note(md);
       }
 
@@ -706,7 +708,7 @@
       const loop = ctx.loop((dt) => {
         const T = ctx.theme();
         tNow += dt || 0;
-        const theta = (tNow * Math.PI * 0.9) % (4 * Math.PI); // slowed: about 2.2 s per mains cycle
+        const theta = (tNow * Math.PI * 0.9) % (4 * Math.PI); // slowed: about 2.2 s per line cycle
         if (dt && conducting(theta)) ph += 50 * dt;
         const L = layout(c.W, c.H);
         c.clear();
@@ -721,7 +723,7 @@
         narrate();
       });
       ctx.playbar(loop, { reset: () => { tNow = 0; } });
-      const selM = ctx.select({ label: 'Mains', options: [['230', '230 V, 50 Hz'], ['120', '120 V, 60 Hz']], value: mains, onChange: (v) => { mains = v; update(); loop.redraw(); } });
+      const selM = ctx.select({ label: 'AC line', options: [['120', '120 V, 60 Hz'], ['230', '230 V, 50 Hz']], value: mains, onChange: (v) => { mains = v; update(); loop.redraw(); } });
       const segD = ctx.segmented({ label: 'Device', options: [['triac', 'Triac'], ['scr', 'SCR']], value: device, onChange: (v) => { device = v; update(); loop.redraw(); } });
       const segT = ctx.segmented({ label: 'Trigger', options: [['angle', 'Set angle'], ['diac', 'Dimmer knob (RC + diac)']], value: mode, onChange: (v) => { mode = v; showCtl(); update(); loop.redraw(); } });
       const slA = ctx.slider({ label: 'Firing angle α', min: 0, max: 180, step: 1, value: alphaSet, fmt: (v) => v.toFixed(0) + '°', onInput: (v) => { alphaSet = v; update(); loop.redraw(); } });
