@@ -4,7 +4,7 @@
   const EL = window.EL;
   const codeIs = (k) => ({ all: [{ key: 'code', op: 'eq', value: k }, { key: 'view', op: 'eq', value: 'transfer' }] });
 
-  /* ------------------------------------------------------------ DAC characterisation */
+  /* ------------------------------------------------------------ DAC characterization */
   EL.lab({
     id: 'dac-test-lab',
     subcategory: 'conversion',
@@ -17,7 +17,7 @@
     objectives: [
       'Measure offset and full-scale output and calculate the end-point step size and gain error',
       'Measure the steps near half-scale and calculate differential non-linearity in LSB',
-      'Recognise a non-monotonic converter on a plot and in a ramp',
+      'Recognize a non-monotonic converter on a plot and in a ramp',
       'Decide which errors calibration can remove',
     ],
     equipment: [
@@ -45,7 +45,7 @@
       { title: 'Real step size and gain error',
         md: 'The **end-point line** joins your two readings. Its slope is the converter\'s real average step: (full-scale output − offset) / 15.',
         record: [{ key: 'avgStep', label: 'Average step (end-point LSB)', unit: 'V', expect: (s, d) => ((d.v15 != null ? d.v15 : 8.884) - (d.v0 != null ? d.v0 : 0.15)) / 15, tolerance: 0.02 }],
-        question: { type: 'numeric', q: 'Compare your average step with the ideal 0.625 V. What is the end-point gain error, in per cent?', answer: -6.84, unit: '%', tolerance: 0.05,
+        question: { type: 'numeric', q: 'Compare your average step with the ideal 0.625 V. What is the end-point gain error, in percent?', answer: -6.84, unit: '%', tolerance: 0.05,
           explain: '(0.5823 / 0.625 − 1) × 100 ≈ **−6.8 %**: the staircase is too shallow overall. That is large for a DAC — keep it in mind when you look at the middle of the range.' } },
       { title: 'A quarter of the way up',
         md: 'Set the code to **0100** (4) and record code and output.',
@@ -81,7 +81,7 @@
         md: 'Your readings, output against code. On a good converter they would sit on a straight line.',
         plot: { x: ['c4', 'c7', 'c8', 'c11', 'c15'], y: ['v4', 'v7', 'v8', 'v11', 'v15'], xLabel: 'code', yLabel: 'V_{out} (V)', fit: false },
         question: { type: 'numeric', q: 'Work out the differential non-linearity of the 7 → 8 step: (V₈ − V₇) / (average step) − 1, in LSB.', answer: -1.33, unit: 'LSB', tolerance: 0.05,
-          explain: '(4.421 − 4.613) / 0.5823 − 1 = −0.33 − 1 ≈ **−1.33 LSB**. Any DNL below −1 LSB means a step that goes backwards. The lower half and the upper half of the plot each line up nicely; the fault is all in that one step, where the MSB takes over.' } },
+          explain: '(4.421 − 4.613) / 0.5823 − 1 = −0.33 − 1 ≈ **−1.33 LSB**. Any DNL below −1 LSB means a step that goes backward. The lower half and the upper half of the plot each line up nicely; the fault is all in that one step, where the MSB takes over.' } },
       { title: 'Watch it on the scope',
         md: 'Switch to the **Scope** view and play the **ramp** pattern. The DAC steps through all 16 codes and starts again.',
         check: { all: [{ key: 'view', op: 'eq', value: 'scope' }, { key: 'pattern', op: 'eq', value: 'ramp' }] },
@@ -90,11 +90,11 @@
           explain: 'The staircase climbs evenly, drops a little at the 0111 → 1000 transition, then climbs evenly again. A motor or heater controlled by this DAC would get a command that goes the wrong way there — a control loop could hunt around that point.' } },
       { title: 'What can be fixed?',
         md: 'The customer asks whether a software calibration could cure the converter.',
-        question: { type: 'multi', q: 'Which of these errors can a two-point calibration (offset and gain correction in software) remove?', choices: ['The offset of 0.24 LSB', 'The end-point gain error', 'The backwards step at half-scale', 'The non-monotonicity'], answer: [0, 1],
+        question: { type: 'multi', q: 'Which of these errors can a two-point calibration (offset and gain correction in software) remove?', choices: ['The offset of 0.24 LSB', 'The end-point gain error', 'The backward step at half-scale', 'The non-monotonicity'], answer: [0, 1],
           explain: 'A calibration applies a straight-line correction: it can move and stretch the staircase but cannot change the size of one particular step. The weak MSB — and the non-monotonic step it causes — stays. This DAC needs replacing (or the code range around half-scale must be avoided).' } },
     ],
     conclusion:
-      'The device had a small offset (0.15 V, about 0.24 LSB) and an end-point gain error of about −7 %. Those two are linear and a two-point calibration would remove them. The real fault was the MSB: worth about 1.3 LSB too little, it made the 0111 → 1000 step go **backwards** by roughly 0.19 V — a DNL of about −1.33 LSB, so the converter is non-monotonic. The ramp showed the dip once per cycle at half-scale. No straight-line calibration can fix a wrong step size; the specification to ask for is "DNL better than ±1 LSB, monotonic".',
+      'The device had a small offset (0.15 V, about 0.24 LSB) and an end-point gain error of about −7 %. Those two are linear and a two-point calibration would remove them. The real fault was the MSB: worth about 1.3 LSB too little, it made the 0111 → 1000 step go **backward** by roughly 0.19 V — a DNL of about −1.33 LSB, so the converter is non-monotonic. The ramp showed the dip once per cycle at half-scale. No straight-line calibration can fix a wrong step size; the specification to ask for is "DNL better than ±1 LSB, monotonic".',
   });
 
   /* ------------------------------------------------------------ SAR ADC */
@@ -267,7 +267,7 @@
         check: { all: [{ key: 'fin', op: 'approx', value: 900, tol: 1 }, { key: 'aaf', op: 'eq', value: true }] },
         apply: { fin: 900, aaf: true },
         record: [{ key: 'g900', label: 'Filter gain at 900 Hz', unit: '%', expect: (s) => s.filterGain * 100, tolerance: 0.05 }],
-        question: { type: 'mcq', q: 'What has the filter achieved?', choices: ['The 900 Hz input is cut to a few per cent before sampling, so its 100 Hz alias is just as small', 'It has moved the alias to 900 Hz', 'It has raised the sampling rate', 'It has removed the 100 Hz alias after sampling'], answer: 0,
+        question: { type: 'mcq', q: 'What has the filter achieved?', choices: ['The 900 Hz input is cut to a few percent before sampling, so its 100 Hz alias is just as small', 'It has moved the alias to 900 Hz', 'It has raised the sampling rate', 'It has removed the 100 Hz alias after sampling'], answer: 0,
           explain: 'The filter acts **before** the sampler: the out-of-band input is attenuated, so the alias it would create is attenuated by the same amount. Nothing after the sampler could do this.' } },
       { title: 'Quantization: 4 bits',
         md: 'Back to a clean case: filter **off**, **200 Hz**, and set the quantizer to **4 bits**. Look at the error strip under the scope.',
@@ -299,7 +299,7 @@
           explain: '(74.0 − 25.8) / 8 ≈ **6.02 dB per bit**: each bit halves the LSB, halving the error voltage — a factor of 4 in noise power, which is 6 dB.' } },
     ],
     conclusion:
-      'Below 500 Hz the samples showed the true frequency. Above it every input folded back into 0–500 Hz: 600 and 1400 Hz both appeared as 400 Hz, 900 and 1100 Hz both as 100 Hz — the zig-zag of $|f_{in} - k f_s|$. Only a filter in front of the sampler helps: at 900 Hz the 4th-order filter passed just a few per cent, and the alias shrank with it. Quantization added its own error, within ±½ LSB; the ideal SNR rose from about 26 dB at 4 bits to 74 dB at 12 bits, 6 dB for every bit.',
+      'Below 500 Hz the samples showed the true frequency. Above it every input folded back into 0–500 Hz: 600 and 1400 Hz both appeared as 400 Hz, 900 and 1100 Hz both as 100 Hz — the zig-zag of $|f_{in} - k f_s|$. Only a filter in front of the sampler helps: at 900 Hz the 4th-order filter passed just a few percent, and the alias shrank with it. Quantization added its own error, within ±½ LSB; the ideal SNR rose from about 26 dB at 4 bits to 74 dB at 12 bits, 6 dB for every bit.',
   });
   /* ------------------------------------------------------------ thermocouple */
   const tcAt = (t, cj, comp) => (s) => s.sensor === 'tc' && Math.abs(s.temp - t) < 0.5 && Math.abs(s.tcj - cj) < 0.5 && s.cjc === comp;
@@ -338,8 +338,8 @@
           { key: 'e200a', label: 'Voltage at the meter (terminals 25 °C)', unit: 'mV', expect: (s) => s.emfMeasured, tolerance: 0.02 },
           { key: 'r200a', label: 'Displayed temperature (terminals 25 °C)', unit: '°C', expect: (s) => s.indicated, tolerance: 0.01 },
         ],
-        question: { type: 'numeric', q: 'By how many degrees does the meter read low?', answer: 24.4, unit: '°C', tolerance: 0.05,
-          explain: 'It shows about 175.6 °C for a real 200 °C: **24.4 °C** low, almost exactly the 25 °C of the terminals. The meter\'s tables assume the cold junction is at 0 °C, so the part of the voltage "used up" by the warm terminals is missing.' } },
+        question: { type: 'numeric', q: 'By how many degrees does the meter read low?', answer: 25.1, unit: '°C', tolerance: 0.05,
+          explain: 'It shows about 174.9 °C for a real 200 °C: **25.1 °C** low, almost exactly the 25 °C of the terminals. The meter\'s tables assume the cold junction is at 0 °C, so the part of the voltage "used up" by the warm terminals is missing.' } },
       { title: 'A warmer terminal block',
         md: 'The cabinet warms up: set the terminal block to **40 °C**. The probe stays at 200 °C.',
         check: tcAt(200, 40, false), apply: { temp: 200, tcj: 40, cjc: false },
@@ -348,7 +348,7 @@
           { key: 'r200b', label: 'Displayed temperature (terminals 40 °C)', unit: '°C', expect: (s) => s.indicated, tolerance: 0.01 },
         ],
         question: { type: 'mcq', q: 'What happened to the reading when the terminals warmed from 25 °C to 40 °C?', choices: ['It fell by about 15 °C: the error follows the terminal temperature', 'It rose by about 15 °C', 'It did not change', 'It fell to zero'], answer: 0,
-          explain: 'The reading dropped from about 175.6 °C to 160.4 °C. An uncompensated thermocouple reading drifts with the temperature of the instrument, which is useless for control.' } },
+          explain: 'The reading dropped from about 174.9 °C to 159.7 °C. An uncompensated thermocouple reading drifts with the temperature of the instrument, which is useless for control.' } },
       { title: 'An ice-bath reference',
         md: 'Put the cold junction in **melting ice** (set the terminal block to 0 °C). Compensation stays off.',
         check: tcAt(200, 0, false), apply: { temp: 200, tcj: 0, cjc: false },
@@ -391,14 +391,14 @@
           { key: 'e300c', label: 'Voltage at the meter, compensated', unit: 'mV', expect: (s) => s.emfMeasured, tolerance: 0.02 },
           { key: 'r300c', label: 'Displayed temperature, compensated', unit: '°C', expect: (s) => s.indicated, tolerance: 0.01 },
         ],
-        question: { type: 'numeric', q: 'The meter sees about 11.02 mV. How much voltage must the compensation add before it looks up the table?', answer: 1.19, unit: 'mV', tolerance: 0.05,
-          explain: '12.21 mV (the table value for 300 °C) − 11.02 mV = **1.19 mV**, the type K voltage for 30 °C. The compensation measures the terminal temperature with its own sensor (a thermistor, RTD or IC sensor) and adds this voltage. The wires still carry 11.02 mV; only the calculation changes.' } },
+        question: { type: 'numeric', q: 'The meter sees about 11.01 mV. How much voltage must the compensation add before it looks up the table?', answer: 1.20, unit: 'mV', tolerance: 0.05,
+          explain: '12.21 mV (the table value for 300 °C) − 11.01 mV = **1.20 mV**, the type K voltage for 30 °C. The compensation measures the terminal temperature with its own sensor (a thermistor, RTD or IC sensor) and adds this voltage. The wires still carry 11.01 mV; only the calculation changes.' } },
       { title: 'Fault finding',
         md: 'Use what you have seen to diagnose a fault in the field.',
-        question: { type: 'mcq', q: 'A furnace controller reads about 20 °C low in summer and about 5 °C low in winter. Which fault fits best?', choices: ['Its cold-junction compensation has failed or been switched off', 'The probe is open-circuit', 'Mains hum on the thermocouple cable', 'The furnace is hotter at the top'], answer: 0,
+        question: { type: 'mcq', q: 'A furnace controller reads about 20 °C low in summer and about 5 °C low in winter. Which fault fits best?', choices: ['Its cold-junction compensation has failed or been switched off', 'The probe is open-circuit', 'Power-line hum on the thermocouple cable', 'The furnace is hotter at the top'], answer: 0,
           explain: 'An error that follows the temperature of the instrument\'s terminals is the signature of missing compensation. An open-circuit probe gives no sensible reading at all (most meters raise a burn-out alarm), and hum averages out in a slow, filtered input.' } },
     ],
     conclusion:
-      'With both junctions at 25 °C the thermocouple gave 0 mV: it measures a temperature difference. Without compensation the reading was low by roughly the terminal temperature (175.6 °C instead of 200 °C, and 160.4 °C when the terminals reached 40 °C). Against an ice-bath reference the readings matched the type K table (4.10, 8.14, 12.21 and 16.40 mV at 100 to 400 °C), an average of about 41 µV/°C. Cold-junction compensation does the ice bath\'s job electronically: it measures the terminal temperature and adds the matching voltage, 1.19 mV at 30 °C.',
+      'With both junctions at 25 °C the thermocouple gave 0 mV: it measures a temperature difference. Without compensation the reading was low by roughly the terminal temperature (174.9 °C instead of 200 °C, and 159.7 °C when the terminals reached 40 °C). Against an ice-bath reference the readings matched the type K table (4.10, 8.14, 12.21 and 16.40 mV at 100 to 400 °C), an average of about 41 µV/°C. Cold-junction compensation does the ice bath\'s job electronically: it measures the terminal temperature and adds the matching voltage, 1.20 mV at 30 °C.',
   });
 })();

@@ -65,7 +65,7 @@
     objectives: [
       'Read and draw schematics with junction dots, net labels, reference designators and power symbols',
       'Explain how a solderless breadboard is connected inside, use it well and know its limits',
-      'Choose between breadboard, stripboard, perfboard and a printed circuit board, and recognise common through-hole and surface-mount packages',
+      'Choose between breadboard, stripboard, perfboard and a printed circuit board, and recognize common through-hole and surface-mount packages',
       'Make and inspect a good solder joint, and desolder a part',
       'Describe the steps from schematic capture to Gerber files, size a PCB trace for its current, and test a new circuit step by step',
     ],
@@ -78,7 +78,7 @@
       {
         type: 'text',
         md:
-          'A schematic tells you **what connects to what**. It says nothing about where the parts sit, how long the wires are or which way round a chip goes on the board. Turning it into a working circuit is a craft of its own, and most beginners’ circuits fail not because the design is wrong but because a wire is in the wrong hole or a joint never wetted.\n\n' +
+          'A schematic tells you **what connects to what**. It says nothing about where the parts sit, how long the wires are or which way around a chip goes on the board. Turning it into a working circuit is a craft of its own, and most beginners’ circuits fail not because the design is wrong but because a wire is in the wrong hole or a joint never wetted.\n\n' +
           'The usual path is: draw the schematic, try it in a simulator, build it on a breadboard and test it, then make it permanent on stripboard or a printed circuit board. Each step catches a different kind of mistake.',
       },
       { type: 'text', md: '## Reading and drawing schematics' },
@@ -87,10 +87,10 @@
         md:
           'A few conventions make schematics readable:\n\n' +
           '* **Reference designators** name each part: R for resistors, C capacitors, L inductors, D diodes, Q transistors, U integrated circuits, J connectors, SW switches, F fuses, Y crystals. They are numbered (R1, R2…) and the value goes beside them.\n' +
-          '* **Power symbols** replace long supply wires: a bar labelled +5V or VCC for a rail, and a ground symbol for 0 V. Every symbol with the same name is the same node.\n' +
-          '* **Net labels** do the same for signals: two wires labelled LED_ON are connected even if no line joins them.\n' +
+          '* **Power symbols** replace long supply wires: a bar labeled +5V or VCC for a rail, and a ground symbol for 0 V. Every symbol with the same name is the same node.\n' +
+          '* **Net labels** do the same for signals: two wires labeled LED_ON are connected even if no line joins them.\n' +
           '* **Junction dots** mark where wires join. Two lines crossing without a dot are *not* connected. Draw T-junctions rather than four-way crossings, so a missing or smudged dot cannot change the meaning.\n' +
-          '* Signals usually flow **left to right**, with higher voltages towards the top.',
+          '* Signals usually flow **left to right**, with higher voltages toward the top.',
       },
       { type: 'figure', svg: conventionsSvg(), caption: 'A small LED driver drawn with rails, designators, values and a net label, and what junction dots mean.' },
       {
@@ -107,7 +107,7 @@
           '* In the main area, each **half-column of five holes** (rows a–e, or f–j) is one strip. Anything pushed into the same five holes is connected.\n' +
           '* A **channel** down the middle separates the two halves. A chip in a DIP package straddles it, so each of its pins gets its own strip with four free holes for connections.\n' +
           '* Long **rails** along the edges carry the supply and ground. On some boards each rail is split in the middle: check with a meter, or bridge the gap with a jumper.\n\n' +
-          'Use solid wire of about 22 AWG (0.6 mm); stranded wire frays and thicker leads spread the clips so they no longer grip thin ones.',
+          'Use solid wire of about 22 AWG (0.64 mm in diameter); stranded wire frays and thicker leads spread the clips so they no longer grip thin ones.',
       },
       { type: 'sim', id: 'breadboard-explorer', caption: 'Click a hole to see what it is joined to. Each of circuits 1–4 hides one classic mistake.' },
       {
@@ -128,7 +128,7 @@
       {
         type: 'text',
         md:
-          '**What a breadboard is not good at.** Neighbouring strips are long parallel metal plates, a few picofarads apart; the jumper wires add inductance and the clips add tens of milliohms each, more when worn. That is fine for audio, logic at a few megahertz and microcontroller projects, but not for radio frequencies, fast edges or anything carrying more than a few hundred milliamps. And never put mains voltage on one: the contacts are exposed and the spacing is tiny.\n\n' +
+          '**What a breadboard is not good at.** Neighboring strips are long parallel metal plates, a few picofarads apart; the jumper wires add inductance and the clips add tens of milliohms each, more when worn. That is fine for audio, logic at a few megahertz and microcontroller projects, but not for radio frequencies, fast edges or anything carrying more than a few hundred milliamps. And **never put line voltage (120 V) on one**: the contacts are exposed and the spacing is tiny.\n\n' +
           'Good habits help: keep wires short and flat, use red for the supply and black or blue for ground, put a 100 nF decoupling capacitor across the supply pins of every chip, and build and test one stage at a time.',
       },
       { type: 'text', md: '## Making it permanent' },
@@ -136,7 +136,7 @@
         type: 'compare',
         items: [
           { title: 'Stripboard', md: 'A **[[stripboard]]** (Veroboard) has parallel copper strips on the back running under rows of holes: a soldered breadboard. Cut the strip between holes with a spot-face cutter or a drill bit wherever a connection must stop. Quick and neat for small analog circuits; plan the layout on paper first, and check for whiskers of copper bridging strips.' },
-          { title: 'Perfboard and point-to-point', md: 'Perfboard has a separate pad round each hole and no strips. Parts are joined by their own bent leads or by wire on the back. Slower to build but flexible, and good for odd layouts. For radio-frequency work, *dead-bug* building on a plain copper sheet that serves as a ground plane keeps leads short.' },
+          { title: 'Perfboard and point-to-point', md: 'Perfboard has a separate pad around each hole and no strips. Parts are joined by their own bent leads or by wire on the back. Slower to build but flexible, and good for odd layouts. For radio-frequency work, *dead-bug* building on a plain copper sheet that serves as a ground plane keeps leads short.' },
         ],
       },
       {
@@ -167,14 +167,14 @@
         md:
           '**[[Solder]]** is a low-melting alloy that wets two metals and freezes into a joint that conducts and holds. The classic 63/37 tin–lead alloy melts at a single temperature, 183 °C; lead-free alloys such as SAC305 (tin with a little silver and copper) melt at about 217–220 °C, flow less readily and look duller when set. ' +
           'The wire carries a core of **[[soldering flux|flux]]**, which strips the thin oxide film from the hot metal so that the molten solder can wet it. Without flux solder just balls up.\n\n' +
-          'Set the iron to about 320–350 °C for leaded solder and 350–380 °C for lead-free. Hotter is not better: it burns the flux before it can work and lifts pads off the board. A clean, **tinned** tip (coated with a film of fresh solder) passes heat many times better than a dry, oxidised one.',
+          'Set the iron to about 320–350 °C for leaded solder and 350–380 °C for lead-free. Hotter is not better: it burns the flux before it can work and lifts pads off the board. A clean, **tinned** tip (coated with a film of fresh solder) passes heat many times better than a dry, oxidized one.',
       },
       {
         type: 'steps',
         title: 'A through-hole joint in four seconds',
         items: [
           { title: 'Heat both', md: 'Touch the tip to the pad *and* the lead together, so both heat up. One or two seconds.' },
-          { title: 'Feed solder into the joint', md: 'Touch the solder wire to the pad and lead on the side away from the tip, not to the iron. It melts, the flux cleans, and the solder flows round the lead and down into the hole.' },
+          { title: 'Feed solder into the joint', md: 'Touch the solder wire to the pad and lead on the side away from the tip, not to the iron. It melts, the flux cleans, and the solder flows around the lead and down into the hole.' },
           { title: 'Solder off, then iron off', md: 'Take the solder away first, then the iron. Too much solder makes a blob; enough makes a small cone.' },
           { title: 'Keep still', md: 'Do not move the lead for a few seconds while the joint freezes, or it sets grainy and cracked.' },
         ],
@@ -185,7 +185,7 @@
         type: 'text',
         md:
           'A **[[cold joint]]** forms when the pad or the lead was too cool for the solder to wet it, often because the solder was melted on the iron and carried across, so its flux burned off on the way. It looks dull, grainy or balled, may work for a while, and then fails as it cracks. Re-make it: add a little fresh solder (for the flux), heat properly, and let it flow. ' +
-          'Parts that dislike heat, such as some diodes and sensors, can be protected by clipping pliers or a crocodile clip on the lead between the joint and the body as a heat sink.',
+          'Parts that dislike heat, such as some diodes and sensors, can be protected by clipping pliers or an alligator clip on the lead between the joint and the body as a heat sink.',
       },
       {
         type: 'text',
@@ -233,7 +233,7 @@
         ],
         answer: 'About 0.8 mm wide; 100 mm of it has about 63 mΩ.',
       },
-      { type: 'keys', calc: '(2/(0.048*10^0.44))^(1/0.725)/1.378*0.0254', unit: 'mm', title: 'On the calculator: the trace width in millimetres', caption: 'The last two steps divide by 1.378 mil per ounce and convert mils to millimetres (× 0.0254).' },
+      { type: 'keys', calc: '(2/(0.048*10^0.44))^(1/0.725)/1.378*0.0254', unit: 'mm', title: 'On the calculator: the trace width in millimeters', caption: 'The last two steps divide by 1.378 mil per ounce and convert mils to millimeters (× 0.0254).' },
       {
         type: 'check',
         question: {
@@ -267,7 +267,7 @@
         type: 'callout',
         kind: 'note',
         title: 'The usual suspects',
-        md: 'A missing ground wire, a chip in backwards or one pin over, a split rail, an electrolytic capacitor reversed, a cold joint, a solder bridge between neighbouring pads, a wrong resistor value read from faded bands, and missing decoupling capacitors that make logic misbehave. Most faults are in the building, not the design. Digital circuits have their own tools: see [troubleshooting digital circuits](#lesson-digital-troubleshooting).',
+        md: 'A missing ground wire, a chip in backward or one pin over, a split rail, an electrolytic capacitor reversed, a cold joint, a solder bridge between neighboring pads, a wrong resistor value read from faded bands, and missing decoupling capacitors that make logic misbehave. Most faults are in the building, not the design. Digital circuits have their own tools: see [troubleshooting digital circuits](#lesson-digital-troubleshooting).',
       },
       {
         type: 'keypoints',
@@ -295,7 +295,7 @@
         q: 'On a standard breadboard, which holes are connected to hole b14?',
         choices: ['a14, c14, d14 and e14', 'f14 to j14', 'every hole in row b', 'b13 and b15'],
         answer: 0,
-        explain: 'Each half-column of five holes (rows a–e or f–j) is one strip. The centre channel separates b14 from f14–j14.',
+        explain: 'Each half-column of five holes (rows a–e or f–j) is one strip. The center channel separates b14 from f14–j14.',
       },
       {
         type: 'mcq',

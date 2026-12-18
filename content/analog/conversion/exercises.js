@@ -144,8 +144,8 @@
         type: 'numeric',
         q: 'A ' + fmt(fin, 'Hz', { digits: 4 }) + ' sine is sampled at ' + fmt(fs, 'Hz') + ' with no anti-aliasing filter. What frequency do the samples show?',
         answer: fa, unit: 'Hz', tolerance: 0.01,
-        calc: below ? undefined : [
-          { expr: EL.calc.expr`${k}*${fs}`, label: 'Nearest multiple of fs' },
+        calc: [
+          { expr: EL.calc.expr`${k}*${fs}`, label: below ? 'Nearest multiple of fs (none: below fs/2)' : 'Nearest multiple of fs' },
           { expr: fin >= k * fs ? EL.calc.expr`${fin}-Ans` : EL.calc.expr`Ans-${fin}`, label: 'Alias = difference' },
         ],
         hint: 'Compare with $f_s/2$. Above it, subtract the nearest whole multiple of $f_s$ and take the size.',
@@ -267,14 +267,26 @@
   EL.exercise({
     id: 'dual-slope-reading', subcategory: 'conversion', lesson: 'adc',
     title: 'Dual-slope converter counts',
-    description: 'Use Vin = Vref × N₂ / N₁ to find the input or the run-down count.',
+    description: 'Use Vin = Vref × N₂ / N₁ to find the input or the run-down time, and lock the run-up to the 60 Hz line.',
     difficulty: 2,
     generate(rng, { fmt }) {
       const N1 = rng.pick([1000, 2000, 4000, 10000]);
       const vref = rng.pick([1, 1.2, 2, 2.5]);
       const N2 = rng.int(Math.round(N1 * 0.05), Math.round(N1 * 1.9));
       const vin = (vref * N2) / N1;
-      if (rng.bool()) {
+      const kind = rng.pick(['vin', 't2', 'line']);
+      if (kind === 'line') {
+        // run-up locked to whole cycles of the 60 Hz power line, so that hum averages to zero
+        const cyc = rng.pick([1, 2, 6]);
+        const f = (N1 * 60) / cyc;
+        return {
+          type: 'numeric', q: 'A dual-slope meter for 60 Hz power makes its run-up last exactly ' + (cyc === 1 ? 'one line cycle' : cyc + ' line cycles') + ', so that power-line hum averages to zero. The run-up is $N_1$ = ' + N1 + ' clocks. What clock frequency does it need?',
+          answer: f, unit: 'Hz', tolerance: 0.01,
+          calc: [{ expr: EL.calc.expr`${cyc}/60`, label: 'T1 = cycles / 60 Hz' }, { expr: EL.calc.expr`${N1}/Ans`, label: 'fclk = N1/T1' }], hint: 'One 60 Hz cycle lasts 1/60 s = 16.67 ms. The clock must tick $N_1$ times in the run-up.',
+          solution: ['$T_1$ = ' + cyc + ' / 60 Hz = ' + fmt(cyc / 60, 's', { digits: 4 }) + '.', '$f_{clk} = N_1/T_1$ = ' + N1 + ' / ' + fmt(cyc / 60, 's', { digits: 4 }) + ' = **' + fmt(f, 'Hz', { digits: 4 }) + '**'],
+        };
+      }
+      if (kind === 'vin') {
         return {
           type: 'numeric', q: 'A dual-slope ADC runs up for $N_1$ = ' + N1 + ' clocks and runs down against a ' + vref + ' V reference. The run-down takes $N_2$ = ' + N2 + ' clocks. What is the input voltage?',
           answer: vin, unit: 'V', tolerance: 0.005, calc: EL.calc.expr`${vref}*${N2}/${N1}`, hint: '$V_{in} = V_{ref} \\cdot N_2 / N_1$.',
@@ -441,7 +453,7 @@
     description: 'Turn a loop current or receiver voltage into a reading, or a reading into a current.',
     difficulty: 1,
     generate(rng, { fmt }) {
-      const ranges = [[0, 100, '°C', 'temperature transmitter'], [0, 150, '°C', 'temperature transmitter'], [-50, 150, '°C', 'temperature transmitter'], [0, 10, 'bar', 'pressure transmitter'], [0, 16, 'bar', 'pressure transmitter'], [0, 500, 'L/min', 'flow transmitter'], [0, 5, 'm', 'level transmitter']];
+      const ranges = [[0, 100, '°C', 'temperature transmitter'], [0, 150, '°C', 'temperature transmitter'], [-50, 150, '°C', 'temperature transmitter'], [0, 100, 'psi', 'pressure transmitter'], [0, 250, 'psi', 'pressure transmitter'], [0, 100, 'gal/min', 'flow transmitter'], [0, 20, 'ft', 'level transmitter']];
       const [lo, hi, u, name] = rng.pick(ranges);
       let frac, x;
       for (let g = 0; g < 30; g++) {
@@ -504,7 +516,7 @@
       if (kind === 'deg') {
         return {
           type: 'numeric', q: 'An incremental encoder has ' + N + ' slots per revolution and ×4 decoding. What angle does one count represent?',
-          answer: 360 / (4 * N), unit: '', tolerance: 0.01, calc: EL.calc.expr`360/(4*${N})`, hint: '360° divided by the counts per revolution.',
+          answer: 360 / (4 * N), unit: '°', tolerance: 0.01, calc: EL.calc.expr`360/(4*${N})`, hint: '360° divided by the counts per revolution.',
           solution: ['Counts per turn: 4 × ' + N + ' = ' + 4 * N + '.', '360° / ' + 4 * N + ' = **' + r3(360 / (4 * N)) + '°**'],
         };
       }
@@ -512,7 +524,7 @@
         const cnt = rng.int(10, 4 * N - 1);
         return {
           type: 'numeric', q: 'A ' + N + '-slot incremental encoder with ×4 decoding has counted ' + cnt + ' since its index mark. Through what angle has the shaft turned?',
-          answer: (cnt * 360) / (4 * N), unit: '', tolerance: 0.01,
+          answer: (cnt * 360) / (4 * N), unit: '°', tolerance: 0.01,
           calc: [{ expr: EL.calc.expr`360/(4*${N})`, label: 'Degrees per count' }, { expr: EL.calc.expr`${cnt}*Ans`, label: 'Angle' }], hint: 'Angle = count × (360° / counts per turn).',
           solution: ['Each count is 360° / ' + 4 * N + ' = ' + r3(360 / (4 * N)) + '°.', cnt + ' × ' + r3(360 / (4 * N)) + '° = **' + r3((cnt * 360) / (4 * N)) + '°**'],
         };
@@ -521,7 +533,7 @@
       const fA = (N * rpm) / 60;
       return {
         type: 'numeric', q: 'Channel A of a ' + N + '-slot encoder produces a ' + fmt(fA, 'Hz', { digits: 4 }) + ' square wave. How fast is the shaft turning, in rpm?',
-        answer: rpm, unit: '', tolerance: 0.01,
+        answer: rpm, unit: 'rpm', tolerance: 0.01,
         calc: [{ expr: EL.calc.expr`${Number(fA.toPrecision(4))}/${N}`, label: 'Revolutions per second' }, { expr: 'Ans*60', label: 'rpm' }], hint: 'A gives one cycle per slot: revolutions per second = $f_A$ / slots.',
         solution: ['Revolutions per second: ' + fmt(fA, 'Hz', { digits: 4 }) + ' / ' + N + ' = ' + r3(fA / N) + '.', '× 60 = **' + rpm + ' rpm**'],
       };

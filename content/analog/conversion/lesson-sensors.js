@@ -22,8 +22,8 @@
     s += S.line(140, 60, xr, 60, c.wire, 2.4) + S.line(140, 130, xr, 130, c.wire, 2.4);
     const sq = narrow ? [236, 160] : [255, 240], up = narrow ? [152, 192] : [170, 220], dn = narrow ? [240, 200] : [330, 280];
     s += S.path('M' + sq[0] + ' 52 q8 8 0 16' + (narrow ? '' : ' q-8 8 0 16'), c.muted, 1.2) + S.path('M' + sq[1] + ' 122 q8 8 0 16', c.muted, 1.2);
-    if (narrow) s += S.t(mid, 92, 'two wires, up to', c.muted, 'middle', 10.5, 600) + S.t(mid, 106, 'hundreds of metres', c.muted, 'middle', 10.5, 600);
-    else s += S.t(mid, 96, 'two wires, up to hundreds of metres', c.muted, 'middle', 11.5, 600);
+    if (narrow) s += S.t(mid, 92, 'two wires,', c.muted, 'middle', 10.5, 600) + S.t(mid, 106, '1,000 ft or more', c.muted, 'middle', 10.5, 600);
+    else s += S.t(mid, 96, 'two wires, 1,000 ft or more', c.muted, 'middle', 11.5, 600);
     s += S.arrow(up[0], 50, up[1], 50, c.accent, 2, 8) + S.t((up[0] + up[1]) / 2, 42, 'I', c.accent, 'middle', 12, 700);
     s += S.arrow(dn[0], 140, dn[1], 140, c.accent, 2, 8);
     // supply and receiver
@@ -45,7 +45,8 @@
     let s = '';
     const oa = X.opamp(170, 95, 70, 64);
     s += oa.svg;
-    // photodiode from the − input to ground, cathode up (reverse current flows into the − node)
+    // photodiode from the − input to ground, cathode up: the photocurrent flows cathode → anode inside the
+    // diode, so it leaves the − node and is supplied through R_f, which makes V_out = +I_p·R_f
     const px = 120, y1 = oa.inM[1];
     s += S.line(px, y1, 170, y1) + S.dot(px, y1, c.wire, 3.2);
     s += S.line(px, y1, px, 100);
@@ -54,7 +55,7 @@
     s += S.line(px, 122, px, 140) + X.ground(px, 140);
     s += S.arrow(76, 92, 100, 106, c.warn, 1.8, 7) + S.arrow(70, 106, 94, 120, c.warn, 1.8, 7);
     s += S.t(62, 86, 'light', c.warn, 'end', 11.5, 700);
-    s += S.arrow(px - 22, 136, px - 22, 108, c.accent, 1.6, 7) + S.t(px - 28, 126, S.sub('I', 'p'), c.accent, 'end', 12, 700);
+    s += S.arrow(px - 10, 38, px - 10, 68, c.accent, 1.6, 7) + S.t(px - 16, 58, S.sub('I', 'p'), c.accent, 'end', 12, 700);
     // + input to ground
     s += S.line(170, oa.inP[1], 156, oa.inP[1]) + S.line(156, oa.inP[1], 156, oa.inP[1] + 12) + X.ground(156, oa.inP[1] + 12);
     // feedback
@@ -76,8 +77,8 @@
     s += S.line(270, y + 25, 330, y + 25, c.ink, 2.4) + S.arrow(300, y + 44, 340, y + 44, c.accent, 1.8, 7) + S.arrow(300, y + 44, 260, y + 44, c.accent, 1.8, 7);
     s += S.t(300, y + 62, 'core moves with the object', c.accent, 'middle', 11, 700);
     s += S.t(210, y + 9, 'iron core', c.ink, 'middle', 10.5, 700).replace('y="' + (y + 9) + '"', 'y="' + (y + 29) + '"');
-    s += S.t(210, 136, 'V', c.ink, 'middle', 12.5, 700).replace('V</text>', 'V<tspan dy="3" style="font-size:0.78em">out</tspan><tspan dy="-3"> = V₁ − V₂: zero at the centre, phase shows the side</tspan></text>');
-    return S.svg(420, 150, 'LVDT: a primary coil between two secondary coils connected in opposition, with a movable iron core; the output is zero at the centre and grows with displacement', s);
+    s += S.t(210, 136, 'V', c.ink, 'middle', 12.5, 700).replace('V</text>', 'V<tspan dy="3" style="font-size:0.78em">out</tspan><tspan dy="-3"> = V₁ − V₂: zero at the center, phase shows the side</tspan></text>');
+    return S.svg(420, 150, 'LVDT: a primary coil between two secondary coils connected in opposition, with a movable iron core; the output is zero at the center and grows with displacement', s);
   }
 
   EL.lesson({
@@ -95,7 +96,7 @@
       'Scale a 4–20 mA loop signal and outline how sensors close a power-control loop',
     ],
     references: [
-      { book: 'floyd', where: 'Chapter 21, sections 21-1 Temperature Measurement, 21-2 Strain, Pressure and Motion Measurement, 21-3 Signal Conditioning, 21-6 Power Control' },
+      { book: 'floyd', where: 'Chapter 21, sections 21-1 Temperature Measurement, 21-2 Strain, Pressure, and Flow Rate Measurements, 21-3 Motion Measurement and 21-6 Power-Control Circuits' },
       { book: 'grob', where: 'Chapter 2, section 2-1 (thermistors among resistor types); Chapter 13, section 13-9 The Hall Effect' },
       { book: 'terrell', where: 'Chapter 8 (the converter that ends the chain)' },
       { book: 'scherz', where: 'Chapter 6, Sensors (6.2 Temperature: 6.2.1 thermistors, 6.2.2 thermocouples, 6.2.3 RTDs, 6.2.4 analog output thermometer ICs, 6.2.5 digital thermometer ICs)' },
@@ -109,7 +110,7 @@
 
       { type: 'text', md:
         '## Temperature: four sensors, four personalities\n\n' +
-        '**Thermocouple.** Join two different metals at one end and a small voltage appears between the free ends, growing with temperature: the [[Seebeck effect]]. A [[thermocouple]] is just that junction, welded into a bead. It is cheap, tough, tiny and works from cryogenic temperatures to over 1000 °C — but its output is small (a type K gives about **41 µV/°C**) and, crucially, it measures a **difference**. Where the thermocouple wires meet the copper of your instrument, a second junction forms. The voltage you read is the hot junction\'s EMF **minus** that of this cold junction.\n\n' +
+        '**Thermocouple.** Join two different metals at one end and a small voltage appears between the free ends, growing with temperature: the [[Seebeck effect]]. A [[thermocouple]] is just that junction, welded into a bead. It is cheap, tough, tiny and works from cryogenic temperatures to over 1000 °C (about 1800 °F) — but its output is small (a type K gives about **41 µV/°C**) and, crucially, it measures a **difference**. Where the thermocouple wires meet the copper of your instrument, a second junction forms. The voltage you read is the hot junction\'s EMF **minus** that of this cold junction.\n\n' +
         'So the instrument must know its own terminal temperature and add the missing piece back. That is [[cold-junction compensation]] (CJC): a second sensor — often a thermistor or IC sensor — measures the terminal block, and the electronics add the EMF a thermocouple would make at that temperature.' },
       { type: 'example', title: 'Why the cold junction matters',
         problem: 'A type K thermocouple sits in a 300 °C oven; its terminals are at 25 °C. Type K tables give 12.21 mV at 300 °C and 1.00 mV at 25 °C (both relative to 0 °C). What does the meter measure, and what would it display without compensation?',
@@ -122,7 +123,7 @@
       { type: 'text', md:
         '**RTD.** A [[resistance temperature detector]] is a fine platinum wire or film whose resistance rises steadily with temperature. The standard **Pt100** is 100 Ω at 0 °C and rises by about 0.385 Ω per °C. Platinum is stable, repeatable and almost linear, which makes RTDs the choice for accurate work from −200 to about 600 °C. Two details matter: the lead wires add their own resistance, so precise RTDs are measured with **three or four wires**; and the measuring current heats the sensor, so it is kept to about 1 mA.\n\n' +
         '**Thermistor.** A [[thermistor]] is a bead of metal-oxide ceramic. The common **NTC** type falls in resistance as it warms — by about 4 % per °C near room temperature, ten times the RTD\'s relative change. Very sensitive and cheap, but strongly non-linear and limited to roughly −40 to 150 °C. It usually sits in a voltage divider, with software turning the voltage into temperature with the β equation or a table.\n\n' +
-        '**IC sensor.** A [[temperature sensor IC]] uses the fact that the difference between two transistors\' base-emitter voltages is proportional to absolute temperature. The chip amplifies and calibrates it into a tidy output such as 10 mV/°C or 1 µA/K — linear and ready to use, but only from about −55 to 150 °C, and it needs a supply.' },
+        '**IC sensor.** A [[temperature sensor IC]] uses the fact that the difference between the base-emitter voltages of two transistors run at different current densities is proportional to absolute temperature. The chip amplifies and calibrates it into a tidy output such as 10 mV/°C or 1 µA/K — linear and ready to use, but only from about −55 to 150 °C, and it needs a supply.' },
       { type: 'formula', tex: 'R_T \\approx R_0 (1 + \\alpha T) \\quad R_T = R_{25} \\cdot \\text{exp} \\left( \\frac{\\beta}{T_K} - \\frac{\\beta}{298.15} \\right)', caption: 'Left: RTD (good to a fraction of a degree near 0–100 °C). Right: NTC thermistor β model, with $T_K$ in kelvin.',
         where: [['R_0', 'RTD resistance at 0 °C (100 Ω for a Pt100)'], ['\\alpha', 'temperature coefficient, 0.00385 per °C for standard platinum'], ['T', 'temperature in °C'], ['R_{25}', 'thermistor resistance at 25 °C'], ['\\beta', 'thermistor constant, typically 3000–4500 K'], ['T_K', 'temperature in kelvin (°C + 273.15)']] },
       { type: 'sim', id: 'temp-sensors', caption: 'Pick a sensor and move the temperature. Compare each curve with the straight dashed line; for the thermocouple, move the cold junction and switch compensation off.' },
@@ -134,14 +135,14 @@
           ['IC sensor', '10 mV/°C, 1 µA/K…', '−55 to 150 °C', 'Excellent', 'Board temperature, simple circuits'],
         ], caption: 'Typical figures; individual parts vary.' },
       { type: 'callout', kind: 'safety', title: 'Thermocouples on live equipment', md:
-        'A thermocouple bead is bare metal, and its wires lead straight back to your instrument. Taped to a mains-powered heater, a power transistor\'s tab or a motor winding, it can bring **mains voltage to the meter and to you**. Use insulated or grounded-sheath probes, an instrument with isolated inputs rated for the job, and never attach or move a sensor on a circuit that is powered.' },
+        'A thermocouple bead is bare metal, and its wires lead straight back to your instrument. Taped to a line-powered heater, a power transistor\'s tab or a motor winding, it can bring **line voltage to the meter and to you**. Use insulated or grounded-sheath probes, an instrument with isolated inputs rated for the job, and never attach or move a sensor on a circuit that is powered.' },
       { type: 'check', question: { type: 'numeric', q: 'Using $R_T \\approx R_0(1 + \\alpha T)$ with α = 0.00385 /°C, what is the resistance of a Pt100 at 80 °C?', answer: 130.8, unit: 'Ω', tolerance: 0.01, calc: '100*(1+3.85e-3*80)',
         explain: '$100 \\times (1 + 0.00385 \\times 80) = 100 \\times 1.308 = 130.8$ Ω. (The full platinum equation gives 130.9 Ω.)' } },
 
       { type: 'text', md:
         '### IC temperature sensors and fitting the signal to the converter\n\n' +
-        'IC sensors come in three flavours. **Voltage-output** parts give a fixed number of millivolts per degree — commonly 10 mV/°C, and often with an offset (for example 500 mV at 0 °C) so that a single-supply part can still report temperatures below zero. **Current-output** parts (1 µA/K) suit long wires, because a current is not changed by the cable’s resistance. **Digital** parts contain their own converter and send the temperature over a serial bus (1-Wire, I²C or SPI), typically to ±0.5 °C, and several can share one pair of wires. Whatever the type, the chip measures *its own* temperature: glue or clamp it to what you care about, and keep its supply current low so it does not warm itself.\n\n' +
-        'An analogue sensor still has to be matched to the [[analog-to-digital converter|ADC]] that reads it. Two choices make life easy. Pick the converter’s reference so that **one step is a round number of degrees**: with a 10 mV/°C sensor and an 8-bit converter, a 2.56 V full scale gives exactly 10 mV, or 1 °C, per count. Or **amplify and shift** the signal so the range you care about fills the converter’s input: an op-amp stage that subtracts the voltage at the bottom of the range and multiplies the rest spreads, say, 20–40 °C across all the counts instead of a small corner of them. That is signal conditioning in its simplest form.' },
+        'IC sensors come in three flavors. **Voltage-output** parts give a fixed number of millivolts per degree — commonly 10 mV/°C, and often with an offset (for example 500 mV at 0 °C) so that a single-supply part can still report temperatures below zero. **Current-output** parts (1 µA/K) suit long wires, because a current is not changed by the cable’s resistance. **Digital** parts contain their own converter and send the temperature over a serial bus (1-Wire, I²C or SPI), typically to ±0.5 °C, and several can share one pair of wires. Whatever the type, the chip measures *its own* temperature: glue or clamp it to what you care about, and keep its supply current low so it does not warm itself.\n\n' +
+        'An analog sensor still has to be matched to the [[analog-to-digital converter|ADC]] that reads it. Two choices make life easy. Pick the converter’s reference so that **one step is a round number of degrees**: with a 10 mV/°C sensor and an 8-bit converter, a 2.56 V full scale gives exactly 10 mV, or 1 °C, per count. Or **amplify and shift** the signal so the range you care about fills the converter’s input: an op-amp stage that subtracts the voltage at the bottom of the range and multiplies the rest spreads, say, 20–40 °C across all the counts instead of a small corner of them. That is signal conditioning in its simplest form.' },
       { type: 'formula', tex: 'T = \\frac{V_{out} - V_0}{S} \\qquad \\text{resolution} = \\frac{V_{ref}}{2^n \\, S}', caption: 'Reading a linear voltage-output sensor, and the temperature step that one ADC count represents.',
         where: [['V_{out}', 'sensor output voltage'], ['V_0', 'output at 0 °C (0 V for a plain 10 mV/°C part, 0.5 V for an offset part)'], ['S', 'sensitivity, V/°C (0.01 V/°C for 10 mV/°C)'], ['V_{ref}', 'ADC full-scale (reference) voltage'], ['n', 'number of ADC bits']] },
       { type: 'example', title: 'An offset sensor on a 10-bit converter',
@@ -177,11 +178,11 @@
       { type: 'text', md:
         '## Position and motion\n\n' +
         '**Potentiometer.** The simplest position sensor: the moving part drives the wiper of a [potentiometer](#lesson-voltage-dividers), and the wiper voltage is proportional to position. Cheap and direct, but the wiper wears and gets noisy.\n\n' +
-        '**LVDT.** A [[linear variable differential transformer]] has an AC-driven primary coil between two secondaries wound in opposition, and an iron core that moves with the object. Centred, the core couples equally into both secondaries and the output is zero. Moved one way, one secondary wins; the other way, the other wins with the opposite phase. A phase-sensitive detector turns that into a signed DC voltage. Nothing touches, so nothing wears — LVDTs measure micrometres for decades.' },
-      { type: 'figure', svg: lvdtSvg(), caption: 'LVDT: the output amplitude grows with the core\'s distance from the centre, and its phase (in step or inverted with the primary) tells which side.' },
+        '**LVDT.** A [[linear variable differential transformer]] has an AC-driven primary coil between two secondaries wound in opposition, and an iron core that moves with the object. Centered, the core couples equally into both secondaries and the output is zero. Moved one way, one secondary wins; the other way, the other wins with the opposite phase. A phase-sensitive detector turns that into a signed DC voltage. Nothing touches, so nothing wears — LVDTs measure micrometers for decades.' },
+      { type: 'figure', svg: lvdtSvg(), caption: 'LVDT: the output amplitude grows with the core\'s distance from the center, and its phase (in step or inverted with the primary) tells which side.' },
       { type: 'text', md:
-        '**Optical encoders.** A disk with slots turns between an LED and light sensors. An [[incremental encoder]] has one track of evenly spaced slots and **two** sensors a quarter of a slot apart, giving two square waves 90° apart — [[quadrature]] signals A and B. Which one leads tells the direction; counting every edge of both gives four counts per slot. Its weakness: after a power cut the count is lost.\n\n' +
-        'An [[absolute encoder]] has one track per bit, so the position is read directly at any time. Its tracks use the [Gray code](#lesson-digital-codes): between neighbouring positions only **one** bit changes. With ordinary binary, the step from 0111 to 1000 changes all four bits; sensors a hair out of line would switch at slightly different moments and the reading could jump anywhere. With Gray code the worst a misaligned sensor can do is be one step late.' },
+        '**Optical encoders.** A disk with slots turns between an LED and light sensors. An [[incremental encoder]] has one track of evenly spaced slots and **two** sensors a quarter of a slot apart, giving two square waves 90° apart — [[quadrature]] signals A and B. Which one leads tells the direction; counting every edge of both gives four counts per slot. Its weakness: after a power failure the count is lost.\n\n' +
+        'An [[absolute encoder]] has one track per bit, so the position is read directly at any time. Its tracks use the [Gray code](#lesson-digital-codes): between neighboring positions only **one** bit changes. With ordinary binary, the step from 0111 to 1000 changes all four bits; sensors a hair out of line would switch at slightly different moments and the reading could jump anywhere. With Gray code the worst a misaligned sensor can do is be one step late.' },
       { type: 'sim', id: 'shaft-encoder', caption: 'Incremental mode: watch A and B and reverse the speed. Absolute mode: turn on misaligned sensors, park on the 7 → 8 boundary, and compare binary with Gray.' },
       { type: 'text', md:
         '**Hall sensors.** Pass a current through a thin slab of semiconductor in a magnetic field and the charge carriers are pushed to one side: a small voltage appears across the slab, proportional to the field and the current — the [[Hall effect]]. Hall sensors measure magnetic field directly. With a magnet on a moving part they sense position or speed (a gear tooth passing, a brushless motor\'s rotor angle), and around a conductor they measure current without touching it. Many include a comparator and give a clean on/off output.' },
@@ -195,29 +196,33 @@
 
       { type: 'text', md:
         '## Getting the signal home: the 4–20 mA loop\n\n' +
-        'In a factory the sensor may be hundreds of metres from the control room. A voltage sent that far loses some of itself in the cable and picks up interference. Industry sends a **current** instead: the [[4–20 mA current loop]]. A transmitter at the sensor sets the loop current between 4 mA (0 % of range) and 20 mA (100 %). Because the same current flows everywhere in a series loop, cable resistance does not change it; a 250 Ω resistor at the far end turns it back into 1–5 V for an ADC.\n\n' +
+        'In a factory the sensor may be a thousand feet or more from the control room. A voltage sent that far loses some of itself in the cable and picks up interference. Industry sends a **current** instead: the [[4–20 mA current loop]]. A transmitter at the sensor sets the loop current between 4 mA (0 % of range) and 20 mA (100 %). Because the same current flows everywhere in a series loop, cable resistance does not change it; a 250 Ω resistor at the far end turns it back into 1–5 V for an ADC.\n\n' +
         'Why 4 mA and not 0? The "live zero" lets the receiver spot a fault — a broken wire reads 0 mA, clearly not a valid 0 % — and the transmitter can run its own electronics from the 4 mA that always flows. That is why most transmitters need only two wires.' },
       { type: 'figure', svg: loopSvg(false), svgNarrow: loopSvg(true), caption: 'A two-wire 4–20 mA loop. The 24 V supply, the cable and the 250 Ω receiver are all in series, so they all carry the same current.' },
       { type: 'formula', tex: 'I = 4 \\text{ mA} + 16 \\text{ mA} \\times \\frac{x - x_{min}}{x_{max} - x_{min}}', caption: 'Loop current for a measured value x on a transmitter ranged from $x_{min}$ to $x_{max}$.',
         where: [['x', 'measured value (e.g. temperature or pressure)'], ['x_{min}, x_{max}', 'the transmitter\'s range: 4 mA and 20 mA points']] },
       { type: 'example', title: 'Reading a loop',
-        problem: 'A pressure transmitter is ranged 0–10 bar. The receiver measures 2.80 V across its 250 Ω resistor. What is the pressure?',
+        problem: 'A pressure transmitter is ranged 0–100 psi. The receiver measures 2.80 V across its 250 Ω resistor. What is the pressure?',
         steps: [
           'Loop current: $I = 2.80\\text{ V} / 250\\text{ Ω} = 11.2$ mA.',
           'Fraction of range: $(11.2 - 4) / 16 = 0.45$.',
-          'Pressure: $0.45 \\times 10 = 4.5$ bar.',
+          'Pressure: $0.45 \\times 100 = 45$ psi.',
         ],
-        answer: '**4.5 bar**.' },
+        answer: '**45 psi**.' },
 
       { type: 'text', md:
         '## Closing the loop: power control\n\n' +
-        'Measurement is often the first half of control. A temperature controller reads its sensor, compares it with the set-point and adjusts the heater power — usually through a [thyristor or triac](#lesson-thyristors). **Phase control** switches the triac on part-way through each half-cycle, giving smooth control but chopped waveforms that cause interference. Resistive heaters with slow thermal response are better served by **[[zero-voltage switching]]**: the triac is switched only as the mains passes through zero, and power is set by how many whole half-cycles are on out of a group (burst firing). There is no sudden switching of current, so almost no interference.' },
-      { type: 'callout', kind: 'safety', title: 'Mains power control', md:
-        'Triac and SCR circuits run at mains potential, and so may the heat sink, the gate drive and the sensor wiring. Build and test them only with proper isolation (optocouplers between the controller and the power side), enclosures and fuses, and work on them unplugged. A sensor that touches a mains-powered load must be insulated for that voltage.' },
+        'Measurement is often the first half of control. A temperature controller reads its sensor, compares it with the set-point and adjusts the heater power — usually through a [thyristor or triac](#lesson-thyristors). **Phase control** switches the triac on part-way through each half-cycle, giving smooth control but chopped waveforms that cause interference. Resistive heaters with slow thermal response are better served by **[[zero-voltage switching]]**: the triac is switched only as the line voltage passes through zero, and power is set by how many whole half-cycles are on out of a group (burst firing). There is no sudden switching of current, so almost no interference.' },
+      { type: 'callout', kind: 'safety', title: 'Line-voltage power control', md:
+        'Triac and SCR circuits run at line voltage (120 V or 240 V), and so may the heat sink, the gate drive and the sensor wiring. Build and test them only with proper isolation (optocouplers between the controller and the power side), enclosures and fuses, and work on them unplugged. A sensor that touches a line-powered load must be insulated for that voltage.' },
 
       { type: 'text', md:
         '## More sensors\n\n' +
         'Sensors for motion, distance, touch and presence — ultrasonic rangers, capacitive pads, PIR detectors, MEMS accelerometers and gyroscopes — and for pressure, humidity, gas and smoke, together with how to **calibrate** any sensor for offset and gain, are in [Sensors for motion, distance and the environment](#lesson-more-sensors).' },
+
+      { type: 'text', md: '## Build it yourself\n\nA strain-gauge bridge is a [Wheatstone bridge](#lesson-wheatstone-bridge) with four nearly equal arms. The **analog circuit builder** has a bridge ready to turn into one.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'wheatstone', height: 400 }, title: 'From a Wheatstone bridge to a gauge bridge',
+        caption: 'As loaded this is an unbalanced 9 V bridge that reads −0.38 V. Turn it into the quarter bridge of the worked example above: select each part and type 10 V for V1 and 350 Ω for all four resistors, and the meter reads 0. Now give R2 the stretched gauge\'s value, 350.441 Ω (the box shows it rounded to 350.4 Ω): the meter reads 3.15 mV, as calculated. Then make R1 349.559 Ω, a second gauge in compression, and the reading doubles to 6.30 mV: a half bridge.' },
 
       { type: 'keypoints', items: [
         'Sensors give small, awkward signals; signal conditioning (bridge, amplifier, filter, linearization) turns them into volts an ADC can use.',
@@ -237,11 +242,11 @@
       { type: 'gen', exercise: 'strain-bridge-output' },
       { type: 'mcq', q: 'An incremental encoder\'s A signal rises a quarter-cycle before B. What happens if the shaft reverses?', choices: ['B rises a quarter-cycle before A', 'A and B rise together', 'Both signals stop', 'The frequency doubles'], answer: 0,
         explain: 'The sensors are a quarter of a slot apart. Reversing the motion reverses the order in which each edge reaches them, so B now leads: that is how the decoder detects direction.' },
-      { type: 'mcq', q: 'Why are absolute encoder disks coded in Gray code?', choices: ['Only one bit changes between neighbouring positions, so misaligned sensors cannot produce a wild reading', 'Gray code needs fewer tracks than binary', 'Gray code gives a higher resolution', 'It makes the disk cheaper to print'], answer: 0,
+      { type: 'mcq', q: 'Why are absolute encoder disks coded in Gray code?', choices: ['Only one bit changes between neighboring positions, so misaligned sensors cannot produce a wild reading', 'Gray code needs fewer tracks than binary', 'Gray code gives a higher resolution', 'It makes the disk cheaper to print'], answer: 0,
         explain: 'Same number of tracks, same resolution — but with a single bit changing at each boundary, a sensor that switches a little early or late can only make the reading one step out.' },
       { type: 'gen', exercise: 'current-loop-value' },
       { type: 'numeric', q: 'A photodiode delivers 3 µA into a transimpedance amplifier with $R_f$ = 470 kΩ. What is the size of the output voltage?', answer: 1.41, unit: 'V', tolerance: 0.01, calc: '3e-6*470e3',
-        explain: '$V = I_p \\times R_f = 3\\text{ µA} \\times 470\\text{ kΩ} = 1.41$ V. (Its sign depends on which way round the diode is connected.)' },
+        explain: '$V = I_p \\times R_f = 3\\text{ µA} \\times 470\\text{ kΩ} = 1.41$ V. (Its sign depends on which way around the diode is connected.)' },
       { type: 'mcq', q: 'What is the main advantage of zero-voltage switching for a heater controlled by a triac?', choices: ['The triac switches only at zero crossings, so there are no sudden current steps and almost no interference', 'It allows finer control within each half-cycle', 'It removes the need for a sensor', 'It converts AC to DC'], answer: 0,
         explain: 'Burst firing switches whole half-cycles at the zero crossing. A heater\'s slow thermal response averages the bursts, and the interference that phase control creates is avoided.' },
       { type: 'numeric', q: 'A temperature sensor IC gives 500 mV at 0 °C and 10 mV/°C. Its output reads 0.82 V. What is the temperature?', answer: 32, unit: '°C', tolerance: 0.01, calc: '(0.82-0.5)/0.01',

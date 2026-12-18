@@ -196,7 +196,12 @@ async function autoplayLab(page) {
     }
     function walk(where, v, key) {
       if (v == null || SKIP[key] || typeof v === 'function') return;
-      if (typeof v === 'string') return test(where, key === 'tex' ? EL.fx(v, true) : EL.md(v));
+      if (typeof v === 'string') {
+        // a single backslash in a quoted formula (\tau, \frac, \beta) turns into a tab, form feed or backspace
+        const ctl = /[\t\f\b\v\r\0]/.exec(v);
+        if (ctl) out.add(where + ': control character in text near "' + v.slice(Math.max(0, ctl.index - 20), ctl.index + 12).replace(/[\t\f\b\v\r\0]/g, '?') + '" (write formulas with double backslashes)');
+        return test(where, key === 'tex' ? EL.fx(v, true) : EL.md(v));
+      }
       if (Array.isArray(v)) {
         if (key === 'where') return v.forEach((w) => Array.isArray(w) && (test(where, EL.fx(String(w[0]))), test(where, EL.md(String(w[1] || '')))));
         return v.forEach((x) => walk(where, x, ''));

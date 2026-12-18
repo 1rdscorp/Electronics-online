@@ -149,7 +149,9 @@
           const ym = (yt + yb) / 2;
           // the divider, for the multimeter: +3.3 V at the top, the output at the middle, 0 V at the bottom
           const rn = K.ntc(temp), idv = VDIV / (rn + RFIX), vo = idv * rn;
-          D.label(g, '+3.3 V', xr, yt - 6, { align: 'center', size: 11, bold: true, color: T.pos });
+          D.label(g, '+3.3 V', xr + 10, yt - 8, { size: 11, bold: true, color: T.pos });
+          D.wire(g, [[xr, yt - 12], [xr, yt]], { color: T.pos, v: VDIV });
+          D.meterPin(g, xr, yt - 12, { i: idv }); // the supply rail delivers the divider current
           D.resistor(g, xr, yt, xr, ym - 6, { label: 'R_{fixed}', value: '10 kΩ', len: 44, ohms: RFIX, v: VDIV - vo, i: idv });
           zone(xr - 52, ym + 2, 104, yb - ym - 4, '');
           D.resistor(g, xr, ym + 6, xr, yb - 8, { label: 'NTC', value: K.num(K.ntc(temp) / 1000, 3) + ' kΩ', len: 44, color: T.bad, ohms: rn, v: vo, i: idv });
@@ -236,7 +238,7 @@
           K.tag(g, fmtOut(f(temp)), x + (right ? 10 : -10), y + (sensor === 'ntc' ? -14 : 16), { align: right ? 'left' : 'right', size: 11, bold: true, mono: true, color: T.analog });
         }
         if (sensor === 'tc') D.label(g, 'cold junction at ' + Math.round(tcj) + ' °C', r.x + 8, r.y + 8, { size: 10.5, color: T.accent });
-        D.label(g, '– – straight line through the ends', r.x + r.w - 4, r.y + r.h - 10, { align: 'right', size: 10, color: T.muted });
+        D.label(g, '– – straight line through the ends', r.x + r.w - 4, sensor === 'ntc' ? r.y + 8 : r.y + r.h - 10, { align: 'right', size: 10, color: T.muted });
       }
 
       function layout() {
@@ -256,7 +258,7 @@
         else if (sensor === 'tc') {
           s = 'The thermocouple makes ' + f(temp).toFixed(3) + ' mV: the EMF of the hot junction **minus** that of the cold junction at ' + Math.round(tcj) + ' °C. Its sensitivity is only about **' + Math.round(sl * 1000) + ' µV/°C**. ' +
             (cjc ? 'The meter measures the terminal temperature and adds back ' + K.typeK(tcj).toFixed(3) + ' mV, so it reads the right ' + Math.round(indicated()) + ' °C.' : 'Without compensation the meter assumes the cold junction is at 0 °C and reads **' + Math.round(indicated()) + ' °C** — about ' + Math.round(temp - indicated()) + ' °C low.');
-        } else if (sensor === 'rtd') s = 'Platinum: ' + K.pt(temp).toFixed(2) + ' Ω, rising about **' + sl.toFixed(3) + ' Ω/°C** (0.385 % of 100 Ω per °C near 0 °C). Four wires: the current flows in one pair and the voltage is sensed on the other, so lead resistance drops out. The curve bends gently: a straight-line calibration across the whole range would read ' + Math.abs(lineErr(temp)).toFixed(1) + ' °C ' + (lineErr(temp) > 0 ? 'high' : 'low') + ' here, so precise instruments use the Callendar–Van Dusen equation.';
+        } else if (sensor === 'rtd') s = 'Platinum: ' + K.pt(temp).toFixed(2) + ' Ω, rising about **' + sl.toFixed(3) + ' Ω/°C** here (the quoted 0.385 Ω/°C is the average from 0 to 100 °C). Four wires: the current flows in one pair and the voltage is sensed on the other, so lead resistance drops out. The curve bends gently: a straight-line calibration across the whole range would read ' + Math.abs(lineErr(temp)).toFixed(1) + ' °C ' + (lineErr(temp) > 0 ? 'high' : 'low') + ' here, so precise instruments use the Callendar–Van Dusen equation.';
         else if (sensor === 'ntc') s = 'The thermistor is ' + K.num(K.ntc(temp) / 1000, 3) + ' kΩ and falls by **' + K.num((-sl / f(temp)) * 100, 2) + ' % per °C** here — far more sensitive than the RTD, but strongly non-linear. A straight line through the ends would read ' + Math.abs(lineErr(temp)).toFixed(0) + ' °C ' + (lineErr(temp) > 0 ? 'high' : 'low') + ' at this point, so software uses the β equation or a table.';
         else s = 'The IC sensor gives **10 mV/°C**, already linear and calibrated: ' + (temp * 10).toFixed(0) + ' mV at ' + Math.round(temp) + ' °C. It only works up to about 150 °C and needs a supply. Below 0 °C its output goes negative, which needs a negative supply or an offset.';
         if (s !== lastNote) {
@@ -282,7 +284,7 @@
 
       const loop = ctx.loop(() => draw(), { autoplay: false });
       const segS = ctx.segmented({ label: 'Sensor', options: Object.keys(SENS).map((k) => [k, SENS[k].short]), value: sensor, onChange: (v) => { sensor = v; sync(); changed(); } });
-      const sT = ctx.slider({ label: 'Temperature', min: -50, max: 600, step: 1, value: temp, fmt: (v) => Math.round(v) + ' °C', onInput: (v) => { temp = v; changed(); } });
+      const sT = ctx.slider({ label: 'Temperature', min: -50, max: 600, step: 1, value: temp, fmt: (v) => String(Math.round(v)).replace('-', '−') + ' °C (' + String(Math.round(v * 1.8 + 32)).replace('-', '−') + ' °F)', onInput: (v) => { temp = v; changed(); } });
       const gC = ctx.group('Thermocouple cold junction');
       const sC = ctx.slider({ group: gC, label: 'Cold junction', min: 0, max: 50, step: 1, value: tcj, fmt: (v) => Math.round(v) + ' °C', onInput: (v) => { tcj = v; changed(); } });
       const tC = ctx.toggle({ group: gC, label: 'Cold-junction compensation', value: cjc, onChange: (v) => { cjc = v; changed(); } });

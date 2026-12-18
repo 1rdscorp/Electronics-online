@@ -196,7 +196,7 @@
           fl([[x, yRail], [x, ySw]].concat(end), legI(k), on ? T.analog : T.muted);
         }
         if (narrow) {
-          // the bus runs right-to-left towards the drop at its left end
+          // the bus runs right-to-left toward the drop at its left end
           for (let k = N - 1; k >= 0; k--) {
             if (bits[k]) acc += legI(k);
             const xEnd = k > 0 ? xn[k - 1] + dx : L.xDrop;

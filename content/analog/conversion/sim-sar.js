@@ -14,10 +14,10 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'conversion',
-    description: 'Clock a successive-approximation converter one bit at a time. The DAC guess jumps to half-scale, then moves by a quarter, an eighth… towards the held input while the register fills from the MSB down.',
+    description: 'Clock a successive-approximation converter one bit at a time. The DAC guess jumps to half-scale, then moves by a quarter, an eighth… toward the held input while the register fills from the MSB down.',
     howto:
       '* **Start** loads the held input and clears the register. Each **Clock** tries the next bit (yellow): the DAC makes the trial voltage and the comparator checks it against the input.\n' +
-      '* If $V_{in} \\ge V_{DAC}$ the bit **stays 1** (green); otherwise it is **cleared to 0** (grey). The shaded band on the plot is the range the answer can still be in — it halves on every clock.\n' +
+      '* If $V_{in} \\ge V_{DAC}$ the bit **stays 1** (green); otherwise it is **cleared to 0** (gray). The shaded band on the plot is the range the answer can still be in — it halves on every clock.\n' +
       '* After $n$ clocks the register holds the result. This simple version rounds **down**; real converters shift the DAC by half an LSB so that the result is the nearest code.\n' +
       '* Press **play** to watch whole conversions; change $V_{in}$, the number of bits or the clock to see the conversion time $n/f_{clk}$.',
     defaults: { vin: 6.3, n: 4, vref: 10, fclk: 1e6, step: 0 },
@@ -109,7 +109,7 @@
         const yM = pins.inM[1];
         D.wire(g, [[dx, dy + dh / 2], [cx - 16, dy + dh / 2], [cx - 16, yM], pins.inM], { color: wc });
         K.tag(g, 'V_{DAC} = ' + K.v(dacCode() * lsb(), 3), cx - 10, dy + dh / 2 + 14, { size: 10.5, mono: true, bold: true, color: T.accent });
-        K.tag(g, K.v(vin, 3), shX + shW + 4, cy - 12, { size: 10.5, mono: true, bold: true, color: T.analog });
+        K.tag(g, K.v(vin, 3), shX + shW + 4, cy - 26, { size: 10.5, mono: true, bold: true, color: T.analog }); // above the comparator's corner
         // the register
         const bw = Math.min(34, (b.w - 40 - (n - 1) * 6) / n);
         const rx = b.x + (b.w - (n * bw + (n - 1) * 6)) / 2;

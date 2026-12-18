@@ -1,7 +1,7 @@
 /* Data conversion — sim: dual-slope-adc (lab bench)
  * Run-up: the integrator averages the input for a fixed 1000 clocks. Run-down: a fixed reference brings it
  * back to zero while the counter counts. The count is the input in millivolts; R, C and the clock cancel, and
- * mains hum averages away when the run-up lasts a whole number of mains cycles.
+ * power-line hum averages away when the run-up lasts a whole number of line cycles (16.7 ms at 60 Hz).
  */
 (function () {
   'use strict';
@@ -16,18 +16,18 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'conversion',
-    description: 'Watch an integrating converter work: a fixed run-up time on the input, then a timed run-down on the reference. Add mains hum, change the run-up time, or let R and C drift — and see which of them change the reading.',
+    description: 'Watch an integrating converter work: a fixed run-up time on the input, then a timed run-down on the reference. Add 60 Hz power-line hum, change the run-up time, or let R and C drift — and see which of them change the reading.',
     howto:
       '* **Run-up:** the switch connects $V_{in}$ and the integrator ramps for exactly 1000 clocks. A bigger input gives a steeper ramp.\n' +
       '* **Run-down:** the switch connects $-V_{ref}$ (−1 V) and the ramp returns to zero at a fixed slope while the counter counts. With 1000 run-up counts and a 1 V reference, **the count is the input in millivolts**.\n' +
-      '* Turn on **mains hum** and compare a run-up of **one whole mains cycle** with 15 ms. Move **R·C drift**: the ramps change size, the reading does not.',
-    defaults: { vin: 1.234, t1: 0.02, mains: 50, hum: false, humAmp: 0.3, drift: 0 },
+      '* Turn on **power-line hum** and compare a run-up of **one whole line cycle** (16.7 ms at 60 Hz) with 15 ms or 20 ms. A 20 ms run-up suits 50 Hz power instead, and 100 ms rejects both. Move **R·C drift**: the ramps change size, the reading does not.',
+    defaults: { vin: 1.234, t1: 1 / 60, mains: 60, hum: false, humAmp: 0.3, drift: 0 },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w < 560 ? 850 : w < 760 ? 820 : 460) });
       const g = c.g;
       let vin = K.clamp(Number(params.vin), 0, 1.999);
-      let t1 = Number(params.t1) || 0.02;
-      let mains = Number(params.mains) === 60 ? 60 : 50;
+      let t1 = Number(params.t1) || 1 / 60;
+      let mains = Number(params.mains) === 50 ? 50 : 60; // line frequency of the hum, Hz
       let hum = !!params.hum;
       let humAmp = K.clamp(Number(params.humAmp == null ? 0.3 : params.humAmp), 0, 0.5);
       let drift = K.clamp(Number(params.drift) || 0, -30, 30);
@@ -273,7 +273,7 @@
           const e = (conv.reading - vin) * 1000;
           s = '**Done:** $N_2$ = ' + conv.n2 + ' counts, so the reading is **' + conv.reading.toFixed(3) + ' V**. ' +
             errText(e) +
-            (hum ? (humErrorMax() < 0.0005 ? ' The run-up lasts a **whole number of mains cycles**, so the hum averages to zero.' : ' The run-up is **not** a whole number of ' + mains + ' Hz cycles, so part of a hum cycle is left over and the reading moves from conversion to conversion (worst case ±' + K.num(humErrorMax() * 1000, 2) + ' mV).') : '') +
+            (hum ? (humErrorMax() < 0.0005 ? ' The run-up lasts a **whole number of ' + mains + ' Hz line cycles**, so the hum averages to zero.' : ' The run-up is **not** a whole number of ' + mains + ' Hz cycles, so part of a hum cycle is left over and the reading moves from conversion to conversion (worst case ±' + K.num(humErrorMax() * 1000, 2) + ' mV).') : '') +
             (drift ? ' R·C is ' + (drift > 0 ? '+' : '−') + Math.abs(drift) + ' % off, so both ramps are ' + (drift > 0 ? 'shallower' : 'steeper') + ' — by the same factor, so it cancels.' : '');
         }
         if (s !== lastNote) {
@@ -324,11 +324,11 @@
       ctx.playbar(loop, { reset: () => { history = []; fresh(false); } });
       const gI = ctx.group('Input and timing');
       const sV = ctx.slider({ group: gI, label: 'Input $V_{in}$', min: 0, max: 1.999, step: 0.001, value: vin, fmt: (v) => v.toFixed(3) + ' V', onInput: (v) => { vin = v; restart(); } });
-      const selT = ctx.select({ group: gI, label: 'Run-up time $T_1$', options: [[0.02, '20 ms'], [1 / 60, '16.7 ms'], [0.1, '100 ms'], [0.015, '15 ms']], value: t1, onChange: (v) => { t1 = Number(v); restart(); } });
+      const selT = ctx.select({ group: gI, label: 'Run-up time $T_1$', options: [[1 / 60, '16.7 ms (one 60 Hz cycle)'], [0.02, '20 ms (one 50 Hz cycle)'], [0.1, '100 ms (both)'], [0.015, '15 ms']], value: t1, onChange: (v) => { t1 = Number(v); restart(); } });
       const sD = ctx.slider({ group: gI, label: 'R·C drift', min: -30, max: 30, step: 1, value: drift, fmt: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' %', onInput: (v) => { drift = v; restart(); } });
-      const gH = ctx.group('Mains hum');
+      const gH = ctx.group('Power-line hum');
       const tH = ctx.toggle({ group: gH, label: 'Add hum', value: hum, onChange: (v) => { hum = v; restart(); } });
-      const segM = ctx.segmented({ group: gH, label: 'Mains', options: [[50, '50 Hz'], [60, '60 Hz']], value: mains, onChange: (v) => { mains = Number(v); restart(); } });
+      const segM = ctx.segmented({ group: gH, label: 'Line frequency', options: [[60, '60 Hz'], [50, '50 Hz']], value: mains, onChange: (v) => { mains = Number(v); restart(); } });
       const sA = ctx.slider({ group: gH, label: 'Hum amplitude', min: 0, max: 0.5, step: 0.01, value: humAmp, fmt: (v) => K.num(v * 1000, 3) + ' mV', onInput: (v) => { humAmp = v; restart(); } });
       const roT = ctx.readout('Run-up $T_1$');
       const roF = ctx.readout('Clock');
@@ -356,7 +356,7 @@
         set(p) {
           if (p.vin != null) { vin = K.clamp(Number(p.vin), 0, 1.999); sV.set(vin); }
           if (p.t1 != null) { t1 = Number(p.t1); selT.input.value = String(t1); }
-          if (p.mains != null) { mains = Number(p.mains) === 60 ? 60 : 50; segM.set(mains); }
+          if (p.mains != null) { mains = Number(p.mains) === 50 ? 50 : 60; segM.set(mains); }
           if (p.hum != null) { hum = !!p.hum; tH.input.checked = hum; }
           if (p.humAmp != null) { humAmp = K.clamp(Number(p.humAmp), 0, 0.5); sA.set(humAmp); }
           if (p.drift != null) { drift = K.clamp(Number(p.drift), -30, 30); sD.set(drift); }

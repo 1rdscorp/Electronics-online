@@ -131,7 +131,7 @@
       {
         type: 'text',
         md:
-          'You met [[Metastability|metastability]] in [Setup, hold and metastability](#lesson-sequential-timing): if the input of a flip-flop changes inside a tiny window around the clock edge, the flip-flop can hang between 0 and 1 for a while before it falls one way. How long it hangs is random: the closer the change was to the edge, the longer — and the probability of still being undecided after a time $t$ falls off as $e^{-t/\tau}$.\n\n' +
+          'You met [[Metastability|metastability]] in [Setup, hold and metastability](#lesson-sequential-timing): if the input of a flip-flop changes inside a tiny window around the clock edge, the flip-flop can hang between 0 and 1 for a while before it falls one way. How long it hangs is random: the closer the change was to the edge, the longer — and the probability of still being undecided after a time $t$ falls off as $e^{-t/\\tau}$.\n\n' +
           'The cure is time. A [[Synchronizer|two-flip-flop synchronizer]] lets the first flip-flop go metastable if it must, and gives it a whole clock period to settle before the second flip-flop looks at it. Only the second flip-flop’s output is used. A third flip-flop adds another period.',
       },
       {

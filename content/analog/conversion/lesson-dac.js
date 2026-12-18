@@ -97,9 +97,9 @@
     ],
     references: [
       { book: 'terrell', where: 'Chapter 8, Digital-to-analog and analog-to-digital conversion (sections 8.1–8.3)' },
-      { book: 'floyd', where: 'Chapter 21, Measurement, conversion and control (section 21-5 uses a DAC inside an ADC)' },
-      { book: 'maini', where: 'Chapter 12, sections 12.2 D/A Converter Specifications, 12.3 Types of D/A Converter (12.3.1 Multiplying, 12.3.2 Bipolar-Output), 12.4 Modes of Operation (12.4.1 Current Steering, 12.4.2 Voltage Switching), 12.5 BCD-Input D/A Converter, 12.6 Integrated Circuit D/A Converters and 12.7 D/A Converter Applications' },
-      { book: 'kleitz', where: 'Chapter 15, sections 15-5 Integrated-Circuit D/A Converters and 15-6 Integrated-Circuit Data Converter Specifications' },
+      { book: 'floyd', where: 'Chapter 19, section 19-2 Summing Amplifiers (the scaling adder as a digital-to-analog converter)' },
+      { book: 'maini', where: 'Chapter 12, sections 12.1 Digital-to-Analogue Converters (12.1.2 Binary Ladder Network), 12.2 D/A Converter Specifications, 12.3 Types of D/A Converter (12.3.1 Multiplying, 12.3.2 Bipolar-Output), 12.4 Modes of Operation (12.4.1 Current Steering, 12.4.2 Voltage Switching), 12.5 BCD-Input D/A Converter, 12.6 Integrated Circuit D/A Converters and 12.7 D/A Converter Applications' },
+      { book: 'kleitz', where: 'Chapter 15, sections 15-3 Binary-Weighted D/A Converters, 15-4 R/2R Ladder D/A Converters, 15-5 Integrated-Circuit D/A Converters and 15-6 Integrated-Circuit Data Converter Specifications' },
       { book: 'sarkar', where: 'Chapter 6, sections 6.2 Digital to Analog Converter, 6.3 DAC 0808/1408 and 6.9 Specifications of D/A Converter' },
     ],
     tags: ['DAC', 'R-2R ladder', 'binary-weighted', 'LSB', 'resolution', 'INL', 'DNL', 'monotonic', 'settling time', 'PWM'],
@@ -117,8 +117,10 @@
       { type: 'text', md:
         'Notice that the top code does **not** reach $V_{ref}$: with 4 bits and a 10 V reference the steps are 0.625 V and code 15 gives 9.375 V, one step short. That top value is the [[full-scale output]]. More bits mean smaller steps — finer [[resolution]] — but the same span.' },
       { type: 'table', head: ['Bits', 'Codes', 'LSB with a 10 V reference', 'LSB as % of full scale'],
-        rows: [['4', '16', '625 mV', '6.25 %'], ['8', '256', '39.1 mV', '0.39 %'], ['10', '1 024', '9.77 mV', '0.098 %'], ['12', '4 096', '2.44 mV', '0.024 %'], ['16', '65 536', '153 µV', '0.0015 %']],
+        rows: [['4', '16', '625 mV', '6.25 %'], ['8', '256', '39.1 mV', '0.39 %'], ['10', '1,024', '9.77 mV', '0.098 %'], ['12', '4,096', '2.44 mV', '0.024 %'], ['16', '65,536', '153 µV', '0.0015 %']],
         caption: 'Every extra bit halves the step. Resolution is often quoted in bits, or as one LSB as a percentage of full scale.' },
+      { type: 'callout', kind: 'note', title: '$2^n$ or $2^n - 1$?', md:
+        'Some books quote the percentage resolution as $1/(2^n - 1)$: one step as a fraction of the **full-scale output** rather than of the reference. An $n$-bit converter has $2^n$ codes but only $2^n - 1$ steps between the lowest and the highest. For 8 bits that is 0.392 % against 0.391 %, so the two agree in practice; this course divides the reference by $2^n$ throughout.' },
       { type: 'example', title: 'Output of an 8-bit DAC',
         problem: 'An 8-bit DAC has a 5.00 V reference. What is its step size, and what does it output for the code 1011 0100?',
         steps: [
@@ -140,11 +142,11 @@
       { type: 'formula', tex: 'V_{out} = -\\frac{R_f}{R} V_{ref} \\left( b_3 + \\frac{b_2}{2} + \\frac{b_1}{4} + \\frac{b_0}{8} \\right)', caption: 'Each bit b is 0 or 1. With $R_f = R/2$ this is exactly $-\\text{code} \\times V_{ref}/16$.',
         where: [['b_3 \\dots b_0', 'the bits, MSB first (each 0 or 1)'], ['R', 'resistor of the MSB; each lower bit doubles it'], ['R_f', 'feedback resistor; sets the full-scale output']] },
       { type: 'callout', kind: 'warning', title: 'Why nobody builds a 12-bit weighted DAC', md:
-        'The resistors span a ratio of $2^{n-1}$: for 12 bits, from $R$ to $2048R$. Worse, the MSB resistor must be accurate to better than **half an LSB** — 1 part in 8 000 — or the step at half-scale goes wrong. Making very different values that precise, and keeping them matched as they warm up, is hard; the switch resistance also adds to the small resistors far more than to the large ones. The ladder below solves all of this.' },
+        'The resistors span a ratio of $2^{n-1}$: for 12 bits, from $R$ to $2048R$. Worse, the MSB current is worth 2048 LSBs, so its resistor must be right to better than **half an LSB** in 2048 — 1 part in 4,096, about 0.024 % — or the step at half-scale goes wrong. Making very different values that precise, and keeping them matched as they warm up, is hard; the switch resistance also adds to the small resistors far more than to the large ones. The ladder below solves all of this.' },
 
       { type: 'text', md:
         '## The R-2R ladder\n\n' +
-        'An [[R-2R DAC]] uses only **two** values, $R$ and $2R$ — easy to match, because on a chip they can be made from identical pieces. The trick is in the [[Ladder network|ladder]]: look into any node towards the far end and you see $2R$. So at every node the current meets two equal paths, $2R$ down the leg and $2R$ onwards, and **splits in half**. The first leg carries $I/2$, the next $I/4$, then $I/8$… exactly the binary weights.\n\n' +
+        'An [[R-2R DAC]] uses only **two** values, $R$ and $2R$ — easy to match, because on a chip they can be made from identical pieces. The trick is in the [[Ladder network|ladder]]: look into any node toward the far end and you see $2R$. So at every node the current meets two equal paths, $2R$ down the leg and $2R$ onward, and **splits in half**. The first leg carries $I/2$, the next $I/4$, then $I/8$… exactly the binary weights.\n\n' +
         'In the **current-steering** version each leg\'s switch sends its current either to ground or to the op-amp\'s virtual ground. Both are at 0 V, so the ladder never notices the switching: its currents stay constant and only their destination changes. That keeps it fast and free of big glitches. The op-amp turns the summed current into a voltage: $V_{out} = -I_{out} R_f$.' },
       { type: 'sim', id: 'r2r-ladder', caption: 'The current splits in half at every node of the ladder. Click the switches or the bit boxes; the legs that are steered to the op-amp add up to $I_{out}$. Turn on counting to step through all 16 codes.' },
       { type: 'formula', tex: 'I_{ref} = \\frac{V_{ref}}{R} \\quad I_{out} = I_{ref} \\cdot \\frac{\\text{code}}{2^n} \\quad V_{out} = -I_{out} \\cdot R_f', caption: 'Current-steering R-2R DAC: the ladder draws $I_{ref}$ from the reference; the bits pick which binary fractions of it reach the op-amp.',
@@ -177,9 +179,9 @@
       { type: 'text', md:
         'The half-scale step is the dangerous one. Going from $0111\\,1111$ to $1000\\,0000$ switches **every** bit: the MSB current has to equal all the others plus one LSB. If the MSB is a little weak, that step is too small — or even negative, and the converter is **non-monotonic**. In a control loop that is serious: an increase in the command makes the output fall, and the loop can oscillate around that point.\n\n' +
         'The same carry causes [[DAC glitch|glitches]]: if the MSB switches on a few nanoseconds after the other bits switch off, the output briefly visits code 0. A [[deglitcher]] (a sample-and-hold on the output) hides it.' },
-      { type: 'sim', id: 'dac-bench', params: { n: 4, code: 8, offset: 0.25, msb: -1.5 }, caption: 'A 4-bit DAC with a weak MSB and a little offset. The error panel underneath shows DNL as bars and INL as a line. Make the MSB error worse than −1 LSB and the converter becomes non-monotonic.' },
+      { type: 'sim', id: 'dac-bench', params: { n: 4, code: 8, offset: 0.25, msb: -1.5 }, caption: 'A 4-bit DAC with a little offset and an MSB that is 1.5 LSB too weak: the step into code 8 goes **down**, so the converter is non-monotonic. The error panel underneath shows DNL as bars and INL as a line. Bring the MSB weight error back to −1 LSB (the step vanishes: two codes give the same output) and then to −0.5 LSB (monotonic again).' },
       { type: 'check', question: { type: 'tf', q: 'A DAC whose differential non-linearity is ±0.5 LSB at every code is guaranteed to be monotonic.', answer: true,
-        explain: 'Every step is at least 1 − 0.5 = 0.5 LSB, so it always goes up. Non-monotonic behaviour needs a step smaller than zero, i.e. DNL worse than −1 LSB.' } },
+        explain: 'Every step is at least 1 − 0.5 = 0.5 LSB, so it always goes up. Non-monotonic behavior needs a step smaller than zero, i.e. DNL worse than −1 LSB.' } },
 
       { type: 'text', md:
         '## From staircase to smooth signal\n\n' +
@@ -211,6 +213,10 @@
       { type: 'table', head: ['Code', 'Offset binary', 'Two’s complement', 'Output (4 bits, ±8 V span, 1 V per LSB)'],
         rows: [['top', '1111', '0111', '+7 V'], ['mid + 1', '1001', '0001', '+1 V'], ['mid', '1000', '0000', '0 V'], ['mid − 1', '0111', '1111', '−1 V'], ['bottom', '0000', '1000', '−8 V']],
         caption: 'The two bipolar codings differ only in the MSB.' },
+
+      { type: 'text', md: '## Build it yourself\n\nA binary-weighted DAC is a summing amplifier whose input resistors double from one bit to the next. The **analog circuit builder** has a two-input summing amplifier ready to turn into the two top bits of one.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'summing-amp', height: 430 }, title: 'Two inputs with different weights',
+        caption: 'As loaded, R1, R2 and R3 are all 10 kΩ, so both inputs count equally: out = −(a + b), about 2.15 V peak to peak. Select R2 and make it 20 kΩ. Input b now counts half as much, out = −(a + b/2), and the output falls to about 1.78 V peak to peak. That 2:1 resistor ratio is the step between neighboring bits of a binary-weighted DAC; a third bit would need 40 kΩ. The lesson\'s converters switch a steady reference instead of sine waves, but the weighting is the same.' },
 
       { type: 'keypoints', items: [
         'An n-bit DAC has $2^n$ output levels; one step (1 LSB) is $V_{ref}/2^n$ and the top code gives $V_{ref}$ − 1 LSB.',

@@ -6,7 +6,7 @@
   const X = EL.convKit.svg;
   const c = S.c;
 
-  /* A data acquisition system: conditioned channels, analogue multiplexer, sample-and-hold, ADC and processor with its control lines. */
+  /* A data acquisition system: conditioned channels, analog multiplexer, sample-and-hold, ADC and processor with its control lines. */
   function dasSvg() {
     let s = '';
     const chY = [34, 78, 122, 166];
@@ -15,7 +15,7 @@
       s += S.arrow(130, y, 176, y, c.analog, 2, 8);
     });
     s += S.path('M176 18 L226 42 L226 182 L176 206 Z', c.ink, 1.6, 'var(--c-panel)');
-    s += S.t(201, 108, 'mux', c.ink, 'middle', 12.5, 600) + S.t(201, 124, 'analogue', c.muted, 'middle', 10, 600);
+    s += S.t(201, 108, 'mux', c.ink, 'middle', 12.5, 600) + S.t(201, 124, 'analog', c.muted, 'middle', 10, 600);
     s += S.arrow(226, 112, 254, 112, c.analog, 2, 8);
     s += X.block(254, 92, 86, 40, 'sample\n& hold', c.accent);
     s += S.arrow(340, 112, 368, 112, c.analog, 2, 8);
@@ -30,7 +30,7 @@
     s += S.arrow(392, cy, 392, 136, 'var(--c-digital)', 1.6, 7) + S.t(386, 150, 'SOC, OE', c.muted, 'end', 10.5, 600);
     s += S.arrow(418, 136, 418, 190, 'var(--c-digital)', 1.6, 7) + S.line(418, 190, 520, 190, 'var(--c-digital)', 1.6) + S.arrow(520, 190, 520, 156, 'var(--c-digital)', 1.6, 7);
     s += S.t(470, 184, 'EOC', c.muted, 'middle', 10.5, 600);
-    return S.svg(640, 250, 'A data acquisition system. Four sensors with amplifiers feed an analogue multiplexer, which passes one channel at a time to a sample-and-hold and then to the ADC. The ADC sends its result to the processor over a data bus. The processor sends the channel address to the multiplexer, the hold command to the sample-and-hold and the start-of-conversion and output-enable signals to the ADC, and receives the end-of-conversion signal back.', s);
+    return S.svg(640, 250, 'A data acquisition system. Four sensors with amplifiers feed an analog multiplexer, which passes one channel at a time to a sample-and-hold and then to the ADC. The ADC sends its result to the processor over a data bus. The processor sends the channel address to the multiplexer, the hold command to the sample-and-hold and the start-of-conversion and output-enable signals to the ADC, and receives the end-of-conversion signal back.', s);
   }
 
   /* The conversion chain: sensor, amplifier, anti-aliasing filter, sample-and-hold, ADC, number out. */
@@ -142,7 +142,7 @@
 
       { type: 'text', md:
         '## Sampling and the Nyquist rate\n\n' +
-        'How often must you look? Think of filming a spinning wheel. At a high frame rate it turns smoothly on screen. Lower the frame rate and at some point the wheel seems to crawl, stop or even turn backwards: between frames it turned almost a whole revolution, and the camera cannot tell that from a small turn the other way.\n\n' +
+        'How often must you look? Think of filming a spinning wheel. At a high frame rate it turns smoothly on screen. Lower the frame rate and at some point the wheel seems to crawl, stop or even turn backward: between frames it turned almost a whole revolution, and the camera cannot tell that from a small turn the other way.\n\n' +
         'Sampled signals behave the same way. The [[sampling theorem]] says that a signal can be captured completely if you sample at more than **twice its highest frequency**. That minimum, $2 f_{max}$, is the [[Nyquist rate]]; half the sampling rate, $f_s/2$, is the [[Nyquist frequency]] — the highest frequency a given sampler can handle.' },
       { type: 'formula', tex: 'f_s > 2 f_{max} \\quad f_{alias} = \\left| f_{in} - k \\cdot f_s \\right|', caption: 'Nyquist criterion, and the frequency a too-fast input appears at (k is the whole number that puts the result between 0 and $f_s/2$).',
         where: [['f_s', 'sampling rate, samples per second'], ['f_{max}', 'highest frequency in the signal'], ['f_{in}', 'input frequency'], ['k', 'nearest whole number to $f_{in}/f_s$']] },
@@ -159,7 +159,7 @@
         answer: '3 kHz, **3 kHz** (alias) and **1.5 kHz** (alias).' },
       { type: 'text', md:
         '## The anti-aliasing filter\n\n' +
-        'Because an alias cannot be removed afterwards, it must be prevented **before** sampling. An [[anti-aliasing filter]] — a [low-pass filter](#lesson-passive-filters), often an [active one](#lesson-active-filters) — removes everything above $f_s/2$ that could fold back. Real filters do not cut off like a cliff, so the sampling rate is chosen with a margin: audio up to 20 kHz is sampled at 44.1 or 48 kHz rather than at exactly 40 kHz, leaving room for the filter to roll off.' },
+        'Because an alias cannot be removed afterward, it must be prevented **before** sampling. An [[anti-aliasing filter]] — a [low-pass filter](#lesson-passive-filters), often an [active one](#lesson-active-filters) — removes everything above $f_s/2$ that could fold back. Real filters do not cut off like a cliff, so the sampling rate is chosen with a margin: audio up to 20 kHz is sampled at 44.1 or 48 kHz rather than at exactly 40 kHz, leaving room for the filter to roll off.' },
       { type: 'check', question: { type: 'numeric', q: 'A sensor signal contains frequencies up to 2.5 kHz. What is the lowest sampling rate that satisfies the Nyquist criterion?', answer: 5, unit: 'kHz', tolerance: 0.01, calc: '2*2.5e3',
         explain: 'The Nyquist rate is twice the highest frequency: 2 × 2.5 kHz = 5 kHz. In practice you would sample faster still, to give the anti-aliasing filter room.' } },
 
@@ -199,7 +199,7 @@
 
       { type: 'text', md:
         '## Counting converters: ramp and tracking\n\n' +
-        'If you have a DAC and a [counter](#lesson-counters), you can make an ADC by **guessing**. The simplest scheme counts up from zero, feeding the count to a DAC, until the DAC voltage passes the input; a comparator then stops the count. That [[counter-ramp ADC]] is simple, but slow and slow by a varying amount: an n-bit conversion can take up to $2^n$ clock cycles.\n\n' +
+        'If you have a DAC and a [counter](#lesson-counters), you can make an ADC by **guessing**. The simplest scheme counts up from zero, feeding the count to a DAC, until the DAC voltage passes the input; a comparator then stops the count. That [[counter-ramp ADC]] is simple but slow, and its conversion time depends on the input: an n-bit conversion can take up to $2^n$ clock cycles.\n\n' +
         'Swap the counter for an up/down counter and let the comparator choose the direction, and you have a [[tracking ADC]]: it counts up while the DAC is below the input and down while it is above, so it follows the input continuously. It is quick for slowly changing signals and settles into toggling by one LSB, but takes long to catch up after a big jump.' },
 
       { type: 'text', md:
@@ -223,15 +223,25 @@
 
       { type: 'text', md:
         '## Integrating converters: dual slope\n\n' +
-        'Your multimeter does not need speed; it needs accuracy and calm readings next to mains wiring. Most bench meters use a [[dual-slope ADC]] built around an [integrator](#lesson-integrator-differentiator).\n\n' +
+        'Your multimeter does not need speed; it needs accuracy and steady readings next to AC power wiring. Most bench meters use a [[dual-slope ADC]] built around an [integrator](#lesson-integrator-differentiator).\n\n' +
         '1. **Run-up:** the integrator integrates the input for a fixed number of clocks, $N_1$. Its output ramps at a slope proportional to $V_{in}$.\n' +
         '2. **Run-down:** the input is replaced by a reference of opposite polarity, which ramps the integrator back to zero at a fixed slope. A counter counts the clocks, $N_2$, until the comparator sees zero.\n\n' +
         'The end point depends on $V_{in}$; the return slope does not, so $N_2$ is proportional to $V_{in}$. The resistor, the capacitor and the clock frequency affect both slopes equally and **cancel out**.' },
       { type: 'formula', tex: 'V_{in} = V_{ref} \\cdot \\frac{N_2}{N_1}', caption: 'Dual-slope conversion: only the reference and two counts matter.',
         where: [['N_1', 'fixed run-up count'], ['N_2', 'run-down count'], ['V_{ref}', 'reference voltage']] },
       { type: 'text', md:
-        'Because the run-up **averages** the input, any noise that completes a whole number of cycles during it integrates to zero. Make the run-up last exactly one mains period — 20 ms in a 50 Hz country, 16.7 ms in a 60 Hz one, or 100 ms for both — and mains hum simply disappears from the reading. The cost is speed: a few conversions per second.' },
-      { type: 'sim', id: 'dual-slope-adc', params: { hum: true, t1: 0.015 }, caption: 'A dual-slope converter with 300 mV of 50 Hz hum and a 15 ms run-up: the readings scatter. Change the run-up to 20 ms. Then move R·C drift and watch the ramps change but not the count.' },
+        'Because the run-up **averages** the input, any noise that completes a whole number of cycles during it integrates to zero. Make the run-up last exactly one cycle of the power line — 16.67 ms on 60 Hz power, 20 ms where the line is 50 Hz, or 100 ms to cover both (6 cycles of one, 5 of the other) — and power-line hum simply disappears from the reading. The cost is speed: a few conversions per second.' },
+      { type: 'sim', id: 'dual-slope-adc', params: { hum: true, t1: 0.015 }, caption: 'A dual-slope converter with 300 mV of 60 Hz hum and a 15 ms run-up: the readings scatter by up to ±33 mV. Change the run-up to 16.7 ms, one whole line cycle, and they settle on 1.234 V. Then move R·C drift and watch the ramps change but not the count.' },
+
+      { type: 'example', title: 'A dual-slope meter for 60 Hz power',
+        problem: 'A dual-slope ADC has a 1.000 V reference and a run-up of $N_1$ = 1000 clocks that must last exactly one cycle of the 60 Hz line. What clock frequency does it need? The run-down then takes 1234 clocks: what is the input, and how long did the whole conversion take?',
+        steps: [
+          'One line cycle: $T_1 = 1/60\\text{ Hz} = 16.67$ ms.',
+          'Clock: $f_{clk} = N_1 / T_1 = 1000 \\times 60 = 60$ kHz.',
+          'Input: $V_{in} = V_{ref} \\cdot N_2/N_1 = 1.000 \\times 1234/1000 = 1.234$ V. With 1000 run-up clocks and a 1 V reference, the count **is** the reading in millivolts.',
+          'Time: $(N_1 + N_2)/f_{clk} = 2234 / 60\\text{ kHz} = 37.2$ ms. A full-scale input (1999 counts) takes 50 ms.',
+        ],
+        answer: '**60 kHz**, **1.234 V**, about **37 ms**. Set the simulator above to a 16.7 ms run-up and it shows exactly this conversion.' },
 
       { type: 'reveal', title: 'Dig deeper: sigma-delta converters', md:
         'A [[sigma-delta ADC]] turns the problem inside out. It uses a **1-bit** quantizer — a single comparator — inside a feedback loop with an integrator, running at a rate many times the signal bandwidth (oversampling). The output is a fast stream of ones and zeros whose average follows the input, a little like PWM. A digital filter then averages that stream down to, say, 24-bit samples at the wanted rate.\n\n' +
@@ -240,7 +250,7 @@
         rows: [
           ['Flash', '4–8 bits', 'Fastest: GS/s', 'One step; no S/H needed for many uses', '$2^n - 1$ comparators: power, size'],
           ['Tracking / counter', '8–12 bits', 'Slow to moderate', 'Very simple', 'Time depends on input; slow on steps'],
-          ['Dual slope', '12–20 bits', 'Slowest: a few per second', 'Rejects mains hum; R, C, clock cancel', 'Far too slow for signals'],
+          ['Dual slope', '12–20 bits', 'Slowest: a few per second', 'Rejects power-line hum; R, C, clock cancel', 'Far too slow for signals'],
           ['SAR', '8–18 bits', 'Moderate: kS/s to MS/s', 'Fixed n-clock time; low power; the all-rounder', 'Needs an S/H and a precise DAC'],
           ['Sigma-delta', '16–24 bits', 'Moderate output rate', 'Highest resolution and linearity', 'Latency; poor for multiplexed or single-shot use'],
         ], caption: 'Rough ranges — each family keeps pushing into the others\' territory.' },
@@ -262,15 +272,19 @@
         '1. The processor pulses **start of conversion** (SOC, also called START or CONVST). The sample-and-hold freezes the input and conversion begins.\n' +
         '2. The ADC signals that it is busy, then raises **[[End of conversion|end of conversion]]** (EOC) when the result is ready. The processor either waits for it as an interrupt or polls it.\n' +
         '3. The processor asserts **output enable** (OE). The ADC’s [[Tri-state buffer|tri-state]] outputs drive the data bus while the processor reads the number, then let go again — exactly the bus rules of [Gate outputs and interfacing](#lesson-gate-outputs-interfacing).\n\n' +
-        'Measuring many signals with one converter gives a **[[Data acquisition system|data acquisition system]]**: each sensor has its own amplifier and anti-aliasing filter, an **analogue multiplexer** chooses one channel at a time, and the sample-and-hold and ADC convert it. The processor sets the channel address, runs the handshake, stores the result and moves on. Classic converters such as the ADC0809 put the multiplexer, the SAR converter and the tri-state outputs on one chip; most microcontrollers now contain the whole system.\n\n' +
-        'The catch is that the channels **share** the converter’s speed. Eight channels on a converter that manages 40 000 conversions per second get 5 000 samples per second each — and by Nyquist, each channel’s filter must remove everything above 2.5 kHz.' },
+        'Measuring many signals with one converter gives a **[[Data acquisition system|data acquisition system]]**: each sensor has its own amplifier and anti-aliasing filter, an **analog multiplexer** chooses one channel at a time, and the sample-and-hold and ADC convert it. The processor sets the channel address, runs the handshake, stores the result and moves on. Classic converters such as the ADC0809 put the multiplexer, the SAR converter and the tri-state outputs on one chip; most microcontrollers now contain the whole system.\n\n' +
+        'The catch is that the channels **share** the converter’s speed. Eight channels on a converter that manages 40,000 conversions per second get 5,000 samples per second each — and by Nyquist, each channel’s filter must remove everything above 2.5 kHz.' },
       { type: 'figure', svg: dasSvg(), caption: 'A data acquisition system. One sample-and-hold and one ADC serve every channel; the processor chooses the channel, starts each conversion, waits for EOC and enables the ADC’s outputs onto the data bus.' },
 
+      { type: 'text', md: '## Build it yourself\n\nOne comparator with one threshold is a 1-bit converter: a single rung of the flash ADC. The **analog circuit builder** has one ready, with a pot to set the threshold.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'comparator', height: 400 }, title: 'One rung of a flash converter',
+        caption: 'The input is a 1 kHz sine that swings from 0.5 V to 4.5 V, and the pot starts at mid-travel: a 2.5 V threshold, so the output is high for half of each cycle. Select the pot and drag its slider until the wire to the − input reads 3.75 V (hover over it): the output is now high for only about 28 % of each cycle, so the LED is lit for that much less of the time. The 3-bit flash converter in this lesson is seven of these comparators, with thresholds one step apart, followed by a priority encoder.' },
+
       { type: 'keypoints', items: [
-        'Sample faster than twice the highest signal frequency; anything above $f_s/2$ aliases to $|f_{in} - k f_s|$ and cannot be removed afterwards — filter it out first.',
+        'Sample faster than twice the highest signal frequency; anything above $f_s/2$ aliases to $|f_{in} - k f_s|$ and cannot be removed afterward — filter it out first.',
         'A sample-and-hold freezes the input during conversion; acquisition time, aperture time and droop describe it.',
         'Quantization error is within ±½ LSB; the ideal SNR is $6.02n + 1.76$ dB, about 6 dB per bit.',
-        'Flash: $2^n - 1$ comparators and a priority encoder, fastest. SAR: binary search, $n$ clocks. Dual slope: $V_{in} = V_{ref} N_2/N_1$, slow but immune to drift and mains hum. Sigma-delta: oversampling and noise shaping for the most bits.',
+        'Flash: $2^n - 1$ comparators and a priority encoder, fastest. SAR: binary search, $n$ clocks. Dual slope: $V_{in} = V_{ref} N_2/N_1$, slow but immune to drift and power-line hum. Sigma-delta: oversampling and noise shaping for the most bits.',
       ] },
     ],
     quiz: [
@@ -290,13 +304,15 @@
         explain: 'The run-up averages the input. Any sine that completes a whole number of cycles in that time averages to zero: 100 ms holds exactly 5 cycles of 50 Hz and 6 of 60 Hz.' },
       { type: 'numeric', q: 'A 16-channel data acquisition system uses one ADC that needs 20 µs per channel, including acquisition and conversion. What is the highest sample rate for each channel?', answer: 3125, unit: 'S/s', tolerance: 0.01,
         calc: [{ expr: '1/20e-6', label: 'Conversions per second' }, { expr: 'Ans/16', label: 'Per channel' }],
-        explain: 'The ADC manages $1 / 20\text{ µs} = 50\,000$ conversions per second, shared by 16 channels: **3125 samples per second** each. Each channel’s anti-aliasing filter must therefore cut off well below 1.56 kHz.' },
+        explain: 'The ADC manages $1 / 20\\text{ µs} = 50,000$ conversions per second, shared by 16 channels: **3125 samples per second** each. Each channel’s anti-aliasing filter must therefore cut off well below 1.56 kHz.' },
       { type: 'match', q: 'Match each converter type to its best-known feature.', pairs: [
         ['Flash', 'Fastest, needs 2ⁿ − 1 comparators'],
         ['SAR', 'Binary search, one bit per clock'],
         ['Dual slope', 'Integrates; R, C and clock cancel'],
         ['Sigma-delta', 'Oversampling 1-bit loop, very high resolution'],
       ], explain: 'Speed, all-round efficiency, drift and hum immunity, and resolution: one strength each.' },
+      { type: 'numeric', q: 'A bench meter for 60 Hz power uses a dual-slope ADC whose run-up lasts exactly one line cycle, with $N_1$ = 2000 clocks. What clock frequency does it need?', answer: 120, unit: 'kHz', tolerance: 0.01, calc: '2000*60',
+        explain: 'One 60 Hz cycle lasts $1/60$ s = 16.67 ms, so 2000 clocks must fit into it: $f_{clk} = N_1 / T_1 = 2000 \\times 60 = 120$ kHz. Any hum at 60 Hz (or its harmonics) then completes whole cycles during the run-up and averages to zero.' },
     ],
   });
 })();

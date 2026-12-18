@@ -142,11 +142,22 @@
       {
         type: 'text',
         md:
-          '**Two outputs.** A dual supply’s outputs are **floating**: neither terminal is tied to earth unless you link the − terminal to the green earth terminal yourself. That lets you combine them:\n\n' +
+          '**Two outputs.** A dual supply’s outputs are **floating**: neither terminal is tied to ground unless you link one of them to the green ground terminal yourself. That lets you combine them:\n\n' +
           '* **Independent**: two separate supplies.\n' +
           '* **Series**: the + of one to the − of the other doubles the voltage; take the middle as common and you have ± rails for an op-amp.\n' +
           '* **Parallel**: both outputs joined, set to the same voltage, add their currents.\n' +
           '* **Tracking**: the second output follows the first, so one knob sets +15 V and −15 V together.',
+      },
+      {
+        type: 'callout',
+        kind: 'safety',
+        title: 'Which bench grounds are already joined',
+        md:
+          'A bench supply’s outputs float, but most other line-powered instruments do not. The outer shell of a function generator’s BNC output and the ground clip of an oscilloscope probe are each joined, through the instrument’s power cord, to the safety ground of the wall outlet ([[earth ground]]). So the generator’s shell and the scope’s ground clip are already connected to each other before you touch the circuit.\n\n' +
+          '* Connect every ground clip and every BNC shell to the **same** point: the circuit’s ground. A ground clip put anywhere else shorts that point to ground through the instruments.\n' +
+          '* If one side of a floating supply is linked to the green terminal, that side is at earth ground too.\n' +
+          '* **Never** remove or defeat an instrument’s ground connection (the third prong of its plug) to “float” it. To measure between two points that are not at ground, use two scope channels and subtract them (A − B) or a differential probe.\n' +
+          '* The low-voltage circuits of this course are powered from the bench supply. Circuits connected to the 120 V power line are not bench exercises: see [electrical safety](#lesson-electrical-safety).',
       },
       { type: 'text', md: '## The function generator' },
       {
@@ -178,7 +189,7 @@
         type: 'text',
         md:
           '**Inside a modern generator: [[direct digital synthesis]].** Instead of an analog oscillator, a DDS generator keeps a number, the **phase**, in an $N$-bit register. On every tick of a fast, crystal-controlled clock it adds a **tuning word** $M$ to the phase. The top bits of the phase address a table of sine values, and a [DAC](#lesson-dac) and a low-pass filter turn the stream of samples into a smooth sine. ' +
-          'A bigger $M$ steps round the table faster, so the frequency is set digitally, with crystal accuracy, and changes instantly without a glitch. Load other tables and the same machine is an arbitrary-waveform generator.',
+          'A bigger $M$ steps around the table faster, so the frequency is set digitally, with crystal accuracy, and changes instantly without a glitch. Load other tables and the same machine is an arbitrary-waveform generator.',
       },
       { type: 'figure', svg: ddsSvg(), caption: 'Direct digital synthesis. The phase accumulator overflows $M f_{clk}/2^N$ times a second, and each overflow is one cycle of the output.' },
       {
@@ -189,7 +200,7 @@
       },
       {
         type: 'text',
-        md: 'With a 100 MHz clock and a 32-bit accumulator the step is 100 MHz / 2³² = 0.023 Hz, so a 1 kHz output needs $M$ = 1000 × 2³² / 10⁸ ≈ 42 950. The clock limits the top frequency: to rebuild a sine the DAC needs well over two samples per cycle, so practical outputs stop at about 40 % of $f_{clk}$.',
+        md: 'With a 100 MHz clock and a 32-bit accumulator the step is 100 MHz / 2³² = 0.023 Hz, so a 1 kHz output needs $M$ = 1000 × 2³² / 10⁸ ≈ 42,950. The clock limits the top frequency: to rebuild a sine the DAC needs well over two samples per cycle, so practical outputs stop at about 40 % of $f_{clk}$.',
       },
       { type: 'text', md: '## The frequency counter' },
       {
@@ -201,7 +212,7 @@
       {
         type: 'text',
         md:
-          'The gate opens at a moment unrelated to the input, so it may catch one edge more or one fewer: the **±1 count**. A conventional counter therefore resolves $1/T_{gate}$: 1 Hz with a 1 s gate, 0.1 Hz with 10 s. That is excellent at 10 MHz (0.1 ppm) and poor at 50 Hz (2 %). ' +
+          'The gate opens at a moment unrelated to the input, so it may catch one edge more or one fewer: the **±1 count**. A conventional counter therefore resolves $1/T_{gate}$: 1 Hz with a 1 s gate, 0.1 Hz with 10 s. That is excellent at 10 MHz (0.1 ppm) and poor at 60 Hz (1.7 %). ' +
           'A **reciprocal counter** fixes this. It starts and stops its gate on input edges, so it always spans a whole number of input cycles, and counts its own fast clock in between. The ±1 count is now one clock tick out of $f_{clk}T_{gate}$, about seven digits in a second with a 10 MHz clock, whatever the input frequency. Most modern counters work this way.\n\n' +
           '**Accuracy** is a different matter. The gate is only as exact as the timebase. A crystal good to ±2 ppm makes every reading uncertain by ±2 ppm, however many digits are shown. Better counters use a temperature-compensated (TCXO) or oven-controlled (OCXO) crystal, or lock to GPS.',
       },
@@ -215,7 +226,7 @@
       {
         type: 'example',
         title: 'How good is the reading?',
-        problem: 'A conventional counter with a 1 s gate and a timebase accurate to ±2 ppm reads 10 000 004 Hz. How uncertain is the reading?',
+        problem: 'A conventional counter with a 1 s gate and a timebase accurate to ±2 ppm reads 10,000,004 Hz. How uncertain is the reading?',
         steps: [
           '±1 count with a 1 s gate: **±1 Hz**.',
           'Timebase: 2 × 10⁻⁶ × 10 MHz = **±20 Hz**.',
@@ -247,12 +258,13 @@
         head: ['Instrument or accessory', 'What it is for'],
         rows: [
           ['LCR meter', 'Measures inductance, capacitance and resistance as an impedance at a chosen test frequency (often 100 Hz, 1 kHz or 10 kHz), with the losses: ESR, dissipation factor D and quality factor Q. Kelvin clips (four-wire) remove the lead resistance.'],
+          ['Variable transformer (Variac)', 'An adjustable autotransformer that sets the AC voltage fed to equipment under test, from zero to a little above the line voltage. It has one winding, tapped by a sliding contact, so it gives **no isolation** from the power line: treat its output like the wall outlet at any setting, even a low one. Only an isolation transformer isolates.'],
           ['Substitution (decade) boxes', 'Switches that dial in a resistance or capacitance, so you can try values in a circuit before soldering the final part.'],
-          ['PC and USB instruments', 'A scope, generator and logic analyser in one small box, using the computer as the display. Cheap and capable, but check the bandwidth and the input ratings, and remember that the USB lead joins the circuit’s ground to the computer’s.'],
-          ['Test leads and clips', 'Banana leads for supplies and meters, crocodile clips, hook probes and IC test clips. Check the rated voltage and current of anything you use.'],
+          ['PC and USB instruments', 'A scope, generator and logic analyzer in one small box, using the computer as the display. Cheap and capable, but check the bandwidth and the input ratings, and remember that the USB cable joins the circuit’s ground to the computer’s, and through a desktop computer’s power cord to earth ground.'],
+          ['Test leads and clips', 'Banana leads for supplies and meters, alligator clips, hook probes and IC test clips. Check the rated voltage and current of anything you use.'],
           ['Coaxial cables, BNC and adapters', 'BNC is the bayonet connector of bench instruments. 50 Ω coax carries signals between them; a 50 Ω through-terminator at a high-impedance input matches a 50 Ω source and cable, so the generator’s display is right and fast edges do not reflect.'],
         ],
-        caption: 'Supporting instruments. Logic probes, pulsers and logic analysers belong to [troubleshooting digital circuits](#lesson-digital-troubleshooting).',
+        caption: 'Supporting instruments. Logic probes, pulsers and logic analyzers belong to [troubleshooting digital circuits](#lesson-digital-troubleshooting).',
       },
       {
         type: 'callout',
@@ -266,6 +278,7 @@
           'A bench supply holds $V_{set}$ (CV) until the load wants more than $I_{lim}$; then it holds $I_{lim}$ (CC) and the voltage falls to $I_{lim}R_L$. The crossover is $R_c = V_{set}/I_{lim}$.',
           'Set the current limit before connecting a circuit; it turns mistakes into a CC lamp instead of smoke.',
           'Floating dual outputs combine in series (more volts or ± rails), in parallel (more amps) or tracking.',
+          'A generator’s BNC shell and a scope’s ground clip are both tied to earth ground through their power cords: connect them only to the circuit’s ground, and never defeat a ground prong.',
           'A function generator is an EMF behind 50 Ω. Its display usually assumes a 50 Ω load, so a high-impedance input sees twice the amplitude: $V_{load} = V_{emf}R_L/(R_L + 50)$.',
           'DDS adds a tuning word to a phase accumulator each clock: $f_{out} = Mf_{clk}/2^N$, with steps of $f_{clk}/2^N$.',
           'A conventional counter resolves $1/T_{gate}$ (±1 count); a reciprocal counter gives about $f_{clk}T_{gate}$ counts of resolution at any frequency.',
@@ -308,7 +321,7 @@
       },
       {
         type: 'mcq',
-        q: 'Why is a reciprocal counter better than a conventional one for measuring 50 Hz mains?',
+        q: 'Why is a reciprocal counter better than a conventional one for measuring the 60 Hz power-line frequency?',
         choices: [
           'It times whole input cycles with a fast clock, so its resolution no longer depends on the input frequency',
           'It has a more accurate crystal',
@@ -316,16 +329,16 @@
           'It uses a longer gate time',
         ],
         answer: 0,
-        explain: 'A conventional counter resolves 1 Hz in 1 s, 2 % of 50 Hz. A reciprocal counter counts a 10 MHz clock over whole input cycles, about seven digits in a second at any frequency.',
+        explain: 'A conventional counter resolves 1 Hz in 1 s, 1.7 % of 60 Hz. A reciprocal counter counts a 10 MHz clock over whole input cycles, about seven digits in a second at any frequency.',
       },
       {
         type: 'numeric',
-        q: 'A DDS generator has a 50 MHz clock and a 32-bit phase accumulator. What frequency does a tuning word of M = 85 899 give?',
+        q: 'A DDS generator has a 50 MHz clock and a 32-bit phase accumulator. What frequency does a tuning word of M = 85,899 give?',
         answer: 1000,
         unit: 'Hz',
         tolerance: 0.01,
         calc: '85899*50e6/2^32',
-        explain: '$f = Mf_{clk}/2^N$ = 85 899 × 50 MHz / 4 294 967 296 ≈ 1000.0 Hz.',
+        explain: '$f = Mf_{clk}/2^N$ = 85,899 × 50 MHz / 4,294,967,296 ≈ 1000.0 Hz.',
       },
       {
         type: 'match',
@@ -347,6 +360,24 @@
       },
       { type: 'gen', exercise: 'supply-cvcc' },
       { type: 'gen', exercise: 'counter-resolution' },
+      {
+        type: 'mcq',
+        q: 'A function generator and an oscilloscope are both plugged into grounded outlets. Before either is connected to the circuit, how are the generator’s BNC shell and the scope’s ground clip related?',
+        choices: [
+          'They are already joined, through the power cords and the building’s ground wiring',
+          'They are isolated from each other until both touch the circuit',
+          'The scope’s clip is at 120 V above the generator’s shell',
+          'They are joined only while the generator’s output is switched on',
+        ],
+        answer: 0,
+        explain: 'Each is tied to its plug’s ground prong, and so to earth ground. Clip the scope’s ground anywhere but the circuit’s ground and that point is shorted to ground through the instruments.',
+      },
+      {
+        type: 'tf',
+        q: 'A variable transformer (Variac) turned down to 20 V makes line-powered equipment safe to touch, because it isolates the equipment from the power line.',
+        answer: false,
+        explain: 'A Variac is an autotransformer: one winding, no isolation. One of its output terminals may be at the full 120 V from ground at any setting. Only an isolation transformer breaks the path to ground.',
+      },
     ],
   });
 })();

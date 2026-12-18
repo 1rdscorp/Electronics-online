@@ -126,7 +126,9 @@
             g.stroke();
             g.restore();
             const txt = V(k) < V(k - 1) - 1e-9 ? 'non-monotonic' : d <= -0.999 ? 'no step' : 'double step';
-            K.tag(g, txt, x + (k > M() / 2 ? -14 : 14), y + 18, { align: k > M() / 2 ? 'right' : 'left', size: 10.5, bold: true, color: T.bad });
+            // below and to the right of the step, where the staircase leaves room (the value tag of the current code sits above it)
+            const flip = x + 120 > r.x + r.w;
+            K.tag(g, txt, x + (flip ? -14 : 14), y + 20, { align: flip ? 'right' : 'left', size: 10.5, bold: true, color: T.bad });
           }
         }
         // the current code
@@ -181,7 +183,7 @@
           const k = codeAt(i), kp = codeAt(i - 1);
           const lvl = V(k);
           const changed = (k ^ kp).toString(2).replace(/0/g, '').length;
-          // a rising major carry dips towards a lower code for an instant (and a falling one jumps up)
+          // a rising major carry dips toward a lower code for an instant (and a falling one jumps up)
           const spike = glitch && changed >= 2 ? (k > kp ? -1 : 1) * vref * 0.35 * Math.pow(2, changed - 1) / (1 << n) : 0;
           for (let s = 0; s < sub; s++) {
             const t = s / sub;

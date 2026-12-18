@@ -1,8 +1,8 @@
 /* Practical electronics (Stage 8: safety, building circuits, bench instruments) — shared helpers, under EL.practicalKit.
- *   svg.*       theme-aware SVG pieces for lesson figures: EL.dev2Kit.svg (read-only) plus earth, chassis and
- *               signal-ground symbols, a fuse and labelled boxes
+ *   svg.*       theme-aware SVG pieces for lesson figures: EL.dev2Kit.svg (read-only) plus earth-ground, chassis and
+ *               signal-ground symbols, a fuse and labeled boxes
  *   body        a rough model of the human body as a resistance (skin at each contact plus the inside of the
- *               body) and the effect bands of a 50/60 Hz or DC current — conservative, for teaching only
+ *               body) and the effect bands of a power-line (60 Hz) or DC current — conservative, for teaching only
  *   supply      a bench supply with a voltage setting and a current limit driving a resistive load (CV / CC)
  *   counter     what a conventional (gated) and a reciprocal frequency counter display for one gate
  *   fgen        the amplitude a 50 Ω function generator delivers into a load
@@ -36,7 +36,7 @@
     const c = o.color || INK;
     return S.L(x, y - (o.stem || 10), x, y, { color: c }) + S.L(x - 12, y, x + 12, y, { color: c, w: 2.2 }) + S.L(x - 7.5, y + 5, x + 7.5, y + 5, { color: c, w: 2.2 }) + S.L(x - 3, y + 10, x + 3, y + 10, { color: c, w: 2.2 });
   };
-  /** Protective earth: the earth symbol inside a circle. */
+  /** Protective (safety) ground: the earth-ground symbol inside a circle. */
   S.pe = (x, y, o = {}) => S.earth(x, y - 3, Object.assign({ stem: 0 }, o)) + S.circ(x, y + 1, 16, { color: o.color || INK, w: 1.8 }) + S.L(x, y - 15 - (o.stem || 10), x, y - 15, { color: o.color || INK });
   /** Chassis (frame) ground: a bar with three slanted strokes. */
   S.chassis = (x, y, o = {}) => {
@@ -58,7 +58,7 @@
     const lead = (L - b) / 2;
     return '<g transform="translate(' + x1 + ' ' + y1 + ') rotate(' + ang + ')">' + S.L(0, 0, L, 0, o) + S.rect(lead, -7, b, 14, { color: o.color || 'var(--c-wire)', w: 2, fill: 'none' }) + '</g>';
   };
-  /** Rounded labelled box; o: {fill, color, r, dash, size, sub} */
+  /** Rounded labeled box; o: {fill, color, r, dash, size, sub} */
   S.box = (x, y, w, h, label, o = {}) =>
     S.rect(x, y, w, h, { r: o.r == null ? 8 : o.r, fill: o.fill || 'var(--c-panel)', color: o.color || 'var(--c-line)', w: o.w || 1.6, dash: o.dash }) +
     (label ? S.t(x + w / 2, y + h / 2 + (o.sub ? -2 : 4.5), label, { size: o.size || 13, color: o.textColor }) : '') +
@@ -67,7 +67,7 @@
   /* ================================================================== the body as a resistance */
   /*
    * A deliberately simple, cautious model for teaching, loosely shaped on published body-impedance
-   * measurements for 50/60 Hz (adults, 50th percentile). Real people vary by a factor of two or more.
+   * measurements at power-line frequency (adults, 50th percentile). Real people vary by a factor of two or more.
    *   Z = R_contact1 + R_inside + R_contact2
    * R_inside: about 650 Ω hand to hand, about 0.75 of that hand to both feet.
    * Skin at one large, dry hand grip: about 1.3 kΩ at 25 V, falling as the voltage rises (the skin
@@ -101,9 +101,10 @@
     return { Rc1, Rin, Rc2, Z: Rc1 + Rin + Rc2 };
   };
   /**
-   * Approximate thresholds (A) for an adult. AC 50/60 Hz: perception 0.5 mA; let-go 5 mA (cautious:
-   * many adults can still let go at 10 mA, some cannot at 6 mA); ventricular fibrillation about 50 mA for
-   * a shock longer than a heartbeat, rising to about 500 mA for 0.1 s (50 mA/t in between).
+   * Approximate thresholds (A) for an adult. AC at power-line frequency: perception 0.5 mA; let-go 5 mA (cautious:
+   * many adults can still let go at 10 mA, some cannot at 6 mA; it is also where a US GFCI trips);
+   * ventricular fibrillation about 50 mA for a shock longer than a heartbeat, rising to about 500 mA
+   * for 0.1 s (50 mA/t in between).
    * DC: perception about 2 mA, no clear let-go threshold, fibrillation needs roughly three times the AC current.
    */
   body.thresholds = function (ac, t) {

@@ -70,7 +70,7 @@
           g.stroke();
         }
         g.restore();
-        const yc = (u) => y0 - defl * u * u; // centre line, u = 0…1 along the beam
+        const yc = (u) => y0 - defl * u * u; // center line, u = 0…1 along the beam
         const ang = (u) => Math.atan2(-defl * 2 * u, L);
         g.save();
         g.fillStyle = K.alpha(T.ink, T.dark ? 0.18 : 0.1);
@@ -140,6 +140,7 @@
         // for the multimeter: the top of the bridge is at V_ex, the bottom at 0 V; each arm from its first end
         const br0 = bridge();
         const drop = [vex - br0.va, br0.va, vex - br0.vb, br0.vb];
+        let r1Tag = null;
         pairs.forEach(([p, q], i) => {
           const a = act[i];
           const col = a > 0 ? T.warn : a < 0 ? T.trace2 : T.wire;
@@ -148,7 +149,10 @@
           const ox = mx < cx ? -1 : 1, oy = my < cy ? -1 : 1;
           const lx = mx + ox * (small ? 14 : 20), ly = my + oy * 12;
           D.label(g, 'R' + (i + 1), lx, ly - 7, { align: ox < 0 ? 'right' : 'left', size: 11, bold: true, color: col });
-          D.label(g, a ? rs[i].toFixed(2) + ' Ω' : '350 Ω', lx, ly + 7, { align: ox < 0 ? 'right' : 'left', size: 10, mono: true, color: T.muted });
+          const val = a ? rs[i].toFixed(2) + ' Ω' : '350 Ω';
+          // R1's value lies where the wire from A to the in-amp passes: it is drawn after that wire, on a plate
+          if (i === 0) r1Tag = () => K.tag(g, val, lx, ly + 7, { align: 'right', size: 10, mono: true, color: T.muted });
+          else D.label(g, val, lx, ly + 7, { align: ox < 0 ? 'right' : 'left', size: 10, mono: true, color: T.muted });
         });
         // excitation
         const ye = cy - s - 16;
@@ -183,6 +187,7 @@
         g.restore();
         D.wire(g, [[A[0], ye - 6], [A[0], yA], [ax - 14, yA], [ax - 14, p.inP[1]], p.inP], { color: T.pos, v: br.va });
         D.wire(g, [B, p.inM], { color: T.neg, v: br.vb });
+        if (r1Tag) r1Tag();
         K.tag(g, (br.v * 1000).toFixed(3).replace('-', '−') + ' mV', cx, cy, { align: 'center', size: 11, bold: true, mono: true, color: T.accent });
         D.label(g, 'V_{AB}', cx, cy - 16, { align: 'center', size: 10, color: T.muted });
         D.label(g, 'G = ' + gain, ax + aw / 2, ay + ah / 2 + 12, { align: 'center', size: 11, mono: true, bold: true, color: T.ink });

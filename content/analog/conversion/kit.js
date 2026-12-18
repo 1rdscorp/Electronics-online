@@ -1,5 +1,5 @@
 /* Data conversion & measurement — helpers shared by the sims and lessons of this area.
- * Exposed as EL.convKit. Builds on EL.acKit (panels, tags, colours) and EL.ac2Svg (SVG figure pieces).
+ * Exposed as EL.convKit. Builds on EL.acKit (panels, tags, colors) and EL.ac2Svg (SVG figure pieces).
  * Everything that draws reads EL.theme() at draw time, so light and dark both work.
  */
 (function () {
@@ -70,7 +70,7 @@
     return rects;
   };
 
-  /** A labelled block (rounded box) for block diagrams on a canvas. */
+  /** A labeled block (rounded box) for block diagrams on a canvas. */
   K.block = function (g, x, y, w, h, text, o) {
     o = o || {};
     const T = EL.theme();
@@ -149,15 +149,15 @@
     const a = 3.9083e-3, b = -5.775e-7, c = -4.183e-12;
     return r0 * (1 + a * T + b * T * T + (T < 0 ? c * (T - 100) * T * T * T : 0));
   };
-  /** Type K thermocouple EMF (mV) with the reference junction at 0 °C — smooth interpolation of the standard table. */
-  const TK = [[-200, -5.891], [-100, -3.554], [0, 0], [100, 4.096], [200, 8.138], [300, 12.209], [400, 16.397], [500, 20.644], [600, 24.905], [700, 29.129], [800, 33.275], [900, 37.326], [1000, 41.276], [1100, 45.119], [1200, 48.838], [1300, 52.410]];
+  /** Type K thermocouple EMF (mV) with the reference junction at 0 °C: the ITS-90 reference function
+   * (NIST Monograph 175), which reproduces the standard table to the last printed digit. */
+  const TK_NEG = [0, 3.9450128025e-2, 2.3622373598e-5, -3.2858906784e-7, -4.9904828777e-9, -6.7509059173e-11, -5.7410327428e-13, -3.1088872894e-15, -1.0451609365e-17, -1.9889266878e-20, -1.6322697486e-23];
+  const TK_POS = [-1.7600413686e-2, 3.8921204975e-2, 1.8558770032e-5, -9.9457592874e-8, 3.1840945719e-10, -5.6072844889e-13, 5.6075059059e-16, -3.2020720003e-19, 9.7151147152e-23, -1.2104721275e-26];
+  const horner = (c, t) => c.reduceRight((acc, k) => acc * t + k, 0);
   K.typeK = function (T) {
     const t = K.clamp(T, -200, 1300);
-    let i = Math.min(TK.length - 2, Math.max(0, Math.floor((t + 200) / 100)));
-    const p0 = TK[Math.max(0, i - 1)][1], p1 = TK[i][1], p2 = TK[i + 1][1], p3 = TK[Math.min(TK.length - 1, i + 2)][1];
-    const u = (t - TK[i][0]) / 100;
-    // Catmull–Rom through the table points
-    return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
+    if (t < 0) return horner(TK_NEG, t);
+    return horner(TK_POS, t) + 0.1185976 * Math.exp(-1.183432e-4 * (t - 126.9686) * (t - 126.9686));
   };
   /** Temperature (°C) that gives a type K EMF of mV (reference at 0 °C). */
   K.typeKinv = function (mv) {
@@ -186,7 +186,7 @@
   };
   /** Ground symbol whose lead starts at (x, y). */
   X.ground = (x, y) => S.line(x, y, x, y + 8) + S.line(x - 10, y + 8, x + 10, y + 8) + S.line(x - 6, y + 12.5, x + 6, y + 12.5) + S.line(x - 2.5, y + 17, x + 2.5, y + 17);
-  /** A labelled block for block diagrams; text may contain '\n'. */
+  /** A labeled block for block diagrams; text may contain '\n'. */
   X.block = (x, y, w, h, text, col, fill) => {
     const lines = String(text).split('\n');
     let s = S.rect(x, y, w, h, col || 'var(--c-ink)', fill || 'var(--c-panel)', 7, 1.6);

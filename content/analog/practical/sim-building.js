@@ -65,7 +65,7 @@
       name: 'Circuit 2: the LED stays dark',
       wires: BASE_WIRES.concat([{ a: 'h13', b: 'Rn13', col: 'black' }]),
       R: ['c5', 'c10'], LED: ['g10', 'g13'], split: false,
-      fault: 'The resistor ends in strip 10 of the top half (rows a–e), but the LED’s anode is in strip 10 of the bottom half (rows f–j). The centre channel separates the two halves: nothing joins them.',
+      fault: 'The resistor ends in strip 10 of the top half (rows a–e), but the LED’s anode is in strip 10 of the bottom half (rows f–j). The center channel separates the two halves: nothing joins them.',
     },
     split: {
       name: 'Circuit 3: the LED stays dark',
@@ -77,7 +77,7 @@
       name: 'Circuit 4: the LED stays dark',
       wires: BASE_WIRES.concat([{ a: 'b13', b: 'rn13', col: 'black' }]),
       R: ['c5', 'c10'], LED: ['d13', 'd10'], split: false,
-      fault: 'Every connection is right, but the LED is in backwards: its anode (the longer leg, away from the flat on the rim) is in strip 13 and faces the − rail. A diode blocks current that way.',
+      fault: 'Every connection is right, but the LED is in backward: its anode (the longer leg, away from the flat on the rim) is in strip 13 and faces the − rail. A diode blocks current that way.',
     },
   };
   const SUPPLY = { plus: 'rp2', minus: 'rn3' };
@@ -145,7 +145,7 @@
         g.strokeStyle = T.dark ? '#8e8a7e' : '#c9c3b2';
         g.lineWidth = 1.5;
         g.stroke();
-        // centre channel
+        // center channel
         g.fillStyle = T.dark ? '#bdb9ad' : '#e2ddcf';
         g.fillRect(X0 - 34, 236, COLS * P + 44, 16);
         // rail stripes
@@ -500,7 +500,7 @@
       /** Phase times (s): iron on, solder in, solder off, iron off. */
       const PH = { ironOn: 0.3, solderIn: 1.5, solderOut: 2.8, ironOff: 3.3 };
       function temps(t) {
-        // first-order heating toward the iron temperature while it touches; cooling afterwards
+        // first-order heating toward the iron temperature while it touches; cooling afterward
         const S = SOLDERS[sol];
         const room = 25;
         const touchPad = tech !== 'cold';

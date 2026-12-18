@@ -1,4 +1,4 @@
-/* Practice generators for practical electronics (content/analog/practical): shock current, RCD residual current,
+/* Practice generators for practical electronics (content/analog/practical): shock current, GFCI residual current,
  * bleeder resistors, PCB traces, bench supplies, counters, function generators and measurement uncertainty. */
 (function () {
   'use strict';
@@ -6,6 +6,8 @@
   const K = EL.practicalKit;
   const s3 = (v) => String(Number(v.toPrecision(3)));
   const s4 = (v) => String(Number(v.toPrecision(4)));
+  /** A whole number or one decimal, with US thousands separators: 327,680 or 3,276.8. */
+  const grp = (v) => Number(v.toFixed(1)).toLocaleString('en-US', { maximumFractionDigits: 1 });
   /** Draw until ok() accepts, so every problem is clear-cut. */
   function draw(make, ok) {
     let p;
@@ -36,7 +38,7 @@
       const Z = Rc + Rin + R2;
       const path = feet ? 'from one hand to both feet (bare feet on a damp floor, about ' + ohm(R2) + ' through the feet and floor)' : 'from one hand to the other';
       if (rng.bool(0.7)) {
-        const V = rng.pick([24, 48, 50, 110, 120, 230, 240, 277]);
+        const V = rng.pick([24, 48, 50, 120, 120, 120, 208, 240, 277]);
         const I = V / Z;
         const eff = K.body.effect(I, true, 1);
         return {
@@ -48,7 +50,8 @@
           solution: [
             'Total resistance: $Z$ = ' + ohm(Rc) + ' + ' + ohm(Rin) + ' + ' + ohm(R2) + ' = ' + ohm(Z) + '.',
             '$I = V/Z$ = ' + V + ' V / ' + ohm(Z) + ' = **' + fmt(I, 'A') + '**.',
-            'For a 50/60 Hz shock lasting a second or more that is in the “' + eff.name.toLowerCase() + '” range: ' + eff.text + '.',
+            'For a 60 Hz shock lasting a second or more that is in the “' + eff.name.toLowerCase() + '” range: ' + eff.text + '.',
+            (V === 120 ? '120 V is ordinary US outlet voltage, and it can kill. ' : '') + 'The resistances are rough figures: with wetter skin, a cut or a firmer grip the current is several times larger, so no result here makes a voltage safe to touch.',
           ],
         };
       }
@@ -71,50 +74,54 @@
 
   EL.exercise({
     id: 'rcd-residual', subcategory: 'practical', lesson: 'electrical-safety',
-    title: 'Residual current and the RCD',
-    description: 'Find the residual current an RCD sees from the live and neutral currents, or how much earth leakage a circuit can carry before nuisance trips.',
+    title: 'Residual current and the GFCI',
+    description: 'Find the residual current a GFCI sees from the hot and neutral currents, or how much leakage to ground a circuit can carry before nuisance trips. A GFCI trips at about 5 mA: it must trip by 6 mA and must not trip below 4 mA.',
     difficulty: 2,
     generate(rng, { fmt }) {
       const v = rng.int(0, 2);
       if (v === 0) {
         const load = rng.range(0.5, 12, 0.01);
-        const leak = rng.pick([0.004, 0.008, 0.012, 0.018, 0.025, 0.035, 0.045, 0.06, 0.09, 0.15]);
-        const IL = Number((load + leak).toFixed(3)), IN = Number(load.toFixed(3));
+        const leakmA = rng.pick([1, 2, 3, 5, 7, 9, 12, 20, 35, 60, 90]);
+        const IN = Number(load.toFixed(2)), IL = Number((IN + leakmA / 1000).toFixed(3));
         const res = IL - IN;
-        const verdict = res >= 0.03 ? 'At or above 30 mA, a 30 mA RCD must trip.' : res >= 0.015 ? 'Between 15 and 30 mA a 30 mA RCD may or may not trip: it is allowed to trip from half its rating.' : 'Below 15 mA a 30 mA RCD should stay closed.';
+        const verdict = leakmA >= 6 ? 'At or above 6 mA a GFCI must trip.' : leakmA >= 4 ? 'Between 4 and 6 mA a GFCI may or may not trip: its trip level is about 5 mA.' : 'Below 4 mA a GFCI must stay closed.';
         return {
           type: 'numeric',
-          q: 'A clamp meter around each conductor of a circuit reads ' + s4(IL) + ' A in the live and ' + s4(IN) + ' A in the neutral. What residual current does the circuit’s 30 mA RCD see?',
+          q: 'A sensitive clamp meter around each conductor of a 120 V circuit reads ' + IL.toFixed(3) + ' A in the hot wire and ' + IN.toFixed(3) + ' A in the neutral. What residual current does the circuit’s GFCI see?',
           answer: res, unit: 'A', tolerance: 0.02,
           calc: X`${IL}-${IN}`,
-          hint: 'An RCD responds to the difference between the live and neutral currents.',
-          solution: ['$I_{\\Delta} = I_L - I_N$ = ' + s4(IL) + ' − ' + s4(IN) + ' = **' + fmt(res, 'A') + '**. This much is returning by another path, such as the protective earth or a person.', verdict],
+          hint: 'A GFCI responds to the difference between the hot and neutral currents.',
+          solution: ['$I_{\\Delta} = I_{hot} - I_N$ = ' + IL.toFixed(3) + ' − ' + IN.toFixed(3) + ' = **' + fmt(res, 'A') + '**. This much is returning by another path, such as the ground wire or a person.', verdict],
         };
       }
       if (v === 1) {
-        const rating = rng.pick([30, 30, 100, 300]);
-        const leak = rng.pick([0.5, 0.75, 1, 1.2, 1.5, 2, 2.5, 3, 3.5]);
-        const n = Math.floor(rating / 2 / leak + 1e-9);
+        // none of these divides 4 mA exactly, so the answer never sits on the limit
+        const leak = rng.pick([0.3, 0.35, 0.45, 0.6, 0.7, 0.75, 0.9, 1.1, 1.2, 1.5, 1.8]);
+        const limit = 4;
+        const n = Math.floor(limit / leak + 1e-9);
         return {
           type: 'numeric',
-          q: 'Each computer on an office circuit leaks ' + leak + ' mA to the protective earth through its mains filter. The circuit has a ' + rating + ' mA RCD, which may trip at half its rating. To avoid nuisance trips, how many computers at most should share it?',
+          q: 'Each computer on an office circuit leaks ' + leak + ' mA to the ground wire through its power-line filter. The circuit is protected by a GFCI, which must not trip below 4 mA but may trip at anything above that. To avoid nuisance trips, how many computers at most should share it?',
           answer: n, tolerance: 0,
-          calc: { expr: X`${rating}/2/${leak}`, round: 'down', label: 'Computers' },
-          hint: 'Keep the total leakage below half the rated residual current.',
-          solution: ['Half the rating: ' + rating + ' / 2 = ' + rating / 2 + ' mA.', rating / 2 + ' / ' + leak + ' = ' + s3(rating / 2 / leak) + ', rounded down: **' + n + ' computers**.'],
+          calc: { expr: X`${limit}/${leak}`, round: 'down', label: 'Computers' },
+          hint: 'Keep the total leakage below the 4 mA at which a GFCI is first allowed to trip.',
+          solution: ['The leakage currents add, and the total must stay below 4 mA.', '4 / ' + leak + ' = ' + s3(limit / leak) + ', rounded down: **' + n + ' computer' + (n === 1 ? '' : 's') + '**.', 'This small, normal leakage flows in the ground wire, which is one reason that wire must never be cut or left off.'],
         };
       }
-      const V = rng.pick([120, 230, 240]);
-      const Z = rng.pick([900, 1000, 1200, 1500, 2000, 3000, 5000]);
+      const V = 120; // hot to ground, on a 120 V circuit and on each leg of a 240 V circuit
+      const two = rng.bool(0.25);
+      const Z = rng.pick([900, 1000, 1200, 1500, 2000, 3000, 5000, 10000, 25000, 40000]);
       const load = rng.range(1, 10, 0.5);
       const Ib = V / Z;
+      const circuit = two ? 'a 240 V circuit, whose two hot wires are each 120 V from ground' : 'a 120 V circuit';
+      const after = Ib >= 0.006 ? 'A GFCI must trip at this current, and most open within a few hundredths of a second. The person still feels the shock: the GFCI shortens it, it does not prevent it.' : Ib >= 0.004 ? 'Between 4 and 6 mA a GFCI may or may not trip.' : 'That is below 4 mA, so the GFCI stays closed and the current flows for as long as the person stays in contact.';
       return {
         type: 'numeric',
-        q: 'A heater draws ' + load + ' A from a ' + V + ' V circuit. A person standing on an earthed floor touches a live terminal; the path through them to earth is ' + fmt(Z, 'Ω') + '. What residual current does the RCD see?',
+        q: 'A heater draws ' + load + ' A from ' + circuit + '. A person standing on a grounded floor touches ' + (two ? 'one hot terminal' : 'the hot terminal') + '; the path through them to ground is ' + fmt(Z, 'Ω') + '. What residual current does the GFCI see?',
         answer: Ib, unit: 'A', tolerance: 0.02,
         calc: X`${V}/${Z}`,
-        hint: 'The heater current goes out on the live and back on the neutral. Only the current through the person is missing from the neutral.',
-        solution: ['The person’s current: $V/Z$ = ' + V + ' / ' + Z + ' = ' + fmt(Ib, 'A') + '.', 'The heater’s ' + load + ' A cancels in the core, so the residual is just the person’s current: **' + fmt(Ib, 'A') + '**. ' + (Ib >= 0.03 ? 'A 30 mA RCD trips within about 40 ms.' : 'That is below 30 mA, so a 30 mA RCD may not trip.')],
+        hint: 'The heater current goes out and comes back through the GFCI. Only the current through the person, driven by 120 V to ground, is missing from the return.',
+        solution: ['The person’s current: $V/Z$ = ' + V + ' V / ' + fmt(Z, 'Ω') + ' = ' + fmt(Ib, 'A') + '.', 'The heater’s ' + load + ' A cancels in the core, so the residual is just the person’s current: **' + fmt(Ib, 'A') + '**. ' + after],
       };
     },
   });
@@ -126,7 +133,7 @@
     difficulty: 2,
     generate(rng, { fmt, ohm }) {
       const C = rng.pick([100, 220, 330, 470, 680, 1000, 2200]) * 1e-6;
-      const V0 = rng.pick([160, 200, 300, 325, 340, 400, 450]);
+      const V0 = rng.pick([160, 170, 200, 300, 340, 400, 450]);
       const R = rng.pick([10e3, 22e3, 33e3, 47e3, 68e3, 100e3, 150e3, 220e3]);
       const cap = fmt(C, 'F');
       const v = rng.int(0, 2);
@@ -189,7 +196,7 @@
         const w = wmil * MIL;
         return {
           type: 'numeric',
-          q: 'A trace on ' + layer + ' must carry ' + I + ' A with a temperature rise of no more than ' + dT + ' °C. Using $I = k\\,\\Delta T^{0.44}A^{0.725}$ (k = ' + k + ', A in mil²; 1 oz copper is 1.378 mil thick), how wide must it be, in millimetres?',
+          q: 'A trace on ' + layer + ' must carry ' + I + ' A with a temperature rise of no more than ' + dT + ' °C. Using $I = k\\,\\Delta T^{0.44}A^{0.725}$ (k = ' + k + ', A in mil²; 1 oz copper is 1.378 mil thick), how wide must it be, in millimeters?',
           answer: w, unit: 'mm', tolerance: 0.03,
           calc: [
             { expr: X`(${I}/(${k}*${dT}^0.44))^(1/0.725)`, label: 'A', unit: 'mil²', eng: false },
@@ -241,7 +248,7 @@
       const v = rng.int(0, 2);
       const stepR = '$R = \\rho L/(wt)$ = 1.72 × 10⁻⁸ Ω m × ' + s3(L) + ' m / (' + s3(w * 1e3) + ' × 10⁻³ m × ' + s3(t * 1e6) + ' × 10⁻⁶ m) = ' + fmt(R, 'Ω') + '.';
       const cR = { expr: X`1.72e-8*${L}/(${w}*${t})`, label: 'R', unit: 'Ω' };
-      if (v === 0) return { type: 'numeric', q: desc + ' What is its resistance?', answer: R, unit: 'Ω', tolerance: 0.02, calc: X`1.72e-8*${L}/(${w}*${t})`, hint: 'Cross-section = width × thickness, all in metres.', solution: [stepR.replace(fmt(R, 'Ω') + '.', '**' + fmt(R, 'Ω') + '**.')] };
+      if (v === 0) return { type: 'numeric', q: desc + ' What is its resistance?', answer: R, unit: 'Ω', tolerance: 0.02, calc: X`1.72e-8*${L}/(${w}*${t})`, hint: 'Cross-section = width × thickness, all in meters.', solution: [stepR.replace(fmt(R, 'Ω') + '.', '**' + fmt(R, 'Ω') + '**.')] };
       if (v === 1) return { type: 'numeric', q: desc + ' It carries ' + I + ' A. What voltage does it drop?', answer: I * R, unit: 'V', tolerance: 0.02, calc: [cR, { expr: X`${I}*Ans`, label: 'V', unit: 'V' }], hint: 'Find R first, then V = IR.', solution: [stepR, '$V = IR$ = ' + I + ' × ' + fmt(R, 'Ω') + ' = **' + fmt(I * R, 'V') + '**.'] };
       return { type: 'numeric', q: desc + ' It carries ' + I + ' A. How much power does it turn into heat?', answer: I * I * R, unit: 'W', tolerance: 0.02, calc: [cR, { expr: X`${I}^2*Ans`, label: 'P', unit: 'W' }], hint: 'Find R first, then P = I²R.', solution: [stepR, '$P = I^2R$ = ' + I + '² × ' + fmt(R, 'Ω') + ' = **' + fmt(I * I * R, 'W') + '**.'] };
     },
@@ -314,7 +321,7 @@
         };
       }
       if (v === 2) {
-        const f = rng.pick([50, 60, 440, 1000, 32768, 1e5, 1e6]);
+        const f = rng.pick([60, 120, 440, 1000, 32768, 1e5, 1e6]);
         const T = rng.pick([0.1, 1, 10]);
         const pct = 100 / (f * T);
         return {
@@ -323,7 +330,7 @@
           answer: pct, unit: '%', tolerance: 0.02,
           calc: X`100/(${f}*${T})`,
           hint: 'The count is about f × T; one count out of that.',
-          solution: ['The gate counts about $fT$ = ' + s4(f * T) + ' cycles.', 'One count in that is 100 / ' + s4(f * T) + ' = **' + s3(pct) + ' %**. ' + (pct > 0.1 ? 'A reciprocal counter would do far better here.' : '')],
+          solution: ['The gate counts about $fT$ = ' + grp(f * T) + ' cycles.', 'One count in that is 100 / ' + grp(f * T) + ' = **' + s3(pct) + ' %**. ' + (pct > 0.1 ? 'A reciprocal counter would do far better here.' : '')],
         };
       }
       const f = rng.pick([1e6, 4e6, 10e6, 16e6, 25e6, 50e6]);

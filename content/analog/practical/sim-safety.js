@@ -1,8 +1,9 @@
 /* Practical electronics — safety sims.
  *   body-current  (interactive) the body as three resistances in series: what current a touch voltage drives
  *                 and what that current does (rough, cautious model in EL.practicalKit.body)
- *   rcd-trip      (animation)   inside an RCD: the live and neutral currents cancel in a core until some
- *                 current returns by another path; the residual current trips the contacts
+ *   rcd-trip      (animation)   inside a GFCI (the US ground-fault circuit interrupter; an RCD elsewhere): the hot
+ *                 and neutral currents cancel in a core until some current returns by another path; the
+ *                 residual current trips the contacts. US practice: 120 V, 60 Hz, trip at about 5 mA.
  */
 (function () {
   'use strict';
@@ -12,7 +13,7 @@
   const K = EL.practicalKit;
   const TAU = Math.PI * 2;
 
-  const VLIST = [6, 9, 12, 24, 30, 42, 50, 60, 80, 100, 120, 150, 200, 230, 277, 400, 690, 1000];
+  const VLIST = [6, 9, 12, 24, 30, 42, 50, 60, 80, 100, 120, 150, 208, 240, 277, 480, 600, 1000];
   const nearestIdx = (list, v) => {
     let b = 0;
     list.forEach((x, i) => {
@@ -56,16 +57,17 @@
     subcategory: 'practical',
     description: 'Treat the body as three resistances in series (the skin where the current enters, the inside of the body, and the skin or shoes where it leaves) and see what current a touch voltage drives, and what that current does to a person.',
     howto:
-      '* Set the **touch voltage** and whether it is AC (50/60 Hz mains) or DC.\n' +
+      '* Set the **touch voltage** and whether it is AC (the 60 Hz power line) or DC. It starts at 120 V, the voltage of an ordinary US outlet, which can kill.\n' +
       '* Choose the **skin** (dry, wet or soaked), the **contact** (a full hand grip or a fingertip) and the **path** the current takes.\n' +
       '* The equivalent circuit adds the three resistances; Ohm’s law gives the current, $I = V/Z$.\n' +
       '* The bar below shows what that current does. The fibrillation threshold depends on how long the shock lasts: pick the **duration**.\n' +
-      '* The numbers come from a rough, cautious model: real people differ by a factor of two or more. Never test them on yourself.',
-    defaults: { V: 230, ac: true, skin: 'dry', contact: 'grip', path: 'hh', t: 1 },
+      '* The dashed line marks 5 mA, the current at which a GFCI trips.\n' +
+      '* The numbers come from a rough, cautious model: real people differ by a factor of two or more. A small number here never makes a voltage safe to touch. Never test them on yourself.',
+    defaults: { V: 120, ac: true, skin: 'dry', contact: 'grip', path: 'hh', t: 1 },
     create(root, params, ctx) {
       const c = ctx.canvas({ aspect: 900 / 436, maxHeight: 480 });
       const g = c.g;
-      let vi = nearestIdx(VLIST, Number(params.V) || 230);
+      let vi = nearestIdx(VLIST, Number(params.V) || 120);
       let ac = !(params.ac === false || params.ac === 'dc');
       let skin = K.body.SKIN[params.skin] ? params.skin : 'dry';
       let contact = params.contact === 'finger' ? 'finger' : 'grip';
@@ -113,8 +115,8 @@
           g.stroke();
         }
         g.restore();
-        D.label(g, hf ? (shoes ? 'dry floor' : 'damp floor (earthed)') : 'floor', ox + P.w - 16, floorY - 10, { size: 10.5, color: T.muted, align: 'right' });
-        // the live conductor and (hand to hand) the other conductor
+        D.label(g, hf ? (shoes ? 'dry floor' : 'damp floor (grounded)') : 'floor', ox + P.w - 16, floorY - 10, { size: 10.5, color: T.muted, align: 'right' });
+        // the hot conductor and (hand to hand) the other conductor
         g.save();
         g.lineCap = 'round';
         g.strokeStyle = T.bad;
@@ -132,7 +134,7 @@
         }
         g.restore();
         D.label(g, m.V + ' V ' + (ac ? 'AC' : 'DC'), ox + 22, oy + 40, { size: 12, bold: true, color: T.bad });
-        if (!hf) D.label(g, '0 V', ox + 270, oy + 62, { size: 12, bold: true, color: T.muted, align: 'center' });
+        if (!hf) D.label(g, 'neutral, 0 V', ox + 284, oy + 62, { size: 12, bold: true, color: T.muted, align: 'right' });
         // limbs, torso and head
         g.save();
         g.lineCap = 'round';
@@ -202,13 +204,13 @@
         D.label(g, 'Z = ' + U.fmt(m.Z, 'Ω'), rx, B.y + 96, { size: 13, bold: true, mono: true, color: T.ink, align: 'center' });
         D.label(g, 'I = V / Z', rx, B.y + 126, { size: 12, color: T.muted, align: 'center' });
         D.label(g, U.fmt(I, 'A'), rx, B.y + 152, { size: 17, bold: true, mono: true, color: col, align: 'center' });
-        D.label(g, ac ? 'rms, 50/60 Hz' : 'DC', rx, B.y + 174, { size: 10.5, color: T.muted, align: 'center' });
+        D.label(g, ac ? 'RMS, 60 Hz' : 'DC', rx, B.y + 174, { size: 10.5, color: T.muted, align: 'center' });
       }
 
       /* ------------------------------------------------------------ effect scale */
       function drawScale(T, B, m) {
         const tl = tShock >= 1 ? '1 s or more' : tShock + ' s';
-        K.panel(g, B.x, B.y, B.w, B.h, 'WHAT THE CURRENT DOES  (' + (ac ? '50/60 Hz AC' : 'DC') + ', shock lasting ' + tl + ')');
+        K.panel(g, B.x, B.y, B.w, B.h, 'WHAT THE CURRENT DOES  (' + (ac ? '60 Hz AC' : 'DC') + ', shock lasting ' + tl + ')');
         const x0 = B.x + 26, x1 = B.x + B.w - 26, y0 = B.y + 40, hb = 32;
         const lo = -4, hi = 1;
         const X = (I) => x0 + ((K.clamp(Math.log10(Math.max(1e-9, I)), lo, hi) - lo) / (hi - lo)) * (x1 - x0);
@@ -242,9 +244,10 @@
           D.label(g, s, x, y0 + hb + 14, { size: 10.5, color: T.muted, align: v === 1e-4 ? 'left' : v === 10 ? 'right' : 'center', mono: true });
         });
         if (ac) {
-          const xr = X(0.03);
+          // a GFCI trips at about 5 mA (between 4 and 6 mA)
+          const xr = X(0.005);
           K.dashed(g, xr, y0 - 4, xr, y0 + hb + 4, T.accent, [3, 3], 1.4);
-          D.label(g, '30 mA', xr + 4, y0 - 6, { size: 10, color: T.accent });
+          D.label(g, 'GFCI trips: 5 mA', xr - 4, y0 - 6, { size: 10, color: T.accent, align: 'right' });
         }
         // marker
         const xm = X(m.I);
@@ -272,8 +275,11 @@
 
       function narrate(m) {
         let md = '$Z$ = ' + U.fmt(m.Rc1, 'Ω') + ' + ' + U.fmt(m.Rin, 'Ω') + ' + ' + U.fmt(m.Rc2, 'Ω') + ' = ' + U.fmt(m.Z, 'Ω') + ', so $I = V/Z$ = ' + m.V + ' V / ' + U.fmt(m.Z, 'Ω') + ' = **' + U.fmt(m.I, 'A') + '**: ' + m.eff.name.toLowerCase() + '. ';
-        if (path === 'hh' && ac) md += 'Hand to hand between live and neutral, the current goes out on one conductor and comes back on the other, so an RCD sees no imbalance and **cannot** help. ';
-        else if (ac && m.I >= 0.03) md += 'This current returns through earth, so a 30 mA RCD would see it and trip in a few tens of milliseconds: it limits how long the shock lasts, not how big it is. ';
+        if (ac && m.V === 120) md += '**120 V is the voltage of an ordinary US outlet, and it can kill.** ';
+        else if (ac && m.V === 240) md += '240 V is the voltage between the two hot wires of a US home (dryers, ranges) and the outlet voltage in most other countries. ';
+        if (path === 'hh' && ac) md += 'Hand to hand between hot and neutral, the current goes out on one conductor and comes back on the other, so a GFCI sees no imbalance and **cannot** help. ';
+        else if (ac && m.I >= 0.005) md += 'This current returns through ground, so a GFCI, which trips at about 5 mA, would see it and open the circuit in a fraction of a second: it limits how long the shock lasts, not how big it is. ';
+        if (m.V >= 50 && m.eff.k < 3) md += 'A small current here does not make this voltage safe: sweat, a cut in the skin or a firmer grip can raise the current many times. ';
         if (path === 'hf-shoes') md += 'Shoes on a dry floor add a lot of resistance, but wet soles or a metal floor remove it: never rely on them. ';
         if (skin !== 'dry') md += 'Water fills the pores of the skin and its resistance collapses. ';
         if (md !== lastNote) {
@@ -305,7 +311,7 @@
       const api = {};
       const loop = ctx.loop((dt) => frame(dt), { autoplay: true });
       const slV = ctx.slider({ label: 'Touch voltage $V$', min: 0, max: VLIST.length - 1, step: 1, value: vi, fmt: (i) => VLIST[Math.round(i)] + ' V', onInput: (v) => { vi = Math.round(v); loop.redraw(); } });
-      const segAC = ctx.segmented({ label: 'Supply', options: [['ac', 'AC 50/60 Hz'], ['dc', 'DC']], value: ac ? 'ac' : 'dc', onChange: (v) => { ac = v === 'ac'; loop.redraw(); } });
+      const segAC = ctx.segmented({ label: 'Supply', options: [['ac', 'AC 60 Hz'], ['dc', 'DC']], value: ac ? 'ac' : 'dc', onChange: (v) => { ac = v === 'ac'; loop.redraw(); } });
       const segSkin = ctx.segmented({ label: 'Skin', options: [['dry', 'Dry'], ['wet', 'Wet'], ['soaked', 'Soaked']], value: skin, onChange: (v) => { skin = v; loop.redraw(); } });
       const segC = ctx.segmented({ label: 'Contact', options: [['grip', 'Hand grip'], ['finger', 'Fingertip']], value: contact, onChange: (v) => { contact = v; loop.redraw(); } });
       const selP = ctx.select({ label: 'Path', options: Object.keys(K.body.PATHS).map((k) => [k, K.body.PATHS[k].name]), value: path, onChange: (v) => { path = v; loop.redraw(); } });
@@ -338,53 +344,62 @@
   /* ====================================================================== rcd-trip */
   const SITUATIONS = {
     normal: 'Normal: the heater runs',
-    leak: 'Insulation leaks to the earthed case',
-    person: 'Case live, earth wire broken: a person touches it',
-    ln: 'A person touches live and neutral',
+    leak: 'Insulation leaks to the grounded case',
+    person: 'Case hot, ground wire broken: a person touches it',
+    ln: 'A person touches hot and neutral',
     test: 'Press the TEST button',
   };
   EL.sim('rcd-trip', {
-    title: 'Inside an RCD: currents that should cancel',
+    title: 'Inside a GFCI: currents that should cancel',
     kind: 'animation',
     category: 'analog',
     subcategory: 'practical',
-    description: 'Live and neutral both pass through one magnetic core. While every amp that goes out comes back, their fields cancel. When some current returns through earth instead, the core is magnetised, the sense coil wakes the trip and the contacts open within milliseconds.',
+    description: 'In a GFCI (ground-fault circuit interrupter), hot and neutral both pass through one magnetic core. While every amp that goes out comes back, their fields cancel. When some current returns through ground instead, the core is magnetized, the sense coil wakes the trip and the contacts open in a few hundredths of a second.',
     howto:
-      '* The animation runs **25 times slower** than real life, so one mains cycle (20 ms at 50 Hz) takes half a second.\n' +
-      '* Pick a **situation**. Watch the residual current $i_L - i_N$ on the strip chart and the time the RCD takes to trip.\n' +
-      '* **Rated residual current** sets the sensitivity: 30 mA is usual for protecting people in the UK and Europe; North American GFCIs trip at about 5 mA.\n' +
+      '* The circuit is a 120 V, 60 Hz outlet feeding a heater: a black **hot** wire, a white **neutral** and a green or bare **ground** wire to the metal case.\n' +
+      '* The animation runs **25 times slower** than real life, so one power-line cycle (16.7 ms at 60 Hz) takes about 0.4 s.\n' +
+      '* Pick a **situation**. Watch the residual current $i_{hot} - i_N$ on the strip chart and the time the GFCI takes to trip.\n' +
+      '* **Trip level** sets the sensitivity: a US GFCI trips at about 5 mA (it must trip by 6 mA and must not trip below 4 mA). The 30 mA choice is the RCD used in Europe, shown for comparison.\n' +
       '* After a trip, **Reset** closes the contacts again. If the fault is still there, it trips again.\n' +
-      '* Try the person touching **live and neutral**: the current goes out and comes back through the core, so the RCD cannot tell the person from a load.',
-    defaults: { situation: 'normal', load: 4, leak: 40, rating: 30 },
+      '* Try the person touching **hot and neutral**: the current goes out and comes back through the core, so the GFCI cannot tell the person from a load.',
+    defaults: { situation: 'normal', load: 12.5, leak: 8, rating: 5 },
     create(root, params, ctx) {
       const c = ctx.canvas({ aspect: 900 / 452, maxHeight: 490 });
       const g = c.g;
       const SLOW = 25;
       let situation = SITUATIONS[params.situation] ? params.situation : 'normal';
-      let load = K.clamp(Number(params.load) || 4, 0, 10);
-      let leak = K.clamp(Number(params.leak == null ? 40 : params.leak), 0, 100);
-      let rating = Number(params.rating) === 5 ? 5 : 30;
+      let load = K.clamp(params.load == null ? 12.5 : Number(params.load) || 0, 0, 15);
+      let leak = K.clamp(Number(params.leak == null ? 8 : params.leak) || 0, 0, 100);
+      let rating = Number(params.rating) === 30 ? 30 : 5; // 5 = US GFCI, 30 = European RCD
+      const LINE = 120; // V RMS, hot to neutral
+      const FREQ = 60; // Hz
+      const devName = () => (rating === 5 ? 'GFCI' : 'RCD');
       let tr = 0; // real seconds since the situation began
       let tripped = false, tripAt = null;
       let hist = [];
       let lastNote = '';
-      const zPerson = K.body.impedance(230, { skin: 'dry', contact: 'grip', path: 'hf-bare' }).Z;
-      const zHands = K.body.impedance(230, { skin: 'dry', contact: 'grip', path: 'hh' }).Z;
+      const zPerson = K.body.impedance(LINE, { skin: 'dry', contact: 'grip', path: 'hf-bare' }).Z;
+      const zHands = K.body.impedance(LINE, { skin: 'dry', contact: 'grip', path: 'hh' }).Z;
 
       /** rms currents (A) with the contacts closed. */
       function currents() {
         const Il = load;
         let fault = 0, IL = Il, IN = Il, body = 0;
         if (situation === 'leak') { fault = leak / 1000; IL = Il + fault; }
-        if (situation === 'person') { fault = 230 / zPerson; body = fault; IL = Il + fault; }
-        if (situation === 'ln') { body = 230 / zHands; IL = Il + body; IN = Il + body; }
+        if (situation === 'person') { fault = LINE / zPerson; body = fault; IL = Il + fault; }
+        if (situation === 'ln') { body = LINE / zHands; IL = Il + body; IN = Il + body; }
         if (situation === 'test') { fault = 1.5 * rating / 1000; IL = Il + fault; }
         return { Il, fault, IL, IN, body, res: IL - IN };
       }
+      /** The residual current (A) at which this device opens. A GFCI must trip by 6 mA and must not trip below
+       *  4 mA, so it is modeled at 5 mA. A 30 mA RCD must trip at 30 mA and must not trip at 15 mA: a typical one
+       *  goes at about three quarters of its rating. */
+      const tripLevel = () => (rating === 5 ? 0.005 : 0.75 * rating / 1000);
+      /** A typical opening time: a few hundredths of a second, a little shorter for a heavy fault. */
       function tripTime(res) {
         const IdN = rating / 1000;
-        if (res < 0.75 * IdN) return null;
-        return Math.min(0.3, 0.01 + 0.025 * (IdN / res));
+        if (res < tripLevel() - 1e-9) return null;
+        return Math.min(0.3, (rating === 5 ? 0.02 : 0.01) + 0.025 * (IdN / res));
       }
       function reset(keepTrip) {
         tr = 0;
@@ -403,7 +418,7 @@
           // sample the residual current for the strip chart (every 0.25 ms of real time)
           for (let s = Math.ceil(t0 / 0.00025) * 0.00025; s <= tr; s += 0.00025) {
             const open = tripped || (tt != null && s >= tt);
-            hist.push([s, open ? 0 : Math.SQRT2 * cur.res * Math.sin(TAU * 50 * s)]);
+            hist.push([s, open ? 0 : Math.SQRT2 * cur.res * Math.sin(TAU * FREQ * s)]);
           }
           if (!tripped && tt != null && tr >= tt) { tripped = true; tripAt = tt; }
           if (tr > 0.1) {
@@ -434,21 +449,34 @@
       function drawScene(T, m, closed, cur) {
         const yL = 96, yN = 166, yPE = 292;
         const xs = 84;
-        const live = Math.sin(TAU * 50 * tr);
+        const live = Math.sin(TAU * FREQ * tr);
         const amp = (I) => (I > 1e-6 ? 5 + 3 * Math.log10(1 + I / 0.001) : 0);
         // supply
-        D.acSource(g, xs, yL, xs, yN, { r: 17, v: 0, i: 0, vac: 230, iac: m.IL, label: '230 V', labelSide: 1 });
-        D.label(g, 'supply', xs - 24, yN + 30, { size: 10.5, color: T.muted, align: 'center' });
-        D.label(g, 'live (L)', 126, yL - 12, { size: 10.5, bold: true, color: T.muted, align: 'center' });
-        D.label(g, 'neutral (N)', 122, yN - 12, { size: 10.5, bold: true, color: T.muted, align: 'center' });
-        D.wire(g, [[xs, yL], [168, yL]], { vac: 230 });
+        D.acSource(g, xs, yL, xs, yN, { r: 17, v: 0, i: 0, vac: LINE, iac: m.IL, label: LINE + ' V', labelSide: 1 });
+        D.label(g, 'panel', xs - 24, yN + 30, { size: 10.5, color: T.muted, align: 'center' });
+        // US insulation colors: hot black, neutral white, ground green (or bare)
+        const swatch = (x, y, fill) => {
+          g.save();
+          D.roundRect(g, x, y - 4.5, 9, 9, 2);
+          g.fillStyle = fill;
+          g.fill();
+          g.lineWidth = 1;
+          g.strokeStyle = T.muted;
+          g.stroke();
+          g.restore();
+        };
+        swatch(106, yL - 12, '#1c1c1e');
+        D.label(g, 'hot', 120, yL - 12, { size: 10.5, bold: true, color: T.muted });
+        swatch(93, yN - 12, '#ffffff');
+        D.label(g, 'neutral', 106, yN - 12, { size: 10.5, bold: true, color: T.muted });
+        D.wire(g, [[xs, yL], [168, yL]], { vac: LINE });
         D.wire(g, [[xs, yN], [168, yN]]);
         D.wire(g, [[xs, yN], [xs, yPE]]);
         D.ground(g, xs, yPE);
-        D.label(g, 'N–PE bond at the supply', xs + 8, yPE - 34, { size: 10, color: T.muted });
-        // RCD box
+        D.label(g, 'neutral bonded to ground at the panel', xs + 8, yPE - 34, { size: 10, color: T.muted });
+        // the GFCI (or RCD) box
         K.dashBox(g, 150, 32, 296, 214, K.alpha(T.accent, 0.8), 12);
-        D.label(g, 'RCD (' + rating + ' mA)', 160, 46, { size: 12, bold: true, color: T.accent });
+        D.label(g, devName() + ' (' + rating + ' mA)', 160, 46, { size: 12, bold: true, color: T.accent });
         D.switch(g, 168, yL, 214, yL, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IL : 0 });
         D.switch(g, 168, yN, 214, yN, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IN : 0 });
         K.dashed(g, 191, yL + (closed ? 2 : -8), 191, yN + 12, T.muted, [3, 3], 1.4);
@@ -462,7 +490,7 @@
         g.ellipse(cx, cy, 20, 58, 0, 0, TAU);
         g.stroke();
         g.restore();
-        D.wire(g, [[214, yL], [430, yL], [560, yL]], { vac: closed ? 230 : 0 });
+        D.wire(g, [[214, yL], [430, yL], [560, yL]], { vac: closed ? LINE : 0 });
         D.wire(g, [[214, yN], [430, yN], [560, yN]]);
         // front of the core over the wires
         g.save();
@@ -488,7 +516,7 @@
         g.lineTo(352, cy + 92);
         g.stroke();
         g.restore();
-        const trigger = closed && net >= 0.75 * rating / 1000;
+        const trigger = closed && net >= tripLevel() - 1e-9;
         g.save();
         D.roundRect(g, 352, cy + 80, 82, 26, 6);
         g.fillStyle = trigger ? K.alpha(T.bad, 0.3) : K.alpha(T.panel, 0.9);
@@ -509,11 +537,11 @@
         g.stroke();
         g.restore();
         D.label(g, 'appliance (metal case)', 665, 64, { size: 11, bold: true, color: T.muted, align: 'center' });
-        const RL = cur.Il > 0 ? 230 / cur.Il : Infinity;
-        D.wire(g, [[560, yL], [640, yL], [640, yL + 8]], { vac: closed ? 230 : 0 });
+        const RL = cur.Il > 0 ? LINE / cur.Il : Infinity;
+        D.wire(g, [[560, yL], [640, yL], [640, yL + 8]], { vac: closed ? LINE : 0 });
         D.wire(g, [[640, yN - 8], [640, yN], [560, yN]]);
-        D.resistor(g, 640, yL + 8, 640, yN - 8, { ohms: RL, v: 0, i: 0, vac: closed && RL < Infinity ? 230 : 0, iac: m.load, len: 44, label: 'heater', value: U.fmt(cur.Il, 'A') });
-        // protective earth from the case
+        D.resistor(g, 640, yL + 8, 640, yN - 8, { ohms: RL, v: 0, i: 0, vac: closed && RL < Infinity ? LINE : 0, iac: m.load, len: 44, label: 'heater', value: U.fmt(cur.Il, 'A') });
+        // the equipment ground wire from the case
         const peBroken = situation === 'person';
         D.wire(g, [[600, 246], [600, yPE]], { color: T.good });
         if (!peBroken) D.wire(g, [[600, yPE], [xs, yPE]], { color: T.good });
@@ -522,12 +550,14 @@
           D.wire(g, [[470, yPE], [xs, yPE]], { color: T.good });
           D.label(g, '✕ broken', 485, yPE - 12, { size: 11, bold: true, color: T.bad, align: 'center' });
         }
-        D.label(g, 'protective earth (PE)', 300, yPE + 14, { size: 10.5, color: T.good, align: 'center' });
-        // leak or fault from live to the case
+        swatch(196, yPE + 14, '#22a356');
+        D.label(g, 'equipment ground (green or bare)', 210, yPE + 14, { size: 10.5, color: T.good });
+        // leak or fault from hot to the case
         if (situation === 'leak' || situation === 'person') {
-          const Rf = situation === 'leak' ? (leak > 0 ? 230 / (leak / 1000) : Infinity) : 1;
-          D.wire(g, [[600, yL], [600, yL + 10]], {});
-          if (situation === 'leak') D.resistor(g, 600, yL + 10, 600, 236, { ohms: Rf, v: 0, i: 0, vac: closed && leak > 0 ? 230 : 0, iac: m.fault, len: 40, box: true, color: T.bad, label: 'leak', value: leak + ' mA', labelSide: 1 });
+          const Rf = situation === 'leak' ? (leak > 0 ? LINE / (leak / 1000) : Infinity) : 1;
+          // the leak sits below the neutral wire, so the neutral does not seem to pass through it
+          D.wire(g, [[600, yL], [600, situation === 'leak' ? yN + 12 : yL + 10]], {});
+          if (situation === 'leak') D.resistor(g, 600, yN + 12, 600, 236, { ohms: Rf, v: 0, i: 0, vac: closed && leak > 0 ? LINE : 0, iac: m.fault, len: 34, box: true, color: T.bad, label: 'leak', value: leak + ' mA', labelSide: -1 });
           else D.wire(g, [[600, yL + 10], [600, 236]], { color: T.bad, dash: [5, 3] });
           D.wire(g, [[600, 236], [600, 246]], { color: T.good });
           if (closed && m.fault > 0) dots(g, [[600, yL], [600, yPE], [xs, yPE], [xs, yN]], amp(m.fault) * live * 3, T.bad, 18, 3);
@@ -565,27 +595,27 @@
           const glow = m.body > 0 ? T.bad : T.muted;
           if (situation === 'person') {
             D.wire(g, [[770, 150], [784, 150]], { color: T.metal || T.muted });
-            D.meterPart(g, 'resistor', 784, 150, px, yPE, { ohms: zPerson, v: 0, i: 0, vac: m.body > 0 ? 230 : 0, iac: m.body });
+            D.meterPart(g, 'resistor', 784, 150, px, yPE, { ohms: zPerson, v: 0, i: 0, vac: m.body > 0 ? LINE : 0, iac: m.body });
             D.wire(g, [[px, yPE], [px, yPE + 4]], {});
             D.ground(g, px, yPE + 4);
             if (m.body > 0) dots(g, [[784, 150], [px, hy + 40], [px, yPE - 6]], amp(m.body) * live * 3, glow, 14, 3);
           } else {
-            D.wire(g, [[640, yL], [784, yL]], { vac: closed ? 230 : 0 });
+            D.wire(g, [[640, yL], [784, yL]], { vac: closed ? LINE : 0 });
             D.wire(g, [[640, yN], [784, yN]]);
-            D.meterPart(g, 'resistor', 784, yL, 784, yN, { ohms: zHands, v: 0, i: 0, vac: m.body > 0 ? 230 : 0, iac: m.body });
+            D.meterPart(g, 'resistor', 784, yL, 784, yN, { ohms: zHands, v: 0, i: 0, vac: m.body > 0 ? LINE : 0, iac: m.body });
             if (m.body > 0) dots(g, [[784, yL], [px - 6, hy + 30], [784, yN]], amp(m.body) * live * 3, glow, 14, 3);
             D.label(g, 'shoes on a dry floor', px, yPE + 14, { size: 10, color: T.muted, align: 'center' });
           }
           D.label(g, m.body > 0 ? U.fmt(m.body, 'A') + ' through the body' : 'no current now', px - 4, 44, { size: 11, bold: true, color: glow, align: 'center' });
         }
-        // the test path: a resistor from live after the core to neutral before it
+        // the test path: a resistor from hot after the core to neutral before it
         if (situation === 'test') {
           D.wire(g, [[410, yL], [410, 52], [250, 52], [250, yN - 18]], { overlay: true, color: T.warn, dash: [5, 3], width: 2 });
           D.wire(g, [[250, yN - 18], [250, yN]], { overlay: true, color: T.warn, dash: [5, 3], width: 2 });
           D.label(g, 'TEST resistor', 330, 42, { size: 10.5, bold: true, color: T.warn, align: 'center' });
           if (closed) dots(g, [[410, yL], [410, 52], [250, 52], [250, yN]], amp(m.fault) * live * 3, T.warn, 16, 2.6);
         }
-        // load current dots on live and neutral
+        // load current dots on hot and neutral
         if (closed && m.IL > 0) {
           dots(g, [[xs, yL], [640, yL]], amp(m.IL) * live * 3, T.trace1 || T.accent, 22, 3);
           dots(g, [[640, yN], [xs, yN]], amp(m.IN) * live * 3, T.trace2 || T.digital, 22, 3);
@@ -596,7 +626,7 @@
       }
 
       function drawChart(T, B, cur) {
-        K.panel(g, B.x, B.y, B.w, B.h, 'RESIDUAL CURRENT  i_L − i_N  (what the core senses)');
+        K.panel(g, B.x, B.y, B.w, B.h, 'RESIDUAL CURRENT  i(hot) − i(neutral)  (what the core senses)');
         const x0 = B.x + 64, x1 = B.x + B.w - 16, ym = B.y + B.h / 2 + 8, hh = (B.h - 42) / 2;
         const IdN = rating / 1000;
         const full = Math.max(1.6 * Math.SQRT2 * IdN, 1.2 * Math.SQRT2 * Math.abs(cur.res));
@@ -618,7 +648,7 @@
         g.stroke();
         g.restore();
         [1, -1].forEach((sg) => K.dashed(g, x0, Y(sg * Math.SQRT2 * IdN), x1, Y(sg * Math.SQRT2 * IdN), T.bad, [5, 4], 1.2));
-        D.label(g, 'rated ' + rating + ' mA (peak ' + (Math.SQRT2 * rating).toFixed(0) + ' mA)', x1 - 4, Y(Math.SQRT2 * IdN) - 8, { size: 10, color: T.bad, align: 'right' });
+        D.label(g, (rating === 5 ? 'trip level ' : 'rated ') + rating + ' mA RMS (peak ' + (Math.SQRT2 * rating).toFixed(0) + ' mA)', x1 - 4, Y(Math.SQRT2 * IdN) - 8, { size: 10, color: T.bad, align: 'right' });
         D.label(g, '+' + U.fmt(full, 'A'), x0 - 6, ym - hh + 2, { size: 10, color: T.muted, align: 'right', mono: true });
         D.label(g, '0', x0 - 6, ym, { size: 10, color: T.muted, align: 'right', mono: true });
         D.label(g, '−' + U.fmt(full, 'A'), x0 - 6, ym + hh - 2, { size: 10, color: T.muted, align: 'right', mono: true });
@@ -646,12 +676,15 @@
       function narrate(cur, tt) {
         let md = '';
         const ma = (I) => U.fmt(I, 'A');
-        if (situation === 'normal') md = 'Every amp that goes out on live comes back on neutral: ' + ma(cur.IL) + ' each way. Their magnetic fields in the core cancel, the sense coil sees nothing, and the RCD stays closed whatever the load.';
-        else if (situation === 'ln') md = '**The RCD cannot help here.** ' + ma(cur.body) + ' flows through the person from live to neutral, and it goes out and back through the core like any load, so the residual current is zero. Only isolation, insulation and keeping hands off live parts protect against this.';
-        else if (tt == null) md = 'The residual current is ' + ma(cur.res) + ', below the level that trips a ' + rating + ' mA RCD (it must trip at its rating and must not trip below half of it). It stays closed.';
-        else if (situation === 'person') md = ma(cur.body) + ' flows through the person to earth: enough to cause fibrillation if it lasted a second. The core sees a residual of ' + ma(cur.res) + ' and the RCD opens after about **' + (tt * 1000).toFixed(0) + ' ms**. That short time is what saves the person: an RCD limits how long a shock lasts, not how big it is.';
-        else if (situation === 'test') md = 'The TEST button sends about ' + ma(cur.fault) + ' from live, after the core, back to neutral before it, so it passes through the core only once. The RCD should trip at once: press it every few months.';
-        else md = 'The leak sends ' + ma(cur.fault) + ' home through the protective earth instead of the neutral, so the currents in the core differ by that much. The RCD opens after about **' + (tt * 1000).toFixed(0) + ' ms**.';
+        const dev = devName();
+        const a = rating === 5 ? 'a ' : 'an ';
+        const limits = rating === 5 ? 'a GFCI must trip by 6 mA and must not trip below 4 mA' : 'a 30 mA RCD must trip at 30 mA and must not trip below 15 mA';
+        if (situation === 'normal') md = 'Every amp that goes out on the hot wire comes back on the neutral: ' + ma(cur.IL) + ' each way. Their magnetic fields in the core cancel, the sense coil sees nothing, and the ' + dev + ' stays closed whatever the load. (Too much load current is the circuit breaker’s job, not the ' + dev + '’s.)';
+        else if (situation === 'ln') md = '**The ' + dev + ' cannot help here.** ' + ma(cur.body) + ' flows through the person from hot to neutral, and it goes out and back through the core like any load, so the residual current is zero. At 120 V that current can kill. Only insulation, isolation and keeping hands off energized parts protect against this.';
+        else if (tt == null) md = 'The residual current is ' + ma(cur.res) + ', below the level that trips this ' + dev + ' (' + limits + '). It stays closed.';
+        else if (situation === 'person') md = ma(cur.body) + ' flows through the person to ground: enough to cause fibrillation if it lasted a second. The core sees a residual of ' + ma(cur.res) + ' and the ' + dev + ' opens after about **' + (tt * 1000).toFixed(0) + ' ms** (a typical figure). That short time is what saves the person: ' + a + dev + ' limits how long a shock lasts, not how big it is.';
+        else if (situation === 'test') md = 'The TEST button sends about ' + ma(cur.fault) + ' from hot, after the core, back to neutral before it, so it passes through the core only once. The ' + dev + ' should trip at once: press it every month.';
+        else md = 'The leak sends ' + ma(cur.fault) + ' home through the ground wire instead of the neutral, so the currents in the core differ by that much. The ' + dev + ' opens after about **' + (tt * 1000).toFixed(0) + ' ms** (a typical figure).';
         if (md !== lastNote) {
           lastNote = md;
           ctx.note(md);
@@ -661,11 +694,11 @@
       const loop = ctx.loop((dt) => frame(dt), { autoplay: true });
       ctx.playbar(loop, { reset: () => reset() });
       const selS = ctx.select({ label: 'Situation', options: Object.keys(SITUATIONS).map((k) => [k, SITUATIONS[k]]), value: situation, onChange: (v) => { situation = v; reset(); loop.redraw(); } });
-      const slLoad = ctx.slider({ label: 'Heater current', min: 0, max: 10, step: 0.5, value: load, fmt: (v) => v + ' A', onInput: (v) => { load = v; loop.redraw(); } });
+      const slLoad = ctx.slider({ label: 'Heater current', min: 0, max: 15, step: 0.5, value: load, fmt: (v) => v + ' A', onInput: (v) => { load = v; loop.redraw(); } });
       const slLeak = ctx.slider({ label: 'Leak current', min: 0, max: 100, step: 1, value: leak, fmt: (v) => v + ' mA', onInput: (v) => { leak = v; reset(tripped); loop.redraw(); } });
-      const segR = ctx.segmented({ label: 'Rated residual current', options: [['30', '30 mA (RCD)'], ['5', '5 mA (GFCI)']], value: String(rating), onChange: (v) => { rating = Number(v); reset(); loop.redraw(); } });
+      const segR = ctx.segmented({ label: 'Trip level', options: [['5', '5 mA (GFCI)'], ['30', '30 mA (RCD, Europe)']], value: String(rating), onChange: (v) => { rating = Number(v); reset(); loop.redraw(); } });
       ctx.button('Reset', () => { reset(); loop.redraw(); }, 'small', 'reset');
-      const roL = ctx.readout('Live current', { color: 'var(--c-trace1)' });
+      const roL = ctx.readout('Hot current', { color: 'var(--c-trace1)' });
       const roN = ctx.readout('Neutral current', { color: 'var(--c-trace2)' });
       const roR = ctx.readout('Residual current');
       const roS = ctx.readout('Contacts', { big: true });
@@ -679,9 +712,9 @@
         state,
         set(p) {
           if (p.situation && SITUATIONS[p.situation]) { situation = p.situation; selS.input.value = situation; reset(); }
-          if (p.load != null) { load = K.clamp(Number(p.load), 0, 10); slLoad.set(load); }
+          if (p.load != null) { load = K.clamp(Number(p.load) || 0, 0, 15); slLoad.set(load); }
           if (p.leak != null) { leak = K.clamp(Number(p.leak), 0, 100); slLeak.set(leak); reset(); }
-          if (p.rating != null) { rating = Number(p.rating) === 5 ? 5 : 30; segR.set(String(rating)); reset(); }
+          if (p.rating != null) { rating = Number(p.rating) === 30 ? 30 : 5; segR.set(String(rating)); reset(); }
           if (p.reset) reset();
           loop.redraw();
         },

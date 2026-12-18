@@ -20,7 +20,7 @@
     description: 'Turn an incremental encoder and watch the A and B signals: which leads gives the direction, every edge is a count. Then try an absolute encoder and see why its tracks are Gray-coded.',
     howto:
       '* **Incremental:** set a speed (negative turns the other way) or step one count at a time. Light through a slot makes a sensor output **1**. Sensor B sits a quarter of a slot after A, so the two square waves are 90° apart.\n' +
-      '* Clockwise, **A rises before B**; anticlockwise, B rises first. The decoder counts **every edge of both** — four counts per slot.\n' +
+      '* Clockwise, **A rises before B**; counterclockwise, B rises first. The decoder counts **every edge of both** — four counts per slot.\n' +
       '* **Absolute:** each ring is one bit (inner ring = MSB). Turn on **misaligned sensors** and park the disk on a boundary: compare **Binary** with **Gray**.',
     defaults: { mode: 'incremental', rpm: 6, lines: 12, angle: 0, code: 'binary', misalign: false },
     create(root, params, ctx) {
@@ -186,7 +186,7 @@
           g.closePath();
           g.fill();
           g.restore();
-          D.label(g, rpm > 0 ? 'clockwise' : 'anticlockwise', cx + R * 0.7 + 8, cy + R + 22, { align: 'center', size: 10.5, bold: true, color: T.accent });
+          D.label(g, rpm > 0 ? 'clockwise' : 'counterclockwise', cx + R * 0.7 + 8, cy + R + 22, { align: 'center', size: 10.5, bold: true, color: T.accent });
         }
         // waveforms
         const w = L.side;
@@ -222,7 +222,7 @@
         const seq = ['00', '10', '11', '01'];
         const cur = String(A()) + String(B());
         const sy = r.y + r.h + 34;
-        D.label(g, 'AB sequence ' + (rpm >= 0 ? '(clockwise →)' : '(anticlockwise ←)'), w.x + 14, sy, { size: 10.5, bold: true, color: T.muted });
+        D.label(g, 'AB sequence ' + (rpm >= 0 ? '(clockwise →)' : '(counterclockwise ←)'), w.x + 14, sy, { size: 10.5, bold: true, color: T.muted });
         const bw = Math.min(54, (w.w - 40) / 4 - 8);
         seq.forEach((s, i) => {
           const x = w.x + 14 + i * (bw + 10);
@@ -273,7 +273,7 @@
         // code sequence around the current sector
         y += 4 * 20 + 16;
         if (y + 70 < w.y + w.h) {
-          D.label(g, (code === 'gray' ? 'Gray' : 'binary') + ' codes near here (changed bits in colour)', x0, y, { size: 10.5, color: T.muted });
+          D.label(g, (code === 'gray' ? 'Gray' : 'binary') + ' codes near here (changed bits in color)', x0, y, { size: 10.5, color: T.muted });
           const ts = trueSector();
           const nShow = w.w > 380 ? 5 : 3;
           for (let i = 0; i < nShow; i++) {
@@ -303,12 +303,12 @@
       function narrate() {
         let s;
         if (mode === 'incremental') {
-          s = 'A = ' + A() + ', B = ' + B() + '. ' + (Math.abs(rpm) < 0.01 ? 'The shaft is still. ' : (rpm > 0 ? 'Turning **clockwise**: every edge of A comes a quarter-slot **before** the matching edge of B. ' : 'Turning **anticlockwise**: now **B leads A**. ')) +
+          s = 'A = ' + A() + ', B = ' + B() + '. ' + (Math.abs(rpm) < 0.01 ? 'The shaft is still. ' : (rpm > 0 ? 'Turning **clockwise**: every edge of A comes a quarter-slot **before** the matching edge of B. ' : 'Turning **counterclockwise**: now **B leads A**. ')) +
             'The ×4 decoder counts every edge of both: ' + lines + ' slots → **' + 4 * lines + ' counts per turn**, ' + K.num(res(), 3) + '° each. Count ' + String(count()).replace('-', '−') + ' = ' + K.num(count() * res(), 4) + '°. Lose power and the count is gone — the shaft has to find home again.';
         } else {
           const e = absErr();
           s = 'The disk is in sector ' + trueSector() + '. The sensors read ' + K.bin(rawCode(), 4) + (code === 'gray' ? ', Gray code, which converts to ' + K.bin(decoded(), 4) + ' = ' + decoded() : ' = ' + decoded()) + '. ';
-          s += e ? '**Wrong by ' + Math.abs(e) + ' sector' + (Math.abs(e) > 1 ? 's' : '') + '**: on this boundary several bits change at once, and slightly misaligned sensors do not switch together.' : misalign ? (code === 'gray' ? 'With Gray code only **one bit** changes between neighbours, so a misaligned sensor can only make the reading one step late — never wild.' : 'Correct here — park the disk right on a boundary such as 7 → 8 to see the problem.') : 'The position is known at power-up, with no counting.';
+          s += e ? '**Wrong by ' + Math.abs(e) + ' sector' + (Math.abs(e) > 1 ? 's' : '') + '**: on this boundary several bits change at once, and slightly misaligned sensors do not switch together.' : misalign ? (code === 'gray' ? 'With Gray code only **one bit** changes between neighbors, so a misaligned sensor can only make the reading one step late — never wild.' : 'Correct here — park the disk right on a boundary such as 7 → 8 to see the problem.') : 'The position is known at power-up, with no counting.';
         }
         if (s !== lastNote) {
           lastNote = s;

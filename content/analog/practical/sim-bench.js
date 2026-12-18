@@ -36,12 +36,12 @@
     for (const m of [1, 2, 5, 10]) if (m * Math.pow(10, e) >= x * 0.9999) return m * Math.pow(10, e);
     return 10 * Math.pow(10, e);
   }
-  /** Digits in groups of three with thin spaces: 1 234 567.8 */
+  /** Whole-number digits in groups of three with commas (US style): 1,234,567.8 */
   function group(s) {
     const [a, b] = String(s).split('.');
     const neg = a[0] === '-';
     const digits = neg ? a.slice(1) : a;
-    const out = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const out = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return (neg ? '−' : '') + out + (b != null ? '.' + b : '');
   }
 
@@ -58,7 +58,8 @@
       '* Turn the **load** resistance down. The operating point is where the load line $V = IR_L$ meets the supply’s boundary.\n' +
       '* Above the **crossover resistance** $R_c = V_{set}/I_{lim}$ the supply is in **CV** mode; below it, in **CC** mode and the voltage falls.\n' +
       '* **Short the output** to see why you set the current limit first: the supply simply delivers $I_{lim}$ at almost 0 V.\n' +
-      '* **Log point** marks the present operating point on the graph.',
+      '* **Log point** marks the present operating point on the graph.\n' +
+      '* The + and − outputs **float**: the green ground terminal is not linked to them here. The ground symbol on the − lead only marks the circuit’s 0 V reference.',
     defaults: { Vset: 12, Ilim: 0.5, RL: 47, on: true, connected: true, short: false },
     create(root, params, ctx) {
       const c = ctx.canvas({ aspect: 900 / 420, maxHeight: 470 });
@@ -142,7 +143,7 @@
         term(200, 330, '#22a356', '⏚');
         term(250, 330, '#d23b3b', '+');
         term(300, 330, T.dark ? '#9aa3b5' : '#2a2e36', '−');
-        D.label(g, 'earth', 200, 368, { size: 10, color: T.muted, align: 'center' });
+        D.label(g, 'ground', 200, 368, { size: 10, color: T.muted, align: 'center' });
       }
 
       function drawLoad(T, m) {
@@ -404,7 +405,7 @@
         const xo = 290, ys = 248, yb = 352, xL = 410;
         const rmsK = WAVES[wave].rms;
         const I = (m.emfPP / 2) / (m.RL + 50);
-        // coax: thick centre conductor and shield
+        // coax: thick center conductor and shield
         g.save();
         g.strokeStyle = K.alpha(T.muted, 0.35);
         g.lineWidth = 16;
@@ -660,7 +661,7 @@
             }
           }
         } else {
-          // a comb of clock ticks between the synchronised gate edges
+          // a comb of clock ticks between the synchronized gate edges
           const n = Math.min(160, Math.max(10, Math.round((xb - xa) / 5)));
           for (let i = 0; i <= n; i++) {
             const x = xa + ((xb - xa) * i) / n;
