@@ -92,7 +92,7 @@
     objectives: [
       'Design a Zener shunt regulator: choose the series resistor and check the Zener power for the worst case',
       'Calculate line and load regulation and explain why a Zener regulator stops working at high load current',
-      'Explain why an LED emits light and how its colour and forward voltage depend on the material, and size its series resistor',
+      'Explain why an LED emits light and how its color and forward voltage depend on the material, and size its series resistor',
       'Describe photodiodes, optocouplers, Schottky diodes, varactors, laser diodes and TVS diodes and pick the right one for a job',
     ],
     references: [
@@ -160,17 +160,17 @@
       { type: 'text', md:
         '## LEDs: recombination that makes light\n\n' +
         'In any forward-biased diode, electrons cross the junction and fall into holes: [[recombination]]. Each fall releases a fixed parcel of energy equal to the [[band gap]] $E_g$ of the material. In silicon the energy is shared out as vibrations of the crystal — heat. In *direct band gap* materials such as gallium arsenide, gallium phosphide and indium gallium nitride it comes out as a **photon** of light.\n\n' +
-        'The colour depends on the parcel size: a bigger band gap gives a more energetic photon, which means a shorter wavelength (towards blue). And because an electron has to be pushed up to that energy before it can fall, the [[knee voltage|forward voltage]] of an LED is roughly its band gap in volts: red LEDs drop about 2 V, blue and white ones about 3 V or more.' },
-      { type: 'sim', id: 'led-inside', caption: 'Inside an LED. Electrons and holes are injected into the thin active layer where they recombine. Pick a material: in silicon the energy turns into heat; in the LED materials each recombination releases a photon whose colour matches the band gap. Watch the forward voltage change with the material.' },
+        'The color depends on the parcel size: a bigger band gap gives a more energetic photon, which means a shorter wavelength (toward blue). And because an electron has to be pushed up to that energy before it can fall, the [[knee voltage|forward voltage]] of an LED is roughly its band gap in volts: red LEDs drop about 2 V, blue and white ones about 3 V or more.' },
+      { type: 'sim', id: 'led-inside', caption: 'Inside an LED. Electrons and holes are injected into the thin active layer where they recombine. Pick a material: in silicon the energy turns into heat; in the LED materials each recombination releases a photon whose color matches the band gap. Watch the forward voltage change with the material.' },
       { type: 'formula', tex: '\\lambda \\approx \\frac{1240}{E_g} \\qquad R = \\frac{V_S - n V_F}{I_F}', caption: 'Wavelength from band gap, and the series resistor for a string of n identical LEDs', where: [['\\lambda', 'wavelength of the light (nm)'], ['E_g', 'band gap of the LED material (eV)'], ['R', 'series resistor (Ω)'], ['V_S', 'supply voltage (V)'], ['n', 'number of LEDs in series'], ['V_F', 'forward voltage of one LED (V)'], ['I_F', 'chosen forward current (A)']] },
-      { type: 'table', head: ['Colour', 'Typical material', 'Wavelength', 'Typical $V_F$ at 20 mA'], rows: [
+      { type: 'table', head: ['Color', 'Typical material', 'Wavelength', 'Typical $V_F$ at 20 mA'], rows: [
         ['Infrared', 'GaAs', '850–940 nm', '1.2–1.5 V'],
         ['Red', 'AlGaInP', '620–660 nm', '1.8–2.2 V'],
         ['Amber / yellow', 'AlGaInP', '585–600 nm', '2.0–2.2 V'],
         ['Green (bright)', 'InGaN', '515–530 nm', '2.8–3.4 V'],
         ['Blue', 'InGaN', '450–470 nm', '3.0–3.4 V'],
         ['White', 'blue InGaN + yellow phosphor', 'broad', '2.9–3.4 V'],
-      ], caption: 'LED colours and forward voltages (typical figures; always check the datasheet).' },
+      ], caption: 'LED colors and forward voltages (typical figures; always check the datasheet).' },
       { type: 'example', title: 'Two LEDs in series from 9 V', problem: 'Two green LEDs ($V_F$ = 3.0 V each) are to run in series from a 9 V battery at about 15 mA. Find the series resistor and its power.', steps: [
         'Voltage left for the resistor: $9 - 2 \\times 3.0 = 3.0$ V.',
         '$R = 3.0\\text{ V} / 15\\text{ mA} = 200\\ \\Omega$. The nearest E12 values are 180 Ω and 220 Ω; choose **220 Ω** so the current is a little under the target.',
@@ -181,9 +181,9 @@
 
       { type: 'text', md:
         '## Light in: photodiodes and optocouplers\n\n' +
-        'Run the LED idea backwards. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fibre receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.\n\n' +
+        'Run the LED idea backward. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fiber receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.\n\n' +
         'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a mains-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.\n\n' +
-        '[Optoelectronics](#lesson-optoelectronics) takes light further: photon energies and LED colours, photoresistors and phototransistors, solar cells, the current transfer ratio of optocouplers, and optical fibre.' },
+        '[Optoelectronics](#lesson-optoelectronics) takes light further: photon energies and LED colors, photoresistors and phototransistors, solar cells, the current transfer ratio of optocouplers, and optical fiber.' },
       { type: 'figure', svg: optoSvg(), caption: 'An optocoupler. The input current lights the LED; the light turns on the phototransistor. The output current is a fraction of the input current (the *current transfer ratio*, often 50–200 %), but nothing conducts across the barrier.' },
 
       { type: 'text', md:
@@ -209,16 +209,16 @@
         'Put a varactor in an LC tuned circuit and the resonant frequency $f = 1/(2\\pi\\sqrt{LC})$ follows a control voltage. That is how radios and TVs tune electronically, and how voltage-controlled oscillators in phase-locked loops are steered. A varactor must always stay reverse-biased.' },
       { type: 'text', md:
         '## Laser diodes and TVS diodes\n\n' +
-        '**Laser diodes** are LEDs with polished, mirror-like ends that form an optical cavity. Above a *threshold current*, photons trigger the release of more identical photons (stimulated emission) and the light comes out as a narrow, single-colour, coherent beam. They read optical discs, drive fibre-optic links and sit in laser pointers and barcode scanners. They need tight current control: a little too much current destroys the facet.\n\n' +
+        '**Laser diodes** are LEDs with polished, mirror-like ends that form an optical cavity. Above a *threshold current*, photons trigger the release of more identical photons (stimulated emission) and the light comes out as a narrow, single-color, coherent beam. They read optical discs, drive fiber-optic links and sit in laser pointers and barcode scanners. They need tight current control: a little too much current destroys the facet.\n\n' +
         'A **[[TVS diode]]** (transient voltage suppressor) is an avalanche diode built with a large junction to absorb a big surge for a very short time — hundreds of watts to kilowatts for microseconds to milliseconds. It sits across a supply input or data line and does nothing until a spike (static discharge, a lightning-induced surge, an [[inductive kick]]) pushes the voltage past its breakdown, then clamps it. Bidirectional TVS diodes protect lines that swing both ways.' },
       { type: 'callout', kind: 'safety', title: 'Light can hurt', md: 'Never look into a laser diode, even a “low power” one: the beam is focused by your eye onto a tiny spot of the retina. Treat bright white, blue and ultraviolet LEDs with the same respect — do not stare into them at close range.' },
       { type: 'table', head: ['Diode', 'Operated in', 'Key property', 'Typical use'], rows: [
         ['Zener', 'reverse breakdown', 'nearly constant $V_Z$', 'voltage reference, simple regulator'],
         ['LED', 'forward', 'emits light, $V_F$ ≈ 1.8–3.4 V', 'indicators, lighting, displays'],
-        ['Photodiode', 'reverse (or zero bias)', 'current ∝ light', 'light sensors, fibre receivers, solar cells'],
+        ['Photodiode', 'reverse (or zero bias)', 'current ∝ light', 'light sensors, fiber receivers, solar cells'],
         ['Schottky', 'forward', 'low $V_F$, very fast', 'switching supplies, polarity protection'],
         ['Varactor', 'reverse', 'C falls as $V_R$ rises', 'electronic tuning, VCOs'],
-        ['Laser diode', 'forward, above threshold', 'coherent narrow beam', 'optical drives, fibre links'],
+        ['Laser diode', 'forward, above threshold', 'coherent narrow beam', 'optical drives, fiber links'],
         ['TVS', 'reverse (clamping)', 'absorbs short surges', 'protecting inputs and data lines'],
       ], caption: 'The special-purpose diodes at a glance.' },
       { type: 'keypoints', items: [
@@ -259,7 +259,7 @@
         ['TVS diode', 'Clamping a static discharge spike'],
         ['Schottky diode', 'Low-loss rectifier in a 200 kHz supply'],
         ['Zener diode', 'Simple voltage reference'],
-      ], explain: 'Each is a PN (or metal–semiconductor) junction optimised for one property: capacitance (varactor), light sensitivity (photodiode), surge energy (TVS), speed and low drop (Schottky), sharp breakdown (Zener).' },
+      ], explain: 'Each is a PN (or metal–semiconductor) junction optimized for one property: capacitance (varactor), light sensitivity (photodiode), surge energy (TVS), speed and low drop (Schottky), sharp breakdown (Zener).' },
       { type: 'order', q: 'Put the steps of designing a Zener shunt regulator in order.', items: [
         'Find the input range and the maximum load current',
         'Choose $V_Z$ and a minimum Zener current',

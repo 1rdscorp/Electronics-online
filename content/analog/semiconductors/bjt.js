@@ -58,7 +58,7 @@
       'Describe the construction of NPN and PNP transistors and why the base is thin and lightly doped',
       'Bias a transistor for the active region: base–emitter forward, collector–base reverse',
       'Use $I_E = I_B + I_C$, $\\beta = I_C/I_B$ and $\\alpha = I_C/I_E$, and convert between α and β',
-      'Recognise cutoff, active and saturation from the currents and voltages',
+      'Recognize cutoff, active and saturation from the currents and voltages',
       'Use a transistor as a switch and explain the idea behind amplification',
       'Check a transistor with a multimeter',
     ],
@@ -77,7 +77,7 @@
         '## Construction\n\n' +
         'A BJT is a sandwich of three doped regions. In an **NPN** transistor a thin P-type layer sits between two N-type regions; a **PNP** transistor is the opposite. The three regions have different jobs and are made deliberately different:\n\n' +
         '* The **emitter** is *heavily* doped. Its job is to emit (inject) carriers into the base.\n' +
-        '* The **base** is *very thin* — often under a micrometre — and *lightly* doped. Carriers from the emitter pass straight through it.\n' +
+        '* The **base** is *very thin* — often under a micrometer — and *lightly* doped. Carriers from the emitter pass straight through it.\n' +
         '* The **collector** is moderately doped and physically the largest region, because it collects the carriers and gets rid of most of the heat.\n\n' +
         'That makes two junctions: the base–emitter (BE) junction and the collector–base (CB) junction. Because emitter and collector are doped differently, you cannot swap them and expect the transistor to work properly.' },
       { type: 'figure', svg: symbolsSvg(), caption: 'Schematic symbols. The arrow is always on the emitter and shows the direction of conventional current through the BE junction: out of an NPN, into a PNP. All three currents reverse for the PNP.' },
@@ -89,17 +89,17 @@
         '2. The **collector–base junction is reverse-biased**. For an NPN the collector is more positive than the base.\n\n' +
         'For a PNP everything is reversed: the base is about 0.7 V *below* the emitter and the collector is the most negative terminal. Now watch what the carriers do inside an NPN under these conditions.' },
       { type: 'sim', id: 'bjt-inside', params: { VBE: 0.68, VCE: 5, base: 'thin' }, title: 'Inside an NPN transistor',
-        caption: 'The forward-biased BE junction injects electrons from the emitter into the base. Very few of them meet a hole there (each recombination is part of the base current). Most reach the CB depletion layer and its field sweeps them into the collector. Try the Thick base to see why the base must be thin, then lower $V_{CE}$ towards zero.' },
+        caption: 'The forward-biased BE junction injects electrons from the emitter into the base. Very few of them meet a hole there (each recombination is part of the base current). Most reach the CB depletion layer and its field sweeps them into the collector. Try the Thick base to see why the base must be thin, then lower $V_{CE}$ toward zero.' },
       { type: 'text', md:
         'The key point: once an electron reaches the collector–base junction, the field there pulls it across *whatever the exact value of* $V_{CE}$. So the collector current is set by how many electrons the emitter injects — and that is controlled by the small base–emitter voltage and base current. In a good transistor only around 1 electron in 100–300 recombines in the base. That ratio is the transistor’s **current gain**.' },
 
       { type: 'text', md:
         '## The three currents\n\n' +
-        'Current flows into the transistor at two terminals and out at the third (for an NPN: in at base and collector, out at the emitter). By Kirchhoff’s current law:' },
+        'Current flows into the transistor at two terminals and out at the third (for an NPN: in at base and collector, out at the emitter). By [Kirchhoff’s current law](#lesson-kirchhoffs-laws):' },
       { type: 'formula', tex: 'I_E = I_B + I_C', caption: 'The emitter current is the sum of the other two.',
         where: [['I_E', 'emitter current, A'], ['I_B', 'base current, A (small)'], ['I_C', 'collector current, A']] },
       { type: 'formula', tex: '\\beta_{DC} = \\frac{I_C}{I_B} \\quad\\quad \\alpha_{DC} = \\frac{I_C}{I_E}', caption: 'DC current gain β (also written $h_{FE}$ on datasheets) and the ratio α.',
-        where: [['\\beta_{DC}', 'DC current gain, typically 50 to 300 for small transistors'], ['\\alpha_{DC}', 'fraction of the emitter current that reaches the collector, typically 0.95 to 0.997']] },
+        where: [['\\beta_{DC}', 'DC current gain, typically 50 to 300 for small transistors'], ['\\alpha_{DC}', 'fraction of the emitter current that reaches the collector, typically 0.98 to 0.997 (the same range as β = 50 to 300)']] },
       { type: 'formula', tex: '\\alpha = \\frac{\\beta}{\\beta + 1} \\quad\\quad \\beta = \\frac{\\alpha}{1 - \\alpha}', caption: 'Converting between α and β (follows from $I_E = I_B + I_C$).',
         where: [['\\alpha', 'common-base current ratio (no unit)'], ['\\beta', 'common-emitter current gain (no unit)']] },
       { type: 'callout', kind: 'tip', title: 'β is not a precise number', md:
@@ -132,7 +132,7 @@
       { type: 'text', md:
         'The bench below is the standard test circuit. A base supply $V_{BB}$ drives base current through $R_B$; the collector supply $V_{CC}$ feeds the collector through $R_C$. Raise $V_{BB}$ slowly and watch the meters.' },
       { type: 'sim', id: 'bjt-bench', params: { VBB: 0, RB: 100000, VCC: 12, RC: 1000 }, title: 'Transistor test bench',
-        caption: 'Below about 0.6 V nothing happens (cutoff). Then $I_C$ rises in proportion to $I_B$ (active). Eventually $R_C$ has almost all of $V_{CC}$ across it, $V_{CE}$ collapses and $I_C$ stops rising (saturation) — the graph flattens at $V_{CC}/R_C$.' },
+        caption: 'Below about 0.6 V nothing happens (cutoff). Then $I_C$ rises in proportion to $I_B$ (active). Eventually $R_C$ has almost all of $V_{CC}$ across it, $V_{CE}$ collapses and $I_C$ stops rising (saturation) — the graph flattens at $V_{CC}/R_C$. Follow the moving arrows too: the base current and the collector current enter separately and leave together through the emitter. The lab [Measuring a transistor’s current gain](#lab-bjt-beta-lab) uses this bench.' },
       { type: 'formula', tex: 'I_B = \\frac{V_{BB} - V_{BE}}{R_B} \\quad\\quad V_{CE} = V_{CC} - I_C R_C \\quad\\quad I_{C(sat)} \\approx \\frac{V_{CC}}{R_C}', caption: 'The base circuit sets $I_B$; the collector circuit sets $V_{CE}$ and the largest possible $I_C$.',
         where: [['V_{BB}', 'base supply voltage, V'], ['V_{BE}', 'base–emitter drop, ≈ 0.7 V'], ['R_B', 'base resistor, Ω'], ['V_{CC}', 'collector supply voltage, V'], ['R_C', 'collector resistor, Ω'], ['I_{C(sat)}', 'collector current when the transistor is fully on, A']] },
       { type: 'example', title: 'Active or saturated?',
@@ -143,6 +143,15 @@
           'The most $R_C$ can pass is $I_{C(sat)} \\approx 12/1\\text{ k}$ = 12 mA (11.8 mA allowing 0.2 V across the transistor). So in (b) the transistor is **saturated**: $I_C$ ≈ 11.8 mA, $V_{CE}$ ≈ 0.2 V, and $I_C/I_B$ is only about 104.',
         ],
         answer: '(a) 43 µA, 6.45 mA, 5.55 V — active. (b) 113 µA, ≈11.8 mA, ≈0.2 V — saturated.' },
+      { type: 'keys', calc: [{ expr: '(5-0.7)/100e3', label: '$I_B$', unit: 'A' }, { expr: 'Ans*150', label: '$I_C$', unit: 'A' }, { expr: '12-Ans*1e3', label: '$V_{CE}$' }], unit: 'V', title: 'On the calculator: part (a), step by step',
+        caption: 'Each line uses the answer before it (Ans). If the last line comes out negative, as it does with 12 V in place of 5 V, the transistor is saturated and the first two formulas no longer describe it.' },
+      { type: 'text', md:
+        'Set $V_{BB}$ to 5 V on the bench above and you will read about 6.7 mA and 5.3 V rather than 6.45 mA and 5.55 V. Nothing is wrong: at this operating point the bench transistor’s β is about 155, not the round 150 used in the sum. Real transistors are like that, which is why the method (assume active, then check $V_{CE}$) matters more than the last digit.' },
+      { type: 'callout', kind: 'warning', title: 'Common mistakes', md:
+        '* **Using $I_C = \\beta I_B$ without checking.** It holds only in the active region. Always work out $V_{CE}$ afterward; if it comes out below about 0.2 V (or negative), the transistor is saturated and $I_C$ is set by $V_{CC}$ and $R_C$ instead.\n' +
+        '* **No base resistor.** The base–emitter junction is a diode. Connected straight to a supply or a logic pin it draws a destructive current, exactly like a diode with no series resistor.\n' +
+        '* **Forgetting the 0.7 V at the base.** Below about 0.6 V no base current flows at all, and above it the first 0.7 V of $V_{BB}$ is always dropped across the junction: $I_B = (V_{BB} - 0.7)/R_B$, not $V_{BB}/R_B$.\n' +
+        '* **Forgetting which current is biggest.** $I_E$ is the sum of the other two, so it is always the largest — in an NPN it flows *out* of the emitter, the way the arrow points.' },
       { type: 'check', question: { type: 'mcq',
         q: 'A working NPN transistor measures $V_{BE}$ = 0.75 V and $V_{CE}$ = 0.12 V. Which region is it in?',
         choices: ['Saturation', 'Active', 'Cutoff', 'Breakdown'], answer: 0,
@@ -158,12 +167,19 @@
           'Collector current when on: $I_{C(sat)}$ = 80 mA.',
           'Minimum base current: $80\\text{ mA}/100$ = 0.8 mA. With 2× overdrive use $I_B$ = 1.6 mA.',
           '$R_B = (5 - 0.7)/1.6\\text{ mA}$ = 2.69 kΩ → choose the standard **2.7 kΩ** (or 2.2 kΩ for extra margin).',
-          'Remember the diode across the relay coil (cathode to +12 V): when the transistor switches off, the coil’s stored energy would otherwise produce a voltage spike large enough to break down the transistor.',
+          'Remember the diode across the relay coil (cathode to +12 V): when the transistor switches off, the coil’s stored energy would otherwise produce a voltage spike large enough to break down the transistor (more in [protection and transients](#lesson-protection-transients)).',
         ],
         answer: '$R_B$ ≈ 2.7 kΩ (base current ≈ 1.6 mA).' },
+      { type: 'check', question: { type: 'numeric',
+        q: 'A transistor switch must carry 150 mA when on. Its minimum β is 60 and you want 3× overdrive. What base current should you supply (in mA)?',
+        answer: 7.5, unit: 'mA', tolerance: 0.02,
+        calc: '150e-3/60*3',
+        explain: 'The bare minimum is $I_{C(sat)}/\\beta_{min}$ = 150 mA / 60 = 2.5 mA. Three times that is **7.5 mA**. The extra base current is “wasted” on purpose: it guarantees saturation for the weakest transistor of that type.' } },
+      { type: 'text', md:
+        'You can build and test a switch like this in the [transistor switch lab](#lab-transistor-switch-lab).' },
       { type: 'text', md:
         '## A first look at amplification\n\n' +
-        'In the active region, a small *change* in base current causes a β-times bigger change in collector current. Pass that collector current through $R_C$ and the change becomes a large change in voltage. For instance, wiggling $I_B$ by ±10 µA around 40 µA in the example above (β = 150, $R_C$ = 1 kΩ) wiggles $I_C$ by ±1.5 mA and $V_{CE}$ by ±1.5 V. If the base current is itself driven by a small input voltage, the output swing can be many times larger than the input. Biasing the transistor in the middle of the active region, so it can swing both ways, is the subject of transistor amplifier design.' },
+        'In the active region, a small *change* in base current causes a β-times bigger change in collector current. Pass that collector current through $R_C$ and the change becomes a large change in voltage. For instance, wiggling $I_B$ by ±10 µA around 40 µA in the example above (β = 150, $R_C$ = 1 kΩ) wiggles $I_C$ by ±1.5 mA and $V_{CE}$ by ±1.5 V. If the base current is itself driven by a small input voltage, the output swing can be many times larger than the input. Biasing the transistor in the middle of the active region, so it can swing both ways, is the subject of [transistor biasing](#lesson-bjt-biasing); the amplifier itself is built in [the common-emitter amplifier](#lesson-common-emitter-amp).' },
 
       { type: 'text', md:
         '## Ratings\n\n' +
@@ -186,7 +202,7 @@
         'Active region: BE junction forward-biased (≈0.7 V), CB junction reverse-biased.',
         'Electrons injected by the emitter mostly cross the thin base and are swept into the collector; only a few recombine and form the base current.',
         '$I_E = I_B + I_C$; $\\beta = I_C/I_B$ (50–300, varies a lot); $\\alpha = I_C/I_E$ (just under 1); $\\alpha = \\beta/(\\beta+1)$.',
-        'Cutoff: both currents ≈ 0 (open switch). Active: $I_C = \\beta I_B$ (amplifier). Saturation: $V_{CE}$ ≈ 0.2 V and $I_C ≈ V_{CC}/R_C$ (closed switch).',
+        'Cutoff: both currents ≈ 0 (open switch). Active: $I_C = \\beta I_B$ (amplifier). Saturation: $V_{CE}$ ≈ 0.2 V and $I_C \\approx V_{CC}/R_C$ (closed switch).',
         'As a switch, overdrive the base so the transistor saturates even with the lowest β.',
         'Meter check: two diode junctions from the base; collector–emitter open both ways.',
       ] },

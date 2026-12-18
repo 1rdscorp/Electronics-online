@@ -1,6 +1,6 @@
 /* More semiconductor devices — diode sims:
  *   zener-regulator   bench: supply → RS → Zener ∥ load, meters, line/load graphs, dropout and power rating
- *   led-inside        animation: electrons and holes recombining in an LED junction, photons, band gap and colour
+ *   led-inside        animation: electrons and holes recombining in an LED junction, photons, band gap and color
  */
 
 /* ======================================================================
@@ -17,7 +17,7 @@ EL.sim('zener-regulator', {
     '* The series resistor carries $I_S = (V_{in} - V_{out})/R_S$. That current **divides**: whatever the load does not take flows through the Zener ($I_Z = I_S - I_L$). The bar under the graph shows the split.\n' +
     '* **Line regulation:** change $V_{in}$ and see how little $V_{out}$ moves (graph *Line*). **Load regulation:** switch the load off and on, or lower $R_L$, and watch $V_{out}$ (graph *Load*).\n' +
     '* Make $R_L$ small: the load takes all of $I_S$, the Zener current falls to zero and the regulator **drops out** — $V_{out}$ collapses. Make $R_S$ small with no load: the Zener current and power soar past the 0.5 W rating.\n\n' +
-    'The Zeners are modelled as 0.5 W parts with a test current of 20 mA and a dynamic resistance of a few ohms.',
+    'The Zeners are modeled as 0.5 W parts with a test current of 20 mA and a dynamic resistance of a few ohms.',
   defaults: { Vin: 12, RS: 220, Vz: 5.1, RL: 1000, load: true, graph: 'line' },
   create(root, params, ctx) {
     const K = EL.dev2Kit;
@@ -379,7 +379,7 @@ EL.sim('led-inside', {
   kind: 'animation',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'Electrons and holes meet at a forward-biased junction and recombine; in an LED each recombination can release a photon whose colour is set by the band gap of the material. Compare infrared, red, amber, green and blue LEDs with an ordinary silicon diode.',
+  description: 'Electrons and holes meet at a forward-biased junction and recombine; in an LED each recombination can release a photon whose color is set by the band gap of the material. Compare infrared, red, amber, green and blue LEDs with an ordinary silicon diode.',
   howto:
     '* Raise the supply until the LED conducts. Electrons (from the N side) and holes (from the P side) are pushed into the junction, where they **recombine**.\n' +
     '* Each recombination releases the energy the electron loses as it drops from the conduction band to the valence band — the **band gap** $E_g$. In an LED that energy leaves as a **photon** of light. The band diagram on the right shows the drop.\n' +
@@ -469,7 +469,7 @@ EL.sim('led-inside', {
     }
 
     function photon(x, y, a, nm, T, alpha) {
-      // a short wave packet travelling along angle a
+      // a short wave packet traveling along angle a
       const col = K.waveColor(nm, alpha);
       g.save();
       g.translate(x, y);

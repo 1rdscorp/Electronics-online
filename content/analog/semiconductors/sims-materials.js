@@ -17,9 +17,9 @@ EL.sim('silicon-lattice', {
   howto:
     '* **Pure** silicon: raise the temperature and watch bonds break into electron–hole pairs; lower it and the pairs recombine until none are left.\n' +
     '* **N-type**: phosphorus atoms (P) bring a fifth electron that is barely held — at room temperature it wanders off and leaves a fixed **+ ion**.\n' +
-    '* **P-type**: boron atoms (B) have only three electrons, so one bond has a **hole**; a neighbouring electron soon fills it and the hole wanders off, leaving a fixed **− ion**.\n' +
+    '* **P-type**: boron atoms (B) have only three electrons, so one bond has a **hole**; a neighboring electron soon fills it and the hole wanders off, leaving a fixed **− ion**.\n' +
     '* Switch on **Apply voltage**: electrons drift toward the + plate, holes hop toward the − plate. Watch a hole move — it is really a bond electron jumping the other way.\n\n' +
-    'Real silicon has about 5 × 10²² atoms per cm³; at room temperature only about one bond in 10¹² is broken and doping is typically one impurity atom per million or so. The animation exaggerates both so you can see them.',
+    'Real silicon has about 5 × 10²² atoms per cm³; at room temperature only about one bond in 10¹³ is broken and doping is typically one impurity atom per million or so. The animation exaggerates both so you can see them.',
   defaults: { mode: 'pure', temp: 300, field: false },
   create(root, params, ctx) {
     const K = EL.semiKit;
@@ -96,7 +96,7 @@ EL.sim('silicon-lattice', {
     const kr = () => 0.25 * (85 / nBonds());
     const G = () => 997 * Math.exp(-2210 / temp) * (nBonds() / 85); // pairs per second
     const ni = () => Math.sqrt(G() / kr());
-    const kIon = () => 3 * Math.exp(-300 / temp); // dopant ionisation rate
+    const kIon = () => 3 * Math.exp(-300 / temp); // dopant ionization rate
     const kCap = () => 2.2 * Math.exp(-temp / 45); // capture back onto a dopant (freeze-out)
     const vth = () => Math.max(0.25, 0.85 * Math.sqrt(temp / 300)); // cells per second
 
@@ -134,7 +134,7 @@ EL.sim('silicon-lattice', {
     }
 
     function hopHole(h, toward) {
-      // a neighbouring bond electron jumps into the hole: the hole moves to that bond
+      // a neighboring bond electron jumps into the hole: the hole moves to that bond
       const B = bonds[h.b];
       const opts = [];
       B.nb.forEach((nb) => {
@@ -194,7 +194,7 @@ EL.sim('silicon-lattice', {
         best.target = h;
         h.target = true;
       }
-      // dopants: ionise and (when cold) capture
+      // dopants: ionize and (when cold) capture
       atoms.forEach((a) => {
         if (a.kind === 'P') {
           a.orbit += dt * 2.4;
@@ -479,16 +479,16 @@ EL.sim('silicon-lattice', {
       noteKey = key;
       let md = '';
       if (mode === 'pure') {
-        if (band === 'cold') md = '**Very cold pure silicon.** Every outer electron is locked into a covalent bond with a neighbour, so there are no free carriers — at this temperature silicon behaves almost like an insulator.';
+        if (band === 'cold') md = '**Very cold pure silicon.** Every outer electron is locked into a covalent bond with a neighbor, so there are no free carriers — at this temperature silicon behaves almost like an insulator.';
         else md = '**Pure (intrinsic) silicon.** Heat makes the lattice vibrate, and now and then a bond breaks. Each break frees an electron **and** leaves a [[hole]] behind, so electrons and holes always come in equal numbers. Free electrons also fall back into holes (recombination). ' + (band === 'hot' ? 'Hot silicon has many more pairs — its resistance falls as temperature rises.' : 'Raise the temperature to see far more pairs.');
       } else if (mode === 'n') {
         md = band === 'cold'
-          ? '**N-type, very cold.** Each phosphorus atom uses four of its five outer electrons in bonds. The fifth is only loosely held (dashed orbit) — at very low temperature it stays put, so even doped silicon runs out of carriers ("freeze-out").'
+          ? '**N-type, very cold.** Each phosphorus atom uses four of its five outer electrons in bonds. The fifth is only loosely held (dashed orbit) — at very low temperature it stays put, so even doped silicon runs out of carriers (“freeze-out”).'
           : '**N-type silicon.** Each phosphorus [[donor]] gives up its spare fifth electron and becomes a **fixed + ion**. Free electrons are now the **majority carriers**; the few holes made by heat are **minority carriers** and soon meet an electron and recombine.';
       } else {
         md = band === 'cold'
           ? '**P-type, very cold.** Each boron atom has only three outer electrons, so one of its bonds is missing an electron — a hole held close to the atom.'
-          : '**P-type silicon.** Next to each boron [[acceptor]], a neighbouring bond electron jumps into the gap. The boron becomes a **fixed − ion** and the hole wanders away. Holes are the **majority carriers**; electrons are the minority.';
+          : '**P-type silicon.** Next to each boron [[acceptor]], a neighboring bond electron jumps into the gap. The boron becomes a **fixed − ion** and the hole wanders away. Holes are the **majority carriers**; electrons are the minority.';
       }
       if (field) md += ' **With a voltage applied**, free electrons drift toward the **+** plate while holes hop toward the **−** plate — each hop is really a bond electron jumping the opposite way. Both motions add up to current in the same direction.';
       ctx.note(md);
@@ -532,7 +532,7 @@ EL.sim('silicon-lattice', {
 
 /* ======================================================================
  * pn-junction
- * Horizontal positions are normalised: −1 = anode contact, 0 = junction,
+ * Horizontal positions are normalized: −1 = anode contact, 0 = junction,
  * +1 = cathode contact. Vertical positions run 0..1 across the crystal.
  * ==================================================================== */
 EL.sim('pn-junction', {
@@ -545,7 +545,7 @@ EL.sim('pn-junction', {
     '* Press **Restart** to watch the junction form: carriers diffuse across, recombine, and leave behind a layer of fixed ions — the **depletion region**.\n' +
     '* Drag **Bias** negative (reverse): the depletion region widens and the potential hill grows. Only a tiny leakage current flows.\n' +
     '* Drag **Bias** positive (forward): the hill shrinks. Above about 0.6 V, holes and electrons pour across the junction and recombine on the far side, and the current shoots up — watch the operating point climb the I–V curve.\n\n' +
-    'Squares are fixed ions locked in the crystal; circles are mobile carriers (filled = electron, ring = hole). The potential graph is drawn to a compressed scale so that both 0.1 V and 5 V hills fit.',
+    'Squares are fixed ions locked in the crystal; circles are mobile carriers (filled = electron, ring = hole). The graph under the crystal is the electric potential along it: the N side sits higher than the P side by the barrier voltage. A hole has to climb that hill to get from P to N; an electron, being negative, meets the same barrier going from N to P. The graph is drawn to a compressed scale so that both 0.1 V and 5 V hills fit.',
   defaults: { bias: 0 },
   create(root, params, ctx) {
     const K = EL.semiKit;
@@ -574,6 +574,9 @@ EL.sim('pn-junction', {
       const barrier = Math.max(0.035, V0 - vj);
       return { I, vj, barrier, w: 0.15 * Math.sqrt(barrier / V0) };
     }
+    // while the junction is still forming: how far the depletion region has grown, 0..1. The width
+    // shown is the final width × this, the barrier the final barrier × this² (barrier ∝ width²).
+    const grow = (m) => (forming ? Math.min(1, wCur / Math.max(1e-3, m.w)) : 1);
     const Imax = model(1).I;
 
     function spawn(kind, x, st) {
@@ -603,6 +606,22 @@ EL.sim('pn-junction', {
       for (let k = 0; k < NC; k++) if (colX(k, 1) > w) n++;
       return n;
     };
+    // paused (or reduced motion): jump straight to the steady picture for this bias, since no frames
+    // will run to widen the depletion region or move the carriers
+    function settle() {
+      wCur = model(V).w;
+      forming = false;
+      carriers = carriers.filter((p) => p.st === 'free');
+      flashes = [];
+      const want = neutralCols(wCur) * NR;
+      ['h', 'e'].forEach((kind) => {
+        const side = kind === 'h' ? -1 : 1;
+        const list = carriers.filter((p) => p.kind === kind).sort((a, b) => Math.abs(a.x) - Math.abs(b.x));
+        while (list.length > want) carriers.splice(carriers.indexOf(list.shift()), 1);
+        for (let k = list.length; k < want; k++) spawn(kind, 0);
+        carriers.forEach((p) => { if (p.kind === kind && Math.abs(p.x) < wCur) p.x = side * K.rand(wCur, 0.97); });
+      });
+    }
 
     function step(dt, m) {
       if (!dt) return;
@@ -615,6 +634,11 @@ EL.sim('pn-junction', {
 
       const free = (kind) => carriers.filter((p) => p.kind === kind && p.st === 'free');
       const want = neutralCols(wCur) * NR;
+      // forward conduction: carriers cross the junction at this rate (per second, each kind) …
+      const inj = m.I > 1e-7 && !forming ? Math.min(12, 3 * Math.sqrt(m.I / 1e-3)) : 0;
+      // … so the majority carriers behind them drift toward the junction just fast enough to keep each
+      // side evenly filled (without this they pile up at the contacts where the circuit supplies them)
+      const vd = inj ? (inj * (1 - wCur)) / Math.max(20, want) : 0;
       ['h', 'e'].forEach((kind) => {
         const side = kind === 'h' ? -1 : 1;
         const list = free(kind);
@@ -647,10 +671,9 @@ EL.sim('pn-junction', {
         }
       });
       // forward bias: injection of carriers across the junction
-      if (m.I > 1e-7 && !forming) {
-        const r = Math.min(12, 3 * Math.sqrt(m.I / 1e-3));
+      if (inj) {
         ['h', 'e'].forEach((kind) => {
-          const n = K.events(acc, 'inj' + kind, r, dt);
+          const n = K.events(acc, 'inj' + kind, inj, dt);
           for (let k = 0; k < n; k++) {
             const side = kind === 'h' ? -1 : 1;
             const list = free(kind).sort((a, b) => side * (a.x - b.x));
@@ -688,7 +711,7 @@ EL.sim('pn-junction', {
             p.vx = Math.cos(ang) * ux * sp;
             p.vy = Math.sin(ang) * uy * sp;
           }
-          p.x += p.vx * dt;
+          p.x += (p.vx - side * vd) * dt;
           p.y += p.vy * dt;
           const wall = wCur * 0.82;
           if (side < 0) {
@@ -769,14 +792,18 @@ EL.sim('pn-junction', {
       const wpx = wCur * half;
 
       // --- circuit band
-      const yb = circ.y + 22;
+      const yb = circ.y + 34; // low enough for the battery's + and − to show under the bias tag
       const xPc = cry.x - 8, xNc = cry.x + cry.w + 8;
       const batL = xJ - 16, batR = xJ + 16;
       D.wire(g, [[batL, yb], [xPc, yb], [xPc, cry.y]]);
       D.wire(g, [[xNc, cry.y], [xNc, yb], [batR, yb]]);
       if (Math.abs(V) < 0.005) D.wire(g, [[batL, yb], [batR, yb]]);
       // the battery drives the junction's current out of its + terminal (i is − to + inside it)
-      else D.battery(g, batL, yb, batR, yb, { flip: V < 0, volts: Math.abs(V), i: -m.I });
+      else {
+        D.battery(g, batL, yb, batR, yb, { flip: V < 0, volts: Math.abs(V), i: -m.I });
+        // the kit marks the + plate; mark the − plate too (the real-parts supply box has its own marks)
+        if (!D.realParts(g)) D.label(g, '−', V < 0 ? xJ - 16 : xJ + 16, yb - 15, { align: 'center', bold: true, size: 13, color: T.neg });
+      }
       if (m.I > 2e-6 && !forming) {
         D.flow(g, [[batL, yb], [xPc, yb], [xPc, cry.y]], flowPhase, { spacing: 24 });
         D.flow(g, [[xNc, cry.y], [xNc, yb], [batR, yb]], flowPhase, { spacing: 24 });
@@ -856,11 +883,11 @@ EL.sim('pn-junction', {
       const depLabel = 'depletion region';
       const dw = K.textW(g, depLabel, 11, T);
       if (wpx * 2 > dw + 8) K.tag(g, depLabel, xJ, cry.y + cry.h - 11, T, { size: 11, align: 'center', color: T.muted });
-      else K.tag(g, depLabel, xJ, cry.y + cry.h + 11, T, { size: 11, align: 'center', color: T.muted });
+      else K.tag(g, depLabel, xJ, cry.y + cry.h + 10, T, { size: 11, align: 'center', color: T.muted });
 
       // --- potential hill
       const vis = (b) => 0.15 + 0.85 * Math.sqrt(Math.min(1, b / 5.8));
-      const hb = m.barrier;
+      const hb = m.barrier * grow(m) * grow(m);
       const hp = pot.h * 0.82 * vis(hb);
       const base = pot.y + pot.h;
       const potAt = (x) => {
@@ -880,7 +907,7 @@ EL.sim('pn-junction', {
       g.beginPath();
       for (let k = 0; k <= 160; k++) {
         const x = -1 + (2 * k) / 160;
-        const yy = base - potAt(x) * hp * (forming ? Math.min(1, wCur / Math.max(1e-3, m.w)) : 1);
+        const yy = base - potAt(x) * hp * grow(m);
         k ? g.lineTo(PX(x), yy) : g.moveTo(PX(x), yy);
       }
       g.lineTo(pot.x + pot.w, base);
@@ -893,7 +920,7 @@ EL.sim('pn-junction', {
       g.beginPath();
       for (let k = 0; k <= 160; k++) {
         const x = -1 + (2 * k) / 160;
-        const yy = base - potAt(x) * hp * (forming ? Math.min(1, wCur / Math.max(1e-3, m.w)) : 1);
+        const yy = base - potAt(x) * hp * grow(m);
         k ? g.lineTo(PX(x), yy) : g.moveTo(PX(x), yy);
       }
       g.stroke();
@@ -905,7 +932,7 @@ EL.sim('pn-junction', {
         D.arrow(g, mx, base - hp + 2, mx, base - 1, { color: T.ink, width: 1.4, head: 6 });
       }
       K.tag(g, 'barrier ≈ ' + hb.toFixed(2) + ' V', mx + 8, base - Math.max(hp, 12) / 2 - 2, T, { size: 11.5, mono: true, bold: true, color: T.field });
-      D.label(g, 'Potential across the junction — the hill carriers must climb', pot.x, pot.y - 14, { size: 11.5, color: T.muted, bold: true });
+      D.label(g, 'Potential across the junction — the barrier majority carriers must climb', pot.x, pot.y - 9, { size: 11.5, color: T.muted, bold: true });
 
       // --- I–V plot
       const sc = K.niceScale(Imax, 4);
@@ -955,7 +982,7 @@ EL.sim('pn-junction', {
         md = '**Forming the junction.** The moment P and N meet, holes diffuse into the N side and electrons into the P side, where they meet and **recombine** (flashes). Each recombination uncovers two fixed ions — a − acceptor ion on the P side and a + donor ion on the N side. These ion layers set up an electric field (**E**) that soon stops any more diffusion: the [[depletion region]] is born.';
       } else if (Math.abs(V) < 0.05) {
         key = 'eq';
-        md = '**No bias — equilibrium.** The depletion region is empty of free carriers. Its field pushes back any hole or electron that wanders in, so nothing crosses. The ions create a [[barrier potential]] of about **0.7 V** for silicon (about 0.3 V for germanium).';
+        md = '**No bias — equilibrium.** The depletion region is empty of free carriers. Its field pushes back the holes and electrons that wander in, so no net current crosses. The ions create a [[barrier potential]] of about **0.7 V** for silicon (about 0.3 V for germanium).';
       } else if (V < 0) {
         key = 'rev';
         md = '**Reverse bias.** The supply pulls holes toward the − terminal and electrons toward the + terminal — away from the junction. More ions are uncovered, the depletion region **widens**, and the hill grows to ' + m.barrier.toFixed(1) + ' V. Only a tiny **leakage** current flows: now and then heat makes an electron–hole pair inside the depletion region and the field sweeps it apart (orange flash).';
@@ -986,24 +1013,27 @@ EL.sim('pn-junction', {
       if (m.I > 2e-6 && !forming) flowPhase += dt * (12 + 60 * Math.min(1, Math.sqrt(m.I / Imax)));
       draw(T, m);
       roV.set((V >= 0 ? '+' : '−') + Math.abs(V).toFixed(2) + ' V');
-      roB.set(m.barrier.toFixed(2) + ' V');
-      roW.set(EL.util.sig(0.5 * Math.sqrt(m.barrier / V0), 2) + ' µm');
+      roB.set((m.barrier * grow(m) * grow(m)).toFixed(2) + ' V');
+      roW.set(EL.util.sig(0.5 * Math.sqrt(m.barrier / V0) * grow(m), 2) + ' µm');
       roI.set(V < 0 ? '−' + K.fmtI(Math.abs(m.I)) + ' (leakage)' : K.fmtI(m.I));
       narrate(m);
       ctx.emit({ bias: V, I: m.I, barrier: m.barrier });
     });
     ctx.playbar(loop, { reset: () => reset() });
-    const sl = ctx.slider({ label: 'Bias voltage', min: -5, max: 1, step: 0.01, value: V, fmt: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' V', onInput: (v) => { V = v; loop.redraw(); } });
-    const preset = (label, v) => ctx.button(label, () => { V = v; sl.set(v); loop.redraw(); });
+    const sl = ctx.slider({ label: 'Bias voltage', min: -5, max: 1, step: 0.01, value: V, fmt: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' V', onInput: (v) => { V = v; if (!loop.running) settle(); loop.redraw(); } });
+    const preset = (label, v) => ctx.button(label, () => { V = v; sl.set(v); if (!loop.running) settle(); loop.redraw(); });
     preset('Reverse −4 V', -4);
     preset('0 V', 0);
     preset('Forward +0.7 V', 0.7);
     reset();
+    // reduced motion: nothing will play, so show the finished junction rather than the instant of contact
+    if (ctx.settings.get('motion') === 'reduced') settle();
     return {
       state: () => ({ bias: V, I: last.I, barrier: last.barrier }),
       set(p) {
         if (p.bias != null) { V = K.clamp(p.bias, -5, 1); sl.set(V); }
         if (p.reset) reset();
+        else if (p.bias != null && !loop.running) settle();
         loop.redraw();
       },
     };

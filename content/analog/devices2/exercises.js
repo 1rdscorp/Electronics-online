@@ -116,7 +116,7 @@
   EL.exercise({
     id: 'regulator-regulation', subcategory: 'semiconductors', lesson: 'special-diodes',
     title: 'Line and load regulation',
-    description: 'Work out a regulator’s line or load regulation in per cent from two output readings.',
+    description: 'Work out a regulator’s line or load regulation in percent from two output readings.',
     difficulty: 1,
     generate(rng) {
       const Vnom = rng.pick([3.3, 5.1, 6.2, 9.1, 12]);
@@ -127,7 +127,7 @@
         const reg = ((VNL - VFL) / VFL) * 100;
         return {
           type: 'numeric',
-          q: 'A Zener regulator gives ' + VNL.toFixed(3) + ' V with no load and ' + VFL.toFixed(3) + ' V at full load. What is its load regulation in per cent?',
+          q: 'A Zener regulator gives ' + VNL.toFixed(3) + ' V with no load and ' + VFL.toFixed(3) + ' V at full load. What is its load regulation in percent?',
           answer: reg, unit: '%', tolerance: 0.02,
           calc: X`(${VNL}-${VFL})/${VFL}*100`,
           hint: 'Load regulation = $(V_{NL} - V_{FL})/V_{FL} \\times 100\\%$.',
@@ -140,7 +140,7 @@
       const reg = (dVout / dVin) * 100;
       return {
         type: 'numeric',
-        q: 'When the input of a ' + Vnom + ' V regulator rises from ' + V1 + ' V to ' + (V1 + dVin) + ' V, its output rises by ' + Math.round(dVout * 1000) + ' mV. What is the line regulation in per cent?',
+        q: 'When the input of a ' + Vnom + ' V regulator rises from ' + V1 + ' V to ' + (V1 + dVin) + ' V, its output rises by ' + Math.round(dVout * 1000) + ' mV. What is the line regulation in percent?',
         answer: reg, unit: '%', tolerance: 0.02,
         calc: X`${en(dVout)}/${dVin}*100`,
         hint: 'Line regulation = $(\\Delta V_{out}/\\Delta V_{in}) \\times 100\\%$.',

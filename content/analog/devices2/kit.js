@@ -1,7 +1,7 @@
 /* More semiconductor devices (Stage 2) — shared helpers for this folder, under EL.dev2Kit.
  *   svg.*      a small schematic kit that writes theme-aware SVG strings for lesson figures
- *   canvas helpers: meter boxes, SCR / triac / diac symbols, relay, strip charts, wavelength colour
- *   models: Zener diode, LED colours
+ *   canvas helpers: meter boxes, SCR / triac / diac symbols, relay, strip charts, wavelength color
+ *   models: Zener diode, LED colors
  * EL.semiKit (content/analog/semiconductors/kit.js) is used read-only for the diode and BJT models.
  */
 (function () {
@@ -130,7 +130,7 @@
     }
     return { svg: out, gate };
   };
-  /** NPN symbol, circle centre (x,y), radius r. Returns {svg, b, c, e}. */
+  /** NPN symbol, circle center (x,y), radius r. Returns {svg, b, c, e}. */
   S.npn = (x, y, r = 22, o = {}) => {
     const c = o.color || WIRE;
     const bx = x - r * 0.3, cx = x + r * 0.42;
@@ -154,7 +154,7 @@
     out += S.head(bx + (cx - bx) * 0.22, y - r * 0.22 - r * 0.4 * 0.22, a, c, 8);
     return { svg: out, b: [x - r - 8, y], e: [cx, y - r - 8], c: [cx, y + r + 8] };
   };
-  /** N- or P-channel JFET symbol, centre (x,y). Gate on the left. Returns {svg, d, s, g}. */
+  /** N- or P-channel JFET symbol, center (x,y). Gate on the left. Returns {svg, d, s, g}. */
   S.jfet = (x, y, r = 22, o = {}) => {
     const c = o.color || WIRE;
     const bx = x - r * 0.12;
@@ -292,7 +292,7 @@
     if (o.footer) D.label(g, o.footer, r.x + r.w - 8, r.y + 11, { align: 'right', size: 10, mono: true, color: T.scopeText, bg: SK.rgba(T.scopeBg, 0.8), pad: 2 });
   };
 
-  /** Approximate sRGB colour of light of wavelength nm (380–780). Infrared returns a dim red. */
+  /** Approximate sRGB color of light of wavelength nm (380–780). Infrared returns a dim red. */
   K.waveColor = (nm, alpha = 1) => {
     let r = 0, gg = 0, b = 0;
     if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; b = 1; }

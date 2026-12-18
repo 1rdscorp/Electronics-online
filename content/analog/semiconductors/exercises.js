@@ -123,7 +123,7 @@
 
   const CIRC = {
     half: { name: 'half-wave', drops: 1 },
-    ct: { name: 'centre-tapped full-wave', drops: 1 },
+    ct: { name: 'center-tapped full-wave', drops: 1 },
     bridge: { name: 'bridge', drops: 2 },
   };
 
@@ -136,7 +136,7 @@
     difficulty: 2,
     generate(rng) {
       const kind = rng.pick(['half', 'ct', 'bridge']);
-      const Vrms = rng.pick([6, 9, 12, 15, 18, 24]);
+      const Vrms = rng.pick([6, 7.5, 9, 12, 15, 18, 20, 24, 30]);
       const Vsec = Vrms * Math.SQRT2;
       const Vin = kind === 'ct' ? Vsec / 2 : Vsec;
       const Vpo = Vin - 0.7 * CIRC[kind].drops;
@@ -144,7 +144,7 @@
       const Vdc = full ? (2 * Vpo) / Math.PI : Vpo / Math.PI;
       return {
         type: 'numeric',
-        q: 'A ' + Vrms + ' V (rms) transformer secondary' + (kind === 'ct' ? ' with a centre tap' : '') + ' feeds a **' + CIRC[kind].name + '** rectifier with silicon diodes and a resistive load (no filter). What DC (average) voltage does a voltmeter read across the load?',
+        q: 'A ' + Vrms + ' V (rms) transformer secondary' + (kind === 'ct' ? ' with a center tap' : '') + ' feeds a **' + CIRC[kind].name + '** rectifier with silicon diodes and a resistive load (no filter). What DC (average) voltage does a voltmeter read across the load?',
         answer: Vdc,
         unit: 'V',
         tolerance: 0.03,
@@ -170,22 +170,25 @@
     difficulty: 2,
     generate(rng) {
       const full = rng.bool(0.7);
-      const f = rng.pick([50, 60]);
-      const I = rng.pick([50, 80, 100, 150, 200, 250, 300, 500]) / 1000;
+      const f = 60; // US line frequency
       const C = rng.pick([470, 1000, 2200, 3300, 4700]) * 1e-6;
       const fr = full ? 2 * f : f;
+      // only loads this capacitor can reasonably smooth: the formula assumes a ripple of a volt or two
+      // at most (it used to offer 500 mA on 470 µF, a "ripple" of 21 V)
+      const I = rng.pick([20, 30, 50, 80, 100, 150, 200, 250, 300, 500].filter((mA) => mA / 1000 / (fr * C) <= 2.5)) / 1000;
       const Vr = I / (fr * C);
       return {
         type: 'numeric',
-        q: 'A **' + (full ? 'full-wave' : 'half-wave') + '** rectifier on ' + f + ' Hz mains has a ' + eng(C, 'F') + ' filter capacitor and supplies ' + eng(I, 'A') + ' to its load. Estimate the peak-to-peak ripple voltage.',
+        q: 'A **' + (full ? 'full-wave' : 'half-wave') + '** rectifier on the ' + f + ' Hz AC line has a ' + eng(C, 'F') + ' filter capacitor and supplies ' + eng(I, 'A') + ' to its load. Estimate the peak-to-peak ripple voltage.',
         answer: Vr,
         unit: 'V',
         tolerance: 0.03,
         calc: X`${en(I)}/(${fr}*${en(C)})`,
-        hint: 'The ripple frequency is ' + (full ? 'twice' : 'equal to') + ' the mains frequency.',
+        hint: 'The ripple frequency is ' + (full ? 'twice' : 'equal to') + ' the line frequency.',
         solution: [
           'Ripple frequency: $f_r$ = ' + (full ? '2 × ' + f + ' = ' : '') + fr + ' Hz.',
-          '$V_{r(pp)} \\approx I_L/(f_r C)$ = ' + sig(I, 3) + ' / (' + fr + ' × ' + sig(C, 3) + ') = **' + eng(Vr, 'V') + '**',
+          '$V_{r(pp)} \\approx I_L/(f_r C)$ = ' + eng(I, 'A') + ' / (' + fr + ' Hz × ' + eng(C, 'F') + ') = **' + eng(Vr, 'V') + '**',
+          'The estimate holds while the ripple is a small part of the DC output. A result of many volts would mean the capacitor is too small for that load.',
         ],
       };
     },
@@ -200,7 +203,7 @@
     difficulty: 2,
     generate(rng) {
       const kind = rng.pick(['half', 'ct', 'bridge']);
-      const Vrms = rng.pick([9, 12, 15, 18, 24, 30]);
+      const Vrms = rng.pick([6, 9, 12, 15, 18, 20, 24, 30]);
       const Vsec = Vrms * Math.SQRT2;
       let piv;
       let steps;
@@ -222,7 +225,7 @@
       }
       return {
         type: 'numeric',
-        q: 'A ' + Vrms + ' V (rms) secondary' + (kind === 'ct' ? ' (centre-tapped; the rating is for the whole winding)' : '') + ' feeds a **' + CIRC[kind].name + '** rectifier with silicon diodes and a resistive load (no filter capacitor). What peak inverse voltage must each diode withstand?',
+        q: 'A ' + Vrms + ' V (rms) secondary' + (kind === 'ct' ? ' (center-tapped; the rating is for the whole winding)' : '') + ' feeds a **' + CIRC[kind].name + '** rectifier with silicon diodes and a resistive load (no filter capacitor). What peak inverse voltage must each diode withstand?',
         answer: piv,
         unit: 'V',
         tolerance: 0.03,

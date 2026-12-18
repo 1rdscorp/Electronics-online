@@ -1,6 +1,6 @@
 /* Semiconductor devices — diode circuits:
  *   diode-iv-tracer  bench: supply + resistor + diode, meters, measured I–V points
- *   rectifier-scope  half-wave / centre-tap / bridge with filter capacitor and scope
+ *   rectifier-scope  half-wave / center-tap / bridge with filter capacitor and scope
  */
 
 /* ======================================================================
@@ -15,7 +15,7 @@ EL.sim('diode-iv-tracer', {
   howto:
     '* Drag the **supply** slowly from 0 V upward. Each new setting is measured and plotted, so you trace the diode’s I–V curve point by point.\n' +
     '* Find the **knee**: below it the current is tiny; above it the diode voltage hardly changes while the current climbs steeply.\n' +
-    '* Go negative to **reverse-bias** the diode: a silicon diode shows essentially zero current, germanium shows a few microamps of leakage, and the Zener suddenly conducts at about 5.1 V.\n' +
+    '* Go negative to **reverse-bias** the diode: a silicon diode shows essentially zero current, germanium shows a microamp or so of leakage, and the Zener suddenly conducts at about 5.1 V.\n' +
     '* Switch diode types — earlier curves stay on the graph (faded) for comparison. **Load line** shows every combination the resistor allows; the operating point is where it meets the diode curve.\n\n' +
     'The ammeter reads current through the loop; the voltmeter reads the voltage across the diode only. By Kirchhoff’s voltage law, $V_S = V_R + V_D$.',
   defaults: { Vs: 0, R: 1000, type: 'si' },
@@ -120,7 +120,8 @@ EL.sim('diode-iv-tracer', {
       D.dot(g, dX, yB, 3.5);
       // current flow around the loop
       const loopPath = [[bxR, yT], [dX, yT], [dX, yB], [bxR, yB]];
-      if (Math.abs(op.Id) > 2e-5) D.flow(g, loopPath, phase, { spacing: 26, dir: 1 });
+      // dir follows the sign of the current, so the chevrons turn round in Zener breakdown
+      if (Math.abs(op.Id) > 2e-5) D.flow(g, loopPath, phase, { spacing: 26, dir: op.Id < 0 ? -1 : 1 });
       // ammeter (drawn over the wire)
       K.meter(g, aX, yT, 'A', T);
       // LED glow
@@ -186,7 +187,7 @@ EL.sim('diode-iv-tracer', {
       const iBot = Math.max(sc.top * 0.12, maxR > sc.top * 0.05 ? K.niceScale(maxR * 1.05, 2).top : 0);
       D.label(g, 'Measured I–V points', r.x - 44, r.y - 26, { size: 12.5, bold: true, color: T.ink });
       const ax = K.splitAxes(g, r, { vr: 10, vf, iTop: sc.top, iBot, split: 0.36, fTicks: anyLED ? 5 : 4, rTicks: 2, iTicks: sc.n }, T);
-      if (iBot > sc.top * 0.12 + 1e-12) D.label(g, '−' + K.fmtI(iBot), ax.x0 - 5, r.y + r.h - 4, { size: 10, color: T.muted, mono: true, align: 'right' });
+      D.label(g, '−' + K.fmtI(iBot), ax.x0 - 5, r.y + r.h - 4, { size: 10, color: T.muted, mono: true, align: 'right' });
       D.label(g, 'V_D (V)', r.x + r.w, ax.y0 + 26, { size: 11, color: T.muted, align: 'right' });
       D.label(g, 'I_D', ax.x0 + 6, r.y - 8, { size: 11, color: T.muted });
       g.save();
@@ -239,11 +240,11 @@ EL.sim('diode-iv-tracer', {
       g.arc(ox, oy, 7, 0, Math.PI * 2);
       g.stroke();
       g.restore();
-      // legend
-      let lx = r.x + 6;
-      const ly = r.y + 10;
-      ['si', 'ge', 'led', 'zener'].forEach((t) => {
-        if (!pts[t].length && t !== type) return;
+      // legend, right-aligned on the title row
+      const shown = ['si', 'ge', 'led', 'zener'].filter((t) => pts[t].length || t === type);
+      let lx = r.x + r.w - shown.reduce((a, t) => a + 22 + K.textW(g, K.DIODES[t].short, 11, T, t === type), 0) + 8;
+      const ly = r.y - 26;
+      shown.forEach((t) => {
         const lab = K.DIODES[t].short;
         D.dot(g, lx + 4, ly, 4, colorOf(T, t));
         D.label(g, lab, lx + 12, ly, { size: 11, color: t === type ? T.ink : T.muted, bold: t === type });
@@ -271,7 +272,7 @@ EL.sim('diode-iv-tracer', {
         md = '**Zener breakdown.** The reverse voltage stops rising at about **5.1 V** — any extra supply voltage now drops across R. Holding a steady voltage like this is exactly how a Zener regulator works.';
       } else {
         key = 'rev' + type;
-        md = '**Reverse bias — the diode blocks.** Nearly all the supply voltage appears across the diode and the meter shows only leakage' + (type === 'ge' ? ' — germanium leaks a few microamps, far more than silicon.' : ' — far too small for this meter to show.');
+        md = '**Reverse bias — the diode blocks.** Nearly all the supply voltage appears across the diode and the meter shows only leakage' + (type === 'ge' ? ' — germanium leaks about a microamp here, thousands of times more than silicon.' : ' — far too small for this meter to show.');
       }
       void m;
       if (key !== noteKey) {
@@ -280,13 +281,13 @@ EL.sim('diode-iv-tracer', {
       }
     }
 
-    const roVs = ctx.readout('Supply Vs');
-    const roVr = ctx.readout('Across R (I × R)');
-    const roVd = ctx.readout('Diode voltage VD', { color: 'var(--c-accent)' });
-    const roI = ctx.readout('Current ID', { color: 'var(--c-accent)' });
+    const roVs = ctx.readout('Supply $V_S$');
+    const roVr = ctx.readout('Across R, $V_R = I_D R$');
+    const roVd = ctx.readout('Diode voltage $V_D$', { color: 'var(--c-accent)' });
+    const roI = ctx.readout('Current $I_D$', { color: 'var(--c-accent)' });
     const loop = ctx.loop((dt) => {
       const T = ctx.theme();
-      phase += dt * K.clamp(18 + 900 * Math.sqrt(Math.abs(op.Id)), 0, 140) * Math.sign(op.Id || 0);
+      phase += dt * K.clamp(18 + 900 * Math.sqrt(Math.abs(op.Id)), 0, 140);
       c.clear();
       const L = layout(c.W, c.H);
       drawCircuit(T, L.circ);
@@ -297,7 +298,7 @@ EL.sim('diode-iv-tracer', {
       roI.set(meterI(op.Id));
       narrate();
     });
-    const slV = ctx.slider({ label: 'Supply voltage Vs', min: -10, max: 10, step: 0.05, value: Vs, fmt: (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' V', onInput: (v) => { Vs = v; solve(); loop.redraw(); } });
+    const slV = ctx.slider({ label: 'Supply voltage $V_S$', min: -10, max: 10, step: 0.05, value: Vs, fmt: (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' V', onInput: (v) => { Vs = v; solve(); loop.redraw(); } });
     const RS = [100, 220, 470, 1000, 2200, 10000];
     const selR = ctx.select({ label: 'Series resistor R', options: RS.map((v) => [v, EL.util.ohm(v)]), value: R, onChange: (v) => { R = Number(v); solve(); loop.redraw(); } });
     const seg = ctx.segmented({ label: 'Diode', options: [['si', 'Silicon'], ['ge', 'Germanium'], ['led', 'Red LED'], ['zener', 'Zener 5.1 V']], value: type, onChange: (v) => { type = v; solve(); loop.redraw(); } });
@@ -325,14 +326,14 @@ EL.sim('rectifier-scope', {
   kind: 'interactive',
   category: 'analog',
   subcategory: 'semiconductors',
-  description: 'Half-wave, centre-tapped and bridge rectifiers with an optional filter capacitor. See which diodes conduct in each half-cycle and measure peak, DC and ripple on a built-in scope.',
+  description: 'Half-wave, center-tapped and bridge rectifiers with an optional filter capacitor. See which diodes conduct in each half-cycle and measure peak, DC and ripple on a built-in scope.',
   howto:
     '* The scope shows the transformer secondary (**yellow**) and the output across the load (**cyan**). The dashed cursor marks the instant drawn in the circuit; moving dots show the current path and the conducting diodes turn green.\n' +
     '* Compare the three circuits: half-wave uses one half-cycle, the two full-wave circuits use both, so the output pulses come twice as often.\n' +
     '* Switch the **filter capacitor** on. The capacitor charges to the peak and then supplies the load between peaks; the small sawtooth that remains is the **ripple** (lower panel, zoomed in, AC-coupled).\n' +
     '* Make the ripple smaller with a bigger capacitor or a lighter load (bigger $R_L$) — and notice it halves when you go from half-wave to full-wave.\n\n' +
-    'The slider sets the peak voltage of the **whole** secondary winding. The centre-tapped circuit uses only half the winding at a time, so its output is about half that of the bridge.',
-  defaults: { mode: 'half', filter: false, C: 470e-6, RL: 470, Vs: 12, f: 50 },
+    'The slider sets the peak voltage of the **whole** secondary winding. The center-tapped circuit uses only half the winding at a time, so its output is about half that of the bridge.',
+  defaults: { mode: 'half', filter: false, C: 470e-6, RL: 470, Vs: 12, f: 60 },
   create(root, params, ctx) {
     const K = EL.semiKit;
     const D = EL.draw;
@@ -347,7 +348,7 @@ EL.sim('rectifier-scope', {
     let C = params.C || 470e-6;
     let RL = params.RL || 470;
     let Vs = params.Vs || 12;
-    let f = params.f || 50;
+    let f = params.f || 60;
     const Rs = 1.5; // winding + diode resistance
     const VF = 0.7;
     let sim = null;
@@ -421,12 +422,12 @@ EL.sim('rectifier-scope', {
         : mode === 'ct' ? [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2)]
           : [diode((r) => endA(r) - r.v, d1), diode((r) => endB(r) - r.v, d2), diode((r) => -endA(r), d2), diode((r) => -endB(r), d1)];
       // the transformer windings: v from the top end to the bottom end, i flowing in at the top end. The
-      // secondary feeds D1 from its top end (and D2 from its bottom end); the centre-tap winding is two halves.
+      // secondary feeds D1 from its top end (and D2 from its bottom end); the center-tap winding is two halves.
       const wind = (vf, ifn) => { const V = stat(vf), I = stat(ifn); return { v: V.dc, vac: V.ac, i: I.dc, iac: I.ac }; };
       mm.sec = mode === 'half' ? [wind((r) => r.vin, (r) => -r.iD)]
         : mode === 'ct' ? [wind((r) => r.vin / 2, (r) => -d1(r)), wind((r) => r.vin / 2, d2)]
           : [wind((r) => r.vin, (r) => d2(r) - d1(r))];
-      // mains on the primary (230 V at 50 Hz, 120 V at 60 Hz): its current is the secondary's scaled by the
+      // line voltage on the primary (120 V at 60 Hz, 230 V at 50 Hz): its current is the secondary's scaled by the
       // turns ratio (an ideal transformer passes no DC)
       const Vmains = f === 60 ? 120 : 230;
       const n = (mode === 'ct' ? Vs / 2 : Vs) / (Vmains * Math.SQRT2);
@@ -469,11 +470,13 @@ EL.sim('rectifier-scope', {
     function flowSeg(key, pts, i, Iref) {
       // moving charges whose speed follows the current in this segment
       if (Math.abs(i) < Iref * 0.02) return;
-      D.flow(g, pts, ph[key] || 0, { spacing: 20, dir: 1, r: 3.2 });
+      // dir follows the sign of the current: the bridge's AC wires reverse every half-cycle and the
+      // capacitor branch reverses when it stops charging and starts feeding the load
+      D.flow(g, pts, ph[key] || 0, { spacing: 20, dir: i < 0 ? -1 : 1, r: 3.2 });
     }
     function advance(key, i, Iref, dt) {
       const sp = K.clamp((Math.abs(i) / Iref) * 55, 0, 240);
-      ph[key] = (ph[key] || 0) + Math.sign(i) * sp * dt;
+      ph[key] = (ph[key] || 0) + sp * dt;
     }
 
     // segment currents at the cursor instant
@@ -493,14 +496,14 @@ EL.sim('rectifier-scope', {
       const yA = r.y + r.h * 0.2;
       const yB = r.y + r.h * 0.8;
       const yM = (yA + yB) / 2;
-      // mains source + transformer
+      // AC line source + transformer
       const x0 = r.x + 18;
       const xP = r.x + r.w * 0.13;
       const xS = r.x + r.w * 0.22;
       D.wire(g, [[x0, yA + 10], [x0, yA - 4], [xP, yA - 4], [xP, yA + 6]]);
       D.wire(g, [[x0, yB - 10], [x0, yB + 4], [xP, yB + 4], [xP, yB - 6]]);
       D.acSource(g, x0, yA + 10, x0, yB - 10, { r: 13, v: 0, vac: mm.pri.vac, i: 0, iac: mm.pri.iac });
-      D.label(g, 'mains', x0, yB + 18, { align: 'center', size: 10, color: t.muted });
+      D.label(g, 'AC line', x0, yB + 18, { align: 'center', size: 10, color: t.muted });
       coil(xP, yA + 6, yB - 6, 1, 8);
       // the hand-drawn windings, for the multimeter
       D.meterPart(g, 'inductor', xP, yA + 6, xP, yB - 6, mm.pri);
@@ -572,7 +575,7 @@ EL.sim('rectifier-scope', {
         D.dot(g, xRise, yA, 3.5);
         D.label(g, 'D1', xd, yA - 20, { align: 'center', size: 11.5, bold: true, color: I.d1 > 0 ? on : t.muted });
         D.label(g, 'D2', xd, yB + 20, { align: 'center', size: 11.5, bold: true, color: I.d2 > 0 ? on : t.muted });
-        // centre tap to the load return
+        // center tap to the load return
         D.wire(g, [[xS, yM], [xRise - 7, yM]], zero);
         hop(xRise, yM);
         D.meterWire(g, [[xRise - 7, yM], [xRise + 7, yM]], zero); // the wire goes on under the hop
@@ -688,7 +691,7 @@ EL.sim('rectifier-scope', {
 
     let noteKey = '';
     function narrate(s) {
-      const name = { half: 'half-wave', ct: 'centre-tapped full-wave', bridge: 'bridge full-wave' }[mode];
+      const name = { half: 'half-wave', ct: 'center-tapped full-wave', bridge: 'bridge full-wave' }[mode];
       let key = mode + filter + (s.side > 0 ? 'p' : s.side < 0 ? 'n' : '0');
       let md;
       const half = s.vin >= 0 ? 'positive' : 'negative';
@@ -701,7 +704,7 @@ EL.sim('rectifier-scope', {
       } else if (mode === 'half') {
         md = '**Half-wave, positive half-cycle.** D1 is forward-biased and passes the half-cycle to the load (minus about 0.7 V).' + (filter ? ' Most of the current is a short pulse that recharges the capacitor near the peak.' : '');
       } else if (mode === 'ct') {
-        md = '**Centre-tap, ' + half + ' half-cycle.** ' + (s.side > 0 ? 'D1' : 'D2') + ' conducts, using the ' + (s.side > 0 ? 'top' : 'bottom') + ' half of the winding; the other diode is reverse-biased. Either way current flows **the same way** through $R_L$.';
+        md = '**Center-tap, ' + half + ' half-cycle.** ' + (s.side > 0 ? 'D1' : 'D2') + ' conducts, using the ' + (s.side > 0 ? 'top' : 'bottom') + ' half of the winding; the other diode is reverse-biased. Either way current flows **the same way** through $R_L$.';
       } else {
         md = '**Bridge, ' + half + ' half-cycle.** ' + (s.side > 0 ? 'D1 and D4' : 'D2 and D3') + ' conduct (two diodes in series, so about 1.4 V is lost); the other pair is reverse-biased. The current through $R_L$ always flows from + to −.';
       }
@@ -711,9 +714,9 @@ EL.sim('rectifier-scope', {
       }
     }
 
-    const roPk = ctx.readout('Peak output Vp(out)');
-    const roDc = ctx.readout('DC output VDC', { color: 'var(--c-trace2)' });
-    const roRp = ctx.readout('Ripple Vr(pp)', { color: 'var(--c-trace3)' });
+    const roPk = ctx.readout('Peak output $V_{p(out)}$');
+    const roDc = ctx.readout('DC output $V_{DC}$', { color: 'var(--c-trace2)' });
+    const roRp = ctx.readout('Ripple $V_{r(pp)}$', { color: 'var(--c-trace3)' });
     const roFr = ctx.readout('Ripple frequency');
     const roPiv = ctx.readout('PIV per diode');
     const loop = ctx.loop((dt, tt) => {
@@ -732,7 +735,7 @@ EL.sim('rectifier-scope', {
       });
       drawCircuit(t, L.circ, s);
       drawScopes(t, L.scope, L.rip, s, s.t);
-      const title = { half: 'Half-wave rectifier', ct: 'Centre-tapped full-wave', bridge: 'Bridge rectifier' }[mode];
+      const title = { half: 'Half-wave rectifier', ct: 'Center-tapped full-wave', bridge: 'Bridge rectifier' }[mode];
       D.label(g, title + (filter ? ' + capacitor filter' : ''), L.circ.x + 4, L.circ.y - 4, { size: 12.5, bold: true, color: t.ink });
       roPk.set(sim.vmax.toFixed(2) + ' V');
       roDc.set(sim.vdc.toFixed(2) + ' V');
@@ -743,14 +746,14 @@ EL.sim('rectifier-scope', {
     });
     ctx.playbar(loop);
     const redo = () => { simulate(); loop.redraw(); };
-    const segM = ctx.segmented({ label: 'Circuit', options: [['half', 'Half-wave'], ['ct', 'Centre-tap'], ['bridge', 'Bridge']], value: mode, onChange: (v) => { mode = v; redo(); } });
+    const segM = ctx.segmented({ label: 'Circuit', options: [['half', 'Half-wave'], ['ct', 'Center-tap'], ['bridge', 'Bridge']], value: mode, onChange: (v) => { mode = v; redo(); } });
     const tgF = ctx.toggle({ label: 'Filter capacitor', value: filter, onChange: (v) => { filter = v; redo(); } });
     const CS = [47e-6, 100e-6, 220e-6, 470e-6, 1000e-6, 2200e-6];
     const selC = ctx.select({ label: 'Capacitor C', options: CS.map((v) => [v, EL.util.fmt(v, 'F')]), value: C, onChange: (v) => { C = Number(v); redo(); } });
     const RS = [100, 220, 470, 1000, 2200];
-    const selR = ctx.select({ label: 'Load resistor RL', options: RS.map((v) => [v, EL.util.ohm(v)]), value: RL, onChange: (v) => { RL = Number(v); redo(); } });
+    const selR = ctx.select({ label: 'Load resistor $R_L$', options: RS.map((v) => [v, EL.util.ohm(v)]), value: RL, onChange: (v) => { RL = Number(v); redo(); } });
     const slV = ctx.slider({ label: 'Secondary peak voltage', min: 6, max: 30, step: 0.5, value: Vs, unit: 'V', onInput: (v) => { Vs = v; redo(); } });
-    const selF = ctx.select({ label: 'Mains frequency', options: [[50, '50 Hz'], [60, '60 Hz']], value: f, onChange: (v) => { f = Number(v); redo(); } });
+    const selF = ctx.select({ label: 'Line frequency', options: [[60, '60 Hz'], [50, '50 Hz']], value: f, onChange: (v) => { f = Number(v); redo(); } });
     simulate();
     return {
       state,

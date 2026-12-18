@@ -113,8 +113,8 @@
     level: 'intermediate',
     minutes: 60,
     objectives: [
-      'Draw the DC load line, find the Q-point and recognise saturation and cutoff on it',
-      'Analyse base bias and voltage-divider bias, and explain why divider bias barely depends on β',
+      'Draw the DC load line, find the Q-point and recognize saturation and cutoff on it',
+      'Analyze base bias and voltage-divider bias, and explain why divider bias barely depends on β',
       'Compare the stability of base, voltage-divider, emitter and collector-feedback bias',
       'Design a transistor switch: choose $R_B$ so the transistor saturates hard for the worst-case β, and protect it from inductive kick',
       'Locate common faults in a biased transistor stage from DC voltage readings',
@@ -139,7 +139,7 @@
         '* Transistor fully on (an ideal short, $V_{CE} = 0$): $I_{C(sat)} = V_{CC}/R_C$.\n' +
         '* Transistor fully off ($I_C = 0$): $V_{CE(off)} = V_{CC}$.\n\n' +
         'The *transistor* adds the second condition: its collector current is set by the base current. The Q-point is where the load line crosses the curve for the actual base current.' },
-      { type: 'figure', svg: loadLineSvg(), svgNarrow: loadLineSvg(true), caption: 'The DC load line ($V_{CC}$ = 12 V, $R_C$ = 3.3 kΩ) drawn over the collector curves. With $I_B$ = 20 µA the Q-point is near the middle. More base current slides Q up the line towards saturation; less slides it down towards cutoff.' },
+      { type: 'figure', svg: loadLineSvg(), svgNarrow: loadLineSvg(true), caption: 'The DC load line ($V_{CC}$ = 12 V, $R_C$ = 3.3 kΩ) drawn over the collector curves. With $I_B$ = 20 µA the Q-point is near the middle. More base current slides Q up the line toward saturation; less slides it down toward cutoff.' },
       { type: 'formula', tex: 'V_{CE} = V_{CC} - I_C (R_C + R_E) \\qquad I_{C(sat)} = \\frac{V_{CC}}{R_C + R_E} \\qquad V_{CE(off)} = V_{CC}', caption: 'DC load line and its end points (with an emitter resistor $R_E$; set $R_E$ = 0 if there is none)', where: [['V_{CE}', 'collector–emitter voltage (V)'], ['V_{CC}', 'supply voltage (V)'], ['I_C', 'collector current (A); the emitter current is taken as equal'], ['R_C, R_E', 'collector and emitter resistors (Ω)'], ['I_{C(sat)}', 'collector current at the saturation end (A)'], ['V_{CE(off)}', 'collector–emitter voltage at cutoff (V)']] },
       { type: 'callout', kind: 'key', title: 'Saturation and cutoff on the line', md: '**Saturation**: Q is at the top end. The transistor is fully on, $V_{CE}$ is only about 0.1–0.3 V, and more base current cannot raise $I_C$ any further — the resistor limits it. **Cutoff**: Q is at the bottom end. $I_B$ = 0, $I_C$ ≈ 0 and the whole supply appears across the transistor. An amplifier is biased near the middle so the signal can swing both ways without hitting either end.' },
 
@@ -149,7 +149,7 @@
       { type: 'formula', tex: 'I_B = \\frac{V_{CC} - V_{BE}}{R_B} \\qquad I_C = \\beta I_B \\qquad V_{CE} = V_{CC} - I_C R_C', caption: 'Base bias (valid while the transistor is in the active region)', where: [['I_B', 'base current (A)'], ['V_{BE}', 'base–emitter voltage, about 0.7 V for silicon'], ['R_B', 'base resistor (Ω)'], ['\\beta', 'DC current gain $h_{FE}$']] },
       { type: 'example', title: 'Base bias with two different transistors', problem: 'A base-biased stage has $V_{CC}$ = 12 V, $R_B$ = 470 kΩ and $R_C$ = 2.2 kΩ. Find the Q-point with a transistor whose β is 100, then with one whose β is 300 (both are legal for the same part number).', steps: [
         '$I_B = (12 - 0.7)/470\\text{ kΩ} = 24.0$ µA — the same for both transistors, because it depends only on $R_B$.',
-        'β = 100: $I_C = 100 \\times 24.0$ µA $= 2.40$ mA, so $V_{CE} = 12 - 2.40\\text{ mA} \\times 2.2\\text{ kΩ} = 6.7$ V. A nicely centred Q-point.',
+        'β = 100: $I_C = 100 \\times 24.0$ µA $= 2.40$ mA, so $V_{CE} = 12 - 2.40\\text{ mA} \\times 2.2\\text{ kΩ} = 6.7$ V. A nicely centered Q-point.',
         'β = 300: the formula gives $I_C = 7.21$ mA and $V_{CE} = 12 - 15.9 = -3.9$ V — impossible. A negative answer means the transistor has **saturated**.',
         'In saturation the resistor limits the current: $I_C \\approx I_{C(sat)} = 12/2.2\\text{ kΩ} = 5.45$ mA and $V_{CE}$ ≈ 0.2 V.',
       ], answer: 'β = 100: $I_C$ = 2.4 mA, $V_{CE}$ = 6.7 V. β = 300: saturated, $I_C$ ≈ 5.45 mA, $V_{CE}$ ≈ 0.2 V. The same circuit behaves completely differently.' },
@@ -168,8 +168,8 @@
         '**When is the approximation good?** The divider is “stiff” when the current through it is much bigger than the base current. A handy rule: the resistance looking into the base, about $\\beta R_E$, should be at least ten times $R_2$:\n\n' +
         '$$R_2 \\le \\frac{\\beta_{min} R_E}{10}$$\n\n' +
         'If it is not, use the exact method: replace the divider with its Thevenin equivalent, $V_{TH} = V_{CC} R_2/(R_1 + R_2)$ and $R_{TH} = R_1 \\parallel R_2$, and solve the base loop: $I_B = (V_{TH} - V_{BE})/(R_{TH} + (\\beta + 1) R_E)$. See the [[stiff voltage divider]] entry and the [[loading effect]].' },
-      { type: 'example', title: 'Analyse a divider-biased stage', problem: '$V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ = 3.3 kΩ, $R_E$ = 1 kΩ, β = 150 (minimum 100). Find $V_B$, $V_E$, $I_C$, $V_C$ and $V_{CE}$.', steps: [
-        'Stiffness check: $\\beta_{min} R_E / 10 = 100 \\times 1\\text{ kΩ}/10 = 10$ kΩ, and $R_2$ = 10 kΩ — just stiff enough, so the approximation will be within a few per cent.',
+      { type: 'example', title: 'Analyze a divider-biased stage', problem: '$V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ = 3.3 kΩ, $R_E$ = 1 kΩ, β = 150 (minimum 100). Find $V_B$, $V_E$, $I_C$, $V_C$ and $V_{CE}$.', steps: [
+        'Stiffness check: $\\beta_{min} R_E / 10 = 100 \\times 1\\text{ kΩ}/10 = 10$ kΩ, and $R_2$ = 10 kΩ — just stiff enough, so the approximation will be within a few percent.',
         '$V_B = 12 \\times 10/(47 + 10) = 2.11$ V, and $V_E = 2.11 - 0.7 = 1.41$ V.',
         '$I_C \\approx I_E = 1.41\\text{ V} / 1\\text{ kΩ} = 1.41$ mA.',
         '$V_C = 12 - 1.41\\text{ mA} \\times 3.3\\text{ kΩ} = 7.35$ V, and $V_{CE} = V_C - V_E = 7.35 - 1.41 = 5.9$ V.',
@@ -181,7 +181,7 @@
       { type: 'text', md:
         '## Two more bias circuits\n\n' +
         '**[[Emitter bias]]** uses a negative supply $-V_{EE}$ at the bottom of $R_E$ and ties the base to ground through $R_B$. The base sits close to 0 V, so the emitter is at about −0.7 V and $I_E \\approx (V_{EE} - 0.7)/R_E$ — again independent of β, and with a larger voltage across $R_E$ the result is very stable. The cost is a second supply.\n\n' +
-        '**[[Collector-feedback bias]]** connects $R_B$ from the *collector* (not the supply) to the base. If $I_C$ tries to rise, $V_C$ falls, which lowers the base current and pulls $I_C$ back: negative feedback. It also can never saturate, because if $V_C$ dropped towards 0.7 V the base current would vanish. $I_C = (V_{CC} - V_{BE})/(R_C + R_B/\\beta)$, so β still matters, but much less than in base bias.' },
+        '**[[Collector-feedback bias]]** connects $R_B$ from the *collector* (not the supply) to the base. If $I_C$ tries to rise, $V_C$ falls, which lowers the base current and pulls $I_C$ back: negative feedback. It also can never saturate, because if $V_C$ dropped toward 0.7 V the base current would vanish. $I_C = (V_{CC} - V_{BE})/(R_C + R_B/\\beta)$, so β still matters, but much less than in base bias.' },
       { type: 'figure', svg: biasFigure(false), svgNarrow: biasFigure(true), caption: 'The four classic bias circuits (NPN). Only the base and emitter connections change.' },
       { type: 'table', head: ['Bias circuit', 'Parts', 'How $I_C$ is set', 'Stability against β and temperature'], rows: [
         ['Base bias', '$R_B$, $R_C$', '$\\beta (V_{CC} - 0.7)/R_B$', '**Poor** — $I_C$ ∝ β; fine for switches only'],
@@ -189,7 +189,7 @@
         ['Voltage divider', '$R_1$, $R_2$, $R_C$, $R_E$', '$(V_B - 0.7)/R_E$', '**Good** — almost independent of β if the divider is stiff; one supply'],
         ['Emitter bias', '$R_B$, $R_C$, $R_E$, $\\pm$ supplies', '$(V_{EE} - 0.7)/R_E$', '**Very good** — but needs a negative supply'],
       ], caption: 'Comparing the bias methods. Voltage-divider bias is the workhorse of single-supply discrete amplifiers.' },
-      { type: 'reveal', title: 'Dig deeper: why the emitter resistor stabilises things', md:
+      { type: 'reveal', title: 'Dig deeper: why the emitter resistor stabilizes things', md:
         'Suppose $I_C$ tries to rise (a hotter transistor, or a higher β). The emitter current rises too, so $V_E = I_E R_E$ goes up. But $V_B$ is held by the divider, so $V_{BE} = V_B - V_E$ goes *down*, which reduces the base drive and pulls $I_C$ back. This self-correction is **negative feedback**, and it is the reason the emitter resistor appears in nearly every stable bias circuit. The more voltage you drop across $R_E$ (1–2 V is common), the less a 2 mV/°C change in $V_{BE}$ matters.' },
 
       { type: 'text', md:
@@ -250,7 +250,7 @@
         '$I_{C(sat)}$ = 16.2 mA and $V_{CE(off)}$ = 9 V',
       ], answer: 0, explain: '$I_{C(sat)} = V_{CC}/R_C = 9/1800 = 5$ mA (with $V_{CE}$ = 0), and at cutoff $I_C$ = 0 so $V_{CE} = V_{CC}$ = 9 V.' },
       { type: 'numeric', q: 'Base bias: $V_{CC}$ = 9 V, $R_B$ = 390 kΩ, $R_C$ = 1.5 kΩ, β = 120. What is $V_{CE}$?', answer: 5.17, unit: 'V', tolerance: 0.03, calc: [{ expr: '(9-0.7)/390e3', label: '$I_B$' }, { expr: '120*Ans', label: '$I_C$' }, { expr: '9-Ans*1.5e3', label: '$V_{CE}$' }], explain: '$I_B = (9 - 0.7)/390\\text{ kΩ} = 21.3$ µA, so $I_C = 120 \\times 21.3$ µA $= 2.55$ mA and $V_{CE} = 9 - 2.55\\text{ mA} \\times 1.5\\text{ kΩ} = 5.17$ V — in the active region, since it is well above 0.2 V.' },
-      { type: 'tf', q: 'With a stiff voltage divider and an emitter resistor, doubling the transistor’s β roughly doubles the collector current.', answer: false, explain: 'In voltage-divider bias the emitter current is set by $(V_B - 0.7)/R_E$; β hardly appears. Doubling β changes $I_C$ by only a few per cent (it slightly reduces the loading on the divider). Doubling would happen with *base* bias.' },
+      { type: 'tf', q: 'With a stiff voltage divider and an emitter resistor, doubling the transistor’s β roughly doubles the collector current.', answer: false, explain: 'In voltage-divider bias the emitter current is set by $(V_B - 0.7)/R_E$; β hardly appears. Doubling β changes $I_C$ by only a few percent (it slightly reduces the loading on the divider). Doubling would happen with *base* bias.' },
       { type: 'multi', q: 'Which readings tell you an NPN transistor is **saturated**? (Select all.)', choices: [
         '$V_{CE}$ is about 0.1–0.2 V',
         'Increasing the base current does not increase $I_C$',
@@ -263,7 +263,7 @@
         ['Voltage-divider bias', 'Single supply, Q-point set by $R_1$, $R_2$ and $R_E$'],
         ['Emitter bias', 'Needs a negative supply; very stable'],
         ['Collector-feedback bias', '$R_B$ from the collector; can never saturate'],
-      ], explain: 'Only base bias lacks any form of feedback, so its collector current follows β directly. The others use an emitter resistor or collector feedback to stabilise $I_C$.' },
+      ], explain: 'Only base bias lacks any form of feedback, so its collector current follows β directly. The others use an emitter resistor or collector feedback to stabilize $I_C$.' },
       { type: 'numeric', q: 'An NPN switch must carry $I_{C(sat)}$ = 80 mA. The minimum β is 50 and the base is driven from 3.3 V. For an overdrive factor of 2, what base resistor is needed (before rounding)?', answer: 812, unit: 'Ω', tolerance: 0.03, calc: [{ expr: '80e-3/50', label: '$I_{B(min)}$' }, { expr: '2*Ans', label: '$I_B$ (overdrive 2)' }, { expr: '(3.3-0.7)/Ans', label: '$R_B$' }], explain: '$I_{B(min)} = 80\\text{ mA}/50 = 1.6$ mA; with an overdrive of 2, $I_B$ = 3.2 mA. $R_B = (3.3 - 0.7)/3.2\\text{ mA} = 812\\ \\Omega$, so choose 750 Ω (the next lower E12 value) for a little extra margin. Note that 3.2 mA is more than some logic pins can supply.' },
       { type: 'order', q: 'Put the steps for designing a saturated transistor switch in order.', items: [
         'Work out $I_{C(sat)}$ from the supply and the load',

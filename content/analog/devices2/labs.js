@@ -62,7 +62,7 @@
         title: 'Work out the line regulation',
         md: 'The input changed by 5 V. Line regulation is $\\Delta V_{out}/\\Delta V_{in} \\times 100\\%$.',
         record: [{ key: 'lineReg', label: 'Line regulation $(V_{15} - V_{10})/5 \\times 100$', unit: '%', expect: (s, d) => ((d.V15 - d.V10) / 5) * 100, tolerance: 0.1 }],
-        hint: 'Subtract your two readings, divide by 5 V and multiply by 100. Expect a few per cent.',
+        hint: 'Subtract your two readings, divide by 5 V and multiply by 100. Expect a few percent.',
         question: { type: 'mcq', q: 'The output moved by roughly 3 % of the input change. What in the circuit sets that figure?', choices: [
           'The Zener’s small dynamic impedance $Z_Z$ forming a divider with $R_S$ for changes',
           'The load resistor',
@@ -130,7 +130,7 @@
       },
     ],
     conclusion:
-      'A Zener regulator holds its output within a few per cent over a wide input range (line regulation ≈ 3 % here) and from no load to a modest load (load regulation well under 1 %). Its limits come from the current through $R_S$: if the load takes almost all of it the Zener drops out of regulation, and if the load takes none of it at high input the Zener must dissipate it all. Designing one means checking **both** extremes.',
+      'A Zener regulator holds its output within a few percent over a wide input range (line regulation ≈ 3 % here) and from no load to a modest load (load regulation well under 1 %). Its limits come from the current through $R_S$: if the load takes almost all of it the Zener drops out of regulation, and if the load takes none of it at high input the Zener must dissipate it all. Designing one means checking **both** extremes.',
   });
 
   /* ============================================================ Transistor switch */
@@ -268,7 +268,7 @@
       },
     ],
     conclusion:
-      'A saturated switch is designed from the load backwards: find $I_{C(sat)}$, divide by the **minimum** β and add an overdrive of 2–10. With enough base current the transistor drops only about 0.15 V and stays cool; with too little it sits in the active region, the load is starved and the transistor heats up. Inductive loads must always have a flyback diode — without one, every turn-off produces a spike many times the supply voltage.',
+      'A saturated switch is designed from the load backward: find $I_{C(sat)}$, divide by the **minimum** β and add an overdrive of 2–10. With enough base current the transistor drops only about 0.15 V and stays cool; with too little it sits in the active region, the load is starved and the transistor heats up. Inductive loads must always have a flyback diode — without one, every turn-off produces a spike many times the supply voltage.',
   });
 
   /* ============================================================ Rectifier filter */
@@ -345,7 +345,7 @@
         title: 'Plot ripple against capacitance',
         md: 'Your three points show how the ripple falls as C grows.',
         plot: { x: ['C470', 'C1000', 'C2200'], y: ['r470', 'r1000', 'r2200'], xLabel: 'C (µF)', yLabel: 'ripple (V p-p)' },
-        question: { type: 'mcq', q: 'Roughly what C would halve the ripple you measured with 2200 µF?', choices: ['About 4700 µF', 'About 3300 µF', 'About 1000 µF', 'About 22 000 µF'], answer: 0, explain: 'Ripple is inversely proportional to C, so halving it needs twice the capacitance: about 4400 µF, i.e. a standard 4700 µF part.' },
+        question: { type: 'mcq', q: 'Roughly what C would halve the ripple you measured with 2200 µF?', choices: ['About 4700 µF', 'About 3300 µF', 'About 1000 µF', 'About 22,000 µF'], answer: 0, explain: 'Ripple is inversely proportional to C, so halving it needs twice the capacitance: about 4400 µF, i.e. a standard 4700 µF part.' },
       },
       {
         title: 'Heavier load',

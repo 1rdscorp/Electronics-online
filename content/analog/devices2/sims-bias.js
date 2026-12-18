@@ -13,7 +13,7 @@ EL.sim('load-line', {
   subcategory: 'semiconductors',
   description: 'Collector characteristic curves with the DC load line set by VCC and RC (+RE). Change the bias resistors or the transistor’s β and watch the Q-point slide along the load line — a lot with base bias, hardly at all with voltage-divider bias.',
   howto:
-    '* The grey curves are the transistor’s collector characteristics, one for each base current. The straight **load line** joins $I_{C(sat)} = V_{CC}/(R_C + R_E)$ on the current axis to $V_{CE(off)} = V_{CC}$ on the voltage axis: every possible combination of $I_C$ and $V_{CE}$ for this collector circuit lies on it.\n' +
+    '* The gray curves are the transistor’s collector characteristics, one for each base current. The straight **load line** joins $I_{C(sat)} = V_{CC}/(R_C + R_E)$ on the current axis to $V_{CE(off)} = V_{CC}$ on the voltage axis: every possible combination of $I_C$ and $V_{CE}$ for this collector circuit lies on it.\n' +
     '* The **Q-point** (orange) is where the load line crosses the curve for the actual base current. Choose its position with the bias resistors.\n' +
     '* Change **β**. The shaded strip shows where the Q-point would be for any transistor from β/2 to 2β — the spread you must expect between parts of the same type. Compare **Base bias** with **Voltage-divider bias**.\n' +
     '* The schematic shows the DC voltages you would measure from each terminal to ground.',
@@ -178,7 +178,7 @@ EL.sim('load-line', {
         const ib = ibStep * k;
         if (ib * beta > ys.top * 0.97) break;
         curve(ib, T.muted, 1.1);
-        // skip a grey label that the highlighted I_B curve would cover
+        // skip a gray label that the highlighted I_B curve would cover
         if (!(q.IB > 0 && Math.abs(map.Y(ib * beta) - map.Y(q.IB * beta)) < 16)) {
           D.label(g, U.sig(ib * 1e6, 3) + ' µA', r.x + r.w - 3, map.Y(ib * beta) - 7, { size: 9.5, color: T.muted, align: 'right', mono: true });
         }

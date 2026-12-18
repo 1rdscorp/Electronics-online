@@ -45,7 +45,7 @@
     g.stroke();
     g.restore();
     if (o.pnp) {
-      // emitter on top, arrow pointing in towards the base
+      // emitter on top, arrow pointing in toward the base
       const p0 = [cx - (cx - bx) * 0.2, y - s * 0.62 + s * 0.4 * 0.2];
       const p1 = [bx + (cx - bx) * 0.3, y - s * 0.22 - s * 0.4 * 0.3];
       D.arrow(g, p0[0], p0[1], p1[0], p1[1], { color: col, width: 2.4, head: 8 });

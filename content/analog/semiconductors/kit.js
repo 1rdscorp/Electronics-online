@@ -1,5 +1,5 @@
 /* Semiconductor devices — shared helpers for the sims in this folder.
- * Drawing of carriers / ions / flashes, colour mixing, a split-scale I–V axis, and the
+ * Drawing of carriers / ions / flashes, color mixing, a split-scale I–V axis, and the
  * diode and transistor models used by several sims. Everything hangs off EL.semiKit.
  */
 (function () {
@@ -9,7 +9,7 @@
   const K = (EL.semiKit = {});
   const TAU = Math.PI * 2;
 
-  /* ------------------------------------------------------------ colour */
+  /* ------------------------------------------------------------ color */
   const cache = {};
   function parse(c) {
     if (cache[c]) return cache[c];
@@ -312,7 +312,7 @@
     }
     for (let k = 1; k <= rT; k++) {
       const v = (-o.vr * k) / rT;
-      D.label(g, EL.util.sig(v, 2), X(v), y0 + 11, lab);
+      D.label(g, EL.util.sig(v, 2).replace('-', '−'), X(v), y0 + 11, lab);
     }
     for (let k = 1; k <= iT; k++) {
       const i = (top * k) / iT;
@@ -322,7 +322,7 @@
   };
 
   /**
-   * NPN transistor symbol centred at (x,y), circle radius s.
+   * NPN transistor symbol centered at (x,y), circle radius s.
    * Returns pin positions {b, c, e} (each [x,y]) at the ends of the short leads.
    */
   K.npnSymbol = (g, x, y, s, T, o = {}) => {

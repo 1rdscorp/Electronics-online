@@ -105,7 +105,7 @@
 
   // Lamp dimmer: triac + RC + diac, with snubber and interference choke.
   function dimmerSvg(narrow) {
-    // x positions: source, choke start, lamp, RC branch, diac centre, triac, snubber
+    // x positions: source, choke start, lamp, RC branch, diac center, triac, snubber
     const P = narrow
       ? { xs: 24, xc: 44, xlp: 118, xr: 166, xd: 211, xtr: 296, xsn: 356, w: 394 }
       : { xs: 36, xc: 70, xlp: 160, xr: 270, xd: 315, xtr: 410, xsn: 500, w: 550 };
@@ -125,7 +125,7 @@
     b += S.dot(xr, yT) + S.res(xr, yT, xr, 104, { len: 34 }) + S.t(xr - 12, 76, 'R + pot', { size: 11.5, anchor: 'end' });
     b += S.arrow(xr - 18, 98, xr + 18, 60, { color: 'var(--c-accent)', w: 1.6, head: 7 });
     b += S.L(xr, 104, xr, 140) + S.dot(xr, 140) + S.cap(xr, 140, xr, yB, { }) + S.t(xr - 12, 190, 'C', { size: 12.5, anchor: 'end' }) + S.dot(xr, yB);
-    // diac horizontal, centred on xd at y = 140
+    // diac horizontal, centered on xd at y = 140
     const di = S.triac(xd, 110, 170, { diac: true });
     b += '<g transform="rotate(-90 ' + xd + ' 140)">' + di.svg + '</g>';
     b += S.L(xr, 140, xd - 30, 140) + S.t(xd, 120, 'diac', { size: 11.5 });
@@ -153,7 +153,7 @@
       'Describe the ways to turn an SCR off, including natural commutation on AC',
       'Calculate the average output of a half-wave SCR phase controller and the power delivered by a triac controller from the firing angle',
       'Explain how a triac and a diac work together in a lamp dimmer, and why snubbers and filters are added',
-      'Recognise the hazards of mains thyristor circuits and the precautions they need',
+      'Recognize the hazards of mains thyristor circuits and the precautions they need',
     ],
     references: [
       { book: 'grob', where: 'Chapter 32, sections 32-1 Diacs, 32-2 SCRs and Their Characteristics and 32-3 Triacs' },
@@ -180,9 +180,9 @@
       { type: 'sim', id: 'scr-latch', caption: 'A DC latching circuit. Press **Trigger**: the lamp lights and stays lit after the pulse ends. Press **Reset** to break the anode current. Then lower the supply slowly while it is on to find the holding current, or raise the lamp resistance until the SCR can no longer latch.' },
       { type: 'text', md:
         '## Turning on, staying on, turning off\n\n' +
-        'Three currents describe the behaviour, all on the datasheet:\n\n' +
+        'Three currents describe the behavior, all on the datasheet:\n\n' +
         '* [[Gate trigger current]] $I_{GT}$ — the gate current needed to fire the SCR (from a few microamps for sensitive-gate types to tens of milliamps for big ones), at a gate voltage $V_{GT}$ of about 0.7–1.5 V.\n' +
-        '* **Latching current** $I_L$ — the anode current that must be reached *while the gate pulse lasts* for the SCR to stay on afterwards.\n' +
+        '* **Latching current** $I_L$ — the anode current that must be reached *while the gate pulse lasts* for the SCR to stay on afterward.\n' +
         '* [[Holding current]] $I_H$ — the smallest anode current that keeps it on once latched. It is a little less than $I_L$.\n\n' +
         'Once latched, the gate has lost control. The only way to turn an SCR off is to make the anode current fall below $I_H$ for long enough — this is called [[commutation]]:\n\n' +
         '* **Anode current interruption**: open a switch in series with the anode, or short the SCR briefly with a switch across it.\n' +
@@ -250,7 +250,7 @@
       { type: 'callout', kind: 'safety', title: 'Mains voltage can kill', md: 'Thyristor circuits usually run directly from the mains, with **no isolation**: every part of a dimmer — the knob shaft, the heatsink, the triac tab — may be at mains potential, even when the lamp is off (a triac in its off state still connects one side of the lamp to the line). Never work on or build mains circuits unless you are qualified and the circuit is disconnected. To experiment safely, use a low-voltage AC transformer (12–24 V) and a low-voltage lamp, or stay with the simulations.' },
       { type: 'text', md:
         '## The rest of the family\n\n' +
-        'SCRs and triacs are the thyristors you will meet most, but there are relatives worth recognising:\n\n' +
+        'SCRs and triacs are the thyristors you will meet most, but there are relatives worth recognizing:\n\n' +
         '* A [[Shockley diode]] (four-layer diode) is an SCR with no gate. It stays off until its forward voltage reaches a fixed breakover value, then snaps on and latches — a one-way diac, used as a trigger.\n' +
         '* A [[silicon-controlled switch]] (SCS) brings out *both* inner layers as gates. A pulse on one gate turns it on, and at small currents a pulse on the other can turn it off again.\n' +
         '* A **gate turn-off thyristor** (GTO) can be switched off by pulling a large negative current out of its gate, which made it the workhorse of high-power inverters for years.\n' +
