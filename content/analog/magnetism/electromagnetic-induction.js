@@ -89,7 +89,7 @@
         type: 'text',
         md:
           'The previous lesson showed that a current makes a magnetic field. In 1831 Michael Faraday found the reverse: a magnetic field can make a current — but only while it is **changing**. Push a magnet into a coil connected to a meter and the needle kicks. Hold the magnet still inside the coil and the needle sits at zero, however strong the magnet. Pull it out and the needle kicks the other way.\n\n' +
-          'This is [[electromagnetic induction]]. What matters is **relative motion**, or more exactly a change in the flux passing through the coil. You can move the magnet, move the coil, or keep both still and change the current in a nearby electromagnet — the result is the same, an [[induced voltage]].',
+          'This is [[electromagnetic induction]]. What matters is **relative motion**, or more exactly a change in the flux passing through the coil. You can move the magnet, move the coil, or keep both still and change the current in a nearby electromagnet (which is how a [transformer](#lesson-transformers) works) — the result is the same, an [[induced voltage]].',
       },
       {
         type: 'sim',
@@ -156,13 +156,13 @@
         type: 'text',
         md:
           'The direction of the induced voltage is fixed by [[Lenz’s law]]: **the induced current always flows so as to oppose the change that produced it.**\n\n' +
-          'Push a north pole towards a coil and the induced current turns the coil into an electromagnet with a **north** pole facing the magnet, pushing back against it. Pull the magnet away and the current reverses, making the near end a **south** pole that tries to hold the magnet back. Either way you have to do work to move the magnet — and that work is where the electrical energy comes from. (That is why some formulas write $e = -N\\,\\Delta\\Phi/\\Delta t$: the minus sign is Lenz’s law.)',
+          'Push a north pole toward a coil and the induced current turns the coil into an electromagnet with a **north** pole facing the magnet, pushing back against it. Pull the magnet away and the current reverses, making the near end a **south** pole that tries to hold the magnet back. Either way you have to do work to move the magnet — and that work is where the electrical energy comes from. (That is why some formulas write $e = -N\\,\\Delta\\Phi/\\Delta t$: the minus sign is Lenz’s law.)',
       },
       {
         type: 'callout',
         kind: 'key',
         title: 'Lenz’s law is conservation of energy',
-        md: 'Imagine the induced current *helped* the change instead: an approaching magnet would be pulled in faster, inducing more current, pulling harder still — energy from nowhere. Nature does not allow it. The induced current always opposes, so the energy in the circuit is paid for by whoever moves the magnet. A coil does the same to changes of its *own* current: that opposing voltage is the [[back-emf]] of an inductor.',
+        md: 'Imagine the induced current *helped* the change instead: an approaching magnet would be pulled in faster, inducing more current, pulling harder still — energy from nowhere. Nature does not allow it. The induced current always opposes, so the energy in the circuit is paid for by whoever moves the magnet. A coil does the same to changes of its *own* current: that opposing voltage is the [[back-emf]] of an inductor, the subject of [Inductors and inductance](#lesson-inductors).',
       },
       {
         type: 'check',
@@ -208,7 +208,7 @@
       {
         type: 'text',
         md:
-          'Spin a coil between two magnet poles. Twice per turn the coil faces the poles squarely and holds the most flux — but at that moment its sides are moving *along* the field lines, so the flux is momentarily not changing and the voltage is zero. A quarter-turn later the coil is edge-on: no flux at all passes through it, yet its sides are cutting straight across the field and the flux is changing fastest. That is where the voltage peaks. Steady rotation makes the voltage follow a **sine wave**, reversing every half-turn: alternating current.',
+          'Spin a coil between two magnet poles. Twice per turn the coil faces the poles squarely and holds the most flux — but at that moment its sides are moving *along* the field lines, so the flux is momentarily not changing and the voltage is zero. A quarter-turn later the coil is edge-on: no flux at all passes through it, yet its sides are cutting straight across the field and the flux is changing fastest. That is where the voltage peaks. Steady rotation makes the voltage follow a **sine wave**, reversing every half-turn: alternating current. ([Alternating current and the sine wave](#lesson-sine-wave) takes the waveform itself further: peak, rms, period and frequency.)',
       },
       {
         type: 'sim',
@@ -228,6 +228,31 @@
         ],
       },
       {
+        type: 'example',
+        title: 'Peak voltage of a turning coil',
+        problem: 'The coil in the simulation above has 100 turns, measures 10 cm × 10 cm and turns at 3600 rpm in a field of 0.2 T. What are its peak voltage, its rms voltage and its frequency?',
+        steps: [
+          'Angular speed: $\\omega = 2\\pi \\times 3600/60 = 377$ rad/s.',
+          'Area: $A = 0.1 \\times 0.1 = 0.01$ m².',
+          '$V_p = N B A \\omega = 100 \\times 0.2 \\times 0.01 \\times 377 = 75.4$ V.',
+          'The rms value — the figure an AC voltmeter reads — is $V_p/\\sqrt{2} = 53.3$ V for a sine wave. One turn of this two-pole machine is one cycle, and 3600 rpm is 60 turns a second: $f = 60$ Hz, the frequency of the power line.',
+        ],
+        answer: 'Peak 75.4 V, 53.3 V rms, 60 Hz — the readouts of the simulation at its starting settings',
+      },
+      {
+        type: 'keys',
+        calc: '100*0.2*0.01*2*pi*3600/60',
+        unit: 'V',
+        title: 'On the calculator: $V_p = N B A \\omega$ in one line',
+        caption: 'Keying $2\\pi n/60$ straight into the product avoids rounding ω on the way.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistake: rpm is not ω',
+        md: 'The formula needs the angular speed in **radians per second**. 3600 rpm is 60 turns a second, and each turn is $2\\pi$ radians, so $\\omega = 377$ rad/s. Put 3600 into the formula instead and the answer comes out nearly ten times too large.',
+      },
+      {
         type: 'text',
         md:
           'One turn of a two-pole machine gives one cycle. A machine with more poles gives one cycle for each **pair** of poles it passes, so it needs to turn more slowly for the same frequency:',
@@ -244,30 +269,30 @@
       },
       {
         type: 'table',
-        head: ['Poles', 'Speed for 50 Hz', 'Speed for 60 Hz', 'Typical machine'],
+        head: ['Poles', 'Speed for 60 Hz', 'Speed for 50 Hz', 'Typical machine'],
         rows: [
-          ['2', '3000 rpm', '3600 rpm', 'Steam and gas turbines'],
-          ['4', '1500 rpm', '1800 rpm', 'Diesel generator sets'],
-          ['24', '250 rpm', '300 rpm', 'Slow water turbines'],
+          ['2', '3600 rpm', '3000 rpm', 'Steam and gas turbines'],
+          ['4', '1800 rpm', '1500 rpm', 'Diesel generator sets'],
+          ['24', '300 rpm', '250 rpm', 'Slow water turbines'],
         ],
-        caption: 'Pole count and speed for mains frequency',
+        caption: 'Pole count and speed for line frequency: 60 Hz in North America, 50 Hz in most other countries',
       },
       {
         type: 'example',
         title: 'Alternator frequency',
-        problem: 'A 6-pole alternator turns at 1200 rpm. What frequency does it generate? How fast would it need to turn for 50 Hz?',
+        problem: 'A 6-pole alternator turns at 1000 rpm. What frequency does it generate? How fast would it need to turn for 60 Hz?',
         steps: [
-          '$f = p\\,n/120 = 6 \\times 1200 / 120 = 60$ Hz.',
-          'For 50 Hz: $n = 120 f / p = 120 \\times 50 / 6 = 1000$ rpm.',
+          '$f = p\\,n/120 = 6 \\times 1000 / 120 = 50$ Hz.',
+          'For 60 Hz: $n = 120 f / p = 120 \\times 60 / 6 = 1200$ rpm.',
         ],
-        answer: '60 Hz; 1000 rpm',
+        answer: '50 Hz; 1200 rpm',
       },
       { type: 'text', md: '## Eddy currents and laminations' },
       {
         type: 'text',
         md:
-          'Induction does not only happen in wires. Any piece of metal in a changing magnetic field has voltages induced in it, and because the metal is a conductor those voltages drive currents that swirl round inside it — [[eddy current|eddy currents]]. In a solid iron transformer core they would waste a lot of power as heat (and, by Lenz’s law, they also oppose the very flux the core is meant to carry).\n\n' +
-          'The cure is to build the core from thin sheets of iron, a few tenths of a millimetre thick, each coated with insulation: a [[lamination|laminated]] core. The flux still runs along the sheets, but the eddy currents can only circulate within each thin sheet, where the induced voltage round each small loop is tiny. Eddy-current loss rises with the square of the frequency and the square of the lamination thickness, so high-frequency cores use ferrite or powdered iron instead — materials that barely conduct at all.',
+          'Induction does not only happen in wires. Any piece of metal in a changing magnetic field has voltages induced in it, and because the metal is a conductor those voltages drive currents that swirl around inside it — [[eddy current|eddy currents]]. In a solid iron transformer core they would waste a lot of power as heat (and, by Lenz’s law, they also oppose the very flux the core is meant to carry).\n\n' +
+          'The cure is to build the core from thin sheets of iron, a few tenths of a millimeter thick, each coated with insulation: a [[lamination|laminated]] core. The flux still runs along the sheets, but the eddy currents can only circulate within each thin sheet, where the induced voltage around each small loop is tiny. Eddy-current loss rises with the square of the frequency and the square of the lamination thickness, so high-frequency cores use ferrite or powdered iron instead — materials that barely conduct at all.',
       },
       { type: 'figure', svg: eddySvg(), caption: 'Same flux, same metal — but thin insulated sheets stop the eddy currents from flowing in large loops.' },
       {
@@ -279,7 +304,7 @@
           },
           {
             title: 'Eddy currents put to work',
-            md: '**Induction hobs** and furnaces heat metal directly. **Eddy-current brakes** on trains and roller coasters slow a metal rail or disc with no contact. **Metal detectors** sense the field from the eddy currents they induce. Old electricity meters used them to turn their aluminium disc.',
+            md: '**Induction hobs** and furnaces heat metal directly. **Eddy-current brakes** on trains and roller coasters slow a metal rail or disc with no contact. **Metal detectors** sense the field from the eddy currents they induce. Old electric meters used them to turn their aluminum disc.',
           },
         ],
       },

@@ -3,19 +3,19 @@
   'use strict';
   const S = EL.magKit.svg;
 
-  /** Field round a straight wire: side view and two end-on views. */
+  /** Field around a straight wire: side view and two end-on views. */
   function wireSvg() {
-    let s = S.open(560, 250, 'The magnetic field round a current-carrying wire forms circles; the right-hand grip rule gives their direction');
+    let s = S.open(560, 250, 'The magnetic field around a current-carrying wire forms circles; the right-hand grip rule gives their direction');
     // side view
     const ys = [70, 125, 180];
     // back halves of the field circles, then the wire, then the front halves
     ys.forEach((y) => {
-      s += S.path('M60 ' + y + ' A60 15 0 0 1 180 ' + y, { col: 'field', w: 1.6, dash: '4 4' });
+      s += S.path('M60 ' + y + ' A60 15 0 0 1 ' + 180 + ' ' + y, { col: 'field', w: 1.6, dash: '4 4' });
       s += S.head(108, y - 15, Math.PI, 'field', 8);
     });
     s += S.line(120, 228, 120, 50, { col: 'copper', w: 6 });
     ys.forEach((y) => {
-      s += S.path('M60 ' + y + ' A60 15 0 0 0 180 ' + y, { col: 'field', w: 2 });
+      s += S.path('M60 ' + y + ' A60 15 0 0 0 ' + 180 + ' ' + y, { col: 'field', w: 2 });
       s += S.head(132, y + 15, 0, 'field', 9);
     });
     s += S.arrow(200, 150, 200, 92, { col: 'analog', w: 2.5 });
@@ -40,7 +40,7 @@
     s += ring(480, 118, false);
     s += S.t(330, 190, 'current out of', { col: 'ink', size: 13 });
     s += S.t(330, 206, 'the page ⊙', { col: 'ink', size: 13 });
-    s += S.t(330, 224, 'field anticlockwise', { col: 'field', size: 12.5, weight: 500 });
+    s += S.t(330, 224, 'field counterclockwise', { col: 'field', size: 12.5, weight: 500 });
     s += S.t(480, 190, 'current into', { col: 'ink', size: 13 });
     s += S.t(480, 206, 'the page ⊗', { col: 'ink', size: 13 });
     s += S.t(480, 224, 'field clockwise', { col: 'field', size: 12.5, weight: 500 });
@@ -88,7 +88,7 @@
     s += S.t(445, y0 + m - 20, 'flux Φ', { col: 'field', size: 13 });
     s += S.t(x1 - 32, 127, 'air gap', { col: 'bad', size: 12, anchor: 'end', weight: 500 });
     s += S.t(445, 226, 'Φ = F / ℛ', { col: 'ink', size: 16, weight: 700 });
-    s += S.t(445, 244, 'F = N·I drives flux round the core', { col: 'muted', size: 12, weight: 500 });
+    s += S.t(445, 244, 'F = N·I drives flux around the core', { col: 'muted', size: 12, weight: 500 });
     return s + S.close();
   }
 
@@ -96,11 +96,11 @@
     id: 'electromagnetism',
     subcategory: 'magnetism',
     title: 'Electromagnetism and the B-H curve',
-    summary: 'Every current makes a magnetic field: the field round a wire and a coil, magnetomotive force and field intensity, reluctance and the magnetic Ohm’s law, the B-H curve with saturation and hysteresis, and electromagnets.',
+    summary: 'Every current makes a magnetic field: the field around a wire and a coil, magnetomotive force and field intensity, reluctance and the magnetic Ohm’s law, the B-H curve with saturation and hysteresis, and electromagnets.',
     level: 'intermediate',
     minutes: 45,
     objectives: [
-      'Use the right-hand grip rule to find the field round a wire and the poles of a coil',
+      'Use the right-hand grip rule to find the field around a wire and the poles of a coil',
       'Calculate magnetomotive force (ampere-turns) and field intensity $H$',
       'Apply the magnetic Ohm’s law $\\Phi = F/ℛ$ with reluctance $ℛ = l/(\\mu A)$',
       'Read a B-H curve: permeability, saturation, hysteresis, retentivity and coercivity',
@@ -117,14 +117,14 @@
         type: 'text',
         md:
           'In 1820 Hans Christian Ørsted noticed that a compass needle twitched whenever he switched on a current in a wire lying nearby. Electricity and magnetism are not separate things: **every electric current is surrounded by a magnetic field**. Permanent magnets get their field from the same source — the spinning and orbiting electrons inside their atoms.\n\n' +
-          'Around a straight wire the field lines are circles centred on the wire. The field is strongest close to the wire and fades with distance; double the current and you double the field.',
+          'Around a straight wire the field lines are circles centered on the wire. The field is strongest close to the wire and fades with distance; double the current and you double the field.',
       },
-      { type: 'figure', svg: wireSvg(), caption: 'The field round a straight wire. Grip the wire with your right hand, thumb along the current: your fingers curl the way the field goes.' },
+      { type: 'figure', svg: wireSvg(), caption: 'The field around a straight wire. Grip the wire with your right hand, thumb along the current: your fingers curl the way the field goes.' },
       {
         type: 'callout',
         kind: 'key',
         title: 'The right-hand grip rule',
-        md: 'Point the thumb of your **right** hand along the conventional current (+ to −). Your curled fingers show the direction of the field lines round the wire. In end-on drawings, ⊙ is current coming towards you (the point of an arrow) and ⊗ is current going away (its tail feathers).',
+        md: 'Point the thumb of your **right** hand along the conventional current (+ to −). Your curled fingers show the direction of the field lines around the wire. In end-on drawings, ⊙ is current coming toward you (the point of an arrow) and ⊗ is current going away (its tail feathers).',
       },
       {
         type: 'callout',
@@ -137,7 +137,7 @@
         type: 'text',
         md:
           'Wind the wire into a coil and the circles from all the turns add up. Inside the coil they all point the same way, giving a strong, nearly uniform field down the middle; outside, the field looks just like that of a bar magnet. A long coil like this is called a [[solenoid]], and its ends behave as north and south poles.\n\n' +
-          'The right-hand grip rule works for coils too, with the roles swapped: curl the fingers of your right hand round the coil in the direction of the current in the turns, and your **thumb points to the north pole**.',
+          'The right-hand grip rule works for coils too, with the roles swapped: curl the fingers of your right hand around the coil in the direction of the current in the turns, and your **thumb points to the north pole**.',
       },
       {
         type: 'sim',
@@ -148,17 +148,17 @@
         type: 'check',
         question: {
           type: 'mcq',
-          q: 'Looking at the left-hand end of a coil, you see the conventional current going round the turns **anticlockwise**. Which pole is that end?',
+          q: 'Looking at the left-hand end of a coil, you see the conventional current going around the turns **counterclockwise**. Which pole is that end?',
           choices: ['North', 'South', 'It depends on the core material', 'Neither — coils have no poles'],
           answer: 0,
-          explain: 'Curl your right-hand fingers anticlockwise as you look at that end: your thumb points towards you, out of that end. The thumb points to the north pole, so the end you are looking at is north. (Seen from the other end, the same current looks clockwise — that end is south.)',
+          explain: 'Curl your right-hand fingers counterclockwise as you look at that end: your thumb points toward you, out of that end. The thumb points to the north pole, so the end you are looking at is north. (Seen from the other end, the same current looks clockwise — that end is south.)',
         },
       },
       { type: 'text', md: '## Magnetomotive force: ampere-turns' },
       {
         type: 'text',
         md:
-          'What drives flux round a magnetic path? Each turn of the coil contributes the same push, and each turn carries the whole current, so the push grows with **both** the current and the number of turns. Their product is the [[magnetomotive force]] (mmf), measured in [[ampere-turn|ampere-turns]] (A·t, often written At). It plays the same part in a magnetic circuit that an emf plays in an electric one.',
+          'What drives flux around a magnetic path? Each turn of the coil contributes the same push, and each turn carries the whole current, so the push grows with **both** the current and the number of turns. Their product is the [[magnetomotive force]] (mmf), measured in [[ampere-turn|ampere-turns]] (A·t, often written At). It plays the same part in a magnetic circuit that an emf plays in an electric one.',
       },
       {
         type: 'formula',
@@ -179,14 +179,14 @@
       {
         type: 'text',
         md:
-          'The same mmf spread along a longer magnetic path is less effective. [[Field intensity]] $H$ is the mmf per metre of path length — the magnetising force the material actually feels. Its unit is ampere-turns per metre.',
+          'The same mmf spread along a longer magnetic path is less effective. [[Field intensity]] $H$ is the mmf per meter of path length — the magnetizing force the material actually feels. Its unit is ampere-turns per meter (At/m). A turn is only a count, so the strict SI name of the same unit is the ampere per meter: datasheets that quote H in A/m mean exactly this.',
       },
       {
         type: 'formula',
         tex: 'H = \\frac{F}{l} = \\frac{N \\cdot I}{l} \\qquad B = \\mu H = \\mu_r \\mu_0 H',
         caption: 'Field intensity, and the flux density it produces in a material of permeability µ',
         where: [
-          ['H', 'field intensity (magnetising force), in ampere-turns per metre (At/m)'],
+          ['H', 'field intensity (magnetizing force), in ampere-turns per meter (At/m)'],
           ['l', 'length of the magnetic path (m) — for a coil, its length; for a ring core, its mean circumference'],
           ['B', 'flux density (T)'],
           ['\\mu', 'permeability of the material (H/m); $\\mu_0 = 4\\pi \\times 10^{-7}$ H/m'],
@@ -195,14 +195,15 @@
       {
         type: 'example',
         title: 'From current to flux density',
-        problem: 'A coil of 500 turns, 10 cm long, carries 0.4 A. Find the mmf and the field intensity, then the flux density inside the coil (a) with an air core and (b) filled with a material of µr = 800 that is not saturated.',
+        problem: 'A coil of 100 turns, 10 cm long, carries 0.5 A. Find the mmf and the field intensity, then the flux density inside the coil (a) with an air core and (b) wound on a closed iron core with the same 10 cm path, whose relative permeability at this field intensity is 1670.',
         steps: [
-          '$F = N \\cdot I = 500 \\times 0.4 = 200$ At.',
-          '$H = F/l = 200 / 0.1 = 2000$ At/m.',
-          '(a) Air: $B = \\mu_0 H = 4\\pi \\times 10^{-7} \\times 2000 = 2.51 \\times 10^{-3}$ T, about 2.5 mT.',
-          '(b) With the core, $B = \\mu_r \\mu_0 H = 800 \\times 2.51 \\times 10^{-3} = 2.0$ T — in practice the iron would already be near saturation at this point, so the real value would be a little lower.',
+          '$F = N \\cdot I = 100 \\times 0.5 = 50$ At.',
+          '$H = F/l = 50 / 0.1 = 500$ At/m.',
+          '(a) Air: $B = \\mu_0 H = 4\\pi \\times 10^{-7} \\times 500 = 6.28 \\times 10^{-4}$ T, about 0.63 mT.',
+          '(b) Iron: $B = \\mu_r \\mu_0 H = 1670 \\times 6.28 \\times 10^{-4} = 1.05$ T. The same 50 ampere-turns give well over a thousand times the flux density.',
+          'Check it on the simulation above: set 0.5 A and 100 turns, then switch between the two cores. Raise the current further and the iron’s $\\mu_r$ falls, because the core begins to saturate — the B-H curve below shows why.',
         ],
-        answer: '200 At, 2000 At/m, 2.5 mT in air, about 2 T with the core',
+        answer: '50 At, 500 At/m, 0.63 mT in air, about 1.05 T in the iron core',
       },
       { type: 'text', md: '## Magnetic circuits and reluctance' },
       {
@@ -243,21 +244,27 @@
           'mmf: $F = 200 \\times 0.5 = 100$ At.',
           'Iron: $ℛ_{Fe} = 0.2 / (2000 \\times 4\\pi \\times 10^{-7} \\times 4 \\times 10^{-4}) \\approx 199\\,000$ At/Wb.',
           '(a) $\\Phi = 100 / 199\\,000 = 503$ µWb, so $B = \\Phi/A = 503 \\times 10^{-6} / 4 \\times 10^{-4} \\approx 1.26$ T.',
-          'Gap: $ℛ_{gap} = 0.001 / (1 \\times 4\\pi \\times 10^{-7} \\times 4 \\times 10^{-4}) \\approx 1\\,990\\,000$ At/Wb — ten times the whole iron path, from one millimetre of air.',
+          'Gap: $ℛ_{gap} = 0.001 / (1 \\times 4\\pi \\times 10^{-7} \\times 4 \\times 10^{-4}) \\approx 1\\,990\\,000$ At/Wb — ten times the whole iron path, from one millimeter of air.',
           '(b) Total $ℛ \\approx 2\\,190\\,000$ At/Wb, so $\\Phi = 100 / 2\\,190\\,000 \\approx 46$ µWb and $B \\approx 0.11$ T.',
         ],
         answer: '(a) about 503 µWb, 1.26 T; (b) about 46 µWb, 0.11 T',
       },
       {
+        type: 'keys',
+        calc: { expr: '0.2/(2000*4*pi*1e-7*4e-4)', eng: false },
+        title: 'On the calculator: the reluctance of the iron ring, $ℛ = l/(\\mu_r \\mu_0 A)$',
+        caption: 'Keep the whole bottom line inside parentheses. Without them the calculator divides by 2000 and then multiplies by everything that follows.',
+      },
+      {
         type: 'text',
         md:
-          'Air gaps dominate magnetic circuits. That is bad news for a motor (the rotor needs some clearance, so it is kept as small as possible) and good news for an inductor that must not saturate: a small deliberate gap makes the inductance depend on the gap rather than on the iron’s varying permeability.',
+          'Air gaps dominate magnetic circuits. That is bad news for a motor (the rotor needs some clearance, so it is kept as small as possible) and good news for an inductor that must not saturate: a small deliberate gap makes the inductance depend on the gap rather than on the iron’s varying permeability (more in [Inductors and inductance](#lesson-inductors)).',
       },
       {
         type: 'check',
         question: {
           type: 'numeric',
-          q: 'A coil of 250 turns carries 0.8 A on a core whose magnetic path has a reluctance of 400 000 At/Wb. What flux does it produce?',
+          q: 'A coil of 250 turns carries 0.8 A on a core whose magnetic path has a reluctance of 400,000 At/Wb. What flux does it produce?',
           answer: 0.0005,
           unit: 'Wb',
           calc: [{ expr: '250*0.8', label: 'mmf $F = NI$ (At)', unit: 'At' }, { expr: 'Ans/400e3', label: 'Flux $\\Phi = F/ℛ$' }],
@@ -268,7 +275,7 @@
       {
         type: 'text',
         md:
-          'For air, $B = \\mu_0 H$ is a straight line. For iron it is not: the permeability changes as the iron is magnetised, so the relation is drawn as a graph — the **B-H curve** or magnetisation curve.\n\n' +
+          'For air, $B = \\mu_0 H$ is a straight line. For iron it is not: the permeability changes as the iron is magnetized, so the relation is drawn as a graph — the **B-H curve** or magnetization curve.\n\n' +
           '- At first, a small $H$ swings the most easily turned domains into line and $B$ climbs steeply: the permeability is high.\n' +
           '- Beyond the **knee** of the curve most domains are already aligned. Each extra ampere-turn gives less and less extra flux.\n' +
           '- Eventually all the domains are aligned and the iron is in [[magnetic saturation]]: from then on $B$ only grows as slowly as it would in air. Silicon steel saturates at about 1.5–2 T, ferrites at 0.3–0.5 T.\n\n' +
@@ -278,53 +285,53 @@
       {
         type: 'text',
         md:
-          'Now reduce $H$ again. The domains do not all swing back: the flux density comes down along a *different*, higher path, and at $H = 0$ some flux remains. Iron “remembers” how it was magnetised — this lag is [[magnetic hysteresis]].\n\n' +
+          'Now reduce $H$ again. The domains do not all swing back: the flux density comes down along a *different*, higher path, and at $H = 0$ some flux remains. Iron “remembers” how it was magnetized — this lag is [[magnetic hysteresis]].\n\n' +
           '- The flux density left at $H = 0$ is the [[retentivity]] (remanence, $B_r$).\n' +
           '- The reverse field intensity needed to bring $B$ back to zero is the [[coercivity]] ($H_c$).\n' +
-          '- Taking the material all the way round, with $H$ alternating, traces a closed loop: the **hysteresis loop**. Its area is the energy lost as heat in each cycle, in every cubic metre of material.',
+          '- Taking the material all the way around, with $H$ alternating, traces a closed loop: the **hysteresis loop**. Its area is the energy lost as heat in each cycle, in every cubic meter of material.',
       },
       {
         type: 'sim',
         id: 'bh-hysteresis',
-        caption: 'Sweep the magnetising force back and forth and watch the domains and the loop. Compare soft iron, ferrite and a hard magnet material, and try demagnetising.',
+        caption: 'Sweep the magnetizing force back and forth and watch the domains and the loop. Compare soft iron, ferrite and a hard magnet material, and try demagnetizing.',
       },
       {
         type: 'compare',
         items: [
           {
             title: 'Narrow loop: soft magnetic material',
-            md: 'Low coercivity and little area inside the loop. Easy to magnetise and demagnetise, with little energy lost per cycle — what you want for **transformer, motor and inductor cores**, which are taken round the loop 50 or 60 times a second (or far faster in a switch-mode supply).',
+            md: 'Low coercivity and little area inside the loop. Easy to magnetize and demagnetize, with little energy lost per cycle — what you want for **transformer, motor and inductor cores**, which are taken around the loop 60 times a second on the power line (or far faster in a switch-mode supply).',
           },
           {
             title: 'Wide loop: hard magnetic material',
-            md: 'High retentivity **and** high coercivity: once magnetised it stays magnetised and resists stray fields trying to demagnetise it — what you want for **permanent magnets** and for magnetic recording, where the stored pattern must survive.',
+            md: 'High retentivity **and** high coercivity: once magnetized it stays magnetized and resists stray fields trying to demagnetize it — what you want for **permanent magnets** and for magnetic recording, where the stored pattern must survive.',
           },
         ],
       },
       {
         type: 'reveal',
-        title: 'How do you demagnetise something?',
-        md: 'Take the material round its hysteresis loop many times while gradually reducing the amplitude of the alternating field to zero. Each loop is smaller than the last, and the material spirals in to $B = 0$. This is how “degaussing” coils, tape erasers and the demagnetiser in an old colour television worked. Heating a magnet above its Curie temperature (770 °C for iron) also destroys its magnetism.',
+        title: 'How do you demagnetize something?',
+        md: 'Take the material around its hysteresis loop many times while gradually reducing the amplitude of the alternating field to zero. Each loop is smaller than the last, and the material spirals in to $B = 0$. This is how “degaussing” coils, tape erasers and the demagnetizer in an old color television worked. Heating a magnet above its Curie temperature (770 °C for iron) also destroys its magnetism.',
       },
       { type: 'text', md: '## Electromagnets' },
       {
         type: 'text',
         md:
-          'An [[electromagnet]] is a coil wound on a soft-iron core. The core multiplies the coil’s flux many times over, and because soft iron has little retentivity, the magnetism almost vanishes when the current stops. Unlike a permanent magnet, an electromagnet can be switched on and off, reversed, and made stronger or weaker with the current — up to the point where the core saturates.\n\n' +
+          'An [[electromagnet]] is a coil wound on a soft-iron core. The core multiplies the coil’s flux many times over, and because soft iron has such a low coercivity, the magnetism almost vanishes when the current stops: the air gap in any practical electromagnet is enough to wipe out the little that the iron would otherwise keep. Unlike a permanent magnet, an electromagnet can be switched on and off, reversed, and made stronger or weaker with the current — up to the point where the core saturates.\n\n' +
           'Electromagnets work relays, door locks, solenoid valves, loudspeakers (with a permanent magnet) and scrap-yard lifting magnets. The coils of MRI scanners are superconducting electromagnets carrying hundreds of amperes with no resistance at all.',
       },
       {
         type: 'callout',
         kind: 'safety',
         title: 'Switching coils off',
-        md: 'Any coil with an iron core stores energy in its field. Interrupt its current suddenly and that energy produces a large voltage spike — the [[inductive kick]] — which can arc across switch contacts or destroy the transistor driving it. Fit a [[flyback diode]] across DC coils. And remember a lifting magnet drops its load the instant its power fails.',
+        md: 'Any coil with an iron core stores energy in its field. Interrupt its current suddenly and that energy produces a large voltage spike — the [[inductive kick]] — which can arc across switch contacts or destroy the transistor driving it. Fit a [[flyback diode]] across DC coils ([Relays, motors and generators](#lesson-relays-and-motors) shows the circuit). And remember a lifting magnet drops its load the instant its power fails.',
       },
       {
         type: 'keypoints',
         items: [
-          'Every current makes a magnetic field. Round a wire it forms circles: thumb along the current, fingers give the field (right-hand grip rule, conventional current).',
+          'Every current makes a magnetic field. Around a wire it forms circles: thumb along the current, fingers give the field (right-hand grip rule, conventional current).',
           'A coil’s field is like a bar magnet’s; curl right-hand fingers with the current in the turns and the thumb points to N.',
-          'Magnetomotive force $F = N I$ (ampere-turns) drives flux; field intensity $H = N I / l$ (At/m) is mmf per metre of path; $B = \\mu H$.',
+          'Magnetomotive force $F = N I$ (ampere-turns) drives flux; field intensity $H = N I / l$ (At/m) is mmf per meter of path; $B = \\mu H$.',
           'Magnetic Ohm’s law: $\\Phi = F/ℛ$, with reluctance $ℛ = l/(\\mu A)$ in At/Wb. Air gaps have huge reluctance.',
           'The B-H curve of iron is steep at first, bends at the knee and flattens at saturation.',
           'Hysteresis: B lags behind H. Retentivity $B_r$ is what is left at $H = 0$; coercivity $H_c$ is the reverse H needed to remove it. The loop area is energy lost per cycle.',
@@ -336,9 +343,9 @@
       {
         type: 'mcq',
         q: 'A long straight wire carries a current. What shape are the magnetic field lines around it?',
-        choices: ['Circles centred on the wire', 'Straight lines parallel to the wire', 'Straight lines pointing away from the wire', 'A figure-of-eight round the two ends'],
+        choices: ['Circles centered on the wire', 'Straight lines parallel to the wire', 'Straight lines pointing away from the wire', 'A figure-of-eight around the two ends'],
         answer: 0,
-        explain: 'The field round a straight conductor forms concentric circles in planes at right angles to the wire; the right-hand grip rule gives their direction.',
+        explain: 'The field around a straight conductor forms concentric circles in planes at right angles to the wire; the right-hand grip rule gives their direction.',
       },
       {
         type: 'numeric',
@@ -382,7 +389,7 @@
       },
       {
         type: 'mcq',
-        q: 'Which material is best for the core of a 50 Hz transformer?',
+        q: 'Which material is best for the core of a 60 Hz power transformer?',
         choices: [
           'A soft material with a narrow hysteresis loop',
           'A hard material with a wide hysteresis loop',
@@ -390,7 +397,7 @@
           'A material with the highest possible retentivity',
         ],
         answer: 0,
-        explain: 'The core goes round its loop every cycle and the loop area is lost as heat each time, so a narrow loop (low coercivity, low loss) is essential.',
+        explain: 'The core goes around its loop every cycle and the loop area is lost as heat each time, so a narrow loop (low coercivity, low loss) is essential.',
       },
       {
         type: 'numeric',
@@ -403,14 +410,14 @@
       },
       {
         type: 'order',
-        q: 'Put these in order as the field intensity H applied to a demagnetised piece of iron is increased from zero.',
+        q: 'Put these in order as the field intensity H applied to a demagnetized piece of iron is increased from zero.',
         items: [
           'B rises steeply as domains swing into line easily',
           'The curve bends over at the knee',
           'Most domains are aligned and B rises only slowly',
           'Saturation: B grows no faster than in air',
         ],
-        explain: 'This is the initial magnetisation curve: steep, knee, then saturation.',
+        explain: 'This is the initial magnetization curve: steep, knee, then saturation.',
       },
       { type: 'gen', exercise: 'mmf-ampere-turns' },
       { type: 'gen', exercise: 'reluctance-flux' },

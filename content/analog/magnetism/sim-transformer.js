@@ -1,7 +1,7 @@
 /* Magnetism & Electromagnetism — transformer-inside (bench for the transformer-lab).
  * An AC source drives the primary of a laminated-core transformer; the secondary feeds a load.
  * Ideal model: V2 = V1·Ns/Np, I1 = I2·Ns/Np. Real model: the usual equivalent circuit with winding
- * resistance, leakage reactance, magnetising inductance and a core-loss resistance, solved with phasors.
+ * resistance, leakage reactance, magnetizing inductance and a core-loss resistance, solved with phasors.
  */
 (function () {
   'use strict';
@@ -10,7 +10,7 @@
   const K = EL.magKit;
   const C = K.C;
   const TAU = Math.PI * 2;
-  const CORE_A = 12e-4; // m² core cross-section
+  const CORE_A = 5e-4; // m² core cross-section: 0.9 T peak with 120 V, 60 Hz on 1000 turns
   const B_SAT = 1.5; // T
 
   function niceCeil(x) {
@@ -40,7 +40,7 @@
     const X1 = w * 1e-9 * Np * Np;
     const X2 = w * 1e-9 * Ns * Ns;
     const sat = 1 + Math.pow(Bpk / 1.6, 10); // the core runs out of permeability above about 1.6 T
-    const Xm = (w * (Np * Np)) / 25000 / sat;
+    const Xm = (w * (Np * Np)) / 60000 / sat; // magnetizing inductance Np²/60000 H: about 19 mA at 120 V, 60 Hz, 1000 turns
     const Rc = 30000 * Math.pow(Np / 1000, 2);
     const Zm = C.par(C.of(Rc, 0), C.of(0, Xm));
     const Z1 = C.of(R1, X1);
@@ -81,9 +81,9 @@
     howto:
       '* The changing current in the **primary** sets up an alternating flux in the core (violet). The same flux passes through the **secondary**, so every turn of both windings has the same voltage induced in it.\n' +
       '* So $V_s/V_p = N_s/N_p$. Change $N_s$ and watch V2; add a load and watch **both** currents.\n' +
-      '* **Ideal** ignores all losses: power in = power out. **Real** adds winding resistance, core losses and the magnetising current.\n' +
+      '* **Ideal** ignores all losses: power in = power out. **Real** adds winding resistance, core losses and the magnetizing current.\n' +
       '* Too few primary turns for the supply and the core **saturates** — see the flux-density readout.',
-    defaults: { V: 230, f: 50, Np: 1000, Ns: 100, RL: 10, model: 'ideal' },
+    defaults: { V: 120, f: 60, Np: 1000, Ns: 100, RL: 10, model: 'ideal' },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w < 700 ? Math.round(((w - 8) / 560) * 352 + 250) : Math.round(K.clamp(w * 0.36, 390, 470))) });
       const g = c.g;
@@ -327,11 +327,12 @@
       function narrate() {
         const open = !isFinite(RL);
         let n;
-        if (res.Bpk > B_SAT) n = '**Too few primary turns for this supply.** The flux density would need to reach ' + EL.util.sig(res.Bpk, 2) + ' T, but iron saturates at about 1.5 T. ' + (real ? 'The core’s permeability collapses and the primary draws a huge magnetising current (' + ctx.fmt(res.Imag, 'A') + ') — it would overheat or blow its fuse.' : 'A real core would saturate and draw a huge current; switch to **Real** to see it.');
+        if (res.Bpk > B_SAT) n = '**Too few primary turns for this supply.** The flux density would need to reach ' + EL.util.sig(res.Bpk, 2) + ' T, but iron saturates at about 1.5 T. ' + (real ? 'The core’s permeability collapses and the primary draws a magnetizing current of ' + ctx.fmt(res.Imag, 'A') + ', far more than a core with enough turns would need — a transformer run like this overheats or blows its fuse.' : 'A real core would saturate and draw a huge current; switch to **Real** to see it.');
         else if (open && !real) n = '**No load:** the secondary has its voltage (' + ctx.fmt(res.V2, 'V') + ' = ' + V1 + ' V × ' + Ns + '/' + Np + ') but no current flows, so an ideal transformer draws **no** primary current at all.';
-        else if (open) n = '**No load, real transformer:** a small **magnetising current** (' + ctx.fmt(res.I1, 'A') + ') still flows to set up the flux, and the core losses (' + ctx.fmt(res.Pcore, 'W') + ') are supplied even when nothing is connected.';
+        else if (open) n = '**No load, real transformer:** a small **magnetizing current** (' + ctx.fmt(res.I1, 'A') + ') still flows to set up the flux, and the core losses (' + ctx.fmt(res.Pcore, 'W') + ') are supplied even when nothing is connected.';
         else if (!real) n = '**Ideal transformer.** V2 = V1 × Ns/Np = ' + ctx.fmt(res.V2, 'V') + '. The load draws ' + ctx.fmt(res.I2, 'A') + ', so the primary must supply ' + ctx.fmt(res.I1, 'A') + ' — the currents go the **opposite** way to the voltages, and power in = power out = ' + ctx.fmt(res.Pout, 'W') + '. The source sees the ' + ctx.fmt(RL, 'Ω') + ' load as ' + ctx.fmt(res.Zin, 'Ω') + ' (×' + EL.util.sig(res.a * res.a, 3) + ').';
-        else n = '**Real transformer.** Power in ' + ctx.fmt(res.Pin, 'W') + ', power out ' + ctx.fmt(res.Pout, 'W') + ': copper losses ' + ctx.fmt(res.Pcu, 'W') + ' heat the windings and core losses ' + ctx.fmt(res.Pcore, 'W') + ' heat the iron. Efficiency ' + EL.util.sig((100 * res.Pout) / Math.max(1e-12, res.Pin), 3) + ' %. V2 sags a little under load because of the winding resistance.';
+        else if (res.V2 < (0.9 * V1 * Ns) / Np) n = '**Overloaded.** This load is far too heavy for these windings: V2 has fallen to ' + ctx.fmt(res.V2, 'V') + ' (ideal ' + ctx.fmt((V1 * Ns) / Np, 'V') + '), and ' + ctx.fmt(res.Pcu, 'W') + ' heats the copper for ' + ctx.fmt(res.Pout, 'W') + ' delivered — efficiency ' + EL.util.sig((100 * res.Pout) / Math.max(1e-12, res.Pin), 3) + ' %. A real transformer run like this burns out or blows its fuse. Choose a larger load resistance.';
+        else n = '**Real transformer.** Power in ' + ctx.fmt(res.Pin, 'W') + ', power out ' + ctx.fmt(res.Pout, 'W') + ': copper losses ' + ctx.fmt(res.Pcu, 'W') + ' heat the windings and core losses ' + ctx.fmt(res.Pcore, 'W') + ' heat the iron. Efficiency ' + EL.util.sig((100 * res.Pout) / Math.max(1e-12, res.Pin), 3) + ' %. ' + (ctx.fmt(res.V2, 'V') === ctx.fmt((V1 * Ns) / Np, 'V') ? 'V2 is only just below the ideal ' + ctx.fmt((V1 * Ns) / Np, 'V') + ': this light load drops very little voltage in the windings.' : 'V2 is ' + ctx.fmt(res.V2, 'V') + ', a little below the ideal ' + ctx.fmt((V1 * Ns) / Np, 'V') + ', because some voltage is dropped in the windings.');
         if (n !== lastNote) {
           lastNote = n;
           ctx.note(n);
@@ -343,7 +344,7 @@
         ctx.emit(state());
       });
       ctx.playbar(loop, { reset: () => (ph = 0) });
-      const selV = ctx.select({ label: 'Supply', options: [[12, '12 V'], [24, '24 V'], [120, '120 V'], [230, '230 V']], value: V1, onChange: (v) => { V1 = Number(v); loop.redraw(); } });
+      const selV = ctx.select({ label: 'Supply', options: [[12, '12 V'], [24, '24 V'], [120, '120 V'], [240, '240 V']], value: V1, onChange: (v) => { V1 = Number(v); loop.redraw(); } });
       const segF = ctx.segmented({ label: 'Frequency', options: [[50, '50 Hz'], [60, '60 Hz']], value: f, onChange: (v) => { f = Number(v); loop.redraw(); } });
       const segNp = ctx.segmented({ label: 'Primary turns Np', options: NPS.map((n) => [n, String(n)]), value: Np, onChange: (v) => { Np = Number(v); loop.redraw(); } });
       const selNs = ctx.select({ label: 'Secondary turns Ns', options: NSS.map((n) => [n, String(n)]), value: Ns, onChange: (v) => { Ns = Number(v); loop.redraw(); } });

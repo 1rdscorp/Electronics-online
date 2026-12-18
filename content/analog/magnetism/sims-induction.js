@@ -20,13 +20,13 @@
   const COIL_R = 1.6; // cm
   const MAG_LEN = 5; // cm
   const MAG_W = 1.25; // cm
-  const PHI_MAX = 30e-6; // Wb per turn, magnet centred in the coil
+  const PHI_MAX = 30e-6; // Wb per turn, magnet centered in the coil
   const WID = 2.5; // cm
   const X_START = -11; // cm
   const NSLICE = 9;
   const shape = (u) => Math.pow(1 + u * u, -1.5);
   const dshape = (u) => -3 * u * Math.pow(1 + u * u, -2.5);
-  /** Average flux per turn (Wb) with the magnet's centre at x (cm), magnet pointing +x. */
+  /** Average flux per turn (Wb) with the magnet's center at x (cm), magnet pointing +x. */
   function phiAvg(x) {
     let s = 0;
     for (let j = 0; j < NSLICE; j++) {
@@ -68,7 +68,7 @@
       let N = NS.includes(Number(params.N)) ? Number(params.N) : 200;
       let v = K.clamp(Number(params.v) || 0.4, 0.1, 1);
       let pole = params.pole === 'S' ? 'S' : 'N';
-      let x = X_START; // magnet centre (cm)
+      let x = X_START; // magnet center (cm)
       let pass = null; // {kind, x0, x1, dur, t, slow}
       let dragS = null; // drag state
       let hist = []; // [t (s), linkage (Wb-turns), e (V)]
@@ -101,7 +101,7 @@
         const sceneH = narrow ? H * 0.52 : H * 0.58;
         const ppc = Math.min(narrow ? (W * 0.86) / 24 : (W * 0.62) / 27, 30);
         const axisY = narrow ? sceneH * 0.36 : sceneH * 0.42;
-        const x0 = narrow ? W * 0.56 : W * 0.5; // coil centre on screen
+        const x0 = narrow ? W * 0.56 : W * 0.5; // coil center on screen
         const gal = narrow ? { x: W * 0.74, y: sceneH * 0.86, r: Math.min(36, W * 0.1) } : { x: W * 0.86, y: sceneH * 0.6, r: 46 };
         const charts = narrow
           ? { a: { x: 6, y: sceneH + 2, w: W - 12, h: (H - sceneH) / 2 - 4 }, b: { x: 6, y: sceneH + (H - sceneH) / 2 + 2, w: W - 12, h: (H - sceneH) / 2 - 6 } }
@@ -361,9 +361,9 @@
 
       function narrate() {
         let n;
-        if (pass && pass.t < pass.dur) n = pass.kind === 'out' ? '**Pulling out.** The flux through the coil is now *falling*, so the induced voltage has the **opposite polarity** to a push. The coil’s near end turns into the opposite pole and tries to hold the magnet back.' : '**Moving in.** The flux through the coil is rising, so a voltage is induced: $e = N\\,\\Delta\\Phi/\\Delta t$. Current flows round the coil, turning it into an electromagnet whose near end matches the incoming pole — it pushes back (**Lenz’s law**).';
+        if (pass && pass.t < pass.dur) n = pass.kind === 'out' ? '**Pulling out.** The flux through the coil is now *falling*, so the induced voltage has the **opposite polarity** to a push. The coil’s near end turns into the opposite pole and tries to hold the magnet back.' : '**Moving in.** The flux through the coil is rising, so a voltage is induced: $e = N\\,\\Delta\\Phi/\\Delta t$. Current flows around the coil, turning it into an electromagnet whose near end matches the incoming pole — it pushes back (**Lenz’s law**).';
         else if (dragS) n = 'Move the magnet quickly and the needle swings far; hold it still — even deep inside the coil — and the needle returns to zero. Only a **changing** flux induces a voltage.';
-        else if (last.done) n = 'Last movement: **' + (last.kind === 'in' ? 'push in' : last.kind === 'out' ? 'pull out' : 'pass right through') + '** at ' + last.v + ' m/s with ' + last.N + ' turns, ' + last.pole + ' end first. Peak ' + EL.util.sig(peak, 3) + ' mV, needle to the **' + (peakSign > 0 ? 'right' : 'left') + '**. The magnet has stopped, so the voltage is back to zero even though the flux is not.' + (last.kind === 'through' ? ' Notice the two pulses of opposite sign: in, then out.' : '');
+        else if (last.done) n = 'Last movement: **' + (last.kind === 'in' ? 'push in' : last.kind === 'out' ? 'pull out' : 'pass right through') + '** at ' + last.v + ' m/s with ' + last.N + ' turns, ' + last.pole + ' end first. Peak ' + EL.util.sig(peak, 3) + ' mV, needle to the **' + (peakSign > 0 ? 'right' : 'left') + '**. ' + (last.kind === 'in' ? 'The magnet has stopped, so the voltage is back to zero even though the flux through the coil is now at its largest.' : 'The magnet has stopped, so the voltage is back to zero.') + (last.kind === 'through' ? ' Notice the two pulses of opposite sign: in, then out.' : '');
         else n = 'The magnet is at rest outside the coil: no change of flux, no voltage. Press **Push in**, or drag the magnet.';
         if (n !== lastNote) {
           lastNote = n;
@@ -488,11 +488,11 @@
     subcategory: 'magnetism',
     description: 'A coil turns between two magnet poles. Watch the flux through it rise and fall and the induced voltage trace out a sine wave — then swap the slip rings for a commutator and get pulsating DC.',
     howto:
-      '* The loop turns anticlockwise (seen from the front). The blue arrows show how its two long sides move; only the part of that motion **across** the field lines induces a voltage.\n' +
+      '* The loop turns counterclockwise (seen from the front). The blue arrows show how its two long sides move; only the part of that motion **across** the field lines induces a voltage.\n' +
       '* The graph plots the flux through the loop (dashed) and the output voltage against the angle turned. The voltage is greatest where the flux is passing **zero** — where it is changing fastest.\n' +
       '* **Slip rings** keep each end of the loop on its own brush: the output is AC. A **commutator** swaps the connections every half-turn: the output is pulsating DC.\n' +
       '* Peak voltage $V_p = N B A \\omega$ with $A$ = 10 cm × 10 cm. The rotation is shown in slow motion; the readouts use the real speed.',
-    defaults: { rpm: 3000, N: 100, B: 0.2, out: 'rings' },
+    defaults: { rpm: 3600, N: 100, B: 0.2, out: 'rings' },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w < 620 ? Math.max(560, w * 1.45) : Math.min(500, Math.max(420, w * 0.47))) });
       const g = c.g;
@@ -570,11 +570,12 @@
         const tx = ex + er + 26;
         const deg = Math.round((((ang * 180) / Math.PI) % 360 + 360) % 360);
         D.label(g, 'θ = ' + deg + '°', tx, ey - 22, { size: 12, bold: true, mono: true, color: T.ink });
-        D.label(g, 'Φ = ' + ctx.fmt(N * flux(ang), 'Wb') + '-turns', tx, ey, { size: 11, mono: true, color: T.field });
+        D.label(g, 'NΦ = ' + ctx.fmt(N * flux(ang), 'Wb') + '-turns', tx, ey, { size: 11, mono: true, color: T.field });
         D.label(g, 'v = ' + ctx.fmt(v, 'V'), tx, ey + 20, { size: 11, mono: true, color: T.analog });
         drawChart(T, Lo.chart);
         roV.set(ctx.fmt(v, 'V'));
         roVp.set(ctx.fmt(Vp(), 'V'));
+        roF.firstChild.textContent = rings ? 'Frequency' : 'Frequency in the loop';
         roF.set(ctx.fmt(rpm / 60, 'Hz'));
         roVr.firstChild.textContent = rings ? 'rms value' : 'Average (DC) value';
         roVr.set(rings ? ctx.fmt(Vp() / Math.SQRT2, 'V') : ctx.fmt((2 * Vp()) / Math.PI, 'V'));
@@ -618,9 +619,11 @@
           '**θ ≈ 90°: zero flux, maximum voltage.** The loop is edge-on to the field, so no flux passes through it — yet the flux is changing fastest here, because the sides cut straight across the lines.',
           '**Falling.** The cutting becomes slanted again, so the voltage shrinks toward zero at 180°.',
           rings ? '**θ ≈ 180°.** Maximum flux again, but through the loop from the other side. From here each side crosses the field the *other way*, so the voltage reverses.' : '**θ ≈ 180°: the commutator swaps the connections** just as the voltage in the loop reverses, so the output never goes negative.',
-          rings ? '**Negative half-cycle.** Same shape, opposite polarity: the current in the lamp runs the other way.' : '**Second half-turn.** Inside the loop the voltage is negative, but the commutator has turned it round: the output is a second positive hump.',
+          rings ? '**Negative half-cycle.** Same shape, opposite polarity: the current in the lamp runs the other way.' : '**Second half-turn.** Inside the loop the voltage is negative, but the commutator has turned it around: the output is a second positive hump.',
           rings ? '**θ ≈ 270°: negative peak.** Each side cuts the field at right angles again, in the reverse direction.' : '**θ ≈ 270°: another positive peak.** The output is DC — always one polarity — but it pulses twice per turn.',
-          '**One turn = one cycle.** With two poles the output frequency is the number of turns per second: ' + rpm + ' rpm gives ' + EL.util.sig(rpm / 60, 3) + ' Hz.',
+          rings
+            ? '**One turn = one cycle.** With two poles the output frequency is the number of turns per second: ' + rpm + ' rpm gives ' + EL.util.sig(rpm / 60, 3) + ' Hz.'
+            : '**One turn = two humps.** The voltage inside the loop has gone through one cycle (' + EL.util.sig(rpm / 60, 3) + ' Hz at ' + rpm + ' rpm), but the commutator has turned the negative half over, so the output pulses twice per turn: ' + EL.util.sig(rpm / 30, 3) + ' pulses a second.',
         ];
         const n = rpm === 0 ? 'The loop is not turning, so the flux through it is not changing and **no voltage is induced**, however strong the magnet. Raise the speed.' : notes[sec];
         if (n !== lastNote) {

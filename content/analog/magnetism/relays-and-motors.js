@@ -5,14 +5,14 @@
 
   /** The motor effect: a current-carrying conductor in a field. */
   function forceSvg() {
-    let s = S.open(560, 250, 'A current-carrying conductor in a magnetic field: its own field strengthens the main field on one side and weakens it on the other, so it is pushed towards the weak side');
+    let s = S.open(560, 250, 'A current-carrying conductor in a magnetic field: its own field strengthens the main field on one side and weakens it on the other, so it is pushed toward the weak side');
     s += S.rect(24, 40, 44, 170, { fill: 'pos', col: 'pos', rx: 4 });
     s += S.rect(272, 40, 44, 170, { fill: 'neg', col: 'neg', rx: 4 });
     s += S.t(46, 132, 'N', { col: '#ffffff', size: 18, weight: 700 });
     s += S.t(294, 132, 'S', { col: '#ffffff', size: 18, weight: 700 });
     const cx = 170;
     const cy = 136;
-    // weakened field above: lines spread and bow upwards
+    // weakened field above: lines spread and bow upward
     [[64, -6], [96, -14]].forEach(([y, b]) => {
       s += S.path('M72 ' + y + ' Q' + cx + ' ' + (y + b) + ' 268 ' + y, { col: 'field', w: 1.6 });
       s += S.head(240, y + b * 0.35, 0.05, 'field', 8);
@@ -100,18 +100,18 @@
     s += S.rect(60, 108, 96, 24, { fill: 'metal', col: 'line' });
     s += S.rect(60, 50, 48, 36, { fill: 'pos', col: 'line', op: 0.85 });
     s += S.rect(60, 154, 48, 36, { fill: 'pos', col: 'line', op: 0.85 });
-    s += S.rect(108, 50, 20, 46, { fill: 'metal', col: 'line' });
-    s += S.rect(108, 144, 20, 46, { fill: 'metal', col: 'line' });
-    // field across the gaps
-    [114, 122].forEach((x) => {
+    s += S.rect(108, 50, 40, 46, { fill: 'metal', col: 'line' });
+    s += S.rect(108, 144, 40, 46, { fill: 'metal', col: 'line' });
+    // field across the gaps, either side of the coil
+    [116, 140].forEach((x) => {
       s += S.arrow(x, 96, x, 107, { col: 'field', w: 1.5, head: 5 });
       s += S.arrow(x, 144, x, 133, { col: 'field', w: 1.5, head: 5 });
     });
     // voice coil and former
-    s += S.dot(140, 102, 5, 'analog');
-    s += S.cross(140, 138, 5, 'analog');
-    s += S.line(146, 102, 176, 102, { col: 'copper', w: 2 });
-    s += S.line(146, 138, 176, 138, { col: 'copper', w: 2 });
+    s += S.dot(128, 102, 5, 'analog');
+    s += S.cross(128, 138, 5, 'analog');
+    s += S.line(134, 102, 176, 102, { col: 'copper', w: 2 });
+    s += S.line(134, 138, 176, 138, { col: 'copper', w: 2 });
     // cone, dust cap and surround
     s += S.path('M176 102 L330 28', { col: 'ink', w: 2.5 });
     s += S.path('M176 138 L330 212', { col: 'ink', w: 2.5 });
@@ -122,9 +122,9 @@
     s += S.t(262, 125, 'F = B·I·l pushes the cone', { col: 'warn', size: 13, anchor: 'start' });
     s += S.t(84, 72, 'magnet', { col: '#ffffff', size: 11.5 });
     s += S.t(108, 224, 'iron pole pieces', { col: 'muted', size: 12, weight: 500 });
-    s += S.t(140, 32, 'voice coil in the gap', { col: 'analog', size: 12.5 });
-    s += S.line(140, 38, 140, 94, { col: 'analog', w: 1, dash: '3 3' });
-    s += S.t(390, 60, 'cone', { col: 'ink', size: 13 });
+    s += S.t(128, 32, 'voice coil in the gap', { col: 'analog', size: 12.5 });
+    s += S.line(128, 38, 128, 95, { col: 'analog', w: 1, dash: '3 3' });
+    s += S.t(300, 86, 'cone', { col: 'ink', size: 13 });
     return s + S.close();
   }
 
@@ -152,9 +152,15 @@
       {
         type: 'text',
         md:
-          'Put a wire carrying a current between the poles of a magnet and it jumps sideways. The wire’s own circular field adds to the magnet’s field on one side and subtracts from it on the other; the field lines, crowded on one side and thinned on the other, behave like stretched rubber bands and push the wire towards the weak side. This **motor effect** is the reverse of the generator effect: there, motion made a current; here, a current makes motion.',
+          'Put a wire carrying a current between the poles of a magnet and it jumps sideways. The wire’s own circular field adds to the magnet’s field on one side and subtracts from it on the other; the field lines, crowded on one side and thinned on the other, behave like stretched rubber bands and push the wire toward the weak side. This **motor effect** is the reverse of the generator effect: there, motion made a current; here, a current makes motion.',
       },
-      { type: 'figure', svg: forceSvg(), caption: 'The motor effect. With current out of the page and the field running from N to S, the conductor is pushed upwards.' },
+      { type: 'figure', svg: forceSvg(), caption: 'The motor effect. With current out of the page and the field running from N to S, the conductor is pushed upward. Fleming’s left-hand rule gives the same answer: first finger along the field, second finger along the current, and the thumb points the way the conductor moves.' },
+      {
+        type: 'callout',
+        kind: 'tip',
+        title: 'Left hand for motors, right hand for generators',
+        md: 'Both of Fleming’s rules use the same three fingers for field, current and motion, and both are for conventional current. Use the **left** hand when a current causes the motion (a motor), and the **right** hand when the motion causes the current (a generator, in [Electromagnetic induction](#lesson-electromagnetic-induction)). Mixing them up reverses the answer.',
+      },
       {
         type: 'formula',
         tex: 'F = B \\cdot I \\cdot l \\,(\\sin\\theta)',
@@ -178,8 +184,8 @@
       {
         type: 'text',
         md:
-          'A [[relay]] is a switch worked by an electromagnet. A small current in its coil magnetises an iron core, which pulls a hinged iron [[armature]] towards it against a spring. The armature carries a set of contacts with it, so a few tens of milliamps from a battery or a transistor can switch amps at mains voltage — and the two circuits are electrically **isolated** from each other.\n\n' +
-          'The contacts are described by what they do when the coil is **not** energised: a **normally open** (NO) contact is open and closes when the relay operates; a **normally closed** (NC) contact opens. A changeover set has a common (COM) contact that moves from NC to NO.',
+          'A [[relay]] is a switch worked by an electromagnet. A small current in its coil magnetizes an iron core, which pulls a hinged iron [[armature]] toward it against a spring. The armature carries a set of contacts with it, so a few tens of milliamps from a battery or a transistor can switch amps at line voltage — and the two circuits are electrically **isolated** from each other.\n\n' +
+          'The contacts are described by what they do when the coil is **not** energized: a **normally open** (NO) contact is open and closes when the relay operates; a **normally closed** (NC) contact opens. A changeover set has a common (COM) contact that moves from NC to NO.',
       },
       {
         type: 'sim',
@@ -208,7 +214,7 @@
       {
         type: 'example',
         title: 'Coil current and power',
-        problem: 'A 24 V relay has a coil resistance of 1.44 kΩ. What current does it draw, and how much power does it dissipate while energised?',
+        problem: 'A 24 V relay has a coil resistance of 1.44 kΩ. What current does it draw, and how much power does it dissipate while energized?',
         steps: [
           '$I = V/R = 24 / 1440 = 16.7$ mA.',
           '$P = V \\cdot I = 24 \\times 0.0167 = 0.4$ W.',
@@ -221,7 +227,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'Always fit the flyback diode',
-        md: 'When the transistor turns off, the coil’s inductance tries to keep its current flowing. Without a path the voltage at the collector leaps to hundreds of volts — the [[inductive kick]] — and destroys the transistor. A [[flyback diode]] across the coil (cathode to the positive supply) is reverse-biased in normal use, but catches the current at switch-off and lets it die away round the coil. The price is a slightly slower release; where speed matters a Zener diode in series with it releases faster.',
+        md: 'When the transistor turns off, the coil’s inductance tries to keep its current flowing. Without a path the voltage at the collector leaps to hundreds of volts — the [[inductive kick]] — and destroys the transistor. A [[flyback diode]] across the coil (cathode to the positive supply) is reverse-biased in normal use, but catches the current at switch-off and lets it die away around the coil. The price is a slightly slower release; where speed matters a Zener diode in series with it releases faster.',
       },
       {
         type: 'callout',
@@ -232,8 +238,8 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Relays switching mains',
-        md: 'The coil side may be a harmless 5 V, but the contact side can be at mains voltage. Keep a wide gap between the low-voltage and mains wiring, use a relay rated for the job (a DC load is harder to break than an AC one because the arc never meets a current zero), and never work on the contact wiring with the mains connected.',
+        title: 'Relays switching line voltage',
+        md: 'The coil side may be a harmless 5 V, but the contact side can be at line voltage (120 V). Keep a wide gap between the low-voltage and line-voltage wiring, use a relay rated for the job (a DC load is harder to break than an AC one because the arc never meets a current zero), and never work on the contact wiring while it is plugged in or connected to the power line.',
       },
       {
         type: 'text',
@@ -253,7 +259,7 @@
       {
         type: 'text',
         md:
-          'Put a rectangular loop between two poles and pass a current round it. The two long sides carry current in opposite directions, so the forces on them point in opposite directions — a turning effect, or **torque**. The loop turns until it is upright, where the forces pull straight along it and the torque has fallen to zero. On its own it would stop there, then rock back.\n\n' +
+          'Put a rectangular loop between two poles and pass a current around it. The two long sides carry current in opposite directions, so the forces on them point in opposite directions — a turning effect, or **torque**. The loop turns until it is upright, where the forces pull straight along it and the torque has fallen to zero. On its own it would stop there, then rock back.\n\n' +
           'A DC motor keeps going because of the [[commutator]]: a split ring on the shaft, touched by two fixed carbon [[brush|brushes]]. Every half-turn, just as the loop passes upright, the commutator swaps the loop’s connections and reverses the current in it, so the torque keeps acting in the same direction.',
       },
       {
@@ -276,7 +282,7 @@
           ['E_b', 'back-emf (V), proportional to speed'],
           ['R_a', 'armature (winding) resistance (Ω)'],
           ['\\omega', 'speed (rad/s)'],
-          ['k', 'motor constant: volts per rad/s, which is also newton-metres per ampere'],
+          ['k', 'motor constant: volts per rad/s, which is also newton-meters per ampere'],
           ['T', 'torque (N·m)'],
         ],
       },
@@ -312,11 +318,11 @@
         items: [
           {
             title: 'DC generator (dynamo)',
-            md: 'Exactly a DC motor driven backwards: the coil turns, and the commutator flips the connections every half-turn so the output never reverses — pulsating DC, smoothed by using many coils. Brushes and commutator wear and spark, so dynamos have largely disappeared.',
+            md: 'Exactly a DC motor driven backward: the coil turns, and the commutator flips the connections every half-turn so the output never reverses — pulsating DC, smoothed by using many coils. Brushes and commutator wear and spark, so dynamos have largely disappeared.',
           },
           {
             title: 'Alternator',
-            md: 'Uses [[slip ring|slip rings]] (or no sliding contacts at all) and delivers AC. Large alternators spin the magnet — an electromagnet fed through slip rings — inside stationary windings, so the heavy output current needs no sliding contacts. A car alternator produces three-phase AC and rectifies it to DC with built-in diodes.',
+            md: 'Uses [[slip ring|slip rings]] (or no sliding contacts at all) and delivers AC. Large alternators spin the magnet — an electromagnet fed through slip rings — inside stationary windings, so the heavy output current needs no sliding contacts. A car alternator produces three-phase AC and [rectifies](#lesson-rectifiers) it to DC with built-in diodes.',
           },
         ],
       },
@@ -324,8 +330,8 @@
       {
         type: 'text',
         md:
-          'A [[stepper motor]] has no commutator. Its rotor is a toothed magnet, and the controller energises its stator coils one after another; each pulse pulls the rotor round by one step — commonly 1.8°, 200 steps per turn. Counting pulses gives a known position without any sensor, which is why steppers drive 3D printers, plotters and camera lenses. **Brushless DC motors** (computer fans, drones) are similar: electronics switch the coils in turn, often timed by Hall-effect sensors that detect the rotor’s magnets.\n\n' +
-          'A **moving-coil loudspeaker** is a linear motor. A light coil sits in the narrow gap of a permanent magnet; the audio current in the coil makes a force $F = B I l$ that pushes the cone in and out in step with the signal. Run backwards, the same construction is a dynamic microphone.',
+          'A [[stepper motor]] has no commutator. Its rotor is a toothed magnet, and the controller energizes its stator coils one after another; each pulse pulls the rotor around by one step — commonly 1.8°, 200 steps per turn. Counting pulses gives a known position without any sensor, which is why steppers drive 3D printers, plotters and camera lenses. **Brushless DC motors** (computer fans, drones) are similar: electronics switch the coils in turn, often timed by Hall-effect sensors that detect the rotor’s magnets.\n\n' +
+          'A **moving-coil loudspeaker** is a linear motor. A light coil sits in the narrow gap of a permanent magnet; the audio current in the coil makes a force $F = B I l$ that pushes the cone in and out in step with the signal. Run backward, the same construction is a dynamic microphone; [Audio electronics](#lesson-audio-electronics) takes both further.',
       },
       { type: 'figure', svg: speakerSvg(), caption: 'A loudspeaker: the voice coil sits in the radial field of the magnet’s gap and drives the cone.' },
       { type: 'text', md: '## From relay to motor driver' },
@@ -334,7 +340,7 @@
         md:
           'The relay driver above can start and stop a small DC motor, and the same flyback diode protects the transistor, because the motor’s windings are an inductance too. But one transistor or one relay gives only *on* and *off*, in one direction. Real machines need more:\n\n' +
           '* **Speed.** Switch the motor on and off thousands of times a second and vary the fraction of time it is on ([[pulse-width modulation]]). The winding inductance smooths the current, so the motor runs at a speed set by the average voltage, and the transistor stays cool because it is always fully on or fully off.\n' +
-          '* **Direction.** Four switches arranged as an [[H-bridge]] can connect the motor either way round, and can also brake it by shorting its terminals. A double-pole changeover relay does the same job slowly.\n' +
+          '* **Direction.** Four switches arranged as an [[H-bridge]] can connect the motor either way around, and can also brake it by shorting its terminals. A double-pole changeover relay does the same job slowly.\n' +
           '* **Position.** A hobby [[RC servo]] holds an angle set by the width of a control pulse; a stepper needs a driver that sequences its coils.\n\n' +
           'Each of these is built up, with simulators, in [Driving motors: H-bridges, PWM, servos and steppers](#lesson-motor-drivers).',
       },
@@ -357,7 +363,7 @@
         type: 'keypoints',
         items: [
           'A current across a magnetic field feels a force $F = B I l$; Fleming’s left-hand rule gives its direction.',
-          'A relay is a switch worked by an electromagnet; contacts are named for their un-energised state (NO, NC, COM). It isolates the control circuit from the load.',
+          'A relay is a switch worked by an electromagnet; contacts are named for their un-energized state (NO, NC, COM). It isolates the control circuit from the load.',
           'Pull-in voltage is higher than drop-out voltage because the closed armature leaves almost no air gap.',
           'Always put a flyback diode across a DC relay or solenoid coil (cathode to +) to absorb the switch-off spike.',
           'In a DC motor the commutator reverses the loop current every half-turn so the torque always acts one way.',
@@ -379,9 +385,9 @@
       {
         type: 'mcq',
         q: 'In a relay, a “normally closed” (NC) contact is…',
-        choices: ['closed when the coil is not energised', 'closed when the coil is energised', 'always closed', 'closed only while the armature is moving'],
+        choices: ['closed when the coil is not energized', 'closed when the coil is energized', 'always closed', 'closed only while the armature is moving'],
         answer: 0,
-        explain: '“Normal” means the un-energised state. The NC contact opens when the relay operates; the NO contact closes.',
+        explain: '“Normal” means the un-energized state. The NC contact opens when the relay operates; the NO contact closes.',
       },
       {
         type: 'numeric',
@@ -402,13 +408,13 @@
           'To protect the coil against reverse polarity by conducting in normal operation',
         ],
         answer: 0,
-        explain: 'The diode is reverse-biased while the coil is on. At switch-off the collapsing field drives the current round through the diode instead of producing a destructive inductive kick.',
+        explain: 'The diode is reverse-biased while the coil is on. At switch-off the collapsing field drives the current around through the diode instead of producing a destructive inductive kick.',
       },
       {
         type: 'tf',
         q: 'A relay’s drop-out voltage is higher than its pull-in voltage.',
         answer: false,
-        explain: 'It is the other way round. With the armature closed the magnetic path has little air gap, so the relay holds in at a much lower voltage than it needs to pull in.',
+        explain: 'It is the other way around. With the armature closed the magnetic path has little air gap, so the relay holds in at a much lower voltage than it needs to pull in.',
       },
       {
         type: 'mcq',

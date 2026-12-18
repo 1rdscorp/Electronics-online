@@ -1,11 +1,11 @@
 /* Magnetism & Electromagnetism — helpers shared by the sims in this folder (EL.magKit).
- * Colours are always read from EL.theme() at draw time, so light/dark switching works.
- *   colour:   alpha, mix
+ * Colors are always read from EL.theme() at draw time, so light/dark switching works.
+ *   color:   alpha, mix
  *   drawing:  tag, panel, dotOut, crossIn, barMagnet, compass, arrowAlong, galvo, dmm, curvedArrow
  *   fields:   traceLine (RK2 field-line tracer)
  *   machine:  machineGeo + machine (an oblique 3-D view of a loop turning between two poles, with
  *             a split-ring commutator or slip rings) and endView (the same loop seen end-on)
- *   maths:    C (complex numbers for the transformer model)
+ *   math:    C (complex numbers for the transformer model)
  */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
   K.TAU = TAU;
   const theme = () => EL.theme();
 
-  /* ------------------------------------------------------------ maths */
+  /* ------------------------------------------------------------ math */
   K.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   K.lerp = (a, b, t) => a + (b - a) * t;
   K.smooth = (t) => {
@@ -24,7 +24,7 @@
     return t * t * (3 - 2 * t);
   };
 
-  /* ------------------------------------------------------------ colour */
+  /* ------------------------------------------------------------ color */
   const cache = {};
   function parse(c) {
     if (cache[c]) return cache[c];
@@ -126,7 +126,7 @@
   };
 
   /**
-   * Bar magnet centred on (cx, cy), length len, width wid, pointing from S to N along angle ang (rad).
+   * Bar magnet centered on (cx, cy), length len, width wid, pointing from S to N along angle ang (rad).
    * o: {alpha, labels (default true), glow}
    */
   K.barMagnet = function (g, cx, cy, len, wid, ang, o) {
@@ -222,7 +222,7 @@
     g.restore();
   };
 
-  /** Arrowhead part-way along a polyline (frac 0..1); dir −1 points backwards. */
+  /** Arrowhead part-way along a polyline (frac 0..1); dir −1 points backward. */
   K.arrowAlong = function (g, pts, frac, col, size, dir) {
     const L = D.pathLength(pts);
     if (L < 8) return;
@@ -271,7 +271,7 @@
   };
 
   /**
-   * Centre-zero galvanometer. frac −1..+1 is the needle position (clipped; beyond ±1 shows off-scale).
+   * Center-zero galvanometer. frac −1..+1 is the needle position (clipped; beyond ±1 shows off-scale).
    * o: {title, scale (text at the ends, e.g. '100 mV'), color}
    */
   K.galvo = function (g, cx, cy, r, frac, o) {
@@ -479,7 +479,7 @@
     const za = (34 * Math.PI) / 180;
     const cz = Math.cos(za) * kz;
     const sz = Math.sin(za) * kz;
-    // centre so that the whole drawing (front end lower-left, back upper-right) fits
+    // center so that the whole drawing (front end lower-left, back upper-right) fits
     const cx = box.x + box.w * 0.53;
     const cy = box.y + box.h * 0.43;
     const P = (x, y, z) => [cx + x - z * cz, cy - y + z * sz];
@@ -574,7 +574,7 @@
     K.poly(g, [axB, axF], T.metal, Math.max(3, 5 * G.s));
 
     // ---- contact logic: which conductor is joined to which terminal?
-    // commutator: brush B sits at +x, brush A at −x; segment 1 is centred on conductor 1.
+    // commutator: brush B sits at +x, brush A at −x; segment 1 is centered on conductor 1.
     // slip rings: ring 1 (nearer the loop) is joined to conductor 1, ring 2 to conductor 2.
     let aIsC1;
     if (G.sliprings) aIsC1 = false; // terminal A is fed by ring 2 (conductor 2)
@@ -838,7 +838,7 @@
     }
   };
   /* ------------------------------------------------------------ SVG for lesson figures */
-  /** Small string builders for theme-aware inline SVG (colours are CSS variables). */
+  /** Small string builders for theme-aware inline SVG (colors are CSS variables). */
   const V = (n) => (String(n).startsWith('var(') || String(n).startsWith('#') || n === 'none' ? n : 'var(--c-' + String(n).replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()) + ')');
   const num = (x) => Math.round(x * 10) / 10;
   K.svg = {

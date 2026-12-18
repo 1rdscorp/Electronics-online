@@ -10,7 +10,7 @@
 
   /** Schematic symbols for four kinds of transformer. */
   function symbolsSvg() {
-    let s = S.open(600, 210, 'Schematic symbols: iron-core transformer, centre-tapped secondary, two secondaries, and an autotransformer');
+    let s = S.open(600, 210, 'Schematic symbols: iron-core transformer, center-tapped secondary, two secondaries, and an autotransformer');
     // 1: step-down
     let a = 40;
     s += S.line(a - 26, 40, a, 40) + wind(a, 40, 136, 6, -1) + S.line(a - 26, 136, a, 136);
@@ -18,13 +18,13 @@
     s += S.line(a + 58, 64, a + 84, 64) + wind(a + 58, 64, 112, 3, 1) + S.line(a + 58, 112, a + 84, 112);
     s += dot(a + 8, 34) + dot(a + 50, 58);
     s += S.t(a + 30, 172, 'iron core,', { size: 12.5 }) + S.t(a + 30, 188, 'step-down', { size: 12.5 });
-    // 2: centre-tapped
+    // 2: center-tapped
     a = 190;
     s += S.line(a - 26, 40, a, 40) + wind(a, 40, 136, 6, -1) + S.line(a - 26, 136, a, 136);
     s += core(a + 26, 34, 142);
     s += S.line(a + 58, 40, a + 84, 40) + wind(a + 58, 40, 136, 6, 1) + S.line(a + 58, 136, a + 84, 136);
     s += S.line(a + 58, 88, a + 84, 88, { col: 'accent' }) + S.t(a + 88, 92, 'CT', { col: 'accent', size: 12, anchor: 'start' });
-    s += S.t(a + 30, 172, 'centre-tapped', { size: 12.5 }) + S.t(a + 30, 188, 'secondary', { size: 12.5 });
+    s += S.t(a + 30, 172, 'center-tapped', { size: 12.5 }) + S.t(a + 30, 188, 'secondary', { size: 12.5 });
     // 3: two secondaries
     a = 345;
     s += S.line(a - 26, 40, a, 40) + wind(a, 40, 136, 6, -1) + S.line(a - 26, 136, a, 136);
@@ -68,7 +68,7 @@
     id: 'transformers',
     subcategory: 'ac-circuits',
     title: 'Transformers',
-    summary: 'Two windings sharing one magnetic core: mutual inductance, the turns ratio and what it does to voltage, current and impedance, losses and efficiency, isolation, centre-tapped and multi-winding transformers, and working safely with mains.',
+    summary: 'Two windings sharing one magnetic core: mutual inductance, the turns ratio and what it does to voltage, current and impedance, losses and efficiency, isolation, center-tapped and multi-winding transformers, and working safely with line voltage.',
     level: 'intermediate',
     minutes: 45,
     objectives: [
@@ -76,18 +76,18 @@
       'Use the turns ratio to find secondary voltage and current, and apply power in = power out',
       'Calculate the impedance a load presents through a transformer and use it for matching',
       'Identify transformer losses and calculate efficiency',
-      'Describe isolation, centre-tapped, multi-winding and autotransformers and use mains transformers safely',
+      'Describe isolation, center-tapped, multi-winding and autotransformers and use line-voltage transformers safely',
     ],
     references: [
       { book: 'grob', where: 'Chapter 19, Inductance (sections 19-5 to 19-10: mutual inductance, transformers, transformer ratings, impedance transformation, core losses, types of cores)' },
       { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.8 Transformers, 3.8.1 to 3.8.6)' },
     ],
-    tags: ['transformer', 'turns ratio', 'mutual inductance', 'step-up', 'step-down', 'impedance matching', 'isolation', 'centre tap', 'efficiency'],
+    tags: ['transformer', 'turns ratio', 'mutual inductance', 'step-up', 'step-down', 'impedance matching', 'isolation', 'center tap', 'efficiency'],
     blocks: [
       {
         type: 'text',
         md:
-          'Wind two separate coils on the same iron core and feed an alternating current into one of them. The alternating flux it creates runs round the core and passes through the second coil too, so — by Faraday’s law — a voltage is induced in the second coil. Energy crosses from one circuit to the other with **no electrical connection** between them, only shared flux. That is a [[transformer]].\n\n' +
+          'Wind two separate coils on the same iron core and feed an alternating current into one of them. The alternating flux it creates runs around the core and passes through the second coil too, so — by [Faraday’s law](#lesson-electromagnetic-induction) — a voltage is induced in the second coil. Energy crosses from one circuit to the other with **no electrical connection** between them, only shared flux. That is a [[transformer]].\n\n' +
           'The coil connected to the source is the **primary**; the one connected to the load is the **secondary**. Because the coupling relies on the flux *changing*, a transformer only works on AC (or on varying, pulsed currents). On steady DC the flux is constant, nothing is induced, and the primary is just a coil of wire with a low resistance across the supply.',
       },
       {
@@ -137,14 +137,14 @@
         type: 'callout',
         kind: 'book',
         title: 'Which way up is the turns ratio?',
-        md: 'Books differ. Grob writes the [[turns ratio]] as $N_p : N_s$ (so a 10 : 1 transformer steps 230 V down to 23 V). Floyd defines it as $n = N_s/N_p$ (so the same transformer has $n = 0.1$, and a step-up transformer has $n > 1$). Neither is wrong — always check which one a datasheet or textbook means. In this course we say “$N_p : N_s$” and write the fraction out in full.',
+        md: 'Books differ. Grob writes the [[turns ratio]] as $N_p : N_s$ (so a 10 : 1 transformer steps 120 V down to 12 V). Floyd defines it as $n = N_s/N_p$ (so the same transformer has $n = 0.1$, and a step-up transformer has $n > 1$). Neither is wrong — always check which one a datasheet or textbook means. In this course we say “$N_p : N_s$” and write the fraction out in full.',
       },
       {
         type: 'example',
         title: 'Secondary voltage',
-        problem: 'A mains transformer has 1150 turns on its 230 V primary and 60 turns on its secondary. What is the secondary voltage?',
-        steps: ['$V_s = V_p \\cdot N_s/N_p = 230 \\times 60 / 1150$.', '$V_s = 12$ V. The turns ratio is 1150 : 60, about 19.2 : 1, step-down.'],
-        answer: '12 V',
+        problem: 'A power transformer has 1000 turns on its 120 V primary and 200 turns on its secondary. What is the secondary voltage?',
+        steps: ['$V_s = V_p \\cdot N_s/N_p = 120 \\times 200 / 1000$.', '$V_s = 24$ V. The turns ratio is 1000 : 200, or 5 : 1, step-down. Set the simulation above to 200 secondary turns and V2 reads the same.'],
+        answer: '24 V',
       },
       {
         type: 'example',
@@ -173,13 +173,13 @@
       {
         type: 'example',
         title: 'Primary current',
-        problem: 'A 230 V to 12 V transformer supplies 2 A to a load. Ignoring losses, what current does the primary draw, and what power is transferred?',
+        problem: 'A 120 V to 12 V transformer supplies 2 A to a load. Ignoring losses, what current does the primary draw, and what power is transferred?',
         steps: [
           'Power out: $P = V_s I_s = 12 \\times 2 = 24$ W.',
-          'Power in is the same: $I_p = 24 / 230 = 0.104$ A.',
-          'Check with the ratio: $I_p = I_s \\cdot N_s/N_p = 2 \\times 12/230 = 0.104$ A = 104 mA.',
+          'Power in is the same: $I_p = 24 / 120 = 0.2$ A.',
+          'Check with the ratio: $I_p = I_s \\cdot N_s/N_p = 2 \\times 12/120 = 0.2$ A = 200 mA.',
         ],
-        answer: '104 mA; 24 W',
+        answer: '200 mA; 24 W',
       },
       {
         type: 'check',
@@ -213,17 +213,29 @@
         steps: ['$N_p/N_s = \\sqrt{Z_p/Z_L} = \\sqrt{2000/8} = \\sqrt{250}$.', '$N_p/N_s \\approx 15.8$, so a 15.8 : 1 step-down.', 'Check: $8 \\times 15.8^2 \\approx 2000$ Ω.'],
         answer: 'about 15.8 : 1',
       },
+      {
+        type: 'keys',
+        calc: 'sqrt(2000/8)',
+        title: 'On the calculator: the matching ratio, $N_p/N_s = \\sqrt{Z_p/Z_L}$',
+        caption: 'Close the parenthesis after the 8, so the square root covers the whole fraction.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistake: forgetting the square',
+        md: 'Voltage goes with the turns ratio, current goes against it, and impedance goes with its **square**. A 10 : 1 transformer turns 120 V into 12 V, and makes an 8 Ω load look like 800 Ω, not 80 Ω. Check which way you are looking, too: seen from the high-voltage side a load always looks **larger**; seen from the low-voltage side it looks smaller.',
+      },
       { type: 'text', md: '## Losses and efficiency' },
       {
         type: 'table',
         head: ['Loss', 'Cause', 'Grows with', 'Reduced by'],
         rows: [
           ['[[Copper loss]]', 'Resistance of the windings: $I^2 R$', 'The square of the load current', 'Thicker wire'],
-          ['Hysteresis loss', 'Taking the core round its B-H loop every cycle', 'Frequency, and the loop area', 'Soft steel or ferrite with a narrow loop'],
+          ['Hysteresis loss', 'Taking the core around its B-H loop every cycle', 'Frequency, and the loop area', 'Soft steel or ferrite with a narrow loop'],
           ['Eddy-current loss', 'Currents induced in the core itself', 'The square of frequency and of lamination thickness', 'Thin insulated laminations, ferrite cores'],
-          ['Leakage flux', 'Flux that links only one winding', 'Poor coupling', 'Winding the coils over each other on a closed core'],
+          ['Leakage flux (costs voltage, not energy)', 'Flux that links only one winding acts as a small reactance in series, so the output voltage sags under load', 'Poor coupling', 'Winding the coils over each other on a closed core'],
         ],
-        caption: 'Where the energy goes. Hysteresis and eddy-current losses together are the [[core loss]], present even with no load.',
+        caption: 'Where the energy goes. Hysteresis and eddy-current losses together are the [[core loss]], present even with no load. Leakage flux turns nothing into heat, but it is one more reason a real transformer falls short of the ideal one.',
       },
       {
         type: 'formula',
@@ -254,7 +266,7 @@
           q: 'Which losses are present in a transformer even when **no load** is connected? Select all that apply.',
           choices: ['Hysteresis loss in the core', 'Eddy-current loss in the core', 'Copper loss due to the load current', 'Power dissipated in the load'],
           answer: [0, 1],
-          explain: 'The core is magnetised back and forth whenever the primary is connected, so the core losses are always there. Copper loss due to the load current only appears when a load draws current (a tiny amount flows from the magnetising current alone).',
+          explain: 'The core is magnetized back and forth whenever the primary is connected, so the core losses are always there. Copper loss due to the load current only appears when a load draws current (a tiny amount flows from the magnetizing current alone).',
         },
       },
       { type: 'text', md: '## Kinds of transformer' },
@@ -262,21 +274,21 @@
       {
         type: 'text',
         md:
-          '- **Isolation transformer** — usually 1 : 1. Its secondary has no connection to the mains earth or neutral, so touching one side of its output does not complete a path to earth. Service benches use one when working on mains equipment.\n' +
-          '- **Centre-tapped** — the secondary has a connection halfway along it, giving two equal voltages in antiphase. Used in full-wave rectifiers and for ± (split) supplies.\n' +
-          '- **Multi-winding** — several separate secondaries on one core, for example 5 V and ±15 V from one mains transformer.\n' +
+          '- **Isolation transformer** — usually 1 : 1. Its secondary has no connection to the power line’s ground or neutral, so touching one side of its output does not complete a path to ground. Service benches use one when working on line-powered equipment; [Electrical safety, grounding and ESD](#lesson-electrical-safety) explains what it does and does not protect you from.\n' +
+          '- **Center-tapped** — the secondary has a connection halfway along it, giving two equal voltages in antiphase. Used in [full-wave rectifiers](#lesson-rectifiers) and for ± (split) supplies.\n' +
+          '- **Multi-winding** — several separate secondaries on one core, for example 5 V and ±15 V from one power transformer.\n' +
           '- **Autotransformer** — a single winding with a tap. Part of the winding is shared by input and output, so it is smaller and cheaper, and an adjustable version (a variac) gives a variable AC supply — but it provides **no isolation**.\n' +
-          '- **Cores**: laminated silicon steel at mains frequency; ferrite in switch-mode supplies at tens or hundreds of kilohertz, where a much smaller transformer can pass the same power; air cores for radio frequencies.',
+          '- **Cores**: laminated silicon steel at line frequency (60 Hz); ferrite in switch-mode supplies at tens or hundreds of kilohertz, where a much smaller transformer can pass the same power; air cores for radio frequencies.',
       },
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Transformers and mains',
+        title: 'Transformers and line voltage',
         md:
-          '- The primary of a mains transformer is at mains voltage: insulate and fuse it properly, and keep fingers off its terminals.\n' +
-          '- A transformer works backwards too. Feed 12 V into the secondary of a 230 V : 12 V transformer and the primary produces 230 V — never back-feed an unknown transformer.\n' +
-          '- An **autotransformer** (variac) gives **no** isolation: its output is connected to the mains.\n' +
-          '- An isolation transformer removes the earth path through you from one side, but touching **both** output terminals is still lethal.\n' +
+          '- The primary of a power transformer is at line voltage, 120 V: insulate and fuse it properly, keep fingers off its terminals, and unplug it before touching the wiring.\n' +
+          '- A transformer works backward too. Feed 12 V into the secondary of a 120 V : 12 V transformer and the primary produces 120 V — never back-feed an unknown transformer.\n' +
+          '- An **autotransformer** (variac) gives **no** isolation: its output is connected directly to the power line.\n' +
+          '- An isolation transformer removes the ground path through you from one side, but touching **both** output terminals is still lethal.\n' +
           '- A current transformer (used to measure large currents) must never have its secondary open-circuited while current flows — it can generate a dangerously high voltage.',
       },
       {
@@ -287,8 +299,8 @@
           'Voltage ratio = turns ratio: $V_s/V_p = N_s/N_p$. Step-down if $N_s < N_p$, step-up if $N_s > N_p$.',
           'Current ratio is the inverse: $I_p/I_s = N_s/N_p$; ideally power in = power out. The primary current follows the load.',
           'A load $Z_L$ seen through the transformer looks like $(N_p/N_s)^2 Z_L$ — used for impedance matching.',
-          'Losses: copper ($I^2R$), core (hysteresis and eddy currents), leakage. $\\eta = P_{out}/P_{in}$; ratings are in VA.',
-          'Isolation, centre-tapped, multi-winding and autotransformers serve different jobs; only a separate-winding transformer isolates.',
+          'Losses: copper ($I^2R$) and core (hysteresis and eddy currents); leakage flux costs output voltage, not energy. $\\eta = P_{out}/P_{in}$; ratings are in VA.',
+          'Isolation, center-tapped, multi-winding and autotransformers serve different jobs; only a separate-winding transformer isolates.',
         ],
       },
     ],
@@ -315,11 +327,11 @@
       },
       {
         type: 'numeric',
-        q: 'What turns ratio $N_p/N_s$ is needed to obtain 6 V from a 240 V supply?',
-        answer: 40,
+        q: 'What turns ratio $N_p/N_s$ is needed to obtain 6 V from a 120 V supply?',
+        answer: 20,
         tolerance: 0.01,
-        calc: '240/6',
-        explain: '$N_p/N_s = V_p/V_s = 240/6 = 40$, a 40 : 1 step-down.',
+        calc: '120/6',
+        explain: '$N_p/N_s = V_p/V_s = 120/6 = 20$, a 20 : 1 step-down.',
       },
       {
         type: 'numeric',
@@ -341,11 +353,11 @@
         type: 'tf',
         q: 'An ideal transformer with no load connected to its secondary draws no primary current.',
         answer: true,
-        explain: 'With no secondary current there is nothing to supply, so an ideal transformer draws nothing. A real one draws a small magnetising current and supplies its core losses.',
+        explain: 'With no secondary current there is nothing to supply, so an ideal transformer draws nothing. A real one draws a small magnetizing current and supplies its core losses.',
       },
       {
         type: 'numeric',
-        q: 'A transformer takes 120 W from the mains and delivers 111 W to its load. What is its efficiency?',
+        q: 'A transformer takes 120 W from the power line and delivers 111 W to its load. What is its efficiency?',
         answer: 92.5,
         unit: '%',
         calc: '111/120*100',
@@ -355,8 +367,8 @@
         type: 'match',
         q: 'Match each transformer with what it is used for.',
         pairs: [
-          ['Isolation transformer', 'Separating equipment from the mains earth reference'],
-          ['Centre-tapped transformer', 'Full-wave rectifier or split ± supply'],
+          ['Isolation transformer', 'Separating equipment from the power line’s ground reference'],
+          ['Center-tapped transformer', 'Full-wave rectifier or split ± supply'],
           ['Autotransformer (variac)', 'Adjustable AC voltage, with no isolation'],
           ['Ferrite-cored transformer', 'High-frequency switch-mode power supply'],
         ],

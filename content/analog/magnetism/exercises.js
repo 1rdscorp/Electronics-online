@@ -16,7 +16,10 @@
     return i < 0 ? s : s.slice(0, i) + '\\text{ ' + s.slice(i + 1) + '}';
   };
   /** Plain number with thousands kept readable (no exponent). */
-  const N = (v) => (Math.abs(v) >= 10000 ? Math.round(v).toLocaleString('en-GB').replace(/,/g, '\u2009') : S(v, 4));
+  const N = (v) => (Math.abs(v) >= 10000 ? Math.round(v).toLocaleString('en-US') : S(v, 4));
+  /** “a” or “an” before a value as it is spoken: an 8-pole machine, an 800-turn coil, an 18 V motor, an 11 kΩ coil. */
+  const an = (x) => (/^(8|11(?!\d)|18(?!\d))/.test(String(x)) ? 'an' : 'a');
+  const An = (x) => (an(x) === 'an' ? 'An' : 'A');
   const MU0 = 4 * Math.PI * 1e-7;
   /** An area in m² written in powers of ten (prefixes do not work on squared units). */
   const AREA = (v) => {
@@ -68,7 +71,7 @@
         answer: phi,
         unit: 'Wb',
         calc: { expr: K`${B}*` + areaKeys, label: '$\\Phi = B \\cdot A$, with A in m²' },
-        hint: '$\\Phi = B \\cdot A$, with the area in square metres.',
+        hint: '$\\Phi = B \\cdot A$, with the area in square meters.',
         solution: [areaStep, '$\\Phi = B \\cdot A = ' + TX(B, 'T') + ' \\times ' + AREA(A) + '$', '$\\Phi$ = **' + E(phi, 'Wb') + '**'],
       };
     },
@@ -179,8 +182,8 @@
           q: 'A coil of **' + Nt + ' turns** carrying **' + E(I, 'A') + '** is wound on a core whose magnetic path is **' + lcm + ' cm** long. What is the field intensity H?',
           answer: H,
           unit: 'At/m',
-          calc: [{ expr: K`${PL(Nt)}*${I}`, label: 'mmf $F = N I$ (At)', unit: 'At' }, { expr: K`Ans/${l}`, label: '$H = F/l$, with l in metres' }],
-          hint: 'First the mmf $F = N I$, then divide by the path length in metres.',
+          calc: [{ expr: K`${PL(Nt)}*${I}`, label: 'mmf $F = N I$ (At)', unit: 'At' }, { expr: K`Ans/${l}`, label: '$H = F/l$, with l in meters' }],
+          hint: 'First the mmf $F = N I$, then divide by the path length in meters.',
           solution: ['$F = N I = ' + Nt + ' \\times ' + TX(I, 'A') + ' = ' + S(Nt * I, 4) + '$ At', '$H = F/l = ' + S(Nt * I, 4) + ' / ' + l + '$', '$H$ = **' + N(H) + ' At/m**'],
         };
       }
@@ -219,7 +222,7 @@
           answer: R,
           unit: 'At/Wb',
           calc: K`${l}/(${PL(mur)}*4*pi*1e-7*` + Acm2 + 'e-4)',
-          hint: '$ℛ = l / (\\mu_r \\mu_0 A)$ with $l$ in metres and $A$ in m².',
+          hint: '$ℛ = l / (\\mu_r \\mu_0 A)$ with $l$ in meters and $A$ in m².',
           solution: ['$ℛ = \\frac{l}{\\mu_r \\mu_0 A} = \\frac{' + l + '}{' + mur + ' \\times 4\\pi \\times 10^{-7} \\times ' + AREA(A) + '}$', '$ℛ$ = **' + N(R) + ' At/Wb**'],
         };
       }
@@ -272,7 +275,7 @@
       if (kind === 'e') {
         return {
           type: 'numeric',
-          q: 'The flux through a **' + Nt + '-turn** coil changes steadily ' + change + ' in **' + E(dt, 's') + '**. What voltage is induced? (Give its size.)',
+          q: 'The flux through ' + an(Nt) + ' **' + Nt + '-turn** coil changes steadily ' + change + ' in **' + E(dt, 's') + '**. What voltage is induced? (Give its size.)',
           answer: e,
           unit: 'V',
           calc: K`${PL(Nt)}*${dphi}/${dt}`,
@@ -283,7 +286,7 @@
       if (kind === 't') {
         return {
           type: 'numeric',
-          q: 'A **' + Nt + '-turn** coil must produce **' + E(e, 'V') + '** while the flux through it changes by **' + E(dphi, 'Wb') + '**. Over what time must the change happen?',
+          q: An(Nt) + ' **' + Nt + '-turn** coil must produce **' + E(e, 'V') + '** while the flux through it changes by **' + E(dphi, 'Wb') + '**. Over what time must the change happen?',
           answer: dt,
           unit: 's',
           calc: K`${PL(Nt)}*${dphi}/${R3(e)}`,
@@ -321,7 +324,7 @@
         const f = (p * n) / 120;
         return {
           type: 'numeric',
-          q: 'A **' + p + '-pole** alternator turns at **' + n + ' rpm**. What frequency does it generate?',
+          q: An(p) + ' **' + p + '-pole** alternator turns at **' + n + ' rpm**. What frequency does it generate?',
           answer: f,
           unit: 'Hz',
           calc: K`${p}*${PL(n)}/120`,
@@ -330,13 +333,13 @@
         };
       }
       if (kind === 'n') {
-        // 50/60 Hz: anything from a 2-pole turbo-alternator to a slow 40-pole hydro set; 400 Hz: aircraft machines
-        const f = rng.pick([50, 60, 60, 50, 400]);
+        // 60 Hz (50 Hz elsewhere in the world): anything from a 2-pole turbo-alternator to a slow 40-pole hydro set; 400 Hz: aircraft machines
+        const f = rng.pick([60, 60, 60, 50, 400]);
         const p = f === 400 ? rng.pick([4, 6, 8, 12]) : rng.pick([2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40]);
         const n = (120 * f) / p;
         return {
           type: 'numeric',
-          q: 'At what speed must a **' + p + '-pole** alternator turn to generate **' + f + ' Hz**?',
+          q: 'At what speed must ' + an(p) + ' **' + p + '-pole** alternator turn to generate **' + f + ' Hz**?',
           answer: n,
           unit: 'rpm',
           calc: K`120*${f}/${p}`,
@@ -344,7 +347,7 @@
           solution: ['$n = \\frac{120 f}{p} = \\frac{120 \\times ' + f + '}{' + p + '}$', '$n$ = **' + S(n, 4) + ' rpm**'],
         };
       }
-      const f = rng.pick([50, 60]);
+      const f = rng.pick([60, 60, 50]);
       const p = rng.pick([12, 16, 20, 24, 32, 40]);
       const n = (120 * f) / p;
       return {
@@ -381,13 +384,13 @@
           answer: e,
           unit: 'V',
           calc: K`${B}*${l}*${v}`,
-          hint: '$e = B l v$ with the length in metres.',
+          hint: '$e = B l v$ with the length in meters.',
           solution: ['$e = B\\,l\\,v = ' + TX(B, 'T') + ' \\times ' + l + ' \\times ' + v + '$', '$e$ = **' + E(e, 'V') + '**'],
         };
       }
       return {
         type: 'numeric',
-        q: 'How fast must a **' + lcm + ' cm** conductor move at right angles through a **' + E(B, 'T') + '** field to have **' + E(e, 'V') + '** induced in it?',
+        q: 'How fast must ' + an(lcm) + ' **' + lcm + ' cm** conductor move at right angles through ' + an(E(B, 'T')) + ' **' + E(B, 'T') + '** field to have **' + E(e, 'V') + '** induced in it?',
         answer: v,
         unit: 'm/s',
         calc: K`${R3(e)}/(${B}*${l})`,
@@ -413,7 +416,7 @@
       if (kind === 'I') {
         return {
           type: 'numeric',
-          q: 'A **' + V + ' V** relay has a coil resistance of **' + E(R, 'Ω') + '**. What current does the coil draw at its rated voltage?',
+          q: An(V) + ' **' + V + ' V** relay has a coil resistance of **' + E(R, 'Ω') + '**. What current does the coil draw at its rated voltage?',
           answer: I,
           unit: 'A',
           calc: K`${V}/${R}`,
@@ -425,7 +428,7 @@
         const P = (V * V) / R;
         return {
           type: 'numeric',
-          q: 'How much power does a **' + V + ' V** relay coil of **' + E(R, 'Ω') + '** dissipate while it is energised?',
+          q: 'How much power does ' + an(V) + ' **' + V + ' V** relay coil of **' + E(R, 'Ω') + '** dissipate while it is energized?',
           answer: P,
           unit: 'W',
           calc: K`${V}^2/${R}`,
@@ -436,7 +439,7 @@
       if (kind === 'R') {
         return {
           type: 'numeric',
-          q: 'A **' + V + ' V** relay draws **' + E(I, 'A') + '** from its supply. What is its coil resistance?',
+          q: An(V) + ' **' + V + ' V** relay draws **' + E(I, 'A') + '** from its supply. What is its coil resistance?',
           answer: R,
           unit: 'Ω',
           calc: K`${V}/${R3(I)}`,
@@ -448,7 +451,7 @@
       const Vp = (V * pct) / 100;
       return {
         type: 'numeric',
-        q: 'A **' + V + ' V**, **' + E(R, 'Ω') + '** relay has a must-operate voltage of **' + pct + ' %** of its rated voltage. What is the smallest coil current that is guaranteed to pull it in?',
+        q: An(V) + ' **' + V + ' V**, **' + E(R, 'Ω') + '** relay has a must-operate voltage of **' + pct + ' %** of its rated voltage. What is the smallest coil current that is guaranteed to pull it in?',
         answer: Vp / R,
         unit: 'A',
         calc: [{ expr: K`${pct}/100*${V}`, label: 'Pull-in voltage (V)', unit: 'V' }, { expr: K`Ans/${R}`, label: '$I = V/R$' }],
@@ -476,7 +479,7 @@
       if (kind === 'E') {
         return {
           type: 'numeric',
-          q: 'A **' + V + ' V** DC motor with an armature resistance of **' + E(Ra, 'Ω') + '** draws **' + E(I, 'A') + '** while running. What is its back-emf?',
+          q: An(V) + ' **' + V + ' V** DC motor with an armature resistance of **' + E(Ra, 'Ω') + '** draws **' + E(I, 'A') + '** while running. What is its back-emf?',
           answer: Eb,
           unit: 'V',
           calc: K`${V}-${R3(I)}*${Ra}`,
@@ -487,7 +490,7 @@
       if (kind === 'I') {
         return {
           type: 'numeric',
-          q: 'A **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. At its running speed it generates a back-emf of **' + E(Eb, 'V') + '**. What current does it draw?',
+          q: An(V) + ' **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. At its running speed it generates a back-emf of **' + E(Eb, 'V') + '**. What current does it draw?',
           answer: I,
           unit: 'A',
           calc: K`(${V}-${Eb})/${Ra}`,
@@ -497,7 +500,7 @@
       }
       return {
         type: 'numeric',
-        q: 'A **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. What current does it draw at the instant it is switched on, before it starts to turn?',
+        q: An(V) + ' **' + V + ' V** motor has an armature resistance of **' + E(Ra, 'Ω') + '**. What current does it draw at the instant it is switched on, before it starts to turn?',
         answer: V / Ra,
         unit: 'A',
         calc: K`${V}/${Ra}`,
@@ -528,13 +531,13 @@
           answer: F,
           unit: 'N',
           calc: K`${B}*${I}*${l}`,
-          hint: '$F = B I l$, length in metres.',
+          hint: '$F = B I l$, length in meters.',
           solution: ['$F = B\\,I\\,l = ' + TX(B, 'T') + ' \\times ' + TX(I, 'A') + ' \\times ' + l + '$', '$F$ = **' + E(F, 'N') + '**'],
         };
       }
       return {
         type: 'numeric',
-        q: 'What current must flow in a **' + lcm + ' cm** conductor, at right angles to a **' + E(B, 'T') + '** field, for it to feel a force of **' + E(F, 'N') + '**?',
+        q: 'What current must flow in ' + an(lcm) + ' **' + lcm + ' cm** conductor, at right angles to ' + an(E(B, 'T')) + ' **' + E(B, 'T') + '** field, for it to feel a force of **' + E(F, 'N') + '**?',
         answer: I,
         unit: 'A',
         calc: K`${R3(F)}/(${B}*${l})`,
@@ -545,7 +548,7 @@
   });
 
   /* 12 ─ transformer secondary voltage ------------------------------------------- */
-  const SUPPLIES = [12, 24, 110, 115, 120, 220, 230, 240];
+  const SUPPLIES = [12, 24, 120, 120, 120, 240, 480]; // US line voltages: 120 V outlets, 240 V appliances, 480 V industrial
   EL.exercise({
     id: 'transformer-secondary-voltage',
     subcategory: AC,
@@ -555,7 +558,7 @@
     difficulty: 1,
     generate(rng) {
       const Vp = rng.pick(SUPPLIES);
-      const Np = rng.pick([100, 200, 250, 400, 500, 600, 800, 1000, 1150, 1200, 1500, 2000, 2400]);
+      const Np = rng.pick([100, 200, 250, 400, 500, 600, 800, 1000, 1200, 1500, 1600, 2000, 2400]);
       const ratio = rng.pick([0.025, 0.04, 0.05, 0.0625, 0.08, 0.1, 0.125, 0.2, 0.25, 0.5, 2, 2.5, 4, 5]);
       const Ns = Math.max(2, Math.round(Np * ratio));
       const Vs = (Vp * Ns) / Np;
@@ -580,7 +583,7 @@
     description: 'Find the turns ratio — or the number of secondary turns — needed to get a given secondary voltage.',
     difficulty: 1,
     generate(rng) {
-      const Vp = rng.pick([110, 115, 120, 220, 230, 240]);
+      const Vp = rng.pick([120, 120, 120, 240, 480]);
       const Vs = rng.pick([3, 5, 6, 9, 12, 15, 18, 24, 30, 36, 48]);
       const ratio = Vp / Vs;
       if (rng.bool(0.5)) {
@@ -591,10 +594,10 @@
           tolerance: 0.01,
           calc: K`${Vp}/${Vs}`,
           hint: 'The turns ratio equals the voltage ratio: $N_p/N_s = V_p/V_s$.',
-          solution: ['$\\frac{N_p}{N_s} = \\frac{V_p}{V_s} = \\frac{' + Vp + '}{' + Vs + '}$', '$N_p/N_s$ = **' + S(ratio, 4) + '** (a ' + S(ratio, 3) + ' : 1 step-down)'],
+          solution: ['$\\frac{N_p}{N_s} = \\frac{V_p}{V_s} = \\frac{' + Vp + '}{' + Vs + '}$', '$N_p/N_s$ = **' + S(ratio, 4) + '** (' + an(S(ratio, 3)) + ' ' + S(ratio, 3) + ' : 1 step-down)'],
         };
       }
-      const Np = rng.pick([460, 600, 920, 960, 1000, 1150, 1200, 1840, 2300]);
+      const Np = rng.pick([480, 600, 720, 960, 1000, 1200, 1440, 1920, 2400]);
       const Ns = (Np * Vs) / Vp;
       return {
         type: 'numeric',
@@ -618,7 +621,7 @@
     description: 'For an ideal transformer, find the primary current from the load current, or the secondary current from the primary.',
     difficulty: 2,
     generate(rng) {
-      const Vp = rng.pick([110, 120, 220, 230, 240]);
+      const Vp = rng.pick([120, 120, 120, 240, 480]);
       const Vs = rng.pick([5, 6, 9, 12, 15, 18, 24, 28, 36, 48]);
       const Is = rng.pick([0.1, 0.2, 0.25, 0.5, 0.8, 1, 1.5, 2, 2.5, 3, 4, 5, 8, 10]);
       const P = Vs * Is;
@@ -664,7 +667,7 @@
         const Zp = a * a * ZL;
         return {
           type: 'numeric',
-          q: 'A **' + E(ZL, 'Ω') + '** load is connected to the secondary of a transformer with a turns ratio $N_p : N_s$ of **' + S(a, 3) + ' : 1**. What impedance does the source see at the primary?',
+          q: An(E(ZL, 'Ω')) + ' **' + E(ZL, 'Ω') + '** load is connected to the secondary of a transformer with a turns ratio $N_p : N_s$ of **' + S(a, 3) + ' : 1**. What impedance does the source see at the primary?',
           answer: Zp,
           unit: 'Ω',
           calc: K`${a}^2*${ZL}`,
@@ -676,7 +679,7 @@
       const a = Math.sqrt(Zs / ZL);
       return {
         type: 'numeric',
-        q: 'A source works best into **' + E(Zs, 'Ω') + '**. What turns ratio $N_p/N_s$ will make a **' + E(ZL, 'Ω') + '** load look like that?',
+        q: 'A source works best into **' + E(Zs, 'Ω') + '**. What turns ratio $N_p/N_s$ will make ' + an(E(ZL, 'Ω')) + ' **' + E(ZL, 'Ω') + '** load look like that?',
         answer: a,
         tolerance: 0.02,
         calc: K`sqrt(${Zs}/${ZL})`,
