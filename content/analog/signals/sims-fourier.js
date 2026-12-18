@@ -73,7 +73,7 @@
         // --- phasor chain
         let x = G.cx, y = G.cy - dc * unit;
         g.save();
-        // axis through the centre
+        // axis through the center
         g.strokeStyle = K.alpha(T.muted, 0.45);
         g.lineWidth = 1;
         g.setLineDash([3, 4]);
@@ -240,12 +240,12 @@
         if (wave === 'square') md = '**Square wave: odd harmonics only, amplitudes $4/(n\\pi)$.** The 1st harmonic alone is a sine 27 % taller than the square. Each odd harmonic you add squares the shoulders a little more' + (N > 15 ? '; with this many the ripple is fine, yet a spike of about 9 % of the jump stays beside each edge — the **Gibbs phenomenon**.' : '.');
         else if (wave === 'triangle') md = '**Triangle: odd harmonics falling as $1/n^2$, with alternating signs.** They shrink so fast that three terms already give an almost perfect triangle: a wave with no jumps needs far fewer harmonics than one with jumps.';
         else if (wave === 'sawtooth') md = '**Sawtooth: every harmonic, falling as $1/n$, alternating in sign.** It has a jump once per cycle, so it converges slowly and shows the same ≈ 9 % Gibbs overshoot at the jump as the square wave.';
-        else md = '**Pulse train (duty ' + Math.round(duty * 100) + ' %).** It has a DC part equal to the duty cycle and cosine harmonics of size $2\\sin(n\\pi D)/(n\\pi)$, following the dashed envelope. Where the envelope crosses zero the harmonic vanishes' + (Math.abs(1 / duty - Math.round(1 / duty)) < 1e-6 ? ': every ' + Math.round(1 / duty) + 'th harmonic is missing.' : '.') + ' Narrower pulses spread the power over more harmonics.';
+        else md = '**Pulse train (duty ' + Math.round(duty * 100) + ' %).** It has a DC part equal to the duty cycle and cosine harmonics of size $2\\sin(n\\pi D)/(n\\pi)$, following the dashed envelope. Where the envelope crosses zero the harmonic vanishes' + (Math.abs(1 / duty - Math.round(1 / duty)) < 1e-6 ? (Math.round(1 / duty) === 2 ? ': every even harmonic is missing.' : ': every ' + Math.round(1 / duty) + 'th harmonic is missing.') : '.') + ' Narrower pulses spread the power over more harmonics.';
         ctx.note(md);
       }
       const loop = ctx.loop((dt, t) => {
         draw(t);
-        roN.set(stats.terms + (stats.terms === 1 ? ' (up to n = ' : ' (up to n = ') + N + ')');
+        roN.set(stats.terms + ' (up to n = ' + N + ')');
         roP.set(stats.powerPct.toFixed(1) + ' %');
         roE.set(stats.rmsErrPct.toFixed(1) + ' %');
         roO.set(wave === 'triangle' ? 'none (no jump)' : stats.overshootPct.toFixed(1) + ' % of the jump');
@@ -281,9 +281,9 @@
     howto:
       '* The **scope** shows the input square wave and the filter output. The **spectrum** below shows each harmonic’s amplitude in dB on a logarithmic frequency axis: pale stems for the input, solid ones for the output, and the filter’s response as a curve.\n' +
       '* Every output stem is its input stem moved down by the filter’s loss at that frequency. Harmonics far above the cutoff $f_c$ are removed, and with them the sharp corners.\n' +
-      '* Put the cutoff ten or more times above the square-wave frequency and the edges are only rounded; put it below and only the fundamental survives, so the output is a small, nearly triangular wave.\n' +
+      '* Put the cutoff ten or more times above the square-wave frequency and the edges are only rounded. Put it near the square-wave frequency and the edges become slow exponential curves. Put it well below and even the fundamental is cut, with every harmonic cut more: the output is a small, nearly triangular wave.\n' +
       '* The output’s 10–90 % **rise time** is about $2.2RC = 0.35/f_c$ when the square wave is slow enough for the output to settle.\n\n' +
-      'Double-click R in real-components mode to pick a value from its colour code.',
+      'Double-click R in real-components mode to pick a value from its color code.',
     defaults: { f0: 1000, R: 1000, C: 10e-9 },
     create(root, params, ctx) {
       const U = EL.util;
@@ -418,7 +418,7 @@
       }
 
       function drawSpectrum(T, r) {
-        const ax = K.logAxes(g, r, { fmin: FMIN, fmax: FMAX, y: [-70, 10], ticksY: 8, fmtY: (v) => (v > 0 ? '+' : '') + v, yLabel: 'amplitude (dBV, peak)', xLabel: 'frequency (Hz)' });
+        const ax = K.logAxes(g, r, { fmin: FMIN, fmax: FMAX, y: [-70, 10], ticksY: 8, fmtY: (v) => (v > 0 ? '+' : '') + v, yLabel: 'amplitude (dB re 1 V peak)', xLabel: 'frequency (Hz)' });
         // filter response, 0 dB at DC
         g.save();
         g.strokeStyle = T.accent;
@@ -474,12 +474,12 @@
       let noteKey = '';
       function narrate() {
         const q = res.fc / f0;
-        const key = q < 1 ? 'a' : q < 4 ? 'b' : q < 40 ? 'c' : 'd';
+        const key = q < 0.3 ? 'a' : q < 4 ? 'b' : q < 40 ? 'c' : 'd';
         if (key === noteKey) return;
         noteKey = key;
         const md = {
-          a: '**Cutoff below the square-wave frequency.** Even the fundamental is cut, and every harmonic is cut more. The capacitor never gets near either supply level: the output is a small, almost triangular wave — the RC is acting as an *integrator*.',
-          b: '**Cutoff a little above the fundamental.** Only the first one or two harmonics get through with much of their size, so the output looks like a sine with flattened tops. Too few harmonics are left to build sharp edges.',
+          a: '**Cutoff well below the square-wave frequency.** Even the fundamental is cut, and every harmonic is cut more: the harmonics now fall as $1/n^2$, like a triangle wave’s. The capacitor never gets near either level of the square wave, so the output is a small, almost triangular wave — the RC is acting as an *integrator*.',
+          b: '**Cutoff near the square-wave frequency.** Only the first one or two harmonics get through with much of their size, so too few are left to build sharp edges. Each edge becomes a slow exponential curve that has barely settled (or has not) when the next edge arrives: a “shark-fin” wave.',
           c: '**A healthy cutoff.** The harmonics below $f_c$ pass almost unchanged and the higher ones are trimmed at 20 dB per decade. The output reaches full height but its corners are rounded: the edges take about $0.35/f_c$ to rise.',
           d: '**Cutoff far above the square wave.** Dozens of harmonics pass untouched, so the output is almost a perfect copy. Only on a fast time base would you see the rounded edges.',
         }[key];

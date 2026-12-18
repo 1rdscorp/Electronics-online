@@ -121,10 +121,10 @@
         // thermometer
         D.label(g, 'air ' + Tc + ' °C', r.x + r.w - 10, r.y + 12, { align: 'right', size: 11.5, bold: true, color: Tc < 10 ? T.accent : Tc > 28 ? T.bad : T.ink });
         D.label(g, 'c = ' + m.c.toFixed(1) + ' m/s', r.x + r.w - 10, r.y + 28, { align: 'right', size: 10.5, mono: true, color: T.muted });
-        // the burst travelling out and back (sound slowed down)
+        // the burst traveling out and back (sound slowed down)
         if (tp != null) {
-          const px = (wx - x0) / d; // pixels per metre along the path
-          const dist = m.c * tp; // metres travelled
+          const px = (wx - x0) / d; // pixels per meter along the path
+          const dist = m.c * tp; // meters traveled
           const burstLen = (8 / 40000) * m.c * px * 6; // drawn longer than true scale so it is visible
           const col = T.accent;
           if (dist <= d) {
@@ -247,7 +247,7 @@
         const md = {
           comp: '**Corrected for temperature.** The program now uses $c = 331.3 + 0.606\\,T$ from a temperature sensor, so the reading matches the true distance. (Humidity matters too, but much less: about 0.1–0.6 % between dry and humid air.)',
           ok: '**At about 20 °C the assumed 343 m/s is right**, so the reading is accurate. Change the temperature to see the error appear.',
-          long: '**Cold air: sound is slower than the 343 m/s the program assumes**, so the echo takes longer and the reading comes out too long. At −20 °C the error is about 7 %.',
+          long: '**Cold air: sound is slower than the 343 m/s the program assumes**, so the echo takes longer and the reading comes out too long. At −20 °C the error is about 7.5 %.',
           short: '**Hot air: sound is faster than assumed**, so the echo comes back sooner and the reading is too short.',
         }[key];
         ctx.note(md);
@@ -327,9 +327,9 @@
     description: 'A copper pad under a plastic cover forms a small capacitor. A microcontroller charges it through a large resistor and counts how long the pin takes to reach its logic threshold. A finger near the pad adds capacitance, so the count goes up: that is a touch.',
     howto:
       '* The pin first pulls the pad to 0 V, then lets it charge through $R$. It counts clock ticks until the voltage crosses the input threshold (about half the supply).\n' +
-      '* The pad’s own capacitance to the ground plane is about 10 pF. Your finger is a conductor connected (loosely) to earth, so it adds a few picofarads more as it comes close.\n' +
+      '* The pad’s own capacitance to the ground plane is about 10 pF. Your finger is a conductor connected (loosely) to ground, so it adds a few picofarads more as it comes close.\n' +
       '* Time to threshold: $t = RC\\,\\ln\\!\\left(\\dfrac{V_{DD}}{V_{DD} - V_{th}}\\right) \\approx 0.69\\,RC$ for a threshold at half the supply.\n' +
-      '* Move the **finger** and change $R$: a larger $R$ stretches the times so the counts change by more, at the cost of a slower, more noise-prone reading. The program calls it a touch when the count rises 30 % above the no-finger baseline.',
+      '* Move the **finger** and change $R$: a larger $R$ stretches the times so the counts change by more, at the cost of a slower, more noise-prone reading. The program calls it a touch when the count rises 30 % above the baseline, which is taken with the finger 20 mm away (there it still adds about 0.8 pF to the pad’s 10 pF, so the baseline is a little longer than $0.69 \\times R \\times 10\\,\\text{pF}$).',
     defaults: { dist: 10, R: 1e6 },
     create(root, params, ctx) {
       const U = EL.util;
@@ -498,7 +498,7 @@
         K.dashed(g, xb, yth, xb, r.y + r.h, K.alpha(T.muted, 0.8), [3, 3], 1.2);
         K.dashed(g, xt, yth, xt, r.y + r.h, K.alpha(T.accent, 0.8), [3, 3], 1.2);
         D.dot(g, xt, yth, 4.5, T.accent);
-        D.label(g, 'no finger: ' + K.eng(m.tb, 's') + ' = ' + m.nb + ' counts', r.x + 8, r.y + 12, { size: 10.5, color: T.muted, bg: K.alpha(T.simBg, 0.85), pad: 2 });
+        D.label(g, 'finger away: ' + K.eng(m.tb, 's') + ' = ' + m.nb + ' counts', r.x + 8, r.y + 12, { size: 10.5, color: T.muted, bg: K.alpha(T.simBg, 0.85), pad: 2 });
         D.label(g, 'now: ' + K.eng(m.t, 's') + ' = ' + m.n + ' counts', r.x + 8, r.y + 30, { size: 10.5, bold: true, color: T.accent, bg: K.alpha(T.simBg, 0.85), pad: 2 });
         D.label(g, m.touched ? 'TOUCH' : 'no touch', r.x + r.w - 8, r.y + r.h - 20, { align: 'right', size: 14, bold: true, color: m.touched ? T.good : T.muted, bg: K.alpha(T.simBg, 0.85), pad: 3 });
         if (ph < 0.92) {
@@ -513,7 +513,7 @@
       const roS = ctx.readout('Result');
       let noteKey = '';
       function narrate() {
-        const key = (m.touched ? 't' : dist < 8 ? 'near' : 'far') + R;
+        const key = (m.touched ? 't' + Math.round(Cf() * 1e13) + '|' + Math.round((100 * (m.t - m.tb)) / m.tb) : dist < 8 ? 'near' : 'far') + '|' + R;
         if (key === noteKey) return;
         noteKey = key;
         let md = m.touched ? '**Touch detected.** The finger has added ' + K.eng(Cf(), 'F') + ' to the pad’s 10 pF, so the charge takes ' + Math.round((100 * (m.t - m.tb)) / m.tb) + ' % longer than the baseline.' : dist < 8 ? '**Close, but not over the line.** The finger adds a little capacitance and the count creeps up; the program waits for a 30 % rise so that noise and drift do not trigger it. A thicker cover means a smaller change.' : '**No finger nearby.** The count is the baseline the program remembers (and slowly re-learns, to follow temperature and humidity).';
@@ -553,7 +553,7 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'conversion',
-    description: 'A tiny silicon mass hangs on springs between fixed comb fingers. Tilt the chip or accelerate it and the mass lags behind by a few nanometres, unbalancing two capacitors. Watch the output and work out the tilt angle from gravity.',
+    description: 'A tiny silicon mass hangs on springs between fixed comb fingers. Tilt the chip or accelerate it and the mass lags behind by a few nanometers, unbalancing two capacitors. Watch the output and work out the tilt angle from gravity.',
     howto:
       '* Gravity pulls on the **proof mass** like an acceleration of 1 g. Along the sensing axis the chip feels $a_x = g\\sin\\theta$ when tilted by $\\theta$; flat, it reads zero.\n' +
       '* The mass lags behind the frame by $x = ma/k$ — about 10 nm per g here — closing one gap and opening the other. The two capacitances change by about a femtofarad, which the on-chip electronics turn into a voltage or a number.\n' +
@@ -717,7 +717,7 @@
         K.panel(g, r.x, r.y, r.w, r.h, { title: 'Output' });
         const bw = (r.w - 24) / 2, bh = 42;
         K.valueBox(g, r.x + 8, r.y + 26, bw, bh, 'analog: 1.65 V + 0.33 V/g', s0.Vout.toFixed(3) + ' V', T.analog, T);
-        K.valueBox(g, r.x + 16 + bw, r.y + 26, bw, bh, 'digital: 16 384 per g', String(s0.counts), T.accent, T);
+        K.valueBox(g, r.x + 16 + bw, r.y + 26, bw, bh, 'digital: 16,384 per g', String(s0.counts), T.accent, T);
         K.valueBox(g, r.x + 8, r.y + 76, bw, bh, 'tilt from x only: asin', isFinite(s0.tiltX) ? s0.tiltX.toFixed(1) + '°' : '—', T.ink, T);
         K.valueBox(g, r.x + 16 + bw, r.y + 76, bw, bh, 'tilt from x and z: atan2', s0.tilt2.toFixed(1) + '°', T.good, T);
         // strip chart of a_x
@@ -734,7 +734,7 @@
       const roC = ctx.readout('$C_1 - C_2$');
       const roV = ctx.readout('Analog output', { color: 'var(--c-analog)' });
       const roT = ctx.readout('Tilt (atan2)', { color: 'var(--c-good)' });
-      let noteKey = '';
+      let noteKey = null; // not '': the plain-tilt state has an empty key and must still be narrated
       function narrate() {
         const key = (vib ? 'v' : '') + (accel !== 0 ? 'a' : '') + (Math.abs(tilt) > 60 ? 'steep' : '');
         if (key === noteKey) return;

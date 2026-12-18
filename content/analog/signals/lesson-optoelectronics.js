@@ -40,7 +40,7 @@
     return S.svg(640, 254, b, 'Three light sensors: (a) a photoresistor at the top of a divider with a 10 kilohm resistor to ground, output at the middle; (b) a photodiode from a minus 5 volt supply to the inverting input of an op-amp with feedback resistor Rf, so the output is the photocurrent times Rf; (c) a phototransistor with a load resistor from plus 5 volts, output at the collector');
   }
 
-  // Opto-triac driving a power triac: the microcontroller side and the mains side share no wire.
+  // Opto-triac driving a power triac: the microcontroller side and the AC-line side share no wire.
   function optoTriacSvg() {
     let b = '';
     // low-voltage side: MCU pin → 270 Ω → LED → ground
@@ -57,8 +57,9 @@
     const dia = S.triac(262, 86, 150, { diac: true });
     b += dia.svg;
     [0, 10].forEach((d) => (b += S.arrow(198, 104 + d, 240, 112 + d, { color: C.warn, w: 1.6, head: 6 })));
-    // mains side: live → load → triac (MT2 at the top) → neutral; the opto-diac feeds the gate from MT2 through 360 Ω
-    b += S.t(612, 54, 'L (live)', { anchor: 'end', size: 12, color: C.bad });
+    // AC-line side (120 V): hot → load → triac (MT2 at the top) → neutral; the opto-diac feeds the gate from MT2 through 180 Ω
+    // (170 V peak / 180 Ω = 0.94 A, inside the 1 A peak rating of common opto-triac drivers)
+    b += S.t(612, 54, 'L (hot)', { anchor: 'end', size: 12, color: C.bad });
     b += S.t(612, 222, 'N', { anchor: 'end', size: 12 });
     b += S.W([[620, 62], [620, 40], [430, 40], [430, 75]]);
     b += S.lamp(430, 88, 13) + S.t(452, 92, 'load', { anchor: 'start', size: 12 });
@@ -66,14 +67,14 @@
     const tr = S.triac(430, 118, 186);
     b += tr.svg + S.t(452, 156, 'triac', { anchor: 'start', size: 12 });
     b += S.W([[430, 186], [430, 206], [620, 206], [620, 198]]);
-    b += S.W([[262, 86], [262, 74], [336, 74]]) + S.res(336, 74, 396, 74) + S.t(366, 62, '360 Ω', { size: 11.5 });
+    b += S.W([[262, 86], [262, 74], [336, 74]]) + S.res(336, 74, 396, 74) + S.t(366, 62, '180 Ω', { size: 11.5 });
     b += S.W([[396, 74], [404, 74], [404, 110], [430, 110]]) + S.dot(430, 110);
     b += S.W([[262, 150], [262, 186], [tr.gate[0], 186], [tr.gate[0], tr.gate[1]]]);
     b += S.term(620, 62) + S.term(620, 198);
-    return S.svg(640, 230, b, 'An opto-triac driver: a microcontroller pin drives the infrared LED through 270 ohms. Across the isolation barrier a light-sensitive diac, fed from the mains side through 360 ohms, triggers the gate of a power triac that switches the load between live and neutral');
+    return S.svg(640, 230, b, 'An opto-triac driver: a microcontroller pin drives the infrared LED through 270 ohms. Across the isolation barrier a light-sensitive diac, fed from the AC line side through 180 ohms, triggers the gate of a power triac that switches the load between hot and neutral');
   }
 
-  // Light trapped in a fibre by total internal reflection; single-mode and multi-mode cross-sections.
+  // Light trapped in a fiber by total internal reflection; single-mode and multi-mode cross-sections.
   function fibreSvg() {
     let b = '';
     const y0 = 50, y1 = 120;
@@ -110,14 +111,14 @@
     b += cs(130, 4, 'single-mode', 'core ≈ 9 µm, laser');
     b += cs(330, 16, 'multi-mode', 'core 50 or 62.5 µm');
     b += S.t(230, 214, 'cladding 125 µm', { size: 11, color: C.muted, weight: 500 });
-    return S.svg(600, 290, b, 'An optical fibre: a ray of light zig-zags along a glass core of refractive index 1.48, reflecting totally at the boundary with the cladding of index 1.46 because it meets it beyond the critical angle. Below, cross-sections: single-mode fibre has a 9 micrometre core, multi-mode a 50 or 62.5 micrometre core, both in 125 micrometre cladding');
+    return S.svg(600, 290, b, 'An optical fiber: a ray of light zig-zags along a glass core of refractive index 1.48, reflecting totally at the boundary with the cladding of index 1.46 because it meets it beyond the critical angle. Below, cross-sections: single-mode fiber has a 9 micrometer core, multi-mode a 50 or 62.5 micrometer core, both in 125 micrometer cladding');
   }
 
   EL.lesson({
     id: 'optoelectronics',
     subcategory: 'semiconductors',
     title: 'Optoelectronics: light in, light out',
-    summary: 'Photons and why an LED’s colour sets its voltage; lamps and LED drivers; photoresistors, photodiodes and phototransistors; solar cells and their maximum power point; optocouplers and optical fibre.',
+    summary: 'Photons and why an LED’s color sets its voltage; lamps and LED drivers; photoresistors, photodiodes and phototransistors; solar cells and their maximum power point; optocouplers and optical fiber.',
     level: 'intermediate',
     minutes: 65,
     objectives: [
@@ -125,7 +126,7 @@
       'Drive LEDs with a series resistor, a constant-current source or PWM, and compare them with lamps',
       'Choose between a photoresistor, a photodiode and a phototransistor for a light-sensing job and turn their output into a voltage',
       'Read a solar cell’s I–V curve: short-circuit current, open-circuit voltage, maximum power point and fill factor',
-      'Use the current transfer ratio to design an optocoupler interface, and explain how optical fibre guides light',
+      'Use the current transfer ratio to design an optocoupler interface, and explain how optical fiber guides light',
     ],
     references: [
       { book: 'scherz', where: 'Chapter 5, Optoelectronics (5.1 a little lecture on photons, 5.2 lamps, 5.3 light-emitting diodes, 5.4 photoresistors, 5.5 photodiodes, 5.6 solar cells, 5.7 phototransistors, 5.8 photothyristors, 5.9 optoisolators, 5.10 optical fiber)' },
@@ -133,40 +134,40 @@
       { book: 'floyd', where: 'Chapter 16, section 16-6 Special-Purpose Diodes (LEDs and photodiodes); Chapter 2, section 2-3 Voltage (solar cells)' },
       { book: 'grob', where: 'Chapter 27, section 27-7 Special Diodes (LEDs); Chapter 12, section 12-5 Additional Types of Secondary Cells (solar cells)' },
     ],
-    tags: ['photon', 'LED', 'photoresistor', 'photodiode', 'phototransistor', 'solar cell', 'optocoupler', 'optical fibre'],
+    tags: ['photon', 'LED', 'photoresistor', 'photodiode', 'phototransistor', 'solar cell', 'optocoupler', 'optical fiber'],
     blocks: [
       { type: 'text', md:
         'Point a TV remote at your phone’s camera and press a button: the camera sees a flickering light your eyes cannot. Inside the remote an infrared LED turns pulses of current into pulses of light; in the TV a photodiode turns them back into current. That round trip — **electricity to light and light to electricity** — is what optoelectronics is about.\n\n' +
         'Light comes in packets called [[photon|photons]], and nearly everything in this lesson comes down to one question: *does a photon have enough energy to move an electron across a band gap?* In an LED an electron falling across the gap gives out a photon; in a light sensor a photon arriving lifts an electron across it and makes a current. The devices differ in what they do with that electron.' },
       { type: 'table', head: ['Direction', 'Devices', 'Typical jobs'], rows: [
-        ['Electricity → light', 'Lamps, LEDs, laser diodes', 'Lighting, indicators, displays, remote controls, fibre transmitters'],
-        ['Light → electricity', 'Photoresistors, photodiodes, phototransistors, solar cells', 'Light meters, dusk switches, fibre receivers, power from the sun'],
-        ['Both, in one package or link', 'Optocouplers, optical fibre links', 'Isolating circuits, switching mains from logic, long-distance data'],
+        ['Electricity → light', 'Lamps, LEDs, laser diodes', 'Lighting, indicators, displays, remote controls, fiber transmitters'],
+        ['Light → electricity', 'Photoresistors, photodiodes, phototransistors, solar cells', 'Light meters, dusk switches, fiber receivers, power from the sun'],
+        ['Both, in one package or link', 'Optocouplers, optical fiber links', 'Isolating circuits, switching AC line loads from logic, long-distance data'],
       ] },
 
       { type: 'text', md:
-        '## Photons: energy, frequency and colour\n\n' +
+        '## Photons: energy, frequency and color\n\n' +
         'Light is an electromagnetic wave, but it is absorbed and emitted in whole packets. Each photon carries an energy set only by its frequency — or, since $c = f\\lambda$, by its wavelength. Blue light has short waves and energetic photons; red has longer waves and weaker photons; infrared weaker still.' },
       { type: 'formula', tex: 'E = hf = \\frac{hc}{\\lambda} \\qquad E\\,(\\text{eV}) \\approx \\frac{1240}{\\lambda\\,(\\text{nm})}', where: [
         ['E', 'energy of one photon (J, or electronvolts: 1 eV = 1.602 × 10⁻¹⁹ J)'],
         ['h', 'Planck’s constant, 6.626 × 10⁻³⁴ J·s'],
         ['f', 'frequency of the light (Hz)'],
         ['c', 'speed of light, 3.00 × 10⁸ m/s'],
-        ['\\lambda', 'wavelength (m; the shortcut uses nanometres)'],
+        ['\\lambda', 'wavelength (m; the shortcut uses nanometers)'],
       ] },
       { type: 'text', md:
-        'An electronvolt is the energy one electron gains crossing one volt — which is why it links photons to circuits so neatly. To make a 2 eV photon, an electron has to lose 2 eV across the LED’s [[band gap]], so it must first be pushed up by roughly 2 V. **The colour of an LED sets its forward voltage**: about 1.2–1.5 V for infrared, 1.8–2.2 V for red to yellow, and 3 V or more for blue, white and violet. Infrared and red LEDs run close to $E/q$ — infrared ones even a little below it, the warmth of the crystal making up the difference — while blue and green ones need noticeably more because of extra voltage drops in the material.\n\n' +
-        'Explore it below: pick a wavelength and see the photon energy, the band gap that produces it and the resistor an LED of that colour needs.' },
+        'An electronvolt is the energy one electron gains crossing one volt — which is why it links photons to circuits so neatly. To make a 2 eV photon, an electron has to lose 2 eV across the LED’s [[band gap]], so it must first be pushed up by roughly 2 V. **The color of an LED sets its forward voltage**: about 1.2–1.5 V for infrared, 1.8–2.2 V for red to yellow, and 3 V or more for blue, white and violet. Infrared and red LEDs run close to $E/q$ — infrared ones even a little below it, the warmth of the crystal making up the difference — while blue and green ones need noticeably more because of extra voltage drops in the material.\n\n' +
+        'Explore it below: pick a wavelength and see the photon energy, the band gap that produces it and the resistor an LED of that color needs.' },
       { type: 'sim', id: 'led-colour-explorer', params: { nm: 470, Vs: 5, IF: 0.02 }, caption: 'Wavelength, photon energy and forward voltage. Drag along the spectrum: the band gap and the typical forward voltage follow the photon energy. Try a blue LED on a 3 V supply — and then on 5 V.' },
       { type: 'keys', title: 'Photon energy of 470 nm blue light, from first principles', calc: [{ expr: '6.626e-34*3e8/470e-9', label: 'E = hc/λ (joules)', unit: 'J' }, { expr: 'Ans/1.602e-19', label: 'in electronvolts', eng: false }], unit: 'eV', caption: 'The shortcut 1240/470 gives the same 2.64 eV in one step.' },
-      { type: 'check', question: { type: 'numeric', q: 'An infrared LED in a remote control emits at 940 nm. What is the energy of one of its photons, in electronvolts?', answer: 1.319, unit: 'eV', tolerance: 0.02, calc: '1240/940', hint: 'Use $E \\approx 1240/\\lambda$ with λ in nanometres.', explain: '$E = 1240/940 = 1.32$ eV. That is why infrared LEDs work from about 1.2–1.3 V, much less than a red or blue one.' } },
+      { type: 'check', question: { type: 'numeric', q: 'An infrared LED in a remote control emits at 940 nm. What is the energy of one of its photons, in electronvolts?', answer: 1.319, unit: 'eV', tolerance: 0.02, calc: '1240/940', hint: 'Use $E \\approx 1240/\\lambda$ with λ in nanometers.', explain: '$E = 1240/940 = 1.32$ eV. That is why infrared LEDs work from about 1.2–1.3 V, much less than a red or blue one.' } },
 
       { type: 'text', md:
         '## Making light: lamps and LEDs\n\n' +
         'A filament **lamp** makes light the brute-force way: a tungsten wire is heated to around 2500 °C and glows. Most of what it radiates is infrared — heat — so only around 10–15 lumens come out per watt. The filament’s resistance rises roughly tenfold as it heats up, so a lamp draws a large **inrush current** at switch-on, which is why lamps usually fail at the moment they are turned on. An LED makes light directly from recombination in a thin layer of a compound semiconductor, and a good LED lamp gives 100–150 lumens per watt: the same light for about a tenth of the power.' },
       { type: 'compare', items: [
         { title: 'Filament lamp', md: '* Light from heat: a broad spectrum, mostly infrared\n* About 10–15 lm/W\n* Works on AC or DC, either polarity\n* Cold resistance about a tenth of hot: big inrush current\n* Life about 1000 hours' },
-        { title: 'LED', md: '* Light from recombination: a narrow band of colour (white = blue + phosphor)\n* About 100–150 lm/W as a lamp\n* Polarised; must have its current limited\n* Reacts in nanoseconds: easy to dim with PWM or to send data\n* Life tens of thousands of hours if kept cool' },
+        { title: 'LED', md: '* Light from recombination: a narrow band of color (white = blue + phosphor)\n* About 100–150 lm/W as a lamp\n* Polarized; must have its current limited\n* Reacts in nanoseconds: easy to dim with PWM or to send data\n* Life tens of thousands of hours if kept cool' },
       ] },
       { type: 'text', md:
         '### Driving LEDs\n\n' +
@@ -184,15 +185,15 @@
       { type: 'text', md:
         '## Sensing light\n\n' +
         '### Photoresistors (LDRs)\n\n' +
-        'A [[photoresistor]] or light-dependent resistor is a film of cadmium sulphide between two interleaved contacts. Light frees carriers in the film and its resistance falls: from a megohm or more in the dark to a few kilohms in a lit room and a few hundred ohms in sunlight. Its colour response is close to the eye’s, which suits dusk switches and exposure meters. Its weaknesses are **speed** — tens of milliseconds to respond to light and up to a second to recover in the dark — and the cadmium, which is now restricted in many countries. Put it in a divider with a fixed resistor to get a voltage, as in (a) below.\n\n' +
+        'A [[photoresistor]] or light-dependent resistor is a film of cadmium sulfide between two interleaved contacts. Light frees carriers in the film and its resistance falls: from a megohm or more in the dark to a few kilohms in a lit room and a few hundred ohms in sunlight. Its color response is close to the eye’s, which suits dusk switches and exposure meters. Its weaknesses are **speed** — tens of milliseconds to respond to light and up to a second to recover in the dark — and the cadmium, which is now restricted in many countries. Put it in a divider with a fixed resistor to get a voltage, as in (a) below.\n\n' +
         '### Photodiodes\n\n' +
         'A [[photodiode]] is a junction with a window. Each absorbed photon frees an electron–hole pair; the field in the depletion region sweeps them apart and a **photocurrent** flows, proportional to the light power. A silicon photodiode gives roughly 0.5 A per watt of near-infrared light (its *responsivity*). There are two ways to use it:\n\n' +
-        '* **Photoconductive** mode: reverse-biased. The wide depletion region has little capacitance, so it is fast (nanoseconds) and very linear. Fibre receivers and remote-control receivers work this way.\n' +
+        '* **Photoconductive** mode: reverse-biased. The wide depletion region has little capacitance, so it is fast (nanoseconds) and very linear. Fiber receivers and remote-control receivers work this way.\n' +
         '* **Photovoltaic** mode: no bias, like a tiny solar cell. Slower, but with almost no dark current, so it is the quiet choice for precise light meters.\n\n' +
         'Either way the current is small, so it is fed into a [[transimpedance amplifier]] — an op-amp with a feedback resistor ([the summing-node idea](#lesson-summing-difference)) — that gives $V_{out} = I_p R_f$ while holding the diode at a fixed voltage, as in (b).\n\n' +
         '### Phototransistors\n\n' +
         'A [[phototransistor]] lets the light fall on a large base–collector junction, which acts as a built-in photodiode. Its photocurrent becomes the base current, and the transistor multiplies it by its gain: a hundred times or more output, from the same light. The cost is **speed**: the large junction capacitance is multiplied too, so a phototransistor takes microseconds to tens of microseconds to switch, and a photo-Darlington ten times longer. A resistor from the supply to the collector turns its current into a voltage that falls as the light rises, as in (c).' },
-      { type: 'figure', svg: detectorsSvg(), caption: 'Three ways to turn light into a voltage. (a) The LDR’s resistance falls in light, so $V_{out}$ rises. (b) The op-amp holds the photodiode’s cathode at 0 V and passes its current through $R_f$: $V_{out} = I_p R_f$. (c) Light turns the phototransistor on, so $V_{out}$ falls from 5 V towards 0.' },
+      { type: 'figure', svg: detectorsSvg(), caption: 'Three ways to turn light into a voltage. (a) The LDR’s resistance falls in light, so $V_{out}$ rises. (b) The op-amp holds the photodiode’s cathode at 0 V and passes its current through $R_f$: $V_{out} = I_p R_f$. (c) Light turns the phototransistor on, so $V_{out}$ falls from 5 V toward 0.' },
       { type: 'example', title: 'A photodiode light meter', problem: 'A silicon photodiode with a responsivity of 0.5 A/W receives 40 µW of light. It feeds a transimpedance amplifier with $R_f$ = 100 kΩ. What is the output voltage, and what $R_f$ would give 1 V per 10 µW?', steps: [
         'Photocurrent: $I_p = 0.5 \\times 40\\ \\mu\\text{W} = 20\\ \\mu\\text{A}$.',
         'Output: $V_{out} = I_p R_f = 20\\ \\mu\\text{A} \\times 100\\ \\text{k}\\Omega =$ **2.0 V**.',
@@ -200,7 +201,7 @@
       ] },
       { type: 'compare', items: [
         { title: 'Photoresistor', md: '* Big resistance change, very simple to use\n* Slow: tens to hundreds of ms\n* Not precise; contains cadmium\n* Dusk switches, toys' },
-        { title: 'Photodiode', md: '* Linear and fast (ns)\n* Tiny current: needs an amplifier\n* Precise light measurement, fibre and IR receivers' },
+        { title: 'Photodiode', md: '* Linear and fast (ns)\n* Tiny current: needs an amplifier\n* Precise light measurement, fiber and IR receivers' },
         { title: 'Phototransistor', md: '* Gain built in: mA from modest light\n* Microseconds to switch\n* Slot sensors, object detectors, optocouplers' },
       ] },
 
@@ -239,7 +240,7 @@
 
       { type: 'text', md:
         '## Optocouplers: a signal across a gap\n\n' +
-        'An [[optocoupler]] (or optoisolator) puts an infrared LED and a light sensor face to face in one sealed package, separated by clear insulation. The signal crosses as light; no current can. The two sides can sit hundreds or thousands of volts apart — common packages are rated to withstand 3.75–5 kV rms for a minute — so optocouplers keep a microcontroller safe from a mains circuit, carry the feedback signal across the isolation barrier of most phone chargers, and break ground loops between instruments. In industrial systems they let 24 V sensor signals into 3.3 V logic.\n\n' +
+        'An [[optocoupler]] (or optoisolator) puts an infrared LED and a light sensor face to face in one sealed package, separated by clear insulation. The signal crosses as light; no current can. The two sides can sit hundreds or thousands of volts apart — common packages are rated to withstand 3.75–5 kV rms for a minute — so optocouplers keep a microcontroller safe from a line-voltage circuit, carry the feedback signal across the isolation barrier of most phone chargers, and break ground loops between instruments. In industrial systems they let 24 V sensor signals into 3.3 V logic.\n\n' +
         'The figure of merit is the [[current transfer ratio]]: how much collector current you get for the LED current you put in.' },
       { type: 'formula', tex: '\\text{CTR} = \\frac{I_C}{I_F} \\times 100\\,\\%', where: [
         ['\\text{CTR}', 'current transfer ratio (often 20–300 % for a phototransistor type; more for a photo-Darlington)'],
@@ -257,29 +258,29 @@
         'Input resistor: $R_1 = (24 - 1.2)/0.005 = 4.56$ kΩ → **4.7 kΩ**, giving $I_F = 22.8/4700 = 4.85$ mA. It dissipates $22.8 \\times 4.85\\ \\text{mA} = 0.11$ W: use a 0.25 W part.',
         'Worst-case output current: $I_C = 0.5 \\times 4.85 = 2.4$ mA.',
         'To saturate, $I_C R_L$ must exceed about $3.3 - 0.2 = 3.1$ V: $R_L \\ge 3.1/2.4\\ \\text{mA} = 1.3$ kΩ.',
-        'Choose **4.7 kΩ**: then only 0.66 mA is needed, a margin of more than three for CTR spread and ageing. The output is low when the switch is on.',
+        'Choose **4.7 kΩ**: then only 0.66 mA is needed, a margin of more than three for CTR spread and aging. The output is low when the switch is on.',
       ] },
-      { type: 'figure', svg: optoTriacSvg(), caption: 'Switching a mains load from a microcontroller. The pin lights the LED of an opto-triac; across the isolation barrier the light-triggered diac fires the gate of a power triac. Nothing on the left is connected to the mains.' },
-      { type: 'callout', kind: 'safety', title: 'The mains side stays dangerous', md: 'The optocoupler isolates your logic, not you: everything on the triac side is at mains voltage, including the heat sink of the triac on many packages. Such circuits must be built on a properly laid-out board with the isolation gap kept clear, in an enclosure, and tested by a competent person. Never work on them while they are connected.' },
+      { type: 'figure', svg: optoTriacSvg(), caption: 'Switching a 120 V AC load from a microcontroller. The pin lights the LED of an opto-triac; across the isolation barrier the light-triggered diac fires the gate of a power triac. The 180 Ω resistor keeps the gate pulse below 1 A even at the 170 V peak of the line. Nothing on the left is connected to the AC line.' },
+      { type: 'callout', kind: 'safety', title: 'The AC line side stays dangerous', md: 'The optocoupler isolates your logic, not you: everything on the triac side is at line voltage, including the heat sink of the triac on many packages. Such circuits must be built on a properly laid-out board with the isolation gap kept clear, in an enclosure, and tested by a competent person. Never work on them while they are connected.' },
 
       { type: 'text', md:
-        '## Optical fibre\n\n' +
-        'An [[optical fibre]] carries light round corners and for kilometres. It is a thin glass **core** surrounded by **cladding** with a slightly *lower* refractive index. Light travelling along the core meets the boundary at a grazing angle; beyond a certain angle — the critical angle, measured from the normal — none of it escapes, and the boundary reflects it all. This [[total internal reflection]] traps the light in the core however the fibre bends (within reason).' },
+        '## Optical fiber\n\n' +
+        'An [[optical fiber]] carries light around corners and for kilometers. It is a thin glass **core** surrounded by **cladding** with a slightly *lower* refractive index. Light traveling along the core meets the boundary at a grazing angle; beyond a certain angle — the critical angle, measured from the normal — none of it escapes, and the boundary reflects it all. This [[total internal reflection]] traps the light in the core however the fiber bends (within reason).' },
       { type: 'formula', tex: '\\sin\\theta_c = \\frac{n_2}{n_1}', where: [
         ['\\theta_c', 'critical angle, from the normal to the boundary'],
         ['n_1', 'refractive index of the core (must be the larger)'],
         ['n_2', 'refractive index of the cladding'],
       ] },
-      { type: 'figure', svg: fibreSvg(), caption: 'Total internal reflection keeps the light in the core (angles exaggerated). With $n_1$ = 1.48 and $n_2$ = 1.46 the critical angle is $\\arcsin(1.46/1.48) \\approx 80.6°$: a ray whose angle θ to the normal is larger than this — one travelling nearly parallel to the wall — is reflected completely.' },
+      { type: 'figure', svg: fibreSvg(), caption: 'Total internal reflection keeps the light in the core (angles exaggerated). With $n_1$ = 1.48 and $n_2$ = 1.46 the critical angle is $\\arcsin(1.46/1.48) \\approx 80.6°$: a ray whose angle θ to the normal is larger than this — one traveling nearly parallel to the wall — is reflected completely.' },
       { type: 'text', md:
-        '**Multi-mode** fibre has a wide core (50 or 62.5 µm) that LEDs and cheap lasers can fill easily, but rays taking different paths arrive at slightly different times, which smears fast pulses: it is used inside buildings, up to a few hundred metres at high data rates. **Single-mode** fibre has a core of about 9 µm, so narrow that only one path survives; with a laser at 1310 or 1550 nm it carries data for tens of kilometres, losing only about 0.2–0.4 dB per kilometre. Plastic fibre with a 1 mm core does short hops, such as the optical audio link on a TV. Fibre is immune to electrical interference, does not conduct, and cannot easily be tapped.' },
+        '**Multi-mode** fiber has a wide core (50 or 62.5 µm) that LEDs and cheap lasers can fill easily, but rays taking different paths arrive at slightly different times, which smears fast pulses: it is used inside buildings, up to a few hundred meters at high data rates. **Single-mode** fiber has a core of about 9 µm, so narrow that only one path survives; with a laser at 1310 or 1550 nm it carries data for tens of kilometers, losing only about 0.2–0.4 dB per kilometer. Plastic fiber with a 1 mm core does short hops, such as the optical audio link on a TV. Fiber is immune to electrical interference, does not conduct, and cannot easily be tapped.' },
       { type: 'keypoints', items: [
         'A photon’s energy is $E = hf = hc/\\lambda$, or $E\\,(\\text{eV}) \\approx 1240/\\lambda\\,(\\text{nm})$. An LED’s forward voltage tracks the photon energy: about 1.3 V for infrared, 2 V for red, 3 V+ for blue.',
         'LEDs give about ten times the light per watt of filament lamps. Set their current with a series resistor, a constant-current driver or PWM at a few hundred hertz or more.',
         'Photoresistors are simple but slow; photodiodes are fast and linear and feed a transimpedance amplifier ($V_{out} = I_p R_f$); phototransistors add gain but are slower.',
         'A solar cell’s current is proportional to the light; its voltage (about 0.6 V per cell) hardly changes with light but falls as it warms. Maximum power is at the knee; $\\text{FF} = P_{mp}/(V_{oc}I_{sc})$.',
         'An optocoupler sends a signal across an insulating gap as light. Design with the minimum CTR, $I_C = \\text{CTR} \\times I_F$, and saturate the output with margin.',
-        'Optical fibre guides light by total internal reflection because the core’s refractive index is higher than the cladding’s; single-mode fibre goes furthest.',
+        'Optical fiber guides light by total internal reflection because the core’s refractive index is higher than the cladding’s; single-mode fiber goes furthest.',
       ] },
     ],
     quiz: [
@@ -291,7 +292,7 @@
         'Blue LEDs are made of silicon, which has a higher threshold',
       ], answer: 0, explain: 'Blue light has a shorter wavelength, so each photon has more energy ($E = hc/\\lambda$, about 2.6 eV against 1.9 eV for red). The electron that makes it must cross a wider band gap, which takes a higher voltage.' },
       { type: 'numeric', q: 'An optocoupler with a CTR of 60 % has 8 mA through its LED. Its phototransistor has a 470 Ω resistor from a 5 V supply to its collector and is not saturated. What is the collector voltage?', answer: 2.744, unit: 'V', tolerance: 0.02, calc: [{ expr: '0.6*8e-3', label: '$I_C = \\text{CTR} \\times I_F$', unit: 'A' }, { expr: '5-Ans*470', label: '$V_C = V_{CC} - I_C R_L$' }], explain: '$I_C = 0.6 \\times 8 = 4.8$ mA, so the resistor drops $4.8\\ \\text{mA} \\times 470\\ \\Omega = 2.26$ V and the collector sits at $5 - 2.26 = 2.74$ V.' },
-      { type: 'tf', q: 'A cadmium-sulphide photoresistor is a good choice for receiving a 38 kHz infrared remote-control signal.', answer: false, explain: 'Photoresistors take tens of milliseconds to respond, far too slow for a 38 kHz carrier. Remote-control receivers use a photodiode, which responds in nanoseconds, followed by an amplifier and a filter.' },
+      { type: 'tf', q: 'A cadmium-sulfide photoresistor is a good choice for receiving a 38 kHz infrared remote-control signal.', answer: false, explain: 'Photoresistors take tens of milliseconds to respond, far too slow for a 38 kHz carrier. Remote-control receivers use a photodiode, which responds in nanoseconds, followed by an amplifier and a filter.' },
       { type: 'multi', q: 'Which statements about a silicon solar cell are true? (Select all.)', choices: [
         'Its short-circuit current is roughly proportional to the light falling on it',
         'Its open-circuit voltage falls as it gets hotter',
@@ -308,11 +309,11 @@
       ], answer: 0, explain: 'The transistor multiplies the photocurrent of its base–collector junction by its gain — but that junction’s capacitance is multiplied too (the Miller effect), so it takes microseconds rather than nanoseconds to switch.' },
       { type: 'match', q: 'Match each device to the job it suits best.', pairs: [
         ['Photoresistor', 'Turning on a porch light at dusk'],
-        ['Photodiode with a transimpedance amplifier', 'Receiving data from an optical fibre'],
-        ['Opto-triac', 'Switching a mains heater from a microcontroller'],
+        ['Photodiode with a transimpedance amplifier', 'Receiving data from an optical fiber'],
+        ['Opto-triac', 'Switching a 120 V heater from a microcontroller'],
         ['Solar cell', 'Charging a battery in a garden light'],
-      ], explain: 'The LDR is slow but simple — fine for dusk. Fibre data needs the photodiode’s speed and linearity. The opto-triac isolates the logic from the mains while firing the triac. The solar cell is the one that delivers power.' },
-      { type: 'text', q: 'Light stays inside an optical fibre because the core has a higher refractive index than the cladding. What is the name of the effect? (three words)', answer: ['total internal reflection', 'total-internal reflection'], explain: '**Total internal reflection**: light meeting the boundary beyond the critical angle $\\theta_c = \\arcsin(n_2/n_1)$ is reflected back into the core completely. It only works because the core’s index is the higher one.' },
+      ], explain: 'The LDR is slow but simple — fine for dusk. Fiber data needs the photodiode’s speed and linearity. The opto-triac isolates the logic from the AC line while firing the triac. The solar cell is the one that delivers power.' },
+      { type: 'text', q: 'Light stays inside an optical fiber because the core has a higher refractive index than the cladding. What is the name of the effect? (three words)', answer: ['total internal reflection', 'total-internal reflection'], explain: '**Total internal reflection**: light meeting the boundary beyond the critical angle $\\theta_c = \\arcsin(n_2/n_1)$ is reflected back into the core completely. It only works because the core’s index is the higher one.' },
       { type: 'gen', exercise: 'photon-energy' },
     ],
   });

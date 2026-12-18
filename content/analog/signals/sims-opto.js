@@ -1,5 +1,5 @@
 /* Sims for "Optoelectronics: light in, light out": a solar cell's I–V curve and maximum power point,
- * inside an optocoupler, and an LED colour explorer (content/analog/signals). */
+ * inside an optocoupler, and an LED color explorer (content/analog/signals). */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -310,7 +310,7 @@
         noteKey = key;
         let md = {
           dark: '**No light, no power.** With the sun at zero no photons make carriers, so the cell is just a large silicon diode: no current and no voltage.',
-          current: '**Left of the knee the panel behaves like a current source.** The current stays close to $I_{sc}$ whatever the load, so a small $R_L$ gets a small voltage and little power. Raise $R_L$ towards the knee.',
+          current: '**Left of the knee the panel behaves like a current source.** The current stays close to $I_{sc}$ whatever the load, so a small $R_L$ gets a small voltage and little power. Raise $R_L$ toward the knee.',
           knee: '**At the knee: the maximum power point.** Here $V \\times I$ is as large as it gets; the load matches $R_{mp} = V_{mp}/I_{mp}$. A solar charger with **MPPT** (maximum power point tracking) keeps nudging its input to stay here as the light and temperature change.',
           voltage: '**Right of the knee the panel behaves like a voltage source.** The voltage stays close to $V_{oc}$ but the current falls away fast, so a large $R_L$ also wastes most of the available power.',
         }[reg];
@@ -726,7 +726,7 @@
         let md;
         if (mode === 'pulsed') md = RL >= 4700 ? '**A large load resistor makes a slow switch.** The transistor’s collector–base capacitance has to charge through $R_L$ and is multiplied by the gain (the Miller effect), so the edges take tens of microseconds. Saturation adds a delay before the output can rise again.' : '**A small load resistor keeps the edges fast**, but the output only swings fully if $\\text{CTR} \\times I_F$ is at least $(V_{CC} - 0.2\\,\\text{V})/R_L$. Speed and gain pull against each other: phototransistor couplers manage tens of kilohertz; fast data needs a photodiode coupler with a logic output.';
         else if (!on) md = '**Input off: no light, no collector current.** Only a tiny dark current (nanoamps) flows, so $V_{out}$ sits at $V_{CC}$.';
-        else if (sat) md = '**Saturated.** $\\text{CTR} \\times I_F$ asks for more current than $R_L$ allows, so the transistor turns fully on and $V_{out}$ drops to about 0.2 V — a clean logic low. This is how optocouplers are used to pass on/off signals: allow at least a factor of two for CTR spread and ageing.';
+        else if (sat) md = '**Saturated.** $\\text{CTR} \\times I_F$ asks for more current than $R_L$ allows, so the transistor turns fully on and $V_{out}$ drops to about 0.2 V — a clean logic low. This is how optocouplers are used to pass on/off signals: allow at least a factor of two for CTR spread and aging.';
         else md = '**Linear region.** $I_C = \\text{CTR} \\times I_F$ and $V_{out} = V_{CC} - I_C R_L$, so the output follows the LED current. The CTR varies from part to part and with temperature, and it falls as the LED ages, so a linear coupler needs feedback to be accurate.';
         ctx.note(md);
       }
@@ -762,7 +762,7 @@
     },
   });
 
-  /* ======================================================================== LED colour explorer */
+  /* ======================================================================== LED color explorer */
   // forward voltage at about 20 mA, typical of datasheets, by family
   const VF_INGAN = [[380, 3.6], [405, 3.4], [430, 3.3], [470, 3.1], [505, 3.2], [525, 3.2], [549, 3.3]];
   const VF_ALGAINP = [[550, 2.2], [570, 2.1], [590, 2.05], [610, 2.0], [630, 2.0], [660, 1.85], [699, 1.8]];
@@ -797,13 +797,13 @@
   }
   const E12 = K.eseries(1, 1e6, 'E12');
   EL.sim('led-colour-explorer', {
-    title: 'LED colour explorer: wavelength, photon energy and forward voltage',
+    title: 'LED color explorer: wavelength, photon energy and forward voltage',
     kind: 'interactive',
     category: 'analog',
     subcategory: 'semiconductors',
-    description: 'Pick a wavelength from violet to infrared. See the photon’s energy and frequency, the band gap that produces it, the forward voltage that goes with it, and the series resistor an LED of that colour needs on your supply.',
+    description: 'Pick a wavelength from violet to infrared. See the photon’s energy and frequency, the band gap that produces it, the forward voltage that goes with it, and the series resistor an LED of that color needs on your supply.',
     howto:
-      '* Drag along the **spectrum** (or use the slider or the colour buttons). The second scale under the spectrum is the photon energy in electronvolts: shorter wavelength, more energy.\n' +
+      '* Drag along the **spectrum** (or use the slider or the color buttons). The second scale under the spectrum is the photon energy in electronvolts: shorter wavelength, more energy.\n' +
       '* The **band diagram** shows an electron dropping across the gap and leaving as one photon: $E = hf = hc/\\lambda$, or $E\\,(\\text{eV}) \\approx 1240/\\lambda\\,(\\text{nm})$.\n' +
       '* Each electron that makes a photon has to be pushed up by at least about $E/q$ volts, so the **forward voltage** tracks the photon energy. The typical $V_F$ comes from datasheets of real LEDs.\n' +
       '* Set the **supply** and the **current**; the circuit works out $R = (V_S - V_F)/I_F$, the next E12 value up and the power in the resistor.',
@@ -1048,8 +1048,8 @@
         noteKey = key;
         let md = {
           InGaN: '**Indium gallium nitride (InGaN): green, blue, violet.** These need about 3 V or more — so a 3 V coin cell barely lights them, and a 2-cell supply cannot.',
-          AlGaInP: '**Aluminium gallium indium phosphide (AlGaInP): red to yellow-green.** Forward voltage about 1.8–2.2 V.',
-          AlGaAs: '**Aluminium gallium arsenide: deep red.** The eye is losing sensitivity here, so deep red looks dim for its power.',
+          AlGaInP: '**Aluminum gallium indium phosphide (AlGaInP): red to yellow-green.** Forward voltage about 1.8–2.2 V.',
+          AlGaAs: '**Aluminum gallium arsenide: deep red.** The eye is losing sensitivity here, so deep red looks dim for its power.',
           'GaAs / AlGaAs': '**Infrared (GaAs, AlGaAs).** Invisible, but a phone camera often shows it. Used in remote controls, optocouplers and light barriers; about 1.2–1.5 V.',
         }[m.mat];
         if (!m.lights) md += ' **The supply is too low** for this LED: it stays dark.';
@@ -1098,7 +1098,7 @@
       c.cv.addEventListener('pointercancel', end);
 
       const PRESETS = [['940', 'IR 940'], ['630', 'Red'], ['590', 'Amber'], ['525', 'Green'], ['470', 'Blue'], ['405', 'Violet']];
-      const segP = ctx.segmented({ label: 'Colour', options: PRESETS, value: PRESETS.some((q) => q[0] === String(nm)) ? String(nm) : '', onChange: (v) => { nm = Number(v); slL.set(nm); changed(); } });
+      const segP = ctx.segmented({ label: 'Color', options: PRESETS, value: PRESETS.some((q) => q[0] === String(nm)) ? String(nm) : '', onChange: (v) => { nm = Number(v); slL.set(nm); changed(); } });
       const slL = ctx.slider({ label: 'Wavelength λ', min: L0, max: L1, step: 5, value: nm, fmt: (v) => Math.round(v) + ' nm', onInput: (v) => { nm = v; changed(); } });
       const slV = ctx.slider({ label: 'Supply $V_S$', min: 3, max: 12, step: 0.5, value: Vs, fmt: (v) => v + ' V', onInput: (v) => { Vs = v; changed(); } });
       const slI = ctx.slider({ label: 'LED current $I_F$', min: 2, max: 30, step: 1, value: IF * 1000, fmt: (v) => v + ' mA', onInput: (v) => { IF = v / 1000; changed(); } });

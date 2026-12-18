@@ -30,12 +30,12 @@
   }
 
   // Current drawn by a rectifier with a smoothing capacitor: short pulses at the voltage peaks, and their odd-harmonic spectrum.
-  function mainsSvg() {
+  function lineCurrentSvg() {
     let b = '';
     const x0 = 30, w = 300, yc = 96, A = 52;
-    // the current pulse: cos² shape, 3 ms wide (of a 20 ms cycle), centred on each peak, alternating sign
+    // the current pulse: cos² shape, 0.15 of a cycle wide (2.5 ms of the 16.7 ms cycle at 60 Hz), centered on each peak, alternating sign
     const pulse = (ph) => {
-      const d = 3 / 20;
+      const d = 0.15;
       const k = ph < 0.5 ? 1 : -1;
       const c = ph < 0.5 ? 0.25 : 0.75;
       const u = (ph - c) / d;
@@ -50,8 +50,8 @@
     }
     b += S.L(x0, yc, x0 + w, yc, { color: C.muted, w: 1, dash: '3 4' });
     b += S.path(dv, { color: C.muted, w: 1.8, dash: '6 4' }) + S.path(di, { color: C.analog, w: 2.4 });
-    b += S.t(x0 + 4, 30, 'mains voltage (dashed) and the current drawn', { anchor: 'start', size: 11.5, color: C.muted, weight: 500 });
-    b += S.t(x0 + w / 2, 176, 'two cycles, 40 ms', { size: 11, color: C.muted, weight: 500 });
+    b += S.t(x0 + 4, 30, 'line voltage (dashed) and the current drawn', { anchor: 'start', size: 11.5, color: C.muted, weight: 500 });
+    b += S.t(x0 + w / 2, 176, 'two cycles, 33.3 ms', { size: 11, color: C.muted, weight: 500 });
     // its spectrum, computed numerically
     const N = 2000, amps = [];
     for (let n = 1; n <= 13; n++) {
@@ -66,16 +66,16 @@
     const a1 = amps[0];
     const sx = 380, sw = 260, sy = 150;
     b += S.spectrum(sx, sy, sw, 110, amps.map((a) => a / a1), { color: C.analog });
-    b += S.t(sx + sw / 2, 30, 'its harmonics (50 Hz fundamental)', { size: 11.5, color: C.muted, weight: 500 });
-    b += S.t(sx + sw / 2, 182, 'harmonic n: 3 = 150 Hz, 5 = 250 Hz, …', { size: 11, color: C.muted, weight: 500 });
-    return S.svg(660, 192, b, 'Left: the current drawn by a rectifier with a smoothing capacitor flows only in short pulses near the peaks of the mains voltage. Right: its spectrum contains only odd harmonics, and the third, fifth and seventh are nearly as large as the fundamental');
+    b += S.t(sx + sw / 2, 30, 'its harmonics (60 Hz fundamental)', { size: 11.5, color: C.muted, weight: 500 });
+    b += S.t(sx + sw / 2, 182, 'harmonic n: 3 = 180 Hz, 5 = 300 Hz, …', { size: 11, color: C.muted, weight: 500 });
+    return S.svg(660, 192, b, 'Left: the current drawn by a rectifier with a smoothing capacitor flows only in short pulses near the peaks of the line voltage. Right: its spectrum contains only odd harmonics, and the third, fifth and seventh are nearly as large as the fundamental');
   }
 
   EL.lesson({
     id: 'fourier-harmonics',
     subcategory: 'ac-circuits',
     title: 'Harmonics and Fourier series',
-    summary: 'Every repeating wave is a sum of sines at whole-number multiples of its frequency. Build square, triangle, sawtooth and pulse waves from their harmonics, find RMS values and THD, see why filters round corners and what rectifiers do to the mains.',
+    summary: 'Every repeating wave is a sum of sines at whole-number multiples of its frequency. Build square, triangle, sawtooth and pulse waves from their harmonics, find RMS values and THD, see why filters round corners and what rectifiers do to the AC power line.',
     level: 'intermediate',
     minutes: 55,
     objectives: [
@@ -83,7 +83,7 @@
       'Give the harmonic amplitudes of square, triangle, sawtooth and pulse waves, and predict which harmonics are missing',
       'Work out the RMS value and the total harmonic distortion of a wave from its harmonics',
       'Explain how a low-pass filter rounds a square wave, and use rise time ≈ 0.35/bandwidth',
-      'Explain where mains harmonics come from and what the spectrum of a single pulse looks like',
+      'Explain where power-line harmonics come from and what the spectrum of a single pulse looks like',
     ],
     references: [
       { book: 'scherz', where: 'Chapter 2, Theory (2.35 Circuits with Periodic Nonsinusoidal Sources, 2.35.1 Fourier Series; 2.36 Nonperiodic Sources)' },
@@ -94,7 +94,7 @@
     blocks: [
       { type: 'text', md:
         'Play the same note on a flute and on a violin. Both repeat at the same rate — the same pitch — yet nobody would mistake one for the other. The difference is in the **shape** of the wave, and a shape can be described another way: as a set of pure sine waves at 1, 2, 3, 4… times the note’s frequency, each with its own size. The flute’s set is mostly the first one; the violin’s has strong higher members. Your ear is, in effect, listening to that list.\n\n' +
-        'The French mathematician Joseph Fourier showed that **every** repeating wave can be built this way. That idea runs through electronics: it explains why square waves ring and radiate, why filters round them off, why a scope needs more bandwidth than the signal’s frequency, and why the mains in an office full of computers is no longer a clean sine.' },
+        'The French mathematician Joseph Fourier showed that **every** repeating wave can be built this way. That idea runs through electronics: it explains why square waves ring and radiate, why filters round them off, why a scope needs more bandwidth than the signal’s frequency, and why the line voltage in an office full of computers is no longer a clean sine.' },
 
       { type: 'text', md:
         '## Fundamental and harmonics\n\n' +
@@ -144,17 +144,17 @@
       ] },
       { type: 'text', md:
         'A ±$A$ square wave has an RMS value of exactly $A$ (it is always at $\\pm A$). Its fundamental alone has an RMS value of $4A/(\\pi\\sqrt2) = 0.900A$, so the fundamental carries $0.900^2 = 81\\,\\%$ of the power and the infinite tail of harmonics carries the other 19 %.\n\n' +
-        '[[total harmonic distortion|Total harmonic distortion]] measures how far a wave is from a pure sine. It is how amplifier and power-supply quality is quoted: a good audio amplifier has a THD below 0.1 %, a clipped one several per cent, and a square wave 48 %. It is often given in decibels as well: 1 % is −40 dB. The [power amplifier lesson](#lesson-power-amplifiers) shows where it comes from.' },
-      { type: 'example', title: 'THD from a spectrum analyser', problem: 'An amplifier is driven with a pure 1 kHz sine. A spectrum analyser shows 2.00 V rms at 1 kHz, 12 mV at 2 kHz, 40 mV at 3 kHz and 15 mV at 5 kHz. Find the THD and the total RMS output.', steps: [
+        '[[total harmonic distortion|Total harmonic distortion]] measures how far a wave is from a pure sine. It is how amplifier and power-supply quality is quoted: a good audio amplifier has a THD below 0.1 %, a clipped one several percent, and a square wave 48 %. It is often given in decibels as well: 1 % is −40 dB. The [power amplifier lesson](#lesson-power-amplifiers) shows where it comes from.' },
+      { type: 'example', title: 'THD from a spectrum analyzer', problem: 'An amplifier is driven with a pure 1 kHz sine. A spectrum analyzer shows 2.00 V rms at 1 kHz, 12 mV at 2 kHz, 40 mV at 3 kHz and 15 mV at 5 kHz. Find the THD and the total RMS output.', steps: [
         'Harmonics combined: $\\sqrt{0.012^2 + 0.040^2 + 0.015^2} = \\sqrt{0.001969} = 44.4$ mV.',
         '$\\text{THD} = 44.4\\ \\text{mV}/2.00\\ \\text{V} =$ **2.2 %**, or $20\\log(0.0222) = -33$ dB.',
-        'Total RMS: $\\sqrt{2.00^2 + 0.001969} = 2.0005$ V. The harmonics are clearly audible yet change a meter reading by only 0.02 % — THD needs a spectrum analyser or a distortion meter, not a voltmeter.',
+        'Total RMS: $\\sqrt{2.00^2 + 0.001969} = 2.0005$ V. The harmonics are clearly audible yet change a meter reading by only 0.02 % — THD needs a spectrum analyzer or a distortion meter, not a voltmeter.',
       ] },
 
       { type: 'text', md:
         '## Filters round the corners\n\n' +
-        'Pass a square wave through a filter and each harmonic is treated separately: it comes out multiplied by the filter’s gain at **its** frequency, and shifted by the filter’s phase there. A [[low-pass filter]] ([the RC filter](#lesson-passive-filters)) passes the fundamental and cuts the high harmonics that make the sharp edges, so the corners come out rounded. When the cut-off is well above $f_0$ the wave keeps its shape with softened edges; when it is near $f_0$, mainly the fundamental survives and the output looks like a sine. Watch both views together below.' },
-      { type: 'sim', id: 'square-rc-spectrum', params: { f0: 2000, R: 1000, C: 22e-9 }, caption: 'A square wave through an RC low-pass filter, in time and in frequency. Each harmonic is scaled by the filter’s curve. Raise $f_0$ towards $f_c$ and the output turns into a small, nearly sinusoidal triangle.' },
+        'Pass a square wave through a filter and each harmonic is treated separately: it comes out multiplied by the filter’s gain at **its** frequency, and shifted by the filter’s phase there. A [[low-pass filter]] ([the RC filter](#lesson-passive-filters)) passes the fundamental and cuts the high harmonics that make the sharp edges, so the corners come out rounded. When the cut-off is well above $f_0$ the wave keeps its shape with softened edges. When it is near $f_0$ the edges turn into slow exponential curves that only just reach the top and bottom. When it is well below $f_0$ the harmonics are cut far more than the fundamental, and the output shrinks to a small triangle that is close to a sine. Watch both views together below.' },
+      { type: 'sim', id: 'square-rc-spectrum', params: { f0: 2000, R: 1000, C: 10e-9 }, caption: 'A square wave through an RC low-pass filter, in time and in frequency. Each harmonic is scaled by the filter’s curve. Here $f_c$ is 15.9 kHz, eight times $f_0$, so only the edges soften. Switch C to 1 µF ($f_c$ = 159 Hz, far below $f_0$) and the output shrinks to a small triangle: the filter now acts as an integrator, and the fundamental dominates what is left.' },
       { type: 'text', md:
         'The edge speed and the bandwidth are two views of the same thing. An RC filter’s output rises from 10 % to 90 % in $2.2RC$, and its cut-off frequency is $f_c = 1/(2\\pi RC)$; eliminating $RC$ gives a rule used across electronics:' },
       { type: 'formula', tex: 't_r \\approx \\frac{0.35}{f_{\\text{BW}}}', where: [
@@ -168,24 +168,27 @@
       { type: 'check', question: { type: 'numeric', q: 'A square wave is passed through an RC low-pass filter with a cut-off frequency of 10 kHz. What is the 10–90 % rise time of the output edges?', answer: 35, unit: 'µs', tolerance: 0.03, calc: [{ expr: '0.35/10e3', label: '$t_r = 0.35/f_c$', unit: 's' }], hint: 'Use $t_r \\approx 0.35/f_{BW}$.', explain: '$t_r = 0.35/10\\ \\text{kHz} = 35\\ \\mu\\text{s}$ (the same as $2.2RC$ with $RC = 15.9\\ \\mu\\text{s}$).' } },
 
       { type: 'text', md:
-        '## Harmonics on the mains\n\n' +
-        'The mains voltage starts as a good sine, but many loads do not draw a sinusoidal current. A [[rectifier]] with a smoothing capacitor — the input of most electronic equipment ([rectifiers](#lesson-rectifiers)) — only conducts when the mains voltage rises above the capacitor’s voltage, near each peak. The current arrives in short, tall pulses, which are rich in odd harmonics: 150 Hz, 250 Hz, 350 Hz… on a 50 Hz supply.' },
-      { type: 'figure', svg: mainsSvg(), caption: 'A capacitor-input rectifier draws current in pulses about 3 ms wide at the voltage peaks. The pulses are half-wave symmetric, so only odd harmonics appear — and here the 3rd is nearly 90 % of the fundamental, the 5th 70 % and the 7th almost half.' },
+        '## Harmonics on the power line\n\n' +
+        'The line voltage from a wall outlet starts as a good sine, but many loads do not draw a sinusoidal current. A [[rectifier]] with a smoothing capacitor — the input of most electronic equipment ([rectifiers](#lesson-rectifiers)) — only conducts when the line voltage rises above the capacitor’s voltage, near each peak. The current arrives in short, tall pulses, which are rich in odd harmonics: 180 Hz, 300 Hz, 420 Hz… on a 60 Hz supply.' },
+      { type: 'figure', svg: lineCurrentSvg(), caption: 'A capacitor-input rectifier draws current in pulses about 2.5 ms wide (of a 16.7 ms cycle) at the voltage peaks. The pulses are half-wave symmetric, so only odd harmonics appear — and here the 3rd is nearly 90 % of the fundamental, the 5th 70 % and the 7th almost half.' },
       { type: 'text', md:
-        'These harmonic currents do no useful work but still heat cables and transformers, and they distort the voltage for everyone else on the circuit (the flattened tops of the mains wave in an office are their signature). In a three-phase building the 3rd harmonics of the three phases are **in step**, so instead of cancelling in the shared neutral wire they add: the neutral can carry more current than any phase. That is why standards limit the harmonic currents equipment may draw, and why larger power supplies include **power-factor correction**, a switch-mode stage that makes the input current follow the voltage as a sine.' },
-      { type: 'callout', kind: 'safety', title: 'Harmonics are a design matter, not a DIY one', md: 'Overheated neutral conductors and transformers in buildings with many electronic loads are a real fire hazard. Measuring or curing them means working on live distribution boards with special instruments: that is for qualified electricians and engineers. On the bench, look at mains harmonics only through an isolated, purpose-made adapter or a current clamp, never by connecting a scope to the mains.' },
+        'These harmonic currents do no useful work but still heat cables and transformers, and they distort the voltage for everyone else on the circuit (the flattened tops of the line-voltage wave in an office are their signature). In a three-phase building the 3rd harmonics of the three phases are **in step**, so instead of canceling in the shared neutral wire they add: the neutral can carry more current than any phase. That is why standards limit the harmonic currents equipment may draw, and why larger power supplies include **power-factor correction**, a switch-mode stage that makes the input current follow the voltage as a sine.' },
+      { type: 'callout', kind: 'safety', title: 'Harmonics are a design matter, not a DIY one', md: 'Overheated neutral conductors and transformers in buildings with many electronic loads are a real fire hazard. Measuring or curing them means working on energized electrical panels with special instruments: that is for qualified electricians and engineers. On the bench, look at power-line harmonics only through an isolated, purpose-made adapter or a current clamp, never by connecting a scope to the AC line.' },
 
       { type: 'text', md:
         '## Signals that do not repeat\n\n' +
         'A single pulse has no period, so it has no fundamental and no separate harmonics. Its spectrum is **continuous**: a smooth spread of frequencies instead of a row of lines (it is the limit of a pulse train whose period grows without end, so the lines crowd together). The rule of thumb is that a pulse of width $\\tau$ spreads its energy up to about $1/\\tau$, and the sharper its edges the further its spectrum reaches. A switch closing in a nanosecond splashes energy across hundreds of megahertz — the source of a lot of radio interference.\n\n' +
-        'A **spectrum analyser** displays a signal’s spectrum directly: amplitude, usually in dB, against frequency. Most digital oscilloscopes can do the same with an **FFT** (fast Fourier transform) of the samples they capture, which makes harmonics, hum and interference easy to spot even when they are invisible on the time trace.' },
+        'A **spectrum analyzer** displays a signal’s spectrum directly: amplitude, usually in dB, against frequency. Most digital oscilloscopes can do the same with an **FFT** (fast Fourier transform) of the samples they capture, which makes harmonics, hum and interference easy to spot even when they are invisible on the time trace.' },
+      { type: 'text', md: '## Build it yourself\n\nThe RC low-pass filter is ready in the **analog circuit builder**. It starts with a sine from the generator; a sine has only one harmonic, so the filter can only shrink and delay it. Give it a square wave and the filter has a whole row of harmonics to treat differently.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'rc-low-pass', height: 400 }, title: 'Round off a square wave',
+        caption: 'Select the generator V1 and change its waveform to **square**. With 1 kΩ and 100 nF the cut-off is 1.59 kHz, so at 1 kHz the output is a row of exponential curves that only just reach the top and bottom (1.97 V peak to peak). Raise the frequency to 5 kHz and it shrinks to a triangle-like wave of about 0.93 V peak to peak; lower it to 200 Hz and only the corners are rounded.' },
       { type: 'keypoints', items: [
         'Any periodic wave is a DC level plus a fundamental at $f_0 = 1/T$ plus harmonics at $nf_0$; the list of their sizes is the spectrum.',
         'Square: odd harmonics, $4A/(n\\pi)$. Triangle: odd, $8A/(\\pi^2n^2)$. Sawtooth: all, $2A/(n\\pi)$. Pulse train: harmonic $n$ vanishes when $nD$ is a whole number.',
         'Jumps need harmonics falling as $1/n$; a truncated series overshoots each jump by about 9 % (Gibbs), however many terms are used.',
         'Powers add: $V_{\\text{rms}} = \\sqrt{V_0^2 + \\sum V_{n,\\text{rms}}^2}$. THD $= \\sqrt{V_2^2 + V_3^2 + \\cdots}/V_1$.',
         'A filter scales each harmonic by its gain at that frequency; low-pass filters round edges. Rise time $t_r \\approx 0.35/f_{\\text{BW}}$.',
-        'Rectifier loads draw pulses of current, rich in odd harmonics of the mains; a single pulse has a continuous spectrum about $1/\\tau$ wide.',
+        'Rectifier loads draw pulses of current, rich in odd harmonics of the line frequency; a single pulse has a continuous spectrum about $1/\\tau$ wide.',
       ] },
     ],
     quiz: [
@@ -211,8 +214,8 @@
         'A square wave with slightly softened edges',
         'Exponential rises and falls that just reach the top and bottom',
         'A triangle-like wave that never reaches the top or bottom',
-        'A small, nearly sinusoidal wave at the fundamental',
-      ], explain: 'Lowering the cut-off removes harmonics from the top down. With most harmonics passed, only the edges soften; then the edges become visible exponentials; then the output never settles; finally only the attenuated fundamental remains.' },
+        'A very small triangle, a few percent of the input, dominated by its fundamental',
+      ], explain: 'Lowering the cut-off removes harmonics from the top down. With most harmonics passed, only the edges soften; then the edges become visible exponentials; then the output never settles and looks like a triangle; finally, with the cut-off far below $f_0$, the filter acts as an integrator: every harmonic is cut in proportion to its frequency, so the square wave’s $1/n$ harmonics become a small triangle’s $1/n^2$ harmonics, and the fundamental dominates.' },
       { type: 'gen', exercise: 'harmonic-amplitude' },
     ],
   });

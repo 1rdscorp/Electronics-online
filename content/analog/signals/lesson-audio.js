@@ -38,27 +38,27 @@
     return S.svg(640, 296, b, 'An electret microphone fed from plus 5 volts through 2.2 kilohms; its signal passes through a 1 microfarad capacitor to the plus input of an op-amp, which is biased to the mid-supply voltage through 100 kilohms. The op-amp has a 100 kilohm feedback resistor and a 1 kilohm resistor in series with 47 microfarads to ground, for a gain of 101. A 10 microfarad capacitor couples the output. Beside it, two 100 kilohm resistors and a 10 microfarad capacitor make the 2.5 volt mid-supply reference');
   }
 
-  // A ground loop: two mains-earthed boxes joined by a screened cable.
+  // A ground loop: two boxes grounded through their power cords and joined by a shielded cable.
   function groundLoopSvg() {
     let b = '';
-    b += S.block(40, 40, 140, 70, 'mixer', 'metal case, earthed', C.ink);
-    b += S.block(420, 40, 140, 70, 'power amplifier', 'metal case, earthed', C.ink);
-    // the screened cable: core and screen
+    b += S.block(40, 40, 140, 70, 'mixer', 'metal case, grounded', C.ink);
+    b += S.block(420, 40, 140, 70, 'power amplifier', 'metal case, grounded', C.ink);
+    // the shielded cable: core and shield
     b += S.rect(180, 52, 240, 16, { r: 6, color: C.muted, w: 1.6, fill: 'var(--c-panel)' });
     b += S.L(180, 60, 420, 60, { color: C.analog, w: 2 });
-    b += S.t(300, 46, 'screened cable: signal core + screen', { size: 11.5, color: C.muted, weight: 500 });
-    // mains earth leads down to the building wiring
+    b += S.t(300, 46, 'shielded cable: signal core + shield', { size: 11.5, color: C.muted, weight: 500 });
+    // the ground wires of the power cords, down to the building wiring
     b += S.L(110, 110, 110, 182) + S.L(490, 110, 490, 182);
     b += S.L(110, 182, 490, 182, { w: 2.4 });
-    b += S.t(122, 150, 'mains lead', { anchor: 'start', size: 11 }) + S.t(478, 150, 'mains lead', { anchor: 'end', size: 11 });
-    b += S.t(300, 202, 'protective earth in the building wiring', { size: 11.5, color: C.muted, weight: 500 });
+    b += S.t(128, 150, 'power cord', { anchor: 'start', size: 11 }) + S.t(472, 150, 'power cord', { anchor: 'end', size: 11 });
+    b += S.t(300, 202, 'safety ground in the building wiring', { size: 11.5, color: C.muted, weight: 500 });
     // the loop
     b += S.path('M120 76 L480 76 L480 172 L120 172 Z', { color: C.accent, w: 2, dash: '7 5' });
     [[300, 76, 0], [480, 124, Math.PI / 2], [300, 172, Math.PI], [120, 124, -Math.PI / 2]].forEach(([x, y, a]) => (b += S.head(x + 6 * Math.cos(a), y + 6 * Math.sin(a), a, C.accent, 9)));
-    // stray mains magnetic field threading the loop
+    // stray 60 Hz magnetic field threading the loop
     [[220, 112], [300, 112], [380, 112], [260, 144], [340, 144]].forEach(([x, y]) => (b += S.circ(x, y, 6, { color: C.field, w: 1.4 }) + S.L(x - 3.5, y - 3.5, x + 3.5, y + 3.5, { color: C.field, w: 1.4 }) + S.L(x + 3.5, y - 3.5, x - 3.5, y + 3.5, { color: C.field, w: 1.4 })));
     b += S.t(300, 132, 'ground loop', { size: 12.5, weight: 700, color: C.accent });
-    return S.svg(600, 212, b, 'A ground loop: a mixer and a power amplifier, each earthed through its mains lead, are joined by a screened cable. The screen, the two cases, the mains leads and the building earth wiring form a loop. Stray 50 hertz magnetic field threading the loop, and small currents in the earth wiring, drive hum current round it, and the screen carries part of it into the signal');
+    return S.svg(600, 212, b, 'A ground loop: a mixer and a power amplifier, each grounded through its power cord, are joined by a shielded cable. The shield, the two cases, the power cords and the building ground wiring form a loop. Stray 60 hertz magnetic field threading the loop, and small currents in the ground wiring, drive hum current around it, and the shield carries part of it into the signal');
   }
 
   EL.lesson({
@@ -76,7 +76,7 @@
       'Explain where hum comes from, how ground loops form and how to avoid them',
     ],
     references: [
-      { book: 'scherz', where: 'Chapter 16, Audio Electronics (16.1 sound, 16.2 microphones, 16.3 microphone specifications, 16.4 audio amplifiers including 16.4.3 class D and 16.4.4 reducing hum, 16.5 preamplifiers, 16.6 mixers, 16.7 impedance matching, 16.8 speakers, 16.9 crossover networks, 16.10 ICs to drive speakers, 16.11 audible-signal devices); Chapter 2, Theory (2.31 Lecture on Decibels)' },
+      { book: 'scherz', where: 'Chapter 16, Audio Electronics (16.1 sound, 16.2 microphones, 16.3 microphone specifications, 16.4 audio amplifiers including 16.4.3 digital (class D) amplifiers and 16.4.4 reducing hum, 16.5 preamplifiers, 16.6 mixers, 16.7 impedance matching, 16.8 speakers, 16.9 crossover networks, 16.10 ICs to drive speakers, 16.11 audible-signal devices); Chapter 2, Theory (2.31 Lecture on Decibels)' },
       { book: 'floyd', where: 'Chapter 7, Magnetism and Electromagnetism (section 7-3 Electromagnetic Devices: the speaker)' },
       { book: 'grob', where: 'Chapter 13, Magnetism (13-6 Types of Magnets: the PM loudspeaker); Chapter 26, Filters (26-10 Decibels and Frequency Response Curves)' },
     ],
@@ -86,8 +86,8 @@
         'Every sound system, from a phone call to a stadium concert, is the same chain: a **microphone** turns tiny movements of air into a few millivolts; a **preamplifier** raises them to a working level; **mixers** and **filters** combine and shape them; a **power amplifier** gives them the current to move a **loudspeaker**, which pushes the air again. Each link has its own electronics, and each has a classic way of going wrong — too quiet, too noisy, distorted or humming.' },
       { type: 'text', md:
         '## Sound\n\n' +
-        'Sound is a pressure wave: a vibrating surface squeezes the air next to it (a **compression**), then pulls back and leaves it thinner (a **rarefaction**), and the pattern travels outwards at about **343 m/s** in air at 20 °C. The wavelength $\\lambda = c/f$ spans a huge range across the audible band of about **20 Hz to 20 kHz**: 17 m at 20 Hz, 17 mm at 20 kHz. That is why one loudspeaker cannot do everything well.\n\n' +
-        'The pressure changes are tiny. The quietest sound a young ear can hear at 1 kHz moves the pressure by about **20 µPa** — five billionths of atmospheric pressure — and the threshold of pain is over a million times more. A range that wide is measured in decibels, as the [[sound pressure level]]:' },
+        'Sound is a pressure wave: a vibrating surface squeezes the air next to it (a **compression**), then pulls back and leaves it thinner (a **rarefaction**), and the pattern travels outward at about **343 m/s** in air at 20 °C. The wavelength $\\lambda = c/f$ spans a huge range across the audible band of about **20 Hz to 20 kHz**: 17 m at 20 Hz, 17 mm at 20 kHz. That is why one loudspeaker cannot do everything well.\n\n' +
+        'The pressure changes are tiny. The quietest sound a young ear can hear at 1 kHz moves the pressure by about **20 µPa** — one part in five billion of atmospheric pressure — and the threshold of pain is over a million times more. A range that wide is measured in decibels, as the [[sound pressure level]]:' },
       { type: 'formula', tex: 'L_p = 20\\log_{10}\\frac{p}{p_0}\\ \\text{dB SPL}, \\qquad p_0 = 20\\ \\mu\\text{Pa}', where: [
         ['L_p', 'sound pressure level, dB SPL'],
         ['p', 'RMS sound pressure, Pa'],
@@ -114,14 +114,14 @@
       { type: 'text', md:
         '## Microphones\n\n' +
         'A microphone has a light **diaphragm** that the sound pressure pushes back and forth, and some way of turning its movement into a voltage. Four kinds cover almost everything:\n\n' +
-        '* A [[dynamic microphone]] fixes a small coil to the diaphragm, inside a magnet’s gap: a loudspeaker run backwards. Moving the coil induces a voltage. It is rugged, needs no power and shrugs off loud sounds, but its output is low.\n' +
-        '* A [[condenser microphone]] makes the diaphragm one plate of a capacitor. With the capacitor held at a fixed charge by a polarising voltage, moving the plate changes the voltage. A built-in amplifier is needed, powered with **phantom power** (48 V fed along the microphone cable). Very sensitive with a smooth response: the studio standard.\n' +
-        '* An [[electret microphone]] is a condenser microphone whose plate carries a permanent charge, so no polarising voltage is needed. It contains a JFET buffer that must be powered through a resistor, typically 2.2 kΩ from a 2–10 V supply. Cheap and tiny: the microphone in toys, intercoms and older phones.\n' +
-        '* A **MEMS microphone** etches the capacitor into a silicon chip, with the amplifier — and often an analogue-to-digital converter — beside it. It is soldered to the board like any chip, and is the microphone in today’s phones and laptops.' },
+        '* A [[dynamic microphone]] fixes a small coil to the diaphragm, inside a magnet’s gap: a loudspeaker run backward. Moving the coil induces a voltage. It is rugged, needs no power and shrugs off loud sounds, but its output is low.\n' +
+        '* A [[condenser microphone]] makes the diaphragm one plate of a capacitor. With the capacitor held at a fixed charge by a polarizing voltage, moving the plate changes the voltage. A built-in amplifier is needed, powered with **phantom power** (48 V fed along the microphone cable). Very sensitive with a smooth response: the studio standard.\n' +
+        '* An [[electret microphone]] is a condenser microphone whose plate carries a permanent charge, so no polarizing voltage is needed. It contains a JFET buffer that must be powered through a resistor, typically 2.2 kΩ from a 2–10 V supply. Cheap and tiny: the microphone in toys, intercoms and older phones.\n' +
+        '* A **MEMS microphone** etches the capacitor into a silicon chip, with the amplifier — and often an analog-to-digital converter — beside it. It is soldered to the board like any chip, and is the microphone in today’s phones and laptops.' },
       { type: 'compare', items: [
-        { title: 'Dynamic', md: '* Coil and magnet; no power\n* Typically 1–3 mV/Pa (−55 to −50 dBV)\n* 150–600 Ω\n* Stage vocals, loud instruments' },
-        { title: 'Condenser / electret', md: '* Capacitor plate; needs power (phantom or bias resistor)\n* Typically 5–20 mV/Pa (−45 to −35 dBV)\n* Low output impedance after its buffer\n* Studio, measurement, small devices' },
-        { title: 'MEMS', md: '* Silicon capacitor with built-in electronics\n* Analogue (about −38 dBV) or digital output\n* Tiny, matched, survives reflow soldering\n* Phones, laptops, smart speakers' },
+        { title: 'Dynamic', md: '* Coil and magnet; no power\n* Typically 1–3 mV/Pa (−60 to −50 dBV)\n* 150–600 Ω\n* Stage vocals, loud instruments' },
+        { title: 'Condenser / electret', md: '* Capacitor plate; needs power (phantom or bias resistor)\n* Typically 5–20 mV/Pa (−46 to −34 dBV)\n* Low output impedance after its buffer\n* Studio, measurement, small devices' },
+        { title: 'MEMS', md: '* Silicon capacitor with built-in electronics\n* Analog (about −38 dBV) or digital output\n* Tiny, matched, survives reflow soldering\n* Phones, laptops, smart speakers' },
       ] },
       { type: 'text', md:
         'The key specification is the [[microphone sensitivity]]: the output for a pressure of 1 Pa (94 dB SPL), in mV/Pa or in dB relative to 1 V/Pa (dBV). Others are the impedance, the **self-noise** (the sound level that would give the same output as the microphone’s own hiss), the largest level it handles without distortion, and its **polar pattern**: omnidirectional (equal from all sides) or cardioid (mostly from the front, which helps keep loudspeakers from feeding back into it).' },
@@ -145,11 +145,11 @@
         'Sound: $p = 20\\ \\mu\\text{Pa} \\times 10^{70/20} = 63$ mPa. Microphone: $S = 10^{-42/20} = 7.9$ mV/Pa, so $v = 7.9 \\times 0.063 = 0.50$ mV rms. Preamp output: $101 \\times 0.50 =$ **51 mV rms** — a second stage of about ×6 would reach consumer line level.',
       ] },
       { type: 'text', md:
-        'A **mixer** adds several sources with their own volume controls. The classic circuit is the inverting [[summing amplifier]]: each input has its own resistor (and level control) into the op-amp’s virtual-earth input, so the inputs do not affect one another ([summing and difference amplifiers](#lesson-summing-difference)). Tone controls and equalisers are filters in the same feedback paths.' },
+        'A **mixer** adds several sources with their own volume controls. The classic circuit is the inverting [[summing amplifier]]: each input has its own resistor (and level control) into the op-amp’s virtual-ground input, so the inputs do not affect one another ([summing and difference amplifiers](#lesson-summing-difference)). Tone controls and equalizers are filters in the same feedback paths.' },
 
       { type: 'text', md:
         '## Loudspeakers\n\n' +
-        'Most [[loudspeaker|loudspeakers]] are **moving-coil** drivers. The amplifier’s current flows through a light [[voice coil]] sitting in the radial field of a permanent magnet’s gap; the force $F = BIl$ pushes the coil and the cone glued to it back and forth, and the cone pushes the air. The **surround** and **spider** centre the cone and pull it back. Explore one below.' },
+        'Most [[loudspeaker|loudspeakers]] are **moving-coil** drivers. The amplifier’s current flows through a light [[voice coil]] sitting in the radial field of a permanent magnet’s gap; the force $F = BIl$ pushes the coil and the cone glued to it back and forth, and the cone pushes the air. The **surround** and **spider** center the cone and pull it back. Explore one below.' },
       { type: 'sim', id: 'loudspeaker-inside', params: { V: 2.83, f: 200, d: 2 }, caption: 'Inside a moving-coil speaker. 2.83 V into this 8 Ω driver is 1 W, giving 88 dB SPL at 1 m. Move the listener back to hear the inverse-square law; lower the frequency below the 50 Hz resonance and the output falls away however far the cone moves.' },
       { type: 'text', md:
         'Speakers are rated by a **nominal impedance** (4 or 8 Ω; the DC resistance of an 8 Ω driver is about 6–7 Ω, and the impedance rises at the bass resonance and at high frequencies), a **power handling** (what the coil survives) and a **sensitivity**: the SPL at 1 m for 1 W of input. Typical drivers give 85–92 dB SPL/W/m, which means they turn **less than 1 %** of the electrical power into sound; the rest warms the coil. A driver also needs a box or baffle, or the wave from the back of the cone cancels the front at low frequencies.' },
@@ -188,31 +188,34 @@
 
       { type: 'text', md:
         '## Hum and ground loops\n\n' +
-        '**Hum** — a low drone at the mains frequency (50 or 60 Hz) and its harmonics — is the commonest audio fault. It gets in three ways: by **magnetic coupling** from transformers and mains wiring into input wiring loops; by **ripple** on a poorly smoothed supply; and through **ground loops**. When two mains-earthed units are joined by a screened cable, the screen, the two cases and the earth wiring form a closed loop. Stray mains field threading the loop, and small earth currents in the building wiring, drive a current round it; the voltage it develops along the screen adds to the signal.' },
-      { type: 'figure', svg: groundLoopSvg(), caption: 'A ground loop. The cable screen and the protective earth wiring both join the two cases, closing a loop that collects hum.' },
+        '**Hum** — a low drone at the power-line frequency and its harmonics — is the commonest audio fault. In North America the line frequency is 60 Hz, so hum sits at 60 Hz with harmonics at 120 Hz and 180 Hz, and the rougher **buzz** of a full-wave rectifier’s ripple starts at 120 Hz (where the line is 50 Hz, the same faults appear at 50 and 100 Hz). Hum gets in three ways: by **magnetic coupling** from transformers and power wiring into input wiring loops; by **ripple** on a poorly smoothed supply; and through **ground loops**. When two units that are each grounded through their power cords are joined by a shielded cable, the shield, the two cases and the ground wiring form a closed loop. Stray 60 Hz field threading the loop, and small ground currents in the building wiring, drive a current around it; the voltage it develops along the shield adds to the signal.' },
+      { type: 'figure', svg: groundLoopSvg(), caption: 'A ground loop. The cable shield and the safety ground wiring both join the two cases, closing a loop that collects hum.' },
       { type: 'steps', items: [
-        { title: 'Keep input wiring short and twisted', md: 'Keep it away from transformers and mains cables: a small loop area means little magnetic pick-up.' },
+        { title: 'Keep input wiring short and twisted', md: 'Keep it away from transformers and power cords: a small loop area means little magnetic pick-up.' },
         { title: 'Ground each circuit at one point', md: 'Use a star ground, and bring the signal ground and the supply ground together there only.' },
         { title: 'Smooth and regulate the supply', md: 'The early, high-gain stages need the cleanest supply: ripple that reaches their input is amplified with the signal.' },
-        { title: 'Use balanced connections between units', md: 'The signal travels on two antiphase wires inside a screen, and a [differential input](#lesson-differential-amplifier) cancels the hum, which is the same on both wires.' },
-        { title: 'Break the loop in the signal path, not the safety earth', md: 'Fit an audio isolating transformer, or a ground-lift switch that disconnects the screen at one end.' },
+        { title: 'Use balanced connections between units', md: 'The signal travels on two antiphase wires inside a shield, and a [differential input](#lesson-differential-amplifier) cancels the hum, which is the same on both wires.' },
+        { title: 'Break the loop in the signal path, not the safety ground', md: 'Fit an audio isolation transformer, or a ground-lift switch that disconnects the shield at one end.' },
       ] },
-      { type: 'callout', kind: 'safety', title: 'Never remove the mains earth to cure hum', md: 'Disconnecting the protective earth of a metal-cased unit (or using a plug adapter that does) does stop the hum — and leaves the case able to become live if a fault develops, with nothing to blow the fuse. Cure ground loops in the signal wiring only.' },
+      { type: 'callout', kind: 'safety', title: 'Never remove the safety ground to cure hum', md: 'Disconnecting the safety ground of a metal-cased unit — by breaking off the plug’s ground pin, or with a two-prong “cheater” adapter — does stop the hum. It also leaves the case able to become energized at line voltage if a fault develops, with nothing to trip the breaker or blow the fuse. Cure ground loops in the signal wiring only.' },
 
       { type: 'text', md:
         '## Beepers: buzzers and piezo sounders\n\n' +
         'For alarms and beeps there are simpler sound makers. A **piezo transducer** is a brass disc with a layer of piezoelectric ceramic: a voltage makes it bend, so driving it with a square wave — from a microcontroller pin or a 555 — makes it click back and forth. It is loudest at its resonance, typically 2–4 kHz, and draws very little current. A **self-drive buzzer** has the oscillator built in and just needs DC. A **magnetic buzzer** works like a tiny speaker with a coil and an iron diaphragm; its coil needs a flyback diode across it when switched by a transistor, as any inductive load does.' },
+      { type: 'text', md: '## Build it yourself\n\nThe mixer’s summing amplifier is ready in the **analog circuit builder**. Two generators stand in for two sound sources, each feeding the op-amp’s − input through its own 10 kΩ resistor.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'summing-amp', height: 430 }, title: 'A two-channel mixer',
+        caption: 'The output is the two inputs added and turned upside down: a 1 V, 1 kHz sine with a 0.5 V, 3 kHz sine riding on it, about 2.15 V peak to peak. R1 and R2 are the two channels’ level controls: change R2 to 4.7 kΩ and channel b alone becomes about twice as loud in the mix (3.2 V peak to peak). R3 is the master gain: at 22 kΩ both channels are amplified 2.2 times (4.7 V peak to peak).' },
       { type: 'keypoints', items: [
         'Sound is a pressure wave at about 343 m/s; $L_p = 20\\log(p/20\\ \\mu\\text{Pa})$. 94 dB SPL is 1 Pa. Each doubling of distance costs 6 dB; doubling the power gains 3 dB.',
         'Dynamic microphones need no power and give about 2 mV/Pa; condenser, electret and MEMS microphones are more sensitive but need power. Output = sensitivity × pressure; $S_{\\text{dBV}} = 20\\log(S/1\\ \\text{V/Pa})$.',
         'A preamplifier adds 40–60 dB with as little noise as possible. On one supply: AC coupling, bias at mid-supply, and a capacitor in series with $R_g$ so DC gain is 1.',
         'Mixers are summing amplifiers. Speakers: $L_p = S + 10\\log P - 20\\log r$; less than 1 % of the power becomes sound.',
         'First-order crossover: $L = R/(2\\pi f_c)$ for the woofer, $C = 1/(2\\pi f_c R)$ for the tweeter. BTL quadruples power from the same supply; class D exceeds 90 % efficiency.',
-        'Hum comes from magnetic pick-up, supply ripple and ground loops: short twisted wiring, a star ground, balanced lines, and breaking loops in the signal path — never the safety earth.',
+        'Hum comes from magnetic pick-up, supply ripple and ground loops: short twisted wiring, a star ground, balanced lines, and breaking loops in the signal path — never the safety ground.',
       ] },
     ],
     quiz: [
-      { type: 'numeric', q: 'A sound has an RMS pressure of 0.2 Pa. What is its sound pressure level?', answer: 80, unit: 'dB', tolerance: 0.01, calc: '20*log(0.2/20e-6)', explain: '$L_p = 20\\log(0.2/20\\ \\mu\\text{Pa}) = 20\\log(10\\,000) = 80$ dB SPL — a busy street.' },
+      { type: 'numeric', q: 'A sound has an RMS pressure of 0.2 Pa. What is its sound pressure level?', answer: 80, unit: 'dB', tolerance: 0.01, calc: '20*log(0.2/20e-6)', explain: '$L_p = 20\\log(0.2/20\\ \\mu\\text{Pa}) = 20\\log(10,000) = 80$ dB SPL — a busy street.' },
       { type: 'numeric', q: 'A loudspeaker produces 92 dB SPL at 2 m. In free field, what level is there at 16 m?', answer: 73.94, unit: 'dB', tolerance: 0.01, calc: '92-20*log(16/2)', explain: '16 m is three doublings of 2 m: $92 - 20\\log 8 = 92 - 18.1 = 73.9$ dB SPL.' },
       { type: 'mcq', q: 'An electret microphone gives no output at all. Its capsule is good. What is the most likely fault?', choices: [
         'The bias resistor feeding its internal JFET is missing or open',
@@ -226,17 +229,17 @@
         'A microphone rated −40 dBV/Pa gives 10 mV at 94 dB SPL',
         'A MEMS microphone cannot have a digital output',
         'A cardioid microphone picks up equally from all directions',
-      ], answer: [0, 1, 2], explain: 'Dynamic microphones are coil-and-magnet generators; condensers need phantom power or a bias supply; $10^{-40/20} = 0.01$ V/Pa, and 94 dB SPL is 1 Pa. Many MEMS microphones *do* have a digital output, and a cardioid favours the front — it is the omnidirectional type that hears all round.' },
+      ], answer: [0, 1, 2], explain: 'Dynamic microphones are coil-and-magnet generators; condensers need phantom power or a bias supply; $10^{-40/20} = 0.01$ V/Pa, and 94 dB SPL is 1 Pa. Many MEMS microphones *do* have a digital output, and a cardioid favors the front — it is the omnidirectional type that hears all around.' },
       { type: 'numeric', q: 'A single-supply non-inverting preamplifier has $R_f$ = 47 kΩ and $R_g$ = 1 kΩ (with a large capacitor in series with $R_g$). What is its mid-band gain in decibels?', answer: 33.62, unit: 'dB', tolerance: 0.01, calc: '20*log(1+47e3/1e3)', explain: '$A_v = 1 + 47/1 = 48$, and $20\\log 48 = 33.6$ dB. At DC the capacitor is open, so the gain there is 1 and the output stays at mid-supply.' },
       { type: 'numeric', q: 'A speaker of sensitivity 87 dB/W/m is driven with 25 W. What SPL reaches a listener 4 m away, in free field?', answer: 88.94, unit: 'dB', tolerance: 0.01, calc: '87+10*log(25)-20*log(4)', explain: '$87 + 10\\log 25 - 20\\log 4 = 87 + 13.98 - 12.04 = 88.9$ dB SPL.' },
       { type: 'numeric', q: 'A first-order crossover for an 8 Ω woofer is to cross over at 2 kHz. What series inductance is needed?', answer: 0.6366, unit: 'mH', tolerance: 0.02, calc: [{ expr: '8/(2*pi*2e3)', unit: 'H' }], explain: '$L = R/(2\\pi f_c) = 8/(2\\pi \\times 2000) = 0.637$ mH. At 2 kHz its reactance equals 8 Ω and the woofer is 3 dB down.' },
       { type: 'tf', q: 'Bridging two amplifiers across one speaker (BTL) doubles the voltage swing and so gives four times the power from the same supply.', answer: true, explain: 'Power goes with the square of voltage: twice the swing across the same resistance gives $2^2 = 4$ times the power.' },
-      { type: 'mcq', q: 'A home studio hums only when the mixer is connected to the powered speakers by screened cable; each unit is silent alone. What is the safe fix?', choices: [
-        'Use balanced connections or an audio isolating transformer in the signal lead',
-        'Remove the earth wire from one unit’s mains plug',
+      { type: 'mcq', q: 'A home studio hums only when the mixer is connected to the powered speakers by shielded cable; each unit is silent alone. What is the safe fix?', choices: [
+        'Use balanced connections or an audio isolation transformer in the signal lead',
+        'Break the ground pin off one unit’s power plug',
         'Turn up the speakers and turn down the mixer',
-        'Use a longer screened cable',
-      ], answer: 0, explain: 'The cable has closed a ground loop through the two mains earths. Balanced lines reject the hum, and an isolating transformer breaks the loop in the signal path. Removing a mains earth is dangerous, and a longer cable makes a bigger loop.' },
+        'Use a longer shielded cable',
+      ], answer: 0, explain: 'The cable has closed a ground loop through the two safety grounds. Balanced lines reject the hum, and an isolation transformer breaks the loop in the signal path. Removing a safety ground is dangerous, and a longer cable makes a bigger loop.' },
       { type: 'gen', exercise: 'spl-distance-power' },
     ],
   });

@@ -39,7 +39,7 @@
   K.logPos = (v, lo, hi, N) => Math.round((Math.log(v / lo) / Math.log(hi / lo)) * N);
   K.logVal = (p, lo, hi, N) => Number((lo * Math.pow(hi / lo, p / N)).toPrecision(3));
 
-  /** A short wave packet (a photon) centred on (x, y), travelling along angle a. */
+  /** A short wave packet (a photon) centered on (x, y), traveling along angle a. */
   K.photon = function (g, x, y, a, color, alpha, T, len) {
     const L = len || 18;
     g.save();
@@ -124,7 +124,7 @@
     return { svg, a, b };
   };
 
-  /** Microphone symbol: a circle with a bar on its left. (x, y) centre. Leads leave downwards. */
+  /** Microphone symbol: a circle with a bar on its left. (x, y) center. Leads leave downward. */
   S.mic = function (x, y, r, o) {
     o = o || {};
     r = r || 13;
@@ -147,7 +147,7 @@
     return svg;
   };
 
-  /** Phototransistor: an NPN without a base lead, with two light arrows. (x, y) centre. Returns {svg, c, e}. */
+  /** Phototransistor: an NPN without a base lead, with two light arrows. (x, y) center. Returns {svg, c, e}. */
   S.phototransistor = function (x, y, r, o) {
     o = o || {};
     r = r || 22;
@@ -216,7 +216,7 @@
    *   square   ±1, +1 for the first half                          b_n = 4/(nπ), odd n
    *   triangle ±1, rising through 0 at ph = 0, peak at ph = ¼     b_n = 8/(π²n²)·(−1)^((n−1)/2), odd n
    *   sawtooth −1 → +1 ramp, 0 at ph = 0, jump at ph = ½         b_n = 2(−1)^(n+1)/(nπ), every n
-   *   pulse    0/1, width duty, centred on ph = 0                 a_0 = D, a_n = 2 sin(nπD)/(nπ)
+   *   pulse    0/1, width duty, centered on ph = 0                 a_0 = D, a_n = 2 sin(nπD)/(nπ)
    * harm(wave, n, duty) returns {a, b}: the cos and sin amplitudes of harmonic n.
    */
   K.WAVES = { square: 'Square', triangle: 'Triangle', sawtooth: 'Sawtooth', pulse: 'Pulse train' };

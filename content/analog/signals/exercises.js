@@ -39,9 +39,9 @@
         return {
           type: 'numeric', q: an(name).replace(/^a/, 'A') + ' LED emits at ' + nm + ' nm. What is the energy of one of its photons, in electronvolts?',
           answer: E, unit: 'eV', tolerance: 0.02, calc: X`1240/${nm}`,
-          hint: 'With λ in nanometres, $E\\,(\\text{eV}) \\approx 1240/\\lambda$.',
+          hint: 'With λ in nanometers, $E\\,(\\text{eV}) \\approx 1240/\\lambda$.',
           solution: [
-            '$E = hc/\\lambda$; with λ in nanometres and E in electronvolts this is $E \\approx 1240/\\lambda$.',
+            '$E = hc/\\lambda$; with λ in nanometers and E in electronvolts this is $E \\approx 1240/\\lambda$.',
             '$E = 1240/' + nm + ' =$ **' + s3(E) + ' eV**.',
             'The LED’s forward voltage will be roughly ' + s3(E) + ' V — a little less for infrared, noticeably more for blue and green parts.',
           ],
@@ -53,7 +53,7 @@
         return {
           type: 'numeric', q: 'What is the frequency of the ' + name + ' light from an LED that emits at ' + nm + ' nm?',
           answer: f, unit: 'Hz', tolerance: 0.02, calc: X`3e8/${nm}e-9`,
-          hint: '$f = c/\\lambda$, with λ in metres.',
+          hint: '$f = c/\\lambda$, with λ in meters.',
           solution: [
             '$f = c/\\lambda = 3.00 \\times 10^8 / (' + nm + ' \\times 10^{-9})$.',
             '$f =$ **' + U.fmt(f, 'Hz') + '**.',
@@ -67,7 +67,7 @@
       return {
         type: 'numeric', q: 'An LED’s photons each carry ' + Er.toFixed(2) + ' eV. At what wavelength does it emit?',
         answer: nm, unit: 'nm', tolerance: 0.02, calc: X`1240/${Er}`,
-        hint: 'Turn $E\\,(\\text{eV}) \\approx 1240/\\lambda$ round: $\\lambda \\approx 1240/E$.',
+        hint: 'Turn $E\\,(\\text{eV}) \\approx 1240/\\lambda$ around: $\\lambda \\approx 1240/E$.',
         solution: [
           '$\\lambda\\,(\\text{nm}) \\approx 1240/E\\,(\\text{eV}) = 1240/' + Er.toFixed(2) + '$.',
           '$\\lambda =$ **' + s3(nm) + ' nm**: ' + colourOf(nm) + (nm >= 700 ? ', invisible to the eye.' : ' light.'),
@@ -230,7 +230,7 @@
       const X = EL.calc.expr;
       const wave = rng.pick(['square', 'square', 'triangle', 'sawtooth', 'pulse']);
       const A = rng.pick([1, 2, 2.5, 3, 5, 6, 10, 12, 15]);
-      const f0 = rng.pick([50, 100, 250, 500, 1000, 2000, 5000, 10000]);
+      const f0 = rng.pick([60, 100, 250, 500, 1000, 2000, 5000, 10000]);
       const F = (f) => U.fmt(f, 'Hz');
       if (wave === 'square' || wave === 'triangle') {
         const n = rng.pick(wave === 'square' ? [1, 3, 5, 7, 9] : [1, 3, 5, 7]);
@@ -292,7 +292,7 @@
   EL.exercise({
     id: 'thd-from-harmonics', subcategory: 'ac-circuits', lesson: 'fourier-harmonics',
     title: 'Total harmonic distortion and RMS from harmonics',
-    description: 'Combine harmonics as the root of the sum of squares: total harmonic distortion in per cent or dB, and the RMS value of a wave with DC and harmonics.',
+    description: 'Combine harmonics as the root of the sum of squares: total harmonic distortion in percent or dB, and the RMS value of a wave with DC and harmonics.',
     difficulty: 2,
     generate(rng) {
       const X = EL.calc.expr;
@@ -327,7 +327,7 @@
         };
       }
       return {
-        type: 'numeric', q: 'A spectrum analyser shows an amplifier’s output as ' + V1 + ' V rms at the fundamental, with harmonics of ' + list + ' (all rms). What is the total harmonic distortion, in per cent?',
+        type: 'numeric', q: 'A spectrum analyzer shows an amplifier’s output as ' + V1 + ' V rms at the fundamental, with harmonics of ' + list + ' (all rms). What is the total harmonic distortion, in percent?',
         answer: thd * 100, unit: '%', tolerance: 0.02,
         calc: [{ expr: 'sqrt(' + sq + ')', label: 'harmonics combined', unit: 'V' }, { expr: X`Ans/${V1}*100`, label: 'THD' }],
         hint: '$\\text{THD} = \\sqrt{V_2^2 + V_3^2 + \\cdots}/V_1$.',
@@ -363,7 +363,7 @@
         return {
           type: 'numeric', q: 'A digital signal has edges that rise from 10 % to 90 % in ' + U.fmt(tr, 's') + '. Up to roughly what frequency does its spectrum carry significant energy?',
           answer: BW * k, unit: u, tolerance: 0.02, calc: X`0.35/${tr}`,
-          hint: 'Turn $t_r \\approx 0.35/f_{BW}$ round.',
+          hint: 'Turn $t_r \\approx 0.35/f_{BW}$ around.',
           solution: ['$f_{BW} \\approx 0.35/t_r = 0.35/' + U.fmt(tr, 's') + '$ = **' + U.fmt(BW, 'Hz') + '**.', 'It is the edge speed, not the repetition rate, that sets the bandwidth a scope or a cable must handle.'],
         };
       }
@@ -473,7 +473,7 @@
           type: 'numeric', q: 'A first-order crossover feeds ' + an(R) + ' Ω tweeter above ' + U.fmt(fc, 'Hz') + '. What series capacitance is needed?',
           answer: C * 1e6, unit: 'µF', tolerance: 0.02, calc: X`1/(2*pi*${fc}*${R})`,
           hint: 'At $f_c$ the capacitor’s reactance equals the driver’s resistance: $C = 1/(2\\pi f_c R)$.',
-          solution: ['$C = 1/(2\\pi f_c R) = 1/(2\\pi \\times ' + fc + ' \\times ' + R + ')$.', '$C =$ **' + s3(C * 1e6) + ' µF** — a non-polarised part, since the audio swings both ways.'],
+          solution: ['$C = 1/(2\\pi f_c R) = 1/(2\\pi \\times ' + fc + ' \\times ' + R + ')$.', '$C =$ **' + s3(C * 1e6) + ' µF** — a non-polarized part, since the audio swings both ways.'],
         };
       }
       const Cs = rng.pick([2.2, 3.3, 4.7, 6.8, 8.2, 10, 15]) * 1e-6;
@@ -601,7 +601,7 @@
   EL.exercise({
     id: 'accelerometer-tilt', subcategory: 'conversion', lesson: 'more-sensors',
     title: 'Tilt from an accelerometer',
-    description: 'Turn an accelerometer’s analogue voltage or digital count into acceleration and tilt, using arcsin of one axis or arctan of two.',
+    description: 'Turn an accelerometer’s analog voltage or digital count into acceleration and tilt, using arcsin of one axis or arctan of two.',
     difficulty: 2,
     generate(rng, U) {
       const X = EL.calc.expr;
@@ -615,14 +615,14 @@
         if (kind === 'volts') {
           const Vt = V0 + sens * sinT;
           return {
-            type: 'numeric', q: 'An analogue accelerometer gives ' + V0 + ' V at 0 g and ' + sens * 1000 + ' mV/g. Its x axis is level when the board is level. What does the x output read, at rest, with the board tilted by ' + th + '° about the y axis (x end up)?',
+            type: 'numeric', q: 'An analog accelerometer gives ' + V0 + ' V at 0 g and ' + sens * 1000 + ' mV/g. Its x axis is level when the board is level. What does the x output read, at rest, with the board tilted by ' + th + '° about the y axis (x end up)?',
             answer: Vt, unit: 'V', tolerance: 0.005, calc: X`${V0}+${sens}*sin(${th})`,
             hint: 'At rest the x axis sees $g\\sin\\theta$.',
             solution: ['$a_x = \\sin ' + th + '° = ' + s3(sinT) + '$ g.', '$V = ' + V0 + ' + ' + sens + ' \\times ' + s3(sinT) + ' =$ **' + s4(Vt) + ' V**.'],
           };
         }
         return {
-          type: 'numeric', q: 'An analogue accelerometer gives ' + V0 + ' V at 0 g and ' + sens * 1000 + ' mV/g. Lying still, its x output reads ' + V + ' V. By what angle is the x axis tilted from level?',
+          type: 'numeric', q: 'An analog accelerometer gives ' + V0 + ' V at 0 g and ' + sens * 1000 + ' mV/g. Lying still, its x output reads ' + V + ' V. By what angle is the x axis tilted from level?',
           answer: deg(Math.asin(a)), unit: '°', tolerance: 0.02,
           calc: [{ expr: X`(${V}-${V0})/${sens}`, label: '$a_x$ in g', eng: false }, { expr: 'asin(Ans)', label: 'tilt' }],
           hint: 'Find $a_x$ in g, then $\\theta = \\arcsin(a_x/g)$.',

@@ -35,7 +35,7 @@
       'Find which harmonics are missing from a pulse train of a given duty cycle',
     ],
     equipment: [
-      'Harmonic synthesiser: adds sine waves at whole-number multiples of a fundamental, with the right amplitude and phase for each wave shape',
+      'Harmonic synthesizer: adds sine waves at whole-number multiples of a fundamental, with the right amplitude and phase for each wave shape',
       'Display of the partial sum against the ideal wave, with the spectrum',
     ],
     sim: { id: 'fourier-synthesis', params: { wave: 'square', N: 1, duty: 0.25 } },
@@ -50,7 +50,7 @@
           { key: 'o1', label: 'Overshoot at a jump', unit: '%', expect: (s) => s.overshootPct, tolerance: 0.03 },
         ],
         question: { type: 'mcq', q: 'The fundamental of a ±1 V square wave has a peak of 1.27 V — taller than the square wave itself. Why?',
-          choices: ['A sine must bulge above the flat top to have the same area under each half cycle', 'The synthesiser has a gain error', 'The fundamental includes the DC level', 'Harmonics are always larger than the wave they come from'], answer: 0,
+          choices: ['A sine must bulge above the flat top to have the same area under each half cycle', 'The synthesizer has a gain error', 'The fundamental includes the DC level', 'Harmonics are always larger than the wave they come from'], answer: 0,
           explain: 'The fundamental’s amplitude is $4/\\pi = 1.27$ times the square wave’s. A sine that fits the flat top in area has to rise above it in the middle and fall below it near the edges; the higher harmonics then trim the bulge.' } },
       sqStep(3, 3),
       sqStep(5, 5),
@@ -64,7 +64,7 @@
         plot: { x: ['n1', 'n3', 'n5', 'n9', 'n19', 'n39'], y: ['p1', 'p3', 'p5', 'p9', 'p19', 'p39'], xLabel: 'highest harmonic n', yLabel: 'power captured (%)', xLog: true, fit: false },
         question: { type: 'numeric', q: 'With harmonics up to 39 the sum still misses about 1 % of the power. Roughly what percentage of a square wave’s power lies above its 39th harmonic? (Use your reading.)',
           answer: 1.01, unit: '%', tolerance: 0.1,
-          explain: '100 % − 98.99 % ≈ **1 %**. The tail falls only slowly because the amplitudes fall as $1/n$; that last per cent lives in the sharp edges.' } },
+          explain: '100 % − 98.99 % ≈ **1 %**. The tail falls only slowly because the amplitudes fall as $1/n$; that last percent lives in the sharp edges.' } },
       { title: 'Plot the overshoot',
         md: 'Now the overshoot against the highest harmonic.',
         plot: { x: ['n1', 'n3', 'n5', 'n9', 'n19', 'n39'], y: ['o1', 'o3', 'o5', 'o9', 'o19', 'o39'], xLabel: 'highest harmonic n', yLabel: 'overshoot (% of jump)', xLog: true, fit: false } },
@@ -85,7 +85,7 @@
           { key: 'ps6', label: 'Power captured', unit: '%', expect: (s) => s.powerPct, tolerance: 0.004 },
         ],
         question: { type: 'mcq', q: 'Why does the sawtooth need six terms up to n = 6, while the square needed only three?',
-          choices: ['A sawtooth has even harmonics as well as odd ones', 'The sawtooth has a higher frequency', 'The sawtooth’s harmonics are larger', 'The synthesiser adds the DC level as a term'], answer: 0,
+          choices: ['A sawtooth has even harmonics as well as odd ones', 'The sawtooth has a higher frequency', 'The sawtooth’s harmonics are larger', 'The synthesizer adds the DC level as a term'], answer: 0,
           explain: 'A square wave’s second half is an upside-down copy of its first, which cancels every even harmonic. A sawtooth has no such symmetry, so it contains every harmonic.' } },
       { title: 'A 25 % pulse train',
         md: 'Choose the **Pulse train**, set the **Duty cycle** to **25 %** and **Harmonics up to n** to **8**. Count the harmonics that were actually added, and look at the spectrum.',
@@ -107,7 +107,7 @@
           explain: 'At 50 % every even harmonic vanishes ($nD$ is whole for even $n$). What remains is a square wave’s spectrum plus the DC level of half the pulse height.' } },
     ],
     conclusion:
-      'A square wave’s fundamental alone carries **81 %** of its power, and adding odd harmonics creeps towards 100 % slowly, because their amplitudes fall only as $1/n$. However many you add, the sum overshoots each jump by about **9 %** of the jump: the Gibbs phenomenon only gets narrower. A triangle, with no jumps, is almost complete after two terms; a sawtooth needs every harmonic; and a pulse train loses each harmonic $n$ for which $nD$ is a whole number. The same ideas explain why filters round edges and why fast edges need wide bandwidth.',
+      'A square wave’s fundamental alone carries **81 %** of its power, and adding odd harmonics creeps toward 100 % slowly, because their amplitudes fall only as $1/n$. However many you add, the sum overshoots each jump by about **9 %** of the jump: the Gibbs phenomenon only gets narrower. A triangle, with no jumps, is almost complete after two terms; a sawtooth needs every harmonic; and a pulse train loses each harmonic $n$ for which $nD$ is a whole number. The same ideas explain why filters round edges and why fast edges need wide bandwidth.',
   });
 
   /* ===================================================== ultrasonic ranging */
@@ -153,7 +153,7 @@
         question: { type: 'numeric', q: 'Your echo time at 3 m is about 17.5 ms. What speed of sound does that give? (Remember the sound travels 6 m.)',
           answer: 343.4, unit: 'm/s', tolerance: 0.02,
           calc: '2*3/17.47e-3',
-          explain: '$c = 2d/t = 6\\ \\text{m}/17.47\\ \\text{ms} = 343$ m/s, the speed of sound at 20 °C. The slope of your line is $2/c$ = 5.82 ms per metre.' } },
+          explain: '$c = 2d/t = 6\\ \\text{m}/17.47\\ \\text{ms} = 343$ m/s, the speed of sound at 20 °C. The slope of your line is $2/c$ = 5.82 ms per meter.' } },
       { title: 'A cold morning',
         md: 'Keep the wall at **2 m** and set the **air temperature to −10 °C**. Ping again and read the echo time and the distance the ranger reports.',
         check: { all: [near('d', 2, 0.005), near('T', -10, 0.001), eq('compensate', false)] },
@@ -189,7 +189,7 @@
           explain: 'After the burst the transducer keeps vibrating for a little while; an echo that arrives before the ringing dies away is lost in it. At 2 cm the echo returns after only about 120 µs.' } },
     ],
     conclusion:
-      'Echo time is proportional to distance, about **5.8 ms per metre** at 20 °C, and the slope gives the speed of sound, $c = 2d/t \\approx 343$ m/s. Because $c \\approx 331.3 + 0.606\\,T$, a ranger that assumes a fixed speed reads about 0.18 % long for every degree below 20 °C (5.5 % at −10 °C) and short in hot air. A temperature sensor and one line of arithmetic remove the error. That is calibration and compensation in miniature.',
+      'Echo time is proportional to distance, about **5.8 ms per meter** at 20 °C, and the slope gives the speed of sound, $c = 2d/t \\approx 343$ m/s. Because $c \\approx 331.3 + 0.606\\,T$, a ranger that assumes a fixed speed reads about 0.18 % long for every degree below 20 °C (5.5 % at −10 °C) and short in hot air. A temperature sensor and one line of arithmetic remove the error. That is calibration and compensation in miniature.',
   });
 
   /* ===================================================== solar panel: I–V curve and MPP */

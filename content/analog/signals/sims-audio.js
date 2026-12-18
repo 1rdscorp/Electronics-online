@@ -47,10 +47,10 @@
     description: 'Follow the signal through a moving-coil loudspeaker: the amplifier’s voltage drives a current through the voice coil, the magnet turns it into a force, the cone moves and pushes pressure waves into the air. Change the level, the frequency and how far away you listen.',
     howto:
       '* The **voice coil** sits in the narrow gap of a permanent magnet. Current through it gives a force $F = B\\ell I$ that pushes the coil and the cone out and pulls them back in as the current alternates (dots and crosses show the current direction).\n' +
-      '* The cone squeezes the air into **compressions** (dark bands) and **rarefactions** (light bands) that travel outwards at about 343 m/s. The animation is slowed down enormously, and the cone movement is exaggerated.\n' +
-      '* Raise the **frequency**: the wavelength shrinks from metres to centimetres, and the cone has to move far less for the same loudness. Low notes need large cone travel.\n' +
+      '* The cone squeezes the air into **compressions** (dark bands) and **rarefactions** (light bands) that travel outward at about 343 m/s. The animation is slowed down enormously, and the cone movement is exaggerated.\n' +
+      '* Raise the **frequency**: the wavelength shrinks from meters to centimeters, and the cone has to move far less for the same loudness. Low notes need large cone travel.\n' +
       '* Move the **listener**: every doubling of distance takes 6 dB off the sound level (the inverse-square law, outdoors, away from walls).\n' +
-      '* Driver: 8 Ω nominal, sensitivity 88 dB SPL for 1 W at 1 m, resonance 50 Hz.',
+      '* Driver: 8 Ω nominal, sensitivity 88 dB SPL for 1 W at 1 m, resonance 50 Hz. The model treats the coil as its resistance and inductance only; a real driver’s impedance also rises to a peak at the resonance.',
     defaults: { V: 2.83, f: 200, d: 2 },
     create(root, params, ctx) {
       const U = EL.util;
@@ -89,7 +89,7 @@
         const steel = T.metal;
         g.save();
         g.lineJoin = 'round';
-        // back plate and centre pole
+        // back plate and center pole
         const rect = (x, y, w, h, fill, stroke) => {
           const [a, b] = P(x, y);
           g.fillStyle = fill;
@@ -326,14 +326,14 @@
       let noteKey = '';
       function narrate() {
         const db = SPLd();
-        const key = (V > 0 ? '' : 'off') + (sp.xPeak > 4e-3 ? 'limit' : f < 80 ? 'bass' : f > 5000 ? 'treble' : 'mid') + '|' + loudness(db);
+        const key = (V > 0 ? '' : 'off') + (sp.xPeak > 4e-3 ? 'limit' : f < 80 ? 'bass' : f > 5000 ? 'treble' : 'mid') + '|' + (isFinite(db) ? Math.round(db) : 'none');
         if (key === noteKey) return;
         noteKey = key;
         let md;
         if (!(V > 0)) md = '**No signal, no sound.** Raise the amplifier voltage.';
-        else if (sp.xPeak > 4e-3) md = '**The cone is near the end of its travel.** At low frequencies the cone must move a long way to push enough air; a small driver like this one runs out of travel (a few millimetres) and distorts. This is why subwoofers have big cones.';
+        else if (sp.xPeak > 4e-3) md = '**The cone is near the end of its travel.** At low frequencies the cone must move a long way to push enough air; a small driver like this one runs out of travel (a few millimeters) and distorts. This is why subwoofers have big cones.';
         else if (f < 80) md = '**Below and around resonance.** The cone moves a long way but the small cone cannot shift much air at long wavelengths, so the output falls by 12 dB per octave below the 50 Hz resonance.';
-        else if (f > 5000) md = '**Treble.** The cone barely moves; the wavelength is only a few centimetres. The voice coil’s inductance starts to cut the current, and a real cone also beams its sound forwards: that is why speakers hand the treble to a small **tweeter**.';
+        else if (f > 5000) md = '**Treble.** The cone barely moves; the wavelength is only a few centimeters. The voice coil’s inductance starts to cut the current, and a real cone also beams its sound forward: that is why speakers hand the treble to a small **tweeter**.';
         else md = '**The midrange: the driver’s flat region.** Here the output depends only on the power: $\\text{SPL} = 88\\,\\text{dB} + 10\\log_{10}(P/1\\,\\text{W})$ at 1 m.';
         md += ' At the listener: **' + (isFinite(db) ? Math.round(db) : '—') + ' dB SPL**, ' + loudness(db) + '.';
         ctx.note(md);
@@ -400,7 +400,7 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'A passive crossover sends the bass through an inductor to the woofer and the treble through a capacitor to the tweeter. Set the crossover frequency, compare first- and second-order networks, and see how the two outputs add up, including what happens when the tweeter is wired the other way round.',
+    description: 'A passive crossover sends the bass through an inductor to the woofer and the treble through a capacitor to the tweeter. Set the crossover frequency, compare first- and second-order networks, and see how the two outputs add up, including what happens when the tweeter is wired the other way around.',
     howto:
       '* The **inductor** passes low frequencies and blocks high ones; the **capacitor** does the opposite. Each speaker is treated as a plain 8 Ω resistor.\n' +
       '* **First order**: one part per speaker, $L = R/(2\\pi f_c)$ and $C = 1/(2\\pi f_c R)$; each output falls at 6 dB per octave and the two add up to a flat response.\n' +
@@ -641,7 +641,7 @@
         narrate();
       }, { autoplay: false });
       const segO = ctx.segmented({ label: 'Order', options: [['1', 'First (6 dB/oct)'], ['2', 'Second (12 dB/oct)']], value: String(order), onChange: (v) => { order = Number(v); showCtl(); compute(); loop.redraw(); } });
-      const slC = ctx.slider({ label: 'Crossover frequency $f_c$', min: 0, max: 200, step: 1, value: K.logPos(fc, 500, 5000, 200), fmt: (p) => K.eng(K.logVal(p, 500, 5000, 200), 'Hz'), onInput: (p) => { fc = K.logVal(p, 500, 5000, 200); compute(); loop.redraw(); } });
+      const slC = ctx.slider({ label: 'Crossover frequency $f_c$', min: 0, max: 200, step: 1, value: K.logPos(fc, 500, 5000, 200), fmt: (p) => K.eng(p === K.logPos(fc, 500, 5000, 200) ? fc : K.logVal(p, 500, 5000, 200), 'Hz'), onInput: (p) => { fc = K.logVal(p, 500, 5000, 200); compute(); loop.redraw(); } });
       const slF = ctx.slider({ label: 'Test frequency', min: 0, max: 300, step: 1, value: K.logPos(f, 20, 20000, 300), fmt: (p) => K.eng(K.logVal(p, 20, 20000, 300), 'Hz'), onInput: (p) => { f = K.logVal(p, 20, 20000, 300); compute(); loop.redraw(); } });
       const tgI = ctx.toggle({ label: 'Tweeter wired inverted', value: invert, onChange: (v) => { invert = v; compute(); loop.redraw(); } });
       function showCtl() { tgI.style.display = order === 2 ? '' : 'none'; }
