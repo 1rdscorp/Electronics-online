@@ -266,7 +266,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Measuring $R_{TH}$ on the bench',
-        md: 'On paper $I_{sc}$ is harmless; on the bench, shorting a battery, a bench supply or a mains adapter can deliver a large current, melt wires and damage the source. Measure $V_{oc}$ with a voltmeter, then connect a **variable load** and turn it until the load voltage is exactly $V_{oc}/2$. At that point $R_L = R_{TH}$ — measure the load (power off) and you have $R_{TH}$ without ever shorting anything.',
+        md: 'On paper $I_{sc}$ is harmless; on the bench, shorting a battery, a bench supply or a wall adapter can deliver a large current, melt wires and damage the source. Measure $V_{oc}$ with a voltmeter, then connect a **variable load** and turn it until the load voltage is exactly $V_{oc}/2$. At that point $R_L = R_{TH}$ — measure the load (power off) and you have $R_{TH}$ without ever shorting anything.',
       },
       { type: 'text', md: '## Norton’s theorem' },
       {

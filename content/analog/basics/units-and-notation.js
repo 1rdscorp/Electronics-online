@@ -22,7 +22,7 @@ EL.lesson({
     {
       type: 'text',
       md:
-        'Electronics deals with numbers that are wildly different in size. A kettle draws about **10 amperes**; the input of a measuring instrument may draw a few **billionths** of an ampere. ' +
+        'Electronics deals with numbers that are wildly different in size. A space heater draws about **12 amperes**; the input of a measuring instrument may draw a few **billionths** of an ampere. ' +
         'A radio receiver works at **a hundred million** cycles per second, while a resistor in the same radio might be **a hundred thousand** ohms.\n\n' +
         'Writing all those zeros is slow and error-prone. Engineers solve it with two tools you will use in every lesson that follows: **powers of ten** and **[[metric prefix|metric prefixes]]**. ' +
         'Before that, we need the units themselves.',
@@ -59,7 +59,7 @@ EL.lesson({
         '## Scientific notation\n\n' +
         'Any number can be written as a value between 1 and 10 multiplied by a power of ten. The power counts how many places the decimal point was moved: ' +
         'to the **left** gives a positive power, to the **right** gives a negative one.\n\n' +
-        '* 52 000 = $5.2 \\times 10^{4}$ (point moved 4 places left)\n' +
+        '* 52,000 = $5.2 \\times 10^{4}$ (point moved 4 places left)\n' +
         '* 0.000 39 = $3.9 \\times 10^{-4}$ (point moved 4 places right)\n' +
         '* 7 = $7 \\times 10^{0}$ (point not moved; $10^{0} = 1$)',
     },
@@ -77,7 +77,7 @@ EL.lesson({
       md:
         '## Engineering notation\n\n' +
         '[[Engineering notation]] is a small change with a big payoff: the power of ten must be a **multiple of 3** (…, −6, −3, 0, 3, 6, …), and the number in front is allowed to be anything from **1 to 999**. ' +
-        'So 52 000 becomes $52 \\times 10^{3}$ rather than $5.2 \\times 10^{4}$, and 0.000 39 becomes $390 \\times 10^{-6}$.\n\n' +
+        'So 52,000 becomes $52 \\times 10^{3}$ rather than $5.2 \\times 10^{4}$, and 0.000 39 becomes $390 \\times 10^{-6}$.\n\n' +
         'Why multiples of 3? Because each of them has a **name** — a metric prefix — so $52 \\times 10^{3}\\ \\Omega$ can simply be written **52 kΩ**.',
     },
     {
@@ -117,20 +117,20 @@ EL.lesson({
       items: [
         { title: 'Compare the prefixes', md: 'M is $10^{6}$, k is $10^{3}$. Going from M to k is one step **down** the ladder (a smaller prefix).' },
         { title: 'Decide the direction', md: 'Smaller prefix → bigger number → multiply by 1000 (point 3 places right).' },
-        { title: 'Move the point', md: '0.068 → 068. → **68 kΩ**. Check: 68 kΩ = 68 000 Ω = 0.068 MΩ ✓' },
+        { title: 'Move the point', md: '0.068 → 068. → **68 kΩ**. Check: 68 kΩ = 68,000 Ω = 0.068 MΩ ✓' },
       ],
     },
     {
       type: 'example',
       title: 'A capacitor in three notations',
-      problem: 'A datasheet lists a capacitor as 0.000 022 F. Write it in scientific notation, in engineering notation, with a prefix, and finally in nanofarads.',
+      problem: 'A datasheet lists a capacitor as 0.000022 F. Write it in scientific notation, in engineering notation, with a prefix, and finally in nanofarads.',
       steps: [
         'Scientific: move the point 5 places right to get a number between 1 and 10: $2.2 \\times 10^{-5}$ F.',
         'Engineering: the exponent must be a multiple of 3. Lower −5 to −6 by moving the point one more place right: $22 \\times 10^{-6}$ F.',
         'With a prefix: $10^{-6}$ is micro, so this is **22 µF**.',
-        'In nanofarads: n is one step smaller than µ, so the number gets 1000 times bigger: 22 µF = **22 000 nF**.',
+        'In nanofarads: n is one step smaller than µ, so the number gets 1000 times bigger: 22 µF = **22,000 nF**.',
       ],
-      answer: '$2.2 \\times 10^{-5}$ F = $22 \\times 10^{-6}$ F = 22 µF = 22 000 nF',
+      answer: '$2.2 \\times 10^{-5}$ F = $22 \\times 10^{-6}$ F = 22 µF = 22,000 nF',
     },
     {
       type: 'check',
@@ -195,7 +195,7 @@ EL.lesson({
       type: 'reveal',
       title: 'Dig deeper: how many digits should I keep?',
       md:
-        'A measured value can only be as precise as the instrument. A meter that shows **4.73 V** has three **significant figures**; writing the answer of a calculation as 4.729 836 V pretends to a precision you do not have. ' +
+        'A measured value can only be as precise as the instrument. A meter that shows **4.73 V** has three **significant figures**; writing the answer of a calculation as 4.729836 V pretends to a precision you do not have. ' +
         'A sensible habit for circuit work is to keep **three significant figures** in final answers (4.73 V, 2.13 mA, 18.0 kΩ) and to round only at the end of a calculation.\n\n' +
         'Leading zeros are never significant (0.004 7 has two significant figures, 4 and 7); trailing zeros after a decimal point are (2.50 V says "to the nearest hundredth").',
     },
@@ -227,13 +227,13 @@ EL.lesson({
     },
     {
       type: 'numeric',
-      q: 'A resistor is marked 470 000 Ω. How many **kilohms** is that? (type the number only)',
+      q: 'A resistor is marked 470,000 Ω. How many **kilohms** is that? (type the number only)',
       answer: 470,
       unit: 'kΩ',
       tolerance: 0.001,
       placeholder: 'number of kΩ',
       calc: '470000/1000',
-      explain: 'kilo is a bigger "piece" than the plain ohm, so the number gets smaller: divide by 1000. 470 000 Ω = **470 kΩ**.',
+      explain: 'kilo is a bigger "piece" than the plain ohm, so the number gets smaller: divide by 1000. 470,000 Ω = **470 kΩ**.',
     },
     {
       type: 'match',
@@ -250,9 +250,9 @@ EL.lesson({
     {
       type: 'multi',
       q: 'Which of these are equal to **2.2 kΩ**? (choose all that apply)',
-      choices: ['2200 Ω', '$2.2 \\times 10^{3}$ Ω', '0.0022 MΩ', '22 000 Ω', '$220 \\times 10^{3}$ Ω'],
+      choices: ['2200 Ω', '$2.2 \\times 10^{3}$ Ω', '0.0022 MΩ', '22,000 Ω', '$220 \\times 10^{3}$ Ω'],
       answer: [0, 1, 2],
-      explain: '2.2 kΩ = 2200 Ω = $2.2 \\times 10^{3}$ Ω = 0.0022 MΩ. 22 000 Ω is 22 kΩ and $220 \\times 10^{3}$ Ω is 220 kΩ.',
+      explain: '2.2 kΩ = 2200 Ω = $2.2 \\times 10^{3}$ Ω = 0.0022 MΩ. 22,000 Ω is 22 kΩ and $220 \\times 10^{3}$ Ω is 220 kΩ.',
     },
     {
       type: 'numeric',

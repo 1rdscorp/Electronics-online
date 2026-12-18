@@ -54,7 +54,7 @@
       },
       {
         title: 'Short-circuit current',
-        md: 'Now connect the **Ammeter** across A–B. An ideal ammeter is a short circuit, so it reads $I_{sc}$. Record it in milliamperes.\n\nOn a real bench, do this only with a source that can safely be shorted — through a current-limited meter range, never across a battery or a mains supply.',
+        md: 'Now connect the **Ammeter** across A–B. An ideal ammeter is a short circuit, so it reads $I_{sc}$. Record it in milliamperes.\n\nOn a real bench, do this only with a source that can safely be shorted — through a current-limited meter range, never across a battery or a line-powered supply.',
         check: onBox2((s) => s.meter === 'amp'),
         apply: { meter: 'amp' },
         record: [{ key: 'Isc', label: 'Short-circuit current $I_{sc}$', unit: 'mA', expect: (s) => s.Isc * 1000, tolerance: 0.01 }],
@@ -147,7 +147,7 @@
     level: 'intermediate',
     minutes: 30,
     intro:
-      'A bench Wheatstone bridge has two ratio arms, a four-decade resistance box and a centre-zero galvanometer. You will balance it for three unknown resistors of very different sizes, choosing the ratio each time for the most significant figures, and see why the supply voltage does not affect the result. Then you will use the same bridge with a strain gauge and measure its tiny output.',
+      'A bench Wheatstone bridge has two ratio arms, a four-decade resistance box and a center-zero galvanometer. You will balance it for three unknown resistors of very different sizes, choosing the ratio each time for the most significant figures, and see why the supply voltage does not affect the result. Then you will use the same bridge with a strain gauge and measure its tiny output.',
     objectives: [
       'Balance a bridge from coarse to fine with the galvanometer shunt',
       'Calculate $R_x = R_3 \\cdot R_1/R_2$ and choose the ratio for four significant figures',
@@ -156,8 +156,8 @@
     ],
     equipment: [
       'Bridge with ratio arms ×0.01 to ×100 ($R_2$ = 1 kΩ)',
-      'Four-decade resistance box, 0–9 999 Ω',
-      'Centre-zero galvanometer, ±50 µA, 100 Ω, with a ×10 shunt',
+      'Four-decade resistance box, 0–9,999 Ω',
+      'Center-zero galvanometer, ±50 µA, 100 Ω, with a ×10 shunt',
       'Adjustable DC supply 0.5–12 V',
       'Unknown resistors A, C and D; a 350 Ω strain gauge (GF 2.0) with three 350 Ω completion resistors; a millivoltmeter',
     ],
@@ -206,10 +206,10 @@
         apply: { unknown: 'C', Vs: 5, shunt: true },
         question: {
           type: 'mcq',
-          q: 'Which ratio $R_1/R_2$ lets the four-decade box (maximum 9 999 Ω) balance about 22 kΩ with the most digits?',
+          q: 'Which ratio $R_1/R_2$ lets the four-decade box (maximum 9,999 Ω) balance about 22 kΩ with the most digits?',
           choices: ['×0.1', '×1', '×10', '×100'],
           answer: 2,
-          explain: 'With ×1 the box would need 22 000 Ω — out of range. With ×10 it balances near 2 200 Ω, using all four decades. ×100 would leave only three (about 220 Ω).',
+          explain: 'With ×1 the box would need 22,000 Ω — out of range. With ×10 it balances near 2,200 Ω, using all four decades. ×100 would leave only three (about 220 Ω).',
         },
       },
       {
@@ -241,7 +241,7 @@
             'The galvanometer only works with small ratios',
           ],
           answer: 0,
-          explain: 'The ratio scales the decade reading. ×0.01 puts the balance near 8 247 Ω on the box, so all four decades carry information: 82.47 Ω instead of 82 Ω.',
+          explain: 'The ratio scales the decade reading. ×0.01 puts the balance near 8,247 Ω on the box, so all four decades carry information: 82.47 Ω instead of 82 Ω.',
         },
       },
       {
@@ -291,7 +291,7 @@
           unit: 'mV',
           tolerance: 0.02,
           calc: '10*2*1000e-6/4',
-          explain: '10 V × 2.0 × 1000 × 10⁻⁶ / 4 = 5.0 mV — matching your reading to within a fraction of a per cent. The output is proportional to strain, but tiny: a 0.2 % change in the gauge gives only 5 mV.',
+          explain: '10 V × 2.0 × 1000 × 10⁻⁶ / 4 = 5.0 mV — matching your reading to within a fraction of a percent. The output is proportional to strain, but tiny: a 0.2 % change in the gauge gives only 5 mV.',
         },
       },
     ],

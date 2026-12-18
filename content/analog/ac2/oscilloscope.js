@@ -5,7 +5,7 @@
   const C = S.c;
   const SC = { bg: 'var(--c-scope-bg)', grid: 'var(--c-scope-grid)', text: 'var(--c-scope-text)', t1: 'var(--c-trace1)', t2: 'var(--c-trace2)', t3: 'var(--c-trace3)' };
 
-  /** Text with a halo in the screen colour, so it stays readable over the graticule and its tick marks. */
+  /** Text with a halo in the screen color, so it stays readable over the graticule and its tick marks. */
   const halo = (...a) => S.t(...a).replace('<text ', '<text stroke="var(--c-scope-bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ');
 
   /** A scope screen: graticule 10 × 8 divisions of size d at (x, y). Traces: [{fn(divX) → divY, col}] */
@@ -47,7 +47,7 @@
     sp.forEach((p) => (b += S.dot(p[0], p[1], SC.t2, 3.2)));
     const tx = nw ? 20 : 320, ty = nw ? 270 : 40;
     const lines = [
-      ['Grey: the real signal, 42 fast cycles', C.muted],
+      ['Gray: the real signal, 42 fast cycles', C.muted],
       ['Dots: the samples, 4 per division', SC.t2],
       ['Line: what the scope draws through', SC.t1],
       ['them, 2 slow cycles that are not there', SC.t1],
@@ -198,7 +198,7 @@
       {
         type: 'text',
         md:
-          'The screen is ruled into a grid, the [[graticule]]: usually **10 divisions across and 8 up**, with small ticks every fifth of a division along the centre lines. You never read voltages straight off the screen; you count divisions and multiply by the scale factor that the controls have set. The scales are shown along the bottom edge of the screen.',
+          'The screen is ruled into a grid, the [[graticule]]: usually **10 divisions across and 8 up**, with small ticks every fifth of a division along the center lines. You never read voltages straight off the screen; you count divisions and multiply by the scale factor that the controls have set. The scales are shown along the bottom edge of the screen.',
       },
       {
         type: 'compare',
@@ -267,14 +267,14 @@
           ['Slope', 'rising (↑) or falling (↓) crossing', 'rising'],
           ['Mode: AUTO', 'sweeps even without a trigger, so a trace always appears (it rolls if untriggered)', 'for finding a signal'],
           ['Mode: NORMAL', 'sweeps only when triggered; otherwise holds the last trace', 'for rare or irregular events'],
-          ['Mode: SINGLE', 'captures one sweep at the next trigger and stops', 'for one-off events (digital scopes)'],
+          ['Mode: SINGLE', 'captures one sweep at the next trigger and stops', 'for one-time events (digital scopes)'],
         ],
       },
       {
         type: 'steps',
         title: 'From nothing to a stable trace',
         items: [
-          { title: 'Find zero', md: 'Set the channel to GND coupling and use POSITION to put the flat line on a graticule line (often the centre). Switch back to DC.' },
+          { title: 'Find zero', md: 'Set the channel to GND coupling and use POSITION to put the flat line on a graticule line (often the center). Switch back to DC.' },
           { title: 'Set the vertical scale', md: 'Adjust VOLTS/DIV until the trace fills 4–8 divisions without going off the screen.' },
           { title: 'Set the time base', md: 'Adjust TIME/DIV for one to three cycles across the screen.' },
           { title: 'Trigger', md: 'Select the source channel and rising slope, and bring the trigger LEVEL inside the trace. The trigger indicator lights and the picture stops moving.' },
@@ -295,7 +295,7 @@
       {
         type: 'text',
         md:
-          '[[Input coupling|DC coupling]] shows the true voltage, steady part and all. **AC coupling** puts a capacitor in series with the input so only the changing part is shown, centred on the screen. That matters when a small AC signal rides on a large DC level — the classic case being the ripple on a power supply. At 5 V/div the ripple on a 15 V supply is a slightly thickened line; at 0.1 V/div with DC coupling the trace would sit 150 divisions above the ground line, far off the top of the screen. With AC coupling you can use 0.1 V/div and see the ripple clearly. The price: AC coupling is a high-pass filter (cutoff a few hertz), so it hides DC levels and distorts very slow signals.',
+          '[[Input coupling|DC coupling]] shows the true voltage, steady part and all. **AC coupling** puts a capacitor in series with the input so only the changing part is shown, centered on the screen. That matters when a small AC signal rides on a large DC level — the classic case being the ripple on a power supply. At 5 V/div the ripple on a 15 V supply is a slightly thickened line; at 0.1 V/div with DC coupling the trace would sit 150 divisions above the ground line, far off the top of the screen. With AC coupling you can use 0.1 V/div and see the ripple clearly. The price: AC coupling is a high-pass filter (cutoff a few hertz), so it hides DC levels and distorts very slow signals.',
       },
       { type: 'text', md: '## Probes: ×1, ×10 and compensation' },
       {
@@ -345,13 +345,13 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'The ground clip is connected to earth',
+        title: 'The ground clip is connected to earth ground',
         md:
-          'On an ordinary bench scope the probe’s ground clip is joined, through the scope’s mains lead, to protective earth. Clipping it to any point that is not at earth potential — anywhere in a mains-powered circuit without an isolating transformer, for instance — creates a short circuit through the probe and scope. It can vaporise the clip lead, destroy the circuit or the scope, and expose you to mains voltage.\n\n' +
-          '* Connect the ground clip only to the circuit’s ground, and only when that ground is (or may safely be) at earth potential.\n' +
-          '* **Never** remove or defeat the scope’s earth connection to “float” it.\n' +
+          'On an ordinary bench scope the probe’s ground clip is joined, through the scope’s power cord, to the safety ground of the wall outlet (earth ground). Clipping it to any point that is not at earth-ground potential — anywhere in a line-powered circuit without an isolation transformer, for instance — creates a short circuit through the probe and scope. It can vaporize the clip lead, destroy the circuit or the scope, and expose you to line voltage.\n\n' +
+          '* Connect the ground clip only to the circuit’s ground, and only when that ground is (or may safely be) at earth-ground potential.\n' +
+          '* **Never** remove or defeat the scope’s ground connection (the third prong of its plug) to “float” it.\n' +
           '* To measure across a component that is not at ground, use two channels and subtract them (A − B) or a differential probe.\n' +
-          '* Check that probe and scope voltage and category (CAT) ratings suit the circuit. Mains work needs suitable training and equipment.',
+          '* Check that probe and scope voltage and category (CAT) ratings suit the circuit. Line-voltage work needs suitable training and equipment.',
       },
       {
         type: 'text',
@@ -391,17 +391,17 @@
         type: 'check',
         question: {
           type: 'numeric',
-          q: 'A DSO stores 10 000 samples per capture and is set to 1 ms/div. What is the time between samples?',
+          q: 'A DSO stores 10,000 samples per capture and is set to 1 ms/div. What is the time between samples?',
           answer: 1e-6,
           unit: 's',
           tolerance: 0.01,
           calc: [{ expr: '10*1e-3', label: 'Time on screen', unit: 's' }, { expr: 'Ans/10000', label: 'Time between samples', unit: 's' }],
-          explain: 'The screen shows 10 × 1 ms = 10 ms, and 10 000 samples share it: **1 µs** apart, a sample rate of only 1 MS/s, whatever the scope’s maximum.',
+          explain: 'The screen shows 10 × 1 ms = 10 ms, and 10,000 samples share it: **1 µs** apart, a sample rate of only 1 MS/s, whatever the scope’s maximum.',
         },
       },
       {
         type: 'text',
-        md: '### Beyond the passive probe\n\nThe ×10 passive probe covers most work. Other probes solve particular problems; the differential probe is the safe way to look at signals that are not referred to earth (see [electrical safety](#lesson-electrical-safety)).',
+        md: '### Beyond the passive probe\n\nThe ×10 passive probe covers most work. Other probes solve particular problems; the differential probe is the safe way to look at signals that are not referred to ground (see [electrical safety](#lesson-electrical-safety)).',
       },
       {
         type: 'table',
@@ -409,9 +409,9 @@
         rows: [
           ['Passive ×10', 'general work to a few hundred MHz; about 10 MΩ ∥ 10–15 pF', 'a long ground lead rings on fast edges: use the short spring ground'],
           ['Active (FET)', 'fast signals in high-impedance circuits; under 1 pF', 'small input range (a few volts); easily damaged'],
-          ['Differential', 'the voltage between two points, neither of them at earth', 'stay within its common-mode voltage rating'],
-          ['High-voltage', 'hundreds to thousands of volts referred to earth (×100, ×1000)', 'its ground lead is still earthed'],
-          ['Current', 'clamps round a wire, no need to break the circuit; Hall types read DC too', 'zero (degauss) it before use; mind the current rating'],
+          ['Differential', 'the voltage between two points, neither of them at ground', 'stay within its common-mode voltage rating'],
+          ['High-voltage', 'hundreds to thousands of volts referred to ground (×100, ×1000)', 'its ground lead is still tied to earth ground'],
+          ['Current', 'clamps around a wire, no need to break the circuit; Hall types read DC too', 'zero (degauss) it before use; mind the current rating'],
           ['50 Ω (low-impedance)', 'very fast signals in 50 Ω circuits, into a 50 Ω input', 'loads ordinary circuits heavily (typically 500 Ω)'],
         ],
         caption: 'Common oscilloscope probe types. Check the voltage and category ratings of every probe as well as the scope.',
@@ -431,7 +431,7 @@
           'DC coupling shows everything; AC coupling removes the DC so you can zoom in on ripple; GND shows the 0 V line.',
           'A ×10 probe loads the circuit less; set the channel to ×10 too, and compensate it on the probe-adjust square wave.',
           'Phase = Δt/T × 360°; duty cycle = high time / period. Cursors and automatic measurements help, but only on a good trace.',
-          'The ground clip is earthed: connect it only to ground.',
+          'The ground clip is tied to earth ground through the power cord: connect it only to ground.',
           'A digital scope is described by bandwidth (rise time ≈ 0.35/BW), sample rate and record length. At slow time bases the sample rate falls, and too few samples per cycle can draw an alias.',
         ],
       },

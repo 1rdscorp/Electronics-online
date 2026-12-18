@@ -47,7 +47,7 @@
     const W = 600, H = 256;
     let s = SV.open(W, H, 'Left: a 4-bit binary-to-Gray converter made of three XOR gates side by side. Right: a Gray-to-binary converter in which the XOR gates form a chain');
     const down = (cx, cy) => {
-      // XOR gate pointing down, centre (cx, cy): body 34 long, 30 wide. ins[0] is the right input, ins[1] the left one.
+      // XOR gate pointing down, center (cx, cy): body 34 long, 30 wide. ins[0] is the right input, ins[1] the left one.
       const g = SV.gate('XOR', -17, -15, 34, 30);
       const tr = ([lx, ly]) => [cx - ly, cy + lx];
       return { svg: '<g transform="translate(' + cx + ' ' + cy + ') rotate(90)">' + g.svg + '</g>', ins: g.ins.map(tr), out: tr(g.out) };
@@ -259,7 +259,7 @@
         type: 'text',
         md:
           'The same number can be written in several binary codes, each good for something: plain binary for arithmetic, [[Gray code]] for position encoders and counters that must change only one bit at a time, BCD for decimal displays, seven-segment patterns for driving the display itself. The [digital codes lesson](#lesson-digital-codes) explains the codes; here we build the circuits that translate between them.\n\n' +
-          '**Binary → Gray.** Each Gray bit says whether two neighbouring binary bits differ — an XOR. The top bit is copied.\n\n' +
+          '**Binary → Gray.** Each Gray bit says whether two neighboring binary bits differ — an XOR. The top bit is copied.\n\n' +
           '**Gray → binary.** Going back, each binary bit is the XOR of the Gray bit with the binary bit *above* it, which must be worked out first. The XORs form a chain.',
       },
       {
@@ -309,7 +309,7 @@
           '**Z:** the output is odd exactly when N is even, so $Z = \\overline{D}$.',
           '**Y:** the column Y is 1 for N = 2, 3, 6, 7 — exactly the inputs with $C = 1$ (8 and 9 have C = 0). So $Y = C$.',
           '**X:** 1 for N = 2, 3, 4, 5. In the K-map these are the cells $\\overline{B}C$ (2, 3) and $B\\overline{C}$ (4, 5); the don’t-cares 10, 11 and 12, 13 let both groups grow to four cells without A. So $X = \\overline{B}C + B\\overline{C} = B \\oplus C$.',
-          '**W:** 1 only for N = 0 and 1. The neighbours 8 and 9 are real 0s, so the group cannot drop A: $W = \\overline{A}\\,\\overline{B}\\,\\overline{C}$.',
+          '**W:** 1 only for N = 0 and 1. The neighbors 8 and 9 are real 0s, so the group cannot drop A: $W = \\overline{A}\\,\\overline{B}\\,\\overline{C}$.',
           'Check one row: N = 6 = 0110 → $W = 0$, $X = 1 \\oplus 1 = 0$, $Y = 1$, $Z = 1$ → 0011 = 3 = 9 − 6 ✓.',
         ],
         answer: '$W = \\overline{A}\\,\\overline{B}\\,\\overline{C}$, $X = B \\oplus C$, $Y = C$, $Z = \\overline{D}$ — one 3-input AND (with inverted inputs), one XOR and one inverter.',
@@ -382,7 +382,7 @@
           'Group the 1s, using don’t-cares where they make groups bigger',
           'Write the minimal expressions and draw the circuit',
         ],
-        explain: 'The truth table defines the converter; each output is then minimised separately in its own K-map before the circuit is drawn.',
+        explain: 'The truth table defines the converter; each output is then minimized separately in its own K-map before the circuit is drawn.',
       },
       {
         type: 'match',
@@ -393,7 +393,7 @@
           ['Gray → binary converter', 'a chain of XOR gates'],
           ['BCD → seven-segment', 'seven outputs, each a function of four inputs'],
         ],
-        explain: 'Equality ANDs the per-bit XNOR results; binary → Gray needs only neighbouring bits; Gray → binary needs the binary bit above, hence a chain; the seven-segment decoder has one function per segment.',
+        explain: 'Equality ANDs the per-bit XNOR results; binary → Gray needs only neighboring bits; Gray → binary needs the binary bit above, hence a chain; the seven-segment decoder has one function per segment.',
       },
       {
         type: 'numeric',

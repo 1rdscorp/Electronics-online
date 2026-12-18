@@ -307,7 +307,7 @@ EL.sim('dc-bench', {
       // label
       const lbl = K.ohm(R) + ' · ' + K.watts(r);
       D.label(g, lbl, cx, cy + 34, { align: 'center', size: 12, bold: true, mono: true, color: T.ink, bg: K.rgba(T.simBg, 0.85) });
-      if (burnt) D.label(g, 'BURNT OPEN', cx, cy - 34, { align: 'center', size: 12, bold: true, color: '#fff', bg: T.bad, pad: 4 });
+      if (burnt) D.label(g, 'BURNED OPEN', cx, cy - 34, { align: 'center', size: 12, bold: true, color: '#fff', bg: T.bad, pad: 4 });
       else if (m.overheated) D.label(g, temp > 2 ? 'TOO HOT!' : 'over rating', cx, cy - 34, { align: 'center', size: 11.5, bold: true, color: '#fff', bg: temp > 2 ? T.bad : T.warn, pad: 4 });
     }
 
@@ -419,7 +419,7 @@ EL.sim('dc-bench', {
       D.label(g, '0', bx, by + bh + 13, { size: 10.5, color: T.muted });
     }
     function heatWord() {
-      if (burnt) return 'burnt out';
+      if (burnt) return 'burned out';
       if (temp < 0.25) return 'cool';
       if (temp < 0.7) return 'warm';
       if (temp <= 1.0001) return 'hot (at limit)';

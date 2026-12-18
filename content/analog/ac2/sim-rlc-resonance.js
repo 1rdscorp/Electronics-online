@@ -21,7 +21,7 @@
     subcategory: 'ac-circuits',
     description: 'Sweep the frequency through a series RLC circuit or a parallel LC tank. Watch the current (or impedance) peak at resonance, measure the bandwidth, and see energy swing between the capacitor’s electric field and the coil’s magnetic field.',
     howto:
-      '* Drag **Frequency** slowly through the peak. In **Series** the current is largest — and the impedance smallest, just R — where $X_L = X_C$. In **Parallel** it is the other way round: the tank’s impedance peaks and the current from the source dips.\n' +
+      '* Drag **Frequency** slowly through the peak. In **Series** the current is largest — and the impedance smallest, just R — where $X_L = X_C$. In **Parallel** it is the other way around: the tank’s impedance peaks and the current from the source dips.\n' +
       '* The dashed horizontal line is **0.707 × the peak** (half power). Where the curve crosses it are the half-power frequencies $f_1$ and $f_2$; the shaded band between them is the **bandwidth**.\n' +
       '* The energy panel shows, moment by moment, how much energy sits in the capacitor’s electric field (green) and in the coil’s magnetic field (purple). At resonance they trade it back and forth and the total stays almost constant.\n' +
       '* Raise **R** (series) or the coil resistance **r** (parallel) to lower Q: the peak gets lower and wider.',
@@ -133,7 +133,7 @@
       const inst = (z, p) => Math.SQRT2 * K.abs(z) * Math.sin(p + K.arg(z) * RAD);
 
       function capField(x, y, vertical, k, len) {
-        // field arrows between the plates of a capacitor centred at (x, y)
+        // field arrows between the plates of a capacitor centered at (x, y)
         const T = ctx.theme();
         const n = Math.round(Math.min(1, Math.abs(k)) * 5);
         if (!n) return;
@@ -218,7 +218,7 @@
 
       function drawEnergy(T, b, m) {
         K.panel(g, b.x, b.y, b.w, b.h, { title: 'STORED ENERGY, moment by moment' });
-        // instantaneous energies (normalised to the larger peak)
+        // instantaneous energies (normalized to the larger peak)
         const iL = inst(m.IL, ph);
         const vC = inst(m.VC, ph);
         const WL = 0.5 * L * iL * iL;

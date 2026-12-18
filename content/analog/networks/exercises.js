@@ -310,7 +310,7 @@
   EL.exercise({
     id: 'ladder-voltage', subcategory: 'dc-circuits', lesson: 'series-parallel',
     title: 'Node voltage in a ladder network',
-    description: 'Solve a two-section ladder from the far end, then work forwards to a node voltage.',
+    description: 'Solve a two-section ladder from the far end, then work forward to a node voltage.',
     difficulty: 2,
     generate(rng, { fmt, ohm }) {
       const Vs = rng.pick(SUPPLIES);
@@ -527,7 +527,7 @@
       const I2 = VA2 / R2;
       return {
         type: 'numeric',
-        q: 'Use superposition to find the current $I_2$ through $R_2$ (downwards).',
+        q: 'Use superposition to find the current $I_2$ through $R_2$ (downward).',
         figure: supFig(V1, R1, R2, R3, V2),
         answer: I1 + I2, unit: 'A', tolerance: 0.02,
         hint: 'With $V_2$ shorted, $R_2$ and $R_3$ are in parallel. With $V_1$ shorted, $R_1$ and $R_2$ are in parallel.',
@@ -567,7 +567,7 @@
       const br = (V, r) => (V ? V + ' V in series with ' + ohm(r) : 'a ' + ohm(r) + ' resistor alone');
       return {
         type: 'numeric',
-        q: 'Three branches are connected in parallel between the same two nodes: ' + br(V1, R[0]) + '; ' + br(V2, R[1]) + '; and ' + br(V3, R[2]) + '. All sources have their + terminal towards the top node. What is the voltage between the two nodes?',
+        q: 'Three branches are connected in parallel between the same two nodes: ' + br(V1, R[0]) + '; ' + br(V2, R[1]) + '; and ' + br(V3, R[2]) + '. All sources have their + terminal toward the top node. What is the voltage between the two nodes?',
         answer: VM, unit: 'V', tolerance: 0.02,
         hint: '$V_M = \\sum (V_k/R_k) / \\sum (1/R_k)$; a branch without a source contributes 0 to the top line.',
         calc: [

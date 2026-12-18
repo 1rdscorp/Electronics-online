@@ -110,9 +110,9 @@
     minutes: 40,
     objectives: [
       'Explain why the superposition theorem works for linear circuits',
-      'Analyse a circuit with two sources one source at a time, killing the others correctly',
+      'Analyze a circuit with two sources one source at a time, killing the others correctly',
       'Add partial currents and voltages with consistent reference directions and signs',
-      'Recognise that power, and circuits with non-linear parts, cannot be superposed',
+      'Recognize that power, and circuits with non-linear parts, cannot be superposed',
       'Use Millman’s theorem to find the common voltage of parallel branches containing sources',
     ],
     references: [
@@ -158,12 +158,12 @@
       {
         type: 'example',
         title: 'Two voltage sources and a shared resistor',
-        problem: '$V_1$ = 18 V feeds node A through $R_1$ = 2 kΩ; $V_2$ = 9 V feeds node A through $R_3$ = 1 kΩ; $R_2$ = 1 kΩ connects A to ground. Reference directions: $I_1$ flows from $V_1$ towards A, $I_3$ from $V_2$ towards A, $I_2$ down through $R_2$. Find all three currents and $V_A$.',
+        problem: '$V_1$ = 18 V feeds node A through $R_1$ = 2 kΩ; $V_2$ = 9 V feeds node A through $R_3$ = 1 kΩ; $R_2$ = 1 kΩ connects A to ground. Reference directions: $I_1$ flows from $V_1$ toward A, $I_3$ from $V_2$ toward A, $I_2$ down through $R_2$. Find all three currents and $V_A$.',
         steps: [
           '**$V_1$ alone** ($V_2$ shorted): $R_2 \\parallel R_3$ = 1 k ∥ 1 k = 500 Ω, in series with $R_1$: 2.5 kΩ. $I_1′$ = 18 V / 2.5 kΩ = 7.2 mA, and $V_A′$ = 7.2 mA × 500 Ω = 3.6 V.',
-          'So $I_2′$ = 3.6 V / 1 kΩ = 3.6 mA, and the other 3.6 mA flows through $R_3$ **from A towards the shorted $V_2$** — against the $I_3$ arrow: $I_3′$ = **−3.6 mA**.',
+          'So $I_2′$ = 3.6 V / 1 kΩ = 3.6 mA, and the other 3.6 mA flows through $R_3$ **from A toward the shorted $V_2$** — against the $I_3$ arrow: $I_3′$ = **−3.6 mA**.',
           '**$V_2$ alone** ($V_1$ shorted): $R_1 \\parallel R_2$ = 2 k ∥ 1 k = 667 Ω, in series with $R_3$: 1.667 kΩ. $I_3″$ = 9 V / 1.667 kΩ = 5.4 mA, and $V_A″$ = 5.4 mA × 667 Ω = 3.6 V.',
-          'So $I_2″$ = 3.6 mA, and 1.8 mA flows through $R_1$ from A back towards $V_1$: $I_1″$ = **−1.8 mA**.',
+          'So $I_2″$ = 3.6 mA, and 1.8 mA flows through $R_1$ from A back toward $V_1$: $I_1″$ = **−1.8 mA**.',
           '**Add:** $I_1$ = 7.2 − 1.8 = **5.4 mA**; $I_3$ = −3.6 + 5.4 = **1.8 mA**; $I_2$ = 3.6 + 3.6 = **7.2 mA**; $V_A$ = 3.6 + 3.6 = **7.2 V**.',
           '**Check:** KCL at A: $I_1 + I_3$ = 5.4 + 1.8 = 7.2 mA = $I_2$ ✓. KVL through $R_1$: 18 V − 5.4 mA × 2 kΩ = 7.2 V = $V_A$ ✓.',
         ],
@@ -191,12 +191,12 @@
       {
         type: 'text',
         md:
-          'The sign of each partial result is where most mistakes happen. In the example, $V_1$ alone pushes current through $R_3$ **towards** $V_2$, while $V_2$ alone pushes current through $R_3$ **away** from it. The two contributions partly cancel: the 1.8 mA that finally flows is the **difference** of 5.4 mA and 3.6 mA. If you drop the signs you get 9 mA — and a KCL check would show at once that something is wrong.',
+          'The sign of each partial result is where most mistakes happen. In the example, $V_1$ alone pushes current through $R_3$ **toward** $V_2$, while $V_2$ alone pushes current through $R_3$ **away** from it. The two contributions partly cancel: the 1.8 mA that finally flows is the **difference** of 5.4 mA and 3.6 mA. If you drop the signs you get 9 mA — and a KCL check would show at once that something is wrong.',
       },
       {
         type: 'example',
         title: 'A voltage source and a current source',
-        problem: 'A 10 V source feeds node A through $R_1$ = 1 kΩ. $R_2$ = 4 kΩ connects A to ground, and a 2 mA current source pushes current from ground into A. Find $V_A$ and the current in $R_1$ (reference: from the source towards A).',
+        problem: 'A 10 V source feeds node A through $R_1$ = 1 kΩ. $R_2$ = 4 kΩ connects A to ground, and a 2 mA current source pushes current from ground into A. Find $V_A$ and the current in $R_1$ (reference: from the source toward A).',
         steps: [
           '**10 V alone** (current source **opened**): a plain divider. $V_A′$ = 10 V × 4 k / 5 k = 8 V, and $I_{R1}′$ = 10 V / 5 kΩ = 2 mA.',
           '**2 mA alone** (voltage source **shorted**): the 2 mA sees $R_1 \\parallel R_2$ = 800 Ω to ground, so $V_A″$ = 2 mA × 800 Ω = 1.6 V. $R_1$ now carries 1.6 V / 1 kΩ = 1.6 mA from A back into the shorted source: $I_{R1}″$ = −1.6 mA.',
@@ -216,7 +216,7 @@
         items: [
           {
             title: 'Superposition applies',
-            md: '- Resistors with fixed values, ideal and real (linear) sources.\n- Currents and voltages anywhere in the circuit.\n- Mixed DC and AC sources — the basis of analysing amplifiers as “DC bias plus small signal”.',
+            md: '- Resistors with fixed values, ideal and real (linear) sources.\n- Currents and voltages anywhere in the circuit.\n- Mixed DC and AC sources — the basis of analyzing amplifiers as “DC bias plus small signal”.',
           },
           {
             title: 'Superposition fails',
@@ -252,7 +252,7 @@
       {
         type: 'text',
         md:
-          'Read it as a **weighted average**: each branch pulls the node towards its own source voltage, with a strength equal to its conductance. A branch with a low resistance pulls hard; a resistor-only branch pulls towards 0 V. Each fraction $V_k/R_k$ is the short-circuit current of that branch — Millman is just every branch turned into its Norton equivalent, the currents added, the resistors combined in parallel, and the result turned back into a voltage. A current source in parallel can be included by adding its current to the top line.',
+          'Read it as a **weighted average**: each branch pulls the node toward its own source voltage, with a strength equal to its conductance. A branch with a low resistance pulls hard; a resistor-only branch pulls toward 0 V. Each fraction $V_k/R_k$ is the short-circuit current of that branch — Millman is just every branch turned into its Norton equivalent, the currents added, the resistors combined in parallel, and the result turned back into a voltage. A current source in parallel can be included by adding its current to the top line.',
       },
       {
         type: 'figure',
@@ -309,7 +309,7 @@
         title: 'Dig deeper: superposition versus node and mesh analysis',
         md:
           'The [[node-voltage method]] and [[mesh current|mesh analysis]] you met with [Kirchhoff’s laws](#lesson-kirchhoffs-laws) handle any number of sources in one go. Millman’s theorem is the node-voltage method for a circuit with only **one** unknown node: KCL at that node, $\\sum (V_k - V_M)/R_k = 0$, rearranged for $V_M$.\n\n' +
-          'For two or more unknown nodes the node method gives simultaneous equations, which a calculator or a computer solves easily — circuit simulators do exactly this. Superposition takes more steps but each one is a simple circuit, and it shows **how much each source contributes**. That insight matters when a source is unwanted: hum from the mains, or noise from a digital supply leaking into an analog signal. You ask “what does this one source do on its own?” — a superposition question.',
+          'For two or more unknown nodes the node method gives simultaneous equations, which a calculator or a computer solves easily — circuit simulators do exactly this. Superposition takes more steps but each one is a simple circuit, and it shows **how much each source contributes**. That insight matters when a source is unwanted: hum from the power line, or noise from a digital supply leaking into an analog signal. You ask “what does this one source do on its own?” — a superposition question.',
       },
       {
         type: 'keypoints',
@@ -326,7 +326,7 @@
     quiz: [
       {
         type: 'mcq',
-        q: 'When you analyse the effect of one source using superposition, an ideal voltage source that is switched off is replaced by…',
+        q: 'When you analyze the effect of one source using superposition, an ideal voltage source that is switched off is replaced by…',
         choices: ['an open circuit', 'a short circuit', 'a resistor equal to the load', 'a current source'],
         answer: 1,
         explain: 'A voltage source set to zero holds zero volts across itself but still lets current through: a short circuit. Current sources are replaced by open circuits.',

@@ -338,7 +338,7 @@
           else if (stop) s = '**Stopband.** Every tenfold step ' + (type === 'lp' ? 'up' : 'down') + ' in frequency now cuts the output by another factor of ten — **20 dB per decade**. At ' + ctx.fmt(f, 'Hz') + ' the gain is ' + K.num(gd, 3) + ' dB and the phase is close to ' + (type === 'lp' ? '−90°' : '+90°') + '.';
           else s = 'In the region around cutoff (' + ctx.fmt(fc(), 'Hz') + ') the true curve bends smoothly between the two straight asymptotes; the biggest gap, 3 dB, is right at the corner.';
         } else if (type === 'bp') {
-          s = Math.abs(r - 1) < 0.02 ? '**At the centre frequency** the series L and C cancel, so the whole input appears across R: 0 dB, 0°. The −3 dB points are ' + ctx.fmt(bw(), 'Hz') + ' apart (the bandwidth, $R/(2\\pi L)$), so Q = ' + K.num(fc() / bw(), 3) + '.' : 'Away from $f_0$ the series LC has a net reactance that grows quickly, so less of the input reaches R. A **smaller R** (higher Q) makes the pass band narrower.';
+          s = Math.abs(r - 1) < 0.02 ? '**At the center frequency** the series L and C cancel, so the whole input appears across R: 0 dB, 0°. The −3 dB points are ' + ctx.fmt(bw(), 'Hz') + ' apart (the bandwidth, $R/(2\\pi L)$), so Q = ' + K.num(fc() / bw(), 3) + '.' : 'Away from $f_0$ the series LC has a net reactance that grows quickly, so less of the input reaches R. A **smaller R** (higher Q) makes the pass band narrower.';
         } else {
           s = Math.abs(r - 1) < 0.02 ? '**In the notch.** At $f_0$ the series LC across the output has zero reactance and shorts the output to ground; exactly there the output would vanish (−∞ dB), and at ' + ctx.fmt(f, 'Hz', { digits: 4 }) + ' it is ' + K.num(gd, 3) + ' dB. This is how a 50 or 60 Hz hum filter works.' : 'Away from the notch the LC branch has a large reactance and barely loads the output, so the signal passes almost unchanged. The notch is ' + ctx.fmt(bw(), 'Hz') + ' wide between its −3 dB points.';
         }
@@ -388,7 +388,7 @@
         sC.style.display = !isFirst() || build === 'RC' ? '' : 'none';
         sL.style.display = !isFirst() || build === 'RL' ? '' : 'none';
         tAs.style.display = isFirst() ? '' : 'none';
-        roFc.firstChild.innerHTML = EL.inline(isFirst() ? 'Cutoff $f_c$' : 'Centre $f_0$');
+        roFc.firstChild.innerHTML = EL.inline(isFirst() ? 'Cutoff $f_c$' : 'Center $f_0$');
       }
       function changed() {
         sync();

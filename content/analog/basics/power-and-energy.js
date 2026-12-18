@@ -24,7 +24,7 @@ EL.lesson({
     {
       type: 'text',
       md:
-        'Every circuit exists to move energy somewhere: into the light of an LED, the heat of a kettle, the motion of a motor, the sound of a speaker. ' +
+        'Every circuit exists to move energy somewhere: into the light of an LED, the heat of a toaster, the motion of a motor, the sound of a speaker. ' +
         'Two related ideas describe this:\n\n' +
         '* **[[Energy]]** is *how much* — the total amount of work done, in **[[joule|joules]]** (J).\n' +
         '* **[[Power]]** is *how fast* — the energy transferred each second, in **[[watt|watts]]** (W). One watt is one joule per second.\n\n' +
@@ -87,7 +87,7 @@ EL.lesson({
       title: 'All the power in a resistor becomes heat',
       md:
         'A resistor does not store energy: every joule it receives leaves as heat. That heat must escape into the air (or the board) fast enough, or the resistor’s temperature keeps climbing. ' +
-        'The **[[power rating]]** is the power a resistor can dissipate continuously without overheating. Exceed it and the resistor discolours, drifts in value and finally burns open.',
+        'The **[[power rating]]** is the power a resistor can dissipate continuously without overheating. Exceed it and the resistor discolors, drifts in value and finally burns open.',
     },
     {
       type: 'text',
@@ -142,7 +142,7 @@ EL.lesson({
       type: 'text',
       md:
         '## Energy and the kilowatt-hour\n\n' +
-        'The joule is tiny on a household scale — a kettle uses hundreds of thousands of them to boil a litre of water. Electricity suppliers therefore bill in **[[kilowatt-hour|kilowatt-hours]]** (kWh): ' +
+        'The joule is tiny on a household scale — an electric kettle uses hundreds of thousands of them to boil a quart of water. Electric utilities therefore bill in **[[kilowatt-hour|kilowatt-hours]]** (kWh): ' +
         'the energy used by a 1 kW load running for one hour.',
     },
     {
@@ -158,13 +158,13 @@ EL.lesson({
     {
       type: 'example',
       title: 'Running a heater',
-      problem: 'A 1.5 kW fan heater runs for 3 hours a day for 30 days. Electricity costs 20 cents per kWh. How much energy is used, and what does it cost?',
+      problem: 'A 1.5 kW space heater runs for 3 hours a day for 30 days. Electricity costs 20 cents per kWh. How much energy is used, and what does it cost?',
       steps: [
         'Total time: 3 h × 30 = 90 h.',
         'Energy: 1.5 kW × 90 h = **135 kWh** (that is 135 × 3.6 MJ ≈ 486 MJ).',
-        'Cost: 135 kWh × 20 cents = **2700 cents** — 27 in the main currency unit.',
+        'Cost: 135 kWh × 20 cents = **2700 cents**, which is \\$27.00.',
       ],
-      answer: '135 kWh, costing 2700 cents.',
+      answer: '135 kWh, costing 2700 cents (\\$27).',
     },
     {
       type: 'text',
@@ -178,7 +178,7 @@ EL.lesson({
       tex: '\\eta = \\frac{P_{out}}{P_{in}} \\times 100\\%',
       caption: 'Efficiency is always less than 100 %. The difference, $P_{in} - P_{out}$, is lost — almost always as heat.',
       where: [
-        ['\\eta', 'efficiency (Greek letter eta), in per cent'],
+        ['\\eta', 'efficiency (Greek letter eta), in percent'],
         ['P_{out}', 'useful output power, in watts'],
         ['P_{in}', 'input power, in watts'],
       ],
@@ -186,7 +186,7 @@ EL.lesson({
     {
       type: 'example',
       title: 'A phone charger',
-      problem: 'A charger takes 12 W from the mains and delivers 5 V at 2 A to a phone. What is its efficiency, and how much power is lost as heat?',
+      problem: 'A charger takes 12 W from the wall outlet and delivers 5 V at 2 A to a phone. What is its efficiency, and how much power is lost as heat?',
       steps: [
         'Output power: $P_{out} = V \\cdot I$ = 5 V × 2 A = 10 W.',
         'Efficiency: η = 10 / 12 × 100 % ≈ **83 %**.',
@@ -204,14 +204,14 @@ EL.lesson({
         '* About **1 mA** can be felt as a tingle.\n' +
         '* Around **10 mA** or more makes muscles clamp, so you may be unable to let go.\n' +
         '* Around **100 mA** through the chest can stop the heart’s normal rhythm — often fatal.\n\n' +
-        'Voltages above roughly 30 V should be treated as dangerous, and mains voltage can kill. On the bench: switch off and unplug before touching a circuit, ' +
-        'keep one hand away from the circuit (so current cannot pass across your chest), remove rings and watches, leave live mains work to people trained for it (and never work on mains equipment alone), and remember that large capacitors can stay charged after power is removed.',
+        'Voltages above roughly 30 V should be treated as dangerous, and line voltage (the 120 V of a wall outlet) can kill. On the bench: switch off and unplug before touching a circuit, ' +
+        'keep one hand away from the circuit (so current cannot pass across your chest), remove rings and watches, leave work on live line-voltage wiring to people trained for it (and never work on line-powered equipment alone), and remember that large capacitors can stay charged after power is removed.',
     },
     {
       type: 'check',
       question: {
         type: 'mcq',
-        q: 'Why is a 230 V shock with wet hands much more dangerous than with dry hands?',
+        q: 'Why is a 120 V shock with wet hands much more dangerous than with dry hands?',
         choices: [
           'Water raises the voltage of the supply',
           'Wet skin has much lower resistance, so a much larger current flows through the body',
@@ -219,7 +219,7 @@ EL.lesson({
           'It is not — only the voltage matters',
         ],
         answer: 1,
-        explain: 'With the same voltage, $I = V/R$: dropping the body’s resistance from tens of kilohms to around 1 kΩ raises the current many times — at 230 V from around 10 mA, already enough to stop you letting go, to roughly 230 mA, far beyond what can stop the heart. Dry hands are no protection, though: at mains voltage the skin’s resistance soon breaks down, so a 230 V shock can kill in any conditions.',
+        explain: 'With the same voltage, $I = V/R$: dropping the body’s resistance from tens of kilohms to around 1 kΩ raises the current many times — at 120 V from around 5 mA, a painful shock, to roughly 120 mA, more than enough to stop the heart. Dry hands are no protection, though: at line voltage the skin’s resistance soon breaks down, so a 120 V shock can kill in any conditions.',
       },
     },
     {
@@ -292,14 +292,14 @@ EL.lesson({
         'Keep one hand away from the circuit when probing live equipment',
         'Remove rings and metal watch straps',
         'Assume a large capacitor is discharged as soon as the power is off',
-        'Test a mains circuit by touching it briefly with dry fingers',
+        'Test a line-voltage circuit by touching it briefly with dry fingers',
       ],
       answer: [0, 1, 2],
-      explain: 'Working dead, the one-hand rule and removing jewellery all reduce risk. Large capacitors can stay charged for a long time, and touching a live circuit is never a test.',
+      explain: 'Working dead, the one-hand rule and removing jewelry all reduce risk. Large capacitors can stay charged for a long time, and touching a live circuit is never a test.',
     },
     {
       type: 'numeric',
-      q: 'A motor takes 400 W from the supply and delivers 340 W of mechanical power. What is its efficiency, in per cent?',
+      q: 'A motor takes 400 W from the supply and delivers 340 W of mechanical power. What is its efficiency, in percent?',
       answer: 85,
       unit: '%',
       tolerance: 0.01,

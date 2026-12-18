@@ -1,8 +1,8 @@
 /* Network analysis — sim: wheatstone-bridge (bench)
  * A Wheatstone bridge on the bench: two ratio arms, an unknown resistor, a four-decade resistance box
- * and a centre-zero galvanometer (or a millivoltmeter) across the middle. Balance the bridge to measure
+ * and a center-zero galvanometer (or a millivoltmeter) across the middle. Balance the bridge to measure
  * an unknown, or switch to a strain-gauge or thermistor bridge and watch the small output voltage.
- * Bridge labelling: R1 top-left, Rx bottom-left (node A), R2 top-right, R3 bottom-right (node B).
+ * Bridge labeling: R1 top-left, Rx bottom-left (node A), R2 top-right, R3 bottom-right (node B).
  * Balance: Rx / R1 = R3 / R2, so Rx = (R1/R2)·R3.
  */
 (function () {
@@ -37,7 +37,7 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'dc-circuits',
-    description: 'Balance a Wheatstone bridge with a decade box and a centre-zero galvanometer to measure an unknown resistor, then use the bridge with a strain gauge or a thermistor.',
+    description: 'Balance a Wheatstone bridge with a decade box and a center-zero galvanometer to measure an unknown resistor, then use the bridge with a strain gauge or a thermistor.',
     howto:
       '* **Unknown R:** pick an unknown and a ratio $R_1/R_2$, then turn the four decades of $R_3$ until the galvanometer needle sits on zero. Then $R_x = (R_1/R_2) \\times R_3$.\n' +
       '* Needle to the **right** means $V_A > V_B$: $R_3$ is too small. Needle to the **left**: $R_3$ is too large. Work from the ×1000 decade down.\n' +
@@ -482,7 +482,7 @@
       const loop = ctx.loop((dt) => {
         const T = ctx.theme();
         const s = state();
-        // needle: damped second-order motion towards the deflection
+        // needle: damped second-order motion toward the deflection
         const target = K.clamp(s.defl, -1.18, 1.18);
         const w0 = 2 * Math.PI * 1.4;
         const steps = Math.max(1, Math.ceil(dt / 0.004));

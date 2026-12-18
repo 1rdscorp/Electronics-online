@@ -53,7 +53,7 @@
     subcategory: SUB,
     lesson: 'inductive-reactance',
     title: 'Inductive reactance',
-    description: 'Use $X_L = 2\\pi f L$ forwards and backwards, and scale a known reactance to a new frequency.',
+    description: 'Use $X_L = 2\\pi f L$ forward and backward, and scale a known reactance to a new frequency.',
     difficulty: 1,
     generate(rng) {
       const kind = rng.pick(['XL', 'L', 'f', 'scale']);

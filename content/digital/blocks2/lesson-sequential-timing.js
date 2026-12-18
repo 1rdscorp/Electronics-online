@@ -290,7 +290,7 @@
         type: 'sim',
         id: 'metastability',
         params: { view: 'one' },
-        caption: 'Move the data change Δ towards the clock edge. Outside the setup/hold window Q switches after the normal clock-to-Q delay; inside it, Q hangs near the middle before falling to 0 or 1. *Auto-sample with jitter* overlays many runs like an oscilloscope in persistence mode.',
+        caption: 'Move the data change Δ toward the clock edge. Outside the setup/hold window Q switches after the normal clock-to-Q delay; inside it, Q hangs near the middle before falling to 0 or 1. *Auto-sample with jitter* overlays many runs like an oscilloscope in persistence mode.',
       },
       {
         type: 'formula',

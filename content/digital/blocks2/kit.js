@@ -81,7 +81,7 @@
       const bs = o.bitSize || Math.min(w * 0.42, h * 0.42);
       const cx = x + w / 2 + 2, cy = y + h * 0.56;
       if (o.meta > 0) {
-        // undecided: a half-height grey value with a wobble
+        // undecided: a half-height gray value with a wobble
         g.save();
         D.roundRect(g, cx - bs / 2, cy - bs / 2, bs, bs, 6);
         g.fillStyle = K.rgba(t.warn, t.dark ? 0.25 : 0.16);
@@ -108,7 +108,7 @@
   };
 
   /**
-   * Gate rotated so that it points down (inputs on top, output at the bottom). (cx, cy) is the centre.
+   * Gate rotated so that it points down (inputs on top, output at the bottom). (cx, cy) is the center.
    * len = length along the signal direction, wid = width across. Returns {ins:[[x,y]...], out:[x,y]}.
    */
   R.gateRot = function (g, type, cx, cy, len, wid, o = {}) {
@@ -166,7 +166,7 @@
   };
 
   /**
-   * Dimension arrow between x1 and x2 at height y with a centred label.
+   * Dimension arrow between x1 and x2 at height y with a centered label.
    * o: {color, size, above (label above the line, default true), ticks (end ticks, default true)}
    */
   R.bracket = function (g, x1, x2, y, label, o = {}) {
@@ -231,7 +231,7 @@
   };
 
   /* ------------------------------------------------------------------
-   * SVG helpers for the lesson figures. Colours come from CSS variables,
+   * SVG helpers for the lesson figures. Colors come from CSS variables,
    * so the figures follow the light/dark theme.
    * ------------------------------------------------------------------ */
   const SV = (R.svg = {});

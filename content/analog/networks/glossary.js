@@ -21,7 +21,7 @@
     { term: 'Open-circuit voltage', see: 'thevenin-norton', aliases: ['open circuit voltage', 'V_oc', 'no-load voltage'],
       def: 'The voltage between two terminals when nothing is connected to them, so no current is drawn. It equals the Thevenin voltage $V_{TH}$.' },
     { term: 'Short-circuit current', see: 'thevenin-norton', aliases: ['short circuit current', 'I_sc'],
-      def: 'The current that flows through a zero-resistance connection placed across two terminals. It equals the Norton current, and $V_{oc}/I_{sc} = R_{TH}$. Never measure it by shorting a battery or mains supply.' },
+      def: 'The current that flows through a zero-resistance connection placed across two terminals. It equals the Norton current, and $V_{oc}/I_{sc} = R_{TH}$. Never measure it by shorting a battery or a line-powered supply.' },
     { term: 'Source conversion', see: 'thevenin-norton', aliases: ['source transformation', 'Thevenin-Norton conversion', 'source conversions'],
       def: 'Replacing a voltage source $V$ with series resistance $R$ by a current source $V/R$ with the same $R$ in parallel, or the reverse. The two are identical at their terminals.' },
     { term: 'Superposition theorem', see: 'superposition', aliases: ['superposition', 'superposition principle', 'principle of superposition'],

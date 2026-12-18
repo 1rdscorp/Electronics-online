@@ -1,5 +1,5 @@
 /* AC networks, resonance, filters and the oscilloscope — helpers shared by the sims of this area.
- * Exposed as EL.ac2Kit. Builds on EL.acKit (Stage 1) for colours, panels and value lists.
+ * Exposed as EL.ac2Kit. Builds on EL.acKit (Stage 1) for colors, panels and value lists.
  * Complex numbers are plain objects {re, im}. Everything that draws reads EL.theme() at draw time.
  */
 (function () {
@@ -236,7 +236,7 @@
     g.restore();
   };
 
-  /** Magnetic field loops around a coil centred at (cx, cy); strength −1…1 sets size/opacity, sign sets arrow direction. */
+  /** Magnetic field loops around a coil centered at (cx, cy); strength −1…1 sets size/opacity, sign sets arrow direction. */
   K.bfield = function (g, cx, cy, w, h, k) {
     const T = EL.theme();
     const a = Math.abs(k);
@@ -265,7 +265,7 @@
   };
 
   /* ---------------------------------------------------------------- SVG figures for the lessons */
-  /** Small string builders for theme-aware inline SVG (colours are CSS variables). */
+  /** Small string builders for theme-aware inline SVG (colors are CSS variables). */
   const S = (EL.ac2Svg = {});
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   S.c = { ink: 'var(--c-ink)', muted: 'var(--c-muted)', line: 'var(--c-line)', analog: 'var(--c-analog)', accent: 'var(--c-accent)', field: 'var(--c-field)', good: 'var(--c-good)', warn: 'var(--c-warn)', bad: 'var(--c-bad)', wire: 'var(--c-wire)' };

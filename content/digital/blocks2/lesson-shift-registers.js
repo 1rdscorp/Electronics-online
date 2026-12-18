@@ -85,7 +85,7 @@
       {
         type: 'text',
         md:
-          'One [[Flip-flop|flip-flop]] stores one bit. A processor needs to hold whole numbers — an 8-bit [[Byte|byte]], a 32-bit [[Word|word]] — so flip-flops are used in teams that share one [[Clock|clock]]. Such a team is a [[Register|register]]. Wire the team so that each flip-flop passes its bit to its neighbour on every clock edge, and you have a [[Shift register|shift register]], one of the most useful circuits in digital electronics: it turns parallel data into serial data and back, delays signals, counts, and even generates random-looking bit streams.',
+          'One [[Flip-flop|flip-flop]] stores one bit. A processor needs to hold whole numbers — an 8-bit [[Byte|byte]], a 32-bit [[Word|word]] — so flip-flops are used in teams that share one [[Clock|clock]]. Such a team is a [[Register|register]]. Wire the team so that each flip-flop passes its bit to its neighbor on every clock edge, and you have a [[Shift register|shift register]], one of the most useful circuits in digital electronics: it turns parallel data into serial data and back, delays signals, counts, and even generates random-looking bit streams.',
       },
       { type: 'text', md: '## A register with a load enable' },
       {
@@ -116,8 +116,8 @@
       {
         type: 'text',
         md:
-          'Now connect the flip-flops in a chain: $Q_3$ drives $D_2$, $Q_2$ drives $D_1$, $Q_1$ drives $D_0$, and a new bit from the **serial input** enters $D_3$. On every rising edge each flip-flop takes over the bit of its left neighbour, so the whole pattern moves one place to the right and the bit in $Q_0$ leaves through the **serial output**. This works only because flip-flops are edge-triggered: every stage samples its input at the same instant, before any of them has changed. A chain of transparent latches would let a bit race through several stages at once.\n\n' +
-          'In this lesson the stages are drawn with $Q_3$ on the left, so “shift right” moves bits from $Q_3$ towards $Q_0$. Data sheets differ in how they name directions, so always check which end the serial input feeds.',
+          'Now connect the flip-flops in a chain: $Q_3$ drives $D_2$, $Q_2$ drives $D_1$, $Q_1$ drives $D_0$, and a new bit from the **serial input** enters $D_3$. On every rising edge each flip-flop takes over the bit of its left neighbor, so the whole pattern moves one place to the right and the bit in $Q_0$ leaves through the **serial output**. This works only because flip-flops are edge-triggered: every stage samples its input at the same instant, before any of them has changed. A chain of transparent latches would let a bit race through several stages at once.\n\n' +
+          'In this lesson the stages are drawn with $Q_3$ on the left, so “shift right” moves bits from $Q_3$ toward $Q_0$. Data sheets differ in how they name directions, so always check which end the serial input feeds.',
       },
       {
         type: 'sim',
@@ -160,7 +160,7 @@
           q: 'A 4-bit shift-right register holds $Q_3Q_2Q_1Q_0 = 1001$. The serial input is 0. What does it hold after one clock edge?',
           choices: ['0100', '0010', '1100', '0011'],
           answer: 0,
-          explain: 'Every bit moves one place towards $Q_0$: the 0 from the serial input enters $Q_3$ and the old $Q_0$ (a 1) leaves through the serial output. $1001 \\to 0100$.',
+          explain: 'Every bit moves one place toward $Q_0$: the 0 from the serial input enters $Q_3$ and the old $Q_0$ (a 1) leaves through the serial output. $1001 \\to 0100$.',
         },
       },
       { type: 'text', md: '## The universal shift register' },
@@ -175,8 +175,8 @@
         head: ['$S_1S_0$', 'Operation', 'Input to stage i', 'End stage gets'],
         rows: [
           ['00', 'hold', '$Q_i$ (its own output)', '—'],
-          ['01', 'shift right', '$Q_{i+1}$ (left neighbour)', '$Q_3$ ← serial input SR'],
-          ['10', 'shift left', '$Q_{i-1}$ (right neighbour)', '$Q_0$ ← serial input SL'],
+          ['01', 'shift right', '$Q_{i+1}$ (left neighbor)', '$Q_3$ ← serial input SR'],
+          ['10', 'shift left', '$Q_{i-1}$ (right neighbor)', '$Q_0$ ← serial input SL'],
           ['11', 'parallel load', '$D_i$ (data input)', '—'],
         ],
       },
@@ -211,16 +211,16 @@
         steps: [
           'One bit per clock period: $T = 1/2\\text{ MHz} = 0.5\\text{ µs}$.',
           '$t = 16 / 2\\text{ MHz} = 8\\text{ µs}$ per reading.',
-          'Back to back: $1 / 8\\text{ µs}$ = 125 000 readings per second.',
+          'Back to back: $1 / 8\\text{ µs}$ = 125,000 readings per second.',
         ],
-        answer: '8 µs per reading, at most 125 000 readings per second.',
+        answer: '8 µs per reading, at most 125,000 readings per second.',
       },
       { type: 'text', md: '## Ring and Johnson counters' },
       {
         type: 'text',
         md:
-          'Feed the serial output back to the serial input and the bits circulate forever. Load a single 1 into a 4-stage register and it walks round: 1000, 0100, 0010, 0001, 1000 … This is a **[[Ring counter|ring counter]]**. It has only $n$ states for $n$ flip-flops (a binary counter would have $2^n$), but each state is marked by exactly one output being 1, so no decoder is needed and the outputs never glitch.\n\n' +
-          'Invert the bit on its way back and you get a **[[Johnson counter|Johnson counter]]** (twisted ring). Starting from 0000 it fills up with 1s from the left and then empties again: 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001, back to 0000 — $2n$ states. Neighbouring states differ in one bit, and every state can be decoded with a single 2-input AND gate.',
+          'Feed the serial output back to the serial input and the bits circulate forever. Load a single 1 into a 4-stage register and it walks around: 1000, 0100, 0010, 0001, 1000 … This is a **[[Ring counter|ring counter]]**. It has only $n$ states for $n$ flip-flops (a binary counter would have $2^n$), but each state is marked by exactly one output being 1, so no decoder is needed and the outputs never glitch.\n\n' +
+          'Invert the bit on its way back and you get a **[[Johnson counter|Johnson counter]]** (twisted ring). Starting from 0000 it fills up with 1s from the left and then empties again: 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001, back to 0000 — $2n$ states. Neighboring states differ in one bit, and every state can be decoded with a single 2-input AND gate.',
       },
       {
         type: 'formula',
@@ -245,7 +245,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Not self-starting',
-        md: 'Of the $2^n$ possible patterns, a ring counter uses only $n$ and a Johnson counter $2n$. If noise or power-up leaves the register in an unused pattern, such as 0101 in a 4-bit Johnson counter, it runs round a **different**, illegal cycle forever. Practical designs reset the counter at start-up or add a small correcting gate.',
+        md: 'Of the $2^n$ possible patterns, a ring counter uses only $n$ and a Johnson counter $2n$. If noise or power-up leaves the register in an unused pattern, such as 0101 in a 4-bit Johnson counter, it runs around a **different**, illegal cycle forever. Practical designs reset the counter at start-up or add a small correcting gate.',
       },
       {
         type: 'check',
@@ -268,7 +268,7 @@
       {
         type: 'formula',
         tex: R`s_1^{+} = s_a \oplus s_b \oplus \dots \qquad \text{period} \le 2^{n} - 1`,
-        caption: 'LFSR: the new bit entering stage 1 is the XOR of the tapped stages; every other stage copies its neighbour',
+        caption: 'LFSR: the new bit entering stage 1 is the XOR of the tapped stages; every other stage copies its neighbor',
         where: [['s_1^{+}', 'next value of stage 1'], ['s_a, s_b', 'the tapped stages'], ['n', 'number of stages']],
       },
       {
@@ -280,7 +280,7 @@
       {
         type: 'example',
         title: 'Stepping a 4-bit LFSR',
-        problem: 'A 4-stage LFSR takes the XOR of stages 3 and 4 into stage 1 and shifts towards stage 4. It starts at $s_1s_2s_3s_4 = 1000$. Find the next five states.',
+        problem: 'A 4-stage LFSR takes the XOR of stages 3 and 4 into stage 1 and shifts toward stage 4. It starts at $s_1s_2s_3s_4 = 1000$. Find the next five states.',
         steps: [
           'New bit = $s_3 \\oplus s_4 = 0 \\oplus 0 = 0$; shift: $0100$.',
           'New bit = $0 \\oplus 0 = 0$: $0010$.',
@@ -382,7 +382,7 @@
         md:
           '* **More outputs from three pins.** A microcontroller clocks 8 bits into a 74HC595 and then pulses RCLK once. Because the outputs are latched, the LEDs or relay drivers never show the bits rippling past. Chain the serial output of one chip into the next and the same three pins drive 16, 24 or more outputs; only the time to shift grows.\n' +
           '* **Many switches into one pin.** The mirror image uses 74HC165s: one pulse on $\\overline{\\text{PL}}$ takes a snapshot of every switch at the same instant, then the bits are clocked out one by one into a single input. Keyboards, DIP-switch banks and game controllers have long been read this way.\n' +
-          '* **Driving a stepper motor.** The coils of a four-phase stepper must be energised in turn. A 4-bit register circulating 1100 → 0110 → 0011 → 1001 is exactly that sequence: every clock pulse is one step, and shifting the other way reverses the motor. The register supplies logic levels only; the coil currents go through a driver with flyback diodes (see [Motor drivers](#lesson-motor-drivers)).',
+          '* **Driving a stepper motor.** The coils of a four-phase stepper must be energized in turn. A 4-bit register circulating 1100 → 0110 → 0011 → 1001 is exactly that sequence: every clock pulse is one step, and shifting the other way reverses the motor. The register supplies logic levels only; the coil currents go through a driver with flyback diodes (see [Motor drivers](#lesson-motor-drivers)).',
       },
       {
         type: 'keypoints',
@@ -447,7 +447,7 @@
         q: 'A universal shift register uses $S_1S_0 = 00$ hold, 01 shift right, 10 shift left, 11 load. Which input does the multiplexer of stage $Q_1$ pass when $S_1S_0 = 10$?',
         choices: ['$Q_0$', '$Q_2$', '$Q_1$', '$D_1$'],
         answer: 0,
-        explain: 'Shift left moves bits from $Q_0$ towards $Q_3$, so each stage takes the bit of its **right** neighbour: stage 1 takes $Q_0$.',
+        explain: 'Shift left moves bits from $Q_0$ toward $Q_3$, so each stage takes the bit of its **right** neighbor: stage 1 takes $Q_0$.',
       },
       {
         type: 'multi',

@@ -46,7 +46,7 @@
       RTH = slRth.snap(RTH);
       const slRL = K.listSlider(ctx, { label: '$R_L$', values: withValue(K.eValues(1, 1000000, 'E24'), RTH), value: RL, onInput: (v) => { RL = v; update(); } });
       RL = slRL.snap(RL);
-      /** Efficiency as text: whole per cent in the middle, finer near 0 % and 100 % so it never rounds to them. */
+      /** Efficiency as text: whole percent in the middle, finer near 0 % and 100 % so it never rounds to them. */
       const pct = (e) => {
         const p = e * 100;
         return (p < 1 || p > 99 ? Math.min(p, 99.99).toFixed(2) : p < 10 || p > 90 ? p.toFixed(1) : String(Math.round(p))) + ' %';

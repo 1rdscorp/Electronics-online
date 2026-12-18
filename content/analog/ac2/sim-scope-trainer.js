@@ -19,10 +19,10 @@
   const VIN = K.seq125(1e-3, 5); // V/div at the scope input, 1 mV … 5 V
   const FREQS = K.seqR10(10, 100000);
   const AMPS = [0.1, 0.2, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
-  const PSU = { vpk: 15.6, vr: 0.48, T: 0.01, pc: 0.86, reg: 5, regR: 0.012 };
+  const PSU = { vpk: 15.6, vr: 0.4, T: 1 / 120, pc: 0.86, reg: 5, regR: 0.012 }; // full-wave on the 60 Hz line: 120 Hz ripple
   const CONN = {
     gen: { name: 'Generator and RC filter', ch1: 'generator output', ch2: 'output of a 1 kΩ / 100 nF low-pass filter fed by the generator' },
-    psu: { name: 'Power supply', ch1: 'smoothing capacitor of a 50 Hz full-wave supply', ch2: '5 V regulator output' },
+    psu: { name: 'Power supply', ch1: 'smoothing capacitor of a full-wave supply on the 60 Hz line', ch2: '5 V regulator output' },
     cal: { name: 'Probe-adjust terminal', ch1: 'probe-adjust terminal (1 kHz, 0 to 5 V square)', ch2: 'generator output' },
   };
   const WAVES = { sine: 'SINE', square: 'SQUARE', triangle: 'TRIANGLE' };
@@ -84,7 +84,7 @@
       let acq = { t0: 0, trig: false, roll: false };
       let dirty = true;
       let tips = null; // signal at the probe tips
-      let disp = null; // what each channel digitises (after probe, compensation, coupling)
+      let disp = null; // what each channel digitizes (after probe, compensation, coupling)
       let crossCache = null;
       let G = null; // geometry
       let hits = [];
@@ -393,7 +393,7 @@
           g.lineTo(r.x + r.w, Math.round(r.y + j * dv) + 0.5);
         }
         g.stroke();
-        // minor ticks on the centre lines
+        // minor ticks on the center lines
         g.strokeStyle = K.alpha(T.scopeText, 0.55);
         g.beginPath();
         const mx = r.x + r.w / 2, my = r.y + r.h / 2;
@@ -773,7 +773,7 @@
         else if ([0, 1].some((k) => chs[k].on && chs[k].probe !== chs[k].pset)) {
           const k = [0, 1].find((q) => chs[q].on && chs[q].probe !== chs[q].pset);
           m = '**Probe setting mismatch on CH' + (k + 1) + '.** The probe itself is switched to ×' + chs[k].probe + ' but the channel thinks it is ×' + chs[k].pset + ', so every voltage the scope reports is ' + (chs[k].pset > chs[k].probe ? 'ten times too large' : 'ten times too small') + '. Make the two settings agree.';
-        } else if (conn === 'psu' && chs[0].on && chs[0].coup === 'dc' && vdiv(0) < 2) m = '**The supply output is off the screen.** With DC coupling the trace shows the full ' + ctx.fmt(tips[0].mean, 'V', { digits: 3 }) + ', far above the top at ' + ctx.fmt(vdiv(0), 'V', { digits: 3 }) + '/div. To study the small ripple, switch CH1 to **AC coupling**: the DC part is blocked and the trace centres on 0 V, so you can use a sensitive V/div.';
+        } else if (conn === 'psu' && chs[0].on && chs[0].coup === 'dc' && vdiv(0) < 2) m = '**The supply output is off the screen.** With DC coupling the trace shows the full ' + ctx.fmt(tips[0].mean, 'V', { digits: 3 }) + ', far above the top at ' + ctx.fmt(vdiv(0), 'V', { digits: 3 }) + '/div. To study the small ripple, switch CH1 to **AC coupling**: the DC part is blocked and the trace centers on 0 V, so you can use a sensitive V/div.';
         else if (conn === 'psu' && chs[0].on && chs[0].coup === 'dc') m = 'With **DC coupling** you see the supply\'s full level, about ' + ctx.fmt(tips[0].mean, 'V', { digits: 3 }) + ' — the ripple riding on it is far too small to measure at this V/div. Switch CH1 to **AC coupling** and turn VOLTS/DIV down to zoom in on the ripple.';
         else if ([0, 1].some((k) => chs[k].on && chs[k].coup !== 'gnd' && (disp[k].max / vdiv(k) + chs[k].pos > 4.05 || disp[k].min / vdiv(k) + chs[k].pos < -4.05))) {
           const k = [0, 1].find((q) => chs[q].on && (disp[q].max / vdiv(q) + chs[q].pos > 4.05 || disp[q].min / vdiv(q) + chs[q].pos < -4.05));

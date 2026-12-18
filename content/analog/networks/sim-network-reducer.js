@@ -49,7 +49,7 @@
       const seg = HOLD + TRANS;
       const total = () => (RESTS() - 1) * seg + END;
 
-      /* ---------------------------------------------------------- the maths */
+      /* ---------------------------------------------------------- the math */
       const S = (k) => R[2 * k - 2];
       const P = (k) => R[2 * k - 1];
       function solve() {
@@ -107,7 +107,7 @@
         if (f < HOLD) return { r: j, p: 0, moving: false };
         return { r: j, p: K.ease((f - HOLD) / TRANS), moving: true };
       }
-      /** Which geometry to draw for rest r moving towards r+1 with progress p. */
+      /** Which geometry to draw for rest r moving toward r+1 with progress p. */
       function sceneFor(r, p) {
         const Mm = M();
         // reduce phase: rest r = stage r; transition r -> r+1 is merge r+1
@@ -413,7 +413,7 @@
         else if (r === Mm) md = 'The whole network has become one resistor, $R_T$ = **' + K.ohm(sol.RT) + '**. The source cannot tell the difference.';
         else if (r === Mm + 1) md = 'Ohm’s law on the single resistor gives the source current $I_T$ = **' + K.eng(sol.IT, 'A') + '**. From here we undo the merges in reverse order.';
         else if (r < 2 * Mm + 1) md = 'Undoing a **series** merge splits a voltage (same current, $V = IR$ for each part). Undoing a **parallel** merge splits a current (same voltage, $I = V/R$ for each branch).';
-        else md = 'Every current and voltage is now known. Check: the node voltages fall step by step from ' + K.eng(Vs, 'V') + ' towards ground, and at every node the currents in equal the currents out.';
+        else md = 'Every current and voltage is now known. Check: the node voltages fall step by step from ' + K.eng(Vs, 'V') + ' toward ground, and at every node the currents in equal the currents out.';
         ctx.note(md);
       }
 

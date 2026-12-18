@@ -140,7 +140,7 @@
         md:
           '* **The wrong voltage.** The $V$ in Ohm’s law is the voltage *across that one resistor*. In the one-resistor circuits of this lesson that is the whole supply voltage; once a circuit has more parts, it usually is not.\n' +
           '* **Mixed units.** 9 V ÷ 1.8 kΩ is 5 mA, not 5 A. Either put everything in volts, amperes and ohms, or use one of the pairs in the table above. Never half and half.\n' +
-          '* **Dividing the wrong way round.** 1800 ÷ 9 = 200, and a small battery does not push 200 A through a resistor. If an answer looks absurd, check which number went on top: more resistance must always mean *less* current.',
+          '* **Dividing the wrong way around.** 1800 ÷ 9 = 200, and a small battery does not push 200 A through a resistor. If an answer looks absurd, check which number went on top: more resistance must always mean *less* current.',
       },
       {
         type: 'check',
@@ -172,7 +172,7 @@
           {
             title: 'Open circuit: R → ∞',
             md:
-              'A break in the path — a burnt-out resistor, a cracked track, a loose wire. ' +
+              'A break in the path — a burned-out resistor, a cracked track, a loose wire. ' +
               '**Current is zero** everywhere in the loop ($I = V/\\infty = 0$). With no current, no voltage is lost across the good parts, so the **full supply voltage appears across the break**. ' +
               'Nothing gets hot; the circuit simply stops working.',
           },

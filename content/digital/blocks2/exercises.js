@@ -57,7 +57,7 @@
       }
       const choices = ['A > B', 'A = B', 'A < B'];
       const answer = A > B ? 0 : A === B ? 1 : 2;
-      const solution = ['Compare from the most significant bit (bit ' + (n - 1) + ') downwards: A = ' + code(bin(A, n)) + ', B = ' + code(bin(B, n)) + '.'];
+      const solution = ['Compare from the most significant bit (bit ' + (n - 1) + ') downward: A = ' + code(bin(A, n)) + ', B = ' + code(bin(B, n)) + '.'];
       if (k < 0) solution.push('Every bit pair is equal, so every $x_i = 1$ and **A = B** (' + A + ' = ' + B + ').');
       else {
         if (k === n - 2) solution.push('Bit ' + (n - 1) + ' is the same in both numbers ($x_' + (n - 1) + ' = 1$), so the decision passes down to bit ' + k + '.');
@@ -136,7 +136,7 @@
         solution.push('Copy the top bit: G' + sub(n - 1) + ' = B' + sub(n - 1) + ' = ' + b[0] + '.');
         const parts = [];
         for (let i = 1; i < n; i++) parts.push('G' + sub(n - 1 - i) + ' = ' + b[i - 1] + ' ⊕ ' + b[i] + ' = ' + (b[i - 1] ^ b[i]));
-        solution.push('Each other bit is the XOR of neighbouring binary bits: ' + parts.join(', ') + '.');
+        solution.push('Each other bit is the XOR of neighboring binary bits: ' + parts.join(', ') + '.');
         solution.push('Gray code: **' + bin(g, n) + '**.');
         return {
           type: 'text',
@@ -151,7 +151,7 @@
       solution.push('Copy the top bit: B' + sub(n - 1) + ' = G' + sub(n - 1) + ' = ' + gb[0] + '.');
       const parts = [];
       for (let i = 1; i < n; i++) parts.push('B' + sub(n - 1 - i) + ' = ' + b[i - 1] + ' ⊕ ' + gb[i] + ' = ' + b[i]);
-      solution.push('Work downwards, each binary bit = the binary bit above it ⊕ the Gray bit: ' + parts.join(', ') + '.');
+      solution.push('Work downward, each binary bit = the binary bit above it ⊕ the Gray bit: ' + parts.join(', ') + '.');
       solution.push('Binary: **' + bin(v, n) + '** (' + v + ').');
       return {
         type: 'text',
@@ -188,7 +188,7 @@
         type: 'text',
         q: art(n) + ' ' + n + '-bit shift register holds ' + names + ' = ' + code(bin(q0, n)) + '. It shifts **' + (right ? 'right' : 'left') + '** (the serial input enters ' + (right ? 'Q' + sub(n - 1) : 'Q' + sub(0)) + '). Before each of the next ' + m + ' clock edges the serial input is ' + ser.join(', ') + ' (in that order). What does the register hold after the ' + ord(m) + ' edge? (Write ' + names + '.)',
         answer: bitAnswers(bin(q, n)),
-        hint: 'At every edge each bit moves one place ' + (right ? 'towards Q₀' : 'towards Q' + sub(n - 1)) + '; the serial bit fills the empty end and the bit at the far end drops out.',
+        hint: 'At every edge each bit moves one place ' + (right ? 'toward Q₀' : 'toward Q' + sub(n - 1)) + '; the serial bit fills the empty end and the bit at the far end drops out.',
         solution: steps.concat(['Contents: **' + bin(q, n) + '**.']),
       };
     },
@@ -271,7 +271,7 @@
           answer: N,
           tolerance: 0,
           calc: johnson ? EL.calc.expr`2*${n}` : undefined,
-          hint: johnson ? 'The register fills with 1s, then empties again.' : 'A single 1 walks round the ring.',
+          hint: johnson ? 'The register fills with 1s, then empties again.' : 'A single 1 walks around the ring.',
           solution: johnson ? ['A Johnson counter has 2n states: it takes n clocks to fill with 1s and n clocks to fill with 0s.', '2 × ' + n + ' = **' + N + '** states.'] : ['A ring counter has one state per flip-flop: the single 1 can sit in any of the n stages.', '**' + N + '** states.'],
         };
       }

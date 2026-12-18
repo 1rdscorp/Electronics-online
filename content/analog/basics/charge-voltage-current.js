@@ -77,7 +77,7 @@
       {
         type: 'text',
         md:
-          'Switch on a torch and the bulb lights instantly. Nothing visible moves, yet energy has travelled from the battery to the lamp. ' +
+          'Switch on a flashlight and the bulb lights instantly. Nothing visible moves, yet energy has traveled from the battery to the lamp. ' +
           'To understand how, we need three ideas: **charge** (the "stuff" that moves), **voltage** (the push that gives it energy) and **current** (how fast it moves past a point).',
       },
       {
@@ -88,7 +88,7 @@
           'Normally the number of electrons equals the number of protons, so the atom as a whole is neutral.\n\n' +
           'Electrons sit in shells. The ones in the inner shells are held firmly; the outermost ones — the [[valence electron|valence electrons]] — are held more loosely. ' +
           'In a metal such as copper, the single valence electron of each atom is held so weakly that it drifts away and roams through the solid. ' +
-          'These **[[free electron|free electrons]]** — roughly one per atom, an enormous number in every cubic millimetre — are what make metals good conductors.',
+          'These **[[free electron|free electrons]]** — roughly one per atom, an enormous number in every cubic millimeter — are what make metals good conductors.',
       },
       { type: 'figure', svg: atomSvg(), caption: 'A simplified copper atom. Real electrons do not run on flat circular tracks, but the picture shows the key fact: one lonely outer electron per atom, easily set free.' },
       {
@@ -168,7 +168,7 @@
         kind: 'note',
         title: 'Slow electrons, fast signal',
         md:
-          'In a typical wire the electrons drift at well under a millimetre per second — yet the lamp lights the instant you close the switch. ' +
+          'In a typical wire the electrons drift at well under a millimeter per second — yet the lamp lights the instant you close the switch. ' +
           'That is because the wire is already **full** of free electrons. Like water in a full hose, pushing at one end makes charge move everywhere along the loop almost at once; the push (the electric field) travels at close to the speed of light.',
       },
       {
@@ -178,7 +178,7 @@
         steps: [
           'Convert time to seconds: 2 h = 2 × 3600 s = 7200 s.',
           '(a) $Q = I \\cdot t$ = 0.5 A × 7200 s = **3600 C**.',
-          '(b) Rearrange $V = W/Q$ to $W = V \\cdot Q$ = 3.7 V × 3600 C = **13 320 J** (about 13.3 kJ).',
+          '(b) Rearrange $V = W/Q$ to $W = V \\cdot Q$ = 3.7 V × 3600 C = **13,320 J** (about 13.3 kJ).',
         ],
         answer: '3600 C of charge, carrying about 13.3 kJ of energy.',
       },
@@ -227,7 +227,7 @@
           {
             title: 'Electron flow (− → +)',
             md:
-              'The direction the electrons in a metal actually drift: out of the − terminal, round the loop, into the + terminal. ' +
+              'The direction the electrons in a metal actually drift: out of the − terminal, around the loop, into the + terminal. ' +
               'Some technician courses prefer it. Both give exactly the same answers — only the arrows are reversed.',
           },
         ],
@@ -243,7 +243,7 @@
         md:
           '## Direct and alternating current\n\n' +
           '[[Direct current]] (DC) flows in **one direction** only, because the source keeps the same polarity — batteries, solar cells and the supplies inside electronic equipment give DC. ' +
-          '[[Alternating current]] (AC) **reverses direction** periodically because the source keeps swapping its polarity; the mains supply goes through 50 or 60 complete back-and-forth cycles every second.',
+          '[[Alternating current]] (AC) **reverses direction** periodically because the source keeps swapping its polarity; the power line in North America goes through 60 complete back-and-forth cycles every second (50 in much of the rest of the world).',
       },
       { type: 'figure', svg: dcAcSvg(), caption: 'DC stays on one side of zero; AC swings back and forth. Electricity Fundamentals uses DC — AC gets its own section later.' },
       {
@@ -259,9 +259,9 @@
         type: 'check',
         question: {
           type: 'mcq',
-          q: 'A torch has a good battery and a good bulb, but the switch is off. Which statement is true?',
+          q: 'A flashlight has a good battery and a good bulb, but the switch is off. Which statement is true?',
           choices: [
-            'There is no voltage anywhere in the torch',
+            'There is no voltage anywhere in the flashlight',
             'The battery voltage appears across the open switch, but no current flows',
             'A small current still flows through the bulb',
             'The battery slowly loses its charge through the bulb',
@@ -345,14 +345,14 @@
       },
       {
         type: 'order',
-        q: 'Put these steps in order for what happens when you close the switch of a torch.',
+        q: 'Put these steps in order for what happens when you close the switch of a flashlight.',
         items: [
           'The switch completes the loop',
           'The electric field spreads around the circuit almost at the speed of light',
           'Free electrons everywhere in the loop start drifting together',
           'Charge passing through the lamp filament gives up its energy as heat and light',
         ],
-        explain: 'Closing the switch completes the path; the push travels round the loop almost instantly; electrons all along the wire start drifting; energy is delivered in the lamp. No electron has to travel from the battery to the lamp first.',
+        explain: 'Closing the switch completes the path; the push travels around the loop almost instantly; electrons all along the wire start drifting; energy is delivered in the lamp. No electron has to travel from the battery to the lamp first.',
       },
       { type: 'gen', exercise: 'charge-current-time' },
       { type: 'gen', exercise: 'voltage-energy-charge' },

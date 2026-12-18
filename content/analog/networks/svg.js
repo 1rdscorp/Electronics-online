@@ -1,10 +1,10 @@
 /* Network analysis — tiny builder for theme-aware inline SVG circuit figures (lessons and practice).
- * Exposed as EL.netSvg.start(width, height, ariaLabel) -> builder. Every colour is a CSS variable
+ * Exposed as EL.netSvg.start(width, height, ariaLabel) -> builder. Every color is a CSS variable
  * (var(--c-ink) …), so the figures follow the light and dark themes.
  *   b.wire(points, o)            polyline; o: {c, w, dash}
- *   b.res(x1, y1, x2, y2, o)     zig-zag resistor centred between the two points, with leads; o: {c, len}
+ *   b.res(x1, y1, x2, y2, o)     zig-zag resistor centered between the two points, with leads; o: {c, len}
  *   b.bat(x1, y1, x2, y2, o)     cell; the long (+) plate faces (x1, y1); o: {c, plus, plusSide: 1 puts the + on the other side}
- *   b.isrc(x1, y1, x2, y2, o)    current source; the arrow points from (x1, y1) towards (x2, y2)
+ *   b.isrc(x1, y1, x2, y2, o)    current source; the arrow points from (x1, y1) toward (x2, y2)
  *   b.meter(x, y, letter, o)     round meter symbol
  *   b.dot(x, y), b.term(x, y)    junction dot, open terminal
  *   b.gnd(x, y)                  ground symbol hanging below (x, y)

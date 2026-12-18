@@ -196,21 +196,21 @@
       unit: 'Ω',
       tolerance: 0.03,
       solution: [
-        '$R = \\rho L / A$, with A in square metres: {A} mm² = {A} × 10⁻⁶ m².',
+        '$R = \\rho L / A$, with A in square meters: {A} mm² = {A} × 10⁻⁶ m².',
         'R = 1.72 × 10⁻⁸ × {L} / ({A} × 10⁻⁶)',
-        'The two powers of ten leave 10⁻², so with L in metres and A in mm² this is simply 0.0172 × {L} / {A}.',
+        'The two powers of ten leave 10⁻², so with L in meters and A in mm² this is simply 0.0172 × {L} / {A}.',
         'R = **{R|fmt:Ω}**',
       ],
       hint: '1 mm² = 10⁻⁶ m². Longer wire → more resistance; thicker wire → less.',
     },
   });
 
-  /* 6 ─ colour-code decode (mcq) -------------------------------------- */
+  /* 6 ─ color-code decode (mcq) -------------------------------------- */
   EL.exercise({
     id: 'color-code-decode',
     subcategory: SUB,
     lesson: 'resistance-and-resistors',
-    title: 'Read a resistor colour code',
+    title: 'Read a resistor color code',
     description: 'Decode a 4- or 5-band resistor: digits, multiplier and tolerance.',
     difficulty: 1,
     generate(rng) {
@@ -380,7 +380,7 @@
     generate(rng) {
       // [name, watts, believable hours of use in a day] — nobody runs a kettle or a hair dryer for eight hours
       const things = [['an LED lamp', 9, [3, 4, 5, 6, 8]], ['a laptop', 60, [2, 3, 4, 5, 6, 8]], ['a television', 120, [1, 2, 3, 4, 5, 6]], ['a desktop computer', 200, [2, 3, 4, 5, 6, 8]],
-        ['a fan heater', 1500, [0.5, 1, 2, 3, 4]], ['an electric kettle', 2000, [0.25, 0.5]], ['a hair dryer', 1800, [0.25, 0.5]], ['a games console', 150, [1, 2, 3, 4]]];
+        ['a space heater', 1500, [0.5, 1, 2, 3, 4]], ['an electric kettle', 1500, [0.25, 0.5]], ['a hair dryer', 1800, [0.25, 0.5]], ['a game console', 150, [1, 2, 3, 4]]];
       let item, P, opts, hrs, days, kWh;
       do {
         [item, P, opts] = rng.pick(things);

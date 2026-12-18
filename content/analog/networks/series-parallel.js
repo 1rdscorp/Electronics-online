@@ -93,7 +93,7 @@
       'Decide which resistors in a network are in series, which are in parallel, and which are neither',
       'Reduce a series-parallel network step by step to a single equivalent resistance',
       'Work back out from the total current to every branch current and every node voltage measured from ground',
-      'Solve a ladder network from the far end and recognise the halving ladder',
+      'Solve a ladder network from the far end and recognize the halving ladder',
       'Predict the readings an open or a shorted resistor produces, and use them to locate the fault',
     ],
     references: [
@@ -218,14 +218,14 @@
           ['B', '4.8 V', '7.2 V minus the 2.4 V drop across $R_3$ (= the voltage across $R_4$)'],
           ['ground', '0 V', 'the reference'],
         ],
-        caption: 'Node voltages of the example circuit. Walking from the source towards ground, each resistor’s drop is subtracted.',
+        caption: 'Node voltages of the example circuit. Walking from the source toward ground, each resistor’s drop is subtracted.',
       },
       { type: 'text', md: '## Ladder networks' },
       {
         type: 'text',
         md:
-          'A **[[ladder network]]** is a chain of sections, each made of a series resistor (a “rail”) followed by a shunt resistor to ground (a “rung”). Ladders appear in attenuators, in long cables modelled section by section, and in digital-to-analog converters.\n\n' +
-          'The rule for a ladder is simple: **start at the far end**. The last rung and the last rail are in series; that pair is in parallel with the rung before it; that is in series with the rail before it — and so on back to the source. Then work forwards again: each node voltage is the previous one minus the drop on the rail between them.',
+          'A **[[ladder network]]** is a chain of sections, each made of a series resistor (a “rail”) followed by a shunt resistor to ground (a “rung”). Ladders appear in attenuators, in long cables modeled section by section, and in digital-to-analog converters.\n\n' +
+          'The rule for a ladder is simple: **start at the far end**. The last rung and the last rail are in series; that pair is in parallel with the rung before it; that is in series with the rail before it — and so on back to the source. Then work forward again: each node voltage is the previous one minus the drop on the rail between them.',
       },
       {
         type: 'figure',
@@ -241,7 +241,7 @@
           'Far end: 1 kΩ rail + 1 kΩ rung = 2 kΩ. In parallel with the 2 kΩ rung at B: 1 kΩ.',
           'Add the rail before it: 1 kΩ + 1 kΩ = 2 kΩ. In parallel with the 2 kΩ rung at A: 1 kΩ.',
           'Add the first rail: $R_T$ = 2 kΩ, so $I_T$ = 12 V / 2 kΩ = 6 mA.',
-          'Forwards: the first rail drops 6 mA × 1 kΩ = 6 V, so $V_A$ = 6 V.',
+          'Forward: the first rail drops 6 mA × 1 kΩ = 6 V, so $V_A$ = 6 V.',
           'At A the current splits equally between the 2 kΩ rung and the 2 kΩ that the rest of the ladder presents: 3 mA each. The second rail drops 3 V, so $V_B$ = 3 V.',
           'Same again: 1.5 mA flows on, the last rail drops 1.5 V, and $V_C$ = 1.5 V.',
         ],
@@ -264,7 +264,7 @@
       {
         type: 'text',
         md:
-          'A resistor can fail **[[open circuit|open]]** (cracked, burnt or with a broken joint: infinite resistance) or **[[short circuit|shorted]]** (bridged by a solder splash or a damaged part: almost zero resistance). Because a series-parallel circuit has groups inside groups, each fault leaves a different fingerprint on the node voltages. The table compares them for the example circuit.',
+          'A resistor can fail **[[open circuit|open]]** (cracked, burned or with a broken joint: infinite resistance) or **[[short circuit|shorted]]** (bridged by a solder splash or a damaged part: almost zero resistance). Because a series-parallel circuit has groups inside groups, each fault leaves a different fingerprint on the node voltages. The table compares them for the example circuit.',
       },
       {
         type: 'table',
@@ -287,7 +287,7 @@
         items: [
           {
             title: 'An open resistor',
-            md: '- Total resistance **rises**, total current falls.\n- Its own branch current stops, and the voltage that the rest of that branch used to drop now appears **across the break**: the full 12 V when $R_1$ opens, but only the 9 V at node A when $R_3$ or $R_4$ opens.\n- Parallel parts next to it get **more** voltage (the divider shifts towards them).\n- With no current in the branch, a node takes the voltage of the side it is still connected to: $V_B$ rises to 9 V (the same as $V_A$) when $R_4$ opens, but falls to 0 V when $R_3$ opens. The break lies between the last node that reads right and the first that reads wrong.',
+            md: '- Total resistance **rises**, total current falls.\n- Its own branch current stops, and the voltage that the rest of that branch used to drop now appears **across the break**: the full 12 V when $R_1$ opens, but only the 9 V at node A when $R_3$ or $R_4$ opens.\n- Parallel parts next to it get **more** voltage (the divider shifts toward them).\n- With no current in the branch, a node takes the voltage of the side it is still connected to: $V_B$ rises to 9 V (the same as $V_A$) when $R_4$ opens, but falls to 0 V when $R_3$ opens. The break lies between the last node that reads right and the first that reads wrong.',
           },
           {
             title: 'A shorted resistor',
@@ -299,7 +299,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Measure safely',
-        md: 'Measure **voltages** with the circuit powered, one lead on ground. Measure **resistance** only with the power **off** and, if possible, one end of the part lifted — in circuit, the ohmmeter also sees every parallel path. A shorted part can make the supply deliver far more current than normal: if something smells hot, switch off first and investigate afterwards.',
+        md: 'Measure **voltages** with the circuit powered, one lead on ground. Measure **resistance** only with the power **off** and, if possible, one end of the part lifted — in circuit, the ohmmeter also sees every parallel path. A shorted part can make the supply deliver far more current than normal: if something smells hot, switch off first and investigate afterward.',
       },
       {
         type: 'check',
@@ -342,7 +342,7 @@
       },
       {
         type: 'order',
-        q: 'Put the steps of analysing a series-parallel circuit in order.',
+        q: 'Put the steps of analyzing a series-parallel circuit in order.',
         items: [
           'Label the nodes',
           'Combine the innermost series or parallel group',

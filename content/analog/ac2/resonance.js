@@ -51,7 +51,7 @@
     return S.svg(W, H, 'Inductive reactance rises and capacitive reactance falls with frequency; they cross at the resonant frequency, where the series impedance falls to R', b);
   }
 
-  /** Normalised current of a series resonant circuit for two values of Q. */
+  /** Normalized current of a series resonant circuit for two values of Q. */
   function qSvg(nw) {
     const W = nw ? 340 : 560, H = 282;
     const x0 = 50, x1 = W - 16, y0 = 34, y1 = 234;
@@ -209,7 +209,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Resonance can multiply a safe voltage into a dangerous one',
-        md: 'A capacitor rated for the supply voltage can fail — or give a shock — when resonance raises its voltage Q times higher. Mains-frequency resonance between cable capacitance and inductive loads, and the tuned circuits of radio transmitters, can develop very high voltages. Check component voltage ratings against $Q \\cdot V$, not against $V$.',
+        md: 'A capacitor rated for the supply voltage can fail — or give a shock — when resonance raises its voltage Q times higher. Line-frequency resonance between cable capacitance and inductive loads, and the tuned circuits of radio transmitters, can develop very high voltages. Check component voltage ratings against $Q \\cdot V$, not against $V$.',
       },
       { type: 'text', md: '## Bandwidth and the half-power points' },
       {
@@ -253,7 +253,7 @@
         type: 'text',
         md:
           'Now put the coil and capacitor in **parallel** — a [[tank circuit]]. The same voltage is across both, so their currents are $V/X_L$ (lagging by 90°) and $V/X_C$ (leading by 90°). At resonance these are equal and exactly opposite: whatever current flows into the capacitor flows out of the coil. With ideal parts the source would supply **no** current at all, and the impedance would be infinite.\n\n' +
-          'Real coils have resistance, so a little line current flows to make up the losses. The impedance at resonance is high but finite, and the current circulating round the loop is Q times the current from the source.',
+          'Real coils have resistance, so a little line current flows to make up the losses. The impedance at resonance is high but finite, and the current circulating around the loop is Q times the current from the source.',
       },
       {
         type: 'formula',
@@ -278,7 +278,7 @@
           { title: 'Capacitor charged', md: 'All the energy is in the capacitor’s electric field; no current flows yet.' },
           { title: 'Capacitor discharges through the coil', md: 'Current builds up, slowly at first because of the coil’s back-emf. The energy moves into the magnetic field.' },
           { title: 'Field at its maximum', md: 'The capacitor is empty and the current is at its peak; all the energy is now magnetic.' },
-          { title: 'Field collapses', md: 'The coil keeps the current flowing and charges the capacitor the other way round.' },
+          { title: 'Field collapses', md: 'The coil keeps the current flowing and charges the capacitor the other way around.' },
           { title: 'Repeat, losing a little each time', md: 'The capacitor then discharges back through the coil in the opposite direction; the two swings together make one cycle. Resistance turns a little energy into heat on every swing; the source tops it up — or, if the source is removed, the oscillation dies away.' },
         ],
       },
@@ -304,7 +304,7 @@
       {
         type: 'text',
         md:
-          'A radio antenna picks up every station at once. A tuned circuit in the receiver responds strongly at its resonant frequency and weakly elsewhere, so turning a variable capacitor (or, in modern sets, changing a varactor diode’s capacitance electronically) moves $f_r$ onto the wanted station. Its Q sets the selectivity: too low and neighbouring stations bleed through; too high and the bandwidth becomes narrower than the signal itself.',
+          'A radio antenna picks up every station at once. A tuned circuit in the receiver responds strongly at its resonant frequency and weakly elsewhere, so turning a variable capacitor (or, in modern sets, changing a varactor diode’s capacitance electronically) moves $f_r$ onto the wanted station. Its Q sets the selectivity: too low and neighboring stations bleed through; too high and the bandwidth becomes narrower than the signal itself.',
       },
       {
         type: 'example',

@@ -49,7 +49,7 @@
     { title: 'Band-stop (notch)', series: ['R'], shunt: ['L', 'C'], note: 'LC shorts the output at f₀' },
   ];
 
-  /* T, π and L attenuator pads between a source and a load (drawn once, theme colours). */
+  /* T, π and L attenuator pads between a source and a load (drawn once, theme colors). */
   function padsSvg() {
     const term = (x, y) => S.circle(x, y, 3.4, S.c.wire, 1.6, 'var(--c-sim-bg)');
     const yT = 52, yB = 140;
@@ -100,7 +100,7 @@
       {
         type: 'text',
         md:
-          'A capacitor’s reactance falls as frequency rises and a coil’s rises. Put either one in a voltage divider with a resistor and the division ratio depends on frequency: some frequencies get through, others are held back. That is a **filter**, and it is one of the most common jobs in electronics — separating bass from treble in a loudspeaker, removing mains hum from audio, keeping radio interference out of a power supply, letting a signal through from one stage to the next while stopping its DC.\n\n' +
+          'A capacitor’s reactance falls as frequency rises and a coil’s rises. Put either one in a voltage divider with a resistor and the division ratio depends on frequency: some frequencies get through, others are held back. That is a **filter**, and it is one of the most common jobs in electronics — separating bass from treble in a loudspeaker, removing power-line hum from audio, keeping radio interference out of a power supply, letting a signal through from one stage to the next while stopping its DC.\n\n' +
           'Filters squeeze signals across huge ranges of size and frequency, so we first need a scale that can cope with that: the decibel.',
       },
       { type: 'text', md: '## Decibels' },
@@ -136,7 +136,7 @@
           ['0.1', '0.01', '−20 dB'],
           ['0.01', '0.0001', '−40 dB'],
         ],
-        caption: 'Worth memorising: −3 dB is half power (0.707 of the voltage), −6 dB is half the voltage, −20 dB is a tenth of the voltage.',
+        caption: 'Worth memorizing: −3 dB is half power (0.707 of the voltage), −6 dB is half the voltage, −20 dB is a tenth of the voltage.',
       },
       {
         type: 'text',
@@ -249,7 +249,7 @@
       {
         type: 'text',
         md:
-          'A series LC circuit has almost zero impedance at its resonant frequency and a large impedance either side of it. (The resonance lesson called that frequency $f_r$; as the centre of a filter’s band it is usually written $f_0$.) Put it in series with the signal, feeding a resistor, and only frequencies near $f_0$ get through: a **[[band-pass filter]]**. Put it across the output, after a series resistor, and it shorts out frequencies near $f_0$ while the rest pass: a **[[band-stop filter]]**, or notch. The width of the band is set by the resistance, exactly as in resonance: $BW = f_0/Q = R/(2\\pi L)$.',
+          'A series LC circuit has almost zero impedance at its resonant frequency and a large impedance either side of it. (The resonance lesson called that frequency $f_r$; as the center of a filter’s band it is usually written $f_0$.) Put it in series with the signal, feeding a resistor, and only frequencies near $f_0$ get through: a **[[band-pass filter]]**. Put it across the output, after a series resistor, and it shorts out frequencies near $f_0$ while the rest pass: a **[[band-stop filter]]**, or notch. The width of the band is set by the resistance, exactly as in resonance: $BW = f_0/Q = R/(2\\pi L)$.',
       },
       { type: 'figure', svg: filtersSvg(SECOND, false, 'Band-pass and band-stop filters built from a series LC circuit and a resistor'), caption: 'Second-order filters built from a series LC circuit: pass a band, or notch one out.' },
       {
@@ -265,9 +265,9 @@
         rows: [
           ['[[Coupling capacitor]] between stages', 'High-pass (the capacitor and the next stage’s input resistance)', 'Put $f_c$ well below the lowest signal frequency'],
           ['[[Bypass capacitor]] across an emitter resistor or supply rail', 'Low-pass for the DC, short for the AC', '$X_C$ at least ten times smaller than the resistance it bypasses'],
-          ['Hum filter in audio', 'Band-stop (notch) at 50 or 60 Hz', 'Narrow notch so nearby music is untouched'],
+          ['Hum filter in audio', 'Band-stop (notch) at 60 Hz (50 Hz where the line is 50 Hz)', 'Narrow notch so nearby music is untouched'],
           ['Loudspeaker crossover', 'Low-pass to the woofer, high-pass to the tweeter', 'Both cutoffs at the crossover frequency'],
-          ['Mains interference filter', 'Low-pass (series chokes, capacitors across the line)', 'Pass 50/60 Hz, block radio frequencies'],
+          ['Power-line interference filter', 'Low-pass (series chokes, capacitors across the line)', 'Pass 60 Hz, block radio frequencies'],
         ],
       },
       {
@@ -343,7 +343,7 @@
           'Decibels: $10\\log(P_2/P_1)$ or $20\\log(V_2/V_1)$. −3 dB = half power, −6 dB = half voltage, −20 dB = a tenth of the voltage. dBm is relative to 1 mW.',
           'Low-pass passes low frequencies (R then C across the output, or L then R); high-pass passes high frequencies (C then R, or R then L).',
           'Cutoff: $f_c = 1/(2\\pi RC)$ or $R/(2\\pi L)$, where the output is 0.707 of the input (−3 dB) and shifted 45°.',
-          'Beyond cutoff a first-order section rolls off at 20 dB per decade (6 dB per octave); the phase heads towards ±90°.',
+          'Beyond cutoff a first-order section rolls off at 20 dB per decade (6 dB per octave); the phase heads toward ±90°.',
           'A Bode plot shows gain in dB and phase against log frequency; straight-line asymptotes meet at $f_c$.',
           'A series LC makes a band-pass filter (in series with the signal) or a notch (across the output); $BW = R/(2\\pi L)$.',
         ],
@@ -372,7 +372,7 @@
         type: 'match',
         q: 'Match each job with the filter that does it.',
         pairs: [
-          ['Remove 50 Hz hum from an audio signal', 'Band-stop (notch)'],
+          ['Remove 60 Hz hum from an audio signal', 'Band-stop (notch)'],
           ['Pick one station from many', 'Band-pass'],
           ['Pass an AC signal but block the DC level', 'High-pass'],
           ['Smooth the output of a rectifier', 'Low-pass'],

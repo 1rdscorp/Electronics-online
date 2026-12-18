@@ -419,7 +419,7 @@ EL.sim('electron-drift', {
         md = '**No voltage.** The free electrons still race about at enormous speed, but in random directions — about as many cross the counting line to the left as to the right, so the **net current is zero**.';
       } else {
         md = '**' + ctx.fmt(V, 'V') + ' applied.** The electric field nudges every free electron toward the **+ end** between collisions, so each zig-zag path bends slightly that way. The slow net **drift** is the current. ' +
-          'In a real wire the drift is tiny — about 0.07 mm per second for 1 A in a 1 mm² copper wire, while the random motion is around a thousand kilometres per second — yet a lamp lights at once, because the push travels along the wire almost at the speed of light and starts every electron moving together.';
+          'In a real wire the drift is tiny — about 0.07 mm per second for 1 A in a 1 mm² (about 17 AWG) copper wire, while the random motion is around a thousand kilometers per second — yet a lamp lights at once, because the push travels along the wire almost at the speed of light and starts every electron moving together.';
         md += flow > 0
           ? ' The arrow shows **conventional current**, + to − through the wire: the opposite way to the electrons.'
           : ' The arrow shows **electron flow**, − to + through the wire: the way the electrons actually drift.';

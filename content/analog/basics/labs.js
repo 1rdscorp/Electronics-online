@@ -46,8 +46,8 @@
       {
         title: 'Meet the bench',
         md:
-          'The **power supply** has a big VOLTAGE knob. The red cable runs from its + terminal to the **ammeter** (the meter labelled *in series*): every bit of current must pass through it on its way to the resistor. ' +
-          'The **voltmeter** (labelled *across*) is connected across the resistor, measuring the voltage between its two leads.\n\n' +
+          'The **power supply** has a big VOLTAGE knob. The red cable runs from its + terminal to the **ammeter** (the meter labeled *in series*): every bit of current must pass through it on its way to the resistor. ' +
+          'The **voltmeter** (labeled *across*) is connected across the resistor, measuring the voltage between its two leads.\n\n' +
           'The supply starts at 0 V. What do you expect both meters to read?',
         question: {
           type: 'mcq',
@@ -200,7 +200,7 @@
           'Do not keep going, or it will burn out!',
         check: (s) => s.overheated && !s.burnt && s.V < 5.6,
         apply: { V: 5.1, replace: true },
-        hint: 'Small steps: use the mouse wheel on the supply knob, or the arrow keys on the slider. The warning appears once P exceeds 0.25 W. If you have gone well past 5 V, come back down until the warning only just shows; if the resistor has burnt out, press Replace part and start again from 3 V.',
+        hint: 'Small steps: use the mouse wheel on the supply knob, or the arrow keys on the slider. The warning appears once P exceeds 0.25 W. If you have gone well past 5 V, come back down until the warning only just shows; if the resistor has burned out, press Replace part and start again from 3 V.',
         okText: 'There it is — over its rating.',
         latch: true,
       },
@@ -256,7 +256,7 @@
         md: 'Use the **Power rating** selector to fit a **5 W** resistor, then set the supply to **12 V**. It should get warm but stay within its rating.',
         check: (s) => s.rating >= 5 && near(s.V, 12, 0.1) && !s.overheated && !s.burnt,
         apply: { rating: 5, V: 12, replace: true },
-        hint: 'The Power rating selector is beneath the bench. If the old resistor burnt out, press Replace part.',
+        hint: 'The Power rating selector is beneath the bench. If the old resistor burned out, press Replace part.',
         okText: '5 W resistor at 12 V — running at about 29 % of its rating.',
       },
     ],

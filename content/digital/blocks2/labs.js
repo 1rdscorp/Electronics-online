@@ -9,7 +9,7 @@
     id: 'shift-register-lab',
     subcategory: 'sequential',
     lesson: 'shift-registers',
-    title: 'Shift registers: serial in, parallel out, and counters that go round in circles',
+    title: 'Shift registers: serial in, parallel out, and counters that go around in circles',
     level: 'beginner',
     minutes: 25,
     intro:
@@ -20,7 +20,7 @@
       'Load a word in parallel (PISO) with the universal register controls',
       'Build a ring counter and a Johnson counter and count their states',
     ],
-    equipment: ['4-bit universal shift register (D flip-flops with a 4-to-1 multiplexer per stage)', 'Clock with single-pulse button', 'Serial-input switch, four parallel-data switches', 'Logic-analyser timing view'],
+    equipment: ['4-bit universal shift register (D flip-flops with a 4-to-1 multiplexer per stage)', 'Clock with single-pulse button', 'Serial-input switch, four parallel-data switches', 'Logic-analyzer timing view'],
     sim: { id: 'shift-register', params: { mode: 'sipo', op: 'right' } },
     steps: [
       {
@@ -55,7 +55,7 @@
           q: 'Which output holds the bit that was sent **first**?',
           choices: ['Q₀ (the far end)', 'Q₃ (next to the serial input)', 'Q₁', 'It has already left the register'],
           answer: 0,
-          explain: 'Every edge pushes the bits one place towards Q₀, so the first bit has travelled furthest: after four edges it is in **Q₀**, and the last bit sent sits in Q₃.',
+          explain: 'Every edge pushes the bits one place toward Q₀, so the first bit has traveled furthest: after four edges it is in **Q₀**, and the last bit sent sits in Q₃.',
         },
       },
       {
@@ -103,7 +103,7 @@
       },
       {
         title: 'Clock the ring four times',
-        md: 'Give **four** clock pulses and watch the single 1 walk round the ring.',
+        md: 'Give **four** clock pulses and watch the single 1 walk around the ring.',
         check: (s) => s.feedback === 'ring' && ran(s, '4,2,1,8'),
         apply: { mode: 'universal', op: 'right', feedback: 'ring', Q: 8, pulses: 4 },
         latch: true,

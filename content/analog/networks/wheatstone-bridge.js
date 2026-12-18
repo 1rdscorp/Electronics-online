@@ -80,7 +80,7 @@
       {
         type: 'text',
         md:
-          'How would you measure a resistor to four significant figures? An ordinary ohmmeter reads perhaps ±1 %. The **[[Wheatstone bridge]]**, popularised by Charles Wheatstone in the 1840s, does far better with a clever trick: instead of *reading* a value off a meter, it **compares** the unknown with accurate standard resistors, and the meter only has to say “zero” or “not zero”. That is called a **null method**, and it is the reason the bridge is still the heart of precision resistance measurement and of most strain, pressure and weight sensors.',
+          'How would you measure a resistor to four significant figures? An ordinary ohmmeter reads perhaps ±1 %. The **[[Wheatstone bridge]]**, popularized by Charles Wheatstone in the 1840s, does far better with a clever trick: instead of *reading* a value off a meter, it **compares** the unknown with accurate standard resistors, and the meter only has to say “zero” or “not zero”. That is called a **null method**, and it is the reason the bridge is still the heart of precision resistance measurement and of most strain, pressure and weight sensors.',
       },
       { type: 'text', md: '## Two dividers side by side' },
       {
@@ -128,12 +128,12 @@
       {
         type: 'example',
         title: 'Measuring an unknown',
-        problem: 'A bridge has ratio arms $R_1$ = 100 Ω and $R_2$ = 1 kΩ. It balances with the decade box at 3 476 Ω. What is $R_x$, and why was this ratio a good choice?',
+        problem: 'A bridge has ratio arms $R_1$ = 100 Ω and $R_2$ = 1 kΩ. It balances with the decade box at 3,476 Ω. What is $R_x$, and why was this ratio a good choice?',
         steps: [
           'Ratio: $R_1/R_2$ = 100 Ω / 1 kΩ = 0.1.',
-          '$R_x$ = 3 476 Ω × 0.1 = **347.6 Ω**.',
+          '$R_x$ = 3,476 Ω × 0.1 = **347.6 Ω**.',
           'With a ratio of 1 the decade box would have balanced near 348 Ω, using only three of its four decades. The 0.1 ratio makes $R_3$ ten times larger and adds a significant figure.',
-          'Check the arithmetic the other way: $R_x R_2$ = 347.6 × 1000 = 347 600, and $R_1 R_3$ = 100 × 3476 = 347 600 ✓.',
+          'Check the arithmetic the other way: $R_x R_2$ = 347.6 × 1000 = 347,600, and $R_1 R_3$ = 100 × 3476 = 347,600 ✓.',
         ],
         answer: '$R_x$ = 347.6 Ω',
       },
@@ -141,12 +141,12 @@
         type: 'check',
         question: {
           type: 'numeric',
-          q: 'A bridge balances with $R_1$ = 10 kΩ, $R_2$ = 1 kΩ and the decade box $R_3$ at 1 562 Ω. What is the unknown $R_x$?',
+          q: 'A bridge balances with $R_1$ = 10 kΩ, $R_2$ = 1 kΩ and the decade box $R_3$ at 1,562 Ω. What is the unknown $R_x$?',
           answer: 15620,
           unit: 'Ω',
           tolerance: 0.001,
           calc: '1562*10e3/1e3',
-          explain: '$R_x = R_3 R_1/R_2$ = 1 562 Ω × 10 = 15 620 Ω = 15.62 kΩ.',
+          explain: '$R_x = R_3 R_1/R_2$ = 1,562 Ω × 10 = 15,620 Ω = 15.62 kΩ.',
         },
       },
       {
@@ -154,7 +154,7 @@
         title: 'Balancing a bridge on the bench',
         items: [
           { title: 'Estimate the unknown', md: 'A quick ohmmeter reading tells you roughly where you are.' },
-          { title: 'Choose the ratio', md: 'Pick $R_1/R_2$ so that $R_x$ divided by the ratio lands between 1 000 and 9 999 Ω on the decade box: all four decades in use.' },
+          { title: 'Choose the ratio', md: 'Pick $R_1/R_2$ so that $R_x$ divided by the ratio lands between 1,000 and 9,999 Ω on the decade box: all four decades in use.' },
           { title: 'Protect the galvanometer', md: 'Switch the **shunt** in. Far from balance the detector current can be many times full scale.' },
           { title: 'Coarse to fine', md: 'Set the ×1000 decade for the smallest deflection, then ×100, ×10, ×1. Needle to one side means $R_3$ is too small, to the other side too large.' },
           { title: 'Remove the shunt and finish', md: 'Near balance, take the shunt out for full sensitivity and touch up the last decade. Then $R_x = R_3 \\cdot R_1/R_2$.' },
@@ -221,7 +221,7 @@
         problem: 'A 350 Ω gauge with a gauge factor of 2.0 forms a quarter bridge with three 350 Ω resistors and a 10 V supply. The beam is strained by 500 µε. Find the gauge resistance and the output voltage.',
         steps: [
           '$\\Delta R$ = 350 Ω × 2.0 × 500 × 10⁻⁶ = 0.35 Ω, so the gauge reads **350.35 Ω**.',
-          'Exact: $V_A$ = 10 V × 350.35 / 700.35 = 5.002 499 V; $V_B$ = 5 V; $V_{out}$ = **2.499 mV**.',
+          'Exact: $V_A$ = 10 V × 350.35 / 700.35 = 5.002499 V; $V_B$ = 5 V; $V_{out}$ = **2.499 mV**.',
           'Quick formula: 10 V × 2.0 × 500 × 10⁻⁶ / 4 = 2.500 mV — within 0.05 %.',
           'A 0.1 % change of resistance gives a few millivolts. In practice an **instrumentation amplifier** raises it to volts for a converter or a display (see [Instrumentation, log and special amplifiers](#lesson-instrumentation-amps)).',
         ],
@@ -232,7 +232,7 @@
         id: 'wheatstone-bridge',
         title: 'Strain gauge and thermistor bridges',
         params: { mode: 'strain', strain: 500, Vs: 10, detector: 'mV' },
-        caption: 'Drag the strain and compare the exact output (solid) with the $V_S \\cdot GF \\cdot \\varepsilon/4$ line (dashed): almost the same. Then switch to **Thermistor**: an NTC thermistor changes by several per cent per degree, so the output is large — and clearly curved.',
+        caption: 'Drag the strain and compare the exact output (solid) with the $V_S \\cdot GF \\cdot \\varepsilon/4$ line (dashed): almost the same. Then switch to **Thermistor**: an NTC thermistor changes by several percent per degree, so the output is large — and clearly curved.',
       },
       {
         type: 'check',
@@ -276,8 +276,8 @@
         problem: 'A bridge has $R_1 = R_2 = R_3$ = 1 kΩ, $R_x$ = 1.1 kΩ and $V_S$ = 10 V. The galvanometer has $R_G$ = 100 Ω and a full scale of 50 µA. Find the galvanometer current.',
         steps: [
           '$V_A$ = 10 × 1.1 / 2.1 = 5.238 V, $V_B$ = 10 × 1 / 2 = 5 V, so $V_{TH}$ = 0.238 V.',
-          '$R_{TH}$ = 1 k ∥ 1.1 k + 1 k ∥ 1 k = 523.8 + 500 = 1 023.8 Ω.',
-          '$I_G$ = 0.238 V / (1 023.8 + 100) Ω = **212 µA**, from A to B.',
+          '$R_{TH}$ = 1 k ∥ 1.1 k + 1 k ∥ 1 k = 523.8 + 500 = 1,023.8 Ω.',
+          '$I_G$ = 0.238 V / (1,023.8 + 100) Ω = **212 µA**, from A to B.',
           'That is more than four times full scale: the needle would hit the stop. This is exactly why the galvanometer shunt stays in until the bridge is close to balance.',
         ],
         answer: '$I_G$ ≈ 212 µA (off scale on a 50 µA meter)',
@@ -312,12 +312,12 @@
     quiz: [
       {
         type: 'numeric',
-        q: 'A Wheatstone bridge balances with $R_1$ = 1 kΩ, $R_2$ = 10 kΩ and $R_3$ = 4 270 Ω (labelling as in the lesson). What is $R_x$?',
+        q: 'A Wheatstone bridge balances with $R_1$ = 1 kΩ, $R_2$ = 10 kΩ and $R_3$ = 4,270 Ω (labeling as in the lesson). What is $R_x$?',
         answer: 427,
         unit: 'Ω',
         tolerance: 0.001,
         calc: '4270*1e3/10e3',
-        explain: '$R_x = R_3 \\cdot R_1/R_2$ = 4 270 × 0.1 = 427.0 Ω.',
+        explain: '$R_x = R_3 \\cdot R_1/R_2$ = 4,270 × 0.1 = 427.0 Ω.',
       },
       {
         type: 'tf',
@@ -343,10 +343,10 @@
       },
       {
         type: 'mcq',
-        q: 'An unknown of roughly 56 Ω is to be measured with a decade box that goes up to 9 999 Ω. Which ratio $R_1/R_2$ gives the most significant figures?',
+        q: 'An unknown of roughly 56 Ω is to be measured with a decade box that goes up to 9,999 Ω. Which ratio $R_1/R_2$ gives the most significant figures?',
         choices: ['0.01', '0.1', '1', '10'],
         answer: 0,
-        explain: 'With 0.01 the decade box balances near 5 600 Ω — four digits. With 0.1 it would read about 560 Ω (three digits), with 1 only about 56 Ω (two digits).',
+        explain: 'With 0.01 the decade box balances near 5,600 Ω — four digits. With 0.1 it would read about 560 Ω (three digits), with 1 only about 56 Ω (two digits).',
       },
       {
         type: 'multi',

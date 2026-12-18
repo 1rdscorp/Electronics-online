@@ -48,7 +48,7 @@
     description: 'Four D flip-flops, each fed by a 4-to-1 multiplexer: hold, shift right, shift left or parallel load. Use it as SISO, SIPO, PISO or PIPO, watch the bits march on every clock edge, and close the loop into a ring or Johnson counter.',
     howto:
       '* Pick how you want to **use** the register (SISO, SIPO, PISO, PIPO) and what the **next clock edge** should do. The multiplexer in front of each flip-flop picks the matching input (S₁S₀ code).\n' +
-      '* **Shift right** moves every bit one place towards Q₀; the serial input SR enters at Q₃. **Shift left** moves towards Q₃; SL enters at Q₀.\n' +
+      '* **Shift right** moves every bit one place toward Q₀; the serial input SR enters at Q₃. **Shift left** moves toward Q₃; SL enters at Q₀.\n' +
       '* **Load** copies the parallel inputs D₃…D₀ in one edge. Click a D pad (or the serial-in pad) on the drawing to change it.\n' +
       '* *Feedback* closes the loop: the serial output goes back to the serial input (**ring**) or goes back inverted (**Johnson**).\n' +
       '* The table lists the contents after every clock edge; the timing diagram shows the same history.',
@@ -255,7 +255,7 @@
           });
           g.restore();
         }
-        // active paths coloured by the value they carry (the value before the edge while moving)
+        // active paths colored by the value they carry (the value before the edge while moving)
         const qShown = moving ? anim.from : Q;
         const sShown = moving ? anim.s : effSI();
         for (let k = 0; k < 4; k++) {
@@ -392,7 +392,7 @@
           universal: '**Universal register:** each stage has a 4-to-1 multiplexer. The select code S₁S₀ chooses hold (00), shift right (01), shift left (10) or load (11) for all four stages at once.',
         };
         let md = parts[mode];
-        if (feedback !== 'none') md = (feedback === 'ring' ? '**Ring counter:** the serial output feeds the serial input, so the pattern circulates. Load a single 1 and it walks round: n stages give n states.' : '**Johnson (twisted-ring) counter:** the *inverted* serial output feeds back. Starting from 0000 it fills with 1s, then empties: 4 stages give 8 states.');
+        if (feedback !== 'none') md = (feedback === 'ring' ? '**Ring counter:** the serial output feeds the serial input, so the pattern circulates. Load a single 1 and it walks around: n stages give n states.' : '**Johnson (twisted-ring) counter:** the *inverted* serial output feeds back. Starting from 0000 it fills with 1s, then empties: 4 stages give 8 states.');
         md += ' Next edge: **' + OPS[op] + '**' + (op === 'right' || op === 'left' ? ' (serial input ' + effSI() + ', serial out ' + so + ').' : '.');
         say(md);
       }

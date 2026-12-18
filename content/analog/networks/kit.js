@@ -1,9 +1,9 @@
 /* Network analysis (DC) — shared helpers for the sims of content/analog/networks/.
  * Exposed as EL.netKit:
- *   colour helpers, fixed-precision engineering labels, E-series sliders, small drawing helpers
+ *   color helpers, fixed-precision engineering labels, E-series sliders, small drawing helpers
  *   (panel, knock-out, tagged label, current-source symbol, meter badge) and a modified-nodal-analysis
  *   solver for resistor networks with voltage and current sources.
- * Everything is theme-aware: colours are read from EL.theme() at draw time.
+ * Everything is theme-aware: colors are read from EL.theme() at draw time.
  */
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
   const U = EL.util;
   const K = (EL.netKit = EL.netKit || {});
 
-  /* ------------------------------------------------------------ colours */
+  /* ------------------------------------------------------------ colors */
   function rgb(c) {
     c = String(c || '').trim();
     if (c[0] === '#') {
@@ -146,7 +146,7 @@
 
   /**
    * Ideal current source between two terminals: a circle with an arrow pointing from (x1,y1)
-   * towards (x2,y2) — the direction the source pushes current. o: {r, color, label, value, v1, v2, amps, v}
+   * toward (x2,y2) — the direction the source pushes current. o: {r, color, label, value, v1, v2, amps, v}
    * v1 / v2: potentials of the two terminals above 0 V, given to the lead wires for the multimeter.
    * amps: the source current. With it the source is recorded for the multimeter (it is painted here, so
    * the meter would otherwise see a gap and lose its current); v is then the voltage across it,

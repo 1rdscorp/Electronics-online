@@ -61,7 +61,7 @@
         md: 'Choose **Probes connected to: Generator** (or press **MOVE PROBES** on the panel). Channel 1 now shows the 1 kHz, 6 V p-p sine — but the picture is poor. First size it vertically: set **VOLTS/DIV** so the trace is between **4 and 8 divisions** tall and fully on the screen.',
         check: onGen((s) => between(s.ch1HeightDiv, 4, 8.1) && s.ch1OnScreen),
         apply: { conn: 'gen', vdiv1: 1, pos1: 0 },
-        hint: '6 V p-p at 1 V/div is 6 divisions. Use **POSITION** to centre the trace if it sits off-centre.',
+        hint: '6 V p-p at 1 V/div is 6 divisions. Use **POSITION** to center the trace if it sits off-center.',
       },
       {
         title: 'Trigger and time base',
@@ -165,7 +165,7 @@
         check: (s) => s.conn === 'psu' && s.coup1 === 'dc' && s.vdiv1 >= 2 && s.ch1OnScreen,
         apply: { conn: 'psu', on2: false, curs: 'off', coup1: 'dc', vdiv1: 5, pos1: 0, tdiv: 0.002, hpos: 0, trigLevel: 15.4 },
         record: [{ key: 'vdc', label: 'DC level on the capacitor', unit: 'V', expect: (s) => s.ch1Mean, tolerance: 0.05 }],
-        hint: 'The ripple is there, but at this sensitivity it is only a fraction of a division thick. On a real supply probe only the low-voltage side, never the mains wiring.',
+        hint: 'The ripple is there, but at this sensitivity it is only a fraction of a division thick. On a real supply probe only the low-voltage side, never the line-voltage wiring.',
       },
       {
         title: 'AC coupling: measure the ripple',
@@ -176,7 +176,7 @@
           { key: 'ripple', label: 'Ripple peak-to-peak', unit: 'mV', expect: (s) => s.ch1PP * 1000, tolerance: 0.06 },
           { key: 'fr', label: 'Ripple frequency', unit: 'Hz', expect: (s) => s.ch1Freq, tolerance: 0.05 },
         ],
-        hint: 'The ripple repeats every 10 ms: a full-wave rectifier on 50 Hz mains charges the capacitor twice per mains cycle.',
+        hint: 'The ripple repeats every 8.33 ms: a full-wave rectifier on the 60 Hz power line charges the capacitor twice per line cycle, 120 times a second.',
       },
       {
         title: 'What did AC coupling do?',
@@ -185,18 +185,18 @@
           type: 'mcq',
           q: 'Which statement about AC coupling is correct?',
           choices: [
-            'A series capacitor in the input removes the DC level, so only the changes are shown, centred on the ground line',
+            'A series capacitor in the input removes the DC level, so only the changes are shown, centered on the ground line',
             'AC coupling converts the signal to rms',
             'AC coupling makes the probe ten times more sensitive',
             'AC coupling is the right choice for measuring the 15 V level itself',
           ],
           answer: 0,
-          explain: 'AC coupling puts a capacitor in series with the input (a high-pass filter of a few hertz). The DC level is blocked and the ripple is shown centred on 0 V, so you can use a sensitive VOLTS/DIV range. To read the DC level itself, switch back to DC coupling. Very slow signals are also distorted by AC coupling, because the high-pass filter starts to act on them.',
+          explain: 'AC coupling puts a capacitor in series with the input (a high-pass filter of a few hertz). The DC level is blocked and the ripple is shown centered on 0 V, so you can use a sensitive VOLTS/DIV range. To read the DC level itself, switch back to DC coupling. Very slow signals are also distorted by AC coupling, because the high-pass filter starts to act on them.',
         },
       },
     ],
     conclusion:
-      'A compensated ×10 probe, a VOLTS/DIV setting that gives 4–8 divisions, a TIME/DIV setting that gives two or three cycles, and a trigger level inside the signal: that sequence gives a stable, readable picture every time. From it you read the generator’s 6 V p-p (2.1 V rms), a 1 ms period and 1 kHz. A probe switch that disagrees with the channel setting makes every reading ten times wrong. With two channels and cursors you measured the RC network’s lag, about 89 µs or 32°, matching $\\arctan(f/f_c)$. Finally AC coupling stripped off the supply’s 15 V so that about 0.48 V p-p of 100 Hz ripple could be measured at 0.1 V/div.',
+      'A compensated ×10 probe, a VOLTS/DIV setting that gives 4–8 divisions, a TIME/DIV setting that gives two or three cycles, and a trigger level inside the signal: that sequence gives a stable, readable picture every time. From it you read the generator’s 6 V p-p (2.1 V rms), a 1 ms period and 1 kHz. A probe switch that disagrees with the channel setting makes every reading ten times wrong. With two channels and cursors you measured the RC network’s lag, about 89 µs or 32°, matching $\\arctan(f/f_c)$. Finally AC coupling stripped off the supply’s 15 V so that about 0.40 V p-p of 120 Hz ripple could be measured at 0.1 V/div.',
   });
 
   /* ================================================================ resonance */
@@ -258,7 +258,7 @@
       pointStep(8, '8', 'Compare it with the 3 kHz reading. 8 kHz is about 3 kHz above $f_r$ and 3 kHz only 2 kHz below, yet the two currents are close: a resonance curve is symmetrical on a **logarithmic** frequency scale. What counts is the ratio to $f_r$ — about 1.59 above and 1.68 below.'),
       {
         title: 'Plot the resonance curve',
-        md: 'Your five readings, current against frequency. The curve is a peak centred on $f_r$.',
+        md: 'Your five readings, current against frequency. The curve is a peak centered on $f_r$.',
         plot: { x: ['f3', 'f4', 'frk', 'f6', 'f8'], y: ['i3', 'i4', 'imax', 'i6', 'i8'], xLabel: 'f (kHz)', yLabel: 'I (mA)', fit: false },
         question: {
           type: 'mcq',
@@ -299,7 +299,7 @@
           answer: 6.728,
           tolerance: 0.03,
           calc: [{ expr: '2*pi*5033*10e-3', label: '$X_L = 2\\pi f_r L$ (Ω)', unit: 'Ω' }, { expr: 'Ans/47', label: '$Q = X_L/R$' }],
-          explain: '$X_L = 2\\pi \\times 5033 \\times 0.01 = 316.2\\ \\Omega$, so $Q = 316.2/47 = 6.73$. Your swept value should agree within a few per cent; the small difference comes from the frequency steps of the generator.',
+          explain: '$X_L = 2\\pi \\times 5033 \\times 0.01 = 316.2\\ \\Omega$, so $Q = 316.2/47 = 6.73$. Your swept value should agree within a few percent; the small difference comes from the frequency steps of the generator.',
         },
       },
       {

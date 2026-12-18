@@ -1,15 +1,15 @@
-/* Electricity Fundamentals — tool: resistor colour code (bands ↔ value). */
+/* Electricity Fundamentals — tool: resistor color code (bands ↔ value). */
 EL.sim('resistor-color-code', {
-  title: 'Resistor colour-code calculator',
+  title: 'Resistor color-code calculator',
   kind: 'tool',
   category: 'analog',
   subcategory: 'basics',
   description: 'Click the bands of a 4- or 5-band resistor to read its value and tolerance, or type a value to see which bands it needs.',
   howto:
-    '**Bands → value:** click a band on the resistor (it gets a blue outline), then pick a colour from the palette. The next band is selected automatically. ' +
-    'Clicking a selected band again steps it to the next colour.\n\n' +
+    '**Bands → value:** click a band on the resistor (it gets a blue outline), then pick a color from the palette. The next band is selected automatically. ' +
+    'Clicking a selected band again steps it to the next color.\n\n' +
     '**Value → bands:** type a value such as `4.7k`, `4k7`, `330` or `2.2M` and press **Show bands**.\n\n' +
-    '**Practise:** press **Random**, switch on **Hide value**, read the bands yourself, then switch it off to check.',
+    '**Practice:** press **Random**, switch on **Hide value**, read the bands yourself, then switch it off to check.',
   defaults: { bands: 4, value: 4700 },
   create(root, params, ctx) {
     const K = EL.basicsKit;
@@ -95,7 +95,7 @@ EL.sim('resistor-color-code', {
       // palette
       const role = roleOf(sel);
       const py = ly + 44;
-      D.label(g, 'Colour for band ' + (sel + 1) + ' (' + ROLE_NAMES[role] + ')', 16, py, { size: 12, bold: true, color: T.ink });
+      D.label(g, 'Color for band ' + (sel + 1) + ' (' + ROLE_NAMES[role] + ')', 16, py, { size: 12, bold: true, color: T.ink });
       const perRow = narrow ? 7 : 13;
       const gap = 6;
       const cw = Math.min(54, (W - 32 - gap * (perRow - 1)) / perRow);

@@ -660,7 +660,7 @@
         ro2.set(inWin ? 'inside' : 'outside');
         ro3.set(last ? (last.inWin ? ns(TCQ + last.tr) + ' (normal ' + ns(TCQ) + ')' : ns(TCQ)) : '—');
         let md;
-        if (!inWin) md = delta <= -TSU ? 'D changed **before** the setup window: the flip-flop captures the new value (1) cleanly, ' + ns(TCQ) + ' after the edge. Move Δ towards 0 to approach the window.' : 'D changed **after** the hold window: the flip-flop still captures the old value (0) cleanly. The new value will be taken at the next edge.';
+        if (!inWin) md = delta <= -TSU ? 'D changed **before** the setup window: the flip-flop captures the new value (1) cleanly, ' + ns(TCQ) + ' after the edge. Move Δ toward 0 to approach the window.' : 'D changed **after** the hold window: the flip-flop still captures the old value (0) cleanly. The new value will be taken at the next edge.';
         else md = 'Δ is **inside the setup/hold window**. The latch inside the flip-flop starts close to its balance point (here at Δ = ' + ns(D0) + ') and needs extra time to resolve: the closer you get, the longer Q hangs near ½ $V_{DD}$. Which way it falls (green = 1, orange = 0) and when are unpredictable — that is **metastability**.';
         say(md);
         ctx.emit(state());

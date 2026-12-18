@@ -33,16 +33,16 @@
     objectives: [
       'Explain resistance as collisions between drifting electrons and the atoms of a conductor',
       'Use $R = \\rho L / A$ for the resistance of a wire',
-      'Recognise the main types of fixed and variable resistor',
-      'Read 4- and 5-band colour codes and work out the tolerance range',
+      'Recognize the main types of fixed and variable resistor',
+      'Read 4- and 5-band color codes and work out the tolerance range',
       'Tell a potentiometer from a rheostat, and know how resistors usually fail',
     ],
     references: [
       { book: 'grob', where: 'Chapter 2, Resistors (2–1 to 2–6); Chapter 11, Conductors and Insulators (11–8 wire resistance, 11–9 temperature coefficient)' },
-      { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the colour code and wire resistance)' },
+      { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the color code and wire resistance)' },
       { book: 'scherz', where: 'Chapter 2, Theory (2.5 Resistance, Resistivity, Conductivity); Chapter 3, Basic Electronic Circuit Components (3.5 Resistors, 3.5.3 Reading Resistor Labels to 3.5.7 Potentiometer Characteristics)' },
     ],
-    tags: ['resistance', 'resistor', 'colour code', 'resistivity', 'tolerance', 'potentiometer', 'rheostat'],
+    tags: ['resistance', 'resistor', 'color code', 'resistivity', 'tolerance', 'potentiometer', 'rheostat'],
     blocks: [
       {
         type: 'text',
@@ -85,9 +85,9 @@
         caption: 'Resistance of a uniform conductor.',
         where: [
           ['R', 'resistance, in ohms (Ω)'],
-          ['\\rho', 'resistivity of the material, in ohm-metres (Ω·m) — a property of the material alone'],
-          ['L', 'length, in metres (m)'],
-          ['A', 'cross-sectional area, in square metres (m²); 1 mm² = 10⁻⁶ m²'],
+          ['\\rho', 'resistivity of the material, in ohm-meters (Ω·m) — a property of the material alone'],
+          ['L', 'length, in meters (m)'],
+          ['A', 'cross-sectional area, in square meters (m²); 1 mm² = 10⁻⁶ m²'],
         ],
       },
       {
@@ -96,7 +96,7 @@
         rows: [
           ['Silver', '$1.6 \\times 10^{-8}$', 'contacts, high-end connectors'],
           ['Copper', '$1.72 \\times 10^{-8}$', 'almost all wiring and PCB tracks'],
-          ['Aluminium', '$2.8 \\times 10^{-8}$', 'overhead power lines'],
+          ['Aluminum', '$2.8 \\times 10^{-8}$', 'overhead power lines'],
           ['Nichrome', '$1.1 \\times 10^{-6}$', 'heating elements, wire-wound resistors'],
           ['Carbon (graphite)', 'about $3.5 \\times 10^{-5}$', 'carbon resistors, brushes'],
           ['Glass, rubber, PVC', '$10^{10}$ to $10^{15}$ and more', 'insulators'],
@@ -105,15 +105,15 @@
       },
       {
         type: 'example',
-        title: 'An extension cable',
-        problem: 'A 25 m extension cable has two copper conductors, each with a cross-section of 1.5 mm². What is the resistance of one conductor, and of the whole loop (out and back)?',
+        title: 'An extension cord',
+        problem: 'A 50 ft (15.24 m) extension cord has two 16 AWG copper conductors; a 16 AWG wire has a cross-section of 1.31 mm². What is the resistance of one conductor, and of the whole loop (out and back)?',
         steps: [
-          'Convert the area to square metres: 1.5 mm² = $1.5 \\times 10^{-6}$ m².',
-          'One conductor: $R = \\rho L / A = (1.72 \\times 10^{-8} \\times 25) / (1.5 \\times 10^{-6})$ = **0.287 Ω**.',
-          'Current goes out along one conductor and back along the other, so the loop is 50 m of copper, twice the resistance: 2 × 0.2867 = **0.573 Ω**. (Double the unrounded 0.2867, not the rounded 0.287, or the last digit drifts.)',
-          'Small — but with 10 A flowing, Ohm’s law (next lesson) shows a loss of almost 6 V along the cable.',
+          'The formula needs meters and square meters, whatever units the cord is sold in. The length is 15.24 m; the area is 1.31 mm² = $1.31 \\times 10^{-6}$ m².',
+          'One conductor: $R = \\rho L / A = (1.72 \\times 10^{-8} \\times 15.24) / (1.31 \\times 10^{-6})$ = **0.200 Ω**.',
+          'Current goes out along one conductor and back along the other, so the loop is 100 ft of copper, twice the resistance: 2 × 0.200 = **0.400 Ω**.',
+          'Small — but with 10 A flowing, Ohm’s law (next lesson) shows a loss of 4 V along the cord — a noticeable slice of a 120 V outlet.',
         ],
-        answer: 'About 0.29 Ω per conductor, 0.57 Ω for the loop.',
+        answer: 'About 0.20 Ω per conductor, 0.40 Ω for the loop.',
       },
       {
         type: 'callout',
@@ -144,15 +144,15 @@
       {
         type: 'text',
         md:
-          '## The resistor colour code\n\n' +
-          'Small leaded resistors are too small to print a value on, so the value is painted on as coloured bands. Hold the resistor so the bands bunched near one end are on the **left**; the tolerance band, set slightly apart, is on the right.\n\n' +
+          '## The resistor color code\n\n' +
+          'Small leaded resistors are too small to print a value on, so the value is painted on as colored bands. Hold the resistor so the bands bunched near one end are on the **left**; the tolerance band, set slightly apart, is on the right.\n\n' +
           '* **4 bands:** digit, digit, multiplier, tolerance.\n' +
           '* **5 bands:** digit, digit, digit, multiplier, tolerance (used for 1 % and better parts).\n\n' +
           'The value is the digits written side by side, multiplied by the multiplier.',
       },
       {
         type: 'table',
-        head: ['Colour', 'Digit', 'Multiplier', 'Tolerance'],
+        head: ['Color', 'Digit', 'Multiplier', 'Tolerance'],
         rows: [
           ['black', '0', '× 1', '—'],
           ['brown', '1', '× 10', '±1 %'],
@@ -162,20 +162,20 @@
           ['green', '5', '× 100 k', '±0.5 %'],
           ['blue', '6', '× 1 M', '±0.25 %'],
           ['violet', '7', '× 10 M', '±0.1 %'],
-          ['grey', '8', '× 100 M', '±0.05 %'],
+          ['gray', '8', '× 100 M', '±0.05 %'],
           ['white', '9', '× 1 G', '—'],
           ['gold', '—', '× 0.1', '±5 %'],
           ['silver', '—', '× 0.01', '±10 %'],
           ['no band', '—', '—', '±20 %'],
         ],
-        caption: 'The digits follow the order of the rainbow, with black and brown in front and grey and white at the end. The multiplier is simply "add that many zeros".',
+        caption: 'The digits follow the order of the rainbow, with black and brown in front and gray and white at the end. The multiplier is simply "add that many zeros".',
       },
       { type: 'figure', svg: K.resistorSvg(['yellow', 'violet', 'red', 'gold'], { labels: true }), caption: 'Yellow (4), violet (7), red (× 100), gold (±5 %): 47 × 100 = 4700 Ω = 4.7 kΩ ±5 %.' },
       {
         type: 'sim',
         id: 'resistor-color-code',
-        title: 'Colour-code calculator',
-        caption: 'Click a band, then a colour chip. Or type a value such as `4k7` and press **Show bands**. Use **Hide value** and **Random** to practise reading codes.',
+        title: 'Color-code calculator',
+        caption: 'Click a band, then a color chip. Or type a value such as `4k7` and press **Show bands**. Use **Hide value** and **Random** to practice reading codes.',
       },
       {
         type: 'text',
@@ -190,7 +190,7 @@
         problem: 'A 5-band resistor reads brown – black – black – red – brown. Find its value and the range it is guaranteed to be within.',
         steps: [
           'Three digit bands: brown 1, black 0, black 0 → **100**.',
-          'Multiplier: red → × 100. Value = 100 × 100 = **10 000 Ω = 10 kΩ**.',
+          'Multiplier: red → × 100. Value = 100 × 100 = **10,000 Ω = 10 kΩ**.',
           'Tolerance: brown → ±1 % → ±100 Ω.',
           'Range: 10 kΩ − 100 Ω = **9.9 kΩ** up to 10 kΩ + 100 Ω = **10.1 kΩ**.',
         ],
@@ -212,7 +212,7 @@
         kind: 'tip',
         title: 'Codes on chip resistors',
         md:
-          'Surface-mount resistors use digits instead of colours: the last digit is the number of zeros. `472` = 47 followed by 2 zeros = 4700 Ω; `1003` = 100 kΩ (four-digit code, 1 %). ' +
+          'Surface-mount resistors use digits instead of colors: the last digit is the number of zeros. `472` = 47 followed by 2 zeros = 4700 Ω; `1003` = 100 kΩ (four-digit code, 1 %). ' +
           'An **R** marks the decimal point: `4R7` = 4.7 Ω. A part marked `0` or `000` is a zero-ohm link — just a jumper.',
       },
       {
@@ -245,7 +245,7 @@
           '## Power rating and failures\n\n' +
           'A resistor turns electrical energy into heat, and it must be able to get rid of that heat. Its **[[power rating]]** — ⅛ W, ¼ W, ½ W, 1 W and up — depends mainly on its physical size. ' +
           'You will learn to calculate the power in the [power lesson](#lesson-power-and-energy); for now, remember that a bigger body survives more heat.\n\n' +
-          'When a resistor is overloaded it gets hot, its value drifts, it may discolour or crack — and it usually ends up **[[open circuit|open]]** (infinite resistance) rather than shorted.',
+          'When a resistor is overloaded it gets hot, its value drifts, it may discolor or crack — and it usually ends up **[[open circuit|open]]** (infinite resistance) rather than shorted.',
       },
       {
         type: 'callout',
@@ -274,7 +274,7 @@
           'Unit: the ohm (Ω). Conductance $G = 1/R$ is measured in siemens.',
           'For a wire $R = \\rho L / A$: longer → more resistance, thicker → less, and the material sets ρ.',
           'Metals have more resistance when hot; carbon and semiconductors have less.',
-          'Colour code: 4-band = 2 digits + multiplier + tolerance; 5-band = 3 digits + multiplier + tolerance. Gold and silver multipliers are × 0.1 and × 0.01.',
+          'Color code: 4-band = 2 digits + multiplier + tolerance; 5-band = 3 digits + multiplier + tolerance. Gold and silver multipliers are × 0.1 and × 0.01.',
           'Tolerance gives the allowed spread; preferred values (E12, E24, E96) are spaced to match it.',
           'Potentiometer: 3 terminals, divides a voltage. Rheostat: 2 terminals, controls a current.',
           'Overloaded resistors usually fail open. Measure resistance only with the power off.',
@@ -317,7 +317,7 @@
       },
       {
         type: 'match',
-        q: 'Match each band colour with its meaning **as a multiplier**.',
+        q: 'Match each band color with its meaning **as a multiplier**.',
         pairs: [['black', '× 1'], ['red', '× 100'], ['yellow', '× 10 k'], ['gold', '× 0.1'], ['silver', '× 0.01']],
         explain: 'A multiplier band means "add that many zeros": black 0 zeros, red 2, yellow 4. Gold and silver divide by 10 and by 100, for values under 10 Ω.',
       },
@@ -347,13 +347,13 @@
         q: 'A ¼ W resistor in an old amplifier is brown and cracked. What is the most likely reading on an ohmmeter (power off, one end lifted)?',
         choices: ['0 Ω (shorted)', 'Infinite resistance (open)', 'Exactly the marked value', 'A negative value'],
         answer: 1,
-        explain: 'Overheated resistors almost always fail open. A discoloured part should be replaced — and the reason it overheated should be found.',
+        explain: 'Overheated resistors almost always fail open. A discolored part should be replaced — and the reason it overheated should be found.',
       },
       {
         type: 'order',
         q: 'Put these materials in order of resistivity, from **lowest** (best conductor) to **highest**.',
-        items: ['Silver', 'Copper', 'Aluminium', 'Nichrome', 'Glass'],
-        explain: 'Silver ($1.6 \\times 10^{-8}$) < copper ($1.72 \\times 10^{-8}$) < aluminium ($2.8 \\times 10^{-8}$) < nichrome ($1.1 \\times 10^{-6}$) ≪ glass (above $10^{10}$ Ω·m).',
+        items: ['Silver', 'Copper', 'Aluminum', 'Nichrome', 'Glass'],
+        explain: 'Silver ($1.6 \\times 10^{-8}$) < copper ($1.72 \\times 10^{-8}$) < aluminum ($2.8 \\times 10^{-8}$) < nichrome ($1.1 \\times 10^{-6}$) ≪ glass (above $10^{10}$ Ω·m).',
       },
       { type: 'gen', exercise: 'color-code-decode' },
     ],

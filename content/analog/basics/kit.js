@@ -1,14 +1,14 @@
 /* Electricity Fundamentals — shared helpers for this area's sims and practice generators.
  * Exposed as EL.basicsKit so every file in content/analog/basics/ can use them.
- *   colour code (decode / encode / E-series), DMM number formatting, realistic resistor drawing,
- *   smooth cables, colour helpers.
+ *   color code (decode / encode / E-series), DMM number formatting, realistic resistor drawing,
+ *   smooth cables, color helpers.
  */
 (function () {
   'use strict';
   const EL = window.EL;
   const K = (EL.basicsKit = EL.basicsKit || {});
 
-  /* ------------------------------------------------------------ colours */
+  /* ------------------------------------------------------------ colors */
   function parseColor(c) {
     const s = String(c || '').trim();
     if (s.startsWith('rgb')) {
@@ -22,12 +22,12 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
   K.parseColor = parseColor;
-  /** Any theme colour (hex or rgb) with alpha. */
+  /** Any theme color (hex or rgb) with alpha. */
   K.rgba = (c, a) => {
     const [r, g, b] = parseColor(c);
     return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
   };
-  /** Blend two colours, t = 0 → a, 1 → b. */
+  /** Blend two colors, t = 0 → a, 1 → b. */
   K.mix = (a, b, t) => {
     const A = parseColor(a);
     const B = parseColor(b);
@@ -76,7 +76,7 @@
     return frac ? intPart + '.' + frac : intPart;
   };
 
-  /* --------------------------------------------------------- colour code */
+  /* --------------------------------------------------------- color code */
   K.COLORS = [
     { name: 'black', hex: '#1d1d20', digit: 0, mult: 0, tol: null },
     { name: 'brown', hex: '#7b4421', digit: 1, mult: 1, tol: 1 },
@@ -86,19 +86,19 @@
     { name: 'green', hex: '#25984a', digit: 5, mult: 5, tol: 0.5 },
     { name: 'blue', hex: '#2160d2', digit: 6, mult: 6, tol: 0.25 },
     { name: 'violet', hex: '#8a3cc6', digit: 7, mult: 7, tol: 0.1 },
-    { name: 'grey', hex: '#8c9199', digit: 8, mult: 8, tol: 0.05 },
+    { name: 'gray', hex: '#8c9199', digit: 8, mult: 8, tol: 0.05 },
     { name: 'white', hex: '#f5f5f2', digit: 9, mult: 9, tol: null },
     { name: 'gold', hex: '#c9a23c', digit: null, mult: -1, tol: 5 },
     { name: 'silver', hex: '#b8bfc8', digit: null, mult: -2, tol: 10 },
     { name: 'none', hex: null, digit: null, mult: null, tol: 20 },
   ];
-  K.color = (name) => K.COLORS.find((c) => c.name === name) || K.COLORS[0];
+  K.color = (name) => K.COLORS.find((c) => c.name === (name === 'grey' ? 'gray' : name)) || K.COLORS[0];
   K.digitColor = (d) => K.COLORS.find((c) => c.digit === d);
   K.multColor = (exp) => K.COLORS.find((c) => c.mult === exp);
   K.tolColor = (tol) => K.COLORS.find((c) => c.tol === tol);
   /** Roles of the bands for a 4- or 5-band resistor. */
   K.roles = (n) => (n === 5 ? ['digit', 'digit', 'digit', 'mult', 'tol'] : ['digit', 'digit', 'mult', 'tol']);
-  /** Colours allowed in a band of the given role (index matters: the first digit cannot be black). */
+  /** Colors allowed in a band of the given role (index matters: the first digit cannot be black). */
   K.allowed = function (role, first) {
     return K.COLORS.filter((c) => {
       if (role === 'digit') return c.digit != null && !(first && c.digit === 0);
@@ -133,8 +133,8 @@
       multExp += 1;
       sig = Math.round(R / Math.pow(10, multExp));
     }
-    if (multExp < -2) return { error: 'That value is too small for a colour code (the smallest multiplier is silver, ×0.01).' };
-    if (multExp > 9) return { error: 'That value is too large for a colour code (the largest multiplier is white, ×10⁹).' };
+    if (multExp < -2) return { error: 'That value is too small for a color code (the smallest multiplier is silver, ×0.01).' };
+    if (multExp > 9) return { error: 'That value is too large for a color code (the largest multiplier is white, ×10⁹).' };
     const ds = String(sig).padStart(nd, '0').split('').map(Number);
     if (ds[0] === 0) return { error: 'That value cannot be coded with ' + n + ' bands.' };
     const bands = ds.map((d) => K.digitColor(d).name);
@@ -257,8 +257,8 @@
   };
 
   /**
-   * Realistic axial resistor centred on (cx, cy), horizontal.
-   * len: body length, dia: body diameter. bands: colour names.
+   * Realistic axial resistor centered on (cx, cy), horizontal.
+   * len: body length, dia: body diameter. bands: color names.
    * o: {body (hex), leadTo: [x1, x2] lead end x, heat (0..), burnt, glowColor, alpha}
    */
   function D_roundRect(g, x, y, w, h, r) {
@@ -384,7 +384,7 @@
   /* ------------------------------------------- static SVG of a resistor */
   /**
    * SVG markup of a banded resistor, for lesson figures and quiz questions.
-   * bands: colour names, e.g. ['yellow','violet','red','gold']. o.labels adds band captions.
+   * bands: color names, e.g. ['yellow','violet','red','gold']. o.labels adds band captions.
    */
   K.resistorSvg = function (bands, o = {}) {
     const n = bands.length;
@@ -411,7 +411,7 @@
       s += '<rect x="' + (x - 6).toFixed(1) + '" y="' + (cy - hh / 2) + '" width="12" height="' + hh + '" fill="' + c.hex + '" stroke="rgba(0,0,0,.25)" stroke-width="0.8"/>';
       if (o.labels) {
         s += '<text x="' + x.toFixed(1) + '" y="' + (cy + bh / 2 + 20) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--c-ink)" font-family="system-ui, sans-serif">' + caps[i] + '</text>';
-        // second row: what the band means (digit, multiplier or tolerance) — colour names would collide
+        // second row: what the band means (digit, multiplier or tolerance) — color names would collide
         let mean = '';
         if (i < n - 2) mean = String(c.digit);
         else if (i === n - 2) mean = '×' + (c.mult < 0 ? String(Math.pow(10, c.mult)) : ['1', '10', '100', '1k', '10k', '100k', '1M', '10M', '100M', '1G'][c.mult]);

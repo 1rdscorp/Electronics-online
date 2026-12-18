@@ -22,7 +22,7 @@
     if (b.kind === 'current') return { n: 4, a: 3, els: [{ t: 'V', a: 1, b: 0, V: b.Vs }, { t: 'R', a: 1, b: 2, R: b.R1 }, { t: 'R', a: 2, b: 0, R: b.R2 }, { t: 'I', a: 0, b: 2, I: b.Is }, { t: 'R', a: 2, b: 3, R: b.R3 }] };
     return { n: 5, a: 4, els: [{ t: 'V', a: 1, b: 0, V: b.Vs }, { t: 'R', a: 1, b: 2, R: b.R1 }, { t: 'R', a: 2, b: 3, R: b.R2 }, { t: 'V', a: 3, b: 0, V: b.V2 }, { t: 'R', a: 2, b: 4, R: b.R3 }] };
   }
-  /** Terminal behaviour of a box: open-circuit voltage, short-circuit current, and a load solver. */
+  /** Terminal behavior of a box: open-circuit voltage, short-circuit current, and a load solver. */
   function terminal(b) {
     const net = netOf(b);
     const withLoad = (RL) => {

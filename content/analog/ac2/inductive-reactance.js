@@ -30,7 +30,7 @@
     b += S.poly(pts(i), C.analog, 3);
     // tangent at the zero crossing of i (t = 0.5, falling) and at its peak (t = 0.25)
     const tz = 0.5;
-    const sl = (2 * Math.PI * A) / SX; // screen slope of i at its falling zero crossing (y grows downwards)
+    const sl = (2 * Math.PI * A) / SX; // screen slope of i at its falling zero crossing (y grows downward)
     const tl = nw ? 24 : 34;
     b += S.line(X(tz) - tl, Y0 - sl * tl, X(tz) + tl, Y0 + sl * tl, C.ink, 1.6, '5 4');
     b += S.line(X(0.25) - 44, Y0 - A, X(0.25) + 44, Y0 - A, C.ink, 1.6, '5 4');
@@ -174,7 +174,7 @@
         type: 'table',
         head: ['Frequency', '$X_L$ of a 10 mH coil', 'What the coil looks like'],
         rows: [
-          ['50 Hz (mains)', '3.14 Ω', 'Almost a short circuit'],
+          ['60 Hz (power line)', '3.77 Ω', 'Almost a short circuit'],
           ['1 kHz (audio)', '62.8 Ω', 'A modest opposition'],
           ['10 kHz', '628 Ω', 'Comparable to typical resistors'],
           ['100 kHz', '6.28 kΩ', 'A large opposition'],
@@ -209,7 +209,7 @@
         type: 'sim',
         id: 'rl-circuit',
         params: { mode: 'series' },
-        caption: 'A series RL circuit on a 10 V rms source. Raise the frequency and watch $X_L$ grow, the current fall, and the source voltage swing round towards $V_L$. The phasors rotate; their projections are the waveforms.',
+        caption: 'A series RL circuit on a 10 V rms source. Raise the frequency and watch $X_L$ grow, the current fall, and the source voltage swing round toward $V_L$. The phasors rotate; their projections are the waveforms.',
       },
       { type: 'figure', svg: trianglesSvg(false), svgNarrow: trianglesSvg(true), caption: 'Divide every side of the voltage triangle by the common current and you get the impedance triangle. θ is the angle by which the source voltage leads the current.' },
       {
@@ -240,7 +240,7 @@
         type: 'callout',
         kind: 'tip',
         title: 'Read the triangle before you calculate',
-        md: 'Whichever of R and $X_L$ is larger takes the larger share of the voltage, and the angle leans towards it: mostly R means θ near 0° (resistive), mostly $X_L$ means θ near 90° (inductive). Z is always bigger than either side but smaller than their sum.',
+        md: 'Whichever of R and $X_L$ is larger takes the larger share of the voltage, and the angle leans toward it: mostly R means θ near 0° (resistive), mostly $X_L$ means θ near 90° (inductive). Z is always bigger than either side but smaller than their sum.',
       },
       { type: 'text', md: '## Parallel RL: one voltage, two currents at right angles' },
       {
@@ -281,8 +281,8 @@
       {
         type: 'compare',
         items: [
-          { title: 'Series RL', md: '* Same **current** everywhere — the reference phasor\n* Voltages add as phasors: $V^2 = V_R^2 + V_L^2$\n* $Z = \\sqrt{R^2 + X_L^2}$ — larger than either part\n* As f rises: $X_L$ grows, I falls, θ grows towards +90°' },
-          { title: 'Parallel RL', md: '* Same **voltage** across both — the reference phasor\n* Currents add as phasors: $I_T^2 = I_R^2 + I_L^2$\n* $Z = V/I_T$ — smaller than either branch\n* As f rises: $I_L$ shrinks, $I_T$ falls towards $I_R$, θ moves towards 0°' },
+          { title: 'Series RL', md: '* Same **current** everywhere — the reference phasor\n* Voltages add as phasors: $V^2 = V_R^2 + V_L^2$\n* $Z = \\sqrt{R^2 + X_L^2}$ — larger than either part\n* As f rises: $X_L$ grows, I falls, θ grows toward +90°' },
+          { title: 'Parallel RL', md: '* Same **voltage** across both — the reference phasor\n* Currents add as phasors: $I_T^2 = I_R^2 + I_L^2$\n* $Z = V/I_T$ — smaller than either branch\n* As f rises: $I_L$ shrinks, $I_T$ falls toward $I_R$, θ moves toward 0°' },
         ],
       },
       {
@@ -292,7 +292,7 @@
           q: 'A resistor and a coil are in **parallel** across a fixed AC voltage. The frequency is raised. What happens?',
           choices: ['The total current rises and the circuit becomes more inductive', 'The total current falls and the circuit becomes more resistive', 'Nothing changes, because the resistor current is fixed', 'The coil current rises because $X_L$ grows'],
           answer: 1,
-          explain: 'A higher frequency raises $X_L$, so the coil current $V/X_L$ shrinks. The resistor current stays the same, so the total falls towards $I_R$ and the angle moves towards 0° — more resistive.',
+          explain: 'A higher frequency raises $X_L$, so the coil current $V/X_L$ shrinks. The resistor current stays the same, so the total falls toward $I_R$ and the angle moves toward 0° — more resistive.',
         },
       },
       { type: 'text', md: '## The time constant, seen in AC terms' },
@@ -356,7 +356,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Large inductors bite when the current is interrupted',
-        md: 'Mains chokes, motor windings and transformer primaries store energy in their magnetic field. Breaking their current suddenly — pulling a plug under load, or opening a test lead — can produce a voltage spike far above the supply and a visible arc. Switch off before disconnecting, and treat any circuit with large inductors on the mains as hazardous even when the supply voltage looks modest.',
+        md: 'Power-line chokes, motor windings and transformer primaries store energy in their magnetic field. Breaking their current suddenly — pulling a plug under load, or opening a test lead — can produce a voltage spike far above the supply and a visible arc. Switch off before disconnecting, and treat any line-powered circuit with large inductors as hazardous even when the supply voltage looks modest.',
       },
       {
         type: 'callout',
@@ -385,7 +385,7 @@
         answer: 2,
         explain: '$X_L$ is proportional to f, so it triples; the current $V/X_L$ falls to one third.',
       },
-      { type: 'tf', q: 'In an ideal inductor the current leads the voltage by 90°.', answer: false, explain: 'It is the other way round: the voltage leads the current by 90° (ELI). The current reaches its peak a quarter cycle after the voltage.' },
+      { type: 'tf', q: 'In an ideal inductor the current leads the voltage by 90°.', answer: false, explain: 'It is the other way around: the voltage leads the current by 90° (ELI). The current reaches its peak a quarter cycle after the voltage.' },
       { type: 'numeric', q: 'A series RL circuit has R = 300 Ω and $X_L$ = 400 Ω. What is its impedance?', answer: 500, unit: 'Ω', tolerance: 0.01, calc: 'sqrt(sq(300)+sq(400))', explain: '$Z = \\sqrt{300^2 + 400^2} = \\sqrt{250\\,000} = 500$ Ω — a 3-4-5 triangle.' },
       { type: 'numeric', q: 'For the same circuit (R = 300 Ω, $X_L$ = 400 Ω), by how many degrees does the source voltage lead the current?', answer: 53.13, unit: '°', tolerance: 0.01, calc: 'atan(400/300)', explain: '$\\theta = \\arctan(400/300) = 53.1°$.' },
       {

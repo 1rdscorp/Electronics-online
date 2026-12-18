@@ -35,7 +35,7 @@
     b += S.t(X(180) + 5, cy - 6, '180°', C.muted, 'start', 11, 500);
     b += S.t(X(360) - 5, cy - 6, '360°', C.muted, 'end', 11, 500);
     b += S.t(nw ? 175 : (gx0 + gx1) / 2, cy + r + 34, 'v = ' + S.sub('V', 'p', ' sin(ωt)') + ' — the height of the arrow tip', C.ink, 'middle', nw ? 11.5 : 13, 600);
-    return S.svg(nw ? 350 : 610, 250, 'A phasor rotating anticlockwise; the height of its tip traces a sine wave', b);
+    return S.svg(nw ? 350 : 610, 250, 'A phasor rotating counterclockwise; the height of its tip traces a sine wave', b);
   }
 
   /** The complex plane with 3 + j4, and j as a 90° rotation. */
@@ -71,7 +71,7 @@
     b += S.t(qx + 8, qy + L, 'j³A = −jA', C.warn, 'start', 13, 700);
     b += S.path('M' + (qx + 36) + ' ' + (qy - 8) + ' A36 36 0 0 0 ' + (qx + 8) + ' ' + (qy - 36), C.ink, 1.4);
     b += S.t(qx + 34, qy - 32, '×j', C.ink, 'start', 12, 700);
-    b += S.t(qx, qy + L + 34, 'each × j turns a phasor 90° anticlockwise', C.muted, 'middle', 12, 600);
+    b += S.t(qx, qy + L + 34, 'each × j turns a phasor 90° counterclockwise', C.muted, 'middle', 12, 600);
     return nw ? S.svg(330, 500, 'The complex plane: 3 + j4 has magnitude 5 at 53.1°; multiplying by j rotates a phasor by 90°', b) : S.svg(640, 260, 'The complex plane: 3 + j4 has magnitude 5 at 53.1°; multiplying by j rotates a phasor by 90°', b);
   }
 
@@ -119,9 +119,9 @@
         type: 'text',
         md:
           'Right-angled triangles solved the RL and RC circuits, because there were only two kinds of quantity at 90° to each other. Add a capacitor to a coil and a resistor, or put a series branch inside a parallel one, and the triangles quickly become a tangle. This lesson builds the tool that handles any AC network with the same rules you already use for DC: **complex numbers**.\n\n' +
-          'The idea starts with a picture. A sine wave is the shadow of something going round in a circle.',
+          'The idea starts with a picture. A sine wave is the shadow of something going around in a circle.',
       },
-      { type: 'figure', svg: rotatingSvg(false), svgNarrow: rotatingSvg(true), caption: 'A [[phasor]] is an arrow of length $V_p$ turning anticlockwise at ω radians per second. The height of its tip at each moment is the instantaneous voltage, so as it turns, the tip traces a sine wave.' },
+      { type: 'figure', svg: rotatingSvg(false), svgNarrow: rotatingSvg(true), caption: 'A [[phasor]] is an arrow of length $V_p$ turning counterclockwise at ω radians per second. The height of its tip at each moment is the instantaneous voltage, so as it turns, the tip traces a sine wave.' },
       {
         type: 'text',
         md:
@@ -144,14 +144,14 @@
       {
         type: 'text',
         md:
-          'To calculate with arrows we label the vertical direction with a marker, the [[j operator]]. A number with j in front of it points straight up: $j4$ is an arrow of length 4 at +90°. Multiplying any phasor by j turns it 90° anticlockwise; doing that twice turns it round to point backwards, so $j \\times j = j^2 = -1$. (Mathematicians call j the imaginary unit and write i; in electronics i is already the current.)',
+          'To calculate with arrows we label the vertical direction with a marker, the [[j operator]]. A number with j in front of it points straight up: $j4$ is an arrow of length 4 at +90°. Multiplying any phasor by j turns it 90° counterclockwise; doing that twice turns it round to point backwards, so $j \\times j = j^2 = -1$. (Mathematicians call j the imaginary unit and write i; in electronics i is already the current.)',
       },
       { type: 'figure', svg: planeSvg(false), svgNarrow: planeSvg(true), caption: 'Left: the point 3 + j4 is 3 units along the real axis and 4 up the j axis — an arrow of length 5 at 53.1°. Right: every multiplication by j turns a phasor a further 90°.' },
       {
         type: 'table',
         head: ['Multiply by', 'Effect on a phasor', 'Where it shows up'],
         rows: [
-          ['$j$', 'turn +90° (anticlockwise)', 'an inductor: $V_L$ leads $I$ by 90°'],
+          ['$j$', 'turn +90° (counterclockwise)', 'an inductor: $V_L$ leads $I$ by 90°'],
           ['$j^2 = -1$', 'turn 180° (reverse)', '$V_L$ against $V_C$ in a series circuit: 180° apart, so they subtract'],
           ['$j^3 = -j$', 'turn −90° (clockwise)', 'a capacitor: $V_C$ lags $I$ by 90°'],
           ['$j^4 = 1$', 'turn 360° (back where it started)', '—'],
@@ -169,9 +169,9 @@
         caption: 'Converting between rectangular $a + jb$ and polar $M \\angle \\theta$',
         where: [
           ['a', 'real (resistive) part'],
-          ['b', 'j (reactive) part, positive upwards'],
+          ['b', 'j (reactive) part, positive upward'],
           ['M', 'magnitude — the length of the phasor'],
-          ['\\theta', 'angle measured anticlockwise from the positive real axis'],
+          ['\\theta', 'angle measured counterclockwise from the positive real axis'],
         ],
       },
       {
@@ -311,27 +311,27 @@
       },
       {
         type: 'example',
-        title: 'A motor on the mains',
-        problem: 'A motor draws 5 A from a 230 V, 50 Hz supply at a power factor of 0.8 lagging. Find S, P and Q. What capacitor across the motor would bring the power factor to 1, and what would the supply current become?',
+        title: 'A motor on the power line',
+        problem: 'A motor draws 10 A from a 120 V, 60 Hz supply at a power factor of 0.8 lagging. Find S, P and Q. What capacitor across the motor would bring the power factor to 1, and what would the supply current become?',
         steps: [
-          '$S = V I = 230 \\times 5 = 1150$ VA.',
-          '$P = S \\cdot PF = 1150 \\times 0.8 = 920$ W.',
-          '$Q = \\sqrt{1150^2 - 920^2} = 690$ VAR (inductive).',
-          'A capacitor must supply 690 VAR of the opposite kind. Its reactance is $X_C = V^2/Q = 230^2/690 = 76.7$ Ω, so $C = 1/(2\\pi \\times 50 \\times 76.7) = 41.5$ µF.',
-          'With PF = 1 the supply delivers only the true power: $I = 920/230 = 4.0$ A instead of 5 A. The motor does exactly the same work.',
+          '$S = V I = 120 \\times 10 = 1200$ VA.',
+          '$P = S \\cdot PF = 1200 \\times 0.8 = 960$ W.',
+          '$Q = \\sqrt{1200^2 - 960^2} = 720$ VAR (inductive).',
+          'A capacitor must supply 720 VAR of the opposite kind. Its reactance is $X_C = V^2/Q = 120^2/720 = 20$ Ω, so $C = 1/(2\\pi \\times 60 \\times 20) = 133$ µF.',
+          'With PF = 1 the supply delivers only the true power: $I = 960/120 = 8.0$ A instead of 10 A. The motor does exactly the same work.',
         ],
-        answer: 'S = 1150 VA, P = 920 W, Q = 690 VAR; about 41.5 µF; the current falls to 4.0 A',
+        answer: 'S = 1200 VA, P = 960 W, Q = 720 VAR; about 133 µF; the current falls to 8.0 A',
       },
       {
         type: 'text',
         md:
-          'That last step is **power-factor correction**. Supply companies care because the cables, transformers and generators must carry the full apparent power: a factory full of motors at PF 0.7 needs 43 % more current than the work requires. Capacitors (or, in modern equipment, active electronic circuits) supply the reactive power locally instead.',
+          'That last step is **power-factor correction**. Electric utilities care because the cables, transformers and generators must carry the full apparent power: a factory full of motors at PF 0.7 needs 43 % more current than the work requires. Capacitors (or, in modern equipment, active electronic circuits) supply the reactive power locally instead.',
       },
       {
         type: 'callout',
         kind: 'safety',
         title: 'Power-factor capacitors hold a charge',
-        md: 'Correction capacitors are connected straight across the mains and can store a lethal charge after the supply is switched off. They should have bleeder resistors fitted, and must be checked as discharged with a meter before anyone touches them. Only qualified people should work on mains installations.',
+        md: 'Correction capacitors are connected straight across the power line and can store a lethal charge after the supply is switched off. They should have bleeder resistors fitted, and must be checked as discharged with a meter before anyone touches them. Only qualified people should work on line-voltage installations.',
       },
       {
         type: 'callout',
