@@ -324,7 +324,7 @@
       } else Vd = sign * rng.pick([0.1, 0.2, 0.5, 1, 2, 5]) * 1e-3;
       const ideal = A * Vd;
       const out = Math.max(-Vsat, Math.min(Vsat, ideal));
-      const Atxt = A.toLocaleString('en-US').replace(/,/g, ' ');
+      const Atxt = A.toLocaleString('en-US');
       return {
         type: 'numeric',
         q: 'An op-amp with no feedback has $A_{OL}$ = ' + Atxt + ' and runs from ±' + Vcc + ' V, saturating at ±' + Vsat + ' V. The differential input $V_d = V_+ - V_-$ is ' + fmt(Vd, 'V') + '. What is the output voltage?',

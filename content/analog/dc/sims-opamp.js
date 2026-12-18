@@ -153,7 +153,7 @@
     subcategory: 'op-amps',
     description: 'See why a bare op-amp slams its output into a supply rail — and how negative feedback lets the output settle at exactly the value that makes V− equal V+.',
     howto:
-      '* **Open loop:** the op-amp amplifies $V_d = V_+ - V_-$ by about 200 000. Shrink the input amplitude and look for the tiny window (about ±68 µV) where the output is *not* stuck at a rail.\n' +
+      '* **Open loop:** the op-amp amplifies $V_d = V_+ - V_-$ by about 200,000. Shrink the input amplitude and look for the tiny window (about ±68 µV) where the output is *not* stuck at a rail.\n' +
       '* **Negative feedback:** part of the output is fed back to the − input. Watch each step of the input: the output moves, $V_-$ catches up with $V_+$, and $V_d$ collapses to microvolts — the *virtual short*.\n' +
       '* Choose a larger gain and a large input to see what happens when the output needs more than the rails allow.',
     defaults: { mode: 'open', amp: 1, gain: 2 },
@@ -302,7 +302,7 @@
           } else {
             D.label(g, 'feedback wire (β = 1)', (nx + outX) / 2, yF - 12, { align: 'center', size: fs - 1, color: T.muted });
           }
-          // the correction signal travelling round the loop while the output is still moving
+          // the correction signal traveling round the loop while the output is still moving
           if (!settled() && !saturated()) {
             g.save();
             g.globalAlpha = 0.9;
@@ -334,7 +334,7 @@
         D.wire(g, [[ox + tw, oy], [outX + 26, oy]], { v: Vout });
         const pins = opamp(g, ox, oy, tw, th, T, { vcc: VCC });
         D.label(g, 'A_{OL}', ox + tw * 0.36, oy - 4, { align: 'center', size: fs - 1, bold: true, color: T.muted });
-        D.label(g, '200 000', ox + tw * 0.36, oy + 12, { align: 'center', size: fs - 3, mono: true, color: T.muted });
+        D.label(g, '200,000', ox + tw * 0.36, oy + 12, { align: 'center', size: fs - 3, mono: true, color: T.muted });
         g.save();
         g.fillStyle = T.simBg;
         g.strokeStyle = T.wire;
@@ -430,7 +430,7 @@
         const f = ctx.fmt;
         let md;
         if (mode === 'open') {
-          md = '**Open loop.** $V_+$ swings only ±' + amp + ' mV, yet the op-amp multiplies the difference by about 200 000. ' +
+          md = '**Open loop.** $V_+$ swings only ±' + amp + ' mV, yet the op-amp multiplies the difference by about 200,000. ' +
             (amp * 1e-3 * A > VSAT ? 'Any $V_d$ beyond about ±68 µV asks for more than the supply can give, so the output spends almost all its time pinned at a rail. Used this way the op-amp is a **comparator**: output high when $V_+ > V_-$, low when $V_+ < V_-$.' : 'At this tiny amplitude the output just stays inside the rails — a ±' + U.sig(amp * 1e-3 * A, 3) + ' V copy of the input. Real circuits never rely on this: a few microvolts of drift would push the output into a rail.');
         } else if (saturated()) {
           md = '**Saturated.** To make $V_-$ equal $V_+$ = ' + f(Vp, 'V') + ' the output would need ' + f(Vp * gain, 'V') + ', but it cannot go beyond about ±13.5 V. Feedback loses control, $V_d$ stays large and the virtual short no longer holds.';

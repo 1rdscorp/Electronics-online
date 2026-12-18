@@ -94,7 +94,7 @@
       { type: 'text', md:
         'Series and parallel rules only work when parts are neatly in series or in parallel. Put two batteries in a circuit, or cross-link a few resistors, and they run out. Two simple laws, found by Gustav Kirchhoff in 1845, still work — on **every** circuit.\n\n' +
         '* **Current law (KCL):** think of water pipes meeting at a joint. Whatever flows in must flow out; water does not appear or disappear inside the joint. Charge behaves the same at a circuit [[node]].\n' +
-        '* **Voltage law (KVL):** think of a circular hiking trail. However much you climb and descend on the way, when you are back at the car park you are at the same height you started from. Voltage is electrical “height”, so the rises and drops around any [[loop]] cancel out.' },
+        '* **Voltage law (KVL):** think of a circular hiking trail. However much you climb and descend on the way, when you are back at the parking lot you are at the same height you started from. Voltage is electrical “height”, so the rises and drops around any [[loop]] cancel out.' },
       { type: 'table', caption: 'The vocabulary you need for circuit analysis.',
         head: ['Term', 'Meaning', 'In the circuit below'],
         rows: [
@@ -110,16 +110,16 @@
       { type: 'formula', tex: '\\Sigma V = 0', caption: 'Kirchhoff’s voltage law (KVL) — around any closed loop.',
         where: [['\\Sigma V', 'sum of all voltage rises (+) and drops (−) met while walking once around the loop, V']] },
       { type: 'text', md:
-        'KCL is conservation of **charge**; KVL is conservation of **energy** (a coulomb that goes round a loop and comes back to its start has gained and lost the same energy). Neither depends on what the parts are — they hold for resistors, sources, diodes, anything.' },
+        'KCL is conservation of **charge**; KVL is conservation of **energy** (a coulomb that goes around a loop and comes back to its start has gained and lost the same energy). Neither depends on what the parts are — they hold for resistors, sources, diodes, anything.' },
       { type: 'steps', title: 'Walking a loop: the sign rules', items: [
-        { title: 'Pick a direction', md: 'Clockwise or anticlockwise — it does not matter, but stick to it for the whole loop.' },
+        { title: 'Pick a direction', md: 'Clockwise or counterclockwise — it does not matter, but stick to it for the whole loop.' },
         { title: 'Sources', md: 'Crossing a source from − to + is a **rise**: write $+V$. From + to − is a drop: $-V$.' },
         { title: 'Resistors', md: 'Walking **with** the (assumed) current through a resistor is a **drop**: $-IR$. Walking against it is a rise: $+IR$.' },
         { title: 'Back at the start', md: 'Set the sum to zero. That is one equation.' },
       ] },
       { type: 'sim', id: 'kvl-loop', params: { focus: 'tour' }, title: 'Walk the loops',
         caption: 'The marker walks each loop while the elevator tracks its potential: up across a source, down across each resistor, and always back to the start. Then the node view checks KCL at A.' },
-      { type: 'callout', kind: 'tip', title: 'Make a current go backwards', md:
+      { type: 'callout', kind: 'tip', title: 'Make a current go backward', md:
         'In the animation, lower $V_2$ to less than two-thirds of $V_1$ (below 8 V while $V_1$ is 12 V). $V_2$ is now lower than the voltage at node A, so $I_3$ turns negative: current really flows *into* $V_2$’s + terminal, as if $V_1$ were charging it, and the walk’s signs flip on their own. KVL and KCL still balance exactly. Raise $V_2$ above 1.5 × $V_1$ instead and it is $I_1$ that reverses.' },
 
       { type: 'text', md:
@@ -133,12 +133,12 @@
         steps: [
           'KCL at node A (in = out): $I_1 + I_3 = I_2$.',
           'KVL, left loop, clockwise from B: up through $V_1$ (+10), with $I_1$ through $R_1$, down with $I_2$ through $R_2$: $10 - 1I_1 - 2I_2 = 0$. (Resistances in kΩ give currents in mA.)',
-          'KVL, right loop, anticlockwise from B: up through $V_2$ (+5), with $I_3$ through $R_3$, down through $R_2$: $5 - 1I_3 - 2I_2 = 0$.',
+          'KVL, right loop, counterclockwise from B: up through $V_2$ (+5), with $I_3$ through $R_3$, down through $R_2$: $5 - 1I_3 - 2I_2 = 0$.',
           'From the loops: $I_1 = 10 - 2I_2$ and $I_3 = 5 - 2I_2$. Put them into KCL: $15 - 4I_2 = I_2$, so $I_2$ = **3 mA**.',
           'Then $I_1$ = 10 − 6 = **4 mA** and $I_3$ = 5 − 6 = **−1 mA**.',
           'The minus sign is not an error: the real $I_3$ is 1 mA flowing the **other way** — out of node A and into $V_2$’s + terminal. (The larger source is charging the smaller one.)',
         ],
-        answer: '$I_1$ = 4 mA, $I_2$ = 3 mA, $I_3$ = −1 mA (i.e. 1 mA from A towards $V_2$).' },
+        answer: '$I_1$ = 4 mA, $I_2$ = 3 mA, $I_3$ = −1 mA (i.e. 1 mA from A toward $V_2$).' },
       { type: 'callout', kind: 'tip', title: 'Guess freely', md:
         'You never need to know the real directions in advance. Guess, solve, and let the signs tell you: a negative current just flows opposite to your arrow. Keep the guessed direction in every equation that uses that current.' },
 
@@ -163,16 +163,16 @@
 
       { type: 'text', md:
         '## Method 3: mesh currents\n\n' +
-        'The [[mesh current|mesh-current]] idea flips things around: imagine a current circulating round each **window** of the circuit, all drawn clockwise. A resistor on the outside edge carries just one mesh current; a resistor shared by two windows ($R_2$ here) carries the **difference** of the two. Write KVL once per mesh and you have exactly as many equations as unknowns — and KCL is satisfied automatically.' },
+        'The [[mesh current|mesh-current]] idea flips things around: imagine a current circulating around each **window** of the circuit, all drawn clockwise. A resistor on the outside edge carries just one mesh current; a resistor shared by two windows ($R_2$ here) carries the **difference** of the two. Write KVL once per mesh and you have exactly as many equations as unknowns — and KCL is satisfied automatically.' },
       { type: 'figure', svg: circuitSvg('mesh'),
-        caption: 'Two clockwise mesh currents. $R_2$ carries $I_a - I_b$ downwards.' },
+        caption: 'Two clockwise mesh currents. $R_2$ carries $I_a - I_b$ downward.' },
       { type: 'example', title: 'Mesh-current method (two loops)',
         problem: 'Find the mesh currents $I_a$ and $I_b$, and from them the current through each resistor.',
         steps: [
-          'Mesh a, clockwise from B: $+10 - 1I_a - 2(I_a - I_b) = 0$, which tidies to $3I_a - 2I_b = 10$.',
-          'Mesh b, clockwise from A: through $R_3$ ($-1I_b$), down through $V_2$ from + to − ($-5$), up through $R_2$ where this mesh’s current is $I_b - I_a$: $-1I_b - 5 - 2(I_b - I_a) = 0$, which tidies to $2I_a - 3I_b = 5$.',
+          'Mesh a, clockwise from B: $+10 - 1I_a - 2(I_a - I_b) = 0$, which simplifies to $3I_a - 2I_b = 10$.',
+          'Mesh b, clockwise from A: through $R_3$ ($-1I_b$), down through $V_2$ from + to − ($-5$), up through $R_2$ where this mesh’s current is $I_b - I_a$: $-1I_b - 5 - 2(I_b - I_a) = 0$, which simplifies to $2I_a - 3I_b = 5$.',
           'Solve: multiply the first by 3 and the second by 2 and subtract: $9I_a - 4I_a = 30 - 10$, so $I_a$ = **4 mA**. Then $3(4) - 2I_b = 10$ gives $I_b$ = **1 mA**.',
-          'Resistor currents: $R_1$ carries $I_a$ = 4 mA; $R_3$ carries $I_b$ = 1 mA from A towards $V_2$; $R_2$ carries $I_a - I_b$ = 3 mA downwards. Same answers, third time.',
+          'Resistor currents: $R_1$ carries $I_a$ = 4 mA; $R_3$ carries $I_b$ = 1 mA from A toward $V_2$; $R_2$ carries $I_a - I_b$ = 3 mA downward. Same answers, third time.',
         ],
         answer: '$I_a$ = 4 mA, $I_b$ = 1 mA; $R_2$ current = 3 mA.' },
       { type: 'compare', items: [
@@ -208,7 +208,7 @@
         explain: 'KVL: 15 − 4 − 6 − $V_x$ = 0, so $V_x$ = **5 V**.' },
       { type: 'mcq', q: 'Kirchhoff’s voltage law is a consequence of which principle?',
         choices: ['Conservation of charge', 'Conservation of energy', 'Ohm’s law', 'Conservation of momentum'], answer: 1,
-        explain: 'A charge that goes round a closed loop returns to the same potential, so the energy gained in sources equals the energy given up in the loads. KCL is the one that comes from conservation of charge.' },
+        explain: 'A charge that goes around a closed loop returns to the same potential, so the energy gained in sources equals the energy given up in the loads. KCL is the one that comes from conservation of charge.' },
       { type: 'tf', q: 'If you solve for a branch current and get −2 mA, you have made a mistake and must start again.',
         answer: false, explain: 'A negative result means the actual current is 2 mA in the opposite direction to the one you assumed. Keep the sign and carry on.' },
       { type: 'match', q: 'Match each term with its meaning.',

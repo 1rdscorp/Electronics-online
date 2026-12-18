@@ -20,7 +20,7 @@
     { term: 'Equivalent resistance', see: 'series-circuits', aliases: ['total resistance', 'R_T', 'effective resistance'],
       def: 'The single resistance that would draw the same current from the source as a whole network of resistors. In series the resistances add; in parallel the conductances add.' },
     { term: 'Series-aiding sources', see: 'series-circuits', aliases: ['series-aiding', 'series aiding', 'series-aiding voltages'],
-      def: 'Voltage sources in one loop joined + to −, so that they push current the same way round. Their voltages **add**.' },
+      def: 'Voltage sources in one loop joined + to −, so that they push current the same way around. Their voltages **add**.' },
     { term: 'Series-opposing sources', see: 'series-circuits', aliases: ['series-opposing', 'series opposing', 'series-opposing voltages'],
       def: 'Voltage sources in one loop joined + to + (or − to −), so that they push against each other. The net voltage is the **difference**, with the polarity of the larger source.' },
     { term: 'Node-voltage method', see: 'kirchhoffs-laws', aliases: ['nodal analysis', 'node voltage method', 'node-voltage analysis'],

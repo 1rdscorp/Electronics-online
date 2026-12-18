@@ -47,7 +47,7 @@
         md: '',
         question: { type: 'mcq', q: 'Your sum came out at (very nearly) 12 V. What does that confirm?',
           choices: ['The drops around the loop add up to the source voltage (KVL)', 'The current is larger in larger resistors', 'The resistors share the current equally', 'The supply voltage depends on the resistors'], answer: 0,
-          explain: 'Going round the loop, the source raises the potential by 12 V and the three drops lower it by the same amount. Small differences are just rounding in the readings.' } },
+          explain: 'Going around the loop, the source raises the potential by 12 V and the three drops lower it by the same amount. Small differences are just rounding in the readings.' } },
 
       { title: 'Rewire in parallel',
         md: 'Switch the circuit to **Parallel**. Keep the same three resistors and the same 12 V supply. Then predict the total current before you read it.',
@@ -55,7 +55,7 @@
         apply: { mode: 'parallel', n: 3, Vs: 12, R1: 1000, R2: 2200, R3: 3300, fault: 'none' },
         question: { type: 'numeric', q: 'Each resistor now has the full 12 V across it. What total current should the supply deliver (1 kΩ, 2.2 kΩ and 3.3 kΩ in parallel)?',
           answer: 12 / 1000 + 12 / 2200 + 12 / 3300, unit: 'A', tolerance: 0.02,
-          explain: 'Work out each branch with Ohm’s law and add: 12 V / 1 kΩ = 12 mA, 12 V / 2.2 kΩ ≈ 5.45 mA, 12 V / 3.3 kΩ ≈ 3.64 mA, so $I_T$ ≈ **21.1 mA** — more than eleven times the series current.' } },
+          explain: 'Find each branch current with Ohm’s law and add: 12 V / 1 kΩ = 12 mA, 12 V / 2.2 kΩ ≈ 5.45 mA, 12 V / 3.3 kΩ ≈ 3.64 mA, so $I_T$ ≈ **21.1 mA** — more than eleven times the series current.' } },
       { title: 'Measure the branch currents',
         md: 'Read the current in each branch and the total current from the supply.',
         record: [
@@ -126,7 +126,7 @@
         check: (s) => s.loaded && near(s.RL, 100000) && near(s.R2, 10000) && near(s.R1, 10000),
         apply: { loaded: true, RL: 100000 } },
       { title: 'Measure',
-        md: 'Read the output voltage with the 100 kΩ load (the “$V_{out}$, loaded” readout).',
+        md: 'Read the output voltage with the 100 kΩ load (the “$V_{out}$ with $R_L$” readout).',
         record: [{ key: 'V100k', label: '$V_{out}$ with $R_L$ = 100 kΩ', unit: 'V', expect: (s) => s.Vout, tolerance: 0.02 }] },
       { title: 'A 10 kΩ load',
         md: 'Change the load to **10 kΩ** — the same as $R_2$.',
@@ -228,7 +228,7 @@
         apply: { mode: 'noninverting', Rf: 22000, Ri: 10000, Vin: 1, Vcc: 15 },
         question: { type: 'numeric', q: 'The same two resistors, now in the non-inverting circuit. What output peak do you expect for the 1 V peak input?',
           answer: 3.2, unit: 'V', tolerance: 0.02,
-          explain: '$A_v = 1 + R_f/R_i$ = 1 + 22/10 = 3.2, so 1 V in should give **3.2 V** out, the right way up — one more than the 2.2 the inverting circuit gave with the same resistors.' } },
+          explain: '$A_v = 1 + R_f/R_i$ = 1 + 22/10 = 3.2, so 1 V in should give **3.2 V** out, right side up — one more than the 2.2 the inverting circuit gave with the same resistors.' } },
       { title: 'Measure at three input levels (1 of 3)',
         md: 'Record the input and output peaks at **1 V** input. Notice the output is now *in phase* with the input.',
         record: [

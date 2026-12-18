@@ -7,11 +7,11 @@ EL.lesson({
   level: 'beginner',
   minutes: 30,
   objectives: [
-    'Recognise a parallel connection and explain why every branch has the same voltage',
+    'Recognize a parallel connection and explain why every branch has the same voltage',
     'Calculate each branch current and the total current',
     'State Kirchhoff’s current law and use it at a junction',
     'Find the equivalent resistance with the reciprocal formula, product-over-sum and conductances',
-    'Work out the power in each branch and in total',
+    'Calculate the power in each branch and in total',
     'Predict what an open or a shorted branch does to a parallel circuit',
   ],
   references: [
@@ -22,7 +22,7 @@ EL.lesson({
   tags: ['parallel', 'resistance', 'KCL', 'conductance', 'troubleshooting'],
   blocks: [
     { type: 'text', md:
-      'Now imagine a motorway with several lanes between the same two junctions. Every lane starts at the same place and ends at the same place, so every driver faces the same “height difference” — but each lane carries its own share of the traffic. Open an extra lane and *more* cars get through in total.\n\n' +
+      'Now imagine a highway with several lanes between the same two junctions. Every lane starts at the same place and ends at the same place, so every driver faces the same “height difference” — but each lane carries its own share of the traffic. Open an extra lane and *more* cars get through in total.\n\n' +
       'In a [[parallel circuit]] every component is connected across the same two [[node|nodes]]. That gives each one **the same voltage** — the full voltage between those two points — and its own [[branch]] for current. The branch currents join up again, so the source supplies their **sum**.' },
     { type: 'callout', kind: 'key', title: 'The one rule that makes parallel circuits easy', md:
       'In a parallel circuit the **voltage is the same** across every branch. The currents are what differ.' },
@@ -95,7 +95,7 @@ EL.lesson({
       'Because each branch has its own path, faults behave very differently from a series circuit.' },
     { type: 'compare', items: [
       { title: 'One branch goes open', md:
-        'That branch’s current drops to zero, but **the other branches carry on unchanged** — they still have the full supply voltage. The total current falls by the missing branch current, and $R_T$ rises. (This is why house lights are wired in parallel.)' },
+        'That branch’s current drops to zero, but **the other branches keep working unchanged** — they still have the full supply voltage. The total current falls by the missing branch current, and $R_T$ rises. (This is why house lights are wired in parallel.)' },
       { title: 'One branch is shorted', md:
         'The short is a near-zero resistance straight across the supply. The total current shoots up; a fuse blows or the supply current-limits, and then **every** branch loses its voltage. A short in one branch takes the whole parallel circuit down.' },
     ] },

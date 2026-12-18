@@ -100,7 +100,7 @@
     D.label(g, s, x, y, { align: 'center', size: size || 13, bold: true, color: s === '+' ? T.pos : T.neg });
   }
   const tag = (g, text, x, y, o, T) => D.label(g, text, x, y, Object.assign({ bg: alpha(T.simBg, 0.88), pad: 2 }, o));
-  /** Bar made of coloured segments. dir 'h' grows to the right, 'v' grows upward from the bottom of r. */
+  /** Bar made of colored segments. dir 'h' grows to the right, 'v' grows upward from the bottom of r. */
   function stackBar(g, r, parts, full, dir, T, fs) {
     g.save();
     D.roundRect(g, r.x, r.y, r.w, r.h, 4);
@@ -153,7 +153,7 @@
       '* Each resistor slider steps through standard E12 values. The supply slider sets $V_S$.\n' +
       '* The moving marks show the charge flow; their speed is proportional to the current in that wire, so you can *see* the current split at a node.\n' +
       '* The panel compares the source with the sum of the drops (series, KVL) or the total current with the sum of the branch currents (parallel, KCL).\n' +
-      '* **Fault** opens or shorts one resistor — use it to practise troubleshooting. The parallel circuit has a fuse in its supply lead: short a branch and see what the fuse does.',
+      '* **Fault** opens or shorts one resistor — use it to practice troubleshooting. The parallel circuit has a fuse in its supply lead: short a branch and see what the fuse does.',
     defaults: { mode: 'series', n: 3, Vs: 12, R: [1000, 2200, 3300, 4700] },
     create(root, params, ctx) {
       const c = rcanvas(ctx, { wideMin: 360, narrowMin: 440, maxHeight: 480 });
@@ -274,7 +274,7 @@
         // a real resistor has a power rating: say so when a part would be overloaded
         const hot = sol.V.map((v, k) => [v * sol.I[k], k]).filter((x) => x[0] > 0.25 + 1e-9).sort((a, b) => b[0] - a[0]);
         if (hot.length) {
-          md += ' **Mind the power:** ' + nm(hot[0][1]) + ' would have to dissipate ' + f(hot[0][0], 'W') + (hot.length > 1 ? ' (and ' + names(hot.slice(1).map((x) => x[1])) + ' also more than ¼ W)' : '') + ' — too much for an ordinary ¼ W resistor, which would overheat.';
+          md += ' **Watch the power:** ' + nm(hot[0][1]) + ' would have to dissipate ' + f(hot[0][0], 'W') + (hot.length > 1 ? ' (and ' + names(hot.slice(1).map((x) => x[1])) + ' also more than ¼ W)' : '') + ' — too much for an ordinary ¼ W resistor, which would overheat.';
         }
         if (md !== lastNote) {
           lastNote = md;
@@ -1022,8 +1022,8 @@
       '* **Tour** walks the left loop, checks node A, walks the right loop and the outer loop. Pick one view to repeat it.\n' +
       '* The elevator shows the potential of the marker above ground (node B). The profile on its right is the same thing plotted against distance walked.\n' +
       '* Walking *with* the current through a resistor is a drop ($-IR$); walking *against* it is a rise ($+IR$). Crossing a source from − to + is a rise.\n' +
-      '* Wire colour shows potential: warm = high, cool = low. Wires that share a colour are one node.\n' +
-      '* Change $V_1$ and $V_2$. Make one source much weaker than the other (less than two-thirds of it) and the stronger one pushes current *backwards* through the weaker one: $I_3$ turns negative when $V_2$ is the weak one, $I_1$ when $V_1$ is, and the signs in the walk change by themselves.',
+      '* Wire color shows potential: warm = high, cool = low. Wires that share a color are one node.\n' +
+      '* Change $V_1$ and $V_2$. Make one source much weaker than the other (less than two-thirds of it) and the stronger one pushes current *backward* through the weaker one: $I_3$ turns negative when $V_2$ is the weak one, $I_1$ when $V_1$ is, and the signs in the walk change by themselves.',
     defaults: { V1: 12, V2: 9, R1: 1000, R2: 2000, R3: 1000, focus: 'tour' },
     create(root, params, ctx) {
       const c = rcanvas(ctx, { wideMin: 440, narrowMin: 540, maxHeight: 500, breakpoint: 640 });
@@ -1402,8 +1402,8 @@
         const nm = wa.cur ? '$' + wa.cur.name + '$' : '';
         if (stage === 'node') {
           md = '**KCL at node A.** Charge cannot pile up at a junction, so whatever flows in must flow out. ' +
-            (sol.I3 < 0 ? 'Here $I_3$ is negative: it really flows *out* of A, towards $V_2$. So $I_1 = I_2 + |I_3|$: ' + a(sol.I1) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I3) + ' flow out.'
-              : sol.I1 < 0 ? 'Here $I_1$ is negative: it really flows *out* of A, towards $V_1$. So $I_3 = I_2 + |I_1|$: ' + a(sol.I3) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I1) + ' flow out.'
+            (sol.I3 < 0 ? 'Here $I_3$ is negative: it really flows *out* of A, toward $V_2$. So $I_1 = I_2 + |I_3|$: ' + a(sol.I1) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I3) + ' flow out.'
+              : sol.I1 < 0 ? 'Here $I_1$ is negative: it really flows *out* of A, toward $V_1$. So $I_3 = I_2 + |I_1|$: ' + a(sol.I3) + ' flows in, and ' + a(sol.I2) + ' + ' + a(sol.I1) + ' flow out.'
                 : 'Here $I_1 + I_3 = I_2$: ' + a(sol.I1) + ' + ' + a(sol.I3) + ' flow in, and ' + a(sol.I2) + ' flows out.');
         } else if (wa.finished) {
           md = '**Back at the start — the potential is exactly where it began.** Every rise was paid back by drops, so the algebraic sum of the voltages around the loop is **zero**. That is Kirchhoff’s voltage law.';

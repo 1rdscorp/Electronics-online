@@ -37,7 +37,7 @@
     minutes: 35,
     objectives: [
       'Identify the pins of the op-amp symbol and describe what the device amplifies',
-      'Calculate the open-loop output and recognise when it saturates at the rails',
+      'Calculate the open-loop output and recognize when it saturates at the rails',
       'Use an op-amp without feedback as a comparator',
       'List the ideal op-amp assumptions and compare them with a real general-purpose op-amp',
       'Explain why negative feedback is used and what the virtual short means',
@@ -67,22 +67,22 @@
 
       { type: 'text', md:
         '## Huge gain, limited swing\n\n' +
-        'A general-purpose op-amp of the classic 741 type has an open-loop gain of around **200 000**. Newer parts often exceed a million. But the output is made by transistors running from the supply, so it can never go beyond the rails. A typical op-amp gets to within about 1–2 V of each rail; “rail-to-rail” types get within a few tens of millivolts. Push further and the output stops at $\\pm V_{sat}$ — it [[op-amp saturation|saturates]].' },
+        'A general-purpose op-amp of the classic 741 type has an open-loop gain of around **200,000**. Newer parts often exceed a million. But the output is made by transistors running from the supply, so it can never go beyond the rails. A typical op-amp gets to within about 1–2 V of each rail; “rail-to-rail” types get within a few tens of millivolts. Push further and the output stops at $\\pm V_{sat}$ — it [[op-amp saturation|saturates]].' },
       { type: 'example', title: 'How big a difference is “too big”?',
-        problem: 'An op-amp with $A_{OL}$ = 200 000 runs from ±15 V and saturates at ±13.5 V. (a) What is $V_{out}$ for $V_d$ = 25 µV? (b) What is the largest $V_d$ it can amplify without saturating?',
+        problem: 'An op-amp with $A_{OL}$ = 200,000 runs from ±15 V and saturates at ±13.5 V. (a) What is $V_{out}$ for $V_d$ = 25 µV? (b) What is the largest $V_d$ it can amplify without saturating?',
         steps: [
-          '(a) $V_{out}$ = 200 000 × 25 µV = **5 V** — inside the rails, so this is the real output.',
-          '(b) Saturation starts when $A_{OL}V_d$ = 13.5 V: $V_d$ = 13.5 V / 200 000 = **67.5 µV**.',
+          '(a) $V_{out}$ = 200,000 × 25 µV = **5 V** — inside the rails, so this is the real output.',
+          '(b) Saturation starts when $A_{OL}V_d$ = 13.5 V: $V_d$ = 13.5 V / 200,000 = **67.5 µV**.',
           'So the whole linear range of the input is about ±70 µV. Any difference bigger than that — less than the noise on a typical wire — slams the output into a rail.',
         ],
         answer: '(a) 5 V; (b) about 67.5 µV.' },
       { type: 'sim', id: 'op-amp-inside', params: { mode: 'open', amp: 1 }, title: 'An op-amp with no feedback',
         caption: 'A slow ±1 mV wave on the + input, the − input held at 0 V. The top trace zooms into the input difference; the shaded band is the tiny linear window. The output spends almost all its time stuck at a rail.' },
       { type: 'check', question: { type: 'numeric',
-        q: 'An op-amp with $A_{OL}$ = 100 000 and ±12 V supplies has $V_+$ = 2.00004 V and $V_-$ = 2.00000 V. What is the output voltage?',
+        q: 'An op-amp with $A_{OL}$ = 100,000 and ±12 V supplies has $V_+$ = 2.00004 V and $V_-$ = 2.00000 V. What is the output voltage?',
         answer: 4, unit: 'V', tolerance: 0.02,
         calc: [{ expr: '2.00004-2', label: '$V_d$', unit: 'V' }, { expr: '100e3*Ans', label: '$V_{out}$' }],
-        explain: '$V_d$ = 40 µV, so $V_{out}$ = 100 000 × 40 µV = **4 V**, which is inside the rails. Notice that the 2 V common to both inputs does not matter — only the difference is amplified.' } },
+        explain: '$V_d$ = 40 µV, so $V_{out}$ = 100,000 × 40 µV = **4 V**, which is inside the rails. Notice that the 2 V common to both inputs does not matter — only the difference is amplified.' } },
 
       { type: 'text', md:
         '## Using it with no feedback: the comparator\n\n' +
@@ -93,7 +93,7 @@
       { type: 'example', title: 'A threshold detector',
         problem: 'A divider puts 2.5 V on the − input of an op-amp powered from ±15 V ($V_{sat}$ ≈ ±13.5 V). A temperature sensor drives the + input. What is the output when the sensor gives 2.6 V? And 2.4 V?',
         steps: [
-          'At 2.6 V: $V_d$ = +0.1 V. Times 200 000 that would be 20 000 V, so the output saturates **high: about +13.5 V**.',
+          'At 2.6 V: $V_d$ = +0.1 V. Times 200,000 that would be 20,000 V, so the output saturates **high: about +13.5 V**.',
           'At 2.4 V: $V_d$ = −0.1 V, so the output saturates **low: about −13.5 V**.',
           'The output flips as the sensor crosses 2.5 V — a two-state signal you could use to switch on a fan.',
         ],
@@ -101,11 +101,11 @@
 
       { type: 'text', md:
         '## The ideal op-amp\n\n' +
-        'Real op-amps are so good that, for designing circuits, we can pretend they are perfect. The ideal model keeps the maths simple and is usually accurate to well under 1 %.' },
+        'Real op-amps are so good that, for designing circuits, we can pretend they are perfect. The ideal model keeps the math simple and is usually accurate to well under 1 %.' },
       { type: 'table', caption: 'Ideal assumptions compared with a classic general-purpose op-amp (741 type). Modern parts are often much better.',
         head: ['Property', 'Ideal op-amp', 'Typical real op-amp'],
         rows: [
-          ['Open-loop gain $A_{OL}$', 'infinite', '≈ 200 000'],
+          ['Open-loop gain $A_{OL}$', 'infinite', '≈ 200,000'],
           ['Input resistance', 'infinite (no input current)', '≈ 2 MΩ (FET-input types: 10¹² Ω)'],
           ['Output resistance', 'zero', '≈ 75 Ω (much lower with feedback)'],
           ['Bandwidth', 'infinite', 'gain falls with frequency; ≈ 1 MHz at gain 1'],
@@ -115,17 +115,17 @@
 
       { type: 'text', md:
         '## Why negative feedback?\n\n' +
-        'A gain of 200 000 sounds great, but it is useless as it stands: the linear range is microvolts wide, and $A_{OL}$ itself varies widely from one chip to the next and with temperature. Nobody can build a reliable “×10” amplifier out of that directly.\n\n' +
+        'A gain of 200,000 sounds great, but it is useless as it stands: the linear range is microvolts wide, and $A_{OL}$ itself varies widely from one chip to the next and with temperature. Nobody can build a reliable “×10” amplifier out of that directly.\n\n' +
         'The fix is [[negative feedback]]: connect a fraction $\\beta$ of the output back to the **inverting** input. Now the circuit corrects itself. If the output is too high, the − input rises, $V_d$ shrinks and the output comes down; if it is too low, the opposite happens. It settles where the output is just right to make $V_d$ tiny. The result is a **closed-loop gain** that depends almost only on $\\beta$ — that is, on resistors.' },
       { type: 'formula', tex: 'A_{CL} = \\frac{A_{OL}}{1 + A_{OL}\\,\\beta} \\approx \\frac{1}{\\beta}', caption: 'Closed-loop gain with negative feedback; the approximation holds because $A_{OL}\\beta$ ≫ 1.',
         where: [['A_{CL}', 'closed-loop gain of the whole circuit'], ['A_{OL}', 'open-loop gain of the op-amp'], ['\\beta', 'fraction of the output fed back to the − input']] },
       { type: 'example', title: 'Feedback makes the gain dependable',
-        problem: 'Half the output is fed back ($\\beta$ = 0.5). Find the closed-loop gain for $A_{OL}$ = 200 000 and for a weaker chip with $A_{OL}$ = 100 000. What is $V_d$ when the output is 6 V?',
+        problem: 'Half the output is fed back ($\\beta$ = 0.5). Find the closed-loop gain for $A_{OL}$ = 200,000 and for a weaker chip with $A_{OL}$ = 100,000. What is $V_d$ when the output is 6 V?',
         steps: [
-          '$A_{OL}$ = 200 000: $A_{CL}$ = 200 000 / (1 + 100 000) = **1.99998**.',
-          '$A_{OL}$ = 100 000: $A_{CL}$ = 100 000 / (1 + 50 000) = **1.99996**.',
+          '$A_{OL}$ = 200,000: $A_{CL}$ = 200,000 / (1 + 100,000) = **1.99998**.',
+          '$A_{OL}$ = 100,000: $A_{CL}$ = 100,000 / (1 + 50,000) = **1.99996**.',
           'The op-amp’s gain halved, yet the circuit’s gain changed by 0.001 %. Both are “2” for any practical purpose — set by the feedback fraction alone.',
-          'With $V_{out}$ = 6 V: $V_d = V_{out}/A_{OL}$ = 6 / 200 000 = **30 µV**. The two inputs are within 30 millionths of a volt of each other.',
+          'With $V_{out}$ = 6 V: $V_d = V_{out}/A_{OL}$ = 6 / 200,000 = **30 µV**. The two inputs are within 30 millionths of a volt of each other.',
         ],
         answer: '$A_{CL}$ ≈ 2 in both cases; $V_d$ = 30 µV.' },
       { type: 'sim', id: 'op-amp-inside', params: { mode: 'feedback', gain: 2 }, title: 'Closing the loop',
@@ -152,13 +152,13 @@
       { type: 'mcq', q: 'What does an op-amp amplify?',
         choices: ['The voltage on its + input', 'The voltage on its − input', 'The difference between its + and − inputs', 'The sum of its two inputs'], answer: 2,
         explain: '$V_{out} = A_{OL}(V_+ - V_-)$. Any voltage common to both inputs is (ideally) ignored.' },
-      { type: 'numeric', q: 'An op-amp has $A_{OL}$ = 150 000 and the output is not saturated. If $V_{out}$ = 9 V, what is $V_d$?',
+      { type: 'numeric', q: 'An op-amp has $A_{OL}$ = 150,000 and the output is not saturated. If $V_{out}$ = 9 V, what is $V_d$?',
         answer: 0.00006, unit: 'V', tolerance: 0.02,
         calc: '9/150e3',
-        explain: '$V_d = V_{out}/A_{OL}$ = 9 / 150 000 = **60 µV**.' },
-      { type: 'numeric', q: 'An op-amp with no feedback, $A_{OL}$ = 200 000, ±9 V supplies ($V_{sat}$ ≈ ±7.5 V), has 1 mV more on its − input than on its + input. What is the output voltage?',
+        explain: '$V_d = V_{out}/A_{OL}$ = 9 / 150,000 = **60 µV**.' },
+      { type: 'numeric', q: 'An op-amp with no feedback, $A_{OL}$ = 200,000, ±9 V supplies ($V_{sat}$ ≈ ±7.5 V), has 1 mV more on its − input than on its + input. What is the output voltage?',
         answer: -7.5, unit: 'V', tolerance: 0.02,
-        explain: 'Ideal output = 200 000 × (−1 mV) = −200 V, far beyond the rail. The output saturates at **−7.5 V**.' },
+        explain: 'Ideal output = 200,000 × (−1 mV) = −200 V, far beyond the rail. The output saturates at **−7.5 V**.' },
       { type: 'tf', q: 'An op-amp used as a comparator has negative feedback from its output to its − input.',
         answer: false, explain: 'A basic comparator uses **no** feedback (open loop): the huge gain drives the output to one rail or the other.' },
       { type: 'multi', q: 'Which of these are assumptions of the **ideal** op-amp? (Select all that apply.)',
@@ -170,10 +170,10 @@
       { type: 'order', q: 'The output of an op-amp with negative feedback is momentarily too high. Put the self-correction in order.',
         items: ['The output is above its correct value', 'More voltage is fed back, so the − input rises', 'The difference V₊ − V₋ becomes smaller (or negative)', 'The output is driven back down', 'The circuit settles where V₊ ≈ V₋'],
         explain: 'Negative feedback always opposes the change, so the loop settles at the balance point — the virtual short.' },
-      { type: 'numeric', q: 'An op-amp with $A_{OL}$ = 100 000 has a feedback fraction $\\beta$ = 0.1. What is the closed-loop gain (to 3 significant figures)?',
+      { type: 'numeric', q: 'An op-amp with $A_{OL}$ = 100,000 has a feedback fraction $\\beta$ = 0.1. What is the closed-loop gain (to 3 significant figures)?',
         answer: 9.999, tolerance: 0.005,
         calc: '100e3/(1+100e3*0.1)',
-        explain: '$A_{CL}$ = 100 000 / (1 + 10 000) = 9.999, which is **10.0** to three significant figures — just what 1/β = 10 predicts.' },
+        explain: '$A_{CL}$ = 100,000 / (1 + 10,000) = 9.999, which is **10.0** to three significant figures — just what 1/β = 10 predicts.' },
       { type: 'gen', exercise: 'open-loop-output' },
     ],
   });

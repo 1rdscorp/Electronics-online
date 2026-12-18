@@ -7,11 +7,11 @@ EL.lesson({
   level: 'beginner',
   minutes: 30,
   objectives: [
-    'Recognise a series connection and explain why the current is the same everywhere in it',
+    'Recognize a series connection and explain why the current is the same everywhere in it',
     'Find the total resistance and the current of a series string',
     'Calculate each IR drop and mark which end of the resistor is positive',
     'Use Kirchhoff’s voltage law to check that the drops add up to the supply',
-    'Work out the power in each resistor and in the whole circuit',
+    'Calculate the power in each resistor and in the whole circuit',
     'Combine series-aiding and series-opposing sources into one net voltage',
     'Predict what an open or a shorted resistor does to a series circuit',
   ],
@@ -23,7 +23,7 @@ EL.lesson({
   tags: ['series', 'resistance', 'KVL', 'voltage drop', 'troubleshooting'],
   blocks: [
     { type: 'text', md:
-      'Picture a single-lane road that leaves a car park, passes three toll gates and comes back. Every car that leaves must pass **all three gates** — there is no way round — and cars cannot vanish or pile up on the road. Count the cars per minute anywhere on the road and you get the same number.\n\n' +
+      'Picture a single-lane road that leaves a parking lot, passes three toll gates and comes back. Every car that leaves must pass **all three gates** — there is no way around — and cars cannot vanish or pile up on the road. Count the cars per minute anywhere on the road and you get the same number.\n\n' +
       'A [[series circuit]] is that road. The parts are joined end to end, so there is **exactly one path** for the charge. Whatever current leaves the source flows through every resistor, every wire and back into the source. Measure it with an ammeter anywhere in the loop and you read the same value.' },
     { type: 'callout', kind: 'key', title: 'The one rule that makes series circuits easy', md:
       'In a series circuit the **current is the same** in every part. The voltages are what differ.' },
@@ -52,7 +52,7 @@ EL.lesson({
 
     { type: 'text', md:
       '## Kirchhoff’s voltage law (first look)\n\n' +
-      'Follow the loop once round. The source *lifts* the charge up by $V_S$; each resistor lets it *down* by its drop; and you end up back where you started, at the same potential. So the drops must use up exactly what the source gave. This is [[Kirchhoff’s voltage law]] (KVL), and it is the best way to check your arithmetic.' },
+      'Follow the loop once around. The source *lifts* the charge up by $V_S$; each resistor lets it *down* by its drop; and you end up back where you started, at the same potential. So the drops must use up exactly what the source gave. This is [[Kirchhoff’s voltage law]] (KVL), and it is the best way to check your arithmetic.' },
     { type: 'formula', tex: 'V_S = V_1 + V_2 + V_3 + \\cdots + V_n', caption: 'KVL for a series loop: the drops add up to the supply.',
       where: [['V_S', 'supply voltage, V'], ['V_1 \\cdots V_n', 'the IR drops, V']] },
 
@@ -73,15 +73,15 @@ EL.lesson({
 
     { type: 'text', md:
       '## More than one source in the loop\n\n' +
-      'A loop can hold more than one source: the cells in a torch, or a charger working against the battery it charges. KVL needs no new rule for this. Walk round the loop and add the source voltages **with their signs**.\n\n' +
-      '* [[Series-aiding sources|Series-aiding]]: the + of one source joins the − of the next, so both push current the same way round. Their voltages **add**: two 1.5 V cells make 3 V.\n' +
+      'A loop can hold more than one source: the cells in a flashlight, or a charger working against the battery it charges. KVL needs no new rule for this. Walk around the loop and add the source voltages **with their signs**.\n\n' +
+      '* [[Series-aiding sources|Series-aiding]]: the + of one source joins the − of the next, so both push current the same way around. Their voltages **add**: two 1.5 V cells make 3 V.\n' +
       '* [[Series-opposing sources|Series-opposing]]: the sources are joined + to + (or − to −), so they push against each other. The net voltage is the **difference**, and the larger source decides which way the current flows.\n\n' +
       'Use the net voltage as $V_S$ and everything else in this lesson stays the same.' },
     { type: 'check', question: { type: 'numeric',
       q: 'A 12 V source and a 9 V source are connected series-opposing in a loop with one 1.5 kΩ resistor. What current flows?',
       answer: 0.002, unit: 'A', tolerance: 0.02,
       calc: [{ expr: '12-9', label: 'Net voltage', unit: 'V' }, { expr: 'Ans/1.5e3', label: 'Current' }],
-      explain: 'Opposing sources subtract: 12 − 9 = 3 V. $I$ = 3 V / 1.5 kΩ = **2 mA**, in the direction the 12 V source pushes. That current enters the + terminal of the 9 V source, which is how a rechargeable battery is charged. (Never force current backwards through an ordinary, non-rechargeable cell: it can leak or burst.)' } },
+      explain: 'Opposing sources subtract: 12 − 9 = 3 V. $I$ = 3 V / 1.5 kΩ = **2 mA**, in the direction the 12 V source pushes. That current enters the + terminal of the 9 V source, which is how a rechargeable battery is charged. (Never force current backward through an ordinary, non-rechargeable cell: it can leak or burst.)' } },
 
     { type: 'text', md:
       '## Power\n\n' +
@@ -146,7 +146,7 @@ EL.lesson({
       explain: 'You need $R_T$ before the current, the current before the drops, and KVL is the final check.' },
     { type: 'gen', exercise: 'series-total-current' },
     { type: 'gen', exercise: 'series-voltage-drop' },
-    { type: 'mcq', q: 'A holder takes four 1.5 V cells in series. One cell is put in backwards. What voltage does the holder give?',
+    { type: 'mcq', q: 'A holder takes four 1.5 V cells in series. One cell is put in backward. What voltage does the holder give?',
       choices: ['6 V', '4.5 V', '3 V', '1.5 V'], answer: 2,
       explain: 'Three cells aid each other: 4.5 V. The reversed cell opposes them, so its 1.5 V is **subtracted**, not just missing: 4.5 − 1.5 = **3 V**.' },
   ],
