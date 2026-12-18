@@ -371,7 +371,7 @@
         md: 'Practical amplifiers chain several modest stages instead. Each stage’s gain is limited by its own collector resistor and by the loading of the next stage; very high gain from one stage also means very low input impedance and lots of distortion. Two swamped stages of gain 15 give 225 with far better linearity than a single bypassed stage of gain 225. The overall gain of cascaded stages is the **product** of the loaded gains. Later, feedback (as in op-amps) is used to make the gain precise.',
       },
       { type: 'text', md: '## Build it yourself\n\nA common-emitter stage is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'ce-amplifier', height: 380 }, title: 'A common-emitter amplifier on the scope',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'ce-amplifier', height: 400 }, title: 'A common-emitter amplifier on the scope',
         caption: "These are not the values of the worked example: here $V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ (R3) = 3.3 kΩ, the load (R5) is 10 kΩ and the 1 kΩ emitter resistor (R4) has **no bypass capacitor**. Hover over the transistor: about 1.3 mA and $V_{CE}$ ≈ 6.2 V, with the base at 2.0 V and the collector near 7.6 V. The gain is $r_c/(r'_e + R_E)$ = 2.48 kΩ / 1.02 kΩ ≈ 2.4: 0.2 V pp in, about 0.48 V pp out, upside down. Change R5 to 1 kΩ and the gain falls to about 0.75. Then set V1 to 2 mV and connect a 100 µF capacitor across R4: the gain jumps to about 125." },
       {
         type: 'keypoints',

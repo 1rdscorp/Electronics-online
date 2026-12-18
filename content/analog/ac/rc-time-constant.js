@@ -266,7 +266,7 @@
           '- **Inductors** — a resistor and inductor follow exactly the same curves with $\\tau = L/R$, as [Inductors and inductance](#lesson-inductors) shows.',
       },
       { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'rc-charge', height: 380 }, title: 'Charge and discharge at your own pace',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'rc-charge', height: 400 }, title: 'Charge and discharge at your own pace',
         caption: 'Click the changeover switch to charge the capacitor, and again to discharge it, while the oscilloscope draws the curve. Halve the resistor and the curve reaches its final value twice as fast.' },
       {
         type: 'keypoints',

@@ -312,7 +312,7 @@
         },
       },
       { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'series-parallel', height: 380 }, title: 'A series-parallel network to measure',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'series-parallel', height: 400 }, title: 'A series-parallel network to measure',
         caption: 'Hover over any part to read its voltage, current and power. Reduce the network by hand first, then check each of your values against the readings.' },
       {
         type: 'keypoints',

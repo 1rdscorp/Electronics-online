@@ -754,8 +754,12 @@ simulation driver; no DOM), `presets.js` (34 examples), `parts-draw.js`, `scope.
 #### Embedding in a lesson
 
 ```js
-{ type: 'sim', id: 'analog-builder', params: { preset: 'rc-low-pass', height: 340 }, caption: 'Change the frequency and compare the traces.' }
+{ type: 'sim', id: 'analog-builder', params: { preset: 'rc-low-pass', height: 400 }, caption: 'Change the frequency and compare the traces.' }
 ```
+
+In a lesson use `height: 400` (430 for an example with three scope probes): anything shorter cuts off the
+oscilloscope's read-out rows at lesson width. One builder block per lesson is plenty, under a short
+"Build it yourself" heading just before the key points.
 
 | param | default | meaning |
 |---|---|---|

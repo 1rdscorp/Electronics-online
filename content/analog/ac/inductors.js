@@ -286,7 +286,7 @@
         },
       },
       { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'rl-rise', height: 380 }, title: 'Current building up in an inductor',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'rl-rise', height: 400 }, title: 'Current building up in an inductor',
         caption: 'Click the switch and watch the current climb toward its final value with the time constant $L / R$. Open the switch and it dies away at the same rate.' },
       {
         type: 'keypoints',

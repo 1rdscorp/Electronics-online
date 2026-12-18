@@ -325,7 +325,7 @@
         md: 'Grob’s Chapter 25 covers both kinds of resonance, Q magnification (25-5), bandwidth (25-6), tuning (25-7) and the analysis of parallel resonant circuits (25-9). Floyd’s Chapter 13 works through series resonance (13-3), parallel resonance (13-6) and their applications in receivers (13-8).',
       },
       { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'rlc-ringing', height: 380 }, title: 'A series RLC circuit ringing',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'rlc-ringing', height: 400 }, title: 'A series RLC circuit ringing',
         caption: 'Each edge of the square wave sets the inductor and capacitor ringing at their resonant frequency. Make the resistor larger and the ringing dies out sooner; large enough and it disappears.' },
       {
         type: 'keypoints',

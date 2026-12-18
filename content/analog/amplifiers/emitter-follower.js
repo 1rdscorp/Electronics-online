@@ -271,7 +271,7 @@
         md: "The output is taken across $r_e$, but the input also has to drive the small junction resistance $r'_e$ in series with it. The two form a divider: $r_e/(r'_e + r_e)$. With a light load and a decent bias current $r'_e$ is a few ohms against hundreds, and the gain is 0.98–0.99. Heavy loads (small $r_e$) or tiny bias currents (large $r'_e$) pull it lower.",
       },
       { type: 'text', md: '## Build it yourself\n\nAn emitter follower is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'emitter-follower', height: 380 }, title: 'An emitter follower on the scope',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'emitter-follower', height: 400 }, title: 'An emitter follower on the scope',
         caption: 'These are not the values of the worked example: here $V_{CC}$ = 12 V, $R_1$ = $R_2$ = 47 kΩ, $R_E$ (R3) = 4.7 kΩ and the load (R4) is 1 kΩ, so $I_E$ ≈ 1.1 mA and $r_e$ = 4.7 kΩ ∥ 1 kΩ = 825 Ω. The small-signal gain is 825/(23 + 825) ≈ 0.97, in phase. With the 0.5 V peak input the two traces match. Now set V1 to 1 V: the output reaches about +0.96 V but stops near −0.9 V, because $I_E r_e$ = 1.1 mA × 825 Ω ≈ 0.9 V. At 2 V the flat bottom is unmistakable; make R4 100 kΩ and the full swing passes again.' },
       {
         type: 'keypoints',

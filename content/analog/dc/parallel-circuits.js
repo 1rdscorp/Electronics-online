@@ -109,7 +109,7 @@ EL.lesson({
       explain: 'Each lamp still has the full 12 V across it, so its current and brightness do not change. Only the total current from the supply goes down.' } },
 
     { type: 'text', md: '## Build it yourself\n\nThe same circuit is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
-    { type: 'sim', id: 'analog-builder', params: { preset: 'current-divider', height: 380 }, title: 'A current divider on the workbench',
+    { type: 'sim', id: 'analog-builder', params: { preset: 'current-divider', height: 400 }, title: 'A current divider on the workbench',
       caption: 'The 10 mA from the source splits between the two branches, more of it through the smaller resistor. Change either resistor and check that the two branch currents still add up to 10 mA.' },
     { type: 'keypoints', items: [
       'Parallel = all parts across the same two nodes. The **voltage is the same** on every branch.',
