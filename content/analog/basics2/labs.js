@@ -19,7 +19,7 @@
       'A sealed box has two terminals. Inside is a source with an unknown EMF $E$ and an unknown internal resistance $r$. ' +
       'Using only a voltmeter, an ammeter and a variable load resistor, you will find both, predict the load that takes the most power, and check it by plotting the load power against $R_L$.',
     objectives: [
-      'Measure the open-circuit voltage of a source and recognise it as the EMF',
+      'Measure the open-circuit voltage of a source and recognize it as the EMF',
       'Find the internal resistance from one loaded measurement: $r = (E - V)/I$',
       'Predict and confirm the load that gives maximum power ($R_L = r$)',
       'Plot load power against load resistance and explain the 50 % efficiency at the peak',
@@ -61,7 +61,7 @@
           answer: BOX_R, unit: 'Ω', tolerance: 0.05,
           explain: 'Maximum power transfer happens when $R_L = r$ ≈ **15 Ω**. The power should then be $E^2/4r$ = 36/60 = 0.6 W.' } },
       { title: 'Sweep the load',
-        md: 'Set $R_L$ in turn to **4.7, 10, 15, 22, 47 and 100 Ω**. At each value read the **Load power** and press **Log reading**. The dots build up the power curve on the graph.',
+        md: 'Set $R_L$ in turn to **4.7, 10, 15, 22, 47 and 100 Ω**. At each value read the **Load power**, jot it down (the next two steps ask for all six) and press **Log reading**. The dots build up the power curve on the graph.',
         check: (s) => s.source === 'box' && s.logged >= 6,
         apply: { connected: true, sweep: LOADS, RL: 15 },
         hint: 'The slider steps through standard resistor values. The logged dots stay on the graph; Clear log starts again.' },
@@ -169,7 +169,7 @@
         md: 'Read the pointer (the bar below the meter face gives the exact value). Then work out the error, $(V_{read} - V_{true})/V_{true}$, as a percentage.',
         record: [
           { key: 'Va10', label: 'Reading on the 10 V range', unit: 'V', expect: () => vread(12, 100e3, 100e3, 200e3), tolerance: 0.02 },
-          { key: 'Ea10', label: 'Loading error', unit: '%', expect: (s, d) => pctErr(d.Va10, s, d), tolerance: 0.04 },
+          { key: 'Ea10', label: 'Loading error (negative: the meter reads low)', unit: '%', expect: (s, d) => pctErr(d.Va10, s, d), tolerance: 0.04 },
         ],
         hint: 'The meter reads 4.8 V instead of 6 V: (4.8 − 6)/6 = −0.20, so −20 %.' },
       { title: 'Try the 50 V range',
@@ -180,7 +180,7 @@
         md: 'The meter resistance is now 20 kΩ/V × 50 V = 1 MΩ. Read the voltage and work out the error.',
         record: [
           { key: 'Va50', label: 'Reading on the 50 V range', unit: 'V', expect: () => vread(12, 100e3, 100e3, 1e6), tolerance: 0.02 },
-          { key: 'Ea50', label: 'Loading error', unit: '%', expect: (s, d) => pctErr(d.Va50, s, d), tolerance: 0.06 },
+          { key: 'Ea50', label: 'Loading error (negative: the meter reads low)', unit: '%', expect: (s, d) => pctErr(d.Va50, s, d), tolerance: 0.06 },
         ],
         question: { type: 'mcq', q: 'The 50 V range gave a much better reading. What is the catch?',
           choices: [
@@ -299,7 +299,7 @@
         apply: { reversed: true },
         question: { type: 'mcq', q: 'What happened, and why?',
           choices: [
-            'The torque reversed and the pointer hit the zero stop: moving-coil meters are polarised',
+            'The torque reversed and the pointer hit the zero stop: moving-coil meters are polarized',
             'The meter read the same: polarity does not matter',
             'The meter read twice as much',
             'The multiplier burned out',

@@ -2,7 +2,7 @@
 EL.glossary([
   /* conductors-and-insulators */
   { term: 'Conductor', category: 'analog', see: 'conductors-and-insulators', aliases: ['conductors', 'electrical conductor'],
-    def: 'A material with many charges free to move, so a small voltage drives a large current. Metals conduct because each atom gives one or two electrons to the crystal as a whole. Silver, copper, gold and aluminium are the best.' },
+    def: 'A material with many charges free to move, so a small voltage drives a large current. Metals conduct because each atom gives one or two electrons to the crystal as a whole. Silver, copper, gold and aluminum are the best.' },
   { term: 'Insulator', category: 'analog', see: 'conductors-and-insulators', aliases: ['insulators', 'insulation', 'insulating material'],
     def: 'A material whose electrons are all held tightly in their bonds, so almost no current flows even with a large voltage — glass, rubber, plastics, ceramics, dry air. Every insulator breaks down if the electric field becomes too strong.' },
   { term: 'Energy band', category: 'analog', see: 'conductors-and-insulators', aliases: ['energy bands', 'band gap', 'bandgap', 'energy gap', 'conduction band', 'valence band'],
@@ -16,13 +16,13 @@ EL.glossary([
   { term: 'Momentary switch', category: 'analog', see: 'conductors-and-insulators', aliases: ['push button', 'push-button', 'momentary contact', 'push-to-make', 'push-to-break'],
     def: 'A switch that returns to its rest position when released, such as a push button. A normally-open (push-to-make) type closes only while pressed; a normally-closed (push-to-break) type opens while pressed. Compare a maintained (latching) toggle switch.' },
   { term: 'Contact rating', category: 'analog', see: 'conductors-and-insulators', aliases: ['contact ratings', 'switch rating'],
-    def: 'The largest current and voltage a switch or relay contact can safely make and break, e.g. 10 A 250 V AC. DC ratings are much lower because a DC arc does not go out by itself; lamps, motors and inductive loads need extra margin.' },
+    def: 'The largest current and voltage a switch or relay contact can safely make and break, e.g. 15 A 125 V AC. DC ratings are much lower because a DC arc does not go out by itself; lamps, motors and inductive loads need extra margin.' },
   { term: 'Fuse', category: 'analog', see: 'conductors-and-insulators', aliases: ['fuses', 'blown fuse', 'slow-blow fuse', 'time-delay fuse', 'fast-acting fuse'],
     def: 'A deliberately weak link that melts and opens the circuit when the current is too high for too long, protecting the wiring and the source from overheating. Fast-acting types open quickly on any overload; time-delay (slow-blow) types ride through brief surges.' },
   { term: 'Circuit breaker', category: 'analog', see: 'conductors-and-insulators', aliases: ['circuit breakers', 'breaker', 'MCB'],
     def: 'A resettable switch that opens automatically on overcurrent: a bimetal strip trips it on a slow overload and an electromagnet trips it at once on a short circuit. It does the job of a fuse without needing replacement.' },
-  { term: 'Residual-current device', category: 'analog', see: 'electrical-safety', aliases: ['RCD', 'GFCI', 'ground-fault circuit interrupter', 'RCCB'],
-    def: 'A safety device that compares the current in the live and neutral wires and disconnects the supply in a fraction of a second if they differ by more than a few tens of milliamperes — the sign that current is leaking to earth, perhaps through a person. Fuses cannot do this.' },
+  { term: 'GFCI', category: 'analog', see: 'electrical-safety', aliases: ['GFCIs', 'ground-fault circuit interrupter', 'ground fault circuit interrupter', 'GFI', 'residual-current device', 'RCD', 'RCCB'],
+    def: 'Ground-fault circuit interrupter: a safety device, built into an outlet or a breaker, that compares the current in the hot and neutral wires and disconnects the supply if they differ by about 5 mA (the Class A type used in homes must trip at 6 mA and must not trip below 4 mA) — the sign that current is leaking to ground, perhaps through a person. On a heavy leak it opens in a few hundredths of a second. Fuses and ordinary breakers cannot do this. Outside North America the same device is called a residual-current device (RCD) and usually trips at 30 mA.' },
 
   /* batteries-and-sources */
   { term: 'Cell', category: 'analog', see: 'batteries-and-sources', aliases: ['cells', 'electrochemical cell', 'voltaic cell'],
@@ -30,7 +30,7 @@ EL.glossary([
   { term: 'Battery', category: 'analog', see: 'batteries-and-sources', aliases: ['batteries', 'battery pack'],
     def: 'Strictly, two or more cells connected together to give a higher voltage or capacity (a 12 V car battery is six cells). In everyday use, any packaged cell or group of cells.' },
   { term: 'Electrolyte', category: 'analog', see: 'batteries-and-sources', aliases: ['electrolytes'],
-    def: 'The conducting liquid, paste or solid between the electrodes of a cell. Inside the cell the current is carried by ions moving through the electrolyte; electrons cannot cross it, so they must go round the external circuit.' },
+    def: 'The conducting liquid, paste or solid between the electrodes of a cell. Inside the cell the current is carried by ions moving through the electrolyte; electrons cannot cross it, so they must go around the external circuit.' },
   { term: 'Electromotive force', category: 'analog', see: 'batteries-and-sources', aliases: ['EMF'],
     def: 'The energy a source gives each coulomb of charge, measured in volts (symbol E). It equals the voltage across the terminals when no current flows. Under load the terminal voltage is lower by the drop across the internal resistance.' },
   { term: 'Primary cell', category: 'analog', see: 'batteries-and-sources', aliases: ['primary cells', 'primary battery', 'non-rechargeable cell'],
@@ -70,5 +70,5 @@ EL.glossary([
   { term: 'Continuity test', category: 'analog', see: 'multimeters', aliases: ['continuity', 'continuity tester', 'continuity check'],
     def: 'A quick resistance check, usually with a beeper, that shows whether there is an unbroken low-resistance path between two points — through a fuse, wire, switch or PCB track. Always done with the power off.' },
   { term: 'Measurement category', category: 'analog', see: 'multimeters', aliases: ['CAT rating', 'CAT ratings', 'CAT II', 'CAT III', 'CAT IV', 'overvoltage category'],
-    def: 'A safety rating (CAT I to CAT IV) for meters and test leads that says what transient overvoltages they can survive. The closer to where the power enters a building, the higher the category needed: CAT II for sockets, CAT III for distribution panels, CAT IV at the service entrance.' },
+    def: 'A safety rating (CAT I to CAT IV) for meters and test leads that says what transient overvoltages they can survive. The closer to where the power enters a building, the higher the category needed: CAT II for outlets and plug-in equipment, CAT III for breaker panels, CAT IV at the service entrance.' },
 ]);

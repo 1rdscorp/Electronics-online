@@ -102,7 +102,7 @@
     minutes: 45,
     objectives: [
       'Explain conduction in metals with free electrons and a simple energy-band picture, and say why insulators break down',
-      'Compare copper, aluminium and silver, and use the AWG table to find a wire’s resistance, voltage drop and current rating',
+      'Compare copper, aluminum and silver, and use the AWG table to find a wire’s resistance, voltage drop and current rating',
       'Name switches by poles and throws (SPST, SPDT, DPST, DPDT), and tell momentary from maintained action and AC from DC contact ratings',
       'Choose a fuse or circuit breaker (rating, fast or time-delay, voltage) and explain why it protects the wiring',
       'Find an open fuse safely with a voltmeter or an ohmmeter, and track down the cause before replacing it',
@@ -146,11 +146,11 @@
           '* In an **insulator** a wide forbidden **gap** (several electron-volts) separates the bands. At room temperature practically no electron can jump it.\n' +
           '* A **[[semiconductor]]** such as silicon has a small gap (about 1.1 eV). Heat lifts a few electrons across, leaving holes behind — which is why its conductivity is modest and rises with temperature. You will meet this again in the [semiconductor lessons](#lesson-semiconductor-basics).',
       },
-      { type: 'figure', svg: bandsSvg(false), svgNarrow: bandsSvg(true), caption: 'Filled band (blue), mostly empty band (grey). The size of the gap between them decides whether a solid conducts.' },
+      { type: 'figure', svg: bandsSvg(false), svgNarrow: bandsSvg(true), caption: 'Filled band (blue), mostly empty band (gray). The size of the gap between them decides whether a solid conducts.' },
       {
         type: 'text',
         md:
-          '## Copper, aluminium and silver\n\n' +
+          '## Copper, aluminum and silver\n\n' +
           'Three metals do almost all of the world’s conducting. Their **[[resistivity]]** (from [Resistance and resistors](#lesson-resistance-and-resistors)) tells you how good each one is, but cost, weight and how they age matter just as much.',
       },
       {
@@ -160,7 +160,7 @@
           ['Silver', '$1.59 \\times 10^{-8}$', '108 %', '10.5', 'contact plating, RF parts; too costly for wire'],
           ['Copper', '$1.72 \\times 10^{-8}$', '100 %', '8.96', 'almost all wire, cable and PCB tracks'],
           ['Gold', '$2.44 \\times 10^{-8}$', '70 %', '19.3', 'thin plating on connectors: it never corrodes'],
-          ['Aluminium', '$2.82 \\times 10^{-8}$', '61 %', '2.70', 'overhead power lines, large feeder cables'],
+          ['Aluminum', '$2.82 \\times 10^{-8}$', '61 %', '2.70', 'overhead power lines, large feeder cables'],
           ['Tungsten', '$5.6 \\times 10^{-8}$', '31 %', '19.3', 'lamp filaments (survives white heat)'],
           ['Nichrome', '$1.1 \\times 10^{-6}$', 'under 2 %', '8.4', 'heating elements: made to resist'],
         ],
@@ -174,7 +174,7 @@
             md: 'The standard. Excellent conductivity, easy to solder, strong and flexible, does not creep under screw terminals. Used **solid** for fixed wiring and **stranded** (many fine wires) where the cable must bend. Often **tinned** to resist corrosion.',
           },
           {
-            title: 'Aluminium',
+            title: 'Aluminum',
             md: 'Needs about 1.6 times the cross-section of copper for the same resistance, but weighs only half as much for that resistance — ideal for long overhead lines. Its tough oxide skin and slow **creep** loosen ordinary terminals, so it needs connectors rated for it (marked AL or AL/CU).',
           },
         ],
@@ -184,8 +184,8 @@
         md:
           'Wire also comes in many forms: solid or stranded hook-up wire, enamel-insulated **magnet wire** for coils, shielded and coaxial cable that keeps out interference, twisted pairs for data, flat ribbon cable — and the copper tracks of a printed circuit board, which are just very flat wires.\n\n' +
           '## Wire gauge: resistance and current rating\n\n' +
-          'In North America wire size is given by the **[[wire gauge|American Wire Gauge]]** (AWG) number. The scale runs backwards: a **bigger number is a thinner wire**. Three easy rules cover most of it:\n\n' +
-          '* **3 gauges** up halves the cross-section, so it **doubles** the resistance per metre.\n' +
+          'In North America wire size is given by the **[[wire gauge|American Wire Gauge]]** (AWG) number. The scale runs backward: a **bigger number is a thinner wire**. Three easy rules cover most of it:\n\n' +
+          '* **3 gauges** up halves the cross-section, so it **doubles** the resistance per meter.\n' +
           '* **6 gauges** up halves the diameter (a quarter of the area).\n' +
           '* **10 gauges** up gives ten times the resistance.\n\n' +
           'Elsewhere cables are sold by their cross-section in mm² (0.75, 1.5, 2.5 mm² …). 1.5 mm² sits between 16 and 15 AWG.',
@@ -200,6 +200,12 @@
           ['\\rho', 'resistivity: $1.72 \\times 10^{-8}$ Ω·m for copper at 20 °C'],
           ['A', 'cross-section $\\pi d^2/4$, in m²'],
         ],
+      },
+      {
+        type: 'keys',
+        calc: [{ expr: '0.127*92^((36-22)/39)', label: 'Diameter of 22 AWG, in mm', store: 'A', eng: false }, { expr: 'pi*A^2/4', label: 'Cross-section, in mm²', eng: false }],
+        title: 'On the calculator: the diameter and area of 22 AWG wire',
+        caption: 'Parentheses around the whole exponent. The results, 0.644 mm and 0.326 mm², are the 22 AWG row of the table below.',
       },
       {
         type: 'table',
@@ -223,7 +229,7 @@
         type: 'text',
         md:
           'Two different things limit how much current a wire may carry:\n\n' +
-          '1. **Heat.** Every metre dissipates $I^2 R$. The wire warms until it loses heat as fast as it makes it, and the **insulation** is what fails first: ordinary PVC is rated for about 70 to 105 °C. That limit is the wire’s current rating (its *ampacity*).\n' +
+          '1. **Heat.** Every meter dissipates $I^2 R$. The wire warms until it loses heat as fast as it makes it, and the **insulation** is what fails first: ordinary PVC is rated for about 70 to 105 °C. That limit is the wire’s current rating (its *ampacity*).\n' +
           '2. **Voltage drop.** On a long, low-voltage run the wire may be perfectly cool yet waste too many volts. Remember that current goes out and back, so the loop is **twice** the cable length.',
       },
       {
@@ -252,18 +258,18 @@
         type: 'text',
         md:
           '## Wires, cables and connectors in practice\n\n' +
-          '**Solid** wire holds its shape and pushes cleanly into breadboards and terminals, but it work-hardens and snaps if it is flexed again and again. **Stranded** wire is made of many fine strands: use it for test leads, cords and anything that moves. For the same copper area the two have the same resistance. Crimp a ferrule or terminal onto stranded wire before clamping it under a screw; solder-tinned ends slowly flatten under the screw and work loose. **Magnet wire** has only a thin enamel coat, which must be scraped or burnt off before soldering.\n\n' +
+          '**Solid** wire holds its shape and pushes cleanly into breadboards and terminals, but it work-hardens and snaps if it is flexed again and again. **Stranded** wire is made of many fine strands: use it for test leads, cords and anything that moves. For the same copper area the two have the same resistance. Crimp a ferrule or terminal onto stranded wire before clamping it under a screw; solder-tinned ends slowly flatten under the screw and work loose. **Magnet wire** has only a thin enamel coat, which must be scraped or burned off before soldering.\n\n' +
           'Once a signal leaves the board, the cable is part of the circuit:',
       },
       {
         type: 'table',
         head: ['Cable', 'How it is built', 'Typical use'],
         rows: [
-          ['Twisted pair', 'two insulated wires twisted together, so interference picked up by neighbouring twists cancels', 'Ethernet, USB, RS-485, balanced audio'],
-          ['Coaxial', 'a centre conductor inside an insulating core and a braided or foil shield; the field stays inside', 'instrument leads (50 Ω), video and TV aerials (75 Ω), radio'],
-          ['Shielded multicore', 'several insulated cores inside a foil or braid screen', 'microphones, sensors, control signals'],
+          ['Twisted pair', 'two insulated wires twisted together, so interference picked up by neighboring twists cancels', 'Ethernet, USB, RS-485, balanced audio'],
+          ['Coaxial', 'a center conductor inside an insulating core and a braided or foil shield; the field stays inside', 'instrument leads (50 Ω), video and TV antennas (75 Ω), radio'],
+          ['Shielded multiconductor', 'several insulated conductors inside a foil or braid shield', 'microphones, sensors, control signals'],
           ['Ribbon', 'many parallel wires in a flat strip, usually on a 1.27 mm pitch', 'board-to-board links inside equipment, with press-on (IDC) connectors'],
-          ['Mains flex', 'live, neutral and protective earth in a tough sheath', 'appliance cords (brown, blue and green-and-yellow in IEC colours)'],
+          ['Power cord', 'hot, neutral and ground wires in a tough jacket', 'appliance cords (black, white and green in US colors; brown, blue and green-and-yellow in IEC colors)'],
         ],
         caption: 'Common cable types. The characteristic impedance of coax (50 Ω or 75 Ω) matters once cables become a noticeable fraction of a wavelength, or carry fast edges.',
       },
@@ -271,14 +277,14 @@
         type: 'text',
         md:
           'Connectors join the cables to equipment. **4 mm banana plugs** carry meter and power-supply leads; **BNC** bayonet connectors carry coax to scopes, generators and counters (see [bench instruments](#lesson-bench-instruments)); **SMA** is a small screw-on coax connector for radio frequencies; **3.5 mm jacks** and **RCA (phono)** plugs carry audio. Inside equipment you meet 2.54 mm **pin headers**, small latching wire-to-board connectors, **D-sub** connectors and screw or spring **terminal blocks** for power.\n\n' +
-          'Every contact has a current and a voltage rating, and connectors are a common point of failure: oxidised or loose contacts add resistance, and wires break where they leave the plug. A crimp made with the correct tool is gas-tight and as reliable as a soldered joint (see [building circuits](#lesson-building-circuits)).',
+          'Every contact has a current and a voltage rating, and connectors are a common point of failure: oxidized or loose contacts add resistance, and wires break where they leave the plug. A crimp made with the correct tool is gas-tight and as reliable as a soldered joint (see [building circuits](#lesson-building-circuits)).',
       },
       {
         type: 'check',
         question: {
           type: 'mcq',
           q: 'Why are the two wires of a data pair twisted together?',
-          choices: ['Each twist reverses the loop, so interference picked up by neighbouring twists cancels', 'Twisting lowers the resistance of the copper', 'It makes the cable stronger, with no electrical effect', 'It raises the insulation’s voltage rating'],
+          choices: ['Each twist reverses the loop, so interference picked up by neighboring twists cancels', 'Twisting lowers the resistance of the copper', 'It makes the cable stronger, with no electrical effect', 'It raises the insulation’s voltage rating'],
           answer: 0,
           explain: 'A changing magnetic field induces a voltage in the loop formed by the two wires. Twisting flips the loop’s direction every half-twist, so the induced voltages in successive half-twists are opposite and largely cancel. Capacitive pickup is also nearly equal on both wires, and a balanced receiver ignores it.',
         },
@@ -289,7 +295,7 @@
           '## Insulators and dielectric strength\n\n' +
           'Insulation is not perfect, and it is not unlimited. Push the voltage high enough across a thin layer and the electric field rips electrons out of their bonds; they gain enough energy to knock out more, and an avalanche of charge punches through. ' +
           'This is **breakdown**: in air you see a spark, in a solid you get a pin-hole or a black **carbon track** that conducts from then on.\n\n' +
-          'The field an insulator can stand is its **[[dielectric strength]]**, given in kilovolts per millimetre (older books use volts per mil; 1 kV/mm ≈ 25 V/mil).',
+          'The field an insulator can stand is its **[[dielectric strength]]**, given in kilovolts per millimeter (older books use volts per mil; 1 kV/mm ≈ 25 V/mil).',
       },
       {
         type: 'table',
@@ -321,8 +327,8 @@
         kind: 'safety',
         title: 'Respect the voltage rating',
         md:
-          'Every wire, switch and connector carries a **voltage rating** (for example 300 V or 600 V) set well below its breakdown voltage to leave a safety margin for ageing, heat and moisture. ' +
-          'Never use low-voltage hook-up wire or a breadboard for mains, and never trust insulation that is cracked, scorched or nicked — a hairline crack in damp conditions can track and flash over.',
+          'Every wire, switch and connector carries a **voltage rating** (for example 300 V or 600 V) set well below its breakdown voltage to leave a safety margin for aging, heat and moisture. ' +
+          'Never use low-voltage hook-up wire or a breadboard for line voltage, and never trust insulation that is cracked, scorched or nicked — a hairline crack in damp conditions can track and flash over.',
       },
       {
         type: 'text',
@@ -346,7 +352,7 @@
         rows: [
           ['SPST', '2', 'plain on-off switch, light switch'],
           ['SPDT', '3', 'choose between two circuits; two-way (staircase) lighting'],
-          ['DPST', '4', 'switch both supply wires at once, e.g. mains on-off'],
+          ['DPST', '4', 'switch both supply wires at once, e.g. the power switch of line-powered equipment'],
           ['DPDT', '6', 'reverse a DC motor; swap two signals'],
           ['Rotary', 'many', 'range and function selector, like a multimeter dial'],
         ],
@@ -356,7 +362,7 @@
         md:
           '**Action.** A **maintained** (latching) switch stays where you put it — a toggle, rocker or slide switch. A **[[momentary switch]]** returns as soon as you let go: a push button is either **normally open** (NO, push to make) or **normally closed** (NC, push to break). Limit switches and microswitches are momentary switches worked by a machine. ' +
           'A **relay** is simply a switch worked by an electromagnet.\n\n' +
-          '**Contact ratings.** A switch is marked with the most current and voltage its contacts can make and break, for example *10 A 250 V AC*. The **[[contact rating]]** for DC is usually much lower: an AC arc goes out by itself each time the current passes through zero, but a DC arc keeps burning and erodes the contacts. ' +
+          '**Contact ratings.** A switch is marked with the most current and voltage its contacts can make and break, for example *15 A 125 V AC*. The **[[contact rating]]** for DC is usually much lower: an AC arc goes out by itself each time the current passes through zero, but a DC arc keeps burning and erodes the contacts. ' +
           'Motors, lamps and capacitive loads draw a big surge when switched on, and inductive loads spark when switched off, so these need extra margin.',
       },
       {
@@ -371,7 +377,7 @@
           '## Fuses and circuit breakers\n\n' +
           'A **[[fuse]]** is a deliberately weak link: a short strip or wire of metal sized to melt when the current is too large for too long. Once it melts, the circuit is open and the current stops. ' +
           'Its most important job is to protect the **wiring** — and the battery or supply behind it — from overheating and setting something on fire when a fault draws too much current.\n\n' +
-          'A fuse does **not** protect people from electric shock: a current through your body large enough to kill is far below what blows any household fuse. That is the job of a residual-current device ([[residual-current device|RCD or GFCI]]).',
+          'A fuse does **not** protect people from electric shock: a current through your body large enough to kill is far below what blows any household fuse or trips any breaker. That is the job of a ground-fault circuit interrupter ([[GFCI]]), the outlet or breaker with **Test** and **Reset** buttons (called an RCD outside North America).',
       },
       {
         type: 'sim',
@@ -395,7 +401,7 @@
       {
         type: 'text',
         md:
-          'Besides its **current rating**, a fuse has a **voltage rating** (the highest voltage it can safely interrupt — at least the supply voltage) and a **breaking capacity**, the largest fault current it can clear without exploding. Glass 5 × 20 mm cartridges, ceramic sand-filled cartridges, colour-coded automotive blade fuses and tiny surface-mount fuses are all common. ' +
+          'Besides its **current rating**, a fuse has a **voltage rating** (the highest voltage it can safely interrupt — at least the supply voltage) and a **breaking capacity**, the largest fault current it can clear without exploding. Glass 5 × 20 mm cartridges, ceramic sand-filled cartridges, color-coded automotive blade fuses and tiny surface-mount fuses are all common. ' +
           'A **resettable PTC fuse** (polyfuse) heats up and goes high-resistance on overload, then recovers when it cools.\n\n' +
           'A **[[circuit breaker]]** does the same job as a fuse but can be reset. Inside, a bimetal strip bends and trips the contacts on a slow overload (thermal trip), and a small electromagnet trips them instantly on a short circuit (magnetic trip).',
       },
@@ -406,8 +412,8 @@
           { title: 'Add a margin', md: 'Pick the next standard rating about **125 %** of the steady current or more, so the fuse does not age and blow in normal use.' },
           { title: 'Check the wire', md: 'The rating must be **no higher than the current rating of the thinnest wire** it protects. If it would be, use thicker wire.' },
           { title: 'Choose the speed', md: 'Time-delay for motors, transformers and big capacitors; fast-acting for electronics and meters.' },
-          { title: 'Check voltage and breaking capacity', md: 'Voltage rating at least the supply voltage; breaking capacity above the largest possible fault current (very high for car batteries and mains).' },
-          { title: 'Put it at the source', md: 'Fit the fuse as close to the supply as possible, in the **live** or **positive** lead, so it protects the whole length of wire after it.' },
+          { title: 'Check voltage and breaking capacity', md: 'Voltage rating at least the supply voltage; breaking capacity above the largest possible fault current (very high for car batteries and the AC line).' },
+          { title: 'Put it at the source', md: 'Install the fuse as close to the supply as possible, in the **hot** or **positive** lead, so it protects the whole length of wire after it.' },
         ],
       },
       {
@@ -415,7 +421,7 @@
         title: 'Fusing a cooling fan',
         problem: 'A 12 V cooling fan in a car draws 4.0 A while running and about 15 A for a fraction of a second when it starts. It is wired with 18 AWG wire, rated about 7 A here. Which blade fuse should protect it: 3 A fast, 5 A fast, 5 A time-delay, or 10 A time-delay?',
         steps: [
-          'Running current 4.0 A × 1.25 = 5.0 A, so a **5 A** fuse gives enough margin; 3 A would blow at once.',
+          'Running current 4.0 A × 1.25 = 5.0 A, so a **5 A** fuse gives enough margin. A 3 A fuse is below the running current, so it could never last.',
           'The wire is good for about 7 A, so the fuse must not be bigger than that: **10 A is ruled out** — a fault drawing 9 A would cook the wire without blowing it.',
           'The 15 A start-up surge would blow a fast 5 A fuse within a few starts, so choose **time-delay**.',
           'Fit it near the battery end of the positive wire.',
@@ -444,7 +450,8 @@
           'A blown fuse is an **[[open circuit]]**: infinite resistance, no current. That gives two easy tests:\n\n' +
           '* **Power on, voltmeter across the fuse.** A good fuse has almost no resistance, so it drops almost **0 V**. A blown fuse has the whole supply voltage across its gap — with no current there is no drop anywhere else, so the meter reads the **full supply voltage**.\n' +
           '* **Power off, fuse removed, ohmmeter.** A good fuse reads close to 0 Ω (small fuses may read an ohm or two); a blown one reads open (**OL**).\n\n' +
-          'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.',
+          'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.\n\n' +
+          'You can try both tests in the fuse simulation above: press **Meter** there and put the two probes on the ends of the fuse, before and after it blows.',
       },
       {
         type: 'steps',
@@ -460,13 +467,13 @@
         type: 'callout',
         kind: 'safety',
         title: 'Before you touch',
-        md: 'Fuse holders on mains equipment can be live even with the switch off, and capacitors can stay charged after unplugging. Isolate the supply, use a meter rated for the job, and keep one hand away from the circuit when probing anything powered.',
+        md: 'Fuse holders on line-powered equipment can be live even with the switch off, and capacitors can stay charged after unplugging. Isolate the supply, use a meter rated for the job, and keep one hand away from the circuit when probing anything powered.',
       },
       {
         type: 'keypoints',
         items: [
           'Metals conduct because their bands overlap and they have free electrons; insulators have a wide band gap; semiconductors have a small one.',
-          'Copper is the standard conductor; silver is slightly better but costly; aluminium is lighter but needs larger size and special terminals.',
+          'Copper is the standard conductor; silver is slightly better but costly; aluminum is lighter but needs larger size and special terminals.',
           'AWG: bigger number = thinner wire. 3 gauges doubles the resistance, 10 gauges multiplies it by ten. Remember the loop is twice the cable length.',
           'A wire’s current rating is set by heating of its insulation; long low-voltage runs are also limited by voltage drop.',
           'Use stranded wire for anything that flexes and solid wire for breadboards and fixed runs. Twisted pairs and coax keep interference out; connectors are often a circuit’s weakest point.',
@@ -492,7 +499,7 @@
       },
       {
         type: 'numeric',
-        q: '18 AWG copper has a resistance of 20.9 Ω per kilometre. What is the resistance of a 30 m length of it?',
+        q: '18 AWG copper has a resistance of 20.9 Ω per kilometer. What is the resistance of a 30 m length of it?',
         answer: 0.627,
         unit: 'Ω',
         tolerance: 0.02,
@@ -503,7 +510,7 @@
         type: 'tf',
         q: 'A correctly rated household fuse protects people from electric shock.',
         answer: false,
-        explain: 'A fuse protects the **wiring** from overheating. A shock current that can kill is only tens of milliamperes — far below any fuse rating. Residual-current devices (RCD/GFCI) protect people.',
+        explain: 'A fuse protects the **wiring** from overheating. A shock current that can kill is only tens of milliamperes — far below any fuse rating. Ground-fault circuit interrupters (GFCIs) protect people: they trip at about 5 mA.',
       },
       {
         type: 'mcq',

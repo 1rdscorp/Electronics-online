@@ -16,7 +16,7 @@
   const Q0 = 1800; // coulombs (0.5 Ah)
   const R0 = 1.5;
   const LOADS = { open: { name: 'Switch open', R: Infinity }, lamp: { name: 'Lamp (10 Ω)', R: 10 }, heavy: { name: 'Heavy load (2 Ω)', R: 2 } };
-  const SPEEDS = [[1, 'real time'], [100, '× 100'], [1000, '× 1000'], [10000, '× 10 000']];
+  const SPEEDS = [[1, 'real time'], [100, '× 100'], [1000, '× 1000'], [10000, '× 10,000']];
   const CU_ION = '#3d8bd9';
   const SO4 = '#d89a22';
 
@@ -25,7 +25,7 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'basics',
-    description: 'A zinc–copper cell at work: zinc dissolves as ions, electrons travel round the external circuit, copper ions plate out on the other electrode and sulfate ions cross the porous barrier. Run it down and watch the voltage fall.',
+    description: 'A zinc–copper cell at work: zinc dissolves as ions, electrons travel around the external circuit, copper ions plate out on the other electrode and sulfate ions cross the porous barrier. Run it down and watch the voltage fall.',
     howto:
       '* **Switch open:** no path for electrons, so the reaction stops almost at once. The voltmeter reads the full EMF, about 1.10 V.\n' +
       '* **Lamp** or **heavy load:** electrons leave the zinc through the wire; inside the cell, ions carry the charge. A heavier load draws more current and the terminal voltage sags (internal resistance).\n' +
@@ -338,11 +338,11 @@
 
       function narrate(m) {
         let md;
-        if (m.dead && load === 'open') md = '**The cell is exhausted — yet the voltmeter still reads about ' + m.V.toFixed(2) + ' V.** With no current there is no drop across the huge internal resistance, so an open-circuit reading cannot tell you a cell is flat. Connect a load and watch the voltage collapse: always test a battery **under load**.';
-        else if (m.dead) md = '**The cell is exhausted.** The copper ions are used up, so there is nothing left to accept electrons at the cathode. The internal resistance has soared and the terminal voltage has collapsed. A primary cell like this is finished; a rechargeable (secondary) cell could be driven backwards by a charger.';
+        if (m.dead && load === 'open') md = '**The cell is exhausted — yet the voltmeter still reads about ' + m.V.toFixed(2) + ' V.** With no current there is no drop across the huge internal resistance, so an open-circuit reading cannot tell you a cell is dead. Connect a load and watch the voltage collapse: always test a battery **under load**.';
+        else if (m.dead) md = '**The cell is exhausted.** The copper ions are used up, so there is nothing left to accept electrons at the cathode. The internal resistance has soared and the terminal voltage has collapsed. A primary cell like this is finished; a rechargeable (secondary) cell could be driven backward by a charger.';
         else if (load === 'open') md = '**No external path.** A few electrons pile up on the zinc and the reaction stalls at once, so the cell keeps its stored energy. The voltmeter (which draws almost nothing) reads the full **EMF ≈ ' + m.E.toFixed(2) + ' V** — this is the open-circuit voltage.';
         else if (m.x > 0.9) md = '**Nearly flat.** With few copper ions left the internal resistance climbs steeply, so the terminal voltage sags fast: ' + m.V.toFixed(2) + ' V across the load, ' + (m.E - m.V).toFixed(2) + ' V lost inside the cell.';
-        else md = 'Current ' + ctx.fmt(m.I, 'A') + '. Zinc atoms leave two electrons behind and enter the solution as **Zn²⁺**; the electrons go round the wire to the copper, where **Cu²⁺** ions collect them and plate out as copper. **Sulfate ions** cross the barrier toward the zinc to keep both halves neutral. The internal resistance (' + m.r.toFixed(1) + ' Ω) drops ' + (m.E - m.V).toFixed(2) + ' V inside the cell, so the load gets ' + m.V.toFixed(2) + ' V.';
+        else md = 'Current ' + ctx.fmt(m.I, 'A') + '. Zinc atoms leave two electrons behind and enter the solution as **Zn²⁺**; the electrons go around the wire to the copper, where **Cu²⁺** ions collect them and plate out as copper. **Sulfate ions** cross the barrier toward the zinc to keep both halves neutral. The internal resistance (' + m.r.toFixed(1) + ' Ω) drops ' + (m.E - m.V).toFixed(2) + ' V inside the cell, so the load gets ' + m.V.toFixed(2) + ' V.';
         if (md !== lastNote) {
           lastNote = md;
           ctx.note(md);

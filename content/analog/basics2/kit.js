@@ -1,6 +1,6 @@
 /* Conductors, sources and meters — shared helpers for the sims and practice generators of
  * content/analog/basics2. Exposed as EL.b2Kit.
- *   colour helpers, a virtual-coordinate fitter, copper wire-gauge data, an analog meter face,
+ *   color helpers, a virtual-coordinate fitter, copper wire-gauge data, an analog meter face,
  *   a hand-held DMM, a small bar gauge and label helpers. Everything reads EL.theme() at draw time.
  */
 (function () {
@@ -10,7 +10,7 @@
   const U = EL.util;
   const K = (EL.b2Kit = {});
 
-  /* ------------------------------------------------------------ colours */
+  /* ------------------------------------------------------------ colors */
   function rgb(col) {
     const s = String(col || '').trim();
     let m = s.match(/^#([0-9a-f]{3})$/i);
@@ -22,19 +22,19 @@
     return [128, 128, 128];
   }
   K.rgb = rgb;
-  /** Theme colour with alpha. */
+  /** Theme color with alpha. */
   K.alpha = (col, a) => {
     const [r, g, b] = rgb(col);
     return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
   };
-  /** Blend two colours; t = 0 gives a, 1 gives b. */
+  /** Blend two colors; t = 0 gives a, 1 gives b. */
   K.mix = (a, b, t) => {
     const A = rgb(a);
     const B = rgb(b);
     t = Math.max(0, Math.min(1, t));
     return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
   };
-  /** Colour of hot metal: 0 = cold metal, 1 = white-hot. */
+  /** Color of hot metal: 0 = cold metal, 1 = white-hot. */
   K.heatColor = function (h, cold) {
     const stops = [
       [0, cold || '#9aa3ad'],
@@ -123,7 +123,7 @@
 
   /* ------------------------------------------------------ wire gauges */
   K.RHO_CU = 1.72e-8; // Ω·m at 20 °C (the value used throughout the course)
-  /** American Wire Gauge n -> {d (mm), A (mm²), rpm (Ω per metre of copper)}. */
+  /** American Wire Gauge n -> {d (mm), A (mm²), rpm (Ω per meter of copper)}. */
   K.awg = function (n) {
     const d = 0.127 * Math.pow(92, (36 - n) / 39);
     const A = (Math.PI / 4) * d * d;

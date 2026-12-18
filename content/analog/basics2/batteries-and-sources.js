@@ -51,7 +51,7 @@
   function modelSvg() {
     let s = '<svg viewBox="0 0 520 220" width="100%" style="max-width:520px" role="img" aria-label="A battery drawn as an ideal EMF E in series with an internal resistance r, connected to a load resistance R_L">';
     s += '<rect x="30" y="22" width="190" height="176" rx="10" fill="none" stroke="var(--c-muted)" stroke-width="1.5" stroke-dasharray="6 4"/>';
-    s += txt(42, 40, 'the battery', { size: 12, color: 'var(--c-muted)' });
+    s += txt(36, 16, 'the battery', { size: 12, color: 'var(--c-muted)' });
     // EMF circle
     s += '<circle cx="90" cy="140" r="24" fill="var(--c-bg)" stroke="var(--c-wire)" stroke-width="2.4"/>';
     s += txt(90, 132, '+', { anchor: 'middle', bold: true, color: 'var(--c-pos)', size: 15 }) + txt(90, 156, '−', { anchor: 'middle', bold: true, color: 'var(--c-neg)', size: 15 });
@@ -135,7 +135,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Which end is the anode?',
-        md: 'The **anode** is where oxidation happens. While a cell is discharging that is the negative terminal (the zinc above), and the cathode is the positive one. Battery makers keep these names for the two electrodes even while a rechargeable cell is being charged and the reactions run backwards — so when you read a datasheet, “anode” almost always means the negative electrode.',
+        md: 'The **anode** is where oxidation happens. While a cell is discharging that is the negative terminal (the zinc above), and the cathode is the positive one. Battery makers keep these names for the two electrodes even while a rechargeable cell is being charged and the reactions run backward — so when you read a datasheet, “anode” almost always means the negative electrode.',
       },
       {
         type: 'text',
@@ -147,11 +147,11 @@
         items: [
           {
             title: 'Primary cells',
-            md: 'Used once. The reaction cannot be reversed safely, so the cell is discarded (and recycled) when flat. **Never try to recharge one**: it can leak or burst. Examples: zinc-carbon, alkaline, lithium coin cells, silver-oxide watch cells.',
+            md: 'Used once. The reaction cannot be reversed safely, so the cell is discarded (and recycled) when dead. **Never try to recharge one**: it can leak or burst. Examples: zinc-carbon, alkaline, lithium coin cells, silver-oxide watch cells.',
           },
           {
             title: 'Secondary cells',
-            md: 'Rechargeable. A charger drives current **into** the positive terminal and pushes the reaction backwards, restoring the chemicals. Examples: lead-acid, nickel-metal hydride (NiMH), lithium-ion (Li-ion).',
+            md: 'Rechargeable. A charger drives current **into** the positive terminal and pushes the reaction backward, restoring the chemicals. Examples: lead-acid, nickel-metal hydride (NiMH), lithium-ion (Li-ion).',
           },
         ],
       },
@@ -162,7 +162,7 @@
           ['Zinc-carbon', 'primary', '1.5 V', '1.6 V / 0.9 V', 'cheap, low-drain: clocks, remotes'],
           ['Alkaline', 'primary', '1.5 V', '1.6 V / 0.9 V', 'AA, AAA, C, D, 9 V (six cells)'],
           ['Lithium coin (Li-MnO₂)', 'primary', '3.0 V', '3.2 V / 2.0 V', 'CR2032: watches, real-time clocks'],
-          ['Silver oxide', 'primary', '1.55 V', 'very flat curve', 'watches, hearing aids'],
+          ['Silver oxide', 'primary', '1.55 V', 'very flat curve', 'watches, calculators, small instruments'],
           ['Nickel-metal hydride', 'secondary', '1.2 V', '1.4 V / 1.0 V', 'rechargeable AA and AAA'],
           ['Lead-acid', 'secondary', '2.0 V', '2.12 V / 1.75 V', '12 V (six cells): cars, UPS, alarms'],
           ['Lithium-ion', 'secondary', '3.6 to 3.7 V', '4.2 V / 3.0 V', 'phones, laptops, tools, electric cars'],
@@ -176,7 +176,7 @@
         title: 'Batteries store a lot of energy',
         md:
           '* **Lithium-ion** cells can catch fire or vent violently if they are shorted, crushed, punctured, over-charged, over-discharged or charged when very cold. A swollen or damaged cell must not be charged or used. Always use the right charger and a protection circuit.\n' +
-          '* **Lead-acid** batteries contain sulfuric acid and give off **hydrogen** while charging: ventilate, and keep sparks and flames away. Their internal resistance is so low that a spanner across the terminals can draw hundreds of amperes, weld itself in place and burn you — take off rings and watches.\n' +
+          '* **Lead-acid** batteries contain sulfuric acid and give off **hydrogen** while charging: ventilate, and keep sparks and flames away. Their internal resistance is so low that a wrench across the terminals can draw hundreds of amperes, weld itself in place and burn you — take off rings and watches.\n' +
           '* Never throw any battery into a fire, and recycle old ones.',
       },
       {
@@ -186,7 +186,7 @@
           'One cell rarely gives the voltage or the capacity a device needs, so cells are combined:\n\n' +
           '* **Series** (+ of one to − of the next): the **voltages add**. The same current flows through every cell, so the capacity in ampere-hours stays that of one cell. The internal resistances add too.\n' +
           '* **Parallel** (all + together, all − together): the voltage stays that of one cell but the **capacities add**, and the pack can supply more current because the internal resistances are in parallel.\n\n' +
-          'Large packs do both. A pack labelled **3S2P** has three groups in series, each made of two cells in parallel.',
+          'Large packs do both. A pack labeled **3S2P** has three groups in series, each made of two cells in parallel.',
       },
       { type: 'figure', svg: packsSvg(false), svgNarrow: packsSvg(true), caption: 'Series connection raises the voltage; parallel connection raises the capacity and the current the pack can give.' },
       {
@@ -215,7 +215,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'Match the cells',
-        md: 'Only combine cells of the same type, capacity, age and state of charge. In a series string the weakest cell empties first and is then driven **backwards** by the others; in parallel a full cell dumps current into an empty one. Both can damage cells, and with lithium cells both are dangerous.',
+        md: 'Only combine cells of the same type, capacity, age and state of charge. In a series string the weakest cell empties first and is then driven **backward** by the others; in parallel a full cell dumps current into an empty one. Both can damage cells, and with lithium cells both are dangerous.',
       },
       {
         type: 'check',
@@ -249,7 +249,7 @@
       {
         type: 'example',
         title: 'How many phone charges in a power bank?',
-        problem: 'A power bank is marked 10 000 mAh at 3.7 V. A phone battery holds 4000 mAh at 3.85 V. The bank’s step-up converter and the phone’s charger together are about 85 % efficient. Roughly how many full charges can the bank give?',
+        problem: 'A power bank is marked 10,000 mAh at 3.7 V. A phone battery holds 4000 mAh at 3.85 V. The bank’s step-up converter and the phone’s charger together are about 85 % efficient. Roughly how many full charges can the bank give?',
         steps: [
           'Compare energies, not mAh, because the voltages differ. Bank: $3.7 \\times 10 = 37$ Wh.',
           'Phone: $3.85 \\times 4.0 = 15.4$ Wh.',
@@ -268,7 +268,7 @@
         type: 'text',
         md:
           '## C-rate, Peukert’s law and choosing a chemistry\n\n' +
-          'Battery currents are often quoted as a **C-rate**: the current divided by the capacity in ampere-hours. On a 2 Ah cell, 1C is 2 A (flat in about an hour), 0.5C is 1 A and 2C is 4 A. Datasheets give the largest safe charge and discharge currents this way.\n\n' +
+          'Battery currents are often quoted as a **C-rate**: the current divided by the capacity in ampere-hours. On a 2 Ah cell, 1C is 2 A (empty in about an hour), 0.5C is 1 A and 2C is 4 A. Datasheets give the largest safe charge and discharge currents this way.\n\n' +
           'The faster you discharge, the less capacity you get. For lead-acid batteries an empirical rule, **Peukert’s law**, puts a number on it. Lithium-ion cells are much less affected, with an exponent close to 1.',
       },
       {
@@ -371,6 +371,13 @@
         answer: 'r ≈ 1.7 Ω; about 8.0 V across a 10 Ω load.',
       },
       {
+        type: 'keys',
+        calc: [{ expr: '9.07/47', label: 'Load current', store: 'A', unit: 'A' }, { expr: '(9.40-9.07)/A', label: 'Internal resistance' }],
+        unit: 'Ω',
+        title: 'On the calculator: internal resistance from the two readings',
+        caption: 'Memory A keeps the unrounded current for the second step, so nothing is lost by rounding it to 0.193 on the way.',
+      },
+      {
         type: 'check',
         question: {
           type: 'mcq',
@@ -426,13 +433,13 @@
         type: 'callout',
         kind: 'key',
         title: 'Match for power, not for efficiency',
-        md: 'Matching suits **weak signal sources** — an antenna, a sensor, an RF stage — where getting the most power matters and the waste does not. Batteries, power supplies and the mains grid do the opposite: they keep $R_L$ much larger than $r$ so that almost all the energy reaches the load. The same rule holds for any linear circuit seen from two terminals, with $r$ replaced by its Thevenin resistance — see [Thevenin’s and Norton’s theorems](#lesson-thevenin-norton).',
+        md: 'Matching suits **weak signal sources** — an antenna, a sensor, an RF stage — where getting the most power matters and the waste does not. Batteries, power supplies and the power grid do the opposite: they keep $R_L$ much larger than $r$ so that almost all the energy reaches the load. The same rule holds for any linear circuit seen from two terminals, with $r$ replaced by its Thevenin resistance — see [Thevenin’s and Norton’s theorems](#lesson-thevenin-norton).',
       },
       {
         type: 'text',
         md:
           '## Ideal voltage and current sources\n\n' +
-          'Circuit diagrams use two idealised sources. Real ones approach them when the load suits them:',
+          'Circuit diagrams use two idealized sources. Real ones approach them when the load suits them:',
       },
       {
         type: 'compare',
@@ -463,7 +470,7 @@
         items: [
           'A cell turns chemical energy into electrical energy: oxidation at the negative electrode, reduction at the positive one, ions inside, electrons outside.',
           'EMF depends on the chemistry (alkaline 1.5 V, NiMH 1.2 V, lead-acid 2 V, Li-ion 3.6–3.7 V per cell); size sets the capacity.',
-          'Primary cells are used once; secondary cells are recharged by driving the reaction backwards.',
+          'Primary cells are used once; secondary cells are recharged by driving the reaction backward.',
           'Series: voltages add, capacity stays. Parallel: capacity adds, voltage stays. Only combine matched cells.',
           'Capacity in Ah: run time ≈ C/I. Energy in Wh = V × Ah; compare batteries by Wh when their voltages differ.',
           'C-rate = current ÷ capacity. At high rates the capacity falls (Peukert’s law for lead-acid). Charge each chemistry its own way: CC then CV for Li-ion and lead-acid, CC with end-of-charge detection for NiMH, and never recharge primary cells.',
@@ -496,7 +503,7 @@
           ['Lithium-ion', '3.6–3.7 V'],
           ['Lithium coin cell (CR2032)', '3.0 V'],
         ],
-        explain: 'These values are worth memorising. A 12 V car battery is six 2 V lead-acid cells; a 9 V alkaline battery is six 1.5 V cells.',
+        explain: 'These values are worth memorizing. A 12 V car battery is six 2 V lead-acid cells; a 9 V alkaline battery is six 1.5 V cells.',
       },
       {
         type: 'multi',

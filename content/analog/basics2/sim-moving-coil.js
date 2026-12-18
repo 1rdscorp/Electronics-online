@@ -425,6 +425,11 @@
           K.tag(g, 'V = ' + U.fmt(inA, 'V'), xm, yT + 56, { align: 'center', size: 11.5, mono: true });
           K.tag(g, 'I_{m} = ' + fmtA(Math.abs(m.Im)), xm, yT + 76, { align: 'center', size: 11.5, mono: true });
         }
+        // the source driving the two terminals is not drawn: give the multimeter the current that comes in
+        // at the left terminal and leaves at the right one (negative with the leads reversed)
+        const iIn = mode === 'ammeter' ? m.Im + sgn * m.Ish : m.Im;
+        D.meterPin(g, x0, yT, { i: iIn });
+        D.meterPin(g, x1, yT, { i: -iIn });
         // numbers
         let y = yB + 4;
         const row = (label, val, col) => {
@@ -464,7 +469,7 @@
       function narrate(m) {
         let md;
         if (m.over) md = '**Over range.** The coil current is ' + Math.round(m.target * 100) + ' % of full scale, so the pointer is pinned against the stop. A big overload can burn out the fine coil wire or the hairspring: start on the **highest** range and work down.';
-        else if (m.target < -0.001) md = '**Reversed leads.** The current runs the wrong way through the coil, so the torque turns the pointer below zero into the stop pin. A moving-coil meter is polarised: red lead to the more positive point.';
+        else if (m.target < -0.001) md = '**Reversed leads.** The current runs the wrong way through the coil, so the torque turns the pointer below zero into the stop pin. A moving-coil meter is polarized: red lead to the more positive point.';
         else if (mode === 'ammeter') md = 'Only ' + U.fmt(Math.abs(m.Im), 'A') + ' of the ' + U.fmt(Math.abs(input), 'A') + ' passes through the coil; the **shunt** (' + U.fmt(m.Rsh, 'Ω', { digits: 4 }) + ') carries the rest. Shunt and coil have the same voltage across them, so $I_{sh} R_{sh} = I_m R_m$. The whole meter is only ' + U.fmt(m.Rmeter, 'Ω', { digits: 3 }) + ', so it hardly disturbs the circuit it is put in series with.';
         else if (mode === 'voltmeter') md = 'The **multiplier** (' + U.fmt(m.Rmult, 'Ω', { digits: 4 }) + ') in series sets the meter resistance to ' + U.fmt(m.Rmeter, 'Ω', { digits: 3 }) + ', so full-scale ' + U.fmt(range(), 'V') + ' drives exactly $I_{fs}$ = ' + U.fmt(m.Ifs, 'A') + ' through the coil. That is ' + U.fmt(m.sens, 'Ω/V') + ' on every range: the **ohms-per-volt** rating.';
         else md = 'Current in the coil sits in the magnet’s radial field, so each side feels a force $F = BIL$ — one up, one down — and the coil turns. The hairspring twists back harder the further it turns, so the pointer stops where the two torques balance: **deflection ∝ current**.';
@@ -496,7 +501,7 @@
         drawSide(T, L.side, m);
         g.restore();
         roIm.set(U.fmt(Math.abs(m.Im), 'A') + (m.Im < 0 ? ' (reversed)' : ''));
-        roD.set(Math.round(Math.max(STOP_LO, Math.min(STOP_HI, theta)) * 100) + ' %');
+        roD.set(String(Math.round(Math.max(STOP_LO, Math.min(STOP_HI, theta)) * 100)).replace('-', '−') + ' %');
         roR.set(reading(m));
         roM.set(U.fmt(m.Rmeter, 'Ω', { digits: 4 }));
         narrate(m);

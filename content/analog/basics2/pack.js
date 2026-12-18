@@ -1,7 +1,7 @@
 /* Pack: content/analog/basics2 — conductors, sources and meters (Stage 2). */
 EL.include([
   // shared helpers, then animations / interactives, so lessons and labs can use them
-  'kit.js',                        // EL.b2Kit: colours, meter face, DMM, wire-gauge data
+  'kit.js',                        // EL.b2Kit: colors, meter face, DMM, wire-gauge data
   'sim-fuse.js',                   // animation: fuse-blow
   'sim-switches.js',               // interactive: switch-explorer
   'sim-cell.js',                   // animation: cell-inside
