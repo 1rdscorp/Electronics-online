@@ -100,7 +100,7 @@
     tags: ['comparator', 'Schmitt trigger', 'hysteresis', 'positive feedback', 'trip point', 'window comparator', 'open collector', 'zero-crossing detector'],
     blocks: [
       { type: 'text', md:
-        'An op-amp’s [[open-loop gain]] is enormous, perhaps 200 000. Every circuit so far tamed it with [[negative feedback]]. Now leave the feedback off. If $V_+$ is above $V_-$ by even a fraction of a millivolt, the output races to its positive limit; if it is below, the output slams to the negative one. There is no useful middle ground.\n\n' +
+        'An op-amp’s [[open-loop gain]] is enormous, perhaps 200,000. Every circuit so far tamed it with [[negative feedback]]. Now leave the feedback off. If $V_+$ is above $V_-$ by even a fraction of a millivolt, the output races to its positive limit; if it is below, the output slams to the negative one. There is no useful middle ground.\n\n' +
         'That is exactly what you want when the question is **yes or no**: is the temperature above the limit? Is the sine wave positive right now? Is the battery flat? A circuit that answers that question is a [[comparator]]: it compares two voltages and reports which is larger as one of two output levels. (It has nothing to do with the digital [magnitude comparator](#lesson-comparators-digital), which compares two binary numbers bit by bit.)' },
       { type: 'formula', tex: 'V_{out} = +V_{sat} \\text{ if } V_+ > V_- \\quad V_{out} = -V_{sat} \\text{ if } V_+ < V_-', caption: 'The comparator rule (the output sits at the saturation limits, not at the supply rails).',
         where: [['V_+, V_-', 'voltages at the non-inverting and inverting inputs, V'], ['V_{sat}', 'output saturation level, V (about 1.5 V inside the supplies for a general-purpose op-amp)']] },

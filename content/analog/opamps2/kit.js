@@ -169,7 +169,7 @@
       g.setLineDash([]);
     }
     g.restore();
-    // channel tags, top-left, one per labelled trace
+    // channel tags, top-left, one per labeled trace
     let ty = r.y + 12;
     (o.traces || []).forEach((tr) => {
       if (!tr.label) return;
@@ -247,7 +247,7 @@
     g.restore();
   };
 
-  /** Blank out a rectangle with the stage colour (so a symbol can sit on a wire). */
+  /** Blank out a rectangle with the stage color (so a symbol can sit on a wire). */
   K.knock = function (g, x, y, w, h) {
     const T = EL.theme();
     g.save();

@@ -145,7 +145,7 @@
         flow([[xn, y2], [xn, y1]], phase.bus[1], s.I[1] + s.I[2]);
         flow([[xn, y1], [xn, yF], [xo, yF], [xo, oy]], phase.bus[2], s.If);
 
-        // input terminals with colour chips and values
+        // input terminals with color chips and values
         ys.forEach((y, k) => {
           K.terminal(g, xT, y);
           g.save();

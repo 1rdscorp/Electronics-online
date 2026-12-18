@@ -101,7 +101,7 @@
           st = ns;
           vo[i] = st > 0 ? lv.hi : lv.lo;
         }
-        // the busiest burst of edges (the zoomed view centres on it)
+        // the busiest burst of edges (the zoomed view centers on it)
         let best = null;
         for (let k = 0; k < eIdx.length; ) {
           let j = k;
@@ -384,7 +384,7 @@
           return;
         }
         let vd = K.vdiv(amp + noiseAmp, 3.6);
-        let off = 0; // zoomed view: centre the screen on the switching levels
+        let off = 0; // zoomed view: center the screen on the switching levels
         let i0 = 0, i1 = NS, until = Math.round(cur * NS);
         let tdiv = SPAN / 10;
         if (zoom) {
@@ -405,7 +405,7 @@
           return out;
         };
         const tl = (tdiv >= 1e-3 ? K.num(tdiv * 1e3, 3) + ' ms' : K.num(tdiv * 1e6, 3) + ' µs') + '/div';
-        K.fit(g, (zoom ? 'SCOPE (zoom on the busiest crossing) — ' : 'SCOPE — ') + tl + ' · CH1 V_{in} ' + K.vdivLabel(vd) + (zoom && Math.abs(off) > 0.01 ? ', centred on ' + K.volts((th.rise + th.fall) / 2) : '') + ' · CH2 V_{out} 5 V/div', r.x, b.y + 7, r.w, { size: fs - 2.5, bold: true, color: T.muted });
+        K.fit(g, (zoom ? 'SCOPE (zoom on the busiest crossing) — ' : 'SCOPE — ') + tl + ' · CH1 V_{in} ' + K.vdivLabel(vd) + (zoom && Math.abs(off) > 0.01 ? ', centered on ' + K.volts((th.rise + th.fall) / 2) : '') + ' · CH2 V_{out} 5 V/div', r.x, b.y + 7, r.w, { size: fs - 2.5, bold: true, color: T.muted });
         // the old sweep stays on the screen ahead of the cursor until the new one overwrites it
         const old = (arr) => {
           const out = [];

@@ -153,7 +153,7 @@
         const pk = Math.max(Math.abs(mx), Math.abs(mn), 0.002);
         if (pk > vd2 * 3.9 || pk < vd2 * 1.2) vd2 = K.vdiv(pk, 3.6);
       }
-      /** Start (or restart) the circuit so that, with no offset, the output is already centred. */
+      /** Start (or restart) the circuit so that, with no offset, the output is already centered. */
       function restart() {
         Vc = 0;
         vo = 0;

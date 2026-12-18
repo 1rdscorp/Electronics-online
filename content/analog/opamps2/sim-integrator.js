@@ -25,7 +25,7 @@
     howto:
       '* The input is a steady (DC) voltage. Because the − input is a **virtual ground**, the current through $R$ is fixed at $V_{in}/R$, and all of it flows onto the capacitor. Watch the charge build on the plates.\n' +
       '* A constant current into a capacitor makes its voltage change at a constant rate, $I/C$. One plate is held at 0 V, so the **output ramps** at $-V_{in}/(R C)$ (cyan trace).\n' +
-      '* When the output reaches the rail (about ±13.5 V) the op-amp can no longer hold the node at 0 V. The pink trace shows the node creeping towards $V_{in}$ while the current dies away.\n' +
+      '* When the output reaches the rail (about ±13.5 V) the op-amp can no longer hold the node at 0 V. The pink trace shows the node creeping toward $V_{in}$ while the current dies away.\n' +
       '* **Reset** closes the switch across $C$ for a moment and empties it. **Leak resistor** puts $R_f$ across $C$: the output then levels off at $-(R_f/R) V_{in}$ instead of ramping into the rail.\n' +
       '* Real integrators run fast, so the chart is slowed down: the footer of the chart says by how much.',
     defaults: { Vin: 1, R: 10000, C: 1e-6, rf: 'none' },
@@ -232,7 +232,7 @@
         const I = Vin / R;
         if (resetLeft > 0) m = 'The reset switch shorts the capacitor: its charge drains through the switch and the output returns to 0 V.';
         else if (Math.abs(Vin) < 1e-6) m = 'With 0 V in, no current flows through $R$, the capacitor keeps whatever charge it has, and the output holds still. An integrator remembers.';
-        else if (s.sat) m = '**Saturated.** The output is stuck at ' + K.volts(s.vo, 1) + ', so the op-amp can no longer hold $V_-$ at 0 V. The node creeps towards $V_{in}$ (now ' + K.volts(s.vn, 2) + ') and the current through $R$ dies away. Press **Reset** to empty the capacitor.';
+        else if (s.sat) m = '**Saturated.** The output is stuck at ' + K.volts(s.vo, 1) + ', so the op-amp can no longer hold $V_-$ at 0 V. The node creeps toward $V_{in}$ (now ' + K.volts(s.vn, 2) + ') and the current through $R$ dies away. Press **Reset** to empty the capacitor.';
         else if (rf !== 'none' && Math.abs(s.iF) > 0.05 * Math.abs(I)) m = '$R_f$ leaks some of the current past the capacitor (' + K.eng(Math.abs(s.iF), 'A') + ' of ' + K.eng(Math.abs(I), 'A') + '). As the output grows the leak grows, until it takes all of it: the output levels off at $-(R_f/R)V_{in}$ = ' + K.volts(-Number(rf) * Vin, 1) + (Number(rf) * Math.abs(Vin) > K.VSAT ? ', beyond the rail, so it saturates anyway.' : '.');
         else m = 'The node sits at 0 V (virtual ground), so the current is fixed: $I = V_{in}/R$ = ' + K.eng(I, 'A') + '. It all flows onto $C$, so the capacitor voltage, and the output, changes at a steady $I/C$ = ' + K.eng(Math.abs(I / C), 'V/s') + '. The output ramps ' + (Vin > 0 ? 'down' : 'up') + ': the sign flips because the input goes to the inverting side.';
         if (m !== lastNote) {

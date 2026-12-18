@@ -20,7 +20,7 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'op-amps',
-    description: 'A small difference signal sits on a large common-mode voltage with mains hum. Match the resistor ratios and the hum vanishes from the output; spoil the match by a per cent and see how much leaks through — measured as the CMRR.',
+    description: 'A small difference signal sits on a large common-mode voltage with mains hum. Match the resistor ratios and the hum vanishes from the output; spoil the match by a percent and see how much leaks through — measured as the CMRR.',
     howto:
       '* The sensor on the left makes $V_1 = V_{cm} - V_d/2$ and $V_2 = V_{cm} + V_d/2$: a **difference** $V_d$ on top of a **common-mode** voltage $V_{cm}$ plus 50 Hz hum.\n' +
       '* With $R_2/R_1 = R_4/R_3$ the output is $(R_2/R_1)(V_2 - V_1)$ only: the scope’s pink output trace is flat although both inputs swing by volts.\n' +
@@ -34,7 +34,7 @@
       let Vcm = Number(params.Vcm);
       let hum = Number(params.hum);
       let G = Number(params.gain) || 10;
-      let err = Number(params.err) || 0; // R4 error in per cent
+      let err = Number(params.err) || 0; // R4 error in percent
       let cpl = params.coupling === 'ac' ? 'ac' : 'dc';
       let lastNote = '';
 

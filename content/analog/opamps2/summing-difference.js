@@ -255,7 +255,7 @@
         explain: 'All four come from the same two rules: no current into the inputs, and the feedback holds $V_- = V_+$.' },
       { type: 'numeric', q: 'A sensor pushes 2.5 µA *into* the summing point of a transimpedance amplifier with $R_f$ = 680 kΩ. What is the output voltage?',
         answer: -1.7, unit: 'V', tolerance: 0.02, calc: '-2.5e-6*680e3',
-        explain: '$V_{out} = -I_{in}R_f$ = −2.5 µA × 680 kΩ = **−1.7 V**. Current flowing into the node leaves through $R_f$ towards the output, so the output is negative.' },
+        explain: '$V_{out} = -I_{in}R_f$ = −2.5 µA × 680 kΩ = **−1.7 V**. Current flowing into the node leaves through $R_f$ toward the output, so the output is negative.' },
       { type: 'order', q: 'Put the reasoning for the summing amplifier’s output in order.',
         items: ['The feedback holds the − input at 0 V', 'Each input current is $V_k/R_k$', 'The input currents add at the summing point', 'The total current flows through $R_f$', '$V_{out} = -I_f R_f$'],
         explain: 'Virtual ground first; then Ohm’s law for each input; Kirchhoff’s current law at the node; and Ohm’s law again for $R_f$.' },

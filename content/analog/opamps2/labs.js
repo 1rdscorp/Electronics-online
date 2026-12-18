@@ -331,7 +331,7 @@
             'It had no effect',
           ],
           answer: 0,
-          explain: 'The reference adds $V_{ref} R_2/(R_1 + R_2) = V_{ref}(1 - B)$ = 2 × 0.825 = 1.65 V to the + input in both states, so the centre moves from 0 V to 1.65 V. UTP − LTP is still 4.74 V.',
+          explain: 'The reference adds $V_{ref} R_2/(R_1 + R_2) = V_{ref}(1 - B)$ = 2 × 0.825 = 1.65 V to the + input in both states, so the center moves from 0 V to 1.65 V. UTP − LTP is still 4.74 V.',
         },
       },
       {
