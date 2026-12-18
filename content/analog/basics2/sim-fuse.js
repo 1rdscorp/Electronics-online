@@ -34,12 +34,11 @@
     subcategory: 'basics',
     description: 'Current heats a fuse element until it melts and opens the circuit. Compare fast-acting and slow-blow fuses on a lamp, a motor’s starting surge, an overload and a short circuit — and see why the fuse must suit the wire.',
     howto:
-      '* Pick a **fuse type**, a **rating** and a **load**; the switch closes and the whole run plays in about six seconds — slowed down when the fuse blows in milliseconds, speeded up when things take minutes (the badge on the graph shows the time scale).\n' +
+      '* Pick a **fuse type**, a **rating** and a **load**; the switch closes and the run plays in slow motion (the badge shows the time scale).\n' +
       '* The close-up shows the element: it glows as it heats, and parts when it reaches its melting point. The graph tracks the element heat (as a percentage of melting) and the wire heat (as a percentage of the insulation limit).\n' +
       '* Try the **motor**: its starting current is six times its running current for a fraction of a second. Which fuse type survives the start?\n' +
-      '* Try a **10 A** fuse on the **overload**: 5 A never blows it, and the 3 A wiring cooks instead. On the **short circuit** a 10 A fast fuse still clears in time, but a 10 A time-delay fuse lets the wiring reach its limit first.\n' +
-      '* After a fuse blows, read the voltmeter across it: the full 12 V appears across an open fuse.\n' +
-      '* Press **Meter** and put the two probes on the ends of the fuse. On ohms a good fuse reads a tiny fraction of an ohm and a blown one reads open circuit; on volts a good one drops only millivolts.',
+      '* Try a **10 A** fuse on the **short circuit** or the **overload**: the 3 A wiring cooks before a big fuse reacts.\n' +
+      '* After a fuse blows, read the voltmeter across it: the full 12 V appears across an open fuse.',
     defaults: { fuse: 'fast', rating: 2, load: 'motor' },
     create(root, params, ctx) {
       const K = EL.b2Kit;
@@ -110,9 +109,7 @@
         else window = load === 'motor' ? 3 : 5 * TAU[fuse];
         window = niceUp(window);
         const r = integrate(window * 1.0001, window / 900);
-        const Ipk = Math.max.apply(null, r.pts.map((p) => p[1]));
-        // a violent melt (arc, blackened glass): a short circuit, or a surge of six times the rating or more
-        return { pts: r.pts, tMelt: r.tMelt, tSmoke: r.tSmoke, window, rate: window / 6, Ipk, violent: load === 'short' || Ipk >= 6 * rating };
+        return { pts: r.pts, tMelt: r.tMelt, tSmoke: r.tSmoke, window, rate: window / 6, Ipk: Math.max.apply(null, r.pts.map((p) => p[1])) };
       }
 
       function sample(t) {
@@ -157,16 +154,13 @@
       }
 
       /* ------------------------------------------------------------ drawing */
-      /** pv: the potentials of its two leads, for the multimeter. The fuse is painted here by hand, so it is
-       * recorded for the meter as a very small resistance (0.06 Ω ÷ its rating in amperes), or as an open
-       * circuit once it has blown: the two tests the lesson teaches (volts across it, ohms through it) work. */
+      /** pv: the potentials of its two leads, for the multimeter (the fuse body itself is not a part). */
       function fuseSymbol(T, x1, x2, y, m, pv) {
         const len = x2 - x1;
         const bx = x1 + len * 0.18;
         const bw = len * 0.64;
         D.wire(g, [[x1, y], [bx, y]], { v: pv[0] });
         D.wire(g, [[bx + bw, y], [x2, y]], { v: pv[1] });
-        D.meterPart(g, 'resistor', bx, y, bx + bw, y, { label: 'R_{fuse}', ohms: m.blown ? Infinity : 0.03 * (2 / rating), v: pv[0] - pv[1], i: m.I });
         g.save();
         D.roundRect(g, bx, y - 8, bw, 16, 3);
         g.fillStyle = T.simBg;
@@ -201,9 +195,6 @@
         } else if (load === 'motor') {
           D.wire(g, [[x, yT], [x, cy - 20]], { v: vL });
           D.wire(g, [[x, cy + 20], [x, yB]], { v: 0 });
-          // the motor is painted by hand: tell the multimeter what its two leads carry
-          D.meterPin(g, x, cy - 20, { i: -m.I });
-          D.meterPin(g, x, cy + 20, { i: m.I });
           g.save();
           g.fillStyle = T.simBg;
           g.strokeStyle = T.wire;
@@ -420,7 +411,8 @@
             g.fill();
           });
           g.restore();
-          if (run.violent && wallAfter < 0.45 && EL.acKit && EL.acKit.spark) EL.acKit.spark(g, mid - gap / 2, cy, mid + gap / 2, cy, 1 - wallAfter / 0.45);
+          const violent = run.Ipk >= 6 * rating;
+          if (violent && wallAfter < 0.45 && EL.acKit && EL.acKit.spark) EL.acKit.spark(g, mid - gap / 2, cy, mid + gap / 2, cy, 1 - wallAfter / 0.45);
         }
         // markings
         D.label(g, U2(rating) + 'A 250V', tx + capW + 10, ty + th + 16, { size: 11, mono: true, color: T.muted });
@@ -430,7 +422,7 @@
         const by = ty + th + 44;
         K.bar(g, tx, by, tw, 10, m.h, { color: m.blown ? T.bad : K.heatColor(Math.min(0.85, Math.max(0.45, m.h))), mark: 1, label: 'Element heat (melts at 100 %)', value: Math.round(m.h * 100) + ' %' });
         if (m.blown) {
-          const msg = run.violent ? (b.w < 400 ? 'Blown: violent melt, glass blackened' : 'Blown: violent melt, glass blackened (a heavy overcurrent)') : b.w < 400 ? 'Blown: element parted cleanly' : 'Blown: element parted cleanly (a modest overload)';
+          const msg = run.Ipk >= 6 * rating ? 'Blown: violent melt, glass blackened (heavy fault)' : b.w < 400 ? 'Blown: element parted cleanly' : 'Blown: element parted cleanly (a modest overload)';
           K.tag(g, msg, b.x + b.w / 2, ty - 14, { align: 'center', bold: true, color: T.bad, size: 11.5 });
         }
       }
@@ -447,7 +439,7 @@
         // right axis for current
         for (let j = 0; j <= 5; j++) {
           const v = (Imax * j) / 5;
-          D.label(g, U2(v) + (j === 5 ? ' A' : ''), r.x + r.w + 6, r.y + r.h - (j * r.h) / 5, { size: 10.5, color: T.muted, mono: true });
+          D.label(g, U2(v), r.x + r.w + 6, r.y + r.h - (j * r.h) / 5, { size: 10.5, color: T.muted, mono: true });
         }
         // 100 % line
         g.save();
@@ -482,9 +474,8 @@
           g.restore();
           lx += 20 + D.label(g, t, lx + 20, ly, { size: 11, color: T.muted }) + 14;
         });
-        // time-scale badge: one second on screen shows this much of the run
-        const scale = run.rate * EL.settings.get('animSpeed');
-        const sm = (scale < 0.95 ? 'slow-mo' : scale > 1.05 ? 'time-lapse' : 'real time') + ': 1 s = ' + ctx.fmt(scale, 's');
+        // slow-motion badge
+        const sm = 'slow-mo: 1 s = ' + ctx.fmt(run.rate * EL.settings.get('animSpeed'), 's');
         K.tag(g, sm, b.x + b.w - 10, b.y + 13, { align: 'right', size: 10.5, color: T.muted, mono: true });
       }
 
@@ -499,7 +490,6 @@
           if (run.tSmoke != null && run.tSmoke < run.tMelt) md += ' But the wiring reached its insulation limit first (at ' + ctx.fmt(run.tSmoke, 's') + '): this fuse is **too big for the wire** it is supposed to protect.';
           else if (LOADS[load].I(10) > rating && (load === 'lamp' || load === 'motor')) md += ' Nothing was wrong with the load: the fuse is rated **below the normal running current**, so it was bound to blow.';
           else if (load === 'motor') md += ' Nothing was wrong with the motor: the fuse was **too fast for its starting surge**. A time-delay fuse of the same rating would ride through it.';
-          else if (rating > IW * 1.1) md += ' The wiring stayed safe this time, because a fault this heavy blows any fuse quickly. But a ' + U2(rating) + ' A fuse is still **too big for 3 A wiring**: try it on the overload.';
           else md += ' The wiring stayed safe: the fuse did its job.';
         } else if (m.smoking) {
           md = '**The wiring insulation is smoking**, yet the ' + U2(rating) + ' A fuse is still intact. A fuse protects only if its rating is at or below what the **wire** can carry; a 3 A wire needs a fuse of about 3 A or less.';
@@ -526,7 +516,7 @@
           if (m0.blown) {
             if (!before.blown) wallAfter = 0;
             wallAfter += dt;
-            if (run.violent) soot = Math.min(1, soot + dt * 3);
+            if (run.Ipk >= 6 * rating) soot = Math.min(1, soot + dt * 3);
           }
           phase += dt * (m0.I > 0.01 ? 40 + 22 * Math.log2(1 + m0.I) : 0);
           if (m0.smoking && smoke.length < 40 && Math.random() < dt * 12) {
@@ -541,7 +531,7 @@
           smoke = smoke.filter((p) => p.age < p.life);
         } else if (now().blown) {
           wallAfter = Math.max(wallAfter, 1);
-          if (run.violent) soot = 1;
+          if (run.Ipk >= 6 * rating) soot = 1;
         }
         const m = now();
         currentLayout = layout();

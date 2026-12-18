@@ -22,7 +22,7 @@ EL.lesson({
   tags: ['semiconductor', 'silicon', 'hole', 'doping', 'n-type', 'p-type', 'carriers'],
   blocks: [
     { type: 'text', md:
-      'Every diode, transistor and chip in this course is made from a material that is, on its own, a rather poor conductor: **silicon**. To see why that is useful rather than a problem, start with what makes anything conduct (the lesson on [conductors and insulators](#lesson-conductors-and-insulators) covers metals and insulators more fully).\n\n' +
+      'Every diode, transistor and chip in this course is made from a material that is, on its own, a rather poor conductor: **silicon**. To see why that is useful rather than a problem, start with what makes anything conduct.\n\n' +
       'A material conducts when it has **charges that are free to move**. In a metal such as copper, each atom lets go of its outermost electron, so the metal is flooded with free electrons — roughly one per atom. In an insulator such as glass or plastic every outer electron is locked into a chemical bond; a modest voltage cannot pry any loose, so practically no current flows.\n\n' +
       'A [[semiconductor]] sits in between. Its outer electrons are held in bonds too, but not so tightly that the ordinary heat of a room cannot shake a few of them loose. And — this is the key — we can **choose** how many free charges it has by adding tiny, controlled amounts of impurity.' },
     { type: 'table', caption: 'Typical resistivity at room temperature (how strongly a 1 m cube of the material opposes current). Note the huge range — and that silicon covers much of it depending on how it is doped.',
@@ -40,7 +40,7 @@ EL.lesson({
       'A silicon atom has **four** outer (valence) electrons. In a crystal each atom sits at the centre of four neighbours and shares one of its electrons with each of them. Every shared pair is a [[covalent bond]]: two electrons that belong to both atoms at once. With four bonds, each atom has a share in eight electrons, which is a very stable arrangement. Germanium, the other classic semiconductor, has the same four-electron structure.\n\n' +
       'At absolute zero every electron is in a bond and the crystal is a perfect insulator. At room temperature the atoms vibrate, and now and then a bond electron gains enough energy to break free. It leaves an empty place behind in the bond.' },
     { type: 'sim', id: 'silicon-lattice', params: { mode: 'pure', temp: 300 }, title: 'Inside pure silicon',
-      caption: 'Each line between atoms is a bond holding two electrons. Watch bonds break: every free electron leaves a hole behind. Raise the temperature and pairs appear much more often; lower it and the crystal goes quiet. (Pair numbers are exaggerated so you can see them — in real silicon at room temperature there is only about one pair for every 5 × 10¹² atoms.)' },
+      caption: 'Each line between atoms is a bond holding two electrons. Watch bonds break: every free electron leaves a hole behind. Raise the temperature and pairs appear much more often; lower it and the crystal goes quiet. (Pair numbers are exaggerated so you can see them — the real ratio is about one per 10¹² atoms.)' },
 
     { type: 'text', md:
       '## Holes: the missing electron that moves\n\n' +
@@ -57,7 +57,7 @@ EL.lesson({
       where: [['n', 'density of free electrons, per cm³'], ['p', 'density of holes, per cm³'], ['n_i', 'intrinsic carrier density — about $1 \\times 10^{10}$ per cm³ for silicon at 300 K']] },
     { type: 'text', md:
       'That sounds like a lot, but a cubic centimetre of silicon contains about $5 \\times 10^{22}$ atoms. So at room temperature only about **one atom in 5 × 10¹²** has a broken bond. That is why pure silicon conducts so poorly.\n\n' +
-      '$n_i$ rises **very steeply** with temperature — for silicon it roughly doubles for every 9–10 °C of warming. More carriers means *less* resistance, the opposite of a metal. Semiconductors have a **negative temperature coefficient** of resistance, which is how a thermistor works — and why hot transistors can conduct more than you intended. Germanium has weaker bonds, so it has well over a thousand times more free carriers than silicon at the same temperature, and leaks correspondingly more: that is a big reason silicon took over.' },
+      '$n_i$ rises **very steeply** with temperature — for silicon it roughly doubles for every 9–10 °C of warming. More carriers means *less* resistance, the opposite of a metal. Semiconductors have a **negative temperature coefficient** of resistance, which is how a thermistor works — and why hot transistors can conduct more than you intended. Germanium has weaker bonds, so it has about a thousand times more free carriers than silicon at the same temperature: that is a big reason silicon took over.' },
     { type: 'check', question: { type: 'tf',
       q: 'In a piece of pure (intrinsic) silicon at room temperature, the number of holes equals the number of free electrons.',
       answer: true,
@@ -103,8 +103,6 @@ EL.lesson({
         'Yet the dopant is only $2 \\times 10^{15} / 5 \\times 10^{22}$ ≈ 1 atom in 25 million.',
       ],
       answer: '$n \\approx 2 \\times 10^{15}$ cm⁻³ (majority), $p = 5 \\times 10^{4}$ cm⁻³ (minority).' },
-    { type: 'keys', calc: 'sq(1e10)/2e15', title: 'On the calculator: $p = n_i^2 / N_D$',
-      caption: 'Enter each power of ten with the exponent key (1 EXP 10, 2 EXP 15) so the calculator treats it as one number; the display reads 50000, which is $5 \\times 10^4$.' },
     { type: 'check', question: { type: 'mcq',
       q: 'Which impurity would you add to pure silicon to make **P-type** material?',
       choices: ['Boron (3 valence electrons)', 'Phosphorus (5 valence electrons)', 'Germanium (4 valence electrons)', 'Copper'], answer: 0,
@@ -113,13 +111,9 @@ EL.lesson({
     { type: 'text', md:
       '## Two ways carriers move: drift and diffusion\n\n' +
       '**Drift.** Put a voltage across the crystal and the electric field pushes the carriers: free electrons drift toward the positive terminal, holes toward the negative terminal. They travel in opposite directions, but because they have opposite charges **both add to the current** in the same direction. This is the familiar kind of current you know from resistors.\n\n' +
-      '**Diffusion.** Carriers also move with *no* field at all, simply because they wander randomly. If one region holds many more carriers than its neighbour, more of them wander out than wander in, so there is a net flow from the crowded region to the sparse one — like a drop of ink spreading through water. Diffusion current is what happens the moment P-type and N-type material touch, and it is the starting point of the next lesson, [the PN junction and the diode](#lesson-pn-junction-diode).' },
+      '**Diffusion.** Carriers also move with *no* field at all, simply because they wander randomly. If one region holds many more carriers than its neighbour, more of them wander out than wander in, so there is a net flow from the crowded region to the sparse one — like a drop of ink spreading through water. Diffusion current is what happens the moment P-type and N-type material touch, and it is the starting point of the next lesson.' },
     { type: 'sim', id: 'silicon-lattice', params: { mode: 'pure', temp: 420, field: true }, title: 'Drift in an electric field',
       caption: 'With the voltage applied, free electrons drift toward the + plate and holes toward the − plate. Notice the holes move by electrons hopping the other way, bond to bond.' },
-    { type: 'check', question: { type: 'mcq',
-      q: 'A voltage is applied across a bar of silicon with the **positive** terminal on the right. Which way do the holes drift, and which way does the conventional current they carry flow?',
-      choices: ['Holes drift right; their current flows right', 'Holes drift right; their current flows left', 'Holes drift left; their current flows right', 'Holes drift left; their current flows left'], answer: 3, fixedOrder: true,
-      explain: 'Holes act as positive charges, so they drift toward the **negative** terminal, to the left. Conventional current is the direction positive charge moves, so their current flows to the left as well. The free electrons drift the other way, to the right, but because their charge is negative that is *also* a current to the left: the two add, they do not cancel.' } },
 
     { type: 'keypoints', items: [
       'Conduction needs free charges: metals have about one per atom, insulators almost none, semiconductors a small number that we can control.',

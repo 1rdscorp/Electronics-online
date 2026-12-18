@@ -117,7 +117,6 @@
           q: 'What is the smallest number of 2-input NAND gates for a complete half adder (S and C)?',
           answer: 5,
           tolerance: 0,
-          calc: { expr: '4+1', label: 'The four-NAND XOR gives S; one more NAND inverts G1 to give the carry' },
           explain:
             'The 4-NAND XOR gives S, and its G1 is $\\overline{A\\,B}$. One more NAND used as an inverter turns it into the carry $A\\,B$: **5 gates**, not 4 + 2 = 6. Sharing gates between outputs is how real NAND designs save area.',
         },
@@ -171,7 +170,6 @@
           answer: 4.5,
           unit: 'ns',
           tolerance: 0.01,
-          calc: { expr: '3*1.5', label: 'Three levels (A → G1 → G2 → G4) of 1.5 ns each, in ns' },
           explain: 'The longest path is A → G1 → G2 → G4: **3 levels × 1.5 ns = 4.5 ns**. A single XOR gate on a chip is faster, which is why logic libraries include one even though NANDs could do the job.',
         },
       },
@@ -268,7 +266,6 @@
           answer: 1.0,
           unit: 'ns',
           tolerance: 0.06,
-          calc: { expr: '3.99/4', label: 'Slope of a line through the origin: the 4-gate delay divided by 4 gates (use your own reading), in ns' },
           explain:
             'The points lie on a line through the origin with a slope of about **1.0 ns per gate**: delays simply add up along a path. In the chain the rising and falling edges alternate from stage to stage, so a long chain averages $t_{PLH}$ and $t_{PHL}$.',
         },
@@ -290,7 +287,6 @@
           q: 'By what factor did the delay of the 4-gate chain grow when the fan-out went from 1 to 4? (One decimal is enough.)',
           answer: 2.875,
           tolerance: 0.05,
-          calc: { expr: '11.48/3.99', label: 'The 4-gate delay at fan-out 4 divided by the 4-gate delay at fan-out 1 (your two readings)' },
           explain:
             'About **11.5 ns / 4.0 ns ≈ 2.9**. The load went from 0.8 pF to 2.3 pF per gate (0.3 pF of its own plus 0.5 pF per input it drives), and the delay of an RC stage is proportional to C. It is not 4×, because each gate’s own capacitance does not change.',
         },
@@ -313,7 +309,6 @@
           answer: 5.37,
           unit: 'ns',
           tolerance: 0.06,
-          calc: [{ expr: '(2.87-1.00)/3', label: 'Slope $b$: the extra delay per extra load, in ns (your two readings, three loads apart)' }, { expr: '2.87+4*Ans', label: 'From $F = 4$ to $F = 8$ is four more loads, in ns' }],
           explain:
             'Slope $b = (2.87 - 1.00)/3 \\approx 0.62$ ns per load. From $F = 4$ to $F = 8$ add $4 \\times 0.62 \\approx 2.5$ ns: about **5.4 ns**. The intercept $a \\approx 0.37$ ns is the delay the gate would have driving only its own capacitance.',
         },

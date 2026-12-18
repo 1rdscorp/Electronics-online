@@ -179,7 +179,7 @@
       {
         type: 'text',
         md:
-          'The same mmf spread along a longer magnetic path is less effective. [[Field intensity]] $H$ is the mmf per metre of path length — the magnetising force the material actually feels. Its unit is ampere-turns per metre (At/m). A turn is only a count, so the strict SI name of the same unit is the ampere per metre: datasheets that quote H in A/m mean exactly this.',
+          'The same mmf spread along a longer magnetic path is less effective. [[Field intensity]] $H$ is the mmf per metre of path length — the magnetising force the material actually feels. Its unit is ampere-turns per metre.',
       },
       {
         type: 'formula',
@@ -195,15 +195,14 @@
       {
         type: 'example',
         title: 'From current to flux density',
-        problem: 'A coil of 100 turns, 10 cm long, carries 0.5 A. Find the mmf and the field intensity, then the flux density inside the coil (a) with an air core and (b) wound on a closed iron core with the same 10 cm path, whose relative permeability at this field intensity is 1670.',
+        problem: 'A coil of 500 turns, 10 cm long, carries 0.4 A. Find the mmf and the field intensity, then the flux density inside the coil (a) with an air core and (b) filled with a material of µr = 800 that is not saturated.',
         steps: [
-          '$F = N \\cdot I = 100 \\times 0.5 = 50$ At.',
-          '$H = F/l = 50 / 0.1 = 500$ At/m.',
-          '(a) Air: $B = \\mu_0 H = 4\\pi \\times 10^{-7} \\times 500 = 6.28 \\times 10^{-4}$ T, about 0.63 mT.',
-          '(b) Iron: $B = \\mu_r \\mu_0 H = 1670 \\times 6.28 \\times 10^{-4} = 1.05$ T. The same 50 ampere-turns give well over a thousand times the flux density.',
-          'Check it on the simulation above: set 0.5 A and 100 turns, then switch between the two cores. Raise the current further and the iron’s $\\mu_r$ falls, because the core begins to saturate — the B-H curve below shows why.',
+          '$F = N \\cdot I = 500 \\times 0.4 = 200$ At.',
+          '$H = F/l = 200 / 0.1 = 2000$ At/m.',
+          '(a) Air: $B = \\mu_0 H = 4\\pi \\times 10^{-7} \\times 2000 = 2.51 \\times 10^{-3}$ T, about 2.5 mT.',
+          '(b) With the core, $B = \\mu_r \\mu_0 H = 800 \\times 2.51 \\times 10^{-3} = 2.0$ T — in practice the iron would already be near saturation at this point, so the real value would be a little lower.',
         ],
-        answer: '50 At, 500 At/m, 0.63 mT in air, about 1.05 T in the iron core',
+        answer: '200 At, 2000 At/m, 2.5 mT in air, about 2 T with the core',
       },
       { type: 'text', md: '## Magnetic circuits and reluctance' },
       {
@@ -250,15 +249,9 @@
         answer: '(a) about 503 µWb, 1.26 T; (b) about 46 µWb, 0.11 T',
       },
       {
-        type: 'keys',
-        calc: { expr: '0.2/(2000*4*pi*1e-7*4e-4)', eng: false },
-        title: 'On the calculator: the reluctance of the iron ring, $ℛ = l/(\\mu_r \\mu_0 A)$',
-        caption: 'Keep the whole bottom line inside brackets. Without them the calculator divides by 2000 and then multiplies by everything that follows.',
-      },
-      {
         type: 'text',
         md:
-          'Air gaps dominate magnetic circuits. That is bad news for a motor (the rotor needs some clearance, so it is kept as small as possible) and good news for an inductor that must not saturate: a small deliberate gap makes the inductance depend on the gap rather than on the iron’s varying permeability (more in [Inductors and inductance](#lesson-inductors)).',
+          'Air gaps dominate magnetic circuits. That is bad news for a motor (the rotor needs some clearance, so it is kept as small as possible) and good news for an inductor that must not saturate: a small deliberate gap makes the inductance depend on the gap rather than on the iron’s varying permeability.',
       },
       {
         type: 'check',
@@ -317,14 +310,14 @@
       {
         type: 'text',
         md:
-          'An [[electromagnet]] is a coil wound on a soft-iron core. The core multiplies the coil’s flux many times over, and because soft iron has such a low coercivity, the magnetism almost vanishes when the current stops: the air gap in any practical electromagnet is enough to wipe out the little that the iron would otherwise keep. Unlike a permanent magnet, an electromagnet can be switched on and off, reversed, and made stronger or weaker with the current — up to the point where the core saturates.\n\n' +
+          'An [[electromagnet]] is a coil wound on a soft-iron core. The core multiplies the coil’s flux many times over, and because soft iron has little retentivity, the magnetism almost vanishes when the current stops. Unlike a permanent magnet, an electromagnet can be switched on and off, reversed, and made stronger or weaker with the current — up to the point where the core saturates.\n\n' +
           'Electromagnets work relays, door locks, solenoid valves, loudspeakers (with a permanent magnet) and scrap-yard lifting magnets. The coils of MRI scanners are superconducting electromagnets carrying hundreds of amperes with no resistance at all.',
       },
       {
         type: 'callout',
         kind: 'safety',
         title: 'Switching coils off',
-        md: 'Any coil with an iron core stores energy in its field. Interrupt its current suddenly and that energy produces a large voltage spike — the [[inductive kick]] — which can arc across switch contacts or destroy the transistor driving it. Fit a [[flyback diode]] across DC coils ([Relays, motors and generators](#lesson-relays-and-motors) shows the circuit). And remember a lifting magnet drops its load the instant its power fails.',
+        md: 'Any coil with an iron core stores energy in its field. Interrupt its current suddenly and that energy produces a large voltage spike — the [[inductive kick]] — which can arc across switch contacts or destroy the transistor driving it. Fit a [[flyback diode]] across DC coils. And remember a lifting magnet drops its load the instant its power fails.',
       },
       {
         type: 'keypoints',

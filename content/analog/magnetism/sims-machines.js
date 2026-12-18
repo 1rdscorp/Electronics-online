@@ -82,7 +82,7 @@
     description: 'A coil, an iron core, a spring-loaded armature and a set of changeover contacts. Find the pull-in and drop-out voltages, and see what the coil does to the switch when the current is cut — with and without a flyback diode.',
     howto:
       '* **S1** switches the coil. When the coil current is large enough, the core pulls the armature down: the common contact (COM) leaves **NC** (red lamp) and touches **NO** (green lamp).\n' +
-      '* Raise the coil supply **$V_s$** slowly with S1 closed to find the **pull-in** voltage, then lower it to find the **drop-out** voltage — they are not the same.\n' +
+      '* Raise **V_s** slowly with S1 closed to find the **pull-in** voltage, then lower it to find the **drop-out** voltage — they are not the same.\n' +
       '* Open S1 and watch the voltage across it. Then switch the **flyback diode** off and open S1 again.\n' +
       '* Time is slowed 250×: one second on screen is 4 ms of real time.',
     defaults: { V: 12, closed: true, diode: true },
@@ -430,7 +430,7 @@
         let n;
         const ct = contact();
         if (!closed && i > 2e-4 && !diode) n = '**No flyback diode.** The coil current cannot stop instantly, so the collapsing field drives the voltage up until something conducts — here about **' + ctx.fmt(spike, 'V') + '** across S1, enough to spark across switch contacts or destroy a transistor.';
-        else if (!closed && i > 2e-4) n = '**S1 has opened.** The coil current cannot stop instantly; the **flyback diode** gives it a path round the coil, so it dies away over a few milliseconds and S1 sees only about $V_s$ + 0.7 V. The armature lets go a little later than it would without the diode.';
+        else if (!closed && i > 2e-4) n = '**S1 has opened.** The coil current cannot stop instantly; the **flyback diode** gives it a path round the coil, so it dies away over a few milliseconds and S1 sees only about V_s + 0.7 V. The armature lets go a little later than it would without the diode.';
         else if (!closed && spike > 40) n = 'That spike — **' + ctx.fmt(spike, 'V') + '** from a ' + EL.util.sig(Vs, 3) + ' V supply — is the coil’s inductive kick. Switch the flyback diode back on and repeat.';
         else if (!closed) n = '**S1 open:** no coil current, so the spring holds the armature up. COM rests on **NC** and the red lamp is lit.';
         else if (ct === 'NO' && Math.abs(i - Vs / R_COIL) < 2e-4) {
@@ -438,9 +438,8 @@
             ? '**Still held in at ' + EL.util.sig(Vs, 3) + ' V**, below the 8.4 V pull-in voltage: with the armature closed the magnetic path has hardly any air gap, so far less current holds it. Keep lowering — it drops out at 2.4 V.'
             : '**Energised.** The core pulls the armature down against the spring: COM leaves NC and touches **NO** — the green lamp lights. The coil draws ' + ctx.fmt(Vs / R_COIL, 'A') + ' from ' + EL.util.sig(Vs, 3) + ' V (400 Ω).';
         } else if (ct !== 'NO' && Math.abs(i - Vs / R_COIL) < 2e-4) {
-          n = Vs === 0 ? '$V_s$ is zero. Raise it slowly and watch the coil current.' : '**Not enough pull.** ' + ctx.fmt(Vs / R_COIL, 'A') + ' is below the 21 mA pull-in current, so the spring wins and COM stays on NC. This relay needs about **8.4 V** to operate.';
-        } else if (i > Vs / R_COIL) n = '**The current is falling.** The coil’s inductance keeps it flowing, so it takes a few milliseconds to settle (τ = L/R = 2 ms). ' + (pulled ? 'The armature stays in until the current drops below 6 mA.' : 'The armature has let go.');
-        else n = '**The current is building up.** The coil’s inductance makes it rise over a few milliseconds (τ = L/R = 2 ms). The armature moves when the current passes 21 mA.';
+          n = Vs === 0 ? 'V_s is zero. Raise it slowly and watch the coil current.' : '**Not enough pull.** ' + ctx.fmt(Vs / R_COIL, 'A') + ' is below the 21 mA pull-in current, so the spring wins and COM stays on NC. This relay needs about **8.4 V** to operate.';
+        } else n = '**The current is building up.** The coil’s inductance makes it rise over a few milliseconds (τ = L/R = 2 ms). The armature moves when the current passes 21 mA.';
         if (n !== lastNote) {
           lastNote = n;
           ctx.note(n);
@@ -463,7 +462,7 @@
         },
       });
       const segS = ctx.segmented({ label: 'Switch S1', options: [['open', 'Open'], ['closed', 'Closed']], value: closed ? 'closed' : 'open', onChange: (v) => setClosed(v === 'closed') });
-      const sV = ctx.slider({ label: 'Coil supply $V_s$', min: 0, max: 15, step: 0.1, value: Vs, fmt: (v) => EL.util.sig(v, 3) + ' V', onInput: (v) => { Vs = Math.round(v * 10) / 10; loop.redraw(); } });
+      const sV = ctx.slider({ label: 'Coil supply V_s', min: 0, max: 15, step: 0.1, value: Vs, fmt: (v) => EL.util.sig(v, 3) + ' V', onInput: (v) => { Vs = Math.round(v * 10) / 10; loop.redraw(); } });
       const tgD = ctx.toggle({ label: 'Flyback diode', value: diode, onChange: (v) => { diode = v; loop.redraw(); } });
       const roI = ctx.readout('Coil current', { color: 'var(--c-analog)' });
       const roVc = ctx.readout('Coil voltage');
@@ -540,15 +539,8 @@
       let hist = []; // [t, rpm, I, Iavg]
       let flowPh = 0;
       let lastNote = '';
-      // still picking up speed? Timed half-turn by half-turn, so the ripple inside one half-turn does not count
-      let starting = true;
-      let turned = 0;
-      let tHalf = 0;
-      let prevHalf = 0;
 
       const cf = (x) => (rings ? Math.cos(x) : Math.abs(Math.cos(x)));
-      // a current or torque that has died away reads zero, not 4e-39
-      const zero = (x, eps) => (Math.abs(x) < eps ? 0 : x);
 
       function step(dt) {
         const n = Math.max(1, Math.ceil(dt / 1e-4));
@@ -571,20 +563,6 @@
           }
           al += om * h;
           Iavg += (I - Iavg) * (h / 0.02);
-          if (om === 0) {
-            starting = true;
-            turned = tHalf = prevHalf = 0;
-          } else {
-            turned += Math.abs(om) * h;
-            tHalf += h;
-            if (turned >= Math.PI) {
-              // steady once a half-turn takes (nearly) as long as the one before it
-              if (prevHalf && tHalf > 0.97 * prevHalf) starting = false;
-              prevHalf = tHalf;
-              turned -= Math.PI;
-              tHalf = 0;
-            }
-          }
         }
         al = ((al % TAU) + TAU) % TAU;
         tNow += dt;
@@ -662,17 +640,17 @@
         const lines = [
           ['angle = ' + deg + '°', T.ink],
           ['speed = ' + Math.round((Math.abs(om) * 60) / TAU) + ' rpm', T.ink],
-          ['back-emf = ' + ctx.fmt(zero(KM * cf(al) * om, 1e-6), 'V'), T.field],
-          ['I = ' + ctx.fmt(zero(I, 5e-4), 'A'), T.analog],
+          ['back-emf = ' + ctx.fmt(KM * cf(al) * om, 'V'), T.field],
+          ['I = ' + ctx.fmt(I, 'A'), T.analog],
         ];
         const lh = Math.min(17, (Lo.end.h - 26) / 4);
         lines.forEach(([t, col], k) => D.label(g, t, tx, Lo.end.y + 26 + lh * (k + 0.5), { size: Lo.wide ? 11.5 : 10.5, mono: true, color: col }));
         drawTorque(T, Lo.tq);
         drawTime(T, Lo);
         roS.set(Math.round((om * 60) / TAU) + ' rpm');
-        roI.set(ctx.fmt(zero(Iavg, 5e-4), 'A'));
-        roE.set(ctx.fmt(zero(KM * cf(al) * om, 1e-6), 'V'));
-        roT.set(ctx.fmt(zero(KM * cf(al) * I, 1e-6), 'N·m'));
+        roI.set(ctx.fmt(Iavg, 'A'));
+        roE.set(ctx.fmt(KM * cf(al) * om, 'V'));
+        roT.set(ctx.fmt(KM * cf(al) * I, 'N·m'));
         narrate();
       }
 
@@ -719,12 +697,11 @@
       function narrate() {
         const rpm = (Math.abs(om) * 60) / TAU;
         let n;
-        if (V === 0) n = rpm > 5 ? '**Supply at 0 V, loop still turning.** The spinning loop is still a generator. With nothing opposing it, its emf now drives current the **other way** round the circuit, and the force on that current slows the loop: the motor brakes itself.' : 'No supply, no current, no force. Raise the voltage.';
+        if (V === 0) n = 'No supply, no current, no force. Raise the voltage.';
         else if (rings) n = rpm > 5 ? '**Slip rings:** each side of the loop keeps the same current direction, so after half a turn the forces push it **back**. The loop rocks to and fro…' : '**Stuck upright.** With slip rings the loop settles where the forces just stretch it — the turning effect is zero. A DC motor needs a **commutator** to reverse the loop current every half-turn.';
         else if (rpm < 5 && Math.abs(Math.cos(al)) < 0.08) n = '**Dead spot.** The loop is upright, so the two forces pull straight along it: no turning effect, and it will not start on its own. Press **Nudge**. Real motors use several coils so there is always one in a good position.';
-        else if (rpm < 5 && Iavg < 0.5 * (V / RM)) n = '**At rest.** The loop is not turning, so it generates no back-emf. Once the supply is connected the current heads for the full V/R = ' + ctx.fmt(V / RM, 'A') + ', and that large current gives the motor its large starting torque.';
         else if (rpm < 5) n = '**Stalled.** The load is more than the motor can turn. With no speed there is no back-emf, so the current is the full V/R = ' + ctx.fmt(V / RM, 'A') + ' — a stalled motor overheats quickly.';
-        else if (starting) n = '**Starting.** The loop is still picking up speed. At switch-on there was no back-emf, so the current headed for the full V/R = ' + ctx.fmt(V / RM, 'A') + '; as the speed rises the back-emf grows and the current falls.';
+        else if (Iavg > 0.6 * (V / RM)) n = '**Starting.** The loop is barely moving, so its back-emf is small and the current is large (up to V/R = ' + ctx.fmt(V / RM, 'A') + ').';
         else n = '**Running at ' + Math.round(rpm) + ' rpm.** The spinning loop is also a generator: its **back-emf** opposes the supply, leaving only V − E to drive current through 2 Ω. The motor speeds up until the current just supplies the torque the load needs. More load → lower speed → less back-emf → more current.';
         if (n !== lastNote) {
           lastNote = n;
@@ -744,14 +721,12 @@
           I = 0;
           Iavg = 0;
           hist = [];
-          starting = true;
-          turned = tHalf = prevHalf = 0;
         },
       });
       const sV = ctx.slider({ label: 'Supply voltage', min: 0, max: 12, step: 0.5, value: V, fmt: (v) => EL.util.sig(v, 3) + ' V', onInput: (v) => { V = v; loop.redraw(); } });
       const sL = ctx.slider({ label: 'Load torque', min: 0, max: 0.15, step: 0.01, value: load, fmt: (v) => EL.util.sig(v, 2) + ' N·m', onInput: (v) => { load = Math.round(v * 100) / 100; loop.redraw(); } });
-      const segO = ctx.segmented({ label: 'Connections', options: [['comm', 'Commutator'], ['rings', 'Slip rings']], value: rings ? 'rings' : 'comm', onChange: (v) => { rings = v === 'rings'; starting = true; turned = tHalf = prevHalf = 0; loop.redraw(); } });
-      ctx.button('Park at dead spot', () => { al = Math.PI / 2; om = 0; I = 0; Iavg = 0; starting = true; turned = tHalf = prevHalf = 0; if (!loop.running) loop.play(); loop.redraw(); }, 'small');
+      const segO = ctx.segmented({ label: 'Connections', options: [['comm', 'Commutator'], ['rings', 'Slip rings']], value: rings ? 'rings' : 'comm', onChange: (v) => { rings = v === 'rings'; loop.redraw(); } });
+      ctx.button('Park at dead spot', () => { al = Math.PI / 2; om = 0; I = 0; Iavg = 0; if (!loop.running) loop.play(); loop.redraw(); }, 'small');
       ctx.button('Nudge', () => { om += 40; if (!loop.running) loop.play(); }, 'small');
       const roS = ctx.readout('Speed');
       const roI = ctx.readout('Average current', { color: 'var(--c-analog)' });
@@ -766,7 +741,7 @@
         set(p) {
           if (p.V != null) { V = Number(p.V); sV.set(V); }
           if (p.load != null) { load = Number(p.load); sL.set(load); }
-          if (p.out) { rings = p.out === 'rings'; segO.set(rings ? 'rings' : 'comm'); starting = true; turned = tHalf = prevHalf = 0; }
+          if (p.out) { rings = p.out === 'rings'; segO.set(rings ? 'rings' : 'comm'); }
           loop.redraw();
         },
       };

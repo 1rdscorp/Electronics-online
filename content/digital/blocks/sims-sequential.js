@@ -187,9 +187,8 @@
           D.label(g, (nor ? 'NOR' : 'NAND') + ' latch characteristic table', pn.x + pn.w / 2, ty - 10, { align: 'center', size: 11.5, bold: true, color: t.muted });
           K.grid(g, pn.x + (pn.w - tw) / 2, ty + 4, [head].concat(rows), { colW, rowH: 22, headRow: true, hiRow: hi + 1, sepCols: [1], monoHead: true, hiColor: banner[1] });
           const qy2 = ty + 4 + 22 * 5 + 24;
-          const equal = qv === nv && (st === 'forbidden' || racing); // not the brief overlap while an ordinary set or reset travels round the loop
-          D.label(g, 'Q = ' + qv + '    Q̄ = ' + nv, pn.x + pn.w / 2, qy2, { align: 'center', size: 14, bold: true, mono: true, color: equal ? t.bad : t.ink });
-          if (equal) D.label(g, 'Q and Q̄ are equal — not complements!', pn.x + pn.w / 2, qy2 + 20, { align: 'center', size: 11.5, bold: true, color: t.bad });
+          D.label(g, 'Q = ' + qv + '    Q̄ = ' + nv, pn.x + pn.w / 2, qy2, { align: 'center', size: 14, bold: true, mono: true, color: qv === nv ? t.bad : t.ink });
+          if (qv === nv) D.label(g, 'Q and Q̄ are equal — not complements!', pn.x + pn.w / 2, qy2 + 20, { align: 'center', size: 11.5, bold: true, color: t.bad });
         }
         // timing
         const Sname = nor ? 'S' : '~S', Rname = nor ? 'R' : '~R';
@@ -202,21 +201,18 @@
         ], { t0: N.t - span, t1: N.t + 0.5, now: N.t, grid: 1, labelW: 40 });
         // narration
         const busy = !N.idle();
+        const In = (x) => (nor ? x : '\\overline{' + x + '}');
         let md;
         if (racing) {
-          md = '**The race.** Both inputs were released at the same instant, so both gates see only ' + (nor ? '0s' : '1s') + ' and switch *together* — then both see a ' + (nor ? '1' : '0') + ' and switch back. In this perfectly symmetric circuit they would oscillate forever. A real latch has tiny differences in gate delay, so one side wins **at random** (here: a random delay change breaks the tie). That is why this input is forbidden.';
+          md = '**The race.** Both inputs were released at the same instant, so both gates see only 0s and switch *together* — then both see 1s and switch back. In this perfectly symmetric circuit they would oscillate forever. A real latch has tiny differences in gate delay, so one side wins **at random** (here: a random delay change breaks the tie). That is why this input is forbidden.';
         } else if (race && race.done != null) {
           md = 'The race is over: one gate happened to be slightly slower, and the latch fell into **Q = ' + race.winner + '**. Run it again — you cannot predict the winner. Avoid driving both inputs active.';
         } else if (st === 'forbidden') {
           md = (nor ? '$S = R = 1$' : '$\\overline{S} = \\overline{R} = 0$') + ' is **not allowed**: both gates are forced to ' + (nor ? '0' : '1') + ', so $Q = \\overline{Q}$ — the outputs are no longer complements. Use *Both active, then release together* to see what happens when both inputs go inactive at the same instant.';
         } else if (st === 'set') {
-          md = nor
-            ? 'Set: $S = 1$ forces the bottom gate’s output $\\overline{Q}$ to 0. That 0 travels round the loop to the top gate, whose inputs are now both 0, so **Q becomes 1**. Release S and the loop keeps Q = 1.'
-            : 'Set: $\\overline{S} = 0$ forces the top gate’s output to 1 (a NAND with any input at 0 gives 1), so **Q becomes 1**. That 1 travels round the loop to the bottom gate, whose inputs are now both 1, so $\\overline{Q}$ falls to 0. Let $\\overline{S}$ go back to 1 and the loop keeps Q = 1.';
+          md = 'Set: $' + In('S') + ' = ' + (nor ? 1 : 0) + '$ forces the bottom gate’s output $\\overline{Q}$ to 0. That 0 travels round the loop to the top gate, whose inputs are now both ' + (nor ? '0' : '1') + ', so **Q becomes 1**. Release S and the loop keeps Q = 1.';
         } else if (st === 'reset') {
-          md = nor
-            ? 'Reset: $R = 1$ forces the top gate’s output Q to 0. The 0 travels down the loop and makes $\\overline{Q} = 1$. **Q is now 0** and stays 0 after R is released.'
-            : 'Reset: $\\overline{R} = 0$ forces the bottom gate’s output $\\overline{Q}$ to 1. That 1 travels up the loop to the top gate, whose inputs are now both 1, so **Q falls to 0** and stays 0 after $\\overline{R}$ goes back to 1.';
+          md = 'Reset: $' + In('R') + ' = ' + (nor ? 1 : 0) + '$ forces the top gate’s output Q to 0. The 0 travels down the loop and makes $\\overline{Q} = 1$. **Q is now 0** and stays 0 after R is released.';
         } else {
           md = 'Both inputs inactive: each gate’s output depends only on the other gate’s output, so the loop simply keeps what it has — **Q = ' + qv + '**. This feedback is the whole secret of memory. Pulse S or R to change it.';
         }
@@ -491,9 +487,7 @@
         }
         // state tag + enable label
         K.tag(g, open ? 'TRANSPARENT' : 'HOLDING', x + w / 2, y + h - 30 * Math.max(0.75, s), open ? t.accent : t.warn, { align: 'center', size: nar ? 9.5 : 11 });
-        // "EN = CLK"; K.lbl draws the overbar only for a name that starts with ~, so the name is drawn on its own
-        const eo = { size: 11, bold: true, color: t.muted };
-        K.lbl(g, enText, x + w / 2 + 8 + D.label(g, 'EN = ', x + w / 2 + 8, y + h + 12, eo), y + h + 12, eo);
+        K.lbl(g, enText, x + w / 2 + 8, y + h + 12, { size: 11, bold: true, color: t.muted });
         if (busy >= 0) K.ring(g, x + w - 12, y + 12, 5, busy);
       }
 
@@ -598,12 +592,12 @@
         if (mode === 'ff') {
           const [ix, iy] = P(DF.inv.x, DF.inv.y);
           K.gate(g, 'NOT', ix, iy, DF.inv.w * s, DF.inv.h * s, { busy: N.busy('inv') });
-          drawLatch(t, DF.m, nar ? 'MASTER' : 'MASTER LATCH', '~CLK', W.d.seen, W.men.seen, N.v('qm'), N.busy('m'), phase);
-          drawLatch(t, DF.sl, nar ? 'SLAVE' : 'SLAVE LATCH', 'CLK', W.qm.seen, W.sen.seen, N.v('q'), N.busy('s'), phase);
+          drawLatch(t, DF.m, nar ? 'MASTER' : 'MASTER LATCH', 'EN = ~CLK', W.d.seen, W.men.seen, N.v('qm'), N.busy('m'), phase);
+          drawLatch(t, DF.sl, nar ? 'SLAVE' : 'SLAVE LATCH', 'EN = CLK', W.qm.seen, W.sen.seen, N.v('q'), N.busy('s'), phase);
           const [lx, ly] = P((DF.m.x + DF.m.w + DF.sl.x) / 2, DF.y - 12);
           K.lbl(g, 'Qm', lx, ly, { align: 'center', size: 11, bold: true, color: t.muted });
         } else {
-          drawLatch(t, DF.one, 'GATED D LATCH', 'CLK', W.d.seen, W.sen.seen, N.v('q'), N.busy('s'), phase);
+          drawLatch(t, DF.one, 'GATED D LATCH', 'EN = CLK', W.d.seen, W.sen.seen, N.v('q'), N.busy('s'), phase);
         }
         K.pad(g, ...P(...DF.dIn), 'D', N.v('d'), Object.assign({ ring: true }, pz));
         K.pad(g, ...P(...DF.clk), mode === 'ff' ? 'CLK' : 'EN', N.v('clk'), Object.assign({ ring: true }, pz));
@@ -693,7 +687,6 @@
           cur = make();
           nextEdge = HP;
           fallAt = Infinity;
-          edges = 0;
           lastEdgeT = -100;
           scheduleD();
           lastKey = '';

@@ -425,11 +425,6 @@
           K.tag(g, 'V = ' + U.fmt(inA, 'V'), xm, yT + 56, { align: 'center', size: 11.5, mono: true });
           K.tag(g, 'I_{m} = ' + fmtA(Math.abs(m.Im)), xm, yT + 76, { align: 'center', size: 11.5, mono: true });
         }
-        // the source driving the two terminals is not drawn: give the multimeter the current that comes in
-        // at the left terminal and leaves at the right one (negative with the leads reversed)
-        const iIn = mode === 'ammeter' ? m.Im + sgn * m.Ish : m.Im;
-        D.meterPin(g, x0, yT, { i: iIn });
-        D.meterPin(g, x1, yT, { i: -iIn });
         // numbers
         let y = yB + 4;
         const row = (label, val, col) => {
@@ -501,7 +496,7 @@
         drawSide(T, L.side, m);
         g.restore();
         roIm.set(U.fmt(Math.abs(m.Im), 'A') + (m.Im < 0 ? ' (reversed)' : ''));
-        roD.set(String(Math.round(Math.max(STOP_LO, Math.min(STOP_HI, theta)) * 100)).replace('-', '−') + ' %');
+        roD.set(Math.round(Math.max(STOP_LO, Math.min(STOP_HI, theta)) * 100) + ' %');
         roR.set(reading(m));
         roM.set(U.fmt(m.Rmeter, 'Ω', { digits: 4 }));
         narrate(m);

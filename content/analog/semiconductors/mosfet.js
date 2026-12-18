@@ -72,7 +72,7 @@
     tags: ['MOSFET', 'FET', 'threshold voltage', 'inversion layer', 'pinch-off', 'ESD', 'JFET'],
     blocks: [
       { type: 'text', md:
-        'A [BJT](#lesson-bjt) is controlled by a *current* into its base. A **field-effect transistor** (FET) is controlled by a *voltage*: an electric field from the gate decides how well a channel between two other terminals conducts. The most important FET — and in fact the most manufactured object in history, with billions in every processor and memory chip — is the [[MOSFET]], the metal-oxide-semiconductor field-effect transistor.\n\n' +
+        'A BJT is controlled by a *current* into its base. A **field-effect transistor** (FET) is controlled by a *voltage*: an electric field from the gate decides how well a channel between two other terminals conducts. The most important FET — and in fact the most manufactured object in history, with billions in every processor and memory chip — is the [[MOSFET]], the metal-oxide-semiconductor field-effect transistor.\n\n' +
         'Its gate is separated from everything else by a thin layer of glass (silicon dioxide). No current can flow through glass, so the gate draws practically **zero** steady current. A tiny voltage signal can control a large current without loading whatever drives it.' },
 
       { type: 'text', md:
@@ -114,13 +114,11 @@
         problem: 'An n-channel MOSFET has $V_T$ = 2 V and $k$ = 0.5 mA/V². With $V_{GS}$ = 4 V, find $I_D$ for (a) $V_{DS}$ = 6 V and (b) $V_{DS}$ = 1 V.',
         steps: [
           'Overdrive: $V_{GS} - V_T$ = 4 − 2 = 2 V. So the boundary between the regions is at $V_{DS}$ = 2 V.',
-          '(a) $V_{DS}$ = 6 V ≥ 2 V → **saturation**. $I_D = 0.5\\text{ mA/V}^2 \\times (2\\text{ V})^2$ = **2 mA**, and it would stay about 2 mA at 4 V or 10 V too. (Set these values on the animation above and it reads 2.08 mA: in a real device the pinch-off point creeps toward the source as $V_{DS}$ rises, which adds about 1 % per volt. The square law leaves that out.)',
+          '(a) $V_{DS}$ = 6 V ≥ 2 V → **saturation**. $I_D = 0.5\\text{ mA/V}^2 \\times (2\\text{ V})^2$ = **2 mA**, and it would stay about 2 mA at 4 V or 10 V too.',
           '(b) $V_{DS}$ = 1 V < 2 V → **ohmic**. $I_D = 0.5 \\times [2 \\times 2 \\times 1 - 1^2] = 0.5 \\times 3$ = **1.5 mA**.',
           'In (b) the channel acts like a resistance of roughly $V_{DS}/I_D$ = 1 V/1.5 mA ≈ 670 Ω.',
         ],
         answer: '(a) 2 mA in saturation; (b) 1.5 mA in the ohmic region.' },
-      { type: 'keys', calc: '0.5e-3*sq(4-2)', unit: 'A', title: 'On the calculator: $I_D = k(V_{GS} - V_T)^2$',
-        caption: 'Bracket the overdrive so that it is subtracted first and then squared; 0.5 mA/V² goes in as 0.5 EXP −3.' },
       { type: 'check', question: { type: 'mcq',
         q: 'An n-channel MOSFET has $V_T$ = 1.5 V. It operates at $V_{GS}$ = 3 V and $V_{DS}$ = 0.5 V. Which region is it in?',
         choices: ['Ohmic (triode)', 'Saturation', 'Cutoff', 'Breakdown'], answer: 0,
@@ -138,20 +136,14 @@
           'A BJT switch carrying 5 A with $V_{CE(sat)}$ = 0.3 V would dissipate 1.5 W — and would need hundreds of milliamps of base current, whereas the MOSFET gate draws none.',
         ],
         answer: '0.2 V across it and 1.0 W of heat.' },
-      { type: 'check', question: { type: 'mcq',
-        q: 'A power MOSFET with $V_T$ = 3 V is switched on with $V_{GS}$ = 10 V, and its drain–source voltage measures 0.15 V. Which region is it in?',
-        choices: ['Ohmic: it is behaving as a small resistance $R_{DS(on)}$', 'Saturation: the channel is pinched off', 'Cutoff: there is no channel', 'Breakdown'], answer: 0,
-        explain: 'The overdrive is $V_{GS} - V_T$ = 7 V and $V_{DS}$ = 0.15 V is far below it, so the channel is complete from source to drain: the **ohmic** region. A MOSFET switch that is fully on is never in “saturation” — that word means something else for a MOSFET than for a BJT.' } },
       { type: 'text', md:
-        'One watt in a small package is already a lot of heat; [thermal design](#lesson-thermal-design) shows how to check whether a heatsink is needed, and [driving motors](#lesson-motor-drivers) uses MOSFET switches in H-bridges.' },
-      { type: 'text', md:
-        'Digital chips are built almost entirely from MOSFET switches. An n-channel transistor closes when its gate is **high**; a **p-channel** transistor (the same structure with every doping reversed, conducting by holes, with negative $V_{GS}$ and $V_T$) closes when its gate is **low**. Pairing them so that one is always off gives **CMOS** logic, which draws almost no current except while switching (see [transistor switches and CMOS gates](#lesson-cmos-logic)).' },
+        'Digital chips are built almost entirely from MOSFET switches. An n-channel transistor closes when its gate is **high**; a **p-channel** transistor (the same structure with every doping reversed, conducting by holes, with negative $V_{GS}$ and $V_T$) closes when its gate is **low**. Pairing them so that one is always off gives **CMOS** logic, which draws almost no current except while switching.' },
       { type: 'figure', svg: symbolsSvg(), caption: 'Common MOSFET symbols. A broken channel line means enhancement (no channel until the gate creates one); a solid line means depletion (a channel is built in). The body arrow points into the channel for n-channel and out for p-channel.' },
 
       { type: 'text', md:
         '## Depletion-mode MOSFETs and JFETs\n\n' +
         'A **depletion-mode** MOSFET is made with a thin N-type channel already in place between source and drain, so it conducts at $V_{GS}$ = 0. A negative gate voltage pushes electrons out of the channel (depletes it) and reduces the current until it is cut off; a positive gate voltage adds electrons and increases it. They are much less common than enhancement types.\n\n' +
-        'The older **junction FET** (JFET) works like a depletion device too, but its gate is a **reverse-biased PN junction** along the side of the channel instead of an oxide layer. Making the gate more negative widens the depletion region into the channel until, at the gate–source cutoff voltage $V_{GS(off)}$, the channel closes completely. The current at $V_{GS}$ = 0 is called $I_{DSS}$, and in between $I_D \\approx I_{DSS}(1 - V_{GS}/V_{GS(off)})^2$. A JFET gate draws only junction leakage (nanoamps) — very small, but not as small as a MOSFET’s — and it must never be forward-biased. The JFET has [a lesson of its own](#lesson-jfet), and both kinds are used as amplifiers in [FET amplifiers](#lesson-fet-amplifiers).' },
+        'The older **junction FET** (JFET) works like a depletion device too, but its gate is a **reverse-biased PN junction** along the side of the channel instead of an oxide layer. Making the gate more negative widens the depletion region into the channel until, at the pinch-off voltage $V_{GS(off)}$, the channel closes. The current at $V_{GS}$ = 0 is called $I_{DSS}$, and in between $I_D \\approx I_{DSS}(1 - V_{GS}/V_{GS(off)})^2$. A JFET gate draws only junction leakage (nanoamps) — very small, but not as small as a MOSFET’s — and it must never be forward-biased.' },
 
       { type: 'text', md:
         '## Handling MOSFETs: static electricity\n\n' +

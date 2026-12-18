@@ -31,17 +31,15 @@
     };
     const S = (u) => Math.sin(u * 4 * Math.PI);
     const full = (u) => Math.abs(S(u));
-    // capacitor voltage: topped up at each rectified peak (u = 1/8, 3/8, …), sagging in between
     const filt = (u) => {
-      const ph = (u * 4 + 0.5) % 1;
-      return ph < 0.8 ? 0.95 - (0.23 * ph) / 0.8 : 0.72 + (0.23 * (ph - 0.8)) / 0.2;
+      const ph = (u * 4 + 0.25) % 1;
+      return ph < 0.78 ? 0.95 - (0.4 * ph) / 0.78 : 0.55 + (0.4 * (ph - 0.78)) / 0.22;
     };
     const stages = [
-      ['Transformer', 'steps mains down', S, 'var(--c-trace1)', 'low-voltage AC'],
+      ['Transformer', 'steps 230 V down', S, 'var(--c-trace1)', 'low-voltage AC'],
       ['Rectifier', 'diodes', full, 'var(--c-trace2)', 'pulsating DC'],
       ['Filter', 'capacitor', filt, 'var(--c-trace2)', 'DC + ripple'],
-      // a regulator can only take voltage away, so its output sits below the lowest point of the ripple
-      ['Regulator', 'Zener or IC', () => 0.6, 'var(--c-trace2)', 'steady DC'],
+      ['Regulator', 'Zener or IC', () => 0.8, 'var(--c-trace2)', 'steady DC'],
     ];
     const label = 'role="img" aria-label="Block diagram of a DC power supply: transformer, rectifier, filter, regulator, load"';
     // wide: one row of blocks, waveforms underneath
@@ -85,15 +83,15 @@
     blocks: [
       { type: 'text', md:
         'The wall socket supplies alternating current, but nearly every electronic circuit — from a phone charger to an amplifier — needs a steady DC voltage. Converting one into the other is the job of a **power supply**, and its heart is the [[rectifier]]: a diode circuit that lets current through the load in one direction only.' },
-      { type: 'figure', svg: supplySvg(), caption: 'A classic linear power supply. Each stage cleans up the waveform a little more. Notice that the regulated output is lower than the lowest point of the ripple: a regulator can only remove voltage, never add it.' },
+      { type: 'figure', svg: supplySvg(), caption: 'A classic linear power supply. Each stage cleans up the waveform a little more.' },
       { type: 'text', md:
-        '1. A [transformer](#lesson-transformers) steps the mains voltage down (and isolates the circuit from the mains for safety).\n' +
+        '1. A **transformer** steps the mains voltage down (and isolates the circuit from the mains for safety).\n' +
         '2. The **rectifier** turns the AC into *pulsating* DC: it always has the same polarity but rises and falls.\n' +
         '3. A **filter**, usually a large capacitor, fills in the gaps between pulses. What is left of the variation is the [[ripple]].\n' +
         '4. A **regulator** removes most of the remaining ripple and holds the output constant even when the load or the mains voltage changes.\n\n' +
-        'In this lesson all voltages are **peak** values unless they say otherwise. Remember that a transformer labelled “12 V” means 12 V [rms](#lesson-sine-wave), so its peak is $12 \\times \\sqrt{2}$ ≈ 17 V.' },
+        'In this lesson all voltages are **peak** values unless they say otherwise. Remember that a transformer labelled “12 V” means 12 V rms, so its peak is $12 \\times \\sqrt{2}$ ≈ 17 V.' },
       { type: 'callout', kind: 'safety', title: 'Mains is dangerous', md:
-        'Experiment with low-voltage transformers or plug-in AC adaptors only. The primary side of a power supply carries mains voltage, and the large filter capacitors can stay charged after the plug is pulled. The lesson on [electrical safety](#lesson-electrical-safety) explains the hazards.' },
+        'Experiment with low-voltage transformers or plug-in AC adaptors only. The primary side of a power supply carries mains voltage, and the large filter capacitors can stay charged after the plug is pulled.' },
 
       { type: 'text', md:
         '## The half-wave rectifier\n\n' +
@@ -103,8 +101,7 @@
       { type: 'formula', tex: 'V_{p(out)} = V_{p(sec)} - 0.7\\text{ V} \\quad\\quad V_{DC} = \\frac{V_{p(out)}}{\\pi} \\approx 0.318\\,V_{p(out)}', caption: 'Half-wave rectifier (silicon diode). The output frequency equals the input frequency.',
         where: [['V_{p(sec)}', 'peak voltage of the transformer secondary, V'], ['V_{p(out)}', 'peak voltage across the load, V'], ['V_{DC}', 'average (DC) value of the output — what a DC voltmeter reads, V']] },
       { type: 'text', md:
-        'Why divide by π? The average height of one half-sine hump, taken over the half-cycle it fills, is $2V_p/\\pi \\approx 0.637\\,V_p$. In a half-wave output the hump is there for only half of each cycle and the other half is zero, so the average over the whole cycle is half of that: $V_p/\\pi \\approx 0.318\\,V_p$. A DC voltmeter on the output reads this average. (The simulator’s DC reading is a few per cent lower still: the diode conducts only while the input is above about 0.7 V, slightly less than half the cycle, and the formula ignores that.)\n\n' +
-        'Each diode must also withstand the reverse voltage while it is blocking: the [[peak inverse voltage]] (PIV). Without a filter capacitor, the half-wave diode sees the full secondary peak in reverse; with a capacitor holding the output up near the peak, it sees nearly **twice** that.' },
+        'Why divide by π? The average of a half sine over a full cycle is $2V_p/\\pi$ for the half that is present, shared over the whole period, giving $V_p/\\pi$. A DC voltmeter on the output reads this average. Each diode must also withstand the reverse voltage while it is blocking: the [[peak inverse voltage]] (PIV). Without a filter capacitor, the half-wave diode sees the full secondary peak in reverse; with a capacitor holding the output up near the peak, it sees nearly **twice** that.' },
       { type: 'example', title: 'Half-wave from a 9 V transformer',
         problem: 'A 9 V (rms) transformer feeds a half-wave rectifier with a silicon diode and a resistive load. Find the peak output, the DC output and the diode PIV (no filter).',
         steps: [
@@ -114,11 +111,6 @@
           'PIV: on the negative peak the whole secondary voltage appears across the diode: **12.7 V**. A 1N4001 (50 V) is ample.',
         ],
         answer: '$V_{p(out)}$ ≈ 12.0 V, $V_{DC}$ ≈ 3.8 V, PIV ≈ 12.7 V.' },
-      { type: 'check', question: { type: 'mcq',
-        q: 'The output of an unfiltered half-wave rectifier peaks at 10 V. About what does a DC voltmeter across the load read?',
-        choices: ['10 V', '7.1 V', '6.4 V', '3.2 V'], answer: 3, fixedOrder: true,
-        calc: '10/pi',
-        explain: 'A DC voltmeter reads the **average**, and for a half-wave output that is $V_p/\\pi = 10/\\pi$ ≈ **3.2 V**. 6.4 V would be the average of a full-wave output, 7.1 V is the rms value of a whole sine wave of 10 V peak, and 10 V is the peak, which the meter never shows without a filter capacitor.' } },
 
       { type: 'text', md:
         '## Full-wave rectifiers\n\n' +
@@ -155,14 +147,14 @@
 
       { type: 'text', md:
         '## The capacitor filter and ripple\n\n' +
-        'Pulsating DC is fine for charging a battery but useless for electronics. Put a large [capacitor](#lesson-capacitors) across the load and watch what happens: on each peak, the diodes conduct briefly and charge the capacitor up to the peak voltage. As the input falls away, the diodes become reverse-biased (the capacitor is now at a higher voltage than the input) and the **capacitor alone** feeds the load, its voltage sagging slowly. At the next peak the diodes top it up again.\n\n' +
+        'Pulsating DC is fine for charging a battery but useless for electronics. Put a large capacitor across the load and watch what happens: on each peak, the diodes conduct briefly and charge the capacitor up to the peak voltage. As the input falls away, the diodes become reverse-biased (the capacitor is now at a higher voltage than the input) and the **capacitor alone** feeds the load, its voltage sagging slowly. At the next peak the diodes top it up again.\n\n' +
         'The output becomes a nearly flat DC level with a small sawtooth on top — the **ripple**. The bigger the capacitor, or the smaller the load current, the less the voltage sags between top-ups.' },
       { type: 'sim', id: 'rectifier-scope', params: { mode: 'bridge', filter: true, C: 470e-6, RL: 470 }, title: 'Filtering with a capacitor',
         caption: 'The lower panel zooms in on the ripple. Try a bigger capacitor and a lighter load (larger RL), then switch to half-wave and see the ripple roughly double, because the capacitor must last a whole cycle between top-ups.' },
       { type: 'formula', tex: 'V_{r(pp)} \\approx \\frac{I_L}{f_r\\,C} \\quad\\quad V_{DC} \\approx V_{p(out)} - \\frac{V_{r(pp)}}{2}', caption: 'Ripple of a capacitor-input filter (valid when the ripple is small compared with the output).',
         where: [['V_{r(pp)}', 'peak-to-peak ripple voltage, V'], ['I_L', 'load current, A (≈ $V_{p(out)}/R_L$)'], ['f_r', 'ripple frequency: $f_{in}$ for half-wave, $2f_{in}$ for full-wave, Hz'], ['C', 'filter capacitance, F']] },
       { type: 'text', md:
-        'Where does this come from? Between peaks the capacitor delivers the load current for about one ripple period $T = 1/f_r$. A capacitor that loses charge $Q = I_L T$ drops in voltage by $Q/C = I_L/(f_r C)$. (It is slightly pessimistic, because the diodes take over a little before the full period is up.) The quality of a filtered supply is often given as the **ripple factor**, $r = V_{r(pp)} / V_{DC}$ — smaller is better. (Some books use the rms value of the ripple instead of its peak-to-peak value, which gives a smaller number for the same supply, so check which is meant.)' },
+        'Where does this come from? Between peaks the capacitor delivers the load current for about one ripple period $T = 1/f_r$. A capacitor that loses charge $Q = I_L T$ drops in voltage by $Q/C = I_L/(f_r C)$. (It is slightly pessimistic, because the diodes take over a little before the full period is up.) The quality of a filtered supply is often given as the **ripple factor**, $r = V_{r(pp)} / V_{DC}$ — smaller is better.' },
       { type: 'example', title: 'Sizing the ripple',
         problem: 'A bridge rectifier on 50 Hz mains gives a peak output of 16 V into a 330 Ω load. The filter capacitor is 1000 µF. Estimate the ripple, the DC output and the ripple factor.',
         steps: [
@@ -173,33 +165,20 @@
           'Ripple factor $r = 0.485 / 15.76$ ≈ 0.031, about **3 %**. A half-wave rectifier with the same parts would give about twice the ripple.',
         ],
         answer: 'About 0.49 V peak-to-peak ripple on 15.8 V DC (ripple factor ≈ 3 %).' },
-      { type: 'keys', calc: [{ expr: '16/330', label: '$I_L$', unit: 'A' }, { expr: 'Ans/(100*1000e-6)', label: '$V_{r(pp)}$' }], unit: 'V', title: 'On the calculator: $V_{r(pp)} = I_L/(f_r C)$',
-        caption: 'Keep the load current in Ans and divide by the bracketed product $f_r C$. Without the brackets the calculator divides by 100 and then *multiplies* by C.' },
       { type: 'check', question: { type: 'numeric',
         q: 'A full-wave supply on 60 Hz mains delivers 200 mA through a 2200 µF filter capacitor. Estimate the peak-to-peak ripple voltage.',
         answer: 0.758, unit: 'V', tolerance: 0.03,
         calc: '200e-3/(120*2200e-6)',
         explain: '$f_r$ = 120 Hz, so $V_r \\approx 0.2 / (120 \\times 0.0022)$ = **0.76 V**.' } },
       { type: 'callout', kind: 'warning', title: 'The capacitor changes the diode stresses', md:
-        'With a filter, the diodes conduct only in short bursts near each peak, so the **peak** diode current is many times the average load current. When the supply is first switched on the empty capacitor looks like a short circuit and draws a large **surge** current. And in a half-wave circuit the capacitor stays charged while the input swings negative, so the diode PIV rises to about $2V_p$. You can measure all of this in the [rectifier and filter lab](#lab-rectifier-filter-lab).' },
+        'With a filter, the diodes conduct only in short bursts near each peak, so the **peak** diode current is many times the average load current. When the supply is first switched on the empty capacitor looks like a short circuit and draws a large **surge** current. And in a half-wave circuit the capacitor stays charged while the input swings negative, so the diode PIV rises to about $2V_p$.' },
 
       { type: 'text', md:
         '## Regulation: holding the output steady\n\n' +
         'Even with a good filter, the output of a rectifier still has ripple, rises and falls with the mains voltage and drops as the load draws more current. A **regulator** fixes all three. The simplest regulator is a [[Zener diode]] — a diode designed to work in reverse breakdown, where its voltage stays almost constant over a wide range of current.\n\n' +
-        'A resistor $R_S$ from the unregulated supply feeds the Zener and the load in parallel. If the input rises, the Zener simply draws a bit more current and $R_S$ drops the extra voltage; the output stays close to $V_Z$. Integrated regulators such as the 78xx family (7805 for +5 V, 7812 for +12 V) compare the output with an internal reference and correct it with a pass transistor and feedback; they hold the output steady to within a few tens of millivolts as the load and the input change.' },
+        'A resistor $R_S$ from the unregulated supply feeds the Zener and the load in parallel. If the input rises, the Zener simply draws a bit more current and $R_S$ drops the extra voltage; the output stays close to $V_Z$. Integrated regulators such as the 78xx family (7805 for +5 V, 7812 for +12 V) use the same idea plus a transistor and feedback, and hold the output within a few millivolts.' },
       { type: 'formula', tex: 'R_S = \\frac{V_{in} - V_Z}{I_Z + I_L}', caption: 'Series resistor for a simple Zener regulator.',
         where: [['V_{in}', 'unregulated input voltage, V'], ['V_Z', 'Zener (breakdown) voltage, V'], ['I_Z', 'Zener current you want to keep flowing (a few mA), A'], ['I_L', 'load current, A']] },
-      { type: 'example', title: 'A first Zener regulator',
-        problem: 'A filtered supply of about 9 V must give 5.1 V to a load that draws 15 mA. Use a 5.1 V Zener and keep about 10 mA flowing in it. Choose $R_S$, then check what happens if the load is unplugged.',
-        steps: [
-          '$R_S$ carries the Zener current and the load current together: $I_Z + I_L$ = 10 + 15 = 25 mA.',
-          'It must drop the difference between input and output: $V_{in} - V_Z$ = 9 − 5.1 = 3.9 V.',
-          '$R_S = 3.9 / 0.025$ = 156 Ω; take the standard value **150 Ω**, which passes $3.9/150$ = 26 mA (15 mA to the load, 11 mA to the Zener).',
-          'Load unplugged: the current through $R_S$ does not change, so the Zener must now take all 26 mA. Its power is $5.1 \\times 0.026$ ≈ **0.13 W** — fine for a common 0.4 W or 0.5 W part. The resistor dissipates $3.9 \\times 0.026$ ≈ 0.1 W.',
-        ],
-        answer: '$R_S$ = 150 Ω; worst-case Zener power ≈ 0.13 W (with no load).' },
-      { type: 'text', md:
-        'The no-load check matters: a Zener regulator wastes the same current whether or not the load uses it, and the Zener is stressed most when the load takes nothing. Designing one for a varying input and load, and the other special-purpose diodes, are covered in [Zener, LED and special-purpose diodes](#lesson-special-diodes); regulator circuits and ICs in [voltage regulators](#lesson-voltage-regulators).' },
       { type: 'sim', id: 'diode-iv-tracer', params: { type: 'zener', R: 470 }, title: 'A Zener in breakdown',
         caption: 'Drive the 5.1 V Zener in reverse (negative supply voltages). Once breakdown is reached the voltage across it barely changes while the current grows — exactly what a regulator needs.' },
 

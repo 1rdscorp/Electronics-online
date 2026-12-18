@@ -302,7 +302,6 @@
         type: 'text',
         q: 'Write the **dual** of the identity $A + 0 = A$. (Use `·` or `*` for AND.)',
         answer: ['A·1 = A', 'A*1 = A', 'A · 1 = A', 'A * 1 = A', 'A.1 = A', 'A1 = A', 'A·1=A', 'A*1=A', 'A.1=A', 'A1=A', 'A 1 = A'],
-        placeholder: 'an identity like X*0 = 0',
         explain: 'Swap + for · and 0 for 1, keep the variable: $A \\cdot 1 = A$ — the AND form of the identity law.',
       },
       {
@@ -310,8 +309,6 @@
         q: 'How many 2-input NAND gates are needed to make a 2-input **OR** gate?',
         answer: 3,
         tolerance: 1e-6,
-        placeholder: 'a whole number',
-        calc: { expr: '2+1', label: 'Two NANDs wired as inverters (one for A, one for B), plus one NAND that combines them' },
         explain: 'Two NANDs wired as inverters give $\\overline{A}$ and $\\overline{B}$; a third NAND gives $\\overline{\\overline{A}\\,\\overline{B}} = A + B$.',
       },
       {
@@ -319,7 +316,6 @@
         q: 'A function of four variables is $F = A$. How many minterms does its canonical SOP contain?',
         answer: 8,
         tolerance: 1e-6,
-        placeholder: 'a whole number',
         calc: '2^3',
         explain: 'F = 1 in every row with A = 1. B, C and D are free, so there are $2^3 = 8$ such rows (minterms 8–15).',
       },

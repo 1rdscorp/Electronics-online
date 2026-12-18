@@ -214,7 +214,7 @@
       {
         type: 'text',
         md:
-          'BCD is more precisely the **8421 code**: the four bits carry the weights 8, 4, 2 and 1, and a digit is the sum of the weights of its 1 bits. Any code that works like this is a [[Weighted code|weighted code]], and 8421 is not the only one. With the weights 2, 4, 2, 1 (the *2421* or Aiken code) or 5, 4, 2, 1 some digits could be written in two ways — in 2421 the digit 2 is `0010` or `1000` — so each code simply fixes one pattern per digit, as in the table. Excess-3 is **not** weighted: `0011` standing for 0 would need $w_1 + w_0 = 0$, and `0100` standing for 1 needs $w_2 = 1$; but then `0111` would be worth $1 + 0 = 1$, while in excess-3 it stands for 4.\n\n' +
+          'BCD is more precisely the **8421 code**: the four bits carry the weights 8, 4, 2 and 1, and a digit is the sum of the weights of its 1 bits. Any code that works like this is a [[Weighted code|weighted code]], and 8421 is not the only one. With the weights 2, 4, 2, 1 (the *2421* or Aiken code) or 5, 4, 2, 1 some digits could be written in two ways — in 2421 the digit 2 is `0010` or `1000` — so each code simply fixes one pattern per digit, as in the table. Excess-3 is **not** weighted: if `0011` is 0 and `0100` is 1, no four weights can also make `0110` equal to 3.\n\n' +
           'A code is [[Self-complementing code|self-complementing]] when inverting all four bits of the digit $d$ gives the code of $9 - d$, its nines’ complement. Excess-3 has this property, and so has 2421: 3 = `0011` inverts to `1100` = 2 + 4 = 6. 8421 has not: 3 = `0011` inverts to `1100`, which is not a BCD digit at all.\n\n' +
           'For a weighted code there is a quick test. Inverting every bit turns a value $d$ into (sum of the weights) − $d$, so the weights must add up to **9**: 2 + 4 + 2 + 1 = 9 works, 8 + 4 + 2 + 1 = 15 and 5 + 4 + 2 + 1 = 12 cannot. (The sum is necessary, not sufficient: the patterns must also be chosen in complementary pairs, as 2421 does.)\n\n' +
           'Why did anyone care? Decimal machines subtracted by adding the nines’ complement of the subtrahend and an end-around carry — the decimal cousin of [one’s complement arithmetic](#lesson-signed-numbers). With a self-complementing code that complement costs nothing but one inverter per bit.',
@@ -427,7 +427,7 @@
         type: 'text',
         md:
           'Electrical noise, a scratch on a disc or a weak radio signal can turn a 1 into a 0. The cheapest way to notice is a **[[Parity bit|parity bit]]**: one extra bit chosen so that the total number of 1s in the word is **even** ([[Even parity|even parity]]) or **odd** ([[Odd parity|odd parity]]). Sender and receiver agree on which.\n\n' +
-          'The receiver counts the 1s again. If one bit was flipped on the way, the count is off by one and the parity is wrong: **error detected**. The parity bit of a word is just the XOR of all its bits — a chain or tree of XOR gates, built in [NAND/NOR logic and XOR circuits](#lesson-universal-gates).',
+          'The receiver counts the 1s again. If one bit was flipped on the way, the count is off by one and the parity is wrong: **error detected**. The parity bit of a word is just the XOR of all its bits — a chain or tree of XOR gates, which the next lesson builds.',
       },
       {
         type: 'formula',
@@ -454,7 +454,7 @@
         type: 'sim',
         id: 'code-explorer',
         params: { mode: 'codes', value: 75 },
-        caption: 'Send a word with its parity bit through a noisy channel. Flip one bit in transit: the receiver detects it. Flip two bits: the count of 1s is even again and the damaged word is accepted as correct. Here the parity bit is sent after the data bits, in the worked example it stood in front: the position is only a convention, and the check counts the same 1s either way.',
+        caption: 'Send a word with its parity bit through a noisy channel. Flip one bit in transit: the receiver detects it. Flip two bits: the count of 1s is even again and the damaged word is accepted as correct.',
       },
       {
         type: 'callout',
@@ -490,16 +490,6 @@
         },
       },
       {
-        type: 'callout',
-        kind: 'warning',
-        title: 'Common mistakes',
-        md:
-          '* **Reading BCD as binary.** `0001 0010` is the BCD number 12, not 18. Always say which code a pattern is written in.\n' +
-          '* **Skipping the +6 after a carry.** 9 + 8 gives `1 0001`: the low four bits look like a valid digit, but the carry out of the 4-bit adder means the sum was 17, so 6 must still be added (digit 7, carry 1).\n' +
-          '* **Gray → binary with the wrong neighbour.** Each new binary bit is the XOR of the Gray bit with the **binary** bit just found, not with the Gray bit beside it: Gray `1101` is binary `1001`, not `1011`.\n' +
-          '* **Leaving the parity bit out of the count.** The receiver counts the 1s of the whole word, data **and** parity bit.',
-      },
-      {
         type: 'keypoints',
         items: [
           'A code is an agreement between bit patterns and symbols; binary is only one such agreement.',
@@ -525,7 +515,6 @@
         q: 'Which decimal number does the BCD pattern `1001 0110 0011` represent?',
         answer: 963,
         tolerance: 0,
-        calc: { expr: '9*100+6*10+3', label: 'Read each nibble as one decimal digit: 1001 = 9, 0110 = 6, 0011 = 3' },
         explain: 'Read one nibble at a time: `1001` = 9, `0110` = 6, `0011` = 3 → **963**.',
       },
       {

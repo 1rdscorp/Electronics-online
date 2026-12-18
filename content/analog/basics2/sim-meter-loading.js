@@ -170,7 +170,7 @@
         const bw = b.w - 36;
         const vmax = Math.max(m.Vtrue, m.Vread) * 1.15;
         K.bar(g, bx, y + 8, bw, 10, m.Vtrue / vmax, { color: T.muted, label: 'True value (no meter)', value: K.meterText(m.Vtrue, 'V') });
-        K.bar(g, bx, y + 44, bw, 10, connected ? m.Vread / vmax : 0, { color: T.analog, label: m.over ? 'Across the meter (pointer off the scale)' : 'Meter reads', value: connected ? K.meterText(m.Vread, 'V') : '—', mark: m.Vtrue / vmax, markColor: T.ink });
+        K.bar(g, bx, y + 44, bw, 10, connected ? m.Vread / vmax : 0, { color: T.analog, label: 'Meter reads', value: connected ? K.meterText(m.Vread, 'V') : '—', mark: m.Vtrue / vmax, markColor: T.ink });
         y += 76;
         const ep = m.err * 100;
         const bad = Math.abs(ep) >= 5;
@@ -218,7 +218,7 @@
         drawSide(T, L.side, m);
         g.restore();
         roT.set(K.meterText(m.Vtrue, 'V'));
-        roR.set(!connected ? '—' : m.over ? 'over range (above ' + U.fmt(range, 'V') + ')' : K.meterText(m.Vread, 'V'));
+        roR.set(connected ? K.meterText(m.Vread, 'V') : '—');
         roE.set(connected ? (m.err * 100).toFixed(2).replace('-', '−') + ' %' : '—');
         roM.set(isFinite(m.RM) ? U.fmt(m.RM, 'Ω') : '∞');
         narrate(m);

@@ -66,7 +66,7 @@
         'Each electron that leaves the N side leaves behind a donor ion that is no longer balanced: a fixed **positive** charge. Each hole that leaves the P side leaves an unbalanced acceptor ion: a fixed **negative** charge. So a thin slice on each side of the boundary ends up with no free carriers at all, only fixed ions. This slice is the [[depletion region]].\n\n' +
         'The two layers of ions set up an electric field pointing from the N side to the P side. That field pushes back on any more electrons trying to cross into the P side (and holes trying to cross into the N side). Very quickly the push-back balances the diffusion and the junction reaches equilibrium. The field is equivalent to a small built-in voltage called the [[barrier potential]]: carriers must be given about this much energy to get over the “hill”.' },
       { type: 'sim', id: 'pn-junction', params: { bias: 0 }, title: 'Inside a PN junction',
-        caption: 'Press **Restart** (the circular arrow) to watch the junction form: carriers diffuse across and recombine (flashes), leaving bare ions behind, − on the P side and + on the N side. The curve underneath shows the potential hill growing. Then try the Forward and Reverse presets: check which battery terminal faces the P side each time, and watch the depletion width and barrier height change.' },
+        caption: 'Press reset to watch the junction form: carriers diffuse across and recombine (flashes), leaving bare ions behind. The curve underneath shows the potential hill. Then try the Forward and Reverse presets and watch the depletion width and barrier height change.' },
       { type: 'formula', tex: 'V_B \\approx 0.7\\text{ V (silicon)} \\quad V_B \\approx 0.3\\text{ V (germanium)}', caption: 'Typical barrier potentials at 25 °C. They fall by roughly 2 mV for every °C of warming.',
         where: [['V_B', 'barrier potential across the depletion region, V']] },
       { type: 'callout', kind: 'note', title: 'You cannot measure it with a voltmeter', md:
@@ -86,12 +86,12 @@
         '## The I–V characteristic\n\n' +
         'The best summary of a diode is a graph of current against the voltage across it. Use the curve tracer below: set a supply voltage, and the circuit measures the diode voltage and current and plots a point. Step the supply up from 0 V in small amounts, then try negative values.' },
       { type: 'sim', id: 'diode-iv-tracer', params: { type: 'si', R: 1000 }, title: 'Trace the curve yourself',
-        caption: 'Silicon, germanium, a red LED and a 5.1 V Zener are available. Notice the break marks on the voltage axis: the forward half spans about a volt, the reverse half 10 V. The current scale is the same on both sides, which is why the reverse leakage of a silicon diode looks like exactly zero. The [diode I–V lab](#lab-diode-iv-lab) takes you through the same bench step by step.' },
+        caption: 'Silicon, germanium, a red LED and a 5.1 V Zener are available. Notice the different scales left and right of zero: reverse current is so small it needs its own axis.' },
       { type: 'text', md:
         'Three regions stand out:\n\n' +
         '* **Forward, below the knee.** Until about 0.6 V (silicon) the current is tiny. Around the [[knee voltage]] it suddenly takes off, and above it the voltage hardly changes however much current flows — about 0.6–0.8 V for silicon, 0.2–0.3 V for germanium.\n' +
         '* **Reverse, before breakdown.** Only the leakage current flows — microamps at most. The diode behaves almost like an open switch.\n' +
-        '* **Breakdown.** At the [[breakdown voltage]] the field in the depletion region is strong enough for carriers to knock more electrons out of bonds, which knock out more (an avalanche). The reverse current shoots up. An ordinary rectifier diode is usually destroyed by the heat; a **Zener diode** is built to work here safely, and its nearly constant breakdown voltage makes it a simple voltage reference (see [Zener, LED and special-purpose diodes](#lesson-special-diodes)).' },
+        '* **Breakdown.** At the [[breakdown voltage]] the field in the depletion region is strong enough for carriers to knock more electrons out of bonds, which knock out more (an avalanche). The reverse current shoots up. An ordinary rectifier diode is usually destroyed by the heat; a **Zener diode** is built to work here safely, and its nearly constant breakdown voltage makes it a simple voltage reference.' },
       { type: 'reveal', title: 'Dig deeper: the diode equation', md:
         'The forward curve follows an exponential law (the Shockley equation):\n\n' +
         '$$I_D = I_S \\left( e^{V_D / (n V_T)} - 1 \\right)$$\n\n' +
@@ -114,20 +114,16 @@
       { type: 'example', title: 'Does the 0.7 V matter?',
         problem: 'A silicon diode is in series with a resistor across a DC supply. Find the current with the ideal and with the 0.7 V model for (a) 12 V and 2.2 kΩ, (b) 1.5 V and 100 Ω.',
         steps: [
-          '(a) Ideal: $I = 12 / 2200$ = 5.45 mA. 0.7 V model: $I = (12 - 0.7) / 2200$ = **5.14 mA**. The ideal answer is only about 6 % too high.',
+          '(a) Ideal: $I = 12 / 2200$ = 5.45 mA. 0.7 V model: $I = (12 - 0.7) / 2200$ = **5.14 mA**. The difference is under 6 %.',
           '(b) Ideal: $I = 1.5 / 100$ = 15 mA. 0.7 V model: $I = (1.5 - 0.7) / 100$ = **8 mA**. Now the ideal model is almost 90 % too high!',
           'Rule of thumb: when the supply is more than about ten times the diode drop, the ideal model is fine. With low supplies, always include the 0.7 V.',
           'Check the result is sensible: the diode drop must be smaller than the supply, and the current must flow from anode to cathode. If the supply were reversed, $I \\approx 0$.',
         ],
         answer: '(a) 5.14 mA (ideal: 5.45 mA). (b) 8 mA (ideal: 15 mA).' },
-      { type: 'check', question: { type: 'mcq',
-        q: 'The same silicon diode and a 1 kΩ resistor are in series across 9 V, but the diode is now **reverse-biased**. About what voltage appears across the diode?',
-        choices: ['0 V', '0.7 V', '8.3 V', 'About 9 V'], answer: 3, fixedOrder: true,
-        explain: 'A reverse-biased diode passes almost no current, so the resistor drops almost nothing ($V = IR \\approx 0$) and by Kirchhoff’s voltage law the diode has to take the **whole supply, about 9 V**. The 0.7 V figure belongs only to a diode that is forward-biased and conducting. This is why a diode’s reverse-voltage rating matters.' } },
 
       { type: 'text', md:
         '## LEDs: diodes that glow\n\n' +
-        'In a silicon diode, the energy released when electrons recombine with holes becomes heat. In compounds such as gallium arsenide phosphide or indium gallium nitride, much of it comes out as light — a [[light-emitting diode]]. The colour depends on the material, and so does the forward voltage: roughly 1.8–2.2 V for red, orange and yellow, 2–3.5 V for green and about 3 V or more for blue and white. A typical indicator LED is happy with 5–20 mA and can withstand only about 5 V in reverse. (LED types, colours and Zener circuits get a lesson of their own: [Zener, LED and special-purpose diodes](#lesson-special-diodes).)\n\n' +
+        'In a silicon diode, the energy released when electrons recombine with holes becomes heat. In compounds such as gallium arsenide phosphide or indium gallium nitride, much of it comes out as light — a [[light-emitting diode]]. The colour depends on the material, and so does the forward voltage: roughly 1.8–2.2 V for red, orange and yellow, 2–3.5 V for green and about 3 V or more for blue and white. A typical indicator LED is happy with 5–20 mA and can withstand only about 5 V in reverse.\n\n' +
         'Like any diode, an LED connected straight across a supply will draw far too much current. Always add a series resistor:' },
       { type: 'formula', tex: 'R = \\frac{V_S - V_F}{I_F}', caption: 'Current-limiting resistor for an LED.',
         where: [['R', 'series resistor, Ω (pick the next larger standard value)'], ['V_S', 'supply voltage, V'], ['V_F', 'LED forward voltage at the chosen current, V'], ['I_F', 'wanted LED current, A']] },
@@ -140,8 +136,6 @@
           'Resistor power: $P = I^2 R = (0.0136)^2 × 220$ ≈ 41 mW, so a ¼ W resistor is plenty.',
         ],
         answer: '220 Ω, giving 13.6 mA and about 41 mW in the resistor.' },
-      { type: 'keys', calc: '(5-2)/15e-3', unit: 'Ω', title: 'On the calculator: $R = (V_S - V_F)/I_F$',
-        caption: 'The brackets make the calculator subtract before it divides. Without them it works out 5 − (2 ÷ 0.015), which is not a resistance at all.' },
       { type: 'check', question: { type: 'numeric',
         q: 'A green LED with $V_F$ = 2.2 V must run at 10 mA from a 9 V battery. What series resistance is needed (before rounding to a standard value)?',
         answer: 680, unit: 'Ω', tolerance: 0.02,
@@ -160,7 +154,7 @@
 
       { type: 'text', md:
         '## Testing a diode with a multimeter\n\n' +
-        'Most digital [multimeters](#lesson-multimeters) have a **diode test** position (a diode symbol on the dial). It pushes a small current from the red lead to the black lead and displays the voltage across the part:\n\n' +
+        'Most digital multimeters have a **diode test** position (a diode symbol on the dial). It pushes a small current from the red lead to the black lead and displays the voltage across the part:\n\n' +
         '* Red on the anode, black on the cathode: a good silicon diode reads about **0.5–0.7 V** (germanium about 0.2–0.3 V; an LED around 1.6–3 V and may glow faintly).\n' +
         '* Leads reversed: the display shows **OL** (over-range), because almost no current can flow.\n' +
         '* **Shorted** diode: close to 0 V in both directions. **Open** diode: OL in both directions.\n\n' +
@@ -169,14 +163,6 @@
         q: 'On diode test, a diode shows **OL** with the leads either way round. What is wrong?',
         choices: ['The diode is open', 'The diode is shorted', 'Nothing — that is normal', 'It is a germanium diode'], answer: 0,
         explain: 'A good diode conducts in one direction (≈0.6 V reading). OL in both directions means no current can flow at all — the diode is **open**. A shorted diode would read near 0 V both ways.' } },
-
-      { type: 'callout', kind: 'warning', title: 'Common mistakes', md:
-        '* **No series resistor.** Above the knee the current is set by the rest of the circuit, not by the diode. Straight across a supply, a diode or LED draws whatever the supply can give and burns out.\n' +
-        '* **Expecting 0.7 V across a blocking diode.** 0.7 V is the drop of a *conducting* silicon diode. Reverse-biased, it takes whatever voltage the circuit puts across it — often the whole supply.\n' +
-        '* **Leaving out the 0.7 V when the supply is small.** With a 12 V supply the error is a few per cent; with 1.5 V it nearly doubles the answer.\n' +
-        '* **Reading the symbol backwards.** The arrowhead points the way conventional current flows, from anode to cathode; the bar, like the band on the package, is the cathode.' },
-      { type: 'text', md:
-        'The next lesson puts the one-way property to work: [rectifiers and power supplies](#lesson-rectifiers) turn AC into DC with one, two or four diodes.' },
 
       { type: 'keypoints', items: [
         'At a PN junction, diffusion and recombination leave a **depletion region** of fixed ions with no free carriers; its field is the **barrier potential** (≈0.7 V Si, ≈0.3 V Ge).',

@@ -3,7 +3,7 @@
   'use strict';
   const R = String.raw;
 
-  /* Two inverters in a ring. */
+  /* Two inverters in a ring, and a SPDT switch debounced by an SR latch. */
   function ringSvg() {
     const W = 520, H = 150;
     const txt = (x, y, s, o = '', col = 'var(--c-ink)', size = 12.5, w = 600) =>
@@ -20,7 +20,7 @@
     let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Two inverters connected in a ring hold one bit">';
     // ring: top inverter right-pointing, bottom left-pointing
     s += line([[140, 40], [200, 40]], 'var(--c-high)');
-    s += line([[241, 40], [330, 40], [330, 110], [273, 110]], 'var(--c-low)');
+    s += line([[241, 40], [330, 40], [330, 110], [282, 110]], 'var(--c-low)');
     s += line([[236, 110], [140, 110], [140, 40]], 'var(--c-high)');
     s += inv(200, 40, 1);
     s += inv(241, 110, -1);
@@ -31,59 +31,6 @@
     s += txt(84, 79, 'Q = 1', 'text-anchor="end"', 'var(--c-high)', 13, 700);
     s += txt(388, 44, 'Q̄ = 0', '', 'var(--c-low)', 13, 700);
     s += txt(260, 140, 'each inverter’s output keeps the other’s input where it is', 'text-anchor="middle"', 'var(--c-muted)', 11.5, 500);
-    return s + '</svg>';
-  }
-
-  /* A changeover switch debounced by a NAND SR latch, and the waveforms of one throw of the lever. */
-  function debounceSvg() {
-    const W = 560, H = 326;
-    const INK = 'var(--c-ink)', MUT = 'var(--c-muted)', HI = 'var(--c-high)', LO = 'var(--c-low)';
-    const txt = (x, y, s, o = '', col = INK, size = 12, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const line = (pts, col = INK, wd = 2.2, dash = '') =>
-      '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round;stroke-linecap:round' + (dash ? ';stroke-dasharray:' + dash : '') + '"/>';
-    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" style="fill:' + col + '"/>';
-    const ring = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4" style="fill:var(--c-bg);stroke:var(--c-ink);stroke-width:1.8"/>';
-    // zigzag resistor on a vertical wire from (x, y1) down to (x, y2)
-    const res = (x, y1, y2) => {
-      const a = y1 + (y2 - y1 - 30) / 2;
-      const pts = [[x, y1], [x, a]];
-      for (let i = 0; i < 6; i++) pts.push([x + (i % 2 ? -6 : 6), a + 2.5 + i * 5]);
-      pts.push([x, a + 30], [x, y2]);
-      return line(pts, INK, 1.8);
-    };
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="A changeover switch whose moving contact is grounded. Its two fixed contacts go to the active-low S and R inputs of a NAND SR latch, each with a pull-up resistor. Below, the waveforms of one throw: the S input bounces several times, the output Q rises once.">';
-    // the switch: moving contact to ground, resting on the upper (S) contact
-    s += line([[96, 100], [60, 100], [60, 150]], INK, 1.8);
-    s += line([[48, 150], [72, 150]], INK, 1.8) + line([[52, 155], [68, 155]], INK, 1.8) + line([[56, 160], [64, 160]], INK, 1.8);
-    s += line([[96, 100], [160, 150]], MUT, 1.6, '4 4');
-    s += line([[96, 100], [160, 50]], INK, 3);
-    s += txt(112, 188, 'changeover switch', 'text-anchor="middle"', MUT, 11, 500);
-    // the two lines with their pull-ups from a common supply terminal
-    s += line([[168, 46], [360, 46]], LO) + line([[168, 154], [360, 154]], HI);
-    s += res(262, 46, 100) + res(262, 100, 154);
-    s += line([[262, 100], [286, 100]], INK, 1.8);
-    s += dot(262, 46, LO) + dot(262, 154, HI) + dot(262, 100, INK);
-    s += ring(96, 100) + ring(164, 46) + ring(164, 154) + ring(290, 100);
-    s += txt(299, 104, '+V', '', INK, 12, 700);
-    s += txt(274, 78, '10 kΩ', '', MUT, 10.5, 500) + txt(274, 132, '10 kΩ', '', MUT, 10.5, 500);
-    s += txt(214, 38, 'S̄ = 0', 'text-anchor="middle"', LO, 12.5, 700) + txt(214, 146, 'R̄ = 1', 'text-anchor="middle"', HI, 12.5, 700);
-    // the latch
-    s += '<rect x="360" y="26" width="120" height="148" rx="8" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>';
-    s += txt(372, 51, 'S̄', '', INK, 13, 700) + txt(372, 159, 'R̄', '', INK, 13, 700);
-    s += txt(468, 51, 'Q', 'text-anchor="end"', INK, 13, 700) + txt(468, 159, 'Q̄', 'text-anchor="end"', INK, 13, 700);
-    s += txt(420, 97, 'NAND', 'text-anchor="middle"', MUT, 12, 700) + txt(420, 113, 'SR latch', 'text-anchor="middle"', MUT, 12, 700);
-    s += line([[480, 46], [512, 46]], HI) + line([[480, 154], [512, 154]], LO);
-    s += txt(518, 51, 'Q = 1', '', HI, 12.5, 700) + txt(518, 159, 'Q̄ = 0', '', LO, 12.5, 700);
-    // one throw of the lever from the R side to the S side
-    s += txt(166, 218, 'lever leaves the R̄ contact', 'text-anchor="end"', MUT, 11, 500);
-    s += txt(254, 218, 'lands on the S̄ contact and bounces', '', MUT, 11, 500);
-    s += line([[170, 224], [170, 306]], MUT, 1, '3 4') + line([[250, 224], [250, 306]], MUT, 1, '3 4');
-    s += txt(52, 244, 'R̄', 'text-anchor="end"', 'var(--c-analog)', 12.5, 700) + txt(52, 272, 'S̄', 'text-anchor="end"', 'var(--c-good)', 12.5, 700) + txt(52, 300, 'Q', 'text-anchor="end"', 'var(--c-digital)', 12.5, 700);
-    s += line([[70, 246], [170, 246], [170, 232], [530, 232]], 'var(--c-analog)', 2);
-    s += line([[70, 260], [250, 260], [250, 274], [260, 274], [260, 260], [268, 260], [268, 274], [275, 274], [275, 260], [281, 260], [281, 274], [530, 274]], 'var(--c-good)', 2);
-    s += line([[70, 302], [253, 302], [253, 288], [530, 288]], 'var(--c-digital)', 2);
-    s += txt(210, 321, 'hold', 'text-anchor="middle"', MUT, 11, 500) + txt(254, 321, 'set, hold, set, hold, set: Q changes only once', '', MUT, 11, 500);
     return s + '</svg>';
   }
 
@@ -124,7 +71,7 @@
       {
         type: 'text',
         md:
-          'Connect two inverters in a ring, as in the figure. If the bottom one outputs 1, the top one receives that 1 and outputs 0, which it feeds back to the bottom one, which happily keeps outputting 1. The opposite situation (0 and 1) is just as stable. The ring has **two** stable states and stays in whichever it starts in — it is *bistable*, and it stores one [[Bit|bit]] for as long as power is applied.',
+          'Connect two inverters in a ring. If the left one outputs 1, the right one receives 1 and outputs 0, which it feeds back to the left one, which happily keeps outputting 1. The opposite situation (0 and 1) is just as stable. The ring has **two** stable states and stays in whichever it starts in — it is *bistable*, and it stores one [[Bit|bit]] for as long as power is applied.',
       },
       {
         type: 'figure',
@@ -263,13 +210,8 @@
       {
         type: 'text',
         md:
-          'When a mechanical switch closes, its metal contacts bounce apart and together several times over a few milliseconds. A circuit that counts presses would count each bounce. With a **changeover** switch (a moving contact that rests on one of two fixed contacts) the SR latch cures this neatly: the moving contact is wired to ground, one fixed contact drives $\\overline{S}$ of a NAND latch, the other drives $\\overline{R}$, and a pull-up resistor on each line keeps it at 1 while the moving contact is not touching it.\n\n' +
+          'When a mechanical switch closes, its metal contacts bounce apart and together several times over a few milliseconds. A circuit that counts presses would count each bounce. With a **changeover** switch (two contacts) the SR latch cures this neatly: one contact drives $\\overline{S}$ of a NAND latch, the other drives $\\overline{R}$, and pull-up resistors keep both at 1 when they are not touched.\n\n' +
           'The first touch of the moving contact sets (or resets) the latch. During the bounce the contact only lifts off and lands on the **same** side again, so the latch sees *hold, set, hold, set…* — and the output does not change. It never touches the other contact during a bounce, so the output switches cleanly once per throw.',
-      },
-      {
-        type: 'figure',
-        svg: debounceSvg(),
-        caption: 'A changeover switch debounced by a NAND SR latch. The lever rests on the upper contact, so $\\overline{S} = 0$ and Q = 1; the dashed line is its other position. Below: one throw of the lever from the $\\overline{R}$ side to the $\\overline{S}$ side. $\\overline{S}$ bounces; Q does not.',
       },
       {
         type: 'callout',
@@ -340,7 +282,6 @@
         type: 'numeric',
         q: 'A gated D latch starts with Q = 0. The inputs (EN, D) are (1, 1), then (0, 0), then (0, 1). What is Q at the end?',
         answer: 1,
-        placeholder: '0 or 1',
         tolerance: 0,
         explain: 'With EN = 1 the latch copies D = 1. Then EN = 0, so it holds that 1 while D changes. Q = **1**.',
       },
@@ -353,7 +294,7 @@
           ['S = 0, R = 1', 'reset Q to 0'],
           ['S = 1, R = 1', 'not allowed'],
         ],
-        explain: 'A 1 on an input of a NOR gate forces that gate’s output to 0. S = 1 forces Q̄ to 0, and the other gate then makes Q = 1 (set); R = 1 forces Q to 0 (reset). With both at 0 each gate just inverts the other’s output, so the ring holds. With both at 1 both outputs are forced to 0: Q and Q̄ are no longer complements, so that pair is not allowed.',
+        explain: 'This is the characteristic table of the NOR SR latch.',
       },
       {
         type: 'mcq',

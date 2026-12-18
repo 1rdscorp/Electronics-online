@@ -107,7 +107,7 @@
       {
         type: 'text',
         md:
-          'In the [Boolean algebra lesson](#lesson-boolean-algebra) you saw that a [[NAND gate]] on its own can make NOT, AND and OR. That makes NAND a **[[Universal gate|universal gate]]**: give someone a box of nothing but NAND gates and they can build any digital circuit — even a whole computer.\n\n' +
+          'In the Boolean algebra lesson you saw that a [[NAND gate]] on its own can make NOT, AND and OR. That makes NAND a **[[Universal gate|universal gate]]**: give someone a box of nothing but NAND gates and they can build any digital circuit — even a whole computer.\n\n' +
           'This is not only a curiosity. In [[CMOS]] every single transistor stage inverts, so NAND and NOR are the **cheapest and fastest** gates: a 2-input NAND needs 4 transistors and one stage, while AND is a NAND plus an inverter — 6 transistors and two stages. Chip designers and synthesis tools therefore express logic in NAND, NOR and inverting cells whenever they can. In this lesson you learn to do the same by hand, and then meet the gate that is *not* universal but turns up everywhere: XOR.',
       },
       { type: 'text', md: '## Everything from NAND — or from NOR' },
@@ -153,7 +153,6 @@
           q: 'Using only 2-input NOR gates, how many gates do you need for a 2-input NAND?',
           answer: 4,
           tolerance: 0,
-          calc: [{ expr: '2+1', label: 'AND from NORs: two NORs as inverters for A and B, one NOR that combines them' }, { expr: 'Ans+1', label: 'NAND = inverted AND: one more NOR used as an inverter' }],
           explain: 'First make AND: invert A and B with two NORs and NOR the results (3 gates). A NAND is an inverted AND, so one more NOR used as an inverter: **4** gates.',
         },
       },
@@ -170,8 +169,8 @@
           { title: 'A NAND is an OR with inverted inputs', md: 'De Morgan: $\\overline{A B} = \\overline{A} + \\overline{B}$. So the same gate can be drawn as an AND with an output bubble or as an OR with bubbles on its inputs. Likewise a NOR is an AND with inverted inputs.' },
           { title: 'Two bubbles on one wire cancel', md: 'Inverting twice changes nothing, so you may add a pair of bubbles to any wire — one at each end — without changing the function.' },
           { title: 'Add pairs between the levels', md: 'Put a bubble at the output of every AND gate and one at the matching input of the OR gate.' },
-          { title: 'Watch out for single literals', md: 'A product with only one literal, such as $D$, has no AND gate: it goes straight into the OR gate, so the bubble on that OR input has no partner. Feed that input with $\\overline{D}$ instead — or add a NAND used as an inverter.' },
-          { title: 'Read off the new gates', md: 'Each AND with an output bubble is a NAND; the OR with bubbles on all inputs is also a NAND. The circuit is now NAND–NAND, with the same number of gates and levels (plus any inverters from the step before).' },
+          { title: 'Read off the new gates', md: 'Each AND with an output bubble is a NAND; the OR with bubbles on all inputs is also a NAND. The circuit is now NAND–NAND, with the same number of gates and levels.' },
+          { title: 'Watch out for single literals', md: 'A product with only one literal, such as $D$, goes straight into the OR gate. Its bubble has no partner, so the final NAND must receive $\\overline{D}$ instead — or an extra NAND used as an inverter.' },
         ],
       },
       {
@@ -240,15 +239,15 @@
       },
       {
         type: 'table',
-        caption: 'Rules for XOR — each of the first four can be checked with a two-row truth table (A = 0 and A = 1)',
+        caption: 'Rules for XOR — each can be checked with a two-row truth table',
         head: ['Rule', 'Meaning'],
         rows: [
-          ['$A \\oplus 0 = A$', 'XOR with 0 passes the signal unchanged'],
-          ['$A \\oplus 1 = \\overline{A}$', 'XOR with 1 inverts it'],
-          ['$A \\oplus A = 0$', 'a value XORed with itself vanishes'],
-          ['$A \\oplus \\overline{A} = 1$', 'a value XORed with its own complement always gives 1'],
-          ['$A \\oplus B = B \\oplus A$, $(A \\oplus B) \\oplus C = A \\oplus (B \\oplus C)$', 'order and grouping do not matter, so a many-input XOR is well defined'],
-          ['$A \\oplus B \\oplus C \\oplus \\ldots = 1$', 'exactly when an **odd** number of inputs is 1'],
+          ['A \\oplus 0 = A', 'XOR with 0 passes the signal unchanged'],
+          ['A \\oplus 1 = \\overline{A}', 'XOR with 1 inverts it'],
+          ['A \\oplus A = 0', 'a value XORed with itself vanishes'],
+          ['A \\oplus \\overline{A} = 1', ''],
+          ['A \\oplus B = B \\oplus A,\\; (A \\oplus B) \\oplus C = A \\oplus (B \\oplus C)', 'order and grouping do not matter, so a many-input XOR is well defined'],
+          ['A \\oplus B \\oplus C \\oplus \\ldots = 1', 'exactly when an **odd** number of inputs is 1'],
         ],
       },
       {
@@ -287,17 +286,6 @@
         caption: 'An 8-bit parity generator: 7 XOR gates arranged as a tree have a delay of only 3 gate delays; the same 7 gates in a chain would take 7.',
       },
       {
-        type: 'check',
-        question: {
-          type: 'numeric',
-          q: 'The receiver checks the 8 data bits **and** the parity bit, so its tree of 2-input XOR gates has 9 inputs. How many gate delays does its longest path have?',
-          answer: 4,
-          tolerance: 0,
-          calc: { expr: 'log(9)/log(2)', round: 'up' },
-          explain: 'Signals per level: 9 → 5 → 3 → 2 → 1, so $\\lceil \\log_2 9 \\rceil = $ **4** levels — one more than the 8-input generator in the figure, although only one gate was added (8 gates for 9 inputs).',
-        },
-      },
-      {
         type: 'sim',
         id: 'gate-playground',
         params: { gate: 'XOR', n: 3 },
@@ -320,7 +308,7 @@
       },
       {
         type: 'text',
-        md: 'For $a = 1011$ and $b = 1001$ the bitwise XORs are 0, 0, 1, 0 — one difference, so the NOR outputs $E = 0$. Deciding which number is *larger* needs more logic; that is the job of the magnitude comparators in [Magnitude comparators and code converters](#lesson-comparators-digital).',
+        md: 'For $a = 1011$ and $b = 1001$ the bitwise XORs are 0, 0, 1, 0 — one difference, so the NOR outputs $E = 0$. Deciding which number is *larger* needs more logic; that is the job of the magnitude comparators in the comparators lesson.',
       },
       {
         type: 'check',
@@ -370,7 +358,6 @@
         q: R`$F = A\overline{B} + B\,C + \overline{A}\,\overline{C}$ is built as a two-level NAND–NAND circuit. Complemented inputs are available. How many NAND gates are needed?`,
         answer: 4,
         tolerance: 0,
-        calc: { expr: '3+1', label: 'Three products with two literals each: one NAND per product, plus one output NAND' },
         explain: 'One NAND per product (three products with two literals each) plus one output NAND: **4** gates.',
       },
       {

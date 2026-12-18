@@ -51,7 +51,7 @@
   function modelSvg() {
     let s = '<svg viewBox="0 0 520 220" width="100%" style="max-width:520px" role="img" aria-label="A battery drawn as an ideal EMF E in series with an internal resistance r, connected to a load resistance R_L">';
     s += '<rect x="30" y="22" width="190" height="176" rx="10" fill="none" stroke="var(--c-muted)" stroke-width="1.5" stroke-dasharray="6 4"/>';
-    s += txt(36, 16, 'the battery', { size: 12, color: 'var(--c-muted)' });
+    s += txt(42, 40, 'the battery', { size: 12, color: 'var(--c-muted)' });
     // EMF circle
     s += '<circle cx="90" cy="140" r="24" fill="var(--c-bg)" stroke="var(--c-wire)" stroke-width="2.4"/>';
     s += txt(90, 132, '+', { anchor: 'middle', bold: true, color: 'var(--c-pos)', size: 15 }) + txt(90, 156, '−', { anchor: 'middle', bold: true, color: 'var(--c-neg)', size: 15 });
@@ -162,7 +162,7 @@
           ['Zinc-carbon', 'primary', '1.5 V', '1.6 V / 0.9 V', 'cheap, low-drain: clocks, remotes'],
           ['Alkaline', 'primary', '1.5 V', '1.6 V / 0.9 V', 'AA, AAA, C, D, 9 V (six cells)'],
           ['Lithium coin (Li-MnO₂)', 'primary', '3.0 V', '3.2 V / 2.0 V', 'CR2032: watches, real-time clocks'],
-          ['Silver oxide', 'primary', '1.55 V', 'very flat curve', 'watches, calculators, small instruments'],
+          ['Silver oxide', 'primary', '1.55 V', 'very flat curve', 'watches, hearing aids'],
           ['Nickel-metal hydride', 'secondary', '1.2 V', '1.4 V / 1.0 V', 'rechargeable AA and AAA'],
           ['Lead-acid', 'secondary', '2.0 V', '2.12 V / 1.75 V', '12 V (six cells): cars, UPS, alarms'],
           ['Lithium-ion', 'secondary', '3.6 to 3.7 V', '4.2 V / 3.0 V', 'phones, laptops, tools, electric cars'],
@@ -369,13 +369,6 @@
           'With 10 Ω: $I = 9.40 / (10 + 1.71)$ = 0.803 A, and $V = 0.803 \\times 10$ = **8.03 V**.',
         ],
         answer: 'r ≈ 1.7 Ω; about 8.0 V across a 10 Ω load.',
-      },
-      {
-        type: 'keys',
-        calc: [{ expr: '9.07/47', label: 'Load current', store: 'A', unit: 'A' }, { expr: '(9.40-9.07)/A', label: 'Internal resistance' }],
-        unit: 'Ω',
-        title: 'On the calculator: internal resistance from the two readings',
-        caption: 'Memory A keeps the unrounded current for the second step, so nothing is lost by rounding it to 0.193 on the way.',
       },
       {
         type: 'check',

@@ -93,7 +93,7 @@
             'It is impossible — OR needs a NOR gate',
           ],
           answer: 0,
-          explain: '$\\overline{\\overline{A}\\cdot\\overline{B}} = A + B$ by De Morgan’s theorem: three NAND gates. One NAND followed by a NAND-inverter builds AND, and a single NAND used directly is just NAND.',
+          explain: '$\\overline{\\overline{A}\\cdot\\overline{B}} = A + B$ by De Morgan’s theorem: three NAND gates. The second choice builds AND, and the third is just NAND.',
         },
       },
       {
@@ -104,7 +104,6 @@
           q: 'What is the smallest number of 2-input NAND gates that can make a 2-input **AND** gate?',
           answer: 2,
           tolerance: 1e-6,
-          placeholder: 'a whole number',
           explain: 'One NAND computes $\\overline{A\\,B}$; a second NAND with tied inputs inverts it back to $A\\,B$.',
         },
       },
@@ -189,7 +188,7 @@
             '$\\overline{A}\\,\\overline{B}\\,\\overline{D} + A\\,\\overline{B}\\,\\overline{D} + B\\,D$',
           ],
           answer: 0,
-          explain: 'The corners (0, 2, 8, 10) all have B = 0 and D = 0 → $\\overline{B}\\,\\overline{D}$; the centre square (5, 7, 13, 15) has B = 1 and D = 1 → $B\\,D$. The function is 1 when B = D: it is $\\overline{B \\oplus D}$. The three-term answer describes the same function but is not minimal: its first two terms merge into $\\overline{B}\\,\\overline{D}$.',
+          explain: 'The corners (0, 2, 8, 10) all have B = 0 and D = 0 → $\\overline{B}\\,\\overline{D}$; the centre square (5, 7, 13, 15) has B = 1 and D = 1 → $B\\,D$. The function is 1 when B = D: it is $\\overline{B \\oplus D}$. The last choice is correct but not minimal.',
         },
       },
       {
@@ -215,7 +214,6 @@
           q: 'How many **essential** prime implicants does Σm(1, 3, 7, 11, 15) + d(0, 2, 5) have?',
           answer: 1,
           tolerance: 1e-6,
-          placeholder: 'a whole number',
           explain: 'The prime implicants are $C\\,D$ (3, 7, 11, 15), $\\overline{A}\\,\\overline{B}$ (0–3) and $\\overline{A}\\,D$ (1, 3, 5, 7). Only $C\\,D$ is essential — cells 11 and 15 are in no other group. Minterm 1 can be covered by either of the other two, so $C\\,D + \\overline{A}\\,\\overline{B}$ and $C\\,D + \\overline{A}\\,D$ are equally good minimal answers.',
         },
       },

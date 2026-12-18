@@ -30,7 +30,6 @@
 .l2-tt td.no{color:var(--bad);font-weight:700}
 .l2-tt td.g{color:var(--muted)}
 .l2-tt th.sep,.l2-tt td.sep{border-left:1px solid var(--line)}
-.l2-tt.many th,.l2-tt.many td{padding-left:2px;padding-right:2px}
 .l2-expr{font-size:1.05rem;line-height:1.6;overflow-x:auto;padding-top:4px}
 .l2-expr .lbl{font:600 .8rem var(--font-body);color:var(--muted);margin-right:6px}
 `;

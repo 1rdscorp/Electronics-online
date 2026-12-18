@@ -115,65 +115,6 @@
     return s + '</svg>';
   }
 
-  /* The seven basic gates side by side: each inverting gate sits under its partner, so the bubble is the only difference. */
-  function sevenGatesSvg() {
-    const cw = 150;
-    const ch = 112;
-    const W = 4 * cw;
-    const H = 2 * ch + 6;
-    const ink = 'var(--c-ink)';
-    const body = 'style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8;stroke-linejoin:round"';
-    const ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + ink + ';stroke-width:1.6"/>';
-    const tx = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 500) + ' ' + (o.size || 12) + 'px var(--font-body);fill:' + (o.color || ink) + '">' + t + '</text>';
-    // Expressions are set like the formulas in the text: serif, italic letters. The overbar is drawn as a line over
-    // text of a fixed length, so it is one unbroken bar in every font (a broken bar would read as a different function).
-    const FX = 'style="font:15px \'Cambria Math\',\'STIX Two Math\',\'Latin Modern Math\',Georgia,serif;fill:' + ink + '"';
-    const it = (t) => t.replace(/[ABY]/g, '<tspan font-style="italic">$&</tspan>').replace('⊕', '<tspan font-size="11.5">⊕</tspan>');
-    const fx = (rhs, len, over) => {
-      const lhs = 30;
-      const x0 = -(lhs + len) / 2;
-      return '<text x="' + x0 + '" y="0" textLength="' + (lhs - 6) + '" ' + FX + '>' + it('Y =') + '</text>' +
-        '<text x="' + (x0 + lhs) + '" y="0" textLength="' + len + '" ' + FX + '>' + it(rhs) + '</text>' +
-        (over ? '<line x1="' + (x0 + lhs - 1.5) + '" y1="-13.5" x2="' + (x0 + lhs + len + 1.5) + '" y2="-13.5" style="stroke:' + ink + ';stroke-width:1.2"/>' : '');
-    };
-    // [name, body shape, bubble on the output, expression, column, row]
-    const gates = [
-      ['AND', 'and', false, fx('A · B', 34), 0, 0],
-      ['OR', 'or', false, fx('A + B', 38), 1, 0],
-      ['XOR', 'xor', false, fx('A ⊕ B', 44), 2, 0],
-      ['NOT', 'not', true, fx('A', 10, true), 3, 0],
-      ['NAND', 'and', true, fx('A · B', 34, true), 0, 1],
-      ['NOR', 'or', true, fx('A + B', 38, true), 1, 1],
-      ['XNOR', 'xor', true, fx('A ⊕ B', 44, true), 2, 1],
-    ];
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Circuit symbols of the seven basic gates with their expressions. Top row: AND, OR, XOR and NOT. Bottom row: NAND, NOR and XNOR, each drawn as the gate above it with a small circle on the output">';
-    s += '<line x1="12" y1="' + ch + '" x2="' + (3 * cw - 12) + '" y2="' + ch + '" style="stroke:var(--c-line);stroke-width:1"/>';
-    gates.forEach(([name, kind, inv, expr, col, row]) => {
-      const w = 50;
-      const h = 34;
-      const x = col * cw + cw / 2 - 26;
-      const y = row * ch + 56;
-      const t = y - h / 2;
-      const b = y + h / 2;
-      s += tx(col * cw + cw / 2, row * ch + 20, name, { size: 13.5, weight: 700 });
-      if (kind === 'not') s += ln(x - 22, y, x + 2, y) + tx(x - 28, y + 4, 'A', { anchor: 'end', color: 'var(--c-muted)' });
-      else s += ln(x - 22, y - 9, x + 9, y - 9) + ln(x - 22, y + 9, x + 9, y + 9) + tx(x - 28, y - 5, 'A', { anchor: 'end', color: 'var(--c-muted)' }) + tx(x - 28, y + 13, 'B', { anchor: 'end', color: 'var(--c-muted)' });
-      if (kind === 'and') s += '<path d="M' + x + ',' + t + ' H' + (x + w - h / 2) + ' A' + h / 2 + ',' + h / 2 + ' 0 0 1 ' + (x + w - h / 2) + ',' + b + ' H' + x + ' Z" ' + body + '/>';
-      else if (kind === 'not') s += '<path d="M' + x + ',' + t + ' L' + (x + w * 0.72) + ',' + y + ' L' + x + ',' + b + ' Z" ' + body + '/>';
-      else {
-        s += '<path d="M' + x + ',' + t + ' Q' + (x + w * 0.6) + ',' + t + ' ' + (x + w) + ',' + y + ' Q' + (x + w * 0.6) + ',' + b + ' ' + x + ',' + b + ' Q' + (x + 9) + ',' + y + ' ' + x + ',' + t + ' Z" ' + body + '/>';
-        if (kind === 'xor') s += '<path d="M' + (x - 6) + ',' + t + ' Q' + (x + 3) + ',' + y + ' ' + (x - 6) + ',' + b + '" style="fill:none;stroke:' + ink + ';stroke-width:1.8"/>';
-      }
-      const xo = kind === 'not' ? x + w * 0.72 : x + w;
-      // the bubble is drawn in the accent colour: it is the one thing to look for
-      if (inv) s += '<circle cx="' + (xo + 4.5) + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:var(--c-accent);stroke-width:2"/>' + ln(xo + 9, y, xo + 28, y);
-      else s += ln(xo, y, xo + 28, y);
-      s += tx(xo + 34, y + 4, 'Y', { anchor: 'start', color: 'var(--c-muted)' });
-      s += '<g transform="translate(' + (col * cw + cw / 2) + ',' + (row * ch + 98) + ')">' + expr + '</g>';
-    });
-    return s + '</svg>';
-  }
-
   EL.lesson({
     id: 'logic-gates',
     subcategory: 'logic',
@@ -229,12 +170,7 @@
           '* **[[NOR gate|NOR]]** — OR followed by NOT: the output is 1 only when all inputs are 0. $Y = \\overline{A + B}$\n' +
           '* **[[XOR gate|XOR]]** (exclusive-OR) — the output is 1 when the inputs are **different** (for more inputs: when an odd number of them are 1). $Y = A \\oplus B$\n' +
           '* **XNOR** — XOR followed by NOT: the output is 1 when the inputs are **equal**. $Y = \\overline{A \\oplus B}$\n\n' +
-          'In the symbols below, a small circle (a *bubble*) on an output means “inverted”. That is the only difference between the AND and NAND symbols, or between OR and NOR.',
-      },
-      {
-        type: 'figure',
-        svg: sevenGatesSvg(),
-        caption: 'The seven basic gates as they are drawn in circuit diagrams. Each gate in the bottom row is the gate above it with a bubble on its output; NOT is a triangle with a bubble.',
+          'In the symbols, a small circle (a *bubble*) on an output means “inverted”. That is the only difference between the AND and NAND symbols, or between OR and NOR.',
       },
       {
         type: 'sim',
@@ -319,7 +255,6 @@
           q: 'How many rows does the truth table of a 5-input circuit have?',
           answer: 32,
           tolerance: 1e-6,
-          placeholder: 'a whole number',
           calc: '2^5',
           explain: '$2^5 = 32$ input combinations, one row each.',
         },
@@ -472,7 +407,6 @@
         q: 'How many rows does the truth table of a circuit with 6 inputs have?',
         answer: 64,
         tolerance: 1e-6,
-        placeholder: 'a whole number',
         calc: '2^6',
         explain: '$2^6 = 64$.',
       },
@@ -480,7 +414,6 @@
         type: 'text',
         q: 'Which two-input gate works as an **equality detector** — output 1 exactly when A = B? (Give its name.)',
         answer: ['XNOR', 'exclusive-NOR', 'exclusive NOR', 'XNOR gate', 'equivalence', 'EQUIV'],
-        placeholder: 'name of the gate',
         explain: 'XNOR is 1 for 00 and 11 — the rows where the inputs are equal. It is XOR followed by an inverter.',
       },
       {
@@ -506,7 +439,6 @@
         q: 'An FPGA look-up table has 4 inputs. How many bits of memory does it need to store any 4-input function?',
         answer: 16,
         tolerance: 1e-6,
-        placeholder: 'a whole number',
         calc: '2^4',
         explain: 'One bit per truth-table row: $2^4 = 16$ bits.',
       },

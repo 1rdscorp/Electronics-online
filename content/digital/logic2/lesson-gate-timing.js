@@ -129,7 +129,7 @@
         type: 'text',
         md:
           'Think of a row of dominoes. Each one falls only after the previous one has hit it, so the last domino falls noticeably later than the first. A logic gate behaves the same way: its transistors have to charge or discharge the capacitance of the wires and inputs connected to its output, and that takes time — typically a fraction of a nanosecond inside a chip and several nanoseconds for a logic IC on a circuit board.\n\n' +
-          'One gate delay is tiny, but a signal may pass through ten or twenty gates before it is used, and a 500 MHz clock leaves only 2 ns for the whole trip. In [Transistor switches and CMOS gates](#lesson-cmos-logic) you met the delay of a single gate. Here you will see how delays **add up**, what happens when two paths **race**, why **loading** a gate slows it down, and how to make sure two chips from **different logic families** understand each other.',
+          'One gate delay is tiny, but a signal may pass through ten or twenty gates before it is used, and a 500 MHz clock leaves only 2 ns for the whole trip. In the [[CMOS]] lesson you met the delay of a single gate. Here you will see how delays **add up**, what happens when two paths **race**, why **loading** a gate slows it down, and how to make sure two chips from **different logic families** understand each other.',
       },
       { type: 'text', md: '## Measuring a delay' },
       {
@@ -189,7 +189,7 @@
           'C or D → G2 → G3 → G4: 2.1 + 1.6 + 1.0 = **4.7 ns**.',
           'E → G4: 1.0 ns.',
           'The largest sum, 4.7 ns, belongs to the path through the XOR gate G2: that is the critical path.',
-          'New inputs at most every 4.7 ns: $f_{max} = 1 / 4.7\\text{ ns} \\approx 213\\text{ MHz}$. (In a clocked system the flip-flop delays and setup time are added to this — see [Setup, hold and metastability](#lesson-sequential-timing).)',
+          'New inputs at most every 4.7 ns: $f_{max} = 1 / 4.7\\text{ ns} \\approx 213\\text{ MHz}$. (In a clocked system the flip-flop delays and setup time are added to this — see the sequential timing lesson.)',
         ],
         answer: 'Critical path C/D → G2 → G3 → G4 = 4.7 ns; about 213 MHz.',
       },
@@ -254,18 +254,6 @@
         answer: 'About 1.1 ns at fan-out 1 and 3.2 ns at fan-out 4.',
       },
       {
-        type: 'check',
-        question: {
-          type: 'numeric',
-          q: 'The same gate ($R_{on} = 2\\text{ kΩ}$, $C_{out} = 0.3\\text{ pF}$, $C_{in} = 0.5\\text{ pF}$ per input) now drives **8** inputs. Estimate $t_{PLH}$.',
-          answer: 5.93,
-          unit: 'ns',
-          tolerance: 0.02,
-          calc: [{ expr: '0.3e-12+8*0.5e-12', label: '$C_L = C_{out} + F \\cdot C_{in}$', unit: 'F' }, { expr: '0.69*2e3*Ans', label: '$t_{PLH} \\approx 0.69\\,R_{on}\\,C_L$' }],
-          explain: '$C_L = 0.3 + 8 \\times 0.5 = 4.3\\text{ pF}$, so $t_{PLH} \\approx 0.69 \\times 2\\text{ kΩ} \\times 4.3\\text{ pF} = $ **5.9 ns**. Doubling the fan-out from 4 to 8 does not double the delay (3.2 ns → 5.9 ns), because the gate’s own 0.3 pF is there whatever it drives.',
-        },
-      },
-      {
         type: 'text',
         md:
           'For bipolar **[[TTL]]** chips there is also a hard **DC limit**: every TTL input draws a real current — it sources about 1.6 mA (standard TTL) when held low and takes a small current when high. An output can only sink or source so much before its levels leave the guaranteed range, so the DC fan-out is the smaller of two ratios:',
@@ -293,7 +281,7 @@
       },
       {
         type: 'table',
-        caption: 'Typical worst-case levels of common families (rounded; always check the data sheet of the actual part). The 74HC row holds the data-sheet figures for 4.5 V, the low end of its 5 V supply range; its input thresholds are 70 % and 30 % of the supply.',
+        caption: 'Typical worst-case levels of common families (rounded; always check the data sheet of the actual part)',
         head: ['Family', 'Supply', '$V_{OH}$ min', '$V_{OL}$ max', '$V_{IH}$ min', '$V_{IL}$ max'],
         rows: [
           ['TTL (74xx)', '5 V', '2.4 V', '0.4 V', '2.0 V', '0.8 V'],
@@ -325,21 +313,6 @@
         kind: 'warning',
         title: 'Higher voltage into a lower-voltage input',
         md: 'The opposite direction can be destructive. A 5 V CMOS output swings almost to 5 V, but a 3.3 V input is usually rated for at most its supply plus about 0.3–0.5 V. Above that, current flows through the input protection diode into the 3.3 V supply; it can damage the input or even lift the whole 3.3 V rail. Use a **[[Level shifter|level shifter]]**, a resistor divider (for slow signals), or a part whose data sheet explicitly says its inputs are 5 V tolerant.',
-      },
-      {
-        type: 'check',
-        question: {
-          type: 'mcq',
-          q: 'A 1.8 V LVCMOS output is wired straight to a 3.3 V LVCMOS input. With the levels in the table, what goes wrong?',
-          choices: [
-            '$NM_H$ is negative: the guaranteed high of 1.35 V is below the 2.0 V the input needs',
-            '$NM_L$ is negative: the guaranteed low of 0.45 V is too high for the input',
-            'The 1.8 V output overstresses the 3.3 V input',
-            'Nothing: both noise margins are positive',
-          ],
-          answer: 0,
-          explain: '$NM_H = 1.35 - 2.0 = -0.65\\text{ V}$: a high may never be recognised. $NM_L = 0.8 - 0.45 = 0.35\\text{ V}$ is fine, and 1.8 V cannot overstress a 3.3 V input. So a low-voltage output into a higher-voltage input fails on the **high** level, while the opposite direction risks over-voltage; both need a level shifter.',
-        },
       },
       { type: 'text', md: '## Where the power goes' },
       {
@@ -406,7 +379,7 @@
       },
       {
         type: 'table',
-        caption: 'Typical figures per gate. For CMOS the power — and so the product — depends on the switching frequency and the load: the 74HC rows use $P = (C_{pd} + C_L)\\,V_{DD}^2\\,f$ with $C_{pd} \\approx 22\\text{ pF}$, a 15 pF load and 5 V.',
+        caption: 'Typical figures per gate. For CMOS the power — and so the product — depends on the switching frequency and the load (here 15 pF).',
         head: ['Family', 'Delay', 'Power per gate', 'Speed–power product'],
         rows: [
           ['74 (standard TTL)', '10 ns', '10 mW', '100 pJ'],
@@ -414,7 +387,7 @@
           ['74LS (low-power Schottky)', '9.5 ns', '2 mW', '19 pJ'],
           ['74ALS', '4 ns', '1.2 mW', '4.8 pJ'],
           ['74HC at 1 MHz', '9 ns', 'about 0.9 mW', 'about 8 pJ'],
-          ['74HC at 10 MHz', '9 ns', 'about 9 mW', 'about 80 pJ'],
+          ['74HC at 10 MHz', '9 ns', 'about 9 mW', 'about 83 pJ'],
         ],
       },
       {

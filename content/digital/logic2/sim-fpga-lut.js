@@ -295,10 +295,9 @@
         if (!nar) {
           const pr = presetOf();
           const ex = pr === 'custom' ? 'custom function' : PRESETS[pr].expr;
-          const dy = ff ? 34 : 0; // with the flip-flop drawn, stay clear of its clock pin and "clk" label
-          D.label(g, ex, xo + 12, y4 + 70 + dy, { size: 12.5, mono: true, color: t.ink });
-          D.label(g, '16 cells = any function of 4 inputs', xo + 12, y4 + 92 + dy, { size: 11, color: t.muted });
-          D.label(g, 'same delay whatever the function', xo + 12, y4 + 108 + dy, { size: 11, color: t.muted });
+          D.label(g, ex, xo + 12, y4 + 70, { size: 12.5, mono: true, color: t.ink });
+          D.label(g, '16 cells = any function of 4 inputs', xo + 12, y4 + 92, { size: 11, color: t.muted });
+          D.label(g, 'same delay whatever the function', xo + 12, y4 + 108, { size: 11, color: t.muted });
         }
       }
 

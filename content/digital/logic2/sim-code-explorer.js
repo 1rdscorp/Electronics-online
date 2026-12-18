@@ -57,15 +57,6 @@
         const lw = nar ? 86 : 150;
         const s = nar ? 19 : 24;
         const x0 = lw + (nar ? 4 : 20);
-        // side notes: the first wording that fits between the bits and the right edge (none on a narrow canvas)
-        const side = (texts, x, y) => {
-          if (nar) return;
-          g.save();
-          g.font = '12px ' + t.font;
-          const fit = texts.find((txt) => g.measureText(txt).width <= W - x - 8);
-          g.restore();
-          if (fit) D.label(g, fit, x, y, { size: 12, color: t.muted });
-        };
         const rowLabel = (txt, sub, y) => {
           D.label(g, txt, 12, y - (sub ? 7 : 0), { size: nar ? 12 : 13.5, bold: true, color: t.ink });
           if (sub) D.label(g, sub, 12, y + 9, { size: nar ? 10 : 11, color: t.muted });
@@ -88,7 +79,7 @@
         const px = x0 + rb.w + (nar ? 10 : 16);
         L2.bitRow(g, px, y, String(pb), { size: s, color: () => t.warn, fill: () => L2.rgba(t.warn, t.dark ? 0.2 : 0.12) });
         D.label(g, 'P', px + s / 2, y - s / 2 - 8, { align: 'center', size: 10.5, bold: true, color: t.warn });
-        side([pk + ' parity: ' + L2.popcount(value) + ' ones in the data → P = ' + pb, pk + ' parity: P = ' + pb], px + s + 12, y);
+        if (!nar) D.label(g, pk + ' parity: ' + L2.popcount(value) + ' ones in the data → P = ' + pb, px + s + 12, y, { size: 12, color: t.muted });
         // gray with XOR connectors
         const yg = y + (nar ? 52 : 58);
         const gr = L2.bits(L2.gray(value), 7);
@@ -126,19 +117,19 @@
           }
         }
         g.restore();
-        side(['the MSB is copied; every other bit is the XOR of two neighbours', 'MSB copied; the rest: XOR of two neighbours', 'XOR of neighbouring bits'], x0 + rg.w + 16, yg);
+        if (!nar) D.label(g, 'the MSB is copied; every other bit is the XOR of two neighbours', x0 + rg.w + 16, yg, { size: 12, color: t.muted });
         // BCD and excess-3
         const yb = yg + (nar ? 50 : 52);
         const bcd = L2.bcd(value, 2);
         rowLabel('BCD (8421)', nar ? 'per digit' : 'one nibble per digit', yb);
         const rbcd = L2.bitRow(g, x0, yb, bcd, { size: s });
         d.forEach((dg, k) => D.label(g, String(dg), (rbcd.centers[k * 4][0] + rbcd.centers[k * 4 + 3][0]) / 2, yb - s / 2 - 8, { align: 'center', size: 11, bold: true, color: t.accent }));
-        side(['unused codes 1010 … 1111 never appear', '1010 … 1111 are never used'], x0 + rbcd.w + 16, yb);
+        if (!nar) D.label(g, 'unused codes 1010 … 1111 never appear', x0 + rbcd.w + 16, yb, { size: 12, color: t.muted });
         const yx = yb + (nar ? 44 : 46);
         const x3 = L2.xs3(value, 2);
         rowLabel('Excess-3', 'digit + 3', yx);
         const rx = L2.bitRow(g, x0, yx, x3, { size: s, color: (k, bit) => (bit ? t.analog : t.muted), fill: (k, bit) => (bit ? L2.rgba(t.analog, t.dark ? 0.22 : 0.12) : t.panel) });
-        side(['9’s complement = invert every bit', 'inverted = 9’s complement'], x0 + rx.w + 16, yx);
+        if (!nar) D.label(g, '9’s complement = invert every bit', x0 + rx.w + 16, yx, { size: 12, color: t.muted });
         // ASCII
         const ya = yx + (nar ? 50 : 52);
         rowLabel('ASCII text', nar ? 'P + 7 bits' : 'two characters, P + 7 bits', ya);

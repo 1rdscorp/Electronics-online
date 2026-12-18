@@ -219,16 +219,15 @@
           }
         }
         // level labels
-        const lvl = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v)); // 2 → “2.0”, like the other levels
-        const lab = (txt, v, x, align, col) => D.label(g, txt + ' ' + lvl(v), x, Y(v), { align, size: fs, color: col, mono: false });
+        const lab = (txt, v, x, align, col) => D.label(g, txt + ' ' + v, x, Y(v), { align, size: fs, color: col, mono: false });
         lab('V_{OH}', d.voh, dx - 5, 'right', t.ink);
         lab('V_{OL}', d.vol, dx - 5, 'right', t.ink);
         const vihY = Y(r.vih);
         const vilY = Y(r.vil);
         // avoid the abs-max label
         const vihLabY = vihY;
-        D.label(g, 'V_{IH} ' + lvl(r.vih), rx + bw + 6, vihLabY, { size: fs });
-        D.label(g, 'V_{IL} ' + lvl(r.vil), rx + bw + 6, vilY, { size: fs });
+        D.label(g, 'V_{IH} ' + r.vih, rx + bw + 6, vihLabY, { size: fs });
+        D.label(g, 'V_{IL} ' + r.vil, rx + bw + 6, vilY, { size: fs });
         // extension lines across the gap
         g.save();
         g.setLineDash([3, 3]);
@@ -396,7 +395,7 @@
           md = '**Danger:** a ' + cc.d.short + ' HIGH reaches about ' + cc.d.top + ' V, above the ' + cc.absMax + ' V absolute maximum of a ' + cc.r.short + ' input. Current flows through the input protection diode into the receiver supply and can damage the part. The thresholds may look fine — you still need a **level shifter** (or a series resistor and divider, or an input that is rated for the higher voltage).';
         } else if (!cc.compatible) {
           const bad = cc.nmh < 0 ? 'HIGH: the driver only guarantees ' + cc.d.voh + ' V but the receiver needs at least ' + cc.r.vih + ' V' : 'LOW: the driver may output up to ' + cc.d.vol + ' V but the receiver only accepts up to ' + cc.r.vil + ' V';
-          md = '**Not compatible.** For a ' + bad + '. Even a perfectly quiet wire can land in the receiver’s undefined zone. Use a receiver with matching thresholds (e.g. **74HCT** for TTL or 3.3 V drivers) or a level shifter.';
+          md = '**Not compatible.** For a ' + bad + '. Even a perfectly quiet wire can land in the receiver\'s undefined zone. Use a receiver with matching thresholds (e.g. **74HCT** for TTL or 3.3 V drivers) or a level shifter.';
         } else if (noise > minNm + 1e-9) {
           md = 'The noise peak (' + noise.toFixed(2) + ' V) is larger than the smaller noise margin (' + minNm.toFixed(2) + ' V), so now and then a sample lands on the wrong side of a threshold: **bit errors**. Margins are the budget for noise — here it is overdrawn.';
         } else {

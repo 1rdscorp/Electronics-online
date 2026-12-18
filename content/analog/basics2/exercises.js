@@ -6,8 +6,6 @@
   const sig = (v, n) => U.sig(v, n || 3);
   const fmt = (v, unit, d) => U.fmt(v, unit, { digits: d || 3, notation: 'engineering' });
   const num = (v, n) => Number(Number(v).toPrecision(n || 3));
-  // "a" or "an" before a number: an 8 m cable, an 800 mAh battery, an 18 Ω load
-  const art = (v) => (/^(8|11(\D|$)|18(\D|$))/.test(String(v)) ? 'an' : 'a');
 
   // Copper wire data, rounded the way a table would print it.
   const AWG = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map((n) => {
@@ -32,7 +30,7 @@
         const R = (w.rpk * L) / 1000;
         return {
           type: 'numeric',
-          q: 'A copper wire of **' + w.n + ' AWG** has a resistance of **' + w.rpk + ' Ω per km**. What is the resistance of ' + art(L) + ' **' + L + ' m** length?',
+          q: 'A copper wire of **' + w.n + ' AWG** has a resistance of **' + w.rpk + ' Ω per km**. What is the resistance of a **' + L + ' m** length?',
           answer: R,
           unit: 'Ω',
           tolerance: 0.02,
@@ -73,22 +71,18 @@
       const Vs = rng.pick([12, 12, 24, 48]);
       let w;
       let I;
-      let L;
-      let Rl;
-      // Current within the wire's rating, and a loss of at most an eighth of the supply:
-      // a load that lost more than that in its cable would not be drawing its rated current.
       do {
         w = rng.pick(AWG.filter((a) => a.n <= 22));
         I = rng.pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15]);
-        L = rng.pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20]);
-        Rl = (w.rpk * 2 * L) / 1000;
-      } while (I > RATING[w.n] || I < RATING[w.n] / 6 || I * Rl > Vs / 8);
+      } while (I > RATING[w.n] || I < RATING[w.n] / 6);
+      const L = rng.pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20]);
+      const Rl = (w.rpk * 2 * L) / 1000;
       const drop = I * Rl;
       const pct = (drop / Vs) * 100;
       const loads = { 12: ['LED light bar', 'water pump', 'fridge in a camper van', 'cooling fan'], 24: ['truck lamp', 'solenoid valve', 'small motor'], 48: ['PoE switch', 'e-bike controller', 'telecom shelf'] };
       return {
         type: 'numeric',
-        q: 'A ' + Vs + ' V ' + rng.pick(loads[Vs]) + ' drawing **' + I + ' A** sits at the end of ' + art(L) + ' **' + L + ' m** two-wire cable of **' + w.n + ' AWG** copper (' + w.rpk + ' Ω per km). How many volts are lost in the cable?',
+        q: 'A ' + Vs + ' V ' + rng.pick(loads[Vs]) + ' drawing **' + I + ' A** sits at the end of a **' + L + ' m** two-wire cable of **' + w.n + ' AWG** copper (' + w.rpk + ' Ω per km). How many volts are lost in the cable?',
         answer: drop,
         unit: 'V',
         tolerance: 0.02,
@@ -141,7 +135,7 @@
         answer: choices.indexOf(right),
         hint: 'About 125 % of the running current, no more than the wire’s rating, and the right speed for the load.',
         solution: [
-          '125 % of ' + Irun + ' A = ' + sig(Irun * 1.25, 3) + ' A, so the smallest suitable standard rating is **' + pick + ' A**' + (smaller < Irun ? ' (' + smaller + ' A is below the running current and would blow in normal use)' : ' (' + smaller + ' A leaves too little margin: a fuse run that close to its rating ages and blows for no reason)') + '.',
+          '125 % of ' + Irun + ' A = ' + sig(Irun * 1.25, 3) + ' A, so the smallest suitable standard rating is **' + pick + ' A**' + (smaller ? ' (' + smaller + ' A would blow in normal use)' : '') + '.',
           'It must not exceed the wire’s ' + RATING[n] + ' A rating: ' + bigger + ' A would let the wire overheat before the fuse opens.',
           surge ? 'The start-up surge would soon blow a fast fuse, so choose **time-delay**.' : 'With no surge to ride through, a **fast-acting** fuse gives the quickest protection.',
           'Answer: **' + right + '**.',
@@ -196,7 +190,7 @@
   /* ===================================================== batteries-and-sources */
 
   const CHEM = [
-    { name: 'alkaline', V: 1.5, C: [1.2, 2.5, 2.8] },
+    { name: 'alkaline', V: 1.5, C: [1.2, 2.5, 2.8], fmtC: 'Ah' },
     { name: 'NiMH', V: 1.2, C: [0.8, 2, 2.5] },
     { name: 'Li-ion', V: 3.6, C: [2.5, 3, 3.5] },
     { name: 'LiFePO₄', V: 3.2, C: [1.5, 6, 20] },
@@ -220,10 +214,9 @@
       const Vp = ns * c.V;
       const Cp = np * C;
       const Ep = Vp * Cp;
-      const how = np === 1 ? 'all ' + ns + ' in series' : ns === 1 ? 'all ' + np + ' in parallel' : ns + ' groups in series, each of ' + np + ' cells in parallel';
-      const desc = 'A pack is built from ' + ns * np + ' **' + c.name + '** cells, each **' + c.V + ' V, ' + fmt(C, 'Ah') + '**, wired as **' + tag + '** (' + how + '). ';
+      const desc = 'A pack is built from ' + ns * np + ' **' + c.name + '** cells, each **' + c.V + ' V, ' + fmt(C, 'Ah') + '**, wired as **' + tag + '** (' + ns + ' in series, ' + np + ' in parallel). ';
       const steps = ['Series adds voltage: ' + ns + ' × ' + c.V + ' V = ' + sig(Vp, 3) + ' V.', 'Parallel adds capacity: ' + np + ' × ' + fmt(C, 'Ah') + ' = ' + fmt(Cp, 'Ah') + '.'];
-      if (ask === 'V') return { type: 'numeric', q: desc + 'What is the pack voltage?', answer: Vp, unit: 'V', tolerance: 0.01, hint: 'Only the cells in series add voltage.', calc: EL.calc.expr`${ns}*${c.V}`, solution: [steps[0], 'Pack voltage: **' + sig(Vp, 3) + ' V**' + (np > 1 ? ' (the parallel groups do not change it).' : '.')] };
+      if (ask === 'V') return { type: 'numeric', q: desc + 'What is the pack voltage?', answer: Vp, unit: 'V', tolerance: 0.01, hint: 'Only the cells in series add voltage.', calc: EL.calc.expr`${ns}*${c.V}`, solution: [steps[0], 'Pack voltage: **' + sig(Vp, 3) + ' V** (the parallel groups do not change it).'] };
       if (ask === 'C') return { type: 'numeric', q: desc + 'What is the pack capacity?', answer: Cp, unit: 'Ah', tolerance: 0.01, hint: 'Only the cells in parallel add capacity.', calc: EL.calc.expr`${np}*${C}`, solution: [steps[1], 'Pack capacity: **' + fmt(Cp, 'Ah') + '** (cells in series all carry the same current, so they do not add capacity).'] };
       return { type: 'numeric', q: desc + 'How much energy does the pack store?', answer: Ep, unit: 'Wh', tolerance: 0.01, hint: 'Energy (Wh) = voltage × capacity (Ah).', calc: [{ expr: EL.calc.expr`${ns}*${c.V}`, label: 'Pack voltage', store: 'A', unit: 'V' }, { expr: EL.calc.expr`${np}*${C}`, label: 'Pack capacity' }, { expr: 'A*Ans', label: 'Energy in Wh' }], solution: steps.concat(['Energy = ' + sig(Vp, 3) + ' V × ' + sig(Cp, 3) + ' Ah = **' + sig(Ep, 3) + ' Wh**.']) };
     },
@@ -246,7 +239,7 @@
         if (t < 1 || t >= 900) return this.generate(rng);
         return {
           type: 'numeric',
-          q: (art(CmAh) === 'an' ? 'An' : 'A') + ' **' + CmAh + ' mAh** battery powers ' + dev + ' that draws an average of **' + ImA + ' mA**. Roughly how many hours will it run?',
+          q: 'A **' + CmAh + ' mAh** battery powers ' + dev + ' that draws an average of **' + ImA + ' mA**. Roughly how many hours will it run?',
           answer: t,
           unit: 'h',
           tolerance: 0.02,
@@ -279,24 +272,16 @@
     description: 'A source with internal resistance drives a load: find the current or the terminal voltage.',
     difficulty: 2,
     generate(rng) {
-      // name, EMF, internal resistances, and the largest current the source can sensibly give (A)
-      const srcs = [['a 9 V battery', 9.4, [1.2, 1.5, 1.8, 2.2], 0.5], ['an alkaline AA cell', 1.58, [0.12, 0.15, 0.25, 0.5], 1], ['a Li-ion cell', 4.1, [0.04, 0.06, 0.1], 5], ['a 6 V lantern battery', 6.3, [0.3, 0.5, 0.8], 1.5], ['a bench supply with a series resistor', 12, [10, 22, 47], 1]];
-      const [name, E, rs, Imax] = rng.pick(srcs);
+      const srcs = [['a 9 V battery', 9.4, [1.2, 1.5, 1.8, 2.2]], ['an alkaline AA cell', 1.58, [0.12, 0.15, 0.25, 0.5]], ['a Li-ion cell', 4.1, [0.04, 0.06, 0.1]], ['a 6 V lantern battery', 6.3, [0.3, 0.5, 0.8]], ['a bench supply with a series resistor', 12, [10, 22, 47]]];
+      const [name, E, rs] = rng.pick(srcs);
       const r = rng.pick(rs);
-      // Standard load values between 2 and 40 times r (so the drop is neither huge nor too small to
-      // matter) that keep the current within what the source can give.
-      const loads = [];
-      [0.1, 1, 10, 100, 1000].forEach((d) => [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2].forEach((m) => {
-        const R = num(m * d, 2);
-        if (R >= 2 * r && R <= 40 * r && E / (R + r) <= Imax) loads.push(R);
-      }));
-      const RL = rng.pick(loads);
+      const RL = num(r * rng.pick([2, 3, 4.7, 6.8, 10, 15, 22, 47]), 2);
       const I = E / (RL + r);
       const V = I * RL;
       const askI = rng.bool(0.3);
       return {
         type: 'numeric',
-        q: 'Model ' + name + ' as an EMF of **' + fmt(E, 'V') + '** with an internal resistance of **' + fmt(r, 'Ω') + '**. It drives a load of **' + fmt(RL, 'Ω') + '**. ' + (askI ? 'What current flows?' : 'What is the terminal voltage?'),
+        q: 'Model ' + name + ' as an EMF of **' + fmt(E, 'V') + '** with an internal resistance of **' + fmt(r, 'Ω') + '**. It drives a **' + fmt(RL, 'Ω') + '** load. ' + (askI ? 'What current flows?' : 'What is the terminal voltage?'),
         answer: askI ? I : V,
         unit: askI ? 'A' : 'V',
         tolerance: 0.02,
@@ -318,8 +303,8 @@
     description: 'From an open-circuit reading and a loaded reading, work out a source’s internal resistance.',
     difficulty: 2,
     generate(rng) {
-      const srcs = [['An AA cell', 1.6, [0.15, 0.3, 0.6, 1.2], [2.2, 3.3, 4.7, 10], 'resistor'], ['A 9 V battery', 9.5, [1.5, 2, 3, 5], [22, 33, 47, 100], 'resistor'], ['A 12 V lead-acid battery', 12.7, [0.02, 0.05], [0.5, 1, 2], 'test load'], ['A 6 V lantern battery', 6.2, [0.4, 0.6, 1, 1.5], [4.7, 10, 22, 47], 'resistor']];
-      const [name, Ebase, rs, RLs, what] = rng.pick(srcs);
+      const srcs = [['An AA cell', 1.6, [0.15, 0.3, 0.6, 1.2], [2.2, 3.3, 4.7, 10]], ['A 9 V battery', 9.5, [1.5, 2, 3, 5], [22, 33, 47, 100]], ['A 12 V lead-acid battery', 12.7, [0.02, 0.05], [0.5, 1, 2]], ['A small solar panel', 6, [8, 12, 20], [22, 47, 100]]];
+      const [name, Ebase, rs, RLs] = rng.pick(srcs);
       const E = num(Ebase * rng.pick([0.97, 1, 1.02]), 3);
       const r = rng.pick(rs);
       const RL = rng.pick(RLs);
@@ -328,7 +313,7 @@
       const rr = (E - V) / I;
       return {
         type: 'numeric',
-        q: name + ' reads **' + sig(E, 4) + ' V** with nothing connected and **' + sig(V, 4) + ' V** with a **' + fmt(RL, 'Ω') + '** ' + what + ' across it. What is its internal resistance?',
+        q: name + ' reads **' + sig(E, 4) + ' V** with nothing connected and **' + sig(V, 4) + ' V** with a **' + fmt(RL, 'Ω') + '** resistor across it. What is its internal resistance?',
         answer: rr,
         unit: 'Ω',
         tolerance: 0.03,
@@ -377,7 +362,7 @@
       if (kind === 'pl') {
         return {
           type: 'numeric',
-          q: 'A **' + fmt(E, 'V') + '** source with **' + fmt(r, 'Ω') + '** internal resistance drives a load of **' + fmt(RL, 'Ω') + '**. How much power does the load receive?',
+          q: 'A **' + fmt(E, 'V') + '** source with **' + fmt(r, 'Ω') + '** internal resistance drives a **' + fmt(RL, 'Ω') + '** load. How much power does the load receive?',
           answer: P,
           unit: 'W',
           tolerance: 0.02,
@@ -392,7 +377,7 @@
       const eff = (RL / (RL + r)) * 100;
       return {
         type: 'numeric',
-        q: 'A source with **' + fmt(r, 'Ω') + '** internal resistance drives a load of **' + fmt(RL, 'Ω') + '**. What percentage of the power produced reaches the load (the efficiency)?',
+        q: 'A source with **' + fmt(r, 'Ω') + '** internal resistance drives a **' + fmt(RL, 'Ω') + '** load. What percentage of the power produced reaches the load (the efficiency)?',
         answer: eff,
         unit: '%',
         tolerance: 0.02,
@@ -516,31 +501,26 @@
     description: 'Predict the reading of a real voltmeter across the lower resistor of a divider.',
     difficulty: 3,
     generate(rng) {
-      let Vs, R1, R2, Vt, kind, RM, desc, range, Rp, Vr, err, ok;
-      // Draw again until the case is worth solving: an analog meter that reads at least 3 % low but
-      // still deflects a tenth of its scale or more; a DMM that reads at least 1 % low, plus a few
-      // cases kept to show how little a 10 MΩ meter disturbs an ordinary circuit.
-      do {
-        Vs = rng.pick([5, 9, 10, 12, 15, 20, 24]);
-        R1 = rng.pick([10e3, 22e3, 47e3, 100e3, 220e3, 470e3, 1e6]);
-        R2 = rng.pick([10e3, 22e3, 47e3, 100e3, 220e3, 470e3, 1e6]);
-        Vt = (Vs * R2) / (R1 + R2);
-        kind = rng.pick(['a1', 'a20', 'dmm']);
-        range = 0;
-        if (kind === 'dmm') {
-          RM = 10e6;
-          desc = 'a DMM with **10 MΩ** input resistance';
-        } else {
-          const S = kind === 'a1' ? 1000 : 20000;
-          range = [2.5, 10, 50, 250].find((r) => r >= Vt * 1.05);
-          RM = S * range;
-          desc = 'a **' + fmt(S, 'Ω/V') + '** analog meter on its **' + fmt(range, 'V') + '** range';
-        }
-        Rp = K.par(R2, RM);
-        Vr = (Vs * Rp) / (R1 + Rp);
-        err = ((Vr - Vt) / Vt) * 100;
-        ok = Vt >= 0.5 && -err <= 60 && (kind === 'dmm' ? -err >= 1 || rng.bool(0.1) : -err >= 3 && Vr >= 0.1 * range);
-      } while (!ok);
+      const Vs = rng.pick([5, 9, 10, 12, 15, 20, 24]);
+      const R1 = rng.pick([10e3, 22e3, 47e3, 100e3, 220e3, 470e3, 1e6]);
+      const R2 = rng.pick([10e3, 22e3, 47e3, 100e3, 220e3, 470e3, 1e6]);
+      const Vt = (Vs * R2) / (R1 + R2);
+      const kind = rng.pick(['a1', 'a20', 'dmm']);
+      let RM;
+      let desc;
+      let range;
+      if (kind === 'dmm') {
+        RM = 10e6;
+        desc = 'a DMM with **10 MΩ** input resistance';
+      } else {
+        const S = kind === 'a1' ? 1000 : 20000;
+        range = [2.5, 10, 50, 250].find((r) => r >= Vt * 1.05);
+        RM = S * range;
+        desc = 'a **' + fmt(S, 'Ω/V') + '** analog meter on its **' + fmt(range, 'V') + '** range';
+      }
+      const Rp = K.par(R2, RM);
+      const Vr = (Vs * Rp) / (R1 + Rp);
+      const err = ((Vr - Vt) / Vt) * 100;
       return {
         type: 'numeric',
         q: 'A **' + fmt(Vs, 'V') + '** supply feeds **$R_1$ = ' + fmt(R1, 'Ω') + '** in series with **$R_2$ = ' + fmt(R2, 'Ω') + '**. The voltage across $R_2$ is measured with ' + desc + '. What does the meter read?',

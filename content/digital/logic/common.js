@@ -23,8 +23,6 @@
 .dl-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .dl-expr{font-size:1.12rem;line-height:1.5;overflow-x:auto;padding:2px 0}
 .dl-expr .fx{white-space:nowrap}
-.dl-expr.dl-wrap{overflow-x:visible}
-.dl-expr.dl-wrap .fx{white-space:normal}
 .dl-small{font-size:.82rem;color:var(--muted);margin:0}
 .dl-tt{border-collapse:collapse;font:500 .9rem var(--font-mono);width:100%}
 .dl-tt th{font:600 .8rem var(--font-body);color:var(--muted);padding:3px 6px;border-bottom:1px solid var(--line);text-align:center}
@@ -388,10 +386,7 @@
       const t = { v: 0, m: N - 1, cells: DL.cells({ v: 0, m: N - 1 }, nv), lits: 0, essential: true, only: ones.slice(), reason: 'every cell is 1 (or don’t-care)' };
       return { terms: [t], primes: [t], nPrimes: 1, nEssential: 1, cost: { terms: 1, literals: 0 }, constant: 1 };
     }
-    // a loop made only of don't-care cells covers nothing that needs covering: it is not counted or listed
-    const primes = DL.primes(nv, ones, dcs)
-      .filter((p) => ones.some((x) => DL.covers(p, x)))
-      .map((p) => Object.assign(p, { cells: DL.cells(p, nv), lits: DL.lits(p, nv) }));
+    const primes = DL.primes(nv, ones, dcs).map((p) => Object.assign(p, { cells: DL.cells(p, nv), lits: DL.lits(p, nv) }));
     // sort: bigger groups first, then by value for a stable choice
     primes.sort((a, b) => a.lits - b.lits || a.v - b.v || a.m - b.m);
     const coverers = {};

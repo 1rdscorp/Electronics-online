@@ -346,9 +346,7 @@
         } else if (src.danger && m.RL < m.r * 2) {
           md = '**Danger: this is close to a short circuit.** ' + U.fmt(m.I, 'A') + ' flows and ' + U.fmt(m.Pr, 'W') + ' heats the inside of the battery. A real ' + src.name + ' would melt wires, weld tools and could burst or catch fire. Never short a low-resistance battery.';
         } else if (near) {
-          // the E12 steps of the slider only land exactly on r for some sources
-          if (Math.abs(m.RL / m.r - 1) < 0.005) md = '**$R_L = r$: maximum power.** The load gets ' + U.fmt(m.P, 'W') + ', the most this source can deliver, but the battery heats itself just as much: the efficiency is only **50 %**.';
-          else md = '**$R_L \\approx r$: almost maximum power.** The load gets ' + U.fmt(m.P, 'W') + ', within 1 % of the most this source can deliver (that takes a load of exactly $r$ = ' + U.fmt(m.r, 'Ω') + '). The battery heats itself about as much as the load: the efficiency is **' + Math.round(m.eff * 100) + ' %**, close to the 50 % of a perfect match.';
+          md = '**$R_L = r$: maximum power.** The load gets ' + U.fmt(m.P, 'W') + ', the most this source can deliver, but the battery heats itself just as much: the efficiency is only **50 %**.';
         } else {
           md = '$I = E/(R_L + r)$ = ' + U.fmt(m.I, 'A') + '. The drop inside is $I r$ = ' + U.fmt(m.I * m.r, 'V') + ', so the terminals give ' + U.fmt(m.V, 'V') + ' to the load (' + Math.round(m.eff * 100) + ' % efficient). ' + (m.RL > m.r ? 'Lower $R_L$ toward $r$ for more power.' : 'This load is below $r$: more current, but less power and most of it wasted inside.');
         }

@@ -89,7 +89,7 @@
         type: 'text',
         md:
           'The previous lesson showed that a current makes a magnetic field. In 1831 Michael Faraday found the reverse: a magnetic field can make a current — but only while it is **changing**. Push a magnet into a coil connected to a meter and the needle kicks. Hold the magnet still inside the coil and the needle sits at zero, however strong the magnet. Pull it out and the needle kicks the other way.\n\n' +
-          'This is [[electromagnetic induction]]. What matters is **relative motion**, or more exactly a change in the flux passing through the coil. You can move the magnet, move the coil, or keep both still and change the current in a nearby electromagnet (which is how a [transformer](#lesson-transformers) works) — the result is the same, an [[induced voltage]].',
+          'This is [[electromagnetic induction]]. What matters is **relative motion**, or more exactly a change in the flux passing through the coil. You can move the magnet, move the coil, or keep both still and change the current in a nearby electromagnet — the result is the same, an [[induced voltage]].',
       },
       {
         type: 'sim',
@@ -162,7 +162,7 @@
         type: 'callout',
         kind: 'key',
         title: 'Lenz’s law is conservation of energy',
-        md: 'Imagine the induced current *helped* the change instead: an approaching magnet would be pulled in faster, inducing more current, pulling harder still — energy from nowhere. Nature does not allow it. The induced current always opposes, so the energy in the circuit is paid for by whoever moves the magnet. A coil does the same to changes of its *own* current: that opposing voltage is the [[back-emf]] of an inductor, the subject of [Inductors and inductance](#lesson-inductors).',
+        md: 'Imagine the induced current *helped* the change instead: an approaching magnet would be pulled in faster, inducing more current, pulling harder still — energy from nowhere. Nature does not allow it. The induced current always opposes, so the energy in the circuit is paid for by whoever moves the magnet. A coil does the same to changes of its *own* current: that opposing voltage is the [[back-emf]] of an inductor.',
       },
       {
         type: 'check',
@@ -208,7 +208,7 @@
       {
         type: 'text',
         md:
-          'Spin a coil between two magnet poles. Twice per turn the coil faces the poles squarely and holds the most flux — but at that moment its sides are moving *along* the field lines, so the flux is momentarily not changing and the voltage is zero. A quarter-turn later the coil is edge-on: no flux at all passes through it, yet its sides are cutting straight across the field and the flux is changing fastest. That is where the voltage peaks. Steady rotation makes the voltage follow a **sine wave**, reversing every half-turn: alternating current. ([Alternating current and the sine wave](#lesson-sine-wave) takes the waveform itself further: peak, rms, period and frequency.)',
+          'Spin a coil between two magnet poles. Twice per turn the coil faces the poles squarely and holds the most flux — but at that moment its sides are moving *along* the field lines, so the flux is momentarily not changing and the voltage is zero. A quarter-turn later the coil is edge-on: no flux at all passes through it, yet its sides are cutting straight across the field and the flux is changing fastest. That is where the voltage peaks. Steady rotation makes the voltage follow a **sine wave**, reversing every half-turn: alternating current.',
       },
       {
         type: 'sim',
@@ -226,31 +226,6 @@
           ['A', 'area of the coil (m²)'],
           ['\\omega', 'angular speed (rad/s); n is the speed in revolutions per minute'],
         ],
-      },
-      {
-        type: 'example',
-        title: 'Peak voltage of a turning coil',
-        problem: 'The coil in the simulation above has 100 turns, measures 10 cm × 10 cm and turns at 3000 rpm in a field of 0.2 T. What are its peak voltage, its rms voltage and its frequency?',
-        steps: [
-          'Angular speed: $\\omega = 2\\pi \\times 3000/60 = 314$ rad/s.',
-          'Area: $A = 0.1 \\times 0.1 = 0.01$ m².',
-          '$V_p = N B A \\omega = 100 \\times 0.2 \\times 0.01 \\times 314 = 62.8$ V.',
-          'The rms value — the figure an AC voltmeter reads — is $V_p/\\sqrt{2} = 44.4$ V for a sine wave. One turn of this two-pole machine is one cycle, and 3000 rpm is 50 turns a second: $f = 50$ Hz.',
-        ],
-        answer: 'Peak 62.8 V, 44.4 V rms, 50 Hz — the readouts of the simulation at its starting settings',
-      },
-      {
-        type: 'keys',
-        calc: '100*0.2*0.01*2*pi*3000/60',
-        unit: 'V',
-        title: 'On the calculator: $V_p = N B A \\omega$ in one line',
-        caption: 'Keying $2\\pi n/60$ straight into the product avoids rounding ω on the way.',
-      },
-      {
-        type: 'callout',
-        kind: 'warning',
-        title: 'Common mistake: rpm is not ω',
-        md: 'The formula needs the angular speed in **radians per second**. 3000 rpm is 50 turns a second, and each turn is $2\\pi$ radians, so $\\omega = 314$ rad/s. Put 3000 into the formula instead and the answer comes out nearly ten times too large.',
       },
       {
         type: 'text',

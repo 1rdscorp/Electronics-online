@@ -22,9 +22,9 @@
     description: 'A CMOS inverter, NAND and NOR built from PMOS and NMOS transistors: see which transistors conduct, the path to VDD or ground, the load capacitance charging and discharging, and the propagation delay on a timing strip.',
     howto:
       '* Choose **Inverter**, **NAND** or **NOR**. Flip the inputs with the A/B buttons or by clicking the input dots on the gates — or leave **Auto-run inputs** on.\n' +
-      '* A conducting transistor has a bright, solid channel. A **complete path** from the output to $V_{DD}$ (pull-up) or to ground (pull-down) is highlighted.\n' +
-      '* Moving charges show current **only while the output changes**: the load capacitance $C_L$ is charged from $V_{DD}$ or emptied into ground. Once it has settled no current flows — that is why static CMOS uses so little power.\n' +
-      '* Increase the **load (fan-out)** and watch the edges slow down: the propagation delay is roughly proportional to $R_{on} C_L$ — the two readouts give it for a rising output ($t_{PLH}$) and a falling one ($t_{PHL}$).',
+      '* A conducting transistor has a bright, solid channel. A **complete path** from the output to V_DD (pull-up) or to ground (pull-down) is highlighted.\n' +
+      '* Moving charges show current **only while the output changes**: the load capacitance C_L is charged from V_DD or emptied into ground. Once it has settled no current flows — that is why static CMOS uses so little power.\n' +
+      '* Increase the **load (fan-out)** and watch the edges slow down: the propagation delay is roughly proportional to R_on × C_L.',
     defaults: { gate: 'INV', auto: true, load: 1 },
     create(root, params, ctx) {
       DL.css();
@@ -445,7 +445,7 @@
           ctx.emit(state());
         }
         roV.set(vy.toFixed(2) + ' V (' + (vy > VDD / 2 ? '1' : '0') + ')');
-        roI.set(Math.abs(current) > 0.02 ? (current > 0 ? 'charging from the supply' : 'discharging to ground') : 'settled, no current');
+        roI.set(Math.abs(current) > 0.02 ? (current > 0 ? 'charging C_L' : 'discharging C_L') : '≈ 0 (settled)');
       });
       ctx.playbar(loop, { reset: () => { ts = 0; lastSwitch = 0; seq = 0; tpd = { last: null, plh: null, phl: null, mark: null }; pending = null; warmup(); sync(); } });
 
@@ -466,12 +466,11 @@
       btnB.addEventListener('click', () => { setInputs(A, B ? 0 : 1); loop.redraw(); });
       grp.append(btnA, btnB);
       const tgAuto = ctx.toggle({ label: 'Auto-run inputs', value: auto, onChange: (v) => { auto = v; lastSwitch = ts; } });
-      const slLoad = ctx.slider({ label: 'Load (fan-out)', min: 1, max: 6, step: 1, value: load, fmt: (v) => '×' + v, onInput: (v) => { load = v; loop.redraw(); } });
+      ctx.slider({ label: 'Load (fan-out)', min: 1, max: 6, step: 1, value: load, fmt: (v) => '×' + v, onInput: (v) => { load = v; loop.redraw(); } });
       const roV = ctx.readout('Output Y');
       const roN = ctx.readout('Conducting network');
-      const roI = ctx.readout('Load capacitor $C_L$');
-      const roT = ctx.readout('Delay $t_{PLH}$ (Y rising)');
-      const roT2 = ctx.readout('Delay $t_{PHL}$ (Y falling)');
+      const roI = ctx.readout('Supply current');
+      const roT = ctx.readout('Propagation delay');
 
       function sync() {
         btnA.textContent = 'A = ' + A;
@@ -481,10 +480,9 @@
         btnB.hidden = gate === 'INV';
         segG.set(gate);
         const N = net();
-        roN.set(N.up ? 'pull-up (PMOS, to +' + VDD + ' V)' : 'pull-down (NMOS, to 0 V)');
+        roN.set(N.up ? 'pull-up (to V_DD)' : 'pull-down (to GND)');
         const f = (v) => (v == null ? '—' : v.toFixed(2) + ' ns');
-        roT.set(f(tpd.plh));
-        roT2.set(f(tpd.phl));
+        roT.set('t_PLH ' + f(tpd.plh) + ' · t_PHL ' + f(tpd.phl));
         narrate();
       }
       function narrate() {
@@ -493,18 +491,18 @@
         let s = '';
         if (gate === 'INV') {
           s = 'A = ' + A + ': the PMOS P1 is **' + on(N.pA) + '** (a PMOS conducts when its gate is 0) and the NMOS N1 is **' + on(N.nA) + '**. ';
-          s += N.up ? 'Y is connected to $V_{DD}$, so **Y = 1**.' : 'Y is connected to ground, so **Y = 0**.';
+          s += N.up ? 'Y is connected to V_DD, so **Y = 1**.' : 'Y is connected to ground, so **Y = 0**.';
         } else if (gate === 'NAND') {
           s = 'A = ' + A + ', B = ' + B + ': ';
           if (N.down) s += 'both series NMOS are on, so the pull-down connects Y to ground and both PMOS are off: **Y = 0**.';
-          else s += (N.nA || N.nB ? 'only one series NMOS is on, so the pull-down path is broken; ' : 'both NMOS are off; ') + (N.pA && N.pB ? 'both parallel PMOS are on' : 'one parallel PMOS is on') + ', connecting Y to $V_{DD}$: **Y = 1**.';
+          else s += (N.nA || N.nB ? 'only one series NMOS is on, so the pull-down path is broken; ' : 'both NMOS are off; ') + (N.pA && N.pB ? 'both parallel PMOS are on' : 'one parallel PMOS is on') + ', connecting Y to V_DD: **Y = 1**.';
         } else {
           s = 'A = ' + A + ', B = ' + B + ': ';
-          if (N.up) s += 'both series PMOS are on, so the pull-up connects Y to $V_{DD}$ and both NMOS are off: **Y = 1**.';
+          if (N.up) s += 'both series PMOS are on, so the pull-up connects Y to V_DD and both NMOS are off: **Y = 1**.';
           else s += (N.pA || N.pB ? 'one series PMOS is off, so the pull-up path is broken; ' : 'both PMOS are off; ') + (N.nA && N.nB ? 'both parallel NMOS are on' : 'one parallel NMOS is on') + ', connecting Y to ground: **Y = 0**.';
         }
-        if (Math.abs(current) > 0.02) s += current > 0 ? ' Right now current flows from $V_{DD}$ to **charge** $C_L$.' : ' Right now $C_L$ is **discharging** into ground.';
-        else s += ' The output has settled: no path joins $V_{DD}$ to ground, so **no current flows**.';
+        if (Math.abs(current) > 0.02) s += current > 0 ? ' Right now current flows from V_DD to **charge** C_L.' : ' Right now C_L is **discharging** into ground.';
+        else s += ' The output has settled: no path joins V_DD to ground, so **no current flows**.';
         ctx.note(s);
       }
 
@@ -527,19 +525,11 @@
       return {
         state,
         set(p) {
-          const g2 = p.gate ? String(p.gate).toUpperCase() : '';
-          if (['INV', 'NAND', 'NOR'].includes(g2) && g2 !== gate) {
-            gate = g2;
-            if (gate === 'INV') B = 0;
-            // delays measured on the previous gate do not belong to this one
-            tpd = { last: null, plh: null, phl: null, mark: null };
-            pending = null;
+          if (p.gate) {
+            gate = String(p.gate).toUpperCase();
             prefill();
           }
-          if (p.load) {
-            load = Math.max(1, Math.min(6, Number(p.load) || 1));
-            slLoad.set(load);
-          }
+          if (p.load) load = Number(p.load);
           if (p.auto != null) {
             auto = !!p.auto;
             tgAuto.input.checked = auto;

@@ -363,7 +363,7 @@
         let n;
         if (pass && pass.t < pass.dur) n = pass.kind === 'out' ? '**Pulling out.** The flux through the coil is now *falling*, so the induced voltage has the **opposite polarity** to a push. The coil’s near end turns into the opposite pole and tries to hold the magnet back.' : '**Moving in.** The flux through the coil is rising, so a voltage is induced: $e = N\\,\\Delta\\Phi/\\Delta t$. Current flows round the coil, turning it into an electromagnet whose near end matches the incoming pole — it pushes back (**Lenz’s law**).';
         else if (dragS) n = 'Move the magnet quickly and the needle swings far; hold it still — even deep inside the coil — and the needle returns to zero. Only a **changing** flux induces a voltage.';
-        else if (last.done) n = 'Last movement: **' + (last.kind === 'in' ? 'push in' : last.kind === 'out' ? 'pull out' : 'pass right through') + '** at ' + last.v + ' m/s with ' + last.N + ' turns, ' + last.pole + ' end first. Peak ' + EL.util.sig(peak, 3) + ' mV, needle to the **' + (peakSign > 0 ? 'right' : 'left') + '**. ' + (last.kind === 'in' ? 'The magnet has stopped, so the voltage is back to zero even though the flux through the coil is now at its largest.' : 'The magnet has stopped, so the voltage is back to zero.') + (last.kind === 'through' ? ' Notice the two pulses of opposite sign: in, then out.' : '');
+        else if (last.done) n = 'Last movement: **' + (last.kind === 'in' ? 'push in' : last.kind === 'out' ? 'pull out' : 'pass right through') + '** at ' + last.v + ' m/s with ' + last.N + ' turns, ' + last.pole + ' end first. Peak ' + EL.util.sig(peak, 3) + ' mV, needle to the **' + (peakSign > 0 ? 'right' : 'left') + '**. The magnet has stopped, so the voltage is back to zero even though the flux is not.' + (last.kind === 'through' ? ' Notice the two pulses of opposite sign: in, then out.' : '');
         else n = 'The magnet is at rest outside the coil: no change of flux, no voltage. Press **Push in**, or drag the magnet.';
         if (n !== lastNote) {
           lastNote = n;
@@ -570,12 +570,11 @@
         const tx = ex + er + 26;
         const deg = Math.round((((ang * 180) / Math.PI) % 360 + 360) % 360);
         D.label(g, 'θ = ' + deg + '°', tx, ey - 22, { size: 12, bold: true, mono: true, color: T.ink });
-        D.label(g, 'NΦ = ' + ctx.fmt(N * flux(ang), 'Wb') + '-turns', tx, ey, { size: 11, mono: true, color: T.field });
+        D.label(g, 'Φ = ' + ctx.fmt(N * flux(ang), 'Wb') + '-turns', tx, ey, { size: 11, mono: true, color: T.field });
         D.label(g, 'v = ' + ctx.fmt(v, 'V'), tx, ey + 20, { size: 11, mono: true, color: T.analog });
         drawChart(T, Lo.chart);
         roV.set(ctx.fmt(v, 'V'));
         roVp.set(ctx.fmt(Vp(), 'V'));
-        roF.firstChild.textContent = rings ? 'Frequency' : 'Frequency in the loop';
         roF.set(ctx.fmt(rpm / 60, 'Hz'));
         roVr.firstChild.textContent = rings ? 'rms value' : 'Average (DC) value';
         roVr.set(rings ? ctx.fmt(Vp() / Math.SQRT2, 'V') : ctx.fmt((2 * Vp()) / Math.PI, 'V'));
@@ -621,9 +620,7 @@
           rings ? '**θ ≈ 180°.** Maximum flux again, but through the loop from the other side. From here each side crosses the field the *other way*, so the voltage reverses.' : '**θ ≈ 180°: the commutator swaps the connections** just as the voltage in the loop reverses, so the output never goes negative.',
           rings ? '**Negative half-cycle.** Same shape, opposite polarity: the current in the lamp runs the other way.' : '**Second half-turn.** Inside the loop the voltage is negative, but the commutator has turned it round: the output is a second positive hump.',
           rings ? '**θ ≈ 270°: negative peak.** Each side cuts the field at right angles again, in the reverse direction.' : '**θ ≈ 270°: another positive peak.** The output is DC — always one polarity — but it pulses twice per turn.',
-          rings
-            ? '**One turn = one cycle.** With two poles the output frequency is the number of turns per second: ' + rpm + ' rpm gives ' + EL.util.sig(rpm / 60, 3) + ' Hz.'
-            : '**One turn = two humps.** The voltage inside the loop has gone through one cycle (' + EL.util.sig(rpm / 60, 3) + ' Hz at ' + rpm + ' rpm), but the commutator has turned the negative half over, so the output pulses twice per turn: ' + EL.util.sig(rpm / 30, 3) + ' pulses a second.',
+          '**One turn = one cycle.** With two poles the output frequency is the number of turns per second: ' + rpm + ' rpm gives ' + EL.util.sig(rpm / 60, 3) + ' Hz.',
         ];
         const n = rpm === 0 ? 'The loop is not turning, so the flux through it is not changing and **no voltage is induced**, however strong the magnet. Raise the speed.' : notes[sec];
         if (n !== lastNote) {

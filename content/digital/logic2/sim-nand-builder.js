@@ -179,7 +179,7 @@
 
       function buildTable(an) {
         const used = Array.from(an.used).sort((p, q) => Number(p.slice(1)) - Number(q.slice(1)));
-        const tb = h('table.dl-tt.l2-tt' + (used.length >= 4 ? '.many' : '')); // 9 or 10 columns: closer together, to fit the card
+        const tb = h('table.dl-tt.l2-tt');
         const tgt = target === 'NOT' ? 'Ā' : target;
         tb.appendChild(h('thead', h('tr', h('th', 'A'), h('th', 'B'), used.map((s, k) => h('th' + (k === 0 ? '.sep' : ''), s)), h('th.y', 'Y'), h('th', tgt), h('th', ''))));
         const body = h('tbody');
