@@ -113,7 +113,7 @@ EL.test({
   title: 'Finite state machines',
   category: 'digital',
   subcategory: 'state-machines',
-  description: 'Moore and Mealy machines, state diagrams and tables, the design procedure, state minimisation and assignment, ASM charts, asynchronous circuits, races and hazards.',
+  description: 'Moore and Mealy machines, state diagrams and tables, the design procedure, state minimization and assignment, ASM charts, asynchronous circuits, races and hazards.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['state-machines'], perExercise: 1 },
 });
@@ -122,7 +122,7 @@ EL.test({
   title: 'Memory',
   category: 'digital',
   subcategory: 'memory',
-  description: 'Memory organisation and capacity, ROM types, read and write cycles, building larger memories, memory maps, SRAM and DRAM cells, sense amplifiers and refresh, the memory hierarchy, caches and virtual memory.',
+  description: 'Memory organization and capacity, ROM types, read and write cycles, building larger memories, memory maps, SRAM and DRAM cells, sense amplifiers and refresh, the memory hierarchy, caches and virtual memory.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['memory'], perExercise: 1 },
 });

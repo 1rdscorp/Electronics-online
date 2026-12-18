@@ -68,7 +68,7 @@
   }
   const dataCodewords = (ver, e) => Math.floor(rawModules(ver) / 8) - ECC_PER_BLOCK[e][ver] * NUM_BLOCKS[e][ver];
 
-  /** Centre coordinates of the alignment patterns (rows and columns are the same list). */
+  /** Center coordinates of the alignment patterns (rows and columns are the same list). */
   function alignmentPositions(ver) {
     if (ver === 1) return [];
     const n = Math.floor(ver / 7) + 2;
@@ -349,7 +349,7 @@
     for (let pass = 0; pass < 2; pass++) {
       for (let a = 0; a < size; a++) {
         for (let b = 0; b < size; b++) line[b] = pass ? mod[b * size + a] : mod[a * size + b];
-        // Rule 1: five or more same-coloured modules in a row: 3 points, plus 1 for each extra module.
+        // Rule 1: five or more same-colored modules in a row: 3 points, plus 1 for each extra module.
         let run = 1;
         for (let b = 1; b < size; b++) {
           if (line[b] === line[b - 1]) run++;
@@ -374,7 +374,7 @@
         }
       }
     }
-    // Rule 2: every 2x2 block of one colour: 3 points.
+    // Rule 2: every 2x2 block of one color: 3 points.
     let dark = 0;
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
@@ -457,7 +457,7 @@
       px0 = x;
       py0 = yy;
     };
-    let open = new Map(); // "x0,x1" -> first row of a rectangle still growing downwards
+    let open = new Map(); // "x0,x1" -> first row of a rectangle still growing downward
     for (let y = 0; y <= q.size; y++) {
       const next = new Map();
       const row = q.modules[y];

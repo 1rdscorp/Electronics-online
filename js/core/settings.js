@@ -17,7 +17,7 @@
     showHints: true,
     testTimer: true,
     shuffleQuestions: true,
-    showPlanned: true,        // show "coming in a later stage" topics in the catalogue
+    showPlanned: true,        // show "coming in a later stage" topics in the catalog
     showStudio: true,         // show the Content Studio in the menu
     sidebar: true,            // show the curriculum sidebar on wide screens
     pageWidth: 'auto',        // auto (grow to fit big screens) | reading (one reading column) | full (all the width)

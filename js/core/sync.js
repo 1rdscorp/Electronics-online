@@ -578,7 +578,7 @@
   /** "12 Dec 2026". */
   function fmtDay(ms) {
     try {
-      return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return new Date(ms).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
     } catch (e) {
       return localDay(ms);
     }

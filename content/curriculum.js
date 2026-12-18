@@ -118,7 +118,7 @@ EL.curriculum({
             { id: 'active-filters', title: 'Active filters', stage: 3 },
             { id: 'oscillators', title: 'Oscillators', stage: 3 },
             { id: 'voltage-regulators', title: 'Voltage regulators and power-supply circuits', stage: 3 },
-            { id: 'nonideal-op-amps', title: 'Non-ideal op-amp behaviour', stage: 3 },
+            { id: 'nonideal-op-amps', title: 'Non-ideal op-amp behavior', stage: 3 },
             { id: 'instrumentation-amps', title: 'Instrumentation, log and special amplifiers', stage: 3 },
           ],
         },
@@ -173,9 +173,9 @@ EL.curriculum({
           topics: [
             { id: 'logic-gates', title: 'Logic gates and truth tables', stage: 1 },
             { id: 'boolean-algebra', title: 'Boolean algebra and De Morgan’s theorems', stage: 1 },
-            { id: 'karnaugh-maps', title: 'Karnaugh maps and minimisation', stage: 1 },
+            { id: 'karnaugh-maps', title: 'Karnaugh maps and minimization', stage: 1 },
             { id: 'universal-gates', title: 'NAND/NOR logic and XOR circuits', stage: 2 },
-            { id: 'multilevel-synthesis', title: 'Multilevel synthesis and optimisation', stage: 4 },
+            { id: 'multilevel-synthesis', title: 'Multilevel synthesis and optimization', stage: 4 },
             { id: 'quine-mccluskey', title: 'The Quine–McCluskey method', stage: 8 },
           ],
         },
@@ -227,7 +227,7 @@ EL.curriculum({
           topics: [
             { id: 'fsm-intro', title: 'State machines: Moore and Mealy', stage: 4 },
             { id: 'fsm-design', title: 'Designing a state machine step by step', stage: 4 },
-            { id: 'state-minimisation', title: 'State minimisation and assignment', stage: 4 },
+            { id: 'state-minimisation', title: 'State minimization and assignment', stage: 4 },
             { id: 'asm-charts', title: 'ASM charts', stage: 4 },
             { id: 'asynchronous-circuits', title: 'Asynchronous circuits and hazards', stage: 4 },
           ],
@@ -287,15 +287,15 @@ EL.curriculum({
       id: 'calculator',
       title: 'Extra Materials',
       kicker: 'Reference tools & calculator skills',
-      blurb: 'Material that supports the whole course: the Ohm’s law wheel and a resistor colour code chart, and keying electronics calculations into the Casio fx-115MS and fx-991EX — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
+      blurb: 'Material that supports the whole course: the Ohm’s law wheel and a resistor color code chart, and keying electronics calculations into the Casio fx-115MS and fx-991EX — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
       subcategories: [
         {
           id: 'reference-tools',
           title: 'Reference Tools',
-          blurb: 'Interactive charts to keep open while you work: the Ohm’s law wheel and the resistor colour code chart.',
+          blurb: 'Interactive charts to keep open while you work: the Ohm’s law wheel and the resistor color code chart.',
           topics: [
             { id: 'ohms-law-wheel', title: 'The Ohm’s law wheel', stage: 7 },
-            { id: 'resistor-colour-chart', title: 'The resistor colour code chart', stage: 7 },
+            { id: 'resistor-colour-chart', title: 'The resistor color code chart', stage: 7 },
           ],
         },
         {

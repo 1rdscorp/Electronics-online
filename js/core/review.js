@@ -18,7 +18,7 @@
  *     right in box 5: mastered, the card leaves the deck (counted)
  *   - wrong in a review session: box 1, due tomorrow
  *   - answers outside a review session only add or reset cards; they never promote one
- *   - a review answer with `early` (practise everything now), or on a card not yet due, never
+ *   - a review answer with `early` (practice everything now), or on a card not yet due, never
  *     promotes either; a miss still resets the card
  * Review answers are announced like any other question, with source {kind:'review', card, early}.
  *
@@ -73,7 +73,7 @@
     const opts = { weekday: 'short', day: 'numeric', month: 'short' };
     if (y !== parts(t)[0]) opts.year = 'numeric';
     try {
-      return new Date(y, m - 1, d).toLocaleDateString('en-GB', opts).replace(',', '');
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', opts);
     } catch (e) {
       return s;
     }

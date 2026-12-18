@@ -1,11 +1,11 @@
 /* Electronics Online — certificates for passed tests.
  *
  *   #certificate-<testId>   the certificate for the best passed attempt of that test, with a name
- *                           field, Print (A4 landscape) and Save as image (PNG drawn on a canvas)
+ *                           field, Print (US Letter landscape) and Save as image (PNG drawn on a canvas)
  * Also: a "Get your certificate" button on passed test results, a "Certificates" list on
  * My progress and a "Certificates" section in Settings for the learner's name.
  *
- * A certificate records self-study on this site only. It names no real organisation and claims
+ * A certificate records self-study on this site only. It names no real organization and claims
  * no accreditation; the record code is a hash of name, test, date and score, nothing more.
  */
 (function () {
@@ -56,14 +56,14 @@
   };
   const longDate = (ts) => {
     try {
-      return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      return new Date(ts).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
     } catch (e) {
       return dayOf(ts);
     }
   };
   const shortDate = (ts) => {
     try {
-      return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+      return new Date(ts).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
     } catch (e) {
       return dayOf(ts);
     }
@@ -397,7 +397,7 @@
   }
 
   /* ---------------------------------------------------------- print setup */
-  /** The A4 landscape page rule only applies while a certificate is on screen, so printing a lesson is unaffected. */
+  /** The Letter landscape page rule only applies while a certificate is on screen, so printing a lesson is unaffected. */
   function printSetup(on) {
     const root = document.documentElement;
     let s = document.getElementById('el-cert-page-rule');
@@ -407,7 +407,7 @@
         s = document.createElement('style');
         s.id = 'el-cert-page-rule';
         s.media = 'print';
-        s.textContent = '@page { size: A4 landscape; margin: 0 }';
+        s.textContent = '@page { size: letter landscape; margin: 0 }';
         document.head.appendChild(s);
       }
     } else {

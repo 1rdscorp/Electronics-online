@@ -173,7 +173,7 @@
       h('p.ctl-help', 'Grob\'s Basic Electronics mostly uses electron flow; Floyd and most engineering texts use conventional current. Animations follow your choice.'),
       EL.ui.select({ label: 'Number format', options: O.notation, value: S.get('notation'), onChange: (v) => S.set('notation', v) }),
       seg('parts', 'Circuit diagrams show'),
-      h('p.ctl-help', 'Symbols are what you will meet in books and on schematics. Real components draws each part as it looks on the bench: colour-banded resistors, a disc or electrolytic capacitor, cells, a bulb, a meter. You can also switch from the top of any circuit diagram.'));
+      h('p.ctl-help', 'Symbols are what you will meet in books and on schematics. Real components draws each part as it looks on the bench: color-banded resistors, a disc or electrolytic capacitor, cells, a bulb, a meter. You can also switch from the top of any circuit diagram.'));
     sec('Quizzes, practice and tests', EL.ui.select({ label: 'Show quiz feedback', options: O.quizFeedback, value: S.get('quizFeedback'), onChange: (v) => S.set('quizFeedback', v) }),
       tog('showHints', 'Offer hints'), tog('shuffleQuestions', 'Shuffle question order'), tog('testTimer', 'Time limit on tests'), tog('sounds', 'Sound effects'),
       seg('calculator', 'Calculator keystrokes'),
@@ -229,7 +229,7 @@
     view.appendChild(h('section', h('h2', 'Stages'), rm));
     const bl = h('ul.book-refs');
     Object.values(R.books).forEach((b) => bl.appendChild(h('li', h('b', b.title), ' — ', b.authors, b.publisher ? ', ' + b.publisher : '', h('br'), h('span.muted.small', b.covers || ''))));
-    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organised around these texts. Each lesson lists the chapters to read for more depth.'), bl,
+    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organized around these texts. Each lesson lists the chapters to read for more depth.'), bl,
       h('p.muted.small', 'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.')));
     view.appendChild(h('section.prose', { html: EL.md(
       '## Adding new material\n\n' +

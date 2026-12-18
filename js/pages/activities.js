@@ -73,7 +73,7 @@
   /* ------------------------------------------------------------ practice */
   P.practice = function (view, arg) {
     if (arg) return practiceSession(view, arg);
-    view.appendChild(h('header.page-head', h('h1', 'Practice'), h('p.lead', 'Problem generators give you a new set of numbers every time, so you can practise until it is automatic. Each problem has a full worked solution.')));
+    view.appendChild(h('header.page-head', h('h1', 'Practice'), h('p.lead', 'Problem generators give you a new set of numbers every time, so you can practice until it is automatic. Each problem has a full worked solution.')));
     const mix = h('div.mix-row');
     R.categories.forEach((cat) => cat.subcategories.forEach((s) => {
       if (EL.q.exercisesIn(s.id).length > 1) mix.appendChild(h('a.chip-link.cat-' + cat.id, { href: '#practice-mix-' + s.id, html: EL.icon('shuffle') + '<span>Mixed: ' + esc(s.title) + '</span>' }));

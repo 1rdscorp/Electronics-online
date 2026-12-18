@@ -22,7 +22,7 @@ EL.books({
     authors: 'David L. Terrell',
     publisher: 'Butterworth-Heinemann',
     category: 'analog',
-    covers: 'Amplifiers, comparators, oscillators, active filters, regulators, signal processing, D/A and A/D conversion, non-ideal behaviour.',
+    covers: 'Amplifiers, comparators, oscillators, active filters, regulators, signal processing, D/A and A/D conversion, non-ideal behavior.',
   },
   brown: {
     title: 'Fundamentals of Digital Logic with VHDL Design, 4th ed.',

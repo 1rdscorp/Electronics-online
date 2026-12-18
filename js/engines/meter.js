@@ -374,7 +374,7 @@
     while (queue.length) {
       const n = queue.shift();
       (adj.get(n) || []).forEach(([m, dv]) => {
-        // edge stored as [neighbour, V(neighbour) − V(n)]
+        // edge stored as [neighbor, V(neighbor) − V(n)]
         if (!pot.has(m)) {
           pot.set(m, pot.get(n) + dv);
           queue.push(m);

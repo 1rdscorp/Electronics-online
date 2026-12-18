@@ -1029,7 +1029,7 @@
     if (!lines.length) return null;
     const box = h('div.calc-setup');
     lines.forEach(([label, keys]) => box.appendChild(h('div.calc-setup-row', h('span.calc-setup-label', label + ':'), keyRow(C.parseKeys(keys)))));
-    if (M.cmplx || M.base) box.appendChild(h('p.calc-note', { html: 'Afterwards ' + (md === 'ms' ? keycap({ k: 'MODE' }) + ' 1 (COMP)' : keycap({ k: 'MENU' }) + ' ' + keycap({ chip: 'Calculate' })) + ' takes you back to normal calculations.' }));
+    if (M.cmplx || M.base) box.appendChild(h('p.calc-note', { html: 'Afterward ' + (md === 'ms' ? keycap({ k: 'MODE' }) + ' 1 (COMP)' : keycap({ k: 'MENU' }) + ' ' + keycap({ chip: 'Calculate' })) + ' takes you back to normal calculations.' }));
     return box;
   }
 

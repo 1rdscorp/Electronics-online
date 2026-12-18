@@ -4,7 +4,7 @@ EL.roadmap = [
     title: 'Stage 1 — Platform and core lessons',
     status: 'done',
     md:
-      'The complete learning platform: course catalogue with Analog and Digital categories and subcategories, lesson engine, animations and interactive simulators, guided labs, practice generators, quizzes, timed tests, glossary, progress tracking, settings menu and the Content Studio for adding material.\n\n' +
+      'The complete learning platform: course catalog with Analog and Digital categories and subcategories, lesson engine, animations and interactive simulators, guided labs, practice generators, quizzes, timed tests, glossary, progress tracking, settings menu and the Content Studio for adding material.\n\n' +
       '**Analog:** electricity fundamentals, DC circuits, capacitors, the RC time constant, inductors, AC sine waves, semiconductors, diodes and rectifiers, BJTs, MOSFETs and the first op-amp lessons.\n\n' +
       '**Digital:** number systems, logic gates, Boolean algebra, Karnaugh maps, CMOS gates, multiplexers, decoders, adders, latches, flip-flops and counters.',
   },
@@ -29,11 +29,11 @@ EL.roadmap = [
     title: 'Stage 4 — Advanced digital design',
     status: 'done',
     md:
-      '**State machines:** Moore and Mealy machines, state diagrams and tables, analysing a clocked circuit, the step-by-step design procedure with D, JK and T flip-flops, state minimisation (partitioning and implication charts), state assignment (binary, Gray, one-hot), and ASM and ASMD charts with a one-hot controller.\n\n' +
-      '**Asynchronous circuits and optimisation:** fundamental mode, flow tables, races and hazards (static, dynamic, essential) and how consensus terms remove them; multilevel synthesis by factoring and decomposition.\n\n' +
-      '**Arithmetic and memory:** carry-lookahead and carry-select adders, array and shift-and-add multipliers, fixed-point (Q format) and IEEE 754 floating point; ROM types, RAM organisation and timing, memory maps, and the SRAM and DRAM cells with sense amplifiers and refresh.\n\n' +
+      '**State machines:** Moore and Mealy machines, state diagrams and tables, analyzing a clocked circuit, the step-by-step design procedure with D, JK and T flip-flops, state minimization (partitioning and implication charts), state assignment (binary, Gray, one-hot), and ASM and ASMD charts with a one-hot controller.\n\n' +
+      '**Asynchronous circuits and optimization:** fundamental mode, flow tables, races and hazards (static, dynamic, essential) and how consensus terms remove them; multilevel synthesis by factoring and decomposition.\n\n' +
+      '**Arithmetic and memory:** carry-lookahead and carry-select adders, array and shift-and-add multipliers, fixed-point (Q format) and IEEE 754 floating point; ROM types, RAM organization and timing, memory maps, and the SRAM and DRAM cells with sense amplifiers and refresh.\n\n' +
       '**The logic circuit builder** (on the *Tools* page): drag-and-drop gates, switches, clocks, flip-flops and displays, live simulation with gate delays, truth tables with the minimal SOP, a timing view, saving and JSON export. Lessons and labs can embed it with a ready-made circuit.\n\n' +
-      '**New labs** include a Moore/Mealy sequence detector, designing a state machine, running an ASM chart, state minimisation, hazards, multilevel logic, adder delays, a shift-and-add multiplier, IEEE 754, SRAM read/write, DRAM refresh, memory timing, and building an adder and a counter in the builder.',
+      '**New labs** include a Moore/Mealy sequence detector, designing a state machine, running an ASM chart, state minimization, hazards, multilevel logic, adder delays, a shift-and-add multiplier, IEEE 754, SRAM read/write, DRAM refresh, memory timing, and building an adder and a counter in the builder.',
   },
   {
     title: 'Stage 5 — Computers, HDL and FPGAs',
@@ -53,7 +53,7 @@ EL.roadmap = [
   {
     title: 'Stage 7 — Calculator skills',
     status: 'done',
-    md: 'A new track, **Calculator Skills**, teaches the Casio fx-115MS and fx-991EX for electronics: the keys, modes and setup, entering calculations correctly, scientific and engineering notation, memory and formulas, logs and decibels, exponentials and time constants, angles, complex impedance, simultaneous equations, number bases and statistics. The track is now part of **Extra Materials**, which also holds the [Ohm’s law wheel](#lesson-ohms-law-wheel) and the [resistor colour code chart](#lesson-resistor-colour-chart).\n\n' +
+    md: 'A new track, **Calculator Skills**, teaches the Casio fx-115MS and fx-991EX for electronics: the keys, modes and setup, entering calculations correctly, scientific and engineering notation, memory and formulas, logs and decibels, exponentials and time constants, angles, complex impedance, simultaneous equations, number bases and statistics. The track is now part of **Extra Materials**, which also holds the [Ohm’s law wheel](#lesson-ohms-law-wheel) and the [resistor color code chart](#lesson-resistor-colour-chart).\n\n' +
       '**Calculator keys everywhere:** practice problems, quiz questions and tests across the course show how to key each calculation on the fx-115MS, the fx-991EX or both (*Settings → Calculator keystrokes*), what the display shows, and how to read it with a prefix. *Play the keys* steps through them one at a time.\n\n' +
       'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.',
   },

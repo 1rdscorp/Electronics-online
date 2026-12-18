@@ -119,7 +119,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 |---|---|---|
 | `text` | `md` | Markdown text (see below) |
 | `formula` | `tex`, `caption`, `where: [['V','voltage in volts'], ...]` | A highlighted display formula with a legend |
-| `callout` | `kind` (`tip` `note` `warning` `key` `book` `safety`), `title`, `md` | A coloured box |
+| `callout` | `kind` (`tip` `note` `warning` `key` `book` `safety`), `title`, `md` | A colored box |
 | `sim` | `id`, `params`, `caption`, `title` | An animation or interactive (section 6) |
 | `example` | `title`, `problem`, `steps: [md...]`, `answer` | Worked example revealed one step at a time |
 | `check` | `question: {...}` | One inline quick-check question with instant feedback |
@@ -180,7 +180,7 @@ tables (`| a | b |` with a `|---|---|` line), fenced code, `[links](https://…)
 Formula syntax is a small LaTeX subset: `V_{CE}`, `10^{-3}`, `\frac{a}{b}`, `\sqrt{x}`,
 `\overline{A+B}` (logic complement), `\text{mA}`, `\operatorname{atan2}`, `a \bmod n`, `\pmod{n}`, Greek letters (`\Omega \mu \pi \tau \theta \omega \Delta \beta`),
 `\times \cdot \approx \neq \le \ge \pm \to \angle \infty \parallel \oplus \gg \ll \equiv \dots \quad \qquad`, and
-`\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for colour,
+`\color{analog}{...}` / `\color{digital}{...}` / `good` / `bad` / `accent` / `warn` for color,
 upright function names `\sin \cos \tan \ln \log \exp \arctan \max \min`, `\lceil \rceil \lfloor \rfloor`, script capitals `\mathcal{R}`,
 and `\\` for a line break inside a long display formula (useful on phones).
 In a display formula, equations separated by `\quad` or `\qquad` (outside any `{...}`) sit side
@@ -197,7 +197,7 @@ red and the smoke test reports it.
 ## 4. Questions (quizzes, quick checks, tests)
 
 Every question has `q` (markdown), and should have `explain` (markdown shown after answering).
-Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the grey
+Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the gray
 example in the empty answer box, e.g. `placeholder: '1011 0010'`; a leading "e.g." is dropped. Without
 one a text box shows "Type your answer" and a numeric box shows "4.7k or 0.0047", or "number in mA" when
 the answer is asked for in a prefixed or non-SI unit (mA, kΩ, dB, %), or "whole number" for a count (no
@@ -273,7 +273,7 @@ The engine is `js/engines/calc.js`.
 * **Keys written out** (setups, menus, CALC, SOLVE…): `{ keys: { ms: '[MODE] 2', ex: '[MENU] {Complex}' },
   shows: { ms: 'CMPLX', ex: 'Complex' }, label: 'Choose complex mode' }`. `[KEY]` is a key (`[SHIFT][π]`
   is SHIFT then π), `{Menu item}` a menu choice, anything else typed digits; `shows` is the display
-  afterwards (`'$\\frac{3}{4}$'` for a formula).
+  afterward (`'$\\frac{3}{4}$'` for a formula).
 * **From code:** ``EL.calc.expr`${V}/${R}` `` writes numbers in a good form for keying (`4.7e-3`, `2.2e6`, `100e3`);
   `EL.calc.n(x)` formats one number. Template exercises need nothing: their `answer` expression is used,
   with the drawn numbers (`calc` in the template overrides it).
@@ -286,7 +286,7 @@ The engine is `js/engines/calc.js`.
 
 Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the label
 printed above its key, so the learner finds it on their own keyboard. Where the two models differ (EXP
-and ×10ˣ, the fx-991EX's templates and its auto-opened brackets after sin( and log(, fractions and π forms
+and ×10ˣ, the fx-991EX's templates and its auto-opened parentheses after sin( and log(, fractions and π forms
 in its answers, menus) the engine handles it; check the result with *Play the keys* in the browser.
 
 ### Questions in the review deck
@@ -399,9 +399,9 @@ Rules of thumb:
 
 * Coordinates are CSS pixels; use `c.W` and `c.H` (they change when the window resizes).
 * Re-read `ctx.theme()` inside the draw function so theme switches work. There are three themes: light,
-  dark and sepia (warm paper). `T.dark` is true only for dark; sepia counts as light, so take colours from
+  dark and sepia (warm paper). `T.dark` is true only for dark; sepia counts as light, so take colors from
   the palette (`T.ink`, `T.panel`, `T.simBg` …) rather than writing white or black in, and the drawing
-  fits all three. A new `--c-*` colour in `css/main.css` needs a value in each theme block.
+  fits all three. A new `--c-*` color in `css/main.css` needs a value in each theme block.
 * Respect `ctx.flow()` (+1 conventional current, −1 electron flow) or use `EL.draw.flow`, which does it for you.
   `EL.draw.flow` moves along the path; when the current can reverse, pass `dir: Math.sign(I)`.
 * Animations start paused for learners who chose reduced motion; always draw a meaningful first frame.
@@ -423,7 +423,7 @@ Rules of thumb:
   pass `ctx.emit({V}, { merge: true })`. What labs read is the last emitted state with the sim's own
   `state()` on top.
 * Control and readout labels may contain a formula: `label: '$V_{CE}$'`.
-* `const g = ctx.group('Channel 1')` makes a labelled group; pass `group: g` to `ctx.slider` / `toggle` /
+* `const g = ctx.group('Channel 1')` makes a labeled group; pass `group: g` to `ctx.slider` / `toggle` /
   `select` / `segmented` (or as the fifth argument of `ctx.button`) to put the control in it.
   `readout.label('$V_{pp}$')` changes a readout's label later. Segmented-control buttons carry
   `data-value` (the option's value), so scripts can click `button[data-value="lp"]`.
@@ -458,7 +458,7 @@ Settings and in a *Symbols | Real* switch in the header of every sim that draws 
 gates and `led` stay as they are. Your sim needs no code for this:
 
 * The header switch appears once the sim draws one of those parts, and a paused sim redraws when it changes.
-* A real resistor shows the colour code of its value. The kit reads the value from `o.ohms` (a number), or else
+* A real resistor shows the color code of its value. The kit reads the value from `o.ohms` (a number), or else
   from `o.value` or the label ("R1 = 4.7 kΩ", "4k7"). A label with no value gives a plain resistor. A ceramic
   capacitor prints its code ("104") when `o.value` holds a capacitance.
 * In real mode a battery becomes a small power source: an upright box with a display that shows the voltage
@@ -468,10 +468,10 @@ gates and `led` stay as they are. Your sim needs no code for this:
 * A part you draw yourself can follow the choice too: `D.realParts(g)` returns true when real parts are wanted,
   and it also tells the header to show the switch. `D.resistorBands(ohms)` gives `[digit, digit, power of ten]`,
   `D.partValue(text, 'Ω')` reads a value from a label ("4k7", "R1 = 2.2 kΩ"), `D.bandColors` holds the band
-  colours, and `D.paintResistor(g, {x1, y1, x2, y2, len}, {bands, tolColor})` paints a banded body.
+  colors, and `D.paintResistor(g, {x1, y1, x2, y2, len}, {bands, tolColor})` paints a banded body.
 
 **Changing a part's value by double-clicking.** In real mode the learner can double-click (or double-tap) a
-resistor, a power source, an AC source or a current source. A resistor opens a colour-code picker (four band
+resistor, a power source, an AC source or a current source. A resistor opens a color-code picker (four band
 rows, or a typed value such as "4k7"); a source opens a voltage or current picker. *Apply* moves the sim's own
 control, so the sim redraws and its readouts update as if the learner had moved it. The editor
 (`js/engines/parts.js`, `EL.partEditor`) works this out from what your sim draws and the controls it makes:
@@ -521,7 +521,7 @@ parts the values your sim computes (all optional):
 | `v` | volts across the part, first point minus second: V(x1, y1) − V(x2, y2) |
 | `i` | amps through the part, flowing from the first point to the second |
 | `vac`, `iac` | rms volts and amps of an AC part (`v`, `i` are then its DC part; left out, 0) |
-| `ohms` | a resistor's or lamp's resistance (also shows its colour code in real mode); `Infinity` for an open part. On `D.meterSymbol`, the coil resistance of a movement (`'M'`, `'G'`) |
+| `ohms` | a resistor's or lamp's resistance (also shows its color code in real mode); `Infinity` for an open part. On `D.meterSymbol`, the coil resistance of a movement (`'M'`, `'G'`) |
 
 `D.wire(g, pts, {v})` (and `vac`) gives a wire's potential above 0 V: the ground symbol, or else the
 negative terminal of the main supply. Give it only on a wire that is one node. It matters most around
@@ -539,7 +539,7 @@ drawing anything:
   `'diode'`, `'switch'`, `'lamp'` or `'source'` (with `type: 'dc'`, `'ac'` or `'current'`); the options
   are those of the part functions (`v`, `i`, `vac`, `iac`, `ohms`, `closed`, `flip`, `label`).
 * `D.meterFace(g, x, y, 'mA', {r, i})` (or `'V'` with `{r, v, i: 0}`): a meter face you paint yourself,
-  at its centre, with its radius. Its terminals are where its wires meet the circle.
+  at its center, with its radius. Its terminals are where its wires meet the circle.
 * `D.meterPin(g, x, y, {i})`: a lead of something the meter does not model, such as a transistor, an
   op-amp, a logic chip or a supply rail drawn as a terminal (`+V_CC`), at the point where its wire
   meets it. `i` is the current flowing out of the lead into the wire (negative when it flows into the
@@ -549,7 +549,7 @@ drawing anything:
 
 A stroke that is only for show, such as a glow along the conducting path or a highlight drawn over
 parts, would short whatever it crosses. Draw it with `D.wire(g, pts, {overlay: true})`: it looks the
-same, but the meter ignores it. A part drawn twice in the same place (a coloured copy clipped over it)
+same, but the meter ignores it. A part drawn twice in the same place (a colored copy clipped over it)
 counts once.
 
 Some values are filled in for you:
@@ -595,7 +595,7 @@ returns its width. It reads a small markup:
 * `mono: true` sets the text in the code font, never with programming ligatures (`<=` stays two
   characters; JetBrains Mono would otherwise draw `<=`, `=>`, `->`, `!=`, `==`, `//` as single symbols).
   Raw `g.fillText` cannot switch ligatures off, so for monospace text drawn without `D.label` use
-  `D.fillMono(g, text, x, y)`: it draws like `g.fillText` with the current font, alignment and colour,
+  `D.fillMono(g, text, x, y)`: it draws like `g.fillText` with the current font, alignment and color,
   and returns the width.
 * SVG figures built with `EL.fsmKit.svg.text(x, y, text, o)` (also `EL.hdlKit.svg`) read `_x`, `_{…}`
   for subscripts and `~X` or `~{…}` for an overbar (`'~Q_1'` is Q̄₁). Pass `raw: true` to switch that
@@ -672,7 +672,7 @@ steps: [
 ]
 ```
 
-Check behaviour, not wiring: compare `truth` (combinational) or `trace` (sequential) strings, and
+Check behavior, not wiring: compare `truth` (combinational) or `trace` (sequential) strings, and
 tell the student which labels to use — the checks find signals by label. Switch labels default to
 A, B, C …, LEDs to Y, Z, X …, clocks to CLK; students rename them in the inspector.
 See `content/digital/builder/labs.js` (`build-full-adder-lab`, `build-counter-lab`) for complete
@@ -735,7 +735,7 @@ Built-in presets: `half-adder`, `full-adder`, `mux-2to1`, `decoder-2to4`, `major
 Every gate and flip-flop has a delay of one gate delay τ; values are 0, 1 or unknown (an unconnected
 input and whatever it feeds). Flip-flops act on the rising clock edge, sampling their inputs as they
 were just before it. A gate output that keeps changing long after the last input change is flagged as
-oscillating (warning colour), and the simulator caps the work per frame so a runaway circuit never
+oscillating (warning color), and the simulator caps the work per frame so a runaway circuit never
 freezes the page.
 
 ### The CPU simulator (`cpu-sim`) and the EO-8 processor
@@ -848,7 +848,7 @@ The tool never runs learner text as JavaScript. It is parsed by the assembler, a
 
 Routes: `#cpu` opens the full page; `#sim-cpu-sim` also works.
 
-**Params** (defaults in brackets):
+**Params** (defaults in parentheses):
 - `program`: an example id, or assembly text. ['', which restores the last browser autosave or uses `count`]
 - `source`: assembly text; it takes precedence over `program`.
 - `panels`: any of `code`, `datapath`, `registers`, `memory`, `io`, in any order. [all] Aliases: `editor` / `listing` → code, `regs`, `mem`.
@@ -895,7 +895,7 @@ Every change calls `ctx.emit`.
 - Listing rows can be focused: Enter or Space toggles a breakpoint.
 - Memory bytes can be changed with the Address/value form.
 
-**Theme:** colours come from `ctx.theme()` and CSS variables, and the tool redraws when settings change.
+**Theme:** colors come from `ctx.theme()` and CSS variables, and the tool redraws when settings change.
 
 **Width:** checked at 1360 and 390 px. Below about 640 px it uses a vertical datapath layout.
 
@@ -971,7 +971,7 @@ picked. Inside a lab and whenever `code`/`tb` params are given, nothing is saved
 | `example` | `'counter4'` | example id (list below) |
 | `lang` | `'vhdl'` | `'vhdl'`, `'verilog'` or `'both'` (side-by-side read-only view of both, waveform of one) |
 | `code`, `tb` | `null` | replace the design / testbench: a string (for `lang`) or `{vhdl, verilog}` |
-| `time` | example’s | run length in ns (max 1 000 000) |
+| `time` | example’s | run length in ns (max 1,000,000) |
 | `panels` | `['editor','wave','console']` | any subset, as array or `'wave console'` |
 | `height` | `0` | editor height in px (0 = automatic) |
 | `autorun` | `true` | run once on load |
@@ -1012,7 +1012,7 @@ compares with 10 — fix: 9; 300) · `swap` (signals vs variables / blocking vs 
 
 #### Language subset
 
-**VHDL (2008 flavour):** `library/use` (ieee.std_logic_1164, numeric_std, std.env), entity with
+**VHDL (2008 flavor):** `library/use` (ieee.std_logic_1164, numeric_std, std.env), entity with
 generics and ports (`in/out/inout/buffer`), architectures, signals, constants, variables, enum types,
 subtypes, integer ranges; types `std_logic/std_ulogic(_vector)`, `unsigned/signed`, `bit(_vector)`,
 `boolean`, `integer/natural/positive`, `character`, `string` (constants/messages), `time`.
@@ -1031,7 +1031,7 @@ user physical types, `reject`, `'value`, character literals in string concatenat
 
 **Verilog (2001 + a little SystemVerilog):** `` `timescale ``, modules with ANSI or non-ANSI ports,
 `parameter/localparam`, `#(.N(…))` overrides, `wire/reg/integer` (scalar or `[m:n]` up to 32 bits,
-`signed`), `logic`, declaration initialisers, `assign` (with delay), `always` (`@(…)`, `@*`, posedge/
+`signed`), `logic`, declaration initializers, `assign` (with delay), `always` (`@(…)`, `@*`, posedge/
 negedge, `always_comb/always_ff`), `initial`, `begin/end`, `if`, `case/casez/casex`, `for`, `while`,
 `repeat`, `forever`, `#delay`, `@event`, `wait(…)`, blocking and non-blocking (with intra-assignment
 delay on `<=`), gate primitives (`and or not nand nor xor xnor buf`), named or
@@ -1045,9 +1045,9 @@ recorded). Not supported: `generate/genvar`, functions, tasks, memories (`reg [7
 
 #### Limits
 
-1000 delta cycles per time step (then “oscillation” error with the signals involved), 200 000
-activations per step, 1 000 000 instructions per activation without a wait (“loop without a wait”),
-30 M instructions per run, 400 000 waveform changes, ~4 s wall clock, 5000 console lines.
+1000 delta cycles per time step (then “oscillation” error with the signals involved), 200,000
+activations per step, 1,000,000 instructions per activation without a wait (“loop without a wait”),
+30 M instructions per run, 400,000 waveform changes, ~4 s wall clock, 5000 console lines.
 
 #### Known, intentional differences from ghdl / iverilog
 
@@ -1120,7 +1120,7 @@ from each practice generator of those subcategories. Each sitting draws `count` 
 
 A learner who reaches the `pass` mark (in %) can open a certificate for the test
 (`#certificate-<testId>`): their name, the test `title`, their best passing score and its date, and
-the topics covered (the titles of the subcategories or lessons in `sources`). It prints on one A4
+the topics covered (the titles of the subcategories or lessons in `sources`). It prints on one US Letter
 landscape page or saves as a PNG, and says that it records self-study and is not an accredited
 qualification. Each attempt stores whether it passed, so raising `pass` later does not take away a
 certificate already earned.

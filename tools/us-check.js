@@ -81,7 +81,7 @@ const REVIEW = [
   [/\bearth\w*/gi, 'earth → ground (unless the planet or rare-earth)'],
   [/\bmains\b/gi, 'mains → the AC line, line voltage, wall power'],
   [/\b(2[234]0|325|311)(\.\d+)?\s?(V|volts?)\b|\b2[34]0\b(?=[^.\n]{0,24}(V\b|volt|RMS|mains|supply|socket|outlet))/g, '230/240 V example → 120 V (recompute what depends on it)'],
-  [/\b(50|100)\s?Hz\b/g, '50 Hz (or its 100 Hz ripple) → 60 Hz / 120 Hz (recompute)'],
+  [/\b50\s?Hz\b|\b100\s?Hz\b(?=[^.\n]{0,60}(ripple|rectif|hum\b|full-wave))|(ripple|rectif|hum|full-wave)[^.\n]{0,60}\b100\s?Hz\b/g, '50 Hz (or its 100 Hz ripple) → 60 Hz / 120 Hz (recompute)'],
   [/\bsocket(s|ed)?\b/gi, 'wall socket → outlet (IC socket is fine)'],
   [/\btorch(es)?\b/gi, 'torch → flashlight'],
   [/\bvalves?\b/gi, 'valve → vacuum tube (a water valve is fine)'],

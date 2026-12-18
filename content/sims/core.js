@@ -1,6 +1,6 @@
 /* Electronics Online — site-level animations (home page). */
 
-/* Hero: an analog sine wave is sampled and quantised into a digital code. */
+/* Hero: an analog sine wave is sampled and quantized into a digital code. */
 EL.sim('hero-signal', {
   title: 'Analog to digital',
   kind: 'animation',
@@ -25,7 +25,7 @@ EL.sim('hero-signal', {
       const Y = (v) => top + plotH - v * plotH;
       // grid
       EL.draw.grid(g, pad, top, W - pad * 2, plotH, (W - pad * 2) / fs, T.grid);
-      // quantisation levels on the right half
+      // quantization levels on the right half
       g.save();
       g.strokeStyle = T.line;
       g.setLineDash([3, 4]);
@@ -52,7 +52,7 @@ EL.sim('hero-signal', {
       }
       g.stroke();
       g.restore();
-      // samples + quantised staircase on the right half
+      // samples + quantized staircase on the right half
       const step = (W - pad * 2) / fs;
       let prev = null;
       const codes = [];

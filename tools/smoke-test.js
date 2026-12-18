@@ -33,7 +33,7 @@ async function autoplayLab(page) {
       const A = EL.labRunner.active;
       const s = A.lab.steps[i];
       if (A.step() !== i) return { err: 'expected to be on step ' + (i + 1) + ', runner is on ' + (A.step() + 1) };
-      if (s.check && s.apply && A.sim) A.apply(s.apply);
+      if (s.apply && A.sim) A.apply(s.apply);   // "Do it for me" is offered on every step that has an apply, checked or not
       return { check: !!s.check, apply: !!s.apply };
     }, i);
     if (r.err) return r.err;

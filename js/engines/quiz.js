@@ -1,7 +1,7 @@
 /* Electronics Online — question renderer, quiz runner and exercise generators.
  *
  * Question shapes (all accept: q (markdown), explain (markdown), hint, figure (inline SVG string);
- * numeric and text also take placeholder, the grey example text in the empty answer box):
+ * numeric and text also take placeholder, the gray example text in the empty answer box):
  *   {type:'mcq',     choices:[...], answer: 1}
  *   {type:'multi',   choices:[...], answer: [0,2]}
  *   {type:'tf',      answer: true}
@@ -197,7 +197,7 @@
       if (q.type === 'multi') body.appendChild(h('p.q-help', 'Select all that apply.'));
     } else if (q.type === 'numeric' || q.type === 'text') {
       const id = U.uid('qi');
-      // the placeholder shows the form of an answer; a leading "e.g." is dropped, the grey text says enough
+      // the placeholder shows the form of an answer; a leading "e.g." is dropped, the gray text says enough
       // (an answer asked for in mA, kΩ, %, dB, bits… is a plain number in that unit: say so instead)
       const plainUnit = q.type === 'numeric' && q.unit && (U.unitScale(q.unit) || !/^(Ω|V|A|W|F|H|Hz|s|C|J|S|Wh|VA)$/.test(String(q.unit).trim()));
       // a count ("How many gates…"): exact, no unit, a whole-number answer

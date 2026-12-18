@@ -262,7 +262,7 @@
     const p = rest[0];
     if (p in PREFIX_VAL) {
       const after = rest.slice(1).trim();
-      // "m" alone when the unit itself is "m" (metres) is not a prefix
+      // "m" alone when the unit itself is "m" (meters) is not a prefix
       if (!(u === p && after === '')) {
         if (!after || !u || after === u || after.toLowerCase() === u.toLowerCase() || /^[a-zΩω°%]+$/i.test(after)) return num * PREFIX_VAL[p];
       }

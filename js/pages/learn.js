@@ -1,4 +1,4 @@
-/* Electronics Online — home, course catalogue (categories / subcategories) and lesson pages. */
+/* Electronics Online — home, course catalog (categories / subcategories) and lesson pages. */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -73,7 +73,7 @@
     view.appendChild(how);
 
     // books
-    const books = h('section.books-band', h('h2', 'Built on these books'), h('p.muted', 'Each lesson points to the chapters to read next. The site summarises and explains in its own words — keep the books for depth.'));
+    const books = h('section.books-band', h('h2', 'Built on these books'), h('p.muted', 'Each lesson points to the chapters to read next. The site summarizes and explains in its own words — keep the books for depth.'));
     const bl = h('div.book-list');
     Object.values(R.books).forEach((b) => bl.appendChild(h('div.book', h('span.book-spine.cat-' + (b.category || 'analog')), h('div', h('b', b.title), h('span.muted', b.authors)))));
     books.appendChild(bl);
@@ -104,9 +104,9 @@
     return card;
   }
 
-  /* ----------------------------------------------------------- catalogue */
+  /* ----------------------------------------------------------- catalog */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor colour code chart and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor color code chart and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);

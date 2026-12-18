@@ -221,7 +221,7 @@
   function dashboard(view) {
     view.dataset.title = 'Content Studio';
     const s = load();
-    view.appendChild(h('header.page-head', h('h1', 'Content Studio'), h('p.lead', 'Add your own lessons, quizzes, practice problems and tests — no code needed. Everything you create here appears in the course straight away for you, and can be exported as a file to add to the site permanently.')));
+    view.appendChild(h('header.page-head', h('h1', 'Content Studio'), h('p.lead', 'Add your own lessons, quizzes, practice problems and tests — no code needed. Everything you create here appears in the course right away for you, and can be exported as a file to add to the site permanently.')));
     view.appendChild(h('div.btn-row.studio-actions',
       h('a.btn.btn-primary', { href: '#studio-new-lesson', html: EL.icon('plus') + '<span>New lesson</span>' }),
       h('a.btn', { href: '#studio-new-exercise', html: EL.icon('pencil') + '<span>New practice set</span>' }),

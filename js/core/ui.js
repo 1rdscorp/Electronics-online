@@ -288,7 +288,7 @@
     return w;
   };
 
-  /** Labelled range slider. opts: {label, min, max, step, value, unit, fmt, onInput} */
+  /** Labeled range slider. opts: {label, min, max, step, value, unit, fmt, onInput} */
   /** Control label; text with $formula$ is rendered as a formula (e.g. '$V_{CE}$'). */
   const ctlLabel = (t) => (/\$/.test(String(t || '')) ? h('span.ctl-label', { html: EL.inline(String(t)) }) : h('span.ctl-label', t));
   ui.ctlLabel = ctlLabel;

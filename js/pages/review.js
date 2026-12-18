@@ -99,8 +99,8 @@
     }
     const btns = h('div.btn-row.rv-actions');
     if (st.due) btns.appendChild(EL.ui.button(st.due > N ? 'Start review: ' + N + ' of ' + st.due : 'Start review', () => startSession(root, RV.dueKeys(N), false), 'primary lg', 'play'));
-    btns.appendChild(EL.ui.button('Practise all cards now', () => startSession(root, RV.allKeys(), true), st.due ? 'ghost' : '', 'repeat'));
-    panel.append(head, btns, h('p.rv-help', 'Practising all cards now does not move any card up a box. A wrong answer still sends a card back to box 1.'));
+    btns.appendChild(EL.ui.button('Practice all cards now', () => startSession(root, RV.allKeys(), true), st.due ? 'ghost' : '', 'repeat'));
+    panel.append(head, btns, h('p.rv-help', 'Practicing all cards now does not move any card up a box. A wrong answer still sends a card back to box 1.'));
 
     const max = Math.max(1, ...st.boxes.slice(1));
     const boxes = h('div.rv-boxes', { role: 'list', 'aria-label': 'Cards per box' });

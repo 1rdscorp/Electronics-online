@@ -1,7 +1,7 @@
 /* Electronics Online — change a part by double-clicking it (real-components mode).
  *
  * In real-components mode (setting `parts: 'real'`) a double-click (or double-tap) on a resistor opens
- * the resistor colour code, and one on a power source opens its voltage (a current source: its current).
+ * the resistor color code, and one on a power source opens its voltage (a current source: its current).
  * Apply moves the sim's own control for that part, so the sim, its readouts and any lab step see an
  * ordinary change of that control.
  *
@@ -150,7 +150,7 @@
       });
       if (best >= 0) near[best].push({ text: l.text, d: bd });
     });
-    // every part drawn takes the texts nearest to it; only the parts a learner can change are analysed
+    // every part drawn takes the texts nearest to it; only the parts a learner can change are analyzed
     const res = hits.map(({ t }, k) => {
       if (!t.edit) return null;
       const unit = unitOf(t);
@@ -283,8 +283,8 @@
   }
   const ctlHtml = (c) => (/\$/.test(c.label) ? EL.inline(c.label) : U.esc(c.label));
 
-  /* --------------------------------------------------------- colour code */
-  const NAMES = ['Black', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet', 'Grey', 'White'];
+  /* --------------------------------------------------------- color code */
+  const NAMES = ['Black', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet', 'Gray', 'White'];
   const TOLS = [['brown', 'Brown', '±1 %'], ['red', 'Red', '±2 %'], ['gold', 'Gold', '±5 %'], ['silver', 'Silver', '±10 %']];
   const tolColor = (k) => (k === 'gold' ? D.bandColors.gold : k === 'silver' ? D.bandColors.silver : D.bandColors.digits[k === 'brown' ? 1 : 2]);
   const multName = (e) => (e === -1 ? 'Gold' : e === -2 ? 'Silver' : NAMES[e]);
@@ -292,7 +292,7 @@
   const multText = (e) => '×' + (e === -1 ? '0.1' : e === -2 ? '0.01' : e <= 3 ? String(Math.pow(10, e)) : '10' + U.sup(e));
   const bandValue = (b) => (b[0] * 10 + b[1]) * Math.pow(10, b[2]);
 
-  /** A row of colour swatches that works like a radio group (arrow keys move the choice). */
+  /** A row of color swatches that works like a radio group (arrow keys move the choice). */
   function swatches(label, items, value, onPick) {
     const row = h('div.pe-swatches', { role: 'radiogroup', 'aria-label': label });
     const btns = items.map((it) => {
@@ -369,7 +369,7 @@
       if (!isFinite(v)) v = parse(t, unit);
       const bd = isFinite(v) && v > 0 ? D.resistorBands(v) : null;
       if (!bd || bd[0] === 0) {
-        typedNote.textContent = 'Not a resistance the colour code can show.';
+        typedNote.textContent = 'Not a resistance the color code can show.';
         return;
       }
       setBands(bd);
@@ -395,7 +395,7 @@
       }
       ctlBox.willEl = willEl;
     } else {
-      ctlBox.appendChild(h('p.pe-fixed', 'This resistor has a fixed value in this diagram, so it can’t be changed here. You can still use the bands to practise the colour code.'));
+      ctlBox.appendChild(h('p.pe-fixed', 'This resistor has a fixed value in this diagram, so it can’t be changed here. You can still use the bands to practice the color code.'));
     }
 
     function setBands(bd) {
@@ -435,7 +435,7 @@
     }
 
     const m = EL.ui.modal({
-      title: 'Resistor colour code',
+      title: 'Resistor color code',
       body,
       onClose: () => (P.open.busy = false),
       actions: ctl

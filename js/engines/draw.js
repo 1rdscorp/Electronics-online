@@ -1,5 +1,5 @@
 /* Electronics Online — canvas drawing kit shared by all simulations.
- * All coordinates are CSS pixels. Colours default to the current theme (EL.theme()).
+ * All coordinates are CSS pixels. Colors default to the current theme (EL.theme()).
  */
 (function () {
   'use strict';
@@ -33,7 +33,7 @@
    * Monospace text on a canvas without programming ligatures. Coding fonts such as JetBrains Mono draw
    * <=, =>, ->, !=, ==, //, {{ … as joined symbols, and a canvas cannot switch that off with CSS, so every
    * run of two or more ASCII punctuation characters is drawn one character at a time (a monospace font
-   * puts each glyph exactly where the whole string would). Honours g.textAlign; returns the width.
+   * puts each glyph exactly where the whole string would). Honors g.textAlign; returns the width.
    */
   const LIG_RUN = /[!-/:-@[-`{-~]{2,}/g;
   D.fillMono = function (g, text, x, y) {
@@ -165,7 +165,7 @@
   };
 
   /**
-   * Moving charge carriers along a path. phase grows with time (px travelled).
+   * Moving charge carriers along a path. phase grows with time (px traveled).
    * o: {spacing, dir (+1 along path, −1 against), kind:'electron'|'conventional'|'auto', r, closed}
    * With kind 'auto' (default) the learner's current-flow setting decides:
    *   conventional → '+' marks moving along the path; electron flow → '−' dots moving against it.
@@ -241,7 +241,7 @@
 
   /* Components are drawn between two terminals (x1,y1)->(x2,y2) at any angle.
    * Leads are drawn as wire; the body occupies `len` px in the middle. */
-  /* minLen (real parts): a part given a shorter span than this is drawn this long anyway, centred on
+  /* minLen (real parts): a part given a shorter span than this is drawn this long anyway, centered on
    * the span, over the wire that continues past its ends, so a battery drawn between two close
    * terminals still looks like a battery. */
   function between(g, x1, y1, x2, y2, len, body, o, minLen) {
@@ -297,7 +297,7 @@
 
   /* What a canvas drew in its latest drawing pass (a pass is everything drawn in one task, such as one
    * animation frame, or since the canvas was last cleared), kept on the canvas in device pixels:
-   *   __elHits   every part: a box centred on (cx, cy), `half` long along the unit vector (ux, uy) and
+   *   __elHits   every part: a box centered on (cx, cy), `half` long along the unit vector (ux, uy) and
    *              `across` wide on each side, its terminals a and b (where its wires meet it), its label,
    *              value and electrical values (v, i, vac, iac). edit: true for the parts a learner can
    *              double-click in real mode to change (resistors and sources, js/engines/parts.js).
@@ -340,7 +340,7 @@
       a: m.x1 != null ? at(m.x1, m.y1) : null, b: m.x1 != null ? at(m.x2, m.y2) : null,
       v: num(o.v), i: num(o.i), vac: num(o.vac), iac: num(o.iac), flip: !!o.flip, closed: !!o.closed,
     }, extra || {});
-    // A part drawn again in the same place (a coloured overlay clipped over it, say) is the same part:
+    // A part drawn again in the same place (a colored overlay clipped over it, say) is the same part:
     // keep one record and fill in what the first drawing left out.
     const near = (p, q) => (p && q ? Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1 : p === q);
     const same = c.__elHits.find((t) => t.kind === hit.kind && near(t.a, hit.a) && near(t.b, hit.b) &&
@@ -379,7 +379,7 @@
 
   const BAND = ['#1b1b1b', '#7a3e1c', '#d32f2f', '#f07c12', '#f6c21c', '#2e8b3a', '#1f5fc8', '#7e3fb0', '#8f8f8f', '#f4f4f4'];
   const GOLD = '#c9a227', SILVER = '#c3c7cc';
-  /** Colour code of a resistance, 2 significant figures: [digit, digit, power of ten], or null. */
+  /** Color code of a resistance, 2 significant figures: [digit, digit, power of ten], or null. */
   function bandsOf(ohms) {
     if (!(ohms > 0) || !isFinite(ohms)) return null;
     let e = Math.floor(Math.log10(ohms)) - 1;
@@ -392,7 +392,7 @@
     return [Math.floor(d / 10), d % 10, e];
   }
   D.resistorBands = bandsOf;
-  /** Colours of the colour code: digits 0–9, then gold and silver. */
+  /** Colors of the color code: digits 0–9, then gold and silver. */
   D.bandColors = { digits: BAND, gold: GOLD, silver: SILVER };
   const multColor = (e) => (e === -1 ? GOLD : e === -2 ? SILVER : BAND[e]);
   /** Ceramic capacitor code ("104" = 10 × 10⁴ pF), or null. */
@@ -471,7 +471,7 @@
     }
   }
 
-  /* Each painter draws one part along the x axis from 0 to b (the body), centred on y = 0. */
+  /* Each painter draws one part along the x axis from 0 to b (the body), centered on y = 0. */
   const SUPPLY = { hw: 17, hh: 13 };
   const RP = {
     resistor(g, b, o) {
@@ -518,7 +518,7 @@
       leads(g, b);
       let a, z;
       if (o.polar) {
-        // aluminium electrolytic, lying down: the stripe marks the − lead (the curved plate's side)
+        // aluminum electrolytic, lying down: the stripe marks the − lead (the curved plate's side)
         const r = Math.min(10, Math.max(6, b * 0.3));
         D.roundRect(g, 0, -r, b, 2 * r, r * 0.45);
         g.fillStyle = shade(g, r, '#5b73d6', '#2c3f96', '#18235a');
@@ -964,7 +964,7 @@
     },
   };
 
-  /** Paint a real resistor body along the x axis from 0 to b (the colour-code dialog's preview).
+  /** Paint a real resistor body along the x axis from 0 to b (the color-code dialog's preview).
    * o: {ohms, bands: [d1, d2, power], tolColor}. */
   D.paintResistor = (g, b, o) => RP.resistor(g, b, o || {}, T());
 
@@ -1185,7 +1185,7 @@
     return m;
   };
 
-  /** Current source: circle with an arrow showing the current direction, from (x1,y1) towards (x2,y2) unless o.flip. */
+  /** Current source: circle with an arrow showing the current direction, from (x1,y1) toward (x2,y2) unless o.flip. */
   D.currentSource = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const r = o.r || 16;
@@ -1223,7 +1223,7 @@
    *  The upper lead is the collector (drain); o.swap puts the emitter (source) on top, as PNP and
    *  P-channel parts are usually drawn. o.flip mirrors the symbol left to right (control lead on the
    *  right); o.rot turns it by quarter turns clockwise about (x, y). o.circle: false leaves the circle
-   *  out; o.label names it; o.on (0…1) tints the symbol as it conducts; o.color overrides the line colour.
+   *  out; o.label names it; o.on (0…1) tints the symbol as it conducts; o.color overrides the line color.
    *  For the multimeter: o.i = {c, b, e} (or {d, g, s}) amps flowing INTO each lead (an NPN in its active
    *  region has c and b positive and e negative) and o.v = {c, b, e} lead potentials.
    *  Returns the lead ends { b, c, e } or { g, d, s } as [x, y]. Follows the Symbols | Real setting
@@ -1298,7 +1298,7 @@
         line(chx, -yy, 2 * u, -yy, 2 * u, -2 * u);
         line(chx, yy, 2 * u, yy, 2 * u, 2 * u);
         line(chx, 0, 2 * u, 0, 2 * u, yy);          // body tied to the source
-        // arrow on the body lead: towards the channel for N, away from it for P
+        // arrow on the body lead: toward the channel for N, away from it for P
         if (pType) head(chx, 0, chx + 0.55 * u, 0, hs);
         else head(2 * u, 0, chx + 0.08 * u, 0, hs);
       } else {
@@ -1309,7 +1309,7 @@
         g.lineWidth = 2.5;
         line(chx, -yy, 2 * u, -yy, 2 * u, -2 * u);
         line(chx, yy, 2 * u, yy, 2 * u, 2 * u);
-        // arrow on the gate: towards the channel for N, away from it for P
+        // arrow on the gate: toward the channel for N, away from it for P
         if (pType) head(chx, 0, 0.3 * u, 0, hs);
         else head(0, 0, chx - 2.5, 0, hs);
       }
@@ -1482,7 +1482,7 @@
 
   /* Record-only helpers, for a sim that paints a part itself: the multimeter sees it, nothing is drawn.
    * Like D.meterWire, they keep a branch connected and give the meter its values. */
-  /** A meter face (letter 'mA', 'V', …) centred on (x, y): o {r, v, i, vac, iac, ohms}. Its terminals are
+  /** A meter face (letter 'mA', 'V', …) centered on (x, y): o {r, v, i, vac, iac, ohms}. Its terminals are
    * where its wires meet the circle of radius r. */
   D.meterFace = function (g, x, y, letter, o = {}) {
     const r = o.r || 15;
@@ -1622,7 +1622,7 @@
 
   /**
    * Logic gate symbol. type: AND OR NOT BUF NAND NOR XOR XNOR. (x,y) is the top-left of a w×h box.
-   * Returns pin positions {ins:[[x,y]...], out:[x,y]}. o: {inputs, fill, color, out (0/1 to colour the output)}
+   * Returns pin positions {ins:[[x,y]...], out:[x,y]}. o: {inputs, fill, color, out (0/1 to color the output)}
    */
   D.gate = function (g, type, x, y, w = 70, h = 50, o = {}) {
     const t = T();
@@ -1685,7 +1685,7 @@
     return { ins, out: [x + w, y + h / 2] };
   };
 
-  /** Logic level wire colouring helper: returns colour for 0/1/undefined. */
+  /** Logic level wire coloring helper: returns color for 0/1/undefined. */
   D.levelColor = (v) => (v === 1 || v === true ? T().high : v === 0 || v === false ? T().low : T().muted);
 
   /** Small round LED indicator. */
@@ -1778,7 +1778,7 @@
   };
 
   /**
-   * State-diagram bubble centred on (x, y). Returns {x, y, r} for D.transition.
+   * State-diagram bubble centered on (x, y). Returns {x, y, r} for D.transition.
    * o: {r = 26, label ('S_0', 'idle'), sub (second line, e.g. a Moore output 'Z = 1'), raw (label and sub as typed), active (accent
    *    highlight), dim, double (double ring, e.g. a final state), initial (angle in radians of a short
    *    entry arrow, true = from the left), color, fill, size}
@@ -1820,7 +1820,7 @@
 
   /**
    * Transition arrow between two bubbles a and b ({x, y, r}, as D.state returns). A self-loop when a === b
-   * (or same centre). Returns {lx, ly}, the label position.
+   * (or same center). Returns {lx, ly}, the label position.
    * o: {label ('1/0', 'x'; raw: true draws it as typed), bend (0 = straight; ±0.1..0.6 curves to the left/right of a → b),
    *    loop (self-loop direction in radians, default −π/2 = above), active, dim, color, labelColor,
    *    labelSide (±1, straight arrows), size, dash, width}
