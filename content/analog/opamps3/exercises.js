@@ -132,7 +132,7 @@
         return { f0, Q, A0, C, R3, R1, R2, BW: f0 / Q };
       }, (p) => 2 * p.Q * p.Q > p.A0 * 1.5 && p.R3 <= 2.2e6 && p.R2 >= 100 && p.R1 >= 470);
       const which = rng.pick(['R3', 'R1', 'R2', 'BW']);
-      const q = 'An equal-capacitor multiple-feedback band-pass filter is to have $f_0$ = ' + fmt(p.f0, 'Hz') + ', Q = ' + p.Q + ' and a centre gain of ' + p.A0 + ', with $C_1 = C_2$ = ' + capF(U, p.C) + '. ';
+      const q = 'An equal-capacitor multiple-feedback band-pass filter is to have $f_0$ = ' + fmt(p.f0, 'Hz') + ', Q = ' + p.Q + ' and a center gain of ' + p.A0 + ', with $C_1 = C_2$ = ' + capF(U, p.C) + '. ';
       const steps = {
         R3: '$R_3 = Q/(\\pi f_0 C)$ = ' + p.Q + '/(π × ' + fmt(p.f0, 'Hz') + ' × ' + capF(U, p.C) + ') = **' + ohm(p.R3) + '**.',
         R1: '$R_1 = R_3/(2A_0)$ = ' + ohm(p.R3) + '/(2 × ' + p.A0 + ') = **' + ohm(p.R1) + '**.',
@@ -145,7 +145,7 @@
         return {
           type: 'numeric', q: q + 'What is its −3 dB bandwidth?', answer: p.BW, unit: 'Hz', tolerance: 0.02,
           calc: X`${p.f0}/${p.Q}`,
-          hint: 'Q is the centre frequency divided by the bandwidth.',
+          hint: 'Q is the center frequency divided by the bandwidth.',
           solution: [steps.BW, 'The band runs from about ' + fmt(p.f0 * (Math.sqrt(1 + 1 / (4 * p.Q * p.Q)) - 1 / (2 * p.Q)), 'Hz') + ' to ' + fmt(p.f0 * (Math.sqrt(1 + 1 / (4 * p.Q * p.Q)) + 1 / (2 * p.Q)), 'Hz') + '.'],
         };
       }

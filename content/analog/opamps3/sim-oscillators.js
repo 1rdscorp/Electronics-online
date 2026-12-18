@@ -112,7 +112,7 @@
         // RK2 on the Wien network (series R-C from the output to node P, parallel R-C from P to ground)
         const f = (s, p) => {
           const o = out(p);
-          const i = (o - s - p) / 1; // R normalised to 1, so C = RC
+          const i = (o - s - p) / 1; // R normalized to 1, so C = RC
           return [i / RC, (i - p) / RC];
         };
         const k1 = f(vs, vp);
@@ -994,7 +994,7 @@
         else if (mode === 'triangle') s = 'The Schmitt output is a constant ±13 V, so the integrator ramps at a **constant rate** $V_{sat}/RC$ — a straight line — until the triangle reaches a threshold, then the comparator flips and the ramp reverses. Amplitude ±$V_{sat}R_2/R_1$ = ±' + K.num(sim.vth[0], 3) + ' V; period ' + ctx.fmt(sim.T, 's') + '.';
         else {
           const charging = now[1] > 0;
-          s = (charging ? 'Output **high**: C charges through R towards +13 V, ' : 'Output **low**: C discharges through R towards −13 V, ') + 'but it never gets there — when $V_C$ reaches the ' + (charging ? 'upper' : 'lower') + ' threshold (' + (charging ? '+' : '−') + K.num(sim.vth[0], 3) + ' V) the Schmitt trigger flips. ' + (mode === 'duty' ? 'Separate charge and discharge resistors give a duty cycle of ' + Math.round(sim.duty * 100) + ' %.' : '$T = 2RC\\ln[(1+\\beta)/(1-\\beta)]$ = ' + ctx.fmt(Tformula(), 's') + ' with β = ' + K.num(beta(), 3) + '.');
+          s = (charging ? 'Output **high**: C charges through R toward +13 V, ' : 'Output **low**: C discharges through R toward −13 V, ') + 'but it never gets there — when $V_C$ reaches the ' + (charging ? 'upper' : 'lower') + ' threshold (' + (charging ? '+' : '−') + K.num(sim.vth[0], 3) + ' V) the Schmitt trigger flips. ' + (mode === 'duty' ? 'Separate charge and discharge resistors give a duty cycle of ' + Math.round(sim.duty * 100) + ' %.' : '$T = 2RC\\ln[(1+\\beta)/(1-\\beta)]$ = ' + ctx.fmt(Tformula(), 's') + ' with β = ' + K.num(beta(), 3) + '.');
         }
         if (s !== lastNote) {
           lastNote = s;

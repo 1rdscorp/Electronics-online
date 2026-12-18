@@ -277,7 +277,7 @@
     return map;
   };
 
-  /** Measurement box in the top-right corner of a scope screen. lines: [[name, value, colour]]. */
+  /** Measurement box in the top-right corner of a scope screen. lines: [[name, value, color]]. */
   K.measBox = function (g, r, lines, w) {
     const T = EL.theme();
     const bw = w || 132;
@@ -306,7 +306,7 @@
   K.tLabel = (s) => EL.util.fmt(s, 's', { notation: 'engineering', digits: 2 });
 
   /* ================================================================ SVG figure kit
-   * Adds to EL.ampKit.svg (F): op-amp triangle, current source, battery, labelled boxes.
+   * Adds to EL.ampKit.svg (F): op-amp triangle, current source, battery, labeled boxes.
    */
   const F = AMP.svg;
   const S = (K.svg = Object.create(F));

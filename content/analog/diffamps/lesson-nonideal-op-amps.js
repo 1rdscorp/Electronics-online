@@ -1,4 +1,4 @@
-/* Lesson: Non-ideal op-amp behaviour (Stage 3, operational amplifiers). */
+/* Lesson: Non-ideal op-amp behavior (Stage 3, operational amplifiers). */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -27,7 +27,7 @@
     b += S.arrow(184, A.inP[1] + 32, 184, A.inP[1] + 7, 'var(--c-accent)') + S.t(190, A.inP[1] + 26, 'I_{B+}', { anchor: 'start', size: 12, color: 'var(--c-accent)' });
     // output
     b += S.wire([A.out, [xOut, A.out[1]]]) + S.dot(xOut, A.out[1], 3.5, S.accent) + S.t(xOut + 4, A.out[1] + 5, 'out', { anchor: 'start', size: 12, color: S.accent });
-    const label = 'A real op-amp modelled as an ideal op-amp with a small offset voltage source in series with the non-inverting input and two bias currents flowing into the inputs; its open-loop gain is finite and falls with frequency, and its output has slew-rate, swing and current limits.';
+    const label = 'A real op-amp modeled as an ideal op-amp with a small offset voltage source in series with the non-inverting input and two bias currents flowing into the inputs; its open-loop gain is finite and falls with frequency, and its output has slew-rate, swing and current limits.';
     if (narrow) {
       b += S.t(227, 230, 'also: A_{OL} finite and falling with f,', { size: 11, color: S.muted, weight: 500 });
       b += S.t(227, 245, 'slew rate, output swing and current', { size: 11, color: S.muted, weight: 500 });
@@ -137,14 +137,14 @@
   EL.lesson({
     id: 'nonideal-op-amps',
     subcategory: 'op-amps',
-    title: 'Non-ideal op-amp behaviour',
+    title: 'Non-ideal op-amp behavior',
     summary: 'Where the ideal op-amp rules stop working: offset voltage and bias currents, finite gain and the gain–bandwidth product, slew rate, output limits, CMRR, PSRR and noise — and how to choose an op-amp that is good enough.',
     level: 'intermediate',
     minutes: 60,
     objectives: [
       'Calculate the output error caused by input offset voltage, bias current and offset current, and choose a bias-compensation resistor',
       'Use the noise gain $1 + R_f/R_i$ to find DC errors and the closed-loop bandwidth $f_c = GBW/G_n$',
-      'Calculate the full-power bandwidth $SR/(2\\pi V_p)$ and recognise slew-rate distortion on a scope',
+      'Calculate the full-power bandwidth $SR/(2\\pi V_p)$ and recognize slew-rate distortion on a scope',
       'Explain the output swing and current limits, and how feedback changes input and output impedance',
       'Compare general-purpose, precision, JFET-input and high-speed op-amps and pick one for a job',
     ],
@@ -197,7 +197,7 @@
         md:
           '## DC errors: bias currents\n\n' +
           'The input transistors need base current — the [[input bias current]] $I_B$, from nanoamps for a bipolar op-amp down to picoamps for a JFET or CMOS one. With the input grounded, the inverting input is held at 0 V by feedback, so no current flows in $R_i$: the whole of $I_{B-}$ has to come through $R_f$, from the output. The output must therefore sit at $I_{B-}R_f$.\n\n' +
-          'The two bias currents are almost equal, so there is a neat fix: put a resistor equal to $R_i \\parallel R_f$ in series with the + input. Its $I_{B+}$ drop shifts the + input down by $I_{B+}(R_i \\parallel R_f)$; amplified by $G_n$ that is $I_{B+}R_f$ — cancelling the first error. What remains depends only on the *difference* between the currents, the [[input offset current]] $I_{OS}$.',
+          'The two bias currents are almost equal, so there is a neat fix: put a resistor equal to $R_i \\parallel R_f$ in series with the + input. Its $I_{B+}$ drop shifts the + input down by $I_{B+}(R_i \\parallel R_f)$; amplified by $G_n$ that is $I_{B+}R_f$ — canceling the first error. What remains depends only on the *difference* between the currents, the [[input offset current]] $I_{OS}$.',
       },
       {
         type: 'formula',
@@ -234,7 +234,7 @@
         type: 'text',
         md:
           '## Nulling and drift\n\n' +
-          'Many single op-amps have two **null pins**: a small potentiometer between them, with its wiper to a supply, unbalances the input pair on purpose until the output reads zero. That is [[offset nulling]]. It works — at the temperature where you did it. $V_{os}$ changes with temperature by a few µV/°C, and bias currents change too (those of a JFET input double every 10 °C or so). This [[offset drift]] cannot be trimmed out once and for all. If drift matters, choose a precision op-amp, or a chopper-stabilised (auto-zero) type that measures and cancels its own offset many times a second.',
+          'Many single op-amps have two **null pins**: a small potentiometer between them, with its wiper to a supply, unbalances the input pair on purpose until the output reads zero. That is [[offset nulling]]. It works — at the temperature where you did it. $V_{os}$ changes with temperature by a few µV/°C, and bias currents change too (those of a JFET input double every 10 °C or so). This [[offset drift]] cannot be trimmed out once and for all. If drift matters, choose a precision op-amp, or a chopper-stabilized (auto-zero) type that measures and cancels its own offset many times a second.',
       },
       {
         type: 'callout',
@@ -257,12 +257,12 @@
       {
         type: 'text',
         md:
-          'At DC, with $A$ = 200 000 and $G_n$ = 100, the error is 0.05 % — invisible. But $A$ is not 200 000 at every frequency.\n\n' +
+          'At DC, with $A$ = 200,000 and $G_n$ = 100, the error is 0.05 % — invisible. But $A$ is not 200,000 at every frequency.\n\n' +
           '## Gain falls with frequency: the gain–bandwidth product\n\n' +
           'Inside almost every op-amp is a small **compensation capacitor** (the $C_c$ of the ' + K.lessonLink('differential-amplifier', 'block diagram') + '). It deliberately makes the open-loop gain start to fall at a few hertz and keep falling at 20 dB per decade, so that the amplifier stays stable whatever feedback you apply. This is [[frequency compensation]].\n\n' +
           'Along that slope, every tenfold rise in frequency cuts the gain tenfold, so **gain × frequency stays constant**. That constant is the [[gain-bandwidth product]] (GBW). It is also the [[unity-gain frequency]], where the open-loop gain has fallen to 1. A closed-loop amplifier is flat until its gain line meets the open-loop line, and then it follows it down:',
       },
-      { type: 'figure', svg: bodeSvg(false), svgNarrow: bodeSvg(true), caption: 'Bode plot of an op-amp with GBW = 1 MHz. Each closed-loop gain (blue) stays flat until it meets the falling open-loop line (grey); its −3 dB point (orange) is at $f_c = GBW/G_n$. Trade gain for bandwidth, decade for decade.' },
+      { type: 'figure', svg: bodeSvg(false), svgNarrow: bodeSvg(true), caption: 'Bode plot of an op-amp with GBW = 1 MHz. Each closed-loop gain (blue) stays flat until it meets the falling open-loop line (gray); its −3 dB point (orange) is at $f_c = GBW/G_n$. Trade gain for bandwidth, decade for decade.' },
       {
         type: 'formula',
         tex: 'f_c = \\frac{GBW}{G_n} \\quad GBW = A_{OL} f_{OL} = f_{unity}',
@@ -352,7 +352,7 @@
       {
         type: 'text',
         md:
-          'With $Z_{in}$ = 2 MΩ, $A$ = 200 000 and a gain of 10 ($A\\beta$ = 20 000), the follower-like input impedance is about 40 GΩ and a 75 Ω output becomes a few milliohms. Both advantages shrink as the frequency rises and $A\\beta$ falls.\n\n' +
+          'With $Z_{in}$ = 2 MΩ, $A$ = 200,000 and a gain of 10 ($A\\beta$ = 20,000), the follower-like input impedance is about 40 GΩ and a 75 Ω output becomes a few milliohms. Both advantages shrink as the frequency rises and $A\\beta$ falls.\n\n' +
           '## CMRR, PSRR and noise\n\n' +
           '* The op-amp’s [[common-mode rejection ratio|CMRR]] is that of its input pair, 80–120 dB at low frequencies and falling at high frequencies. It matters in non-inverting and difference circuits, where the inputs move with the signal.\n' +
           '* The [[power-supply rejection ratio|PSRR]] says how much supply ripple leaks in. With 90 dB, 10 mV of ripple acts like about 0.3 µV at the input — then, like any input error, it is multiplied by the noise gain.\n' +
@@ -473,15 +473,15 @@
       },
       {
         type: 'multi',
-        q: 'A non-inverting amplifier with a gain of 10 uses an op-amp with $Z_{in}$ = 1 MΩ, $Z_{out}$ = 100 Ω and $A$ = 100 000 at the signal frequency. Which statements are true? (Select all that apply.)',
+        q: 'A non-inverting amplifier with a gain of 10 uses an op-amp with $Z_{in}$ = 1 MΩ, $Z_{out}$ = 100 Ω and $A$ = 100,000 at the signal frequency. Which statements are true? (Select all that apply.)',
         choices: [
-          'The loop gain $A\\beta$ is about 10 000',
+          'The loop gain $A\\beta$ is about 10,000',
           'The input impedance is about 10 GΩ',
           'The output impedance is about 10 mΩ',
           'The input impedance is exactly 1 MΩ, as for the bare op-amp',
         ],
         answer: [0, 1, 2],
-        explain: '$\\beta$ = 1/10, so $A\\beta$ = 10 000. $Z_{in(NI)}$ ≈ 1 MΩ × 10 001 ≈ 10 GΩ and $Z_{out}$ ≈ 100 Ω / 10 001 ≈ 10 mΩ.',
+        explain: '$\\beta$ = 1/10, so $A\\beta$ = 10,000. $Z_{in(NI)}$ ≈ 1 MΩ × 10 001 ≈ 10 GΩ and $Z_{out}$ ≈ 100 Ω / 10 001 ≈ 10 mΩ.',
       },
       { type: 'gen', exercise: 'opamp-slew-rate' },
     ],

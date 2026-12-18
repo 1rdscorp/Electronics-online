@@ -86,7 +86,7 @@
     objectives: [
       'State the Barkhausen criterion and explain how an oscillator starts from noise and how its amplitude is limited',
       'Calculate the frequency and the required gain of Wien-bridge and RC phase-shift oscillators',
-      'Recognise Colpitts, Hartley and crystal oscillators and calculate an LC oscillator’s frequency',
+      'Recognize Colpitts, Hartley and crystal oscillators and calculate an LC oscillator’s frequency',
       'Explain and calculate the period of an op-amp astable and of a Schmitt-trigger-and-integrator function generator',
       'Describe how a voltage-controlled oscillator and an adjustable duty cycle are obtained',
     ],
@@ -96,15 +96,15 @@
       { book: 'kleitz', where: 'Chapter 14, Multivibrators and the 555 Timer (14-3 Astable Multivibrators, 14-7 Astable Operation of the 555 IC Timer, 14-9 Crystal Oscillators)' },
       { book: 'scherz', where: 'Chapter 10, Oscillators and Timers (10.1 RC Relaxation Oscillators, 10.2 The 555 Timer IC, 10.6 Crystal Oscillators)' },
       { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.1 Multivibrator, 10.2 Integrated Circuit (IC) Multivibrators)' },
-      { book: 'sarkar', where: 'Chapter 4, Timing Circuit (4.2 Multivibrators, 4.3 555 Timer)' },
+      { book: 'sarkar', where: 'Chapter 4, Timing Circuit (4.2 Multivibrators; 4.3, the 555 Timer)' },
     ],
     tags: ['oscillator', 'positive feedback', 'barkhausen', 'wien bridge', 'phase shift', 'crystal', 'astable', 'relaxation', 'function generator', 'vco'],
     blocks: [
       {
         type: 'text',
         md:
-          'Point a microphone at the loudspeaker it feeds and the system howls. Nobody supplied that tone: a little noise went round the loop, came back louder and in step with itself, went round again, and kept growing until the amplifier could give no more. The pitch is whatever frequency the room, microphone and speaker favour.\n\n' +
-          'An [[oscillator]] is that accident done on purpose. Take an amplifier, feed part of its output back to its input **in phase** — [[positive feedback]] — through a network that favours one frequency, and it produces a steady signal with no input at all. Every clock, radio transmitter, function generator and switching power supply starts with one.',
+          'Point a microphone at the loudspeaker it feeds and the system howls. Nobody supplied that tone: a little noise went round the loop, came back louder and in step with itself, went round again, and kept growing until the amplifier could give no more. The pitch is whatever frequency the room, microphone and speaker favor.\n\n' +
+          'An [[oscillator]] is that accident done on purpose. Take an amplifier, feed part of its output back to its input **in phase** — [[positive feedback]] — through a network that favors one frequency, and it produces a steady signal with no input at all. Every clock, radio transmitter, function generator and switching power supply starts with one.',
       },
       { type: 'figure', svg: loopSvg(), caption: 'The oscillator loop. The amplifier multiplies the signal by A, the network by β (usually a loss, β < 1). Round the loop the signal is multiplied by the [[loop gain]] Aβ.' },
       { type: 'text', md: '## The Barkhausen criterion' },
@@ -333,7 +333,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Floyd’s section 19-4 covers the Wien-bridge oscillator (including the JFET-stabilised version) and op-amp relaxation oscillators that make triangular and square waves. Terrell’s Chapter 4 adds the voltage-controlled oscillator (4.3), the variable-duty-cycle oscillator (4.4) and triangle-wave generators (4.5).',
+        md: 'Floyd’s section 19-4 covers the Wien-bridge oscillator (including the JFET-stabilized version) and op-amp relaxation oscillators that make triangular and square waves. Terrell’s Chapter 4 adds the voltage-controlled oscillator (4.3), the variable-duty-cycle oscillator (4.4) and triangle-wave generators (4.5).',
       },
       {
         type: 'keypoints',
@@ -413,7 +413,7 @@
       },
       {
         type: 'text',
-        q: 'What general name is given to oscillators that charge a capacitor towards a threshold and then switch, producing square, ramp or triangle waves rather than sine waves?',
+        q: 'What general name is given to oscillators that charge a capacitor toward a threshold and then switch, producing square, ramp or triangle waves rather than sine waves?',
         answer: ['relaxation oscillator', 'relaxation oscillators', 'relaxation', 'astable', 'astable multivibrator'],
         explain: 'Relaxation oscillators. The op-amp astable and the Schmitt-plus-integrator function generator are both examples.',
       },

@@ -234,7 +234,7 @@
           "$A_d = R_C/(2r'_e)$ = 10 k / 104.8 = **95.4**; $A_{cm} = R_C/(2R_E)$ = 10 k/30 k = **0.333**.",
           '$CMRR$ = 95.4/0.333 = 286, or $20\\log_{10}286$ = **49.1 dB**.',
           'At the output: signal 95.4 × 2 mV = **191 mV**, hum 0.333 × 1 V = **333 mV**. The hum is still bigger than the signal!',
-          'With a 2 MΩ current-source tail: $A_{cm}$ = 10 k/4 M = 0.0025, hum out = **2.5 mV**, and $CMRR$ = 95.4/0.0025 ≈ 38 000 = **91.6 dB**. The signal is unchanged.',
+          'With a 2 MΩ current-source tail: $A_{cm}$ = 10 k/4 M = 0.0025, hum out = **2.5 mV**, and $CMRR$ = 95.4/0.0025 ≈ 38,000 = **91.6 dB**. The signal is unchanged.',
         ],
         answer: '$A_d$ ≈ 95, $A_{cm}$ ≈ 0.33, 49 dB; 191 mV of signal with 333 mV of hum. With the current source: 2.5 mV of hum, ≈ 92 dB.',
       },
@@ -255,17 +255,17 @@
         type: 'callout',
         kind: 'tip',
         title: 'Differential output and matching',
-        md: 'With the output taken between the collectors, a common-mode input moves both collectors by the same amount, so in a perfectly matched pair it cancels completely. Real resistors and transistors differ by a fraction of a per cent, so a little leaks through — the CMRR is then set mostly by **matching**. That is why the best differential circuits are integrated: transistors made side by side on one chip match closely and stay at the same temperature.',
+        md: 'With the output taken between the collectors, a common-mode input moves both collectors by the same amount, so in a perfectly matched pair it cancels completely. Real resistors and transistors differ by a fraction of a percent, so a little leaks through — the CMRR is then set mostly by **matching**. That is why the best differential circuits are integrated: transistors made side by side on one chip match closely and stay at the same temperature.',
       },
       {
         type: 'check',
         question: {
           type: 'mcq',
           q: 'A pair has $A_d$ = 120 and $A_{cm}$ = 0.012. What is its CMRR in decibels?',
-          choices: ['40 dB', '60 dB', '80 dB', '10 000 dB'],
+          choices: ['40 dB', '60 dB', '80 dB', '10,000 dB'],
           answer: 2,
           calc: '20*log(120/0.012)',
-          explain: 'The ratio is 120/0.012 = 10 000. In decibels, $20\\log_{10}10\\,000$ = 20 × 4 = **80 dB**.',
+          explain: 'The ratio is 120/0.012 = 10,000. In decibels, $20\\log_{10}10\\,000$ = 20 × 4 = **80 dB**.',
         },
       },
       {
@@ -289,7 +289,7 @@
       {
         type: 'text',
         md:
-          'Within about ±10 mV the curve is practically straight and the pair is a clean linear amplifier. Past $\\pm V_T$ it bends, and by about $\\pm 4V_T$ (±100 mV) one transistor carries nearly all the current: the pair has become a **current switch**. No input, however large, can make a collector current exceed $I_T$ — the tail is a built-in limit. Fast logic families (ECL) and the comparator behaviour of an open-loop op-amp both come from this switching.',
+          'Within about ±10 mV the curve is practically straight and the pair is a clean linear amplifier. Past $\\pm V_T$ it bends, and by about $\\pm 4V_T$ (±100 mV) one transistor carries nearly all the current: the pair has become a **current switch**. No input, however large, can make a collector current exceed $I_T$ — the tail is a built-in limit. Fast logic families (ECL) and the comparator behavior of an open-loop op-amp both come from this switching.',
       },
       {
         type: 'text',
@@ -301,7 +301,7 @@
       {
         type: 'text',
         md:
-          'Several op-amp “imperfections” that you will meet in ' + K.lessonLink('nonideal-op-amps', 'non-ideal op-amp behaviour') + ' are simply properties of this pair:\n\n' +
+          'Several op-amp “imperfections” that you will meet in ' + K.lessonLink('nonideal-op-amps', 'non-ideal op-amp behavior') + ' are simply properties of this pair:\n\n' +
           '* The [[input bias current]] is the base current of the input transistors — tiny because the tail current is only a few microamps.\n' +
           '* The [[input offset voltage]] is the small mismatch between the two base–emitter voltages: the pair needs a fraction of a millivolt of $v_d$ to balance.\n' +
           '* The op-amp’s CMRR is the pair’s CMRR — usually 80 dB to well over 100 dB thanks to a current-source tail and matched transistors.\n' +
@@ -311,7 +311,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Grob, section 33-1, analyses the long-tailed pair with single-ended and differential inputs and outputs and defines CMRR in decibels. Floyd, section 18-2, describes the modes of operation (single-ended, differential and common-mode inputs) and the CMRR. Both use $r\'_e = 25\\text{ mV}/I_E$, as here.',
+        md: 'Grob, section 33-1, analyzes the long-tailed pair with single-ended and differential inputs and outputs and defines CMRR in decibels. Floyd, section 18-2, describes the modes of operation (single-ended, differential and common-mode inputs) and the CMRR. Both use $r\'_e = 25\\text{ mV}/I_E$, as here.',
       },
       {
         type: 'keypoints',

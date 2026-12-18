@@ -19,7 +19,7 @@
     { term: 'Chebyshev response', see: 'active-filters', aliases: ['Chebyshev', 'Chebyshev filter', 'Chebyshev filters', 'Tschebyscheff filter', 'equiripple response'],
       def: 'A filter response that accepts a specified ripple in the passband (for example 1 dB) in exchange for a sharper fall just beyond the cutoff. Its sections have higher Q than a Butterworth’s, so it overshoots and rings more on a step.' },
     { term: 'Multiple-feedback filter', see: 'active-filters', aliases: ['multiple-feedback band-pass filter', 'MFB filter', 'MFB', 'multiple feedback filter', 'multiple-feedback filters'],
-      def: 'An active filter built on an inverting op-amp with two feedback paths, one through a capacitor and one through a resistor. The band-pass form sets centre frequency, Q and gain with three resistors and two equal capacitors and is the usual choice for a narrow band-pass stage.' },
+      def: 'An active filter built on an inverting op-amp with two feedback paths, one through a capacitor and one through a resistor. The band-pass form sets center frequency, Q and gain with three resistors and two equal capacitors and is the usual choice for a narrow band-pass stage.' },
     { term: 'Twin-T network', see: 'active-filters', aliases: ['twin-T', 'twin T', 'twin-T notch', 'parallel-T network', 'twin-T filter'],
       def: 'A notch network of two T sections in parallel: one of two resistors R with a capacitor 2C to ground, and one of two capacitors C with a resistor R/2 to ground. At $f_0 = 1/(2\\pi RC)$ their outputs cancel, giving a deep null used to remove mains hum.' },
     // oscillators
@@ -44,9 +44,9 @@
     { term: 'Astable multivibrator', see: 'multivibrators-555', aliases: ['astable', 'astable multivibrators', 'op-amp astable', 'free-running multivibrator', 'square-wave oscillator'],
       def: 'A circuit with no stable state that switches back and forth on its own, producing a square wave. The op-amp version is a Schmitt trigger whose output charges a capacitor through R: with feedback fraction β the period is $T = 2RC\\ln\\frac{1+\\beta}{1-\\beta}$, which is 2.2RC when $R_1 = R_2$.' },
     { term: 'Function generator', see: 'oscillators', aliases: ['function generators', 'triangle-wave generator', 'triangle-wave oscillator', 'square-triangle generator'],
-      def: 'A source of square, triangle and often sine waves. The classic circuit loops a Schmitt trigger and an integrator: the integrator ramps until it reaches a trip point, the Schmitt output flips, and the ramp reverses, giving $f = R_1/(4RCR_2)$. The bench instrument of the same name works on the same idea or synthesises the waves digitally.' },
+      def: 'A source of square, triangle and often sine waves. The classic circuit loops a Schmitt trigger and an integrator: the integrator ramps until it reaches a trip point, the Schmitt output flips, and the ramp reverses, giving $f = R_1/(4RCR_2)$. The bench instrument of the same name works on the same idea or synthesizes the waves digitally.' },
     { term: 'Voltage-controlled oscillator', see: 'oscillators', aliases: ['VCO', 'VCOs', 'voltage controlled oscillator', 'voltage-controlled oscillators'],
-      def: 'An oscillator whose frequency is set by a control voltage, for example by changing the current that charges its capacitor. Used in frequency modulation, synthesisers and phase-locked loops.' },
+      def: 'An oscillator whose frequency is set by a control voltage, for example by changing the current that charges its capacitor. Used in frequency modulation, synthesizers and phase-locked loops.' },
     { term: '555 timer', see: 'multivibrators-555', aliases: ['555', 'NE555', '555 timer IC', '555 timers'],
       def: 'A popular integrated circuit containing two comparators, a flip-flop and a discharge transistor. With two resistors and a capacitor it works as an astable oscillator, with $f \\approx 1.44/((R_A + 2R_B)C)$, or as a one-shot pulse timer.' },
     // regulators

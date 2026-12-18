@@ -55,7 +55,7 @@
         ],
         question: { type: 'numeric', q: "Predict the single-ended differential gain $R_C/(2r'_e)$ from your $r'_e$.",
           answer: 66.6, tolerance: 0.04,
-          explain: "$3300/(2 × 24.8)$ ≈ **66.6**. Your measurement is a per cent or two lower because a 10 mV peak signal already bends the S-shaped current split slightly (the gain formula is for very small signals)." } },
+          explain: "$3300/(2 × 24.8)$ ≈ **66.6**. Your measurement is a percent or two lower because a 10 mV peak signal already bends the S-shaped current split slightly (the gain formula is for very small signals)." } },
       { title: 'Common mode: 0.5 V',
         md: 'Now turn the differential signal **off** and drive both inputs together with **0.5 V** peak of 50 Hz hum. Anything on CH2 is common-mode leakage.',
         check: { all: [{ key: 'vd', op: 'eq', value: 0 }, { key: 'hum', op: 'approx', value: 0.5, tol: 0.01 }] },
@@ -130,7 +130,7 @@
           explain: 'Between the collectors both swings add, so $A_d = R_C/r\'_e$ — **twice** the single-ended value. The common mode moves both collectors almost equally, so only the 1 % mismatch leaks through, and the CMRR rises from about 47 dB to over 90 dB.' } },
     ],
     conclusion:
-      'The pair carried about 2 mA of tail current, so $r\'_e$ ≈ 25 Ω and the single-ended differential gain was about 66, as $R_C/(2r\'_e)$ predicts. Driving both inputs together gave an output growing in proportion, with a slope — the common-mode gain — of about 0.29 = $R_C/(2R_E)$, so the CMRR was about 226 or 47 dB, equal to $R_E/r\'_e$. A current-source tail left $A_d$ unchanged but cut $A_{cm}$ about 180-fold (CMRR ≈ 92 dB), and a differential output doubled $A_d$ while cancelling the common mode except for the resistor mismatch.',
+      'The pair carried about 2 mA of tail current, so $r\'_e$ ≈ 25 Ω and the single-ended differential gain was about 66, as $R_C/(2r\'_e)$ predicts. Driving both inputs together gave an output growing in proportion, with a slope — the common-mode gain — of about 0.29 = $R_C/(2R_E)$, so the CMRR was about 226 or 47 dB, equal to $R_E/r\'_e$. A current-source tail left $A_d$ unchanged but cut $A_{cm}$ about 180-fold (CMRR ≈ 92 dB), and a differential output doubled $A_d$ while canceling the common mode except for the resistor mismatch.',
   });
 
   /* ===================================================== op-amp gain–bandwidth product */

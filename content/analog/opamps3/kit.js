@@ -3,7 +3,7 @@
  *                an inductor, a DC source and block boxes)
  *   filter math  prototype tables (Bessel, Butterworth, 1 dB Chebyshev), stage design, complex responses and
  *                an exact (zero-order-hold) time-domain simulation of cascaded first- and second-order sections
- *   small canvas utilities shared by the sims (1-2-5 scales, scope labels, temperature colour)
+ *   small canvas utilities shared by the sims (1-2-5 scales, scope labels, temperature color)
  * EL.acKit, EL.ac2Kit and EL.dev2Kit are used read-only.
  */
 (function () {
@@ -41,7 +41,7 @@
   /** Time per division (1-2-5) so that `span` seconds fill about `div` divisions. */
   K.timeDiv = (span, div) => K.ceil125(span / (div || 10));
 
-  /** Colour from cool to hot for a temperature-like fraction 0…1 (used for the pass transistor). */
+  /** Color from cool to hot for a temperature-like fraction 0…1 (used for the pass transistor). */
   K.heat = function (k, T) {
     k = K.clamp(k, 0, 1);
     if (k < 0.05) return T.panel;
@@ -63,7 +63,7 @@
     return s;
   };
 
-  /** Draw a small labelled value box (instrument style) on the canvas. */
+  /** Draw a small labeled value box (instrument style) on the canvas. */
   K.valueBox = function (g, x, y, w, h, title, text, col) {
     const T = EL.theme();
     g.save();
@@ -131,7 +131,7 @@
   /*
    * Low-pass prototypes: each second-order stage is {k, Q} with natural frequency k (relative), first-order
    * stages are {k, first:true}. They are rescaled numerically so that the cascade is 3 dB below its DC gain
-   * at a normalised frequency of 1, so every response is compared at the same −3 dB cutoff.
+   * at a normalized frequency of 1, so every response is compared at the same −3 dB cutoff.
    * Values are the usual published tables (Chebyshev with 1 dB passband ripple).
    */
   const PROTO = {
@@ -179,7 +179,7 @@
   };
   K.dB = (h) => 20 * Math.log10(Math.max(1e-12, K.cabs(h)));
 
-  /** Normalised low-pass prototype for an order and response; cached. */
+  /** Normalized low-pass prototype for an order and response; cached. */
   const normCache = {};
   K.prototype = function (order, resp) {
     const key = order + resp;

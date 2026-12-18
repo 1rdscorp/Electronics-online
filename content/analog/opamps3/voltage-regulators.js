@@ -7,7 +7,7 @@
   const small = (x, y, s, anchor) => S.t(x, y, s, { color: C.muted, anchor: anchor || 'middle', size: 11, weight: 600 });
   const R = (x1, y1, x2, y2, len) => S.res(x1, y1, x2, y2, { color: C.analog, len: len || 34 });
   const Cp = (x1, y1, x2, y2) => S.cap(x1, y1, x2, y2, { color: C.good });
-  /** NPN mirrored left-right about its centre (base on the right). */
+  /** NPN mirrored left-right about its center (base on the right). */
   function npnMirror(x, y) {
     const q = S.npn(x, y);
     const m = (p) => [2 * x - p[0], p[1]];
@@ -393,7 +393,7 @@
         md:
           '* **[[Buck converter]] (step-down).** With the switch on, the input drives current through $L$ into the load and the inductor current ramps up. With it off, the inductor keeps the current flowing through the diode and it ramps down. The output is the *average* of the chopped voltage: $V_{out} = D\\,V_{in}$.\n' +
           '* **[[Boost converter]] (step-up).** With the switch on, the inductor is connected straight across the input and stores energy. When the switch opens, the inductor’s voltage adds to the input and pushes current through the diode into the capacitor, so $V_{out} = V_{in}/(1 - D)$ — always more than $V_{in}$.\n' +
-          '* **[[Inverting converter]] (buck-boost).** The inductor charges from the input, then dumps its energy through the diode *upwards* out of the capacitor, so the output is negative: $V_{out} = -V_{in}\\,D/(1 - D)$, smaller or larger in size than $V_{in}$ depending on whether $D$ is below or above 0.5.',
+          '* **[[Inverting converter]] (buck-boost).** The inductor charges from the input, then dumps its energy through the diode *upward* out of the capacitor, so the output is negative: $V_{out} = -V_{in}\\,D/(1 - D)$, smaller or larger in size than $V_{in}$ depending on whether $D$ is below or above 0.5.',
       },
       {
         type: 'formula',
@@ -496,7 +496,7 @@
           '* **Regulation and ripple.** A typical switcher holds its output within ±2 % with perhaps 50–150 mV peak-to-peak of ripple and noise. Heavy, old-style transformer adapters are often unregulated: the label voltage is at full load, and with no load they can read 30–50 % higher.\n' +
           '* **Input.** “100–240 V AC, 50/60 Hz” works anywhere in the world.\n' +
           '* **Protection.** On overload most switchers cut out and retry (“hiccup”). A load with a large input capacitance can look like a short at switch-on, so datasheets give a maximum capacitive load.\n' +
-          '* **Connector.** The usual barrel plug is 5.5 mm across with a 2.1 mm or 2.5 mm hole. Most are centre-positive, but not all, so check the polarity symbol on the label first. A 2.5 mm plug on a 2.1 mm pin fits loosely and makes intermittent contact. [Protecting circuits from transients and faults](#lesson-protection-transients) shows how to survive a reversed plug.',
+          '* **Connector.** The usual barrel plug is 5.5 mm across with a 2.1 mm or 2.5 mm hole. Most are center-positive, but not all, so check the polarity symbol on the label first. A 2.5 mm plug on a 2.1 mm pin fits loosely and makes intermittent contact. [Protecting circuits from transients and faults](#lesson-protection-transients) shows how to survive a reversed plug.',
       },
       {
         type: 'text',

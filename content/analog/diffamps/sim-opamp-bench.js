@@ -21,7 +21,7 @@
     description: 'Build an amplifier from a general-purpose, precision, fast or JFET-input op-amp and drive it with a sine or square wave. The scope shows bandwidth roll-off, slew-rate limiting and clipping; the Bode plot shows why gain × bandwidth stays constant.',
     howto:
       '* Choose the **op-amp**, the **gain** and the configuration. $R_i$ = 1 kΩ; $R_f$ is set to give the gain.\n' +
-      '* **Bode plot:** the grey curve is the open-loop gain, falling at 20 dB per decade. The dashed line is the **noise gain** $1 + R_f/R_i$. Where they meet is the **closed-loop bandwidth** $f_c = GBW/G_n$.\n' +
+      '* **Bode plot:** the gray curve is the open-loop gain, falling at 20 dB per decade. The dashed line is the **noise gain** $1 + R_f/R_i$. Where they meet is the **closed-loop bandwidth** $f_c = GBW/G_n$.\n' +
       '* **Scope:** CH1 is the generator, CH2 the output; the dashed trace is what an ideal op-amp would give.\n' +
       '* Small signals at high frequency: the output shrinks but stays a sine (bandwidth). Large signals at high frequency: the output turns into a **triangle** (slew rate). Try a square wave to see the slewing edges.\n' +
       '* Switch on the **input offset** and choose a high gain: the whole trace moves away from 0 V by $V_{os} \\times G_n$.',

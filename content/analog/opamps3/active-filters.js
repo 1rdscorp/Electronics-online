@@ -128,7 +128,7 @@
       'Explain why an op-amp improves an RC filter: buffering, gain, no inductors and stages that cascade without loading',
       'Calculate the cutoff frequency, Q and passband gain of first-order and Sallen-Key second-order low-pass and high-pass filters',
       'Compare Bessel, Butterworth and Chebyshev responses and relate the roll-off to the filter order',
-      'Design a multiple-feedback band-pass filter for a given centre frequency, Q and bandwidth',
+      'Design a multiple-feedback band-pass filter for a given center frequency, Q and bandwidth',
       'Describe band-reject (notch) filters and choose components for a 50 or 60 Hz hum notch',
     ],
     references: [
@@ -156,7 +156,7 @@
         type: 'callout',
         kind: 'key',
         title: 'The golden rules still apply',
-        md: 'Every circuit in this lesson is analysed with the two rules from [The operational amplifier](#lesson-op-amp-basics): with negative feedback the two inputs sit at the same voltage, and no current flows into them. A follower copies the voltage on its + input to its output; a [non-inverting amplifier](#lesson-inverting-noninverting) multiplies it by $1 + R_f/R_i$.',
+        md: 'Every circuit in this lesson is analyzed with the two rules from [The operational amplifier](#lesson-op-amp-basics): with negative feedback the two inputs sit at the same voltage, and no current flows into them. A follower copies the voltage on its + input to its output; a [non-inverting amplifier](#lesson-inverting-noninverting) multiplies it by $1 + R_f/R_i$.',
       },
       { type: 'text', md: '## First-order active filters' },
       {
@@ -286,8 +286,8 @@
       {
         type: 'text',
         md:
-          'A [[band-pass filter]] keeps a range of frequencies around a centre frequency $f_0$. There are two ways to make one.\n\n' +
-          '* **Wide band:** cascade a high-pass filter (lower corner $f_{c1}$) and a low-pass filter (upper corner $f_{c2}$). The centre is the geometric mean $f_0 = \\sqrt{f_{c1}f_{c2}}$, and the [[bandwidth]] is roughly $f_{c2} - f_{c1}$. This suits a speech band of 300 Hz to 3.4 kHz.\n' +
+          'A [[band-pass filter]] keeps a range of frequencies around a center frequency $f_0$. There are two ways to make one.\n\n' +
+          '* **Wide band:** cascade a high-pass filter (lower corner $f_{c1}$) and a low-pass filter (upper corner $f_{c2}$). The center is the geometric mean $f_0 = \\sqrt{f_{c1}f_{c2}}$, and the [[bandwidth]] is roughly $f_{c2} - f_{c1}$. This suits a speech band of 300 Hz to 3.4 kHz.\n' +
           '* **Narrow band:** use a single second-order band-pass stage whose Q sets the sharpness, with $BW = f_0/Q$. The usual circuit is the [[multiple-feedback filter]] (MFB): an inverting op-amp with two feedback paths, one through a capacitor and one through a resistor.',
       },
       { type: 'figure', svg: mfbSvg(), caption: 'Multiple-feedback band-pass filter. $C_1$ and $R_3$ are the two feedback paths; with $C_1 = C_2 = C$ the design equations below give $R_1$, $R_2$ and $R_3$.' },
@@ -296,7 +296,7 @@
         tex: 'R_3 = \\frac{Q}{\\pi f_0 C} \\qquad R_1 = \\frac{R_3}{2A_0} \\qquad R_2 = \\frac{Q}{2\\pi f_0 C\\,(2Q^2 - A_0)} \\qquad BW = \\frac{f_0}{Q}',
         caption: 'Multiple-feedback band-pass design with equal capacitors',
         where: [
-          ['f_0', 'centre frequency'],
+          ['f_0', 'center frequency'],
           ['Q', 'quality factor; higher Q, narrower band'],
           ['A_0', 'magnitude of the (inverting) gain at $f_0$; it must be less than $2Q^2$'],
           ['BW', 'bandwidth between the two −3 dB frequencies'],
@@ -305,7 +305,7 @@
       {
         type: 'example',
         title: 'A 1 kHz band-pass filter with Q = 5',
-        problem: 'Design an MFB band-pass filter centred on 1 kHz with Q = 5 and a gain of 1 at the centre, using two 10 nF capacitors. What is its bandwidth?',
+        problem: 'Design an MFB band-pass filter centered on 1 kHz with Q = 5 and a gain of 1 at the center, using two 10 nF capacitors. What is its bandwidth?',
         steps: [
           '$R_3 = Q/(\\pi f_0 C) = 5/(\\pi \\times 1000 \\times 10^{-8}) = 159$ kΩ.',
           '$R_1 = R_3/(2A_0) = 159/2 = 79.6$ kΩ.',
@@ -318,7 +318,7 @@
         type: 'sim',
         id: 'active-filter-bench',
         params: { type: 'bp', order: 2, fc: 1000, Q: 5, f: 1000 },
-        caption: 'The multiple-feedback band-pass filter. Change Q and watch the band narrow while the centre stays put; the readout gives the bandwidth. Switch to **Notch** for the band-reject version.',
+        caption: 'The multiple-feedback band-pass filter. Change Q and watch the band narrow while the center stays put; the readout gives the bandwidth. Switch to **Notch** for the band-reject version.',
       },
       { type: 'text', md: '## Band-reject (notch) filters' },
       {

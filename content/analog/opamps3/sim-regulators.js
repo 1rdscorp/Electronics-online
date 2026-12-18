@@ -138,7 +138,7 @@
     description: 'Inside a linear series regulator: Zener reference, op-amp error amplifier, pass transistor and output divider, with current limiting or foldback. Change the input, the load and the set resistor; watch regulation, ripple rejection, dropout and the heat in the pass transistor.',
     howto:
       '* The op-amp compares a fraction of the output ($R_2$, $R_3$) with the Zener reference and drives the **pass transistor** Q1 until they are equal: $V_{out} = V_Z(1 + R_2/R_3)$.\n' +
-      '* Turn the **load** from open circuit towards a short. The output stays put until the **current limit** (Q2 and $R_{sc}$) takes over; with **foldback** the current falls back as the output collapses, which protects Q1.\n' +
+      '* Turn the **load** from open circuit toward a short. The output stays put until the **current limit** (Q2 and $R_{sc}$) takes over; with **foldback** the current falls back as the output collapses, which protects Q1.\n' +
       '* Lower the **unregulated input** until the ripple troughs come too close to the output: that is **dropout**, and the ripple breaks through to the output.\n' +
       '* Q1 drops $V_{in} - V_{out}$ at the full load current. Its power, $P = (V_{in} - V_{out})I$, is shown on the transistor and in the readouts.',
     defaults: { Vnl: 20, RL: 47, R2: 13000, prot: 'limit', Rsc: 0.68 },

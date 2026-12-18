@@ -35,7 +35,7 @@
     subcategory: 'op-amps',
     description: 'Design op-amp filters: first-, second- and fourth-order low- and high-pass (Bessel, Butterworth or Chebyshev), a multiple-feedback band-pass and a notch. Read the gain on the Bode plot and watch a sine or square wave go through.',
     howto:
-      '* Choose the **Filter** type. For low- and high-pass choose the **Order** (1, 2 or 4 poles), the **Response** and the Sallen-Key **Form**; for band-pass and notch set the centre frequency and **Q**.\n' +
+      '* Choose the **Filter** type. For low- and high-pass choose the **Order** (1, 2 or 4 poles), the **Response** and the Sallen-Key **Form**; for band-pass and notch set the center frequency and **Q**.\n' +
       '* **Cutoff** puts the −3 dB point where you want it (for *Choose Q* it sets the natural frequency $f_0$ instead). The component values are worked out for you and shown under the circuit.\n' +
       '* Drag the **Test frequency** slider — or drag along either plot — to read the gain in dB and the phase at that frequency. The input is 1 V peak.\n' +
       '* Switch the scope input to a **square wave** to see the step response: Bessel barely overshoots, Butterworth a little, Chebyshev rings.\n' +
@@ -677,7 +677,7 @@
           if (wave === 'square' && (type === 'lp' ? f > cache.f3 / 4 : f < cache.f3 * 4)) s += ' To see the step response of each edge, set the test frequency about ten times ' + (type === 'lp' ? 'below' : 'above') + ' the cutoff.';
           else if (wave === 'square') s += ' On the scope: ' + (cache.peakDb > 0.5 ? 'the output **rings** after each edge.' : resp === 'bessel' || (resp === 'q' && Q < 0.6) ? 'the edges are rounded with almost no overshoot.' : 'a small overshoot after each edge.');
         } else if (type === 'bp') {
-          s = Math.abs(f / fc - 1) < 0.02 ? '**At the centre frequency** the gain is 0 dB and the output is inverted (180°) — the multiple-feedback circuit is an inverting amplifier. Bandwidth = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.' : 'Away from $f_0$ the gain falls on both sides at 20 dB/decade. Raise **Q** to narrow the band: BW = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.';
+          s = Math.abs(f / fc - 1) < 0.02 ? '**At the center frequency** the gain is 0 dB and the output is inverted (180°) — the multiple-feedback circuit is an inverting amplifier. Bandwidth = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.' : 'Away from $f_0$ the gain falls on both sides at 20 dB/decade. Raise **Q** to narrow the band: BW = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.';
         } else {
           s = Math.abs(f / fc - 1) < 0.02 ? '**In the notch:** the band-pass output equals the input here, so the difference is (almost) zero — ' + K.num(gd, 3) + ' dB. (Real parts never match perfectly, so a real notch is 40–60 dB deep, not infinitely deep.) Set $f_0$ to 50 or 60 Hz and this removes mains hum.' : 'Away from the notch the band-pass passes almost nothing, so the output is just the input (0 dB). The notch is ' + ctx.fmt(fc / Q, 'Hz') + ' wide between its −3 dB points.';
         }
@@ -734,10 +734,10 @@
         const qBtn = segResp.querySelector('[data-value="q"]') || Array.from(segResp.querySelectorAll('button')).find((bb) => /Choose/.test(bb.textContent));
         if (qBtn) qBtn.style.display = order === 2 ? '' : 'none';
         const labEl = sFc.querySelector('.ctl-label');
-        if (labEl) labEl.innerHTML = EL.inline(!lh ? 'Centre frequency $f_0$' : order === 2 && resp === 'q' ? 'Natural frequency $f_0$' : 'Cutoff $f_c$ (−3 dB)');
+        if (labEl) labEl.innerHTML = EL.inline(!lh ? 'Center frequency $f_0$' : order === 2 && resp === 'q' ? 'Natural frequency $f_0$' : 'Cutoff $f_c$ (−3 dB)');
         const qLab = sQ.querySelector('.ctl-label');
         if (qLab) qLab.innerHTML = EL.inline(lh ? 'Stage Q' : 'Q (sets the bandwidth)');
-        roFc.label(lh ? '−3 dB frequency' : 'Centre $f_0$');
+        roFc.label(lh ? '−3 dB frequency' : 'Center $f_0$');
         roQ.label(lh ? 'Stage Q' : 'Q and bandwidth');
       }
       function changed(onlyF) {

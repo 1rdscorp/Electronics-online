@@ -166,7 +166,7 @@
         steps: [
           '$V_d \\approx 5 × 2 × 500×10^{-6} / 4$ = **1.25 mV**.',
           'Both outputs sit near $V_{EX}/2$ = **2.5 V** — two thousand times the signal.',
-          'For 1 V out: gain ≈ 1 V / 1.25 mV = **800**. Even a CMRR of 80 dB (10 000) would let 2.5 V × 800 / 10 000 = 0.2 V of common-mode error through — a fifth of the signal. The amplifier needs well over 100 dB.',
+          'For 1 V out: gain ≈ 1 V / 1.25 mV = **800**. Even a CMRR of 80 dB (10,000) would let 2.5 V × 800 / 10,000 = 0.2 V of common-mode error through — a fifth of the signal. The amplifier needs well over 100 dB.',
         ],
         answer: '1.25 mV of signal on 2.5 V of common mode; a gain of about 800.',
       },
@@ -269,7 +269,7 @@
       {
         type: 'text',
         md:
-          'Log amps compress signals that span a huge range: optical power over six decades in a fibre receiver, signal strength in a radio, sound level in decibels. Two log amps and a subtractor give the logarithm of a **ratio**, which is how absorbance and attenuation are measured.\n\n' +
+          'Log amps compress signals that span a huge range: optical power over six decades in a fiber receiver, signal strength in a radio, sound level in decibels. Two log amps and a subtractor give the logarithm of a **ratio**, which is how absorbance and attenuation are measured.\n\n' +
           'The catch is temperature. Both $V_T$ and, much more strongly, $I_S$ change with temperature, so the output drifts by about 2 mV/°C. Practical log amps use a second, matched transistor carrying a reference current: subtracting the two junction voltages cancels $I_S$, and a temperature-dependent resistor corrects the remaining $V_T$ factor.',
       },
       {
@@ -286,7 +286,7 @@
         type: 'text',
         md:
           '## Antilog amplifiers and multipliers\n\n' +
-          'Swap the parts — junction at the input, resistor in the feedback — and the input voltage sets the junction current exponentially: an [[antilog amplifier]] with $V_{out} = -RI_S e^{V_{in}/V_T}$. Every 59 mV more at the input multiplies the output by ten. Exponential converters like this set the pitch in analog music synthesisers (one volt per octave) and give decibel-linear gain controls.\n\n' +
+          'Swap the parts — junction at the input, resistor in the feedback — and the input voltage sets the junction current exponentially: an [[antilog amplifier]] with $V_{out} = -RI_S e^{V_{in}/V_T}$. Every 59 mV more at the input multiplies the output by ten. Exponential converters like this set the pitch in analog music synthesizers (one volt per octave) and give decibel-linear gain controls.\n\n' +
           'Logs turn multiplication into addition: $\\ln x + \\ln y = \\ln xy$. Take the log of two inputs, add them, take the antilog, and you have an [[analog multiplier]]. Integrated multipliers usually work differently, with a **Gilbert cell**: ' + K.lessonLink('differential-amplifier', 'differential pairs') + ' whose tail currents are set by the second input — the gain of a pair is proportional to its tail current, so the output is proportional to the product. A typical multiplier gives $V_{out} = V_xV_y/10\\text{ V}$ and is used for modulators and mixers, power measurement ($V \\times I$), squaring for RMS measurement, and voltage-controlled gain.',
       },
       {
@@ -326,7 +326,7 @@
             'The output becomes a square wave at 9 V',
           ],
           answer: 0,
-          explain: 'The output can only swing between its rails, 0 V and 9 V. Resting at 0 V it can follow one half-cycle (upwards) but not the other — half the signal is clipped. Biasing at 4.5 V lets it swing both ways.',
+          explain: 'The output can only swing between its rails, 0 V and 9 V. Resting at 0 V it can follow one half-cycle (upward) but not the other — half the signal is clipped. Biasing at 4.5 V lets it swing both ways.',
         },
       },
       {
