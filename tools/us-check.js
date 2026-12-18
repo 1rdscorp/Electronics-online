@@ -75,7 +75,7 @@ const SAFE = [
   ['marvellous', 'marvelous'], ['jewellery', 'jewelry'], ['woollen', 'woolen'], ['counsellor', 'counselor'], ['traveller', 'traveler'],
   ['backwards', 'backward'], ['spanner', 'wrench'], ['electricity meter', 'electric meter'],
   ['a crocodile clip', 'an alligator clip'], ['a croc clip', 'an alligator clip'], ['crocodile clip', 'alligator clip'], ['croc clip', 'alligator clip'], ['mobile phone', 'cell phone'],
-  ['screened cable', 'shielded cable'], ['screened lead', 'shielded lead'], ['screened wire', 'shielded wire'], ['isolating transformer', 'isolation transformer'], ['kitchen scales', 'kitchen scale'],
+  ['screened cable', 'shielded cable'], ['screened lead', 'shielded lead'], ['screened wire', 'shielded wire'], ['isolating transformer', 'isolation transformer'], ['kitchen scales', 'kitchen scale'], ['the hob', 'the cooktop'], ['a hob', 'a cooktop'], ['induction hob', 'induction cooktop'], ['insulating bush', 'insulating shoulder washer'],
 ].map(([src, to]) => ({ re: new RegExp('(?<![A-Za-z0-9_])(?:' + src + ')(s|es|ed|ing|ful|fully|less|ly|able|ite|ites)?(?![A-Za-z0-9_])', 'gi'), src, to }));
 
 /* ---------- things a person must look at ---------- */

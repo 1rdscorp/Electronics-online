@@ -217,7 +217,7 @@
     [w(6, 6, 6, 4, 8, 4), w(12, 4, 28, 4), w(6, 10, 6, 12, 28, 12, 28, 8), w(16, 8, 16, 12), w(22, 8, 22, 12)]);
 
   add('clipper', 'Diodes', 'Diode clipper',
-    'Two diodes back to back limit the output to about ±0.65 V: whichever way the input swings, one of them conducts and R1 drops the rest. Lower the generator amplitude below 0.5 V and the signal passes untouched.',
+    'Two diodes back to back limit the output to about ±0.7 V: whichever way the input swings, one of them conducts and R1 drops the rest. Lower the generator amplitude below 0.5 V and the signal passes untouched.',
     [
       VSIG('V1', 6, 6, 1, 'sine', 5, 1000),
       R('R1', 8, 4, 0, 1000),

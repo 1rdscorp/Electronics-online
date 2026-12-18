@@ -304,7 +304,7 @@
           },
           {
             title: 'Eddy currents put to work',
-            md: '**Induction hobs** and furnaces heat metal directly. **Eddy-current brakes** on trains and roller coasters slow a metal rail or disc with no contact. **Metal detectors** sense the field from the eddy currents they induce. Old electric meters used them to turn their aluminum disc.',
+            md: '**Induction cooktops** and furnaces heat metal directly. **Eddy-current brakes** on trains and roller coasters slow a metal rail or disc with no contact. **Metal detectors** sense the field from the eddy currents they induce. Old electric meters used them to turn their aluminum disc.',
           },
         ],
       },
@@ -395,7 +395,7 @@
         type: 'match',
         q: 'Match each machine or device with the effect it relies on.',
         pairs: [
-          ['Induction hob', 'Eddy currents heat the pan'],
+          ['Induction cooktop', 'Eddy currents heat the pan'],
           ['Alternator', 'A coil turning in a field gives a sine wave'],
           ['Dynamic microphone', 'A coil moved by sound in a magnet’s field'],
           ['Laminated core', 'Keeps eddy currents small'],
