@@ -67,6 +67,7 @@ manifest.webmanifest    app name, colours and icons (assets/icons/) for installi
 tools/smoke-test.js     headless browser test of every page
 tools/calc-check.js     lists numeric questions without calculator keys and any keys that give the wrong answer
 tools/meter-check.js    checks that a circuit sim's multimeter readings agree with Kirchhoff's laws
+tools/us-check.js       lists British spellings and 230 V / 50 Hz examples (the course uses US English, 120 V / 60 Hz)
 tools/gen-sw.js         writes the offline file list into sw.js
 tools/build-dist.js     builds dist/, a copy of the site with each content pack in one file, for hosts that limit files
 ```

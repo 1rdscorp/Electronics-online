@@ -56,6 +56,7 @@ tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
   meter-check.js         lists what the multimeter sees in each circuit sim and warns of inconsistent values
   calc-check.js          lists numeric questions without calculator keys and every calc that gives the wrong answer
+  us-check.js            lists British spellings and 230 V / 50 Hz examples in learner-facing text (--fix for the safe ones)
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
   gen-sw.js              writes the offline file list and version into sw.js
   build-dist.js          builds dist/: the site with each pack in one file, for hosts that limit the file count
@@ -1145,6 +1146,16 @@ EL.glossary([
 * Write original explanations. Reference the books for depth (`references`), do not copy their text.
 * Short paragraphs, one idea each. Lead with intuition, then the formula, then a worked example.
 * Use the learner's settings: say "current" and let animations show the chosen direction.
+* **US English and US wall power.** Spell the American way (color, behavior, analyze, center, meter,
+  math) and use American terms: ground (not earth), outlet (not socket), hot / neutral / ground,
+  GFCI, flashlight, counterclockwise, "line voltage" or "the power line" (not "the mains"). Household
+  examples use **120 V RMS at 60 Hz** (peak about 170 V, period 16.7 ms, full-wave ripple at 120 Hz;
+  240 V only for large appliances), and large numbers take commas (10,000 Ω). Mention 230 V / 50 Hz
+  only as what is used elsewhere. `node tools/us-check.js <files or folders>` lists British spellings
+  and 230 V / 50 Hz examples in the text a learner reads; `--fix` rewrites the safe spellings and
+  leaves the rest for you. It never touches ids, routes or file names: those keep their original
+  spelling (`resistor-colour-chart`, `state-minimisation`) because progress and links use them. A
+  glossary term respelled the US way keeps the old spelling in `aliases`.
 * Every lesson: a one-line summary → explanation with at least one animation/interactive → worked example →
   quick check → key points → quiz (6–10 questions with explanations).
 
