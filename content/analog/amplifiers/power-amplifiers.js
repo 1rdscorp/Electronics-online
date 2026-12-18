@@ -50,7 +50,7 @@
     if (narrow) {
       // second row: switches, filter, speaker
       b += F.wire([[176, 95], [196, 95], [196, 166], [20, 166], [20, 206]]) + F.arrow(20, 206, 32, 206);
-      b += F.path('M204 108 L 210 108 L 210 96 L 216 96 L 216 108 L 224 108 L 224 96 L 226 96', F.accent, 1.6);
+      b += F.path('M204,108 L 210,108 L 210,96 L 216,96 L 216,108 L 224,108 L 224,96 L 226,96', F.accent, 1.6);
       b += F.t(204, 130, 'PWM', { anchor: 'start', size: 11, color: F.accent, weight: 600 });
       b += box(34, 176, 82, 60, 'switches', 'on or off');
       b += F.arrow(116, 206, 142, 206);
@@ -105,7 +105,7 @@
       {
         type: 'text',
         md:
-          'The amplifiers in the earlier lessons handled small signals — millivolts and milliamps, where the transistor barely moves from its Q-point and heat is no concern. A **power amplifier** is the last stage, the one that drives the loudspeaker, motor or antenna. It swings across most of its load line, handles amperes, and turns a good fraction of its supply power into heat. Two new questions take centre stage: how much of the supply power reaches the load — the [[efficiency]] — and how to get rid of the rest.\n\n' +
+          'The amplifiers in the earlier lessons handled small signals — millivolts and milliamps, where the transistor barely moves from its Q-point and heat is no concern. A **power amplifier** is the last stage, the one that drives the loudspeaker, motor or antenna. It swings across most of its load line, handles amperes, and turns a good fraction of its supply power into heat. Two new questions take center stage: how much of the supply power reaches the load — the [[efficiency]] — and how to get rid of the rest.\n\n' +
           'Power amplifiers are classified by how long each transistor conducts during a cycle of the signal, measured as an angle out of 360°: the **[[conduction angle]]**.',
       },
       {
@@ -130,12 +130,12 @@
         type: 'text',
         md:
           'A [[class A amplifier]] is biased so that the transistor conducts all the time, with the Q-point in the middle of the AC load line so the output can swing equally both ways. It is the most linear arrangement — every stage in the previous lessons ran in class A — but it is wasteful. The quiescent current flows whether there is a signal or not, so the supply delivers the same power all the time, and with no signal *all* of it becomes heat.\n\n' +
-          'Take the simplest case: the load itself is the collector resistor, the Q-point is centred ($V_{CEQ} = V_{CC}/2$, $I_{CQ} = V_{CC}/2R_L$) and the output swings to the very limits:',
+          'Take the simplest case: the load itself is the collector resistor, the Q-point is centered ($V_{CEQ} = V_{CC}/2$, $I_{CQ} = V_{CC}/2R_L$) and the output swings to the very limits:',
       },
       {
         type: 'formula',
         tex: 'P_{DC} = V_{CC}\\, I_{CQ} \\qquad P_{out(max)} = \\frac{V_{CC}^2}{8 R_L} \\qquad \\eta_{max} = \\frac{P_{out(max)}}{P_{DC}} = 25\\,\\%',
-        caption: 'Class A with a resistive load and a centred Q-point',
+        caption: 'Class A with a resistive load and a centered Q-point',
         where: [
           ['P_{DC}', 'average power drawn from the supply (W)'],
           ['P_{out}', 'signal power delivered to the load, $V_p^2/2R_L$ for a sine of peak $V_p$ (W)'],
@@ -150,7 +150,7 @@
       {
         type: 'example',
         title: 'A class A stage driving 8 Ω',
-        problem: 'A class A stage runs from 12 V with an 8 Ω load as its collector resistor, Q-point centred. Find the quiescent current, the supply power, the largest output power, the efficiency at full output and the transistor’s dissipation with no signal.',
+        problem: 'A class A stage runs from 12 V with an 8 Ω load as its collector resistor, Q-point centered. Find the quiescent current, the supply power, the largest output power, the efficiency at full output and the transistor’s dissipation with no signal.',
         steps: [
           '$I_{CQ} = \\frac{12}{2 \\times 8} = 0.75$ A, $V_{CEQ}$ = 6 V.',
           '$P_{DC} = 12 \\times 0.75 = 9$ W, all the time.',
@@ -184,7 +184,7 @@
       {
         type: 'formula',
         tex: 'P_D = \\frac{P_{DC} - P_{out}}{2} \\quad\\text{(each transistor)} \\qquad P_{D(max)} = \\frac{V_{CC}^2}{\\pi^2 R_L} \\quad\\text{at } V_p = \\frac{2V_{CC}}{\\pi}',
-        caption: 'Dissipation per transistor in a class B stage. It is zero with no signal and largest at about 64 % of full output — not at full output.',
+        caption: 'Dissipation per transistor in a class B stage. It is zero with no signal and largest when the output swing is about 64 % of its maximum (only about 40 % of full power) — not at full output.',
         where: [['P_D', 'power turned into heat in one output transistor (W)']],
       },
       {
@@ -262,7 +262,7 @@
       {
         type: 'text',
         md:
-          '[[Thermal runaway]] is the danger lurking in every bipolar power stage. A warmer transistor needs less $V_{BE}$ for the same current, so at a fixed bias voltage its current *rises* as it heats. More current means more dissipation, more heat, still more current — a loop that can end only in destruction. The defences are the ones used above: small **emitter resistors** (often 0.22–0.47 Ω) in series with each output emitter, which provide negative feedback against rising current; bias diodes or a “$V_{BE}$ multiplier” transistor **thermally coupled** to the output devices; and a generous heat sink.',
+          '[[Thermal runaway]] is the danger lurking in every bipolar power stage. A warmer transistor needs less $V_{BE}$ for the same current, so at a fixed bias voltage its current *rises* as it heats. More current means more dissipation, more heat, still more current — a loop that can end only in destruction. The defenses are the ones used above: small **emitter resistors** (often 0.22–0.47 Ω) in series with each output emitter, which provide negative feedback against rising current; bias diodes or a “$V_{BE}$ multiplier” transistor **thermally coupled** to the output devices; and a generous heat sink.',
       },
       {
         type: 'callout',
@@ -274,7 +274,7 @@
         type: 'callout',
         kind: 'safety',
         title: 'Power amplifiers bite',
-        md: '- Heat sinks on a working amplifier can reach 70–100 °C — hot enough to burn. Touch them only after switching off and letting them cool.\n- Never run an output stage without its heat sink, even “just for a test”: a transistor can overheat in seconds.\n- Larger amplifiers run from supplies of ±40 V or more and contain mains transformers and large reservoir capacitors that stay charged after switch-off. Unplug, wait, and check with a meter before working inside.\n- A fault that puts DC on the output can burn out a loudspeaker; good amplifiers include output protection.',
+        md: '- Heat sinks on a working amplifier can reach 70–100 °C — hot enough to burn. Touch them only after switching off and letting them cool.\n- Never run an output stage without its heat sink, even “just for a test”: a transistor can overheat in seconds.\n- Larger amplifiers run from supplies of ±40 V or more and contain a power transformer fed from the 120 V AC line and large filter capacitors that stay charged after switch-off. Unplug the amplifier, wait, and check the capacitors with a meter before working inside; never open one that is still plugged in.\n- A fault that puts DC on the output can burn out a loudspeaker; good amplifiers include output protection.',
       },
       { type: 'text', md: '## Class C: tuned power for radio' },
       {

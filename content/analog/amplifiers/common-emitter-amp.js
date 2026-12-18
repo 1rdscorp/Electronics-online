@@ -16,7 +16,7 @@
     // rail and ground
     b += F.wire([[xb, yR], [xc, yR]]) + F.dot(xb, yR) + F.dot(xc, yR);
     b += F.t(xb - 10, yR + 4, '+V_{CC}', { anchor: 'end', size: 13, color: 'var(--c-pos)' });
-    b += F.wire([[40, yG], [384, yG]]) + F.gnd(212, yG);
+    b += F.wire([[40, yG], [350, yG]]) + F.gnd(212, yG);
     // input
     b += F.wire([[40, yB], [40, 166]]) + F.src(40, 180, 14) + F.wire([[40, 194], [40, yG]]);
     b += F.t(18, 184, 'v_{in}', { anchor: 'end', size: 13 });
@@ -132,11 +132,11 @@
       {
         type: 'text',
         md:
-          'A microphone gives a few millivolts; a loudspeaker needs volts. Somewhere in between, a transistor has to make the signal bigger — it has to **amplify**. An [[amplifier]] does not create energy: it uses a small signal to *control* a much larger flow of energy from the DC supply, the way a small movement of a tap controls a big flow of water.\n\n' +
+          'A microphone gives a few millivolts; a loudspeaker needs volts. Somewhere in between, a transistor has to make the signal bigger — it has to **amplify**. An [[amplifier]] does not create energy: it uses a small signal to *control* a much larger flow of energy from the DC supply, the way a small turn of a faucet handle controls a big flow of water.\n\n' +
           'In ' + A.lessonLink('bjt-biasing', 'transistor biasing') + ' you set up a transistor with DC voltages so that it sits quietly at its ' + gl('Q-point') + ', in the middle of the [[active region]]. This lesson adds the signal. The idea is simple: the input wiggles the base voltage a little, the collector current follows, and the collector resistor turns that changing current into a large changing voltage.',
       },
       { type: 'text', md: '## A small signal riding on the bias' },
-      { type: 'figure', svg: ceSvg(), caption: 'The common-emitter amplifier. $R_1$ and $R_2$ bias the base, $R_E$ stabilises the Q-point and $C_E$ bypasses it for AC. $C_1$ and $C_2$ couple the signal in and out without disturbing the DC voltages.' },
+      { type: 'figure', svg: ceSvg(), caption: 'The common-emitter amplifier. $R_1$ and $R_2$ bias the base, $R_E$ stabilizes the Q-point and $C_E$ bypasses it for AC. $C_1$ and $C_2$ couple the signal in and out without disturbing the DC voltages.' },
       {
         type: 'text',
         md:
@@ -145,12 +145,12 @@
           'Three capacitors make the trick work. Each one is chosen so that its reactance is tiny at the signal frequency — a short circuit to AC — while it remains an open circuit to DC:\n\n' +
           '- The input [[coupling capacitor]] $C_1$ lets the signal reach the base without the source upsetting the base bias.\n' +
           '- The output coupling capacitor $C_2$ passes the amplified signal to the load but blocks the collector’s DC voltage.\n' +
-          '- The emitter [[bypass capacitor]] $C_E$ shorts $R_E$ for AC, so the emitter stays at a fixed voltage while the signal flows. $R_E$ still does its DC job of stabilising the bias.',
+          '- The emitter [[bypass capacitor]] $C_E$ shorts $R_E$ for AC, so the emitter stays at a fixed voltage while the signal flows. $R_E$ still does its DC job of stabilizing the bias.',
       },
       {
         type: 'sim',
         id: 'small-signal-inside',
-        caption: 'Watch the operating point slide along the **AC load line** as the base current swings around $I_{BQ}$. A ±12 µA input becomes a ±1.2 mA collector swing and a few volts of $v_{CE}$ — moving the *opposite* way. Then move the Q-point towards either end and push the input until the output clips.',
+        caption: 'Watch the operating point slide along the **AC load line** as the base current swings around $I_{BQ}$. A ±12 µA input becomes a ±1.2 mA collector swing and a few volts of $v_{CE}$ — moving the *opposite* way. Then move the Q-point toward either end and push the input until the output clips.',
       },
       { type: 'text', md: "## The emitter's AC resistance $r'_e$" },
       {
@@ -193,7 +193,7 @@
           '2. **Short the DC supply to ground.** An ideal supply holds its voltage fixed, so it has no AC voltage on it: $+V_{CC}$ is an AC ground.\n\n' +
           'Now $R_1$ and $R_2$ both run from the base to ground, so they appear **in parallel**. $R_C$ runs from the collector to (AC) ground, and so does the load $R_L$ through $C_2$ — they too are in parallel. Their combination is the **AC collector resistance** $r_c = R_C \\parallel R_L$. The bypassed emitter is grounded.',
       },
-      { type: 'figure', svg: acEqSvg(), caption: "AC equivalent circuit. The transistor is modelled as $r'_e$ between base and emitter plus a current source $i_c \\approx i_e$ at the collector. The whole input voltage appears across $r'_e$." },
+      { type: 'figure', svg: acEqSvg(), caption: "AC equivalent circuit. The transistor is modeled as $r'_e$ between base and emitter plus a current source $i_c \\approx i_e$ at the collector. The whole input voltage appears across $r'_e$." },
       { type: 'text', md: '## Voltage gain' },
       {
         type: 'text',
@@ -262,9 +262,9 @@
         question: {
           type: 'mcq',
           q: "A stage has $r_c$ = 3.3 kΩ and $r'_e$ = 20 Ω. A 180 Ω swamping resistor is added (the rest of $R_E$ stays bypassed). What happens to the voltage gain?",
-          choices: ['It stays at about 165', 'It falls from about 165 to about 16.5', 'It falls from about 165 to about 18', 'It rises, because the emitter resistance is larger'],
+          choices: ['It stays at about 165', 'It falls from about 165 to about 16.5', 'It falls only a little, from about 165 to about 147', 'It rises, because the emitter resistance is larger'],
           answer: 1,
-          explain: "Before: $3300/20 = 165$. After: $3300/(20 + 180) = 16.5$. Ten times less gain — but now the gain depends mostly on two resistors, so it hardly changes when $r'_e$ does.",
+          explain: "Before: $3300/20 = 165$. After: $3300/(20 + 180) = 16.5$. Ten times less gain — but now the gain depends mostly on two resistors, so it hardly changes when $r'_e$ does. (The shortcut $r_c/R_{E1} = 3300/180 = 18.3$ is about 10 % high here, because $r'_e$ is not yet negligible beside 180 Ω; keep $r'_e$ in the sum unless $R_{E1}$ is at least ten times larger.)",
         },
       },
       { type: 'text', md: '## Input impedance, source resistance and loading' },
@@ -294,7 +294,7 @@
       {
         type: 'example',
         title: 'Input impedance and overall gain',
-        problem: 'For the stage in the first example (β = 150, $r\'_e$ = 16.9 Ω, $R_1 \\parallel R_2$ = 5.64 kΩ, loaded gain −126), find $Z_{in}$. The stage is driven by a source with $v_s$ = 5 mV and $R_s$ = 1 kΩ. What output voltage appears across the 10 kΩ load?',
+        problem: 'For the stage in the first example (β = 150, $r\'_e$ = 16.9 Ω, $R_1 \\parallel R_2$ = 5.64 kΩ, loaded gain −126), find $Z_{in}$. The stage is driven by a source with $v_s$ = 5 mV peak and $R_s$ = 1 kΩ. What output voltage appears across the 10 kΩ load?',
         steps: [
           "$Z_{in(base)} = 150 \\times 16.9 = 2.54$ kΩ.",
           '$Z_{in} = 5.64\\text{ k} \\parallel 2.54\\text{ k} = 1.75$ kΩ.',
@@ -306,10 +306,10 @@
       },
       {
         type: 'steps',
-        title: 'Analysing a common-emitter stage',
+        title: 'Analyzing a common-emitter stage',
         items: [
           { title: 'DC analysis', md: 'Open all capacitors. Find $V_B$, $V_E$, $I_E$, $V_C$ and check that $V_{CE}$ leaves the transistor in the active region.' },
-          { title: "Find r'e", md: "$r'_e = 25\\text{ mV}/I_E$." },
+          { title: "Find $r'_e$", md: "$r'_e = 25\\text{ mV}/I_E$." },
           { title: 'Draw the AC equivalent', md: 'Short the capacitors and the supply. Combine $R_1 \\parallel R_2$ and $r_c = R_C \\parallel R_L$; note which part of $R_E$ is left unbypassed.' },
           { title: 'Gain', md: "$A_v = -r_c/(r'_e + R_{E1})$." },
           { title: 'Impedances and loading', md: "$Z_{in} = R_1 \\parallel R_2 \\parallel \\beta(r'_e + R_{E1})$; scale by $Z_{in}/(Z_{in} + R_s)$ for the source. $Z_{out} \\approx R_C$." },
@@ -351,14 +351,28 @@
       {
         type: 'callout',
         kind: 'warning',
-        title: 'Polarised coupling capacitors',
-        md: 'Coupling and bypass capacitors are often electrolytics. Fit them the right way round: the **+** lead goes to the more positive DC voltage (for $C_2$, the collector side; for $C_E$, the emitter). A reversed electrolytic leaks, heats up and can burst.',
+        title: 'Polarized coupling capacitors',
+        md: 'Coupling and bypass capacitors are often electrolytics. Fit them the right way around: the **+** lead goes to the more positive DC voltage (for $C_2$, the collector side; for $C_E$, the emitter). A reversed electrolytic leaks, heats up and can burst.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes',
+        md:
+          "- **Skipping the DC analysis.** $r'_e$ comes from $I_E$; guess the bias and every AC figure after it is wrong.\n" +
+          "- **Mixing up $R_E$ and $r'_e$.** $R_E$ is a real resistor of hundreds of ohms that sets the bias; $r'_e$ is the junction’s own few ohms. Only the *unbypassed* part of $R_E$ joins $r'_e$ in the gain formula.\n" +
+          '- **Forgetting the load.** The gain uses $r_c = R_C \\parallel R_L$, not $R_C$ alone, as soon as anything is connected to the output.\n' +
+          '- **Expecting the bypass capacitor to move the Q-point.** It changes only what the signal sees; the DC voltages stay put.\n' +
+          '- **Mixing peak and peak-to-peak.** Compare like with like: a scope reads peak-to-peak, the MPP is peak-to-peak, the limits $V_{CEQ}$ and $I_{CQ} r_c$ are peak values.',
       },
       {
         type: 'reveal',
         title: 'Why not just use one enormous gain stage?',
         md: 'Practical amplifiers chain several modest stages instead. Each stage’s gain is limited by its own collector resistor and by the loading of the next stage; very high gain from one stage also means very low input impedance and lots of distortion. Two swamped stages of gain 15 give 225 with far better linearity than a single bypassed stage of gain 225. The overall gain of cascaded stages is the **product** of the loaded gains. Later, feedback (as in op-amps) is used to make the gain precise.',
       },
+      { type: 'text', md: '## Build it yourself\n\nA common-emitter stage is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'ce-amplifier', height: 380 }, title: 'A common-emitter amplifier on the scope',
+        caption: "These are not the values of the worked example: here $V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ (R3) = 3.3 kΩ, the load (R5) is 10 kΩ and the 1 kΩ emitter resistor (R4) has **no bypass capacitor**. Hover over the transistor: about 1.3 mA and $V_{CE}$ ≈ 6.2 V, with the base at 2.0 V and the collector near 7.6 V. The gain is $r_c/(r'_e + R_E)$ = 2.48 kΩ / 1.02 kΩ ≈ 2.4: 0.2 V pp in, about 0.48 V pp out, upside down. Change R5 to 1 kΩ and the gain falls to about 0.75. Then set V1 to 2 mV and connect a 100 µF capacitor across R4: the gain jumps to about 125." },
       {
         type: 'keypoints',
         items: [
@@ -400,7 +414,7 @@
         calc: [{ expr: '120*(15+100)', label: '$Z_{in(base)}$' }, { expr: 'par(8e3,Ans)', label: '$Z_{in}$ = 8 kΩ ∥ $Z_{in(base)}$' }],
         unit: 'Ω',
         tolerance: 0.02,
-        explain: "$Z_{in(base)} = 120 \\times (15 + 100) = 13.8$ kΩ. Then $Z_{in} = 8\\text{ k} \\parallel 13.8\\text{ k} = \\frac{8000 \\times 13\\,800}{21\\,800} = 5.06$ kΩ. The divider, not the transistor, now limits the input impedance.",
+        explain: "$Z_{in(base)} = 120 \\times (15 + 100) = 13.8$ kΩ. Then $Z_{in} = 8\\text{ k} \\parallel 13.8\\text{ k} = \\frac{8 \\times 13.8}{8 + 13.8} = 5.06$ kΩ. The divider, not the transistor, now limits the input impedance.",
       },
       {
         type: 'match',
@@ -408,7 +422,7 @@
         pairs: [
           ['$C_1$', 'Passes the signal to the base without upsetting the bias'],
           ['$C_E$', 'Makes the emitter an AC ground'],
-          ['$R_{E1}$', 'Swamps $r\'_e$ to stabilise the gain'],
+          ['$R_{E1}$', 'Swamps $r\'_e$ to stabilize the gain'],
           ['$R_1$ and $R_2$', 'Set the DC base voltage'],
         ],
         explain: 'The capacitors steer the AC signal; the resistors set the DC conditions — except $R_{E1}$, which is deliberately left in the AC path.',
@@ -428,7 +442,7 @@
       },
       {
         type: 'text',
-        q: 'What is the name of the resistor left unbypassed in the emitter circuit to stabilise the gain and reduce distortion? (one or two words)',
+        q: 'What is the name of the resistor left unbypassed in the emitter circuit to stabilize the gain and reduce distortion? (one or two words)',
         answer: ['swamping resistor', 'swamping', 'swamping resistance', 'RE1'],
         explain: "A **swamping resistor** ($R_{E1}$) is made several times larger than $r'_e$, so the gain becomes about $r_c/R_{E1}$ — independent of the transistor.",
       },

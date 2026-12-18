@@ -258,9 +258,9 @@
     [w(4, 10, 4, 8, 6, 8), w(10, 8, 18, 8), w(12, 4, 12, 2, 20, 2), w(12, 12, 12, 14, 29, 14, 29, 10), w(4, 14, 12, 14), w(20, 6, 23, 6), w(27, 6, 29, 6)]);
 
   add('emitter-follower', 'Transistors', 'Emitter follower',
-    'The emitter follows the base, about 0.65 V below it, so the voltage gain is just under 1. What the stage adds is current: it can drive the 1 kΩ load while taking very little from the source. Compare the two traces: same size, same way up.',
+    'The emitter follows the base, about 0.65 V below it, so the voltage gain is just under 1. What the stage adds is current: it can drive the 1 kΩ load while taking very little from the source. Compare the two traces: same size, same way up. Then raise the input to 2 V peak: the bottom of the output flattens, because the stage runs out of emitter current to pull the load down.',
     [
-      VSIG('V1', 4, 10, 1, 'sine', 1, 1000),
+      VSIG('V1', 4, 10, 1, 'sine', 0.5, 1000),
       C('C1', 6, 8, 0, 10e-6),
       R('R1', 12, 4, 1, 47000, { labelFlip: true }), R('R2', 12, 8, 1, 47000, { labelFlip: true }),
       R('R3', 20, 10, 1, 4700),

@@ -17,6 +17,8 @@
   const par = (a, b) => (a * b) / (a + b);
   const sig = (v, n) => String(Number(v.toPrecision(n || 3)));
   const mA = (i) => sig(i * 1e3, 3) + ' mA';
+  /** A number for display, with a true minus sign. */
+  const neg = (v) => String(v).replace('-', '−');
   /** Ohms, but plain decimals below 1 Ω ("0.5 Ω" reads better than "500 mΩ" for r'e). */
   const oh = (v) => (Math.abs(v) < 1 ? sig(v, 3) + ' Ω' : EL.util.ohm(v));
   // calculator keys: numbers in engineering form (4.7e3, 20e-3; plain from 1 to 999)
@@ -56,7 +58,7 @@
   EL.exercise({
     id: 'amp-re', subcategory: 'amplifiers', lesson: 'common-emitter-amp',
     title: "AC emitter resistance r'e",
-    description: "Find r'e = 25 mV / I_E from the bias current or from the emitter voltage and resistor.",
+    description: "Find $r'_e = 25\\text{ mV}/I_E$ from the bias current or from the emitter voltage and resistor.",
     difficulty: 1,
     generate(rng, { ohm }) {
       if (rng.bool()) {
@@ -89,7 +91,7 @@
   EL.exercise({
     id: 'amp-ce-gain', subcategory: 'amplifiers', lesson: 'common-emitter-amp',
     title: 'Gain of a bypassed common-emitter stage',
-    description: "Work through the DC bias to r'e, then find the unloaded voltage gain R_C / r'e.",
+    description: "Work through the DC bias to $r'_e$, then find the unloaded voltage gain $R_C/r'_e$.",
     difficulty: 2,
     generate(rng, { ohm }) {
       const s = biasedStage(rng);
@@ -119,7 +121,7 @@
   EL.exercise({
     id: 'amp-ce-swamped', subcategory: 'amplifiers', lesson: 'common-emitter-amp',
     title: 'Gain of a swamped stage',
-    description: "Voltage gain r_c / (r'e + R_E1) with a load and a swamping resistor.",
+    description: "Voltage gain $r_c/(r'_e + R_{E1})$ with a load and a swamping resistor.",
     difficulty: 2,
     generate(rng, { ohm }) {
       const IE = rng.pick(IES);
@@ -149,7 +151,7 @@
   EL.exercise({
     id: 'amp-ce-zin', subcategory: 'amplifiers', lesson: 'common-emitter-amp',
     title: 'Input impedance of a common-emitter stage',
-    description: "Z_in = R1 ∥ R2 ∥ β(r'e + R_E1).",
+    description: "$Z_{in} = R_1 \\parallel R_2 \\parallel \\beta(r'_e + R_{E1})$.",
     difficulty: 2,
     generate(rng, { ohm }) {
       const IE = rng.pick(IES);
@@ -227,7 +229,7 @@
   EL.exercise({
     id: 'amp-ce-mpp', subcategory: 'amplifiers', lesson: 'common-emitter-amp',
     title: 'Largest undistorted output swing',
-    description: 'Use the AC load line: MPP = 2 × smaller of V_CEQ and I_CQ·r_c.',
+    description: 'Use the AC load line: MPP = 2 × smaller of $V_{CEQ}$ and $I_{CQ} r_c$.',
     difficulty: 2,
     generate(rng, { ohm }) {
       const VCEQ = Math.round((2 + rng.next() * 8) * 10) / 10;
@@ -260,7 +262,7 @@
   EL.exercise({
     id: 'amp-follower-vout', subcategory: 'amplifiers', lesson: 'emitter-follower',
     title: 'Emitter-follower output voltage',
-    description: "Gain r_e / (r'e + r_e) with a load, then the output voltage.",
+    description: "Gain $r_e/(r'_e + r_e)$ with a load, then the output voltage.",
     difficulty: 2,
     generate(rng, { ohm }) {
       // The AC emitter current (v_out / r_e) must stay below the bias current, or the follower clips.
@@ -288,8 +290,8 @@
         ],
         hint: "$r_e = R_E \\parallel R_L$; $A_v = r_e/(r'_e + r_e)$.",
         solution: [
-          "$r'_e$ = " + oh(re) + '; $r_e$ = ' + ohm(RE) + ' ∥ ' + ohm(RL) + ' = ' + ohm(rE) + '.',
-          '$A_v$ = ' + ohm(rE) + ' / ' + oh(rE + re) + ' = ' + sig(Av, 4) + '.',
+          "$r'_e$ = " + oh(re) + '; $r_e$ = ' + ohm(RE) + ' ∥ ' + ohm(RL) + ' = ' + sig(rE, 4) + ' Ω.',
+          '$A_v$ = ' + sig(rE, 4) + ' Ω / (' + oh(re) + ' + ' + sig(rE, 4) + ' Ω) = ' + sig(Av, 4) + '.',
           '$v_{out}$ = ' + sig(Av, 4) + ' × ' + vin + ' V = **' + sig(vout, 3) + ' V** peak, in phase.',
         ],
       };
@@ -299,7 +301,7 @@
   EL.exercise({
     id: 'amp-follower-zout', subcategory: 'amplifiers', lesson: 'emitter-follower',
     title: 'Emitter-follower output impedance',
-    description: "Z_out = R_E ∥ (r'e + R_s′/β).",
+    description: "$Z_{out} = R_E \\parallel \\left(r'_e + (R_s \\parallel R_1 \\parallel R_2)/\\beta\\right)$.",
     difficulty: 2,
     generate(rng, { ohm }) {
       const IE = rng.pick([1e-3, 2e-3, 2.5e-3, 5e-3, 10e-3]);
@@ -314,13 +316,13 @@
         answer: z, unit: 'Ω', tolerance: 0.02,
         calc: [
           { expr: X`25e-3/${en(IE)}`, label: RE_KEY },
-          { expr: X`Ans+${en(Rsp)}/${beta}`, label: "$r'_e + R_s'/\\beta$" },
+          { expr: X`Ans+${en(Rsp)}/${beta}`, label: "$r'_e + (R_s \\parallel R_1 \\parallel R_2)/\\beta$" },
           { expr: X`par(${en(RE)},Ans)`, label: '$Z_{out}$' },
         ],
         hint: "Resistance on the base side is divided by β; add $r'_e$; then put $R_E$ in parallel.",
         solution: [
-          "$r'_e$ = " + oh(re) + '; ' + ohm(Rsp) + ' / ' + beta + ' = ' + ohm(Rsp / beta) + '.',
-          "$r'_e + R_s'/\\beta$ = " + ohm(re + Rsp / beta) + '; in parallel with ' + ohm(RE) + ': $Z_{out}$ = **' + ohm(z) + '**.',
+          "$r'_e$ = " + oh(re) + '; the base-side resistance seen from the emitter is ' + ohm(Rsp) + ' / ' + beta + ' = ' + ohm(Rsp / beta) + '.',
+          "$r'_e$ + " + ohm(Rsp / beta) + ' = ' + ohm(re + Rsp / beta) + '; in parallel with ' + ohm(RE) + ': $Z_{out}$ = **' + ohm(z) + '**.',
         ],
       };
     },
@@ -361,7 +363,7 @@
   EL.exercise({
     id: 'amp-cb-stage', subcategory: 'amplifiers', lesson: 'emitter-follower',
     title: 'Common-base stage with a source resistance',
-    description: "Z_in ≈ R_E ∥ r'e and the overall gain from the source.",
+    description: "$Z_{in} \\approx R_E \\parallel r'_e$ and the overall gain from the source.",
     difficulty: 3,
     generate(rng, { ohm }) {
       const IE = rng.pick([0.5e-3, 1e-3, 2e-3, 2.5e-3, 5e-3]);
@@ -385,7 +387,9 @@
         solution: [
           "$r'_e$ = " + oh(re) + '; $Z_{in}$ = ' + ohm(RE) + ' ∥ ' + oh(re) + ' = ' + ohm(zin) + '.',
           "$A_v = R_C/r'_e$ = " + sig(Av, 3) + ' (not inverted).',
-          'Overall: ' + sig(Av, 3) + ' × ' + ohm(zin) + ' / (' + ohm(zin) + ' + ' + ohm(Rs) + ') = **' + sig(Avs, 3) + '**.',
+          Rs
+            ? 'Overall: ' + sig(Av, 3) + ' × ' + ohm(zin) + ' / (' + ohm(zin) + ' + ' + ohm(Rs) + ') = **' + sig(Avs, 3) + '**.'
+            : 'With no source resistance nothing is lost at the input, so $v_{out}/v_s = A_v$ = **' + sig(Avs, 3) + '**.',
         ],
       };
     },
@@ -395,7 +399,7 @@
   EL.exercise({
     id: 'amp-fet-gm', subcategory: 'amplifiers', lesson: 'fet-amplifiers',
     title: 'FET transconductance',
-    description: 'g_m of a JFET from I_DSS and V_GS(off), or of an E-MOSFET from k and V_T.',
+    description: '$g_m$ of a JFET from $I_{DSS}$ and $V_{GS(off)}$, or of an E-MOSFET from $k$ and $V_T$.',
     difficulty: 2,
     generate(rng) {
       if (rng.bool()) {
@@ -406,7 +410,7 @@
         const gm = gm0 * (1 - VGS / Voff);
         return {
           type: 'numeric',
-          q: 'An n-channel JFET has $I_{DSS}$ = ' + sig(IDSS * 1e3, 3) + ' mA and $V_{GS(off)}$ = ' + Voff + ' V. What is its transconductance at $V_{GS}$ = ' + (VGS === 0 ? '0' : VGS) + ' V, in mS?',
+          q: 'An n-channel JFET has $I_{DSS}$ = ' + sig(IDSS * 1e3, 3) + ' mA and $V_{GS(off)}$ = ' + neg(Voff) + ' V. What is its transconductance at $V_{GS}$ = ' + (VGS === 0 ? '0' : neg(VGS)) + ' V, in mS?',
           answer: gm * 1e3, unit: 'mS', tolerance: 0.02,
           calc: [{ expr: X`2*${en(IDSS)}/${-Voff}`, label: '$g_{m0}$' }, { expr: X`Ans*(1-${-VGS}/${-Voff})`, label: '$g_m$' }],
           hint: '$g_{m0} = 2I_{DSS}/|V_{GS(off)}|$ and $g_m = g_{m0}(1 - V_{GS}/V_{GS(off)})$.',
@@ -431,7 +435,7 @@
   EL.exercise({
     id: 'amp-cs-gain', subcategory: 'amplifiers', lesson: 'fet-amplifiers',
     title: 'Common-source voltage gain',
-    description: 'A_v = −g_m r_d, or −g_m r_d / (1 + g_m R_S) with an unbypassed source resistor.',
+    description: '$A_v = -g_m r_d$, or $-g_m r_d/(1 + g_m R_S)$ with an unbypassed source resistor.',
     difficulty: 2,
     generate(rng, { ohm }) {
       const gm = rng.pick([1.5, 2, 2.5, 3, 4, 5, 6, 8]) * 1e-3;
@@ -460,7 +464,7 @@
   EL.exercise({
     id: 'amp-source-follower', subcategory: 'amplifiers', lesson: 'fet-amplifiers',
     title: 'Source follower',
-    description: 'Gain g_m r_s / (1 + g_m r_s) and output impedance R_S ∥ 1/g_m.',
+    description: 'Gain $g_m r_s/(1 + g_m r_s)$ and output impedance $R_S \\parallel 1/g_m$.',
     difficulty: 2,
     generate(rng, { ohm }) {
       const gm = rng.pick([1, 2, 2.5, 3, 4, 5, 8, 10]) * 1e-3;
@@ -498,7 +502,7 @@
   EL.exercise({
     id: 'amp-class-a-eff', subcategory: 'amplifiers', lesson: 'power-amplifiers',
     title: 'Class A power and efficiency',
-    description: 'A class A stage with a resistive load and a centred Q-point.',
+    description: 'A class A stage with a resistive load and a centered Q-point.',
     difficulty: 2,
     generate(rng, { ohm }) {
       const VCC = rng.pick([6, 9, 12, 15, 18, 24]);
@@ -511,7 +515,7 @@
       const eff = (Pout / Pdc) * 100;
       return {
         type: 'numeric',
-        q: 'A class A stage runs from ' + VCC + ' V with a ' + ohm(RL) + ' load as its collector resistor and its Q-point centred ($V_{CEQ} = V_{CC}/2$). The output is a sine of ' + sig(Vp, 3) + ' V peak. What is the efficiency, in percent?',
+        q: 'A class A stage runs from ' + VCC + ' V with a ' + ohm(RL) + ' load as its collector resistor and its Q-point centered ($V_{CEQ} = V_{CC}/2$). The output is a sine of ' + sig(Vp, 3) + ' V peak. What is the efficiency, in percent?',
         answer: eff, unit: '%', tolerance: 0.02,
         calc: [
           { expr: X`${VCC}/(2*${RL})`, label: '$I_{CQ}$' },
@@ -532,7 +536,7 @@
   EL.exercise({
     id: 'amp-class-b-power', subcategory: 'amplifiers', lesson: 'power-amplifiers',
     title: 'Class B push-pull: output, supply power and efficiency',
-    description: 'P_out = Vp²/2R_L, P_DC = 2V_CC·Vp/πR_L and η = π/4 · Vp/V_CC.',
+    description: '$P_{out} = V_p^2/(2R_L)$, $P_{DC} = 2V_{CC}V_p/(\\pi R_L)$ and $\\eta = (\\pi/4)\\,V_p/V_{CC}$.',
     difficulty: 2,
     generate(rng) {
       const VCC = rng.pick([9, 12, 15, 18, 20, 24, 30, 35]);
@@ -555,7 +559,7 @@
   EL.exercise({
     id: 'amp-class-b-dissipation', subcategory: 'amplifiers', lesson: 'power-amplifiers',
     title: 'Class B: transistor dissipation',
-    description: 'Dissipation per transistor at a given output, or the worst case V_CC²/π²R_L.',
+    description: 'Dissipation per transistor at a given output, or the worst case $V_{CC}^2/(\\pi^2 R_L)$.',
     difficulty: 3,
     generate(rng) {
       const VCC = rng.pick([12, 15, 18, 20, 24, 30]);
@@ -593,7 +597,7 @@
   EL.exercise({
     id: 'amp-heatsink', subcategory: 'amplifiers', lesson: 'power-amplifiers',
     title: 'Junction temperature and heat sinks',
-    description: 'T_J = T_A + P_D(θ_JC + θ_CS + θ_SA), or the largest θ_SA allowed.',
+    description: '$T_J = T_A + P_D(\\theta_{JC} + \\theta_{CS} + \\theta_{SA})$, or the largest $\\theta_{SA}$ allowed.',
     difficulty: 2,
     generate(rng) {
       const tJC = rng.pick([0.8, 1, 1.25, 1.5, 2, 2.5]);

@@ -2,7 +2,7 @@
  * Graphical analysis of a common-emitter stage on its collector characteristic curves:
  * the base current wiggles around I_BQ, the operating point slides along the AC load line,
  * the collector current follows (time running to the left) and the collector–emitter voltage
- * swings the opposite way (time running downwards). Clipping appears at saturation and cutoff.
+ * swings the opposite way (time running downward). Clipping appears at saturation and cutoff.
  */
 (function () {
   'use strict';
@@ -16,12 +16,12 @@
     kind: 'animation',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'The input wiggles the base current, the operating point slides up and down the AC load line on the transistor’s collector curves, and the collector voltage swings the opposite way — larger, and clipped if the Q-point is off-centre.',
+    description: 'The input wiggles the base current, the operating point slides up and down the AC load line on the transistor’s collector curves, and the collector voltage swings the opposite way — larger, and clipped if the Q-point is off-center.',
     howto:
       '* The input panel shows the base current $i_B = I_{BQ} + i_b$: a small sine around the DC value set by the bias.\n' +
       '* Each value of $i_B$ picks one collector curve. Where that curve crosses the **AC load line** is the operating point at that instant.\n' +
-      '* Follow the projections: to the left, the collector current $i_C$ (time runs leftwards); below, the collector–emitter voltage $v_{CE}$ (time runs downwards). When $i_C$ rises, $v_{CE}$ falls: the output is **inverted**.\n' +
-      '* Move the **Q-point** towards saturation (high $I_{BQ}$) or cutoff (low $I_{BQ}$) and raise the input: the side that is closer clips first.\n' +
+      '* Follow the projections: to the left, the collector current $i_C$ (time runs to the left); below, the collector–emitter voltage $v_{CE}$ (time runs downward). When $i_C$ rises, $v_{CE}$ falls: the output is **inverted**.\n' +
+      '* Move the **Q-point** toward saturation (high $I_{BQ}$) or cutoff (low $I_{BQ}$) and raise the input: the side that is closer clips first.\n' +
       '* A load $R_L$ makes the AC load line steeper ($r_c = R_C \\parallel R_L$), so the same current swing gives less voltage swing.',
     defaults: { IBQ: 30e-6, ibp: 12e-6, RL: 0 },
     create(root, params, ctx) {
@@ -177,7 +177,7 @@
         g.restore();
         D.dot(g, ox, oy, 2.5, T.simBg);
 
-        // ---- output v_CE(t): time runs downwards from the axis
+        // ---- output v_CE(t): time runs downward from the axis
         const V = L.V;
         panelBox(V, '', T);
         const spanP = Math.PI * 4; // two cycles shown
@@ -280,7 +280,8 @@
         let note;
         if (Q.clip === 'saturation') note = '**Clipping at saturation.** On the input’s positive peaks the operating point runs up the AC load line into the steep part of the curves near $V_{CE} \\approx 0$: the transistor is saturated, $i_C$ cannot rise any further and the **bottom of $v_{CE}$ is flattened**. Lower the Q-point (less $I_{BQ}$) or the input.';
         else if (Q.clip === 'cutoff') note = '**Clipping at cutoff.** On the negative peaks the base current reaches zero, the transistor switches off and $v_{CE}$ jumps to the end of the AC load line — the **top of $v_{CE}$ is flattened**. Raise the Q-point or reduce the input.';
-        else if (Q.clip === 'both') note = '**Overdriven:** the swing hits both saturation and cutoff.';
+        else if (Q.clip === 'both') note = '**Overdriven:** the swing hits both saturation and cutoff, so $v_{CE}$ is flattened at the top and at the bottom. Reduce the input.';
+        else if (ibp === 0) note = '**No signal.** The transistor rests at its Q-point: $I_C$ and $V_{CE}$ are steady DC values. Raise the input swing and watch the operating point move along the AC load line.';
         else note = 'A swing of ±' + EL.util.sig(ibp * 1e6, 2) + ' µA in the base current moves the operating point along the AC load line, so $i_C$ swings about ±' + EL.util.sig((Q.iMax - Q.iMin) * 500, 2) + ' mA (β times larger) and $v_{CE}$ swings about ±' + EL.util.sig((Q.vMax - Q.vMin) / 2, 2) + ' V — **opposite** to the current: when $i_C$ rises, more voltage is dropped across $r_c$ and $v_{CE}$ falls.';
         if (note !== lastNote) { lastNote = note; ctx.note(note); }
       }

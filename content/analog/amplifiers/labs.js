@@ -61,7 +61,7 @@
         ],
         question: { type: 'mcq', q: 'Compare the two traces. How is the output related to the input?',
           choices: ['It is about 180 times bigger and upside down (180° out of phase)', 'It is about 180 times bigger and in phase', 'It is the same size and in phase', 'It is smaller and shifted by 90°'], answer: 0,
-          explain: 'When the base goes up, more collector current flows, the drop across $R_C$ grows and the collector goes **down**. A common-emitter stage inverts. The measured gain should be within a per cent or so of your $R_C/r\'_e$ prediction.' } },
+          explain: 'When the base goes up, more collector current flows, the drop across $R_C$ grows and the collector goes **down**. A common-emitter stage inverts. The measured gain should be within a percent or so of your $R_C/r\'_e$ prediction.' } },
       { title: 'Remove the bypass capacitor',
         md: 'Switch the bypass capacitor **out**. The whole 1 kΩ is now in the emitter for the signal as well, so the gain collapses — raise the input to **200 mV** to get a decent output.',
         check: { all: [{ key: 'bypass', op: 'eq', value: false }, { key: 'vs', op: 'approx', value: 0.2, tol: 0.005 }] },
@@ -133,7 +133,7 @@
             'The generator is distorting',
             'The oscilloscope is overloaded',
           ], answer: 0,
-          explain: '$r\'_e = 25\\text{ mV}/I_E$ only holds for small changes. When the signal swings $I_E$ from almost zero to twice its Q value, $r\'_e$ changes a lot during the cycle, so the two halves get different gains. Swamping reduces the effect (THD here is a few per cent; bypassed it would be far worse).' } },
+          explain: '$r\'_e = 25\\text{ mV}/I_E$ only holds for small changes. When the signal swings $I_E$ from almost zero to twice its Q value, $r\'_e$ changes a lot during the cycle, so the two halves get different gains. Swamping reduces the effect (THD here is a few percent; bypassed it would be far worse).' } },
       { title: 'Add a load',
         md: 'Finally connect a **3.3 kΩ** load and set the input back to **50 mV**. The load is in parallel with $R_C$ for the signal.',
         check: { all: [{ key: 'RL', op: 'eq', value: 3300 }, { key: 'vs', op: 'approx', value: 0.05, tol: 0.002 }, { key: 'RE1', op: 'eq', value: 220 }, { key: 'bypass', op: 'eq', value: true }] },
@@ -160,7 +160,7 @@
     intro:
       'You drive a complementary push-pull emitter-follower stage into an 8 Ω loudspeaker. First you see the crossover distortion of class B, then add a small bias between the bases to make it class AB. Then you measure the efficiency at several output levels and find where the output transistors run hottest.',
     objectives: [
-      'Recognise crossover distortion and explain where it comes from',
+      'Recognize crossover distortion and explain where it comes from',
       'Remove it with a class AB bias and measure the idle current that costs',
       'Measure efficiency against output level and compare it with $\\eta = \\frac{\\pi}{4}\\frac{V_p}{V_{CC}}$',
       'Find the output level at which each transistor dissipates the most',

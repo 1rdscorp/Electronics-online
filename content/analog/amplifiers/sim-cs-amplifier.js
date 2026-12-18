@@ -23,7 +23,7 @@
     kind: 'interactive',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'A JFET or enhancement MOSFET common-source stage analysed on its transfer curve: the gate swing moves the operating point along I_D(V_GS), the slope g_m sets the gain −g_m·R_D, and the square law and the ohmic region distort and clip the output.',
+    description: 'A JFET or enhancement MOSFET common-source stage analyzed on its transfer curve: the gate swing moves the operating point along $I_D(V_{GS})$, the slope $g_m$ sets the gain $-g_m R_D$, and the square law and the ohmic region distort and clip the output.',
     howto:
       '* The gate is biased by $V_{GG}$ through $R_G$. No gate current flows, so $V_{GS} = V_{GG}$ — that is the Q-point on the transfer curve.\n' +
       '* The input $v_{gs}$ (drawn under the graph, time running down) swings $V_{GS}$; read the drain current $i_d$ off the curve (drawn on the right, time running across).\n' +
@@ -208,7 +208,7 @@
         AK.dashed(g, X(vNow), Y(iNow), X(vNow), L.Vp.y, A.alpha(T.analog, 0.55), [3, 3], 1.1);
         AK.dashed(g, X(vNow), Y(iNow), L.Ip.x, Y(iNow), A.alpha(T.accent, 0.55), [3, 3], 1.1);
 
-        // input v_gs(t): time runs downwards
+        // input v_gs(t): time runs downward
         const V = L.Vp;
         sub(T, V, '');
         AK.dashed(g, X(VGSQ), V.y + 3, X(VGSQ), V.y + V.h - 3, A.alpha(T.warn, 0.7), [4, 4], 1.1);
@@ -247,7 +247,7 @@
         AK.panel(g, s.x, s.y, s.w, s.h, { title: 'CIRCUIT' });
         const cx = s.x + s.w / 2;
         const yR = s.y + 34, yG = s.y + s.h - 16;
-        const fy = yR + (yG - yR) * 0.52;
+        const fy = yR + (yG - yR) * 0.47; // a little above the middle, so R_G and V_GG both fit below the gate
         const fx = Math.min(cx + 10, s.x + s.w - 120);
         const pins = A.fet(g, fx, fy, 15, T, { type: device });
         const xd = pins.d[0];
@@ -266,7 +266,7 @@
         D.meterPin(g, pins.d[0], pins.d[1], { i: -res.IDQ });
         D.meterPin(g, pins.s[0], pins.s[1], { i: res.IDQ });
         D.meterPin(g, pins.g[0], pins.g[1], { i: 0 });
-        D.label(g, '+' + VDD + ' V', xd - 24, yR, { size: 11, bold: true, color: T.pos, align: 'right' });
+        D.label(g, '+' + VDD + ' V', xd - 24, yR - 6, { size: 11, bold: true, color: T.pos, align: 'right' });
         D.wire(g, [[xGen, yG], [xd, yG]]);
         D.ground(g, xd, yG + 8);
         // drain resistor and output
@@ -299,20 +299,23 @@
         D.wire(g, [[xGen, yg], [c1 - 3, yg]], { v: 0, vac: acG });
         D.capacitor(g, c1 - 3, yg, c1 + 3, yg, { gap: 6, plate: 10, v: -VGSQ, vac: 0 });
         D.wire(g, [[c1 + 3, yg], [xgN, yg]], { v: VGSQ, vac: acG });
-        D.label(g, 'C_1', c1, yg - 15, { size: 10.5, bold: true, align: 'center' });
+        D.label(g, 'C_1', c1, yg - 21, { size: 10.5, bold: true, align: 'center' });
         const gy = (yg + yG) / 2;
         D.wire(g, [[xGen, yg], [xGen, gy - 12]]);
         D.wire(g, [[xGen, gy + 12], [xGen, yG]]);
         A.gen(g, xGen, gy, 12, T);
         D.label(g, 'v_{gs}', xGen - 17, gy, { size: 11, bold: true, align: 'right' });
-        const yb = yg + (yG - yg) * 0.62;
-        D.resistor(g, xgN, yg, xgN, yb - 9, { len: Math.min(24, (yb - 9 - yg) * 0.75), v: 0, vac: acG });
-        D.label(g, 'R_G', xgN - 13, (yg + yb - 9) / 2, { size: 10.5, bold: true, align: 'right' });
-        D.battery(g, xgN, yb - 9, xgN, yb + 5, { flip: VGSQ < 0, volts: Math.abs(VGSQ), i: 0 });
-        D.wire(g, [[xgN, yb + 5], [xgN, yG]]);
+        // R_G in the upper half of the gate branch, the bias battery V_GG in the lower half; labels to the left, clear of both
+        const yb = yg + (yG - yg) * 0.48;
+        const lx = xgN - (D.realParts(g) ? 28 : 22);
+        D.resistor(g, xgN, yg, xgN, yb, { len: Math.min(24, (yb - yg) * 0.75), v: 0, vac: acG });
+        D.label(g, 'R_G', lx + 8, (yg + yb) / 2, { size: 10.5, bold: true, align: 'right' });
+        D.battery(g, xgN, yb, xgN, yG - 4, { flip: VGSQ < 0, volts: Math.abs(VGSQ), i: 0 });
+        D.wire(g, [[xgN, yG - 4], [xgN, yG]]);
         D.dot(g, xgN, yG, 3);
-        D.label(g, 'V_{GG}', xgN - 14, yb - 9, { size: 10.5, bold: true, align: 'right', color: T.warn });
-        D.label(g, (VGSQ < 0 ? '−' : '') + Math.abs(VGSQ).toFixed(1) + ' V', xgN - 14, yb + 5, { size: 10, mono: true, align: 'right', color: T.warn });
+        const ym = (yb + yG - 4) / 2;
+        D.label(g, 'V_{GG}', lx, ym - 7, { size: 10.5, bold: true, align: 'right', color: T.warn });
+        D.label(g, (VGSQ < 0 ? '−' : '') + Math.abs(VGSQ).toFixed(1) + ' V', lx, ym + 7, { size: 10, mono: true, align: 'right', color: T.warn });
         // drain current flow
         if (res.IDQ > 1e-6) D.flow(g, [[xd, yR], [xd, pins.d[1]]], ph * (3 + res.IDQ * 2500), { spacing: 20, r: 2.8 });
       }
@@ -347,7 +350,8 @@
         const gT = EL.util.sig(res.gainTheory, 3);
         if (res.gate) note = '**Gate forward-biased.** On the positive peaks $V_{GS}$ goes above 0 V and the JFET’s gate–channel junction starts to conduct: the input impedance collapses and the curve stops at about +0.5 V. Bias more negatively or reduce the input.';
         else if (res.qOhmic) note = '**Q-point in the ohmic region.** $I_D R_D$ is so large that the drain voltage has fallen below $V_{GS} - V_{T}$; the FET behaves like a resistor and the gain collapses. Use a smaller $R_D$ or a lower bias.';
-        else if (res.clip === 'cutoff' || res.clip === 'both') note = '**Clipping at cutoff.** On the negative input peaks $V_{GS}$ drops below ' + (device === 'jfet' ? '$V_{GS(off)}$' : 'the threshold $V_T$') + ': the channel closes, $i_D = 0$ and the output sticks at $V_{DD}$ — the **top** of $v_{out}$ is flat.';
+        else if (res.clip === 'both') note = '**Clipping at both ends.** The input is too large for this stage: on the negative peaks the channel closes ($i_D = 0$, the **top** of $v_{out}$ sticks at $V_{DD}$), and on the positive peaks the drain falls into the ohmic region (the **bottom** flattens). Reduce $v_{gs}$.';
+        else if (res.clip === 'cutoff') note = '**Clipping at cutoff.** On the negative input peaks $V_{GS}$ drops below ' + (device === 'jfet' ? '$V_{GS(off)}$' : 'the threshold $V_T$') + ': the channel closes, $i_D = 0$ and the output sticks at $V_{DD}$ — the **top** of $v_{out}$ is flat.';
         else if (res.clip === 'ohmic') note = '**Clipping in the ohmic region.** On the positive peaks the drain falls below $V_{GS} - V_T$; the current can no longer rise as the square law says, so the **bottom** of $v_{out}$ flattens.';
         else if (res.asym > 0.08) note = '**Square-law distortion.** The curve gets steeper as $V_{GS}$ rises, so the positive half of $v_{gs}$ produces a bigger current change than the negative half (asymmetry ' + Math.round(res.asym * 100) + ' %). Keep $v_{gs}$ small compared with $V_{GS} - V_T$ for a clean output.';
         else note = '**Small-signal operation.** The swing stays on a nearly straight piece of the curve, so $i_d = g_m v_{gs}$ with $g_m$ = ' + ctx.fmt(res.gm, 'S') + ', and $v_{out} = -g_m R_D\\, v_{gs}$: gain ≈ ' + gT + ', inverted. Raising the bias increases $g_m$ (and the gain).';

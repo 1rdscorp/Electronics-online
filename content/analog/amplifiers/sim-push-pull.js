@@ -66,7 +66,7 @@
     kind: 'interactive',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'A complementary pair of emitter followers drives a loudspeaker load from ±V_CC. Set the bias between the bases to 0 for class B and see crossover distortion; raise it to about two diode drops for class AB. Output power, supply power, transistor dissipation and efficiency are computed live.',
+    description: 'A complementary pair of emitter followers drives a loudspeaker load from $\\pm V_{CC}$. Set the bias between the bases to 0 for class B and see crossover distortion; raise it to about two diode drops for class AB. Output power, supply power, transistor dissipation and efficiency are computed live.',
     howto:
       '* The upper NPN transistor handles the positive half-cycles and the lower PNP the negative ones; each is an emitter follower, so the voltage gain is about 1.\n' +
       '* **Bias $V_{BB}$** is the voltage between the two bases (in a real amplifier: two diodes). At 0 V neither transistor conducts while $|v_{in}|$ is below about 0.6 V — that dead zone is **crossover distortion**.\n' +
@@ -157,7 +157,7 @@
         const xBias = p1.b[0] - 26;
         const xIn = Math.max(s.x + 34, xBias - Math.max(70, s.w * 0.24));
         // multimeter: averages and rms signal over a cycle (the transistors are drawn by the kit; the bias
-        // string is an ideal V_BB centred on v_in, so its diodes get voltages but no current)
+        // string is an ideal V_BB centered on v_in, so its diodes get voltages but no current)
         const on = Vb > 0.05;
         const mIn = A.dcac(res.wave, (w) => w.vin), mOut = A.dcac(res.wave, (w) => w.vout);
         const b1 = (w) => Math.min(w.vin + Vb / 2, VCC - 0.1), b2 = (w) => Math.max(w.vin - Vb / 2, -VCC + 0.1);
@@ -193,7 +193,7 @@
         const dcol = on ? T.wire : A.alpha(T.muted, 0.45);
         const d1a = yb1 + 6, d1b = yMid - 3, d2a = yMid + 3, d2b = yb2 - 6;
         D.wire(g, [[xBias, yb1], [xBias, d1a]], { color: dcol });
-        // greyed out in class B: both ends on the joined bases, nothing across them
+        // grayed out in class B: both ends on the joined bases, nothing across them
         D.diode(g, xBias, d1a, xBias, d1b, Object.assign({ len: Math.min(24, d1b - d1a), color: dcol }, on ? at0(mD1) : { v: 0, vac: 0 }));
         D.diode(g, xBias, d2a, xBias, d2b, Object.assign({ len: Math.min(24, d2b - d2a), color: dcol }, on ? at0(mD2) : { v: 0, vac: 0 }));
         D.wire(g, [[xBias, d1b], [xBias, d2a]], Object.assign({ color: dcol }, on ? at0(mIn) : {}));
@@ -223,13 +223,11 @@
         // conventional current: Q1 from +VCC through the load; Q2 from ground through the load to −VCC
         if (i1 > 2e-3) D.flow(g, [[xc, yTop], [xc, yo], [xL, yo], [xL, yGl]], fl.p, { spacing: 20, r: 3 });
         if (i2 > 2e-3) D.flow(g, [[xL, yGl], [xL, yo], [xc, yo], [xc, yBot]], fl.n, { spacing: 20, r: 3 });
-        if (res.IQ > 2e-3 && i1 > 2e-3 && i2 > 2e-3) {
-          // idle current flowing straight through both transistors
-          D.label(g, 'I_Q flows through both', xc + 10, yo + 14, { size: 9.5, color: T.muted });
-        }
         // live currents
         D.label(g, 'i_{C1} = ' + ctx.fmt(i1 < 1e-6 ? 0 : i1, 'A'), s.x + s.w - 10, s.y + 14, { size: 10.5, mono: true, align: 'right', color: i1 > 2e-3 ? T.ink : T.muted });
         D.label(g, 'i_{C2} = ' + ctx.fmt(i2 < 1e-6 ? 0 : i2, 'A'), s.x + s.w - 10, s.y + 30, { size: 10.5, mono: true, align: 'right', color: i2 > 2e-3 ? T.ink : T.muted });
+        // idle current flowing straight through both transistors (a steady line, clear of the wires)
+        if (res.IQ > 2e-3) D.label(g, 'idle I_Q through both', s.x + s.w - 10, s.y + 46, { size: 9.5, align: 'right', color: T.muted });
       }
 
       /* ------------------------------------------------------------ scope */

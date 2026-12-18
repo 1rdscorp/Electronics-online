@@ -90,7 +90,7 @@
       'Explain why an emitter follower has a voltage gain just under 1, a high input impedance and a low output impedance',
       'Calculate the gain, input impedance, output impedance and current gain of an emitter follower and use it as a buffer',
       'Find the current gain and base-emitter voltage of a Darlington pair',
-      'Analyse a common-base stage and compare the CE, CC and CB configurations',
+      'Analyze a common-base stage and compare the CE, CC and CB configurations',
     ],
     references: [
       { book: 'grob', where: 'Chapter 29, sections 29-6 Common-Collector Amplifier, 29-7 AC Analysis of an Emitter Follower, 29-8 Emitter Follower Applications, 29-9 Common-Base Amplifier and 29-10 AC Analysis of a Common-Base Amplifier' },
@@ -111,7 +111,7 @@
         type: 'text',
         md:
           'In the [[emitter follower]] the collector goes straight to $V_{CC}$ and the output is taken from the **emitter**. Because the supply is an AC ground, the *collector* is the terminal common to input and output — hence its formal name, the **common-collector** amplifier.\n\n' +
-          'Its behaviour follows from one fact: a conducting base–emitter junction holds the emitter about 0.7 V below the base. Raise the base by 1 V and the emitter rises by (almost exactly) 1 V. The emitter *follows* the base — same size, same phase. The signal is not amplified in voltage at all; the gain is a little under 1.',
+          'Its behavior follows from one fact: a conducting base–emitter junction holds the emitter about 0.7 V below the base. Raise the base by 1 V and the emitter rises by (almost exactly) 1 V. The emitter *follows* the base — same size, same phase. The signal is not amplified in voltage at all; the gain is a little under 1.',
       },
       {
         type: 'formula',
@@ -147,16 +147,17 @@
       {
         type: 'example',
         title: 'An emitter follower driving 470 Ω',
-        problem: 'An emitter follower has $V_{CC}$ = 12 V, $R_1$ = 10 kΩ, $R_2$ = 12 kΩ, $R_E$ = 1 kΩ, β = 100 and a 470 Ω load. It is driven by a 2 V peak signal from a source with $R_s$ = 600 Ω. Find $I_E$, $A_v$, $Z_{in}$, $Z_{out}$ and the current gain.',
+        problem: 'An emitter follower has $V_{CC}$ = 12 V, $R_1$ = 10 kΩ, $R_2$ = 12 kΩ, $R_E$ = 1 kΩ, β = 100 and a 470 Ω load. A source with $R_s$ = 600 Ω puts a 1 V peak signal on its base. Find $I_E$, $A_v$, $Z_{in}$, $Z_{out}$ and the current gain, and check that the output is not clipped.',
         steps: [
           'DC: $V_B = 12 \\times \\frac{12}{10 + 12} = 6.55$ V, so $V_E = 5.85$ V and $I_E = 5.85\\text{ V}/1\\text{ kΩ} = 5.85$ mA. The emitter sits near half the supply — room to swing both ways.',
           "$r'_e = 25\\text{ mV}/5.85\\text{ mA} = 4.3$ Ω; $r_e = 1\\text{ k} \\parallel 470 = 320$ Ω.",
-          '$A_v = 320/(4.3 + 320) = 0.987$: the output is 0.987 × 2 V ≈ 1.97 V peak, in phase.',
+          '$A_v = 320/(4.3 + 320) = 0.987$: the output is 0.987 × 1 V ≈ 0.99 V peak, in phase.',
           '$Z_{in(base)} = 100 \\times 324 = 32.4$ kΩ, but $R_1 \\parallel R_2$ = 5.45 kΩ is in parallel: $Z_{in}$ = 4.67 kΩ. (The bias resistors, not the transistor, limit it.)',
           '$Z_{out}$: $R_s \\parallel R_1 \\parallel R_2 = 600 \\parallel 5450 = 540$ Ω; divided by β, 5.4 Ω; plus $r\'_e$ gives 9.7 Ω; in parallel with $R_E$, still about **9.6 Ω**.',
-          'Current gain: $i_{out} = 1.97/470 = 4.2$ mA peak, $i_{in} = 2/4670 = 0.43$ mA peak, so $A_i \\approx 9.8$ — and the power gain is about the same.',
+          'Current gain: $i_{out} = 0.987/470 = 2.10$ mA peak, $i_{in} = 1/4670 = 0.214$ mA peak, so $A_i \\approx 9.8$ — and the power gain is about the same.',
+          'Room to swing: on the way down the transistor can only reduce its current to zero, and then $R_E$ alone pulls the load down. The output can therefore fall by at most $I_E r_e = 5.85\\text{ mA} \\times 320\\text{ Ω} \\approx 1.9$ V. A 0.99 V peak fits easily; a 2 V peak would have its negative half clipped.',
         ],
-        answer: '$I_E$ ≈ 5.85 mA, $A_v$ ≈ 0.99, $Z_{in}$ ≈ 4.7 kΩ, $Z_{out}$ ≈ 9.6 Ω, $A_i$ ≈ 9.8',
+        answer: '$I_E$ ≈ 5.85 mA, $A_v$ ≈ 0.99, $Z_{in}$ ≈ 4.7 kΩ, $Z_{out}$ ≈ 9.6 Ω, $A_i$ ≈ 9.8; the 0.99 V peak output is well inside the 1.9 V limit',
       },
       {
         type: 'check',
@@ -269,11 +270,15 @@
         title: 'Why is the follower’s gain not exactly 1?',
         md: "The output is taken across $r_e$, but the input also has to drive the small junction resistance $r'_e$ in series with it. The two form a divider: $r_e/(r'_e + r_e)$. With a light load and a decent bias current $r'_e$ is a few ohms against hundreds, and the gain is 0.98–0.99. Heavy loads (small $r_e$) or tiny bias currents (large $r'_e$) pull it lower.",
       },
+      { type: 'text', md: '## Build it yourself\n\nAn emitter follower is ready in the **analog circuit builder**, where you can change any value, move parts around and add your own.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'emitter-follower', height: 380 }, title: 'An emitter follower on the scope',
+        caption: 'These are not the values of the worked example: here $V_{CC}$ = 12 V, $R_1$ = $R_2$ = 47 kΩ, $R_E$ (R3) = 4.7 kΩ and the load (R4) is 1 kΩ, so $I_E$ ≈ 1.1 mA and $r_e$ = 4.7 kΩ ∥ 1 kΩ = 825 Ω. The small-signal gain is 825/(23 + 825) ≈ 0.97, in phase. With the 0.5 V peak input the two traces match. Now set V1 to 1 V: the output reaches about +0.96 V but stops near −0.9 V, because $I_E r_e$ = 1.1 mA × 825 Ω ≈ 0.9 V. At 2 V the flat bottom is unmistakable; make R4 100 kΩ and the full swing passes again.' },
       {
         type: 'keypoints',
         items: [
           'Common collector = emitter follower: output from the emitter, $A_v = r_e/(r\'_e + r_e)$ ≈ 1, no phase inversion.',
-          "$Z_{in(base)} = \\beta(r'_e + r_e)$ — high; $Z_{out} = R_E \\parallel (r'_e + R_s'/\\beta)$ — low. Current gain is large.",
+          "$Z_{in(base)} = \\beta(r'_e + r_e)$ — high; $Z_{out} = R_E \\parallel \\left(r'_e + (R_s \\parallel R_1 \\parallel R_2)/\\beta\\right)$ — low. Current gain is large.",
+          'A follower clips too: with an AC-coupled load its output can fall by no more than $I_E r_e$ before the transistor cuts off.',
           'Used as a buffer between a high-impedance stage and a low-impedance load.',
           'Darlington pair: $\\beta_D \\approx \\beta_1\\beta_2$, $V_{BE}$ ≈ 1.4 V; a tiny base current controls a large load current.',
           "Common base: input at the emitter, $A_v = r_c/r'_e$ in phase, $Z_{in} \\approx r'_e$ (very low), current gain ≈ α < 1; used for low-impedance sources and high frequencies.",

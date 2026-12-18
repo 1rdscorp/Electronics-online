@@ -67,13 +67,13 @@
     id: 'fet-amplifiers',
     subcategory: 'amplifiers',
     title: 'FET amplifiers',
-    summary: 'Amplifying with field-effect transistors: transconductance, the common-source stage and its gain −g_m·R_D, the source follower and common-gate stage, MOSFET amplifiers, and when to choose a FET instead of a BJT.',
+    summary: 'Amplifying with field-effect transistors: transconductance, the common-source stage and its gain $-g_m R_D$, the source follower and common-gate stage, MOSFET amplifiers, and when to choose a FET instead of a BJT.',
     level: 'intermediate',
     minutes: 45,
     objectives: [
       'Explain transconductance $g_m$ and find it from a JFET’s or MOSFET’s transfer characteristic',
       'Calculate the voltage gain and input impedance of a common-source amplifier, with and without a bypassed source resistor',
-      'Analyse a source follower and recognise the common-gate configuration',
+      'Analyze a source follower and recognize the common-gate configuration',
       'Bias an enhancement MOSFET amplifier and compare FET and BJT amplifiers',
     ],
     references: [
@@ -109,7 +109,7 @@
       {
         type: 'text',
         md:
-          'The transfer curve is a parabola (the square law), so its slope — and $g_m$ — grows as the Q-point moves up towards larger currents. For the two device types the slope works out as:',
+          'The transfer curve is a parabola (the square law), so its slope — and $g_m$ — grows as the Q-point moves up toward larger currents. For the two device types the slope works out as:',
       },
       {
         type: 'formula',
@@ -241,12 +241,12 @@
         type: 'callout',
         kind: 'warning',
         title: 'Handle MOSFETs with care',
-        md: 'A MOSFET’s gate oxide is only nanometres thick; a static charge from your fingers ([[electrostatic discharge]]) can punch through it. Keep MOSFETs in their conductive packaging until fitted, ground yourself with a wrist strap, and never leave a gate floating — always give it a resistor path to its bias voltage.',
+        md: 'A MOSFET’s gate oxide is only nanometers thick; a static charge from your fingers ([[electrostatic discharge]]) can punch through it. Keep MOSFETs in their conductive packaging until fitted, ground yourself with a wrist strap, and never leave a gate floating — always give it a resistor path to its bias voltage.',
       },
       {
         type: 'reveal',
         title: 'Where FET amplifiers are used',
-        md: '- **Input stages** of oscilloscopes, multimeters and many op-amps (JFET or MOSFET inputs) — the reason a scope probe barely loads a circuit.\n- **Microphone and sensor preamplifiers** — an electret microphone capsule contains a JFET source follower.\n- **RF front ends**, where low-noise JFETs and GaAs FETs amplify faint antenna signals.\n- **Power amplifiers and switching amplifiers**, where power MOSFETs replace bipolar output transistors.\n- **CMOS integrated circuits**, which build entire amplifiers out of MOSFETs.',
+        md: '- **Input stages** of oscilloscopes, multimeters and many op-amps (JFET or MOSFET inputs) — the reason a scope probe barely loads a circuit.\n- **Microphone and sensor preamplifiers** — an electret microphone capsule has a JFET built in to buffer its tiny capacitive element, which no ordinary cable could drive.\n- **RF front ends**, where low-noise JFETs and GaAs FETs amplify faint antenna signals.\n- **Power amplifiers and switching amplifiers**, where power MOSFETs replace bipolar output transistors.\n- **CMOS integrated circuits**, which build entire amplifiers out of MOSFETs.',
       },
       {
         type: 'keypoints',

@@ -211,7 +211,7 @@
 
   /* ------------------------------------------------------------- drawing helpers */
   /**
-   * Bipolar transistor symbol on a canvas, centred at (x,y), circle radius s.
+   * Bipolar transistor symbol on a canvas, centered at (x,y), circle radius s.
    * o: {pnp, flipV (emitter on top), mirror (base on the right), color, glow (0..1), fill}
    * Returns the pin end points {b, c, e}.
    */
@@ -258,7 +258,7 @@
     g.moveTo(bx, -s * 0.5);
     g.lineTo(bx, s * 0.5);
     g.stroke();
-    // emitter arrow: NPN points away from the base, PNP towards it
+    // emitter arrow: NPN points away from the base, PNP toward it
     const f0 = o.pnp ? 0.75 : 0.25;
     const f1 = o.pnp ? 0.3 : 0.8;
     const P = (f) => [bx + (cx - bx) * f, s * 0.22 + s * 0.4 * f];
@@ -270,7 +270,7 @@
   };
 
   /**
-   * N-channel FET symbol, centred at (x,y), size s. type 'jfet' | 'emos'.
+   * N-channel FET symbol, centered at (x,y), size s. type 'jfet' | 'emos'.
    * Returns pins {g, d, s} (gate on the left, drain on top, source at the bottom).
    */
   A.fet = function (g, x, y, s, T, o) {
@@ -335,7 +335,7 @@
     return { g: [x - s - 8, y + s * 0.42], d: [x + s * 0.5, y - s - 8], s: [x + s * 0.5, y + s + 8] };
   };
 
-  /** Signal generator: circle with a horizontal sine, centred at (x,y). */
+  /** Signal generator: circle with a horizontal sine, centered at (x,y). */
   A.gen = function (g, x, y, r, T, col) {
     g.save();
     g.fillStyle = T.simBg;
@@ -393,7 +393,7 @@
   A.w = (x) => EL.util.fmt(x, 'W', { notation: 'engineering' });
 
   /* ----------------------------------------------------------- SVG figure kit
-   * Every colour is a CSS variable, so the figures follow the light / dark theme.
+   * Every color is a CSS variable, so the figures follow the light / dark theme.
    */
   const F = (A.svg = {});
   const n = (v) => Math.round(v * 10) / 10;
@@ -457,7 +457,7 @@
     s += F.wire([f.P(f.a + f.b, -8), f.P(f.a + f.b, 8)], o.color, 2.4);
     return s;
   };
-  /** AC source circle centred at (x,y). */
+  /** AC source circle centered at (x,y). */
   F.src = (x, y, r, col) =>
     '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + r + '" style="fill:var(--c-sim-bg);stroke:' + (col || F.wireCol) + ';stroke-width:2"/>' +
     F.path('M' + n(x - r * 0.55) + ' ' + n(y) + ' Q ' + n(x - r * 0.28) + ' ' + n(y - r * 0.7) + ' ' + n(x) + ' ' + n(y) + ' T ' + n(x + r * 0.55) + ' ' + n(y), col || F.wireCol, 1.8);
@@ -472,7 +472,7 @@
     return F.line(x1, y1, x2 - Math.cos(a) * 5, y2 - Math.sin(a) * 5, col, w || 1.8) + F.head(x2, y2, a, col);
   };
   /**
-   * BJT symbol centred at (x,y), radius r. o: {pnp, flipV, mirror}. Returns {s: svg, b, c, e}.
+   * BJT symbol centered at (x,y), radius r. o: {pnp, flipV, mirror}. Returns {s: svg, b, c, e}.
    */
   F.bjt = function (x, y, r, o) {
     o = o || {};
@@ -495,7 +495,7 @@
     }
     return { s, b: P(-r - 8, 0), c: P(cx, -r - 8), e: P(cx, r + 8) };
   };
-  /** N-channel FET (type 'jfet' | 'emos') centred at (x,y), size r. Returns {s, g, d, src}. */
+  /** N-channel FET (type 'jfet' | 'emos') centered at (x,y), size r. Returns {s, g, d, src}. */
   F.fet = function (x, y, r, type) {
     const chx = x - r * 0.05;
     let s = '';

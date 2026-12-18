@@ -60,7 +60,7 @@
     { term: 'Crossover distortion', see: 'power-amplifiers', aliases: ['crossover distortions'],
       def: 'The flat step where the output of a class B push-pull stage passes through zero: neither transistor conducts until the input exceeds about ±0.7 V. Removed by class AB biasing, which keeps both transistors just on.' },
     { term: 'Heat sink', see: 'thermal-design', aliases: ['heatsink', 'heat sinks', 'heatsinks'],
-      def: 'A finned block of metal (usually aluminium) bolted to a power device to carry heat away into the air. It is rated by its thermal resistance in °C/W: the lower the number, the bigger and better the sink.' },
+      def: 'A finned block of metal (usually aluminum) bolted to a power device to carry heat away into the air. It is rated by its thermal resistance in °C/W: the lower the number, the bigger and better the sink.' },
     { term: 'Thermal resistance', see: 'thermal-design', aliases: ['θJA', 'θJC', 'θSA', 'thermal resistances'],
       def: 'How many degrees a part heats up per watt flowing through it, in °C/W. The path from a transistor junction to the air is a chain — junction to case, case to sink, sink to air — whose resistances add: $T_J = T_A + P_D(\\theta_{JC} + \\theta_{CS} + \\theta_{SA})$.' },
     { term: 'Junction temperature', see: 'thermal-design', aliases: ['T_J', 'maximum junction temperature'],

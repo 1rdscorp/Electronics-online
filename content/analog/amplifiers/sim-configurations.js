@@ -17,7 +17,7 @@
   const NAMES = { ce: 'Common emitter', cc: 'Common collector', cb: 'Common base' };
   const SHORT = { ce: 'CE', cc: 'CC (emitter follower)', cb: 'CB' };
   const COMMON = { ce: 'emitter at AC ground', cc: 'collector at AC ground', cb: 'base at AC ground' };
-  const IO = { ce: 'in: base · out: collector', cc: 'in: base · out: emitter', cb: 'in: emitter · out: collector' };
+  const IO = { ce: 'in: base · out: collector', cc: 'in: base · out: emitter', cb: 'in: emitter · out: collector · base bias not drawn' };
 
   /** Small-signal figures of the three stages (the same approximations as the lessons). */
   function analyse(p) {
@@ -439,7 +439,7 @@
         const h = o[config];
         let note;
         if (config === 'cb' && Rs >= 600) note = '**Common base, poor match.** Its input impedance is only ' + ohm(o.cb.Zin) + ' (about $r\'_e$), so most of $v_s$ is lost across $R_s$ = ' + ohm(Rs) + '. The stage itself has a gain of ' + gainTxt(o.cb.Av) + ', but overall only ' + gainTxt(o.cb.Avs) + '. Common-base stages suit **low-impedance sources** (try $R_s$ = 0 or 50 Ω).';
-        else if (config === 'cb') note = '**Common base.** Same voltage gain as the common-emitter stage, $r_c/r\'_e$, but **not inverted**, and the input impedance is tiny (' + ohm(o.cb.Zin) + '). The current gain is just below 1 — the input current *is* the emitter current. Its strength is high-frequency work, where the grounded base screens the output from the input.';
+        else if (config === 'cb') note = '**Common base.** Same voltage gain as the common-emitter stage, $r_c/r\'_e$, but **not inverted**, and the input impedance is tiny (' + ohm(o.cb.Zin) + '). The current gain cannot exceed 1: the input current *is* the emitter current' + (o.cb.Ai != null ? ', and the load receives ' + EL.util.sig(o.cb.Ai * 100, 2) + ' % of it (the rest flows in $R_C$)' : '') + '. Its strength is high-frequency work, where the grounded base screens the output from the input.';
         else if (config === 'cc' && RL > 0 && RL <= 100) note = '**Driving a heavy load.** Into ' + ohm(RL) + ' the common-emitter gain collapses to ' + gainTxt(o.ce.Av) + ', but the emitter follower still delivers ' + EL.util.sig(o.cc.Av * 100, 3) + ' % of its input, with a current gain of ' + EL.util.sig(o.cc.Ai, 3) + '. That is the job of a **buffer**: high $Z_{in}$, low $Z_{out}$.';
         else if (config === 'cc') note = '**Emitter follower.** The emitter follows the base about 0.7 V lower, so $A_v$ is just under 1 (' + EL.util.sig(o.cc.Av, 3) + ') and in phase. Its input impedance is high (' + ohm(o.cc.Zin) + ') and its output impedance low (' + ohm(o.cc.Zout) + ').';
         else if (RL > 0 && RL < RC) note = '**Loaded common emitter.** The load is in parallel with $R_C$, so $r_c$ = ' + ohm(A.par(RC, RL)) + ' and the gain drops to ' + gainTxt(o.ce.Av) + '. A follower between the stage and the load would help.';

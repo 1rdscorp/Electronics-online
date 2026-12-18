@@ -16,7 +16,7 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'A voltage-divider-biased common-emitter stage with a signal generator, DC voltmeter and two-channel oscilloscope. Change R_C, the emitter resistors, the bypass capacitor, the load and the input level, and watch gain, phase inversion and clipping.',
+    description: 'A voltage-divider-biased common-emitter stage with a signal generator, DC voltmeter and two-channel oscilloscope. Change $R_C$, the emitter resistors, the bypass capacitor, the load and the input level, and watch gain, phase inversion and clipping.',
     howto:
       '* The generator gives a 1 kHz sine of amplitude $v_s$ (peak) through its source resistance $R_s$. **CH1** shows the AC voltage at the base, **CH2** the output after the coupling capacitor $C_2$.\n' +
       '* The readouts give the DC voltages (what a voltmeter would read with no signal), the emitter current and $r\'_e = 25\\text{ mV}/I_E$.\n' +
@@ -298,7 +298,8 @@
       function narrate() {
         const gT = EL.util.sig(res.gainTheory, 3);
         let note;
-        if (res.clip === 'top') note = '**Clipping at cutoff.** On the negative input peaks the base–emitter voltage falls so far that the transistor switches off: $i_C$ drops to zero and the collector rises to its highest value, so the **top** of the output is flattened. The Q-point is too close to cutoff for this swing (here $I_{CQ} r_c$ is the smaller limit).';
+        if (res.dc.VCE < 0.3) note = '**Q-point saturated.** Even with no signal $V_{CE}$ is only ' + EL.util.sig(res.dc.VCE, 2) + ' V: this much emitter current through $R_C$ = ' + EL.util.ohm(RC) + ' would drop more voltage than the supply has left, so the transistor is saturated and outside its active region. It cannot amplify properly — choose a smaller $R_C$ or a larger $R_E$.';
+        else if (res.clip === 'top') note = '**Clipping at cutoff.** On the negative input peaks the base–emitter voltage falls so far that the transistor switches off: $i_C$ drops to zero and the collector rises to its highest value, so the **top** of the output is flattened. The Q-point is too close to cutoff for this swing (here $I_{CQ} r_c$ is the smaller limit).';
         else if (res.clip === 'bottom') note = '**Clipping at saturation.** On the positive input peaks the collector falls until $V_{CE}$ is only about 0.2 V: the transistor saturates and cannot conduct any harder, so the **bottom** of the output is flattened. The Q-point sits too close to saturation for this swing.';
         else if (res.clip === 'both') note = '**Overdriven.** The input is so large that the transistor is driven into both saturation and cutoff — the output is close to a square wave.';
         else if (res.thd > 0.08) note = '**Distortion before clipping.** With the emitter bypassed, the whole input appears across the base–emitter junction, whose current rises *exponentially*. Even ' + EL.util.sig(res.vinPP * 500, 2) + ' mV peak at the base makes the negative output half bigger than the positive half. Swamping ($R_{E1}$) or a smaller input keeps the wave clean.';

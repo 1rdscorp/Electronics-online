@@ -233,6 +233,7 @@ function processFile(file) {
     if (t.kind === 'comment' || keylike) continue;
     // digit groups set off by a space: 13 320 → 13,320 and 0.000 022 → 0.000022
     GROUPED.lastIndex = 0; let gm;
+    if (/^\s*[Mm]\s*-?[\d.]+[\s,]+-?[\d.]/.test(text)) continue;        // drawing path data ('M 10 20 L 22 120 …'): coordinates, not numbers
     while ((gm = GROUPED.exec(text))) {
       if (/[\w:-]+\s*=\s*\\?["'][^"']*$/.test(text.slice(Math.max(0, gm.index - 120), gm.index))) continue;   // inside an attribute (viewBox, points…)
       // one of a row of numbers (SVG path data, a list of coordinates): not a grouped number

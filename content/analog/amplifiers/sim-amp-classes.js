@@ -1,5 +1,5 @@
 /* Transistor amplifiers — sim: amp-classes (animation)
- * One idealised transistor, four bias points. The input sine is drawn under the transfer curve,
+ * One idealized transistor, four bias points. The input sine is drawn under the transfer curve,
  * the collector current beside it; a dial shows the conduction angle and bars compare the
  * best-case efficiency of classes A, AB, B and C.
  */
@@ -38,7 +38,7 @@
     subcategory: 'amplifiers',
     description: 'The same transistor biased four ways. See for how much of each cycle it conducts — 360° in class A, a little over 180° in AB, 180° in B and less in C — and how the best possible efficiency rises as the conduction angle shrinks.',
     howto:
-      '* The transistor is idealised: no collector current until the drive passes the threshold, then current in proportion. The **bias** sets where the input sine sits relative to that threshold (in units of the input peak).\n' +
+      '* The transistor is idealized: no collector current until the drive passes the threshold, then current in proportion. The **bias** sets where the input sine sits relative to that threshold (in units of the input peak).\n' +
       '* Shaded parts of the input show when the transistor conducts; the dial shows the **conduction angle**.\n' +
       '* The bars give the **best-case efficiency** of each class, reached only at full output. Class A with a resistor as collector load manages 25 %; with a transformer or choke, 50 %.\n' +
       '* In class C the current comes in short pulses; a tuned LC circuit in the collector turns them back into a sine (dashed).',
@@ -122,7 +122,7 @@
         AK.dashed(g, X(vNow), Y(ic(vNow)), X(vNow), L.V.y, A.alpha(T.analog, 0.5), [3, 3], 1.1);
         AK.dashed(g, X(vNow), Y(ic(vNow)), L.I.x, Y(ic(vNow)), A.alpha(T.accent, 0.5), [3, 3], 1.1);
 
-        // input: time downwards, conducting parts highlighted
+        // input: time downward, conducting parts highlighted
         const V = L.V;
         sub(T, V);
         g.save();
@@ -182,7 +182,7 @@
         const th = angle(bias);
         const R = Math.max(26, Math.min(r.w * 0.24, (r.h - 64) / 2));
         const cx = r.x + (r.w >= 300 ? R + 26 : r.w / 2), cy = r.y + 30 + R;
-        // conducting arc is centred on the positive peak (top of the dial)
+        // conducting arc is centered on the positive peak (top of the dial)
         const a0 = -Math.PI / 2 - th / 2, a1 = -Math.PI / 2 + th / 2;
         g.save();
         g.lineWidth = 12;
@@ -247,7 +247,7 @@
         let note;
         if (cls === 'A') note = '**Class A.** Biased well above the threshold, the transistor conducts all the time ($360°$), so the output is a faithful copy of the input. The price: a large quiescent current flows even with no signal, so at best 25 % (resistive load) or 50 % (transformer) of the supply power becomes signal.';
         else if (cls === 'B') note = '**Class B.** Biased exactly at the threshold, the transistor conducts for half of each cycle ($180°$). One transistor can only amplify half the wave, so class B stages use **two** transistors in push-pull. No idle current flows: best-case efficiency 78.5 %.';
-        else if (cls === 'AB') note = '**Class AB** (' + th + '°). A little above the threshold, so each transistor conducts for slightly more than half a cycle. In a push-pull pair the halves overlap, which removes crossover distortion at a small cost in efficiency. Almost every audio amplifier works this way.';
+        else if (cls === 'AB') note = '**Class AB** (' + th + '°). Biased above the threshold, so each transistor conducts for more than half a cycle' + (Number(th) > 270 ? ' — with this much bias for most of it, close to class A' : '') + '. In a push-pull pair the halves overlap, which removes crossover distortion at a small cost in efficiency. Almost every audio amplifier works this way.';
         else note = '**Class C** (' + th + '°). Biased *below* the threshold, the transistor only conducts in short pulses at the input peaks — very efficient (' + Math.round(effMax(angle(bias)) * 100) + ' % at best), but useless for audio. A tuned LC tank in the collector rings at the signal frequency and restores a sine: radio transmitters use class C. (Class D, the switching amplifier, is a different idea altogether: see the lesson.)';
         if (note !== lastNote) {
           lastNote = note;
