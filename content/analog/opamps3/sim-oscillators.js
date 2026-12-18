@@ -73,7 +73,7 @@
       '* The amplifier (gain $A$) feeds the frequency-selective network (gain $\\beta$ = 1/3 and 0° phase shift at $f_0$), which feeds the amplifier again. The product $A\\beta$ is the **loop gain**.\n' +
       '* Move the **Loop gain** slider. Below 1 the tiny noise signal shrinks each time round; above 1 it grows. The lower plot shows the size of the output in decibels, so steady growth is a straight line.\n' +
       '* Choose how the amplitude is **limited**: by the supply rails (clipping), by diodes that lower the gain as the signal grows, or by an automatic gain control that adjusts the gain slowly.\n' +
-      '* Switch the feedback to **inverted** (180° round the loop) to see that the phase condition matters as much as the gain. **Restart** switches the oscillator off and on again.',
+      '* Switch the feedback to **inverted** (180° around the loop) to see that the phase condition matters as much as the gain. **Restart** switches the oscillator off and on again.',
     defaults: { loopGain: 1.05, limit: 'diodes', feedback: 'pos' },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w < 700 ? 600 : Math.min(500, Math.max(430, w * 0.36))) });
@@ -254,7 +254,7 @@
         let s;
         const amp_ = env;
         if (feedback === 'neg') s = 'With the network’s output **inverted** the signal comes back 180° out of step and cancels itself: whatever the gain, nothing builds up. An oscillator needs the loop phase to be 0° (or 360°).';
-        else if (loopGain < 0.995) s = 'Loop gain **below 1**: each time round the loop the signal comes back smaller, so the noise never builds up. An oscillator whose gain sags below 1 (a warm resistor, a weak transistor) simply stops.';
+        else if (loopGain < 0.995) s = 'Loop gain **below 1**: each time around the loop the signal comes back smaller, so the noise never builds up. An oscillator whose gain sags below 1 (a warm resistor, a weak transistor) simply stops.';
         else if (amp_ < 0.5) s = 'Loop gain ' + (loopGain <= 1.005 ? '**exactly 1** — in theory the signal just holds its size, but it never grows out of the noise, so in practice a little extra gain is needed to start.' : '**above 1**: the noise component at $f_0$ comes back a little bigger every cycle, so it grows exponentially — a straight rising line on the dB plot.');
         else if (limit === 'clip') s = 'Nothing limits the growth except the supply: the output **clips** at the rails, the effective loop gain drops to 1 on average, and the sine becomes flattened and distorted.';
         else if (limit === 'diodes') s = 'The **diodes** start to conduct as the output grows, lowering the amplifier gain until the average loop gain is exactly 1. The amplitude settles below the rails with only slight distortion.';
@@ -333,7 +333,7 @@
     howto:
       '* Choose the **Circuit**. A Wien bridge needs an amplifier gain of **3**, an RC phase-shift oscillator a gain of **29**.\n' +
       '* **R** and **C** set the frequency: $f = 1/(2\\pi RC)$ for the Wien bridge and $f = 1/(2\\pi\\sqrt{6}RC)$ for the phase-shift circuit.\n' +
-      '* Slide **R_f** to change the gain. Too little and the oscillation dies; much more and the output clips. With **diode limiting** on, a little extra gain gives a clean sine.\n' +
+      '* Slide **R_f** to change the gain. Too little and the oscillation dies; much more and the output clips. With **diode limiting** on, a little extra gain gives a clean sine. (The diode pair is drawn across $R_f$ to keep the schematic simple; it stands for the usual limiter that shunts only part of $R_f$, so the gain eases down as the output grows instead of collapsing.)\n' +
       '* The scope shows the steady output after the oscillator has been running for a while; the readouts compare the measured frequency with the formula.',
     defaults: { circuit: 'wien', R: 10000, C: 10e-9, Rf: 22000, diodes: true },
     create(root, params, ctx) {
@@ -353,6 +353,8 @@
       const RI = 10000; // Wien: resistor from − input to ground
       const gainOf = () => (circuit === 'wien' ? 1 + Rf / RI : Rf / R);
       const need = () => (circuit === 'wien' ? 3 : 29);
+      /** True when the gain is exactly the needed value (loop gain 1): the start-up disturbance neither grows nor dies. */
+      const marginal = () => Math.abs(gainOf() / need() - 1) < 5e-4;
       const fTheory = () => (circuit === 'wien' ? 1 / (TAU * R * C) : 1 / (TAU * Math.sqrt(6) * R * C));
       const rfRange = () => (circuit === 'wien' ? [15000, 30000, 100] : [Math.round(20 * R), Math.round(40 * R), Math.max(1, Math.round(R / 10))]);
 
@@ -600,14 +602,15 @@
         const pts = sim.out.filter((p) => p[0] <= tSpan * 1.01);
         D.scope(g, r, { divX: 8, divY: 8, tSpan, traces: [{ points: pts, color: T.trace2, vPerDiv: vpd }] });
         D.label(g, vpd + ' V/div   ' + ctx.fmt(sim.tdiv, 's') + '/div   triggered on the rising edge', r.x + r.w - 6, r.y + 11, { align: 'right', size: 10, mono: true, color: T.scopeText, bg: K.alpha(T.scopeBg, 0.8), pad: 2 });
-        if (sim.pk < 0.05) D.label(g, 'NO OSCILLATION — loop gain below 1', r.x + r.w / 2, r.y + r.h / 2 - 22, { align: 'center', size: 12, bold: true, color: T.bad, bg: K.alpha(T.scopeBg, 0.85), pad: 3 });
+        if (sim.pk < 0.05) D.label(g, marginal() ? 'NO GROWTH — loop gain exactly 1' : 'NO OSCILLATION — loop gain below 1', r.x + r.w / 2, r.y + r.h / 2 - 22, { align: 'center', size: 12, bold: true, color: T.bad, bg: K.alpha(T.scopeBg, 0.85), pad: 3 });
         else if (sim.clipped) D.label(g, 'CLIPPING AT THE RAILS', r.x + 8, r.y + r.h - 11, { size: 10.5, bold: true, color: T.bad, bg: K.alpha(T.scopeBg, 0.85), pad: 2 });
       }
 
       function narrate() {
         const G = gainOf();
         let s;
-        if (sim.pk < 0.05) s = 'The amplifier gain is ' + K.num(G, 3) + ', below the ' + need() + ' that the network’s loss of 1/' + need() + ' needs, so the loop gain is below 1 and nothing starts. Raise $R_f$.';
+        if (marginal()) s = 'The gain is exactly ' + need() + ', so the loop gain is exactly 1: the oscillation neither grows nor dies, and stays at the tiny size it started with' + (sim.pk >= 0.05 ? ' (about ' + K.num(sim.pk, 2) + ' V peak)' : '') + '. In a real circuit the slightest drift down and it dies, the slightest drift up and it grows to the rails. Raise $R_f$ a little so that it starts reliably' + (diodes ? '; the diodes then hold the amplitude.' : ', and turn on the **diode limiting** to hold the amplitude.');
+        else if (sim.pk < 0.05) s = 'The amplifier gain is ' + K.num(G, 3) + ', below the ' + need() + ' that the network’s loss of 1/' + need() + ' needs, so the loop gain is below 1 and nothing starts. Raise $R_f$.';
         else if (sim.clipped && !diodes) s = 'Gain ' + K.num(G, 3) + ' is more than the ' + need() + ' needed and nothing but the rails limits the amplitude, so the output clips into a flat-topped wave. Turn on the **diode limiting**, or bring the gain closer to ' + need() + '.';
         else if (diodes) s = 'Small signals see a gain of ' + K.num(G, 3) + ' (loop gain above 1, so it starts reliably); as the output grows the diodes conduct and lower the gain to exactly ' + need() + '. The result is a steady sine of about ' + K.num(sim.pk, 2) + ' V peak at ' + ctx.fmt(sim.fMeas, 'Hz') + '.';
         else s = 'Gain exactly ' + need() + ': in theory the oscillation keeps whatever size it started with. In practice any drift down and it dies, any drift up and it grows to the rails — which is why real oscillators use automatic amplitude control.';
@@ -663,10 +666,12 @@
         state,
         set(p) {
           if (p.circuit) { circuit = p.circuit === 'phase' ? 'phase' : 'wien'; segC.set(circuit); }
+          const ratio = Rf / R;
           if (p.R != null) { R = Number(p.R); sR.set(K.nearestIndex(RS, R)); }
           if (p.C != null) { C = Number(p.C); sC.set(K.nearestIndex(CS, C)); }
           if (p.Rf != null) Rf = Number(p.Rf);
           else if (p.circuit) Rf = circuit === 'wien' ? 22000 : Math.round(31 * R);
+          else if (p.R != null && circuit === 'phase') Rf = Math.round(ratio * R); // keep the gain, as the R slider does
           if (p.diodes != null) { diodes = !!p.diodes; tD.input.checked = diodes; }
           syncRf();
           changed();

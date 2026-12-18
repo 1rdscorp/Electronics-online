@@ -102,7 +102,7 @@
         if (mode === 'log') D.resistor(g, xa + 6, pins.inM[1], xN, pins.inM[1], { len: Math.min(40, (xN - xa) * 0.55), ohms: R, v: res.vin, i: I });
         else D.diode(g, xa + 6, pins.inM[1], xN, pins.inM[1], { len: 26, color: T.analog, v: res.vin, i: I });
         D.dot(g, xa, pins.inM[1], 3.5);
-        K.tag(g, 'V_{in}', xa, pins.inM[1] + 18, { align: 'center', size: 11, bold: true, color: T.trace1 });
+        K.tag(g, 'V_{in}', xa, pins.inM[1] + 18, { align: 'center', size: 11, bold: true, color: T.ink });
         K.tag(g, mode === 'log' ? 'R ' + K.ohm(R) : 'junction', (xa + xN) / 2 + 3, pins.inM[1] - 15, { align: 'center', size: 10.5, bold: true, color: mode === 'log' ? T.ink : T.analog });
         // feedback element from the − node to the output
         D.wire(g, [[xN, yTop], [xN + 8, yTop]], { v: 0 });
@@ -112,7 +112,7 @@
         D.wire(g, [pins.out, [xOut + 14, pins.out[1]]], { v: res.vout });
         D.dot(g, xOut, pins.out[1], 3);
         K.tag(g, mode === 'log' ? 'junction' : 'R ' + K.ohm(R), (xN + xOut) / 2, yTop - 15, { align: 'center', size: 10.5, bold: true, color: mode === 'log' ? T.analog : T.ink });
-        K.tag(g, 'V_{out}', xOut + 14, pins.out[1] + 18, { align: 'right', size: 11, bold: true, color: T.trace2 });
+        K.tag(g, 'V_{out}', xOut + 14, pins.out[1] + 18, { align: 'right', size: 11, bold: true, color: T.accent });
         // current arrow
         D.arrow(g, (xa + xN) / 2 - 12, pins.inM[1] + 14, (xa + xN) / 2 + 12, pins.inM[1] + 14, { color: T.accent, width: 1.8, head: 6 });
         // values

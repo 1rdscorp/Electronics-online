@@ -36,7 +36,7 @@
         hint: 'You can also drag on the Bode plot to move the test frequency.',
         record: [
           { key: 'f1', label: 'Test frequency', unit: 'Hz', expect: (s) => s.f, tolerance: 0.02 },
-          { key: 'g1', label: 'Gain', unit: 'dB', expect: (s) => s.gainDb, tolerance: 0.04 },
+          { key: 'g1', label: 'Gain', unit: 'dB', expect: (s) => s.gainDb, tolerance: 0.04, tolAbs: 0.05 },
         ] },
       { title: 'At the cutoff frequency',
         md: 'Move the test frequency to **1 kHz**. Read the gain and the phase.',
@@ -292,7 +292,7 @@
       'Find the dropout region and explain why ripple then reaches the output',
     ],
     equipment: [
-      'Unregulated supply: transformer, bridge rectifier and 4700 µF capacitor, 20 V with no load',
+      'Unregulated supply: transformer, bridge rectifier and 4700 µF capacitor, 20 V with no load (120 Hz ripple from the 60 Hz line)',
       'Series regulator: 5.1 V Zener reference, op-amp error amplifier, NPN pass transistor on a heat sink, $R_2$ = 13 kΩ, $R_3$ = 10 kΩ',
       'Current limiting with a 0.68 Ω sense resistor, or foldback with 2.2 Ω',
       'Load resistors from 1 kΩ to a short circuit, rated for the power',
@@ -318,7 +318,11 @@
         record: [
           { key: 'I1', label: 'Load current', unit: 'A', expect: (s) => s.IL, tolerance: 0.03 },
           { key: 'V1', label: 'Output', unit: 'V', expect: (s) => s.Vout, tolerance: 0.003 },
-        ] },
+        ],
+        question: { type: 'numeric', q: 'The supply now delivers about 0.27 A (the load plus the Zener and the op-amp). Its 4700 µF reservoir capacitor is recharged 120 times a second by a full-wave rectifier on the 60 Hz line. Predict the peak-to-peak input ripple, $V_r \\approx I/(f_r C)$.',
+          answer: 0.48, unit: 'V', tolerance: 0.05,
+          calc: '0.27/(120*4700e-6)',
+          explain: '0.27 A / (120 Hz × 4700 µF) = **0.48 V** peak to peak, which is what the $V_{in}$ readout shows. The regulator shrinks it to a few millivolts at the output.' } },
       { title: '22 Ω load: full load',
         md: 'Change the load to **22 Ω** — call this full load. Also read the average input voltage and the power in Q1.',
         check: near('RL', 22, 0.001),
@@ -399,7 +403,7 @@
         question: { type: 'multi', q: 'Which statements describe what you see?',
           choices: ['The output has fallen below its set value', 'The input ripple now appears on the output', 'The pass transistor is fully on and the loop has lost control', 'The current limit has operated'],
           answer: [0, 1, 2],
-          explain: 'The input troughs (about 13.2 V) are too close to the 11.9 V output: Q1 needs its base–emitter drop and the op-amp needs headroom to drive it. Q1 saturates, the output follows the input minus a fixed drop, and the ripple comes straight through. The current is only 0.24 A, far below the limit.' } },
+          explain: 'The input troughs (about 13.3 V) are too close to the 11.9 V output: Q1 needs its base–emitter drop and the op-amp needs headroom to drive it. Q1 saturates, the output follows the input minus a fixed drop, and the ripple comes straight through. The current is only 0.24 A, far below the limit.' } },
     ],
     conclusion:
       'The regulator held 11.90 V with no load and 11.89 V at 0.54 A — a load regulation of about 0.1 % — while Q1 dissipated about 3.6 W, close to $(V_{in} - V_{out})I_L$ less the drop in the sense resistor. Beyond about 0.91 A (0.62 V across 0.68 Ω) it became a constant-current source; into a short Q1 dissipated about 16 W, while foldback cut the short-circuit current to 0.32 A and the heat to about 6 W. Changing the input from 18 V to 24 V moved the output by about 70 mV, a line regulation near 1 %, mostly because the Zener is fed from the raw input. At 14 V the input troughs were too close to the output: the regulator dropped out and the ripple appeared at the output.',

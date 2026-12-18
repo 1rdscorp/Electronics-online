@@ -13,6 +13,19 @@
   const RAD = Math.PI / 180;
   const FMIN = 1, FMAX = 1e6, NPOS = 1200; // test frequency slider: 6 decades, 200 positions per decade
   const CMIN = 10, CMAX = 1e5, NC = 800; // cutoff slider: 4 decades
+  /** The sliders move on a log grid (200 positions per decade), which misses round values such as 60 Hz or 2 kHz.
+   *  Where a grid value lies within half a grid step of a round value, use the round value instead. */
+  const NICE = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10];
+  function snapNice(v) {
+    if (!(v > 0)) return v;
+    const dec = Math.pow(10, Math.floor(Math.log10(v)));
+    let best = v, err = Math.log(10) / 400; // half a grid step, as a ratio
+    NICE.forEach((n) => {
+      const e = Math.abs(Math.log(v / (n * dec)));
+      if (e <= err) { err = e; best = n * dec; }
+    });
+    return best;
+  }
   const GBW = 1e6; // op-amp gain-bandwidth product (741-class)
   const VSAT = 13;
   const DBMIN = -80, DBMAX = 20;
@@ -541,11 +554,22 @@
         g.strokeStyle = T.accent;
         g.lineWidth = 2.6;
         g.beginPath();
-        for (let i = 0; i <= N; i++) {
-          const ff = pr.lo * Math.pow(pr.hi / pr.lo, i / N);
+        const fs = [];
+        for (let i = 0; i <= N; i++) fs.push(pr.lo * Math.pow(pr.hi / pr.lo, i / N));
+        if (!isLH()) {
+          // a high-Q notch or peak is narrower than the spacing of the samples: add points that close in on f0
+          fs.push(fc);
+          for (let j = 0; j <= 16; j++) {
+            const d = Math.pow(2, -j) / (2 * Q);
+            fs.push(fc * Math.exp(d), fc * Math.exp(-d));
+          }
+          fs.sort((p, q) => p - q);
+        }
+        fs.forEach((ff, i) => {
+          if (ff < pr.lo || ff > pr.hi) return;
           const y = am.Y(Math.max(DBMIN - 5, K.dB(H(ff))));
           i ? g.lineTo(am.X(ff), y) : g.moveTo(am.X(ff), y);
-        }
+        });
         g.stroke();
         g.restore();
         if (isLH()) {
@@ -679,7 +703,7 @@
         } else if (type === 'bp') {
           s = Math.abs(f / fc - 1) < 0.02 ? '**At the center frequency** the gain is 0 dB and the output is inverted (180°) — the multiple-feedback circuit is an inverting amplifier. Bandwidth = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.' : 'Away from $f_0$ the gain falls on both sides at 20 dB/decade. Raise **Q** to narrow the band: BW = $f_0/Q$ = ' + ctx.fmt(fc / Q, 'Hz') + '.';
         } else {
-          s = Math.abs(f / fc - 1) < 0.02 ? '**In the notch:** the band-pass output equals the input here, so the difference is (almost) zero — ' + K.num(gd, 3) + ' dB. (Real parts never match perfectly, so a real notch is 40–60 dB deep, not infinitely deep.) Set $f_0$ to 50 or 60 Hz and this removes mains hum.' : 'Away from the notch the band-pass passes almost nothing, so the output is just the input (0 dB). The notch is ' + ctx.fmt(fc / Q, 'Hz') + ' wide between its −3 dB points.';
+          s = Math.abs(f / fc - 1) < 0.02 ? '**In the notch:** the band-pass output equals the input here, so the difference is (almost) zero — ' + K.num(gd, 3) + ' dB. (Real parts never match perfectly, so a real notch is 40–60 dB deep, not infinitely deep.) Set $f_0$ to 60 Hz and this removes power-line hum (50 Hz where the line frequency is 50 Hz).' : 'Away from the notch the band-pass passes almost nothing, so the output is just the input (0 dB). The notch is ' + ctx.fmt(fc / Q, 'Hz') + ' wide between its −3 dB points.';
         }
         if (s !== lastNote) {
           lastNote = s;
@@ -714,10 +738,10 @@
       const segOrder = ctx.segmented({ label: 'Order', group: gF, options: [['1', '1st'], ['2', '2nd'], ['4', '4th']], value: String(order), onChange: (x) => { order = Number(x); changed(); } });
       const segResp = ctx.segmented({ label: 'Response', group: gF, options: [['bessel', 'Bessel'], ['butter', 'Butterworth'], ['cheby', 'Chebyshev'], ['q', 'Choose Q']], value: resp, onChange: (x) => { resp = x; changed(); } });
       const segForm = ctx.segmented({ label: 'Sallen-Key form', group: gF, options: [['unity', 'Unity gain'], ['equal', 'Equal components']], value: form, onChange: (x) => { form = x; changed(); } });
-      const sFc = ctx.slider({ label: 'Cutoff', group: gF, min: 0, max: NC, step: 1, value: K.logPos(fc, CMIN, CMAX, NC), fmt: (p) => ctx.fmt(K.logVal(p, CMIN, CMAX, NC), 'Hz', { digits: 3 }), onInput: (p) => { fc = K.logVal(p, CMIN, CMAX, NC); changed(); } });
+      const sFc = ctx.slider({ label: 'Cutoff', group: gF, min: 0, max: NC, step: 1, value: K.logPos(fc, CMIN, CMAX, NC), fmt: (p) => ctx.fmt(K.logPos(fc, CMIN, CMAX, NC) === p ? fc : snapNice(K.logVal(p, CMIN, CMAX, NC)), 'Hz', { digits: 3 }), onInput: (p) => { fc = snapNice(K.logVal(p, CMIN, CMAX, NC)); changed(); } });
       const sQ = ctx.slider({ label: 'Q', group: gF, min: 0.5, max: 20, step: 0.01, value: Q, fmt: (v) => K.num(v, 3), onInput: (v) => { Q = v; changed(); } });
       const gT = ctx.group('Test signal');
-      const sF = ctx.slider({ label: 'Test frequency', group: gT, min: 0, max: NPOS, step: 1, value: K.logPos(f, FMIN, FMAX, NPOS), fmt: (p) => ctx.fmt(K.logPos(f, FMIN, FMAX, NPOS) === p ? f : K.logVal(p, FMIN, FMAX, NPOS), 'Hz', { digits: 4 }), onInput: (p) => { f = K.logVal(p, FMIN, FMAX, NPOS); changed(true); } });
+      const sF = ctx.slider({ label: 'Test frequency', group: gT, min: 0, max: NPOS, step: 1, value: K.logPos(f, FMIN, FMAX, NPOS), fmt: (p) => ctx.fmt(K.logPos(f, FMIN, FMAX, NPOS) === p ? f : snapNice(K.logVal(p, FMIN, FMAX, NPOS)), 'Hz', { digits: 4 }), onInput: (p) => { f = snapNice(K.logVal(p, FMIN, FMAX, NPOS)); changed(true); } });
       const segWave = ctx.segmented({ label: 'Scope input', group: gT, options: [['sine', 'Sine'], ['square', 'Square']], value: wave, onChange: (x) => { wave = x; changed(true); } });
       const roFc = ctx.readout('−3 dB frequency', { color: 'var(--c-accent)' });
       const roQ = ctx.readout('Stage Q');
@@ -765,7 +789,7 @@
         const q = hit || plotRects.mag;
         const ff = K.clamp(q.ax.F(K.clamp(p.x, q.r.x, q.r.x + q.r.w)), FMIN, FMAX);
         const pos = K.logPos(ff, FMIN, FMAX, NPOS);
-        f = K.logVal(pos, FMIN, FMAX, NPOS);
+        f = snapNice(K.logVal(pos, FMIN, FMAX, NPOS));
         sF.set(pos);
         changed(true);
         return true;

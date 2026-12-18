@@ -149,7 +149,8 @@
       'Compare general-purpose, precision, JFET-input and high-speed op-amps and pick one for a job',
     ],
     references: [
-      { book: 'floyd', where: 'Chapter 18, sections 18-3 (op-amp data-sheet parameters) and 18-6 (open-loop and closed-loop frequency response)' },
+      { book: 'floyd', where: 'Chapter 18, The Operational Amplifier: sections 18-3 Op-Amp Parameters (offset, bias current, CMRR, slew rate, frequency response) and 18-6 Op-Amp Resistances (input and output resistance with feedback)' },
+      { book: 'grob', where: 'Chapter 33, section 33-2 Operational Amplifiers and Their Characteristics (open-loop gain, unity-gain frequency, slew rate and power bandwidth)' },
       { book: 'terrell', where: 'Chapter 10, sections 10.1 (DC limitations: offset and bias currents) and 10.2 (AC limitations: bandwidth and slew rate)' },
       { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.6 Real Kinds of Op Amps to 8.11 Frequency Compensation)' },
     ],
@@ -318,7 +319,7 @@
         problem: 'An op-amp with SR = 0.5 V/µs must deliver 10 V peak sine waves. What is the highest clean frequency? What slew rate is needed for 10 V peak at 20 kHz?',
         steps: [
           '$f_{max} = \\frac{0.5\\times10^6}{2\\pi \\times 10}$ ≈ **7.96 kHz** — even though its small-signal bandwidth at unity gain is 1 MHz.',
-          'For 20 kHz: $SR = 2\\pi fV_p = 2\\pi \\times 20\\,000 \\times 10$ ≈ 1.26 × 10⁶ V/s = **1.26 V/µs**; in practice choose at least twice that.',
+          'For 20 kHz: $SR = 2\\pi fV_p = 2\\pi \\times 20,000 \\times 10$ ≈ 1.26 × 10⁶ V/s = **1.26 V/µs**; in practice choose at least twice that.',
         ],
         answer: 'About 8 kHz; at least 1.26 V/µs for 20 kHz.',
       },
@@ -352,7 +353,7 @@
       {
         type: 'text',
         md:
-          'With $Z_{in}$ = 2 MΩ, $A$ = 200,000 and a gain of 10 ($A\\beta$ = 20,000), the follower-like input impedance is about 40 GΩ and a 75 Ω output becomes a few milliohms. Both advantages shrink as the frequency rises and $A\\beta$ falls.\n\n' +
+          'With $Z_{in}$ = 2 MΩ, $A$ = 200,000 and a gain of 10 ($A\\beta$ = 20,000), the non-inverting input impedance is about 40 GΩ and a 75 Ω output becomes a few milliohms. Both advantages shrink as the frequency rises and $A\\beta$ falls.\n\n' +
           '## CMRR, PSRR and noise\n\n' +
           '* The op-amp’s [[common-mode rejection ratio|CMRR]] is that of its input pair, 80–120 dB at low frequencies and falling at high frequencies. It matters in non-inverting and difference circuits, where the inputs move with the signal.\n' +
           '* The [[power-supply rejection ratio|PSRR]] says how much supply ripple leaks in. With 90 dB, 10 mV of ripple acts like about 0.3 µV at the input — then, like any input error, it is multiplied by the noise gain.\n' +
@@ -378,17 +379,38 @@
         type: 'check',
         question: {
           type: 'mcq',
-          q: 'A pH probe has an internal resistance of about 100 MΩ, and its millivolt signal must be measured to 0.1 mV. Which op-amp family from the table suits the input buffer best?',
+          q: 'A pH probe has an internal resistance of about 100 MΩ and gives about 59 mV per pH unit. Which op-amp family from the table suits the input buffer best?',
           choices: ['General-purpose bipolar', 'Precision bipolar', 'JFET-input', 'High-speed'],
           answer: 2,
-          explain: 'Through 100 MΩ, even 1 nA of bias current drops 100 mV. Only the **JFET-input** type (tens of pA → a few mV, and less with a CMOS part) is close; precision bipolar has 1 nA, general-purpose 80 nA. Speed does not matter here.',
+          explain: 'The bias current flows through the probe’s 100 MΩ. The precision bipolar type’s 1 nA drops 100 mV there, more than a whole pH unit, and the general-purpose type’s 80 nA would drop 8 V. Only the **JFET-input** type is close: 30 pA × 100 MΩ = 3 mV, about 0.05 pH, which is why real pH meters use JFET or CMOS inputs. Its own 3 mV offset is constant and is removed when the meter is calibrated. Speed does not matter here.',
         },
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes',
+        md:
+          '- **Using the signal gain for errors and bandwidth.** An inverting amplifier with a gain of −1 has a noise gain of 2: its offset is doubled and its bandwidth is $GBW/2$, not $GBW$.\n' +
+          '- **Mixing V/µs and V/s.** 0.5 V/µs is 500,000 V/s. Put the slew rate in V/s before using $SR/(2\\pi V_p)$.\n' +
+          '- **Using peak-to-peak where the formula wants peak.** $V_p$ is the peak output voltage: 20 V pp is 10 V peak.\n' +
+          '- **Checking only one speed limit.** Bandwidth limits signals of any size (the gain falls but a sine stays a sine); slew rate limits large, fast signals (the sine turns into a triangle). A design has to pass both tests.',
       },
       {
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Floyd, section 18-3, walks through the data-sheet parameters (offset, bias and offset currents, CMRR, slew rate) and 18-6 the open- and closed-loop frequency response. Terrell, chapter 10, treats the DC limitations (10.1, including bias-current compensation and nulling) and the AC limitations (10.2, gain–bandwidth and slew rate) in detail.',
+        md: 'Floyd, section 18-3, walks through the data-sheet parameters (offset, bias and offset currents, CMRR, slew rate, frequency response), and section 18-6 shows how feedback changes the input and output resistance. Grob, section 33-2, covers the open-loop response, slew rate and power bandwidth. Terrell, chapter 10, treats the DC limitations (10.1, including bias-current compensation and nulling) and the AC limitations (10.2, gain–bandwidth and slew rate) in detail.',
+      },
+      {
+        type: 'text',
+        md: '## Build it yourself\n\nThe circuit builder’s general-purpose op-amp has the same 1 MHz gain–bandwidth product, 1 mV offset and ±13.5 V output swing on ±15 V supplies as this lesson’s general-purpose type, so three of the limits can be measured on a circuit you can rewire.',
+      },
+      {
+        type: 'sim',
+        id: 'analog-builder',
+        params: { preset: 'non-inverting-amp', height: 400 },
+        title: 'Gain against bandwidth on a real circuit',
+        caption: 'A non-inverting amplifier with a gain of 1 + 22 kΩ/10 kΩ = 3.2. Open the Bode tab: the −3 dB point is about 310 kHz (1 MHz / 3.2). Click R2 and make it 1 MΩ (gain 101): the −3 dB point drops to about 9.9 kHz, and the 1 V input now drives the output into clipping at ±13.5 V. Reduce V1 to 50 mV and the output is a clean 10 V pp sine again, with a mean of about 0.1 V in the scope read-out: the 1 mV offset times the noise gain. One difference from the bench above: the builder’s op-amp has no slew-rate limit, so a large, fast sine stays a sine here.',
       },
       {
         type: 'keypoints',
@@ -481,7 +503,7 @@
           'The input impedance is exactly 1 MΩ, as for the bare op-amp',
         ],
         answer: [0, 1, 2],
-        explain: '$\\beta$ = 1/10, so $A\\beta$ = 10,000. $Z_{in(NI)}$ ≈ 1 MΩ × 10 001 ≈ 10 GΩ and $Z_{out}$ ≈ 100 Ω / 10 001 ≈ 10 mΩ.',
+        explain: '$\\beta$ = 1/10, so $A\\beta$ = 10,000. $Z_{in(NI)}$ ≈ 1 MΩ × 10,001 ≈ 10 GΩ and $Z_{out}$ ≈ 100 Ω / 10,001 ≈ 10 mΩ.',
       },
       { type: 'gen', exercise: 'opamp-slew-rate' },
     ],

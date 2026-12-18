@@ -129,7 +129,7 @@
       'Calculate the cutoff frequency, Q and passband gain of first-order and Sallen-Key second-order low-pass and high-pass filters',
       'Compare Bessel, Butterworth and Chebyshev responses and relate the roll-off to the filter order',
       'Design a multiple-feedback band-pass filter for a given center frequency, Q and bandwidth',
-      'Describe band-reject (notch) filters and choose components for a 50 or 60 Hz hum notch',
+      'Describe band-reject (notch) filters and choose components for a 60 Hz hum notch',
     ],
     references: [
       { book: 'floyd', where: 'Chapter 19, section 19-5 Active Filters (low-pass, high-pass and band-pass responses)' },
@@ -180,7 +180,7 @@
       {
         type: 'text',
         md:
-          'To roll off faster you need a second reactive part. Two RC sections in a row would give 40 dB per decade, but their corner is soft and droopy (the second section loads the first, and the response is already 6 dB down at the corner). The [[Sallen-Key filter]] fixes that with a clever piece of [[positive feedback]]: one of the two capacitors (or resistors, in the high-pass version) is returned not to ground but to the op-amp output.\n\n' +
+          'To roll off faster you need a second reactive part. Two RC sections in a row would give 40 dB per decade, but their corner is soft and droopy (even with a buffer between them the response is already 6 dB down at the corner; without one the second section loads the first and it is 9.5 dB down). The [[Sallen-Key filter]] fixes that with a clever piece of [[positive feedback]]: one of the two capacitors (or resistors, in the high-pass version) is returned not to ground but to the op-amp output.\n\n' +
           'Near the cutoff frequency the output, which follows the input, pushes the middle node up through that feedback part and props up the response just where it would otherwise sag. How much it props it up is measured by the stage’s [[quality factor|Q]]. A low Q gives a gentle, rounded corner; a high Q gives a peak.',
       },
       { type: 'figure', svg: sallenKeySvg(false), svgNarrow: sallenKeySvg(true), caption: 'Unity-gain Sallen-Key stages. The op-amp is a voltage follower; the part numbered 1 is returned to the output and the part numbered 2 goes to ground. The high-pass is the low-pass with every R and C swapped.' },
@@ -207,7 +207,7 @@
         steps: [
           'Butterworth means $Q = 0.707$, so $\\frac{1}{2}\\sqrt{C_1/C_2} = 0.707$, which gives $C_1 = 2C_2$.',
           'With $C_1 = 2C_2$: $\\sqrt{C_1C_2} = \\sqrt{2}\\,C_2$, so $f_c = 1/(2\\pi R\\sqrt{2}\\,C_2)$.',
-          '$C_2 = 1/(2\\pi \\times 1000 \\times 10\\,000 \\times 1.414) = 11.3$ nF and $C_1 = 22.5$ nF.',
+          '$C_2 = 1/(2\\pi \\times 1000 \\times 10,000 \\times 1.414) = 11.3$ nF and $C_1 = 22.5$ nF.',
           'Nearest standard values: $C_1 = 22$ nF, $C_2 = 10$ nF. Then $f_c = 1/(2\\pi \\times 10^4 \\sqrt{22 \\times 10 \\times 10^{-18}}) = 1.07$ kHz and $Q = \\frac{1}{2}\\sqrt{2.2} = 0.74$ — a hair above Butterworth.',
         ],
         answer: 'Ideal: $C_1$ = 22.5 nF, $C_2$ = 11.3 nF. With 22 nF and 10 nF: $f_c$ ≈ 1.07 kHz, Q ≈ 0.74',
@@ -221,7 +221,7 @@
           unit: 'Hz',
           tolerance: 0.02,
           calc: [{ expr: 'sqrt(6.8e-9*3.3e-9)', label: '√(C1C2)', eng: false }, { expr: '1/(2*pi*22e3*Ans)', label: 'fc' }],
-          explain: '$\\sqrt{C_1C_2} = \\sqrt{6.8 \\times 3.3}$ nF = 4.74 nF, so $f_c = 1/(2\\pi \\times 22\\,000 \\times 4.74 \\times 10^{-9}) = 1.53$ kHz. (Its Q is $\\frac{1}{2}\\sqrt{6.8/3.3} = 0.72$, so this is very nearly a Butterworth filter.)',
+          explain: '$\\sqrt{C_1C_2} = \\sqrt{6.8 \\times 3.3}$ nF = 4.74 nF, so $f_c = 1/(2\\pi \\times 22,000 \\times 4.74 \\times 10^{-9}) = 1.53$ kHz. (Its Q is $\\frac{1}{2}\\sqrt{6.8/3.3} = 0.72$, so this is very nearly a Butterworth filter.)',
         },
       },
       {
@@ -324,20 +324,20 @@
       {
         type: 'text',
         md:
-          'A [[band-stop filter|band-reject filter]] does the opposite: it removes a narrow band and passes everything else. Its best-known job is killing mains **hum** — 50 Hz or 60 Hz picked up by long cables, sensors and guitar pickups — without disturbing the signal on either side.\n\n' +
+          'A [[band-stop filter|band-reject filter]] does the opposite: it removes a narrow band and passes everything else. Its best-known job is killing power-line **hum** (60 Hz in North America, 50 Hz in most other countries), picked up by long cables, sensors and guitar pickups, without disturbing the signal on either side.\n\n' +
           'One way is to subtract a band-pass output from the input: at $f_0$ the two cancel, elsewhere the band-pass output is small and the input passes through. Another is the passive [[twin-T network|twin-T]] network: a high-pass T (two capacitors, a resistor to ground) and a low-pass T (two resistors, a capacitor to ground) in parallel. At $f_0 = 1/(2\\pi RC)$ their outputs are equal and opposite and cancel. On its own the twin-T has a broad notch (Q of only 1/4), so it is usually combined with an op-amp; feeding back part of the output to the network’s ground point sharpens the notch a great deal.',
       },
       { type: 'figure', svg: twinTSvg(), caption: 'A twin-T notch network with a follower to buffer it. The two T networks cancel at $f_0 = 1/(2\\pi RC)$; real notches reach 40 to 60 dB, limited by how well the parts match.' },
       {
         type: 'example',
-        title: 'A 50 Hz hum notch',
-        problem: 'A twin-T notch is to remove 50 Hz hum. Using 100 nF capacitors (and 200 nF for the 2C position), what resistor values are needed? What would you change for 60 Hz?',
+        title: 'A 60 Hz hum notch',
+        problem: 'A twin-T notch is to remove 60 Hz power-line hum. Using 100 nF capacitors (and 200 nF for the 2C position), what resistor values are needed? What would you change where the line frequency is 50 Hz?',
         steps: [
-          '$R = 1/(2\\pi f_0 C) = 1/(2\\pi \\times 50 \\times 100 \\times 10^{-9}) = 31.8$ kΩ, and $R/2 = 15.9$ kΩ.',
-          'These are not standard values. Use 1 % parts close to them (31.6 kΩ and 15.8 kΩ) or trim one resistor: the depth of the notch depends on matching, not on hitting exactly 50.0 Hz.',
-          'For 60 Hz: $R = 1/(2\\pi \\times 60 \\times 100 \\times 10^{-9}) = 26.5$ kΩ, $R/2 = 13.3$ kΩ.',
+          '$R = 1/(2\\pi f_0 C) = 1/(2\\pi \\times 60 \\times 100 \\times 10^{-9}) = 26.5$ kΩ, and $R/2 = 13.3$ kΩ.',
+          '26.5 kΩ is not a standard value. Use 1 % parts close to these (26.7 kΩ and 13.3 kΩ, which put the notch at 59.6 Hz) or trim one resistor. The plain twin-T notch is broad, so a fraction of a hertz does not matter; its depth depends on how well the parts match.',
+          'For 50 Hz: $R = 1/(2\\pi \\times 50 \\times 100 \\times 10^{-9}) = 31.8$ kΩ, $R/2 = 15.9$ kΩ.',
         ],
-        answer: 'R ≈ 31.8 kΩ and R/2 ≈ 15.9 kΩ for 50 Hz; 26.5 kΩ and 13.3 kΩ for 60 Hz',
+        answer: 'R ≈ 26.5 kΩ and R/2 ≈ 13.3 kΩ for 60 Hz; 31.8 kΩ and 15.9 kΩ for 50 Hz',
       },
       {
         type: 'callout',
@@ -351,6 +351,14 @@
         title: 'In the books',
         md: 'Floyd, section 19-5, introduces the low-pass, high-pass and band-pass responses and the Sallen-Key circuit with its damping factor. Terrell’s Chapter 5 goes further: Butterworth low-pass and high-pass designs (5.2, 5.3), multiple-feedback band-pass filters (5.4) and twin-T band-reject filters (5.5). Grob’s Chapter 26 is the passive background.',
       },
+      { type: 'text', md: '## Build it yourself\n\nThe circuit builder has the Sallen-Key low-pass filter of the worked example above, wired and running. It is a full circuit simulation, so you can change any part, move the probes and read the Bode plot.' },
+      {
+        type: 'sim',
+        id: 'analog-builder',
+        params: { preset: 'sallen-key', height: 400 },
+        title: 'Sallen-Key low-pass filter in the circuit builder',
+        caption: 'The values are those of the worked example: $R_1 = R_2$ = 10 kΩ, $C_1$ = 22 nF and $C_2$ = 10 nF, so $f_0$ = 1.07 kHz and Q = 0.74. Open the **Bode plot**: the −3 dB point reads about 1.12 kHz, a little above $f_0$ because Q is slightly more than 0.707, and beyond it the gain falls 40 dB per decade. Select the generator $V_1$ and set it to 1.07 kHz: the output is 0.74 of the input, because the gain at $f_0$ equals Q. Then change $C_1$ to 47 nF and $C_2$ to 4.7 nF (Q = 1.58) and the curve grows a peak of about 4.4 dB just below 1 kHz. Above roughly 50 kHz the curve turns up again: the op-amp is running out of gain and some signal leaks through $C_1$, a real weakness of this circuit.',
+      },
       {
         type: 'keypoints',
         items: [
@@ -360,7 +368,7 @@
           'Q chooses the response: Bessel 0.58 (best step response), Butterworth 0.707 (flattest passband), Chebyshev higher (sharpest corner, passband ripple).',
           'Roll-off is 20 dB per decade per pole; cascade stages with the right individual Qs for higher orders.',
           'Band-pass: $BW = f_0/Q$; wide bands by cascading high-pass and low-pass, narrow bands with a multiple-feedback stage.',
-          'Notch filters (band-subtract or twin-T, $f_0 = 1/(2\\pi RC)$) remove one frequency, typically 50 or 60 Hz hum.',
+          'Notch filters (band-subtract or twin-T, $f_0 = 1/(2\\pi RC)$) remove one frequency, typically 60 Hz power-line hum (50 Hz where that is the line frequency).',
         ],
       },
     ],
@@ -432,6 +440,15 @@
       },
       { type: 'gen', exercise: 'sallen-key-cutoff' },
       { type: 'gen', exercise: 'active-filter-rolloff' },
+      {
+        type: 'numeric',
+        q: 'A twin-T notch must remove 60 Hz power-line hum. With C = 47 nF (and 94 nF, two 47 nF in parallel, for the 2C position), what value of R is needed?',
+        answer: 56400,
+        unit: 'Ω',
+        tolerance: 0.02,
+        calc: '1/(2*pi*60*47e-9)',
+        explain: '$R = 1/(2\\pi f_0 C) = 1/(2\\pi \\times 60 \\times 47 \\times 10^{-9}) = 56.4$ kΩ, with 28.2 kΩ for the R/2 position. The nearest 1 % values are 56.2 kΩ and 28.0 kΩ.',
+      },
     ],
   });
 })();

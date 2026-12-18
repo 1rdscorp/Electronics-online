@@ -1,5 +1,5 @@
 /* Differential amplifiers — sim: cmrr-explorer (lab bench)
- * The long-tailed pair of diff-pair-inside with a small differential signal and a large mains hum
+ * The long-tailed pair of diff-pair-inside with a small differential signal and a large 60 Hz power-line hum
  * on both inputs. A two-channel scope shows input 1 (mostly hum) and the output. Choose a resistor
  * or current-source tail, a single-ended or differential output and a collector-resistor mismatch,
  * and read the differential gain, common-mode gain and CMRR.
@@ -16,9 +16,9 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'amplifiers',
-    description: 'A long-tailed pair with a few millivolts of signal between its inputs and up to 2 V of mains hum on both. Compare a resistor tail with a current-source tail, single-ended with differential output, and read the CMRR in decibels.',
+    description: 'A long-tailed pair with a few millivolts of signal between its inputs and up to 2 V of 60 Hz power-line hum on both. Compare a resistor tail with a current-source tail, single-ended with differential output, and read the CMRR in decibels.',
     howto:
-      '* The generator puts $\\pm v_d/2$ on the two bases (a 400 Hz **differential** signal) on top of a 50 Hz **common-mode** hum that is the same on both.\n' +
+      '* The generator puts $\\pm v_d/2$ on the two bases (a 400 Hz **differential** signal) on top of a 60 Hz **common-mode** hum that is the same on both.\n' +
       '* **CH1** shows input 1 against ground — mostly hum. **CH2** shows the output (AC-coupled).\n' +
       '* Measure the **differential gain** with the hum off, the **common-mode gain** with the signal off, and divide: that is the CMRR. In decibels, $20\\log_{10}$ of the ratio.\n' +
       '* Swap the tail resistor for a current source, or take the output between the two collectors, and watch the hum disappear from CH2.',
@@ -27,7 +27,7 @@
       const c = ctx.canvas({ height: (w) => (w >= 700 ? K.clamp(w * 0.46, 370, 440) : 318 + K.clamp(w * 0.75, 250, 300)) });
       const g = c.g;
       const VCC = 12, VEE = 12, RC = 3300, RE = 5600, I0 = 0.002, RO = 1e6;
-      const FS = 400, FH = 50, SPAN = 0.04, N = 640;
+      const FS = 400, FH = 60, SPAN = 0.05, N = 640; // SPAN holds whole periods of both: 20 of the signal, 3 of the hum
       const VDS = [0, 0.002, 0.005, 0.01, 0.02];
       const HUMS = [0, 0.1, 0.5, 1, 2];
       const MISS = [0, 0.005, 0.01, 0.02, 0.05];
@@ -185,7 +185,7 @@
 
       /* -------------------------------------------------------------- scope */
       function drawScope(T, b) {
-        K.panel(g, b.x, b.y, b.w, b.h, { title: 'OSCILLOSCOPE · 4 ms/div', fill: T.dark ? '#141b2b' : '#dfe3ea' });
+        K.panel(g, b.x, b.y, b.w, b.h, { title: 'OSCILLOSCOPE · 5 ms/div', fill: T.dark ? '#141b2b' : '#dfe3ea' });
         const r = { x: b.x + 10, y: b.y + 24, w: b.w - 20, h: b.h - 24 - 30 };
         const pk1 = Math.max(1e-4, res.vinPP / 2), pk2 = Math.max(2e-5, res.voutPP / 2);
         const v1 = K.vdiv(pk1, 1.05), v2 = K.vdiv(pk2, 1.6);
@@ -233,7 +233,7 @@
         roVC.set(res.q.VC1.toFixed(2) + ' / ' + res.q.VC2.toFixed(2) + ' V');
         roAd.set(K.sig(Math.abs(res.Ad), 3));
         roAc.set(Math.abs(res.Acm) < 1e-9 ? '0' : K.sig(Math.abs(res.Acm), 3));
-        roCM.set(isFinite(res.cmrr) ? K.sig(res.cmrr, 3) + ' = ' + res.cmrrDb.toFixed(1) + ' dB' : '∞ (perfect match)');
+        roCM.set(isFinite(res.cmrr) ? EL.util.group(K.sig(res.cmrr, 3)) + ' = ' + res.cmrrDb.toFixed(1) + ' dB' : '∞ (perfect match)');
         narrate();
       }, { autoplay: false });
 
@@ -241,7 +241,7 @@
       const upd = () => { compute(); loop.redraw(); };
       const gIn = ctx.group('Inputs');
       const sVd = ctx.slider({ group: gIn, label: 'Differential signal $v_d$ (400 Hz)', min: 0, max: VDS.length - 1, step: 1, value: K.nearestIndex(VDS.map((v) => v || 1e-9), vd || 1e-9), fmt: (i) => (VDS[i] ? K.fmt(VDS[i], 'V') + ' pk' : 'off'), onInput: (i) => { vd = VDS[i]; upd(); } });
-      const sH = ctx.slider({ group: gIn, label: 'Common-mode hum (50 Hz)', min: 0, max: HUMS.length - 1, step: 1, value: K.nearestIndex(HUMS.map((v) => v || 1e-9), hum || 1e-9), fmt: (i) => (HUMS[i] ? K.fmt(HUMS[i], 'V') + ' pk' : 'off'), onInput: (i) => { hum = HUMS[i]; upd(); } });
+      const sH = ctx.slider({ group: gIn, label: 'Common-mode hum (60 Hz)', min: 0, max: HUMS.length - 1, step: 1, value: K.nearestIndex(HUMS.map((v) => v || 1e-9), hum || 1e-9), fmt: (i) => (HUMS[i] ? K.fmt(HUMS[i], 'V') + ' pk' : 'off'), onInput: (i) => { hum = HUMS[i]; upd(); } });
       const gC = ctx.group('Circuit');
       const segT = ctx.segmented({ group: gC, label: 'Tail', options: [['res', 'Resistor 5.6 kΩ'], ['src', 'Current source']], value: tail, onChange: (v) => { tail = v; upd(); } });
       const segO = ctx.segmented({ group: gC, label: 'Output (CH2)', options: [['se', 'Single-ended'], ['diff', 'Differential']], value: out, onChange: (v) => { out = v; upd(); } });

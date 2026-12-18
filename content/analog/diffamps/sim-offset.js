@@ -124,7 +124,7 @@
         D.wire(g, [[xN, yM], [xRi, yM]], { v: VN });
         D.resistor(g, xRi, yM, xRi, yG, { len: Math.min(36, (yG - yM) * 0.36), ohms: Ri, v: VN, i: VN / Ri });
         D.ground(g, xRi, yG + 8);
-        K.tag(g, 'R_i ' + K.ohm(Ri), xRi, yM - 13, { align: 'center', size: 10.5, bold: true });
+        K.tag(g, 'R_i ' + K.ohm(Ri), xRi - 11, (yM + yG) / 2 + 4, { align: 'right', size: 10.5, bold: true });
         D.wire(g, [[xN, yM], [xN, yTop], [xN + 18, yTop]], { v: VN });
         D.resistor(g, xN + 18, yTop, xOut - 18, yTop, { len: 48, ohms: Rf, v: VN - VO, i: (VN - VO) / Rf });
         D.wire(g, [[xOut - 18, yTop], [xOut, yTop], [xOut, pins.out[1]]], { v: VO });

@@ -18,7 +18,7 @@
   const RSC_LIST = [0.33, 0.39, 0.47, 0.56, 0.68, 0.82, 1, 1.2, 1.5, 1.8, 2.2];
   const RS = 1.0; // source resistance of transformer + rectifier
   const CRES = 4700e-6; // reservoir capacitor
-  const FR = 100; // ripple frequency (full-wave, 50 Hz mains)
+  const FR = 120; // ripple frequency: a full-wave rectifier on the 60 Hz AC line recharges the capacitor 120 times a second
   const VZ0 = 5.1, RZD = 5, RZ = 1000; // Zener reference: 5.1 V, dynamic resistance, feed resistor
   const R3 = 10000; // lower divider resistor
   const VOP = 1.5; // the error amplifier's output gets no closer than this to its supply (V_in)
@@ -139,6 +139,7 @@
     howto:
       '* The op-amp compares a fraction of the output ($R_2$, $R_3$) with the Zener reference and drives the **pass transistor** Q1 until they are equal: $V_{out} = V_Z(1 + R_2/R_3)$.\n' +
       '* Turn the **load** from open circuit toward a short. The output stays put until the **current limit** (Q2 and $R_{sc}$) takes over; with **foldback** the current falls back as the output collapses, which protects Q1.\n' +
+      '* The unregulated input comes from a full-wave rectifier and reservoir capacitor on the 60 Hz AC line, so its ripple repeats 120 times a second (every 8.3 ms); the lower plot shows three of those cycles.\n' +
       '* Lower the **unregulated input** until the ripple troughs come too close to the output: that is **dropout**, and the ripple breaks through to the output.\n' +
       '* Q1 drops $V_{in} - V_{out}$ at the full load current. Its power, $P = (V_{in} - V_{out})I$, is shown on the transistor and in the readouts.',
     defaults: { Vnl: 20, RL: 47, R2: 13000, prot: 'limit', Rsc: 0.68 },
@@ -342,10 +343,10 @@
       }
 
       function drawStrip(T, b) {
-        K.panel(g, b.x, b.y, b.w, b.h, { title: 'INPUT (with ripple) AND OUTPUT — 30 ms' });
+        K.panel(g, b.x, b.y, b.w, b.h, { title: 'INPUT (with ripple) AND OUTPUT — 25 ms' });
         const r = { x: b.x + 46, y: b.y + 28, w: b.w - 60, h: b.h - 52 };
         const vmax = Math.max(5, Math.ceil((Vnl + 1) / 5) * 5);
-        const ax = D.axes(g, r, { x: [0, 30], y: [0, vmax], ticksX: 3, ticksY: 5, fmtX: (x) => Math.round(x) + ' ms', fmtY: (y) => Math.round(y) + ' V' });
+        const ax = D.axes(g, r, { x: [0, 25], y: [0, vmax], ticksX: 5, ticksY: 5, fmtX: (x) => Math.round(x) + ' ms', fmtY: (y) => Math.round(y) + ' V' });
         D.plot(g, ax, m.pts.map((p) => [p[0] * 1000, p[1]]), { color: T.trace1, width: 2.2 });
         D.plot(g, ax, m.pts.map((p) => [p[0] * 1000, p[2]]), { color: T.trace2, width: 2.4 });
         K.tag(g, 'V_{in}', r.x + r.w - 4, ax.Y(m.VinPk) - 10, { align: 'right', size: 10.5, bold: true, color: T.trace1 });

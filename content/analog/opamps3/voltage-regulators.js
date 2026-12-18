@@ -177,7 +177,7 @@
       {
         type: 'text',
         md:
-          'The [rectifier and capacitor supply](#lesson-rectifiers) turns mains AC into DC, but not into a *steady* DC. Load it harder and the output sags; the mains rises by 10 % and so does the output; and on top of the DC sits a sawtooth of [[ripple]] at twice the mains frequency. A digital circuit that wants 5.00 V, or an amplifier that should not hum, needs something better.\n\n' +
+          'The [rectifier and capacitor supply](#lesson-rectifiers) turns AC line voltage into DC, but not into a *steady* DC. Load it harder and the output sags; the line voltage rises by 10 % and so does the output; and on top of the DC sits a sawtooth of [[ripple]] at twice the line frequency (120 Hz on the 60 Hz line). A digital circuit that wants 5.00 V, or an amplifier that should not hum, needs something better.\n\n' +
           'A [[voltage regulator]] is that something. It is a feedback loop whose only job is to hold one number — the output voltage — constant whatever the input and the load do. Everything in this lesson is a variation on that loop.',
       },
       { type: 'figure', svg: blockSvg(), caption: 'Every feedback regulator has the same four parts. The sampling circuit measures the output, the error amplifier compares it with a stable reference, and the control element is driven until the two agree.' },
@@ -226,7 +226,7 @@
         type: 'text',
         md:
           'In a [[series regulator]] a transistor sits *in series* between the input and the load, like a valve whose opening is adjusted continuously. That transistor is the [[pass transistor]]; it is wired as an [[emitter follower]], so its emitter — the output — sits about 0.7 V below whatever voltage the op-amp puts on its base.\n\n' +
-          'The op-amp is the [[error amplifier]]. Its + input gets the Zener reference $V_Z$; its − input gets a fraction of the output from the divider $R_2$, $R_3$. Negative feedback runs round the loop op-amp → pass transistor → divider → − input, so by the [golden rules](#lesson-op-amp-basics) the op-amp drives the base to whatever voltage makes the divider output equal $V_Z$. The circuit is simply a non-inverting amplifier with a gain of $1 + R_2/R_3$, amplifying a DC reference, with a power transistor inside the loop to supply the current.',
+          'The op-amp is the [[error amplifier]]. Its + input gets the Zener reference $V_Z$; its − input gets a fraction of the output from the divider $R_2$, $R_3$. Negative feedback runs around the loop op-amp → pass transistor → divider → − input, so by the [golden rules](#lesson-op-amp-basics) the op-amp drives the base to whatever voltage makes the divider output equal $V_Z$. The circuit is simply a non-inverting amplifier with a gain of $1 + R_2/R_3$, amplifying a DC reference, with a power transistor inside the loop to supply the current.',
       },
       { type: 'figure', svg: seriesSvg(), caption: 'Op-amp series regulator. The op-amp compares $V_{FB}$ with $V_Z$ and drives the base of $Q_1$ until they are equal. The 0.7 V base–emitter drop of $Q_1$ is inside the loop, so it does not appear in the output.' },
       {
@@ -353,7 +353,7 @@
         md:
           'The **LM317** is the [[adjustable regulator]]. Its internal loop holds exactly 1.25 V between the OUT and ADJ pins. Put $R_1$ across those pins and a fixed current of 1.25 V / $R_1$ flows down through $R_1$ and $R_2$ to ground, so the output sits at the 1.25 V across $R_1$ plus the drop across $R_2$.',
       },
-      { type: 'figure', svg: lm317Svg(), caption: 'LM317. The chip regulates the 1.25 V across $R_1$; $R_2$ multiplies it up. $R_1$ = 240 Ω is the usual choice (it draws the minimum load current the chip needs).' },
+      { type: 'figure', svg: lm317Svg(), caption: 'LM317. The chip regulates the 1.25 V across $R_1$; $R_2$ multiplies it up. $R_1$ = 240 Ω is the usual choice: the 5 mA it draws covers the chip’s typical minimum load current. (The worst-case figure is 10 mA; use 120 Ω if nothing else loads the output.)' },
       {
         type: 'formula',
         tex: 'V_{out} = 1.25\\text{ V}\\left(1 + \\frac{R_2}{R_1}\\right) \\qquad R_2 = R_1\\left(\\frac{V_{out}}{1.25\\text{ V}} - 1\\right)',
@@ -472,10 +472,10 @@
         type: 'table',
         head: ['Form', 'What it is', 'Typical use'],
         rows: [
-          ['Plug-in adapter', 'A sealed, double-insulated box that plugs straight into the socket, with a low-voltage lead out. USB chargers give 5 V, and 9, 15 or 20 V when the device asks for it (USB Power Delivery).', 'Bench experiments, gadgets, anything a learner builds'],
-          ['Desktop adapter (“brick”)', 'The same idea with a separate mains lead; often 12–24 V and 30–150 W', 'Laptops, LED strips, small motors'],
-          ['Enclosed', 'A perforated metal box with one screw-terminal strip for mains in and DC out', 'Built into equipment and LED lighting'],
-          ['Open-frame', 'A bare circuit board', 'Mounted inside the closed, earthed case of a finished product'],
+          ['Plug-in adapter', 'A sealed, double-insulated box that plugs straight into the wall outlet, with a low-voltage cable out. USB chargers give 5 V, and 9, 15 or 20 V when the device asks for it (USB Power Delivery).', 'Bench experiments, gadgets, anything a learner builds'],
+          ['Desktop adapter (“brick”)', 'The same idea with a separate line cord; often 12–24 V and 30–150 W', 'Laptops, LED strips, small motors'],
+          ['Enclosed', 'A perforated metal box with one screw-terminal strip for AC line in and DC out', 'Built into equipment and LED lighting'],
+          ['Open-frame', 'A bare circuit board', 'Mounted inside the closed, grounded case of a finished product'],
           ['DIN-rail', 'Clips onto the standard rail of a control cabinet; usually 24 V, with a small trimmer to adjust it', 'Industrial control and automation'],
           ['Board-mounted module', 'An encapsulated AC–DC module, or a DC–DC converter soldered onto the board; some DC–DC modules copy the 78xx pin-out as a drop-in replacement', 'Making 3.3 V or 5 V from a 12 V or 24 V rail without the heat of a linear regulator'],
         ],
@@ -484,8 +484,8 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Mains terminals are not for beginners',
-        md: 'Enclosed, open-frame and DIN-rail supplies have mains screw terminals or bare parts at mains voltage. Wiring them is a job for someone qualified, and they must end up inside a closed, earthed enclosure. For learning and bench work use a sealed plug-in or desktop adapter, which keeps every mains part inside its own case.',
+        title: 'Line-voltage terminals are not for beginners',
+        md: 'Enclosed, open-frame and DIN-rail supplies have screw terminals or bare parts at line voltage (120 V AC), which can kill. Wiring them is a job for someone qualified, and they must end up inside a closed, grounded enclosure. For learning and bench work use a sealed plug-in or desktop adapter, which keeps every line-voltage part inside its own case.',
       },
       {
         type: 'text',
@@ -494,7 +494,7 @@
           '* **Voltage and current.** The current is a *maximum*: the load draws only what it needs. Allow 20–30 % headroom, and more for motors, which draw several times their running current as they start.\n' +
           '* **[[Derating]].** Full power is usually promised only up to about 40–50 °C with free air around the supply; above that the allowed output falls. A supply shut in a small box runs hotter than you might expect.\n' +
           '* **Regulation and ripple.** A typical switcher holds its output within ±2 % with perhaps 50–150 mV peak-to-peak of ripple and noise. Heavy, old-style transformer adapters are often unregulated: the label voltage is at full load, and with no load they can read 30–50 % higher.\n' +
-          '* **Input.** “100–240 V AC, 50/60 Hz” works anywhere in the world.\n' +
+          '* **Input.** “100–240 V AC, 50/60 Hz” works anywhere in the world, on 120 V, 60 Hz outlets and on 230 V, 50 Hz ones alike.\n' +
           '* **Protection.** On overload most switchers cut out and retry (“hiccup”). A load with a large input capacitance can look like a short at switch-on, so datasheets give a maximum capacitive load.\n' +
           '* **Connector.** The usual barrel plug is 5.5 mm across with a 2.1 mm or 2.5 mm hole. Most are center-positive, but not all, so check the polarity symbol on the label first. A 2.5 mm plug on a 2.1 mm pin fits loosely and makes intermittent contact. [Protecting circuits from transients and faults](#lesson-protection-transients) shows how to survive a reversed plug.',
       },
@@ -502,7 +502,7 @@
         type: 'text',
         md:
           '### Keeping ripple and noise down\n\n' +
-          '* **Linear supplies.** The reservoir capacitor sets the ripple, $V_r \\approx I_L/(f_r C)$ (see [Rectifiers](#lesson-rectifiers)), and the regulator must stay above its dropout at the *bottom* of each ripple trough. The regulator removes most of what is left; a 10 µF capacitor from the LM317’s adjust pin to ground improves its ripple rejection by roughly 15 dB.\n' +
+          '* **Linear supplies.** The reservoir capacitor sets the ripple, $V_r \\approx I_L/(f_r C)$, where $f_r$ is 120 Hz for a full-wave rectifier on the 60 Hz line (see [Rectifiers](#lesson-rectifiers)), and the regulator must stay above its dropout at the *bottom* of each ripple trough. The regulator removes most of what is left; a 10 µF capacitor from the LM317’s adjust pin to ground improves its ripple rejection by roughly 15 dB.\n' +
           '* **Switching supplies.** Their output carries ripple at the switching frequency plus narrow spikes at every switching edge. Use low-ESR capacitors (ceramics beside a polymer or electrolytic) right at the output; add a second filter stage, a small inductor or [[ferrite bead]] followed by a capacitor, to knock down the spikes; and for very quiet analog rails follow the switcher with an [[LDO]], filtering first because an LDO rejects high frequencies poorly.\n' +
           '* **Layout.** Keep the loop that carries the switched current small and tight, give every IC its own 100 nF [[decoupling capacitor]], and bring grounds back to one point.\n' +
           '* **Measuring.** A scope probe’s long ground lead picks up spikes that are not really on the rail. Use the short ground spring on the probe tip and the scope’s 20 MHz bandwidth limit when comparing with a datasheet figure.',
@@ -521,8 +521,8 @@
         kind: 'safety',
         title: 'Working on power supplies',
         md:
-          '* **Mains.** The primary side of a supply transformer, the fuse holder, the switch and the wiring to them are at mains voltage and can kill. Work on them only unplugged, keep the primary fully enclosed, fuse it, and keep metal cases earthed.\n' +
-          '* **Stored charge.** Reservoir capacitors hold their charge after the supply is switched off — large ones for minutes. Measure before touching, and fit a bleeder resistor across them. Off-line switching supplies have capacitors charged to over 300 V on the input side.\n' +
+          '* **Line voltage.** The primary side of a supply transformer, the fuse holder, the switch and the wiring to them are at line voltage (120 V AC) and can kill. Work on them only unplugged, keep the primary fully enclosed, fuse it, and keep metal cases grounded.\n' +
+          '* **Stored charge.** Reservoir capacitors hold their charge after the supply is switched off — large ones for minutes. Measure before touching, and fit a bleeder resistor across them. Switching supplies that run straight from the AC line have input capacitors charged to about 170 V on a 120 V line, and to 300–400 V in supplies with power-factor correction or on a 230 V line.\n' +
           '* **Heat.** Pass transistors, regulators, rectifiers and power resistors run hot; see the callout above.\n' +
           '* **Inductive kick.** Interrupting an inductor’s current makes a high-voltage spike, even from a low-voltage supply.',
       },
@@ -531,6 +531,14 @@
         kind: 'book',
         title: 'In the books',
         md: 'Floyd’s section 19-6 builds the op-amp series and shunt regulators, adds current limiting and introduces the switching regulator and IC regulators. Terrell’s chapter 6 goes further on every topic: regulation figures, foldback limiting, the three-terminal and adjustable regulators, switching regulator design and power-supply protection, including the crowbar. Scherz’s chapter 11 is the practical companion: regulator ICs, ripple reduction, switch-mode supplies and the kinds of commercial supply you can buy.',
+      },
+      { type: 'text', md: '## Build it yourself\n\nEvery regulator in this lesson gets its accuracy from a reference, and the simplest reference is a Zener diode fed through a resistor. The circuit builder has that circuit, used by itself as a small shunt regulator, so you can measure how good it is before an op-amp is wrapped around it.' },
+      {
+        type: 'sim',
+        id: 'analog-builder',
+        params: { preset: 'zener-regulator', height: 400 },
+        title: 'Zener regulator in the circuit builder',
+        caption: 'Here a 5.1 V Zener is fed from 12 V through 220 Ω and carries about 26 mA, so the meter reads 5.23 V. (The reference in the series regulator above is fed from 20 V through 1 kΩ, carries 15 mA and sits at 5.17 V.) **Line regulation:** change $V_1$ to 9 V and then to 15 V; the output moves from 5.16 V to 5.27 V, about 0.11 V for a 6 V change. **Load regulation:** change the load $R_2$ from 1 kΩ to 220 Ω and the output falls to 5.13 V; with 100 Ω the Zener gets no current at all and the output collapses to 3.75 V, the plain divider value. The op-amp series regulator above moves by only about 0.1 % between no load and 0.54 A.',
       },
       {
         type: 'keypoints',
@@ -623,12 +631,12 @@
       { type: 'gen', exercise: 'buck-duty-cycle' },
       {
         type: 'numeric',
-        q: 'A bridge rectifier on 50 Hz mains charges a 2200 µF reservoir capacitor feeding a 7812 regulator, which draws 0.5 A and needs 2 V of headroom. Estimate the lowest *peak* capacitor voltage that keeps the regulator working at the bottom of each ripple trough.',
-        answer: 16.27,
+        q: 'A bridge rectifier on the 60 Hz AC line charges a 2200 µF reservoir capacitor feeding a 7812 regulator, which draws 0.5 A and needs 2 V of headroom. Estimate the lowest *peak* capacitor voltage that keeps the regulator working at the bottom of each ripple trough.',
+        answer: 15.89,
         unit: 'V',
         tolerance: 0.02,
-        calc: { steps: [{ expr: '0.5/(100*2200e-6)', eng: false, label: 'Ripple' }, { expr: '12+2+Ans', eng: false, label: 'Peak needed' }] },
-        explain: 'Full-wave ripple is at 100 Hz: $V_r \\approx 0.5/(100 \\times 2200\\text{ µF}) = 2.27$ V. The trough must stay at least 12 + 2 = 14 V, so the peak must be about 14 + 2.27 = 16.3 V.',
+        calc: { steps: [{ expr: '0.5/(120*2200e-6)', eng: false, label: 'Ripple' }, { expr: '12+2+Ans', eng: false, label: 'Peak needed' }] },
+        explain: 'Full-wave ripple on a 60 Hz line is at 120 Hz: $V_r \\approx 0.5/(120 \\times 2200\\text{ µF}) = 1.89$ V. The trough must stay at least 12 + 2 = 14 V, so the peak must be about 14 + 1.89 = 15.9 V.',
       },
       {
         type: 'mcq',

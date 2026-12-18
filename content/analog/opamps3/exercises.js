@@ -127,10 +127,10 @@
         const f0 = rng.pick([200, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000, 8000, 10000]);
         const Q = rng.pick([2, 3, 4, 5, 6, 8, 10, 12, 15]);
         const A0 = rng.pick([1, 1, 2, 3, 5, 10]);
-        const C = rng.pick(CAPS.slice(4, 14));
+        const C = rng.pick(CAPS.slice(4));
         const R3 = Q / (Math.PI * f0 * C), R1 = R3 / (2 * A0), R2 = Q / (TAU * f0 * C * (2 * Q * Q - A0));
         return { f0, Q, A0, C, R3, R1, R2, BW: f0 / Q };
-      }, (p) => 2 * p.Q * p.Q > p.A0 * 1.5 && p.R3 <= 2.2e6 && p.R2 >= 100 && p.R1 >= 470);
+      }, (p) => 2 * p.Q * p.Q > p.A0 * 1.5 && p.R3 <= 1e6 && p.R2 >= 100 && p.R1 >= 470);
       const which = rng.pick(['R3', 'R1', 'R2', 'BW']);
       const q = 'An equal-capacitor multiple-feedback band-pass filter is to have $f_0$ = ' + fmt(p.f0, 'Hz') + ', Q = ' + p.Q + ' and a center gain of ' + p.A0 + ', with $C_1 = C_2$ = ' + capF(U, p.C) + '. ';
       const steps = {
@@ -268,7 +268,7 @@
         ? {
             type: 'numeric', q: q + 'What is the peak value of the triangle wave?', answer: p.Vp, unit: 'V', tolerance: 0.02,
             calc: EL.calc.expr`${p.Vsat}*${p.R2}/${p.R1}`,
-            hint: 'The triangle turns round when it reaches the trigger’s thresholds, $\\pm V_{sat}R_2/R_1$.',
+            hint: 'The triangle turns around when it reaches the trigger’s thresholds, $\\pm V_{sat}R_2/R_1$.',
             solution: ['$V_{tri(p)} = V_{sat}R_2/R_1$ = ' + p.Vsat + ' × ' + ohm(p.R2) + '/' + ohm(p.R1) + ' = **' + fmt(p.Vp, 'V') + '** (' + fmt(2 * p.Vp, 'V') + ' peak-to-peak).'],
           }
         : {
@@ -409,7 +409,7 @@
       }[topo];
       return {
         type: 'numeric',
-        q: 'An ideal ' + name + ' converter must make ' + (p.Vout < 0 ? '−' + Math.abs(p.Vout) : p.Vout) + ' V from a ' + p.Vin + ' V supply. What duty cycle does it need, as a percentage?',
+        q: 'An ideal ' + name + ' converter must make ' + (p.Vout < 0 ? '−' + Math.abs(p.Vout) : p.Vout) + ' V from ' + (p.Vin === 18 ? 'an ' : 'a ') + p.Vin + ' V supply. What duty cycle does it need, as a percentage?',
         answer: 100 * p.D, unit: '%', tolerance: 0.02,
         calc: topo === 'buck' ? EL.calc.expr`${p.Vout}/${p.Vin}*100`
           : topo === 'boost' ? [{ expr: EL.calc.expr`${p.Vin}/${p.Vout}`, label: '1 − D', eng: false }, { expr: '(1-Ans)*100', label: 'D, %' }]

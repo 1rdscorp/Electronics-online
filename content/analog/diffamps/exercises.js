@@ -3,7 +3,8 @@
   'use strict';
   const EL = window.EL;
   const U = EL.util;
-  const sig = (v, n) => String(Number(Number(v).toPrecision(n || 3))).replace('-', '−');
+  // numbers of five or more digits get US thousands separators (12,000); they still render inside $…$
+  const sig = (v, n) => U.group(String(Number(Number(v).toPrecision(n || 3)))).replace('-', '−');
   const f = (v, u, d) => U.fmt(v, u, { notation: 'engineering', digits: d || 3 });
   const ohm = (v) => f(v, 'Ω');
   const par = (a, b) => (a * b) / (a + b);
@@ -120,7 +121,7 @@
       const Acm = Ad / Math.pow(10, dB / 20), out = Vcm * Acm;
       return {
         type: 'numeric',
-        q: 'A sensor cable picks up ' + sig(Vcm, 3) + ' V peak of mains hum equally on both wires. It feeds an amplifier with a differential gain of ' + Ad + ' and a CMRR of ' + dB + ' dB. What peak hum voltage appears at the output, in ' + M(out).w + '?',
+        q: 'A sensor cable picks up ' + sig(Vcm, 3) + ' V peak of 60 Hz power-line hum equally on both wires. It feeds an amplifier with a differential gain of ' + Ad + ' and a CMRR of ' + dB + ' dB. What peak hum voltage appears at the output, in ' + M(out).w + '?',
         answer: out / M(out).k, unit: M(out).u, tolerance: 0.02,
         calc: [{ expr: X`pow10(${dB}/20)`, label: 'CMRR as a ratio', eng: false }, { expr: X`${Ad}/Ans`, label: '$A_{cm}$', eng: false }, { expr: X`${Vcm}*Ans`, label: 'Output hum' }],
         hint: 'Turn the CMRR into a plain ratio, divide $A_d$ by it to get $A_{cm}$, then multiply by the hum.',
@@ -314,7 +315,7 @@
       const Gn = rng.pick([10, 20, 50, 100, 200, 500, 1000]);
       const err = (100 * Gn) / (Gn + A);
       const Acl = A / (1 + A / Gn);
-      const aTxt = A >= 1e4 ? sig(A / 1e3, 3) + ' 000' : sig(A, 4);
+      const aTxt = sig(A, 4);
       return {
         type: 'numeric',
         q: 'At the signal frequency an op-amp’s open-loop gain is ' + aTxt + '. It is used as a non-inverting amplifier with an ideal gain of ' + Gn + '. By what percentage is the real closed-loop gain below the ideal value? (Answer in %.)',

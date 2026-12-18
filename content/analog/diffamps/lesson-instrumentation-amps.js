@@ -70,12 +70,12 @@
       const pts = [];
       for (let i = 0; i <= 100; i++) {
         const t = (i / 100) * 4 * Math.PI;
-        pts.push([ox + 10 + (i / 100) * (pw - 20), y0 - fn(t) * ph * 0.42]);
+        pts.push([ox + 10 + (i / 100) * (pw - 20), y0 - fn(t) * ph * 0.33]);
       }
       return S.poly(pts, col, w || 2.2, dash);
     };
     b += S.rect(ox, oy, pw, 2 * ph + 26, 'var(--c-panel)', 'var(--c-line)');
-    const m1 = oy + 10 + ph / 2, m2 = oy + 18 + ph * 1.5;
+    const m1 = oy + 16 + ph / 2, m2 = oy + 22 + ph * 1.5; // traces kept clear of the labels above them
     b += S.line(ox + 10, m1, ox + pw - 10, m1, 'var(--c-line)', 1) + S.line(ox + 10, m2, ox + pw - 10, m2, 'var(--c-line)', 1);
     b += plot(m1, (t) => Math.sin(t), 'var(--c-trace1)');
     b += S.t(ox + pw - 10, oy + 18, 'input, 0.3 V peak', { anchor: 'end', size: 10.5, color: S.muted, weight: 500 });
@@ -142,7 +142,8 @@
     references: [
       { book: 'terrell', where: 'Chapter 11, sections 11.2–11.6 (instrumentation amplifiers, log and antilog amplifiers, multipliers, single-supply operation)' },
       { book: 'terrell', where: 'Chapter 9, section 9.4, and chapter 7, sections 7.1–7.2 (ideal diode and precision rectifiers)' },
-      { book: 'grob', where: 'Chapter 33, section 33-4 (op-amp applications)' },
+      { book: 'grob', where: 'Chapter 33, section 33-4 Popular Op-Amp Circuits (differential amplifier, op-amp instrumentation circuit, precision half-wave rectifier)' },
+      { book: 'floyd', where: 'Chapter 20, Special-Purpose Op-Amp Circuits: sections 20-1 Instrumentation Amplifiers and 20-2 Isolation Amplifiers' },
       { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.17 Instrumentation Amplifiers, 8.18 Applications)' },
     ],
     tags: ['instrumentation amplifier', 'in-amp', 'bridge', 'log amplifier', 'antilog', 'multiplier', 'precision rectifier', 'single supply'],
@@ -150,7 +151,7 @@
       {
         type: 'text',
         md:
-          'A strain gauge glued to a steel beam, a pressure sensor, a load cell in a kitchen scale: all are resistive sensors in a [[Wheatstone bridge]]. Their useful output is the tiny **difference** between the two sides of the bridge — often a millivolt or less. But both bridge outputs sit at half the excitation voltage, and if the sensor is at the end of a cable they also carry hum from the mains wiring around it.\n\n' +
+          'A strain gauge glued to a steel beam, a pressure sensor, a load cell in a kitchen scale: all are resistive sensors in a [[Wheatstone bridge]]. Their useful output is the tiny **difference** between the two sides of the bridge — often a millivolt or less. But both bridge outputs sit at half the excitation voltage, and if the sensor is at the end of a cable they also carry 60 Hz hum from the AC power wiring around it.\n\n' +
           'So the amplifier must do three things at once: amplify a millivolt difference by hundreds or thousands, ignore volts of [[common-mode voltage]], and draw almost no current from the bridge. That is the job of the [[instrumentation amplifier]] (in-amp).',
       },
       {
@@ -246,8 +247,8 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Sensors on people and on mains equipment',
-        md: 'An in-amp rejects common mode only within its input range, typically a few volts inside the supplies. Sensors attached to mains-powered machinery, and any electrode attached to a person (ECG, EEG), must use an **isolation amplifier** or an isolated data-acquisition module rated for the job, never a plain in-amp. Do not connect an earthed oscilloscope probe ground to a circuit referenced to the mains.',
+        title: 'Sensors on people and on line-powered equipment',
+        md: 'An in-amp rejects common mode only within its input range, typically a few volts inside the supplies. Sensors attached to line-powered machinery, and any electrode attached to a person (ECG, EEG), must use an **isolation amplifier** or an isolated data-acquisition module rated for the job, never a plain in-amp. Do not connect a grounded oscilloscope’s probe ground lead to a circuit referenced to the AC line.',
       },
       {
         type: 'text',
@@ -333,7 +334,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Terrell, chapter 11, covers the instrumentation amplifier (11.2), log and antilog amplifiers (11.3–11.4), analog multipliers (11.5) and single-supply design (11.6); the ideal diode and precision rectifiers are in chapter 7 (7.1–7.2) and section 9.4. Grob, section 33-4, surveys op-amp application circuits.',
+        md: 'Terrell, chapter 11, covers the instrumentation amplifier (11.2), log and antilog amplifiers (11.3–11.4), analog multipliers (11.5) and single-supply design (11.6); the ideal diode and precision rectifiers are in chapter 7 (7.1–7.2) and section 9.4. Grob, section 33-4, shows a three-op-amp instrumentation circuit on a bridge and the precision half-wave rectifier. Floyd, chapter 20, covers instrumentation amplifiers (20-1) and isolation amplifiers (20-2).',
       },
       {
         type: 'keypoints',
@@ -367,7 +368,7 @@
         answer: 101,
         calc: '1+2*20e3/400',
         tolerance: 0.01,
-        explain: '$G = 1 + 2R/R_G = 1 + 40\\,000/400$ = **101**.',
+        explain: '$G = 1 + 2R/R_G = 1 + 40,000/400$ = **101**.',
       },
       {
         type: 'numeric',

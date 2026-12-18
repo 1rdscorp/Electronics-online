@@ -65,7 +65,7 @@
       def: 'Running an op-amp from one supply (such as +5 V) and ground. The input is biased to about mid-supply so the signal can swing both ways, coupling capacitors keep the DC bias out of the source and load, and rail-to-rail parts make the most of the small range.' },
     // shared with the difference-amplifier and comparator topics
     { term: 'Common-mode voltage', see: 'differential-amplifier', aliases: ['common-mode signal', 'common mode voltage', 'common-mode input'],
-      def: 'The part of two input voltages that they have in common, their average $V_{cm} = (V_1 + V_2)/2$ — for example mains hum picked up equally by both wires of a cable. A differential amplifier should ignore it.' },
+      def: 'The part of two input voltages that they have in common, their average $V_{cm} = (V_1 + V_2)/2$ — for example 60 Hz power-line hum picked up equally by both wires of a cable. A differential amplifier should ignore it.' },
     { term: 'Common-mode rejection ratio', see: 'differential-amplifier', aliases: ['CMRR', 'common-mode rejection', 'common mode rejection ratio'],
       def: 'Differential gain divided by common-mode gain, $CMRR = A_d/A_{cm}$, usually quoted in decibels: $20\\log_{10}(A_d/A_{cm})$. 80–120 dB is typical for op-amps and instrumentation amplifiers.' },
   ];

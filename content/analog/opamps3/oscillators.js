@@ -103,15 +103,15 @@
       {
         type: 'text',
         md:
-          'Point a microphone at the loudspeaker it feeds and the system howls. Nobody supplied that tone: a little noise went round the loop, came back louder and in step with itself, went round again, and kept growing until the amplifier could give no more. The pitch is whatever frequency the room, microphone and speaker favor.\n\n' +
+          'Point a microphone at the loudspeaker it feeds and the system howls. Nobody supplied that tone: a little noise went around the loop, came back louder and in step with itself, went around again, and kept growing until the amplifier could give no more. The pitch is whatever frequency the room, microphone and speaker favor.\n\n' +
           'An [[oscillator]] is that accident done on purpose. Take an amplifier, feed part of its output back to its input **in phase** — [[positive feedback]] — through a network that favors one frequency, and it produces a steady signal with no input at all. Every clock, radio transmitter, function generator and switching power supply starts with one.',
       },
-      { type: 'figure', svg: loopSvg(), caption: 'The oscillator loop. The amplifier multiplies the signal by A, the network by β (usually a loss, β < 1). Round the loop the signal is multiplied by the [[loop gain]] Aβ.' },
+      { type: 'figure', svg: loopSvg(), caption: 'The oscillator loop. The amplifier multiplies the signal by A, the network by β (usually a loss, β < 1). Around the loop the signal is multiplied by the [[loop gain]] Aβ.' },
       { type: 'text', md: '## The Barkhausen criterion' },
       {
         type: 'text',
         md:
-          'Follow a sine wave once round the loop. If it comes back exactly as big as it started and exactly in step, it will go round for ever unchanged. That gives two conditions — the [[Barkhausen criterion]]:',
+          'Follow a sine wave once around the loop. If it comes back exactly as big as it started and exactly in step, it will go around forever unchanged. That gives two conditions — the [[Barkhausen criterion]]:',
       },
       {
         type: 'formula',
@@ -162,7 +162,7 @@
           q: 'An oscillator’s loop gain drifts down to 0.97 (for example as a component warms up). What happens?',
           choices: ['The frequency rises by 3 %', 'The amplitude falls by 3 % and then stays constant', 'The oscillation dies away', 'Nothing, as long as the phase is still 0°'],
           answer: 2,
-          explain: 'Each trip round the loop multiplies the signal by 0.97, so it shrinks steadily to zero. Without automatic amplitude control nothing brings the gain back — this is why oscillators are designed with a little extra gain plus a limiter.',
+          explain: 'Each trip around the loop multiplies the signal by 0.97, so it shrinks steadily to zero. Without automatic amplitude control nothing brings the gain back — this is why oscillators are designed with a little extra gain plus a limiter.',
         },
       },
       { type: 'text', md: '## The Wien-bridge oscillator' },
@@ -187,7 +187,7 @@
         title: 'A 1.6 kHz Wien-bridge oscillator',
         problem: 'A Wien-bridge oscillator uses R = 10 kΩ and C = 10 nF in its network and $R_i$ = 10 kΩ. Find the frequency, the minimum $R_f$, and suggest a practical feedback arrangement.',
         steps: [
-          '$f_r = 1/(2\\pi \\times 10\\,000 \\times 10 \\times 10^{-9}) = 1.59$ kHz.',
+          '$f_r = 1/(2\\pi \\times 10,000 \\times 10 \\times 10^{-9}) = 1.59$ kHz.',
           'The gain must be 3, so $R_f = 2R_i = 20$ kΩ exactly — but then the oscillation would only just sustain itself and would never grow out of the noise.',
           'Use, say, $R_f$ = 22 kΩ (gain 3.2) so it starts reliably, and put two back-to-back diodes across part of $R_f$. Once the output is a few volts the diodes conduct, the gain falls to 3, and the amplitude settles without hard clipping.',
         ],
@@ -279,7 +279,7 @@
       {
         type: 'text',
         md:
-          'Two handy cases: with $R_1 = R_2$ ($\\beta = 0.5$), $T = 2RC\\ln 3 = 2.2RC$; with $R_2 = 0.86R_1$ ($\\beta = 0.462$) the logarithm is exactly 1 and $T = 2RC$. The period does not depend on the supply voltage, because both the thresholds and the charging target scale with $V_{sat}$.',
+          'Two handy cases: with $R_1 = R_2$ ($\\beta = 0.5$), $T = 2RC\\ln 3 = 2.2RC$; with $R_2 = 0.86R_1$ ($\\beta = 0.462$) the logarithm is almost exactly 1 and $T \\approx 2RC$. The period does not depend on the supply voltage, because both the thresholds and the charging target scale with $V_{sat}$.',
       },
       {
         type: 'example',
@@ -287,7 +287,7 @@
         problem: 'An op-amp astable has R = 10 kΩ, C = 100 nF and $R_1 = R_2$ = 10 kΩ. The output swings to ±13 V. Find the thresholds, the period and the frequency.',
         steps: [
           '$\\beta = R_2/(R_1 + R_2) = 0.5$, so the thresholds are $\\pm 0.5 \\times 13 = \\pm 6.5$ V.',
-          '$T = 2 \\times 10\\,000 \\times 100 \\times 10^{-9} \\times \\ln 3 = 2 \\times 10^{-3} \\times 1.099 = 2.20$ ms.',
+          '$T = 2 \\times 10,000 \\times 100 \\times 10^{-9} \\times \\ln 3 = 2 \\times 10^{-3} \\times 1.099 = 2.20$ ms.',
           '$f = 1/T = 455$ Hz.',
         ],
         answer: 'Thresholds ±6.5 V, T ≈ 2.20 ms, f ≈ 455 Hz',
@@ -334,6 +334,14 @@
         kind: 'book',
         title: 'In the books',
         md: 'Floyd’s section 19-4 covers the Wien-bridge oscillator (including the JFET-stabilized version) and op-amp relaxation oscillators that make triangular and square waves. Terrell’s Chapter 4 adds the voltage-controlled oscillator (4.3), the variable-duty-cycle oscillator (4.4) and triangle-wave generators (4.5).',
+      },
+      { type: 'text', md: '## Build it yourself\n\nThe circuit builder has the Wien-bridge oscillator of the worked example (R = 10 kΩ, C = 10 nF), with a gain of 1 + 22 kΩ/10 kΩ = 3.2 and, on purpose, no amplitude control.' },
+      {
+        type: 'sim',
+        id: 'analog-builder',
+        params: { preset: 'wien-bridge', height: 400 },
+        title: 'Wien-bridge oscillator in the circuit builder',
+        caption: 'Press **Reset** and watch the sine wave grow from nothing until it clips at about ±13.4 V (27 V peak to peak): the loop gain is 3.2/3, and with nothing to rein it in only the supply limits stop it. The scope reads about 1.55 kHz, a little below the 1.59 kHz of the formula, because the flattened peaks stretch each cycle. Change $R_3$ to 20 kΩ (gain exactly 3) and reset: the start-up disturbance stays a few millivolts high and never grows. With 19 kΩ it dies away. Put $R_3$ back to 22 kΩ and change $R_1$ and $R_2$ to 4.7 kΩ: the frequency roughly doubles, to about 3.3 kHz.',
       },
       {
         type: 'keypoints',
@@ -409,7 +417,7 @@
         unit: 'Hz',
         tolerance: 0.02,
         calc: [{ expr: '2*22e3*47e-9*ln(3)', label: 'T = 2RC ln 3', eng: false }, { expr: '1/Ans', label: 'f = 1/T' }],
-        explain: 'With $\\beta = 0.5$, $T = 2RC\\ln 3 = 2 \\times 22\\,000 \\times 47 \\times 10^{-9} \\times 1.099 = 2.27$ ms, so $f = 440$ Hz.',
+        explain: 'With $\\beta = 0.5$, $T = 2RC\\ln 3 = 2 \\times 22,000 \\times 47 \\times 10^{-9} \\times 1.099 = 2.27$ ms, so $f = 440$ Hz.',
       },
       {
         type: 'text',

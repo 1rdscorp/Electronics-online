@@ -134,7 +134,7 @@
       {
         type: 'text',
         md:
-          'A microphone cable, a thermocouple lead or an ECG electrode carries a tiny signal — and, on top of it, a large unwanted voltage picked up from the mains wiring around it. The unwanted part is almost the same on both wires; the signal is the **difference** between them. What you need is an amplifier that responds to the difference and ignores whatever the two wires have in common.\n\n' +
+          'A microphone cable, a thermocouple lead or an ECG electrode carries a tiny signal — and, on top of it, a large unwanted voltage picked up from the AC power wiring around it. The unwanted part is almost the same on both wires; the signal is the **difference** between them. What you need is an amplifier that responds to the difference and ignores whatever the two wires have in common.\n\n' +
           'That amplifier is the [[differential amplifier]], usually built as a **long-tailed pair**. Here is the picture to keep in mind: two transistors share a fixed allowance of current, supplied by the “tail”. The inputs cannot change the allowance — they can only argue about how it is **split**. Push one input up a few millivolts and that transistor grabs a bigger share; the other gets less by exactly the same amount.\n\n' +
           'It builds directly on the ' + K.lessonLink('common-emitter-amp', 'common-emitter amplifier') + ': each half is a transistor with a collector resistor, and the gain comes from the same $r\'_e$.',
       },
@@ -228,7 +228,7 @@
       {
         type: 'example',
         title: 'How much hum gets through?',
-        problem: 'A pair on ±15 V has $R_C$ = 10 kΩ and $R_E$ = 15 kΩ. Its inputs carry a 2 mV differential signal plus 1 V of mains hum common to both. Find $A_d$ (single-ended), $A_{cm}$, the CMRR in dB, and the signal and hum at the output. Then repeat with a current-source tail of 2 MΩ output resistance.',
+        problem: 'A pair on ±15 V has $R_C$ = 10 kΩ and $R_E$ = 15 kΩ. Its inputs carry a 2 mV differential signal plus 1 V of 60 Hz power-line hum common to both. Find $A_d$ (single-ended), $A_{cm}$, the CMRR in dB, and the signal and hum at the output. Then repeat with a current-source tail of 2 MΩ output resistance.',
         steps: [
           "$I_T$ = (15 − 0.7)/15 k = 0.953 mA, so each side has 0.477 mA and $r'_e$ = 25 mV/0.477 mA = 52.4 Ω.",
           "$A_d = R_C/(2r'_e)$ = 10 k / 104.8 = **95.4**; $A_{cm} = R_C/(2R_E)$ = 10 k/30 k = **0.333**.",
@@ -249,7 +249,7 @@
       {
         type: 'sim',
         id: 'cmrr-explorer',
-        caption: 'CH1 is input 1: mostly hum. CH2 is the output. With the resistor tail the 400 Hz signal comes out amplified but the 50 Hz hum is visible underneath; switch to the current-source tail, or to a differential output, and the hum vanishes while the signal stays.',
+        caption: 'CH1 is input 1: mostly hum. CH2 is the output. With the resistor tail the 400 Hz signal comes out amplified but the 60 Hz hum is visible underneath; switch to the current-source tail, or to a differential output, and the hum vanishes while the signal stays.',
       },
       {
         type: 'callout',
@@ -265,7 +265,7 @@
           choices: ['40 dB', '60 dB', '80 dB', '10,000 dB'],
           answer: 2,
           calc: '20*log(120/0.012)',
-          explain: 'The ratio is 120/0.012 = 10,000. In decibels, $20\\log_{10}10\\,000$ = 20 × 4 = **80 dB**.',
+          explain: 'The ratio is 120/0.012 = 10,000. In decibels, $20\\log_{10}10,000$ = 20 × 4 = **80 dB**.',
         },
       },
       {
@@ -309,6 +309,16 @@
       },
       {
         type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes',
+        md:
+          "- **Using $I_T$ instead of $I_T/2$ for $r'_e$.** Each transistor carries half the tail current, so $r'_e = 25\\text{ mV}/(I_T/2)$: twice what the whole tail current would give.\n" +
+          '- **Forgetting the 2 in $2R_E$.** The tail resistor carries both emitter currents, so for a common-mode signal it acts like $2R_E$ in each emitter: $A_{cm} = R_C/(2R_E)$.\n' +
+          '- **Using $10\\log_{10}$ for CMRR.** CMRR is a ratio of voltage gains, so it takes $20\\log_{10}$: a ratio of 1000 is 60 dB, not 30 dB.\n' +
+          '- **Mixing the two outputs.** Taking the output between the collectors doubles $A_d$. Say which output a gain or a CMRR figure belongs to.',
+      },
+      {
+        type: 'callout',
         kind: 'book',
         title: 'In the books',
         md: 'Grob, section 33-1, analyzes the long-tailed pair with single-ended and differential inputs and outputs and defines CMRR in decibels. Floyd, section 18-2, describes the modes of operation (single-ended, differential and common-mode inputs) and the CMRR. Both use $r\'_e = 25\\text{ mV}/I_E$, as here.',
@@ -320,7 +330,7 @@
           "A differential input $v_d$ steers the current from one side to the other. Gain $R_C/(2r'_e)$ single-ended, $R_C/r'_e$ between the collectors, with $r'_e = 25\\text{ mV}/(I_T/2)$.",
           'A common-mode input barely changes the split; with a resistor tail the gain is $A_{cm} = R_C/(2R_E)$, so $CMRR = R_E/r\'_e$ (single-ended).',
           'CMRR in decibels is $20\\log_{10}(A_d/A_{cm})$. A current-source or current-mirror tail looks like megohms and pushes it to 80–100 dB or more; a differential output with matched parts rejects common mode almost completely.',
-          'The pair is linear for $|v_d|$ up to about $V_T$; by $\\pm 4V_T$ ≈ ±100 mV one side has about 98 % of the current.',
+          'The pair is linear only for small inputs: practically straight within about ±10 mV, bending past $\\pm V_T$ ≈ ±25 mV; by $\\pm 4V_T$ ≈ ±100 mV one side has about 98 % of the current.',
           'Every op-amp’s input stage is a differential pair: its bias current, offset voltage and CMRR come from here.',
         ],
       },

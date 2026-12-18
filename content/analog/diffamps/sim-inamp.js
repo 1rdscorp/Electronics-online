@@ -1,6 +1,6 @@
 /* Instrumentation amplifiers — sim: inamp-bench (bench)
  * A 350 Ω quarter-bridge strain gauge, excited from 5 V, sits at the end of a long cable. Its ground
- * is not quite the amplifier's ground: a 50 Hz ground-loop voltage lifts both bridge outputs together
+ * is not quite the amplifier's ground: a 60 Hz ground-loop voltage lifts both bridge outputs together
  * (common mode), on top of their 2.5 V DC level. A three-op-amp instrumentation amplifier
  * (R = 25 kΩ, gain set by R_G, unity-gain difference stage with 10 kΩ resistors of chosen matching)
  * picks out the microvolt-to-millivolt difference. The scope shows one input lead and the output.
@@ -14,7 +14,7 @@
 
   const VEX = 5, R0 = 350, GF = 2;
   const R = 25000, RD = 10000;
-  const FS = 10, FH = 50, SPAN = 0.2, N = 800;
+  const FS = 10, FH = 60, SPAN = 0.2, N = 800; // SPAN holds whole periods of both: 2 of the strain, 12 of the hum
   const VSAT = 13.5;
   const STRAINS = [0, 50, 100, 200, 300, 500, 1000, 2000]; // µε peak
   const HUMS = [0, 0.1, 0.2, 0.5, 1, 2];
@@ -26,7 +26,7 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'op-amps',
-    description: 'A strain-gauge bridge gives a millivolt signal sitting on 2.5 V of DC and a volt of 50 Hz hum. Watch a three-op-amp instrumentation amplifier pull the signal out, set its gain with one resistor, and see why its CMRR improves with gain.',
+    description: 'A strain-gauge bridge gives a millivolt signal sitting on 2.5 V of DC and a volt of 60 Hz hum. Watch a three-op-amp instrumentation amplifier pull the signal out, set its gain with one resistor, and see why its CMRR improves with gain.',
     howto:
       '* The bridge output is the **difference** between its two outputs — at most a few millivolts. Both outputs also sit at about 2.5 V and carry the same **hum** from the ground loop: that is common mode.\n' +
       '* CH1 shows one input lead: all you can see is DC and hum. CH2 shows the in-amp output.\n' +
@@ -207,8 +207,8 @@
         if (isFinite(res.RG)) D.resistor(g, xN, yF1, xN, yF2, mv('n1', 'n2', res.RG, { len: Math.min(34, (yF2 - yF1) * 0.5), color: T.accent }));
         K.tag(g, 'R_G', xN - 8, (yF1 + yF2) / 2 - (small ? 0 : 7), { align: 'right', size: 11, bold: true, color: T.accent });
         if (!small) K.tag(g, isFinite(res.RG) ? K.ohm(res.RG) : 'open', xN - 8, (yF1 + yF2) / 2 + 9, { align: 'right', size: 10.5, mono: true, color: T.accent });
-        K.tag(g, 'R', (xN + xF) / 2, yF1 - 12, { align: 'center', size: 10.5, bold: true });
-        K.tag(g, 'R', (xN + xF) / 2, yF2 + 14, { align: 'center', size: 10.5, bold: true });
+        K.tag(g, 'R', (xN + xF) / 2, yF1 - 15, { align: 'center', size: 10.5, bold: true });
+        K.tag(g, 'R', (xN + xF) / 2, yF2 + 18, { align: 'center', size: 10.5, bold: true });
         // difference stage
         const xB = 410, yB = (y1 + y2) / 2;
         const A3 = D.opamp(g, X(xB), Y(yB), { w: ow, h: oh, supplies: false });
@@ -240,9 +240,9 @@
         D.ground(g, xJ + 22, Y(285) + 6);
         K.tag(g, '±' + K.sig(match * 100, 2) + ' %', xJ + 32, (yJ2 + Y(285)) / 2 + 4, { size: 10, bold: true, color: T.warn });
         if (!small) {
-          K.tag(g, '10k', (xR1 + xJ) / 2 - 6, A1.out[1] - 12, { align: 'center', size: 10, color: T.muted });
-          K.tag(g, '10k', (xR1 + xJ) / 2 - 6, A2.out[1] + 14, { align: 'center', size: 10, color: T.muted });
-          K.tag(g, '10k', (xJ + xO) / 2, yTopFb - 12, { align: 'center', size: 10, color: T.muted });
+          K.tag(g, '10k', (xR1 + xJ) / 2 - 6, A1.out[1] - 15, { align: 'center', size: 10, color: T.muted });
+          K.tag(g, '10k', (xR1 + xJ) / 2 - 6, A2.out[1] + 18, { align: 'center', size: 10, color: T.muted });
+          K.tag(g, '10k', (xJ + xO) / 2, yTopFb - 15, { align: 'center', size: 10, color: T.muted });
         }
         K.badge(g, 'CH2', X(548), A3.out[1] - 14, T.trace2, 'right');
         K.tag(g, 'V_{out}', X(548), A3.out[1] + 15, { align: 'right', size: 10.5, bold: true });
@@ -312,7 +312,7 @@
         roV.set(strain ? K.fmt(res.vdPk, 'V') + ' pk' : '0');
         roS.set(strain ? K.fmt(res.sigOut, 'V') + ' pk' : '0');
         roH.set(hum ? K.fmt(res.humOut, 'V') + ' pk' : '0');
-        roC.set(K.sig(res.cmrr, 3) + ' = ' + res.cmrrDb.toFixed(1) + ' dB');
+        roC.set(EL.util.group(K.sig(res.cmrr, 3)) + ' = ' + res.cmrrDb.toFixed(1) + ' dB');
         narrate();
       }, { autoplay: false });
 
@@ -320,7 +320,7 @@
       const upd = () => { compute(); loop.redraw(); };
       const gIn = ctx.group('Sensor');
       const sS = ctx.slider({ group: gIn, label: 'Strain (10 Hz vibration)', min: 0, max: STRAINS.length - 1, step: 1, value: STRAINS.indexOf(strain), fmt: (i) => (STRAINS[i] ? STRAINS[i] + ' µε pk' : 'none'), onInput: (i) => { strain = STRAINS[i]; upd(); } });
-      const sH = ctx.slider({ group: gIn, label: 'Ground-loop hum (50 Hz, common mode)', min: 0, max: HUMS.length - 1, step: 1, value: HUMS.indexOf(hum), fmt: (i) => (HUMS[i] ? K.fmt(HUMS[i], 'V') + ' pk' : 'off'), onInput: (i) => { hum = HUMS[i]; upd(); } });
+      const sH = ctx.slider({ group: gIn, label: 'Ground-loop hum (60 Hz, common mode)', min: 0, max: HUMS.length - 1, step: 1, value: HUMS.indexOf(hum), fmt: (i) => (HUMS[i] ? K.fmt(HUMS[i], 'V') + ' pk' : 'off'), onInput: (i) => { hum = HUMS[i]; upd(); } });
       const gA = ctx.group('In-amp');
       const sG = ctx.slider({ group: gA, label: 'Gain resistor $R_G$', min: 0, max: RGS.length - 1, step: 1, value: rgI, fmt: (i) => (isFinite(RGS[i]) ? K.ohm(RGS[i]) + ' → G = ' + K.sig(1 + (2 * R) / RGS[i], 3) : 'open → G = 1'), onInput: (i) => { rgI = i; upd(); } });
       const segM = ctx.segmented({ group: gA, label: 'Difference-stage resistor matching', options: MATCH.map((m) => [String(m), K.sig(m * 100, 2) + ' %']), value: String(match), onChange: (v) => { match = Number(v); upd(); } });

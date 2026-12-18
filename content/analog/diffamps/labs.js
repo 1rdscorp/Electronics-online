@@ -16,7 +16,7 @@
     level: 'intermediate',
     minutes: 35,
     intro:
-      'You measure a BJT long-tailed pair the way you would on the bench: the DC tail current first, then the differential gain with a small differential signal, then the common-mode gain by driving both inputs together with 50 Hz “hum”. From the two gains you work out the CMRR, and then see how much a current-source tail and a differential output improve it.',
+      'You measure a BJT long-tailed pair the way you would on the bench: the DC tail current first, then the differential gain with a small differential signal, then the common-mode gain by driving both inputs together with 60 Hz “hum”. From the two gains you work out the CMRR, and then see how much a current-source tail and a differential output improve it.',
     objectives: [
       'Measure the tail current and $r\'_e$ of a long-tailed pair and predict its differential gain',
       'Measure the common-mode gain as the slope of output against common-mode input',
@@ -26,7 +26,7 @@
     equipment: [
       'Two matched NPN transistors on ±12 V supplies, $R_C$ = 3.3 kΩ each',
       'Tail: a 5.6 kΩ resistor, or a 2 mA transistor current source',
-      'Two-channel signal source: a 400 Hz differential signal and a 50 Hz common-mode signal',
+      'Two-channel signal source: a 400 Hz differential signal and a 60 Hz common-mode signal',
       'Two-channel oscilloscope (CH2 AC-coupled)',
     ],
     sim: { id: 'cmrr-explorer', params: { tail: 'res', out: 'se', vd: 0.01, hum: 0, mis: 0 } },
@@ -57,7 +57,7 @@
           answer: 66.6, tolerance: 0.04,
           explain: "$3300/(2 × 24.8)$ ≈ **66.6**. Your measurement is a percent or two lower because a 10 mV peak signal already bends the S-shaped current split slightly (the gain formula is for very small signals)." } },
       { title: 'Common mode: 0.5 V',
-        md: 'Now turn the differential signal **off** and drive both inputs together with **0.5 V** peak of 50 Hz hum. Anything on CH2 is common-mode leakage.',
+        md: 'Now turn the differential signal **off** and drive both inputs together with **0.5 V** peak of 60 Hz hum. Anything on CH2 is common-mode leakage.',
         check: { all: [{ key: 'vd', op: 'eq', value: 0 }, { key: 'hum', op: 'approx', value: 0.5, tol: 0.01 }] },
         apply: { vd: 0, hum: 0.5 },
         record: [
@@ -83,7 +83,7 @@
         plot: { x: ['cmIn1', 'cmIn2', 'cmIn3'], y: ['cmOut1', 'cmOut2', 'cmOut3'], xLabel: 'common-mode input (V pp)', yLabel: 'output (V pp)' },
         question: { type: 'numeric', q: 'Predict the common-mode gain $R_C/(2R_E)$ for $R_C$ = 3.3 kΩ and $R_E$ = 5.6 kΩ.',
           answer: 0.2946, tolerance: 0.03,
-          explain: '$3300/11\\,200$ ≈ **0.295**, very close to the slope of your plot (about 0.29). The common-mode signal moves the emitter node, changes the current in $R_E$, and both collectors follow.' } },
+          explain: '$3300/11,200$ ≈ **0.295**, very close to the slope of your plot (about 0.29). The common-mode signal moves the emitter node, changes the current in $R_E$, and both collectors follow.' } },
       { title: 'Work out the CMRR',
         md: 'Use your measured $A_d$ and the slope of the plot.',
         record: [
@@ -349,7 +349,7 @@
         apply: { f: 20000, vp: 2 },
         question: { type: 'numeric', q: 'What is the largest peak amplitude this op-amp can deliver cleanly at 20 kHz, in volts?',
           answer: 3.98, unit: 'V', tolerance: 0.03,
-          explain: '$V_p = SR/(2\\pi f) = 0.5×10^6/(2\\pi × 20\\,000)$ ≈ **3.98 V**. Slew rate trades amplitude against frequency.' } },
+          explain: '$V_p = SR/(2\\pi f) = 0.5×10^6/(2\\pi × 20,000)$ ≈ **3.98 V**. Slew rate trades amplitude against frequency.' } },
       { title: 'A faster op-amp',
         md: 'Choose the **JFET-input** op-amp and go back to **5 V** peak at **20 kHz**.',
         check: { all: [{ key: 'model', op: 'eq', value: 'fet' }, { key: 'wave', op: 'eq', value: 'sine' }, { key: 'vp', op: 'approx', value: 5, tol: 0.01 }, { key: 'f', op: 'approx', value: 20000, tol: 600 }, { key: 'slewLimited', op: 'eq', value: false }] },
@@ -359,7 +359,7 @@
         ],
         question: { type: 'mcq', q: 'An audio power-amplifier driver must swing 10 V peak at up to 100 kHz (plenty of margin above 20 kHz). Which slew rate is the minimum?',
           choices: ['About 6.3 V/µs', 'About 0.5 V/µs', 'About 63 V/µs', 'About 0.06 V/µs'], answer: 0,
-          explain: '$SR = 2\\pi fV_p = 2\\pi × 100\\,000 × 10$ ≈ 6.3 × 10⁶ V/s = **6.3 V/µs**. The 13 V/µs JFET-input op-amp would do; the 0.5 V/µs one would not.' } },
+          explain: '$SR = 2\\pi fV_p = 2\\pi × 100,000 × 10$ ≈ 6.3 × 10⁶ V/s = **6.3 V/µs**. The 13 V/µs JFET-input op-amp would do; the 0.5 V/µs one would not.' } },
     ],
     conclusion:
       'The square-wave edges ramped at about 0.5 V/µs whatever their size, so the rise time was proportional to the step — the mark of slew-rate limiting. Only a tiny step showed a fixed 0.35 µs rise time, set by the 1 MHz bandwidth instead. With sines the same slew rate set the full-power bandwidth: about 16 kHz for 5 V peak, so 20 kHz came out as a distorted, triangle-like wave until the amplitude was cut below about 4 V. A JFET-input op-amp with 13 V/µs pushed the full-power bandwidth past 400 kHz.',
@@ -374,7 +374,7 @@
     level: 'advanced',
     minutes: 25,
     intro:
-      'A quarter-bridge strain gauge gives a millivolt signal on 2.5 V of DC and a volt of 50 Hz ground-loop hum. You set the gain of a three-op-amp instrumentation amplifier with $R_G$, measure the signal and hum at its output, and show that its CMRR rises by about 20 dB for every tenfold increase in gain — then see what better resistor matching buys.',
+      'A quarter-bridge strain gauge gives a millivolt signal on 2.5 V of DC and a volt of 60 Hz ground-loop hum. You set the gain of a three-op-amp instrumentation amplifier with $R_G$, measure the signal and hum at its output, and show that its CMRR rises by about 20 dB for every tenfold increase in gain — then see what better resistor matching buys.',
     objectives: [
       'Set an in-amp’s gain with one resistor and check $G = 1 + 2R/R_G$',
       'Measure the signal and hum at the output and calculate the CMRR',
@@ -393,7 +393,7 @@
         check: { all: [{ key: 'strain', op: 'eq', value: 500 }, { key: 'hum', op: 'approx', value: 1, tol: 0.01 }, { key: 'rgOpen', op: 'truthy' }, { key: 'match', op: 'approx', value: 0.01, tol: 0.0001 }] },
         apply: { strain: 500, hum: 1, RG: 'open', match: 0.01 },
         question: { type: 'mcq', q: 'What can you see on CH1?',
-          choices: ['About 2.5 V of DC with 1 V of 50 Hz hum; the strain signal is far too small to see', 'A clean 10 Hz sine from the strain', 'Nothing: the bridge output is 0 V', 'A square wave'], answer: 0,
+          choices: ['About 2.5 V of DC with 1 V of 60 Hz hum; the strain signal is far too small to see', 'A clean 10 Hz sine from the strain', 'Nothing: the bridge output is 0 V', 'A square wave'], answer: 0,
           explain: 'Each bridge output sits at half the 5 V excitation and carries the ground-loop hum. The strain changes it by about a millivolt — a thousandth of a division at 1 V/div.' } },
       { title: 'How big is the signal?',
         md: 'Read the bridge signal from the readouts.',
