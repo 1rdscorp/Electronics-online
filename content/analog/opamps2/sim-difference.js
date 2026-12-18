@@ -1,6 +1,6 @@
 /* Op-amp circuits — sim: difference-amp-bench (lab bench)
  * A four-resistor difference amplifier fed by a "sensor": a small difference voltage Vd riding on a large
- * common-mode voltage (a DC level plus 50 Hz hum). With matched ratios R2/R1 = R4/R3 the output is
+ * common-mode voltage (a DC level plus 60 Hz hum). With matched ratios R2/R1 = R4/R3 the output is
  * (R2/R1)·Vd and the common-mode part cancels; a resistor error lets some of it through. Readouts give the
  * differential gain, the common-mode gain and the CMRR, and the input resistance of each input.
  */
@@ -11,8 +11,8 @@
   const K = EL.oa2Kit;
   const U = EL.util;
   const TAU = Math.PI * 2;
-  const FH = 50; // hum frequency, Hz
-  const SPAN = 0.04; // 40 ms on the screen (two hum cycles)
+  const FH = 60; // hum frequency, Hz (the US power line)
+  const SPAN = 0.05; // 50 ms on the screen (three hum cycles)
   const GAINS = [[1, 10000], [2.2, 22000], [4.7, 47000], [10, 100000]];
 
   EL.sim('difference-amp-bench', {
@@ -20,9 +20,9 @@
     kind: 'bench',
     category: 'analog',
     subcategory: 'op-amps',
-    description: 'A small difference signal sits on a large common-mode voltage with mains hum. Match the resistor ratios and the hum vanishes from the output; spoil the match by a percent and see how much leaks through — measured as the CMRR.',
+    description: 'A small difference signal sits on a large common-mode voltage with power-line hum. Match the resistor ratios and the hum vanishes from the output; spoil the match by a percent and see how much leaks through — measured as the CMRR.',
     howto:
-      '* The sensor on the left makes $V_1 = V_{cm} - V_d/2$ and $V_2 = V_{cm} + V_d/2$: a **difference** $V_d$ on top of a **common-mode** voltage $V_{cm}$ plus 50 Hz hum.\n' +
+      '* The sensor on the left makes $V_1 = V_{cm} - V_d/2$ and $V_2 = V_{cm} + V_d/2$: a **difference** $V_d$ on top of a **common-mode** voltage $V_{cm}$ plus 60 Hz hum.\n' +
       '* With $R_2/R_1 = R_4/R_3$ the output is $(R_2/R_1)(V_2 - V_1)$ only: the scope’s pink output trace is flat although both inputs swing by volts.\n' +
       '* Give $R_4$ a small **error** and the common-mode part leaks through: the output shifts and picks up hum. The readouts show the differential gain $A_d$, the common-mode gain $A_{cm}$ and $CMRR = A_d/A_{cm}$.\n' +
       '* The input resistances are not equal: $V_1$ sees $R_1$, $V_2$ sees $R_3 + R_4$.',
@@ -97,7 +97,9 @@
         const W = c.W, H = c.H;
         if (W >= 760) {
           const sw = Math.round(W * 0.47);
-          return { wide: true, fs: 13, sch: { x: 6, y: 6, w: sw - 10, h: H - 12 }, scope: { x: sw + 6, y: 28, w: W - sw - 12, h: H - 104 }, res: { x: sw, y: H - 70, w: W - sw - 6, h: 64 } };
+          // the four results sit in one row when there is room, in two rows (a taller panel) when there is not
+          const rh = W - sw - 6 > 500 ? 64 : 92;
+          return { wide: true, fs: 13, sch: { x: 6, y: 6, w: sw - 10, h: H - 12 }, scope: { x: sw + 6, y: 28, w: W - sw - 12, h: H - 40 - rh }, res: { x: sw, y: H - 6 - rh, w: W - sw - 6, h: rh } };
         }
         const sh = 300;
         return { wide: false, fs: W < 420 ? 11.5 : 12, sch: { x: 4, y: 4, w: W - 8, h: sh - 4 }, scope: { x: 6, y: sh + 24, w: W - 12, h: H - sh - 112 }, res: { x: 4, y: H - 82, w: W - 8, h: 78 } };
@@ -225,7 +227,7 @@
         const oPk = ac ? Math.max(0.002, ...s.map((q) => Math.abs(q.out - mean))) : Math.max(Math.abs(sm.ideal) * 1.25, ...s.map((q) => Math.abs(q.out)), 0.02);
         const vdOut = K.vdiv(oPk, ac ? 3 : 4);
         const pts = (f) => s.map((q, i) => [i / N, f(q)]);
-        K.fit(g, 'SCOPE — 4 ms/div · CH1, CH2: ' + K.vdivLabel(vdIn) + ' · CH3 (' + (ac ? 'AC' : 'DC') + '): ' + K.vdivLabel(vdOut), r.x, r.y - 12, r.w, { size: fs - 2.5, bold: true, color: T.muted });
+        K.fit(g, 'SCOPE — 5 ms/div · CH1, CH2: ' + K.vdivLabel(vdIn) + ' · CH3 (' + (ac ? 'AC' : 'DC') + '): ' + K.vdivLabel(vdOut), r.x, r.y - 12, r.w, { size: fs - 2.5, bold: true, color: T.muted });
         K.scope(g, r, {
           divX: 10,
           divY: 8,
@@ -262,7 +264,7 @@
         if (sm.clipped) m = '**The output is clipping.** Reduce $V_d$, the gain or the common-mode voltage.';
         else if (!sm.cmRangeOk) m = '**Warning:** the op-amp inputs sit at ' + K.volts(sm.vpMax, 1) + ' at the peaks — outside the common-mode range of a ±15 V op-amp (about ±13 V). Reduce $V_{cm}$ or the hum.';
         else if (Math.abs(err) < 0.005) m = 'Matched ratios ($R_2/R_1 = R_4/R_3$ = ' + K.num(G, 3) + '): both inputs swing together by volts, yet the output is a flat ' + K.volts(sm.voutDC, 3) + ' = ' + K.num(G, 3) + ' × ' + K.eng(Vd, 'V') + '. The common-mode voltage and the hum cancel completely.';
-        else m = 'A ' + Math.abs(err).toFixed(1) + ' % error in $R_4$ lets a fraction ' + K.num(Math.abs(sm.Acm), 2) + ' of the common-mode voltage through: the output is off by ' + K.eng(sm.error, 'V') + ' and carries ' + K.eng(sm.ripplePP, 'V') + ' p-p of hum. CMRR = ' + (isFinite(sm.cmrr) ? sm.cmrrDb.toFixed(0) + ' dB' : '∞') + '. Real 1 % resistors could be off by this much — precision difference amplifiers use laser-trimmed resistor networks.';
+        else m = 'A ' + Math.abs(err).toFixed(1) + ' % error in $R_4$ lets a fraction ' + K.num(Math.abs(sm.Acm), 2) + ' of the common-mode voltage through: the output is off by ' + K.eng(sm.error, 'V') + ' and carries ' + K.eng(sm.ripplePP, 'V') + ' p-p of hum. CMRR = ' + (isFinite(sm.cmrr) ? sm.cmrrDb.toFixed(0) + ' dB' : '∞') + '. ' + (Math.abs(err) <= 4 ? 'Four ordinary 1 % resistors can be this far out of match (about 4 % in the worst case)' : 'That is more than four 1 % resistors can give (about 4 % in the worst case), but 5 % parts would do it easily') + ' — precision difference amplifiers use laser-trimmed resistor networks.';
         if (m !== lastNote) {
           lastNote = m;
           ctx.note(m);
@@ -290,7 +292,7 @@
       const gS = ctx.group('Sensor signal');
       const sVd = ctx.slider({ label: 'Difference $V_d$', min: -1, max: 1, step: 0.01, value: Vd, group: gS, fmt: (v) => K.volts(v, 2), onInput: (v) => { Vd = v; changed(); } });
       const sVcm = ctx.slider({ label: 'Common-mode DC $V_{cm}$', min: -10, max: 10, step: 0.1, value: Vcm, group: gS, fmt: (v) => K.volts(v, 1), onInput: (v) => { Vcm = v; changed(); } });
-      const sHum = ctx.slider({ label: '50 Hz hum (peak)', min: 0, max: 5, step: 0.1, value: hum, group: gS, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { hum = v; changed(); } });
+      const sHum = ctx.slider({ label: '60 Hz hum (peak)', min: 0, max: 5, step: 0.1, value: hum, group: gS, fmt: (v) => v.toFixed(1) + ' V', onInput: (v) => { hum = v; changed(); } });
       const gR = ctx.group('Resistors');
       const segG = ctx.segmented({ label: 'Gain $R_2/R_1 = R_4/R_3$', group: gR, options: GAINS.map(([k]) => [k, '×' + k]), value: G, onChange: (v) => { G = Number(v); changed(); } });
       const sErr = ctx.slider({ label: 'Error in $R_4$', min: -5, max: 5, step: 0.1, value: err, group: gR, fmt: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' %', onInput: (v) => { err = Math.round(v * 10) / 10; changed(); } });

@@ -193,14 +193,17 @@
           D.resistor(g, pins.out[0] + 6, oy, xz, oy, { len: Math.min(30, xz - pins.out[0] - 12), color: T.muted, v: vop - vout });
           D.label(g, 'R_o', (pins.out[0] + xz) / 2 + 3, oy - 14, { align: 'center', size: fs - 3, color: T.muted });
           const zy1 = oy + 18, zy2 = Math.min(yG - 22, oy + 58);
-          D.wire(g, [[xz, oy], [xz, zy1]], { v: vout });
+          // the inverting trigger takes its feedback wire down from xz, so there the Zener pair hangs a little further right
+          const xzz = xz + (circuit === 'inv' ? (narrow ? 30 : 40) : 0);
+          D.wire(g, [[xzz, oy], [xzz, zy1]], { v: vout });
           const zm = (zy1 + zy2) / 2;
           const vMid = vout > 0 ? VLIM - VZ : -VZ; // the joined anodes: one Zener conducts forwards, the other breaks down
-          D.diode(g, xz, zm, xz, zy1, { len: 18, zener: true, color: T.field, v: vMid - vout });
-          D.diode(g, xz, zm, xz, zy2, { len: 18, zener: true, color: T.field, v: vMid });
-          D.wire(g, [[xz, zy2], [xz, yG - 8]]);
-          D.ground(g, xz, yG);
-          D.label(g, '±' + VLIM.toFixed(1) + ' V', xz + 17, zm, { size: fs - 3, mono: true, color: T.field });
+          D.diode(g, xzz, zm, xzz, zy1, { len: 18, zener: true, color: T.field, v: vMid - vout });
+          D.diode(g, xzz, zm, xzz, zy2, { len: 18, zener: true, color: T.field, v: vMid });
+          D.wire(g, [[xzz, zy2], [xzz, yG - 8]]);
+          D.ground(g, xzz, yG);
+          D.label(g, '±' + VLIM.toFixed(1) + ' V', xzz + 17, zm, { size: fs - 3, mono: true, color: T.field });
+          if (xzz !== xz) D.dot(g, xzz, oy, 3);
         }
         D.wire(g, [[zen ? xz : pins.out[0], oy], [xOutT - 4, oy]], { v: vout });
         K.terminal(g, xOutT, oy, T.accent);
@@ -268,7 +271,7 @@
           // inverting: input to −; + node fed back from the output through R2 (along the bottom), R1 to Vref
           D.wire(g, [[xs, yIn], [ox, yIn]], { v: vin });
           const xn = ox - (narrow ? 20 : 24);
-          const yB = yBot + (narrow ? 34 : 40);
+          const yB = yBot + (narrow ? 42 : 50); // clear of the op-amp's −15 V label
           D.wire(g, [[ox, pins.inP[1]], [xn, pins.inP[1]], [xn, yB], [xz, yB], [xz, oy]]);
           const r2x = (xn + xz) / 2 + 4;
           const r2l = Math.min(52, xz - xn - 24);
@@ -535,10 +538,11 @@
         const th = thresholds();
         const lv = levels();
         if (!sweep) rebuild();
+        const voutNow = input === 'dc' ? voutDC() : sweep.vo[Math.round(sweepT * NS)];
         return {
           circuit, R1, R2, Vref, limit, input, amp, noise: noiseAmp, zoom, Vin,
           Vhi: lv.hi, Vlo: lv.lo, Vsat: lv.hi, UTP: th.UTP, LTP: th.LTP, hyst: th.UTP - th.LTP, center: (th.UTP + th.LTP) / 2, beta: th.beta,
-          Vout: input === 'dc' ? voutDC() : sweep.vo[Math.round(sweepT * NS)], outHigh: outState > 0,
+          Vout: voutNow, outHigh: voutNow > 0,
           tripUp, tripDown, edgesPerCycle: sweep.edges, chatter: sweep.edges > 2, reaches: sweep.reach,
         };
       }

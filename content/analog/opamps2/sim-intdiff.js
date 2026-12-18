@@ -196,10 +196,13 @@
             put('gen', j, vin);
             put('iR', j, (vin - vn) / R);
             put('iF', j, isFinite(rf) ? (vn - vo) / rf : 0);
+            put('iC', j, (vin - vn) / R - (isFinite(rf) ? (vn - vo) / rf : 0)); // what R_f does not take charges C
+            put('vC', j, vn - vo);
           } else {
             const i = (vn - vo) / R; // the one current through the generator, R_s, C and R
             put('i', j, i);
             put('gen', j, vin - i * RGEN);
+            put('vC', j, vin - i * Rt() - vn);
           }
         }
         const m = {};
@@ -299,7 +302,15 @@
         D.dot(g, xo2, oy, 3);
         K.terminal(g, xOutT, oy, T.accent);
         D.label(g, 'V_{out}', xOutT, oy - 15, { align: 'right', size: fs - 1.5, bold: true });
+        // the op-amp's pins, so that the currents add up at its nodes for the multimeter check
+        const iOut = mode === 'int' ? mv.iR.dc : mv.i.dc;
+        D.meterPin(g, pins.inM[0], pins.inM[1], { i: 0 });
+        D.meterPin(g, pins.inP[0], pins.inP[1], { i: 0 });
+        D.meterPin(g, pins.out[0], pins.out[1], { i: -iOut });
         const drawCap = (x, y, horiz, lab) => {
+          // the capacitor is painted by hand, so its values are given to the multimeter here (left plate first)
+          const iq = mode === 'int' ? mv.iC : mv.i;
+          D.meterPart(g, 'capacitor', x - CG, y, x + CG, y, { v: mv.vC.dc, i: iq.dc, vac: mv.vC.ac, iac: iq.ac });
           K.knock(g, x, y, horiz ? 14 : 30, horiz ? 30 : 14);
           g.save();
           g.strokeStyle = T.ink;
@@ -409,7 +420,7 @@
         g.beginPath();
         for (let i = 0; i <= 200; i++) {
           const ff = fmin * Math.pow(fmax / fmin, i / 200);
-          const y = ax.Y(db(gainAt(ff)));
+          const y = ax.Y(db(Math.min(gainAt(ff), 2e5, GBW / ff))); // a real circuit cannot have more gain than its op-amp
           i ? g.lineTo(ax.X(ff), y) : g.moveTo(ax.X(ff), y);
         }
         g.stroke();
@@ -417,7 +428,8 @@
         D.dot(g, ax.X(f), ax.Y(K.clamp(db(gainAt(f)), -40, 80)), 5, T.trace1);
         D.label(g, 'op-amp limit', ax.X(2e5), ax.Y(db(GBW / 2e5)) - 10, { align: 'center', size: fs - 4, color: T.muted });
         // marks
-        const mark = (ff, lab, col) => {
+        // each mark carries its value (the labs ask for it), at the foot of the plot where the gain curve never runs; the second label sits one line higher
+        const mark = (ff, lab, col, row) => {
           if (!ff || ff < fmin || ff > fmax) return;
           const x = ax.X(ff);
           g.save();
@@ -428,11 +440,12 @@
           g.lineTo(x, r.y + r.h);
           g.stroke();
           g.restore();
-          D.label(g, lab, x + 3, r.y + 10, { size: fs - 4, bold: true, color: col });
+          const left = x > r.x + r.w - 84;
+          D.label(g, lab + ' ' + K.eng(ff, 'Hz'), x + (left ? -4 : 4), r.y + r.h - 9 - (row || 0) * 13, { align: left ? 'right' : 'left', size: fs - 3.5, bold: true, color: col });
         };
-        mark(fu(), 'f_u', T.good);
-        if (mode === 'int') mark(fL(), 'f_L', T.warn);
-        else mark(fH(), 'f_H', T.warn);
+        mark(fu(), 'f_u', T.good, 0);
+        if (mode === 'int') mark(fL(), 'f_L', T.warn, 1);
+        else mark(fH(), 'f_H', T.warn, 1);
         const txt = mode === 'int' ? '−20 dB/decade: double f, half the output' : '+20 dB/decade: double f, double the output';
         K.fit(g, txt, b.x + 10, b.y + b.h - 10, b.w - 20, { size: fs - 3, bold: true, color: T.muted });
         K.fit(g, 'gain at ' + fFmt(f) + ': ' + K.num(gainAt(f), 3) + ' (' + K.num(db(gainAt(f)), 3) + ' dB)', b.x + 10, b.y + 28, b.w - 20, { size: fs - 2.5, mono: true, bold: true, color: T.ink });
@@ -452,7 +465,7 @@
         else if (noise && rs === 'none') m = 'The noise is small at the input but fast, and a differentiator responds to **rate of change**: the gain rises 20 dB per decade, so fast noise comes out much bigger than the signal. Add $R_s$ to cap the gain at high frequencies.';
         else if (wave === 'triangle') m = 'A triangle has a constant slope, ±' + K.eng(4 * amp * f, 'V/s') + ', so the output is a constant ∓$R C$ × slope = ∓' + K.eng(4 * amp * f * rc, 'V') + ': a triangle in, a **square** out. The brief overshoot at each corner is the op-amp slewing from one level to the other; a series resistor $R_s$ calms it.';
         else if (wave === 'square') m = 'A square wave is flat (zero slope) except at its edges, where it jumps. The differentiator answers with a **spike** at each edge, limited by the generator resistance, $R_s$ and the op-amp’s slew rate.';
-        else m = 'The derivative of a sine is a cosine: a quarter period ahead, and bigger as the frequency rises.';
+        else m = 'The derivative of a sine is a cosine: the same shape, shifted by a quarter period. After the inversion the output **lags** the input by 90°, and it grows as the frequency rises.';
         if (m !== lastNote) {
           lastNote = m;
           ctx.note(m);

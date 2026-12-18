@@ -221,7 +221,7 @@
         });
         const tdiv = S / 10;
         const slow = REAL_SPAN / S;
-        const speed = slow >= 1.05 ? 'slowed down ' + K.num(slow, 3) + '×' : slow <= 0.95 ? 'speeded up ' + K.num(1 / slow, 3) + '×' : 'real time';
+        const speed = slow >= 1.05 ? 'slowed down ' + K.num(slow, 3) + '×' : slow <= 0.95 ? 'sped up ' + K.num(1 / slow, 3) + '×' : 'real time';
         K.fit(g, '5 V/div · ' + K.eng(tdiv, 's') + '/div · time ' + speed, r.x, r.y + r.h + 14, r.w, { size: fs - 2.5, mono: true, color: T.muted });
         const rate = -Vin / (R * C);
         K.fit(g, 'Ramp rate −V_{in}/(RC) = ' + K.eng(rate, 'V/s') + (rf === 'none' ? '' : ' at first'), r.x, r.y + r.h + 31, r.w, { size: fs - 2, bold: true, color: T.ink });
@@ -286,7 +286,7 @@
       const sC = K.listSlider(ctx, { label: '$C$', list: CS, value: C, fmt: capFmt, onInput: (v) => { C = v; changed(); } });
       const segF = ctx.segmented({ label: 'Leak resistor $R_f$ across $C$', options: [['none', 'None'], ['10', '10 × R'], ['100', '100 × R']], value: rf, onChange: (v) => { rf = v; changed(); } });
       ctx.button('Reset (discharge C)', () => { resetLeft = 0.6; changed(); });
-      const roI = ctx.readout('Current $I = V_{in}/R$', { color: 'var(--c-analog)' });
+      const roI = ctx.readout('Current through $R$', { color: 'var(--c-analog)' });
       const roRate = ctx.readout('Ramp rate $-V_{in}/(R C)$');
       const roV = ctx.readout('$V_{out}$', { color: 'var(--c-accent)' });
       const roN = ctx.readout('Node $V_-$', { color: 'var(--c-trace3, #f0f)' });

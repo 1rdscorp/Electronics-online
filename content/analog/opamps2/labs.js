@@ -23,7 +23,7 @@
     level: 'intermediate',
     minutes: 25,
     intro:
-      'A bridge sensor gives a small **difference** of 0.1 V riding on a large **common-mode** voltage, and the long leads pick up 50 Hz **hum** that appears equally on both wires. You build a four-resistor difference amplifier with a gain of 10 and check how well it keeps the difference and throws away everything the two inputs share.\n\nThen you spoil one resistor by a fraction of a percent, as a real 1 % part may be, and measure how quickly the common-mode rejection falls apart.',
+      'A bridge sensor gives a small **difference** of 0.1 V riding on a large **common-mode** voltage, and the long leads pick up 60 Hz **hum** from the power line that appears equally on both wires. You build a four-resistor difference amplifier with a gain of 10 and check how well it keeps the difference and throws away everything the two inputs share.\n\nThen you spoil one resistor by a fraction of a percent, as a real 1 % part may be, and measure how quickly the common-mode rejection falls apart.',
     objectives: [
       'Measure the output of a difference amplifier for a known difference voltage',
       'Show that a matched amplifier ignores DC common-mode voltage and common-mode hum',
@@ -33,8 +33,8 @@
     ],
     equipment: [
       'Op-amp on ±15 V supplies',
-      'Resistors: $R_1 = R_3$ = 10 kΩ, $R_2 = R_4$ = 100 kΩ, plus a 1 kΩ trimmer in series with $R_4$ to set an error',
-      'Two-channel source for $V_1$ and $V_2$ with a common-mode DC level and a 50 Hz hum generator',
+      'Resistors: $R_1 = R_3$ = 10 kΩ, $R_2 = R_4$ = 100 kΩ, plus a 2 kΩ trimmer in series with $R_4$ to set an error of up to 2 %',
+      'Two-channel source for $V_1$ and $V_2$ with a common-mode DC level and a 60 Hz hum generator',
       'Oscilloscope and DC voltmeter on the output',
     ],
     sim: { id: 'difference-amp-bench', params: { Vd: 0.1, Vcm: 0, hum: 0, gain: 10, err: 0, coupling: 'dc' } },
@@ -68,7 +68,7 @@
       },
       {
         title: 'Add hum on both wires',
-        md: 'Turn the **50 Hz hum** up to **2 V peak**. It is the same on both wires, as interference picked up by a twisted pair would be. Look at the input traces and the output trace on the scope.',
+        md: 'Turn the **60 Hz hum** up to **2 V peak**. It is the same on both wires, as interference picked up by a twisted pair would be. Look at the input traces and the output trace on the scope.',
         check: (s) => diffSet(s, 10, 0) && near(s.Vcm, 5, 0.05) && near(s.hum, 2, 0.05),
         apply: { gain: 10, err: 0, Vd: 0.1, Vcm: 5, hum: 2 },
         question: {

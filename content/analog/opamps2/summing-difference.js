@@ -106,7 +106,7 @@
     blocks: [
       { type: 'text', md:
         'In an inverting amplifier the − input is held at 0 V by the feedback: a [[virtual ground]]. Look at that node again. Current arrives through the input resistor, and since none can enter the op-amp ([the golden rules](#lesson-op-amp-basics)), all of it leaves through the feedback resistor. The node is a **meeting point** for currents.\n\n' +
-        'So connect *more than one* input resistor to it. Each one pushes its own current into the node, the currents add, and their total flows through $R_f$. The output then shows the sum. That one idea gives you adders, mixers and averagers; flip it round and you get a subtractor; and if you feed in a current directly you get a current-to-voltage converter. This lesson builds all of them from the [inverting and non-inverting amplifiers](#lesson-inverting-noninverting) you already know.' },
+        'So connect *more than one* input resistor to it. Each one pushes its own current into the node, the currents add, and their total flows through $R_f$. The output then shows the sum. That one idea gives you adders, mixers and averagers; turn the idea around and you get a subtractor; and if you feed in a current directly you get a current-to-voltage converter. This lesson builds all of them from the [inverting and non-inverting amplifiers](#lesson-inverting-noninverting) you already know.' },
 
       { type: 'text', md: '## The inverting summing amplifier' },
       { type: 'figure', svg: summerSvg(),
@@ -117,7 +117,7 @@
         { title: 'The currents add', md: 'No current enters the op-amp, so by Kirchhoff’s current law everything arriving at the node leaves through $R_f$: $I_f = I_1 + I_2 + I_3$.' },
         { title: 'The output', md: 'Current flows through $R_f$ away from a 0 V node, so the output is below 0 V by $I_f R_f$: $V_{out} = -I_f R_f$.' },
       ] },
-      { type: 'formula', tex: 'V_{out} = -R_f \\cdot (\\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\frac{V_3}{R_3})', caption: 'Output of an inverting summing amplifier (any number of inputs).',
+      { type: 'formula', tex: 'V_{out} = -R_f \\left( \\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\frac{V_3}{R_3} \\right)', caption: 'Output of an inverting summing amplifier (any number of inputs).',
         where: [['V_{out}', 'output voltage, V'], ['V_1, V_2, V_3', 'input voltages, V'], ['R_1, R_2, R_3', 'input resistors, Ω'], ['R_f', 'feedback resistor, Ω']] },
       { type: 'text', md:
         'Each input has its own gain, $-R_f/R_k$, and the inputs do not disturb one another: changing $V_2$ does not change the current in $R_1$, because the node it flows into never moves. That isolation is what makes the circuit so useful.' },
@@ -150,7 +150,7 @@
       { type: 'text', md:
         'A scaling adder whose input resistors go $R$, $2R$, $4R$, $8R$ gives weights of 1, ½, ¼, ⅛. Feed it the bits of a binary number (each input 0 V or +5 V) and the output is proportional to the number itself: a simple **digital-to-analog converter**. Try the *Binary weights* preset above, and see where the idea leads in [Digital-to-analog converters](#lesson-dac).' },
       { type: 'callout', kind: 'tip', title: 'An audio mixer', md:
-        'A mixing desk is a summing amplifier with a volume control in front of each input resistor. Because every input feeds a node held at 0 V, turning one channel up does not change the others, and two sources never drive into each other. Want a quiet microphone to count 20 times as much as a line-level player? With $R_f$ = 100 kΩ, give the microphone a 4.7 kΩ input resistor (gain ≈ 21) and the player 100 kΩ (gain 1). The output is inverted, which the ear cannot hear.' },
+        'A mixing console is a summing amplifier with a volume control in front of each input resistor. Because every input feeds a node held at 0 V, turning one channel up does not change the others, and two sources never drive into each other. Want a quiet microphone to count 20 times as much as a line-level player? With $R_f$ = 100 kΩ, give the microphone a 4.7 kΩ input resistor (gain ≈ 21) and the player 100 kΩ (gain 1). The output is inverted, which the ear cannot hear.' },
       { type: 'reveal', title: 'The non-inverting summer', md:
         'You can also join equal resistors from each input to the **+** input and add a non-inverting gain stage. With equal resistors the + input sits at the *average* of the inputs (it is a resistor network, not a virtual ground), and a gain of $n$ for $n$ inputs ($R_f = (n-1)R_i$) turns that average into the plain sum, without inversion.\n\n' +
         'The catch: the inputs are no longer isolated. Each source is loaded by the others through the resistor network, so the source resistances become part of the weights. Use it when the sources are low-impedance; use the inverting summer when they are not.' },
@@ -167,7 +167,7 @@
         { title: 'Add the two', md: 'By [[superposition]], the output is the sum of the two results (the general formula below).' },
         { title: 'Match the ratios', md: 'Choose $R_4/R_3 = R_2/R_1$. The algebra collapses: $V_{out} = (R_2/R_1)(V_2 - V_1)$. Only the difference is amplified.' },
       ] },
-      { type: 'formula', tex: 'V_{out} = \\frac{R_4}{R_3 + R_4} (1 + \\frac{R_2}{R_1}) V_2 - \\frac{R_2}{R_1} V_1 \\quad V_{out} = \\frac{R_2}{R_1} (V_2 - V_1)', caption: 'Left: any resistors. Right: when $R_4/R_3 = R_2/R_1$ (the usual choice is $R_3 = R_1$ and $R_4 = R_2$).',
+      { type: 'formula', tex: 'V_{out} = \\frac{R_4}{R_3 + R_4} \\left( 1 + \\frac{R_2}{R_1} \\right) V_2 - \\frac{R_2}{R_1} V_1 \\quad V_{out} = \\frac{R_2}{R_1} (V_2 - V_1)', caption: 'Left: any resistors. Right: when $R_4/R_3 = R_2/R_1$ (the usual choice is $R_3 = R_1$ and $R_4 = R_2$).',
         where: [['V_1', 'voltage at the inverting side (through $R_1$), V'], ['V_2', 'voltage at the non-inverting side (through $R_3$), V'], ['R_2/R_1', 'differential gain when the ratios match']] },
       { type: 'example', title: 'Reading a strain-gauge bridge',
         problem: 'A bridge powered from 5 V gives $V_1$ = 2.491 V and $V_2$ = 2.509 V under load. It feeds a difference amplifier with $R_1 = R_3$ = 1 kΩ and $R_2 = R_4$ = 100 kΩ. Find the output, and what happens to the 2.5 V that both inputs share.',
@@ -186,7 +186,7 @@
       { type: 'text', md:
         'In the bridge example, four ordinary 1 % resistors can be mismatched by up to about 4 %. Then CMRR ≈ 101/0.04 ≈ 2500 (68 dB), so $A_{cm}$ ≈ 100/2500 = 0.04, and the 2.5 V common-mode level adds about 0.1 V of error to a 1.8 V reading. That is why precision difference amplifiers use matched resistor networks trimmed to 0.01 %.' },
       { type: 'sim', id: 'difference-amp-bench', params: { Vd: 0.1, Vcm: 5, hum: 2, gain: 10, err: 0 }, title: 'Common-mode rejection on the bench',
-        caption: 'The sensor’s two wires carry a small difference on top of a 5 V common level plus 50 Hz hum. With matched resistors the output is a flat line. Mistune $R_4$ by a percent or two and switch CH3 to AC to see the hum leak through.' },
+        caption: 'The sensor’s two wires carry a small difference on top of a 5 V common level plus 60 Hz hum picked up from the power line. With matched resistors the output is a flat line. Mistune $R_4$ by a percent or two and switch CH3 to AC to see the hum leak through.' },
       { type: 'text', md:
         '### Input resistance\n\n' +
         'The two inputs do not look the same to the sensor. $V_2$ drives $R_3$ and $R_4$ in series to ground, so it sees $R_3 + R_4$. $V_1$ drives $R_1$ into the − input, which sits at the same voltage as the + input; with $V_2$ grounded it sees just $R_1$. These are moderate values and they are unequal, and any resistance in the sensor adds to $R_1$ or $R_3$ and upsets the matched ratio. Buffering each input with a follower fixes that, and leads to the [[instrumentation amplifier]] (see [Instrumentation, log and special amplifiers](#lesson-instrumentation-amps)).' },
@@ -224,6 +224,13 @@
           'At 0.4 µA: $V_{out}$ = 0.4 µA × 1 MΩ = **0.4 V**. The output follows the light in a straight line.',
         ],
         answer: '$R_f$ = 1 MΩ; 0.4 V at the lower light level.' },
+
+      { type: 'callout', kind: 'note', title: 'Three slips to watch for', md:
+        '* **The sign.** The summing amplifier and the transimpedance amplifier both invert: positive inputs (or current pushed *into* the node) give a negative output. In the difference amplifier the input on the $R_1$ side is the one that is subtracted.\n' +
+        '* **Units.** Volts divided by kilohms give milliamps; microamps times megohms give volts. Write the prefixes down and the powers of ten look after themselves.\n' +
+        '* **The rails.** Every formula here assumes the output can reach the value it asks for. On ±15 V supplies it stops at about ±13.5 V; ask for more and the output clips and the − input stops being a virtual ground.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'summing-amp', height: 360 }, title: 'Build it: a two-input summing amplifier',
+        caption: 'The builder’s summing example mixes a 1 V, 1 kHz sine (probe **a**) with a 0.5 V, 3 kHz sine (probe **b**). The builder numbers parts in the order they were placed, so here R1 and R2 are the input resistors and **R3 is the feedback resistor** (the lesson’s $R_f$); all three are 10 kΩ. The output is $-(a + b)$: the two sines added and turned upside down, about 2.15 V peak to peak. Click R3 and make it 22 kΩ: both inputs now get a gain of −2.2 and the output grows to about 4.7 V peak to peak. Then make R2 22 kΩ as well: input b drops back to a gain of −1 while input a keeps −2.2, the first two weights of the worked example above, and the output is about 3.9 V peak to peak.' },
 
       { type: 'keypoints', items: [
         'The − input of an inverting stage is a meeting point: input currents $V_k/R_k$ add there and the total flows through $R_f$.',

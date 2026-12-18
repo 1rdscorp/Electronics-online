@@ -83,7 +83,7 @@
     tags: ['integrator', 'differentiator', 'ramp', 'triangle wave', 'drift', 'op-amp', 'capacitor', 'Bode plot'],
     blocks: [
       { type: 'text', md:
-        'Picture a bucket under a tap. Open the tap a fixed amount and the water level rises at a steady rate; open it twice as far and it rises twice as fast; close it and the level stays where it is. The level is the **running total** of everything that has flowed in. An [[integrator]] does the same with charge.\n\n' +
+        'Picture a bucket under a faucet. Open the faucet a fixed amount and the water level rises at a steady rate; open it twice as far and it rises twice as fast; close it and the level stays where it is. The level is the **running total** of everything that has flowed in. An [[integrator]] does the same with charge.\n\n' +
         'Take the [inverting amplifier](#lesson-inverting-noninverting) and replace the feedback resistor with a [[capacitor]]. That single change turns an amplifier into a circuit whose output is the running total, the integral, of its input. Swap the resistor and capacitor and you get the opposite operation: a [[differentiator]], whose output follows how *fast* the input is changing.' },
 
       { type: 'text', md: '## A constant current into a capacitor' },
@@ -134,11 +134,11 @@
       { type: 'text', md:
         '## Drift, and the leak resistor\n\n' +
         'An integrator adds up *everything*, including what you do not want. Real op-amps have a small [[input offset voltage]], a few millivolts, which acts like a tiny DC input that never goes away. With $R C$ = 1 ms, a 2 mV offset makes the output drift at 2 V/s: within seven seconds it is stuck at the rail, even with no signal at all. A DC offset riding on the signal does the same.\n\n' +
-        'The usual cure is a large resistor $R_f$ across the capacitor. At DC the capacitor is an open circuit, so the circuit becomes an inverting amplifier with gain $-R_f/R$: the offset is multiplied by a modest number instead of being added up for ever. At higher frequencies the capacitor’s reactance is much smaller than $R_f$ and the circuit integrates as before.' },
+        'The usual cure is a large resistor $R_f$ across the capacitor. At DC the capacitor is an open circuit, so the circuit becomes an inverting amplifier with gain $-R_f/R$: the offset is multiplied by a modest number instead of being added up forever. At higher frequencies the capacitor’s reactance is much smaller than $R_f$ and the circuit integrates as before.' },
       { type: 'formula', tex: 'f_L = \\frac{1}{2 \\pi R_f C} \\quad A_{DC} = -\\frac{R_f}{R}', caption: 'Integrator with a leak resistor: it integrates well above $f_L$ and is an inverting amplifier of gain $R_f/R$ well below it.',
         where: [['f_L', 'lower corner frequency, Hz'], ['R_f', 'resistor across the capacitor, Ω'], ['A_{DC}', 'gain at DC (and at very low frequencies)']] },
       { type: 'text', md:
-        'Choose $R_f$ so that $f_L$ is at least ten times below the lowest frequency you need to integrate. A common starting point is $R_f$ about ten times $R$, then check $f_L$. For one-off timing jobs, such as the ramp in a [dual-slope converter](#lesson-adc), a switch across the capacitor resets it before each measurement instead.' },
+        'Choose $R_f$ so that $f_L$ is at least ten times below the lowest frequency you need to integrate. A common starting point is $R_f$ about ten times $R$, then check $f_L$. For single timing runs, such as the ramp in a [dual-slope converter](#lesson-adc), a switch across the capacitor resets it before each measurement instead.' },
       { type: 'callout', kind: 'tip', title: 'Try the drift on the bench', md:
         'In the scope bench above, set the frequency to 100 Hz and CH2 to *5 V/div fixed*, then add +0.05 V of offset. The triangle walks off the screen and flattens at the rail. Now choose $R_f$ = 100 kΩ: it settles back, shifted by only $-(R_f/R)$ × 0.05 V = −0.5 V.' },
       { type: 'text', md:
@@ -166,7 +166,7 @@
         caption: 'A triangle in, a square out: with $R C$ = 0.1 ms and a slope of ±4 V/ms the levels are ∓0.4 V. Switch to a square input to see the spikes, then add noise and compare *Series resistor* None with 4.7 kΩ.' },
       { type: 'text', md:
         '### Why differentiators are noisy\n\n' +
-        'A differentiator’s gain is $2\\pi f R C$: it **rises** 20 dB per decade, the mirror image of the integrator. Noise is usually fast, so it is amplified far more than the signal. A few millivolts of noise at a hundred times the signal frequency come out a hundred times larger than they went in, and can swamp the output.\n\n' +
+        'A differentiator’s gain is $2\\pi f R C$: it **rises** 20 dB per decade, the mirror image of the integrator. Noise is usually fast, so it is amplified far more than the signal. Noise at a hundred times the signal frequency gets a hundred times more gain than the signal does, so a few millivolts of it can swamp the output.\n\n' +
         'The fix is a resistor $R_s$ in series with the input capacitor. At low frequencies $C$ dominates and the circuit differentiates; above $f_H = 1/(2\\pi R_s C)$ the input looks like $R_s$ and the gain levels off at $R/R_s$. A small capacitor across $R$ does a similar job. Choose $f_H$ a few times above the highest signal frequency.' },
       { type: 'check', question: { type: 'mcq',
         q: 'A differentiator works well on a clean triangle wave, but its output is buried in fuzz when the input carries a little high-frequency noise. What is the usual fix?',
@@ -182,6 +182,9 @@
       { type: 'reveal', title: 'Diodes inside the loop: precision rectifiers and peak detectors', md:
         'The same trick of hiding a component inside the feedback loop works with diodes. An ordinary diode needs about 0.6 V before it conducts, so it cannot rectify a 0.2 V signal. Put it between the op-amp output and the feedback point and the op-amp’s huge gain drives its own output up by whatever the diode needs: the result behaves like a perfect diode that conducts at the first millivolt, a [[precision rectifier]].\n\n' +
         'Follow that diode with a capacitor and a follower and the capacitor charges to the highest voltage the input has reached and stays there: a [[peak detector]]. It is a cousin of the integrator: the op-amp delivers whatever current the capacitor needs, but only in one direction.' },
+
+      { type: 'sim', id: 'analog-builder', params: { preset: 'integrator', height: 360 }, title: 'Build it: an integrator with a leak resistor',
+        caption: 'The builder’s integrator uses the values of the scope bench above: a 1 V square wave at 1 kHz, R1 = 10 kΩ and C1 = 100 nF, so the triangle is again about 0.5 V peak to peak. Across the capacitor sits a leak resistor R2 = 220 kΩ ($f_L$ ≈ 7 Hz, DC gain −22). The triangle starts off-center and R2 slowly pulls it back around 0 V. Click V1 and halve the frequency to 500 Hz: each ramp lasts twice as long and the output doubles to about 1 V peak to peak. Then change C1 to 220 nF: the ramps are slower and the triangle shrinks to less than half. The *Bode plot* tab shows the gain flat at low frequencies, then falling 20 dB per decade above $f_L$.' },
 
       { type: 'keypoints', items: [
         'Integrator: $R$ in, $C$ in the feedback. The virtual ground makes the input current $V_{in}/R$ constant; it all charges $C$.',

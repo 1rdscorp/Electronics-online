@@ -334,6 +334,7 @@
         lastNote = '';
         if (!loop.running) loop.redraw();
       }
+      if (mode === 'ac') syncLabels(); // started as a mixer (params.mode): the sliders are amplitudes from the first frame
 
       function state() {
         const s = st || solve(inputs(simT));

@@ -91,7 +91,7 @@
     ],
     references: [
       { book: 'floyd', where: 'Chapter 19, section 1 (Comparators: zero-level detection, nonzero-level detection, effects of input noise, hysteresis, output bounding)' },
-      { book: 'terrell', where: 'Chapter 3, Comparators (3.1 fundamentals, 3.2 zero-crossing detector, 3.3–3.4 hysteresis, 3.5 window comparator, 3.6 output limiting, 3.8 nonideal behaviour)' },
+      { book: 'terrell', where: 'Chapter 3, Comparators (3.1 fundamentals, 3.2 zero-crossing detector, 3.3–3.4 hysteresis, 3.5 window comparator, 3.6 output limiting, 3.8 nonideal considerations)' },
       { book: 'grob', where: 'Chapter 33, section 33-4 (popular op-amp circuits)' },
       { book: 'scherz', where: 'Chapter 8, Operational Amplifiers (8.5 Positive Feedback, 8.12 Comparators to 8.16 Voltage-Level Indicator)' },
       { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-3 Schmitt Trigger ICs)' },
@@ -101,7 +101,7 @@
     blocks: [
       { type: 'text', md:
         'An op-amp’s [[open-loop gain]] is enormous, perhaps 200,000. Every circuit so far tamed it with [[negative feedback]]. Now leave the feedback off. If $V_+$ is above $V_-$ by even a fraction of a millivolt, the output races to its positive limit; if it is below, the output slams to the negative one. There is no useful middle ground.\n\n' +
-        'That is exactly what you want when the question is **yes or no**: is the temperature above the limit? Is the sine wave positive right now? Is the battery flat? A circuit that answers that question is a [[comparator]]: it compares two voltages and reports which is larger as one of two output levels. (It has nothing to do with the digital [magnitude comparator](#lesson-comparators-digital), which compares two binary numbers bit by bit.)' },
+        'That is exactly what you want when the question is **yes or no**: is the temperature above the limit? Is the sine wave positive right now? Is the battery run down? A circuit that answers that question is a [[comparator]]: it compares two voltages and reports which is larger as one of two output levels. (It has nothing to do with the digital [magnitude comparator](#lesson-comparators-digital), which compares two binary numbers bit by bit.)' },
       { type: 'formula', tex: 'V_{out} = +V_{sat} \\text{ if } V_+ > V_- \\quad V_{out} = -V_{sat} \\text{ if } V_+ < V_-', caption: 'The comparator rule (the output sits at the saturation limits, not at the supply rails).',
         where: [['V_+, V_-', 'voltages at the non-inverting and inverting inputs, V'], ['V_{sat}', 'output saturation level, V (about 1.5 V inside the supplies for a general-purpose op-amp)']] },
 
@@ -146,6 +146,18 @@
       { type: 'text', md:
         'If $R_1$ goes to a reference $V_{ref}$ instead of ground, both trip points shift by $V_{ref}R_2/(R_1 + R_2)$ and the width stays the same.\n\n' +
         'In the **non-inverting** Schmitt trigger the input goes through $R_1$ to the + input, $R_2$ feeds back from the output, and the − input sits at the reference. With the reference at 0 V the trip points are $\\pm V_{sat} R_1/R_2$, and the output goes *high* as the input rises past the UTP.' },
+      { type: 'formula', tex: 'V_{UTP} = +V_{sat} \\frac{R_1}{R_2} \\quad V_{LTP} = -V_{sat} \\frac{R_1}{R_2} \\quad V_H = 2 V_{sat} \\frac{R_1}{R_2}', caption: 'Non-inverting Schmitt trigger with the − input at 0 V. The + input is at 0 V, and the output switches, when $V_{in}/R_1 = -V_{out}/R_2$.',
+        where: [['R_1', 'resistor from the input to the + input, Ω'], ['R_2', 'feedback resistor from the output to the + input, Ω (it must be larger than $R_1$, or the trip points lie beyond the output levels)'], ['V_{sat}', 'output level, V'], ['V_H', 'hysteresis, V']] },
+      { type: 'example', title: 'The same two resistors, the other way around',
+        problem: 'A non-inverting Schmitt trigger has $R_1$ = 10 kΩ from the input and $R_2$ = 47 kΩ from the output, with the − input grounded and $V_{sat}$ = ±13.5 V. Find its trip points. What does it do with a 5 V peak triangle wave, and with one of 2.5 V peak?',
+        steps: [
+          '$R_1/R_2$ = 10/47 = 0.213.',
+          'UTP = +13.5 × 0.213 = **+2.87 V**; LTP = **−2.87 V**; hysteresis 5.74 V.',
+          'The 5 V triangle passes both trip points, so the output is a ±13.5 V square wave at the input frequency: it goes high as the input rises through +2.87 V and low as it falls through −2.87 V.',
+          'The 2.5 V triangle never reaches either trip point. The output stays where it was and nothing comes out.',
+          'For comparison, the same resistors in the inverting circuit give $B$ = 10/57 and trip points of ±2.37 V: the divider is $R_1/(R_1 + R_2)$ there and $R_1/R_2$ here.',
+        ],
+        answer: 'Trip points ±2.87 V. The 5 V wave gives a square wave; the 2.5 V wave gives no output change at all.' },
       { type: 'sim', id: 'schmitt-trigger-scope', params: { circuit: 'inv', input: 'sine', amp: 5, noise: 0.4, R1: 10000, R2: 47000, Vref: 0 }, title: 'Schmitt trigger bench',
         caption: 'The dashed lines on the scope are the UTP and LTP. Shrink the hysteresis (raise $R_2$) until it is smaller than the noise and the chatter comes back. Choose **Input: DC knob** to measure the trip points yourself.' },
       { type: 'example', title: 'Designing for ±0.5 V trip points',
@@ -204,17 +216,19 @@
           'At 25 °C: $V_T$ = 12 × 10/(10 + 10) = **6.0 V**.',
           'At 60 °C: $V_T$ = 12 × 10/(10 + 2.49) = **9.6 V**.',
           'The reference must equal 9.6 V. A divider with the same bottom resistor matches exactly when its top resistor equals the thermistor’s value at 60 °C: $R_A$ = **2.49 kΩ** (a 1 % E96 value), or a trimmer set on the bench.',
-          'Below 60 °C, $V_T$ < $V_{ref}$ and the output is low; above it, high. A 220 kΩ resistor from the output back to the + input adds about 0.1 V of hysteresis (roughly a degree), so the alarm does not flicker at the limit.',
+          'Below 60 °C, $V_T$ < $V_{ref}$ and the output is low; above it, high. A 220 kΩ resistor from the output back to the + input adds about 0.1 V of hysteresis (about 1.5 °C here, where $V_T$ changes by about 0.07 V per degree), so the alarm does not flicker at the limit.',
         ],
         answer: '$V_T$ = 6.0 V at 25 °C and 9.6 V at 60 °C; $R_A$ = 2.49 kΩ.' },
-      { type: 'callout', kind: 'safety', title: 'Sensors on mains equipment', md:
-        'If the alarm watches a heater, a motor or a power supply, the thermistor may be bolted to something connected to the mains. Use a sensor insulated for mains voltage, keep the low-voltage comparator circuit separated from mains wiring, and switch any mains load through a relay or optocoupler rated for it, never directly from the comparator.' },
+      { type: 'callout', kind: 'safety', title: 'Sensors on line-powered equipment', md:
+        'If the alarm watches a heater, a motor or a power supply, the thermistor may be bolted to something connected to the 120 V AC line. Use a sensor insulated for line voltage, keep the low-voltage comparator circuit separated from line-voltage wiring, and switch any line-powered load through a relay or optocoupler rated for it, never directly from the comparator. Never work on line-voltage wiring while it is plugged in.' },
+      { type: 'sim', id: 'analog-builder', params: { preset: 'schmitt-trigger', height: 360 }, title: 'Build it: a Schmitt trigger',
+        caption: 'The builder’s example is the **non-inverting** trigger of the worked example above ($R_1$ = 10 kΩ from the input, $R_2$ = 47 kΩ from the output, ±15 V supplies), driven by a 5 V peak, 1 kHz triangle wave. Its trip points are ±2.87 V, not the ±2.37 V of the inverting circuit on the bench earlier in this lesson. The output is a square wave of about ±13.5 V (27 V peak to peak). Click the source V1 and lower its amplitude to 2.8 V: the wave no longer reaches a trip point and the output stops switching. Put it back to 5 V and change R2 to 100 kΩ: the trip points close in to ±1.35 V and the edges move nearer to the zero crossings.' },
 
       { type: 'keypoints', items: [
         'Without negative feedback the op-amp’s huge gain makes the output go to $+V_{sat}$ when $V_+ > V_-$ and $-V_{sat}$ when $V_+ < V_-$: a comparator.',
         'A zero-crossing detector compares with 0 V; a divider or Zener sets any other reference.',
         'Noise near the threshold makes a plain comparator chatter.',
-        'Positive feedback creates two trip points; the gap (hysteresis) must exceed the noise. Inverting Schmitt: trip points $\\pm V_{sat}R_1/(R_1 + R_2)$.',
+        'Positive feedback creates two trip points; the gap (hysteresis) must exceed the noise. Inverting Schmitt: trip points $\\pm V_{sat}R_1/(R_1 + R_2)$; non-inverting: $\\pm V_{sat}R_1/R_2$.',
         'A window comparator uses two comparators to tell whether an input lies between two limits.',
         'Zeners limit the output to about $\\pm(V_Z + 0.7)$ V.',
         'Comparator chips are fast and have open-collector outputs: add a pull-up to the logic supply; outputs can be wired together.',
@@ -249,6 +263,9 @@
         answer: ['hysteresis', 'hysteresis voltage', 'hysteresis width', 'dead band', 'deadband'],
         explain: 'The gap is the **hysteresis**: the output depends on the input *and* on what it was doing before.' },
       { type: 'gen', exercise: 'schmitt-trip-points' },
+      { type: 'numeric', q: 'A non-inverting Schmitt trigger has $R_1$ = 10 kΩ from the input and $R_2$ = 100 kΩ from the output. The − input is grounded and the output saturates at ±13.5 V. What is its upper trip point?',
+        answer: 1.35, unit: 'V', tolerance: 0.02, calc: '13.5*10e3/100e3',
+        explain: 'In the non-inverting circuit the trip points are $\\pm V_{sat}R_1/R_2$ = ±13.5 × 10/100, so UTP = **+1.35 V**. (The inverting circuit with the same resistors would give 13.5 × 10/110 = 1.23 V.)' },
     ],
   });
 })();
