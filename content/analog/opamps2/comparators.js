@@ -221,7 +221,7 @@
         answer: '$V_T$ = 6.0 V at 25 °C and 9.6 V at 60 °C; $R_A$ = 2.49 kΩ.' },
       { type: 'callout', kind: 'safety', title: 'Sensors on line-powered equipment', md:
         'If the alarm watches a heater, a motor or a power supply, the thermistor may be bolted to something connected to the 120 V AC line. Use a sensor insulated for line voltage, keep the low-voltage comparator circuit separated from line-voltage wiring, and switch any line-powered load through a relay or optocoupler rated for it, never directly from the comparator. Never work on line-voltage wiring while it is plugged in.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'schmitt-trigger', height: 360 }, title: 'Build it: a Schmitt trigger',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'schmitt-trigger', height: 400 }, title: 'Build it: a Schmitt trigger',
         caption: 'The builder’s example is the **non-inverting** trigger of the worked example above ($R_1$ = 10 kΩ from the input, $R_2$ = 47 kΩ from the output, ±15 V supplies), driven by a 5 V peak, 1 kHz triangle wave. Its trip points are ±2.87 V, not the ±2.37 V of the inverting circuit on the bench earlier in this lesson. The output is a square wave of about ±13.5 V (27 V peak to peak). Click the source V1 and lower its amplitude to 2.8 V: the wave no longer reaches a trip point and the output stops switching. Put it back to 5 V and change R2 to 100 kΩ: the trip points close in to ±1.35 V and the edges move nearer to the zero crossings.' },
 
       { type: 'keypoints', items: [

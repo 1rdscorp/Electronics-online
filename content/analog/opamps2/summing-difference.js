@@ -229,7 +229,7 @@
         '* **The sign.** The summing amplifier and the transimpedance amplifier both invert: positive inputs (or current pushed *into* the node) give a negative output. In the difference amplifier the input on the $R_1$ side is the one that is subtracted.\n' +
         '* **Units.** Volts divided by kilohms give milliamps; microamps times megohms give volts. Write the prefixes down and the powers of ten look after themselves.\n' +
         '* **The rails.** Every formula here assumes the output can reach the value it asks for. On ±15 V supplies it stops at about ±13.5 V; ask for more and the output clips and the − input stops being a virtual ground.' },
-      { type: 'sim', id: 'analog-builder', params: { preset: 'summing-amp', height: 360 }, title: 'Build it: a two-input summing amplifier',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'summing-amp', height: 430 }, title: 'Build it: a two-input summing amplifier',
         caption: 'The builder’s summing example mixes a 1 V, 1 kHz sine (probe **a**) with a 0.5 V, 3 kHz sine (probe **b**). The builder numbers parts in the order they were placed, so here R1 and R2 are the input resistors and **R3 is the feedback resistor** (the lesson’s $R_f$); all three are 10 kΩ. The output is $-(a + b)$: the two sines added and turned upside down, about 2.15 V peak to peak. Click R3 and make it 22 kΩ: both inputs now get a gain of −2.2 and the output grows to about 4.7 V peak to peak. Then make R2 22 kΩ as well: input b drops back to a gain of −1 while input a keeps −2.2, the first two weights of the worked example above, and the output is about 3.9 V peak to peak.' },
 
       { type: 'keypoints', items: [

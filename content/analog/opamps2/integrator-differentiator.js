@@ -183,7 +183,7 @@
         'The same trick of hiding a component inside the feedback loop works with diodes. An ordinary diode needs about 0.6 V before it conducts, so it cannot rectify a 0.2 V signal. Put it between the op-amp output and the feedback point and the op-amp’s huge gain drives its own output up by whatever the diode needs: the result behaves like a perfect diode that conducts at the first millivolt, a [[precision rectifier]].\n\n' +
         'Follow that diode with a capacitor and a follower and the capacitor charges to the highest voltage the input has reached and stays there: a [[peak detector]]. It is a cousin of the integrator: the op-amp delivers whatever current the capacitor needs, but only in one direction.' },
 
-      { type: 'sim', id: 'analog-builder', params: { preset: 'integrator', height: 360 }, title: 'Build it: an integrator with a leak resistor',
+      { type: 'sim', id: 'analog-builder', params: { preset: 'integrator', height: 400 }, title: 'Build it: an integrator with a leak resistor',
         caption: 'The builder’s integrator uses the values of the scope bench above: a 1 V square wave at 1 kHz, R1 = 10 kΩ and C1 = 100 nF, so the triangle is again about 0.5 V peak to peak. Across the capacitor sits a leak resistor R2 = 220 kΩ ($f_L$ ≈ 7 Hz, DC gain −22). The triangle starts off-center and R2 slowly pulls it back around 0 V. Click V1 and halve the frequency to 500 Hz: each ramp lasts twice as long and the output doubles to about 1 V peak to peak. Then change C1 to 220 nF: the ramps are slower and the triangle shrinks to less than half. The *Bode plot* tab shows the gain flat at low frequencies, then falling 20 dB per decade above $f_L$.' },
 
       { type: 'keypoints', items: [
