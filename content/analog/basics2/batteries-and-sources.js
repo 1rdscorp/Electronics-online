@@ -459,8 +459,8 @@
         title: 'A near-constant current',
         problem: 'A 100 V supply feeds loads through a 100 kΩ series resistor. Find the current into a short circuit and into a 1 kΩ load.',
         steps: [
-          'Short circuit: $I = 100 / 100\\,000$ = **1.000 mA**.',
-          '1 kΩ load: $I = 100 / 101\\,000$ = **0.990 mA** — only 1 % less.',
+          'Short circuit: $I = 100 / 100,000$ = **1.000 mA**.',
+          '1 kΩ load: $I = 100 / 101,000$ = **0.990 mA** — only 1 % less.',
           'For any load small compared with 100 kΩ, the current is almost fixed at 1 mA: this source acts as a current source.',
         ],
         answer: '1.000 mA and 0.990 mA.',

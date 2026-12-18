@@ -151,7 +151,7 @@
           answer: 795.8,
           unit: 'Ω',
           calc: '1/(2*pi*20e3*10e-9)',
-          explain: '$X_C = \\frac{1}{2\\pi \\times 20\\,000 \\times 10 \\times 10^{-9}} = \\frac{1}{1.257 \\times 10^{-3}} \\approx 796$ Ω.',
+          explain: '$X_C = \\frac{1}{2\\pi \\times 20,000 \\times 10 \\times 10^{-9}} = \\frac{1}{1.257 \\times 10^{-3}} \\approx 796$ Ω.',
         },
       },
       { type: 'text', md: '## The current leads the voltage by 90°' },

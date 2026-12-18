@@ -228,7 +228,7 @@
         problem: 'A 680 Ω resistor and a 100 mH coil (treat it as ideal) are in series across a 10 V rms, 1 kHz supply. Find $X_L$, Z, the current, both component voltages and the phase angle.',
         steps: [
           '$X_L = 2\\pi \\times 1000 \\times 0.1 = 628.3$ Ω.',
-          '$Z = \\sqrt{680^2 + 628.3^2} = \\sqrt{462\\,400 + 394\\,800} = 925.8$ Ω.',
+          '$Z = \\sqrt{680^2 + 628.3^2} = \\sqrt{462,400 + 394,800} = 925.8$ Ω.',
           '$I = V/Z = 10 / 925.8 = 10.80$ mA rms.',
           '$V_R = I R = 10.80 \\text{ mA} \\times 680 = 7.34$ V and $V_L = I X_L = 10.80 \\text{ mA} \\times 628.3 = 6.79$ V.',
           'Check: $7.34 + 6.79 = 14.1$ V is **more** than the supply — that is expected, because they are not in phase. $\\sqrt{7.34^2 + 6.79^2} = 10.0$ V. ✓',
@@ -386,7 +386,7 @@
         explain: '$X_L$ is proportional to f, so it triples; the current $V/X_L$ falls to one third.',
       },
       { type: 'tf', q: 'In an ideal inductor the current leads the voltage by 90°.', answer: false, explain: 'It is the other way around: the voltage leads the current by 90° (ELI). The current reaches its peak a quarter cycle after the voltage.' },
-      { type: 'numeric', q: 'A series RL circuit has R = 300 Ω and $X_L$ = 400 Ω. What is its impedance?', answer: 500, unit: 'Ω', tolerance: 0.01, calc: 'sqrt(sq(300)+sq(400))', explain: '$Z = \\sqrt{300^2 + 400^2} = \\sqrt{250\\,000} = 500$ Ω — a 3-4-5 triangle.' },
+      { type: 'numeric', q: 'A series RL circuit has R = 300 Ω and $X_L$ = 400 Ω. What is its impedance?', answer: 500, unit: 'Ω', tolerance: 0.01, calc: 'sqrt(sq(300)+sq(400))', explain: '$Z = \\sqrt{300^2 + 400^2} = \\sqrt{250,000} = 500$ Ω — a 3-4-5 triangle.' },
       { type: 'numeric', q: 'For the same circuit (R = 300 Ω, $X_L$ = 400 Ω), by how many degrees does the source voltage lead the current?', answer: 53.13, unit: '°', tolerance: 0.01, calc: 'atan(400/300)', explain: '$\\theta = \\arctan(400/300) = 53.1°$.' },
       {
         type: 'multi',

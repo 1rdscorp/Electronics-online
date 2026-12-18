@@ -204,7 +204,7 @@
         problem: 'An RC low-pass filter has R = 1 kΩ and C = 100 nF. Find its cutoff frequency, and its output (as a ratio and in dB) and phase shift at 10 kHz.',
         steps: [
           '$f_c = 1/(2\\pi \\times 1000 \\times 100 \\times 10^{-9}) = 1592$ Hz.',
-          '$f/f_c = 10\\,000/1592 = 6.28$.',
+          '$f/f_c = 10,000/1592 = 6.28$.',
           '$V_{out}/V_{in} = 1/\\sqrt{1 + 6.28^2} = 1/6.36 = 0.157$, or $20\\log(0.157) = -16.1$ dB.',
           '$\\phi = -\\arctan(6.28) = -81°$: the output lags the input by 81°.',
         ],
@@ -275,7 +275,7 @@
         title: 'Choosing a coupling capacitor',
         problem: 'A coupling capacitor feeds an amplifier whose input resistance is 10 kΩ. The lowest signal frequency is 20 Hz. What capacitance puts the cutoff at 20 Hz, and what would you fit?',
         steps: [
-          'The capacitor and the 10 kΩ input form a high-pass filter: $C = 1/(2\\pi f_c R) = 1/(2\\pi \\times 20 \\times 10\\,000) = 796$ nF.',
+          'The capacitor and the 10 kΩ input form a high-pass filter: $C = 1/(2\\pi f_c R) = 1/(2\\pi \\times 20 \\times 10,000) = 796$ nF.',
           'At 20 Hz itself that would already lose 3 dB, so choose a larger standard value. With 1 µF, $f_c = 15.9$ Hz; with 10 µF, $f_c = 1.6$ Hz — then 20 Hz passes essentially untouched.',
         ],
         answer: 'About 0.8 µF gives $f_c$ = 20 Hz; in practice fit 1 µF or (better) 10 µF',

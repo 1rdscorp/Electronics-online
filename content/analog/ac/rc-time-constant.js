@@ -184,9 +184,9 @@
         title: 'A slow charge',
         problem: 'A 47 µF capacitor charges from 12 V through 22 kΩ. Find (a) τ, (b) $v_C$ and the current 2 s after switch-on, (c) the time at which $v_C$ reaches 9 V.',
         steps: [
-          '(a) $\\tau = {R}{C} = 22\\,000 \\times 47 \\times 10^{-6} = 1.034$ s.',
+          '(a) $\\tau = {R}{C} = 22,000 \\times 47 \\times 10^{-6} = 1.034$ s.',
           '(b) $t/\\tau = 2/1.034 = 1.934$, and $e^{-1.934} = 0.1446$. So $v_C = 12(1 - 0.1446) = 10.26$ V.',
-          'The starting current is $12/22\\,000 = 545$ µA, so after 2 s $i = 545 \\times 0.1446 = 78.8$ µA.',
+          'The starting current is $12/22,000 = 545$ µA, so after 2 s $i = 545 \\times 0.1446 = 78.8$ µA.',
           '(c) $t = \\tau\\,\\text{ln}\\frac{12}{12 - 9} = 1.034 \\times \\text{ln}\\,4 = 1.034 \\times 1.386 = 1.43$ s.',
           'Sanity check: 9 V is 75 % of 12 V, which should take a little more than 1τ (63 %) and less than 2τ (86 %). 1.43 s fits.',
         ],
@@ -207,7 +207,7 @@
         title: 'Discharge',
         problem: 'A 100 µF capacitor charged to 50 V is discharged through 10 kΩ. What is its voltage after 3 s, and how long until it is down to 10 V?',
         steps: [
-          '$\\tau = 10\\,000 \\times 100 \\times 10^{-6} = 1$ s, so 3 s is exactly 3τ.',
+          '$\\tau = 10,000 \\times 100 \\times 10^{-6} = 1$ s, so 3 s is exactly 3τ.',
           '$v_C = 50\\,e^{-3} = 50 \\times 0.0498 = 2.49$ V — 5 % of the start, as the table says.',
           'Time to 10 V: $t = \\tau\\,\\text{ln}(50/10) = 1 \\times \\text{ln}\\,5 = 1.61$ s.',
         ],

@@ -238,6 +238,7 @@ function processFile(file) {
       if (/[\w:-]+\s*=\s*\\?["'][^"']*$/.test(text.slice(Math.max(0, gm.index - 120), gm.index))) continue;   // inside an attribute (viewBox, points…)
       // one of a row of numbers (SVG path data, a list of coordinates): not a grouped number
       if (/[\d.]\s+$/.test(text.slice(Math.max(0, gm.index - 4), gm.index)) || /^\s+-?[\d.]/.test(text.slice(gm.index + gm[0].length, gm.index + gm[0].length + 4))) continue;
+      if (gm[1] && gm[2].length !== 3) continue;        // '4.3 555 Timer' is a section number and a part, not 4.3555
       const groups = gm[3].split(/[ \u00a0\u2009\u202f]/).slice(1);
       const to = gm[1] ? gm[1] + gm[2] + groups.join('') : gm[2] + groups.map((x) => ',' + x).join('');
       const line = lineOf(src, t.start + gm.index);
@@ -252,6 +253,15 @@ function processFile(file) {
         const start = t.start + gm.index, end = start + gm[0].length;
         found.push({ line, cls: 'FIX', from: gm[0], to }); edits.push({ start, end, to });
       }
+    }
+    // digit groups set off by a thin space inside a formula: $14\\,400$ → $14,400$
+    const TEXGROUP = /\d{1,3}(?:\\{1,2},\d{3})+(?!\d)/g; let xm;
+    while ((xm = TEXGROUP.exec(text))) {
+      if (/[\d.]$/.test(text.slice(Math.max(0, xm.index - 1), xm.index))) continue;        // the tail of a longer number or a decimal
+      const to = xm[0].replace(/\\{1,2},/g, ',');
+      const start = t.start + xm.index, end = start + xm[0].length;
+      if (edits.some((e) => e.start < end && start < e.end)) continue;
+      found.push({ line: lineOf(src, start), cls: 'FIX', from: xm[0], to }); edits.push({ start, end, to });
     }
     for (const [re, note] of REVIEW) {
       re.lastIndex = 0; let m;

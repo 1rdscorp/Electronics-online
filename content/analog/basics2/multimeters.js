@@ -200,7 +200,7 @@
         problem: 'Turn the same 1 mA, 100 Ω movement into a 10 V voltmeter.',
         steps: [
           'Total resistance needed: $10 \\text{ V} / 1 \\text{ mA}$ = 10 kΩ.',
-          'Subtract the coil: $R_{mult} = 10\\,000 - 100$ = **9.9 kΩ**.',
+          'Subtract the coil: $R_{mult} = 10,000 - 100$ = **9.9 kΩ**.',
           'The voltmeter’s resistance is 10 kΩ on this range.',
         ],
         answer: 'R_mult = 9.9 kΩ.',
@@ -262,7 +262,7 @@
           'True value: 6.00 V. Seen from the meter, $R_{TH} = 100\\text{ k} \\parallel 100\\text{ k}$ = 50 kΩ.',
           '(a) $R_M$ = 20 kΩ/V × 10 V = 200 kΩ. $V = 6 \\times 200/250$ = **4.80 V** — 20 % low.',
           '(b) $R_M$ = 20 kΩ/V × 50 V = 1 MΩ. $V = 6 \\times 1000/1050$ = **5.71 V** — 4.8 % low, but the pointer is down at 11 % of the scale.',
-          '(c) $R_M$ = 10 MΩ. $V = 6 \\times 10\\,000/10\\,050$ = **5.97 V** — 0.5 % low.',
+          '(c) $R_M$ = 10 MΩ. $V = 6 \\times 10,000/10,050$ = **5.97 V** — 0.5 % low.',
         ],
         answer: '4.80 V, 5.71 V and 5.97 V against a true 6.00 V.',
       },
@@ -288,7 +288,7 @@
           tolerance: 0.02,
           hint: 'Find the meter’s resistance on this range first; it forms a divider with $R_{TH}$.',
           calc: [{ expr: '1e3*10', label: 'Meter resistance $R_M$', store: 'A', unit: 'Ω' }, { expr: '8*A/(A+10e3)', label: 'Reading' }],
-          explain: '$R_M$ = 1 kΩ/V × 10 V = 10 kΩ, the same as $R_{TH}$, so the meter gets only half: $8 \\times 10/(10 + 10)$ = **4.0 V**, which is 50 % low. A 10 MΩ DMM would read $8 \\times 10\\,000/10\\,010$ = 7.99 V.',
+          explain: '$R_M$ = 1 kΩ/V × 10 V = 10 kΩ, the same as $R_{TH}$, so the meter gets only half: $8 \\times 10/(10 + 10)$ = **4.0 V**, which is 50 % low. A 10 MΩ DMM would read $8 \\times 10,000/10,010$ = 7.99 V.',
         },
       },
       {

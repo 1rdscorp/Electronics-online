@@ -50,7 +50,7 @@
           answer: 0.1,
           unit: 's',
           calc: '10e3*10e-6',
-          explain: '$\\tau = 10\\,000 \\times 10 \\times 10^{-6} = 0.1$ s = 100 ms. The capacitor should be practically full after 5τ = 0.5 s.',
+          explain: '$\\tau = 10,000 \\times 10 \\times 10^{-6} = 0.1$ s = 100 ms. The capacitor should be practically full after 5τ = 0.5 s.',
         },
       },
       {

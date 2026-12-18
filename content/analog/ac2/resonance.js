@@ -312,7 +312,7 @@
         problem: 'A receiver uses a fixed 240 µH coil. What range of capacitance tunes it from 540 kHz to 1600 kHz?',
         steps: [
           'Rearrange: $C = \\frac{1}{(2\\pi f)^2 L}$.',
-          'At 540 kHz: $C = 1/((2\\pi \\times 540\\,000)^2 \\times 240 \\times 10^{-6}) = 362$ pF.',
+          'At 540 kHz: $C = 1/((2\\pi \\times 540,000)^2 \\times 240 \\times 10^{-6}) = 362$ pF.',
           'At 1600 kHz: $C = 41.2$ pF.',
           'The ratio is 8.8, which is $(1600/540)^2$: to cover a 3 : 1 frequency range the capacitor must vary about 9 : 1, because f depends on $1/\\sqrt{C}$.',
         ],
