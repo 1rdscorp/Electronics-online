@@ -22,7 +22,7 @@
     sidebar: true,            // show the curriculum sidebar on wide screens
     pageWidth: 'auto',        // auto (grow to fit big screens) | reading (one reading column) | full (all the width)
     sounds: false,            // short click sounds in labs/quizzes
-    calculator: 'both',       // both | ms | ex | off: whose keystrokes questions show (Casio fx-115MS, fx-991EX)
+    calculator: 'on',         // on | off: whether questions show the keys for the site's engineering calculator
   };
 
   const OPTIONS = {
@@ -36,7 +36,7 @@
     parts: [['schematic', 'Schematic symbols'], ['real', 'Real components']],
     quizFeedback: [['instant', 'After each question'], ['end', 'At the end of the quiz']],
     pageWidth: [['auto', 'Fit my screen'], ['reading', 'Reading column'], ['full', 'Full width']],
-    calculator: [['both', 'Both'], ['ms', 'fx-115MS'], ['ex', 'fx-991EX'], ['off', 'Off']],
+    calculator: [['on', 'Show'], ['off', 'Hide']],
   };
 
   /* Keys that belong to this screen, not to the learner: they never travel to another device

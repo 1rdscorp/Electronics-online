@@ -89,20 +89,4 @@ EL.books({
     category: 'analog',
     covers: 'Circuit theory, components from wires to transformers, semiconductors, optoelectronics, sensors, hands-on construction and test equipment, op-amps, filters, oscillators and timers, power supplies, digital electronics, microcontrollers, programmable logic, motors and audio.',
   },
-  'casio-ms': {
-    title: 'fx-95MS / fx-100MS / fx-115MS / fx-570MS / fx-991MS User’s Guide',
-    short: 'Casio fx-115MS User’s Guide',
-    authors: 'CASIO Computer Co., Ltd.',
-    publisher: 'CASIO',
-    category: 'calculator',
-    covers: 'Modes and setup, input and editing, fractions, percentages, FIX/SCI/NORM, memory and variables, scientific functions, engineering notation, equations, statistics, order of operations, error messages and input ranges.',
-  },
-  'casio-ex': {
-    title: 'fx-570EX / fx-991EX User’s Guide',
-    short: 'Casio fx-991EX User’s Guide',
-    authors: 'CASIO Computer Co., Ltd.',
-    publisher: 'CASIO',
-    category: 'calculator',
-    covers: 'The ClassWiz natural textbook display, MENU and SETUP, CALC and SOLVE, complex numbers, Base-N, equations, statistics, tables and the other modes.',
-  },
 });

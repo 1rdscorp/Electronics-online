@@ -1,31 +1,39 @@
-/* Electronics Online — calculator keystrokes for the Casio fx-115MS and fx-991EX.
+/* Electronics Online — calculator keystrokes for the site's own engineering calculator
+ * (content/extra/sim-eng-calculator.js).
  *
  * A question, practice generator or lesson block gives its calculation as text (q.calc), and this
- * engine shows how to key it on both calculators, what the display shows, and checks that the
- * calculation gives the question's answer (the smoke test runs EL.calc.verify on every question).
+ * engine shows how to key it, what the calculator's screen shows, and checks that the calculation
+ * gives the question's answer (the smoke test runs EL.calc.verify on every question).
+ * Values go in with their metric prefix: 4.7e3 is keyed 4.7 SHIFT k, 100e-9 is 100 SHIFT n. Powers
+ * of ten that are not a prefix use the EXP key.
  *
  *   '12/4.7e3'                        one calculation
  *   ['2.2e3+4.7e3', '12/Ans']         steps; Ans is the result of the step before
  *   { steps: [...], angle: 'rad' }    options shared by every step
  * A step may be an object:
- *   { expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false, unit: 'Ω', round: 'up'|'down'|'nearest' }
- *       the question's unit (ENG step, "= 2.553 mA") belongs to the last calculated step; a middle step may give its own unit.
+ *   { expr, label, angle: 'deg'|'rad', store: 'A', eng: true|false, unit: 'Ω', round: 'up'|'down'|'nearest' }
+ *       the question's unit ("= 2.553 mA") belongs to the last calculated step; a middle step may give its own unit.
+ *       store: keyed SHIFT STO and a letter key (A to F). eng: false leaves the reading with its unit out.
  *       round: for whole-number answers (bits needed, filter order); shows "round up → 4", Ans keeps the unrounded value.
- *   { eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y', label }     simultaneous equations (EQN mode)
- *   { poly: [a,b,c], label }                                quadratic (or cubic: four coefficients)
- *   { base: 'hex', value: '3F', to: 'bin', label }          number bases (BASE / Base-N mode)
- *   { keys: { ms: '[MODE] 2', ex: '[MENU] {Complex}' }, shows: { ms, ex }, label, note: { ms, ex } }
- *       keys written out: [KEY] is a key ([SHIFT][π] = SHIFT then π), {Menu item} a menu choice,
- *       anything else is typed digits. shows is what the display then shows.
+ *   { eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y', label }     simultaneous equations: simul( ) from Menu ▸ Functions
+ *   { poly: [a,b,c], root: 2, label }                       quadratic, quad( ) (or cubic( ): four coefficients)
+ *   { base: 'hex', value: '3F', to: 'bin', label }          number bases: 0x… and 0B… entry, HEX and BIN under the result
+ *       (base: 'oct' to decimal is keyed as each digit times its power of 8)
+ *   { hex: '7A3+1C9', label }                                hex numbers added or subtracted; the answer is read in HEX
+ *   { run: 'sd(9.8, 10.1, 10.3)', label, unit, under: true }  anything the calculator itself accepts, written as it appears in
+ *       its entry line (10k∥15k, 4.7k→A, divider(12, 10k, 4.7k), tau(r, c) = r × c). The calculator's own engine works it out,
+ *       so variables, programs and Ans carry on from step to step. under: also show the small line under the result.
+ *   { keys: '[SHIFT][STO] [A] [=] {Menu}', shows: '4.7 k', label, note }
+ *       keys written out: [KEY] is a key ([SHIFT][π] = SHIFT then π), {text} something to press on the
+ *       screen or in the Menu, anything else is typed digits. shows is what the screen then shows.
  *
- * Expression syntax: numbers (4.7e3, 100e-9), + - * / ^ ( ), pi, e, i, Ans, the variables A–F X Y M,
+ * Expression syntax: numbers (4.7e3, 100e-9), + - * / ^ ( ), pi, e, i (keyed j), Ans, the variables A–F X Y M,
  * and sqrt cbrt root(n,x) ln log exp (e^x) pow10 (10^x) sin cos tan asin acos atan inv (x⁻¹) sq cube
- * fact, par(a,b,…) (parallel resistors keyed with x⁻¹), polar(r,θ) (r∠θ), and at the top of a step
- * only, abs(z) and arg(z) of a complex number (read with ▶r∠θ).
+ * fact, par(a,b,…) (parallel parts, keyed with ∥), polar(r,θ) (r∠θ), abs(z) and arg(z).
  * EL.calc.expr`${V}/${R}` builds calculation text from numbers; EL.calc.n(x) formats one number.
  *
  * Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by
- * the label printed above its key (SHIFT π), so the learner finds it on their own keyboard.
+ * the copper legend above its key (SHIFT k is the 4 key), so the learner finds it on the keypad.
  */
 (function () {
   'use strict';
@@ -34,12 +42,8 @@
   const { h, esc } = U;
   const C = (EL.calc = {});
 
-  C.MODELS = {
-    ms: { id: 'ms', name: 'fx-115MS', blurb: 'two-line display' },
-    ex: { id: 'ex', name: 'fx-991EX', blurb: 'natural textbook display' },
-  };
+  C.MODEL = { id: 'ec', name: 'Engineering calculator' };
   EL.icons.calc = '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 5.5h8v4H8z"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/>';
-
   /* ------------------------------------------------------------ numbers for keying */
   /** One number as calculation text: plain when short, else mantissa e exponent (a multiple of 3). */
   C.n = function (x, sig = 6) {
@@ -280,84 +284,8 @@
     throw perr('cannot evaluate');
   };
 
-  /* ---- exact values, to tell when the fx-991EX shows a fraction or a π form instead of a decimal */
-  const babs = (x) => (x < 0n ? -x : x);
-  function gcd(a, b) { a = babs(a); b = babs(b); while (b) [a, b] = [b, a % b]; return a || 1n; }
-  function rat(num, den, deg = 0) {
-    if (den === 0n) return null;
-    if (den < 0n) { num = -num; den = -den; }
-    const g = gcd(num, den);
-    return { num: num / g, den: den / g, deg: num === 0n ? 0 : deg };
-  }
-  function ratLit(str) {
-    const m = /^(\d*)\.?(\d*)(?:e([+-]?\d+))?$/i.exec(str);
-    if (!m) return null;
-    const digits = (m[1] || '') + (m[2] || '');
-    let e = Number(m[3] || 0) - (m[2] || '').length;
-    if (Math.abs(e) > 40) return null;
-    let num = BigInt(digits || '0'), den = 1n;
-    if (e >= 0) num *= 10n ** BigInt(e); else den = 10n ** BigInt(-e);
-    return rat(num, den);
-  }
-  function exact(n, env) {
-    switch (n.t) {
-      case 'num': return ratLit(n.s);
-      case 'const': return n.n === 'pi' ? { num: 1n, den: 1n, deg: 1 } : null;
-      case 'var': return n.n === 'Ans' && env.exactAns ? env.exactAns : null;
-      case 'neg': { const a = exact(n.a, env); return a && rat(-a.num, a.den, a.deg); }
-      case 'bin': {
-        const a = exact(n.a, env);
-        if (!a) return null;
-        if (n.op === '^') {
-          if (n.b.t !== 'num' || !Number.isInteger(n.b.v) || n.b.v > 12) return null;
-          return powRat(a, n.b.v);
-        }
-        const b = exact(n.b, env);
-        if (!b) return null;
-        if (n.op === '*') return rat(a.num * b.num, a.den * b.den, a.deg + b.deg);
-        if (n.op === '/') return b.num === 0n ? null : rat(a.num * b.den, a.den * b.num, a.deg - b.deg);
-        if (a.num !== 0n && b.num !== 0n && a.deg !== b.deg) return null;
-        const deg = a.num !== 0n ? a.deg : b.deg;
-        const sgn = n.op === '+' ? 1n : -1n;
-        return rat(a.num * b.den + sgn * b.num * a.den, a.den * b.den, deg);
-      }
-      case 'fn': {
-        if (n.f === 'sq' || n.f === 'cube' || n.f === 'inv') {
-          const a = exact(n.args[0], env);
-          if (!a) return null;
-          return n.f === 'inv' ? (a.num === 0n ? null : rat(a.den, a.num, -a.deg)) : powRat(a, n.f === 'sq' ? 2 : 3);
-        }
-        if (n.f === 'par') {
-          let s = { num: 0n, den: 1n, deg: 0 };
-          for (const x of n.args) {
-            const a = exact(x, env);
-            if (!a || a.num === 0n || a.deg) return null;
-            s = rat(s.num * a.num + a.den * s.den, s.den * a.num);
-          }
-          return s.num === 0n ? null : rat(s.den, s.num);
-        }
-        return null;
-      }
-    }
-    return null;
-  }
-  function powRat(a, k) {
-    if (k === 0) return { num: 1n, den: 1n, deg: 0 };
-    const p = BigInt(Math.abs(k));
-    return k > 0 ? rat(a.num ** p, a.den ** p, a.deg * k) : a.num === 0n ? null : rat(a.den ** p, a.num ** p, -a.deg * Math.abs(k));
-  }
-  const ndig = (x) => babs(x).toString().length;
-  /** How the fx-991EX (MathI/MathO) shows an exact value: 'int', 'frac', 'pi' or null (a decimal). */
-  function exForm(q) {
-    if (!q) return null;
-    if (q.deg === 0 && q.den === 1n) return ndig(q.num) <= 10 ? 'int' : null;
-    if (q.deg === 0) return ndig(q.num) + ndig(q.den) <= 10 ? 'frac' : null;
-    if (q.deg === 1) return ndig(q.num) + ndig(q.den) <= 9 ? 'pi' : null;
-    return null;
-  }
-
   /* --------------------------------------------------------------- the display */
-  /** {m, e}: the value as the display shows it in Norm 1 (e = null: no exponent) or in ENG. */
+  /** {m, e}: a value as mantissa and exponent, plain (e = null: no exponent) or in engineering form (how = 'eng'). */
   C.digits = function (v, how = 'norm') {
     if (!isFinite(v)) return { m: 'Math ERROR', e: null, err: true };
     if (v === 0) return { m: '0', e: how === 'eng' ? 0 : null };
@@ -393,101 +321,88 @@
     const sc = U.unitScale(unit);
     return /^(A|V|Ω|ohm|ohms|W|Wh|VA|var|F|H|Hz|s|J|C|S|T|Wb|m|g|bps|lm)$/.test(sc ? sc.base : String(unit).trim());
   }
-  /** Display text of a real value on one model. */
-  function lcdNum(v, model, how) {
-    const d = C.digits(v, how);
-    if (d.err) return d.m;
-    if (model === 'ms') {
-      let m = d.m;
-      if (!/\./.test(m)) m += '.';
-      if (d.e == null) return minus(m);
-      const e = (d.e < 0 ? '-' : '') + String(Math.abs(d.e)).padStart(2, '0');
-      return minus(m) + sup(e);
-    }
-    return minus(d.m) + (d.e == null ? '' : '×10' + sup(d.e));
+  /* The screen texts come from the calculator's own number formatting, so they match it digit for digit. */
+  const zc = (z) => ({ r: z.re, i: z.im });
+  const SCREEN = (ang) => ({ fmt: 'si', digits: 9, polar: false, angle: ang || 'deg' });
+  function lcdNum(v) {
+    return EL.engcalc ? EL.engcalc.fmtReal(v, SCREEN()) : minus(String(Number(Number(v).toPrecision(9))));
   }
-  function lcdComplex(z, model, form, ang) {
-    const deg = ang === 'rad' ? '' : '°';
-    if (form === 'polar') {
-      const r = Math.hypot(z.re, z.im), t = fromRad(Math.atan2(z.im, z.re), ang);
-      return model === 'ms' ? [lcdNum(r, 'ms'), lcdNum(t, 'ms')] : [lcdNum(r, 'ex') + '∠' + lcdNum(t, 'ex') + (ang === 'rad' ? '' : '')];
-    }
-    if (model === 'ms') return [lcdNum(z.re, 'ms'), lcdNum(z.im, 'ms').replace(/\.$/, '') + 'i'];
-    const noRe = Math.abs(z.re) < 1e-15 && Math.abs(z.im) >= 1e-15;
-    const im = Math.abs(z.im) < 1e-15 ? '' : (z.im < 0 ? '−' : noRe ? '' : '+') + lcdNum(Math.abs(z.im), 'ex') + 'i';
-    return [(noRe ? '' : lcdNum(z.re, 'ex')) + im];
+  function lcdValue(z, ang) {
+    return EL.engcalc ? EL.engcalc.format(zc(z), SCREEN(ang)) : lcdNum(z.re);
+  }
+  /** The small line under the result: the other way of writing a complex value, HEX and BIN, or a solver's roots. */
+  function lcdBelow(z, ang, roots) {
+    return EL.engcalc ? EL.engcalc.below(zc(z), SCREEN(ang), roots ? roots.map((r) => [r[0], zc(r[1])]) : null) : '';
   }
 
   /* ------------------------------------------------------------------ keys */
-  const P = { add: 1, mul: 2, polar: 2.5, pre: 3, neg: 3, pow: 4, post: 5, atom: 6 };
-  const PREFIX = { sqrt: 1, cbrt: 1, root: 1, ln: 1, log: 1, exp: 1, pow10: 1, sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1, abs: 1, arg: 1 };
+  /* How tightly each kind of expression holds together on the calculator, loosest first. ∥ and ∠ sit
+   * between × ÷ and the unary minus; a function closes with its own bracket, so it counts as one item. */
+  const P = { add: 1, mul: 2, par: 2.6, polar: 2.8, neg: 3, pow: 4, post: 5, atom: 6 };
   function prec(n) {
-    if (n.t === 'num' || n.t === 'const' || n.t === 'var') return P.atom;
     if (n.t === 'neg') return P.neg;
     if (n.t === 'bin') return n.op === '^' ? P.pow : n.op === '*' || n.op === '/' ? P.mul : P.add;
     if (n.t === 'fn') {
+      if (n.f === 'par') return P.par;
       if (n.f === 'polar') return P.polar;
-      if (PREFIX[n.f]) return P.pre;
-      return P.post; // sq cube inv fact par
+      if (n.f === 'root') return P.pow;
+      if (n.f === 'sq' || n.f === 'cube' || n.f === 'inv' || n.f === 'fact') return P.post;
     }
     return P.atom;
   }
   const TRIG = { sin: 'sin', cos: 'cos', tan: 'tan', asin: 'sin⁻¹', acos: 'cos⁻¹', atan: 'tan⁻¹' };
+  /* the prefix printed above each digit key */
+  const SIKEY = { 3: 'k', 6: 'M', 9: 'G', 12: 'T', '-3': 'm', '-6': 'µ', '-9': 'n', '-12': 'p', '-15': 'f' };
+  const varKey = (name) => (/^[A-F]$/.test(name) ? { k: name, ty: name } : name === 'X' ? { k: 'x', ty: 'x' } : name === 'Y' ? { k: 'y', ty: 'y', sh: 'SHIFT' } : { num: name, ty: name });
 
-  /** Keys for an expression on one model: [{k, sh, ty, num, chip, exit}] (ty: what appears on the input line). */
-  C.keys = function (ast, model) {
+  /** Keys for an expression: [{k, sh, ty, num, chip}] (ty: what appears in the entry line). */
+  C.keys = function (ast) {
     const out = [];
-    const ms = model === 'ms';
     const K = (k, ty, sh) => out.push({ k, ty: ty == null ? k : ty, sh: sh || null });
     const NUM = (s) => out.push({ num: s, ty: s });
-    const EXIT = (ty) => out.push({ k: '▶', ty: ty == null ? ')' : ty, exit: true });
     const wrap = (n) => { K('('); emit(n); K(')'); };
-    const msArg = (n) => (n.t === 'num' || n.t === 'const' || n.t === 'var' ? emit(n) : wrap(n));
+    const operand = (n, min) => (prec(n) < min ? wrap(n) : emit(n));
+    const call = (key, ty, sh, a) => { K(key, ty, sh); emit(a); K(')'); };
     function literal(s) {
       const m = /^(\d*\.?\d*)(?:e([+-]?\d+))?$/i.exec(s);
       let mant = m ? m[1] : s;
       if (mant[0] === '.') mant = '0' + mant;
       if (/\.$/.test(mant)) mant = mant.slice(0, -1);
       NUM(mant);
-      if (m && m[2] != null) {
-        const e = Number(m[2]);
-        K(ms ? 'EXP' : '×10ˣ', ms ? 'ᴇ' : '×10^');
-        if (e < 0) K('(−)', '−');
-        NUM(String(Math.abs(e)));
-      }
+      if (!m || m[2] == null) return;
+      const e = Number(m[2]);
+      if (e === 0) return;
+      if (SIKEY[e]) return K(SIKEY[e], SIKEY[e], 'SHIFT'); // 4.7 SHIFT k
+      K('EXP', 'E');
+      if (e < 0) K('−');
+      NUM(String(Math.abs(e)));
     }
-    function operand(n, min) { if (prec(n) < min) wrap(n); else emit(n); }
-    // x², x³, x⁻¹, x! and powers after a ×10ˣ number: brackets on the fx-991EX, so the key takes the whole number
-    const sci = (n) => n.t === 'num' && /e/i.test(n.s);
-    function post(n) { if (!ms && sci(n)) wrap(n); else operand(n, P.post); }
     function emit(n) {
       switch (n.t) {
         case 'num': return literal(n.s);
         case 'const':
-          if (n.n === 'pi') return K('π', 'π', 'SHIFT');
-          if (n.n === 'e') return K('e', 'e', 'ALPHA');
-          return K('i', 'i');
-        case 'var': return n.n === 'Ans' ? K('Ans') : K(n.n, n.n, 'ALPHA');
+          if (n.n === 'pi') return K('π');
+          if (n.n === 'e') return K('e', 'e', 'SHIFT');
+          return K('j');
+        case 'var': return n.n === 'Ans' ? K('Ans') : out.push(varKey(n.n));
         case 'neg':
-          K('(−)', '−');
+          K('−');
           if (n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-')) return wrap(n.a);
           return operand(n.a, n.a.t === 'bin' && (n.a.op === '*' || n.a.op === '/') ? P.mul : P.neg); // −(a×b) = (−a)×b
         case 'bin': {
           if (n.op === '^') {
-            post(n.a);
-            if (ms) { K('^'); return msArg(n.b); }
-            K('x■', '^(');
-            emit(n.b);
-            return EXIT();
+            operand(n.a, P.post);
+            K('xʸ', '^');
+            return prec(n.b) >= P.neg ? emit(n.b) : wrap(n.b);
           }
           const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' }[n.op];
           if (n.op === '+' || n.op === '-') {
             emit(n.a);
             K(sym);
-            return operand(n.b, n.op === '-' ? P.add + 0.5 : P.add);
+            return n.b.t === 'neg' ? wrap(n.b) : operand(n.b, n.op === '-' ? P.add + 0.5 : P.add);
           }
           operand(n.a, P.mul);
-          if (n.op === '*' && n.b.t === 'const' && n.b.n === 'i' && prec(n.a) >= P.post) return K('i'); // 4 i, no × needed
+          if (n.op === '*' && n.b.t === 'const' && n.b.n === 'i' && prec(n.a) >= P.post) return K('j'); // 4j, no × needed
           K(sym);
           return operand(n.b, n.op === '/' ? P.mul + 0.25 : P.mul);
         }
@@ -498,72 +413,32 @@
     function fn(n) {
       const a = n.args[0];
       switch (n.f) {
-        case 'sq': post(a); return K('x²', '²');
-        case 'cube': post(a); return ms ? K('x³', '³') : K('x³', '³', 'SHIFT');
-        case 'inv': post(a); return K('x⁻¹', '⁻¹');
-        case 'fact': post(a); return K('x!', '!', 'SHIFT');
-        case 'par':
-          K('(');
-          n.args.forEach((x, k) => {
-            if (k) K('+');
-            post(x);
-            K('x⁻¹', '⁻¹');
-          });
-          K(')');
-          return K('x⁻¹', '⁻¹');
-        case 'polar':
+        case 'sq': operand(a, P.post); return K('x²', '²');
+        case 'cube': operand(a, P.post); return K('x³', '³', 'SHIFT');
+        case 'inv': operand(a, P.post); return K('x⁻¹', '⁻¹');
+        case 'fact': operand(a, P.post); return K('n!', '!', 'SHIFT');
+        case 'par': return n.args.forEach((x, k) => { if (k) K('∥'); operand(x, P.polar); });
+        case 'polar': operand(a, P.neg); K('∠', '∠', 'SHIFT'); return operand(n.args[1], P.neg);
+        case 'sqrt': return call('√', '√(', null, a);
+        case 'cbrt': return call('∛', 'cbrt(', 'SHIFT', a);
+        case 'root': // the nth root is the power 1/n
+          operand(n.args[1], P.post);
+          K('xʸ', '^'); K('('); NUM('1'); K('÷');
           operand(a, P.mul + 0.25);
-          K('∠', '∠', 'SHIFT');
-          return ms ? msArg(n.args[1]) : operand(n.args[1], P.atom);
-        case 'sqrt':
-          if (ms) { K('√'); return msArg(a); }
-          K('√■', '√(');
-          emit(a);
-          return EXIT();
-        case 'cbrt':
-          if (ms) { K('∛', '³√', 'SHIFT'); return msArg(a); }
-          K('∛■', '³√(', 'SHIFT');
-          emit(a);
-          return EXIT();
-        case 'root':
-          if (ms) { operand(a, P.atom); K('ˣ√', 'ˣ√', 'SHIFT'); return msArg(n.args[1]); }
-          K('ˣ√■', 'root(', 'SHIFT');
-          emit(a);
-          EXIT(',');
-          emit(n.args[1]);
-          return EXIT();
-        case 'exp':
-          if (ms) { K('eˣ', 'e^', 'SHIFT'); return msArg(a); }
-          K('e■', 'e^(', 'SHIFT');
-          emit(a);
-          return EXIT();
-        case 'pow10':
-          if (ms) { K('10ˣ', '10^', 'SHIFT'); return msArg(a); }
-          K('10■', '10^(', 'SHIFT');
-          emit(a);
-          return EXIT();
-        case 'ln': case 'log':
-          if (ms) { K(n.f); return msArg(a); }
-          K(n.f, n.f + '(');
-          emit(a);
           return K(')');
-        case 'sin': case 'cos': case 'tan': case 'asin': case 'acos': case 'atan': {
-          const lab = TRIG[n.f], sh = n.f[0] === 'a' ? 'SHIFT' : null;
-          if (ms) { K(lab, lab, sh); return msArg(a); }
-          K(lab, lab + '(', sh);
-          emit(a);
-          return K(')');
-        }
-        case 'abs': case 'arg':
-          throw perr(n.f + '() may only stand alone in a step: write abs(z) or arg(z) as the whole expression');
+        case 'exp': return call('eˣ', 'e^(', 'SHIFT', a);
+        case 'pow10': return call('10ˣ', '10^(', 'SHIFT', a);
+        case 'ln': case 'log': return call(n.f, n.f + '(', null, a);
+        case 'sin': case 'cos': case 'tan': case 'asin': case 'acos': case 'atan':
+          return call(TRIG[n.f], n.f + '(', n.f[0] === 'a' ? 'SHIFT' : null, a);
+        case 'abs': return call('|x|', 'abs(', null, a);
+        case 'arg': return call('arg', 'arg(', 'SHIFT', a);
       }
       throw perr('cannot key ' + n.f);
     }
     emit(ast);
-    while (out.length && out[out.length - 1].exit) out.pop(); // nothing follows: = finishes the template
     return out;
   };
-
   /** Written-out keys: '[SHIFT][π] 3 [=] {Complex}' -> tokens. */
   C.parseKeys = function (str, silent) {
     const out = [];
@@ -582,61 +457,8 @@
     return out;
   };
 
-  /* ------------------------------------------------------- natural display (fx-991EX) */
-  function tex(n) {
-    const t = (x, min) => (prec(x) < min || (min === P.post && x.t === 'num' && /e/i.test(x.s)) ? '(' + tex(x) + ')' : tex(x));
-    switch (n.t) {
-      case 'num': {
-        const m = /^(\d*\.?\d*)(?:e([+-]?\d+))?$/i.exec(n.s);
-        let mant = m[1][0] === '.' ? '0' + m[1] : m[1];
-        if (/\.$/.test(mant)) mant = mant.slice(0, -1);
-        return m[2] != null ? mant + ' \\times 10^{' + Number(m[2]) + '}' : mant;
-      }
-      case 'const': return n.n === 'pi' ? '\\pi' : n.n === 'e' ? '\\text{e}' : '\\text{i}';
-      case 'var': return n.n === 'Ans' ? '\\text{Ans}' : n.n;
-      case 'neg': return '-' + (n.a.t === 'bin' && (n.a.op === '+' || n.a.op === '-') ? '(' + tex(n.a) + ')' : t(n.a, n.a.t === 'bin' && (n.a.op === '*' || n.a.op === '/') ? P.mul : P.neg));
-      case 'bin':
-        if (n.op === '^') return t(n.a, P.post) + '^{' + tex(n.b) + '}';
-        if (n.op === '+' || n.op === '-') return tex(n.a) + (n.op === '+' ? ' + ' : ' - ') + t(n.b, n.op === '-' ? P.add + 0.5 : P.add);
-        if (n.op === '*' && n.b.t === 'const' && n.b.n === 'i' && prec(n.a) >= P.post) return t(n.a, P.mul) + '\\text{i}';
-        return t(n.a, P.mul) + (n.op === '*' ? ' \\times ' : ' ÷ ') + t(n.b, n.op === '/' ? P.mul + 0.25 : P.mul);
-      case 'fn': {
-        const a = n.args[0];
-        switch (n.f) {
-          case 'sq': return t(a, P.post) + '^{2}';
-          case 'cube': return t(a, P.post) + '^{3}';
-          case 'inv': return t(a, P.post) + '^{-1}';
-          case 'fact': return t(a, P.post) + '!';
-          case 'par': return '(' + n.args.map((x) => t(x, P.post) + '^{-1}').join(' + ') + ')^{-1}';
-          case 'polar': return t(a, P.mul + 0.25) + '\\angle ' + t(n.args[1], P.atom);
-          case 'sqrt': return '\\sqrt{' + tex(a) + '}';
-          case 'cbrt': return '∛{' + tex(a) + '}';
-          case 'root': return '{}^{' + tex(a) + '}\\sqrt{' + tex(n.args[1]) + '}';
-          case 'exp': return '\\text{e}^{' + tex(a) + '}';
-          case 'pow10': return '10^{' + tex(a) + '}';
-          case 'ln': return '\\ln(' + tex(a) + ')';
-          case 'log': return '\\log(' + tex(a) + ')';
-          case 'sin': case 'cos': case 'tan': return '\\' + n.f + '(' + tex(a) + ')';
-          case 'asin': case 'acos': case 'atan': return '\\' + n.f.slice(1) + '^{-1}(' + tex(a) + ')';
-          case 'abs': return '\\text{Abs}(' + tex(a) + ')';
-          case 'arg': return '\\text{arg}(' + tex(a) + ')';
-        }
-      }
-    }
-    return '';
-  }
-
   /* -------------------------------------------------------------------- plans */
-  const MODE = {
-    cmplx: { ms: '[MODE] 2', msName: 'CMPLX', ex: '[MENU] {Complex}', exName: 'Complex' },
-    eqn: { ms: '[MODE] [MODE] [MODE] 1', msName: 'EQN', ex: '[MENU] {Equation/Func}', exName: 'Equation/Func' },
-    base: { ms: '[MODE] [MODE] 3', msName: 'BASE', ex: '[MENU] {Base-N}', exName: 'Base-N' },
-  };
-  const ANGLE = {
-    deg: { ms: '[MODE] {press until Deg Rad Gra shows} 1', ex: '[SHIFT][SETUP] {Angle Unit} {Degree}', ind: 'D' },
-    rad: { ms: '[MODE] {press until Deg Rad Gra shows} 2', ex: '[SHIFT][SETUP] {Angle Unit} {Radian}', ind: 'R' },
-  };
-  const BASES = { bin: 2, oct: 8, dec: 10, hex: 16 };
+  const BASES = { bin: 2, dec: 10, hex: 16 };
   function normSpec(spec) {
     if (spec == null) return null;
     if (typeof spec === 'string') return { steps: [{ expr: spec }] };
@@ -682,152 +504,224 @@
     }
     throw perr('poly needs 3 or 4 coefficients');
   }
-  const numKeys = (v, ms) => {
-    const out = [];
-    const s = Number.isInteger(v) && Math.abs(v) < 1e10 ? String(Math.abs(v)) : C.n(Math.abs(v), 10);
-    if (v < 0) out.push({ k: '(−)', ty: '−' });
-    const m = /^(\d*\.?\d*)(?:e([+-]?\d+))?$/i.exec(s);
-    out.push({ num: m[1], ty: m[1] });
-    if (m[2] != null) {
-      out.push({ k: ms ? 'EXP' : '×10ˣ', ty: '' });
-      if (Number(m[2]) < 0) out.push({ k: '(−)', ty: '−' });
-      out.push({ num: String(Math.abs(Number(m[2]))), ty: '' });
+  /** Keys for one plain number (a coefficient): −, digits and a prefix or EXP. */
+  function numKeys(v) {
+    const out = v < 0 ? [{ k: '−', ty: '−' }] : [];
+    const a = Math.abs(v);
+    return out.concat(C.keys(C.parse(Number.isInteger(a) && a < 1e10 ? String(a) : C.n(a, 10))));
+  }
+  const typedOf = (keys) => keys.map((t) => t.ty || '').join('');
+  /* `run` steps: the entry line read back as keys. A function with a key of its own shows that key; the
+   * rest come from the Menu (Functions or Programs); a name with no key is typed. */
+  const RUNFN = { sin: ['sin'], cos: ['cos'], tan: ['tan'], asin: ['sin⁻¹', 'SHIFT'], acos: ['cos⁻¹', 'SHIFT'], atan: ['tan⁻¹', 'SHIFT'], ln: ['ln'], log: ['log'], abs: ['|x|'], arg: ['arg', 'SHIFT'], mod: ['mod', 'SHIFT'], db: ['dB'], undb: ['undB', 'SHIFT'], cbrt: ['∛', 'SHIFT'], sqrt: ['√'] };
+  const RUNSYM = { '+': ['+'], '−': ['−'], '-': ['−'], '×': ['×'], '*': ['×'], '÷': ['÷'], '/': ['÷'], '(': ['('], ')': [')'], ',': [','], '^': ['xʸ', '', '^'], '²': ['x²'], '³': ['x³', 'SHIFT'], '!': ['n!', 'SHIFT'], '%': ['%'], '∥': ['∥'], '∠': ['∠', 'SHIFT'], '→': ['STO', 'SHIFT'], 'π': ['π'] };
+  const RUNTY = { '*': '×', '/': '÷', '-': '−' };
+  function runKeys(src, programs) {
+    const out = [], s = String(src);
+    const K = (k, ty, sh) => out.push({ k, ty, sh: sh || null });
+    const N = (t) => out.push({ num: t, ty: t });
+    let i = 0, m;
+    while (i < s.length) {
+      const rest = s.slice(i);
+      if (/^\s/.test(rest)) { i++; continue; }
+      if ((m = /^0x([0-9A-Fa-f]+)/.exec(rest))) { N('0'); K('x', 'x'); digitKeys(m[1], out); i += m[0].length; continue; }
+      if ((m = /^0B([01]+)/.exec(rest))) { N('0'); K('B', 'B'); N(m[1]); i += m[0].length; continue; }
+      if ((m = /^(\d+\.?\d*|\.\d+)(?:E([+−-]?)(\d+))?([fpnuµmkMGT](?=j(?![A-Za-z0-9_])|(?![A-Za-z0-9_])))?/.exec(rest))) {
+        N(m[1]);
+        if (m[3]) { K('EXP', 'E'); if (m[2] === '−' || m[2] === '-') K('−', '−'); N(m[3]); }
+        if (m[4]) { const pf = m[4] === 'u' ? 'µ' : m[4]; K(pf, pf, 'SHIFT'); }
+        i += m[0].length;
+        continue;
+      }
+      if (rest.slice(0, 2) === '⁻¹') { K('x⁻¹', '⁻¹'); i += 2; continue; }
+      if (rest.slice(0, 2) === '√(') { K('√', '√('); i += 2; continue; }
+      if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) {
+        const id = m[0];
+        i += id.length;
+        if (s[i] === '(') {
+          i++;
+          if (RUNFN[id]) K(RUNFN[id][0], (id === 'sqrt' ? '√' : id) + '(', RUNFN[id][1]);
+          else out.push({ chip: 'Menu ▸ ' + (programs.indexOf(id) >= 0 ? 'Programs' : 'Functions') + ' ▸ ' + id + '(', ty: id + '(' });
+        } else if (id === 'Ans') K('Ans', 'Ans');
+        else if (id === 'pi') K('π', 'π');
+        else if (id === 'e') K('e', 'e', 'SHIFT');
+        else if (id === 'j' || id === 'x' || /^[A-F]$/.test(id)) K(id, id);
+        else if (id === 'y') K('y', 'y', 'SHIFT');
+        else N(id);
+        continue;
+      }
+      const ch = s[i];
+      if (RUNSYM[ch]) { K(RUNSYM[ch][0], RUNSYM[ch][2] || RUNTY[ch] || ch, RUNSYM[ch][1]); i++; continue; }
+      if (ch === '=') { N('='); i++; continue; }
+      throw perr('cannot key "' + ch + '" in "' + src + '"');
     }
     return out;
-  };
-  const HEXKEY = { a: 'A', b: 'B', c: 'C', d: 'D', e: 'E', f: 'F' };
+  }
+  /** Keys for the digits of a number in any base: runs of 0–9 are typed, A to F are the letter keys. */
+  function digitKeys(raw, k) {
+    let run = null;
+    raw.split('').forEach((ch) => {
+      if (/[a-f]/i.test(ch)) { k.push({ k: ch.toUpperCase(), ty: ch.toUpperCase() }); run = null; }
+      else if (run) run.num = run.ty += ch;
+      else k.push((run = { num: ch, ty: ch }));
+    });
+  }
+  const group4 = (s) => s.replace(/\B(?=(.{4})+$)/g, ' ');
 
   /**
-   * Work out a calculation: setup keys, steps with keys for each model, and the values.
-   * opts: {unit} — a unit lets the plan add an ENG step that reads the value with a prefix.
+   * Work out a calculation: the steps with their keys, what the screen shows, and the values.
+   * opts: {unit} — a unit lets the plan add the reading with its prefix ("= 2.553 mA").
    */
   C.plan = function (spec, opts = {}) {
     const S = normSpec(spec);
     if (!S || !S.steps.length) throw perr('no calculation');
-    const env = { angle: S.angle || 'deg', Ans: null, exactAns: null, vars: {} };
-    const plan = { steps: [], modes: {}, angle: null, value: null };
+    const env = { angle: S.angle || 'deg', Ans: null, vars: {} };
+    const plan = { steps: [], angle: null, value: null };
     // the question's unit belongs to the last calculated step; a step may give its own `unit`
     let lastExpr = -1;
-    S.steps.forEach((st, i) => { if (!st.keys && !st.eqn && !st.poly && !st.base) lastExpr = i; });
-    let special = null, prevManual = false; // EQN or BASE mode left on by the step before
+    S.steps.forEach((st, i) => { if (!st.keys && !st.eqn && !st.poly && !st.base && !st.hex) lastExpr = i; });
+    let machine = null; // the calculator's own engine, for `run` steps
+    const programs = [];
     S.steps.forEach((st, si) => {
-      const step = { label: st.label || '', note: st.note || null, ms: {}, ex: {} };
+      if (st.base === 'oct') {
+        // the calculator has no octal entry: an octal number is each digit times its power of 8
+        const d = String(st.value).replace(/[\s_]/g, '');
+        if (!/^[0-7]+$/.test(d)) throw perr('"' + st.value + '" is not an oct number');
+        if ((st.to || 'dec') !== 'dec') throw perr('octal numbers convert to decimal only');
+        const terms = d.split('').map((c, k) => { const pw = d.length - 1 - k; return pw === 0 ? c : pw === 1 ? c + '*8' : c + '*8^' + pw; });
+        st = { expr: terms.join('+'), label: st.label || 'Each octal digit times its power of 8', eng: false };
+        if (si > lastExpr) lastExpr = si;
+      }
+      const step = { label: st.label || '', note: st.note || null, keys: [], lcd: null };
       const angle = st.angle || S.angle || 'deg';
       env.angle = angle;
       if (st.keys) {
-        step.ms.keys = C.parseKeys(st.keys.ms || '');
-        step.ex.keys = C.parseKeys(st.keys.ex || '');
-        const sh = st.shows || {};
-        step.ms.lcd = sh.ms != null ? [].concat(sh.ms) : null;
-        step.ex.lcd = sh.ex != null ? [].concat(sh.ex) : null;
+        if (typeof st.keys !== 'string') throw perr('written-out keys are one string for the engineering calculator: keys: \'[SHIFT][STO] [A] [=]\'');
+        step.keys = C.parseKeys(st.keys);
+        step.lcd = st.shows != null ? [].concat(st.shows) : null;
+        step.below = st.below || '';
         step.manual = true;
       } else if (st.eqn) {
-        plan.modes.eqn = true;
         const sol = solveLinear(st.eqn);
+        if (sol.length > 4) throw perr('simul( ) solves up to 4 unknowns');
         const names = ['x', 'y', 'z', 't'].slice(0, sol.length);
-        const find = names.indexOf(st.find || 'x');
+        const find = Math.max(0, names.indexOf(st.find || 'x'));
         step.values = sol;
-        step.value = cx(sol[find < 0 ? 0 : find]);
+        step.value = cx(sol[find]);
         step.special = 'eqn';
-        ['ms', 'ex'].forEach((md) => {
-          const ms = md === 'ms';
-          if (!ms && sol.length > 4) throw perr('the fx-991EX solves up to 4 unknowns');
-          if (ms && sol.length > 3) throw perr('the fx-115MS solves up to 3 unknowns');
-          const k = ms ? C.parseKeys(MODE.eqn.ms + ' {Unknowns?} ' + sol.length, true) : C.parseKeys(MODE.eqn.ex + ' {Simul Equation} {' + sol.length + ' unknowns}', true);
-          st.eqn.forEach((row) => row.forEach((v) => { k.push(...numKeys(Number(v), ms)); k.push({ k: '=', ty: '' }); }));
-          if (!ms) k.push({ k: '=', ty: '', note: 'solve' });
-          step[md].keys = k;
-          step[md].readout = sol.map((v, i) => ({ name: names[i] + '=', text: lcdNum(v, md), down: i > 0 }));
-        });
+        const k = [{ chip: 'Menu ▸ Functions ▸ simul(', ty: 'simul(' }];
+        st.eqn.forEach((row, r) => row.forEach((v, c) => { if (r || c) k.push({ k: ',', ty: ',' }); k.push(...numKeys(Number(v))); }));
+        k.push({ k: ')', ty: ')' }, { k: '=', ty: '' });
+        step.keys = k;
+        step.lcd = [lcdNum(sol[0])];
+        step.below = lcdBelow(cx(sol[0]), angle, sol.map((v, i) => [names[i], cx(v)]));
+        if (find > 0) step.read = names[find] + ' = ' + lcdNum(sol[find]);
+        env.vars.X = sol[0];
+        env.vars.Y = sol[1];
+        step.ans = cx(sol[0]); // Ans holds the first root; the others are in y, z, t
       } else if (st.poly) {
-        plan.modes.eqn = true;
         const roots = solvePoly(st.poly);
+        const pick = Math.max(0, (st.root || 1) - 1);
         step.values = roots;
-        step.value = roots[Math.max(0, (st.root || 1) - 1)];
+        step.value = roots[pick];
         step.special = 'poly';
-        ['ms', 'ex'].forEach((md) => {
-          const ms = md === 'ms';
-          const deg = st.poly.length - 1;
-          const k = ms ? C.parseKeys(MODE.eqn.ms + ' [▶] {Degree?} ' + deg, true) : C.parseKeys(MODE.eqn.ex + ' {Polynomial} {' + (deg === 2 ? 'ax²+bx+c' : 'ax³+bx²+cx+d') + '}', true);
-          st.poly.forEach((v) => { k.push(...numKeys(Number(v), ms)); k.push({ k: '=', ty: '' }); });
-          if (!ms) k.push({ k: '=', ty: '', note: 'solve' });
-          step[md].keys = k;
-          step[md].readout = roots.map((z, i) => ({
-            name: 'x' + (i + 1) + '=',
-            text: isReal(z) ? lcdNum(z.re, md) : ms ? lcdNum(z.re, 'ms') : lcdComplex(z, 'ex', 'rect')[0],
-            im: ms && !isReal(z) ? lcdNum(z.im, 'ms') + 'i' : null,
-            down: i > 0,
-          }));
-        });
+        const k = [{ chip: 'Menu ▸ Functions ▸ ' + (st.poly.length === 3 ? 'quad(' : 'cubic('), ty: st.poly.length === 3 ? 'quad(' : 'cubic(' }];
+        st.poly.forEach((v, c) => { if (c) k.push({ k: ',', ty: ',' }); k.push(...numKeys(Number(v))); });
+        k.push({ k: ')', ty: ')' }, { k: '=', ty: '' });
+        step.keys = k;
+        step.lcd = [lcdValue(roots[0], angle)];
+        step.below = lcdBelow(roots[0], angle, roots.map((z, i) => ['x' + (i + 1), z]));
+        if (pick > 0) step.read = 'x' + (pick + 1) + ' = ' + lcdValue(roots[pick], angle);
+        step.ans = roots[0];
       } else if (st.base) {
-        plan.modes.base = true;
-        const from = BASES[st.base], to = BASES[st.to || 'dec'];
-        if (!from || !to) throw perr('base must be bin, oct, dec or hex');
+        const from = BASES[st.base], tob = st.to || 'dec', to = BASES[tob];
+        if (!from || !to) throw perr('base must be bin, dec or hex');
         const raw = String(st.value).replace(/[\s_]/g, '');
         const v = parseInt(raw, from);
         if (!isFinite(v) || v.toString(from).toLowerCase() !== raw.replace(/^0+(?=.)/, '').toLowerCase()) throw perr('"' + st.value + '" is not a ' + st.base + ' number');
-        // Words: 10 binary digits on the fx-115MS (−512 to 511), 32 bits on the fx-991EX. A pattern with the top
-        // bit set is a negative number in two's complement, and a negative number shows as its pattern.
-        const WORD = { ms: { bin: 1024, oct: Math.pow(2, 30), hex: Math.pow(2, 32) }, ex: { bin: Math.pow(2, 32), oct: Math.pow(2, 32), hex: Math.pow(2, 32) } };
-        const POS = { ms: { bin: 511, oct: 0x1fffffff, hex: 0x7fffffff, dec: 2147483647 }, ex: { bin: 2147483647, oct: 2147483647, hex: 2147483647, dec: 2147483647 } };
-        const LOW = { ms: { bin: -512, oct: -0x20000000, hex: -0x80000000, dec: -2147483648 }, ex: { bin: -2147483648, oct: -2147483648, hex: -2147483648, dec: -2147483648 } };
-        const tob = st.to || 'dec';
-        const signed = (md) => (v >= 0 && st.base !== 'dec' && v > POS[md][st.base] && v < WORD[md][st.base] ? v - WORD[md][st.base] : v);
-        const fits = (md) => {
-          const sv = signed(md);
-          if (st.base !== 'dec' ? v >= WORD[md][st.base] : sv > POS[md].dec || sv < LOW[md].dec) return false;
-          return sv <= POS[md][tob] && sv >= LOW[md][tob];
-        };
-        const outOf = (md) => { const sv = signed(md); return (sv < 0 && to !== 10 ? (sv + WORD[md][tob]).toString(to) : sv.toString(to)).toUpperCase(); };
-        const ok = { ms: fits('ms'), ex: fits('ex') };
-        const outStr = outOf(ok.ex || !ok.ms ? 'ex' : 'ms');
-        step.value = cx(signed(ok.ex || !ok.ms ? 'ex' : 'ms'));
+        if (v < 0 || v > 0xffffffff) throw perr('number bases on the calculator run from 0 to FFFFFFFF hex');
+        const outStr = v.toString(to).toUpperCase();
+        step.value = cx(v);
         step.text = outStr;
-        step.texts = ['ms', 'ex'].filter((md) => ok[md]).map(outOf);
-        // the digits shown, read as a decimal number (BCD read in HEX), and each model's value count as results too
-        step.nums = ['ms', 'ex'].filter((md) => ok[md]).map(signed).concat(step.texts.filter((t) => /^\d+$/.test(t)).map(Number));
+        step.texts = [outStr];
+        step.nums = [v].concat(/^\d+$/.test(outStr) ? [Number(outStr)] : []); // digits read as a decimal number count too (BCD read in HEX)
         step.special = 'base';
-        ['ms', 'ex'].forEach((md) => {
-          const ms = md === 'ms';
-          // the mode itself is set once, in the setup lines above the steps
-          const k = C.parseKeys('[' + st.base.toUpperCase() + ']', true);
-          if (v < 0) k.push(...C.parseKeys(ms ? '[LOGIC] {Neg}' : '[OPTN] {Neg}', true));
-          raw.replace(/^-/, '').split('').forEach((ch) => {
-            if (HEXKEY[ch.toLowerCase()]) k.push({ k: HEXKEY[ch.toLowerCase()], ty: ch.toUpperCase(), hex: true });
-            else if (k.length && k[k.length - 1].num != null) k[k.length - 1].num += ch;
-            else k.push({ num: ch, ty: ch });
-          });
-          k.push({ k: '=', ty: '' });
-          k.push({ k: tob.toUpperCase(), ty: '' });
-          step[md].keys = k;
-          step[md].lcd = [outOf(md).replace(/^-/, '−')];
-          if (!ok[md]) {
-            step[md].warn = ms && (tob === 'bin' || st.base === 'bin')
-              ? 'Too big for binary on the fx-115MS: it shows 10 binary digits (−512 to 511). Convert in two parts, or use HEX: each hex digit is four bits.'
-              : 'Outside this calculator’s number range.';
-            step[md].lcd = ['Math ERROR'];
-          }
+        const k = st.base === 'hex' ? [{ num: '0', ty: '0' }, { k: 'x', ty: 'x' }] : st.base === 'bin' ? [{ num: '0', ty: '0' }, { k: 'B', ty: 'B' }] : [];
+        digitKeys(raw, k);
+        k.push({ k: '=', ty: '' });
+        step.keys = k;
+        step.lcd = [lcdNum(v)];
+        step.below = lcdBelow(cx(v), angle);
+        step.read = tob === 'dec' ? (lcdNum(v) === String(v) ? '' : 'decimal: ' + v) : tob.toUpperCase() + ' ' + (tob === 'bin' ? group4(outStr) : outStr);
+      } else if (st.run) {
+        if (!EL.engcalc) throw perr('the calculator is not loaded');
+        if (!machine) {
+          machine = EL.engcalc.createEngine();
+          (EL.engcalc.examples || []).forEach((pr) => { try { machine.define(pr); programs.push(pr.name); } catch (e) { /* skip */ } });
+        }
+        machine.env.angle = angle;
+        if (env.Ans != null) machine.env.ans = typeof env.Ans === 'number' ? { r: env.Ans, i: 0 } : zc(env.Ans);
+        const src = String(st.run);
+        let r;
+        try { r = machine.run(src); } catch (e) { throw perr('"' + src + '": ' + e.message); }
+        if (r.kind === 'def') { // a program typed into the entry line
+          programs.push(r.name);
+          step.keys = [{ num: src, ty: src }, { k: '=', ty: '' }];
+          step.lcd = ['Saved ' + r.name + '(' + r.params.join(', ') + ')'];
+          step.manual = true;
+        } else {
+          const z = cx(r.value.r, r.value.i);
+          step.value = z;
+          step.keys = runKeys(src, programs).concat([{ k: '=', ty: '' }]);
+          if (/\b(a?sin|a?cos|a?tan|arg|polar|atan2)\(|∠/.test(src) || !isReal(z)) plan.angle = angle;
+          const unit = st.unit !== undefined ? st.unit : si === lastExpr ? opts.unit : null;
+          step.unit = unit;
+          step.vs = 1;
+          step.noRead = st.eng === false;
+          if (isReal(z)) {
+            const v = z.re;
+            step.lcd = [lcdNum(v)];
+            step.wantRead = st.eng !== false && prefixable(unit) && isFinite(v) && v !== 0 && (st.eng === true || Math.abs(v) < 1 || Math.abs(v) >= 1000);
+          } else step.lcd = [lcdValue(z, angle)];
+          if (r.roots || !isReal(z) || st.under) step.below = lcdBelow(z, angle, r.roots ? r.roots.map((x) => [x[0], cx(x[1].r, x[1].i)]) : null);
+        }
+      } else if (st.hex) {
+        const parts = String(st.hex).replace(/\s/g, '').replace(/−/g, '-').split(/([+-])/);
+        const k = [];
+        let v = 0;
+        parts.forEach((part, i) => {
+          if (i % 2) { k.push(part === '+' ? { k: '+', ty: '+' } : { k: '−', ty: '−' }); return; }
+          if (!/^[0-9a-f]+$/i.test(part)) throw perr('"' + st.hex + '" is not hex numbers joined by + or −');
+          const n = parseInt(part, 16);
+          v = i === 0 ? n : parts[i - 1] === '+' ? v + n : v - n;
+          k.push({ num: '0', ty: '0' }, { k: 'x', ty: 'x' });
+          digitKeys(part, k);
         });
+        if (v < 0 || v > 0xffffffff) throw perr('number bases on the calculator run from 0 to FFFFFFFF hex');
+        const outStr = v.toString(16).toUpperCase();
+        step.value = cx(v);
+        step.text = outStr;
+        step.texts = [outStr];
+        step.nums = [v];
+        step.special = 'base';
+        k.push({ k: '=', ty: '' });
+        step.keys = k;
+        step.lcd = [lcdNum(v)];
+        step.below = lcdBelow(cx(v), angle);
+        step.read = 'HEX ' + outStr;
       } else {
         // an expression
-        let src = String(st.expr);
-        let ast = C.parse(src);
-        // after EQN / BASE the calculator must go back to normal calculations, and Ans does not hold the roots
-        const leave = special && !prevManual;
-        if (special === 'eqn' && has(ast, (x) => x.t === 'var' && x.n === 'Ans'))
-          throw perr('Ans does not hold an equation root on the calculators: type the root (or the rounded value) in the next step');
-        if (special) plan.modes.left = special;
-        let show = st.show || null, pick = null;
-        if (ast.t === 'fn' && (ast.f === 'abs' || ast.f === 'arg')) { pick = ast.f; show = 'polar'; ast = ast.args[0]; }
-        const complex = has(ast, (x) => (x.t === 'const' && x.n === 'i') || (x.t === 'fn' && x.f === 'polar'));
-        if (complex || show) plan.modes.cmplx = true;
-        if (has(ast, (x) => x.t === 'fn' && (TRIG[x.f] || x.f === 'polar')) || pick === 'arg' || show === 'polar') plan.angle = angle;
+        const keyAst = C.parse(String(st.expr));
+        let ast = keyAst, pick = null;
+        if (ast.t === 'fn' && (ast.f === 'abs' || ast.f === 'arg')) { pick = ast.f; ast = ast.args[0]; }
+        if (has(keyAst, (x) => x.t === 'fn' && (TRIG[x.f] || x.f === 'polar' || x.f === 'arg'))) plan.angle = angle;
         const z = C.evaluate(ast, env);
-        step.ast = ast;
-        step.value = pick === 'abs' ? cx(Math.hypot(z.re, z.im)) : pick === 'arg' ? cx(fromRad(Math.atan2(z.im, z.re), angle)) : z;
+        const shown = pick === 'abs' ? cx(Math.hypot(z.re, z.im)) : pick === 'arg' ? cx(fromRad(Math.atan2(z.im, z.re), angle)) : z;
+        step.ast = keyAst;
+        step.value = shown;
         step.complex = z;
-        step.show = show;
         step.pick = pick;
+        if (!isReal(shown)) plan.angle = angle; // the polar form under the result uses the angle unit
         // unit of this step, and the factor that turns its value into base units (a calc may give mA for an mA answer)
         const unit = st.unit !== undefined ? st.unit : si === lastExpr ? opts.unit : null;
         let vs = 1;
@@ -842,67 +736,41 @@
         step.unit = unit;
         step.vs = vs;
         step.noRead = st.eng === false;
-        if (st.round && isReal(z)) {
-          const raw = z.re, tiny = 1e-9 * Math.max(1, Math.abs(raw));
+        if (st.round && isReal(shown)) {
+          const raw = shown.re, tiny = 1e-9 * Math.max(1, Math.abs(raw));
           const r = st.round === 'up' ? Math.ceil(raw - tiny) : st.round === 'down' ? Math.floor(raw + tiny) : Math.round(raw);
-          step.raw = step.value;
+          step.raw = shown;
           step.value = cx(r);
           step.rounded = { how: st.round, v: r };
         }
-        const ex = exact(ast, env);
-        ['ms', 'ex'].forEach((md) => {
-          const keys = C.keys(ast, md);
-          if (leave) keys.unshift(...C.parseKeys(md === 'ms' ? '[MODE] 1' : '[MENU] {Calculate}', true));
-          if (show === 'polar') {
-            if (md === 'ms') keys.push({ k: '▶r∠θ', ty: '', sh: 'SHIFT' });
-            else keys.push({ k: 'OPTN', ty: '' }, { chip: '▶r∠θ', ty: '' });
-          } else if (show === 'rect' && complex) {
-            if (md === 'ms') keys.push({ k: '▶a+bi', ty: '', sh: 'SHIFT' });
-            else keys.push({ k: 'OPTN', ty: '' }, { chip: '▶a+bi', ty: '' });
-          }
-          keys.push({ k: '=', ty: '' });
-          step[md].keys = keys;
-          step[md].typed = keys.map((t) => t.ty || '').join('');
-          if (plan.modes.cmplx && (complex || show)) {
-            step[md].lcd = lcdComplex(z, md, show === 'polar' ? 'polar' : 'rect', angle);
-            if (md === 'ms') step[md].reim = true;
-          } else {
-            const v = z.re;
-            const form = md === 'ex' ? exForm(ex) : null;
-            if (form === 'frac') step[md].lcd = ['$' + (ex.num < 0n ? '-' : '') + '\\frac{' + babs(ex.num) + '}{' + ex.den + '}$'];
-            else if (form === 'pi') {
-              const nn = babs(ex.num), sgn = ex.num < 0n ? '-' : '', top = (nn === 1n ? '' : String(nn)) + '\\pi';
-              step[md].lcd = ['$' + sgn + (ex.den === 1n ? top : '\\frac{' + top + '}{' + ex.den + '}') + '$'];
-            } else step[md].lcd = [lcdNum(v, md)];
-            if (form === 'frac' || form === 'pi') step[md].sd = lcdNum(v, md);
-            else if (md === 'ex' && has(ast, (x) => x.t === 'fn' && (x.f === 'sqrt' || x.f === 'cbrt' || x.f === 'root'))) step[md].sdMaybe = true;
-            const wantEng = (st.eng === true && C.digits(v, 'eng').e !== C.digits(v).e) || (st.eng !== false && !st.round && prefixable(unit) && vs === 1 && isFinite(v) && v !== 0 && (Math.abs(v) < 1 || Math.abs(v) >= 1000) && C.digits(v, 'eng').e !== C.digits(v).e);
-            if (wantEng) step[md].eng = lcdNum(v, md, 'eng');
-          }
-          if (md === 'ex') step.tex = tex(ast);
-        });
-        env.exactAns = exForm(ex) ? ex : null; // a decimal on the display is a decimal in Ans
+        const keys = C.keys(keyAst);
+        if (st.store) {
+          if (!/^[A-FXYM]$/.test(st.store)) throw perr('store in A–F, X, Y or M');
+          keys.push({ k: 'STO', ty: '→', sh: 'SHIFT' }, Object.assign({ store: true }, varKey(st.store)));
+        }
+        keys.push({ k: '=', ty: '' });
+        step.keys = keys;
+        if (isReal(shown)) {
+          const v = shown.re;
+          step.lcd = [lcdNum(v)];
+          // the result already carries its prefix; say it with the unit when that helps the learner read it
+          step.wantRead = st.eng !== false && !st.round && prefixable(unit) && isFinite(v) && v !== 0 && (st.eng === true || (vs === 1 && (Math.abs(v) < 1 || Math.abs(v) >= 1000)));
+        } else {
+          step.lcd = [lcdValue(shown, angle)];
+          step.below = lcdBelow(shown, angle);
+        }
+        if (st.store) { const sv = step.raw || step.value; env.vars[st.store] = isReal(sv) ? sv.re : sv; }
       }
-      if (st.store) {
-        if (!/^[A-FXYM]$/.test(st.store)) throw perr('store in A–F, X, Y or M');
-        ['ms', 'ex'].forEach((md) => step[md].keys && step[md].keys.push({ k: 'STO', ty: '', sh: 'SHIFT' }, { k: st.store, ty: '', store: true }));
-        const sv = step.raw || step.value;
-        if (sv) env.vars[st.store] = isReal(sv) ? sv.re : sv;
-      }
+      step.typed = typedOf(step.keys);
       // the calculator keeps the unrounded result in Ans
-      const av = step.raw || step.value;
+      const av = step.ans || step.raw || step.value;
       if (av) env.Ans = isReal(av) ? av.re : av;
       if (step.value) { plan.value = step.value; plan.nums = step.nums || null; }
       if (step.text != null) { plan.text = step.text; plan.texts = step.texts || [step.text]; }
-      if (st.eqn || st.poly) special = 'eqn';
-      else if (st.base) special = 'base';
-      else if (!st.keys) special = null;
-      prevManual = !!st.keys;
       plan.steps.push(step);
     });
     return plan;
   };
-
   /* ------------------------------------------------------------- verification */
   /** '' when q.calc gives q.answer, else what is wrong (used by the smoke test). */
   C.verify = function (q) {
@@ -927,7 +795,7 @@
   };
 
   /* ------------------------------------------------------------------- render */
-  const LONG = { SHIFT: 1, ALPHA: 1, MODE: 1, MENU: 1, OPTN: 1, CALC: 1, SOLVE: 1, SETUP: 1, RESET: 1 };
+  const LONG = { SHIFT: 1, STO: 1, EXP: 1, ENG: 1, '←ENG': 1, DEL: 1 };
   function keycap(t) {
     if (t.chip != null) return '<span class="kc-chip">' + EL.inline(String(t.chip)) + '</span>';
     if (t.num != null) return '<span class="kc kc-num">' + esc(minus(t.num)) + '</span>';
@@ -971,8 +839,8 @@
     if (s[0] === '$' && s[s.length - 1] === '$') return EL.fx(s.slice(1, -1));
     return esc(s).replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '<sup>' + m.replace(/./g, (c) => SUPBACK[c]) + '</sup>');
   }
-  function lcdSpan(text, model) {
-    return h('span.calc-lcd.calc-lcd-' + model, { html: lcdHTML(text) });
+  function lcdSpan(text, cls) {
+    return h('span.calc-lcd' + (cls || ''), { html: lcdHTML(text) });
   }
   /** Reading of a value with its unit: 2.553191489×10⁻³ with unit mA -> "2.553 mA". */
   function reading(v, unit) {
@@ -980,112 +848,67 @@
     const sc = U.unitScale(unit);
     return U.fmt(v, sc ? sc.base : unit, { notation: 'engineering', digits: 4 });
   }
-  function stepHTML(step, md, opts) {
-    const S = step[md];
+  function stepHTML(step, opts) {
     const li = h('li.calc-step');
     if (step.label) li.appendChild(h('div.calc-label', { html: EL.inline(step.label) }));
-    const note = step.note && (typeof step.note === 'string' ? step.note : step.note[md]);
-    li.appendChild(keyRow(S.keys || []));
+    li.appendChild(keyRow(step.keys || []));
     const out = h('div.calc-out');
-    if (S.readout) {
-      S.readout.forEach((r, i) => {
-        if (r.down) out.appendChild(h('span.calc-then', { html: keycap({ k: '▼' }) }));
-        out.appendChild(lcdSpan(r.name + ' ' + r.text, md));
-        if (r.im) {
-          out.appendChild(h('span.calc-then', { html: keycap({ k: 'Re⇔Im', sh: 'SHIFT' }) }));
-          out.appendChild(lcdSpan(r.name + ' ' + r.im, md));
-        }
-      });
-    } else if (S.lcd) {
-      if (md === 'ms' && S.reim && S.lcd.length > 1) {
-        out.appendChild(lcdSpan(S.lcd[0], md));
-        out.appendChild(h('span.calc-then', { html: keycap({ k: 'Re⇔Im', sh: 'SHIFT' }) }));
-        out.appendChild(lcdSpan(S.lcd[1], md));
-        out.appendChild(h('span.calc-then.muted.small', step.show === 'polar' ? '(first r, then the angle θ)' : '(first the real part, then the imaginary part)'));
-      } else S.lcd.forEach((l) => out.appendChild(lcdSpan(l, md)));
-      if (S.sd) { out.appendChild(h('span.calc-then', { html: keycap({ k: 'S⇔D' }) })); out.appendChild(lcdSpan(S.sd, md)); }
-      if (S.eng) { out.appendChild(h('span.calc-then', { html: keycap({ k: 'ENG' }) })); out.appendChild(lcdSpan(S.eng, md)); }
+    if (step.lcd) {
+      step.lcd.forEach((l) => out.appendChild(lcdSpan(l)));
+      if (step.below) out.appendChild(h('span.calc-then', h('span.muted.small', 'under it'), lcdSpan(step.below, '.calc-under')));
       if (step.rounded) {
         const how = step.rounded.how === 'up' ? 'round up' : step.rounded.how === 'down' ? 'round down' : 'round';
         out.appendChild(h('span.calc-read', { html: esc(how) + ' → <b>' + esc(String(step.rounded.v)) + '</b>' }));
-      } else if (step.unit && !step.noRead && step.value && isReal(step.value) && !step.manual && step.special !== 'base') {
+      } else if (step.read) out.appendChild(h('span.calc-read', 'read ' + step.read));
+      else if (step.unit && !step.noRead && step.value && isReal(step.value) && !step.manual && !step.special) {
         const r = reading(step.value.re * (step.vs || 1), step.unit);
-        if (r && (S.eng || S.sd || opts.showReading)) out.appendChild(h('span.calc-read', '= ' + r));
+        if (r && (step.wantRead || opts.showReading)) out.appendChild(h('span.calc-read', '= ' + r));
       }
     }
     if (out.childNodes.length) li.appendChild(out);
-    if (S.sdMaybe) li.appendChild(h('p.calc-note', { html: 'If the answer shows a √, press ' + keycap({ k: 'S⇔D' }) + ' for the decimal.' }));
-    if (S.warn) li.appendChild(h('p.calc-note.calc-warn', S.warn));
-    if (note) li.appendChild(h('p.calc-note', { html: EL.inline(note) }));
+    if (step.note) li.appendChild(h('p.calc-note', { html: EL.inline(typeof step.note === 'string' ? step.note : '') }));
     return li;
   }
-  function setupHTML(plan, md) {
-    const lines = [];
-    const M = plan.modes;
-    const name = md === 'ms' ? 'msName' : 'exName';
-    if (M.cmplx) lines.push(['Mode: ' + MODE.cmplx[name], MODE.cmplx[md]]);
-    if (M.base) lines.push(['Mode: ' + MODE.base[name], MODE.base[md]]);
-    if (plan.angle) lines.push([(plan.angle === 'rad' ? 'Radians' : 'Degrees') + ' (' + ANGLE[plan.angle].ind + ' at the top of the display)', ANGLE[plan.angle][md]]);
-    if (!lines.length) return null;
-    const box = h('div.calc-setup');
-    lines.forEach(([label, keys]) => box.appendChild(h('div.calc-setup-row', h('span.calc-setup-label', label + ':'), keyRow(C.parseKeys(keys)))));
-    if (M.cmplx || M.base) box.appendChild(h('p.calc-note', { html: 'Afterward ' + (md === 'ms' ? keycap({ k: 'MODE' }) + ' 1 (COMP)' : keycap({ k: 'MENU' }) + ' ' + keycap({ chip: 'Calculate' })) + ' takes you back to normal calculations.' }));
-    return box;
+  function setupHTML(plan) {
+    if (!plan.angle) return null;
+    const rad = plan.angle === 'rad';
+    return h('div.calc-setup', h('div.calc-setup-row',
+      h('span.calc-setup-label', { html: 'Angles in ' + (rad ? 'radians' : 'degrees') + ': the first button on the screen reads ' + keycap({ chip: rad ? 'RAD' : 'DEG' }) + '. Press it to change.' })));
   }
 
-  /** The screen above each column, which the Play button animates. */
-  function screen(md) {
-    const el = h('div.calc-screen.calc-screen-' + md, { 'aria-hidden': 'true' },
-      h('div.cs-ind'), h('div.cs-in'), h('div.cs-out'));
-    return el;
+  /** The small screen above the steps, which the Play button animates. */
+  function screen() {
+    return h('div.calc-screen', { 'aria-hidden': 'true' }, h('div.cs-ind'), h('div.cs-in'), h('div.cs-out'));
   }
-  function showFinal(scr, plan, md) {
+  const indicators = (plan) => (plan.angle === 'rad' ? 'RAD' : 'DEG') + '  SI';
+  function showFinal(scr, plan) {
     const last = plan.steps[plan.steps.length - 1];
-    const S = last[md];
-    scr.querySelector('.cs-ind').textContent = indicators(plan, md);
-    const inEl = scr.querySelector('.cs-in'), outEl = scr.querySelector('.cs-out');
-    if (md === 'ex' && last.tex) inEl.innerHTML = EL.fx(last.tex);
-    else inEl.textContent = S.typed || '';
-    const v = S.readout ? S.readout[0].name + ' ' + S.readout[0].text : S.lcd ? S.lcd[0] : '';
-    outEl.innerHTML = lcdHTML(v);
+    scr.querySelector('.cs-ind').textContent = indicators(plan);
+    scr.querySelector('.cs-in').textContent = last.typed || '';
+    scr.querySelector('.cs-out').innerHTML = lcdHTML(last.lcd ? last.lcd[0] : '');
   }
-  function indicators(plan, md) {
-    const a = [];
-    if (plan.modes.cmplx) a.push(md === 'ms' ? 'CMPLX' : 'ℂ');
-    const last = plan.steps[plan.steps.length - 1];
-    const ended = last && !last.special && !last.manual && plan.modes.left; // back in normal calculations
-    if (plan.modes.eqn && !ended) a.push(md === 'ms' ? 'EQN' : '');
-    if (plan.modes.base && !ended) a.push(md === 'ms' ? 'BASE' : '');
-    a.push(plan.angle === 'rad' ? 'R' : 'D');
-    if (md === 'ex') a.push('Math');
-    return a.filter(Boolean).join('  ');
-  }
-  function play(col, scr, plan, md) {
+  function play(col, scr, plan) {
     if (col._timer) clearTimeout(col._timer);
     const speed = Number(EL.settings.get('animSpeed')) || 1;
     const dt = 520 / speed;
-    const keysEls = Array.from(col.querySelectorAll('.calc-step'));
+    const stepEls = Array.from(col.querySelectorAll('.calc-step'));
     const seq = [];
-    plan.steps.forEach((st, si) => (st[md].keys || []).forEach((t, ki) => seq.push({ si, ki, t })));
+    plan.steps.forEach((st, si) => (st.keys || []).forEach((t, ki) => seq.push({ si, ki, t })));
     const inEl = scr.querySelector('.cs-in'), outEl = scr.querySelector('.cs-out');
     let typed = '', k = 0;
     inEl.textContent = '';
-    outEl.textContent = md === 'ms' ? '0.' : '0';
+    outEl.textContent = '';
     const tick = () => {
       col.querySelectorAll('.kc-wrap.on').forEach((e) => e.classList.remove('on'));
-      if (k >= seq.length) { col._timer = null; showFinal(scr, plan, md); return; }
+      if (k >= seq.length) { col._timer = null; showFinal(scr, plan); return; }
       const { si, ki, t } = seq[k++];
-      const wrapEl = keysEls[si] && keysEls[si].querySelectorAll('.calc-keys')[0];
-      const kEl = wrapEl && wrapEl.querySelector('.kc-wrap[data-i="' + ki + '"]');
+      const row = stepEls[si] && stepEls[si].querySelector('.calc-keys');
+      const kEl = row && row.querySelector('.kc-wrap[data-i="' + ki + '"]');
       if (kEl) kEl.classList.add('on');
       const step = plan.steps[si];
-      if (t.k === '=' && !step.manual && !step.special) {
-        if (md === 'ex' && step.tex) inEl.innerHTML = EL.fx(step.tex);
-        outEl.innerHTML = lcdHTML(step[md].lcd ? step[md].lcd[0] : '');
+      if (t.k === '=' && ki === step.keys.length - 1) {
+        outEl.innerHTML = lcdHTML(step.lcd ? step.lcd[0] : '');
         typed = '';
-      } else if (t.k === '=' && step.special && ki === step[md].keys.length - 1) {
-        const r = step[md].readout ? step[md].readout[0] : null;
-        outEl.innerHTML = lcdHTML(r ? r.name + ' ' + r.text : step[md].lcd ? step[md].lcd[0] : '');
       } else if (t.ty) {
         if (!typed) outEl.textContent = '';
         typed += t.ty;
@@ -1096,9 +919,15 @@
     tick();
   }
 
-  /** Which calculator(s) the learner wants: 'both' | 'ms' | 'ex' | 'off'. */
-  C.choice = () => EL.settings.get('calculator') || 'both';
-  C.enabled = () => C.choice() !== 'off';
+  /** Does this lesson call for a calculator? True when it shows keys or asks for a calculated answer. */
+  C.needed = function (lesson) {
+    if (!lesson) return false;
+    const asks = (q) => !!q && (q.calc != null || q.type === 'numeric');
+    return (lesson.blocks || []).some((b) => b.type === 'keys' || (b.type === 'check' && asks(b.question))) || (lesson.quiz || []).some(asks);
+  };
+
+  /** Whether questions show calculator keys ('off' turns them off; older saved values count as on). */
+  C.enabled = () => EL.settings.get('calculator') !== 'off';
 
   /**
    * The keys box. opts: {unit, title, caption, block (a lesson block: shown even when keys are off)}.
@@ -1112,46 +941,27 @@
       box.appendChild(h('p.calc-note.calc-warn', 'Calculator keys unavailable: ' + e.message));
       return box;
     }
-    const head = h('div.calc-head', h('span.calc-title', { html: EL.icon('calc') + '<span>' + EL.inline(opts.title || 'On your calculator') + '</span>' }));
-    const seg = EL.ui.segmented({
-      label: '',
-      options: [['ms', 'fx-115MS'], ['ex', 'fx-991EX'], ['both', 'Both']],
-      value: C.choice() === 'off' ? 'both' : C.choice(),
-      onChange: (v) => EL.settings.set('calculator', v),
-    });
-    seg.classList.add('calc-seg');
-    head.appendChild(seg);
+    const head = h('div.calc-head', h('span.calc-title', { html: EL.icon('calc') + '<span>' + EL.inline(opts.title || 'On the calculator') + '</span>' }));
+    if (EL.engcalc && EL.engcalc.open) {
+      // the same calculation, typed into the real calculator for the learner to run and change
+      const first = plan.steps.find((s) => !s.manual && s.typed);
+      head.appendChild(EL.ui.button('Open the calculator', () => EL.engcalc.open(first ? { expr: first.typed } : {}), 'small ghost', 'calc'));
+    }
     box.appendChild(head);
     if (opts.caption) box.appendChild(h('div.calc-caption.prose', { html: EL.md(opts.caption) }));
-    const cols = h('div.calc-cols');
-    ['ms', 'ex'].forEach((md) => {
-      const col = h('section.calc-col', { 'data-model': md });
-      const M = C.MODELS[md];
-      col.appendChild(h('h5.calc-name', h('b', M.name), h('span.muted', ' ' + M.blurb)));
-      const scr = screen(md);
-      col.appendChild(scr);
-      const setup = setupHTML(plan, md);
-      if (setup) col.appendChild(setup);
-      const ol = h('ol.calc-steps' + (plan.steps.length > 1 ? '.many' : ''));
-      plan.steps.forEach((st) => ol.appendChild(stepHTML(st, md, opts)));
-      col.appendChild(ol);
-      const pb = EL.ui.button('Play the keys', () => play(col, scr, plan, md), 'small ghost', 'play');
-      col.appendChild(h('div.calc-play', pb));
-      showFinal(scr, plan, md);
-      cols.appendChild(col);
-    });
-    box.appendChild(cols);
-    box._sync = () => {
-      const c = C.choice() === 'off' ? 'both' : C.choice();
-      box.dataset.show = c;
-      seg.set(c);
-    };
-    box._sync();
+    const col = h('section.calc-col');
+    const scr = screen();
+    col.appendChild(scr);
+    const setup = setupHTML(plan);
+    if (setup) col.appendChild(setup);
+    const ol = h('ol.calc-steps' + (plan.steps.length > 1 ? '.many' : ''));
+    plan.steps.forEach((st) => ol.appendChild(stepHTML(st, opts)));
+    col.appendChild(ol);
+    col.appendChild(h('div.calc-play', EL.ui.button('Play the keys', () => play(col, scr, plan), 'small ghost', 'play')));
+    showFinal(scr, plan);
+    box.appendChild(col);
     return box;
   };
-
-  EL.on('settings', () => document.querySelectorAll('.calc-box').forEach((b) => b._sync && b._sync()));
-
   /** Calculation text for a template exercise: its answer expression with the drawn numbers put in. */
   C.fromTemplate = function (expr, vars, derived, shownText) {
     // a derived value the question shows (its {W} placeholder is in the text) is typed as the number shown;

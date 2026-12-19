@@ -248,19 +248,11 @@
       },
       {
         type: 'keys',
-        title: 'An 8-bit checksum in Base-N mode',
-        caption: 'Add the bytes in HEX, keep the low two digits, then subtract them from 100 (hex) for the check byte.',
+        title: 'An 8-bit checksum on the calculator',
+        caption: 'Start each hex byte with 0x and read HEX on the line under the result. Add the bytes, keep the low two digits, then subtract them from 100 (hex) for the check byte.',
         calc: [
-          {
-            keys: { ms: '[MODE] [MODE] 3 [HEX] 47 [+] 9 [C] [+] 21 [=]', ex: '[MENU] {Base-N} [HEX] 47 [+] 9 [C] [+] 21 [=]' },
-            shows: { ms: '104', ex: '104' },
-            label: 'Sum of the bytes 47, 9C and 21',
-          },
-          {
-            keys: { ms: '100 [−] 4 [=]', ex: '100 [−] 4 [=]' },
-            shows: { ms: 'FC', ex: 'FC' },
-            label: 'Check byte: 100 − 04 (the low byte of the sum)',
-          },
+          { hex: '47+9C+21', label: 'Sum of the bytes 47, 9C and 21' },
+          { hex: '100-4', label: 'Check byte: 100 − 04 (the low byte of the sum)' },
         ],
       },
       { type: 'text', md: '## Cyclic redundancy check (CRC)' },

@@ -11,7 +11,7 @@
  *   {type:'match',   pairs: [['V','volt'],['I','ampere']]}
  *   {type:'gen',     exercise: 'exercise-id'}                   // drawn from a generator
  * Any question may carry calc: the calculation behind its answer (see calc.js); its keys for the
- * Casio fx-115MS and fx-991EX are shown with the feedback, and before answering except in tests
+ * site's engineering calculator are shown with the feedback, and before answering except in tests
  * (opts.test).
  */
 (function () {

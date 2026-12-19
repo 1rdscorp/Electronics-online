@@ -287,23 +287,24 @@ EL.curriculum({
       id: 'calculator',
       title: 'Extra Materials',
       kicker: 'Reference tools & calculator skills',
-      blurb: 'Material that supports the whole course: the Ohm’s law wheel and a resistor color code chart, and keying electronics calculations into the Casio fx-115MS and fx-991EX — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
+      blurb: 'Material that supports the whole course: the Ohm’s law wheel, a resistor color code chart and a programmable engineering calculator, and keying electronics calculations into it — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
       subcategories: [
         {
           id: 'reference-tools',
           title: 'Reference Tools',
-          blurb: 'Interactive charts to keep open while you work: the Ohm’s law wheel and the resistor color code chart.',
+          blurb: 'Interactive tools to keep open while you work: the Ohm’s law wheel, the resistor color code chart and a programmable engineering calculator.',
           topics: [
             { id: 'ohms-law-wheel', title: 'The Ohm’s law wheel', stage: 7 },
             { id: 'resistor-colour-chart', title: 'The resistor color code chart', stage: 7 },
+            { id: 'eng-calculator', title: 'The engineering calculator', stage: 7 },
           ],
         },
         {
           id: 'calc-basics',
           title: 'Calculator Basics',
-          blurb: 'The keys, modes and setup of both calculators, entering calculations correctly, scientific and engineering notation, memory and formulas.',
+          blurb: 'The screen and keys of the engineering calculator, entering calculations correctly, metric prefixes with scientific and engineering notation, memory, variables and programs.',
           topics: [
-            { id: 'calc-getting-started', title: 'Meet the fx-115MS and fx-991EX', stage: 7 },
+            { id: 'calc-getting-started', title: 'Meet the engineering calculator', stage: 7 },
             { id: 'calc-entering', title: 'Entering calculations correctly', stage: 7 },
             { id: 'calc-notation', title: 'Scientific and engineering notation', stage: 7 },
             { id: 'calc-memory', title: 'Memory, variables and formulas', stage: 7 },
@@ -312,13 +313,13 @@ EL.curriculum({
         {
           id: 'calc-circuits',
           title: 'Calculator for Circuits',
-          blurb: 'Logs, decibels and time constants, angles and phasors, complex impedance, simultaneous equations, number bases and statistics.',
+          blurb: 'Logs, decibels and time constants, angles and phasors, complex impedance, simultaneous equations, number bases, statistics and calculus.',
           topics: [
             { id: 'calc-logs-angles', title: 'Logs, exponentials and angles', stage: 7 },
             { id: 'calc-complex', title: 'Complex numbers for AC circuits', stage: 7 },
             { id: 'calc-equations', title: 'Solving equations', stage: 7 },
             { id: 'calc-base-n', title: 'Number bases and logic', stage: 7 },
-            { id: 'calc-stats-tables', title: 'Statistics, tables and calculus', stage: 7 },
+            { id: 'calc-stats-tables', title: 'Statistics, sums and calculus', stage: 7 },
           ],
         },
       ],

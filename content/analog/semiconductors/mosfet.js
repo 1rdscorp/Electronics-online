@@ -120,7 +120,7 @@
         ],
         answer: '(a) 2 mA in saturation; (b) 1.5 mA in the ohmic region.' },
       { type: 'keys', calc: '0.5e-3*sq(4-2)', unit: 'A', title: 'On the calculator: $I_D = k(V_{GS} - V_T)^2$',
-        caption: 'Put the overdrive in parentheses so that it is subtracted first and then squared; 0.5 mA/V² goes in as 0.5 EXP −3.' },
+        caption: 'Put the overdrive in parentheses so that it is subtracted first and then squared; 0.5 mA/V² goes in as 0.5 SHIFT m.' },
       { type: 'check', question: { type: 'mcq',
         q: 'An n-channel MOSFET has $V_T$ = 1.5 V. It operates at $V_{GS}$ = 3 V and $V_{DS}$ = 0.5 V. Which region is it in?',
         choices: ['Ohmic (triode)', 'Saturation', 'Cutoff', 'Breakdown'], answer: 0,

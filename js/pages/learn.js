@@ -24,7 +24,7 @@
     const hero = h('section.hero');
     const copy = h('div.hero-copy',
       h('h1', 'See what happens inside the circuit.'),
-      h('p.lead', 'A hands-on course in analog and digital electronics, built from eleven textbooks. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why, with the keys to press on a Casio fx-115MS or fx-991EX.'),
+      h('p.lead', 'A hands-on course in analog and digital electronics, built from eleven textbooks. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why, with the keys to press on the built-in engineering calculator.'),
     );
     const cta = h('div.hero-cta');
     const last = EL.progress.data().last;
@@ -106,7 +106,7 @@
 
   /* ----------------------------------------------------------- catalog */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor color code chart and calculator skills for the Casio fx-115MS and fx-991EX. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor color code chart a programmable engineering calculator and lessons on using it. Lessons marked with a lock are planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);
@@ -154,6 +154,7 @@
           h('p', { html: EL.inlinePlain(lesson.summary || '') }),
           h('div.lc-meta', h('span', { html: EL.icon('clock') + (lesson.minutes || 15) + ' min' }),
             lesson.blocks.some((b) => b.type === 'sim' && (R.sims[b.id] || {}).kind !== 'tool') ? h('span', { html: EL.icon('wave') + 'animated' }) : null,
+            EL.calc && EL.calc.needed(lesson) ? h('span', { title: 'This lesson has calculations: bring the calculator', html: EL.icon('calc') + 'calculator' }) : null,
             qz ? h('span', { html: EL.icon('star') + 'quiz ' + qz.best + '%' }) : null)
         ));
       } else if (showPlanned) {
@@ -187,6 +188,10 @@
     head.appendChild(h('div.lesson-meta',
       EL.ui.levelBadge(L.level),
       h('span', { html: EL.icon('clock') + (L.minutes || 15) + ' min' }),
+      // a lesson with calculations gets the calculator one click away, in a window that floats over the page
+      EL.calc && EL.calc.needed(L) && EL.engcalc && EL.engcalc.open
+        ? h('button.lesson-calc', { type: 'button', title: 'Open the calculator', 'aria-label': 'Open the calculator', onclick: () => EL.engcalc.open(), html: EL.icon('calc') + '<span>Calculator</span>' })
+        : null,
       L.source === 'custom' ? EL.ui.badge('Your content', 'custom') : null
     ));
     art.appendChild(head);

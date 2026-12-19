@@ -125,7 +125,7 @@ EL.lesson({
       calc: '12^2/330',
       unit: 'W',
       title: 'On the calculator: 12² ÷ 330 Ω',
-      caption: 'The x² key squares the voltage before the division; the ENG key then reads the answer as 436.4 mW.',
+      caption: 'The x² key squares the voltage before the division; the result comes with its prefix, so it reads 436.4 mW.',
     },
     {
       type: 'check',
