@@ -11,6 +11,8 @@
   const sup = (n) => String(n).split('').map((c) => SUP[c] || c).join('');
   const reduced = () => EL.settings.get('motion') === 'reduced';
   const minus = (s) => String(s).replace('-', '−');
+  // whole numbers as a US reader writes them in a sentence: 65,535 and −32,768
+  const num = (v) => minus(Number(v).toLocaleString('en-US'));
 
   /* =================================================================== number-converter */
   EL.sim('number-converter', {
@@ -119,8 +121,8 @@
           const fitB = fitWidth(v);
           if (fitB == null) {
             err = signed
-              ? 'Out of range: 16-bit two’s complement goes from −32768 to 32767.'
-              : 'Out of range: 16 bits hold 0 to 65535.';
+              ? 'Out of range: 16-bit two’s complement goes from −32,768 to 32,767.'
+              : 'Out of range: 16 bits hold 0 to 65,535.';
           } else {
             if (fitB !== bits) setBits(fitB, true, true);
             u = DL.unsigned(v, bits);
@@ -286,8 +288,8 @@
           g.stroke();
         }
         g.restore();
-        EL.draw.label(g, minus(lo), lx0, ny + 15, { size: 11, mono: true, color: t.muted, align: 'left' });
-        EL.draw.label(g, String(hi), lx1, ny + 15, { size: 11, mono: true, color: t.muted, align: 'right' });
+        EL.draw.label(g, num(lo), lx0, ny + 15, { size: 11, mono: true, color: t.muted, align: 'left' });
+        EL.draw.label(g, num(hi), lx1, ny + 15, { size: 11, mono: true, color: t.muted, align: 'right' });
         if (signed) EL.draw.label(g, '0', X(0), ny + 15, { size: 11, mono: true, color: t.muted, align: 'center' });
         const mx = X(sv);
         g.save();
@@ -299,7 +301,7 @@
         g.closePath();
         g.fill();
         g.restore();
-        const lbl = minus(sv);
+        const lbl = num(sv);
         const lw = lbl.length * 8 + 10;
         EL.draw.label(g, lbl, Math.max(lx0 + lw / 2, Math.min(lx1 - lw / 2, mx)), ny - 24, { size: 13, mono: true, bold: true, align: 'center', color: signed && sv < 0 ? t.bad : t.digital });
         function bracket(xl, xr, y, col) {
@@ -359,17 +361,17 @@
         const lad = h('div.dl-ladder');
         steps.forEach(([x, q, r], k) => {
           if (k) lad.appendChild(h('span.ar', '→'));
-          lad.appendChild(h('span.st', { html: x + ' ÷ ' + b + ' = ' + q + ' r <b>' + digit(r) + '</b>' }));
+          lad.appendChild(h('span.st', { html: num(x) + ' ÷ ' + b + ' = ' + num(q) + ' r <b>' + digit(r) + '</b>' }));
         });
         const read = steps.map((s) => digit(s[2])).reverse().join('');
         workBody.innerHTML = '';
-        if (neg) workBody.appendChild(h('p', { style: { margin: '0 0 8px' }, html: EL.inline('The value is negative, so convert the **magnitude** ' + mag + ' first, then take the two’s complement.') }));
+        if (neg) workBody.appendChild(h('p', { style: { margin: '0 0 8px' }, html: EL.inline('The value is negative, so convert the **magnitude** ' + num(mag) + ' first, then take the two’s complement.') }));
         workBody.appendChild(lad);
-        workBody.appendChild(h('p', { html: EL.inline('Read the remainders from the **last to the first**: ' + mag + ' = **' + read + SUB[b] + '**' + (b !== 2 ? ' (each ' + (b === 16 ? 'hex digit is 4 bits' : 'octal digit is 3 bits') + ')' : '') + '.') }));
+        workBody.appendChild(h('p', { html: EL.inline('Read the remainders from the **last to the first**: ' + num(mag) + ' = **' + read + SUB[b] + '**' + (b !== 2 ? ' (each ' + (b === 16 ? 'hex digit is 4 bits' : 'octal digit is 3 bits') + ')' : '') + '.') }));
         if (neg) {
           const m = DL.unsigned(mag, bits);
           const inv = ~m & (2 ** bits - 1);
-          workBody.appendChild(h('p', { html: EL.inline('Negate in ' + bits + ' bits: `' + DL.bin(m, bits) + '` → invert → `' + DL.bin(inv, bits) + '` → add 1 → `' + DL.bin(u, bits) + '` = ' + minus(sv) + '.') }));
+          workBody.appendChild(h('p', { html: EL.inline('Negate in ' + bits + ' bits: `' + DL.bin(m, bits) + '` → invert → `' + DL.bin(inv, bits) + '` → add 1 → `' + DL.bin(u, bits) + '` = ' + num(sv) + '.') }));
         }
       }
 
@@ -417,19 +419,19 @@
       function update() {
         const sv = value();
         const parts = [];
-        for (let i = bits - 1; i >= 0; i--) if ((u >> i) & 1) parts.push(signed && i === bits - 1 ? '−' + 2 ** i : String(2 ** i));
+        for (let i = bits - 1; i >= 0; i--) if ((u >> i) & 1) parts.push(signed && i === bits - 1 ? '−' + num(2 ** i) : num(2 ** i));
         let note;
         if (!parts.length) note = 'All bits are 0, so the value is **0**. Click a bit to switch it on.';
         else {
           const sum = parts.join(' + ').replace('+ −', '− ');
-          note = 'Add the place values of the 1 bits: ' + sum + ' = **' + minus(sv) + '**.';
-          if (signed && sv < 0) note += ' The most significant bit carries the weight **−' + 2 ** (bits - 1) + '**, so this pattern is negative (read as unsigned it would be ' + u + ').';
+          note = 'Add the place values of the 1 bits: ' + sum + ' = **' + num(sv) + '**.';
+          if (signed && sv < 0) note += ' The most significant bit carries the weight **−' + num(2 ** (bits - 1)) + '**, so this pattern is negative (read as unsigned it would be ' + num(u) + ').';
           else if (signed) note += ' The sign bit is 0, so the signed and unsigned values agree.';
           else note += ' Each hex digit stands for one nibble: `' + DL.bin(u, bits) + '` → `' + DL.hex(u, bits) + '`.';
         }
         ctx.note(note);
-        roU.set(String(u));
-        roS.set(minus(DL.signed(u, bits)));
+        roU.set(num(u));
+        roS.set(num(DL.signed(u, bits)));
         roN.set(DL.popcount(u) + ' of ' + bits);
         if (tg.input.checked !== signed) tg.input.checked = signed;
         renderWork();
@@ -508,7 +510,7 @@
       ['5 + 2 (no carries out)', ['add', 5, 2]],
       ['3 + 3 (carries ripple)', ['add', 3, 3]],
       ['7 + 1 → signed overflow', ['add', 7, 1]],
-      ['12 + 9 → carry out', ['add', 12, 9]],
+      ['12 + 9 → carry out (and signed overflow)', ['add', 12, 9]],
       ['−3 + 5 (carry out, but correct)', ['add', 13, 5]],
       ['6 − 2 (subtract)', ['sub', 6, 2]],
       ['2 − 6 (negative result)', ['sub', 2, 6]],
@@ -693,7 +695,7 @@
           cell(G, x, G.yS, R.cy[n], { on: t.warn, alpha: Math.min(1, (prog - n) / 0.3) });
           EL.draw.label(g, 'C', x, G.yS + G.ch + 10, { size: 11, bold: true, align: 'center', color: t.warn });
         }
-        // travelling carry
+        // traveling carry
         if (active >= 0 && f > 0.68) {
           const k = (f - 0.68) / 0.32;
           const x0 = colX(G, active);
@@ -948,7 +950,7 @@
         state,
         set(p) {
           if (p.bits != null) setWidth(Number(p.bits) === 8 ? 8 : 4);
-          if (p.op) { op = p.op; segOp.set(op); }
+          if (p.op === 'add' || p.op === 'sub') { op = p.op; segOp.set(op); }
           if (p.a != null) a = DL.unsigned(Number(p.a), n);
           if (p.b != null) b = DL.unsigned(Number(p.b), n);
           syncSliders();

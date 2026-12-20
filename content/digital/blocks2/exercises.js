@@ -473,7 +473,7 @@
         const Tw = rng.pick([0.05, 0.1, 0.2]); // ns
         const [fc, fcT] = rng.pick([[50e6, '50 MHz'], [100e6, '100 MHz'], [200e6, '200 MHz']]);
         const [fd, fdT] = rng.pick([[1e4, '10 kHz'], [1e5, '100 kHz'], [1e6, '1 MHz']]);
-        const fdQ = { 1e4: '10 000', 1e5: '100 000', 1e6: '1 000 000' }[fd];
+        const fdQ = { 1e4: '10,000', 1e5: '100,000', 1e6: '1,000,000' }[fd];
         const den = Tw * 1e-9 * fc * fd;
         // choose t_r so that the MTBF lies between about 30 s and 3 × 10^5 s
         let tr = 0, m = 0;

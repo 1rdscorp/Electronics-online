@@ -1,4 +1,4 @@
-/* Logic gates & Boolean algebra — lesson: Karnaugh maps and minimisation */
+/* Logic gates & Boolean algebra — lesson: Karnaugh maps and minimization */
 (function () {
   'use strict';
   const DL = EL.dlogic;
@@ -11,7 +11,7 @@
     loops: [{ cells: [4, 5], color: 'var(--c-analog)' }],
   });
 
-  /* Stage 8: five- and six-variable maps, drawn as 4-variable maps side by side (raw SVG, theme colours). */
+  /* Stage 8: five- and six-variable maps, drawn as 4-variable maps side by side (raw SVG, theme colors). */
   const G2 = ['00', '01', '11', '10'];
   const T = (x, y, t, o = {}) =>
     '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 500) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || 'var(--c-ink)') + '">' + t + '</text>';
@@ -64,7 +64,7 @@
     s += grid(380, 62, cs, 'A = 1', 'BC', 'DE', cell(1), [ce, bcd, abcd]);
     s += dblArrow(70 + 4 * cs + 10, 62 + 2 * cs, 380 - 46, 62 + 2 * cs, 'var(--c-muted)');
     s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs - 10, 'same cell', { size: 11, color: 'var(--c-muted)' });
-    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs + 20, '= neighbours', { size: 11, color: 'var(--c-muted)' });
+    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs + 20, '= neighbors', { size: 11, color: 'var(--c-muted)' });
     // legend
     const ly = 62 + 4 * cs + 34;
     const leg = [['var(--c-accent)', 'C E', '8 cells, both maps'], ['var(--c-good)', bar('B') + ' ' + bar('C') + ' ' + bar('D'), '4 cells, both maps'], ['var(--c-warn)', 'A B C D', '2 cells, A = 1 only']];
@@ -82,7 +82,7 @@
     const H = 372;
     const pos = { '00': [70, 60], '01': [300, 60], '10': [70, 252], '11': [300, 252] };
     const target = [1, 2]; // CD = 01, EF = 11
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbours, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps">';
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbors, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps">';
     Object.keys(pos).forEach((ab) => {
       const [x, y] = pos[ab];
       const cell = (r, c) => (r === target[0] && c === target[1] ? { text: '1' } : { text: '' });
@@ -97,15 +97,15 @@
     s += T(mid('00', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
     s += dblArrow(mid('01', 0), 60 + 4 * cs + 10, mid('11', 0), 252 - 44, 'var(--c-muted)');
     s += T(mid('01', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
-    s += T(W / 2, H - 6, 'diagonal maps (00 and 11, 01 and 10) differ in two variables: not neighbours', { size: 11, color: 'var(--c-muted)' });
+    s += T(W / 2, H - 6, 'diagonal maps (00 and 11, 01 and 10) differ in two variables: not neighbors', { size: 11, color: 'var(--c-muted)' });
     return s + '</svg>';
   }
 
   EL.lesson({
     id: 'karnaugh-maps',
     subcategory: 'logic',
-    title: 'Karnaugh maps and minimisation',
-    summary: 'Turn a truth table into a map where neighbours differ in one variable, loop the 1s in the largest possible groups, and read off the minimal sum of products — with prime and essential implicants, don’t-cares and product-of-sums from the 0s.',
+    title: 'Karnaugh maps and minimization',
+    summary: 'Turn a truth table into a map where neighbors differ in one variable, loop the 1s in the largest possible groups, and read off the minimal sum of products — with prime and essential implicants, don’t-cares and product-of-sums from the 0s.',
     level: 'intermediate',
     minutes: 50,
     objectives: [
@@ -119,24 +119,25 @@
       { book: 'mano', where: 'Chapter 2, sections 2-4 Two-Level Circuit Optimization and 2-5 Map Manipulation (essential prime implicants, product-of-sums, don’t-cares); Chapter 1, section 1-7 Gray codes' },
       { book: 'brown', where: 'Chapter 2, sections 2.11 Minimization and Karnaugh Maps, 2.12 Strategy for Minimization, 2.13 Minimization of Product-of-Sums Forms, 2.14 Incompletely Specified Functions' },
       { book: 'hwang', where: 'Chapter 3, section 3.4 Minimization of Combinational Circuits (3.4.1 Karnaugh maps, 3.4.2 Don’t-cares)' },
+      { book: 'kleitz', where: 'Chapter 5, section 5-9 Karnaugh Mapping' },
       { book: 'maini', where: 'Chapter 6, section 6.6 Karnaugh Map Method (6.6.1 Construction of a Karnaugh Map, 6.6.2 Karnaugh Map for Boolean Expressions with a Larger Number of Variables)' },
       { book: 'sarkar', where: 'Chapter 1, sections 1.20 Karnaugh Map, 1.20.3 Five Variable K map and 1.20.4 Six Variable K map' },
     ],
-    tags: ['Karnaugh map', 'K-map', 'minimisation', 'prime implicant', 'essential prime implicant', 'don’t-care', 'Gray code', 'SOP', 'POS'],
+    tags: ['Karnaugh map', 'K-map', 'minimization', 'prime implicant', 'essential prime implicant', 'don’t-care', 'Gray code', 'SOP', 'POS'],
     blocks: [
       {
         type: 'text',
         md:
           'Simplifying with Boolean algebra works, but you have to *see* which terms can be combined, and it is easy to miss one or to stop too early. Almost every step that helps comes from the same fact:\n\n' +
           '$$X\\,Y + X\\,\\overline{Y} = X$$\n\n' +
-          'Two product terms that are identical except for **one** variable, which appears plain in one and barred in the other, merge into one shorter term. A [[Karnaugh map]] (K-map) is a truth table redrawn so that every pair of rows that could merge like this sits **side by side**. Then simplifying becomes a visual puzzle: draw loops around neighbouring 1s.',
+          'Two product terms that are identical except for **one** variable, which appears plain in one and barred in the other, merge into one shorter term. A [[Karnaugh map]] (K-map) is a truth table redrawn so that every pair of rows that could merge like this sits **side by side**. Then simplifying becomes a visual puzzle: draw loops around neighboring 1s.',
       },
       { type: 'text', md: '## Laying out the map' },
       {
         type: 'text',
         md:
-          'Each cell of the map is one row of the truth table (one minterm). The variables are split between the rows and the columns, and — this is the key — the rows and columns are labelled in [[Gray code]] order **00, 01, 11, 10**, not in counting order. In Gray code consecutive labels differ in exactly one bit, so any two cells that touch differ in just one variable.\n\n' +
-          'The map also **wraps around**: the left column (00) and the right column (10) differ in one bit too, so they count as neighbours, and so do the top and bottom rows of a 4-variable map. Imagine the map drawn on the surface of a doughnut. Even the four corner cells of a 4-variable map are mutual neighbours.',
+          'Each cell of the map is one row of the truth table (one minterm). The variables are split between the rows and the columns, and — this is the key — the rows and columns are labeled in [[Gray code]] order **00, 01, 11, 10**, not in counting order. In Gray code consecutive labels differ in exactly one bit, so any two cells that touch differ in just one variable.\n\n' +
+          'The map also **wraps around**: the left column (00) and the right column (10) differ in one bit too, so they count as neighbors, and so do the top and bottom rows of a 4-variable map. Imagine the map drawn on the surface of a doughnut. Even the four corner cells of a 4-variable map are mutual neighbors.',
       },
       {
         type: 'figure',
@@ -172,10 +173,10 @@
       {
         type: 'example',
         title: 'A 3-variable map',
-        problem: 'Minimise $F(A,B,C) = \\Sigma m(0, 2, 4, 5, 6)$.',
+        problem: 'Minimize $F(A,B,C) = \\Sigma m(0, 2, 4, 5, 6)$.',
         steps: [
           'Place the 1s in cells 0, 2, 4, 5, 6 (see the map below the example).',
-          'Cells 0, 4 (column BC = 00) and 2, 6 (column 10) form a block of four — the left and right columns are neighbours because the map wraps. In all four cells C = 0, while A and B change: the term is $\\overline{C}$.',
+          'Cells 0, 4 (column BC = 00) and 2, 6 (column 10) form a block of four — the left and right columns are neighbors because the map wraps. In all four cells C = 0, while A and B change: the term is $\\overline{C}$.',
           'Cell 5 is still uncovered. Its largest loop is the pair 4–5 (row A = 1, columns 00 and 01): A = 1 and B = 0 in both, C changes → $A\\,\\overline{B}$.',
           'All 1s are covered with two loops.',
         ],
@@ -217,7 +218,7 @@
       {
         type: 'example',
         title: 'Essential prime implicants on a 4-variable map',
-        problem: 'Minimise $F(A,B,C,D) = \\Sigma m(0, 1, 2, 5, 6, 7, 8, 9, 10, 14)$.',
+        problem: 'Minimize $F(A,B,C,D) = \\Sigma m(0, 1, 2, 5, 6, 7, 8, 9, 10, 14)$.',
         steps: [
           'The prime implicants are $\\overline{B}\\,\\overline{C}$ (cells 0, 1, 8, 9 — wrapping top to bottom), $\\overline{B}\\,\\overline{D}$ (the four corners 0, 2, 8, 10), $C\\,\\overline{D}$ (column CD = 10: cells 2, 6, 10, 14), and three pairs: $\\overline{A}\\,\\overline{C}\\,D$ (1, 5), $\\overline{A}\\,B\\,D$ (5, 7) and $\\overline{A}\\,B\\,C$ (6, 7).',
           'Cell 9 is covered only by $\\overline{B}\\,\\overline{C}$, so that group is essential.',
@@ -237,11 +238,22 @@
         type: 'check',
         question: {
           type: 'mcq',
-          q: 'In a 4-variable map (rows AB, columns CD in Gray order), which pair of cells are neighbours?',
+          q: 'In a 4-variable map (rows AB, columns CD in Gray order), which pair of cells are neighbors?',
           choices: ['m0 and m8', 'm0 and m5', 'm3 and m4', 'm5 and m10'],
           answer: 0,
           explain: 'm0 = 0000 and m8 = 1000 differ only in A — they are in the top and bottom rows of the same column, which touch because the map wraps. The other pairs differ in two or more bits.',
         },
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Four mistakes that spoil a map',
+        md:
+          '* **Labels in counting order.** The rows and columns must read 00, 01, **11, 10**. With 00, 01, 10, 11 columns 01 and 10 sit side by side although they differ in two variables, so loops across them read wrong.\n' +
+          '* **A loop that is not a power of two.** Three 1s in a row are two overlapping pairs, not one group of three. A diagonal pair is not a group at all.\n' +
+          '* **Forgetting the wrap.** Two 1s at opposite ends of a row, or the four corners, belong in one loop. Drawn as separate loops they cost extra literals.\n' +
+          '* **One loop too many.** Once every 1 is covered, stop. A loop whose 1s are all inside other loops only adds a redundant term.\n\n' +
+          'A quick test of any answer: each loop must lie entirely on 1s, and every 1 of the map must be inside at least one loop.',
       },
       { type: 'text', md: '## Don’t-care conditions' },
       {
@@ -272,7 +284,7 @@
       {
         type: 'text',
         md:
-          'To get a minimal POS form, use the same map but loop the **0s**. The loops of 0s give a minimal SOP for the complement $\\overline{F}$. Applying De Morgan to that expression turns every product into a sum with inverted literals, giving F as a product of sums. A short cut when reading a loop of 0s directly: a variable that is 0 throughout the loop appears **plain** in the sum, a variable that is 1 appears **barred**.',
+          'To get a minimal POS form, use the same map but loop the **0s**. The loops of 0s give a minimal SOP for the complement $\\overline{F}$. Applying De Morgan to that expression turns every product into a sum with inverted literals, giving F as a product of sums. A shortcut when reading a loop of 0s directly: a variable that is 0 throughout the loop appears **plain** in the sum, a variable that is 1 appears **barred**.',
       },
       {
         type: 'example',
@@ -296,10 +308,10 @@
       {
         type: 'text',
         md:
-          'A map works because every cell touches each cell that differs from it in one variable. With four variables a cell has four such neighbours, and the 4 × 4 grid with its wrap-around edges provides them all. A fifth variable gives every cell a **fifth** neighbour, and a flat grid has no room left for it.\n\n' +
-          'The usual way out is to draw **two 4-variable maps side by side**: one for A = 0 and one for A = 1, both with rows BC and columns DE in Gray order. A cell keeps its four neighbours inside its own map and gains one more — the cell in the **same position** on the other map. Imagine the two maps printed on two sheets of paper, one lying on top of the other.\n\n' +
-          'The grouping rules do not change. A loop inside one map keeps A (or $\\overline{A}$) in its term. The same loop drawn in the same place on both maps is a single group of twice the size, and A drops out of it. Six variables need four maps, for AB = 00, 01, 11 and 10, laid out like the cells of a 2-variable map: maps side by side or one above the other differ in one of A and B and are neighbours, maps on a diagonal differ in both and are not. A group can then cover one, two or all four maps.\n\n' +
-          'Beyond six variables these “same place on another map” neighbours become impossible to see reliably. That is where the tabular [Quine–McCluskey method](#lesson-quine-mccluskey) takes over: it finds the same prime implicants by comparing minterms that differ in one bit, without any drawing.',
+          'A map works because every cell touches each cell that differs from it in one variable. With four variables a cell has four such neighbors, and the 4 × 4 grid with its wrap-around edges provides them all. A fifth variable gives every cell a **fifth** neighbor, and a flat grid has no room left for it.\n\n' +
+          'The usual way out is to draw **two 4-variable maps side by side**: one for A = 0 and one for A = 1, both with rows BC and columns DE in Gray order. A cell keeps its four neighbors inside its own map and gains one more — the cell in the **same position** on the other map. Imagine the two maps printed on two sheets of paper, one lying on top of the other.\n\n' +
+          'The grouping rules do not change. A loop inside one map keeps A (or $\\overline{A}$) in its term. The same loop drawn in the same place on both maps is a single group of twice the size, and A drops out of it. Six variables need four maps, for AB = 00, 01, 11 and 10, laid out like the cells of a 2-variable map: maps side by side or one above the other differ in one of A and B and are neighbors, maps on a diagonal differ in both and are not. A group can then cover one, two or all four maps.\n\n' +
+          'Beyond six variables these “same place on another map” neighbors become impossible to see reliably. That is where the tabular [Quine–McCluskey method](#lesson-quine-mccluskey) takes over: it finds the same prime implicants by comparing minterms that differ in one bit, without any drawing.',
       },
       {
         type: 'figure',
@@ -351,12 +363,12 @@
     quiz: [
       {
         type: 'mcq',
-        q: 'Why are the columns of a 4-variable Karnaugh map labelled 00, 01, 11, 10 instead of 00, 01, 10, 11?',
+        q: 'Why are the columns of a 4-variable Karnaugh map labeled 00, 01, 11, 10 instead of 00, 01, 10, 11?',
         choices: [
-          'So that neighbouring cells differ in exactly one variable',
+          'So that neighboring cells differ in exactly one variable',
           'Because the map must be read from right to left',
           'So that the minterm numbers increase along each row',
-          'To make the map symmetric about its centre',
+          'To make the map symmetric about its center',
         ],
         answer: 0,
         explain: 'Gray order changes one bit per step (including from 10 back to 00), so touching cells are always candidates for $X\\,Y + X\\,\\overline{Y} = X$.',
@@ -408,7 +420,7 @@
       },
       {
         type: 'order',
-        q: 'Put the steps of the K-map minimisation procedure in order.',
+        q: 'Put the steps of the K-map minimization procedure in order.',
         items: [
           'Plot the 1s (and Xs) of the function on the map',
           'Find all prime implicants',
@@ -429,9 +441,9 @@
       { type: 'gen', exercise: 'simplify-sop' },
       {
         type: 'tf',
-        q: 'On a six-variable map drawn as four maps (AB = 00, 01, 10, 11), a cell on the AB = 00 map and the cell in the same position on the AB = 11 map are neighbours.',
+        q: 'On a six-variable map drawn as four maps (AB = 00, 01, 10, 11), a cell on the AB = 00 map and the cell in the same position on the AB = 11 map are neighbors.',
         answer: false,
-        explain: 'Their minterms differ in both A and B — two variables — so they cannot be merged. Only maps side by side or one above the other (differing in one of A, B) are neighbours.',
+        explain: 'Their minterms differ in both A and B — two variables — so they cannot be merged. Only maps side by side or one above the other (differing in one of A, B) are neighbors.',
       },
     ],
   });

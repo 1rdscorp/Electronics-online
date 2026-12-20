@@ -25,7 +25,7 @@
       'Find the truth tables of AND and NAND by systematic testing',
       'Show that a NAND gate with its inputs tied together is an inverter',
       'Explain how NAND gates alone can build AND and OR',
-      'Discover the odd-parity behaviour of a 3-input XOR',
+      'Discover the odd-parity behavior of a 3-input XOR',
     ],
     equipment: ['Gate playground (logic gates with switches and an output LED)', 'Pencil and paper for the tables'],
     sim: { id: 'gate-playground', params: { gate: 'AND', n: 2, inputs: [0, 0], switches: true, table: false } },
@@ -134,7 +134,7 @@
       },
     ],
     conclusion:
-      'You found the truth tables by experiment instead of memorising them, saw that NAND is AND with every output inverted, and built an inverter from a single NAND. Because NOT, AND and OR can all be made from NAND gates, **any** logic function can be built from NAND gates alone. Finally, the multi-input XOR turned out to be an odd-parity detector.',
+      'You found the truth tables by experiment instead of memorizing them, saw that NAND is AND with every output inverted, and built an inverter from a single NAND. Because NOT, AND and OR can all be made from NAND gates, **any** logic function can be built from NAND gates alone. Finally, the multi-input XOR turned out to be an odd-parity detector.',
   });
 
   /* ------------------------------------------------------------------ K-map lab */
@@ -146,7 +146,7 @@
     id: 'kmap-lab',
     subcategory: 'logic',
     lesson: 'karnaugh-maps',
-    title: 'Minimising functions with a Karnaugh map',
+    title: 'Minimizing functions with a Karnaugh map',
     level: 'intermediate',
     minutes: 25,
     intro:
@@ -189,7 +189,7 @@
             '$\\overline{A}\\,\\overline{B}\\,\\overline{D} + A\\,\\overline{B}\\,\\overline{D} + B\\,D$',
           ],
           answer: 0,
-          explain: 'The corners (0, 2, 8, 10) all have B = 0 and D = 0 → $\\overline{B}\\,\\overline{D}$; the centre square (5, 7, 13, 15) has B = 1 and D = 1 → $B\\,D$. The function is 1 when B = D: it is $\\overline{B \\oplus D}$. The three-term answer describes the same function but is not minimal: its first two terms merge into $\\overline{B}\\,\\overline{D}$.',
+          explain: 'The corners (0, 2, 8, 10) all have B = 0 and D = 0 → $\\overline{B}\\,\\overline{D}$; the center square (5, 7, 13, 15) has B = 1 and D = 1 → $B\\,D$. The function is 1 when B = D: it is $\\overline{B \\oplus D}$. The three-term answer describes the same function but is not minimal: its first two terms merge into $\\overline{B}\\,\\overline{D}$.',
         },
       },
       {

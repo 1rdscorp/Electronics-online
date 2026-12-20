@@ -165,7 +165,7 @@
         if (kind === 'xor') s += '<path d="M' + (x - 6) + ',' + t + ' Q' + (x + 3) + ',' + y + ' ' + (x - 6) + ',' + b + '" style="fill:none;stroke:' + ink + ';stroke-width:1.8"/>';
       }
       const xo = kind === 'not' ? x + w * 0.72 : x + w;
-      // the bubble is drawn in the accent colour: it is the one thing to look for
+      // the bubble is drawn in the accent color: it is the one thing to look for
       if (inv) s += '<circle cx="' + (xo + 4.5) + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:var(--c-accent);stroke-width:2"/>' + ln(xo + 9, y, xo + 28, y);
       else s += ln(xo, y, xo + 28, y);
       s += tx(xo + 34, y + 4, 'Y', { anchor: 'start', color: 'var(--c-muted)' });
@@ -183,7 +183,7 @@
     minutes: 35,
     objectives: [
       'Explain how voltage ranges represent logic 0 and logic 1',
-      'Recognise the symbols of AND, OR, NOT, NAND, NOR, XOR and XNOR and write their expressions',
+      'Recognize the symbols of AND, OR, NOT, NAND, NOR, XOR and XNOR and write their expressions',
       'Write the truth table of any gate and of a small expression',
       'Model AND and OR gates with series and parallel switches',
       'Use a gate to enable, block or invert a signal',
@@ -367,14 +367,14 @@
       {
         type: 'text',
         md:
-          'Look at a truth table the other way round: the inputs form an **address** and the output column is the **data** stored at that address. A tiny memory with $2^n$ one-bit cells can therefore act as *any* $n$-input logic function — just store the output column in it. This is called a [[Look-up table|look-up table]] (LUT).\n\n' +
+          'Look at a truth table the other way around: the inputs form an **address** and the output column is the **data** stored at that address. A tiny memory with $2^n$ one-bit cells can therefore act as *any* $n$-input logic function — just store the output column in it. This is called a [[Look-up table|look-up table]] (LUT).\n\n' +
           'This is exactly how an [[FPGA]] works. Instead of fixed AND and OR gates it contains many small LUTs (typically with 4 to 6 inputs). Loading a design into the FPGA writes the right truth-table bits into every LUT and sets up the wiring between them. A 3-input XOR, for example, is a LUT storing the eight bits 0, 1, 1, 0, 1, 0, 0, 1 at addresses 000 … 111.',
       },
       {
         type: 'callout',
         kind: 'key',
         title: 'How many different functions are there?',
-        md: 'A function of $n$ inputs is fixed by its output column of $2^n$ bits, and each bit can be 0 or 1, so there are $2^{2^n}$ different functions. With 2 inputs that is $2^4 = 16$ functions (AND, OR, XOR … and some trivial ones such as “always 0”). A 4-input LUT can be any of $2^{16} = 65\\,536$ functions.',
+        md: 'A function of $n$ inputs is fixed by its output column of $2^n$ bits, and each bit can be 0 or 1, so there are $2^{2^n}$ different functions. With 2 inputs that is $2^4 = 16$ functions (AND, OR, XOR … and some trivial ones such as “always 0”). A 4-input LUT can be any of $2^{16} = 65,536$ functions.',
       },
       { type: 'text', md: '## Positive and negative logic' },
       {
@@ -416,7 +416,7 @@
           '* **=1** — XOR: active when exactly one of two inputs is (for more inputs the odd-parity element is marked **2k+1**).\n' +
           '* **1** — a single input passed on: a buffer, or a NOT gate when the output is marked as inverted.\n\n' +
           'Inversion is shown in one of two ways. The **negation circle** is the familiar bubble. In drawings that describe every signal by its voltage level, a small right-angled triangle on the line, the **polarity indicator**, says that the input or output is active when it is LOW. Either way a NAND is an & box with a marked output and a NOR a ≥1 box with a marked output.\n\n' +
-          'Rectangles look plainer, but they scale: a decoder, a counter or a whole IC is just a larger rectangle with more qualifying symbols and labelled pins, which is why many data sheets draw their chips this way.',
+          'Rectangles look plainer, but they scale: a decoder, a counter or a whole IC is just a larger rectangle with more qualifying symbols and labeled pins, which is why many data sheets draw their chips this way.',
       },
       {
         type: 'figure',

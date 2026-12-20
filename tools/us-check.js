@@ -208,7 +208,8 @@ function processFile(file) {
   const edits = [];   // {start, end, to}
   for (const t of tokens) {
     const text = src.slice(t.start, t.end);
-    if (!/[A-Za-z£]/.test(text)) continue;
+    // nothing to spell-check without letters, but a string that is wholly one grouped number ('65 536' in a table cell) still counts
+    if (!/[A-Za-z£]/.test(text) && !(t.kind === 'str' && /^\s*[1-9]\d{0,2}(?:[ \u00a0\u2009\u202f]\d{3})+\s*$/.test(text))) continue;
     const codeBefore = src.slice(Math.max(0, t.start - 60), t.start);
     const keylike = t.kind === 'str' && KEYLIKE.test(text);
     const gloss = t.kind === 'str' && (/\bterm:\s*['"`]$/.test(codeBefore) || /aliases:\s*\[[^\]]*$/.test(src.slice(Math.max(0, t.start - 400), t.start)));

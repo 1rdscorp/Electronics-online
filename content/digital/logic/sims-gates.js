@@ -1,5 +1,5 @@
 /* Sim for Digital → Logic gates:
- *   gate-playground (interactive) — all seven gates with 1–4 inputs, wires coloured by logic level,
+ *   gate-playground (interactive) — all seven gates with 1–4 inputs, wires colored by logic level,
  *   an output LED, the live truth table and expression, and an equivalent switch-and-lamp circuit.
  */
 (function () {
@@ -17,8 +17,8 @@
     description: 'Pick any of the seven basic gates with 2–4 inputs, flip the inputs and watch the wires, output LED, truth table and an equivalent switch-and-lamp circuit respond.',
     howto:
       '* Choose a **gate** and the **number of inputs**. Flip inputs with the A–D buttons, by clicking the switches in the drawing, or by clicking a row of the truth table.\n' +
-      '* Wires are drawn in the **high** colour when they carry a 1 and grey for a 0.\n' +
-      '* The **switch model** underneath does the same job with push switches (pressed = 1) and a lamp (lit = 1): series switches make AND, parallel switches make OR, and switches that *short out* the lamp make NOT, NAND and NOR. XOR is the two-way “staircase” light switch.',
+      '* Wires are drawn in the **high** color when they carry a 1 and gray for a 0.\n' +
+      '* The **switch model** underneath does the same job with push switches (pressed = 1) and a lamp (lit = 1): series switches make AND, parallel switches make OR, and switches that *short out* the lamp make NOT, NAND and NOR. XOR is the staircase light circuit: two “three-way” switches, and flipping either one changes the lamp.',
     defaults: { gate: 'AND', n: 2, inputs: [0, 0], switches: true },
     create(root, params, ctx) {
       DL.css();
@@ -491,7 +491,7 @@
       return {
         state,
         set(p) {
-          if (p.gate) gate = String(p.gate).toUpperCase();
+          if (p.gate && DL.GATES.includes(String(p.gate).toUpperCase())) gate = String(p.gate).toUpperCase();
           if (p.n) n = Math.max(2, Math.min(4, Number(p.n)));
           if (p.inputs) p.inputs.forEach((v, i) => (ins[i] = v ? 1 : 0));
           DL.NAMES.forEach((nm, i) => p[nm] != null && (ins[i] = p[nm] ? 1 : 0));

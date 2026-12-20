@@ -3,7 +3,7 @@
  *   - a small style sheet for the HTML panels the sims put beside their canvases
  *   - DL.canvas(): a canvas whose height follows its width (and correct pointer mapping)
  *   - DL.tex(): draws a formula with overbars (\overline{..}, \oplus, \cdot) on a canvas
- *   - DL.minimize(): exact two-level minimisation for up to 4 variables (Quine–McCluskey + cover search)
+ *   - DL.minimize(): exact two-level minimization for up to 4 variables (Quine–McCluskey + cover search)
  *   - number formatting helpers (binary with nibble spaces, two's complement value ...)
  */
 (function () {
@@ -324,7 +324,7 @@
     XNOR: 'Exclusive NOR: the output is 1 when an **even number** of inputs are 1 (for two inputs: when they are equal).',
   };
 
-  /* ------------------------------------------- two-level minimisation */
+  /* ------------------------------------------- two-level minimization */
   /** Implicant = {v (value bits), m (mask of eliminated variables)}. Covers minterm x when (x & ~m) === (v & ~m). */
   DL.covers = (p, x) => (x & ~p.m) === (p.v & ~p.m);
   DL.lits = (p, nv) => nv - DL.popcount(p.m);
@@ -377,7 +377,7 @@
   /**
    * Minimal sum-of-products cover. Returns
    * { terms:[{v,m,cells,lits,essential,reason,only}], primes, nPrimes, nEssential, cost:{terms,literals}, constant: 0|1|null }
-   * Terms are chosen to minimise first the number of terms, then the number of literals.
+   * Terms are chosen to minimize first the number of terms, then the number of literals.
    */
   DL.minimize = function (nv, ones, dcs = []) {
     ones = Array.from(new Set(ones)).sort((a, b) => a - b);
@@ -461,7 +461,7 @@
     }
     if (kind === 'sop') {
       if (!lits.length) return '1';
-      // keep the bars of neighbouring complemented letters apart (B̄ D̄ is not the bar of BD)
+      // keep the bars of neighboring complemented letters apart (B̄ D̄ is not the bar of BD)
       return lits.map((l, i) => (i && l[0] === '\\' && lits[i - 1][0] === '\\' ? '\\,' : '') + l).join('');
     }
     if (!lits.length) return '0';
@@ -494,7 +494,7 @@
 
   /**
    * Static Karnaugh map as inline SVG (for quiz figures and lesson figures).
-   * cell(m) returns the text of minterm m ('1', '0', 'X' or ''). Colours follow the page theme.
+   * cell(m) returns the text of minterm m ('1', '0', 'X' or ''). Colors follow the page theme.
    * Optional loops: [{cells:[m...], color}] drawn as rounded outlines around each cell group
    * (only for groups that form one rectangle without wrap-around).
    */

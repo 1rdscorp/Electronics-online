@@ -31,9 +31,9 @@
     references: [
       { book: 'mano', where: 'Chapter 2, sections 2-2 Boolean Algebra and 2-3 Standard Forms (minterms, maxterms, SOP, POS)' },
       { book: 'brown', where: 'Chapter 2, sections 2.5 Boolean Algebra, 2.6 Synthesis Using AND, OR and NOT Gates, 2.7 NAND and NOR Logic Networks' },
-      { book: 'hwang', where: 'Chapter 2, sections 2.5 Boolean Algebra, 2.6 Minterms and Maxterms, 2.7 Canonical, Standard and Non-standard Forms' },
+      { book: 'hwang', where: 'Chapter 2, sections 2.5 Boolean Algebra and Boolean Function, 2.6 Minterms and Maxterms, 2.7 Canonical, Standard and Non-standard Forms' },
       { book: 'merrick', where: 'Chapter 3, Boolean Algebra and the Look-Up Table' },
-      { book: 'kleitz', where: 'Chapter 5, Boolean Algebra and Reduction Techniques (5-1 to 5-3, 5-5 De Morgan’s Theorem)' },
+      { book: 'kleitz', where: 'Chapter 5, Boolean Algebra and Reduction Techniques (5-1 to 5-3, 5-5 De Morgan’s Theorem, 5-7 The Universal Capability of NAND and NOR Gates)' },
       { book: 'maini', where: 'Chapter 6, Boolean Algebra and Simplification Techniques (6.1 to 6.4)' },
       { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.12 Boolean Algebra and Its Postulates to 1.15 Logical Expression in SSOP and SPOS Form)' },
       { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.2.4 Combinational Logic)' },
@@ -135,6 +135,15 @@
           explain: 'Break the bar and change + to ·: $\\overline{A}\\cdot\\overline{\\overline{B}} = \\overline{A}\\,B$ (the double bar cancels).',
         },
       },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Two common slips with bars',
+        md:
+          '* **A long bar is not two short bars.** $\\overline{A\\,B}$ (NAND) and $\\overline{A}\\,\\overline{B}$ (NOR, by De Morgan) are different functions: for A = 0, B = 1 the first is 1 and the second is 0. The table above shows it — compare its third and last columns.\n' +
+          '* **Breaking the bar without changing the operator.** $\\overline{A + B}$ is $\\overline{A}\\cdot\\overline{B}$, never $\\overline{A} + \\overline{B}$. Every time a bar is cut, the AND or OR under the cut flips.\n\n' +
+          'When in doubt, try one row of the truth table: a single row where the two sides differ proves they are not equal.',
+      },
       { type: 'text', md: '## Simplifying step by step' },
       {
         type: 'text',
@@ -149,7 +158,7 @@
           'Each of the first three terms differs from $A\\,B\\,C$ in one variable. Use $A\\,B\\,C = A\\,B\\,C + A\\,B\\,C + A\\,B\\,C$ (idempotent law) so it can pair with all three.',
           '$Y = (\\overline{A}\\,B\\,C + A\\,B\\,C) + (A\\,\\overline{B}\\,C + A\\,B\\,C) + (A\\,B\\,\\overline{C} + A\\,B\\,C)$',
           'Factor each pair: $B\\,C\\,(\\overline{A} + A) + A\\,C\\,(\\overline{B} + B) + A\\,B\\,(\\overline{C} + C)$',
-          'Each bracket is 1 (complement law): $Y = B\\,C + A\\,C + A\\,B$.',
+          'Each sum in parentheses is 1 (complement law): $Y = B\\,C + A\\,C + A\\,B$.',
           'From 4 terms with 12 literals to 3 terms with 6 literals.',
         ],
         answer: '$Y = A\\,B + A\\,C + B\\,C$',

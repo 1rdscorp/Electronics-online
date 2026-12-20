@@ -212,6 +212,12 @@
         md:
           'Example: a chip whose switched capacitance adds up to 2 nF, running at 500 MHz from 1.0 V with α = 0.1, uses about $0.1 \\times 2\\text{ nF} \\times (1.0\\text{ V})^2 \\times 500\\text{ MHz} = 0.1$ W. The **square** on $V_{DD}$ is why supply voltages have fallen from 5 V to around 1 V over the decades: halving $V_{DD}$ cuts switching power to a quarter.',
       },
+      {
+        type: 'keys',
+        title: 'The power example on the calculator',
+        caption: 'Type each prefix with SHIFT and its letter: 2 n for 2 nF, 500 M for 500 MHz. The calculator answers 100 m, which is 100 mW = 0.1 W.',
+        calc: { expr: '0.1*2e-9*1^2*500e6', unit: 'W' },
+      },
       { type: 'text', md: '## Logic levels and noise margins' },
       {
         type: 'text',
@@ -279,6 +285,12 @@
           'How these delays add up along a path through several gates, and how many inputs one output can drive, is the subject of the next lesson, [Propagation delay, fan-out and noise margins](#lesson-gate-timing).',
       },
       {
+        type: 'keys',
+        title: 'The delay example on the calculator',
+        caption: 'Here the prefixes are k for 2 kΩ and f for 50 fF. The calculator answers 69 p, which is 69 ps.',
+        calc: { expr: '0.69*2e3*50e-15', unit: 's' },
+      },
+      {
         type: 'sim',
         id: 'cmos-gate',
         params: { gate: 'NOR', auto: true, load: 4 },
@@ -313,7 +325,7 @@
         md:
           'The **T** versions (HCT, ACT) exist to accept TTL output levels on a 5 V board. The low-voltage series follow the falling supply voltages of processors and memories — and bring the interfacing problems of [Gate outputs and interfacing](#lesson-gate-outputs-interfacing).\n\n' +
           '**Handling and using CMOS chips** comes down to a few rules:\n\n' +
-          '* **Static.** A gate oxide is only nanometres thick. The input protection diodes help, but a spark from your hand can still destroy an input: keep chips in conductive foam, ground yourself with a wrist strap, and avoid touching the pins ([[Electrostatic discharge|ESD]]).\n' +
+          '* **Static.** A gate oxide is only nanometers thick. The input protection diodes help, but a spark from your hand can still destroy an input: keep chips in conductive foam, ground yourself with a wrist strap, and avoid touching the pins ([[Electrostatic discharge|ESD]]).\n' +
           '* **No open inputs.** A floating input drifts to mid-supply, where both transistors conduct — the transfer-curve problem above. Tie every unused input, including those of unused gates, to $V_{DD}$ or ground.\n' +
           '* **Stay inside the rails.** Never drive an input more than about 0.5 V above $V_{DD}$ or below ground, and never apply signals to an unpowered chip. Current through the protection diodes can trigger **[[Latch-up|latch-up]]**, a parasitic thyristor that shorts the supply until power is removed; if an input can be overdriven, a series resistor must keep its current well inside the data sheet’s input clamp current.\n' +
           '* **Fast edges.** HC inputs need rise and fall times of a few hundred nanoseconds or less; slower signals belong on a Schmitt-trigger input.\n' +

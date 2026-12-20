@@ -24,7 +24,7 @@
     ],
     references: [
       { book: 'mano', where: 'Chapter 1, sections 1-3 Number Systems and 1-4 Arithmetic Operations (conversion from decimal)' },
-      { book: 'brown', where: 'Chapter 1, section 1.5 The Binary Number System; Chapter 3, section 3.1 Positional Number Representation' },
+      { book: 'brown', where: 'Chapter 1, section 1.5 Digital Representation of Information (1.5.1 Binary Numbers, 1.5.2 Conversion between Decimal and Binary Systems); Chapter 3, section 3.1 Positional Number Representation' },
       { book: 'hwang', where: 'Chapter 2, section 2.1 Binary Numbers' },
       { book: 'merrick', where: 'Chapter 10, Numbers and Math (how numbers are stored in hardware)' },
       { book: 'kleitz', where: 'Chapter 1, Number Systems and Codes (1-1 to 1-9, 1-11, 1-13)' },
@@ -37,7 +37,7 @@
       {
         type: 'text',
         md:
-          'A digital circuit only has to tell two states apart: a voltage that is clearly **low** or clearly **high**, a transistor that is **off** or **on**. Telling two states apart is easy and reliable even when the signal is noisy; telling ten different voltage levels apart would not be. So digital hardware counts with just two symbols, 0 and 1 — the [[Binary|binary]] system — and every number, letter, colour and machine instruction ends up as a pattern of [[Bit|bits]].\n\n' +
+          'A digital circuit only has to tell two states apart: a voltage that is clearly **low** or clearly **high**, a transistor that is **off** or **on**. Telling two states apart is easy and reliable even when the signal is noisy; telling ten different voltage levels apart would not be. So digital hardware counts with just two symbols, 0 and 1 — the [[Binary|binary]] system — and every number, letter, color and machine instruction ends up as a pattern of [[Bit|bits]].\n\n' +
           'Binary is not a strange new kind of arithmetic. It is the same place-value idea you already use for decimal numbers, with a different number of digits per position. Once you see that, converting between bases becomes a mechanical routine.',
       },
       { type: 'text', md: '## Place value works in any base' },
@@ -45,7 +45,7 @@
         type: 'text',
         md:
           'In the decimal number 407 the digit 4 is worth four *hundreds*, the 0 is worth no *tens* and the 7 is worth seven *ones*. Each position is worth ten times the position to its right because there are ten digit symbols (0–9). The number of symbols is called the **base** or **radix**.\n\n' +
-          'Nothing forces the base to be ten. With a base of 2 there are only the digits 0 and 1, and each position is worth **twice** the one to its right: 1, 2, 4, 8, 16, 32 … With base 8 ([[Octal|octal]]) the place values are 1, 8, 64, 512 …, and with base 16 ([[Hexadecimal|hexadecimal]]) they are 1, 16, 256, 4096 … To say which base a number is written in, we add a subscript: $1011_2$, $13_8$, $B_{16}$ and $11_{10}$ are all the same quantity.',
+          'Nothing forces the base to be ten. With a base of 2 there are only the digits 0 and 1, and each position is worth **twice** the one to its right: 1, 2, 4, 8, 16, 32 … With base 8 ([[Octal|octal]]) the place values are 1, 8, 64, 512 …, and with base 16 ([[Hexadecimal|hexadecimal]]) they are 1, 16, 256, 4096 … To say which base a number is written in, we add a subscript: $1011_2$, $13_8$, $\\text{B}_{16}$ and $11_{10}$ are all the same quantity.',
       },
       {
         type: 'formula',
@@ -61,7 +61,7 @@
       {
         type: 'text',
         md:
-          'Counting works like a car odometer whose wheels only carry the digits 0 and 1. The rightmost wheel goes 0, 1 — and then it has run out of symbols, so it returns to 0 and pushes the next wheel on by one. That is why binary counting goes 0, 1, 10, 11, 100 … Hexadecimal needs sixteen symbols, so after 9 it borrows the letters **A–F** for the values ten to fifteen.',
+          'Counting works like a car odometer whose wheels only carry the digits 0 and 1. The rightmost wheel goes 0, 1 — and then it has run out of symbols, so it returns to 0 and advances the next wheel by one. That is why binary counting goes 0, 1, 10, 11, 100 … Hexadecimal needs sixteen symbols, so after 9 it borrows the letters **A–F** for the values ten to fifteen.',
       },
       {
         type: 'table',
@@ -153,8 +153,8 @@
           ['bit', '1', '2', '0 – 1'],
           ['nibble', '4', '16', '0 – 15 (one hex digit)'],
           ['byte', '8', '256', '0 – 255 (two hex digits)'],
-          ['16-bit word', '16', '65 536', '0 – 65 535'],
-          ['32-bit word', '32', '4 294 967 296', '0 – 4 294 967 295'],
+          ['16-bit word', '16', '65,536', '0 – 65,535'],
+          ['32-bit word', '32', '4,294,967,296', '0 – 4,294,967,295'],
         ],
         caption: 'Common groupings of bits.',
       },
@@ -162,22 +162,22 @@
       {
         type: 'text',
         md:
-          'Long rows of 0s and 1s are hard for people to read and easy to copy wrongly. Because $8 = 2^3$ and $16 = 2^4$, every octal digit stands for exactly **three** bits and every hex digit for exactly **four**. Converting is therefore a matter of grouping — no arithmetic needed:\n\n' +
+          'Long rows of 0s and 1s are hard for people to read and easy to miscopy. Because $8 = 2^3$ and $16 = 2^4$, every octal digit stands for exactly **three** bits and every hex digit for exactly **four**. Converting is therefore a matter of grouping — no arithmetic needed:\n\n' +
           '* **Binary → hex:** split the bits into groups of four starting from the right (pad the left with 0s) and replace each group by one hex digit.\n' +
           '* **Hex → binary:** replace each hex digit by its 4-bit pattern.\n' +
           '* Octal works the same way with groups of **three**.\n\n' +
-          'Hex has won over octal in most of digital electronics because a byte is exactly two hex digits. Memory addresses, register contents, colour codes such as `#3AF0C2` and the bytes in a file dump are all written in hex.',
+          'Hex has won over octal in most of digital electronics because a byte is exactly two hex digits. Memory addresses, register contents, color codes such as `#3AF0C2` and the bytes in a file dump are all written in hex.',
       },
       {
         type: 'example',
         title: 'One number, four bases',
-        problem: 'Write $3AF_{16}$ in binary, decimal and octal.',
+        problem: 'Write $\\text{3AF}_{16}$ in binary, decimal and octal.',
         steps: [
-          'Hex → binary, one digit at a time: 3 → `0011`, A → `1010`, F → `1111`, so $3AF_{16}$ = `0011 1010 1111`.',
+          'Hex → binary, one digit at a time: 3 → `0011`, A → `1010`, F → `1111`, so $\\text{3AF}_{16}$ = `0011 1010 1111`.',
           'Hex → decimal with place values 256, 16, 1: 3 × 256 + 10 × 16 + 15 × 1 = 768 + 160 + 15 = 943.',
           'Binary → octal: regroup the same bits in threes from the right: `001 110 101 111` → 1, 6, 5, 7.',
         ],
-        answer: '$3AF_{16} = 0011\\,1010\\,1111_2 = 943_{10} = 1657_8$',
+        answer: '$\\text{3AF}_{16} = 0011\\,1010\\,1111_2 = 943_{10} = 1657_8$',
       },
       {
         type: 'example',
@@ -187,9 +187,19 @@
           '500 ÷ 16 = 31, remainder 4 → digit **4** (least significant)',
           '31 ÷ 16 = 1, remainder 15 → digit **F**',
           '1 ÷ 16 = 0, remainder 1 → digit **1**',
-          'Read upwards: 1F4. Check: 1 × 256 + 15 × 16 + 4 = 500.',
+          'Read upward: 1F4. Check: 1 × 256 + 15 × 16 + 4 = 500.',
         ],
-        answer: '$500_{10} = 1F4_{16}$',
+        answer: '$500_{10} = \\text{1F4}_{16}$',
+      },
+      {
+        type: 'keys',
+        title: 'Checking a conversion on the calculator',
+        caption: 'Do the conversion by hand first, then use the calculator only to check it. Start a hex number with `0x` and a binary number with `0B`, press =, and read HEX or BIN on the line under the result.',
+        calc: [
+          { base: 'hex', value: '3AF', to: 'dec', label: '3AF in decimal' },
+          { base: 'hex', value: '3AF', to: 'bin', label: '3AF in binary' },
+          { base: 'dec', value: '500', to: 'hex', label: '500 in hex' },
+        ],
       },
       {
         type: 'check',
@@ -241,7 +251,7 @@
         answer: ['1001101', '01001101', '0100 1101', '100 1101', '0b1001101'],
         placeholder: 'e.g. 101 1100',
         calc: { base: 'dec', value: '77', to: 'bin' },
-        explain: '77 ÷ 2 → remainders 1, 0, 1, 1, 0, 0, 1 (LSB first). Reading upwards: `1001101` (64 + 8 + 4 + 1 = 77).',
+        explain: '77 ÷ 2 → remainders 1, 0, 1, 1, 0, 0, 1 (LSB first). Reading upward: `1001101` (64 + 8 + 4 + 1 = 77).',
       },
       {
         type: 'mcq',

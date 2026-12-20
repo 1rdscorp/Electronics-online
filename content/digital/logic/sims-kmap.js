@@ -336,7 +336,7 @@
           return;
         }
         if (step < 0) {
-          ctx.note('Each loop is a rectangle of 1, 2, 4 or 8 neighbouring ' + what + ' (edges wrap around). Inside a loop, the variables that change drop out; the ones that stay fixed form a ' + tname + '. **F = ' + DL.exprText(R.r, nv, mode) + '**. Press **Step** to see why these loops were chosen.');
+          ctx.note('Each loop is a rectangle of 1, 2, 4 or 8 neighboring ' + what + ' (edges wrap around). Inside a loop, the variables that change drop out; the ones that stay fixed form a ' + tname + '. **F = ' + DL.exprText(R.r, nv, mode) + '**. Press **Step** to see why these loops were chosen.');
           return;
         }
         if (step === 0) {
@@ -367,7 +367,7 @@
           if (alt) why += ' ' + DL.termText(alt, nv, mode) + ' would do equally well: a minimal answer is not always unique.';
         }
         const left = step < terms.length ? ' Press Step for the next loop.' : ' All ' + what + ' are now covered: **F = ' + DL.exprText(R.r, nv, mode) + '**.';
-        ctx.note('**Loop ' + step + ': ' + tt + '** (' + p.cells.length + ' cells, ' + p.lits + ' literal' + (p.lits === 1 ? '' : 's') + '). ' + why + left);
+        ctx.note('**Loop ' + step + ': ' + tt + '** (' + p.cells.length + ' cell' + (p.cells.length === 1 ? '' : 's') + ', ' + p.lits + ' literal' + (p.lits === 1 ? '' : 's') + '). ' + why + left);
       }
       function changed(keepStep) {
         if (!keepStep) step = -1;
@@ -504,7 +504,7 @@
       return {
         state,
         set(p) {
-          if (p.vars != null && Number(p.vars) !== nv) {
+          if (p.vars != null && [2, 3, 4].includes(Number(p.vars)) && Number(p.vars) !== nv) {
             nv = Number(p.vars);
             segV.set(nv);
             vals = new Array(1 << nv).fill(0);

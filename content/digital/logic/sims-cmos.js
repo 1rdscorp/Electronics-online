@@ -72,7 +72,7 @@
       }
       const target = () => (net().up ? VDD : 0);
       let vy = target();
-      let current = 0; // normalised supply/ground current, + = charging from VDD, − = discharging to GND
+      let current = 0; // normalized supply/ground current, + = charging from VDD, − = discharging to GND
 
       /* ---------- geometry */
       function geom(W) {

@@ -165,7 +165,9 @@
         ? [
             'The MSB is 1, so the number is negative. Its place value is −128.',
             'The other seven bits are worth ' + rest + ', so the value is −128 + ' + rest + ' = **' + sn(v) + '**.',
-            'Check by negating: invert and add 1 → ' + nib(DL.unsigned(-v, 8), 8) + '₂ = ' + -v + '.',
+            v === -128
+              ? 'This is the most negative 8-bit value. Negating it (invert and add 1) gives ' + nib(128, 8) + ' again: +128 does not fit in 8 bits.'
+              : 'Check by negating: invert and add 1 → ' + nib(DL.unsigned(-v, 8), 8) + '₂ = ' + -v + '.',
           ]
         : ['The MSB is 0, so the number is positive and reads exactly like an unsigned number: **' + v + '**.'];
       return {
@@ -340,7 +342,7 @@
         choices: ['Y = 0', 'Y = 1'],
         fixedOrder: true,
         answer: y,
-        hint: 'Work out each product (AND) term or bracket first, then combine. A bar inverts everything under it.',
+        hint: 'Work out each product (AND) term or group in parentheses first, then combine. A bar inverts everything under it.',
         solution: sol,
       };
     },
@@ -550,7 +552,7 @@
     subcategory: 'logic-families',
     lesson: 'cmos-logic',
     title: 'Noise margins from datasheet levels',
-    description: 'Compute NM_H = V_OH − V_IH or NM_L = V_IL − V_OL.',
+    description: 'Compute $NM_H = V_{OH} - V_{IH}$ or $NM_L = V_{IL} - V_{OL}$.',
     difficulty: 2,
     generate(rng) {
       const fam = rng.pick([

@@ -68,7 +68,7 @@
         type: 'sim',
         id: 'binary-adder-visual',
         params: { bits: 8, a: 45, b: 30, op: 'add' },
-        caption: 'Press Play (or Step) and watch the addition move from right to left. The small travelling token is the carry; the bubble shows the arithmetic in the current column.',
+        caption: 'Press Play (or Step) and watch the addition move from right to left. The small traveling token is the carry; the bubble shows the arithmetic in the current column.',
       },
       {
         type: 'example',
@@ -170,10 +170,10 @@
         rows: [
           ['4', '0 … 15', '−8 … +7'],
           ['8', '0 … 255', '−128 … +127'],
-          ['16', '0 … 65 535', '−32 768 … +32 767'],
-          ['32', '0 … 4 294 967 295', '−2 147 483 648 … +2 147 483 647'],
+          ['16', '0 … 65,535', '−32,768 … +32,767'],
+          ['32', '0 … 4,294,967,295', '−2,147,483,648 … +2,147,483,647'],
         ],
-        caption: 'The same number of patterns, shifted to centre on zero.',
+        caption: 'The same number of patterns, shifted to center on zero.',
       },
       { type: 'text', md: '## Subtraction is addition' },
       {
@@ -209,7 +209,7 @@
         type: 'text',
         md:
           'One’s complement lost the race inside processors, but its arithmetic is still in daily use: the checksum in every IPv4, TCP and UDP header is a one’s complement sum, and several early computers calculated this way. Negating is just inverting every bit. Adding uses an ordinary binary adder with one twist: a carry out of the MSB is **not thrown away but added back in at the LSB**. This is the **end-around carry**.\n\n' +
-          'Why is it needed? Inverting $n$ bits turns $x$ into $2^{n} - 1 - x$, one less than the two’s complement $2^{n} - x$. When a sum runs past $2^{n}$, the carry out removes $2^{n}$, but one’s complement only wanted $2^{n} - 1$ removed — so the 1 has to be put back. In hardware the carry-out wire simply loops round to the carry-in of the LSB.\n\n' +
+          'Why is it needed? Inverting $n$ bits turns $x$ into $2^{n} - 1 - x$, one less than the two’s complement $2^{n} - x$. When a sum runs past $2^{n}$, the carry out removes $2^{n}$, but one’s complement only wanted $2^{n} - 1$ removed — so the 1 has to be put back. In hardware the carry-out wire simply loops around to the carry-in of the LSB.\n\n' +
           'The price is the second zero. $3 + (-3)$ gives `0011` + `1100` = `1111`, which is −0: every comparison with zero has to accept both `0000` and `1111`. Overflow is detected as in two’s complement: two operands of the same sign must not give a result of the other sign.',
       },
       {
@@ -248,7 +248,7 @@
           q: 'Add `0101` (+5) and `1011` (−4) in 4-bit one’s complement. Give the 4-bit result after the end-around carry.',
           answer: ['0001', '1'],
           placeholder: '4 bits',
-          explain: '`0101` + `1011` = `1 0000`: the carry out goes round to the LSB, `0000` + 1 = **`0001`** = +1 ✓. Without the end-around carry the result would be `0000` — one too small, the typical one’s complement error.',
+          explain: '`0101` + `1011` = `1 0000`: the carry out goes around to the LSB, `0000` + 1 = **`0001`** = +1 ✓. Without the end-around carry the result would be `0000` — one too small, the typical one’s complement error.',
         },
       },
       { type: 'text', md: '## Overflow: when the answer does not fit' },
@@ -393,7 +393,7 @@
         q: 'In 8-bit one’s complement, `1111 1100` + `0000 0110` gives `1 0000 0010` in the adder. What is the correct 8-bit result?',
         choices: ['`0000 0011` (+3)', '`0000 0010` (+2)', '`1111 1101` (−2)', 'Overflow: the result is invalid'],
         answer: 0,
-        explain: '`1111 1100` is −3 (invert: `0000 0011`) and `0000 0110` is +6. The carry out of the MSB goes round to the LSB: `0000 0010` + 1 = **`0000 0011`** = +3 = −3 + 6 ✓. Operands of opposite sign can never overflow.',
+        explain: '`1111 1100` is −3 (invert: `0000 0011`) and `0000 0110` is +6. The carry out of the MSB goes around to the LSB: `0000 0010` + 1 = **`0000 0011`** = +3 = −3 + 6 ✓. Operands of opposite sign can never overflow.',
       },
     ],
   });
