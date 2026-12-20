@@ -42,7 +42,7 @@
     { term: 'DSP slice', aliases: ['DSP block', 'DSP slices', 'DSP blocks'], see: 'fpga-architecture', def: 'A hard multiplier–accumulator built into an FPGA, much faster and smaller than the same multiplier made from LUTs. Used for filters and signal processing.' },
     { term: 'Synthesis', aliases: ['logic synthesis', 'synthesis tool'], see: 'synthesis-timing', def: 'The design step in which a tool translates HDL code into a netlist of the target’s primitives — for an FPGA, look-up tables, flip-flops, RAM and DSP blocks.' },
     { term: 'Place and route', aliases: ['place-and-route', 'P&R', 'placement and routing'], see: 'synthesis-timing', def: 'The design step that assigns every primitive of the synthesized netlist to a physical location on the chip (placement) and chooses the wires and switches that connect them (routing), followed by timing analysis.' },
-    { term: 'ASIC', aliases: ['application-specific integrated circuit', 'ASICs'], see: 'programmable-logic', def: 'Application-specific integrated circuit: a chip manufactured for one design. Fastest and cheapest per unit in large volumes, but with high one-off costs and no way to change the logic after fabrication.' },
+    { term: 'ASIC', aliases: ['application-specific integrated circuit', 'ASICs'], see: 'programmable-logic', def: 'Application-specific integrated circuit: a chip manufactured for one design. Fastest and cheapest per unit in large volumes, but with high one-time costs and no way to change the logic after fabrication.' },
   ];
   EL.glossary(terms.map((t) => Object.assign({ category: 'digital' }, t)));
 })();

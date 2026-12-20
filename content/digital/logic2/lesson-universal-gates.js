@@ -144,7 +144,7 @@
         type: 'sim',
         id: 'nand-builder',
         params: { mode: 'NAND', target: 'OR' },
-        caption: 'Wire up to five gates of one kind. The wire-level truth table shows every internal signal and ticks each row that matches the target. Build OR from NANDs, then switch the gate type to NOR and build AND. Can you reach the minimum counts in the table?',
+        caption: 'Wire up to five gates of one kind. The wire-level truth table shows every internal signal and checks off each row that matches the target. Build OR from NANDs, then switch the gate type to NOR and build AND. Can you reach the minimum counts in the table?',
       },
       {
         type: 'check',
@@ -413,7 +413,7 @@
           'Replace single-literal inputs of the OR gate by their complements',
           'Read every gate as a NAND',
         ],
-        explain: 'Start from AND–OR, add cancelling bubble pairs, fix the unpaired bubbles of single literals, then read the gates as NANDs.',
+        explain: 'Start from AND–OR, add canceling bubble pairs, fix the unpaired bubbles of single literals, then read the gates as NANDs.',
       },
       {
         type: 'mcq',

@@ -86,7 +86,7 @@
         if (!used(r)) return null;
         if (contra(r)) return '0';
         const lits = AND[r].map((on, k) => (on ? LINE_TEX[k] : null)).filter((x) => x);
-        // keep the bars of neighbouring complemented letters apart
+        // keep the bars of neighboring complemented letters apart
         return lits.map((l, i) => (i && l[0] === '\\' && lits[i - 1][0] === '\\' ? '\\,' : '') + l).join('');
       };
       const exprTex = (o) => {

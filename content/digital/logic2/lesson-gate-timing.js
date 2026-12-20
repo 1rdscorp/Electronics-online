@@ -172,13 +172,13 @@
       {
         type: 'text',
         md:
-          'A signal travelling through several gates collects all their delays. Through a chain of $n$ identical gates the output follows the input about $n \\cdot t_{pd}$ later (for inverters the rising and falling delays alternate along the chain, so a rising input edge and a falling one take slightly different times).\n\n' +
+          'A signal traveling through several gates collects all their delays. Through a chain of $n$ identical gates the output follows the input about $n \\cdot t_{pd}$ later (for inverters the rising and falling delays alternate along the chain, so a rising input edge and a falling one take slightly different times).\n\n' +
           'A real network has many paths from its inputs to its outputs. The outputs are only valid after the **slowest** of them has settled. That slowest path is the **[[Critical path|critical path]]**. To find it, add up the gate delays along every input-to-output path and take the largest sum. Making the circuit faster means shortening *that* path — speeding up any other path changes nothing.',
       },
       {
         type: 'figure',
         svg: pathFig(),
-        caption: 'Each gate is labelled with its worst-case delay. The red path, from C or D through G2, G3 and G4, is the critical path.',
+        caption: 'Each gate is labeled with its worst-case delay. The red path, from C or D through G2, G3 and G4, is the critical path.',
       },
       {
         type: 'example',
@@ -216,7 +216,7 @@
         type: 'sim',
         id: 'propagation-delay',
         params: { scene: 'glitch' },
-        caption: 'The multiplexer Y = S̄A + SB with A = B = 1, shown as a logic-analyser trace. Each time S falls, the late inverted S leaves both AND gates off for a moment and Y glitches. Make the inverter slower to widen the glitch, then switch on the consensus gate A·B.',
+        caption: 'The multiplexer Y = S̄A + SB with A = B = 1, shown as a logic-analyzer trace. Each time S falls, the late inverted S leaves both AND gates off for a moment and Y glitches. Make the inverter slower to widen the glitch, then switch on the consensus gate A·B.',
       },
       {
         type: 'callout',
@@ -293,7 +293,7 @@
       },
       {
         type: 'table',
-        caption: 'Typical worst-case levels of common families (rounded; always check the data sheet of the actual part). The 74HC row holds the data-sheet figures for 4.5 V, the low end of its 5 V supply range; its input thresholds are 70 % and 30 % of the supply.',
+        caption: 'Typical worst-case levels of common families (rounded; always check the data sheet of the actual part). The 74HC row holds the data-sheet figures for 4.5 V, the low end of its 5 V supply range; its input thresholds are 70 % and 30 % of the supply. The CMOS output levels are for a light load (other CMOS inputs, which draw almost no current); with the full 4 mA rated load a 74HC output only guarantees about 3.84 V and 0.33 V.',
         head: ['Family', 'Supply', '$V_{OH}$ min', '$V_{OL}$ max', '$V_{IH}$ min', '$V_{IL}$ max'],
         rows: [
           ['TTL (74xx)', '5 V', '2.4 V', '0.4 V', '2.0 V', '0.8 V'],
@@ -338,7 +338,7 @@
             'Nothing: both noise margins are positive',
           ],
           answer: 0,
-          explain: '$NM_H = 1.35 - 2.0 = -0.65\\text{ V}$: a high may never be recognised. $NM_L = 0.8 - 0.45 = 0.35\\text{ V}$ is fine, and 1.8 V cannot overstress a 3.3 V input. So a low-voltage output into a higher-voltage input fails on the **high** level, while the opposite direction risks over-voltage; both need a level shifter.',
+          explain: '$NM_H = 1.35 - 2.0 = -0.65\\text{ V}$: a high may never be recognized. $NM_L = 0.8 - 0.45 = 0.35\\text{ V}$ is fine, and 1.8 V cannot overstress a 3.3 V input. So a low-voltage output into a higher-voltage input fails on the **high** level, while the opposite direction risks over-voltage; both need a level shifter.',
         },
       },
       { type: 'text', md: '## Where the power goes' },
@@ -500,7 +500,7 @@
         q: 'A 3.3 V LVCMOS output ($V_{OH}$ = 2.9 V, $V_{OL}$ = 0.4 V) must drive a 5 V chip. Which receiving family gives positive noise margins?',
         choices: ['74HCT ($V_{IH}$ = 2.0 V, $V_{IL}$ = 0.8 V)', '74HC ($V_{IH}$ = 3.15 V, $V_{IL}$ = 1.35 V)', 'Both', 'Neither'],
         answer: 0,
-        explain: 'HCT: $NM_H$ = 2.9 − 2.0 = 0.9 V and $NM_L$ = 0.8 − 0.4 = 0.4 V. HC: $NM_H$ = 2.9 − 3.15 = −0.25 V, so a high may not be recognised.',
+        explain: 'HCT: $NM_H$ = 2.9 − 2.0 = 0.9 V and $NM_L$ = 0.8 − 0.4 = 0.4 V. HC: $NM_H$ = 2.9 − 3.15 = −0.25 V, so a high may not be recognized.',
       },
       {
         type: 'numeric',

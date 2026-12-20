@@ -100,7 +100,7 @@
           type: 'text',
           q: 'Write the decimal number **' + n + '** in BCD (8421 code). Spaces between the 4-bit groups are allowed.',
           answer: bitForms(L2.bcd(n, nd)),
-          calc: { base: 'hex', value: String(n), to: 'bin', label: 'Check: type the decimal digits in HEX — every hex digit turns into its own 4 bits, just like BCD' },
+          calc: { base: 'hex', value: String(n), to: 'bin', label: 'Check: enter the decimal digits as a hex number (after 0x) and read BIN under the result — every hex digit turns into its own 4 bits, just like BCD (the calculator drops leading zeros; write them to fill the first group)' },
           hint: 'Do not convert the whole number to binary — convert each decimal digit separately into 4 bits.',
           solution: ['One nibble per decimal digit: ' + map.join(', ') + '.', 'Result: ' + code(L2.bcd(n, nd)) + '.'],
         };
@@ -110,7 +110,7 @@
         q: 'Which decimal number is stored in the BCD pattern ' + code(L2.bcd(n, nd)) + '?',
         answer: n,
         tolerance: 0,
-        calc: { base: 'bin', value: L2.bcd(n, nd).replace(/\s/g, ''), to: 'hex', label: 'Check: type the pattern in BIN and show it in HEX — each 4-bit group becomes one digit, so the display shows the decimal number' },
+        calc: { base: 'bin', value: L2.bcd(n, nd).replace(/\s/g, ''), to: 'hex', label: 'Check: enter the pattern after 0B and read HEX under the result — each 4-bit group becomes one hex digit, so the HEX line shows the decimal number' },
         hint: 'Read the pattern four bits at a time; each group is one decimal digit (8, 4, 2, 1 weights).',
         solution: ['Split into nibbles and convert each: ' + digits.map((d) => L2.bits(d, 4) + ' = ' + d).join(', ') + '.', 'The number is **' + n + '**.'],
       };
@@ -161,7 +161,7 @@
         answer: Array.from(ans),
         calc: [
           { expr: EL.calc.expr`${X}+${Y}`, label: 'Check: add the two numbers in decimal' },
-          { base: 'hex', value: String(sum), to: 'bin', label: 'Type the sum’s digits in HEX: every digit turns into its own 4-bit BCD group' },
+          { base: 'hex', value: String(sum), to: 'bin', label: 'Enter the sum’s digits as a hex number (after 0x) and read BIN under the result: every digit turns into its own 4-bit BCD group (the calculator drops leading zeros; write them to fill the first group)' },
         ],
         hint: 'Add one digit (nibble) at a time, starting with the units. If a digit sum is more than 9, add 0110 and carry 1 into the next digit.',
         solution: steps,
@@ -174,7 +174,7 @@
     subcategory: 'numbers',
     lesson: 'digital-codes',
     title: 'Binary to Gray code',
-    description: 'Keep the most significant bit, then XOR each pair of neighbouring bits.',
+    description: 'Keep the most significant bit, then XOR each pair of neighboring bits.',
     difficulty: 1,
     generate(rng) {
       const w = rng.pick([4, 4, 5, 6]);
@@ -187,7 +187,7 @@
         type: 'text',
         q: 'Convert the ' + w + '-bit binary number ' + code(bs) + ' to Gray code.',
         answer: bitForms(gs),
-        hint: 'The first Gray bit equals the first binary bit; every other Gray bit is the XOR of a binary bit and its left neighbour.',
+        hint: 'The first Gray bit equals the first binary bit; every other Gray bit is the XOR of a binary bit and its left neighbor.',
         solution: ['From left to right: ' + parts.join(', ') + '.', 'Gray code: ' + code(gs) + '.'],
       };
     },
@@ -400,7 +400,7 @@
     subcategory: 'logic',
     lesson: 'universal-gates',
     title: 'Sum of products → NAND–NAND',
-    description: 'Recognise the NAND–NAND form of a sum of products.',
+    description: 'Recognize the NAND–NAND form of a sum of products.',
     difficulty: 2,
     generate(rng) {
       const np = rng.int(2, 3);
@@ -616,8 +616,8 @@
           calc: high ? EL.calc.expr`${d.voh}-${r.vih}` : EL.calc.expr`${r.vil}-${d.vol}`,
           hint: high ? '$NM_H = V_{OH(driver)} - V_{IH(receiver)}$' : '$NM_L = V_{IL(receiver)} - V_{OL(driver)}$',
           solution: high
-            ? ['$NM_H = V_{OH} - V_{IH} = ' + d.voh + ' - ' + r.vih + ' = ' + sn(nmh) + '\\text{ V}$.', nmh < 0 ? 'Negative: a guaranteed high output may not be recognised as high.' : 'Positive: noise up to ' + nmh + ' V on a high level is tolerated.']
-            : ['$NM_L = V_{IL} - V_{OL} = ' + r.vil + ' - ' + d.vol + ' = ' + sn(nml) + '\\text{ V}$.', nml < 0 ? 'Negative: a guaranteed low output may not be recognised as low.' : 'Positive: noise up to ' + nml + ' V on a low level is tolerated.'],
+            ? ['$NM_H = V_{OH} - V_{IH} = ' + d.voh + ' - ' + r.vih + ' = ' + sn(nmh) + '\\text{ V}$.', nmh < 0 ? 'Negative: a guaranteed high output may not be recognized as high.' : 'Positive: noise up to ' + nmh + ' V on a high level is tolerated.']
+            : ['$NM_L = V_{IL} - V_{OL} = ' + r.vil + ' - ' + d.vol + ' = ' + sn(nml) + '\\text{ V}$.', nml < 0 ? 'Negative: a guaranteed low output may not be recognized as low.' : 'Positive: noise up to ' + nml + ' V on a low level is tolerated.'],
         };
       }
       const choices = ['Yes — both noise margins are positive', 'No — the high-level noise margin is negative', 'No — the low-level noise margin is negative', 'No — the driver’s high level exceeds the receiver’s maximum input voltage'];
@@ -779,7 +779,7 @@
           type: 'text',
           q: 'A ' + fn.n + '-input LUT uses the address ' + addr + ' (A is bit 0), and bit $k$ of its INIT value is the output for address $k$. Give the INIT value in **hexadecimal** for $F = ' + fn.tex + '$.',
           answer: answers,
-          calc: { base: 'bin', value: L2.bits(init, nbits), to: 'hex', label: 'Type the outputs of cells ' + (nbits - 1) + ' … 0 in BIN and read them in HEX' },
+          calc: { base: 'bin', value: L2.bits(init, nbits), to: 'hex', label: 'Enter the outputs of cells ' + (nbits - 1) + ' … 0 after 0B and read HEX under the result' },
           hint: 'Write the truth table in address order 0 … ' + (nbits - 1) + ', then read the outputs from address ' + (nbits - 1) + ' down to 0 as a binary number.',
           solution: [
             'F = 1 at address' + (ones.length === 1 ? ' ' : 'es ') + (ones.length ? ones.join(', ') : 'none') + '.',
@@ -852,7 +852,7 @@
           calc: EL.calc.expr`2^(2^${k})`,
           answer: Array.from(new Set([plain, grouped(' '), grouped(','), grouped('\u202f'), '2^' + 2 ** k, '2^{' + 2 ** k + '}', '2**' + 2 ** k])),
           hint: 'The LUT has $2^k$ cells, and each can be 0 or 1 independently.',
-          solution: ['$2^{' + k + '}$ = ' + 2 ** k + ' cells, each 0 or 1.', 'Number of different contents: $2^{' + 2 ** k + '}$ = **' + n.toLocaleString('en-US').replace(/,/g, ' ') + '**.'],
+          solution: ['$2^{' + k + '}$ = ' + 2 ** k + ' cells, each 0 or 1.', 'Number of different contents: $2^{' + 2 ** k + '}$ = **' + n.toLocaleString('en-US') + '**.'],
         };
       }
       const K = rng.pick([4, 6]);

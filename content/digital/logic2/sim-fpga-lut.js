@@ -595,7 +595,7 @@
           roC.set(ff ? 'Y = ' + yOut() + ', Q = ' + q : 'Y = ' + yOut());
           roD.set(hex4(init));
           let md = 'Inputs $DCBA$ = ' + L2.bits(k, 4) + ' form the address **' + k + '**, so the multiplexers pass cell ' + k + ' through: $Y$ = **' + yOut() + '**. ';
-          md += pr === 'custom' ? 'These 16 bits describe your own function — any of the $2^{16}$ = 65 536 possible functions of four inputs fits in one LUT, and all of them have the same delay.' : 'The cells hold the truth table of ' + PRESETS[pr].md + '. Change a cell and the LUT computes a different function — no gates are rewired, only memory changes.';
+          md += pr === 'custom' ? 'These 16 bits describe your own function — any of the $2^{16}$ = 65,536 possible functions of four inputs fits in one LUT, and all of them have the same delay.' : 'The cells hold the truth table of ' + PRESETS[pr].md + '. Change a cell and the LUT computes a different function — no gates are rewired, only memory changes.';
           if (ff) md += ' With the flip-flop on, $Q$ only takes the value of $Y$ at a clock edge (click the flip-flop or **Clock edge**).';
           say(md);
         } else {

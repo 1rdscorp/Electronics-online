@@ -15,7 +15,7 @@
     subcategory: 'numbers',
     description: 'See one number written in five different codes, add a parity bit and corrupt bits on the way, or add two BCD numbers and watch the +6 correction fix every digit that goes past 9.',
     howto:
-      '* **Codes**: pick a number from 0 to 99. Each Gray bit is the XOR of two neighbouring binary bits (the lines show which). BCD and excess-3 code each decimal digit separately; ASCII stores the *characters* “4”, “7”.\n' +
+      '* **Codes**: pick a number from 0 to 99. Each Gray bit is the XOR of two neighboring binary bits (the lines show which). BCD and excess-3 code each decimal digit separately; ASCII stores the *characters* “4”, “7”.\n' +
       '* **Parity**: choose even or odd parity, then flip one or two bits “in transit”. One flipped bit is always caught; two cancel out.\n' +
       '* **BCD addition**: each digit goes through a 4-bit binary adder. If the result Z is more than 9, the circuit adds 6 (0110) and passes a carry to the next digit.',
     defaults: { mode: 'codes', value: 47, X: 47, Y: 38, parity: 'even' },
@@ -92,7 +92,7 @@
         // gray with XOR connectors
         const yg = y + (nar ? 52 : 58);
         const gr = L2.bits(L2.gray(value), 7);
-        rowLabel('Gray code', nar ? 'XOR pairs' : 'XOR of neighbours', yg);
+        rowLabel('Gray code', nar ? 'XOR pairs' : 'XOR of neighbors', yg);
         const rg = L2.bitRow(g, x0, yg, gr, { size: s, color: (k, bit) => (bit ? t.field : t.muted), fill: (k, bit) => (bit ? L2.rgba(t.field, t.dark ? 0.22 : 0.12) : t.panel) });
         g.save();
         g.strokeStyle = L2.rgba(t.field, 0.55);
@@ -126,7 +126,7 @@
           }
         }
         g.restore();
-        side(['the MSB is copied; every other bit is the XOR of two neighbours', 'MSB copied; the rest: XOR of two neighbours', 'XOR of neighbouring bits'], x0 + rg.w + 16, yg);
+        side(['the MSB is copied; every other bit is the XOR of two neighbors', 'MSB copied; the rest: XOR of two neighbors', 'XOR of neighboring bits'], x0 + rg.w + 16, yg);
         // BCD and excess-3
         const yb = yg + (nar ? 50 : 52);
         const bcd = L2.bcd(value, 2);

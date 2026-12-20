@@ -29,7 +29,7 @@
       'Use De Morgan’s theorem to explain why OR costs three NANDs',
       'Compare the NAND and NOR versions of the same functions',
     ],
-    equipment: ['NAND builder: five 2-input gates, inputs A and B, a selectable output Y', 'Live wire-level truth table and verdict'],
+    equipment: ['NAND builder: five 2-input gates, inputs A and B, a selectable output Y', 'Wire-by-wire truth table that updates as you wire, and a verdict'],
     sim: { id: 'nand-builder', params: { mode: 'NAND', target: 'NOT' } },
     steps: [
       {
@@ -150,7 +150,7 @@
         },
         question: {
           type: 'mcq',
-          q: 'With NAND gates AND is cheap and OR costs three gates; with NOR gates it is the other way round. Why?',
+          q: 'With NAND gates AND is cheap and OR costs three gates; with NOR gates it is the other way around. Why?',
           choices: [
             'NAND and NOR are duals: swapping AND ↔ OR and 0 ↔ 1 turns every NAND circuit into the matching NOR circuit',
             'NOR gates are slower, so they need more of them',

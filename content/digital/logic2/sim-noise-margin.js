@@ -400,7 +400,7 @@
         } else if (noise > minNm + 1e-9) {
           md = 'The noise peak (' + noise.toFixed(2) + ' V) is larger than the smaller noise margin (' + minNm.toFixed(2) + ' V), so now and then a sample lands on the wrong side of a threshold: **bit errors**. Margins are the budget for noise — here it is overdrawn.';
         } else {
-          md = 'Both margins are positive: $NM_H$ = ' + cc.d.voh + ' − ' + cc.r.vih + ' = **' + cc.nmh.toFixed(2) + ' V** and $NM_L$ = ' + cc.r.vil + ' − ' + cc.d.vol + ' = **' + cc.nml.toFixed(2) + ' V**. Noise up to ' + minNm.toFixed(2) + ' V peak cannot cause an error, even at the worst-case output levels. Raise the noise and see when errors start.';
+          md = 'Both margins are positive: $NM_H$ = ' + cc.d.voh.toFixed(2) + ' − ' + cc.r.vih.toFixed(2) + ' = **' + cc.nmh.toFixed(2) + ' V** and $NM_L$ = ' + cc.r.vil.toFixed(2) + ' − ' + cc.d.vol.toFixed(2) + ' = **' + cc.nml.toFixed(2) + ' V**. Noise up to ' + minNm.toFixed(2) + ' V peak cannot cause an error, even at the worst-case output levels. Raise the noise and see when errors start.';
         }
         say(md);
         ctx.emit(api.state());

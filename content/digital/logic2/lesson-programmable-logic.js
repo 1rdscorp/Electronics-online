@@ -242,7 +242,7 @@
         where: [
           ['k', 'number of LUT inputs'],
           ['2^k', 'rows of the truth table = memory cells'],
-          ['2^{2^k}', 'different truth tables, e.g. 65 536 for $k = 4$'],
+          ['2^{2^k}', 'different truth tables, e.g. 65,536 for $k = 4$'],
         ],
       },
       {
@@ -321,7 +321,7 @@
         items: [
           { title: 'Describe the hardware', md: 'Write the design in a hardware description language ([[HDL]]) such as Verilog or VHDL. You describe circuits that all work at the same time, not a list of instructions.' },
           { title: 'Simulate', md: 'Run the HDL in a simulator with a testbench that applies inputs and checks outputs. Most bugs are found here, where every internal signal is visible.' },
-          { title: 'Synthesize', md: '**[[Synthesis]]** translates the HDL into a netlist of the FPGA’s primitives — LUTs, flip-flops, block RAM, DSP slices — and optimises the logic.' },
+          { title: 'Synthesize', md: '**[[Synthesis]]** translates the HDL into a netlist of the FPGA’s primitives — LUTs, flip-flops, block RAM, DSP slices — and optimizes the logic.' },
           { title: 'Place and route', md: '**[[Place and route]]** assigns every primitive to a real site on the chip and chooses the wires and switches between them.' },
           { title: 'Check the timing', md: 'Static timing analysis adds up LUT and wire delays along every path between flip-flops and compares them with the clock period. A failing critical path means changing the design or the constraints.' },
           { title: 'Generate and load the bitstream', md: 'The tools write the bitstream; you load it into the FPGA (or its flash chip) and test the design on real hardware.' },
@@ -375,7 +375,7 @@
           ['How it works', 'a processor runs a program, one instruction after another', 'configurable hardware; everything runs in parallel', 'custom hardware fixed at manufacture'],
           ['Timing', 'microseconds, depends on the software', 'nanoseconds, exact to the clock cycle', 'fastest'],
           ['Development', 'easiest (C, Python…)', 'harder: HDL, timing closure', 'hardest: months to years'],
-          ['One-off cost', 'very low', 'low', 'very high (masks, verification)'],
+          ['One-time cost', 'very low', 'low', 'very high (masks, verification)'],
           ['Cost per unit', 'low', 'medium to high', 'lowest at high volume'],
           ['Change after shipping', 'new firmware', 'new bitstream', 'impossible — new chip'],
           ['Typical uses', 'control, user interfaces, most gadgets', 'video, radio, fast interfaces, prototypes of ASICs', 'phones, graphics, mass-market products'],
@@ -383,13 +383,13 @@
       },
       {
         type: 'text',
-        md: 'A useful rule: if the job is a sequence of decisions that a processor can do fast enough, use a microcontroller. If it needs many things to happen at once with exact timing — processing every sample of a fast signal, driving many pins in lock-step, custom high-speed interfaces — use an FPGA. Only when the volumes are huge, or power and speed requirements cannot be met any other way, is an **[[ASIC]]** worth its enormous one-off cost; FPGAs are then often used to prototype it. Many systems combine them: FPGAs with built-in processor cores are common.',
+        md: 'A useful rule: if the job is a sequence of decisions that a processor can do fast enough, use a microcontroller. If it needs many things to happen at once with exact timing — processing every sample of a fast signal, driving many pins in lock-step, custom high-speed interfaces — use an FPGA. Only when the volumes are huge, or power and speed requirements cannot be met any other way, is an **[[ASIC]]** worth its enormous one-time cost; FPGAs are then often used to prototype it. Many systems combine them: FPGAs with built-in processor cores are common.',
       },
       {
         type: 'check',
         question: {
           type: 'mcq',
-          q: 'A product must take in 100 million samples per second from a fast converter, filter them and drive a custom serial link with exact timing. About 2 000 units will be built, and the filter may need updates after delivery. Which is the most sensible choice?',
+          q: 'A product must take in 100 million samples per second from a fast converter, filter them and drive a custom serial link with exact timing. About 2,000 units will be built, and the filter may need updates after delivery. Which is the most sensible choice?',
           choices: ['An FPGA', 'A small microcontroller', 'An ASIC', 'A CPLD'],
           answer: 0,
           explain: 'The rates and exact timing call for parallel hardware, the volume is far too small to pay for an ASIC, and updates are easy with a new bitstream. A CPLD is far too small for a digital filter, and a small microcontroller is far too slow.',

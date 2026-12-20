@@ -20,8 +20,8 @@
     subcategory: 'numbers',
     description: 'Two position discs turn together under a slightly crooked row of light sensors. The binary disc briefly reads wild values at boundaries where several bits change; the Gray-code disc is never more than one step out.',
     howto:
-      '* Each disc has four tracks: the **innermost** is the most significant bit, the **outermost** the least significant. A coloured segment reads as 1.\n' +
-      '* The four sensors sit at the top. Real sensors are never perfectly in line — use **Sensor misalignment** to skew them.\n' +
+      '* Each disc has four tracks: the **innermost** is the most significant bit, the **outermost** the least significant. A colored segment reads as 1.\n' +
+      '* The four sensors sit at the top. Real sensors are never perfectly in line — use **Sensor misalignment** to skew them (the value is a percentage of one sector).\n' +
       '* Watch the reading graph: the binary reading jumps to wrong values (red dots) whenever several bits change at once, e.g. 7 → 8 (0111 → 1000). The Gray reading only ever shows the old or the new position.\n' +
       '* Drag a disc to turn it by hand, or use the buttons to park it just before a difficult boundary and sweep slowly.',
     defaults: { mis: 0.25, speed: 1.1 },
@@ -65,6 +65,11 @@
         return v;
       };
       const pos = () => ((Math.floor(theta) % NS) + NS) % NS;
+      // the boundary nearest the head: between sector edge()[0] and sector edge()[1]
+      const edge = () => {
+        const b = ((Math.round(theta) % NS) + NS) % NS;
+        return [(b + NS - 1) % NS, b];
+      };
       const near = (v, p) => v === p || v === (p + 1) % NS || v === (p + NS - 1) % NS;
 
       function drawDisc(cx, cy, R, code, label, colour) {
@@ -287,7 +292,7 @@
         }
         if (!rb.ok && !wasBad) {
           binErrors++;
-          lastGlitch = { read: bin, at: pos() };
+          lastGlitch = { read: bin, at: edge() };
         }
         if (!rg.ok) grayErrors++;
         wasBad = !rb.ok;
@@ -296,9 +301,10 @@
         const p = pos();
         let md;
         if (!rb.ok) {
-          md = '**Binary misread!** The head is between positions ' + p + ' and ' + ((p + 1) % NS) + '. Several binary bits change here, and the crooked sensors do not switch together, so for a moment the binary disc reads `' + L2.bits(bin, NB) + '` = **' + rb.dec + '**. The Gray disc reads ' + rg.dec + ' — at worst one step out.';
+          const e = edge(); // a misread just after a boundary still belongs to that boundary
+          md = '**Binary misread!** The head is at the boundary between positions ' + e[0] + ' and ' + e[1] + '. Several binary bits change here, and the crooked sensors do not switch together, so for a moment the binary disc reads `' + L2.bits(bin, NB) + '` = **' + rb.dec + '**. The Gray disc reads ' + rg.dec + ' — at worst one step out.';
         } else if (lastGlitch) {
-          md = 'So far the binary disc produced **' + binErrors + '** false reading' + (binErrors === 1 ? '' : 's') + ' (the last one: `' + L2.bits(lastGlitch.read, NB) + '` near position ' + lastGlitch.at + '). The Gray disc: **none** — between two neighbouring Gray codes only one bit changes, so a late or early sensor can only report the old or the new position.';
+          md = 'So far the binary disc produced **' + binErrors + '** false reading' + (binErrors === 1 ? '' : 's') + ' (the last one: `' + L2.bits(lastGlitch.read, NB) + '` at the boundary ' + lastGlitch.at[0] + ' → ' + lastGlitch.at[1] + '). The Gray disc: **none** — between two neighboring Gray codes only one bit changes, so a late or early sensor can only report the old or the new position.';
         } else if (mis < 0.02) {
           md = 'With perfectly aligned sensors every bit switches at exactly the same angle and both discs read correctly. Real sensors and discs are never that precise — increase **Sensor misalignment**.';
         } else {
@@ -326,7 +332,7 @@
           lastGlitch = null;
         },
       });
-      const misSl = ctx.slider({ label: 'Sensor misalignment', min: 0, max: 40, step: 1, value: Math.round(mis * 100), fmt: (v) => v + ' % of a sector', onInput: (v) => { mis = v / 100; loop.redraw(); } });
+      const misSl = ctx.slider({ label: 'Sensor misalignment', min: 0, max: 40, step: 1, value: Math.round(mis * 100), fmt: (v) => v + ' %', onInput: (v) => { mis = v / 100; loop.redraw(); } });
       const slowTg = ctx.toggle({ label: 'Slow sweep', value: slow, onChange: (v) => { slow = v; } });
       const park = (th) => {
         theta = th;

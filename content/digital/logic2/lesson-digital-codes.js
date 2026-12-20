@@ -80,7 +80,7 @@
       }
       return d;
     };
-    let s = S.open(W, H, 'A seven-segment digit with segments a to g and the decimal point labelled, the digit 4 lit (segments b, c, f, g), and the segment byte DP g f e d c b a = 0110 0110 = 0x66');
+    let s = S.open(W, H, 'A seven-segment digit with segments a to g and the decimal point labeled, the digit 4 lit (segments b, c, f, g), and the segment byte DP g f e d c b a = 0110 0110 = 0x66');
     s += digit(40, 34, [], true);
     s += digit(160, 34, ['b', 'c', 'f', 'g'], false);
     s += S.text(71, 196, 'segment names', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
@@ -263,7 +263,7 @@
         type: 'text',
         md:
           'Picture a rotary knob with a disc inside. Light sensors read a 4-bit pattern printed on the disc, and the pattern tells you the knob position. With plain binary, turning from position 7 (`0111`) to 8 (`1000`) flips **all four bits** at once. No two sensors are mounted in exactly the same place, so for a brief moment some bits show the old value and some the new one — the reading may be `1111` (15) or `0000` (0), wildly wrong.\n\n' +
-          'The **[[Gray code]]** orders the patterns so that neighbouring values differ in **exactly one bit**, including the wrap-around from the last value back to 0. Then a reading taken during a change can only be the old position or the new one — never a value somewhere else.',
+          'The **[[Gray code]]** orders the patterns so that neighboring values differ in **exactly one bit**, including the wrap-around from the last value back to 0. Then a reading taken during a change can only be the old position or the new one — never a value somewhere else.',
       },
       {
         type: 'figure',
@@ -284,7 +284,7 @@
       {
         type: 'formula',
         tex: R`g_{n-1} = b_{n-1}, \qquad g_{i} = b_{i+1} \oplus b_{i}`,
-        caption: 'Binary → Gray: keep the MSB, then XOR each pair of neighbouring binary bits',
+        caption: 'Binary → Gray: keep the MSB, then XOR each pair of neighboring binary bits',
         where: [
           ['b_i', 'bit $i$ of the binary number ($i = 0$ is the least significant bit)'],
           ['g_i', 'bit $i$ of the Gray code'],
@@ -307,7 +307,7 @@
         steps: [
           'Binary → Gray, 1011: $g_3 = 1$, $g_2 = 1 \\oplus 0 = 1$, $g_1 = 0 \\oplus 1 = 1$, $g_0 = 1 \\oplus 1 = 0$ → **1110**.',
           'Gray → binary, 1101: $b_3 = 1$, $b_2 = b_3 \\oplus g_2 = 1 \\oplus 1 = 0$, $b_1 = b_2 \\oplus g_1 = 0 \\oplus 0 = 0$, $b_0 = b_1 \\oplus g_0 = 0 \\oplus 1 = 1$ → **1001**.',
-          'Check the second one forwards: 1001 → $g$ = 1, 1⊕0 = 1, 0⊕0 = 0, 0⊕1 = 1 → 1101 ✓.',
+          'Check the second one forward: 1001 → $g$ = 1, 1⊕0 = 1, 0⊕0 = 0, 0⊕1 = 1 → 1101 ✓.',
         ],
         answer: '1011₂ → Gray 1110; Gray 1101 → 1001₂ (= 9)',
       },
@@ -315,7 +315,7 @@
         type: 'text',
         md:
           'Where else Gray code appears:\n\n' +
-          '* **[[Karnaugh map|Karnaugh maps]]** label their rows and columns 00, 01, 11, 10 — the 2-bit Gray code — so that neighbouring cells differ in one variable and can be grouped.\n' +
+          '* **[[Karnaugh map|Karnaugh maps]]** label their rows and columns 00, 01, 11, 10 — the 2-bit Gray code — so that neighboring cells differ in one variable and can be grouped.\n' +
           '* **Counters read by a different clock.** When one part of a chip counts and another part, running on an unrelated clock, reads the count (for example the read and write pointers of a FIFO buffer between two clock domains), the count is kept in Gray code. A sample taken while the counter changes is then off by at most one step instead of being garbage.\n' +
           '* **Low-power counters and address buses**, because fewer bits switch per step and every switching bit costs energy.\n\n' +
           'Gray code is useless for arithmetic, though: to add or compare values you convert back to binary first.',
@@ -327,7 +327,7 @@
           q: 'What is the Gray code of the binary number 0110?',
           answer: ['0101', '0b0101'],
           placeholder: 'e.g. 0011',
-          explain: 'Keep the MSB 0, then XOR neighbours: 0⊕1 = 1, 1⊕1 = 0, 1⊕0 = 1 → **0101**.',
+          explain: 'Keep the MSB 0, then XOR neighbors: 0⊕1 = 1, 1⊕1 = 0, 1⊕0 = 1 → **0101**.',
         },
       },
       { type: 'text', md: '## Text: ASCII and Unicode' },
@@ -386,7 +386,7 @@
         type: 'text',
         md:
           'A [[Seven-segment display|seven-segment display]] shows a digit by lighting some of its seven bars, named **a** to **g** clockwise from the top with **g** in the middle (figure). Seen from the logic side it is just one more code: every digit becomes a 7-bit word with one bit per segment, usually stored as a byte together with the decimal point. Software that drives a display directly keeps a ten-entry table of these bytes; hardware uses a BCD-to-seven-segment decoder, worked out segment by segment in [Decoders, encoders and seven-segment displays](#lesson-decoders-encoders).\n\n' +
-          'As a code it has odd properties. Only 10 of the 128 patterns are needed for the digits (a few more for the hex letters A–F), it is not weighted, and neighbouring digits often differ in several bits. Which level lights a segment depends on the display: with a common cathode a 1 lights it (active-high), with a common anode a 0 does, so every bit of the byte is inverted. Some decoders also draw 6, 7 and 9 with or without an extra “tail” segment, so check the data sheet. How the LEDs and LCDs themselves are built and multiplexed is the subject of [LED, seven-segment and LCD displays](#lesson-displays).\n\n' +
+          'As a code it has odd properties. Only 10 of the 128 patterns are needed for the digits (a few more for the hex letters A–F), it is not weighted, and neighboring digits often differ in several bits. Which level lights a segment depends on the display: with a common cathode a 1 lights it (active-high), with a common anode a 0 does, so every bit of the byte is inverted. Some decoders also draw 6, 7 and 9 with or without an extra “tail” segment, so check the data sheet. How the LEDs and LCDs themselves are built and multiplexed is the subject of [LED, seven-segment and LCD displays](#lesson-displays).\n\n' +
           'Seen with the eyes of the next section, the code is fragile: 8 and 0 differ only in segment **g**, so one dead segment silently turns 8 into 0 — the [[Hamming distance]] between those two code words is just 1.',
       },
       {
@@ -418,7 +418,7 @@
           q: 'A common-anode display is wired DP g f e d c b a to an 8-bit port. Which byte (in hex) makes it show **7** with the decimal point off? Segments a, b and c must be 0, everything else 1.',
           answer: ['F8', '0xF8', 'f8', '0xf8', 'F8h'],
           placeholder: 'hex',
-          calc: { base: 'bin', value: '11111000', to: 'hex', label: 'DP g f e d = 1 1 1 1 1 (off), c b a = 0 0 0 (lit): type 1111 1000 in BIN, read it in HEX' },
+          calc: { base: 'bin', value: '11111000', to: 'hex', label: 'DP g f e d = 1 1 1 1 1 (off), c b a = 0 0 0 (lit): enter the eight bits after 0B and read HEX under the result' },
           explain: 'Active-low: lit segments a, b, c are 0, the rest (and DP) are 1: `1111 1000` = **0xF8** — the inverse of the common-cathode byte 0x07.',
         },
       },
@@ -496,7 +496,7 @@
         md:
           '* **Reading BCD as binary.** `0001 0010` is the BCD number 12, not 18. Always say which code a pattern is written in.\n' +
           '* **Skipping the +6 after a carry.** 9 + 8 gives `1 0001`: the low four bits look like a valid digit, but the carry out of the 4-bit adder means the sum was 17, so 6 must still be added (digit 7, carry 1).\n' +
-          '* **Gray → binary with the wrong neighbour.** Each new binary bit is the XOR of the Gray bit with the **binary** bit just found, not with the Gray bit beside it: Gray `1101` is binary `1001`, not `1011`.\n' +
+          '* **Gray → binary with the wrong neighbor.** Each new binary bit is the XOR of the Gray bit with the **binary** bit just found, not with the Gray bit beside it: Gray `1101` is binary `1001`, not `1011`.\n' +
           '* **Leaving the parity bit out of the count.** The receiver counts the 1s of the whole word, data **and** parity bit.',
       },
       {
@@ -505,7 +505,7 @@
           'A code is an agreement between bit patterns and symbols; binary is only one such agreement.',
           'BCD stores each decimal digit in its own nibble (0000–1001); six patterns are unused. When a BCD digit sum exceeds 9, add 0110 and carry 1.',
           'Excess-3 stores digit + 3; inverting its bits gives the nines’ complement.',
-          R`Gray code changes exactly one bit between neighbours. Binary → Gray: $g_i = b_{i+1} \oplus b_i$; Gray → binary: $b_i = b_{i+1} \oplus g_i$, starting from the MSB.`,
+          R`Gray code changes exactly one bit between neighbors. Binary → Gray: $g_i = b_{i+1} \oplus b_i$; Gray → binary: $b_i = b_{i+1} \oplus g_i$, starting from the MSB.`,
           'Gray code is used in rotary encoders, in the row and column labels of Karnaugh maps and for counters read across clock domains.',
           'ASCII is a 7-bit text code (A = 0x41, a = 0x61, 0 = 0x30); UTF-8 encodes all of Unicode in 1–4 bytes and keeps ASCII unchanged.',
           'An even or odd parity bit (the XOR of the data bits) detects any single-bit error but not two; Hamming codes use several overlapping parity bits to locate and correct a single error.',
@@ -546,7 +546,7 @@
         q: 'Convert the binary number `1100` to Gray code.',
         answer: ['1010', '0b1010'],
         placeholder: '4 bits',
-        explain: 'Keep the MSB 1, then XOR neighbours: 1⊕1 = 0, 1⊕0 = 1, 0⊕0 = 0 → **1010**.',
+        explain: 'Keep the MSB 1, then XOR neighbors: 1⊕1 = 0, 1⊕0 = 1, 0⊕0 = 0 → **1010**.',
       },
       {
         type: 'multi',

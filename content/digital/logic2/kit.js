@@ -79,7 +79,7 @@
 
   /**
    * A row of bit cells. bits: string like '0110' (spaces start a new group with a gap).
-   * o: {size, gap, groupGap, color(i, bit) → colour, fill(i, bit), hi:[indices], font, label, labelW, align:'left'|'center'|'right'}
+   * o: {size, gap, groupGap, color(i, bit) → color, fill(i, bit), hi:[indices], font, label, labelW, align:'left'|'center'|'right'}
    * Returns {x0, w, centers:[[x,y]...]} (centers for the bit characters only, left to right).
    */
   L2.bitRow = function (g, x, y, bits, o = {}) {
@@ -165,7 +165,7 @@
 
 
   /* ------------------------------------------------------------ SVG helpers for lesson figures */
-  // Theme-aware: colours are CSS variables, so the figures follow light/dark mode.
+  // Theme-aware: colors are CSS variables, so the figures follow light/dark mode.
   const S = (L2.svg = {});
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   S.open = (W, H, label) => '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + esc(label) + '">';
