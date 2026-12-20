@@ -239,7 +239,7 @@ function processFile(file) {
     while ((gm = GROUPED.exec(text))) {
       if (/[\w:-]+\s*=\s*\\?["'][^"']*$/.test(text.slice(Math.max(0, gm.index - 120), gm.index))) continue;   // inside an attribute (viewBox, points…)
       // one of a row of numbers (SVG path data, a list of coordinates): not a grouped number
-      if (/[\d.]\s+$/.test(text.slice(Math.max(0, gm.index - 4), gm.index)) || /^\s+-?[\d.]/.test(text.slice(gm.index + gm[0].length, gm.index + gm[0].length + 4))) continue;
+      if (/\d\.?\s+$/.test(text.slice(Math.max(0, gm.index - 4), gm.index)) || /^\s+-?[\d.]/.test(text.slice(gm.index + gm[0].length, gm.index + gm[0].length + 4))) continue;
       if (gm[1] && gm[2].length !== 3) continue;        // '4.3 555 Timer' is a section number and a part, not 4.3555
       const groups = gm[3].split(/[ \u00a0\u2009\u202f]/).slice(1);
       const to = gm[1] ? gm[1] + gm[2] + groups.join('') : gm[2] + groups.map((x) => ',' + x).join('');
