@@ -164,7 +164,7 @@
         type: 'keys',
         title: 'On the calculator: $C = \\varepsilon_r\\,\\varepsilon_0\\,A/d$ for the home-made capacitor',
         unit: 'F',
-        caption: 'Key each power of ten with the EXP key (×10ˣ on the fx-991EX) rather than typing × 10 ^, so that it stays attached to its number: $8.85 \\times 10^{-12}$ is 8.85 EXP (−) 12.',
+        caption: 'A power of ten that is a metric prefix goes in with SHIFT: $8.85 \\times 10^{-12}$ is 8.85 SHIFT p. One that is not a prefix, such as $10^{-4}$, goes in with the EXP key rather than × 10 ^, so that it stays attached to its number.',
         calc: '3*8.85e-12*0.01/1e-4',
       },
       {

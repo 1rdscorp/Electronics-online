@@ -17,16 +17,6 @@
     set.add('0b' + full);
     return Array.from(set);
   };
-  /** Hex digits as calculator keys: '7A3' → '7 [A] 3', '100' → '100'. */
-  const hexKeys = (s) => {
-    const out = [];
-    String(s).split('').forEach((ch) => {
-      if (/[A-F]/.test(ch)) out.push('[' + ch + ']');
-      else if (out.length && /^\d+$/.test(out[out.length - 1])) out[out.length - 1] += ch;
-      else out.push(ch);
-    });
-    return out.join(' ');
-  };
   const signedText = (v, n) => code(N.nib(N.bits(v, n))) + ' (' + N.minus(v) + ')';
 
   /* --------------------------------------------------------- division */
@@ -219,13 +209,11 @@
         }
       }
       if (op === '+' && carry) steps.push('The last carry becomes a new digit 1.');
-      const ms = '[MODE] [MODE] 3 [HEX] ' + hexKeys(A) + (op === '+' ? ' [+] ' : ' [−] ') + hexKeys(B) + ' [=]';
-      const ex = '[MENU] {Base-N} [HEX] ' + hexKeys(A) + (op === '+' ? ' [+] ' : ' [−] ') + hexKeys(B) + ' [=]';
       return {
         type: 'text',
         q: 'Work out in hexadecimal: ' + code(A) + ' ' + op + ' ' + code(B) + '.',
         answer: [V, '0x' + V, V + 'h', V + '₁₆'],
-        calc: [{ keys: { ms, ex }, shows: { ms: V, ex: V }, label: A + ' ' + op + ' ' + B + ' in HEX mode' }],
+        calc: [{ hex: A + (op === '+' ? '+' : '-') + B, label: A + ' ' + op + ' ' + B + ' in hex' }],
         hint: op === '+' ? 'Add column by column from the right. A column sum of 16 or more writes (sum − 16) and carries 1.' : 'Subtract column by column from the right. If the top digit is too small, borrow 16 from the next column (and take 1 off that column).',
         solution: steps.map((s, i) => 'Column ' + (i + 1) + ' (16' + (i ? '^' + i : '⁰') + '): ' + s + '.').map((s) => s.replace('16^1', '16¹').replace('16^2', '16²').replace('16^3', '16³'))
           .concat(['Result: **' + code(V) + '**. Check in decimal: ' + a + ' ' + op + ' ' + b + ' = ' + v + ' = ' + V + '₁₆.']),

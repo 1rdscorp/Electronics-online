@@ -166,10 +166,10 @@ EL.lesson({
     {
       type: 'callout',
       kind: 'tip',
-      title: 'Use the calculator’s power-of-ten key',
-      md: 'Your calculator has one key that means “times ten to the power of”. It is marked **EXP** on the Casio fx-115MS, **×10ˣ** on the fx-991EX and **EE** on many other makes. To enter $4.7 \\times 10^{-6}$ type `4.7`, that key, then the exponent `−6` (use the sign key **(−)**, not the subtract key). ' +
-        'Do **not** type `× 10` in front of it as well: `4.7 × 10 EE −6` multiplies by ten once too often and gives an answer ten times too big. ' +
-        'Most calculators can also display results in ENG mode, which picks the exponent as a multiple of 3 for you. The calculator lesson [Scientific and engineering notation](#lesson-calc-notation) goes through these keys one at a time.',
+      title: 'Use the calculator’s prefix keys',
+      md: 'The site’s [engineering calculator](#sim-eng-calculator) takes a prefix as it is written. To enter 4.7 µ type `4.7`, press **SHIFT**, then the key with µ printed above it (the 6 key). On a keyboard, type `4.7u`. ' +
+        'For a power of ten that is not a prefix, use the **EXP** key, which means “times ten to the power of”: $6.02 \\times 10^{23}$ is `6.02` **EXP** `23`. Do **not** type `× 10` in front of it as well: that multiplies by ten once too often and gives an answer ten times too big. On other calculators this key is marked EXP, EE or ×10ˣ. ' +
+        'Results come back with a prefix too, so 0.0000047 reads 4.7 µ. The calculator lesson [Scientific and engineering notation](#lesson-calc-notation) goes through these keys one at a time.',
     },
     {
       type: 'keys',

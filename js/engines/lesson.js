@@ -15,7 +15,7 @@
  *   {type:'code', lang, code, caption}                   HDL / code listing
  *   {type:'code', variants:[{lang, code}], defaultLang}  the same design in several languages, behind tabs
  *   {type:'table', head:[...], rows:[[...]], caption}    data table (cells are inline markdown)
- *   {type:'keys', calc, title, caption, unit}            calculator keys for the fx-115MS and fx-991EX (calc.js)
+ *   {type:'keys', calc, title, caption, unit}            calculator keys for the engineering calculator (calc.js)
  */
 (function () {
   'use strict';

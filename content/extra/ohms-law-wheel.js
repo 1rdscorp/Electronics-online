@@ -1,5 +1,5 @@
 /* Extra Materials — Lesson: The Ohm's law wheel (ohms-law-wheel), built around the wheel tool
- * (sim-ohms-law-wheel.js). Quiz answers carry calculator keys for the fx-115MS and fx-991EX. */
+ * (sim-ohms-law-wheel.js). Quiz answers carry calculator keys for the engineering calculator. */
 EL.lesson({
   id: 'ohms-law-wheel',
   subcategory: 'reference-tools',
@@ -10,7 +10,7 @@ EL.lesson({
   objectives: [
     'Find the formula you need on the wheel from the two values you know',
     'See how all twelve formulas come from $V = I \\times R$ and $P = V \\times I$',
-    'Key a wheel formula into the fx-115MS or fx-991EX in one go',
+    'Key a wheel formula into the calculator in one go',
     'Say when the wheel applies, and when a circuit needs impedance instead',
   ],
   references: [

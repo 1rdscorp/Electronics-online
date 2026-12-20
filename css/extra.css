@@ -206,3 +206,162 @@
 .rc-notes p { max-width: 62ch; }
 .rc-notes b { color: var(--ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .rc *, .rc *::before, .rc *::after { transition: none !important; } }
+
+/* Electronics Online — Extra Materials: the engineering calculator (content/extra/sim-eng-calculator.js).
+ * An instrument on the bench. The case, keys and side panel take the site's paper, ink and line colors;
+ * the screen is dark glass in every theme, like the scope screens; copper marks SHIFT and the legend
+ * printed above each key, the accent color marks =.
+ * Colors: the calculator keeps its own light or dark palette (light to start with), whatever the page
+ * theme is, by setting the site's own color names again on .egc, so everything inside follows.
+ * The fallbacks after each var() are used only when the tool is mounted outside the site. */
+
+.egc-host { container-type: inline-size; }
+.egc {
+  --egc-glass: var(--c-scope-bg, #0c1424); --egc-glass-line: var(--c-scope-grid, #1f2d44); --egc-glass-dim: var(--c-scope-text, #8fb3d9);
+  --egc-glass-ink: #e8eef8; --egc-result: var(--c-trace4, #7cf07c); --egc-copper: #ff8a4c;
+  display: grid; gap: 12px; padding: 4px; font: 400 1rem/1.45 var(--font-body, system-ui, sans-serif); color: var(--ink);
+}
+.egc[data-theme=light] {
+  color-scheme: light;
+  --bg: #ffffff; --panel: #f4f5f8; --panel-2: #eceef3; --ink: #0e1424; --ink-2: #2b3346; --muted: #5a6377; --line: #dfe3ea;
+  --analog: #c9541c; --analog-soft: #fbe9df; --accent: #1240e0; --good: #15803d; --bad: #c62828; --bad-soft: #fde7e7; --c-sim-bg: #fbfcfd;
+}
+.egc[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #0a0e1a; --panel: #121829; --panel-2: #1a2236; --ink: #e8ecf4; --ink-2: #c7cfdd; --muted: #98a2b8; --line: #252e44;
+  --analog: #ff8a4c; --analog-soft: #3a2015; --accent: #7097ff; --good: #4ade80; --bad: #f87171; --bad-soft: #3a1717; --c-sim-bg: #0e1424;
+}
+.egc[data-theme=light], .egc[data-theme=dark] { background: var(--c-sim-bg); border-radius: 12px; padding: 12px; }
+.egc p, .egc h4, .egc ul { margin: 0; }
+.egc button, .egc input, .egc textarea { font: inherit; color: inherit; margin: 0; }
+.egc-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.egc-m { font-family: var(--font-mono, ui-monospace, Consolas, monospace); }
+
+/* ---------- two small buttons on the case: light or dark, and the Menu panel ---------- */
+.egc-top { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.egc .egc-mini { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); border-radius: 7px; font: 600 .76rem/1 var(--font-body, system-ui, sans-serif); cursor: pointer; }
+.egc .egc-mini:hover { border-color: var(--muted); color: var(--ink); }
+.egc .egc-mini[aria-expanded=true] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.egc-mini svg { display: block; }
+.egc button:focus-visible, .egc-pane:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- the instrument ---------- */
+.egc-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; justify-items: center; }
+.egc-unit { width: 100%; max-width: 480px; display: grid; gap: 10px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+/* Menu open on a wide page: the calculator on the left, the panel beside it. Otherwise the panel goes underneath. */
+@container (min-width: 820px) {
+  .egc.open .egc-body { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); justify-items: stretch; }
+  .egc.open .egc-side { max-width: none; }
+  .egc.open .egc-pane { max-height: 620px; }
+}
+
+.egc-screen { display: grid; gap: 2px; min-width: 0; padding: 8px 12px 10px; background: var(--egc-glass); border: 1px solid var(--egc-glass-line); border-radius: 10px; color: var(--egc-glass-ink); font-family: var(--font-mono, ui-monospace, Consolas, monospace); }
+.egc-screen:focus-within { border-color: var(--egc-glass-dim); }
+.egc-flags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 26px; }
+.egc .egc-flag { font: 600 .68rem/1 var(--font-mono, ui-monospace, Consolas, monospace); letter-spacing: .06em; color: var(--egc-glass-dim); background: none; border: 1px solid var(--egc-glass-line); border-radius: 5px; padding: 0 7px; min-height: 24px; cursor: pointer; }
+.egc .egc-flag { text-align: center; min-width: 3.5em; }
+.egc .egc-flag[data-flag=fmt] { min-width: 4.3em; }
+.egc .egc-flag[data-flag=digits] { min-width: 5.7em; }
+.egc .egc-flag[data-flag=polar] { min-width: 5em; }
+.egc .egc-flag[data-flag=kb] { min-width: 6.4em; }
+.egc .egc-flag:hover { color: var(--egc-glass-ink); border-color: var(--egc-glass-dim); }
+.egc .egc-flag:focus-visible { outline-color: var(--egc-glass-ink); }
+.egc .egc-shiftflag { display: inline-flex; align-items: center; margin-left: auto; border-color: transparent; color: var(--egc-copper); cursor: default; visibility: hidden; }
+.egc.shift .egc-shiftflag { visibility: visible; }
+.egc-prev { height: 1.35em; font-size: .8rem; line-height: 1.35; color: var(--egc-glass-dim); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.egc .egc-in { width: 100%; padding: 3px 0; background: none; border: 0; border-radius: 0; outline: none; box-shadow: none; color: var(--egc-glass-ink); caret-color: var(--egc-copper); font: 500 1.15rem/1.5 var(--font-mono, ui-monospace, Consolas, monospace); }
+.egc .egc-in::placeholder { color: var(--egc-glass-dim); opacity: .65; }
+/* the result line and the line under it keep one height: long text is made smaller to fit (fitResult in the script) */
+.egc .egc-res { display: block; width: 100%; height: 2.5rem; padding: 0; background: none; border: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: copy; color: var(--egc-result); font: 600 1.9rem/2.5rem var(--font-mono, ui-monospace, Consolas, monospace); }
+.egc .egc-res:disabled { cursor: default; }
+.egc .egc-res.dim { color: var(--egc-glass-dim); }
+.egc .egc-res.note { font-size: 1rem; font-weight: 500; color: var(--egc-glass-ink); }
+.egc .egc-res.err { font-size: 1rem; font-weight: 500; color: #ff9c9c; }
+.egc .egc-res:focus-visible { outline-color: var(--egc-glass-ink); }
+.egc-alt { height: 1.1rem; font-size: .78rem; line-height: 1.1rem; color: var(--egc-glass-dim); text-align: right; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- keys: the copper legend above a key is what it does after SHIFT ---------- */
+.egc-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.egc .egc-key {
+  display: grid; align-content: center; justify-items: center; min-height: 50px; padding: 2px;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 9px;
+  font: 600 1rem/1.15 var(--font-mono, ui-monospace, Consolas, monospace); cursor: pointer; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.egc .egc-key:hover { border-color: var(--muted); }
+/* a pressed key dips without changing size, so nothing around it moves */
+.egc .egc-key:active { transform: translateY(2px); background: var(--panel-2); }
+.egc-k2 { font-size: .7rem; line-height: 1.25; color: var(--analog); }
+.egc .egc-key.num { font-size: 1.22rem; }
+.egc .egc-key.num .egc-k2 { font-size: .8rem; }
+.egc .egc-key.op { background: var(--panel-2); font-size: 1.25rem; }
+.egc .egc-key.util { background: var(--panel-2); color: var(--ink-2); font-size: .86rem; letter-spacing: .03em; }
+.egc .egc-key.eq { background: var(--accent); border-color: var(--accent); color: var(--bg); font-size: 1.35rem; }
+.egc .egc-key.shift { background: var(--analog); border-color: var(--analog); color: var(--bg); font-size: .8rem; letter-spacing: .05em; }
+.egc-fn .egc-key { min-height: 46px; background: var(--panel-2); font-size: .92rem; }
+.egc-keys.egc-hex { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.egc-hex .egc-key { min-height: 36px; background: var(--panel-2); font-size: .9rem; }
+/* after SHIFT the legend grows and the key gets a copper edge; every letter keeps its own color */
+.egc.shift .egc-key[data-s] { border-color: var(--analog); }
+.egc.shift .egc-key[data-s] .egc-k2 { font-size: 1.1rem; }
+.egc.shift .egc-key[data-s] .egc-k1 { font-size: .7rem; font-weight: 500; }
+.egc.shift .egc-key.shift { box-shadow: inset 0 0 0 2px var(--bg); }
+.egc-tip { font-size: .8rem; line-height: 1.4; color: var(--muted); height: 2.8em; overflow: hidden; }
+.egc-tip.note { color: var(--ink); }
+
+/* ---------- side panel: history, variables, constants, functions, programs, help ---------- */
+.egc-side { width: 100%; max-width: 480px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.egc-side[hidden] { display: none; }
+.egc-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.egc .egc-close { margin-left: auto; }
+.egc .egc-tab { border: 0; background: none; color: var(--ink-2); font: 500 .84rem var(--font-body, system-ui, sans-serif); padding: 0 10px; min-height: 34px; border-radius: 7px; cursor: pointer; }
+.egc .egc-tab[aria-selected=true] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .14); }
+.egc-pane { padding: 12px; max-height: 380px; overflow: auto; font-size: .9rem; display: grid; gap: 10px; align-content: start; }
+.egc-pane h4 { font: 600 .78rem/1.2 var(--font-head, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.egc-pane code { font-size: .88em; }
+.egc-note, .egc-empty { color: var(--ink-2); max-width: 62ch; }
+.egc-empty { color: var(--muted); padding: 10px 0; }
+.egc-list { list-style: none; padding: 0; display: grid; gap: 2px; }
+.egc-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center; }
+.egc .egc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; width: 100%; padding: 6px 8px; background: none; border: 1px solid transparent; border-radius: 8px; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.egc .egc-row:hover { background: var(--panel); border-color: var(--line); }
+.egc span.egc-row { cursor: default; color: var(--muted); }
+.egc-row b { font-weight: 600; }
+.egc-val { text-align: right; color: var(--ink-2); }
+.egc .egc-row.egc-val { display: block; width: auto; max-width: 24em; font-weight: 600; color: var(--ink); }
+.egc-sub { grid-column: 1 / -1; font-size: .84rem; color: var(--muted); }
+.egc .egc-x { width: 32px; height: 32px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.egc .egc-x:hover { background: var(--bad-soft); color: var(--bad); }
+.egc-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+.egc .egc-btn { min-height: 34px; padding: 0 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: 500 .86rem var(--font-body, system-ui, sans-serif); cursor: pointer; }
+.egc .egc-btn:hover { border-color: var(--muted); }
+.egc .egc-btn.pri { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.egc .egc-btn.danger { color: var(--bad); margin-left: auto; }
+.egc-form { display: grid; gap: 6px; }
+.egc-form label { font-size: .84rem; font-weight: 500; color: var(--ink-2); margin-top: 4px; }
+.egc .egc-form input, .egc .egc-form textarea { width: 100%; padding: 8px 10px; background: var(--bg); color: var(--ink); border: 1px solid var(--muted); border-radius: 7px; font-size: .92rem; }
+.egc .egc-form textarea { resize: vertical; line-height: 1.5; min-height: 7.5em; }
+.egc .egc-form input:focus-visible, .egc .egc-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.egc-msg { padding: 8px 10px; border-radius: 8px; background: var(--panel); color: var(--ink); font-size: .88rem; }
+.egc-msg.bad { background: var(--bad-soft); color: var(--bad); }
+.egc-help { display: grid; gap: 8px; max-width: 64ch; }
+.egc-help p { color: var(--ink-2); }
+
+@container (max-width: 470px) { .egc-tip { height: 4.2em; } }
+
+/* the calculator in a floating window (EngCalc.open): the lesson's calculator button and "Open the calculator" */
+.egc-float { position: fixed; right: 16px; bottom: 16px; z-index: 75; width: min(452px, calc(100vw - 16px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 44px rgba(5, 8, 16, .32); overflow: hidden; }
+.egc-float-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 4px 14px; background: var(--panel); border-bottom: 1px solid var(--line); font: 600 .86rem var(--font-head, system-ui, sans-serif); color: var(--ink-2); cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+.egc-float-x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.egc-float-x:hover { background: var(--panel-2); color: var(--ink); }
+.egc-float-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.egc-float-body { overflow: auto; overscroll-behavior: contain; }
+.egc-float .egc[data-theme] { border-radius: 0; padding: 8px; }
+.egc-float .egc-unit { max-width: none; }
+@media (max-width: 560px) { .egc-float { right: 0; left: 0; bottom: 0; width: 100%; max-height: 88vh; border-radius: 14px 14px 0 0; } }
+@container (max-width: 380px) {
+  .egc-unit { padding: 8px; }
+  .egc-keys { gap: 4px; }
+  .egc .egc-res { font-size: 1.55rem; }
+}
+@media (prefers-reduced-motion: reduce) { .egc *, .egc *::before, .egc *::after { transition: none !important; } }

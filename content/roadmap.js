@@ -53,9 +53,8 @@ EL.roadmap = [
   {
     title: 'Stage 7 — Calculator skills',
     status: 'done',
-    md: 'A new track, **Calculator Skills**, teaches the Casio fx-115MS and fx-991EX for electronics: the keys, modes and setup, entering calculations correctly, scientific and engineering notation, memory and formulas, logs and decibels, exponentials and time constants, angles, complex impedance, simultaneous equations, number bases and statistics. The track is now part of **Extra Materials**, which also holds the [Ohm’s law wheel](#lesson-ohms-law-wheel) and the [resistor color code chart](#lesson-resistor-colour-chart).\n\n' +
-      '**Calculator keys everywhere:** practice problems, quiz questions and tests across the course show how to key each calculation on the fx-115MS, the fx-991EX or both (*Settings → Calculator keystrokes*), what the display shows, and how to read it with a prefix. *Play the keys* steps through them one at a time.\n\n' +
-      'Casio, fx-115MS and fx-991EX are trademarks of CASIO Computer Co., Ltd. This course is independent and not affiliated with Casio.',
+    md: 'A new track, **Calculator Skills**, teaches the site’s own engineering calculator for electronics: the screen and keys, entering calculations correctly, scientific and engineering notation, memory and formulas, logs and decibels, exponentials and time constants, angles, complex impedance, simultaneous equations, number bases and statistics. The track is now part of **Extra Materials**, which also holds the [Ohm’s law wheel](#lesson-ohms-law-wheel) and the [resistor color code chart](#lesson-resistor-colour-chart).\n\n' +
+      '**Calculator keys everywhere:** practice problems, quiz questions and tests across the course show how to key each calculation on the engineering calculator, with metric prefixes (*Settings → Calculator keystrokes* hides them), what the screen shows, and how to read it with a prefix. *Play the keys* steps through them one at a time.',
   },
   {
     title: 'Stage 8 — More from the books',

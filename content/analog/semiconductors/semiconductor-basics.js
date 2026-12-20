@@ -104,7 +104,7 @@ EL.lesson({
       ],
       answer: '$n \\approx 2 \\times 10^{15}$ cm⁻³ (majority), $p = 5 \\times 10^{4}$ cm⁻³ (minority).' },
     { type: 'keys', calc: 'sq(1e10)/2e15', title: 'On the calculator: $p = n_i^2 / N_D$',
-      caption: 'Enter each power of ten with the exponent key (1 EXP 10, 2 EXP 15) so the calculator treats it as one number; the display reads 50000, which is $5 \\times 10^4$.' },
+      caption: 'These powers of ten are not metric prefixes, so enter each with the EXP key (1 EXP 10, 2 EXP 15) and the calculator treats it as one number; the display reads 50000, which is $5 \\times 10^4$.' },
     { type: 'check', question: { type: 'mcq',
       q: 'Which impurity would you add to pure silicon to make **P-type** material?',
       choices: ['Boron (3 valence electrons)', 'Phosphorus (5 valence electrons)', 'Germanium (4 valence electrons)', 'Copper'], answer: 0,

@@ -420,9 +420,8 @@
           type: 'numeric',
           q: 'A self-biased n-channel JFET ($I_{DSS}$ = ' + I + ' mA, $V_{GS(off)}$ = −' + P + ' V) has its gate returned to ground through 1 MΩ and $R_S$ = ' + ohm(R * 1000) + ' in the source. ' + (askV ? 'What is $V_{GS}$ at the Q-point? (negative)' : 'What is the drain current at the Q-point?'),
           answer: askV ? VGS : x, unit: askV ? 'V' : 'mA', tolerance: 0.02,
-          // V_GS: back in normal calculations, type the root as read off the display (EQN results are not in Ans)
+          // V_GS: type the smaller root as read off the screen (Ans holds the first root, x1)
           calc: [{ poly: [r3(A), -r3(-B), C], root: 2, label: '$I_D$ in mA (the smaller root)' }].concat(askV ? [
-            { keys: { ms: '[MODE] 1', ex: '[MENU] {Calculate}' }, label: 'Back to normal calculations' },
             { expr: X`-${Number(xr.toPrecision(4))}*${R}`, label: '$V_{GS} = -I_D R_S$, typing the root $x_2$' },
           ] : []),
           hint: 'Substitute $V_{GS} = -I_D R_S$ into the square law and solve the quadratic. Take the smaller root: the larger one would put $V_{GS}$ beyond $V_{GS(off)}$, where no current flows. Working in mA and kΩ keeps the numbers simple.',

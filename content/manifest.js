@@ -62,7 +62,7 @@ EL.manifest = [
   'content/digital/mcu/pack.js',
 
   // Extra Materials: reference tools (the Ohm's law wheel), and calculator skills for the
-  // Casio fx-115MS and fx-991EX (stage 7)
+  // site's engineering calculator (stage 7)
   'content/extra/pack.js',
   'content/calculator/pack.js',
 

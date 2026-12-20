@@ -49,8 +49,9 @@ content/
   sims/core.js           site-level animations
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
-  extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor colour code chart)
-  calculator/pack.js     Extra Materials: the calculator lessons (Casio fx-115MS and fx-991EX)
+  extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor colour code chart,
+                         the engineering calculator)
+  calculator/pack.js     Extra Materials: the calculator lessons (the site's engineering calculator)
   tests/tests.js         test definitions
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
@@ -111,7 +112,7 @@ EL.lesson({
 });
 ```
 
-Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `kleitz`, `maini`, `sarkar`, `scherz`, and for the calculator lessons `casio-ms` and `casio-ex`.
+Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `kleitz`, `maini`, `sarkar`, `scherz`.
 
 ### Block types
 
@@ -130,7 +131,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 | `keypoints` | `title`, `items: [md...]` | Summary list (end every lesson with one) |
 | `code` | `lang`, `code`, `mark`, `caption` — or `variants`, `caption` | Code listing with syntax highlighting and a Copy button; `variants` puts the same design in several languages behind tabs (see *Code listings* below) |
 | `table` | `head: [...]`, `rows: [[...]]`, `caption` | Data table; cells accept inline markdown |
-| `keys` | `calc`, `title`, `caption`, `unit` | Calculator keys for the Casio fx-115MS and fx-991EX, with the display and a Play button (see *Calculator keys* in section 4) |
+| `keys` | `calc`, `title`, `caption`, `unit` | Calculator keys for the site's engineering calculator, with its screen, a Play button and *Open the calculator* (see *Calculator keys* in section 4) |
 
 ### Code listings
 
@@ -239,9 +240,11 @@ text ones, so keep a numeric placeholder to about 14 characters. Template exerci
 ### Calculator keys (`calc`)
 
 Any question, generated problem or `keys` lesson block can carry `calc`: the calculation behind its
-answer. The site then shows how to key it on a **Casio fx-115MS** and a **Casio fx-991EX** (the learner
-picks one or both in *Settings → Calculator keystrokes*, or in the box itself), what the display shows,
-and, for values with units, the ENG reading with its prefix. In lesson quizzes, quick checks and
+answer. The site then shows how to key it on its own **engineering calculator**
+(`content/extra/sim-eng-calculator.js`), what the screen shows, and, for values with units, the reading
+with its prefix. Values are keyed with their metric prefix: `4.7e3` becomes 4.7 SHIFT k. The box has
+*Play the keys* and *Open the calculator*, which opens the real calculator with the first step typed in.
+*Settings → Calculator keystrokes* hides the boxes on questions. In lesson quizzes, quick checks and
 practice the learner can open the keys before answering; in tests they appear only in the review.
 The engine is `js/engines/calc.js`.
 
@@ -250,30 +253,35 @@ The engine is `js/engines/calc.js`.
   calc: '12/4.7e3', explain: '…' }
 ```
 
-* **One calculation:** a string such as `'12/4.7e3'` or `'1/(2*pi*1e3*100e-9)'`. Write numbers as the learner
-  would key them (`4.7e3` becomes 4.7 EXP 3 / 4.7 ×10ˣ 3; `4700` is typed as it stands).
+* **One calculation:** a string such as `'12/4.7e3'` or `'1/(2*pi*1e3*100e-9)'`. Write a value with a prefix
+  as a power of ten that is a multiple of three (`4.7e3`, `100e-9`): it is keyed 4.7 SHIFT k, 100 SHIFT n.
+  Any other power (`1.6e-19`) is keyed with EXP; `4700` is typed as it stands.
 * **Steps:** an array, `['2.2e3+4.7e3', '12/Ans']`; `Ans` is the previous result.
 * **Options:** `{ steps: [...], angle: 'rad' }`, or a step object
-  `{ expr, label, angle: 'deg'|'rad', show: 'polar'|'rect', store: 'A', eng: true|false, unit, round }`.
-  The question's unit (the ENG step and the "= 2.553 mA" reading) belongs to the **last** calculated step;
-  give a middle step its own `unit: 'Ω'` if its reading helps. `eng: false` hides the ENG step and reading.
-  Units that take no prefix (`%`, `dB`, `°`, bits) get neither.
+  `{ expr, label, angle: 'deg'|'rad', store: 'A', eng: true|false, unit, round }`.
+  The question's unit (the "= 2.553 mA" reading) belongs to the **last** calculated step; give a middle
+  step its own `unit: 'Ω'` if its reading helps. `eng: false` hides the reading. Units that take no prefix
+  (`%`, `dB`, `°`, bits) get none. `store: 'A'` ends the entry with SHIFT STO A (letters A to F have keys).
 * **Whole-number answers** (bits needed, filter order, counter stages): `{ expr: 'log(1000)/log(2)', round: 'up' }`
   (`'up'`, `'down'` or `'nearest'`). The box shows "round up → 10" and the check uses the rounded value;
   `Ans` keeps the unrounded result, as on the calculator.
-* **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,
-  `sqrt cbrt root(n,x) ln log exp pow10 sin cos tan asin acos atan inv sq cube fact`,
-  `par(a,b,…)` (parallel resistors, keyed with x⁻¹), `polar(r,θ)` (r∠θ), and at the top of a step only
-  `abs(z)` / `arg(z)` of a complex number (read with ▶r∠θ). `x^2`, `x^3`, `x^-1` use the x², x³, x⁻¹ keys.
-  Angles are in degrees unless `angle: 'rad'`.
-* **Equations:** `{ eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y' }` (aₙx + bₙy = cₙ; up to 3 unknowns, the
-  fx-115MS limit), `{ poly: [a,b,c] }` (quadratic; four values for a cubic; `root: 2` picks x2).
-* **Number bases:** `{ base: 'hex', value: '3F', to: 'bin' }` (bin, oct, dec, hex). Works for `text`
-  questions too: the result must match the answer.
-* **Keys written out** (setups, menus, CALC, SOLVE…): `{ keys: { ms: '[MODE] 2', ex: '[MENU] {Complex}' },
-  shows: { ms: 'CMPLX', ex: 'Complex' }, label: 'Choose complex mode' }`. `[KEY]` is a key (`[SHIFT][π]`
-  is SHIFT then π), `{Menu item}` a menu choice, anything else typed digits; `shows` is the display
-  afterward (`'$\\frac{3}{4}$'` for a formula).
+* **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex, keyed j; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,
+  `sqrt cbrt root(n,x) ln log exp pow10 sin cos tan asin acos atan inv sq cube fact abs arg`,
+  `par(a,b,…)` (parallel parts, keyed with ∥), `polar(r,θ)` (r∠θ). `x^2`, `x^3`, `x^-1` use the x², x³, x⁻¹
+  keys. Angles are in degrees unless `angle: 'rad'`. A complex result shows a + jb with r ∠ θ under it.
+* **Anything else the calculator can do:** `{ run: 'sd(9.8k, 10.1k, 10.3k)', label, unit, under: true }`. The
+  text is what appears in the calculator's entry line (`10k∥15k`, `4.7k→A`, `divider(12, 10k, 4.7k)`,
+  `tau(r, c) = r × c`), and the calculator's own engine works it out, so variables, programs and Ans carry
+  on from one `run` step to the next. Functions without a key are shown as *Menu ▸ Functions ▸ name(*.
+  `under: true` also shows the small line under the result.
+* **Equations:** `{ eqn: [[a1,b1,c1],[a2,b2,c2]], find: 'y' }` (aₙx + bₙy = cₙ; up to 4 unknowns, keyed with
+  `simul(`), `{ poly: [a,b,c] }` (quadratic, `quad(`; four values for a cubic; `root: 2` picks x2).
+* **Number bases:** `{ base: 'hex', value: '3F', to: 'bin' }` (bin, dec, hex; 0 to FFFFFFFF; `base: 'oct'` to decimal is keyed digit by digit as powers of 8). The number is
+  entered with 0x or 0B and read on the result line or in HEX / BIN under it. `{ hex: '7A3+1C9' }` adds or
+  subtracts hex numbers. Both work for `text` questions too: the result must match the answer.
+* **Keys written out:** `{ keys: '[SHIFT][←ENG]', shows: '0.47 m', label: 'The next larger prefix' }`. `[KEY]`
+  is a key (`[SHIFT][π]` is SHIFT then π), `{text}` something to press on the screen or in the Menu,
+  anything else typed digits; `shows` is the screen afterward.
 * **From code:** ``EL.calc.expr`${V}/${R}` `` writes numbers in a good form for keying (`4.7e-3`, `2.2e6`, `100e3`);
   `EL.calc.n(x)` formats one number. Template exercises need nothing: their `answer` expression is used,
   with the drawn numbers (`calc` in the template overrides it).
@@ -284,10 +292,13 @@ The engine is `js/engines/calc.js`.
   variants only sometimes have keys).
 * `calc` is commentary for the review deck: adding or changing it never drops a learner's cards.
 
-Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the label
-printed above its key, so the learner finds it on their own keyboard. Where the two models differ (EXP
-and ×10ˣ, the fx-991EX's templates and its auto-opened parentheses after sin( and log(, fractions and π forms
-in its answers, menus) the engine handles it; check the result with *Play the keys* in the browser.
+Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the copper
+legend above its key (SHIFT k is the 4 key), so the learner finds it on the keypad. Inline keys in text are
+`[[key:SHIFT]]` and `[[keys:4.7 SHIFT k × 2.2 SHIFT m =]]`. Check the result with *Play the keys* in the browser.
+
+**The calculator button on lessons.** A lesson that has a `keys` block, or a quiz or quick-check question that
+is numeric or carries `calc`, gets a small calculator icon on its card and a **Calculator** button under its
+title (`EL.calc.needed(lesson)`); the button opens the calculator in a floating window (`EL.engcalc.open()`).
 
 ### Questions in the review deck
 
