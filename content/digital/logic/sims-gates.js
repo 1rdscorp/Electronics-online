@@ -445,7 +445,8 @@
         if (showSw) {
           if (gate === 'AND') sw = ' In the switch model the switches are in **series**: the lamp lights only if every one is pressed.';
           else if (gate === 'OR') sw = ' The switches are in **parallel**: any pressed switch completes the circuit.';
-          else if (gate === 'NAND' || gate === 'NOT') sw = ' Pressed switches in series **short out** the lamp, so it goes dark only when all are pressed.';
+          else if (gate === 'NOT') sw = ' The switch sits **across** the lamp: pressing it **shorts the lamp out**, so the lamp is lit only while the switch is released. The resistor R keeps the battery from being shorted.';
+          else if (gate === 'NAND') sw = ' Pressed switches in series **short out** the lamp, so it goes dark only when all are pressed.';
           else if (gate === 'NOR') sw = ' Any pressed switch **shorts out** the lamp.';
           else sw = ' Each switch moves the current between the two wires; the lamp lights when the path ends on the connected rail.';
         }

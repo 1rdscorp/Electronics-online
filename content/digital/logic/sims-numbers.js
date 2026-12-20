@@ -519,7 +519,7 @@
       ['200 + 100 → carry out', ['add', 200, 100]],
       ['100 + 50 → signed overflow', ['add', 100, 50]],
       ['−20 + 50 (ignore the carry)', ['add', 236, 50]],
-      ['−100 + −50 → signed overflow', ['add', 156, 206]],
+      ['−100 + (−50) → signed overflow', ['add', 156, 206]],
       ['7 − 12 (subtract)', ['sub', 7, 12]],
       ['−128 − 1 → signed overflow', ['sub', 128, 1]],
     ],
@@ -820,7 +820,7 @@
         } else {
           s += 'Unsigned: ' + R.ua + ' − ' + R.ub + (R.C ? ' gives ' + R.sum + '; C = 1 means no borrow was needed.' : ' would be negative; C = 0 means a borrow — the unsigned result ' + R.sum + ' is wrong.');
         }
-        s += ' Signed: ' + minus(R.sa) + (op === 'add' ? ' + ' : ' − ') + minus(R.sb) + ' = ' + minus(R.sTrue);
+        s += ' Signed: ' + minus(R.sa) + (op === 'add' ? ' + ' : ' − ') + (R.sb < 0 ? '(' + minus(R.sb) + ')' : R.sb) + ' = ' + minus(R.sTrue);
         if (R.V) s += ', which is outside ' + minus(-(2 ** (n - 1))) + '…' + (2 ** (n - 1) - 1) + ': **V = 1**, the carry into the sign column (' + R.cy[n - 1] + ') differs from the carry out (' + R.cy[n] + ').';
         else s += ' fits, so V = 0 and the bits `' + DL.bin(R.sum, n) + '` read correctly as ' + minus(R.sRes) + (R.C && op === 'add' ? ' — the carry-out is simply ignored for signed numbers.' : '.');
         ctx.note(s);

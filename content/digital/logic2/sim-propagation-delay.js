@@ -50,7 +50,7 @@
     kind: 'interactive',
     category: 'digital',
     subcategory: 'logic-families',
-    description: 'Send an edge through a chain of CMOS inverters and measure tPLH and tPHL on a triggered scope; add fan-out and watch every edge slow down. A second scene shows how unequal path delays make a glitch.',
+    description: 'Send an edge through a chain of CMOS inverters and measure $t_{PLH}$ and $t_{PHL}$ on a triggered scope; add fan-out and watch every edge slow down. A second scene shows how unequal path delays make a glitch.',
     howto:
       '* **Gate chain**: choose how many inverters the edge passes through and how many gate inputs each output drives (**fan-out**). The input A switches by itself (or press *Send an edge*).\n' +
       '* Each output is a capacitor charged through a transistor, so it rises along an RC curve. A gate switches when its input crosses **50 %**; the delay is measured between 50 % points.\n' +
@@ -153,6 +153,7 @@
         for (const s of steps) if (x <= s) return s;
         return 100;
       }
+      const SETTLE = 9; // time constants between the output crossing and the next edge
       function runChain(tEnd) {
         for (let guard = 0; guard < 200; guard++) {
           // next event: a crossing or the next auto edge
@@ -163,8 +164,10 @@
               kk = k;
             }
           });
-          const settleT = lastEdge.done != null ? lastEdge.done + 2.4 * Math.max(st.tauP, st.tauN) : Infinity;
-          const autoT = auto ? Math.max(nextAuto, Math.min(settleT + 0.8, lastEdge.t + 400)) : Infinity;
+          // the next edge waits until every node has settled completely (9 time constants), so that
+          // each measured delay starts from a full logic level and equals the calculated one
+          const settleT = lastEdge.done != null ? lastEdge.done + SETTLE * Math.max(st.tauP, st.tauN) : Infinity;
+          const autoT = auto ? Math.max(nextAuto, Math.min(settleT, lastEdge.t + 400)) : Infinity;
           if (auto && tt === Infinity && autoT <= tEnd) {
             T = autoT;
             toggleA(T);
@@ -403,7 +406,8 @@
               D.arrow(g, xy - 2, ym, xa + 1, ym, { color: t.scopeText, width: 1.3, head: 6 });
             }
             const lbl = (yRises ? 't_{PLH}' : 't_{PHL}') + ' = ' + L2.ns(d);
-            D.label(g, lbl, Math.min(px + pw - 4, Math.max(xy + 6, xa + 6)), ym - 12, { size: 11.5, bold: true, mono: true, color: t.trace2, align: xy + 140 > px + pw ? 'right' : 'left' });
+            // beside the crossing, on the side of the 50 % line that the output has just left (clear of the curve)
+            D.label(g, lbl, Math.min(px + pw - 4, Math.max(xy + 6, xa + 6)), ym + (yRises ? 13 : -12), { size: 11.5, bold: true, mono: true, color: t.trace2, align: xy + 140 > px + pw ? 'right' : 'left' });
           }
         }
       }
@@ -511,7 +515,14 @@
         if (scene === 'chain') {
           const tot = chainTotals();
           const rate = Math.max(1.2, (tot.avg + 2.4 * st.tauP) / 2.6); // ns per second
-          if (dt > 0) runChain(T + dt * rate);
+          if (dt > 0) {
+            let tEnd = T + dt * rate;
+            // once the scope has drawn the whole edge, skip the rest of the settling time (the scope
+            // only shows the time after each trigger, so nothing visible is lost)
+            const tm = Math.max(st.tauP, st.tauN);
+            if (lastEdge.done != null && T >= lastEdge.done + 2.4 * tm + 0.8) tEnd = Math.max(tEnd, lastEdge.done + SETTLE * tm);
+            runChain(tEnd);
+          }
           drawChain();
           const d = meas.rise != null && meas.fall != null;
           let md;
@@ -542,6 +553,7 @@
           let md;
           if (yFall != null && GN.v('Y') === 0) md = '**Glitch!** S has fallen: $P2 = S \\cdot B$ has already dropped to 0, but $\\overline{S}$ is still on its way through the inverter, so P1 has not risen yet. For a moment both inputs of the OR gate are 0 and Y drops — although Y should stay 1.';
           else if (consensus) md = 'With the **consensus term** $P3 = A \\cdot B$ the OR gate always has one input at 1 while A = B = 1, whichever path is late. The glitch is gone — at the price of an extra gate that adds nothing to the logic function ($\\overline{S}A + SB + AB = \\overline{S}A + SB$).';
+          else if (invDelay < 1) md = 'With an inverter delay of only ' + EL.util.sig(invDelay, 2) + ' ns both AND outputs are 0 for about ' + EL.util.sig(invDelay + 0.1, 2) + ' ns when S falls — shorter than the 1 ns the OR gate needs to react, so the pulse is swallowed and Y stays at 1. The hazard is still there: a slower inverter or a longer wire brings the glitch back. That is why a hazard means a glitch is *possible*, not certain.';
           else md = 'With A = B = 1 the multiplexer output should always be 1. But S reaches the two AND gates along paths of different delay (one through the inverter). Watch Y each time **S falls**. ' + (glitches ? glitches + ' glitch' + (glitches === 1 ? '' : 'es') + ' so far, the last one ' + EL.util.sig(lastGlitch, 2) + ' ns wide.' : '');
           say(md);
           roR.set(String(glitches));
@@ -555,11 +567,11 @@
       /* ============================================================ controls */
       const roR = ctx.readout('A↑ → Y delay', { color: 'var(--accent)' });
       const roF = ctx.readout('A↓ → Y delay', { color: 'var(--accent)' });
-      const roAvg = ctx.readout('Average t_pd', { color: 'var(--good)' });
+      const roAvg = ctx.readout('Average $t_{pd}$', { color: 'var(--good)' });
       const roTr = ctx.readout('Y rise time (10–90 %)');
       const relabel = () => {
-        const L = scene === 'chain' ? ['A↑ → Y delay', 'A↓ → Y delay', 'Average tpd', 'Y rise time (10–90 %)'] : ['Glitches seen', 'Last glitch width', 'Consensus gate', 'Inverter delay'];
-        [roR, roF, roAvg, roTr].forEach((r, i) => (r.querySelector('span').textContent = L[i]));
+        const L = scene === 'chain' ? ['A↑ → Y delay', 'A↓ → Y delay', 'Average $t_{pd}$', 'Y rise time (10–90 %)'] : ['Glitches seen', 'Last glitch width', 'Consensus gate', 'Inverter delay'];
+        [roR, roF, roAvg, roTr].forEach((r, i) => r.label(L[i]));
       };
       ctx.playbar(loop, { reset: () => { if (scene === 'chain') resetChain(); else { glitches = 0; lastGlitch = null; yFall = null; makeGlitch(); } } });
       const sceneSeg = ctx.segmented({ label: 'Scene', options: [['chain', 'Gate chain'], ['glitch', 'Glitch']], value: scene, onChange: (v) => api.set({ scene: v }) });

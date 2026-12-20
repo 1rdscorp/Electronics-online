@@ -137,6 +137,14 @@
         }
       }
 
+      // Switching the device reloads a loaded example in its PLA or PAL form, but keeps the learner's own array:
+      // the AND plane stays, and a PAL array shown as a PLA gets the PAL's fixed OR wiring if it has none of its own.
+      function switchMode(v) {
+        mode = v === 'pal' ? 'pal' : 'pla';
+        if (PRESETS[pSel.input.value]) loadPreset(pSel.input.value);
+        else if (mode === 'pla' && !OR.some((row) => row.some(Boolean))) for (let r = 0; r < NR; r++) OR[r] = [r < 4, r >= 4];
+      }
+
       /* ---------- layout: canvas + side panel */
       const row = h('div.dl-row');
       const cvWrap = h('div.dl-cv');
@@ -330,7 +338,8 @@
       }
 
       function panel() {
-        const ex = [0, 1].map((o) => h('div.l2-expr', { html: EL.inline('$F_' + (o + 1) + ' = ' + exprTex(o) + '$') }));
+        // one formula per product: a long sum then wraps between products instead of running out of the card
+        const ex = [0, 1].map((o) => h('div.l2-expr', { html: exprTex(o).split(' + ').map((p, i) => EL.inline('$' + (i ? '+ ' : 'F_' + (o + 1) + ' = ') + p + '$')).join(' ') }));
         exprBox.replaceChildren(...ex);
         // truth table
         const tb = h('table.dl-tt.tight.l2-tt');
@@ -391,7 +400,7 @@
       const roF = ctx.readout('$F_1$ / $F_2$', { color: 'var(--good)' });
       const roT = ctx.readout('Product terms used');
       const roX = ctx.readout('Connections made');
-      const modeSeg = ctx.segmented({ label: 'Device', options: [['pla', 'PLA'], ['pal', 'PAL']], value: mode, onChange: (v) => { mode = v; loadPreset(pSel.input.value === 'custom' ? 'fa' : pSel.input.value); update(); } });
+      const modeSeg = ctx.segmented({ label: 'Device', options: [['pla', 'PLA'], ['pal', 'PAL']], value: mode, onChange: (v) => { switchMode(v); update(); } });
       const pSel = ctx.select({ label: 'Load an example', options: Object.keys(PRESETS).map((k) => [k, PRESETS[k].label]).concat([['custom', '(your own)']]), value: PRESETS[params.preset] ? params.preset : 'fa', onChange: (v) => { if (PRESETS[v]) loadPreset(v); update(); } });
       ctx.button('Clear all connections', () => { clearAll(); pSel.input.value = 'custom'; update(); });
 
@@ -423,9 +432,9 @@
         },
         set: (p) => {
           if (p.mode && p.mode !== mode) {
-            mode = p.mode === 'pal' ? 'pal' : 'pla';
+            if (!p.preset && !p.clear) switchMode(p.mode);
+            else mode = p.mode === 'pal' ? 'pal' : 'pla';
             modeSeg.set(mode);
-            if (!p.preset && !p.clear) loadPreset(PRESETS[pSel.input.value] ? pSel.input.value : 'fa');
           }
           if (p.clear) {
             clearAll();

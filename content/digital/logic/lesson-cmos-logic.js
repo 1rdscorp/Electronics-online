@@ -250,6 +250,7 @@
           answer: 1.1,
           unit: 'V',
           tolerance: 0.01,
+          placeholder: 'e.g. 0.75',
           calc: '1.5-0.4',
           explain: '$NM_L = V_{IL} - V_{OL} = 1.5 - 0.4 = $ **1.1 V**.',
         },
@@ -274,7 +275,8 @@
         md:
           'Example: $R_{on} = 2$ kΩ and $C_L = 50$ fF give $t_p \\approx 0.69 \\times 2\\text{ kΩ} \\times 50\\text{ fF} \\approx 69$ ps. Two consequences follow directly:\n\n' +
           '* **[[Fan-out]] costs time.** Every extra gate input on the output adds capacitance, so the delay grows with the number of loads. Try the *Load* slider in the simulation: $t_{PLH}$ and $t_{PHL}$ grow in proportion.\n' +
-          '* **Series transistors are slower.** Two transistors in series have twice the resistance, so a NAND pulls down more slowly than an inverter unless its NMOS are made wider. Because PMOS are naturally weaker than NMOS, NAND gates (parallel PMOS) are usually preferred to NOR gates (series PMOS).',
+          '* **Series transistors are slower.** Two transistors in series have twice the resistance, so a NAND pulls down more slowly than an inverter unless its NMOS are made wider. Because PMOS are naturally weaker than NMOS, NAND gates (parallel PMOS) are usually preferred to NOR gates (series PMOS).\n\n' +
+          'How these delays add up along a path through several gates, and how many inputs one output can drive, is the subject of the next lesson, [Propagation delay, fan-out and noise margins](#lesson-gate-timing).',
       },
       {
         type: 'sim',
@@ -372,6 +374,7 @@
         answer: 0.9,
         unit: 'V',
         tolerance: 0.01,
+        placeholder: 'e.g. 0.75',
         calc: '4.4-3.5',
         explain: '$NM_H = V_{OH} - V_{IH} = 4.4 - 3.5 = $ **0.9 V**.',
       },
@@ -399,6 +402,7 @@
         answer: 6.9e-11,
         unit: 's',
         tolerance: 0.03,
+        placeholder: 'e.g. 120p',
         calc: '0.69*4e3*25e-15',
         explain: '$0.69 \\times 4\\text{ kΩ} \\times 25\\text{ fF} = 0.69 \\times 100\\text{ ps} \\approx$ **69 ps**.',
       },

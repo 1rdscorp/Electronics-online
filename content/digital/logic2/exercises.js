@@ -57,6 +57,30 @@
     return ps;
   }
 
+  /** Truth table of a sum of products as a bit mask (bit k = input combination k, vars[0] is the MSB). */
+  function sopMask(ps, vars) {
+    const n = vars.length;
+    let m = 0;
+    for (let k = 0; k < 1 << n; k++) {
+      const val = (v) => (k >> (n - 1 - vars.indexOf(v))) & 1;
+      if (ps.some((p) => p.every(([v, neg]) => val(v) === (neg ? 0 : 1)))) m |= 1 << k;
+    }
+    return m;
+  }
+  /** True when no product can be left out and no literal can be dropped without changing the function
+   *  (so not A + AB, AB + A·B̄ or A + Ā·B): only then is "count the products as written" the one fair answer. */
+  function sopIsTight(ps, vars) {
+    const f = sopMask(ps, vars);
+    for (let i = 0; i < ps.length; i++) {
+      const rest = ps.filter((_, j) => j !== i);
+      if (sopMask(rest, vars) === f) return false;
+      for (let l = 0; l < ps[i].length; l++) {
+        if (sopMask(rest.concat([ps[i].filter((_, j) => j !== l)]), vars) === f) return false;
+      }
+    }
+    return true;
+  }
+
   /* ================================================================ codes */
 
   EL.exercise({
@@ -303,6 +327,11 @@
     NAND: { NOT: 1, AND: 2, OR: 3, NOR: 4, XOR: 4, XNOR: 5 },
     NOR: { NOT: 1, OR: 2, AND: 3, NAND: 4, XNOR: 4, XOR: 5 },
   };
+  // the same constructions as sums, for the calculator-keys box: [expression, what the terms are]
+  const BASIC_SUM = {
+    NAND: { AND: ['1+1', 'one NAND, then one NAND used as an inverter'], OR: ['2+1', 'two NANDs used as inverters for A and B, then one NAND'], NOR: ['3+1', 'OR from three NANDs, then one NAND used as an inverter'], XOR: ['1+2+1', 'G1, then G2 and G3, then the output NAND'], XNOR: ['4+1', 'the four-gate XOR, then one NAND used as an inverter'] },
+    NOR: { OR: ['1+1', 'one NOR, then one NOR used as an inverter'], AND: ['2+1', 'two NORs used as inverters for A and B, then one NOR'], NAND: ['3+1', 'AND from three NORs, then one NOR used as an inverter'], XNOR: ['1+2+1', 'G1, then G2 and G3, then the output NOR'], XOR: ['4+1', 'the four-gate XNOR, then one NOR used as an inverter'] },
+  };
   const BASIC_HOW = {
     NAND: { NOT: 'tie the inputs together', AND: 'NAND followed by a NAND used as an inverter', OR: 'invert A and B with one NAND each, then NAND them', NOR: 'OR from 3 NANDs, then one more NAND as an inverter', XOR: 'G1 = NAND(A,B), G2 = NAND(A,G1), G3 = NAND(B,G1), Y = NAND(G2,G3)', XNOR: 'the 4-gate XOR followed by a NAND inverter' },
     NOR: { NOT: 'tie the inputs together', OR: 'NOR followed by a NOR used as an inverter', AND: 'invert A and B with one NOR each, then NOR them', NAND: 'AND from 3 NORs, then one more NOR as an inverter', XNOR: 'G1 = NOR(A,B), G2 = NOR(A,G1), G3 = NOR(B,G1), Y = NOR(G2,G3)', XOR: 'the 4-gate XNOR followed by a NOR inverter' },
@@ -324,14 +353,18 @@
           q: 'What is the smallest number of 2-input **' + type + '** gates needed to build a 2-input **' + fn + '** gate?',
           answer: BASIC[type][fn],
           tolerance: 0,
+          calc: { expr: BASIC_SUM[type][fn][0], label: cap(BASIC_SUM[type][fn][1]) },
           hint: type === 'NAND' ? 'A NAND inverts the AND; inverting the inputs of a NAND gives OR (De Morgan).' : 'A NOR inverts the OR; inverting the inputs of a NOR gives AND (De Morgan).',
           solution: ['Construction: ' + BASIC_HOW[type][fn] + '.', 'Minimum: **' + BASIC[type][fn] + '** gates.'],
         };
       }
       const np = rng.int(2, 4);
       let ps;
+      let tries = 0;
+      // no expression that simplifies (A + AB, AB + A·B̄ …): there the gate count "as written" is not the only fair answer
       do ps = randomSop(rng, VARS, np, 1, 3);
-      while (ps.filter((p) => p.length >= 2).length < 1);
+      while ((ps.filter((p) => p.length >= 2).length < 1 || !sopIsTight(ps, VARS)) && ++tries < 80);
+      if (tries >= 80) ps = [[['A', false], ['B', false]], [['C', true], ['D', false]]];
       const multi = ps.filter((p) => p.length >= 2);
       const singles = ps.filter((p) => p.length === 1);
       const compl = rng.bool(0.5);
@@ -349,9 +382,13 @@
       sol.push('Total: **' + count + '** NAND gates.');
       return {
         type: 'numeric',
-        q: 'The function $F = ' + sopTex(ps) + '$ is built as a two-level NAND–NAND circuit (gates may have as many inputs as needed). ' + (compl ? 'Both true and **complemented** inputs are available.' : 'Only the **true** inputs A, B, C, D are available, so any complement needs its own NAND used as an inverter.') + ' How many NAND gates are needed in total?',
+        q: 'The function $F = ' + sopTex(ps) + '$ is built exactly as written as a two-level NAND–NAND circuit (gates may have as many inputs as needed). ' + (compl ? 'Both true and **complemented** inputs are available.' : 'Only the **true** inputs A, B, C, D are available, so any complement needs its own NAND used as an inverter.') + ' How many NAND gates are needed in total?',
         answer: count,
         tolerance: 0,
+        calc: {
+          expr: multi.length + '+1' + (!compl && inv.size ? '+' + inv.size : ''),
+          label: 'One NAND per product with two or more literals, plus one output NAND' + (!compl && inv.size ? ', plus one NAND inverter for each complement needed (' + Array.from(inv).sort().map((v) => '$\\overline{' + v + '}$').join(', ') + ')' : ''),
+        },
         hint: 'AND–OR becomes NAND–NAND gate for gate. Watch single-literal products: their bubble has no partner.',
         solution: sol,
       };
@@ -367,7 +404,14 @@
     difficulty: 2,
     generate(rng) {
       const np = rng.int(2, 3);
-      const ps = randomSop(rng, ['A', 'B', 'C', 'D'], np, 2, 2);
+      // Skip sums that simplify (AB + A·B̄ = A): for those the NOR–NOR distractor can compute the very same function.
+      const pos = (q) => q.map((p) => p.map(([v, n]) => [[v, n]])); // (a + b) as a "sum" of single literals
+      const posMask = (q) => pos(q).reduce((m, sum) => m & sopMask(sum, VARS), 0xffff);
+      let ps;
+      let tries = 0;
+      do ps = randomSop(rng, ['A', 'B', 'C', 'D'], np, 2, 2);
+      while ((!sopIsTight(ps, VARS) || posMask(ps) === sopMask(ps, VARS)) && ++tries < 80);
+      if (tries >= 80) ps = [[['A', false], ['B', false]], [['C', true], ['D', false]]];
       // Gate-function notation keeps every bar on a single literal: nested overlines
       // are drawn on top of each other by the formula renderer and become unreadable.
       const lit = ([v, n]) => (n ? '\\overline{' + v + '}' : v);
@@ -730,7 +774,7 @@
         const addr = fn.n === 2 ? '2B + A' : '4C + 2B + A';
         const ones = [];
         for (let k = 0; k < nbits; k++) if ((init >> k) & 1) ones.push(k);
-        const answers = hexForms(init, nbits / 4).concat(bitForms(L2.bits(init, nbits)));
+        const answers = hexForms(init, Math.max(2, nbits / 4)).concat(bitForms(L2.bits(init, nbits))); // a 4-bit INIT may also be typed as a byte: 0x06
         return {
           type: 'text',
           q: 'A ' + fn.n + '-input LUT uses the address ' + addr + ' (A is bit 0), and bit $k$ of its INIT value is the output for address $k$. Give the INIT value in **hexadecimal** for $F = ' + fn.tex + '$.',
@@ -865,23 +909,26 @@
       let f1;
       let f2;
       let shared;
+      // each sum must be one that cannot be shortened (not AB + A·B̄ = A, not AB + ABC̄ = AB),
+      // otherwise the number of products "needed" would be smaller than the number written
+      const tight3 = (f) => sopIsTight(f, ['A', 'B', 'C']);
       do {
         f1 = rng.shuffle(POOL3.slice()).slice(0, rng.int(2, 3));
         f2 = rng.shuffle(POOL3.slice()).slice(0, rng.int(2, 3));
         shared = f1.filter((p) => f2.includes(p)).length;
-      } while (rng.bool(0.7) && shared === 0);
+      } while (!tight3(f1) || !tight3(f2) || (shared === f1.length && shared === f2.length) || (rng.bool(0.7) && shared === 0)); // and never twice the same function
       const distinct = new Set(f1.concat(f2)).size;
       const pla = rng.bool();
       const ans = pla ? distinct : f1.length + f2.length;
       return {
         type: 'numeric',
-        q: 'How many product terms are needed to implement $F_1 = ' + sopTex(f1) + '$ and $F_2 = ' + sopTex(f2) + '$ in a **' + (pla ? 'PLA' : 'PAL') + '**?',
+        q: 'How many product terms are needed to implement $F_1 = ' + sopTex(f1) + '$ and $F_2 = ' + sopTex(f2) + '$, exactly as written, in a **' + (pla ? 'PLA' : 'PAL') + '**?',
         answer: ans,
         tolerance: 0,
         calc: pla ? f1.length + '+' + f2.length + '-' + shared : f1.length + '+' + f2.length,
         hint: pla ? 'In a PLA a product can feed several outputs, so count each different product once.' : 'In a PAL every output has its own products, so a product used by both outputs is counted twice.',
         solution: [
-          '$F_1$ uses ' + f1.length + ' products, $F_2$ uses ' + f2.length + '; ' + shared + ' of them appear in both.',
+          '$F_1$ uses ' + f1.length + ' products, $F_2$ uses ' + f2.length + '; ' + (shared === 0 ? 'none of them appears' : shared === 1 ? 'one of them appears' : shared + ' of them appear') + ' in both.',
           pla ? 'PLA: count distinct products: ' + f1.length + ' + ' + f2.length + ' − ' + shared + ' = **' + ans + '**.' : 'PAL: no sharing: ' + f1.length + ' + ' + f2.length + ' = **' + ans + '**.',
         ],
       };

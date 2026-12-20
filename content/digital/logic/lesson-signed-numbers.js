@@ -105,10 +105,10 @@
       },
       {
         type: 'formula',
-        tex: 'V = -b_{n-1}\\,2^{n-1} + b_{n-2}\\,2^{n-2} + \\ldots + b_1\\,2 + b_0',
+        tex: 'N = -b_{n-1}\\,2^{n-1} + b_{n-2}\\,2^{n-2} + \\ldots + b_1\\,2 + b_0',
         caption: 'Value of an n-bit two’s complement number',
         where: [
-          ['V', 'the signed value'],
+          ['N', 'the signed value'],
           ['b_i', 'bit $i$ ($b_{n-1}$ is the MSB, the sign bit)'],
         ],
       },
@@ -160,9 +160,9 @@
       },
       {
         type: 'formula',
-        tex: '-2^{n-1} \\le V \\le 2^{n-1} - 1',
+        tex: '-2^{n-1} \\le N \\le 2^{n-1} - 1',
         caption: 'Range of an n-bit two’s complement number',
-        where: [['n', 'number of bits']],
+        where: [['N', 'the signed value'], ['n', 'number of bits']],
       },
       {
         type: 'table',
@@ -265,6 +265,7 @@
         tex: 'V = c_{n} \\oplus c_{n-1}',
         caption: 'Signed overflow flag of an n-bit adder',
         where: [
+          ['V', 'overflow flag: 1 when the signed result does not fit and is therefore wrong'],
           ['c_n', 'carry out of the MSB'],
           ['c_{n-1}', 'carry into the MSB'],
         ],
@@ -327,6 +328,7 @@
         q: 'The byte `1111 1000` is a two’s complement number. What is its decimal value?',
         answer: -8,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
         calc: [{ base: 'bin', value: '11111000', to: 'dec', label: 'Read the byte as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }],
         explain: '−128 + 64 + 32 + 16 + 8 = **−8**. Check: invert → `0000 0111`, add 1 → `0000 1000` = 8.',
       },
@@ -334,6 +336,7 @@
         type: 'text',
         q: 'Write **−20** as an 8-bit two’s complement number.',
         answer: ['11101100', '1110 1100', '0b11101100'],
+        placeholder: '8 bits',
         calc: [{ expr: '256-20', label: '2⁸ − 20: the pattern read as unsigned' }, { base: 'dec', value: '236', to: 'bin' }],
         explain: '+20 = `0001 0100`; invert → `1110 1011`; add 1 → **`1110 1100`**. Check: −128 + 64 + 32 + 8 + 4 = −20.',
       },
@@ -371,14 +374,15 @@
       {
         type: 'order',
         q: 'Put the steps for computing $A - B$ with an adder in order.',
-        items: ['Invert every bit of B', 'Set the carry into the LSB to 1', 'Add A and the inverted B in the adder', 'Check for overflow: compare the carries into and out of the MSB'],
-        explain: 'Inverting B and adding 1 (through the carry-in) forms −B, so the adder computes A + (−B). The overflow check comes last, on the finished sum.',
+        items: ['Write A and B as n-bit two’s complement numbers', 'Invert every bit of B', 'Add A and the inverted B, with the carry into the LSB set to 1', 'Check for overflow: compare the carries into and out of the MSB'],
+        explain: 'Both numbers must be in n-bit form before anything else. Inverting B and adding 1 (through the carry-in) forms −B, so the adder computes A + (−B). The overflow check comes last, on the finished sum.',
       },
       {
         type: 'numeric',
         q: 'The 4-bit two’s complement number `1010` is sign-extended to 8 bits. What decimal value does the 8-bit result have?',
         answer: -6,
         tolerance: 1e-6,
+        placeholder: 'a whole number',
         calc: [{ base: 'bin', value: '11111010', to: 'dec', label: 'Read the 8-bit result as unsigned' }, { expr: 'Ans-256', label: 'The MSB is 1, so subtract 2⁸ = 256' }],
         explain: '`1010` = −8 + 2 = −6. Sign extension copies the 1 into the new bits: `1111 1010` = −128 + 64 + 32 + 16 + 8 + 2 = **−6** — the value is unchanged, which is the whole point.',
       },
