@@ -1,6 +1,6 @@
 /* Digital → numbers: float-explorer — IEEE 754 half and single precision, bit by bit.
  * Click bits or type a decimal (or hex) value: sign, stored and unbiased exponent, significand with
- * its hidden bit, the exact value, the neighbouring floats and the ULP; special values highlighted. */
+ * its hidden bit, the exact value, the neighboring floats and the ULP; special values highlighted. */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -22,11 +22,11 @@
     kind: 'interactive',
     category: 'digital',
     subcategory: 'numbers',
-    description: 'IEEE 754 half and single precision bit by bit: sign, biased exponent and fraction with the hidden 1, the exact value stored, the neighbouring floats and the spacing (ULP). Zeros, subnormals, infinities and NaN are marked.',
+    description: 'IEEE 754 half and single precision bit by bit: sign, biased exponent and fraction with the hidden 1, the exact value stored, the neighboring floats and the spacing (ULP). Zeros, subnormals, infinities and NaN are marked.',
     howto:
       '* **Click any bit** to flip it (or focus the bits and use the arrow keys and Space).\n' +
       '* **Type a decimal** (such as 0.1, −6.5, 1e-5 or inf): the nearest float is stored and the rounding error is shown. You can also type the bit pattern in **hex**.\n' +
-      '* **Next up / next down** step to the neighbouring float: the step is one ULP.\n' +
+      '* **Next up / next down** step to the neighboring float: the step is one ULP.\n' +
       '* The strip at the bottom shows where the value sits between the smallest subnormal and overflow (log scale).',
     defaults: { fmt: 'single', x: 0.1 },
     autoplay: false,
@@ -96,6 +96,10 @@
         fDec.row.classList.remove('bad');
         fHex.row.classList.remove('bad');
       }
+      // 2^e as text: '= value' when the decimal shown is exact (2¹ = 2, 2⁻³ = 0.125), '≈ value' when it is rounded
+      const pow2Text = (e, dig) => '2' + A.sup(e) + (A.exact(1, e).digits.length <= dig ? ' = ' : ' ≈ ') + A.num(2 ** e, dig);
+      // US digit groups in the whole part of a long plain decimal: 16777216 → 16,777,216
+      const group = (txt) => txt.replace(/^(−?)(\d{5,})(?=$|[.…])/, (m, sg, int) => sg + int.replace(/\B(?=(\d{3})+$)/g, ','));
       const SUPN = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
       const supToNum = (s) => s.split('').map((c) => SUPN[c] || c).join('');
       const fmtTyped = (v) => (Number.isNaN(v) ? 'NaN' : v === Infinity ? 'inf' : v === -Infinity ? '-inf' : Object.is(v, -0) ? '-0' : String(v));
@@ -257,7 +261,7 @@
           g.fill();
         }
         if (d.kind === 'normal' || d.kind === 'subnormal') {
-          const ul = 'spacing here: 1 ULP = 2' + A.sup(d.exp2) + ' ≈ ' + A.num(2 ** d.exp2, 4);
+          const ul = 'spacing here: 1 ULP = ' + pow2Text(d.exp2, 4);
           D.label(g, ul, c.W / 2, y + 44, { align: 'center', size: L.nar ? 10.5 : 11.5, bold: true, color: t.accent });
         } else if (d.kind === 'zero') D.label(g, 'zero sits below the smallest subnormal', c.W / 2, y + 44, { align: 'center', size: 11, color: t.muted });
         else if (d.kind === 'nan') D.label(g, 'NaN has no place on the number line', c.W / 2, y + 44, { align: 'center', size: 11, color: t.bad });
@@ -292,15 +296,15 @@
 
         const [kName, kCol] = KIND[d.kind];
         kindBox.innerHTML = '<span class="ak-tag ' + kCol + '">' + kName + '</span>';
-        const vRows = [['Exact value', A.exactText(d, 60)]];
+        const vRows = [['Exact value', group(A.exactText(d, 60))]];
         if (d.kind === 'normal' || d.kind === 'subnormal') {
           vRows.push(['Shortest decimal', A.shortest(d)]);
-          vRows.push(['1 ULP here', '2' + A.sup(d.exp2) + ' ≈ ' + A.num(2 ** d.exp2, 6)]);
+          vRows.push(['1 ULP here', pow2Text(d.exp2, 6)]);
         }
         if (d.kind !== 'nan') {
           const nb = (v) => {
             const dd = A.decode(v, F);
-            return (dd.kind === 'normal' || dd.kind === 'subnormal') && A.exactDigits(dd) <= 10 ? A.exactText(dd) : A.shortest(dd);
+            return (dd.kind === 'normal' || dd.kind === 'subnormal') && A.exactDigits(dd) <= 10 ? group(A.exactText(dd)) : A.shortest(dd);
           };
           vRows.push(['Next float up', nb(A.nextUp(u, F))]);
           vRows.push(['Next float down', nb(A.nextDown(u, F))]);

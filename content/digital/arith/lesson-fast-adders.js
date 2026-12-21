@@ -173,7 +173,7 @@
         type: 'text',
         md:
           'When you add two long numbers on paper, you cannot write down the left-most digit until you know whether a carry arrives from the right. A [[Ripple-carry adder|ripple-carry adder]] has the same problem: every column waits for the [[Carry|carry]] of the column before it, so a carry born in bit 0 may have to crawl through every stage ([adders lesson](#lesson-adders)).\n\n' +
-          'But look at a single column and you can often tell its carry-out **without waiting**. If both bits are 1, a carry leaves the column whatever arrives. If both bits are 0, no carry leaves, whatever arrives. Only when the bits differ does the column depend on its neighbour — and then it simply passes the incoming carry on. A **carry-lookahead adder** uses this to work out every carry directly from the input bits, in a fixed, small number of gate delays.',
+          'But look at a single column and you can often tell its carry-out **without waiting**. If both bits are 1, a carry leaves the column whatever arrives. If both bits are 0, no carry leaves, whatever arrives. Only when the bits differ does the column depend on its neighbor — and then it simply passes the incoming carry on. A **carry-lookahead adder** uses this to work out every carry directly from the input bits, in a fixed, small number of gate delays.',
       },
       { type: 'text', md: '## Why ripple carry is slow' },
       {
@@ -334,7 +334,7 @@
       {
         type: 'text',
         md:
-          'Lookahead is not the only way to beat the ripple. A **[[Carry-select adder|carry-select adder]]** refuses to wait for the carry at all: it adds the upper part of the numbers **twice**, once assuming the carry-in will be 0 and once assuming 1. When the real carry finally arrives from the lower part, a [[Multiplexer|multiplexer]] simply picks the right answer. A mux needs only about 2 τ, so the upper half no longer adds its own ripple time. Splitting a 16-bit adder into 4-bit sections this way roughly halves the worst-case delay, at the cost of nearly doubling the adder hardware.\n\n' +
+          'Lookahead is not the only way to beat the ripple. A **[[Carry-select adder|carry-select adder]]** refuses to wait for the carry at all: it adds the upper part of the numbers **twice**, once assuming the carry-in will be 0 and once assuming 1. When the real carry finally arrives from the lower part, a [[Multiplexer|multiplexer]] simply picks the right answer. A mux needs only about 2 τ, so the upper half no longer adds its own ripple time. Take a 16-bit adder split into four 4-bit ripple sections: every section has both of its results ready after 8 τ, and the carry then only has to get through three multiplexers, about 8 + 3 × 2 = 14 τ instead of 32 τ. The worst-case delay is more than halved, at the cost of nearly doubling the adder hardware.\n\n' +
           'A **[[Carry-skip adder|carry-skip adder]]** keeps one ripple adder per block but adds a bypass: if every column in a block propagates ($P = 1$), the carry into the block is sent straight to its carry-out, skipping the ripple inside. A carry then ripples only inside the first and last blocks it touches.',
       },
       {
@@ -353,7 +353,7 @@
       {
         type: 'text',
         md:
-          'Long multiplication in binary is easier than in decimal, because each digit of the multiplier is 0 or 1. Every row of the working — a **[[Partial product|partial product]]** — is therefore either 0 or a copy of the multiplicand, shifted left by the position of the multiplier bit. Multiplying $1101_2$ (13) by $1011_2$ (11):\n\n' +
+          'Long multiplication in binary is easier than in decimal, because each digit of the multiplier is 0 or 1. Every row of the work — a **[[Partial product|partial product]]** — is therefore either 0 or a copy of the multiplicand, shifted left by the position of the multiplier bit. Multiplying $1101_2$ (13) by $1011_2$ (11):\n\n' +
           '```\n' +
           '    1101    A = 13\n' +
           '  × 1011    B = 11\n' +
@@ -443,7 +443,7 @@
           R`Flat lookahead becomes too big and too slow beyond a few bits; block generate $G$ and propagate $P$ let the same logic work in levels, so delay grows with $\log_4 n$.`,
           'Carry-select adders compute both possible upper results and choose with a multiplexer; carry-skip adders bypass blocks whose columns all propagate.',
           'Binary multiplication adds one shifted copy of the multiplicand for every 1 bit of the multiplier; partial-product bits are AND gates and an n × n product needs 2n bits.',
-          'An array multiplier is fast but needs about n² gates; a shift-and-add multiplier uses one adder for n clock cycles under a small control unit.',
+          'An array multiplier is fast, but its hardware grows with n² (n² AND gates and n(n − 1) full adders); a shift-and-add multiplier uses one adder for n clock cycles under a small control unit.',
         ],
       },
     ],
@@ -516,6 +516,14 @@
       },
       { type: 'gen', exercise: 'cla-carry' },
       { type: 'gen', exercise: 'binary-multiplication' },
+      {
+        type: 'numeric',
+        q: R`A 16-bit carry-select adder is split into four 4-bit ripple-carry sections. Every section has both of its possible results ready after 8 gate delays, and each multiplexer that passes the carry on adds 2 gate delays. After how many gate delays is the carry-out $c_{16}$ ready?`,
+        answer: 14,
+        tolerance: 0,
+        calc: '8+3*2',
+        explain: R`The real carry $c_4$ leaves the lowest section after 8 τ. It then selects the carry of each of the three upper sections in turn, 2 τ per multiplexer: $8 + 3 \times 2 =$ **14 τ**. A plain 16-bit ripple-carry adder needs 32 τ.`,
+      },
     ],
   });
 })();

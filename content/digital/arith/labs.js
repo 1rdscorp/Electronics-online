@@ -282,7 +282,7 @@
       },
     ],
     conclusion:
-      'A shift-and-add multiplier needs only one adder: each clock cycle it tests one multiplier bit, adds the suitably shifted multiplicand if the bit is 1, and shifts. A three-state control unit with a counter runs it for n cycles. The price is time — n clock cycles per product — which an array multiplier pays for with about n² gates instead.',
+      'A shift-and-add multiplier needs only one adder: each clock cycle it tests one multiplier bit, adds the suitably shifted multiplicand if the bit is 1, and shifts. A three-state control unit with a counter runs it for n cycles. The price is time — n clock cycles per product — which an array multiplier saves by spending n² AND gates and n(n − 1) full adders instead.',
   });
 
   /* ------------------------------------------------------------------ float lab */
@@ -338,7 +338,7 @@
         question: {
           type: 'mcq',
           q: 'Why can’t single precision store 0.1 exactly?',
-          choices: ['0.1 = 1/10 has the factor 5 in its denominator, so its binary fraction repeats for ever', '23 fraction bits are too few for any decimal fraction', 'The exponent of 0.1 is negative', 'Single precision only stores integers exactly'],
+          choices: ['0.1 = 1/10 has the factor 5 in its denominator, so its binary fraction repeats forever', '23 fraction bits are too few for any decimal fraction', 'The exponent of 0.1 is negative', 'Single precision only stores integers exactly'],
           answer: 0,
           explain: 'Only fractions with a power-of-two denominator end in binary. 0.1 = 0.000110011…₂ is cut off after 24 significant bits, leaving an error of about 1.5 × 10⁻⁹.',
         },
@@ -362,18 +362,18 @@
         md: 'Type **16777216** (that is 2²⁴) and read the ULP.',
         check: { all: [{ key: 'fmt', op: 'eq', value: 'single' }, { key: 'value', op: 'eq', value: 16777216 }] },
         apply: { fmt: 'single', x: 16777216 },
-        record: [{ key: 'U24', label: 'ULP at 16 777 216', expect: ulpS(16777216), tolerance: 0.01 }],
+        record: [{ key: 'U24', label: 'ULP at 16,777,216', expect: ulpS(16777216), tolerance: 0.01 }],
         question: {
           type: 'tf',
-          q: 'Single precision can store the integer 16 777 217 exactly.',
+          q: 'Single precision can store the integer 16,777,217 exactly.',
           answer: false,
-          explain: 'From 2²⁴ upwards the gap between floats is 2, so 16 777 217 lies exactly between two floats and rounds (to even) to 16 777 216. Try typing it.',
+          explain: 'Between 2²⁴ and 2²⁵ the gap between floats is 2, so 16,777,217 lies exactly halfway between two floats, 16,777,216 and 16,777,218. The tie goes to the one whose last bit is 0: 16,777,216. Try typing 16777217.',
         },
       },
       {
         title: 'How the spacing grows',
         md: 'Compare your three ULP readings.',
-        table: { rows: [['ULP at 1', 'U1', ''], ['ULP at 1024 = 2¹⁰', 'U1024', ''], ['ULP at 16 777 216 = 2²⁴', 'U24', '']] },
+        table: { rows: [['ULP at 1', 'U1', ''], ['ULP at 1024 = 2¹⁰', 'U1024', ''], ['ULP at 16,777,216 = 2²⁴', 'U24', '']] },
         question: {
           type: 'mcq',
           q: 'From 1 to 1024 the value grew by 2¹⁰. By what factor did the ULP grow?',
@@ -424,10 +424,10 @@
         record: [{ key: 'herr01', label: 'Rounding error for 0.1 in half precision', expect: (s) => s.error, tolerance: 0.02 }],
         question: {
           type: 'mcq',
-          q: 'The error is about 16 000 times larger than in single precision. Why?',
+          q: 'The error is about 16,000 times larger than in single precision. Why?',
           choices: ['Half precision keeps 11 significant bits instead of 24, so its spacing near 0.1 is 2¹³ times wider', 'Half precision has no hidden bit', 'Half precision rounds by truncation', 'The exponent bias is smaller'],
           answer: 0,
-          explain: 'Each bit fewer doubles the gap between neighbours: 24 − 11 = 13 bits fewer means gaps 2¹³ ≈ 8000 times wider, and the error of one particular number can be anything up to half a gap.',
+          explain: 'Each bit fewer doubles the gap between neighbors: 24 − 11 = 13 bits fewer means gaps 2¹³ ≈ 8000 times wider, and the error of one particular number can be anything up to half a gap.',
         },
       },
       {

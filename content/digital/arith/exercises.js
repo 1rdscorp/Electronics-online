@@ -65,16 +65,18 @@
         terms.push({ txt: ps2.map((i) => 'p' + sub(i)).join('') + last, val: val ? 1 : 0 });
       }
       const on = terms.filter((t) => t.val);
+      const lowA = a % 2 ** k, lowB = b % 2 ** k; // the bits below column k, for the calculator check
       return {
         type: 'numeric',
         q: intro + 'What is the carry c' + sub(k) + ' (0 or 1)?',
         answer: carry[k],
         tolerance: 0,
+        calc: { expr: '(' + lowA + '+' + lowB + (c0 ? '+1' : '') + ')/2^' + k, label: 'Check: add the lowest ' + k + ' bits of a and b' + (c0 ? ' and the carry-in' : '') + ' in decimal (' + bin(lowA, k) + '₂ = ' + lowA + ', ' + bin(lowB, k) + '₂ = ' + lowB + '). A carry leaves them when the sum reaches 2' + A.sup(k) + ' = ' + 2 ** k, round: 'down' },
         hint: 'Find gᵢ = aᵢbᵢ and pᵢ = aᵢ ⊕ bᵢ for every bit, then check each product term of the lookahead equation.',
         solution: [
           'g = ' + code(gs) + ' and p = ' + code(ps) + ' (bit 3 first).',
           'c' + sub(k) + ' = ' + terms.map((t) => t.txt).join(' + '),
-          on.length ? 'The term ' + on.map((t) => t.txt).join(' and ') + (on.length > 1 ? ' are' : ' is') + ' 1, so c' + sub(k) + ' = **1**.' : 'Every product term is 0, so c' + sub(k) + ' = **0**.',
+          on.length ? 'The term' + (on.length > 1 ? 's ' : ' ') + on.map((t) => t.txt).join(' and ') + (on.length > 1 ? ' are' : ' is') + ' 1, so c' + sub(k) + ' = **1**.' : 'Every product term is 0, so c' + sub(k) + ' = **0**.',
           'Check: ' + a + ' + ' + b + (c0 ? ' + 1' : '') + ' = ' + (a + b + c0) + ' = ' + bin(a + b + c0, 5) + '₂.',
         ],
       };
@@ -93,13 +95,14 @@
       const tg = rng.pick([0.05, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25]); // ns per gate
       const kind = rng.pick(['ripple', 'block', 'ripple-ns', 'block-ns']);
       const blocks = n / 4;
+      const blocksWord = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 8: 'eight', 12: 'twelve', 16: 'sixteen' }[blocks];
       const tRipple = 2 * n, tBlock = 3 + 2 * (blocks - 1);
       const ns = /ns$/.test(kind);
       const isR = /^ripple/.test(kind);
       const gates = isR ? tRipple : tBlock;
       const setup = isR
         ? an(n, true) + n + '-bit ripple-carry adder passes a carry through each full adder in 2 gate delays.'
-        : an(n, true) + n + '-bit adder is built from ' + blocks + ' 4-bit carry-lookahead blocks; the carry ripples from block to block. The carry out of the first block is ready 3 gate delays after the inputs change, and every further block adds 2 gate delays.';
+        : an(n, true) + n + '-bit adder is built from ' + blocksWord + ' 4-bit carry-lookahead blocks; the carry ripples from block to block. The carry out of the first block is ready 3 gate delays after the inputs change, and every further block adds 2 gate delays.';
       const ask = ns ? ' One gate delay is ' + tg + ' ns. How long, in ns, does the carry need in the worst case to reach c' + sub(n) + '?' : ' How many gate delays does the carry need in the worst case to reach c' + sub(n) + '?';
       const val = ns ? Math.round(gates * tg * 1e6) / 1e6 : gates;
       return {
@@ -188,7 +191,8 @@
         bits: ['The largest product is (2^' + n + ' − 1)(2^' + m + ' − 1) < 2^' + (n + m) + ', so **' + (n + m) + '** bits are enough.'],
       }[kind];
       const calc = { and: EL.calc.expr`${n}*${m}`, pp: undefined, bits: EL.calc.expr`${n}+${m}` }[kind];
-      return { type: 'numeric', q, answer: ans, tolerance: 0, calc, hint: 'Think of binary long multiplication: one row per multiplier bit, one AND gate per bit of each row.', solution: sol };
+      const hint = kind === 'bits' ? 'An n-bit number is less than 2ⁿ. What is the product of two such limits?' : 'Think of binary long multiplication: one row per multiplier bit, one AND gate per bit of each row.';
+      return { type: 'numeric', q, answer: ans, tolerance: 0, calc, hint, solution: sol };
     },
   });
 
@@ -209,13 +213,13 @@
       const max = (signed ? 2 ** (m - 1) : 2 ** m) - res;
       const min = signed ? -(2 ** (m - 1)) : 0;
       const kind = rng.pick(signed ? ['res', 'max', 'min', 'bits'] : ['res', 'max', 'bits']);
-      const F = qn(m, n, signed) + ' (' + (signed ? 'signed, two’s complement, ' : 'unsigned, ') + (m + n) + ' bits: ' + m + ' integer bits' + (signed ? ' including the sign bit' : '') + ', ' + n + ' fraction bits)';
+      const F = qn(m, n, signed) + ' (' + (signed ? 'signed, two’s complement, ' : 'unsigned, ') + (m + n) + ' bits: ' + m + (m === 1 ? ' integer bit' : ' integer bits') + (signed ? (m === 1 ? ', the sign bit' : ' including the sign bit') : '') + ', ' + n + ' fraction bits)';
       if (kind === 'res') {
         return {
           type: 'numeric',
-          q: 'What is the resolution (the step between neighbouring values) of ' + F + '?',
+          q: 'What is the resolution (the step between neighboring values) of ' + F + '?',
           answer: res,
-          tolerance: 0.001,
+          tolerance: 0.005,
           calc: '2^(-' + n + ')',
           hint: 'The resolution is the weight of the last fraction bit.',
           solution: ['Resolution = 2⁻ⁿ with n = ' + n + ' fraction bits.', '2' + A.sup(-n) + ' = **' + res + '**.'],
@@ -273,9 +277,8 @@
       for (let tries = 0; tries < 50; tries++) {
         const lo = signed ? -(2 ** (m - 1)) : 0, hi = (signed ? 2 ** (m - 1) : 2 ** m) - 2 ** -n;
         x = Math.round((lo + rng.next() * (hi - lo)) * 1000) / 1000;
-        if (rng.bool(0.4) && signed) x = -Math.abs(x);
         r = A.fixed(x, m, n, signed, 'nearest', 'wrap');
-        // avoid exact halves (ambiguous rounding), exact values half the time, and overflow
+        // avoid exact halves (ambiguous rounding), zero and overflow
         const frac = Math.abs(x * 2 ** n - Math.round(x * 2 ** n));
         if (!r.overflow && Math.abs(frac - 0.5) > 1e-9 && x !== 0) break;
       }
@@ -336,7 +339,7 @@
           answer: d.E,
           tolerance: 0,
           calc: EL.calc.expr`${d.e}+${F.bias}`,
-          hint: 'Normalise to 1.f × 2ᵉ, then add the bias to e.',
+          hint: 'Normalize to 1.f × 2ᵉ, then add the bias to e.',
           solution: steps.slice(0, 1).concat(['E = ' + minus(d.e) + ' + ' + F.bias + ' = **' + d.E + '**.']),
         };
       }
@@ -344,8 +347,8 @@
         type: 'text',
         q: 'Write ' + minus(A.num(x, 10)) + ' in IEEE 754 ' + name + '. Give the bit pattern in hex.',
         answer: A.hexAnswers(hex),
-        calc: u < 2 ** 31 ? { base: 'bin', value: bin(u, F.bits), to: 'hex', label: 'Type the ' + F.bits + ' bits (sign, exponent, fraction) in BIN and read them in HEX' } : undefined,
-        hint: 'Normalise to 1.f × 2ᵉ, store e + bias in the exponent field, drop the leading 1, then group the bits in fours.',
+        calc: { base: 'bin', value: bin(u, F.bits), to: 'hex', label: 'Check: enter the ' + F.bits + ' bits (sign, exponent, fraction) after 0B and read HEX under the result' },
+        hint: 'Normalize to 1.f × 2ᵉ, store e + bias in the exponent field, drop the leading 1, then group the bits in fours.',
         solution: steps.concat([
           'Bits: ' + d.s + ' ' + bin(d.E, F.eb) + ' ' + fbits + ' → grouped in fours ' + A.nib(bin(u, F.bits)) + ' = hex **' + hex + '**.',
         ]),
@@ -371,8 +374,11 @@
         type: 'numeric',
         q: 'The ' + (F.id === 'half' ? 'half-precision (16-bit)' : 'single-precision (32-bit)') + ' IEEE 754 pattern ' + code(hex) + ' (hex) holds which decimal number?',
         answer: d.value,
-        tolerance: 0.0005,
-        calc: (d.s ? '-' : '') + EL.calc.n(d.sig / 2 ** F.fb) + '*2^(' + d.E + '-' + F.bias + ')',
+        tolerance: 0.005,
+        calc: [
+          { base: 'hex', value: hex, to: 'bin', label: 'Enter the pattern after 0x and read BIN under the result' + (u < 2 ** (F.bits - 1) ? ' (it drops leading zeros: write 0s in front to make ' + F.bits + ' bits)' : '') },
+          { expr: (d.s ? '-' : '') + EL.calc.n(d.sig / 2 ** F.fb) + '*2^(' + d.E + '-' + F.bias + ')', label: 'Sign, significand × 2^(E − ' + F.bias + ')' },
+        ],
         hint: 'Write the hex digits as bits, split them into sign, exponent and fraction, subtract the bias from the exponent and put the hidden 1 in front of the fraction.',
         solution: [
           'Bits: ' + A.nib(bin(u, F.bits)) + ' → s = ' + d.s + ', E = ' + bin(d.E, F.eb) + '₂ = ' + d.E + ', f = ' + fbits + '.',
@@ -396,18 +402,20 @@
       const lead = rng.pick([1, 1.25, 1.5, 1.75, 1.1, 1.3, 1.9]);
       let x = Math.round(lead * 2 ** e * 1000) / 1000;
       if (x === 0) x = 2 ** e;
+      if (x >= 1000) x = Math.round(x); // large values are whole numbers, shown in full: a rounded 2²⁹ would read as less than 2²⁹
+      const show = (v) => (v >= 1000 && Number.isInteger(v) ? v.toLocaleString('en-US') : A.num(v, 8));
       const ex = Math.floor(Math.log2(x));
       const ulp = 2 ** (ex - F.fb);
       const name = F.id === 'half' ? 'half precision (10 fraction bits)' : 'single precision (23 fraction bits)';
       return {
         type: 'numeric',
-        q: 'In IEEE 754 ' + name + ', what is the gap (one ULP) between the float nearest to ' + A.num(x, 8) + ' and the next larger float?',
+        q: 'In IEEE 754 ' + name + ', what is the gap (one ULP) between the float nearest to ' + show(x) + ' and the next larger float?',
         answer: ulp,
-        tolerance: 0.001,
+        tolerance: 0.005,
         calc: '2^(' + ex + '-' + F.fb + ')',
-        hint: 'Find the power of two just below the number: 2ᵉ ≤ x < 2ᵉ⁺¹. The gap is 2^(e − fraction bits).',
+        hint: 'Find the largest power of two that is not above the number: 2ᵉ ≤ x < 2ᵉ⁺¹. The gap is 2^(e − fraction bits).',
         solution: [
-          '2' + A.sup(ex) + ' = ' + A.num(2 ** ex, 8) + ' ≤ ' + A.num(x, 8) + ' < 2' + A.sup(ex + 1) + ', so e = ' + minus(ex) + '.',
+          '2' + A.sup(ex) + ' = ' + show(2 ** ex) + ' ≤ ' + show(x) + ' < 2' + A.sup(ex + 1) + ', so e = ' + minus(ex) + '.',
           'ULP = 2' + A.sup(ex) + ' × 2' + A.sup(-F.fb) + ' = 2' + A.sup(ex - F.fb) + ' ≈ **' + A.num(ulp, 4) + '**.',
         ],
       };

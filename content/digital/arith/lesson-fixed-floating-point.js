@@ -42,7 +42,7 @@
     const x0 = narrow ? 14 : 24, x1 = W - (narrow ? 14 : 24);
     const X = (v) => x0 + (v / 8) * (x1 - x0);
     const y = 62;
-    let s = SV.open(W, H, 'The values of a toy floating-point format with three fraction bits on a number line from 0 to 8: the gap between neighbouring values doubles at 1, 2 and 4');
+    let s = SV.open(W, H, 'The values of a toy floating-point format with three fraction bits on a number line from 0 to 8: the gap between neighboring values doubles at 1, 2 and 4');
     s += SV.line([[x0, y], [x1, y]], { col: 'var(--c-ink)', w: 1.6 });
     const vals = [];
     for (let k = 0; k < 8; k++) vals.push({ v: k / 16, sub: true });
@@ -112,7 +112,7 @@
           '0.6875 × 2 = **1**.375 → bit 1, keep 0.375. 0.375 × 2 = **0**.75 → bit 0. 0.75 × 2 = **1**.5 → bit 1, keep 0.5. 0.5 × 2 = **1**.0 → bit 1, nothing left.',
           R`Read the bits top to bottom: $0.6875 = 0.1011_2$. Check: $0.5 + 0.125 + 0.0625 = 0.6875$ ✓.`,
           '0.1 × 2 = 0.2 → 0; 0.2 × 2 = 0.4 → 0; 0.4 × 2 = 0.8 → 0; 0.8 × 2 = 1.6 → 1 (keep 0.6); 0.6 × 2 = 1.2 → 1 (keep 0.2); 0.2 × 2 = 0.4 → 0 …',
-          R`The fraction 0.2 has come back, so the pattern repeats for ever: $0.1 = 0.0\,0011\,0011\,0011\dots_2$. Any finite number of bits only **approximates** 0.1.`,
+          R`The fraction 0.2 has come back, so the pattern repeats forever: $0.1 = 0.0\,0011\,0011\,0011\dots_2$. Any finite number of bits only **approximates** 0.1.`,
         ],
         answer: '0.6875 = 0.1011₂ exactly; 0.1 = 0.000110011001100…₂, a repeating binary fraction that never ends.',
       },
@@ -127,7 +127,7 @@
           q: 'Which of these decimal values can be stored **exactly** as a binary fraction with enough bits? Select all that apply.',
           choices: ['0.375', '0.1', '0.75', '0.2', '2.5625'],
           answer: [0, 2, 4],
-          explain: 'Exact means the denominator in lowest terms is a power of two: 0.375 = 3/8, 0.75 = 3/4 and 2.5625 = 41/16 are exact. 0.1 = 1/10 and 0.2 = 1/5 have a factor 5 and repeat for ever in binary.',
+          explain: 'Exact means the denominator in lowest terms is a power of two: 0.375 = 3/8, 0.75 = 3/4 and 2.5625 = 41/16 are exact. 0.1 = 1/10 and 0.2 = 1/5 have a factor 5 and repeat forever in binary.',
         },
       },
       { type: 'text', md: '## Fixed-point numbers and the Q format' },
@@ -136,13 +136,13 @@
         md:
           R`A **[[Fixed-point number|fixed-point number]]** is an integer with an agreed scale. Store the integer $q$ and read it as $q \times 2^{-n}$: the last $n$ bits are the fraction. Adding two such numbers is plain integer addition, so any processor — even one with no fractional hardware at all — can do fixed-point arithmetic at full speed.` +
           '\n\n' +
-          R`The **[[Q format]]** names the split. In this course **Qm.n** means $m$ integer bits (including the sign bit, when the number is signed) and $n$ fraction bits, a [[Word|word]] of $m + n$ bits; UQm.n is the unsigned version. Q4.4 is a signed byte with four fraction bits; Q1.15 is a signed 16-bit word holding values from −1 to just under +1, popular for audio. Conventions differ between companies and books — some write that format as just “Q15”, counting only the fraction bits — so always check how a data sheet counts.`,
+          R`The **[[Q format]]** names the split. In this course **Qm.n** means $m$ integer bits (including the sign bit, when the number is signed) and $n$ fraction bits, a [[Word|word]] of $m + n$ bits; UQm.n is the unsigned version. Q4.4 is a signed byte with four fraction bits; Q1.15 is a signed 16-bit word holding values from −1 to just under +1, popular for audio. Conventions differ between companies and books — some write that format as just “Q15”, counting only the fraction bits — so always check how a datasheet counts.`,
       },
       {
         type: 'formula',
         tex: R`x = q \cdot 2^{-n} \quad \Delta = 2^{-n} \quad -2^{m-1} \le x \le 2^{m-1} - 2^{-n} \quad 0 \le x_{u} \le 2^{m} - 2^{-n}`,
         caption: 'Value, resolution and range of a Qm.n number (signed, two’s complement) and of a UQm.n number (unsigned)',
-        where: [['q', 'the stored integer (two’s complement when signed)'], ['n', 'number of fraction bits'], ['m', 'number of integer bits, sign bit included'], ['\\Delta', 'resolution: the step between neighbouring values']],
+        where: [['q', 'the stored integer (two’s complement when signed)'], ['n', 'number of fraction bits'], ['m', 'number of integer bits, sign bit included'], ['\\Delta', 'resolution: the step between neighboring values']],
       },
       {
         type: 'table',
@@ -159,7 +159,7 @@
       {
         type: 'text',
         md:
-          R`To **store** a value, multiply it by $2^n$ and turn the result into an integer. The choice of how is the **[[Rounding|rounding]]** rule. **Truncation** simply drops the extra bits; in two’s complement that always moves the value down (towards −∞), so the error lies between $-\Delta$ and 0 and is biased. **Round to nearest** (add half an LSB, then truncate) keeps the error within $\pm\Delta/2$. Either way the difference between the stored and the true value is a [[Quantization error|quantization error]], the same idea as in an ADC.`,
+          R`To **store** a value, multiply it by $2^n$ and turn the result into an integer. The choice of how is the **[[Rounding|rounding]]** rule. **Truncation** simply drops the extra bits; in two’s complement that always moves the value down (toward −∞), so the error lies between $-\Delta$ and 0 and is biased. **Round to nearest** (add half an LSB, then truncate) keeps the error within $\pm\Delta/2$. Either way the difference between the stored and the true value is a [[Quantization error|quantization error]], the same idea as in an ADC.`,
       },
       {
         type: 'example',
@@ -176,7 +176,7 @@
       {
         type: 'sim',
         id: 'fixed-point-explorer',
-        caption: 'Choose a Q format, type a value and see the stored bits with their weights, the value they represent and the error. The zoomed number line shows the neighbouring codes, spaced by the resolution. Type 10 in Q4.4 to see overflow, then switch to **saturate**.',
+        caption: 'Choose a Q format, type a value and see the stored bits with their weights, the value they represent and the error. The zoomed number line shows the neighboring codes, spaced by the resolution. Type 10 in Q4.4 to see overflow, then switch to **saturate**.',
       },
       {
         type: 'text',
@@ -195,10 +195,10 @@
       {
         type: 'check',
         question: {
-          type: 'numeric',
-          q: 'What is the largest value a signed Q8.8 number (16 bits) can hold?',
-          answer: 127.99609375,
-          tolerance: 0.0001,
+          type: 'text',
+          q: 'What is the largest value a signed Q8.8 number (16 bits) can hold? Give the exact decimal value.',
+          answer: ['127.99609375', '+127.99609375'],
+          placeholder: '63.984375',
           calc: '2^7-2^(-8)',
           explain: R`$2^{m-1} - 2^{-n} = 2^7 - 2^{-8} = 128 - 0.00390625 = $ **127.99609375**: the bit pattern $0111\,1111.1111\,1111_2$.`,
         },
@@ -207,7 +207,7 @@
       {
         type: 'text',
         md:
-          R`[[Scientific notation]] writes $6.02 \times 10^{23}$ and $1.6 \times 10^{-19}$ with the same few digits and an exponent. A **[[Floating-point number|floating-point number]]** does the same in base 2: $x = \pm 1.f \times 2^{e}$. Any non-zero number can be shifted until a single 1 stands in front of the point — it is then **[[Normalised number|normalised]]** — and because that leading bit is always 1, it need not be stored: the **hidden bit** gives one bit of precision for free.` +
+          R`[[Scientific notation]] writes $6.02 \times 10^{23}$ and $1.6 \times 10^{-19}$ with the same few digits and an exponent. A **[[Floating-point number|floating-point number]]** does the same in base 2: $x = \pm 1.f \times 2^{e}$. Any non-zero number can be shifted until a single 1 stands in front of the point — it is then **[[Normalized number|normalized]]** — and because that leading bit is always 1, it need not be stored: the **hidden bit** gives one bit of precision for free.` +
           '\n\n' +
           R`The standard **[[IEEE 754]]** fixes the layout. **Single precision** (32 bits) has 1 sign bit $s$, an 8-bit exponent field $E$ and a 23-bit fraction $f$; **half precision** (16 bits) has 1, 5 and 10 bits; double precision (64 bits) has 1, 11 and 52. The exponent is stored with an **[[Exponent bias|exponent bias]]**: $E = e + 127$ in single precision ($e + 15$ in half), so that $E$ is never negative and floats compare almost like integers. The **[[Significand|significand]]** $1.f$ (older books call it the mantissa) carries the digits.`,
       },
@@ -236,9 +236,18 @@
         answer: '−6.5 is C0D00000 (s = 1, E = 129, f = 101000…); 3E200000 is +1.25 × 2⁻³ = 0.15625.',
       },
       {
+        type: 'keys',
+        title: 'The decoding on the calculator',
+        caption: 'The calculator turns the hex digits into bits and works out the value ([number bases on the calculator](#lesson-calc-base-n)). Its BIN line drops leading zeros: here it shows 30 bits, so write two 0s in front to get all 32 before you split them into 1 + 8 + 23.',
+        calc: [
+          { base: 'hex', value: '3E200000', to: 'bin', label: 'Enter the pattern after 0x and read BIN under the result' },
+          { expr: '1.25*2^(124-127)', label: 'Significand × 2^(E − 127)' },
+        ],
+      },
+      {
         type: 'text',
         md:
-          R`The two extreme values of the exponent field are reserved. With $E = 0$ and $f = 0$ the number is **zero** — and because the sign bit is still there, there is a $+0$ and a $-0$ (they compare equal). With $E = 0$ and $f \ne 0$ the number is **[[Subnormal number|subnormal]]**: the hidden bit becomes 0 and the exponent stays at its minimum, so values fade smoothly towards zero instead of jumping from $2^{-126}$ straight to 0 (*gradual underflow*). With $E$ all ones the number is not a number at all: $f = 0$ means **±∞** (the result of overflow or of $1/0$), $f \ne 0$ means **[[NaN]]**, “not a number” (the result of $0/0$, $\infty - \infty$ or $\sqrt{-1}$). A NaN is unequal to everything, itself included.`,
+          R`The two extreme values of the exponent field are reserved. With $E = 0$ and $f = 0$ the number is **zero** — and because the sign bit is still there, there is a $+0$ and a $-0$ (they compare equal). With $E = 0$ and $f \ne 0$ the number is **[[Subnormal number|subnormal]]**: the hidden bit becomes 0 and the exponent stays at its minimum, so values fade smoothly toward zero instead of jumping from $2^{-126}$ straight to 0 (*gradual underflow*). With $E$ all ones the number is not a number at all: $f = 0$ means **±∞** (the result of overflow or of $1/0$), $f \ne 0$ means **[[NaN]]**, “not a number” (the result of $0/0$, $\infty - \infty$ or $\sqrt{-1}$). A NaN is unequal to everything, itself included.`,
       },
       {
         type: 'table',
@@ -255,7 +264,7 @@
       {
         type: 'sim',
         id: 'float-explorer',
-        caption: 'IEEE 754 bit by bit. Click bits or type a decimal (try 0.1, −6.5, 65504 in half precision, or 1e-40 in single). The cards show the fields, the exact stored value, its neighbours and the spacing; the strip shows whether the value is normal or subnormal. Use the special-value buttons to visit ±0, the smallest subnormal, the largest finite number, ∞ and NaN.',
+        caption: 'IEEE 754 bit by bit. Click bits or type a decimal (try 0.1, −6.5, 65504 in half precision, or 1e-40 in single). The cards show the fields, the exact stored value, its neighbors and the spacing; the strip shows whether the value is normal or subnormal. Use the special-value buttons to visit ±0, the smallest subnormal, the largest finite number, ∞ and NaN.',
       },
       {
         type: 'table',
@@ -274,9 +283,9 @@
       {
         type: 'text',
         md:
-          R`A single-precision significand has 24 bits (23 stored plus the hidden one), which is about $24 \log_{10} 2 \approx 7.2$ decimal digits. Those digits are **relative**: between $2^{e}$ and $2^{e+1}$ there are exactly $2^{23}$ floats, evenly spaced, and the step between neighbours — one **[[ULP]]**, *unit in the last place* — is $2^{e-23}$. Every time the exponent goes up by one, the gap doubles.` +
+          R`A single-precision significand has 24 bits (23 stored plus the hidden one), which is about $24 \log_{10} 2 \approx 7.2$ decimal digits. Those digits are **relative**: between $2^{e}$ and $2^{e+1}$ there are exactly $2^{23}$ floats, evenly spaced, and the step between neighbors — one **[[ULP]]**, *unit in the last place* — is $2^{e-23}$. Every time the exponent goes up by one, the gap doubles.` +
           '\n\n' +
-          R`Near 1 the gap is $2^{-23} \approx 1.19 \times 10^{-7}$; near 1024 it is $2^{-13} \approx 1.22 \times 10^{-4}$; from $2^{24} = 16\,777\,216$ upwards it is 2, so 16 777 217 cannot be stored in single precision at all. The relative gap stays between $2^{-24}$ and $2^{-23}$ — that is what “7 significant digits” means.`,
+          R`Near 1 the gap is $2^{-23} \approx 1.19 \times 10^{-7}$; near 1024 it is $2^{-13} \approx 1.22 \times 10^{-4}$; between $2^{24} = 16,777,216$ and $2^{25}$ it is 2, so the odd number 16,777,217 cannot be stored in single precision at all. The relative gap stays between $2^{-24}$ and $2^{-23}$ — that is what “7 significant digits” means.`,
       },
       {
         type: 'formula',
@@ -309,7 +318,7 @@
           { title: 'Unpack', md: 'Split both numbers into sign, exponent and significand, and put the hidden 1 back (0 for a subnormal).' },
           { title: 'Align', md: 'Shift the significand of the number with the smaller exponent right by the difference of the exponents, so both share the larger exponent. Bits shifted out are kept as extra *guard* bits for the rounding.' },
           { title: 'Add', md: 'Add the significands (or subtract them, if the signs differ).' },
-          { title: 'Normalise', md: 'Shift the result until it again has the form 1.f: right by one place if the sum reached 2 or more, left by several places if a subtraction cancelled leading bits. Adjust the exponent to match.' },
+          { title: 'Normalize', md: 'Shift the result until it again has the form 1.f: right by one place if the sum reached 2 or more, left by several places if a subtraction canceled leading bits. Adjust the exponent to match.' },
           { title: 'Round', md: 'Round the significand to the format’s fraction bits — by default **to nearest, ties to even** — and check for overflow (→ ∞) or underflow (→ subnormal or 0).' },
         ],
       },
@@ -320,11 +329,11 @@
         steps: [
           R`Unpack: $2048 = 1.0000000000_2 \times 2^{11}$ and $1 = 1.0000000000_2 \times 2^{0}$.`,
           R`Align: the exponents differ by 11, so shift the second significand right 11 places: $0.00000000001_2 \times 2^{11}$ — one place beyond the 10 fraction bits.`,
-          R`Add: $1.00000000001_2 \times 2^{11}$. It is already normalised.`,
-          R`Round to 10 fraction bits: the extra bit is exactly half an ULP (ULP at 2048 is 2, so 2049 lies halfway between 2048 and 2050). It is a tie, and ties go to the neighbour whose last bit is 0, so the result is $1.0000000000_2 \times 2^{11}$.`,
+          R`Add: $1.00000000001_2 \times 2^{11}$. It is already normalized.`,
+          R`Round to 10 fraction bits: the extra bit is exactly half an ULP (ULP at 2048 is 2, so 2049 lies halfway between 2048 and 2050). It is a tie, and ties go to the neighbor whose last bit is 0, so the result is $1.0000000000_2 \times 2^{11}$.`,
           'The sum is **2048**: adding 1 changed nothing. 2048 + 3 = 2051 is also a tie and rounds to 2052.',
         ],
-        answer: '2048 + 1 = 2048 in half precision: the 1 is lost in the rounding because the spacing of halves near 2048 is 2.',
+        answer: '2048 + 1 = 2048 in half precision: the 1 is lost in the rounding because half-precision numbers near 2048 are 2 apart.',
       },
       { type: 'text', md: '## Pitfalls' },
       {
@@ -347,10 +356,10 @@
         items: [
           R`Binary fraction bits weigh $2^{-1}, 2^{-2}, \dots$; convert by repeated doubling. Only fractions with a power-of-two denominator are exact, so 0.1 is always rounded.`,
           R`Qm.n stores $q \cdot 2^{-n}$: resolution $2^{-n}$, signed range $-2^{m-1}$ to $2^{m-1} - 2^{-n}$. Fixed-point arithmetic is integer arithmetic plus shifts.`,
-          'Truncation biases the error downwards; round-to-nearest keeps it within half a step. On overflow, plain binary wraps around, saturating arithmetic clamps.',
+          'Truncation biases the error downward; round-to-nearest keeps it within half a step. On overflow, plain binary wraps around, saturating arithmetic clamps.',
           R`IEEE 754: $x = (-1)^s \times 1.f \times 2^{E - \text{bias}}$ with bias 127 (single) or 15 (half); the leading 1 is hidden. E = 0 gives zeros and subnormals, E all ones gives ±∞ and NaN.`,
           'Floats have constant relative precision (about 7 digits in single): the ULP doubles with every power of two, so large floats are far apart.',
-          'Addition aligns, adds, normalises and rounds (to nearest, ties to even). Beware equality tests, cancellation and absorption.',
+          'Addition aligns, adds, normalizes and rounds (to nearest, ties to even). Beware equality tests, cancellation and absorption.',
         ],
       },
     ],
@@ -366,9 +375,9 @@
       {
         type: 'multi',
         q: 'Which of these numbers are stored **exactly** in IEEE 754 single precision? Select all that apply.',
-        choices: ['0.5', '0.1', '3.75', '1/3', '16 777 217'],
+        choices: ['0.5', '0.1', '3.75', '1/3', '16,777,217'],
         answer: [0, 2],
-        explain: '0.5 = 2⁻¹ and 3.75 = 1.111₂ × 2¹ are exact. 0.1 and 1/3 repeat for ever in binary, and 16 777 217 = 2²⁴ + 1 needs 25 significant bits, one more than single precision has.',
+        explain: '0.5 = 2⁻¹ and 3.75 = 1.111₂ × 2¹ are exact. 0.1 and 1/3 repeat forever in binary, and 16,777,217 = 2²⁴ + 1 needs 25 significant bits, one more than single precision has.',
       },
       {
         type: 'mcq',
@@ -406,15 +415,15 @@
       },
       {
         type: 'tf',
-        q: 'The gap between neighbouring single-precision floats is the same everywhere on the number line.',
+        q: 'The gap between neighboring single-precision floats is the same everywhere on the number line.',
         answer: false,
         explain: R`The gap (one ULP) is $2^{e-23}$: it doubles each time the exponent grows by one. Near 1 it is about $1.2 \times 10^{-7}$, above $2^{24}$ it is 2 or more. Only the **relative** spacing is roughly constant.`,
       },
       {
         type: 'order',
         q: 'Put the steps of floating-point addition in order.',
-        items: ['Unpack: restore the hidden bits', 'Align: shift the smaller number’s significand right', 'Add the significands', 'Normalise the result and adjust the exponent', 'Round to the format’s precision'],
-        explain: 'The exponents must match before the significands can be added; the sum may need normalising, and only then can it be rounded to the stored number of bits.',
+        items: ['Unpack: restore the hidden bits', 'Align: shift the smaller number’s significand right', 'Add the significands', 'Normalize the result and adjust the exponent', 'Round to the format’s precision'],
+        explain: 'The exponents must match before the significands can be added; the sum may need normalizing, and only then can it be rounded to the stored number of bits.',
       },
       { type: 'gen', exercise: 'ieee-encode' },
       { type: 'gen', exercise: 'decimal-to-fixed' },

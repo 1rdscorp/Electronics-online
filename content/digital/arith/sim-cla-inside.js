@@ -95,8 +95,9 @@
         const pc = Math.min(104, (W - left - right) / 4);
         const x0 = left + (W - left - right - 4 * pc) / 2;
         const cw = Math.min(40, pc * 0.5), ch = 30;
-        const y = { idx: 14, A: 30, B: 66, g: 108, p: 142, box: 190, car: 240, sum: 286 };
-        return { nar, pc, x0, cw, ch, y, H: 334, colX: (i) => x0 + (3 - i) * pc };
+        // the gap between the B row and the g row holds the dashed arrow of the selected carry
+        const y = { idx: 14, A: 30, B: 66, g: 124, p: 158, box: 206, car: 256, sum: 302 };
+        return { nar, pc, x0, cw, ch, y, H: 350, colX: (i) => x0 + (3 - i) * pc };
       }
       const c = A.canvas(ctx, cvWrap, (w) => geo(w).H);
       const g = c.g;
@@ -273,14 +274,14 @@
           else md += 'Every bit below propagates, but nothing enters the chain: no bit generates a carry and $c_0 = 0$.';
           md += ' Every product term is 0.';
         }
-        md += ' The ripple adder would wait for $c_' + (k - 1) + '$; the lookahead logic reads all the g and p signals at once.';
+        md += k > 1 ? ' A ripple-carry adder would have to wait for $c_' + (k - 1) + '$ first; the lookahead logic reads all the g and p signals at once.' : ' This first carry is the same in a ripple-carry adder; the lookahead logic gains its time on the carries further up.';
         whyCard.innerHTML = '<h4>Selected carry</h4>' + EL.md(md);
         const ands = (k * (k + 1)) / 2;
         costCard.innerHTML =
           '<h4>Cost of the lookahead logic</h4>' +
           EL.md(
-            '$c_' + k + '$ needs ' + k + ' AND gate' + (k > 1 ? 's' : '') + ' (with 2 to ' + (k + 1) + ' inputs) and an OR gate with ' + (k + 1) + ' inputs. ' +
-              'All four carries: **10 AND + 4 OR** gates, largest fan-in 5. For a flat $n$-bit lookahead it is $n(n+1)/2$ AND gates with up to $n + 1$ inputs — ' + ands + ' so far for $c_1$…$c_' + k + '$, but 528 for 32 bits.',
+            '$c_' + k + '$ needs ' + k + ' AND gate' + (k > 1 ? 's (with 2 to ' + (k + 1) + ' inputs)' : ' (with 2 inputs)') + ' and an OR gate with ' + (k + 1) + ' inputs. ' +
+              'All four carries: **10 AND + 4 OR** gates, largest fan-in 5. For a flat $n$-bit lookahead it is $n(n+1)/2$ AND gates with up to $n + 1$ inputs — ' + ands + (k > 1 ? ' so far for $c_1$…$c_' + k + '$' : ' so far for $c_1$') + ', but 528 for 32 bits.',
           );
         ro.set(a + ' + ' + b + (c0 ? ' + 1' : '') + ' = ' + sum());
         ctx.emit(api.state());

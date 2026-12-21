@@ -8,7 +8,7 @@
  *   A.adders.ripple(n) / A.adders.cla(n, mode)   gate-level nets of the adders used in the lesson
  *   A.arrayMultiplier(n)    gate-level net of an n × n array multiplier (AND gates + rows of full adders)
  *   A.FMT, A.decode, A.encode, A.exact …   IEEE 754 half / single helpers (round to nearest, ties to even)
- *   A.fixed(...)            fixed-point quantisation (round or truncate, wrap or saturate)
+ *   A.fixed(...)            fixed-point quantization (round or truncate, wrap or saturate)
  *   A.bitRow(...)           draw a row of bit cells with weights (clickable), A.hitBit(...)
  */
 (function () {
@@ -550,7 +550,7 @@
   };
   /** Nearest value of format F to x (as a JS number). */
   A.round = (x, F) => A.decode(A.encode(x, F), F).value;
-  /** Next pattern towards +∞ / −∞ (finite steps; NaN stays). */
+  /** Next pattern toward +∞ / −∞ (finite steps; NaN stays). */
   A.nextUp = function (u, F) {
     const d = A.decode(u, F);
     if (d.kind === 'nan' || (d.kind === 'inf' && !d.s)) return u;
@@ -645,14 +645,15 @@
     }
     return A.num(d.value, 17);
   };
-  /** Parse a typed decimal: accepts inf, −inf, nan, −0, 1e-5, 1.5 × 10^-3, commas as decimal point. */
+  /** Parse a typed decimal: accepts inf, −inf, nan, −0, 1e-5, 1.5 × 10^-3, US digit groups (16,777,216); a lone comma that is not a digit group (0,5) is read as a decimal point. */
   A.parseDec = function (str) {
     let s = String(str || '').trim().toLowerCase().replace(/−/g, '-').replace(/\s+/g, '');
     if (!s) return null;
     if (/^[+]?(inf|infinity|∞|\+∞)$/.test(s)) return Infinity;
     if (/^-(inf|infinity|∞)$/.test(s)) return -Infinity;
     if (/^[+-]?nan$/.test(s)) return NaN;
-    if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    if (/^[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?(e[-+]?\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
     s = s.replace(/[×x*]10\^?/, 'e');
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return null;
     return parseFloat(s);
@@ -660,8 +661,8 @@
 
   /* ===================================================================== fixed point */
   /**
-   * Quantise x into Qm.n (m integer bits — including the sign bit when signed — and n fraction bits).
-   * round: 'nearest' (add half an LSB, then drop bits: ties go up) | 'trunc' (drop bits: towards −∞)
+   * Quantize x into Qm.n (m integer bits — including the sign bit when signed — and n fraction bits).
+   * round: 'nearest' (add half an LSB, then drop bits: ties go up) | 'trunc' (drop bits: toward −∞)
    * ovf:   'wrap' (keep the low bits, like plain binary arithmetic) | 'sat' (clamp to the nearest end)
    */
   A.fixed = function (x, m, n, signed, round = 'nearest', ovf = 'wrap') {

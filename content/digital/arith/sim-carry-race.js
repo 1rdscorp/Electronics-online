@@ -99,7 +99,7 @@
         return best;
       }
       function wireFront(pts, v0, v1, f, width) {
-        // the new level v1 has travelled a fraction f along the wire
+        // the new level v1 has traveled a fraction f along the wire
         if (f < 0) {
           K.wire(g, pts, v0, { width });
           return;
@@ -326,7 +326,7 @@
         else if (!doneR || !doneC) {
           md = 'At $t = ' + Math.floor(tau) + '\\,τ$ the ripple adder outputs **' + outR + '** and the lookahead adder **' + outC + '**; the correct sum is ' + (a + b) + '. ';
           md += doneC ? 'The lookahead adder is already finished. ' : 'The lookahead units are computing all carries in parallel. ';
-          md += doneR ? '' : 'In the ripple adder the carry is still travelling stage by stage — until it arrives, the upper sum bits can be wrong.';
+          md += doneR ? '' : 'In the ripple adder the carry is still traveling stage by stage — until it arrives, the upper sum bits can be wrong.';
         } else md = 'Both adders show ' + (a + b) + '. The ripple adder needed **' + RR.T + ' τ**, the lookahead adder **' + RC.T + ' τ**' + (worst ? ' — this is the worst case for both (their critical paths are ' + critR + ' τ and ' + critC + ' τ).' : '. (Worst cases: ' + critR + ' τ and ' + critC + ' τ.)');
         say(md);
         const key = doneR + '/' + doneC;

@@ -33,7 +33,7 @@
       let x = Number(params.x);
       if (!isFinite(x)) x = 0;
       let typed = String(params.x != null ? params.x : x);
-      let r = null; // quantisation result
+      let r = null; // quantization result
       let kbd = false, focusBit = 0;
       const MAXW = 16;
 
@@ -47,10 +47,10 @@
       const qname = () => (signed ? 'Q' : 'UQ') + m + '.' + n;
       const fmtV = (v) => (v === 0 ? '0' : A.minus(String(v)));
       const fmtE = (v) => (Math.abs(v) < 1e-15 ? '0' : (v > 0 ? '+' : '') + A.num(v, 4));
-      function quantise() {
+      function quantize() {
         r = A.fixed(x, m, n, signed, rnd, ovf);
       }
-      quantise();
+      quantize();
 
       /* ---------------- layout */
       const wrap = h('div.ak-wrap');
@@ -80,7 +80,7 @@
         msg.textContent = '';
         typed = inp.value;
         x = v;
-        quantise();
+        quantize();
         loop.redraw();
         emit();
       });
@@ -182,7 +182,7 @@
         if (!inR) D.label(g, x < r.min ? '◀' : '▶', xm, y1 + 1, { align: 'center', size: 11, color: t.bad });
         D.dot(g, pos(r.value), y1, 5.5, t.good);
 
-        // zoomed number line: neighbouring codes
+        // zoomed number line: neighboring codes
         const y2 = y1 + 84;
         const span = nar ? 2 : 3;
         const zx0 = pad + 8, zx1 = W - pad - 8;
@@ -191,7 +191,7 @@
         let longest = 0;
         for (let k = -span; k <= span; k++) longest = Math.max(longest, fmtV((r.q + k) / 2 ** n).length);
         const fits = longest * 6.4 < step - 6;
-        D.label(g, (nar ? 'zoom: nearby codes' : 'zoom: the codes around the stored value') + (fits ? '' : ' (labelled with the integer code q)'), pad, y2 - 34, { size: 11, bold: true, color: t.muted });
+        D.label(g, (nar ? 'zoom: nearby codes' : 'zoom: the codes around the stored value') + (fits ? '' : ' (labeled with the integer code q)'), pad, y2 - 34, { size: 11, bold: true, color: t.muted });
         const zpos = (v) => zx0 + step * (span + 0.5) + ((v - r.value) / r.res) * step;
         g.strokeStyle = t.line;
         g.lineWidth = 2;
@@ -307,7 +307,7 @@
       const gp = ctx.group('Presets');
       [['Q4.4', 4, 4, true], ['Q8.8', 8, 8, true], ['Q1.15', 1, 15, true], ['Q1.7', 1, 7, true], ['UQ0.8', 0, 8, false]].forEach(([lab, mm, nn, sg]) =>
         ctx.button(lab, () => setFormat(mm, nn, sg), '', null, gp));
-      const gq = ctx.group('Quantiser');
+      const gq = ctx.group('Quantizer');
       const segR = ctx.segmented({ label: 'Rounding', options: [['nearest', 'to nearest'], ['trunc', 'truncate']], value: rnd, group: gq, onChange: (v) => { rnd = v; update(); } });
       const segO = ctx.segmented({ label: 'On overflow', options: [['wrap', 'wrap around'], ['sat', 'saturate']], value: ovf, group: gq, onChange: (v) => { ovf = v; update(); } });
       const roV = ctx.readout('Stored value');
@@ -315,7 +315,7 @@
       const roR = ctx.readout('Resolution');
 
       function update() {
-        quantise();
+        quantize();
         loop.redraw();
         emit();
       }
