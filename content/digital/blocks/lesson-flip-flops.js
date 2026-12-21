@@ -151,6 +151,10 @@
         ],
       },
       {
+        type: 'text',
+        md: 'These two are [[Characteristic table|characteristic tables]]: they answer “what will the flip-flop do with these inputs?”. To *design* a counter or a state machine you need the question the other way round, “which inputs take Q to the value I want?”, and that [[Excitation table|excitation table]] is worked out in [Designing a state machine step by step](#lesson-fsm-design).',
+      },
+      {
         type: 'example',
         title: 'A JK flip-flop over five clock edges',
         problem: 'A rising-edge JK flip-flop starts with $Q = 0$. Before each of five rising edges the inputs are (J, K) = (1, 0), (0, 0), (1, 1), (1, 1), (0, 1). What is Q after each edge?',
@@ -190,7 +194,7 @@
           '* [[Setup time|Setup time]] $t_{su}$: D must be stable at least this long **before** the edge.\n' +
           '* [[Hold time|Hold time]] $t_h$: D must stay stable at least this long **after** the edge.\n' +
           '* **Clock-to-Q delay** $t_{cq}$: after the edge, Q takes this long to show the new value.\n\n' +
-          'If D changes inside the setup/hold window, the flip-flop may store the old or the new value — or hang between 0 and 1 for an unpredictable time, a condition called [[Metastability|metastability]]. In the simulator above, toggle D by hand right before a rising edge to see the window turn red.',
+          'If D changes inside the setup/hold window, the flip-flop may store the old or the new value — or hang between 0 and 1 for an unpredictable time, a condition called [[Metastability|metastability]]. In the simulator above, toggle D by hand right before a rising edge to see the window turn red. [Setup, hold and metastability](#lesson-sequential-timing) turns these three numbers into a full timing budget.',
       },
       {
         type: 'formula',
@@ -291,7 +295,7 @@
           R`The data-sheet $f_{max}$ is a best case — no logic between the flip-flops — and it can never exceed $1/(t_{W(H)} + t_{W(L)})$. The recovery time is the one that catches people out: release a clear too close to a clock edge and some flip-flops leave reset on that edge and others on the next, which is why a reset is released through a [[Reset synchronizer|reset synchronizer]].` + '\n\n' +
           'Three jobs for single flip-flops come up again and again:\n\n' +
           R`* **Frequency division.** A D flip-flop with $\overline{Q}$ fed back to D (or a T flip-flop with T = 1) changes state at every active edge, so its output is $f_{clk}/2$ with exactly 50 % duty, whatever the duty cycle of the clock. A chain of n divides by $2^n$ — the start of a [ripple counter](#lesson-counters).` + '\n' +
-          '* **Parallel data storage.** Several flip-flops sharing one clock capture a whole word at the same instant: a register, such as the eight D flip-flops of a 74HC574 that hold a byte from a data bus.\n' +
+          '* **Parallel data storage.** Several flip-flops sharing one clock capture a whole word at the same instant: a register, such as the eight D flip-flops of a 74HC574 that hold a byte from a data bus (see [Registers and shift registers](#lesson-shift-registers)).\n' +
           '* **Synchronising an input.** A push button or a signal from another clock domain can change at any moment. A flip-flop clocked by the system clock samples it, so the logic behind it only sees changes just after an edge; a second flip-flop gives the first time to recover if it went metastable (see [Clock domains](#lesson-clock-domains)).',
       },
       {

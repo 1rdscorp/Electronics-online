@@ -635,7 +635,7 @@
         });
         // panel: equations + truth table
         const pn = L.panel;
-        const cells = [['EN', 'A₁', 'A₀', 'Y₀', 'Y₁', 'Y₂', 'Y₃']];
+        const cells = [['EN', 'A₁', 'A₀'].concat([0, 1, 2, 3].map((j) => (activeLow ? '~Y' : 'Y') + sub(j)))];
         const off = activeLow ? '1' : '0', on = activeLow ? '0' : '1';
         cells.push(['0', '×', '×', off, off, off, off]);
         for (let k = 0; k < 4; k++) cells.push(['1', String((k >> 1) & 1), String(k & 1)].concat([0, 1, 2, 3].map((j) => (j === k ? on : off))));
@@ -657,11 +657,11 @@
         }
         // narration
         let md;
-        if (!en) md = 'Enable is **0**, so every AND gate is blocked: all outputs are ' + (activeLow ? '**1** (inactive, because they are active-low)' : '**0**') + ' whatever the address says.';
-        else md = 'EN = 1 and $A_1A_0 = ' + ((addr >> 1) & 1) + (addr & 1) + '$: exactly one gate has all three inputs at 1, so only output **' + (activeLow ? '~Y' : 'Y') + sub(addr) + '** is active' + (activeLow ? ' (it goes **low**)' : '') + '. A decoder turns a binary number into a *one-hot* signal — one line per code.';
+        if (!en) md = 'Enable is **0**, so every ' + (activeLow ? 'NAND' : 'AND') + ' gate is blocked: all outputs are ' + (activeLow ? '**1** (inactive, because they are active-low)' : '**0**') + ' whatever the address says.';
+        else md = 'EN = 1 and $A_1A_0 = ' + ((addr >> 1) & 1) + (addr & 1) + '$: exactly one gate has all three inputs at 1, so only output ' + (activeLow ? '$\\overline{Y_' + addr + '}$' : '**Y' + sub(addr) + '**') + ' is active' + (activeLow ? ' (it goes **low**)' : '') + '. A decoder turns a binary number into a *one-hot* signal — one line per code.';
         if (!N.idle()) md += ' *Signals are still on their way…*';
         say(md);
-        ro1.set(en ? 'Y' + sub(addr) : 'none');
+        ro1.set(en ? 'Y' + sub(addr) + (activeLow ? ' (low)' : '') : 'none');
         ro2.set(W.y.map((w) => w.seen).reverse().join(''));
       }
 
@@ -775,14 +775,20 @@
       }
 
       /* ---- controls ---- */
-      const ro1 = ctx.readout('Active');
-      const ro2 = ctx.readout('Outputs Y₃…Y₀ / segments', { color: 'var(--good)' });
+      const ro1 = ctx.readout('');
+      const ro2 = ctx.readout('', { color: 'var(--good)' });
+      const roLabels = () => {
+        ro1.label(view === 'dec' ? 'Active output' : 'Digit');
+        ro2.label(view === 'dec' ? 'Outputs Y₃…Y₀' : 'Segments lit');
+      };
+      roLabels();
       ctx.segmented({
         label: 'Decoder',
         options: [['dec', '2-to-4 decoder'], ['seg', 'BCD → 7-segment']],
         value: view,
         onChange: (v) => {
           view = v;
+          roLabels();
           K.show(decGrp, view === 'dec');
           K.show(segGrp, view === 'seg');
           lastKey = '';
@@ -887,14 +893,14 @@
     description: 'Watch a change on A, B or Cin travel through the five gates of a full adder, then chain four full adders and see the carry ripple from stage to stage — with an adder-subtractor and overflow flag.',
     howto:
       '* **Full adder:** each gate takes one delay unit (τ) to respond. Glowing dots are signal fronts travelling along the wires; an orange ring means a gate is busy. The trace at the bottom records every change.\n' +
-      '* **4-bit ripple:** set A and B (or pick a preset) and watch carries ripple from FA₀ to FA₃. The readout tells you how long the adder took to settle.\n' +
+      '* **4-bit ripple:** set A and B (or pick a preset) and watch carries ripple from FA₀ to FA₃. The readout tells you how long the adder took to settle after the last change. A preset first clears the adder to 0 + 0, so its time is that of a fresh addition and presets can be compared.\n' +
       '* **SUB** turns the circuit into a subtractor: every B bit is inverted by an XOR gate and the first carry-in becomes 1, so the adder computes A + B̄ + 1 = A − B. **V** flags signed overflow.',
     defaults: { view: 'fa' },
     create(root, params, ctx) {
       const RATE = 2.2;
       let view = params.view === 'ripple' ? 'ripple' : 'fa';
-      let A = 1, B = 0, Cin = 1;
-      let auto = true, autoT = 0, combo = 5;
+      let A = 0, B = 0, Cin = 0; // the automatic cycle starts at the first row of the truth table
+      let auto = true, autoT = 0, combo = 0;
       let rA = 7, rB = 1, sub_ = 0;
       const say = K.narrator(ctx);
 
@@ -1068,7 +1074,9 @@
         gate('XOR', 'x1', 'x1', 'XOR 1');
         gate('AND', 'a1', 'a1', 'AND 1');
         gate('XOR', 'x2', 'x2', 'XOR 2');
-        gate('AND', 'a2', 'a2', 'AND 2');
+        gate('AND', 'a2', 'a2', null);
+        // AND 2 is named below the G wire: above the gate, the label would be pushed into XOR 2 whenever the gate is busy
+        if (!nar) D.label(g, 'AND 2', ...P(FA.a2.x + FA.a2.w * 0.42, FA.a2.y + FA.a2.h + 21), { align: 'center', size: 11, color: t.muted });
         gate('OR', 'or', 'o1', 'OR');
         // wire names
         const wl = (txt, x, y) => K.lbl(g, txt, ...P(x, y), { size: nar ? 10.5 : 11.5, color: t.muted, bold: true, align: 'center' });
@@ -1275,6 +1283,23 @@
         faTog.forEach((tg, k) => tg.set([A, B, Cin][k]));
         if (!fromAuto) K.kick(loop, fa.N);
       }
+      /** Put the 4-bit adder into the settled state 0 + 0 at once and forget the trace, so that the next numbers are timed as a fresh addition. */
+      function clearRipple() {
+        const N = rc.N;
+        for (let i = 0; i < 4; i++) {
+          N.set('a' + i, 0);
+          N.set('b' + i, 0);
+        }
+        N.set('sub', 0);
+        N.settle();
+        N.flatten();
+        rA = rB = sub_ = 0;
+        comp.a = K.hist(0);
+        comp.b = K.hist(0);
+        comp.s = K.hist(0);
+        tIn = tOut = N.t;
+        fresh = true;
+      }
       function setRipple(a, b, sb) {
         if (a != null) rA = a & 15;
         if (b != null) rB = b & 15;
@@ -1307,7 +1332,7 @@
           lastKey = '';
         },
       });
-      ctx.segmented({
+      const viewSeg = ctx.segmented({
         label: 'View',
         options: [['fa', 'Full adder (gates)'], ['ripple', '4-bit ripple-carry']],
         value: view,
@@ -1348,6 +1373,7 @@
         onChange: (v) => {
           if (!v) return;
           const [a, b, sb] = v.split(',').map(Number);
+          clearRipple(); // a preset is timed from a settled 0 + 0, not from whatever was set before
           setRipple(a, b, sb);
           pre.input.value = '';
         },
@@ -1366,6 +1392,7 @@
         set(p) {
           if (p.view && p.view !== view) {
             view = p.view;
+            viewSeg.set(view);
             syncView();
             lastKey = '';
             c.fit();
@@ -1379,7 +1406,9 @@
             autoTog.set(false);
             setFA(p.A, p.B, p.Cin);
           }
-          if (p.rA != null || p.rB != null || p.sub != null) setRipple(p.rA, p.rB, p.sub);
+          // clear: true starts from a settled 0 + 0 (as the presets do), so that the settling time is that of a fresh addition
+          if (p.clear) clearRipple();
+          if (p.clear || p.rA != null || p.rB != null || p.sub != null) setRipple(p.rA, p.rB, p.sub);
           loop.redraw();
         },
       };

@@ -37,6 +37,7 @@
         q: 'A ' + N + '-to-1 multiplexer has the data inputs D' + sub(N - 1) + '…D' + sub(0) + ' = ' + code(dStr) + ' and the select lines ' + sNames + ' = ' + code(bin(sel, n)) + '. What is the output Y (0 or 1)?',
         answer: data[sel],
         tolerance: 0,
+        placeholder: '0 or 1',
         hint: 'Read the select lines as a binary number; the output copies the data input with that number.',
         solution: [
           sNames + ' = ' + bin(sel, n) + '₂ = ' + sel + ', so the multiplexer passes D' + sub(sel) + '.',
@@ -62,6 +63,7 @@
           q: 'How many select lines does a multiplexer with **' + N + '** data inputs need?',
           answer: n,
           tolerance: 0,
+          placeholder: 'a whole number',
           calc: { expr: 'log(' + N + ')/log(2)', round: 'up' },
           hint: 'n select lines can name 2ⁿ inputs.',
           solution: [
@@ -76,6 +78,7 @@
         q: 'A decoder has **' + n + '** input lines. How many output lines does it have?',
         answer: 1 << n,
         tolerance: 0,
+        placeholder: 'a whole number',
         calc: EL.calc.expr`2^${n}`,
         hint: 'One output for every possible input code.',
         solution: ['An n-to-2ⁿ decoder has one output per input code.', '2^' + n + ' = **' + (1 << n) + '** outputs.'],
@@ -139,6 +142,7 @@
         type: 'text',
         q: 'A priority encoder with ' + N + ' inputs gives the **highest-numbered** active input the highest priority. Its inputs are ' + iNames + ' = ' + code(bin(pattern, N)) + ' (active-high). What are its outputs ' + aNames + '? Answer with ' + n + ' bits.',
         answer: bitAnswers(bin(top, n)),
+        placeholder: n + ' bits',
         calc: { base: 'dec', value: String(top), to: 'bin', label: 'The number of the highest active input, in binary' },
         hint: 'Find the leftmost 1 in the input pattern and write its index in binary.',
         solution: [
@@ -220,6 +224,7 @@
         type: 'text',
         q: 'A 4-bit ripple-carry adder adds A = ' + code(bin(A, 4)) + ' and B = ' + code(bin(B, 4)) + ' with C' + sub(0) + ' = 0. Write the 5-bit result C' + sub(4) + 'S' + sub(3) + 'S' + sub(2) + 'S' + sub(1) + 'S' + sub(0) + '.',
         answer: bitAnswers(r),
+        placeholder: '5 bits',
         calc: [{ expr: EL.calc.expr`${A}+${B}`, label: 'Check: add the numbers in decimal' }, { base: 'dec', value: String(t), to: 'bin' }],
         hint: 'Add column by column from the right, carrying 1 whenever a column adds up to 2 or 3.',
         solution: [
@@ -247,6 +252,7 @@
         type: 'text',
         q: 'A 4-bit adder-subtractor with SUB = 1 computes A − B for A = ' + code(bin(A, 4)) + ' and B = ' + code(bin(B, 4)) + '. What are the four result bits S' + sub(3) + 'S' + sub(2) + 'S' + sub(1) + 'S' + sub(0) + '?',
         answer: bitAnswers(bin(res, 4)),
+        placeholder: '4 bits',
         calc: [
           A >= B ? { expr: EL.calc.expr`${A}-${B}`, label: 'Check: subtract in decimal' } : { expr: EL.calc.expr`${A}-${B}+16`, label: 'Check: A − B is negative, so add 2⁴ = 16 for the 4-bit pattern' },
           { base: 'dec', value: String(res), to: 'bin' },
@@ -255,7 +261,9 @@
         solution: [
           'B̄ = ' + bin(nb, 4) + ', and C' + sub(0) + ' = 1.',
           bin(A, 4) + ' + ' + bin(nb, 4) + ' + 1 = ' + bin(tot, 5) + ' → result bits **' + bin(res, 4) + '**, carry-out C' + sub(4) + ' = ' + c4 + '.',
-          c4 ? 'C₄ = 1: no borrow, A ≥ B. Check: ' + A + ' − ' + B + ' = ' + (A - B) + '.' : 'C₄ = 0: a borrow was needed (A < B); read as a signed number the result is ' + signed + ' = ' + A + ' − ' + B + '.',
+          c4 ? 'C₄ = 1: no borrow, A ≥ B. Check: ' + A + ' − ' + B + ' = ' + (A - B) + '.'
+            : 'C₄ = 0: a borrow was needed (A < B). The true difference is ' + A + ' − ' + B + ' = −' + (B - A) + ', and the four bits hold −' + (B - A) + ' + 16 = ' + res +
+              (signed === A - B ? ', which is the two’s-complement code for −' + (B - A) + '.' : '. (−' + (B - A) + ' is below −8, so it has no 4-bit two’s-complement code: the bits are only right modulo 16.)'),
         ],
       };
     },
@@ -273,17 +281,17 @@
       const nand = rng.bool(0.4);
       const q = rng.int(0, 1);
       const S = rng.int(0, 1), R = rng.int(0, 1); // logical (active) meaning
-      const choices = ['Q becomes 0', 'Q becomes 1', 'Not allowed — Q and Q̄ become equal'];
+      const choices = ['Q = 0', 'Q = 1', 'Not allowed — Q and Q̄ become equal'];
       let answer, why;
       if (S && R) {
         answer = 2;
         why = nand ? 'S̄ = R̄ = 0 forces both NAND outputs to 1: the forbidden input.' : 'S = R = 1 forces both NOR outputs to 0: the forbidden input.';
       } else if (S) {
         answer = 1;
-        why = 'This is the **set** command, so Q becomes 1.';
+        why = 'This is the **set** command, so Q ' + (q ? 'stays' : 'becomes') + ' 1.';
       } else if (R) {
         answer = 0;
-        why = 'This is the **reset** command, so Q becomes 0.';
+        why = 'This is the **reset** command, so Q ' + (q ? 'becomes' : 'stays') + ' 0.';
       } else {
         answer = q;
         why = 'No input is active, so the latch **holds**: Q stays ' + q + '.';
@@ -292,7 +300,7 @@
       return {
         type: 'mcq',
         fixedOrder: true,
-        q: 'A **' + (nand ? 'NAND' : 'NOR') + '** SR latch' + (nand ? ' (active-low inputs S̄ and R̄)' : '') + ' holds Q = ' + q + '. Now ' + inStr + ' is applied. What happens?',
+        q: 'A **' + (nand ? 'NAND' : 'NOR') + '** SR latch' + (nand ? ' (active-low inputs S̄ and R̄)' : '') + ' holds Q = ' + q + '. Now ' + inStr + ' is applied. What is Q once the latch has settled?',
         choices,
         answer,
         hint: nand ? 'The NAND latch’s inputs act when they are 0; 1 on both means hold.' : 'S sets, R resets, neither holds, both is forbidden.',
@@ -344,6 +352,7 @@
         type: 'text',
         q: 'A rising-edge **' + type + '** flip-flop starts with Q = ' + q0 + '. Before each of the next three rising edges its inputs are: ' + inputs.map((s, i) => '(' + (i + 1) + ') ' + s).join('; ') + '. Write Q after edges 1, 2 and 3 as three bits (for example 101).',
         answer: [seq, seq.split('').join(' '), seq.split('').join(',')],
+        placeholder: '3 bits',
         hint: type === 'D' ? 'A D flip-flop copies D at each edge.' : type === 'T' ? 'T = 1 toggles, T = 0 holds.' : 'JK: 00 hold, 01 reset, 10 set, 11 toggle.',
         solution: steps.concat(['So Q = **' + seq + '**.']),
       };
@@ -370,6 +379,7 @@
         q: 'A ' + kind + ' ' + (up ? 'up' : 'down') + '-counter (it cycles through ' + mod + ' states, 0 to ' + (mod - 1) + ') holds the value ' + start + '. What is its value (in decimal) after ' + n + ' more clock pulses?',
         answer: end,
         tolerance: 0,
+        placeholder: 'a whole number',
         calc: (() => {
           const raw = up ? start + n : start - n;
           const W = Math.abs(raw - end) / mod; // whole cycles to take away (up) or add (down)
@@ -402,6 +412,7 @@
         q: 'What is the smallest number of flip-flops needed to build a **modulo-' + N + '** counter?',
         answer: n,
         tolerance: 0,
+        placeholder: 'a whole number',
         calc: { expr: 'log(' + N + ')/log(2)', round: 'up' },
         hint: 'n flip-flops give 2ⁿ different states; you need at least N of them.',
         solution: [
@@ -426,13 +437,13 @@
       const out = f / div;
       return {
         type: 'numeric',
-        q: 'A free-running binary counter is clocked at ' + fmt(f, 'Hz') + '. What is the frequency of its output Q' + sub(k) + ' (Q' + sub(0) + ' is the first stage)?',
+        q: 'A free-running binary counter is clocked at ' + fmt(f, 'Hz', { digits: 5 }) + '. What is the frequency of its output Q' + sub(k) + ' (Q' + sub(0) + ' is the first stage)?',
         answer: out,
         unit: 'Hz',
         tolerance: 0.01,
         calc: EL.calc.expr`${f}/2^${k + 1}`,
         hint: 'Each stage halves the frequency: Q₀ = f/2, Q₁ = f/4, …',
-        solution: ['Q' + sub(k) + ' is stage number ' + (k + 1) + ', so it divides by 2^' + (k + 1) + ' = ' + div + '.', 'f = ' + fmt(f, 'Hz') + ' / ' + div + ' = **' + fmt(out, 'Hz') + '**.'],
+        solution: ['Q' + sub(k) + ' is stage number ' + (k + 1) + ', so it divides by 2^' + (k + 1) + ' = ' + div + '.', 'f = ' + fmt(f, 'Hz', { digits: 5 }) + ' / ' + div + ' = **' + fmt(out, 'Hz', { digits: 4 }) + '**.'],
       };
     },
   });

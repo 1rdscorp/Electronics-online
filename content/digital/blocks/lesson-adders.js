@@ -174,7 +174,7 @@
         type: 'sim',
         id: 'full-adder',
         params: { view: 'ripple' },
-        caption: 'A 4-bit ripple-carry adder-subtractor. Pick a preset or set A and B; the trace shows when each sum bit and carry settles. The flags show the carry-out C4 and the signed overflow V.',
+        caption: 'A 4-bit ripple-carry adder-subtractor. Pick a preset (each one starts from a cleared adder, 0 + 0, so the *Settled after* times can be compared) or set A and B bit by bit; the trace shows when each sum bit and carry settles. The flags show the carry-out $C_4$ and the signed overflow V.',
       },
       {
         type: 'check',
@@ -182,6 +182,7 @@
           type: 'numeric',
           q: 'In a ripple-carry adder each full adder passes a carry on after 2 gate delays. How many gate delays does the carry need, in the worst case, to travel through a 16-bit adder?',
           answer: 32,
+          placeholder: 'a whole number',
           tolerance: 0,
           calc: '16*2',
           explain: 'The carry may have to pass all 16 stages, 2 gate delays each: 16 × 2 = **32** gate delays. Doubling the width doubles the delay — the reason fast adders exist.',
@@ -190,7 +191,7 @@
       { type: 'text', md: '## Subtraction with an adder' },
       {
         type: 'text',
-        md: R`Computers almost never contain a separate subtractor. Instead they use **two’s complement**: the negative of $B$ is found by inverting all its bits and adding 1, so $A - B = A + \overline{B} + 1$. An adder already has a spare input for the “+1”: the first carry-in $C_0$.` + '\n\n' +
+        md: R`Computers almost never contain a separate subtractor. Instead they use **two’s complement** (see [Binary arithmetic and two’s complement](#lesson-signed-numbers)): the negative of $B$ is found by inverting all its bits and adding 1, so $A - B = A + \overline{B} + 1$. An adder already has a spare input for the “+1”: the first carry-in $C_0$.` + '\n\n' +
           'The **adder-subtractor** puts an XOR gate in front of every B input. All the XOR gates share a control line **SUB**, which also drives $C_0$. Remember that $B \\oplus 0 = B$ and $B \\oplus 1 = \\overline{B}$:\n\n' +
           '* SUB = 0: the B bits pass unchanged and $C_0 = 0$ → the circuit computes $A + B$.\n' +
           '* SUB = 1: the B bits are inverted and $C_0 = 1$ → the circuit computes $A + \\overline{B} + 1 = A - B$.',
@@ -246,7 +247,8 @@
         md:
           R`The ripple adder is slow because each carry waits for the previous one. **Carry lookahead** computes the carries directly from the inputs instead. For each column define a *generate* signal $G_i = A_i B_i$ (this column makes a carry by itself) and a *propagate* signal $P_i = A_i \oplus B_i$ (this column passes an incoming carry on). Then $C_{i+1} = G_i + P_i\,C_i$, and substituting repeatedly removes the chain:` + '\n\n' +
           R`$$C_2 = G_1 + P_1 G_0 + P_1 P_0 C_0$$` + '\n\n' +
-          'Every carry becomes a two-level AND-OR expression of the inputs, so all carries are ready after a few gate delays no matter how wide the adder is — at the cost of many more, and wider, gates. Real adders mix the two ideas (lookahead inside blocks of 4 or 8 bits, rippling or lookahead between blocks). FPGAs take another route: they contain dedicated, very fast **carry-chain** wiring next to their look-up tables, so a plain ripple adder described in an [[HDL]] is already quick.',
+          'Every carry becomes a two-level AND-OR expression of the inputs, so all carries are ready after a few gate delays no matter how wide the adder is — at the cost of many more, and wider, gates. Real adders mix the two ideas (lookahead inside blocks of 4 or 8 bits, rippling or lookahead between blocks). FPGAs take another route: they contain dedicated, very fast **carry-chain** wiring next to their look-up tables, so a plain ripple adder described in an [[HDL]] is already quick.\n\n' +
+          'On a circuit board the usual 4-bit adder chip, the 74HC283, already has lookahead for its four bits built in; wider adders chain several chips from $C_4$ to the next $C_0$, so the carry still ripples from chip to chip. [Carry-lookahead adders and multipliers](#lesson-fast-adders) works the lookahead equations out in full and compares the delays.',
       },
       {
         type: 'code',
@@ -269,7 +271,7 @@
             'architecture rtl of add4 is\n' +
             '  signal sum : unsigned(4 downto 0);  -- 5 bits keep the carry\n' +
             'begin\n' +
-            '  sum  <= (\'0\' & a) + b + cin;\n' +
+            '  sum  <= (\'0\' & a) + b + cin;  -- adding the std_logic cin needs VHDL-2008\n' +
             '  s    <= sum(3 downto 0);\n' +
             '  cout <= sum(4);\n' +
             'end architecture;' },
@@ -321,6 +323,7 @@
         type: 'numeric',
         q: 'What is the 4-bit sum $S_3S_2S_1S_0$ of $0110 + 0111$, written as a decimal number? (Ignore the carry-out, which is 0 here.)',
         answer: 13,
+        placeholder: 'a whole number',
         tolerance: 0,
         calc: '6+7',
         explain: '6 + 7 = 13 = 1101₂, which fits in 4 bits, so the carry-out is 0 and the sum bits read **13**.',
