@@ -234,6 +234,7 @@
       {
         type: 'sim',
         id: 'd-flip-flop',
+        title: 'A gated D latch: transparent while EN = 1',
         params: { mode: 'latch' },
         caption: 'A gated D latch with EN driven by a clock. In the blue bands EN = 1 and Q copies every change of D; outside them Q holds. (The other mode of this simulator is the flip-flop of the next lesson.)',
       },

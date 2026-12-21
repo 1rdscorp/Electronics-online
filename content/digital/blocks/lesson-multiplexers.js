@@ -210,6 +210,7 @@
       {
         type: 'sim',
         id: 'mux-demux',
+        title: 'Inside a 1-to-4 demultiplexer',
         params: { mode: 'demux' },
         caption: 'Demultiplexer mode: toggle the data input D and choose an output with S₁S₀. Only the selected output follows D; the others stay at 0.',
       },
@@ -283,7 +284,7 @@
         type: 'keypoints',
         items: [
           'A multiplexer passes the data input whose number is on the select lines to its single output; $n$ select lines choose among $2^{n}$ inputs.',
-          R`Gate level: one AND gate per data input, each enabled by one select combination, plus an OR gate. $Y = \overline{S}D_0 + SD_1$ for the 2-to-1 mux.`,
+          R`Gate level: one AND gate per data input, each enabled by one select combination, plus an OR gate. $Y = \overline{S}\,D_0 + S\,D_1$ for the 2-to-1 mux.`,
           'Large muxes are built as trees: the first level uses the low select bits, the last level the high bits.',
           R`A mux with $n-1$ select lines implements any function of $n$ variables: each data input becomes $0$, $1$, the last variable or its complement.`,
           'A demultiplexer sends one input to the selected one of $2^{n}$ outputs; it is a decoder with the enable used as data.',
