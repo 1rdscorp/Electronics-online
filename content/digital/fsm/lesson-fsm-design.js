@@ -85,7 +85,7 @@
   function crossingDiagram() {
     return S.diagram({
       W: 380, H: 300, r: 30, size: 13,
-      label: 'State diagram of the pedestrian crossing controller with states Go, Slow, Walk and Clear',
+      label: 'State diagram of the crosswalk controller with states Go, Slow, Walk and Clear',
       states: [
         { x: 100, y: 86, label: 'Go', sub: 'G', initial: Math.PI },
         { x: 280, y: 86, label: 'Slow', sub: 'Y' },
@@ -125,7 +125,7 @@
     id: 'fsm-design',
     subcategory: 'state-machines',
     title: 'Designing a state machine step by step',
-    summary: 'The complete design procedure for synchronous state machines — from a specification in words to a state diagram, a state table, codes for the states, flip-flop input equations from Karnaugh maps and a verified circuit — worked through for an overlapping sequence detector in Moore and Mealy form and for a pedestrian crossing controller, with D, JK and T flip-flops.',
+    summary: 'The complete design procedure for synchronous state machines — from a specification in words to a state diagram, a state table, codes for the states, flip-flop input equations from Karnaugh maps and a verified circuit — worked through for an overlapping sequence detector in Moore and Mealy form and for a crosswalk signal controller, with D, JK and T flip-flops.',
     level: 'intermediate',
     minutes: 60,
     objectives: [
@@ -156,7 +156,7 @@
         items: [
           { title: 'Understand the specification', md: 'List the inputs and outputs. Decide what the machine must remember, and whether outputs should belong to states (Moore) or to transitions (Mealy).' },
           { title: 'Draw the state diagram', md: 'Start with the reset state. Give every state a meaning in words (“has seen 01”). Check that every state has exactly one outgoing arrow for every input combination.' },
-          { title: 'Write the state table', md: 'One row per state. If two states behave identically they can be merged — see [state minimisation](#lesson-state-minimisation).' },
+          { title: 'Write the state table', md: 'One row per state. If two states behave identically they can be merged — see [state minimization](#lesson-state-minimisation).' },
           { title: 'Assign codes to the states', md: 'With $N$ states you need at least $\\lceil \\log_2 N \\rceil$ flip-flops. Each state gets a code; unused codes become don’t-cares.' },
           { title: 'Choose the flip-flops and fill in their inputs', md: 'With D flip-flops the input is simply the next-state bit. With JK or T flip-flops use the [[Excitation table|excitation table]].' },
           { title: 'Simplify', md: 'One [[Karnaugh map|Karnaugh map]] for every flip-flop input and every output gives minimal [[Sum of products|sum-of-products]] equations.' },
@@ -179,7 +179,7 @@
         type: 'figure',
         svg: mooreDiagram(false),
         svgNarrow: mooreDiagram(true),
-        caption: 'Moore state diagram of the overlapping 010 detector. The output belongs to the states: only S3 has z = 1. Arrows are labelled with the input x.',
+        caption: 'Moore state diagram of the overlapping 010 detector. The output belongs to the states: only S3 has z = 1. Arrows are labeled with the input x.',
       },
       {
         type: 'check',
@@ -190,6 +190,12 @@
           answer: 0,
           explain: 'The input now ends in …0100. Its longest ending that starts the pattern is the single **0**, so the next state is **S1**.',
         },
+      },
+      {
+        type: 'callout',
+        kind: 'note',
+        title: 'Overlapping or not?',
+        md: 'A specification must say whether the bits of one match may be used again for the next. In a **non-overlapping** detector they may not: after a match the machine starts from scratch, so from S3 an input 1 leads to S0 instead of S2 (an input 0 still leads to S1, because that 0 is a new bit). The two versions differ in this single arrow. For the input 0101010 the overlapping detector gives three pulses, the non-overlapping one only two (it finds bits 1–3 and 5–7).',
       },
       {
         type: 'text',
@@ -305,24 +311,24 @@
         title: 'Which flip-flop is cheapest?',
         md: 'For the Moore 010 detector the synthesis bench counts 8 literals with D flip-flops, 10 with JK and 15 with T. For the Mealy version: 5, 6 and 9. T flip-flops suit machines that mostly count; D flip-flops are the default for everything else, and they are the only kind inside an FPGA, where the synthesis tool does all of this work.',
       },
-      { type: 'text', md: '## Example 3: a pedestrian crossing controller' },
+      { type: 'text', md: '## Example 3: a crosswalk controller' },
       {
         type: 'text',
         md:
-          '**Specification.** At a crossing, the car lights normally show green (output **G**). A pedestrian presses a button (input **B**). At the next clock edge the car light changes to yellow (**Y**) for one clock period, then to red (**R**) and the walk light (**W**) comes on. A separate timer runs while W is on and sets its output **T** = 1 when the walking time is over. Then W goes off while R stays on for one more period so the crossing can clear, and the car light returns to green.\n\n' +
+          '**Specification.** At a mid-block crosswalk, the traffic signal for the cars normally shows green (output **G**). A pedestrian presses a button (input **B**). At the next clock edge the signal changes to yellow (**Y**) for one clock period, then to red (**R**), and the WALK signal (**W**) comes on. A separate timer runs while W is on and sets its output **T** = 1 when the walking time is over. Then W goes off while R stays on for one more period so the crosswalk can clear, and the cars get green again. (The clock is slow here — a period of a few seconds — so that one period is a sensible yellow time.)\n\n' +
           '**States.** Four situations, each with its own outputs — a natural Moore machine: **Go** (G), **Slow** (Y), **Walk** (R and W) and **Clear** (R). Slow and Clear last exactly one clock period whatever the inputs are; Go waits for B, Walk waits for T.',
       },
       {
         type: 'figure',
         svg: crossingDiagram(),
-        caption: 'Pedestrian crossing controller. Outputs are written in the states; B̄ means B = 0, and “–” marks a transition taken whatever the inputs are.',
+        caption: 'Crosswalk controller. Outputs are written in the states; B̄ means B = 0, and “–” marks a transition taken whatever the inputs are.',
       },
       {
         type: 'example',
-        title: 'Designing the crossing controller',
+        title: 'Designing the crosswalk controller',
         problem: 'Choose codes for the four states, derive the D flip-flop equations and the output equations.',
         steps: [
-          'The machine runs round a ring Go → Slow → Walk → Clear → Go. Give the ring a **Gray code**, so only one bit changes on each step: Go = 00, Slow = 01, Walk = 11, Clear = 10.',
+          'The machine runs around a ring Go → Slow → Walk → Clear → Go. Give the ring a **Gray code**, so only one bit changes on each step: Go = 00, Slow = 01, Walk = 11, Clear = 10.',
           R`$D_1$ (the next $Q_1$) is 1 when the next state is Walk or Clear. That happens from Slow, and from Walk whatever T is. Both have $Q_0 = 1$, and no other state has: $D_1 = Q_0$.`,
           R`$D_0$ is 1 when the next state is Slow or Walk: from Go with $B = 1$ ($\overline{Q_1}\,\overline{Q_0}B$), from Slow ($\overline{Q_1}Q_0$) and from Walk with $T = 0$ ($Q_1Q_0\overline{T}$). A Karnaugh map in four variables merges them into $D_0 = \overline{Q_1}B + \overline{Q_1}Q_0 + Q_0\overline{T}$.`,
           R`Outputs, one per state or pair of states: $G = \overline{Q_1}\,\overline{Q_0}$, $Y = \overline{Q_1}Q_0$, $R = Q_1$ (Walk and Clear), $W = Q_1Q_0$.`,
@@ -338,13 +344,23 @@
         type: 'sim',
         id: 'fsm-synthesis',
         params: { preset: 'crossing', ff: 'D', assign: 'gray', step: '4' },
-        caption: 'The crossing controller on the synthesis bench. Compare binary and Gray codes and D, JK and T flip-flops in the cost table, then run the circuit: press B, clock, and set T to finish the walk phase.',
+        caption: 'The crosswalk controller on the synthesis bench. Compare binary and Gray codes and D, JK and T flip-flops in the cost table, then run the circuit: press B, clock, and set T to finish the walk phase.',
+      },
+      {
+        type: 'check',
+        question: {
+          type: 'mcq',
+          q: 'The crosswalk controller (Gray codes) is in **Go**, $Q_1Q_0 = 00$, with B = 1 and T = 0. What do the equations give for $D_1D_0$?',
+          choices: ['01 — the next state is Slow', '00 — it stays in Go', '11 — the next state is Walk', '10 — the next state is Clear'],
+          answer: 0,
+          explain: '$D_1 = Q_0 = 0$. In $D_0 = \\overline{Q_1}B + \\overline{Q_1}Q_0 + Q_0\\overline{T}$ the first term is $1 \\cdot 1 = 1$, so $D_0 = 1$. The next code is **01**, Slow — the cars get yellow at the next clock edge, as the state diagram says.',
+        },
       },
       {
         type: 'callout',
         kind: 'warning',
         title: 'Unused codes and reset',
-        md: 'Don’t-cares assume the machine never reaches an unused code. Noise or a power-up can still put it there. Check where the equations send each unused code: if it leads back into the normal states within a few clock cycles, the machine is **self-starting**; if it can circle among unused codes for ever, it is locked out. Real designs add a reset input that forces the reset state, and safety-critical controllers send every unused code explicitly to a safe state.',
+        md: 'Don’t-cares assume the machine never reaches an unused code. Noise or a power-up can still put it there. Check where the equations send each unused code: if it leads back into the normal states within a few clock cycles, the machine is **self-starting**; if it can circle among unused codes forever, it is locked out. Real designs add a reset input that forces the reset state, and safety-critical controllers send every unused code explicitly to a safe state.\n\nTry it on the Mealy detector of Example 2, where code 11 is unused. Its equations $D_1 = Q_0x$ and $D_0 = \\overline{x}$ send 11 to 01 (S1) when x = 0 and to 10 (S2) when x = 1, so the machine is back among its normal states after one clock edge: it is self-starting. But while it sits in 11 with x = 0, the output $z = Q_1\\overline{x}$ is 1 — one false detection. Whether that matters depends on what z drives.',
       },
       {
         type: 'reveal',
@@ -380,13 +396,14 @@
           'Derive the flip-flop input equations with Karnaugh maps',
           'Draw the circuit and simulate it',
         ],
-        explain: 'Behaviour first (diagram and table), then codes, then logic, then verification.',
+        explain: 'Behavior first (diagram and table), then codes, then logic, then verification.',
       },
       {
         type: 'numeric',
         q: 'How many states does a **Moore** machine need to detect the overlapping pattern 1101 (output 1 for one cycle after the pattern)?',
         answer: 5,
         tolerance: 0,
+        calc: { expr: '4+1', label: 'One state per bit of the pattern, plus the reset state' },
         explain: 'One state for each amount of the pattern seen: nothing, 1, 11, 110, 1101 → **5** states. The Mealy version needs 4, because “1101 complete” becomes an output on an arrow.',
       },
       {
@@ -445,7 +462,7 @@
       },
       {
         type: 'mcq',
-        q: 'In the crossing controller with Gray codes, why does $D_1 = Q_0$ come out so simple?',
+        q: 'In the crosswalk controller with Gray codes, why does $D_1 = Q_0$ come out so simple?',
         choices: [
           'The two states whose next state has Q₁ = 1 (Slow and Walk) are exactly the states with Q₀ = 1',
           'Because D flip-flops are used',

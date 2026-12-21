@@ -131,10 +131,10 @@
     return s + '</svg>';
   }
 
-  /** The pedestrian crossing controller of the previous lesson as an ASM chart. */
+  /** The crosswalk controller of the previous lesson as an ASM chart. */
   function crossingAsmSvg() {
     const cx = 150;
-    let s = S.open(310, 420, 'ASM chart of the pedestrian crossing controller');
+    let s = S.open(310, 420, 'ASM chart of the crosswalk controller');
     const go = S.asmState(cx, 40, 110, 34, 'Go', ['G'], { code: '00' });
     const dB = S.asmDecision(cx, 112, 70, 40, 'B');
     const sl = S.asmState(cx, 164, 110, 34, 'Slow', ['Y'], { code: '01' });
@@ -399,8 +399,8 @@ endmodule`;
       },
       {
         type: 'example',
-        title: 'The crossing controller as an ASM chart',
-        problem: 'Draw the pedestrian crossing controller of the previous lesson (states Go, Slow, Walk, Clear; inputs B and T; outputs G, Y, R, W) as an ASM chart, with the Gray codes chosen there.',
+        title: 'The crosswalk controller as an ASM chart',
+        problem: 'Draw the crosswalk controller of the previous lesson (states Go, Slow, Walk, Clear; inputs B and T; outputs G, Y, R, W) as an ASM chart, with the Gray codes chosen there.',
         steps: [
           'Four state boxes: Go with G, Slow with Y, Walk with R and W, Clear with R. Codes 00, 01, 11, 10 go at the top right.',
           'Go tests only B: one decision box. Exit 0 returns to Go, exit 1 goes to Slow.',
@@ -413,7 +413,7 @@ endmodule`;
       {
         type: 'figure',
         svg: crossingAsmSvg(),
-        caption: 'ASM chart of the pedestrian crossing controller. State boxes carry the Moore outputs; the two decision boxes test the button B and the walk timer T.',
+        caption: 'ASM chart of the crosswalk controller. State boxes carry the Moore outputs; the two decision boxes test the button B and the walk timer T.',
       },
       { type: 'text', md: '## ASMD charts: a controller with a datapath' },
       {
@@ -568,7 +568,7 @@ endmodule`;
             'end architecture;' },
           { lang: 'verilog', code: VERILOG },
         ],
-        caption: 'The GCD machine in Verilog. Compare each branch of the case statement with an ASM block of the chart.',
+        caption: 'The GCD machine in VHDL and in Verilog. Compare each branch of the case statement with an ASM block of the chart.',
       },
       {
         type: 'compare',

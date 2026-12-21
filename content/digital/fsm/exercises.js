@@ -283,6 +283,10 @@
       for (let tries = 0; tries < 300; tries++) {
         const N = rng.pick([3, 4, 4]);
         const T = Array.from({ length: N }, () => [rng.int(0, N - 1), rng.int(0, N - 1)]);
+        // every state must be reachable from A, as in a real design
+        const reach = new Set([0]);
+        for (let k = 0; k < N; k++) reach.forEach((s) => T[s].forEach((n) => reach.add(n)));
+        if (reach.size < N) continue;
         const m = F.machine({
           id: 'gen', title: 'gen', kind: 'moore', inputs: ['x'], outputs: ['z'],
           states: Array.from({ length: N }, (_, s) => ({ name: LET[s], out: [s === N - 1 ? 1 : 0] })),
@@ -300,12 +304,15 @@
         const cands = [];
         const other = sy.funcs.find((g) => g.kind === 'next' && g.ff !== b);
         if (other.res.constant == null) cands.push(other.terms);
+        // cube q lies inside cube p (then "p + q" is just p: a distractor that gives itself away)
+        const inside = (q, p) => (q.m & ~p.m) === 0 && ((p.v ^ q.v) & ~p.m) === 0;
         for (let k = 0; k < 40 && cands.length < 8; k++) {
           const nt = rng.int(1, 2);
           const terms = Array.from({ length: nt }, () => {
             const m2 = rng.pick([1, 2, 4, 0, 3, 5, 6].filter((mm) => mm !== 7));
             return { v: rng.int(0, 7) & ~m2, m: m2 };
           });
+          if (nt === 2 && (inside(terms[0], terms[1]) || inside(terms[1], terms[0]))) continue;
           cands.push(terms);
         }
         const tex = (terms) => terms.map((p) => DL.termTex(p, nv, 'sop', names)).join(' + ');
@@ -387,6 +394,7 @@
           out: [rng.pick(['', 'Z']), rng.pick(['Y', 'Z', '']), rng.pick(['Y', 'Z'])],
           cond: rng.pick(['Y', 'Z']),
         };
+        if (c.cond === c.out[0]) c.cond = 'Y'; // an output already listed in the state box would make the conditional box pointless
         const n = 6;
         const a = Array.from({ length: n }, () => rng.int(0, 1)), b = Array.from({ length: n }, () => rng.int(0, 1));
         let st = 0;

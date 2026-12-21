@@ -137,7 +137,7 @@
     });
   }
 
-  /** A clocked circuit to analyse: D0 = Q0 ⊕ x, D1 = Q1 ⊕ Q0·x, z = Q1·Q0·x. */
+  /** A clocked circuit to analyze: D0 = Q0 ⊕ x, D1 = Q1 ⊕ Q0·x, z = Q1·Q0·x. */
   function analysisSvg() {
     let s = S.open(420, 296, 'Circuit with two D flip-flops, two XOR gates and two AND gates');
     const RX = 30, R0 = 48, R1 = 66, top = 30;
@@ -183,7 +183,7 @@
     return s + '</svg>';
   }
 
-  /** State diagram of the analysed circuit. */
+  /** State diagram of the analyzed circuit. */
   function analysisDiagramSvg() {
     const q = Math.PI / 4;
     return S.diagram({
@@ -217,11 +217,11 @@
     level: 'intermediate',
     minutes: 50,
     objectives: [
-      'Explain what the state of a circuit is and why a finite number of states can summarise an endless input history',
+      'Explain what the state of a circuit is and why a finite number of states can summarize an endless input history',
       'Draw the structure of a synchronous state machine — next-state logic, state register, output logic — and say what happens at a clock edge',
       'Read and write state diagrams and state tables for Moore and Mealy machines',
       'Compare the output timing of Moore and Mealy machines, including glitches on Mealy outputs',
-      'Analyse a clocked circuit: flip-flop input equations → next-state equations → state table → state diagram',
+      'Analyze a clocked circuit: flip-flop input equations → next-state equations → state table → state diagram',
     ],
     references: [
       { book: 'brown', where: 'Chapter 6, sections 6.3 Mealy State Model and 6.9 Analysis of Synchronous Sequential Circuits' },
@@ -241,14 +241,18 @@
       {
         type: 'text',
         md:
-          'The complete input history of a running circuit grows without end. A useful circuit never needs all of it — only the part that matters for what it must do next. The **state** is exactly that summary. For the button, “pressed at the last tick” or “not pressed” is all there is to know; for a circuit that recognises a code, the state says how much of the code has been seen so far.\n\n' +
-          'When the number of different situations is finite, the circuit is a [[Finite state machine|finite state machine]] (FSM). It is stored in [[Flip-flop|flip-flops]]: with $n$ flip-flops there are $2^{n}$ different codes, so up to $2^{n}$ states. Counters, shift registers, traffic-light controllers, the control unit of a processor and a USB interface are all state machines.',
+          'The complete input history of a running circuit grows without end. A useful circuit never needs all of it — only the part that matters for what it must do next. The **state** is exactly that summary. For the button, “pressed at the last tick” or “not pressed” is all there is to know; for a circuit that recognizes a code, the state says how much of the code has been seen so far.\n\n' +
+          'When the number of different situations is finite, the circuit is a [[Finite state machine|finite state machine]] (FSM). Its state is held in [[Flip-flop|flip-flops]]: with $n$ flip-flops there are $2^{n}$ different codes, so up to $2^{n}$ states. Counters, shift registers, traffic-light controllers, the control unit of a processor and a USB interface are all state machines.',
       },
       {
         type: 'formula',
         tex: R`2^{n} \ge N \quad\Rightarrow\quad n = \lceil \log_{2} N \rceil`,
         caption: 'The smallest number of flip-flops for N states (with one code per state)',
         where: [['N', 'number of states the machine needs'], ['n', 'number of flip-flops in the state register'], [R`\lceil\;\rceil`, 'round up to the next whole number']],
+      },
+      {
+        type: 'text',
+        md: 'For example, a machine with 5 states needs $\\lceil \\log_{2} 5 \\rceil = 3$ flip-flops: two give only 4 codes, three give 8 — and 3 of those 8 codes are never used. That is the **minimum**. A designer may also spend more flip-flops to make the logic around them simpler; the extreme is a [[One-hot encoding|one-hot]] code with one flip-flop per state ($n = N$), which you will meet in [ASM charts](#lesson-asm-charts).',
       },
       { type: 'text', md: '## Three blocks and a loop' },
       {
@@ -295,7 +299,7 @@
       {
         type: 'text',
         md:
-          'A [[State diagram|state diagram]] draws each state as a circle and each possible transition as an arrow, labelled with the input value that causes it. An arrow from a state back to itself means “stay”. A short arrow from nowhere marks the **reset state** the machine starts in.\n\n' +
+          'A [[State diagram|state diagram]] draws each state as a circle and each possible transition as an arrow, labeled with the input value that causes it. An arrow from a state back to itself means “stay”. A short arrow from nowhere marks the **reset state** the machine starts in.\n\n' +
           'Here is the button edge detector in both forms. The Moore version needs **three** states: *Low* (button not pressed), *Rise* (just pressed — the only state with output 1) and *High* (still held). The Mealy version gets away with **two**, *Low* and *High*, because its output can look at x directly: it gives 1 on the arrow from Low with x = 1. Labels on Mealy arrows read **input / output**.',
       },
       {
@@ -335,7 +339,7 @@
           'Both detectors give one pulse per press, but not at the same moment. Follow the timing diagram below, in which x goes to 1 between edges 1 and 2:\n\n' +
           '* The **Moore** output belongs to a state, so it can only change when the state changes — just after a clock edge. The register samples x = 1 at edge 2 and enters Rise; z is 1 for the whole cycle from edge 2 to edge 3.\n' +
           '* The **Mealy** output is computed from the state and x. It becomes 1 as soon as x rises (after a gate delay) and returns to 0 when the register moves to High at edge 2.\n\n' +
-          'If another circuit on the same clock samples z, it sees the Mealy pulse at **edge 2** and the Moore pulse at **edge 3**: the Mealy machine reacts **one clock cycle earlier**. The price shows between edges 5 and 6, where x has a short spike that is gone before the next edge. The Moore machine never notices it. The Mealy output copies it — a [[Hazard|glitch]] on z. The same thing happens if x itself has glitches, or if it is an asynchronous signal that changes at any moment.',
+          'If another circuit on the same clock samples z, it sees the Mealy pulse at **edge 2** and the Moore pulse at **edge 3**: the Mealy machine reacts **one clock cycle earlier**. The price shows between edges 5 and 6, where x has a short spike that is gone before the next edge. The Moore machine never notices it. The Mealy output copies it — a [[Hazard|glitch]] on z. The same thing happens if x itself has glitches, or if it is an asynchronous signal that changes at any moment. (A signal from outside the clocked system, such as the push button, should first pass through a [[Synchronizer|synchronizer]]; [Setup, hold and metastability](#lesson-sequential-timing) explains why.)',
       },
       {
         type: 'figure',
@@ -349,6 +353,15 @@
           { title: 'Moore machine', md: '* Outputs depend on the state only: $z = \\lambda(S)$\n* Outputs change only just after a clock edge and stay steady for a whole cycle\n* Input glitches cannot reach the outputs\n* Often needs more states, and reacts one cycle later' },
           { title: 'Mealy machine', md: '* Outputs depend on the state and the inputs: $z = \\lambda(S, x)$\n* Outputs can change at any time when an input changes\n* Fewer states, and the response comes in the same cycle\n* Input changes and glitches pass straight to the outputs' },
         ],
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes',
+        md:
+          '* **Reading a Mealy label x / z as “move, then output”.** The output on an arrow is present while the machine is still in the state the arrow **leaves**, as soon as x has that value — before the clock edge, not after it.\n' +
+          '* **Giving a Moore output one cycle too early.** A Moore machine shows the output of the state it is in now. An input that is sampled at a clock edge can change z only after that edge.\n' +
+          '* **Letting the state follow x between edges.** Only the next-state logic (and a Mealy output) follows x at once. The state register waits for the clock.',
       },
       {
         type: 'callout',
@@ -371,14 +384,14 @@
           explain: 'A Moore output is a function of the state only, and the state changes only at clock edges. (Strictly, it changes a short delay **after** the edge, while the output logic settles.)',
         },
       },
-      { type: 'text', md: '## Analysing a clocked circuit' },
+      { type: 'text', md: '## Analyzing a clocked circuit' },
       {
         type: 'text',
-        md: 'Often you are given a circuit and must find out what it does. Analysis is the design procedure run backwards. The flip-flops are the state register; everything else is next-state or output logic.',
+        md: 'Often you are given a circuit and must find out what it does. Analysis is the design procedure run backward. The flip-flops are the state register; everything else is next-state or output logic.',
       },
       {
         type: 'steps',
-        title: 'From circuit to behaviour',
+        title: 'From circuit to behavior',
         items: [
           { title: 'Name the state variables', md: 'Call the flip-flop outputs $Q_1, Q_0, \\dots$; the present state is the code $Q_1Q_0$. Mark the inputs and outputs.' },
           { title: 'Write the flip-flop input equations', md: 'Read the logic in front of every flip-flop input, for example $D_0 = Q_0 \\oplus x$. Write the output equations too.' },
@@ -390,12 +403,12 @@
       {
         type: 'figure',
         svg: analysisSvg(),
-        caption: 'A circuit to analyse: two D flip-flops, two XOR gates and two AND gates. The rails on the left carry the input x and the fed-back flip-flop outputs. Output z comes from an AND gate that also looks at x.',
+        caption: 'A circuit to analyze: two D flip-flops, two XOR gates and two AND gates. The rails on the left carry the input x and the fed-back flip-flop outputs. Output z comes from an AND gate that also looks at x.',
       },
       {
         type: 'example',
         title: 'What does this circuit do?',
-        problem: 'Analyse the circuit above: find its state table and state diagram and describe its behaviour. Is it a Moore or a Mealy machine?',
+        problem: 'Analyze the circuit above: find its state table and state diagram and describe its behavior. Is it a Moore or a Mealy machine?',
         steps: [
           R`Input equations, read from the gates: $D_0 = Q_0 \oplus x$, $D_1 = Q_1 \oplus Q_0x$, and the output $z = Q_1Q_0x$.`,
           R`D flip-flops, so $Q_0^{+} = Q_0 \oplus x$ and $Q_1^{+} = Q_1 \oplus Q_0x$.`,
@@ -408,7 +421,7 @@
       },
       {
         type: 'table',
-        caption: 'State table of the analysed circuit (next state Q₁⁺Q₀⁺ / output z)',
+        caption: 'State table of the analyzed circuit (next state Q₁⁺Q₀⁺ / output z)',
         head: ['Present Q₁Q₀', 'x = 0', 'x = 1'],
         rows: [
           ['00', '00 / 0', '01 / 0'],
@@ -420,7 +433,7 @@
       {
         type: 'figure',
         svg: analysisDiagramSvg(),
-        caption: 'State diagram of the analysed circuit. With x = 0 every state loops on itself; with x = 1 the states follow the ring 00 → 01 → 10 → 11 → 00. The carry output is 1 only on the arrow that wraps around.',
+        caption: 'State diagram of the analyzed circuit. With x = 0 every state loops on itself; with x = 1 the states follow the ring 00 → 01 → 10 → 11 → 00. The carry output is 1 only on the arrow that wraps around.',
       },
       {
         type: 'reveal',
@@ -433,7 +446,7 @@
           'The **state** is the part of the past a circuit must remember to decide what to do next. With $n$ flip-flops a machine can have up to $2^{n}$ states.',
           'Every synchronous FSM = **next-state logic** + **state register** + **output logic**, with the present state fed back. The state changes only at clock edges.',
           '**Moore:** outputs depend on the state only — steady for a whole cycle, glitch-free, one cycle later. **Mealy:** outputs depend on state and inputs — earlier and often with fewer states, but input changes and glitches reach the outputs.',
-          'A **state diagram** shows states as circles and transitions as labelled arrows (Moore: output in the circle; Mealy: input/output on the arrow). A **state table** lists the same information row by row.',
+          'A **state diagram** shows states as circles and transitions as labeled arrows (Moore: output in the circle; Mealy: input/output on the arrow). A **state table** lists the same information row by row.',
           'Analysis: flip-flop input equations → next-state equations (characteristic equations) → state table → state diagram → a description in words.',
         ],
       },
@@ -443,7 +456,7 @@
         type: 'mcq',
         q: 'What does the state of a sequential circuit represent?',
         choices: [
-          'The part of the input history the circuit needs to decide its future behaviour',
+          'The part of the input history the circuit needs to decide its future behavior',
           'The complete list of all inputs since power-up',
           'The value of the outputs at the last clock edge',
           'The number of clock edges since reset',
@@ -502,12 +515,12 @@
       },
       {
         type: 'order',
-        q: 'Put the steps of analysing a clocked circuit in order.',
+        q: 'Put the steps of analyzing a clocked circuit in order.',
         items: [
           'Write the flip-flop input equations and the output equations',
           'Turn them into next-state equations with the characteristic equations',
           'Fill in the state table for every state and input',
-          'Draw the state diagram and describe the behaviour',
+          'Draw the state diagram and describe the behavior',
         ],
         explain: 'Equations first, then the table, then the diagram — the design procedure in reverse.',
       },

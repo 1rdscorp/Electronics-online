@@ -67,7 +67,7 @@
         rng = mulberry(presetId === 'edge' ? 9 : 13);
         planCycle(0);
         L = null;
-        // start with a few cycles already on the logic analyser
+        // start with a few cycles already on the logic analyzer
         if (autoX && autoClock) advance(6.55);
       }
       /* small deterministic random generator so every run looks the same at first */
@@ -317,7 +317,7 @@
           K.pad(g, ...P(cx, 98), '', bit, { size: 22 * Math.max(0.8, sc), fs: 13 * Math.max(0.85, sc) });
           D.label(g, 'Q' + F.sub(nb - 1 - b), ...P(cx, 119), { align: 'center', size: 10 * Math.max(0.85, sc), color: t.muted });
         }
-        D.label(g, m.name(s), rg.x + rg.w / 2, rg.y + rg.h - 12 * sc, { align: 'center', size: 13 * Math.max(0.85, sc), bold: true, color: t.accent });
+        D.label(g, m.name(s), rg.x + rg.w / 2, rg.y + rg.h - 17 * sc, { align: 'center', size: 12 * Math.max(0.85, sc), bold: true, color: t.accent }); // above the clock triangle
         // clock triangle on the register's bottom edge
         g.save();
         g.strokeStyle = t.ink;
@@ -584,7 +584,7 @@
       /* ---------------- layout ---------------- */
       const narrow = (w) => w < 700;
       const stripH = 86, waveH = 150;
-      const diaH = (w) => (narrow(w) ? 162 : 206);
+      const diaH = (w) => (narrow(w) ? 180 : 224);
       const heightFor = (w) => (narrow(w) ? 2 * diaH(w) + 10 : diaH(w)) + stripH + waveH + 26;
       const c = K.canvas(ctx, root, heightFor);
       const g = c.g;
@@ -592,7 +592,10 @@
       function panelLayout(m, box) {
         const lay = F.rowLayout(m);
         const r = Math.max(15, Math.min(24, box.w / (m.S * 3.2)));
-        const pos = lay.pos.map(([u]) => [box.x + 8 + u * (box.w - 16), box.y + 26 + r * 2.35]);
+        // states at most 150 px apart (on a very wide panel the long back arrows would dip below it),
+        // and low enough for the self-loop labels to stay clear of the panel title
+        const iw = Math.min(box.w - 16, m.S * 150);
+        const pos = lay.pos.map(([u]) => [box.x + (box.w - iw) / 2 + u * iw, box.y + 44 + r * 2.35]);
         return { pos, r, edges: lay.edges, size: r < 19 ? 10.5 : 11.5, stateSize: r < 19 ? 10.5 : null };
       }
       function layout() {

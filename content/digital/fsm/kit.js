@@ -3,10 +3,10 @@
  * Uses EL.draw, EL.blocksKit (K) and EL.dlogic (DL) read-only.
  *   F.machine(def)        a state machine as a table: m.step(s, i) → {n, o}; Moore or Mealy
  *   F.detector(p, kind)   overlapping sequence detector for the bit pattern p (Moore or Mealy)
- *   F.presets             machines used by several sims and lessons (edge detector, spike detector, crossing)
+ *   F.presets             machines used by several sims and lessons (edge detector, spike detector, crosswalk)
  *   F.run(m, ins, s0)     trace a machine through a list of input values
  *   F.edges(m)            transitions merged per (from, to) with their labels ('0,1', '1/0', 'B̄' …)
- *   F.synth(m, o)         codes → flip-flop input and output functions, minimised (D, JK or T)
+ *   F.synth(m, o)         codes → flip-flop input and output functions, minimized (D, JK or T)
  *   F.edgeGeom / F.edgeAt geometry of EL.draw.transition (for tokens moving along an arrow)
  *   F.diagram(g, m, L, o) a state diagram on a canvas (EL.draw.state / EL.draw.transition)
  *   F.svg                 SVG helpers for lesson figures: state diagrams, ASM boxes, K-maps, gates
@@ -205,15 +205,15 @@
       next: (s, i) => (i ? 1 : 0),
       out: (s, i) => [s === 0 && i === 1 ? 1 : 0],
     });
-  /** Pedestrian crossing: B = button request, T = walk timer finished. Outputs: car Green, Yellow, Red; Walk. */
+  /** Crosswalk signal: B = button request, T = walk timer finished. Outputs: car Green, Yellow, Red; Walk. */
   F.presets.crossing = () =>
     F.machine({
-      id: 'crossing', title: 'Pedestrian crossing', kind: 'moore', inputs: ['B', 'T'], outputs: ['G', 'Y', 'R', 'W'],
+      id: 'crossing', title: 'Crosswalk signal', kind: 'moore', inputs: ['B', 'T'], outputs: ['G', 'Y', 'R', 'W'],
       states: [
         { name: 'Go', desc: 'cars green, waiting for the button', out: [1, 0, 0, 0] },
         { name: 'Slow', desc: 'cars yellow for one clock period', out: [0, 1, 0, 0] },
-        { name: 'Walk', desc: 'cars red, walk light on until the timer ends', out: [0, 0, 1, 1] },
-        { name: 'Clear', desc: 'cars red, walk off: the crossing clears', out: [0, 0, 1, 0] },
+        { name: 'Walk', desc: 'cars red, WALK signal on until the timer ends', out: [0, 0, 1, 1] },
+        { name: 'Clear', desc: 'cars red, WALK off: the crosswalk clears', out: [0, 0, 1, 0] },
       ],
       next(s, i) {
         const B = (i >> 1) & 1, T = i & 1;
@@ -301,7 +301,7 @@
     cost.gates = cost.and + cost.or;
     return { m, nff, nIn, codes, ff, vars, qNames, inNames, rows, funcs, cost };
   };
-  /** A synthesised function as SVG rich text ('~Q_1x + Q_0'), for figure titles. */
+  /** A synthesized function as SVG rich text ('~Q_1x + Q_0'), for figure titles. */
   F.richExpr = function (f) {
     if (f.res.constant === 1) return '1';
     if (f.res.constant === 0 || !f.terms.length) return '0';
@@ -315,9 +315,9 @@
       return t || '1';
     }).join(' + ');
   };
-  /** Value of a synthesised function for minterm x. */
+  /** Value of a synthesized function for minterm x. */
   F.evalFunc = (f, x) => (f.res.constant === 1 ? 1 : f.res.constant === 0 ? 0 : f.terms.some((p) => DL.covers(p, x)) ? 1 : 0);
-  /** Next code from the synthesised equations, for flip-flops holding `code` and input i. */
+  /** Next code from the synthesized equations, for flip-flops holding `code` and input i. */
   F.nextCode = function (sy, code, i) {
     let n = 0;
     for (let b = 0; b < sy.nff; b++) {
@@ -554,7 +554,7 @@
   F.f1 = f1;
 
   /* ---------------------------------------------------------- ASM chart boxes */
-  /** State box centred at (cx, top). name outside top-left, optional code top-right. Returns {svg, top, bot, l, r, cx}. */
+  /** State box centered at (cx, top). name outside top-left, optional code top-right. Returns {svg, top, bot, l, r, cx}. */
   SV.asmState = function (cx, top, w, h, name, lines, o = {}) {
     const x = cx - w / 2;
     let s = SV.rect(x, top, w, h, { r: 2, fill: o.fill || 'var(--c-panel)', col: o.col || 'var(--c-ink)', w: o.bold ? 2.6 : 1.8 });
@@ -565,13 +565,13 @@
     });
     return { svg: s, top, bot: top + h, l: x, r: x + w, cx };
   };
-  /** Decision diamond centred at (cx, cy). Returns exits {top, bot, l, r}. */
+  /** Decision diamond centered at (cx, cy). Returns exits {top, bot, l, r}. */
   SV.asmDecision = function (cx, cy, w, h, cond, o = {}) {
     let s = '<polygon points="' + cx + ',' + (cy - h / 2) + ' ' + (cx + w / 2) + ',' + cy + ' ' + cx + ',' + (cy + h / 2) + ' ' + (cx - w / 2) + ',' + cy + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.col || 'var(--c-ink)') + ';stroke-width:' + (o.bold ? 2.6 : 1.8) + '"/>';
     s += SV.text(cx, cy + 4.5, cond, { anchor: 'middle', size: 12.5, w: 700, mono: true });
     return { svg: s, top: [cx, cy - h / 2], bot: [cx, cy + h / 2], l: [cx - w / 2, cy], r: [cx + w / 2, cy] };
   };
-  /** Conditional output box (rounded ends) centred at (cx, cy). */
+  /** Conditional output box (rounded ends) centered at (cx, cy). */
   SV.asmCond = function (cx, cy, w, h, lines, o = {}) {
     let s = SV.rect(cx - w / 2, cy - h / 2, w, h, { r: h / 2, fill: o.fill || 'var(--c-panel)', col: o.col || 'var(--c-ink)', w: o.bold ? 2.6 : 1.8 });
     (lines || []).forEach((ln, k) => {

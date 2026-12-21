@@ -395,7 +395,7 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .fx { font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', Georgia, serif; font-size: 1.06em; white-space: nowrap; }
 .fx i { font-style: italic; padding-right: .03em; }
 .fx sub, .fx sup { font-size: .68em; line-height: 0; }
-.fx sub i, .fx sup i { font-style: normal; }
+.fx sub i { font-style: normal; }   /* a subscript is a label; a variable in an exponent stays italic (2ⁿ) */
 .fx-op { padding: 0 .22em; }
 .fx-sym { padding: 0 .08em; }
 .fx-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .15em; font-size: .92em; }

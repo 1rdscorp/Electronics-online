@@ -261,7 +261,7 @@
           const k = boxAt[b];
           if (k === 0 || dist >= lens[k - 1] - 0.5) visited.add(b);
         });
-        // all connection lines (grey), then the active path in accent up to the token
+        // all connection lines (gray), then the active path in accent up to the token
         const idleBot = C.idle.top + C.idle.h, testBot = C.test.top + C.test.h;
         pathDraw(t, [[cx, idleBot], [cx, C.dStart.cy - C.dStart.h / 2]], false, false);
         pathDraw(t, [[cx - C.dStart.w / 2, C.dStart.cy], [C.left, C.dStart.cy], [C.left, C.topJ], [cx, C.topJ]], false, false);
@@ -311,7 +311,19 @@
         g.setLineDash([6, 5]);
         g.strokeStyle = K.rgba(t.accent, 0.7);
         g.lineWidth = 1.4;
-        D.roundRect(g, bx0, by0, bx1 - bx0, by1 - by0, 10);
+        g.lineJoin = 'round';
+        if (st === 1) {
+          // an ASM block holds one state box only: step the outline around the Done box
+          const [nx, ny] = L.P(cx + C.dEq.w / 2 + 26, C.done.top + C.done.h + 14);
+          g.beginPath();
+          g.moveTo(bx0, by0);
+          g.lineTo(nx, by0);
+          g.lineTo(nx, ny);
+          g.lineTo(bx1, ny);
+          g.lineTo(bx1, by1);
+          g.lineTo(bx0, by1);
+          g.closePath();
+        } else D.roundRect(g, bx0, by0, bx1 - bx0, by1 - by0, 10);
         g.stroke();
         g.restore();
         const bl = { size: Math.max(9.5, 10.5 * L.s), bold: true, color: K.rgba(t.accent, 0.95) };

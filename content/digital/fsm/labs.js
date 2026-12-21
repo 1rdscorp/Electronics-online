@@ -101,7 +101,7 @@
           q: 'How many times does the overlapping 010 detector find the pattern in 0100101010?',
           answer: 4,
           tolerance: 0,
-          explain: '010 starts at bit positions 1, 4, 6 and 8 (counting from 1): **4** matches. The last two share a 0 with their neighbours.',
+          explain: '010 starts at bit positions 1, 4, 6 and 8 (counting from 1): **4** matches. The matches at 4, 6 and 8 overlap: each shares its last 0 with the next one.',
         },
       },
       {
@@ -160,12 +160,12 @@
     level: 'intermediate',
     minutes: 30,
     intro:
-      'The synthesis bench carries out the design procedure — state table, codes, flip-flop input table, Karnaugh maps, equations — and builds and runs the circuit. You will design the 010 detector as a Moore and as a Mealy machine with D, JK and T flip-flops, compare the cost, and then work on the pedestrian crossing controller with two different state codes.',
+      'The synthesis bench carries out the design procedure — state table, codes, flip-flop input table, Karnaugh maps, equations — and builds and runs the circuit. You will design the 010 detector as a Moore and as a Mealy machine with D, JK and T flip-flops, compare the cost, and then work on the crosswalk controller with two different state codes.',
     objectives: [
       'Follow the design steps from the state table to the equations',
       'Compare the cost of D, JK and T flip-flops for the same machine',
       'See unused state codes turn into don’t-cares',
-      'Run a synthesised Mealy and a Moore circuit and check them against the specification',
+      'Run a synthesized Mealy and a Moore circuit and check them against the specification',
       'See how the choice of state codes changes the logic',
     ],
     equipment: ['State-machine synthesis worksheet (state table, codes, Karnaugh maps, equations)', 'Gate-level circuit built from the equations', 'Input switches and single-step clock'],
@@ -250,8 +250,8 @@
         },
       },
       {
-        title: 'The pedestrian crossing with Gray codes',
-        md: 'Choose the **Pedestrian crossing (Moore)**, **D** flip-flops and **Gray** codes. Open step **4**.',
+        title: 'The crosswalk controller with Gray codes',
+        md: 'Choose the machine **Crosswalk signal (Moore)**, **D** flip-flops and **Gray** codes. Open step **4**.',
         check: (s) => s.preset === 'crossing' && s.ff === 'D' && s.assign === 'gray',
         apply: { preset: 'crossing', ff: 'D', assign: 'gray', step: '4' },
         record: [{ key: 'litGray', label: 'Literals (Gray codes, D)', expect: 14, tolerance: 0 }],
@@ -266,7 +266,7 @@
           type: 'mcq',
           q: 'Why do the Gray codes give simpler logic here?',
           choices: [
-            'The machine goes round a ring, and with Gray codes only one flip-flop changes on each step',
+            'The machine goes around a ring, and with Gray codes only one flip-flop changes on each step',
             'Gray codes need fewer flip-flops',
             'Gray codes make all outputs Mealy outputs',
             'Binary codes cannot be used with D flip-flops',
@@ -276,7 +276,7 @@
         },
       },
       {
-        title: 'Walk the controller round',
+        title: 'Walk the controller around the ring',
         md: 'Switch back to **Gray** codes and open step **5**. Press **Reset state** (Go). Set **B = 1** and clock (Slow); set **B = 0** and clock (Walk); set **T = 1** and clock.',
         check: (s) => s.preset === 'crossing' && s.assign === 'gray' && s.state === 'Clear' && s.R === 1 && s.W === 0,
         apply: { preset: 'crossing', ff: 'D', assign: 'gray', reset: true, sequence: [{ B: 1, T: 0 }, { B: 0 }, { T: 1 }], step: '5' },
@@ -290,7 +290,7 @@
         },
       },
       {
-        title: 'The cheapest crossing controller',
+        title: 'The cheapest crosswalk controller',
         md: 'With **Gray** codes, switch to **JK** flip-flops and look at the cost table.',
         check: (s) => s.preset === 'crossing' && s.assign === 'gray' && s.ff === 'JK',
         apply: { preset: 'crossing', ff: 'JK', assign: 'gray', step: '4' },

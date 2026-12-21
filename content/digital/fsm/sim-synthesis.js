@@ -19,12 +19,12 @@
     'spike-mealy': {
       title: 'Spike detector 010 (Mealy)',
       make: () => F.detector('010', 'mealy'),
-      spec: 'Same job as a Mealy machine: **z = 1 during the clock cycle in which the final 0 arrives** (the machine has seen 01 and x is now 0). The output sits on a transition, so three states are enough.',
+      spec: 'Input x, output z: the overlapping 010 detector again, this time as a Mealy machine. **z = 1 during the clock cycle in which the final 0 arrives** (the machine has seen 01 and x is now 0). The output sits on a transition, so three states are enough.',
     },
     crossing: {
-      title: 'Pedestrian crossing (Moore)',
+      title: 'Crosswalk signal (Moore)',
       make: F.presets.crossing,
-      spec: 'Inputs: **B** (a pedestrian pressed the button) and **T** (the walk timer has run out). Outputs: car lights **G**, **Y**, **R** and the walk light **W**. Cars have green until B = 1; then yellow for one clock period; then red with the walk light on until T = 1; then one clock period of red with the walk light off before green again.',
+      spec: 'Inputs: **B** (a pedestrian pressed the button) and **T** (the walk timer has run out). Outputs: the traffic signal for the cars **G**, **Y**, **R** and the WALK signal **W**. Cars have green until B = 1; then yellow for one clock period; then red with WALK on until T = 1; then one clock period of red with WALK off before green again.',
     },
   };
   const FF_INFO = {
@@ -43,7 +43,7 @@
     howto:
       '* Pick a machine, a flip-flop type and a state assignment. The worksheet tabs show each design step; the circuit underneath is built from the equations of step 4.\n' +
       '* **K-maps:** X marks a don’t-care — an unused state code, or a JK/T input whose value does not matter. Each loop is one product term.\n' +
-      '* **Run it:** set the inputs (buttons, or click the pads on the drawing) and press **Clock ↑**. The rails, product terms and flip-flop inputs are coloured by their logic levels.\n' +
+      '* **Run it:** set the inputs (buttons, or click the pads on the drawing) and press **Clock ↑**. The rails, product terms and flip-flop inputs are colored by their logic levels.\n' +
       '* Compare the cost (literals and gates) of the three flip-flop types in step 4.',
     defaults: { preset: 'spike-mealy', ff: 'D', assign: 'binary', step: '1' },
     create(root, params, ctx) {
@@ -127,7 +127,7 @@
           else for (let i = 0; i < m.N; i++) cells.push(s < 0 ? 'X' : m.step(s, i).o[0]);
           rows.push({ cells, on: s >= 0 && s === cur.s });
         }
-        let html = '<p>' + (assign === 'gray' ? 'Gray assignment: neighbouring states in the sequence get codes that differ in one bit (' : 'Binary assignment: state $S_k$ gets code k (').replace(/\$S_k\$/, EL.inline('$S_k$')) +
+        let html = '<p>' + (assign === 'gray' ? 'Gray assignment: neighboring states in the sequence get codes that differ in one bit (' : 'Binary assignment: state $S_k$ gets code k (').replace(/\$S_k\$/, EL.inline('$S_k$')) +
           m.states.map((st, s) => st.name + ' = ' + F.bin(sy.codes[s], sy.nff)).join(', ') + '). The choice changes the equations — see step 4, and the <a href="#lesson-state-minimisation">state assignment lesson</a>.</p>';
         html += '<h4>Assigned (transition) table</h4>' + table(head, rows, { sep: [2, 2 + m.N] });
         if ((1 << sy.nff) > m.S) html += '<p class="dl-small">Unused codes never occur after reset, so their next state and outputs are <b>don’t-cares (X)</b>.</p>';
@@ -166,7 +166,7 @@
           return { cells: [type, c.literals, c.and, c.or, c.gates], on: type === ff };
         });
         html += '<h4>Cost with ' + (assign === 'gray' ? 'Gray' : 'binary') + ' codes</h4>' + table(['Flip-flops', 'literals', 'AND gates', 'OR gates', 'gates'], rows, { sep: [1] });
-        html += '<p class="dl-small">Literals = inputs to the AND gates (a single literal needs no gate). Inverted variables come from the flip-flops’ Q̄ outputs and from one inverter per input.</p>';
+        html += '<p class="dl-small">Literals = inputs to the AND gates (a single literal needs no gate). Inverters are not counted: the drawing gives every rail its own, but a real circuit takes the complements of the state bits from the flip-flops’ Q̄ outputs and needs only one inverter per input.</p>';
         return html;
       }
       function stepRun() {
