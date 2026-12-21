@@ -4,6 +4,7 @@
  *   EL.builder.validate(jsonOrObject) → {ok, circuit, errors:[], warnings:[]}
  *   EL.builder.createSim(circuit)      → an event-driven gate-level simulator (unit gate delay)
  *   EL.builder.analyse(circuit)        → inputs, outputs, sequential?, truth table, minimal SOPs
+ *                                        (also available as EL.builder.analyze)
  *   EL.builder.trace(circuit, n)       → outputs after each of n rising clock edges from reset
  *   EL.builder.route(circuit)          → orthogonal wire routes (grid units)
  *   EL.builder.addPreset(id, {title, description, circuit}), EL.builder.presets (read-only list),
@@ -42,7 +43,7 @@
  * ------------------------------------------------------------------ simulation model
  * Time advances in whole gate delays τ. Every gate and flip-flop output changes 1 τ after the
  * input change that caused it (transport delay), so glitches, races and oscillations appear as
- * they would on a logic analyser. Values are 0, 1 or null (unknown: an input with no wire, and
+ * they would on a logic analyzer. Values are 0, 1 or null (unknown: an input with no wire, and
  * whatever it feeds). Flip-flops act on the rising clock edge, sampling their inputs as they were
  * just before the edge; R clears them at once. Power-up: every flip-flop holds 0, the gates are
  * evaluated once in signal-flow order, and a loop of unknowns is resolved as a real circuit would
@@ -199,12 +200,16 @@
   /* ================================================================ validation */
   const ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
   const MAX_PARTS = 400, MAX_WIRES = 1200;
+  const ROUTE_BUDGET = 120000; // see B.route
   B.MAX_PARTS = MAX_PARTS;
   const clampInt = (v, a, b, d) => {
     const n = Math.round(Number(v));
     return isFinite(n) ? Math.max(a, Math.min(b, n)) : d;
   };
-  const cleanLabel = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, '').slice(0, 12);
+  const cleanLabel = (s) => {
+    const l = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, '').slice(0, 12);
+    return l === '__proto__' ? '' : l; // cannot be a key of the label maps in state()
+  };
   B.cleanLabel = cleanLabel;
   const IN_POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const OUT_POOL = ['Y', 'Z', 'X', 'W', 'V', 'U'];
@@ -225,10 +230,18 @@
   }
 
   /**
-   * Check and normalise a circuit (object or JSON text). Never throws.
+   * Check and normalize a circuit (object or JSON text). Never throws.
    * Returns {ok, circuit, errors, warnings}; ok is false only when nothing usable is left.
    */
   B.validate = function (input) {
+    try {
+      return validate(input);
+    } catch (e) {
+      // only reachable from code (an object with a throwing getter or toString), never from JSON text
+      return { ok: false, circuit: null, errors: ['The circuit could not be read.'], warnings: [] };
+    }
+  };
+  function validate(input) {
     const errors = [], warnings = [];
     const fail = (m) => ({ ok: false, circuit: null, errors: [m], warnings });
     let obj = input;
@@ -257,7 +270,7 @@
       const type = B.normType(raw.type);
       if (!type) return warnings.push('Part #' + (k + 1) + ' has an unknown type "' + String(raw.type).slice(0, 20) + '" and was skipped.');
       let id = raw.id == null ? '' : String(raw.id);
-      if (!ID_RE.test(id) || ids.has(id)) {
+      if (!ID_RE.test(id) || id === '__proto__' || ids.has(id)) {
         if (id) warnings.push('Part id "' + id.slice(0, 32) + '" is ' + (ids.has(id) ? 'used twice' : 'not valid') + '; renamed.');
         id = freshId();
       }
@@ -281,7 +294,7 @@
       }
       parts.push(p);
     });
-    // labels: unique among all labelled parts; required for inputs, outputs and clocks
+    // labels: unique among all labeled parts; required for inputs, outputs and clocks
     const used = new Set();
     parts.forEach((p) => {
       if (!p.label) return;
@@ -301,8 +314,8 @@
         used.add(p.label);
       }
     });
-    // wires
-    const byId = {};
+    // wires (the lookup has no prototype: a wire may name "constructor" or "toString" as a part)
+    const byId = Object.create(null);
     parts.forEach((p) => (byId[p.id] = p));
     const wires = [];
     const driven = new Set();
@@ -335,11 +348,14 @@
     });
     if (Array.isArray(rawW) && rawW.length > MAX_WIRES) warnings.push('Only the first ' + MAX_WIRES + ' wires were kept.');
     const circuit = { v: 1 };
-    if (obj.name) circuit.name = String(obj.name).slice(0, 60);
+    if (typeof obj.name === 'string' || typeof obj.name === 'number') {
+      const nm = String(obj.name).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+      if (nm) circuit.name = nm;
+    }
     circuit.parts = parts;
     circuit.wires = wires;
     return { ok: true, circuit, errors, warnings };
-  };
+  }
   B.clone = (c) => JSON.parse(JSON.stringify(c));
   B.empty = () => ({ v: 1, parts: [], wires: [] });
 
@@ -356,9 +372,9 @@
   /* ================================================================ structure helpers */
   /** Part index lookups and the driver of every input pin. */
   function structure(c) {
-    const idx = {};
+    const idx = Object.create(null); // no prototype: ids such as "constructor" are legal
     c.parts.forEach((p, i) => (idx[p.id] = i));
-    const drv = {}; // 'id.pin' (input) → 'id.pin' (output)
+    const drv = Object.create(null); // 'id.pin' (input) → 'id.pin' (output)
     c.wires.forEach((w) => (drv[w.to] = w.from));
     return { idx, drv };
   }
@@ -476,7 +492,7 @@
         }
       }
     });
-    // components come out in reverse topological order; walk them backwards (sources first) and
+    // components come out in reverse topological order; walk them backward (sources first) and
     // find the longest weighted path that ends in each one
     const weight = comps.map((m) => (m.length > 1 || succ[m[0]].includes(m[0]) ? 2 * m.length : 1));
     const into = comps.map((m, k) => weight[k]);
@@ -537,7 +553,7 @@
     const keep = opt.keep || 600;
     const S = { t: 0, events: 0, edges: 0, running: opt.running !== false, c: null };
     let parts = [], nets = {}, netList = [], inNet = [], pending = new Map(), old = new Map(), dirty = new Set();
-    let order = [], clocks = [], ffq = {}, L = 10, affects = {}, sched = [], firstClock = null, pidx = {};
+    let order = [], clocks = [], ffq = Object.create(null), L = 10, affects = {}, sched = [], firstClock = null, pidx = {};
     const hist = (v) => ({ v, h: [[-Infinity, v]] });
     const push = (n, v) => {
       const H = n.H;
@@ -602,7 +618,7 @@
       S.loop = go.loop;
       // flip-flop states
       const oldq = ffq;
-      ffq = {};
+      ffq = Object.create(null);
       parts.forEach((p) => {
         if (TYPES[p.type].kind !== 'ff') return;
         ffq[p.id] = prev && p.id in oldq ? oldq[p.id] : 0;
@@ -716,15 +732,17 @@
           if (pins.every((q) => inNet[i][q.name])) n.v = 0;
         });
       }
-      order.forEach((i) => {
-        const n = nets[parts[i].id + '.out'];
-        n.v = evalGate(i);
-      });
+      // flip-flop outputs first: the gates they feed must see the new state (after a reset, Q = 0),
+      // not the one from before, or the next clock edge would store a stale value
       parts.forEach((p, i) => {
         if (TYPES[p.type].kind !== 'ff') return;
         const q = ffq[p.id];
         nets[p.id + '.Q'].v = q;
         nets[p.id + '.nQ'].v = inv(q);
+      });
+      order.forEach((i) => {
+        const n = nets[parts[i].id + '.out'];
+        n.v = evalGate(i);
       });
       netList.forEach((n) => n.H.v !== n.v && push(n, n.v));
       parts.forEach((p, i) => dirty.add(i));
@@ -842,15 +860,25 @@
     S.stepAnimated = function () {
       if (!firstClock) return false;
       S.running = false;
-      sched = sched.filter((e) => e.key !== firstClock.key);
-      const n = nets[firstClock.key];
+      const key = firstClock.key;
+      // rising edges asked for earlier that have not happened yet (several quick presses of Step):
+      // each press must still give its own edge, so they are replayed as short pulses before this one
+      const owed = sched.filter((e) => e.key === key && e.v === 1).length;
+      sched = sched.filter((e) => e.key !== key);
+      const n = nets[key];
+      const width = Math.max(2, firstClock.half), quick = Math.min(width, 4);
       let t = S.t + 1;
       if (n.v !== 0) {
-        sched.push({ t, key: firstClock.key, v: 0 });
+        sched.push({ t, key, v: 0 });
         t += 2;
       }
-      sched.push({ t, key: firstClock.key, v: 1 });
-      sched.push({ t: t + Math.max(2, firstClock.half), key: firstClock.key, v: 0 });
+      for (let k = 0; k < owed; k++) {
+        sched.push({ t, key, v: 1 });
+        sched.push({ t: t + quick, key, v: 0 });
+        t += 2 * quick;
+      }
+      sched.push({ t, key, v: 1 });
+      sched.push({ t: t + width, key, v: 0 });
       return true;
     };
     /** Power-up reset: flip-flops to 0, gates re-evaluated, clocks low. */
@@ -935,7 +963,7 @@
     }
     const cc = B.clone(c);
     const S = B.createSim(cc, { keep: 4, running: false });
-    const byLabel = {};
+    const byLabel = Object.create(null);
     cc.parts.forEach((p) => (byLabel[lab(p)] = p));
     const rows = [];
     const truth = {};
@@ -971,6 +999,7 @@
     }
     return res;
   };
+  B.analyze = B.analyse; // US spelling of the same function
   /** Minimal SOP as plain text (A'B + AB') and as term lists [[{name, neg}]]. */
   function sopOf(m, n, names) {
     if (m.constant === 0 || !m.terms.length) return { text: '0', terms: [], constant: 0 };
@@ -998,12 +1027,12 @@
     const cc = B.clone(c);
     const S = B.createSim(cc, { keep: 4, running: false });
     S.settle();
-    const byLabel = {};
+    const byLabel = Object.create(null);
     cc.parts.forEach((p) => (byLabel[lab(p)] = p));
     const trace = {};
     io.outputs.forEach((l) => (trace[l] = ''));
     // hex displays add one hex digit per edge (X when an input is unknown)
-    const hexes = cc.parts.filter((p) => p.type === 'HEX' && !(lab(p) in trace));
+    const hexes = cc.parts.filter((p) => p.type === 'HEX' && !Object.prototype.hasOwnProperty.call(trace, lab(p)));
     hexes.forEach((p) => (trace[lab(p)] = ''));
     const hexChar = (p) => {
       const b = ['b3', 'b2', 'b1', 'b0'].map((nm) => S.inValue(p.id, nm));
@@ -1031,10 +1060,10 @@
    * few bends, and avoids running along another net's wire, through parts or through other pins.
    */
   B.route = function (c, only) {
-    const byId = {};
+    const byId = Object.create(null);
     c.parts.forEach((p) => (byId[p.id] = p));
     const bodies = c.parts.map((p) => ({ id: p.id, r: B.body(p), stamp: 0 }));
-    // the caption above a labelled flip-flop or display: wires should not run through it
+    // the caption above a labeled flip-flop or display: wires should not run through it
     c.parts.forEach((p) => {
       if (!p.label || (p.rot | 0) || !(TYPES[p.type].kind === 'ff' || p.type === 'HEX' || p.type === 'SEG7')) return;
       const r = B.body(p);
@@ -1055,6 +1084,11 @@
       }
     });
     let stamp = 0;
+    // Work done so far (candidate routes scored, long ones count more). A circuit of ordinary size
+    // stays far below ROUTE_BUDGET; past it the search is cut down so that a huge fan-out or parts
+    // thousands of grid units apart can never freeze the page: first no T-junction and long-stub
+    // search, then (3 × the budget) only the four simplest shapes per wire.
+    let work = 0;
     const H = new Map(), V = new Map(); // y → [{a, b, net}], x → [...]
     const pts = new Map(); // point → Set(net) of bends / ends
     const add = (m, k, s) => (m.has(k) ? m.get(k).push(s) : m.set(k, [s]));
@@ -1144,11 +1178,12 @@
       const ba = bodies.find((q) => q.id === aid).r, bz = bodies.find((q) => q.id === zid).r;
       const xs0 = Math.min(a[0], b[0]) - 6, xs1 = Math.max(a[0], b[0]) + 6;
       const xm = Math.round((a[0] + b[0]) / 2);
-      const XS = scan(xs0, xs1, xm, a[0], b[0]);
-      XS.forEach((m) => cands.push([P0, a, [m, a[1]], [m, b[1]], b, P1, m - xm]));
       const ys0 = Math.min(a[1], b[1], ba.y0, bz.y0) - 3, ys1 = Math.max(a[1], b[1], ba.y1, bz.y1) + 3;
       const ym = Math.round((a[1] + b[1]) / 2);
-      const YS = scan(ys0, ys1, ym, a[1], b[1]);
+      const full = work < ROUTE_BUDGET, minimal = work >= 3 * ROUTE_BUDGET;
+      const XS = minimal ? [xm] : scan(xs0, xs1, xm, a[0], b[0]);
+      XS.forEach((m) => cands.push([P0, a, [m, a[1]], [m, b[1]], b, P1, m - xm]));
+      const YS = minimal ? [ym] : scan(ys0, ys1, ym, a[1], b[1]);
       YS.forEach((m) => cands.push([P0, a, [a[0], m], [b[0], m], b, P1, m - ym]));
       let best = null;
       const tryAll = (list) => list.forEach((cd) => {
@@ -1162,7 +1197,7 @@
       });
       tryAll(cands);
       // A net that already has wires: a branch may start anywhere on them (a T junction)
-      if (c.wires.length <= 400) {
+      if (full && c.wires.length <= 400) {
         const bp = branchPoints(net, pa, b);
         if (bp.length) {
           const more = [];
@@ -1177,7 +1212,7 @@
       }
       // Something in the way (another net, a body or a pin)? Also try longer exit and entry stubs,
       // so feedback wires of a latch do not share a column with the other output.
-      if (best && best.cost > plain(best.pts) + 20 && c.wires.length <= 400) {
+      if (full && best && best.cost > plain(best.pts) + 20 && c.wires.length <= 400) {
         const more = [];
         const ext = c.wires.length > 120 ? [0, 1, 2] : [0, 1, 2, 3, 4];
         ext.forEach((e1) => ext.forEach((e2) => {
@@ -1243,6 +1278,7 @@
           if ((Math.sign(x1 - x0) && Math.sign(x1 - x0) === -Math.sign(x0 - xa)) || (Math.sign(y1 - y0) && Math.sign(y1 - y0) === -Math.sign(y0 - ya))) cost += 1000;
         }
       }
+      work += 1 + (L >> 6);
       let lower = cost + 0.4 * L;
       if (lower >= bound) return lower;
       cost += L;
@@ -1253,6 +1289,7 @@
         const horiz = y0 === y1;
         const lo = horiz ? Math.min(x0, x1) : Math.min(y0, y1), hi = horiz ? Math.max(x0, x1) : Math.max(y0, y1);
         const list = (horiz ? H.get(y0) : V.get(x0)) || [];
+        work += (list.length + hi - lo) >> 5;
         let same = 0;
         for (const sg of list) {
           const ov = Math.min(hi, sg.b) - Math.max(lo, sg.a);

@@ -1,5 +1,5 @@
 /* Sim: logic-builder (tool) — a drag-and-drop logic circuit builder with a live, event-driven
- * simulation (unit gate delay), truth table + minimal SOP, logic-analyser timing view, undo/redo,
+ * simulation (unit gate delay), truth table + minimal SOP, logic-analyzer timing view, undo/redo,
  * presets, named saves, JSON export/import and an API for labs.
  * The circuit format, the simulator and the preset API live in engine.js (EL.builder).
  */
@@ -207,7 +207,7 @@
     kind: 'tool',
     category: 'digital',
     subcategory: 'logic',
-    description: 'Build any logic circuit by dragging switches, gates, flip-flops, clocks and displays onto a grid and wiring them up. It simulates live with real gate delays and shows the truth table, the minimal SOP and a logic-analyser timing view.',
+    description: 'Build any logic circuit by dragging switches, gates, flip-flops, clocks and displays onto a grid and wiring them up. It simulates live with real gate delays and shows the truth table, the minimal SOP and a logic-analyzer timing view.',
     howto:
       '**Build**\n\n' +
       '* **Add parts:** drag them from the palette onto the grid (on a phone, tap a part and it appears in the middle of the view).\n' +
@@ -215,10 +215,10 @@
       '* **Edit:** click a part to select it; its settings appear under the drawing (label, number of inputs, clock rate, asynchronous reset, which signal drives each input). **Shift**-click or Shift-drag selects several. **R** rotates, **Delete** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo, arrow keys nudge.\n' +
       '* **View:** drag the empty grid to pan; zoom with the buttons, with Ctrl + wheel (or the wheel once you have clicked the drawing) or with two fingers. *Fit* shows the whole circuit.\n\n' +
       '**Simulate**\n\n' +
-      '* Click a **switch** to flip it; hold a **push button**. Wires show the logic level: the high colour for 1, grey for 0, dashed for an unknown value (an input with no wire), and the warning colour where a signal never settles.\n' +
+      '* Click a **switch** to flip it; hold a **push button**. Wires show the logic level: the high color for 1, gray for 0, dashed for an unknown value (an input with no wire), and the warning color where a signal never settles.\n' +
       '* Every gate and flip-flop has a delay of one **gate delay τ**. Choose *Slow motion* to watch changes travel through the circuit, so you can see glitches, a latch settling, or a ring oscillator chasing its own tail. Flip-flops act on the **rising** clock edge; the clock buttons pause, single-step and reset the circuit.\n' +
       '* **Truth table:** for circuits without memory (up to six inputs) every input combination is tried and the minimal sum of products is shown for up to four inputs. Inputs are ordered by name; numbered names go from the highest number down (D3 D2 D1 D0), so the first column is the most significant bit. Click a row to set the switches.\n' +
-      '* **Timing:** a logic-analyser view of the clock, the inputs and the LEDs.\n\n' +
+      '* **Timing:** a logic-analyzer view of the clock, the inputs and the LEDs.\n\n' +
       '**Keep your work**\n\n' +
       '* Your circuit is kept in this browser automatically. *Circuits* saves named copies, exports a JSON file to share and imports one (or pasted JSON). *Presets* loads ready-made circuits: adders, a multiplexer, a decoder, latches, counters, a ring oscillator and a sequence detector.',
     defaults: { preset: '', circuit: null, palette: null, readOnly: false, height: 0, panels: ['truth', 'timing'], speed: '' },
@@ -349,7 +349,7 @@
       const wireKey = (w) => w.from + '>' + w.to;
       const toWorld = (p) => ({ x: (p.x - view.x) / view.z, y: (p.y - view.y) / view.z });
       const toScreen = (x, y) => ({ x: x * view.z + view.x, y: y * view.z + view.y });
-      // test hook: page coordinates of a part's pin (or its centre), for scripted pointer tests
+      // test hook: page coordinates of a part's pin (or its center), for scripted pointer tests
       cv.lbPoint = (id, pin) => {
         const p = byId(id);
         if (!p) return null;
@@ -417,7 +417,7 @@
         } else structural();
       }
       function restore(str) {
-        const vals = {};
+        const vals = Object.create(null); // no prototype: an imported part may be called "constructor"
         circ.parts.forEach((p) => p.type === 'SWITCH' && (vals[p.id] = p.value));
         circ = JSON.parse(str);
         circ.parts.forEach((p) => p.type === 'SWITCH' && p.id in vals && (p.value = vals[p.id]));
@@ -509,7 +509,7 @@
         else baseline = 'top';
         return K.lbl(g, fmtLabel(text), x, y, Object.assign({ align, baseline, size: 14, bold: true, color: ctx.theme().ink }, o));
       }
-      /** Line in the colour of a logic level. */
+      /** Line in the color of a logic level. */
       function lvLine(x0, y0, x1, y1, v, osc) {
         g.save();
         g.strokeStyle = levelColor(v, osc);
@@ -1113,7 +1113,7 @@
       function duplicateSelection() {
         if (readOnly || !sel.size) return;
         if (circ.parts.length + sel.size > B.MAX_PARTS) return EL.ui.toast('That would exceed the part limit.', 'bad');
-        const map = {};
+        const map = Object.create(null);
         const added = [];
         edit(() => {
           const used = usedLabels();
@@ -1142,7 +1142,7 @@
         sel = new Set(added);
         renderInspector();
       }
-      function connect(a, b) {
+      function connect(a, b, before) {
         const out = a.io === 'out' ? a : b, inp = a.io === 'out' ? b : a;
         const from = out.id + '.' + out.pin, to = inp.id + '.' + inp.pin;
         if (circ.wires.some((w) => w.from === from && w.to === to)) return;
@@ -1150,7 +1150,7 @@
         edit(() => {
           circ.wires = circ.wires.filter((w) => w.to !== to);
           circ.wires.push({ from, to });
-        }, { before: drag && drag.before });
+        }, { before: before || null });
         hint('Connected ' + pinName(byId(out.id), B.pinOf(byId(out.id), out.pin)) + ' → ' + pinName(byId(inp.id), B.pinOf(byId(inp.id), inp.pin)) + '.');
       }
       function toggleSwitch(p) {
@@ -1403,7 +1403,8 @@
           if (cancel) return;
           if (d.moved) {
             const hh = hover && hover.kind === 'pin' ? hover : null;
-            if (hh && compatible(d.from, hh) && !(hh.id === d.from.id && hh.pin === d.from.pin)) connect(d.from, hh);
+            // (d.before is the circuit before the drag: moving a wire end to another pin is one undo step)
+            if (hh && compatible(d.from, hh) && !(hh.id === d.from.id && hh.pin === d.from.pin)) connect(d.from, hh, d.before);
             else if (d.detached) {
               // the picked-up wire was dropped on nothing: it is deleted (one undo step)
               undoStack.push(d.before);
@@ -1662,7 +1663,7 @@
       function fillPresets() {
         presetSel.innerHTML = '';
         presetSel.appendChild(h('option', { value: '' }, 'Presets…'));
-        const groups = {};
+        const groups = Object.create(null);
         B.presets.forEach((p) => (groups[p.group] = groups[p.group] || []).push(p));
         Object.keys(groups).forEach((gname) => {
           const og = h('optgroup', { label: gname });
@@ -1874,7 +1875,7 @@
               '<li><b>Flip a switch</b>: click it. Hold a push button.</li>' +
               '<li><b>Select</b> a part to edit it here; <b>R</b> rotates, <b>Delete</b> removes.</li>' +
               '<li><b>Pan</b>: drag the grid. <b>Zoom</b>: buttons, Ctrl + wheel or pinch.</li>' }),
-            h('p.lb-small', 'Wire colours: high = 1, grey = 0, dashed = unknown, warning colour = never settles.'));
+            h('p.lb-small', 'Wire colors: high = 1, gray = 0, dashed = unknown, warning color = never settles.'));
           return;
         }
         const TY = B.TYPES[p.type];
@@ -2162,12 +2163,12 @@
       function narrate() {
         let md;
         if (pend) md = pend.io === 'out' ? 'Now tap or click the **input** pin this signal should drive (Esc cancels).' : 'Now tap or click the **output** pin that should drive this input (Esc cancels).';
-        else if (sim.oscillating()) md = '**Oscillation:** some signals (warning colour) never settle — a feedback loop with an odd number of inversions keeps chasing itself. Break the loop, or slow the speed down to watch it.';
+        else if (sim.oscillating()) md = '**Oscillation:** some signals (warning color) never settle — a feedback loop with an odd number of inversions keeps chasing itself. Break the loop, or slow the speed down to watch it.';
         else if (hintText && Date.now() - hintAt < 9000) md = hintText;
         else if (readOnly) md = 'Click the switches to try the circuit' + (sim.hasClock() ? '; the clock buttons run, pause and single-step it.' : '.');
         else if (!circ.parts.length) md = 'Drag parts from the palette onto the grid' + (box.classList.contains('lb-narrow') ? ' (or tap one to add it)' : '') + ', or pick a ready-made circuit from **Presets**.';
         else if (sel.size === 1) md = 'Drag to move it, **R** rotates, **Delete** removes. Its settings are under the drawing.';
-        else md = 'Drag from a pin to another pin to wire, click a switch to flip it. Wires: **high colour = 1**, grey = 0, dashed = unknown.';
+        else md = 'Drag from a pin to another pin to wire, click a switch to flip it. Wires: **high color = 1**, gray = 0, dashed = unknown.';
         say(md);
       }
 

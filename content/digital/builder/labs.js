@@ -45,7 +45,7 @@
       'Place switches, gates and LEDs and wire them together',
       'Build a half adder and check it against the truth table of 1-bit addition',
       'Extend it to a full adder with a carry input',
-      'Read the minimal sum of products of the carry and recognise the majority function',
+      'Read the minimal sum of products of the carry and recognize the majority function',
     ],
     equipment: ['Logic circuit builder (empty grid)', 'Pencil and paper for the truth tables'],
     sim: { id: 'logic-builder', params: { preset: 'empty' } },
@@ -216,7 +216,7 @@
       },
       {
         title: 'Look at the timing view',
-        md: 'Open the **Timing** tab of the analysis panel. It works like a logic analyser: CLK at the top, the LEDs below, with a dashed line at every rising clock edge.',
+        md: 'Open the **Timing** tab of the analysis panel. It works like a logic analyzer: CLK at the top, the LEDs below, with a dashed line at every rising clock edge.',
         question: {
           type: 'mcq',
           q: 'How does the frequency of Q0 compare with the clock frequency?',
