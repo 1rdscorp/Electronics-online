@@ -104,15 +104,15 @@
     id: 'asynchronous-circuits',
     subcategory: 'state-machines',
     title: 'Asynchronous circuits and hazards',
-    summary: 'Sequential circuits without a clock: how feedback loops store state, how to analyse them with excitation and flow tables, why careless state codes cause races, and how static, dynamic and essential hazards arise and are removed.',
+    summary: 'Sequential circuits without a clock: how feedback loops store state, how to analyze them with excitation and flow tables, why careless state codes cause races, and how static, dynamic and essential hazards arise and are removed.',
     level: 'advanced',
     minutes: 50,
     objectives: [
       'Describe an asynchronous circuit as combinational logic with delayed feedback, and state the fundamental-mode assumptions',
-      'Analyse a feedback circuit: derive the excitation table, circle the stable states and write the flow table',
+      'Analyze a feedback circuit: derive the excitation table, circle the stable states and write the flow table',
       'Tell critical from non-critical races and choose a race-free state assignment',
-      'Recognise static-1, static-0, dynamic and essential hazards and remove static hazards with consensus terms',
-      'Explain why asynchronous inputs to a clocked system need a synchroniser',
+      'Recognize static-1, static-0, dynamic and essential hazards and remove static hazards with consensus terms',
+      'Explain why asynchronous inputs to a clocked system need a synchronizer',
     ],
     references: [
       { book: 'brown', where: 'Chapter 9, sections 9.1 Asynchronous Behavior to 9.6 Hazards' },
@@ -142,7 +142,7 @@
       {
         type: 'text',
         md:
-          'To make such circuits analysable, the textbooks assume [[Fundamental mode|fundamental mode]] operation:\n\n' +
+          'To make such circuits analyzable, the textbooks assume [[Fundamental mode|fundamental mode]] operation:\n\n' +
           '* **only one input changes at a time**, and\n' +
           '* **the next input change waits until the circuit is stable** again.\n\n' +
           'The environment, not the circuit, must guarantee this — for example, a handshake partner waits for an acknowledge before it changes its request. Under these rules you can follow the circuit from one stable state to the next, one input change at a time.',
@@ -156,14 +156,14 @@
       { type: 'figure', svg: celFig(), caption: 'The circuit for $Y = a\\,b + a\\,y + b\\,y$. Cut the loop at the OR output: the signal going in is $Y$, the one coming back is $y$.' },
       {
         type: 'example',
-        title: 'Analysing $Y = a\\,b + a\\,y + b\\,y$',
+        title: 'Analyzing $Y = a\\,b + a\\,y + b\\,y$',
         problem: 'Find the stable states of the circuit and describe what it does.',
         steps: [
           'The circuit has one loop, so one state variable. The next-state equation is the logic itself: $Y = a\\,b + a\\,y + b\\,y$.',
           'Write the **excitation table**: one row per value of $y$, one column per input combination $a\\,b$ (in Gray order 00, 01, 11, 10), and $Y$ in each cell. For $y = 0$: $Y = a\\,b$, so 0, 0, 1, 0. For $y = 1$: $Y = a + b$, so 0, 1, 1, 1.',
           'Circle every entry where $Y = y$ (below they are in bold): those are **stable**. Row $y = 0$ is stable in columns 00, 01 and 10; row $y = 1$ in 01, 11 and 10. The uncircled entries ($y = 0$ with $a\\,b = 11$; $y = 1$ with $a\\,b = 00$) send the circuit to the other row.',
           'Name the states — S0 for $y = 0$ and S1 for $y = 1$ — and replace codes by names: that is the **[[Flow table|flow table]]**.',
-          'Read the behaviour: when both inputs are 1 the circuit goes to S1; when both are 0 it goes to S0; when they differ it **keeps** whatever it had.',
+          'Read the behavior: when both inputs are 1 the circuit goes to S1; when both are 0 it goes to S0; when they differ it **keeps** whatever it had.',
         ],
         answer: 'The output follows $a$ and $b$ when they agree and holds its value when they disagree. This is the Muller C-element, a basic building block of asynchronous handshake circuits.',
       },
@@ -180,7 +180,7 @@
         type: 'text',
         md:
           'Reading a flow table is like walking on it. You stand on a stable entry. An input change moves you **sideways** to another column of the same row. If the entry there is stable, you stay; if not, it names the row to move to, and you move **vertically** in that column to the stable entry. A circuit where the trip would never reach a stable entry *oscillates*.\n\n' +
-          'Designing goes the other way: specification → flow table → (minimise states) → **state assignment** → excitation table → equations. The new problem compared with a clocked machine lies in the third step.',
+          'Designing goes the other way: specification → flow table → (minimize states) → **state assignment** → excitation table → equations. The new problem compared with a clocked machine lies in the third step.',
       },
       {
         type: 'check',
@@ -211,7 +211,7 @@
         type: 'text',
         md:
           'This is a [[Race|race]]: a transition in which two or more state variables must change. A race is **critical** when the final state depends on which variable wins, as here. It is **non-critical** when every possible order ends in the right state — for example A = 11 back to R = 00: through 01 or through 10, both lead on to 00 (though a lamp may flash on the way).\n\n' +
-          'The cure is a **race-free state assignment**: give every pair of states that have a transition between them **adjacent codes**, so each transition changes one variable. For the buzzer, R = 00, A = 01, B = 10 does it — A and B never go directly to each other, so they need not be adjacent. When the transition diagram has a triangle (three states that all go to each other), two adjacent pairs are impossible in a two-dimensional cube; designers then add a state variable or route a transition through an unused code, one step at a time.',
+          'The cure is a **race-free state assignment**: give every pair of states that have a transition between them **adjacent codes**, so each transition changes one variable. For the buzzer, R = 00, A = 01, B = 10 does it — A and B never go directly to each other, so they need not be adjacent. This is not always possible directly. When the transition diagram has a triangle (three states that all go to each other), no codes work, however many variables you use: two codes that are both adjacent to a third differ from it in different bits, so they differ from each other in two bits. Designers then route one of the transitions through an unused code, one step at a time, and add a state variable when no code is spare.',
       },
       {
         type: 'formula',
@@ -284,7 +284,7 @@
       {
         type: 'sim',
         id: 'hazard-scope',
-        caption: 'Another circuit on the logic analyser: $F = A\\overline{C} + B\\,C\\,D$. With $A = B = D = 1$, toggle $C$ and measure the glitch; change the gate delays and compare with the predicted width; then add the consensus term $A\\,B\\,D$. The POS circuit shows the static-0 version.',
+        caption: 'Another circuit on the logic analyzer: $F = A\\overline{C} + B\\,C\\,D$. With $A = B = D = 1$, toggle $C$ and measure the glitch; change the gate delays and compare with the predicted width; then add the consensus term $A\\,B\\,D$. The POS circuit shows the static-0 version.',
       },
       {
         type: 'formula',
@@ -301,7 +301,7 @@
         title: 'Dynamic and essential hazards in a little more detail',
         md:
           '**Dynamic hazards.** A single input change that should flip the output once can flip it three times if the input reaches the output along three or more paths with different delays. That needs a multilevel structure — for example a factored circuit in which one input feeds several levels. A two-level circuit that is free of static hazards has none; a factored one must be checked path by path.\n\n' +
-          '**Essential hazards.** These belong to the *flow table*, not to a particular gate circuit. Suppose that from some stable state one change of input $x$ leads to state S, but changing $x$ three times ($x$, back, and again) would lead to a different state. If the change of $x$ is slow to reach part of the logic, that part may see the *new* state together with the *old* input — as if $x$ had already changed back — and send the circuit towards the wrong state. Consensus terms cannot fix this. The cure is timing: make sure an input change has reached every gate before the resulting state change comes round the loop, typically by adding delay in the feedback paths.',
+          '**Essential hazards.** These belong to the *flow table*, not to a particular gate circuit. Suppose that from some stable state one change of input $x$ leads to state S, but changing $x$ three times ($x$, back, and again) would lead to a different state. If the change of $x$ is slow to reach part of the logic, that part may see the *new* state together with the *old* input — as if $x$ had already changed back — and send the circuit toward the wrong state. Consensus terms cannot fix this. The cure is timing: make sure an input change has reached every gate before the resulting state change comes around the loop, typically by adding delay in the feedback paths.',
       },
 
       { type: 'text', md: '## Asynchronous signals meeting a clock' },
@@ -309,7 +309,7 @@
         type: 'text',
         md:
           'Most systems are synchronous inside but must accept signals that are not: a push button, a sensor, data from another clock domain. Such a signal can change at any moment, including inside a flip-flop’s [[Setup time|setup and hold window]], and then the flip-flop may become [[Metastability|metastable]]. It can also reach two flip-flops on different sides of a clock edge, so that one sees the old value and one the new — a race between the signal and the clock.\n\n' +
-          'The standard defence is to pass every asynchronous input through a [[Synchronizer|synchroniser]] (two flip-flops in series, clocked by the receiving clock) **before** it fans out into the logic, so the rest of the system sees one clean, clocked copy. The [sequential timing lesson](#lesson-sequential-timing) shows how it works and how to estimate its reliability.',
+          'The standard defense is to pass every asynchronous input through a [[Synchronizer|synchronizer]] (two flip-flops in series, clocked by the receiving clock) **before** it fans out into the logic, so the rest of the system sees one clean, clocked copy. The [sequential timing lesson](#lesson-sequential-timing) shows how it works and how to estimate its reliability.',
       },
       {
         type: 'check',
@@ -326,10 +326,10 @@
         items: [
           'An **asynchronous circuit** is combinational logic whose next-state outputs $Y_i$ are fed back as $y_i$ through delays; it is **stable** when all $y_i = Y_i$.',
           '**Fundamental mode**: one input change at a time, and only when the circuit is stable.',
-          'Analysis: equations → **excitation table** (codes) → circle stable entries → **flow table** (names) → behaviour.',
+          'Analysis: equations → **excitation table** (codes) → circle stable entries → **flow table** (names) → behavior.',
           'A **race** happens when two state variables must change together; it is **critical** if the end state depends on which wins. Adjacent codes for every transition give a race-free assignment.',
           '**Static hazards** (1 → 0 → 1 or 0 → 1 → 0) appear where adjacent K-map cells sit in different groups; the **consensus term** removes them. **Dynamic hazards** need a multilevel structure; **essential hazards** come from the flow table and are fixed by delay in the feedback.',
-          'Asynchronous inputs to a clocked system go through a **synchroniser** first.',
+          'Asynchronous inputs to a clocked system go through a **synchronizer** first.',
         ],
       },
     ],
@@ -344,23 +344,23 @@
           'Every state variable changes at most once per clock cycle',
         ],
         answer: 0,
-        explain: 'Fundamental mode lets you analyse the circuit one input change at a time: change, let it settle in a stable state, then the next change.',
+        explain: 'Fundamental mode lets you analyze the circuit one input change at a time: change, let it settle in a stable state, then the next change.',
       },
       {
         type: 'tf',
         q: 'An asynchronous circuit is in a stable state when every next-state variable $Y_i$ equals its present-state variable $y_i$.',
         answer: true,
-        explain: 'Then nothing travelling round any loop will change, so the circuit stays put until an input changes.',
+        explain: 'Then nothing traveling around any loop will change, so the circuit stays put until an input changes.',
       },
       {
         type: 'order',
-        q: 'Put the steps for analysing an asynchronous circuit in order.',
+        q: 'Put the steps for analyzing an asynchronous circuit in order.',
         items: [
           'Cut the feedback loops and name the variables $y_i$ and $Y_i$',
           'Write the next-state equations $Y_i$',
           'Fill in the excitation table',
           'Circle the stable entries',
-          'Name the states to get the flow table, and read off the behaviour',
+          'Name the states to get the flow table, and read off the behavior',
         ],
         explain: 'From the circuit to equations, from equations to a table of codes, then mark where $Y = y$, then replace codes by names.',
       },
@@ -413,7 +413,7 @@
           'By converting the logic to NAND gates',
         ],
         answer: 0,
-        explain: 'An essential hazard is caused by the input change arriving late at part of the logic, after the state change has come round. It is in the flow table itself, so logic changes cannot remove it; timing (feedback delay) can.',
+        explain: 'An essential hazard is caused by the input change arriving late at part of the logic, after the state change has come around the loop. It is in the flow table itself, so logic changes cannot remove it; timing (feedback delay) can.',
       },
       {
         type: 'mcq',

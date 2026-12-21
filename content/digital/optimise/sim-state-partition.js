@@ -1,7 +1,7 @@
-/* Sim: state-partition (animation) — the partitioning method of state minimisation.
- * A state table and a state diagram, with every state coloured by the block it belongs to.
- * P1 puts all states in one block; P2 splits them by output; every further pass colours each
- * next-state entry by the block of that successor, and a block whose rows show different colour
+/* Sim: state-partition (animation) — the partitioning method of state minimization.
+ * A state table and a state diagram, with every state colored by the block it belongs to.
+ * P1 puts all states in one block; P2 splits them by output; every further pass colors each
+ * next-state entry by the block of that successor, and a block whose rows show different color
  * patterns splits. When a pass changes nothing the blocks are the equivalent states, and the
  * animation merges each block into one state.
  */
@@ -16,14 +16,14 @@
   const HOLD = 1.4; // pause after a step
 
   EL.sim('state-partition', {
-    title: 'State minimisation by partitioning',
+    title: 'State minimization by partitioning',
     kind: 'animation',
     category: 'digital',
     subcategory: 'state-machines',
-    description: 'Watch the partitioning method at work: states coloured by block in a state table and a state diagram, split pass by pass ($P_1 \\to P_2 \\to \\dots$) until nothing changes, then merged into the minimal machine.',
+    description: 'Watch the partitioning method at work: states colored by block in a state table and a state diagram, split pass by pass ($P_1 \\to P_2 \\to \\dots$) until nothing changes, then merged into the minimal machine.',
     howto:
-      '* Each colour is one **block** of the current partition: states that might still be equivalent.\n' +
-      '* **P₂** splits the states by their output. From then on, every next-state entry in the table takes the colour of the block its state is in. Rows of one block with **different colour patterns** cannot be equivalent, so the block splits.\n' +
+      '* Each color is one **block** of the current partition: states that might still be equivalent.\n' +
+      '* **P₂** splits the states by their output. From then on, every next-state entry in the table takes the color of the block its state is in. Rows of one block with **different color patterns** cannot be equivalent, so the block splits.\n' +
       '* When a pass splits nothing, each block is a set of equivalent states; the last step merges them.\n' +
       '* Use **Next** and **Back** to go step by step, or let it play. **Machine** chooses the example.',
     defaults: { preset: 'm7', step: 0 },
@@ -58,7 +58,7 @@
       };
       const colorOf = (t, id) => O.blockColors(t)[id % 8];
       const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-      // which partition colours the states, and which one colours the successors
+      // which partition colors the states, and which one colors the successors
       const stateStep = () => (s >= steps.length ? steps.length - 1 : u >= 0.72 ? s : Math.max(0, s - 1));
       const succStep = () => (s >= 2 && s < steps.length ? s - 1 : -1);
       const rowOrder = (step) => {
@@ -100,7 +100,7 @@
             parts.push('in (' + b.join('') + ') the ' + bad.cv + '-successors ' + bad.succ.join(', ') + ' lie in different blocks of ' + pName + ', so it splits into ' + sp.into.map((q) => '(' + q.join('') + ')').join(''));
           } else parts.push('(' + b.join('') + ') stays together');
         });
-        return say('**' + name + ' = ' + O.partText(P.blocks) + '.** Colour each next state by its block in ' + pName + '. ' + parts.join('; ') + '.');
+        return say('**' + name + ' = ' + O.partText(P.blocks) + '.** Color each next state by its block in ' + pName + '. ' + parts.join('; ') + '.');
       }
 
       /* ---------------------------------------------------------- drawing */
@@ -240,7 +240,7 @@
         const map = (p) => [r.x + mx + p[0] * (r.w - 2 * mx), r.y + my + p[1] * (r.h - 2 * my)];
         const P = (st) => map(M.pos[st]);
         const PM = (rep) => map((M.minPos && M.minPos[rep]) || M.pos[rep]);
-        const centre = [r.x + r.w / 2, r.y + r.h / 2];
+        const center = [r.x + r.w / 2, r.y + r.h / 2];
         const sStep = stateStep();
         const mf = merging ? ease(u / 0.6) : 0;
         const showMerged = merging && u >= 0.6;
@@ -273,7 +273,7 @@
           if (!A || !B) return;
           const label = e.labels.join(',');
           if (e.a === e.b) {
-            const ang = Math.atan2(A.y - centre[1], A.x - centre[0]);
+            const ang = Math.atan2(A.y - center[1], A.x - center[0]);
             D.transition(g, A, A, { label, loop: ang, size: 11 });
             return;
           }
@@ -294,7 +294,7 @@
           D.state(g, bub[st].x, bub[st].y, { r: R, label: nm, sub, color: col, fill: O.rgba(col, t.dark ? 0.24 : 0.13), initial: st === M.states[0] ? Math.PI : false, size: nm.length > 1 ? 11.5 : undefined });
           g.restore();
         });
-        if (showMerged) D.label(g, 'minimised: ' + merged.states.length + ' states', r.x + r.w - 4, r.y + r.h - 8, { align: 'right', size: 12, bold: true, color: t.good });
+        if (showMerged) D.label(g, 'minimized: ' + merged.states.length + ' states', r.x + r.w - 4, r.y + r.h - 8, { align: 'right', size: 12, bold: true, color: t.good });
       }
 
       /* ---------------------------------------------------------- loop */

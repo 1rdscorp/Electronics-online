@@ -415,7 +415,7 @@
           if (track.race && !stable() && pend[0] && pend[1]) {
             const fast = d[0] < d[1] ? 'y₁' : d[1] < d[0] ? 'y₂' : null;
             say('Inputs ab = **' + ab + '**: the excitation is Y₁Y₂ = **' + want + '** but y₁y₂ = **' + String(y[0]) + String(y[1]) + '** — both variables must change. **A race:** ' + (fast ? fast + ' has the shorter loop and will change first.' : 'the delays are equal, so both change together.'));
-          } else say('Inputs ab = **' + ab + '**: unstable, y₁y₂ = ' + String(y[0]) + String(y[1]) + ' is moving towards Y₁Y₂ = ' + want + '. Buttons wait until the circuit is stable (fundamental mode).');
+          } else say('Inputs ab = **' + ab + '**: unstable, y₁y₂ = ' + String(y[0]) + String(y[1]) + ' is moving toward Y₁Y₂ = ' + want + '. Buttons wait until the circuit is stable (fundamental mode).');
           return;
         }
         if (last && last.ok === false) {

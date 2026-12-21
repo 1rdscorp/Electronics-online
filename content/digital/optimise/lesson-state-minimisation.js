@@ -1,4 +1,4 @@
-/* Digital → State machines — lesson: state minimisation and state assignment */
+/* Digital → State machines — lesson: state minimization and state assignment */
 (function () {
   'use strict';
   const R = String.raw;
@@ -75,7 +75,7 @@
     return panels(
       [
         { svg: a, w: 430, h: 260, title: 'Written straight from the specification: 7 states' },
-        { svg: b, w: 370, h: 260, title: 'After minimisation: 5 states', color: 'var(--c-accent)' },
+        { svg: b, w: 370, h: 260, title: 'After minimization: 5 states', color: 'var(--c-accent)' },
       ],
       nar,
       'Two state diagrams of a detector whose output is 1 when the last two input bits were equal. The first has seven states, one for every history of up to two bits; the second has five, because the states that saw 0 and 10 were merged, and so were the states that saw 1 and 01.'
@@ -114,7 +114,7 @@
           s += '<g style="opacity:' + (c.out ? 0.7 : 0.9) + '">' + S.line(x + 6, y + 5, x + cw - 6, y + ch - 5, st) + S.line(x + cw - 6, y + 5, x + 6, y + ch - 5, st) + '</g>';
         }
         if (!c.out) {
-          // implied pairs on top of the cross, with a halo in the cell colour so they stay readable
+          // implied pairs on top of the cross, with a halo in the cell color so they stay readable
           const lines = c.implied.length ? c.implied.map((q) => q[0] + '–' + q[1]) : ['✓'];
           const halo = ';paint-order:stroke;stroke:var(--c-panel);stroke-width:4px;stroke-linejoin:round';
           lines.forEach((txt, n) => {
@@ -143,21 +143,21 @@
   EL.lesson({
     id: 'state-minimisation',
     subcategory: 'state-machines',
-    title: 'State minimisation and assignment',
+    title: 'State minimization and assignment',
     summary: 'How to find and merge equivalent states with the partitioning method or an implication chart, and how the codes you give the states — binary, Gray, one-hot or a clever custom choice — change the cost and speed of the logic.',
     level: 'intermediate',
     minutes: 45,
     objectives: [
       'Explain when two states of a state machine are equivalent and why merging them is safe',
-      'Minimise a completely specified state table with the partitioning method and with an implication chart',
-      'Recognise why incompletely specified machines need more care (compatible states are not always mergeable together)',
+      'Minimize a completely specified state table with the partitioning method and with an implication chart',
+      'Recognize why incompletely specified machines need more care (compatible states are not always mergeable together)',
       'Compare binary, Gray and one-hot state assignments by flip-flops, gates and literals, and use adjacency rules to choose better codes',
     ],
     references: [
       { book: 'brown', where: 'Chapter 6, section 6.2 State-Assignment Problem (6.2.1 One-Hot Encoding) and section 6.6 State Minimization (6.6.1 Partitioning Minimization Procedure, 6.6.2 Incompletely Specified FSMs)' },
       { book: 'mano', where: 'Chapter 4, section 4-5 Sequential Circuit Design (State Assignment)' },
     ],
-    tags: ['state minimisation', 'state reduction', 'equivalent states', 'partitioning', 'implication chart', 'state assignment', 'one-hot', 'Gray code'],
+    tags: ['state minimization', 'state reduction', 'equivalent states', 'partitioning', 'implication chart', 'state assignment', 'one-hot', 'Gray code'],
     blocks: [
       {
         type: 'text',
@@ -165,12 +165,12 @@
           'When you write a [[Finite state machine|state machine]] straight from a specification (see the [introduction](#lesson-fsm-intro) and the [design procedure](#lesson-fsm-design)), it is easy to give it more states than it needs. Take a detector whose output $z$ is 1 when the last two input bits were equal. The obvious design remembers the whole history of up to two bits: start, saw 0, saw 1, saw 00, saw 01, saw 10, saw 11 — seven states.\n\n' +
           'But look at what the machine must really know to do its job: only the **last bit**, and whether the bit before it was the same. "Saw 0" and "saw 10" both mean *the last bit was 0 and nothing matched yet*; from either one, a 0 gives a match and a 1 does not. No experiment at the input can ever tell them apart. They are **[[Equivalent states|equivalent states]]**, and so are "saw 1" and "saw 01".',
       },
-      { type: 'figure', svg: pairsFig(false), svgNarrow: pairsFig(true), caption: 'The same detector before and after [[State minimisation|state minimisation]]. Double circles are states with $z = 1$. Merging B with F and C with E changes nothing that can be observed at the output.' },
+      { type: 'figure', svg: pairsFig(false), svgNarrow: pairsFig(true), caption: 'The same detector before and after [[State minimization|state minimization]]. Double circles are states with $z = 1$. Merging B with F and C with E changes nothing that can be observed at the output.' },
       {
         type: 'text',
         md:
           'Why bother? Fewer states can mean **fewer flip-flops** ($n$ states need $\\lceil \\log_2 n \\rceil$ of them in a binary code — 7 states need 3, but so do 5), and almost always **simpler next-state logic**: fewer rows, more unused codes to treat as [[Don’t-care|don’t-cares]], fewer transitions to test. A smaller machine is also easier to read and to verify.\n\n' +
-          'Minimisation is the first half of this lesson. The second half asks the next question: once you know the states, **which binary code** should each get? That choice can change the logic by a factor of three.',
+          'Minimization is the first half of this lesson. The second half asks the next question: once you know the states, **which binary code** should each get? That choice can change the amount of logic by a factor of three or more.',
       },
 
       { type: 'text', md: '## Equivalent states' },
@@ -229,7 +229,7 @@
       },
       {
         type: 'example',
-        title: 'Minimising machine M by partitioning',
+        title: 'Minimizing machine M by partitioning',
         problem: 'Find the equivalent states of machine M and the minimal state table.',
         steps: [
           '$P_1 = \\mathrm{(ABCDEFG)}$.',
@@ -244,7 +244,7 @@
       {
         type: 'sim',
         id: 'state-partition',
-        caption: 'The partitioning method animated on machine M: each step colours the blocks, then tints every next-state entry with the colour of the block it lands in. Rows whose colour pattern differs from the rest of their block split off. Switch to the seven-state equal-pair detector or to a Mealy machine to see it again.',
+        caption: 'The partitioning method animated on machine M: each step colors the blocks, then tints every next-state entry with the color of the block it lands in. Rows whose color pattern differs from the rest of their block split off. Switch to the seven-state equal-pair detector or to a Mealy machine to see it again.',
       },
       {
         type: 'callout',
@@ -287,7 +287,7 @@
       {
         type: 'text',
         md:
-          'Once the states are fixed, each needs a binary code: this is [[State assignment|state assignment]]. Below, the minimised equal-pair detector is renamed A (start), B (last input 0), C (last input 1), D (two 0s in a row, $z = 1$) and E (two 1s in a row, $z = 1$). Five states need at least three flip-flops, and there are many ways to give them codes:',
+          'Once the states are fixed, each needs a binary code: this is [[State assignment|state assignment]]. Below, the minimized equal-pair detector is renamed A (start), B (last input 0), C (last input 1), D (two 0s in a row, $z = 1$) and E (two 1s in a row, $z = 1$). Five states need at least three flip-flops, and there are many ways to give them codes:',
       },
       {
         type: 'formula',
@@ -302,9 +302,9 @@
       {
         type: 'text',
         md:
-          'Many of those assignments are just relabellings of each other (swapping two bits, or inverting one), but the rest really differ in cost. The usual families are:\n\n' +
+          'Many of those assignments are just relabelings of each other (swapping two bits, or inverting one), but the rest really differ in cost. The usual families are:\n\n' +
           '* **Binary** — states numbered 000, 001, 010, … in the order you happened to write them. Fewest flip-flops, but the logic is a matter of luck.\n' +
-          '* **Gray** — consecutive states get codes that differ in one bit. Good for machines that run round a ring of states, like a counter or the crossing controller of the [design lesson](#lesson-fsm-design).\n' +
+          '* **Gray** — consecutive states get codes that differ in one bit. Good for machines that run around a ring of states, like a counter or the crosswalk controller of the [design lesson](#lesson-fsm-design).\n' +
           '* **[[One-hot encoding|One-hot]]** — one flip-flop per state, exactly one of them 1. More flip-flops, but every next-state equation can be written by inspection and is a small two-level function.\n' +
           '* **Custom** — codes chosen so that related states are **adjacent** (differ in one bit), which lets K-map groups grow.',
       },
@@ -322,7 +322,7 @@
       {
         type: 'text',
         md:
-          'Gray codes are *worse* here than plain binary: this machine does not walk round a ring, so making A–B–C–D–E adjacent in that order helps nothing. The best assignment gives',
+          'Gray codes are *worse* here than plain binary: this machine does not walk around a ring, so making A–B–C–D–E adjacent in that order helps nothing. The best assignment gives',
       },
       {
         type: 'formula',
@@ -409,7 +409,7 @@
           'The two states have codes that differ in one bit',
         ],
         answer: 0,
-        explain: 'Equivalence is about observable behaviour from that state on, for every input sequence. Equal outputs alone are not enough, and identical next states are sufficient (with equal outputs) but not necessary.',
+        explain: 'Equivalence is about observable behavior from that state on, for every input sequence. Equal outputs alone are not enough, and identical next states are sufficient (with equal outputs) but not necessary.',
       },
       {
         type: 'tf',
@@ -449,7 +449,7 @@
       },
       {
         type: 'numeric',
-        q: 'A minimised machine has 9 states. How many flip-flops does a binary state assignment need?',
+        q: 'A minimized machine has 9 states. How many flip-flops does a binary state assignment need?',
         answer: 4,
         tolerance: 0,
         calc: { expr: 'log(9)/log(2)', label: 'log₂ 9, rounded up', round: 'up' },
@@ -477,7 +477,7 @@
           ['State assignment', 'choosing a binary code for every state'],
           ['Compatible states', 'states that agree wherever both are specified'],
         ],
-        explain: 'Partitioning and the implication chart both find equivalent states; state assignment comes after minimisation; compatibility replaces equivalence when the table has don’t-cares.',
+        explain: 'Partitioning and the implication chart both find equivalent states; state assignment comes after minimization; compatibility replaces equivalence when the table has don’t-cares.',
       },
       {
         type: 'mcq',

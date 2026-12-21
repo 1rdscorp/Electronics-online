@@ -1,4 +1,4 @@
-/* Sim: hazard-scope (bench) — a two-level circuit on a logic analyser. One input (C) toggles
+/* Sim: hazard-scope (bench) — a two-level circuit on a logic analyzer. One input (C) toggles
  * while the others stay put. Because C̄ arrives later than C, the output can blip for a moment:
  * a static-1 hazard in a sum of products, a static-0 hazard in a product of sums. Adding the
  * consensus term removes the glitch. Gate delays are adjustable; the model uses transport delays,
@@ -14,7 +14,7 @@
   const RATE = 2.6; // ns of circuit time per second
   const KEEP = 140;
   const PERIOD = 12; // automatic toggling of C: every 12 ns
-  const SPAN = 16; // ns shown on the analyser
+  const SPAN = 16; // ns shown on the analyzer
   const PRE = 2; // ns shown before the trigger edge
   const SET_GAP = 12; // ns between changes made through set()
 
@@ -70,11 +70,11 @@
     kind: 'bench',
     category: 'digital',
     subcategory: 'state-machines',
-    description: 'Toggle one input of a two-level circuit and watch the output on a logic analyser: a static-1 glitch in a sum of products, a static-0 glitch in a product of sums. Change the gate delays, then add the consensus term and see the glitch disappear.',
+    description: 'Toggle one input of a two-level circuit and watch the output on a logic analyzer: a static-1 glitch in a sum of products, a static-0 glitch in a product of sums. Change the gate delays, then add the consensus term and see the glitch disappear.',
     howto:
-      '* The analyser is **triggered** on the last change of an input (or, if you choose, on the last glitch): the picture shows 2 ns before it and 14 ns after.\n' +
+      '* The analyzer is **triggered** on the last change of an input (or, if you choose, on the last glitch): the picture shows 2 ns before it and 14 ns after.\n' +
       '* With the other inputs at the **hazard values** (A = B = D = 1 for the SOP circuit, 0 for the POS circuit), a change of C moves between two K-map groups. For a moment neither product (or sum) holds the output: a **glitch**.\n' +
-      '* The glitch lasts about $|t_{NOT} + t_{1} - t_{2}|$: the extra time C̄ needs, compared with C. Change the delays and compare with the measured width.\n' +
+      '* The glitch lasts as long as the two paths of C differ: $|t_{NOT} + t_{1} - t_{2}|$ in the SOP circuit, where C̄ feeds P₁, and $|t_{NOT} + t_{2} - t_{1}|$ in the POS circuit, where C̄ feeds P₂. Change the delays and compare with the measured width.\n' +
       '* **Consensus term** adds the redundant gate that covers both cells; it does not change F at all, but it holds the output steady while C changes.\n' +
       '* The model passes on every pulse (transport delay). Real gates swallow pulses much shorter than their own delay, so very narrow glitches may not survive.',
     defaults: { scene: 'sop', A: 1, B: 1, C: 1, D: 1, consensus: false, auto: true, tInv: 1, t1: 1.5, t2: 1.5, tOut: 1.5 },
@@ -152,7 +152,7 @@
         sig = { Cn, P1: P[0], P2: P[1], P3, F };
       }
       /** Look at every input change whose effects are complete and classify the output. */
-      function analyse() {
+      function analyze() {
         const dm = Dmax();
         const evts = new Set();
         ['A', 'B', 'C', 'D'].forEach((k) => H[k].h.forEach(([tc]) => isFinite(tc) && tc >= counter.since && evts.add(tc)));
@@ -208,7 +208,7 @@
       /* ---------------------------------------------------------- geometry */
       const CW = 440, CH = 254; // circuit design box
       const KW = 210, KH = 232; // K-map design box
-      const SH = 190; // analyser height
+      const SH = 190; // analyzer height
       const narrow = (w) => w < 760;
       const heightFor = (w) => {
         if (narrow(w)) {
@@ -429,7 +429,7 @@
           return chs.length >= 2 ? { a: chs[0][0], b: chs[chs.length - 1][0], color: K.rgba(tt.bad, tt.dark ? 0.22 : 0.13) } : null;
         }).filter(Boolean);
         const wv = K.wave(g, { x: r.x, y: r.y + 18, w: r.w, h: r.h - 18 }, rows, { t0, t1, now: t, grid: 1, labelW: 44, shade });
-        D.label(g, 'Logic analyser — ' + what + (r.w > 480 ? ' (grid: 1 ns)' : ''), r.x + 4, r.y + 7, { size: 11.5, bold: true, color: tt.muted });
+        D.label(g, 'Logic analyzer — ' + what + (r.w > 480 ? ' (grid: 1 ns)' : ''), r.x + 4, r.y + 7, { size: 11.5, bold: true, color: tt.muted });
         counter.events.filter((e) => e.t >= t0 && e.t <= t1 && e.width > 0).forEach((e) => {
           const chs = sig.F.h.filter(([tc]) => tc > e.t && tc <= e.t + Dmax());
           if (chs.length < 2) return;
@@ -468,7 +468,7 @@
       });
       function frame() {
         rebuild();
-        analyse();
+        analyze();
         const tt = ctx.theme();
         c.clear();
         const key = c.W + 'x' + c.H;
@@ -613,7 +613,7 @@
           }
           if (auto) nextAuto = t + PERIOD;
           rebuild();
-          analyse();
+          analyze();
           loop.redraw();
         },
         destroy() {},

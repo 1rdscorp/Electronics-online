@@ -1,4 +1,4 @@
-/* Digital → state minimisation, asynchronous circuits and multilevel synthesis (Stage 4).
+/* Digital → state minimization, asynchronous circuits and multilevel synthesis (Stage 4).
  * Shared helpers for the sims, lessons, labs and exercises in this folder (namespace EL.optKit).
  *   - panel styles for the HTML cards beside the canvases
  *   - finite-state machines: example tables, the partitioning method, the implication chart,
@@ -52,8 +52,8 @@
     document.head.appendChild(s);
   };
 
-  /* ================================================================ colours */
-  /** Distinct block colours (theme-aware) for partitions and implication classes. */
+  /* ================================================================ colors */
+  /** Distinct block colors (theme-aware) for partitions and implication classes. */
   O.blockColors = (t) =>
     t.dark
       ? [t.accent, '#f59e0b', '#34d399', '#f472b6', '#a78bfa', '#22d3ee', '#a3e635', '#fb7185']
@@ -118,7 +118,7 @@
    *   [{ blocks:[[states]], ids:[block ids], sig:{s:[block index of each successor]} (signatures
    *      under THIS partition, used to form the next one), split:[{from, into:[[...],[...]]}] }]
    * steps[0] = P1 (one block), steps[1] = P2 (by output), …, last = a repeat of the one before.
-   * Block ids stay with the part of a block that keeps its first state, so colours stay stable.
+   * Block ids stay with the part of a block that keeps its first state, so colors stay stable.
    */
   O.partition = function (M) {
     const S = M.states;
@@ -252,7 +252,7 @@
       out[s] = M.out[s];
       if (M.pos) pos[s] = M.pos[s];
     });
-    return { id: M.id + '-min', name: 'Minimised ' + M.name, moore: M.moore, states, cols: M.cols.slice(), next, out, pos, rep, blocks };
+    return { id: M.id + '-min', name: 'Minimized ' + M.name, moore: M.moore, states, cols: M.cols.slice(), next, out, pos, rep, blocks };
   };
 
   /** Markdown state table (for practice problems and lesson tables). */
@@ -355,7 +355,7 @@
 
   /* ================================================================ state assignment */
   /**
-   * The machine used for state assignment: the minimised equal-pair detector.
+   * The machine used for state assignment: the minimized equal-pair detector.
    * z = 1 when the last two inputs were equal.
    */
   O.ASSIGN = {
@@ -438,7 +438,7 @@
     return O.termsCost(eqs, st.length);
   };
 
-  /** Cost of minimised equations (results of DL.minimize). */
+  /** Cost of minimized equations (results of DL.minimize). */
   O.eqCost = function (eqs, ff) {
     const DL = EL.dlogic;
     const list = eqs.map((e) => {
@@ -522,7 +522,7 @@
    * the lamp stays until both buttons are released (state R = rest).
    * Two state assignments (y1 y2): 'good' A = 01, B = 10 (race-free) and 'bad' A = 11, B = 10
    * (pressing a from rest needs both variables to change: a critical race).
-   * Y(y1, y2, a, b) are the minimised next-state equations; the sim evaluates them directly.
+   * Y(y1, y2, a, b) are the minimized next-state equations; the sim evaluates them directly.
    */
   O.BUZZER = {
     good: {
@@ -556,7 +556,7 @@
 
   /**
    * Event-driven model of the buzzer: each state variable follows its excitation Y after its
-   * own feedback delay (inertial: a pending change is cancelled if Y returns first).
+   * own feedback delay (inertial: a pending change is canceled if Y returns first).
    * run(which, d1, d2, from {y1,y2,a,b}, newInputs {a,b}) → {final:{y1,y2}, path:[[t,y1,y2]], race}
    */
   O.buzzerRun = function (which, d1, d2, from, inp) {
@@ -723,7 +723,7 @@
 
   /**
    * Layout of a netlist for drawing: gates in columns by level (output on the right), primary
-   * inputs as labelled stubs at the gate pins. Returns
+   * inputs as labeled stubs at the gate pins. Returns
    *  { W, H, gates:[{id,type,x,y,w,h,n,ins:[[x,y]],out:[x,y],level}], wires:[{from,to,pin,pts}],
    *    stubs:[{x,y,label,neg,gate,pin}], out:[x,y] }
    */
@@ -887,7 +887,7 @@
   /* ================================================================ SVG state diagrams */
   /**
    * fsm: { states:{A:{x,y,label,sub,fill,color,initial,double}}, edges:[{from,to,label,bend,loop,color,dash}] }
-   * Returns an SVG string (theme-aware colours). Coordinates in px.
+   * Returns an SVG string (theme-aware colors). Coordinates in px.
    */
   O.fsmSvg = function (W, H, fsm, o = {}) {
     const S = EL.logic2Kit.svg;

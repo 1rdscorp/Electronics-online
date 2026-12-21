@@ -1,4 +1,4 @@
-/* Practice generators for state minimisation and assignment, asynchronous circuits and hazards,
+/* Practice generators for state minimization and assignment, asynchronous circuits and hazards,
  * and multilevel synthesis. */
 (function () {
   'use strict';
@@ -58,7 +58,7 @@
   }
   const litText = (l) => (l.neg ? l.v + "'" : l.v);
 
-  /* ================================================================ state minimisation */
+  /* ================================================================ state minimization */
   function reducible(rng) {
     for (let k = 0; k < 6; k++) {
       const r = O.randomReducible(rng, { n: rng.int(5, 7) });
@@ -83,7 +83,7 @@
     id: 'state-min-count',
     subcategory: 'state-machines',
     lesson: 'state-minimisation',
-    title: 'How many states after minimisation?',
+    title: 'How many states after minimization?',
     description: 'Apply the partitioning method to a random Moore state table and count the states of the minimal machine.',
     difficulty: 2,
     generate(rng) {
@@ -210,7 +210,7 @@
         names.forEach((s) => COLS.forEach((c) => T[s][c] === s && startCands.push([s, c])));
         const [x, c0] = rng.pick(startCands);
         const i0 = COLS.indexOf(c0);
-        const c1 = COLS[(i0 + (rng.bool() ? 1 : 3)) % 4]; // a neighbouring column: one input changes
+        const c1 = COLS[(i0 + (rng.bool() ? 1 : 3)) % 4]; // a neighboring column: one input changes
         const path = [x];
         let cur = x;
         for (let k = 0; k < 6 && T[cur][c1] !== cur; k++) {
@@ -333,7 +333,7 @@
         hint: 'Look for literals common to all products first, then for a product of two sums.',
         solution: [
           'Sum of products: ' + prods.length + ' products of ' + (2 + c) + ' literals = ' + before + ' literals.',
-          'Factored: $F = ' + fTex + '$ — every product is one letter from each group' + (c ? ' times the common ' + common.join('') : '') + '.',
+          'Factored: $F = ' + fTex + '$ — every product is ' + (b > 1 ? 'one letter from each group' + (c ? ' times the common ' + common[0] : '') : 'one letter from the group times the common ' + S2[0] + ' and ' + common[0]) + '.',
           'Factored literals: ' + a + ' + ' + b + (c ? ' + ' + c : '') + ' = ' + after + (ask === 'after' ? ' → **' + after + '**.' : '. Saving: ' + before + ' − ' + after + ' = **' + (before - after) + '**.'),
         ],
       };

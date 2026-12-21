@@ -1,5 +1,5 @@
 /* Guided labs: finding equivalent states with an implication chart, hunting static hazards
- * on a logic analyser, and comparing two-level and multilevel circuits. */
+ * on a logic analyzer, and comparing two-level and multilevel circuits. */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -7,7 +7,7 @@
   const near = (key, value, tol) => ({ key, op: 'approx', value, tol: tol == null ? 0.05 : tol });
   const is = (key, value) => ({ key, op: 'eq', value });
 
-  /* ================================================================ state minimisation */
+  /* ================================================================ state minimization */
   EL.lab({
     id: 'state-minimisation-lab',
     subcategory: 'state-machines',
@@ -21,7 +21,7 @@
       'Cross out the pairs of states with different outputs and explain why they can never be merged',
       'Run the later passes of the implication chart and say when the procedure stops',
       'Read the classes of equivalent states from the cells left open and count the states and flip-flops saved',
-      'Compare a Moore and a Mealy machine for the same task after minimisation',
+      'Compare a Moore and a Mealy machine for the same task after minimization',
     ],
     equipment: ['Implication chart with three example machines', 'Pencil and paper'],
     sim: { id: 'implication-chart', params: { preset: 'm7' } },
@@ -38,12 +38,13 @@
           q: 'How many cells would the chart have for a machine with 10 states?',
           answer: 45,
           tolerance: 0,
+          calc: '10*9/2',
           explain: 'One cell per pair: $10 \\cdot 9 / 2 = 45$. For 7 states, $7 \\cdot 6 / 2 = 21$.',
         },
       },
       {
         title: 'First pass: different outputs',
-        md: 'States with different outputs can never be equivalent: the very first input already tells them apart. Cross every such cell — click them, or press **Next pass** once. Machine M has four states with output 0 and three with output 1.',
+        md: 'States with different outputs can never be equivalent: the output itself tells them apart, before any input arrives. Cross every such cell — click them, or press **Next pass** once. Machine M has four states with output 0 and three with output 1.',
         check: { all: [is('preset', 'm7'), is('outCrossed', 12)] },
         apply: { preset: 'm7', crossOutputs: true },
         hint: 'Turn on **Mark cells that can be crossed** if you are unsure which cells qualify.',
@@ -141,7 +142,7 @@
             'Nothing; the merge is a coincidence of this chart',
           ],
           answer: 0,
-          explain: 'To decide the next output the machine only needs the most recent input and whether the output is currently 1. “Saw 0” and “saw 10” both end in 0 with output 0, so the future looks the same from both.',
+          explain: 'What the machine does from now on depends only on the most recent input, and a Moore state also fixes the present output. “Saw 0” and “saw 10” both end in 0 and both have output 0, so the present and the future look the same from both.',
         },
       },
       {
@@ -192,23 +193,23 @@
     id: 'hazard-lab',
     subcategory: 'state-machines',
     lesson: 'asynchronous-circuits',
-    title: 'Catching static hazards on a logic analyser',
+    title: 'Catching static hazards on a logic analyzer',
     level: 'advanced',
     minutes: 30,
     intro:
-      'The circuit $F = A\\overline{C} + B\\,C\\,D$ should keep F = 1 when A = B = D = 1, whatever C does. A logic analyser triggered on every change of C shows that it does not always. You will measure the false pulse, predict its width from the gate delays, watch it move to the other edge, and remove it — first fragilely, by matching delays, then properly, with the consensus term. Finally you will find the matching static-0 hazard in a product of sums.',
+      'The circuit $F = A\\overline{C} + B\\,C\\,D$ should keep F = 1 when A = B = D = 1, whatever C does. A logic analyzer triggered on every change of C shows that it does not always. You will measure the false pulse, predict its width from the gate delays, watch it move to the other edge, and remove it — first fragilely, by matching delays, then properly, with the consensus term. Finally you will find the matching static-0 hazard in a product of sums.',
     objectives: [
       'Produce a static-1 hazard and measure the width of the glitch',
       'Predict the glitch width from the delays of the two paths from C to F',
       'Explain why matching delays is not a dependable cure',
       'Remove static-1 and static-0 hazards with the consensus term',
     ],
-    equipment: ['Gate-level circuit with adjustable gate delays', 'Karnaugh map of the function', 'Logic analyser triggered on input changes'],
+    equipment: ['Gate-level circuit with adjustable gate delays', 'Karnaugh map of the function', 'Logic analyzer triggered on input changes'],
     sim: { id: 'hazard-scope', params: { scene: 'sop', auto: false } },
     steps: [
       {
         title: 'Catch the glitch',
-        md: 'Choose the **SOP** circuit, set **A = B = D = 1** and switch off **Toggle C every 12 ns**. Keep the delays at their starting values (NOT 1 ns, P₁ 1.5 ns, P₂ 1.5 ns, output 1.5 ns) and the consensus term off. Press **Toggle C** until C has gone from 1 to 0 at least once. The analyser shows the moment of the change.',
+        md: 'Choose the **SOP** circuit, set **A = B = D = 1** and switch off **Toggle C every 12 ns**. Keep the delays at their starting values (NOT 1 ns, P₁ 1.5 ns, P₂ 1.5 ns, output 1.5 ns) and the consensus term off. Press **Toggle C** until C has gone from 1 to 0 at least once. The analyzer shows the moment of the change.',
         check: { all: sopReady.concat([is('consensus', false), near('tInv', 1), near('t1', 1.5), near('t2', 1.5), { key: 'glitches', op: 'gte', value: 1 }, is('lastKind', 'static-1')]) },
         apply: Object.assign({}, SOP, { C: 1, toggle: 1 }),
         latch: true,
@@ -235,6 +236,7 @@
           answer: 2,
           unit: 'ns',
           tolerance: 0,
+          calc: [{ expr: '1+2', label: 'A·C̄ turns on after the NOT and P₁', unit: 'ns' }, { expr: 'Ans-1', label: 'Minus the time B·C·D needs to turn off (P₂)' }],
           explain: 'AC̄ turns on after $t_{NOT} + t_1 = 1 + 2 = 3$ ns, BCD turns off after $t_2 = 1$ ns, so F is 0 for $3 - 1 = $ **2 ns**. The output gate delays the glitch but does not change its width.',
         },
       },
@@ -314,7 +316,7 @@
           type: 'tf',
           q: 'A two-level sum of products that contains every prime implicant has no static-1 hazards.',
           answer: true,
-          explain: 'Any two adjacent 1-cells then lie inside one prime implicant, which holds the output while the changing variable moves. This is the classic recipe for hazard-free two-level logic — it costs extra gates, which is why only asynchronous circuits and clock or reset paths usually need it.',
+          explain: 'Any two adjacent 1-cells then lie inside one prime implicant, which holds the output while the one changing variable moves (the rule is for one input changing at a time). This is the classic recipe for hazard-free two-level logic — it costs extra gates, which is why only asynchronous circuits and clock or reset paths usually need it.',
         },
       },
       {
@@ -343,7 +345,7 @@
     level: 'intermediate',
     minutes: 25,
     intro:
-      'The same function can be built as a flat sum of products or as a deeper multilevel circuit. You will measure gates, literals, levels and delay for several forms of four functions, impose a fan-in limit, and see when depth helps and when it hurts. In this model a gate with n inputs takes 0.4 + 0.3n ns; a NOT takes 0.5 ns.',
+      'The same function can be built as a flat sum of products or as a deeper multilevel circuit. You will measure gates, literals, levels and delay for several forms of four functions, impose a fan-in limit, and see when depth helps and when it hurts. In this model a gate with n inputs takes 0.4 + 0.3n ns, a NOT takes 0.5 ns and an XOR 1.6 ns.',
     objectives: [
       'Compare the cost and delay of a flat sum of products and a factored form',
       'Measure the effect of a fan-in limit on gate count, levels and delay',
@@ -402,6 +404,7 @@
           q: 'How many 2-input gates replace one 8-input AND gate?',
           answer: 7,
           tolerance: 0,
+          calc: '(8-1)/(2-1)',
           explain: 'Each 2-input gate combines two signals into one, reducing the count by one: from 8 signals to 1 takes **7** gates, whatever their arrangement.',
         },
       },
@@ -470,6 +473,7 @@
           q: 'A flat SOP for the parity of n inputs needs one product for each minterm with an odd number of 1s. How many products does it need for n = 8?',
           answer: 128,
           tolerance: 0,
+          calc: '2^8/2',
           explain: 'Half of the $2^8 = 256$ minterms have odd weight: **128** products of 8 literals each. No two of them can be combined in a K-map. The XOR tree needs only 7 two-input XOR gates.',
         },
       },
@@ -487,6 +491,7 @@
           q: 'The balanced tree also uses 7 gates but has only 3 levels. How many levels does a balanced tree of 2-input gates need for a 64-input AND?',
           answer: 6,
           tolerance: 0,
+          calc: { expr: 'log(64)/log(2)', label: 'Levels: log₂ 64, rounded up', round: 'up' },
           explain: '$\\lceil \\log_2 64 \\rceil = 6$ levels, against 63 levels for a chain. Both use 63 gates: the shape, not the gate count, sets the delay.',
         },
       },

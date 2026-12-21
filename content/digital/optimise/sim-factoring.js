@@ -2,7 +2,7 @@
  * factored multilevel circuit or a decomposition. A fan-in limit turns wide gates into trees.
  * A table compares every form: gates, literals, gate inputs, the widest gate, levels and delay
  * (simple model: a gate takes 0.4 ns + 0.3 ns per input, a NOT 0.5 ns, an XOR 1.6 ns).
- * The critical (slowest) path is drawn in the accent colour.
+ * The critical (slowest) path is drawn in the accent color.
  */
 (function () {
   'use strict';
@@ -25,7 +25,7 @@
     description: 'One function, several circuits: flat sum of products, factored, decomposed. Compare gates, literals, levels and delay, and see what a fan-in limit does to wide gates.',
     howto:
       '* Pick a **function**, then switch between its **forms**. Every form computes exactly the same truth table.\n' +
-      '* The table counts **gates**, **literals** (input connections from the variables), **gate inputs** (all pins), the **widest gate**, the number of **levels** and the **delay** of the slowest path, drawn in colour.\n' +
+      '* The table counts **gates**, **literals** (input connections from the variables), **gate inputs** (all pins), the **widest gate**, the number of **levels** and the **delay** of the slowest path, drawn in color.\n' +
       '* **Fan-in limit**: real gates and LUTs have a limited number of inputs. A wider gate becomes a tree of smaller ones — more gates and more levels.\n' +
       '* Delay model: a gate takes 0.4 ns + 0.3 ns per input (NOT 0.5 ns, XOR 1.6 ns). Complemented inputs are free.',
     defaults: { preset: 'shared', form: 'flat', fanin: 0 },

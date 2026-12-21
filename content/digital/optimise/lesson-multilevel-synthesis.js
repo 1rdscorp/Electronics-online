@@ -1,4 +1,4 @@
-/* Digital → Logic gates & Boolean algebra — lesson: multilevel synthesis and optimisation */
+/* Digital → Logic gates & Boolean algebra — lesson: multilevel synthesis and optimization */
 (function () {
   'use strict';
   const R = String.raw;
@@ -71,7 +71,7 @@
     return s + S.close();
   }
 
-  /** NAND circuit to analyse. */
+  /** NAND circuit to analyze. */
   const NAND_NET = { out: 'G4', gates: { G1: { type: 'NAND', ins: ['A', 'B'], tag: 'P₁' }, G2: { type: 'NAND', ins: ['C', 'D'], tag: 'P₂' }, G3: { type: 'NAND', ins: ['G1', 'E'], tag: 'P₃' }, G4: { type: 'NAND', ins: ['G3', 'G2'], tag: 'F' } } };
   function analysisFig() {
     return O.netSvg(NAND_NET, Object.assign({ label: 'A NAND circuit: P1 = NAND(A, B), P2 = NAND(C, D), P3 = NAND(P1, E), F = NAND(P3, P2)', gateLabels: true }, LO, { colW: 104 }));
@@ -86,7 +86,7 @@
   EL.lesson({
     id: 'multilevel-synthesis',
     subcategory: 'logic',
-    title: 'Multilevel synthesis and optimisation',
+    title: 'Multilevel synthesis and optimization',
     summary: 'Why the minimal two-level sum of products is not always the best circuit, and how factoring, functional decomposition and NAND/NOR conversion produce smaller multilevel circuits — trading literals and gates against levels of delay, the way synthesis tools do.',
     level: 'intermediate',
     minutes: 40,
@@ -94,8 +94,8 @@
       'Explain why fan-in limits, look-up-table sizes and area make two-level circuits impractical for many functions',
       'Factor an expression and decompose a function into smaller sub-functions, and count the cost before and after',
       'Compare circuits by gates, literals, gate inputs and levels, and relate levels to delay',
-      'Convert a multilevel AND/OR circuit to NAND or NOR gates and analyse a multilevel circuit back to an expression',
-      'Describe the main steps a synthesis tool performs: netlist generation, gate optimisation and technology mapping',
+      'Convert a multilevel AND/OR circuit to NAND or NOR gates and analyze a multilevel circuit back to an expression',
+      'Describe the main steps a synthesis tool performs: netlist generation, gate optimization and technology mapping',
     ],
     references: [
       { book: 'brown', where: 'Chapter 8, sections 8.1 Multilevel Synthesis (factoring, functional decomposition, NAND and NOR networks) and 8.2 Analysis of Multilevel Circuits; Chapter 10, section 10.1 Synthesis' },
@@ -178,7 +178,7 @@
       {
         type: 'sim',
         id: 'factoring-explorer',
-        caption: 'Switch between the forms of each function and watch the table. Then set a fan-in limit: the flat sum of products grows the most, because its wide gates turn into trees. The coloured path is the slowest one.',
+        caption: 'Switch between the forms of each function and watch the table. Then set a fan-in limit: the flat sum of products grows the most, because its wide gates turn into trees. The colored path is the slowest one.',
       },
 
       { type: 'text', md: '## Functional decomposition' },
@@ -228,12 +228,12 @@
         md: 'For the decomposed multiplexer, $g = A\\,B + C$ becomes $g = \\text{NAND}(\\text{NAND}(A, B), \\overline{C})$ and $F = \\text{NAND}(\\text{NAND}(g, D), \\text{NAND}(\\overline{g}, E))$, with one inverter to make $\\overline{g}$: five NANDs and a NOT.',
       },
 
-      { type: 'text', md: '## Analysing a multilevel circuit' },
+      { type: 'text', md: '## Analyzing a multilevel circuit' },
       {
         type: 'text',
-        md: 'Going the other way — from a circuit back to its function — is a matter of bookkeeping: label every gate output, write each label as an expression of its inputs, working from the inputs towards the output, and simplify at the end.',
+        md: 'Going the other way — from a circuit back to its function — is a matter of bookkeeping: label every gate output, write each label as an expression of its inputs, working from the inputs toward the output, and simplify at the end.',
       },
-      { type: 'figure', svg: analysisFig(), caption: 'A three-level NAND circuit with its internal signals labelled.' },
+      { type: 'figure', svg: analysisFig(), caption: 'A three-level NAND circuit with its internal signals labeled.' },
       {
         type: 'example',
         title: 'What does this NAND circuit compute?',
@@ -259,7 +259,7 @@
         md:
           'Every transformation above saved literals; several cost levels. The decomposed multiplexer has 5 literals but 5 levels (counting the inverter), against 11 literals and 2 levels for the flat form, and in the delay model of the explorer its slowest path is 4.5 ns against 2.9 ns. Which is better depends on the goal:\n\n' +
           '* when the path is not [[Critical path|critical]], take the smallest circuit;\n' +
-          '* on the critical path, keep few levels and narrow gates — sometimes by *duplicating* logic or flattening it back towards two levels;\n' +
+          '* on the critical path, keep few levels and narrow gates — sometimes by *duplicating* logic or flattening it back toward two levels;\n' +
           '* in an FPGA, count LUTs and LUT levels rather than gates: a sub-function with up to $k$ inputs costs one LUT whatever its gate count.',
       },
       {
@@ -267,8 +267,8 @@
         title: 'What a synthesis tool does',
         items: [
           { title: 'Netlist generation', md: 'The HDL code is translated into a network of generic logic: Boolean equations, adders, multiplexers and flip-flops, without regard to the target.' },
-          { title: 'Gate optimisation', md: 'Technology-independent clean-up and restructuring: remove redundant logic, find common sub-expressions shared by several outputs, factor, decompose, flatten where speed matters. The cost functions are literals or gate inputs, under delay constraints.' },
-          { title: 'Technology mapping', md: 'The optimised network is covered with the cells that really exist: gates of a standard-cell library for an ASIC (NAND, NOR, AOI cells…), or LUTs of a given size for an FPGA. Each cover has an area and a delay.' },
+          { title: 'Gate optimization', md: 'Technology-independent clean-up and restructuring: remove redundant logic, find common sub-expressions shared by several outputs, factor, decompose, flatten where speed matters. The cost functions are literals or gate inputs, under delay constraints.' },
+          { title: 'Technology mapping', md: 'The optimized network is covered with the cells that really exist: gates of a standard-cell library for an ASIC (NAND, NOR, AOI cells…), or LUTs of a given size for an FPGA. Each cover has an area and a delay.' },
           { title: 'Timing-driven iteration', md: 'After placement and routing the real delays are known; paths that miss the clock target are restructured, sped up with larger cells, or duplicated.' },
         ],
       },
@@ -276,7 +276,7 @@
         type: 'callout',
         kind: 'book',
         title: 'Why you still learn this by hand',
-        md: 'Nobody factors a 32-bit adder by hand today; the [[Synthesis|synthesis]] tool does. But the tool optimises what you describe, under the constraints you give it. Knowing how factoring, decomposition and mapping trade area for speed lets you write HDL that synthesises well, read the timing reports, and recognise when a different architecture would help more than any optimisation could.',
+        md: 'Nobody factors a 32-bit adder by hand today; the [[Synthesis|synthesis]] tool does. But the tool optimizes what you describe, under the constraints you give it. Knowing how factoring, decomposition and mapping trade area for speed lets you write HDL that synthesizes well, read the timing reports, and recognize when a different architecture would help more than any optimization could.',
       },
       {
         type: 'check',
@@ -284,7 +284,7 @@
           type: 'mcq',
           q: 'A design meets its area budget but one path is too slow. Which change is most likely to help that path?',
           choices: [
-            'Flatten the logic on that path towards fewer levels, even if it costs more gates',
+            'Flatten the logic on that path toward fewer levels, even if it costs more gates',
             'Factor the logic on that path to save more literals',
             'Replace the balanced gate trees on that path with chains',
             'Decompose the logic on that path into more, smaller blocks',
@@ -301,8 +301,8 @@
           '**Functional decomposition** introduces a new signal: $F = g\\,D + \\overline{g}E$ with $g = A\\,B + C$ splits a 5-input function into two 3-input ones.',
           'An $n$-input gate from $k$-input gates needs $\\lceil (n - 1)/(k - 1) \\rceil$ gates in $\\lceil \\log_k n \\rceil$ levels as a balanced tree.',
           'Measure **cost** in gates, literals and gate inputs; measure **speed** in levels and path delay. Multilevel circuits usually trade one for the other.',
-          'Alternating AND/OR levels convert to NAND or NOR by **bubble pushing**; to analyse a circuit, label every gate output and work from the inputs to the output.',
-          'Synthesis tools generate a netlist, optimise it independently of technology, then **map** it onto the cells or LUTs of the target.',
+          'Alternating AND/OR levels convert to NAND or NOR by **bubble pushing**; to analyze a circuit, label every gate output and work from the inputs to the output.',
+          'Synthesis tools generate a netlist, optimize it independently of technology, then **map** it onto the cells or LUTs of the target.',
         ],
       },
     ],
@@ -324,6 +324,7 @@
         q: 'How many literals does $F = W\\,X\\,Y + W\\,X\\,Z + W\\,V$ have, and how many after factoring it as $W\\,(X\\,(Y + Z) + V)$? Enter the **saving** (literals before minus literals after).',
         answer: 3,
         tolerance: 0,
+        calc: [{ expr: '3+3+2', label: 'Literals before: one per letter in each product' }, { expr: 'Ans-5', label: 'Minus the 5 literals of the factored form' }],
         explain: 'Before: 3 + 3 + 2 = 8 literals. After: $W, X, Y, Z, V$ = 5 literals. Saving: 3.',
       },
       {
@@ -372,15 +373,15 @@
       {
         type: 'order',
         q: 'Put the phases of logic synthesis in order.',
-        items: ['Generate a netlist from the HDL', 'Optimise the logic independently of the technology', 'Map the logic onto library cells or LUTs', 'Restructure the paths that miss timing'],
-        explain: 'Translate, optimise in generic form, cover with the real building blocks, then fix what timing analysis reports.',
+        items: ['Generate a netlist from the HDL', 'Optimize the logic independently of the technology', 'Map the logic onto library cells or LUTs', 'Restructure the paths that miss timing'],
+        explain: 'Translate, optimize in generic form, cover with the real building blocks, then fix what timing analysis reports.',
       },
       {
         type: 'mcq',
         q: 'A circuit has a NAND gate at the output whose inputs are NAND gates fed directly by inputs. Which function does it compute?',
         choices: ['A sum of products (AND–OR)', 'A product of sums (OR–AND)', 'An XOR of the inputs', 'The complement of a sum of products'],
         answer: 0,
-        explain: 'NAND–NAND is AND–OR with a bubble pair on each internal wire: the output NAND acts as an OR of complemented inputs, cancelling the bubbles of the first-level NANDs.',
+        explain: 'NAND–NAND is AND–OR with a bubble pair on each internal wire: the output NAND acts as an OR of complemented inputs, canceling the bubbles of the first-level NANDs.',
       },
       { type: 'gen', exercise: 'fanin-tree' },
     ],

@@ -23,7 +23,7 @@
     autoplay: false,
     description: 'Encode one five-state machine in binary, Gray, one-hot or your own codes and compare the next-state equations and their cost: flip-flops, gates and literals. A search tries every possible three-bit assignment.',
     howto:
-      '* The machine outputs $z = 1$ when the last two inputs $w$ were equal (it is the minimised equal-pair detector).\n' +
+      '* The machine outputs $z = 1$ when the last two inputs $w$ were equal (it is the minimized equal-pair detector).\n' +
       '* Choose an **encoding**. The equations are minimal sums of products for D flip-flops; codes that no state uses are treated as don’t-cares.\n' +
       '* With **Custom**, pick a 3-bit code for each state (all different). Try to beat binary: give states that behave alike codes that differ in one bit.\n' +
       '* **Search all** tries all 6720 assignments of distinct 3-bit codes and reports the cheapest.',
@@ -134,7 +134,7 @@
           const [x, y] = P(s);
           bub[s] = { x, y, r: R };
         });
-        const centre = [W / 2, G.dH / 2];
+        const center = [W / 2, G.dH / 2];
         const edges = {};
         MA.states.forEach((a) => MA.next[a].forEach((b, w) => {
           const k = a + '>' + b;
@@ -144,7 +144,7 @@
           const A = bub[e.a];
           const B = bub[e.b];
           if (e.a === e.b) {
-            D.transition(g, A, A, { label: e.l.join(','), loop: Math.atan2(A.y - centre[1], A.x - centre[0]), size: 11 });
+            D.transition(g, A, A, { label: e.l.join(','), loop: Math.atan2(A.y - center[1], A.x - center[0]), size: 11 });
             return;
           }
           D.transition(g, A, B, { label: e.l.join(','), bend: edges[e.b + '>' + e.a] ? 0.16 : BEND[e.a + '>' + e.b] || 0, size: 11 });

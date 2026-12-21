@@ -1,4 +1,4 @@
-/* Sim: implication-chart (interactive) — state minimisation with an implication chart.
+/* Sim: implication-chart (interactive) — state minimization with an implication chart.
  * One cell for every pair of states. A pair whose outputs differ is crossed out at once; every
  * other cell lists the pairs its successors form ("implied pairs"). A cell is crossed out as soon
  * as one of its implied pairs is crossed. Pass after pass, until nothing changes: the cells left
@@ -21,7 +21,7 @@
     autoplay: false,
     description: 'Find equivalent states with an implication chart: cross out pairs with different outputs, then — pass by pass — every pair that implies a crossed pair. Click the cells yourself or let the chart do one pass at a time.',
     howto:
-      '* Each cell is one pair of states. A cell with a list such as **B–D, D–F** says: *this pair is equivalent only if B, D and D, F are*. A tick (✓) means the two states go to the same next states, so nothing can separate them.\n' +
+      '* Each cell is one pair of states. A cell with a list such as **B–D, D–F** says: *this pair is equivalent only if B, D and D, F are*. A tick (✓) means the cell needs no other pair: for each input the two states go to the same next state, or only to each other, so nothing can separate them.\n' +
       '* **First pass**: click every cell whose two states have **different outputs** to cross it out.\n' +
       '* **Later passes**: click a cell when one of the pairs it lists is already crossed. Tap a cell to see the pairs it depends on outlined.\n' +
       '* **Next pass** does one pass for you; **Finish** does the rest. When no more cells can be crossed, the remaining cells are equivalent pairs.',
@@ -227,7 +227,7 @@
         });
         if (sel) {
           const cell = IC.cell[sel];
-          const txt = cell.out ? sel[0] + ' and ' + sel[1] + ' have different outputs' : cell.direct ? sel[0] + ' and ' + sel[1] + ' have the same next states' : sel[0] + sel[1] + ' needs ' + cell.implied.map((q) => q[0] + q[1]).join(' and ');
+          const txt = cell.out ? sel[0] + ' and ' + sel[1] + ' have different outputs' : cell.direct ? sel[0] + ' and ' + sel[1] + ' need no other pair' : sel[0] + sel[1] + ' needs ' + cell.implied.map((q) => q[0] + q[1]).join(' and ');
           D.label(g, txt, G.x0 + G.n * G.cs, G.y0 + 6, { align: 'right', size: 12, bold: true, color: t.accent });
         }
       }
@@ -253,7 +253,7 @@
           msgOk = true;
         } else {
           const cell = IC.cell[k];
-          msg = cell.direct ? k[0] + ' and ' + k[1] + ' have the same outputs and the same next states: they are equivalent, nothing can cross this cell.' : 'Not yet: ' + k[0] + k[1] + ' needs ' + cell.implied.map((q) => q[0] + q[1]).join(' and ') + ', and none of those is crossed (yet).';
+          msg = cell.direct ? k[0] + ' and ' + k[1] + ' have the same outputs, and for each input they go to the same next state or only to each other: they are equivalent, nothing can cross this cell.' : 'Not yet: ' + k[0] + k[1] + ' needs ' + cell.implied.map((q) => q[0] + q[1]).join(' and ') + ', and none of those is crossed (yet).';
           msgOk = false;
         }
         update();
