@@ -4,8 +4,8 @@
  *   K.net()      a tiny event-driven gate-level simulator. Signals keep a time-stamped history,
  *                gates have a propagation delay, and every wire carries its new level as a
  *                visible "front" that travels from the driver to each input it feeds.
- *   K.wireH()    draw a wire coloured by the level history (shows the travelling front)
- *   K.wave()     scrolling logic-analyser view drawn from signal histories
+ *   K.wireH()    draw a wire colored by the level history (shows the traveling front)
+ *   K.wave()     scrolling logic-analyzer view drawn from signal histories
  *   K.gate()     gate symbol with "busy" (propagating) and active/dim styling
  *   K.pins()     pin positions of a gate without drawing it
  *   K.pad(), K.seg7(), K.lbl() (labels with an overbar: '~Q', '~S_{1}'), K.rgba(), K.sub() …
@@ -18,7 +18,7 @@
   const K = (EL.blocksKit = {});
   const TH = () => EL.theme();
 
-  /* ------------------------------------------------------------ colour + text */
+  /* ------------------------------------------------------------ color + text */
   K.rgba = function (c, a) {
     c = String(c || '').trim();
     let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);
@@ -32,7 +32,7 @@
     }
     return c;
   };
-  /** Level colour: 1 → high, 0 → low, null → muted. */
+  /** Level color: 1 → high, 0 → low, null → muted. */
   K.lc = (v) => {
     const t = TH();
     return v == null ? t.muted : v ? t.high : t.low;
@@ -96,7 +96,7 @@
     return pts;
   };
 
-  /** Gate pin positions (same maths as EL.draw.gate) without drawing. */
+  /** Gate pin positions (same math as EL.draw.gate) without drawing. */
   K.pins = function (type, x, y, w, h, n) {
     type = String(type).toUpperCase();
     const inv = /^(NOT|NAND|NOR|XNOR)$/.test(type);
@@ -146,7 +146,7 @@
   K.lastChange = (H) => H.h[H.h.length - 1][0];
 
   /* ------------------------------------------------------------ wires */
-  /** Plain wire in the colour of a logic level. */
+  /** Plain wire in the color of a logic level. */
   K.wire = function (g, pts, v, o = {}) {
     if (!pts || pts.length < 2) return;
     D.wire(g, pts, { color: o.color || K.lc(v), width: o.width || (v ? 3 : 2.3), dash: o.dash });
@@ -154,7 +154,7 @@
 
   /**
    * Wire whose level travels from pts[0] at `speed` px per time unit.
-   * o: {front (bool, glowing dot at each travelling edge), dots:[index of junction points], width}
+   * o: {front (bool, glowing dot at each traveling edge), dots:[index of junction points], width}
    */
   K.wireH = function (g, pts, H, now, speed, o = {}) {
     if (!pts || pts.length < 2) return;
@@ -354,7 +354,7 @@
   /**
    * Small table drawn on the canvas. cells: rows of strings (first row = header when o.headRow).
    * o: {colW (number|array), rowH, size, headRow, headCol, hiRow, hiCol, sepCols:[c], sepRows:[r],
-   *     color(r, c, text) → colour | null, align:'center'}
+   *     color(r, c, text) → color | null, align:'center'}
    * Returns {w, h}.
    */
   K.grid = function (g, x, y, cells, o = {}) {
@@ -488,7 +488,7 @@
     return { w: w + h * skew, h };
   };
 
-  /* ------------------------------------------------------------ logic-analyser view */
+  /* ------------------------------------------------------------ logic-analyzer view */
   /**
    * K.wave(g, rect, rows, o)
    * rows: [{name, H (history), color, bus (bool), fmt(v)}]
@@ -632,7 +632,7 @@
    *   N.path(wire, pts)                      set/refresh the drawn path of a wire (every frame is fine)
    *   N.set(name, v)                         drive an input signal now
    *   N.run(tEnd) / N.settle() / N.init()
-   *   N.draw(g, wire, o)                     draw a wire with its travelling front
+   *   N.draw(g, wire, o)                     draw a wire with its traveling front
    *   N.busy(gateId)                         0..1 while a gate's output change is pending, else −1
    */
   K.net = function (opt = {}) {

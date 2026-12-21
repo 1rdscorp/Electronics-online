@@ -281,26 +281,27 @@
       const nand = rng.bool(0.4);
       const q = rng.int(0, 1);
       const S = rng.int(0, 1), R = rng.int(0, 1); // logical (active) meaning
-      const choices = ['Q = 0', 'Q = 1', 'Not allowed — Q and Q̄ become equal'];
+      // each choice names both outputs, so that the forbidden input (Q = Q̄) has exactly one right answer
+      const choices = ['Q = 0 and Q̄ = 1', 'Q = 1 and Q̄ = 0', 'Not allowed — Q and Q̄ are forced to the same value'];
       let answer, why;
       if (S && R) {
         answer = 2;
-        why = nand ? 'S̄ = R̄ = 0 forces both NAND outputs to 1: the forbidden input.' : 'S = R = 1 forces both NOR outputs to 0: the forbidden input.';
+        why = nand ? 'S̄ = R̄ = 0 forces both NAND outputs to 1, so Q = Q̄ = 1: the forbidden input.' : 'S = R = 1 forces both NOR outputs to 0, so Q = Q̄ = 0: the forbidden input.';
       } else if (S) {
         answer = 1;
-        why = 'This is the **set** command, so Q ' + (q ? 'stays' : 'becomes') + ' 1.';
+        why = 'This is the **set** command, so Q ' + (q ? 'stays' : 'becomes') + ' 1 (and Q̄ is 0).';
       } else if (R) {
         answer = 0;
-        why = 'This is the **reset** command, so Q ' + (q ? 'becomes' : 'stays') + ' 0.';
+        why = 'This is the **reset** command, so Q ' + (q ? 'becomes' : 'stays') + ' 0 (and Q̄ is 1).';
       } else {
         answer = q;
-        why = 'No input is active, so the latch **holds**: Q stays ' + q + '.';
+        why = 'No input is active, so the latch **holds**: Q stays ' + q + ' and Q̄ stays ' + (1 - q) + '.';
       }
       const inStr = nand ? 'S̄ = ' + (S ? 0 : 1) + ', R̄ = ' + (R ? 0 : 1) : 'S = ' + S + ', R = ' + R;
       return {
         type: 'mcq',
         fixedOrder: true,
-        q: 'A **' + (nand ? 'NAND' : 'NOR') + '** SR latch' + (nand ? ' (active-low inputs S̄ and R̄)' : '') + ' holds Q = ' + q + '. Now ' + inStr + ' is applied. What is Q once the latch has settled?',
+        q: 'A **' + (nand ? 'NAND' : 'NOR') + '** SR latch' + (nand ? ' (active-low inputs S̄ and R̄)' : '') + ' holds Q = ' + q + '. Now ' + inStr + ' is applied. What are the outputs once the latch has settled?',
         choices,
         answer,
         hint: nand ? 'The NAND latch’s inputs act when they are 0; 1 on both means hold.' : 'S sets, R resets, neither holds, both is forbidden.',

@@ -97,7 +97,7 @@
     objectives: [
       'Explain the difference between combinational and sequential circuits',
       'Explain how two cross-coupled gates hold a bit through feedback',
-      'Analyse the NOR and the NAND SR latch, including the forbidden input and the race that follows it',
+      'Analyze the NOR and the NAND SR latch, including the forbidden input and the race that follows it',
       'Add an enable input to make a gated SR latch and a gated D latch',
       'Describe what “transparent” means for a D latch',
       'Explain how an SR latch can clean up a bouncing switch',
@@ -107,7 +107,7 @@
       { book: 'mano', where: 'Chapter 4, sections 4-1 Sequential Circuit Definitions and 4-2 Latches' },
       { book: 'hwang', where: 'Chapter 6, sections 6.1 Bistable Element, 6.2 SR Latch, 6.3 SR Latch with Enable, 6.4 D Latch and 6.5 D Latch with Enable' },
       { book: 'merrick', where: 'Chapter 4, Combinational Logic vs. Sequential Logic and The Dangers of Latches; Chapter 5, Project #4: Debouncing a Switch' },
-      { book: 'kleitz', where: 'Chapter 10, Flip-Flops and Registers (10-1 S-R Flip-Flop to 10-4 D Latch)' },
+      { book: 'kleitz', where: 'Chapter 10, Flip-Flops and Registers (10-1 S-R Flip-Flop to 10-4 D Latch); Chapter 11, section 11-4 Switch Debouncing' },
       { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.3 R-S Flip-Flop)' },
       { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.3 Flip-Flop, 2.4 Different Types of Flip-Flops: the S–R flip-flop)' },
       { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.6.1 SR Flip-Flops, 12.6.2 SR Flip-Flop ICs)' },
@@ -149,7 +149,7 @@
         type: 'sim',
         id: 'sr-latch',
         params: { mode: 'nor' },
-        caption: 'Pulse S and R and follow each change around the feedback loop: a busy gate shows an orange ring, travelling dots show new levels on their way. The timing diagram records S, R, Q and Q̄. Then try *Both active, then release together* to watch the race.',
+        caption: 'Pulse S and R and follow each change around the feedback loop: a busy gate shows an orange ring, traveling dots show new levels on their way. The timing diagram records S, R, Q and Q̄. Then try *Both active, then release together* to watch the race.',
       },
       {
         type: 'table',
@@ -218,7 +218,7 @@
       {
         type: 'table',
         caption: 'Gated D latch',
-        head: ['EN', 'D', '$Q^{+}$', 'Behaviour'],
+        head: ['EN', 'D', '$Q^{+}$', 'Behavior'],
         rows: [
           ['0', 'X', '$Q$', 'hold — D is ignored'],
           ['1', '0', '0', 'transparent: Q follows D'],
@@ -229,7 +229,7 @@
         type: 'callout',
         kind: 'key',
         title: 'Transparent',
-        md: 'While its enable is active, a D latch is **transparent**: the data input shows up at the output after a short delay, and every change of D — including glitches — passes straight through. The value is only “frozen” at the moment the enable goes inactive. This level-sensitive behaviour is what distinguishes a latch from the edge-triggered flip-flop of the next lesson.',
+        md: 'While its enable is active, a D latch is **transparent**: the data input shows up at the output after a short delay, and every change of D — including glitches — passes straight through. The value is only “frozen” at the moment the enable goes inactive. This level-sensitive behavior is what distinguishes a latch from the edge-triggered flip-flop of the next lesson.',
       },
       {
         type: 'sim',
@@ -263,7 +263,7 @@
       {
         type: 'text',
         md:
-          'When a mechanical switch closes, its metal contacts bounce apart and together several times over a few milliseconds. A circuit that counts presses would count each bounce. With a **changeover** switch (a moving contact that rests on one of two fixed contacts) the SR latch cures this neatly: the moving contact is wired to ground, one fixed contact drives $\\overline{S}$ of a NAND latch, the other drives $\\overline{R}$, and a pull-up resistor on each line keeps it at 1 while the moving contact is not touching it.\n\n' +
+          'When a mechanical switch closes, its metal contacts bounce apart and together several times over a few milliseconds. A circuit that counts presses would count each bounce. With a **changeover** switch (single-pole double-throw, SPDT: a moving contact that rests on one of two fixed contacts) the SR latch cures this neatly: the moving contact is wired to ground, one fixed contact drives $\\overline{S}$ of a NAND latch, the other drives $\\overline{R}$, and a pull-up resistor on each line keeps it at 1 while the moving contact is not touching it.\n\n' +
           'The first touch of the moving contact sets (or resets) the latch. During the bounce the contact only lifts off and lands on the **same** side again, so the latch sees *hold, set, hold, set…* — and the output does not change. It never touches the other contact during a bounce, so the output switches cleanly once per throw.',
       },
       {
@@ -275,14 +275,14 @@
         type: 'callout',
         kind: 'book',
         title: 'Why FPGA designers avoid latches',
-        md: 'In FPGA and ASIC design, latches are almost never used on purpose. Their transparency makes timing hard to analyse, and in a hardware description language an incomplete `if` or `case` in combinational code silently *infers* a latch — a classic bug that synthesis tools warn about. FPGA designs store bits in edge-triggered flip-flops instead, and a push button is usually debounced with a **counter** that checks that the input has been stable for some milliseconds. Merrick’s book builds exactly such a debouncer as a project.',
+        md: 'In FPGA and ASIC design, latches are almost never used on purpose. Their transparency makes timing hard to analyze, and in a hardware description language an incomplete `if` or `case` in combinational code silently *infers* a latch — a classic bug that synthesis tools warn about. FPGA designs store bits in edge-triggered flip-flops instead, and a push button is usually debounced with a **counter** that checks that the input has been stable for some milliseconds. Merrick’s book builds exactly such a debouncer as a project.',
       },
       { type: 'text', md: '## Build it yourself' },
       {
         type: 'sim',
         id: 'logic-builder',
         params: { preset: 'sr-latch-nor', height: 380, panels: ['timing'] },
-        caption: 'The NOR latch in the logic circuit builder, simulated gate by gate. Pulse S and R and watch the two gates hold each other in place; set both to 1 and release them together to see why that input is forbidden. Choose *Slow* to watch the change travel round the loop.',
+        caption: 'The NOR latch in the logic circuit builder, simulated gate by gate. Pulse S and R and watch the two gates hold each other in place; set both to 1 and release them together to see why that input is forbidden. Choose *Slow* to watch the change travel around the loop.',
       },
       {
         type: 'keypoints',

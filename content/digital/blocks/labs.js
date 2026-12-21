@@ -120,7 +120,7 @@
             'Bit 3 is built from slower gates',
           ],
           answer: 0,
-          explain: 'In 3 + 4 no column produces a carry, so every column settles independently. In 7 + 1 each column must wait for the carry of the column before it — the worst case of a ripple-carry adder.',
+          explain: 'In 3 + 4 no column produces a carry, so every column settles independently. In 7 + 1 each column must wait for the carry of the column before it. Only an addition such as 15 + 1, where the carry also has to pass bit 3 and come out as C₄, takes longer still: that is the worst case of a ripple-carry adder.',
         },
       },
       {
@@ -212,7 +212,7 @@
       'Build a mod-10 counter and observe the glitch of an asynchronous clear',
       'Explain why a synchronous reset avoids the glitch',
     ],
-    equipment: ['4-bit counter built from T flip-flops (ripple or synchronous)', 'Clock generator with single-pulse button', 'Logic-analyser timing view'],
+    equipment: ['4-bit counter built from T flip-flops (ripple or synchronous)', 'Clock generator with single-pulse button', 'Logic-analyzer timing view'],
     sim: { id: 'counter-sim', params: { mode: 'ripple', dir: 'up', modN: 16 } },
     steps: [
       {

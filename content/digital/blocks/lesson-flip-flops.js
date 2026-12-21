@@ -69,8 +69,10 @@
       { book: 'mano', where: 'Chapter 4, sections 4-3 Flip-Flops, 4-9 Flip-Flop Timing and 4-12 Synchronization and Metastability' },
       { book: 'hwang', where: 'Chapter 6, sections 6.6 Clock, 6.7 D Flip-Flop, 6.9 Asynchronous Inputs, 6.10 Description of a Flip-Flop, 6.11 Timing Issues and 6.14 Flip-Flop Types' },
       { book: 'merrick', where: 'Chapter 4, Storing State with the Flip-Flop (How a Flip-Flop Works, The Clock Signal, The Dangers of Latches, Resetting a Flip-Flop)' },
-      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.9 Flip-Flop Timing Parameters, 10.10 Flip-Flop Applications)' },
-      { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-1 Flip-Flop Time Parameters)' },
+      { book: 'maini', where: 'Chapter 10, Flip-Flops and Related Devices (10.4 Level-Triggered and Edge-Triggered Flip-Flops to 10.8 Synchronous and Asynchronous Inputs, 10.9 Flip-Flop Timing Parameters, 10.10 Flip-Flop Applications)' },
+      { book: 'kleitz', where: 'Chapter 10, Flip-Flops and Registers (10-5 D Flip-Flop: 7474 IC, 10-7 Edge-Triggered J-K Flip-Flop); Chapter 11, Practical Considerations for Digital Design (11-1 Flip-Flop Time Parameters)' },
+      { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.4 Different Types of Flip-Flops and Their Application: the J–K, D and T flip-flops)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.6.3 D-Type Flip-Flops, 12.6.5 JK Flip-Flops, 12.6.6 Practical Timing Considerations with Flip-Flops)' },
     ],
     tags: ['flip-flop', 'edge-triggered', 'master-slave', 'D flip-flop', 'JK flip-flop', 'T flip-flop', 'setup time', 'hold time', 'clock'],
     blocks: [
@@ -94,7 +96,7 @@
         type: 'sim',
         id: 'd-flip-flop',
         params: { mode: 'ff' },
-        caption: 'The master and slave latches inside a positive-edge-triggered D flip-flop. Watch which latch is transparent in each clock phase. Toggle D at any time (or let it change at random): Q only changes just after a rising edge (▲ in the timing diagram). Switch to *Gated D latch* to compare with level-sensitive behaviour.',
+        caption: 'The master and slave latches inside a positive-edge-triggered D flip-flop. Watch which latch is transparent in each clock phase. Toggle D at any time (or let it change at random): Q only changes just after a rising edge (▲ in the timing diagram). Switch to *Gated D latch* to compare with level-sensitive behavior.',
       },
       {
         type: 'table',
@@ -152,7 +154,7 @@
       },
       {
         type: 'text',
-        md: 'These two are [[Characteristic table|characteristic tables]]: they answer “what will the flip-flop do with these inputs?”. To *design* a counter or a state machine you need the question the other way round, “which inputs take Q to the value I want?”, and that [[Excitation table|excitation table]] is worked out in [Designing a state machine step by step](#lesson-fsm-design).',
+        md: 'These two are [[Characteristic table|characteristic tables]]: they answer “what will the flip-flop do with these inputs?”. To *design* a counter or a state machine you need the question the other way around, “which inputs take Q to the value I want?”, and that [[Excitation table|excitation table]] is worked out in [Designing a state machine step by step](#lesson-fsm-design).',
       },
       {
         type: 'example',
@@ -184,7 +186,7 @@
         type: 'text',
         md:
           'When power is switched on, a flip-flop can wake up holding either value. Systems therefore need a way to put every flip-flop into a known state. Many flip-flops have two extra inputs for this: **preset** (PRE, forces Q = 1) and **clear** (CLR, forces Q = 0). They are **asynchronous**: they act immediately, without waiting for a clock edge, and override D, J, K or T. They are usually active-low and must not be active at the same time.\n\n' +
-          'A reset can also be **synchronous**: an ordinary input that makes the flip-flop load 0 at the next clock edge. FPGA tools support both; which one to use is a design convention, and a reset button signal should be synchronised to the clock before use.',
+          'A reset can also be **synchronous**: an ordinary input that makes the flip-flop load 0 at the next clock edge. FPGA tools support both; which one to use is a design convention, and a reset button signal should be synchronized to the clock before use.',
       },
       { type: 'text', md: '## Setup time, hold time and clock-to-Q delay' },
       {
@@ -222,7 +224,7 @@
       {
         type: 'compare',
         items: [
-          { title: 'Latch (level-sensitive)', md: '* Transparent for the whole time the enable is active\n* Output can change at any time during that phase\n* Fewer transistors\n* Timing is hard to analyse; loops through a transparent latch can race\n* In HDL code often created by accident' },
+          { title: 'Latch (level-sensitive)', md: '* Transparent for the whole time the enable is active\n* Output can change at any time during that phase\n* Fewer transistors\n* Timing is hard to analyze; loops through a transparent latch can race\n* In HDL code often created by accident' },
           { title: 'Flip-flop (edge-triggered)', md: '* Samples D only at the clock edge\n* Output changes only just after an edge\n* About twice the hardware of a latch\n* Timing is easy to check: every path must fit in one clock period\n* The standard storage element of synchronous design and of every FPGA logic block' },
         ],
       },
@@ -271,14 +273,14 @@
             'endmodule' },
         ],
       },
-      { type: 'text', md: '## Reading a flip-flop data sheet' },
+      { type: 'text', md: '## Reading a flip-flop datasheet' },
       {
         type: 'text',
-        md: 'Setup, hold and clock-to-Q delay are what a timing analysis needs, but the data sheet of a flip-flop chip such as the 74HC74 lists a few more limits. Each is a guaranteed minimum or maximum that the rest of the circuit has to respect:',
+        md: 'Setup, hold and clock-to-Q delay are what a timing analysis needs, but the datasheet of a flip-flop chip such as the 74HC74 lists a few more limits. Each is a guaranteed minimum or maximum that the rest of the circuit has to respect:',
       },
       {
         type: 'table',
-        caption: 'Flip-flop timing parameters on a data sheet (the sizes are typical of 74HC parts at 5 V)',
+        caption: 'Flip-flop timing parameters on a datasheet (the sizes are typical of 74HC parts at 5 V)',
         head: ['Parameter', 'Symbol', 'What it limits', 'Typical size'],
         rows: [
           ['Propagation delay', '$t_{PLH}$, $t_{PHL}$', 'Clock edge (or PRE, CLR) to Q, given separately for Q rising and falling; the larger one goes into timing sums', '10–40 ns'],
@@ -292,11 +294,11 @@
       {
         type: 'text',
         md:
-          R`The data-sheet $f_{max}$ is a best case — no logic between the flip-flops — and it can never exceed $1/(t_{W(H)} + t_{W(L)})$. The recovery time is the one that catches people out: release a clear too close to a clock edge and some flip-flops leave reset on that edge and others on the next, which is why a reset is released through a [[Reset synchronizer|reset synchronizer]].` + '\n\n' +
+          R`The datasheet $f_{max}$ is a best case — no logic between the flip-flops — and it can never exceed $1/(t_{W(H)} + t_{W(L)})$. The recovery time is the one that catches people out: release a clear too close to a clock edge and some flip-flops leave reset on that edge and others on the next, which is why a reset is released through a [[Reset synchronizer|reset synchronizer]].` + '\n\n' +
           'Three jobs for single flip-flops come up again and again:\n\n' +
           R`* **Frequency division.** A D flip-flop with $\overline{Q}$ fed back to D (or a T flip-flop with T = 1) changes state at every active edge, so its output is $f_{clk}/2$ with exactly 50 % duty, whatever the duty cycle of the clock. A chain of n divides by $2^n$ — the start of a [ripple counter](#lesson-counters).` + '\n' +
           '* **Parallel data storage.** Several flip-flops sharing one clock capture a whole word at the same instant: a register, such as the eight D flip-flops of a 74HC574 that hold a byte from a data bus (see [Registers and shift registers](#lesson-shift-registers)).\n' +
-          '* **Synchronising an input.** A push button or a signal from another clock domain can change at any moment. A flip-flop clocked by the system clock samples it, so the logic behind it only sees changes just after an edge; a second flip-flop gives the first time to recover if it went metastable (see [Clock domains](#lesson-clock-domains)).',
+          '* **Synchronizing an input.** A push button or a signal from another clock domain can change at any moment. A flip-flop clocked by the system clock samples it, so the logic behind it only sees changes just after an edge; a second flip-flop gives the first time to recover if it went metastable (see [Clock domains](#lesson-clock-domains)).',
       },
       {
         type: 'keypoints',
@@ -307,7 +309,7 @@
           'Asynchronous preset and clear act immediately, without a clock edge; synchronous resets act at the next edge.',
           R`D must be stable for the setup time before and the hold time after the edge; violations can cause metastability. $T_{clk} \ge t_{cq} + t_{logic} + t_{su}$.`,
           'Synchronous designs, and FPGA designs in particular, store state in flip-flops and avoid latches.',
-          R`Data sheets also give minimum clock HIGH and LOW widths, minimum PRE and CLR widths and a recovery time after them; the quoted $f_{max}$ is a best case.`,
+          R`Datasheets also give minimum clock HIGH and LOW widths, minimum PRE and CLR widths and a recovery time after them; the quoted $f_{max}$ is a best case.`,
         ],
       },
     ],
@@ -367,7 +369,7 @@
         type: 'multi',
         q: 'Why do synchronous FPGA designs avoid latches? Select all that apply.',
         choices: [
-          'Their transparency makes timing hard to analyse',
+          'Their transparency makes timing hard to analyze',
           'A loop through a transparent latch can race',
           'Latches cannot store a bit',
           'In HDL code a latch is often inferred by mistake from incomplete combinational code',
@@ -389,7 +391,7 @@
       { type: 'gen', exercise: 'flip-flop-next' },
       {
         type: 'numeric',
-        q: 'A flip-flop’s data sheet gives minimum clock pulse widths $t_{W(H)}$ = 16 ns and $t_{W(L)}$ = 20 ns. What is the highest clock frequency these two limits allow, in MHz?',
+        q: 'A flip-flop’s datasheet gives minimum clock pulse widths $t_{W(H)}$ = 16 ns and $t_{W(L)}$ = 20 ns. What is the highest clock frequency these two limits allow, in MHz?',
         answer: 27.8, unit: 'MHz', tolerance: 0.02,
         calc: '1/(16e-9+20e-9)',
         explain: 'One clock period must contain a whole HIGH and a whole LOW phase: $T \\ge$ 16 ns + 20 ns = 36 ns, so f ≤ 1/36 ns = **27.8 MHz** — and only with a clock whose duty cycle is exactly 16 : 20. Any logic between flip-flops lowers it further.',

@@ -181,9 +181,9 @@
     subcategory: 'combinational',
     description: 'Flip the data and select switches of a 4-to-1 multiplexer and watch the signals pass through its AND–OR gates. The selected data path lights up; demultiplexer mode routes one input to four outputs.',
     howto:
-      '* **D0–D3** are the data inputs, **S1 S0** the select inputs. Only the AND gate whose select inputs are both 1 is *enabled*; it passes its data bit to the OR gate and on to **Y**.\n' +
+      '* **D₀–D₃** are the data inputs, **S₁ S₀** the select inputs. Only the AND gate whose select inputs are both 1 is *enabled*; it passes its data bit to the OR gate and on to **Y**.\n' +
       '* Each gate takes a moment to respond, so a change travels through the circuit as a moving front (watch the glowing dots). Slow it down with the speed menu.\n' +
-      '* **Demux** mode turns the circuit around: one input **D** is steered to the output chosen by S1 S0.',
+      '* **Demux** mode turns the circuit around: one input **D** is steered to the output chosen by S₁ S₀.',
     defaults: { mode: 'mux' },
     create(root, params, ctx) {
       const RATE = 2.4;
@@ -396,7 +396,7 @@
           md = '$S_1S_0 = ' + s1 + s0 + '$: **AND gate ' + sel + '** is enabled, so the input $D = ' + din + '$ is steered to $Y_' + sel + '$. Every other output is held at 0.';
         }
         if (lastMsg) md = lastMsg + ' ' + md;
-        if (busy) md += ' *The change is still travelling through the gates…*';
+        if (busy) md += ' *The change is still traveling through the gates…*';
         say(md);
         ro1.set((mode === 'mux' ? 'D' : 'Y') + sub(sel) + '  (' + s1 + s0 + ')');
         ro2.set(mode === 'mux' ? String(W.y.seen) : W.y.map((w) => w.seen).reverse().join(''));
@@ -502,7 +502,7 @@
     subcategory: 'combinational',
     description: 'A 2-to-4 decoder with enable built from gates, and a BCD-to-seven-segment decoder driving a lit display, each with its truth table row highlighted.',
     howto:
-      '* **2-to-4 decoder:** set the address bits A1 A0 and the enable EN. Exactly one output is active when EN = 1 — none when EN = 0. Try *active-low outputs* to see how many real decoder chips work.\n' +
+      '* **2-to-4 decoder:** set the address bits A₁ A₀ and the enable EN. Exactly one output is active when EN = 1 — none when EN = 0. Try *active-low outputs* to see how many real decoder chips work.\n' +
       '* **BCD → 7-segment:** set the four BCD bits (or use −1 / +1). The decoder works out which of the seven segments a–g must light. Codes 1010–1111 are not valid BCD; this decoder blanks the display for them.',
     defaults: { view: 'dec' },
     create(root, params, ctx) {
@@ -892,7 +892,7 @@
     subcategory: 'combinational',
     description: 'Watch a change on A, B or Cin travel through the five gates of a full adder, then chain four full adders and see the carry ripple from stage to stage — with an adder-subtractor and overflow flag.',
     howto:
-      '* **Full adder:** each gate takes one delay unit (τ) to respond. Glowing dots are signal fronts travelling along the wires; an orange ring means a gate is busy. The trace at the bottom records every change.\n' +
+      '* **Full adder:** each gate takes one delay unit (τ) to respond. Glowing dots are signal fronts traveling along the wires; an orange ring means a gate is busy. The trace at the bottom records every change.\n' +
       '* **4-bit ripple:** set A and B (or pick a preset) and watch carries ripple from FA₀ to FA₃. The readout tells you how long the adder took to settle after the last change. A preset first clears the adder to 0 + 0, so its time is that of a fresh addition and presets can be compared.\n' +
       '* **SUB** turns the circuit into a subtractor: every B bit is inverted by an XOR gate and the first carry-in becomes 1, so the adder computes A + B̄ + 1 = A − B. **V** flags signed overflow.',
     defaults: { view: 'fa' },
@@ -1136,7 +1136,7 @@
         const sum = A + B + Cin;
         let md = '$A + B + C_{in} = ' + A + ' + ' + B + ' + ' + Cin + ' = ' + sum + '$, which is binary **' + ((sum >> 1) & 1) + (sum & 1) + '**: $C_{out} = ' + (sum >> 1) + '$, $S = ' + (sum & 1) + '$. ';
         md += 'The sum is 1 when an *odd* number of inputs are 1; the carry is 1 when *at least two* are.';
-        if (!N.idle()) md += ' **Propagating:** S and Cout are not final until the change has passed two levels of gates — the outputs may even flicker on the way.';
+        if (!N.idle()) md += ' **Propagating:** S is not final until the change has passed XOR 1 and XOR 2, and Cout not until it has passed XOR 1, AND 2 and the OR gate — the outputs may even flicker on the way.';
         say(md);
         ro1.set(A + ' + ' + B + ' + ' + Cin);
         ro2.set('Cout S = ' + (W.co.seen) + (W.s.seen));

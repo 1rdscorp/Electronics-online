@@ -22,7 +22,7 @@
     description: 'Two cross-coupled NOR (or NAND) gates. Pulse S and R and watch each change travel around the feedback loop until the latch settles — including the forbidden input and the race that follows.',
     howto:
       '* **S** (set) makes Q = 1, **R** (reset) makes Q = 0. With both inactive the latch *holds* — the loop keeps feeding each gate the other’s output.\n' +
-      '* Each gate takes one delay unit τ; glowing dots show changes travelling round the loop, orange rings show busy gates.\n' +
+      '* Each gate takes one delay unit τ; glowing dots show changes traveling around the loop, orange rings show busy gates.\n' +
       '* **S = R = 1** (NOR) is not allowed: Q and Q̄ both become 0. Release both at the same instant and the two gates race — a real latch ends up in an unpredictable state.\n' +
       '* The NAND version uses active-low inputs: **S̄** and **R̄** do their job when they are 0.',
     defaults: { mode: 'nor' },
@@ -115,7 +115,9 @@
         if (race) {
           if (race.n >= 8 && !race.broken) {
             race.broken = true;
-            N.gates[Math.random() < 0.5 ? 'g1' : 'g2'].delay = 1.45;
+            // the slower gate must lag by more than the travel time of the feedback wire (0.5 τ): only then does it
+            // learn that the other gate has switched before its own output changes, and the race ends
+            N.gates[Math.random() < 0.5 ? 'g1' : 'g2'].delay = 1.8;
           }
           if (race.broken && race.done == null && N.idle()) {
             N.gates.g1.delay = N.gates.g2.delay = 1;
@@ -187,7 +189,7 @@
           D.label(g, (nor ? 'NOR' : 'NAND') + ' latch characteristic table', pn.x + pn.w / 2, ty - 10, { align: 'center', size: 11.5, bold: true, color: t.muted });
           K.grid(g, pn.x + (pn.w - tw) / 2, ty + 4, [head].concat(rows), { colW, rowH: 22, headRow: true, hiRow: hi + 1, sepCols: [1], monoHead: true, hiColor: banner[1] });
           const qy2 = ty + 4 + 22 * 5 + 24;
-          const equal = qv === nv && (st === 'forbidden' || racing); // not the brief overlap while an ordinary set or reset travels round the loop
+          const equal = qv === nv && (st === 'forbidden' || racing); // not the brief overlap while an ordinary set or reset travels around the loop
           D.label(g, 'Q = ' + qv + '    Q̄ = ' + nv, pn.x + pn.w / 2, qy2, { align: 'center', size: 14, bold: true, mono: true, color: equal ? t.bad : t.ink });
           if (equal) D.label(g, 'Q and Q̄ are equal — not complements!', pn.x + pn.w / 2, qy2 + 20, { align: 'center', size: 11.5, bold: true, color: t.bad });
         }
@@ -211,8 +213,8 @@
           md = (nor ? '$S = R = 1$' : '$\\overline{S} = \\overline{R} = 0$') + ' is **not allowed**: both gates are forced to ' + (nor ? '0' : '1') + ', so $Q = \\overline{Q}$ — the outputs are no longer complements. Use *Both active, then release together* to see what happens when both inputs go inactive at the same instant.';
         } else if (st === 'set') {
           md = nor
-            ? 'Set: $S = 1$ forces the bottom gate’s output $\\overline{Q}$ to 0. That 0 travels round the loop to the top gate, whose inputs are now both 0, so **Q becomes 1**. Release S and the loop keeps Q = 1.'
-            : 'Set: $\\overline{S} = 0$ forces the top gate’s output to 1 (a NAND with any input at 0 gives 1), so **Q becomes 1**. That 1 travels round the loop to the bottom gate, whose inputs are now both 1, so $\\overline{Q}$ falls to 0. Let $\\overline{S}$ go back to 1 and the loop keeps Q = 1.';
+            ? 'Set: $S = 1$ forces the bottom gate’s output $\\overline{Q}$ to 0. That 0 travels around the loop to the top gate, whose inputs are now both 0, so **Q becomes 1**. Release S and the loop keeps Q = 1.'
+            : 'Set: $\\overline{S} = 0$ forces the top gate’s output to 1 (a NAND with any input at 0 gives 1), so **Q becomes 1**. That 1 travels around the loop to the bottom gate, whose inputs are now both 1, so $\\overline{Q}$ falls to 0. Let $\\overline{S}$ go back to 1 and the loop keeps Q = 1.';
         } else if (st === 'reset') {
           md = nor
             ? 'Reset: $R = 1$ forces the top gate’s output Q to 0. The 0 travels down the loop and makes $\\overline{Q} = 1$. **Q is now 0** and stays 0 after R is released.'
@@ -348,7 +350,7 @@
     subcategory: 'sequential',
     description: 'A D flip-flop built from a master and a slave latch. See which latch is transparent in each clock phase and why Q changes only at the rising edge — compared with a plain gated D latch.',
     howto:
-      '* **Flip-flop mode:** while CLK = 0 the *master* latch is transparent and the *slave* holds; while CLK = 1 it is the other way round. The value of D just before the rising edge is trapped in the master and passed to Q.\n' +
+      '* **Flip-flop mode:** while CLK = 0 the *master* latch is transparent and the *slave* holds; while CLK = 1 it is the other way around. The value of D just before the rising edge is trapped in the master and passed to Q.\n' +
       '* **Latch mode:** a single gated D latch. While EN (= CLK) is 1, Q follows D — every wiggle.\n' +
       '* Turn off *auto clock* to clock by hand, and toggle D whenever you like. The shaded bands around each rising edge are the setup and hold window: D should not change there.',
     defaults: { mode: 'ff' },
@@ -652,13 +654,13 @@
         const lastBad = vio.length && vio[vio.length - 1].bad && N.t - vio[vio.length - 1].te < HP * 2;
         let md;
         if (mode === 'ff') {
-          if (lastBad) md = '**Timing violation!** D changed inside the setup/hold window of the last rising edge (red band). Which value got trapped now depends on tiny gate delays — a real flip-flop could even go *metastable*. That is why data sheets give setup and hold times.';
+          if (lastBad) md = '**Timing violation!** D changed inside the setup/hold window of the last rising edge (red band). Which value got trapped now depends on tiny gate delays — a real flip-flop could even go *metastable*. That is why datasheets give setup and hold times.';
           else if (recent) md = '**Rising edge!** The master has just closed, trapping the value D had a moment before the edge (**' + N.v('qm') + '**), and the slave opened to pass it to Q. Until the next rising edge, Q cannot change.';
           else if (clk) md = 'CLK = 1: the master **holds** what it captured at the edge; the slave is **transparent** and simply copies it to Q. Change D now — nothing happens to Q.';
           else md = 'CLK = 0: the master is **transparent** and follows D; the slave **holds**, so Q keeps its value. Whatever D is just before the next rising edge is what will be captured.';
         } else {
           md = clk
-            ? 'EN = 1: the latch is **transparent** — Q follows every change of D (blue bands on the trace). That is level-sensitive behaviour.'
+            ? 'EN = 1: the latch is **transparent** — Q follows every change of D (blue bands on the trace). That is level-sensitive behavior.'
             : 'EN = 0: the latch **holds** the last value D had while EN was high. Compare with the flip-flop: a latch listens during the whole high phase, not just at an edge.';
         }
         say(md);
@@ -672,6 +674,12 @@
       const ro1 = ctx.readout('CLK');
       const ro2 = ctx.readout('Q', { color: 'var(--good)' });
       const ro3 = ctx.readout('Rising edges');
+      // in latch mode the clock pad is the latch's enable: name the readouts as the drawing does
+      const roLabels = () => {
+        ro1.label(mode === 'ff' ? 'CLK' : 'EN');
+        ro3.label(mode === 'ff' ? 'Rising edges' : 'EN pulses');
+      };
+      roLabels();
       ctx.playbar(loop, {
         reset: () => {
           cur = make();
@@ -690,6 +698,7 @@
         value: mode,
         onChange: (v) => {
           mode = v;
+          roLabels();
           cur = make();
           nextEdge = HP;
           fallAt = Infinity;
@@ -870,8 +879,10 @@
             const v = x[0] | (x[1] << 1) | (x[2] << 2) | (x[3] << 3);
             if (mode === 'ripple') return v === n;
             return dir === 'up' ? v === n - 1 : v === 0;
-          }, 'rst', mode === 'ripple' ? 0.6 : 0.5);
-          for (let i = 0; i < 4; i++) N.wire('q' + i, [['det', i]], { delay: 0.2 });
+          }, 'rst', mode === 'ripple' ? 0.3 : 0.5);
+          // ripple: the clear pulse must be over before the next clock edge reaches FF0, or that edge is lost
+          // (mod 8 is the tight case: the count 8 only appears after all four stages have rippled)
+          for (let i = 0; i < 4; i++) N.wire('q' + i, [['det', i]], { delay: mode === 'ripple' ? 0.1 : 0.2 });
           for (let i = 0; i < 4; i++) W.rst[i] = N.wire('rst', [['ff' + i, 2]]);
         }
         N.init();
@@ -959,7 +970,9 @@
           let tn = Infinity, what = null;
           if (auto && nextEdge <= target) { tn = nextEdge; what = 'auto'; }
           if (!auto && fallAt <= target && fallAt < tn) { tn = fallAt; what = 'fall'; }
-          if (!auto && pending > 0 && N.v('clk') === 0 && fallAt === Infinity && Math.max(pulseOK, N.t) <= target && Math.max(pulseOK, N.t) < tn) { tn = Math.max(pulseOK, N.t); what = 'pulse'; }
+          // a queued pulse waits until the counter has settled: fired sooner, it would reach the toggle chain of the
+          // synchronous counter (or the clear of the ripple counter) before the last one has finished, and miscount
+          if (!auto && pending > 0 && N.v('clk') === 0 && fallAt === Infinity && N.idle() && Math.max(pulseOK, N.t) <= target && Math.max(pulseOK, N.t) < tn) { tn = Math.max(pulseOK, N.t); what = 'pulse'; }
           if (!what) break;
           N.run(tn);
           if (what === 'auto') {

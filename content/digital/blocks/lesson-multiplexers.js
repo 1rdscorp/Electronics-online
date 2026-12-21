@@ -58,7 +58,7 @@
       'Build a larger multiplexer from smaller ones (a mux tree)',
       'Implement a logic function of n variables with a multiplexer that has n − 1 select lines',
       'Explain what a demultiplexer does and how it relates to a decoder',
-      'Recognise multiplexers as the routing switches of buses and FPGAs',
+      'Recognize multiplexers as the routing switches of buses and FPGAs',
     ],
     references: [
       { book: 'brown', where: 'Chapter 4, sections 4.1 Multiplexers (including synthesis of logic functions using multiplexers) and 4.2.1 Demultiplexers' },
@@ -68,7 +68,7 @@
       { book: 'kleitz', where: 'Chapter 8, Code Converters, Multiplexers, and Demultiplexers (8-7 Multiplexers, 8-8 Demultiplexers)' },
       { book: 'maini', where: 'Chapter 8, Multiplexers and Demultiplexers (8.1 Multiplexer, 8.3 Demultiplexers and Decoders)' },
       { book: 'sarkar', where: 'Chapter 1, Combinational Circuits (1.29 Multiplexer Design Procedure and Applications, 1.30 Demultiplexers and Their Applications)' },
-      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.1 Multiplexers (Data Selectors), 12.3.2 Demultiplexers (Data Distributors) and Decoders)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.1 Multiplexers (Data Selectors) and Bilateral Switches, 12.3.2 Demultiplexers (Data Distributors) and Decoders)' },
     ],
     tags: ['multiplexer', 'mux', 'demultiplexer', 'select lines', 'data selector', 'bus'],
     blocks: [
@@ -204,7 +204,7 @@
       {
         type: 'text',
         md:
-          'A [[Demultiplexer|demultiplexer]] (**demux**) does the opposite job: it has **one** data input and $2^{n}$ outputs, and the select lines decide **which output receives the data**. All the other outputs stay at 0. Think of a railway junction sending one train down one of several tracks.\n\n' +
+          'A [[Demultiplexer|demultiplexer]] (**demux**) does the opposite job: it has **one** data input and $2^{n}$ outputs, and the select lines decide **which output receives the data**. All the other outputs stay at 0. Think of a railroad switch sending one train down one of several tracks.\n\n' +
           R`Inside, it is again one AND gate per output: output $Y_i$ is $D$ ANDed with the select combination for $i$, for example $Y_2 = S_1\,\overline{S_0}\,D$. If you look closely, that is a [[Decoder|decoder]] whose enable input is used as the data input — the next lesson builds on this.`,
       },
       {
@@ -266,7 +266,7 @@
       { type: 'text', md: '## Multiplexers on a circuit board' },
       {
         type: 'text',
-        md: 'Outside an FPGA a multiplexer is a chip, and the classic 74-series parts show the choices a designer has: how many inputs, how many copies in one package, and an active-low **enable** (older data sheets call it *strobe*) that forces the output to its inactive level whatever the select lines say.',
+        md: 'Outside an FPGA a multiplexer is a chip, and the classic 74-series parts show the choices a designer has: how many inputs, how many copies in one package, and an active-low **enable** (older datasheets call it *strobe*) that forces the output to its inactive level whatever the select lines say.',
       },
       {
         type: 'table',
@@ -363,7 +363,7 @@
           'For each pair, decide whether the output is 0, 1, the last variable or its complement',
           'Wire each data input to that signal',
         ],
-        explain: 'Start from the truth table, fix the select variables, split the table into pairs, find the behaviour of each pair, then wire the data inputs.',
+        explain: 'Start from the truth table, fix the select variables, split the table into pairs, find the behavior of each pair, then wire the data inputs.',
       },
       {
         type: 'mcq',

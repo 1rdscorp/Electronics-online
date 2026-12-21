@@ -11,7 +11,7 @@
     const line = (pts, col = 'var(--c-ink)', wd = 1.7) =>
       '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round"/>';
     const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="3.2" style="fill:' + col + '"/>';
-    // XOR gate pointing down, centred at (cx, cy): drawn pointing right, then rotated
+    // XOR gate pointing down, centered at (cx, cy): drawn pointing right, then rotated
     const xor = (cx, cy) =>
       '<g transform="translate(' + cx + ',' + cy + ') rotate(90)">' +
       '<path d="M-19,-14 q 9,14 0,28" style="fill:none;stroke:var(--c-ink);stroke-width:1.6"/>' +
@@ -167,8 +167,8 @@
       {
         type: 'text',
         md:
-          'The price of this simple structure is **time**. Column 3 cannot produce its final answer until its carry-in is final, which waits for column 2, which waits for column 1… In the worst case a carry created in column 0 must ripple through every stage — for example $0111 + 0001$. If each full adder needs about two gate delays to pass a carry on, an $n$-bit ripple-carry adder needs roughly $2n$ gate delays: 8 for 4 bits, 64 for 32 bits.\n\n' +
-          'Until the carries have settled, the sum outputs may show wrong, temporary values. Try it below: choose the preset 7 + 1 and watch the carry crawl from right to left, then compare with 3 + 4, where no carry is created at all.',
+          'The price of this simple structure is **time**. Column 3 cannot produce its final answer until its carry-in is final, which waits for column 2, which waits for column 1… In the worst case a carry created in column 0 must ripple through every stage — for example $1111 + 0001$, where it passes all four columns and comes out as $C_4$. If each full adder needs about two gate delays to pass a carry on, an $n$-bit ripple-carry adder needs roughly $2n$ gate delays: 8 for 4 bits, 64 for 32 bits.\n\n' +
+          'Until the carries have settled, the sum outputs may show wrong, temporary values. Try it below: choose the preset 7 + 1 and watch the carry crawl from right to left, then compare with 3 + 4, where no carry is created at all, and with 15 + 1, the longest ripple a 4-bit adder can have.',
       },
       {
         type: 'sim',

@@ -69,9 +69,10 @@
       { book: 'mano', where: 'Chapter 3, sections 3-5 Decoding and 3-6 Encoding' },
       { book: 'hwang', where: 'Chapter 4, sections 4.7 Decoder and 4.8 Encoder' },
       { book: 'merrick', where: 'Chapter 8, Using the Seven-Segment Display (memory game project)' },
-      { book: 'kleitz', where: 'Chapter 12, section 12-6 Seven-Segment LED Display Decoders: The 7447 IC and VHDL Description' },
-      { book: 'maini', where: 'Chapter 2, section 2.5 Seven-segment Display Code' },
-      { book: 'sarkar', where: 'Chapter 1, sections 1.32 Seven Segment LED Display and 1.33 Decoder Driver IC and Its Application' },
+      { book: 'kleitz', where: 'Chapter 8, sections 8-3 Decoding and 8-5 Encoding; Chapter 12, section 12-6 Seven-Segment LED Display Decoders: The 7447 IC and VHDL Description' },
+      { book: 'maini', where: 'Chapter 8, sections 8.2 Encoders and 8.3 Demultiplexers and Decoders; Chapter 2, section 2.5 Seven-segment Display Code' },
+      { book: 'sarkar', where: 'Chapter 1, sections 1.31 Decoder: Definition and Applications, 1.32 Seven Segment LED Display, 1.33 Decoder Driver IC and Its Application and 1.34 Encoder' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.3.2 Demultiplexers (Data Distributors) and Decoders, 12.3.3 Encoders and Code Converters)' },
     ],
     tags: ['decoder', 'encoder', 'priority encoder', 'seven-segment', 'BCD', 'enable', 'one-hot', 'decoder/driver', '7447', '4511'],
     blocks: [
@@ -84,7 +85,7 @@
       { type: 'text', md: '## The 2-to-4 decoder' },
       {
         type: 'text',
-        md: R`With inputs $A_1 A_0$ there are four codes, so four outputs $Y_0 \ldots Y_3$. Each output is one AND gate that recognises one code — in other words, each output is one **minterm** of the inputs. An extra **enable** input $EN$ goes into every AND gate: when $EN = 0$ all outputs are 0, whatever the code. Enables let several decoders share the same address lines, as you will see below.`,
+        md: R`With inputs $A_1 A_0$ there are four codes, so four outputs $Y_0 \ldots Y_3$. Each output is one AND gate that recognizes one code — in other words, each output is one **minterm** of the inputs. An extra **enable** input $EN$ goes into every AND gate: when $EN = 0$ all outputs are 0, whatever the code. Enables let several decoders share the same address lines, as you will see below.`,
       },
       {
         type: 'formula',

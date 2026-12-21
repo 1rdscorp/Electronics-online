@@ -70,18 +70,18 @@
       { book: 'brown', where: 'Chapter 5, sections 5.9 Counters (5.9.1 Asynchronous Counters, 5.9.2 Synchronous Counters, 5.9.3 Counters with Parallel Load), 5.10 Reset Synchronization and 5.11.1 BCD Counter' },
       { book: 'mano', where: 'Chapter 6, section 6-6 Microoperations on a Single Register: Ripple Counter, Synchronous Binary Counters and Other Counters' },
       { book: 'hwang', where: 'Chapter 8, section 8.3 Counters (binary up and up-down counters, BCD counters)' },
-      { book: 'merrick', where: 'Chapter 6, Project #5: Selectively Blinking an LED (a counter divides the board clock); Chapter 5, Measuring Time on an FPGA' },
+      { book: 'merrick', where: 'Chapter 5, Measuring Time on an FPGA (counting clock cycles); Chapter 6, Project #5: Selectively Blinking an LED (the second version, Trying Another Way, uses an ordinary counter to set the blink rate)' },
       { book: 'maini', where: 'Chapter 11, Counters and Registers (11.1 to 11.6 on ripple, synchronous and up/down counters, 11.7 Decade and BCD Counters)' },
-      { book: 'kleitz', where: 'Chapter 12, Counter Circuits and VHDL State Machines (12-1 Analysis of Sequential Circuits, 12-7 Synchronous Counters)' },
-      { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.8 Counters)' },
-      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.7 Counter ICs)' },
+      { book: 'kleitz', where: 'Chapter 12, Counter Circuits and VHDL State Machines (12-1 Analysis of Sequential Circuits, 12-2 Ripple Counters: JK FFs and VHDL Description, 12-3 Design of Divide-by-N Counters, 12-7 Synchronous Counters)' },
+      { book: 'sarkar', where: 'Chapter 2, Sequential Circuit (2.5 Flip-Flop Used as a Divider Circuit, 2.8 Counters)' },
+      { book: 'scherz', where: 'Chapter 12, Digital Electronics (12.7 Counter ICs: 12.7.1 Asynchronous Counter (Ripple Counter) ICs, 12.7.2 Synchronous Counter ICs)' },
     ],
     tags: ['counter', 'ripple counter', 'synchronous counter', 'modulus', 'BCD counter', 'frequency divider', 'up/down counter'],
     blocks: [
       {
         type: 'text',
         md:
-          'Write the binary numbers 0 to 15 in a column and look at each bit separately. The lowest bit flips on **every** step. The next bit flips every **second** step — exactly when the bit below it falls from 1 to 0. The bit after that flips every fourth step, again when the bit below it falls. Counting in binary is nothing but a chain of bits, each toggling when its lower neighbour goes from 1 to 0.\n\n' +
+          'Write the binary numbers 0 to 15 in a column and look at each bit separately. The lowest bit flips on **every** step. The next bit flips every **second** step — exactly when the bit below it falls from 1 to 0. The bit after that flips every fourth step, again when the bit below it falls. Counting in binary is nothing but a chain of bits, each toggling when its lower neighbor goes from 1 to 0.\n\n' +
           'A T flip-flop with $T = 1$ toggles on every clock edge, so a chain of them **is** a [[Counter|counter]]. Counters count events, measure time, divide frequencies and step through sequences; together with registers they are the most common sequential circuits.',
       },
       { type: 'text', md: '## The ripple counter' },
@@ -89,7 +89,7 @@
         type: 'text',
         md:
           R`Take four rising-edge T flip-flops with $T = 1$. The clock drives only $FF_0$, so $Q_0$ toggles on every clock edge. $FF_1$ should toggle when $Q_0$ **falls** — but it reacts to rising edges. Its clock input is therefore connected to $\overline{Q_0}$, which rises exactly when $Q_0$ falls. The same connection is repeated down the chain. (With falling-edge flip-flops you would use $Q$ directly.)` + '\n\n' +
-          R`To count **down**, clock each stage from $Q$ of the previous one instead: then a bit toggles when the bit below it rises from 0 to 1, which is exactly what happens when you count backwards (0000 → 1111 → 1110 → …).`,
+          R`To count **down**, clock each stage from $Q$ of the previous one instead: then a bit toggles when the bit below it rises from 0 to 1, which is exactly what happens when you count backward (0000 → 1111 → 1110 → …).`,
       },
       {
         type: 'sim',
@@ -163,7 +163,7 @@
       {
         type: 'text',
         md:
-          R`A 4-bit counter has 16 states, so it counts **modulo 16**: 0 to 15 and round again. Often a different [[Modulus|modulus]] is needed — 10 for a decimal digit, 60 for seconds, 12 for hours. A **modulo-N** counter needs enough flip-flops to reach $N - 1$: $n$ flip-flops give $2^{n}$ states, so $n$ is the smallest whole number with $2^{n} \ge N$. A detector then cuts the sequence short.` + '\n\n' +
+          R`A 4-bit counter has 16 states, so it counts **modulo 16**: 0 to 15 and around again. Often a different [[Modulus|modulus]] is needed — 10 for a decimal digit, 60 for seconds, 12 for hours. A **modulo-N** counter needs enough flip-flops to reach $N - 1$: $n$ flip-flops give $2^{n}$ states, so $n$ is the smallest whole number with $2^{n} \ge N$. A detector then cuts the sequence short.` + '\n\n' +
           '* **Asynchronous clear (ripple style).** Detect the count $N$ and use it to clear all flip-flops at once. The counter really does enter state $N$, but only for the few nanoseconds the clear needs — a short **glitch**. It works, but the glitch can upset logic that decodes the count, and if the flip-flops clear at slightly different times the result is unreliable.\n' +
           R`* **Synchronous reset.** Detect $N - 1$ and make every flip-flop load 0 at the **next** clock edge. Every state lasts a full clock period and nothing ever glitches. This is the method to use in synchronous designs.`,
       },
@@ -220,13 +220,13 @@
         steps: [
           'Driving the LED from the clock directly would make it blink 50 million times a second — it would just look dimly lit.',
           R`(a) Bit $k$ of a counter runs at $50\text{ MHz} / 2^{k+1}$. We need $2^{k+1} \approx 50 \times 10^{6}$: $2^{26} \approx 67 \times 10^{6}$, so $k = 25$ gives $50\text{ MHz} / 2^{26} \approx 0.75\text{ Hz}$ — close enough for a heartbeat LED. The counter needs 26 flip-flops ($Q_0$ to $Q_{25}$).`,
-          R`(b) For exactly 1 Hz the LED must toggle every 0.5 s = 25 000 000 clock periods. Use a mod-25 000 000 counter (it needs 25 bits, since $2^{25} \approx 33.5$ million) and toggle a flip-flop driving the LED each time the counter wraps from 24 999 999 to 0.`,
+          R`(b) For exactly 1 Hz the LED must toggle every 0.5 s = 25,000,000 clock periods. Use a mod-25,000,000 counter (it needs 25 bits, since $2^{25} \approx 33.5$ million) and toggle a flip-flop driving the LED each time the counter wraps from 24,999,999 to 0.`,
         ],
-        answer: '(a) Counter bit 25 (≈ 0.75 Hz). (b) A mod-25 000 000 counter whose wrap-around toggles the LED flip-flop: exactly 1 Hz.',
+        answer: '(a) Counter bit 25 (≈ 0.75 Hz). (b) A mod-25,000,000 counter whose wrap-around toggles the LED flip-flop: exactly 1 Hz.',
       },
       {
         type: 'code',
-        caption: 'The exact 1 Hz blinker of the example: a synchronous mod-25 000 000 counter and a toggle flip-flop.',
+        caption: 'The exact 1 Hz blinker of the example: a synchronous mod-25,000,000 counter and a toggle flip-flop.',
         variants: [
           { lang: 'vhdl', code:
             'library ieee;\n' +
