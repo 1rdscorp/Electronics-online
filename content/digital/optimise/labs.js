@@ -236,7 +236,7 @@
           answer: 2,
           unit: 'ns',
           tolerance: 0,
-          calc: [{ expr: '1+2', label: 'A·C̄ turns on after the NOT and P₁', unit: 'ns' }, { expr: 'Ans-1', label: 'Minus the time B·C·D needs to turn off (P₂)' }],
+          calc: '1+2-1',
           explain: 'AC̄ turns on after $t_{NOT} + t_1 = 1 + 2 = 3$ ns, BCD turns off after $t_2 = 1$ ns, so F is 0 for $3 - 1 = $ **2 ns**. The output gate delays the glitch but does not change its width.',
         },
       },
