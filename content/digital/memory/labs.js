@@ -13,19 +13,19 @@
     level: 'beginner',
     minutes: 20,
     intro:
-      'You will drive a small 8 × 4 RAM by hand: choose addresses, run read and write cycles, watch the decoder raise one word line, deselect the chip and see the data bus float, and finally compare the 1-D and the 2-D organisation of the same memory. Keep an eye on the timing diagram under the array — it shows the control signals of every cycle.',
+      'You will drive a small 8 × 4 RAM by hand: choose addresses, run read and write cycles, watch the decoder raise one word line, deselect the chip and see the data bus float, and finally compare the 1-D and the 2-D organization of the same memory. Keep an eye on the timing diagram next to the array — it shows the control signals of every cycle.',
     objectives: [
       'Run read and write cycles and relate them to the control signals CS, OE and WE',
       'See that the decoder selects exactly one word line per address',
       'Show that a deselected chip neither drives the data bus nor accepts writes',
-      'Compare the decoder sizes of the 1-D and 2-D organisations',
+      'Compare the decoder sizes of the 1-D and 2-D organizations',
     ],
     equipment: ['8-word × 4-bit RAM with address decoder, word lines and bit lines', 'Address and data switches', 'Chip-select switch', 'Timing view of CS, OE, WE and the data bus'],
     sim: { id: 'memory-array', params: { mode: '1d', address: 0, demo: false } },
     steps: [
       {
         title: 'Set up the memory',
-        md: 'Choose the **1-D** organisation (8 rows × 4) and make sure **Chip selected** is on. The table of contents beside the array shows what each address holds.',
+        md: 'Choose the **1-D** organization (8 rows × 4) and make sure **Chip selected** is on. The table of contents beside the array shows what each address holds.',
         check: { all: [{ key: 'mode', op: 'eq', value: '1d' }, { key: 'cs', op: 'eq', value: true }] },
         apply: { mode: '1d', cs: true, reset: true, contents: DEFAULT },
       },
@@ -92,7 +92,7 @@
         record: [{ key: 'a3', label: 'Contents of address 3 after the write (decimal)', expect: 15, tolerance: 0 }],
       },
       {
-        title: 'Switch to the 2-D organisation',
+        title: 'Switch to the 2-D organization',
         md: 'Turn **Chip selected** back on and choose **2-D: 4 rows × 8**. The same 32 bits are now arranged in 4 rows of 8 cells: each row holds two words.',
         check: { all: [{ key: 'mode', op: 'eq', value: '2d' }, { key: 'cs', op: 'eq', value: true }] },
         apply: { mode: '2d', cs: true },
@@ -121,7 +121,7 @@
         md: 'The gain looks small with 8 words, but it grows quickly.',
         question: {
           type: 'numeric',
-          q: 'A 1M × 1 memory (2²⁰ one-bit words) is built as a square array of 1024 × 1024 cells. How many outputs does its row decoder have? (A 1-D organisation would need 1 048 576.)',
+          q: 'A 1M × 1 memory (2²⁰ one-bit words) is built as a square array of 1024 × 1024 cells. How many outputs does its row decoder have? (A 1-D organization would need 1,048,576.)',
           answer: 1024,
           tolerance: 0,
           explain: 'One output per row: **1024** (10 row address bits). The other 10 address bits drive a 1024-to-1 column multiplexer. A square array keeps both the decoder and the bit lines short.',
@@ -129,7 +129,7 @@
       },
     ],
     conclusion:
-      'A memory is a decoder that lights one word line, cells that put their bits on shared bit lines, and control logic that decides whether the data bus is driven (read), forced into the cells (write) or left floating (deselected). Storing several words per row — the 2-D organisation — shrinks the decoder from one output per word to one per row, at the cost of a column multiplexer.',
+      'A memory is a decoder that lights one word line, cells that put their bits on shared bit lines, and control logic that decides whether the data bus is driven (read), forced into the cells (write) or left floating (deselected). Storing several words per row — the 2-D organization — shrinks the decoder from one output per word to one per row, at the cost of a column multiplexer.',
   });
 
   EL.lab({
@@ -147,7 +147,7 @@
       'Measure when the weakest cell fails without refresh and check it with the leakage formula',
       'Choose a refresh interval that keeps every bit',
     ],
-    equipment: ['One row of 8 DRAM cells (1T1C) with bit lines, sense amplifiers and V_DD/2 precharge', 'Adjustable storage and bit-line capacitance', 'Refresh controller with adjustable interval', 'Cell-voltage recorder'],
+    equipment: ['One row of 8 DRAM cells (1T1C) with bit lines, sense amplifiers and $V_{DD}/2$ precharge', 'Adjustable storage and bit-line capacitance', 'Refresh controller with adjustable interval', 'Cell-voltage recorder'],
     sim: { id: 'dram-cell-inside', params: { Cs: 30, Cbl: 270, refreshOn: true, interval: 64, selected: 0 } },
     steps: [
       {
@@ -303,11 +303,11 @@
       'A processor reads a word from an asynchronous SRAM. You will latch the data bus too early and see what the processor gets, find the earliest safe moment, discover that the output-enable path can be the slow one, and then work with a clocked processor to find how many wait states a memory needs at different clock frequencies.',
     objectives: [
       'See that data latched before the access time may be floating or a mix of old and new bits',
-      R`Find the earliest safe sampling moment from $t_{AA}$, $t_{OE}$ and the set-up time`,
+      R`Find the earliest safe sampling moment from $t_{AA}$, $t_{OE}$ and the setup time`,
       'Find the minimum number of wait states for a given clock and memory',
       'Compare a faster clock with a faster memory',
     ],
-    equipment: ['Asynchronous SRAM read cycle (address, CS, OE and data bus, bit by bit)', 'Adjustable access times', 'Processor input latch with 5 ns set-up time', 'Processor clock with selectable frequency and wait states'],
+    equipment: ['Asynchronous SRAM read cycle (address, CS, OE and data bus, bit by bit)', 'Adjustable access times', 'Processor input latch with 5 ns setup time', 'Processor clock with selectable frequency and wait states'],
     sim: { id: 'memory-timing', params: { mode: 'free', tAA: 55, tOE: 20, tSample: 40 } },
     steps: [
       {
@@ -343,13 +343,13 @@
           type: 'mcq',
           q: 'At 56 ns the processor already reads 5Eh, yet the sim calls it unreliable. Why?',
           choices: [
-            'The data has only been valid for 1 ns, less than the 5 ns set-up time the processor latch needs',
+            'The data has only been valid for 1 ns, less than the 5 ns setup time the processor latch needs',
             'At 56 ns the outputs are still in Z',
             'The access time is measured from the falling edge of OE',
             'The processor needs two samples',
           ],
           answer: 0,
-          explain: 'The latch needs its input stable for the set-up time before the sampling moment. Valid at 55 ns + 5 ns set-up gives **60 ns**.',
+          explain: 'The latch needs its input stable for the setup time before the sampling moment. Valid at 55 ns + 5 ns setup gives **60 ns**.',
         },
       },
       {
@@ -361,7 +361,7 @@
         question: {
           type: 'mcq',
           q: 'Which path now sets the moment the data becomes valid?',
-          choices: [R`The output-enable path: $\overline{OE}$ falls at 10 ns, plus $t_{OE}$ = 55 ns`, 'The address path: 55 ns', 'The set-up time of the processor', 'Both paths finish at the same time'],
+          choices: [R`The output-enable path: $\overline{OE}$ falls at 10 ns, plus $t_{OE}$ = 55 ns`, 'The address path: 55 ns', 'The setup time of the processor', 'Both paths finish at the same time'],
           answer: 0,
           explain: R`$t_{valid} = \max(55,\ 10 + 55) = 65$ ns. Pulling $\overline{OE}$ low earlier — or a chip with a shorter $t_{OE}$ — would bring it back to 55 ns.`,
         },
@@ -398,7 +398,7 @@
           q: 'The clock is twice as fast. What happened to the time a memory read takes?',
           choices: ['It only dropped from 60 to 50 ns — the memory, not the clock, sets the pace', 'It halved to 30 ns', 'It stayed exactly the same', 'It became longer'],
           answer: 0,
-          explain: 'The read cannot finish before the data is valid at 45 ns plus 5 ns set-up. A faster clock only lets the processor latch closer to that moment, so it needs more wait states.',
+          explain: 'The read cannot finish before the data is valid at 45 ns plus 5 ns setup. A faster clock only lets the processor latch closer to that moment, so it needs more wait states.',
         },
       },
       {
@@ -413,7 +413,7 @@
         md: R`The number of wait states is $w = \lceil (t_{valid} + t_{su}) / T \rceil - 1$.`,
         question: {
           type: 'numeric',
-          q: R`A processor runs at 80 MHz ($T$ = 12.5 ns) and needs 5 ns set-up time; the memory's data is valid 70 ns after the address. How many wait states are needed?`,
+          q: R`A processor runs at 80 MHz ($T$ = 12.5 ns) and needs 5 ns setup time; the memory's data is valid 70 ns after the address. How many wait states are needed?`,
           answer: 5,
           tolerance: 0,
           explain: R`$(70 + 5) / 12.5 = 6$ periods exactly, so $w = 6 - 1 = $ **5** wait states (with 0 ns margin — a designer would want a little more).`,
@@ -421,6 +421,6 @@
       },
     ],
     conclusion:
-      'Read data is only guaranteed after the slower of two paths — the address access time and the output-enable time — and the processor needs it stable for its set-up time before it latches. Latch earlier and you get a floating bus or a mix of old and new bits. With a clocked processor the memory read takes a whole number of clock periods; a faster clock does not make a slow memory faster, it just needs more wait states.',
+      'Read data is only guaranteed after the slower of two paths — the address access time and the output-enable time — and the processor needs it stable for its setup time before it latches. Latch earlier and you get a floating bus or a mix of old and new bits. With a clocked processor the memory read takes a whole number of clock periods; a faster clock does not make a slow memory faster, it just needs more wait states.',
   });
 })();

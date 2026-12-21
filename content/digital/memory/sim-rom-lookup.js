@@ -24,7 +24,7 @@
     },
     gray: {
       label: 'Binary → Gray code', n: 4, m: 4, fill: (x) => x ^ (x >> 1),
-      what: 'Each address holds its own Gray code: G = x ⊕ (x >> 1). Neighbouring addresses hold words that differ in exactly one bit.',
+      what: 'Each address holds its own Gray code: G = x ⊕ (x >> 1). Neighboring addresses hold words that differ in exactly one bit.',
       inNames: 'x = A₃A₂A₁A₀',
     },
     seg7: {
@@ -49,7 +49,7 @@
     },
     sine: {
       label: 'Sine table (16 × 8)', n: 4, m: 8, fill: (x) => Math.round(127.5 + 127.5 * Math.sin((2 * Math.PI * x) / 16)),
-      what: 'One period of a sine wave in 16 steps, stored as unsigned 8-bit samples (128 ± 127.5). Stepping through the addresses and feeding the words to a DAC makes a sine wave — a direct digital synthesiser does exactly this.',
+      what: 'One period of a sine wave in 16 steps, stored as unsigned 8-bit samples (127.5 + 127.5 sin θ, rounded: 128 at the start, 255 at the peak, 0 at the trough). Stepping through the addresses and feeding the words to a DAC makes a sine wave — a direct digital synthesizer does exactly this.',
       inNames: 'phase step = A₃A₂A₁A₀',
     },
     blank: { label: 'Blank 16 × 8 (program it yourself)', n: 4, m: 8, fill: () => 0, what: 'An unprogrammed ROM: every word is 0. Click crosspoints to store 1s.', inNames: 'A₃A₂A₁A₀' },

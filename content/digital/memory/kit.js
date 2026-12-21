@@ -1,6 +1,6 @@
 /* Digital → Memory (Stage 4). Shared helpers for the memory sims and lesson figures (EL.memKit).
  *   - number formatting: hex, binary, word counts (1K, 64K, 2M)
- *   - canvas helpers: MOS transistors in any orientation, analog-level colours, buses with a width
+ *   - canvas helpers: MOS transistors in any orientation, analog-level colors, buses with a width
  *     slash, tri-state buffers, hatched "invalid data" boxes, high-impedance pads
  *   - SVG helpers for the lesson figures (theme-aware: CSS variables only)
  * Builds on EL.draw (D) and EL.blocksKit (K).
@@ -49,7 +49,7 @@
     return Array.from(out);
   };
 
-  /* ------------------------------------------------------------ colours */
+  /* ------------------------------------------------------------ colors */
   const rgb = (c) => {
     c = String(c || '').trim();
     let m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i);
@@ -60,13 +60,13 @@
     if (m) return m[1].split(',').slice(0, 3).map((s) => parseFloat(s));
     return [128, 128, 128];
   };
-  /** Mix two colours: f = 0 → a, f = 1 → b. */
+  /** Mix two colors: f = 0 → a, f = 1 → b. */
   M.mix = (a, b, f) => {
     const A = rgb(a), B = rgb(b);
     const k = Math.max(0, Math.min(1, f));
     return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(',') + ')';
   };
-  /** Colour of an analog node voltage between 0 (low colour) and vdd (high colour). */
+  /** Color of an analog node voltage between 0 (low color) and vdd (high color). */
   M.vcol = (v, vdd) => {
     const t = TH();
     return M.mix(t.low, t.high, v / vdd);
@@ -76,9 +76,9 @@
   /* ------------------------------------------------------------ canvas parts */
   /**
    * MOS transistor. The channel runs between ends a and b; the gate plate sits on one side.
-   *   o: {x, y (centre), orient:'v'|'h', len (distance a–b), type:'n'|'p', on (0..1), gateSide:
+   *   o: {x, y (center), orient:'v'|'h', len (distance a–b), type:'n'|'p', on (0..1), gateSide:
    *       'left'|'right' (orient v) or 'top'|'bottom' (orient h), lead (gate lead length), name,
-   *       nameSide, color (wire colour), gateColor, size (label size)}
+   *       nameSide, color (wire color), gateColor, size (label size)}
    * Returns {a, b, gate} (end points: a = top/left, b = bottom/right, gate = end of the gate lead).
    */
   M.mos = function (g, o) {
@@ -91,7 +91,7 @@
     const sgn = side === 'left' || side === 'top' ? -1 : 1;
     const lead = o.lead == null ? 16 : o.lead;
     const col = o.color || t.wire;
-    // local frame: u along the channel (a → b), w across (towards the gate is sgn)
+    // local frame: u along the channel (a → b), w across (toward the gate is sgn)
     const P = (u, w) => (v ? [o.x + w, o.y + u] : [o.x + u, o.y + w]);
     const chW = 9 * sgn; // channel offset from the a–b axis
     D.wire(g, [P(-L / 2, 0), P(-half, 0), P(-half, chW)], { color: col, width: 2 });
@@ -382,7 +382,7 @@
   };
   /**
    * MOS transistor (SVG). Vertical channel when o.orient = 'v' (ends at top and bottom), horizontal
-   * when 'h'. (x, y) = centre on the a–b axis; len = distance between the ends.
+   * when 'h'. (x, y) = center on the a–b axis; len = distance between the ends.
    * o: {type:'n'|'p', gateSide, len, color, lead, name}
    */
   S.mos = (x, y, o = {}) => {

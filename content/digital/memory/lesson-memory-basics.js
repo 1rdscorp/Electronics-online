@@ -142,15 +142,15 @@
       {
         type: 'text',
         md:
-          'Picture the wall of post boxes in a big apartment building. Every box has a **number** painted on it, and every box holds the same amount of mail. To use one you need nothing but its number: walk to it, then put something in or take something out. Nobody cares *where* on the wall box 317 is — the number alone finds it.\n\n' +
+          'Picture the wall of mailboxes in a big apartment building. Every box has a **number** painted on it, and every box holds the same amount of mail. To use one you need nothing but its number: walk to it, then put something in or take something out. Nobody cares *where* on the wall box 317 is — the number alone finds it.\n\n' +
           'A memory chip is exactly that wall, built from transistors. Each box holds one **[[Word|word]]** of bits, and its number is its **[[Address|address]]**. A [[Register|register]] holds one word and is always connected; a memory holds thousands to billions of words but lets you reach only the one you address. That restriction is the trick that makes memories so dense: the cells themselves can be tiny because all the wiring that reaches them is shared.',
       },
       { type: 'text', md: '## Words, addresses and capacity' },
       {
         type: 'text',
         md:
-          R`A memory with $k$ address lines can name $2^k$ different addresses, so it holds $2^k$ words. If each word has $n$ bits, the chip has $n$ data lines and its **[[Memory capacity|capacity]]** is $2^k \times n$ bits. Data sheets write the organisation as *words × bits*: a "64K × 8" chip has 65 536 words of 8 bits ([[Byte|bytes]]).` +
-          '\n\nIn memory sizes the prefixes are powers of two: **K** = 2¹⁰ = 1024, **M** = 2²⁰ = 1 048 576 and **G** = 2³⁰. (So a "64K" memory has 64 × 1024 = 65 536 words, not 64 000.)',
+          R`A memory with $k$ address lines can name $2^k$ different addresses, so it holds $2^k$ words. If each word has $n$ bits, the chip has $n$ data lines and its **[[Memory capacity|capacity]]** is $2^k \times n$ bits. Datasheets write the organization as *words × bits*: a "64K × 8" chip has 65,536 words of 8 bits ([[Byte|bytes]]).` +
+          '\n\nIn memory sizes the prefixes are powers of two: **K** = 2¹⁰ = 1024, **M** = 2²⁰ = 1,048,576 and **G** = 2³⁰. (So a "64K" memory has 64 × 1024 = 65,536 words, not 64,000.)',
       },
       {
         type: 'formula',
@@ -163,13 +163,21 @@
         ],
       },
       {
+        type: 'callout',
+        kind: 'note',
+        title: 'K is not always 1024',
+        md:
+          'On memory chips K, M and G always mean powers of two, because the number of words is a power of two. Elsewhere the same letters often mean powers of ten: the SI prefix k is exactly 1000, and disk makers sell a "1 TB" drive with 10¹² bytes, which a computer counting in powers of two reports as about 931 "GB". ' +
+          'To end the confusion there are separate binary prefixes — **KiB** (kibibyte) = 2¹⁰ bytes, **MiB** = 2²⁰, **GiB** = 2³⁰ — but memory datasheets still mostly write K, M and G. In this lesson, and in every memory problem of this course, K = 1024.',
+      },
+      {
         type: 'example',
         title: 'Reading a part number',
-        problem: 'A RAM chip is organised as **256K × 16**. How many address lines and data lines does it have, and what is its capacity in bits and in bytes?',
+        problem: 'A RAM chip is organized as **256K × 16**. How many address lines and data lines does it have, and what is its capacity in bits and in bytes?',
         steps: [
-          R`256K = 256 × 1024 = 262 144 = $2^8 \times 2^{10} = 2^{18}$ words, so it needs $k$ = **18** address lines.`,
+          R`256K = 256 × 1024 = 262,144 = $2^8 \times 2^{10} = 2^{18}$ words, so it needs $k$ = **18** address lines.`,
           'Each word has 16 bits, so there are **16** data lines.',
-          R`Capacity: $2^{18} \times 16 = 2^{22}$ = 4 194 304 bits = **4 Mbit**; divided by 8 that is $2^{19}$ bytes = **512 KB**.`,
+          R`Capacity: $2^{18} \times 16 = 2^{22}$ = 4,194,304 bits = **4 Mbit**; divided by 8 that is $2^{19}$ bytes = **512 KB**.`,
         ],
         answer: '18 address lines, 16 data lines, 4 Mbit = 512 KB.',
       },
@@ -202,7 +210,7 @@
           'Inside the chip the address goes into a **[[Decoder|decoder]]**, just like the one you built in the decoders lesson: it has one output per address and raises exactly one of them. That output is a **[[Word line|word line]]** running along one row of storage cells — one row per word. Each column of cells shares a **[[Bit line|bit line]]** that runs down through every row.\n\n' +
           '* **Read:** the word line of the addressed row connects its cells to the bit lines, the cells put their bits on them, and output buffers drive the bits onto the data pins.\n' +
           '* **Write:** strong data drivers force the bit lines to the new bits; the cells of the selected row are overwritten, all the others keep their values because their word lines stay low.\n\n' +
-          'Watch both in slow motion. The narrow 1-D organisation has one row per word. Real chips use the **2-D** organisation, where one row holds several words and a column multiplexer picks one of them — switch the sim to 2-D to see why that saves decoder outputs.',
+          'Watch both in slow motion. The narrow 1-D organization has one row per word. Real chips use the **2-D** organization, where one row holds several words and a column multiplexer picks one of them — switch the sim to 2-D to see why that saves decoder outputs.',
       },
       {
         type: 'sim',
@@ -243,11 +251,11 @@
       {
         type: 'text',
         md:
-          'A memory does not answer instantly. After the address changes, the decoder has to settle, the word line has to rise along a long row, the cells have to move their bit lines and the output buffers have to switch. The data sheet sums this up in a few numbers:\n\n' +
+          'A memory does not answer instantly. After the address changes, the decoder has to settle, the word line has to rise along a long row, the cells have to move their bit lines and the output buffers have to switch. The datasheet sums this up in a few numbers:\n\n' +
           R`* **[[Access time]]** $t_{AA}$ — from a new, stable address to valid data at the outputs (the headline speed of the chip, e.g. "a 55 ns SRAM").` + '\n' +
           R`* **Output-enable time** $t_{OE}$ — from $\overline{OE}$ falling to valid data. It is much shorter than $t_{AA}$, but it starts later, so it can be the slower path.` + '\n' +
           R`* **[[Cycle time]]** $t_{RC}$ — the shortest time from the start of one read to the start of the next. It is at least the access time, longer for memories that need time to recover.` + '\n\n' +
-          R`Before the data is valid the outputs are not "blank": they float (Z) while $\overline{OE}$ is high, and when they are on they may still show bits of the **previous** word, changing one by one to the new one. The data sheet only promises that *all* bits are right after the access time. A write has its own rules: the address must be stable before $\overline{WE}$ falls, and the data must be on the bus for a minimum *data set-up time* before $\overline{WE}$ rises again, which is the moment the cells take it.`,
+          R`Before the data is valid the outputs are not "blank": they float (Z) while $\overline{OE}$ is high, and when they are on they may still show bits of the **previous** word, changing one by one to the new one. The datasheet only promises that *all* bits are right after the access time. A write has its own rules: the address must be stable before $\overline{WE}$ falls, and the data must be on the bus for a minimum *data setup time* before $\overline{WE}$ rises again, which is the moment the cells take it.`,
       },
       {
         type: 'formula',
@@ -259,7 +267,7 @@
           ['t_{1}', R`moment $\overline{OE}$ goes low (after the address change)`],
           ['t_{OE}', R`output-enable access time ($\overline{OE}$ low → data valid)`],
           ['t_{s}', 'moment the processor latches the data bus'],
-          ['t_{su}', 'set-up time of the processor’s input latch'],
+          ['t_{su}', 'setup time of the processor’s input latch'],
         ],
       },
       {
@@ -283,10 +291,10 @@
         type: 'check',
         question: {
           type: 'numeric',
-          q: R`An SRAM has $t_{AA}$ = 55 ns. A processor with a 40 MHz clock latches the data a whole number of clock periods after it puts out the address and needs 5 ns of set-up time. What is the smallest number of clock periods between address and latching edge?`,
+          q: R`An SRAM has $t_{AA}$ = 55 ns. A processor with a 40 MHz clock latches the data a whole number of clock periods after it puts out the address and needs 5 ns of setup time. What is the smallest number of clock periods between address and latching edge?`,
           answer: 3,
           tolerance: 0,
-          calc: [{ expr: '1000/40', label: 'Clock period T in ns' }, { expr: '(55+5)/Ans', label: 'Periods needed: ($t_{AA}$ + set-up) / T', round: 'up' }],
+          calc: [{ expr: '1000/40', label: 'Clock period T in ns' }, { expr: '(55+5)/Ans', label: 'Periods needed: ($t_{AA}$ + setup) / T', round: 'up' }],
           explain: R`$T$ = 1/40 MHz = 25 ns. The data must be valid 5 ns before the edge: $t_s \ge 55 + 5 = 60$ ns. Two periods (50 ns) are too few, **3** periods (75 ns) leave 15 ns of margin.`,
         },
       },
@@ -400,6 +408,26 @@
         answer: '4 chips; a 2-to-4 decoder on A14 A13, enabled when A15 = 0; ranges 0000–1FFF, 2000–3FFF, 4000–5FFF and 6000–7FFF.',
       },
       {
+        type: 'keys',
+        title: 'On the calculator: the last address of chip 1',
+        calc: [
+          { base: 'dec', value: '8192', to: 'hex', label: 'Size of an 8K chip (8 × 1024 = 8192 words) in hex' },
+          { hex: '2000+2000-1', label: 'Last address = first address + size − 1' },
+        ],
+        caption: 'An 8K chip covers 2000h addresses. Chip 1 starts at 2000h, so it ends at 2000h + 2000h − 1 = 3FFFh; the next chip starts one higher, at 4000h. Forgetting the "− 1" makes two neighbors claim the same address.',
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes',
+        md:
+          '* **Mixing up address lines and data lines.** The address lines set how *many* words there are ($2^k$); the data lines set how *wide* each word is. A 32K × 8 chip has 15 address lines, not 8 and not 32.\n' +
+          '* **Reading K as 1000.** 64K is 65,536 words = $2^{16}$, which is why it needs exactly 16 address lines.\n' +
+          '* **Counting chips from the words only.** Going from 512 × 8 to 2K × 16 needs 4 times the words *and* 2 times the width: 8 chips, not 4.\n' +
+          '* **Giving the high address bits to the chips.** The chips get the *low* bits (they pick the word inside a chip); the *high* bits go to the decoder (they pick the chip).\n' +
+          R`* **Enabling two chips at once.** Every address must select at most one chip. If two tri-state outputs drive the same data line to different levels they fight, and the result is a wrong bit and a large current.`,
+      },
+      {
         type: 'text',
         md: 'A real processor system also needs room for ROM and I/O, and its designer may save gates by leaving some address lines out of the decoding. [Microprocessor systems](#lesson-microprocessor-systems) builds a complete memory map with a 3-to-8 decoder and shows the copies (aliases) that partial decoding creates.',
       },
@@ -407,11 +435,11 @@
       {
         type: 'text',
         md:
-          'Semiconductor memory is fast but, per bit, expensive. For decades the bulk of a computer’s data lived on spinning surfaces instead — and still does in data centres and archives.\n\n' +
-          '* **Magnetic core memory**, the main memory of the 1950s and 1960s, stored each bit as the direction of magnetisation of a tiny ferrite ring threaded with wires. It kept its data without power, but reading a bit erased it, so every read had to be followed by a write-back. Semiconductor RAM replaced it in the 1970s.\n' +
-          '* A **[[Hard disk drive|hard disk drive]]** (HDD) stores bits as tiny magnetised regions in a thin film on rigid platters spinning at 5400–15 000 rpm. A head on a swinging arm flies a few nanometres above the surface; it writes by magnetising regions one way or the other and reads by sensing where the magnetisation changes. Data lies in concentric **tracks** divided into **sectors** of 512 bytes or 4 KB.\n' +
+          'Semiconductor memory is fast but, per bit, expensive. For decades the bulk of a computer’s data lived on spinning surfaces instead — and still does in data centers and archives.\n\n' +
+          '* **Magnetic core memory**, the main memory of the 1950s and 1960s, stored each bit as the direction of magnetization of a tiny ferrite ring threaded with wires. It kept its data without power, but reading a bit erased it, so every read had to be followed by a write-back. Semiconductor RAM replaced it in the 1970s.\n' +
+          '* A **[[Hard disk drive|hard disk drive]]** (HDD) stores bits as tiny magnetized regions in a thin film on rigid platters spinning at 5400–15,000 rpm. A head on a swinging arm flies a few nanometers above the surface; it writes by magnetizing regions one way or the other and reads by sensing where the magnetization changes. Data lies in concentric **tracks** divided into **sectors** of 512 bytes or 4 KB.\n' +
           '* An **[[Optical disc|optical disc]]** carries a single spiral track of microscopic **pits** in a reflective layer. A focused laser follows the track; the light returning from a pit differs from that returning from the flat **land** around it, and each change between pit and land marks a 1. Shorter wavelengths focus to smaller spots and pack the pits tighter: a CD (780 nm infrared) holds about 700 MB, a DVD (650 nm red) 4.7 GB per layer, a Blu-ray disc (405 nm violet) 25 GB per layer. Recordable discs replace the pressed pits with a dye that the laser darkens; rewritable ones use an alloy that the laser switches between a shiny crystalline and a dull amorphous state.\n\n' +
-          'Both are non-volatile and cheap per bit, but slow to reach: before a sector can be read the head must move to its track (the **seek**, a few milliseconds on a hard disk) and then wait for the sector to come round under it (the **rotational latency**).',
+          'Both are non-volatile and cheap per bit, but slow to reach: before a sector can be read the head must move to its track (the **seek**, a few milliseconds on a hard disk) and then wait for the sector to come around under it (the **rotational latency**).',
       },
       {
         type: 'formula',
@@ -433,9 +461,9 @@
           R`One revolution takes $60/7200 = 8.33$ ms, so the average latency is half of that: $4.17$ ms.`,
           R`Transfer: $4096\text{ B}/150\text{ MB/s} \approx 27\ \mu$s — negligible.`,
           R`Total: $8.5 + 4.17 + 0.03 \approx 12.7$ ms.`,
-          R`$12.7\text{ ms}/60\text{ ns} \approx 210\,000$: the disk is about a fifth of a million times slower than DRAM, which is why computers keep the data they are working on in RAM and why flash-based solid-state drives, with access times of tens of microseconds, have replaced hard disks in most laptops.`,
+          R`$12.7\text{ ms}/60\text{ ns} \approx 210,000$: the disk is about a fifth of a million times slower than DRAM, which is why computers keep the data they are working on in RAM and why flash-based solid-state drives, with access times of tens of microseconds, have replaced hard disks in most laptops.`,
         ],
-        answer: 'About 12.7 ms (8.5 ms seek + 4.17 ms latency), roughly 200 000 times a DRAM access.',
+        answer: 'About 12.7 ms (8.5 ms seek + 4.17 ms latency), roughly 200,000 times a DRAM access.',
       },
       {
         type: 'keys',
@@ -486,7 +514,7 @@
         answer: 64,
         tolerance: 0,
         calc: '2^12*16/1024',
-        explain: R`$2^{12} = 4096$ words × 16 bits = 65 536 bits = 65 536 / 1024 = **64 Kbit** (or 8 KB).`,
+        explain: R`$2^{12} = 4096$ words × 16 bits = 65,536 bits = 65,536 / 1024 = **64 Kbit** (or 8 KB).`,
       },
       {
         type: 'mcq',

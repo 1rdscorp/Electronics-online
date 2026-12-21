@@ -226,10 +226,10 @@ text ones, so keep a numeric placeholder to about 14 characters. Template exerci
   `tolerance` is relative (0.02 = 2 %), default 2 %; `tolerance: 0` asks for the exact value.
   Powers of ten and other powers are understood: `1.5e-3`, `1.5 × 10^-3`, `1.5 × 10⁻³`, `2^-23`, `2⁻²³`,
   `10^6`. Hex `0x1F`, binary `0b1010` and octal `0o17` are read as numbers too (any case, `_` allowed
-  between digits: `0b1010_0101`, `1_000_000`; spaces between groups of three: `86 400`), so a numeric answer of 31 also accepts `0x1F`. To insist
+  between digits: `0b1010_0101`, `1_000_000`; commas or spaces between groups of three: `86,400`, `86 400`; a comma anywhere else is read as a decimal comma: `1,5`), so a numeric answer of 31 also accepts `0x1F`. To insist
   on the hex or binary *form*, ask a `text` question. Exact integer answers are shown in full in the
   feedback (65536, not 65540).
-* Times in seconds never get a prefix above 1: the feedback and `{x|fmt:s}` show `86 400 s` or
+* Times in seconds never get a prefix above 1: the feedback and `{x|fmt:s}` show `86,400 s` or
   `6.3 × 10⁹ s`, never `86.4 ks` or `6.3 Gs`; `ms`, `µs`, `ns` and `ps` are kept.
 * `text` answers ignore case (unless `caseSensitive: true`) and extra spaces. Answers made only of digits,
   hex letters, x and z (bit strings, codes, hex) also ignore inner spaces, commas and underscores, so
@@ -347,7 +347,7 @@ EL.exercise({
 ```
 
 Placeholders: `{name}` (4 significant figures), `{name|fmt:Ω}` (engineering prefix + unit; with `s`,
-times of a second or more get no prefix: `86 400 s`, `6.3 × 10⁹ s`), `{name|sig:3}`.
+times of a second or more get no prefix: `86,400 s`, `6.3 × 10⁹ s`), `{name|sig:3}`.
 
 **Code (full control):**
 

@@ -43,14 +43,14 @@
     return s + S.close();
   }
 
-  /* 2-D organisation: row decoder, cell array, precharge, sense amplifiers and column multiplexer. */
+  /* 2-D organization: row decoder, cell array, precharge, sense amplifiers and column multiplexer. */
   function arrayFig(nar) {
     const nC = nar ? 10 : 16, nR = 8;
     const cw = nar ? 20 : 20, ch = 20;
     const x0 = nar ? 92 : 126, y0 = 74;
     const W = x0 + nC * cw + (nar ? 16 : 120), H = 350;
     const xR = x0 + nC * cw;
-    let s = S.open(W, H, 'Two-dimensional memory organisation: a row decoder selects one word line; all cells of that row drive their bit lines; precharge circuits sit above the array, sense amplifiers below it, and a column multiplexer picks one word of the row');
+    let s = S.open(W, H, 'Two-dimensional memory organization: a row decoder selects one word line; all cells of that row drive their bit lines; precharge circuits sit above the array, sense amplifiers below it, and a column multiplexer picks one word of the row');
     // row decoder
     const dx0 = nar ? 14 : 30, dx1 = nar ? 66 : 96;
     s += S.rect(dx0, y0, dx1 - dx0, nR * ch, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.6 });
@@ -125,7 +125,7 @@
     minutes: 50,
     objectives: [
       'Explain how a 6T SRAM cell holds a bit and how it is read with precharge and a sense amplifier, and written by overpowering it',
-      'Describe the 2-D organisation of a memory array with row decoder, sense amplifiers and column multiplexer',
+      'Describe the 2-D organization of a memory array with row decoder, sense amplifiers and column multiplexer',
       R`Calculate the bit-line voltage change of a DRAM read with $\Delta V = (V_{cell} - V_{DD}/2)\,C_s/(C_s + C_{BL})$ and explain why a DRAM read is destructive`,
       'Work out refresh intervals and explain RAS/CAS addressing, SDRAM and DDR',
       'Compare SRAM, DRAM and flash in speed, density, volatility and use',
@@ -199,7 +199,7 @@
       {
         type: 'text',
         md:
-          'A memory of 64 Kbit could in principle be 65 536 rows of one bit — but that needs a decoder with 65 536 outputs and bit lines tens of millimetres long. Instead the cells are arranged in a **square-ish array**. The address is split into two parts:\n\n' +
+          'A memory of 64 Kbit could in principle be 65,536 rows of one bit — but that needs a decoder with 65,536 outputs and bit lines tens of millimeters long. Instead the cells are arranged in a **square-ish array**. The address is split into two parts:\n\n' +
           '* the **row address** goes to the row decoder and raises one word line — the whole row of cells is read at once into the sense amplifiers;\n' +
           '* the **column address** drives a **column multiplexer** that picks the word you asked for out of that row.\n\n' +
           'Precharge circuits sit at the top of each column, sense amplifiers at the bottom. Writing works the same way in reverse: the column multiplexer connects the write drivers to the chosen columns only.',
@@ -208,14 +208,14 @@
         type: 'figure',
         svg: arrayFig(false),
         svgNarrow: arrayFig(true),
-        caption: 'The 2-D organisation. The row decoder raises one word line; every cell of that row drives its bit lines; the sense amplifiers resolve the whole row and the column multiplexer passes one word to the data pins.',
+        caption: 'The 2-D organization. The row decoder raises one word line; every cell of that row drives its bit lines; the sense amplifiers resolve the whole row and the column multiplexer passes one word to the data pins.',
       },
       {
         type: 'example',
-        title: 'Organising a 64 Kbit SRAM',
+        title: 'Organizing a 64 Kbit SRAM',
         problem: 'A 64 Kbit SRAM is built as a square array of 256 × 256 cells and delivers 8-bit words. How many words does it hold, how many address bits are there, and how are they split between rows and columns?',
         steps: [
-          R`Words: 65 536 bits / 8 = 8192 = $2^{13}$, so **13** address bits — it is an 8K × 8 memory.`,
+          R`Words: 65,536 bits / 8 = 8192 = $2^{13}$, so **13** address bits — it is an 8K × 8 memory.`,
           R`256 rows need $\log_2 256 = $ **8 row address bits** (an 8-to-256 row decoder).`,
           R`Each row holds 256 bits = 256 / 8 = 32 words, so the column multiplexer chooses 1 of 32: **5 column address bits** (8 + 5 = 13 ✓).`,
           'One read lights one word line, all 256 cells of that row reach the sense amplifiers, and 32-to-1 multiplexers (one for each of the 8 output bits) pick the word.',
@@ -226,7 +226,7 @@
         type: 'sim',
         id: 'memory-array',
         params: { mode: '2d', address: 6 },
-        caption: 'The same idea at a size you can watch: 8 words of 4 bits stored as 4 rows of 8 cells. A₂A₁ choose the row, A₀ controls the column multiplexers. Bits of neighbouring words are interleaved along the row.',
+        caption: 'The same idea at a size you can watch: 8 words of 4 bits stored as 4 rows of 8 cells. A₂A₁ choose the row, A₀ controls the column multiplexers. Bits of neighboring words are interleaved along the row. One difference from the figure above: here the column multiplexers come *before* the sense amplifiers, so four amplifiers serve all eight columns. Both arrangements are used — small SRAMs often share the amplifiers like this, while a DRAM needs one on every column, because every cell of the row must be restored.',
       },
       { type: 'text', md: '## The one-transistor DRAM cell' },
       {
@@ -269,6 +269,23 @@
         answer: '+100 mV for a 1, −100 mV for a 0, only +33 mV for a 1 that has leaked to 0.8 V.',
       },
       {
+        type: 'keys',
+        title: 'On the calculator: the full 1 of the example',
+        unit: 'V',
+        calc: '(1.2-1.2/2)*24e-15/(24e-15+120e-15)',
+        caption: R`The f after 24 and 120 is the prefix femto (10⁻¹⁵). The display shows 100 m, that is 100 mV, the +100 mV of the example. Because only the *ratio* of the two capacitances matters, keying 24 and 120 without the prefix gives the same answer. For the leaked 1 change the first 1.2 into 0.8.`,
+      },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Common mistakes with charge sharing',
+        md:
+          R`* **Dividing by $C_{BL}$ alone.** The charge spreads over *both* capacitors, so the ratio is $C_s/(C_s + C_{BL})$, not $C_s/C_{BL}$. With 24 fF and 120 fF that is 1/6, not 1/5.` + '\n' +
+          R`* **Using the cell voltage instead of the difference.** Only the distance from the precharge level counts: a full 1 at 1.2 V is 0.6 V above $V_{DD}/2$, and that 0.6 V is what gets divided down.` + '\n' +
+          R`* **Mixing up the two precharge levels.** SRAM bit lines are precharged to $V_{DD}$ and one of the pair is pulled *down* by the cell. A DRAM bit line is precharged to $V_{DD}/2$, so that a 1 can move it up and a 0 can move it down.` + '\n' +
+          R`* **Thinking a bigger bit line gives a bigger signal.** It is the other way around: more cells on a bit line mean a larger $C_{BL}$ and a smaller $\Delta V$. That is why long bit lines are split into short sections, each with its own sense amplifier.`,
+      },
+      {
         type: 'text',
         md:
           R`Notice what happened to the cell: after charge sharing it sits at the same voltage as the bit line, close to $V_{DD}/2$. Its bit is gone — a **DRAM read is destructive**. The fix is built into every read: the **[[Sense amplifier|sense amplifier]]** amplifies $\Delta V$ until the bit line is at a full 0 or $V_{DD}$, and because the word line is still open, that full level flows back into the cell. Reading a row *restores* the row.` +
@@ -298,7 +315,7 @@
           q: 'A DRAM must refresh all of its rows within 64 ms and is refreshed in 8192 steps, evenly spread. How many microseconds apart are the refresh commands?',
           answer: 7.8125,
           tolerance: 0.01,
-          calc: { expr: '64000/8192', label: '64 ms = 64 000 µs, shared out over 8192 steps' },
+          calc: { expr: '64000/8192', label: '64 ms = 64,000 µs, shared out over 8192 steps' },
           explain: R`$t_{REFI} = 64\text{ ms} / 8192 = $ **7.8 µs**. If each refresh keeps the chip busy for 350 ns, it spends $350 / 7812.5 \approx 4.5\,\%$ of its time refreshing.`,
         },
       },
@@ -342,7 +359,7 @@
           'SRAM read: precharge both bit lines, open the word line, let the 0 side pull its bit line down a little, and let the sense amplifier resolve the small difference. Write: drivers overpower the cell through the access transistors.',
           'Memories are 2-D arrays: the row address selects a word line, the column address picks one word of the row through a column multiplexer.',
           R`A DRAM cell is one transistor and one tiny capacitor. A read shares its charge with a large bit line: $\Delta V = (V_{cell} - V_{DD}/2) \cdot C_s/(C_s + C_{BL})$, typically around 100 mV.`,
-          'A DRAM read is destructive; the sense amplifier restores the row. Leakage forces a refresh of every row within 64 ms — a few per cent of the time.',
+          'A DRAM read is destructive; the sense amplifier restores the row. Leakage forces a refresh of every row within 64 ms — a few percent of the time.',
           'DRAMs take the row and column addresses in turn on the same pins (RAS/CAS); SDRAM adds a clock, banks and bursts; DDR transfers on both clock edges.',
           'SRAM is fast and expensive (caches), DRAM dense and volatile (main memory), flash non-volatile, slow to write and cheapest (storage).',
         ],
@@ -378,11 +395,11 @@
       },
       {
         type: 'numeric',
-        q: 'A DRAM chip must refresh 16 384 rows (one per refresh command) within 64 ms. How many microseconds may pass between two refresh commands?',
+        q: 'A DRAM chip must refresh 16,384 rows (one per refresh command) within 64 ms. How many microseconds may pass between two refresh commands?',
         answer: 3.90625,
         tolerance: 0.01,
-        calc: { expr: '64000/16384', label: '64 ms = 64 000 µs, shared out over 16 384 rows' },
-        explain: R`$64\text{ ms} / 16\,384 = 3.906$ µs ≈ **3.9 µs**.`,
+        calc: { expr: '64000/16384', label: '64 ms = 64,000 µs, shared out over 16,384 rows' },
+        explain: R`$64\text{ ms} / 16,384 = 3.906$ µs ≈ **3.9 µs**.`,
       },
       {
         type: 'mcq',

@@ -8,7 +8,9 @@
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   const pow2 = (k) => '2' + String(k).split('').map((d) => SUP[d]).join('');
   const fmtN = (v) => String(Math.round(v * 1000) / 1000);
-  /** Size of a memory organisation as text: 2048 → '2K', 512 → '512'. */
+  /** A whole number as it is written in the lessons: 8192, 65,536, 1,048,576 (US commas from five digits on). */
+  const num = (v) => (Math.abs(v) >= 10000 ? v.toLocaleString('en-US') : String(v));
+  /** Size of a memory organization as text: 2048 → '2K', 512 → '512'. */
   const W = (n) => M.words(n);
   /** 'A' or 'An' in front of a number word: an 8K…, an 11…, an 18… */
   const an = (s) => (/^(8|11|18)/.test(String(s)) ? 'An ' : 'A ');
@@ -21,7 +23,7 @@
     subcategory: 'memory',
     lesson: 'memory-basics',
     title: 'Capacity and address lines',
-    description: 'From a memory’s organisation ($2^k$ words × $n$ bits) find the number of address lines, or from its lines find its capacity.',
+    description: 'From a memory’s organization ($2^k$ words × $n$ bits) find the number of address lines, or from its lines find its capacity.',
     difficulty: 1,
     generate(rng) {
       const kind = rng.pick(['lines', 'lines', 'capacity', 'fromBits']);
@@ -36,7 +38,7 @@
           calc: 'log(' + wordsCalc(2 ** k) + ')/log(2)',
           hint: 'Write the number of words as a power of two (K = 2¹⁰, M = 2²⁰). The word width does not matter.',
           solution: [
-            W(2 ** k) + ' words = ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' = ' + pow2(k) + ' words.',
+            W(2 ** k) + ' words = ' + num(2 ** k) + ' = ' + pow2(k) + ' words.',
             'Each address line doubles the number of words, so it needs **' + k + '** address lines. (The ' + n + ' is the word width: ' + n + ' data lines.)',
           ],
         };
@@ -56,8 +58,8 @@
           calc: '2^' + k + '*' + n + '/' + (inM ? '1024^2' : '1024'),
           hint: 'Capacity = 2ᵏ words × n bits.',
           solution: [
-            pow2(k) + ' = ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' words of ' + n + ' bit' + (n > 1 ? 's' : '') + ' = ' + bits.toLocaleString('en-US').replace(/,/g, ' ') + ' bits.',
-            'Divide by ' + (inM ? '2²⁰ = 1 048 576' : '1024') + ': **' + fmtN(ans) + ' ' + unit + '**.',
+            pow2(k) + ' = ' + num(2 ** k) + ' words of ' + n + ' bit' + (n > 1 ? 's' : '') + ' = ' + num(bits) + ' bits.',
+            'Divide by ' + (inM ? '2²⁰ = 1,048,576' : '1024') + ': **' + fmtN(ans) + ' ' + unit + '**.',
           ],
         };
       }
@@ -74,7 +76,7 @@
         calc: 'log(' + wordsCalc(bits) + '/' + n + ')/log(2)',
         hint: 'Words = capacity / word width. Then write the words as a power of two.',
         solution: [
-          cap + ' = ' + bits.toLocaleString('en-US').replace(/,/g, ' ') + ' bits; with ' + n + '-bit words that is ' + (2 ** k).toLocaleString('en-US').replace(/,/g, ' ') + ' = ' + pow2(k) + ' words.',
+          cap + ' = ' + num(bits) + ' bits; with ' + n + '-bit words that is ' + num(2 ** k) + ' = ' + pow2(k) + ' words.',
           'So it needs **' + k + '** address lines.',
         ],
       };
@@ -123,7 +125,7 @@
           calc: '(' + n + '/' + nc + ')*(' + N + '/' + Nc + ')',
           hint: 'Chips side by side for the word width, rows of chips for the number of words.',
           solution: [
-            'Width: ' + n + ' / ' + nc + ' = ' + w + ' chip' + (w > 1 ? 's' : '') + ' side by side in each row.',
+            'Width: ' + n + ' / ' + nc + ' = ' + w + (w > 1 ? ' chips side by side in each row.' : ': one chip per row is already wide enough.'),
             'Depth: ' + W(N) + ' / ' + W(Nc) + ' = ' + 2 ** m + ' row' + (m ? 's' : '') + (m ? ', selected by a ' + m + '-to-' + 2 ** m + ' decoder' : ' — no decoder needed') + '.',
             w + ' × ' + 2 ** m + ' = **' + chips + '** chips.',
           ],
@@ -152,7 +154,7 @@
       const i = rng.int(0, nChips - 1);
       const start = base + i * size, end = start + size - 1;
       const dec = lg(nChips);
-      const head = 'A processor has a 16-bit address bus. **' + nChips + '** RAM chips of **' + W(size) + ' × 8** fill the addresses from ' + code(M.hex(base, 4) + 'h') + ' upwards, chip 0 first.';
+      const head = 'A processor has a 16-bit address bus. **' + nChips + '** RAM chips of **' + W(size) + ' × 8** fill the addresses from ' + code(M.hex(base, 4) + 'h') + ' upward, chip 0 first.';
       if (rng.bool(0.65)) {
         return {
           type: 'text',
@@ -268,13 +270,13 @@
       const p = Math.max(1, Math.ceil((tValid + tsu) / T - 1e-9));
       const head =
         'A processor clocked at **' + f + ' MHz** puts out an address on a clock edge and latches the data (1 + w) clock periods later, where w is the number of wait states. ' +
-        'The memory has $t_{AA}$ = ' + tAA + ' ns' + (useOE ? '; the processor pulls $\\overline{OE}$ low ' + t1 + ' ns after the address and $t_{OE}$ = ' + tOE + ' ns' : '') + '. The processor needs a set-up time of ' + tsu + ' ns.';
+        'The memory has $t_{AA}$ = ' + tAA + ' ns' + (useOE ? '; the processor pulls $\\overline{OE}$ low ' + t1 + ' ns after the address and $t_{OE}$ = ' + tOE + ' ns' : '') + '. The processor needs a setup time of ' + tsu + ' ns.';
       const steps = [
         'Clock period: T = 1 / ' + f + ' MHz = ' + fmtN(T) + ' ns.',
         useOE ? 'Data valid at max(' + tAA + ', ' + t1 + ' + ' + tOE + ') = ' + tValid + ' ns' + (t1 + tOE > tAA ? ' — the output-enable path is slower here.' : '.') : 'Data valid ' + tAA + ' ns after the address.',
         'Latch no earlier than ' + tValid + ' + ' + tsu + ' = ' + (tValid + tsu) + ' ns: ' + (tValid + tsu) + ' / ' + fmtN(T) + ' = ' + fmtN((tValid + tsu) / T) + ' → ' + p + ' clock period' + (p > 1 ? 's' : '') + ' (' + fmtN(p * T) + ' ns, margin ' + fmtN(p * T - tValid - tsu) + ' ns).',
       ];
-      const periodsStep = { expr: '(' + tValid + '+' + tsu + ')/(1000/' + f + ')', label: 'Clock periods needed: (t_valid + t_su) / T, with T = 1000 / f in ns', round: 'up' };
+      const periodsStep = { expr: '(' + tValid + '+' + tsu + ')/(1000/' + f + ')', label: 'Clock periods needed: $(t_{valid} + t_{su})/T$, with $T = 1000/f$ in ns ($f$ in MHz)', round: 'up' };
       if (rng.bool(0.6)) {
         return {
           type: 'numeric',
@@ -282,7 +284,7 @@
           answer: p - 1,
           tolerance: 0,
           calc: [periodsStep, { expr: p + '-1', label: 'Wait states: one period less' }],
-          hint: 'The latching edge must come at least t_valid + t_su after the address. Round the number of clock periods up.',
+          hint: 'The latching edge must come at least $t_{valid} + t_{su}$ after the address. Round the number of clock periods up.',
           solution: steps.concat(['1 + w = ' + p + ' → **w = ' + (p - 1) + '**.']),
         };
       }
@@ -291,9 +293,9 @@
         q: head + ' With the fewest wait states that work, how many nanoseconds after the address does the processor latch the data?',
         answer: p * T,
         unit: 'ns',
-        tolerance: 0.001,
-        calc: [periodsStep, { expr: p + '*1000/' + f, label: p + ' periods of T = 1000 / ' + f + ' ns' }],
-        hint: 'Find the smallest whole number of clock periods that covers t_valid + t_su.',
+        tolerance: 0.005,
+        calc: [periodsStep, { expr: p + '*1000/' + f, label: p + ' period' + (p > 1 ? 's' : '') + ' of $T$ = 1000 / ' + f + ' ns' }],
+        hint: 'Find the smallest whole number of clock periods that covers $t_{valid} + t_{su}$.',
         solution: steps.concat(['So it latches at **' + fmtN(p * T) + ' ns** (' + p + ' × ' + fmtN(T) + ' ns).']),
       };
     },
@@ -313,7 +315,7 @@
       const tREFI = (tret * 1000) / rows; // µs
       let kind = rng.pick(['interval', 'interval', 'overhead', 'rate']);
       if (kind === 'overhead' && tREFI < 3) kind = 'interval';
-      const head = 'A DRAM must refresh all its rows within **' + tret + ' ms**. It is refreshed with **' + rows.toLocaleString('en-US').replace(/,/g, ' ') + '** evenly spaced refresh commands, one row each.';
+      const head = 'A DRAM must refresh all its rows within **' + tret + ' ms**. It is refreshed with **' + num(rows) + '** evenly spaced refresh commands, one row each.';
       if (kind === 'interval') {
         return {
           type: 'numeric',
@@ -323,7 +325,7 @@
           tolerance: 0.01,
           calc: tret + 'e-3/' + rows,
           hint: 'Divide the retention time by the number of refresh commands.',
-          solution: [tret + ' ms / ' + rows + ' = ' + (tret * 1000) + ' µs / ' + rows + ' = **' + fmtN(tREFI) + ' µs**.'],
+          solution: [tret + ' ms / ' + num(rows) + ' = ' + num(tret * 1000) + ' µs / ' + num(rows) + ' = **' + fmtN(tREFI) + ' µs**.'],
         };
       }
       if (kind === 'rate') {
@@ -332,10 +334,10 @@
           type: 'numeric',
           q: head + ' How many refresh commands per second does the memory controller send?',
           answer: rate,
-          tolerance: 0.001,
+          tolerance: 0.005,
           calc: rows + '/' + tret + 'e-3',
           hint: 'All rows once per retention time.',
-          solution: [rows + ' commands every ' + tret + ' ms = ' + rows + ' / ' + tret / 1000 + ' s = **' + rate.toLocaleString('en-US').replace(/,/g, ' ') + '** per second.'],
+          solution: [num(rows) + ' commands every ' + tret + ' ms = ' + num(rows) + ' / ' + tret / 1000 + ' s = **' + num(rate) + '** per second.'],
         };
       }
       const tRFC = rng.pick([110, 160, 260, 350]);
@@ -348,7 +350,7 @@
         calc: [{ expr: tret + 'e-3/' + rows, label: 'Interval between refresh commands' }, { expr: '100*' + tRFC + 'e-9/Ans', label: 'Busy fraction, in %' }],
         hint: 'First find the interval between refresh commands, then divide the busy time by it.',
         solution: [
-          'Interval: ' + tret + ' ms / ' + rows + ' = ' + fmtN(tREFI) + ' µs = ' + fmtN(tREFI * 1000) + ' ns.',
+          'Interval: ' + tret + ' ms / ' + num(rows) + ' = ' + fmtN(tREFI) + ' µs = ' + fmtN(tREFI * 1000) + ' ns.',
           tRFC + ' / ' + fmtN(tREFI * 1000) + ' = **' + ov.toFixed(2) + ' %**.',
         ],
       };
@@ -381,15 +383,16 @@
           unit: 'mV',
           tolerance: 0.02,
           calc: EL.calc.expr`(${Vc}-${VDD}/2)*${Cs}/(${Cs}+${Cbl})`,
-          hint: 'ΔV = (V_cell − V_DD/2) · C_s / (C_s + C_BL).',
+          hint: '$\\Delta V = (V_{cell} - V_{DD}/2) \\cdot C_s/(C_s + C_{BL})$.',
           solution: [
             'Precharge level: ' + VDD + ' / 2 = ' + fmtN(VDD / 2) + ' V; ratio ' + Cs + ' / (' + Cs + ' + ' + Cbl + ') = ' + Cs + ' / ' + (Cs + Cbl) + ' = ' + (Cs / (Cs + Cbl)).toFixed(4) + '.',
             'ΔV = (' + Vc + ' − ' + fmtN(VDD / 2) + ') × ' + (Cs / (Cs + Cbl)).toFixed(4) + ' = **' + (dV > 0 ? '+' : '−') + Math.abs(dV).toFixed(1) + ' mV**.',
           ],
         };
       }
-      const need = rng.pick([50, 60, 75, 80, 100]);
       const half = VDD / 2;
+      // keep the result a believable DRAM cell (at most about 60 fF): a big bit line gets the smaller signals
+      const need = rng.pick([50, 60, 75, 80, 100].filter((mv) => ((mv / 1000) * Cbl) / (half - mv / 1000) <= 60));
       const CsMin = ((need / 1000) * Cbl) / (half - need / 1000);
       return {
         type: 'numeric',
@@ -398,16 +401,16 @@
         unit: 'fF',
         tolerance: 0.02,
         calc: EL.calc.expr`${need * 1e-3}*${Cbl * 1e-15}/(${VDD}/2-${need * 1e-3})`,
-        hint: 'Solve ΔV = (V_DD/2) · C_s / (C_s + C_BL) for C_s.',
+        hint: 'Solve $\\Delta V = (V_{DD}/2) \\cdot C_s/(C_s + C_{BL})$ for $C_s$.',
         solution: [
-          'Need ' + fmtN(half) + ' V × C_s / (C_s + ' + Cbl + ' fF) ≥ ' + need / 1000 + ' V.',
-          'C_s (' + fmtN(half) + ' − ' + need / 1000 + ') ≥ ' + need / 1000 + ' × ' + Cbl + ' fF → C_s ≥ ' + fmtN((need / 1000) * Cbl) + ' / ' + fmtN(half - need / 1000) + ' = **' + CsMin.toFixed(1) + ' fF**.',
+          'A full 1 is $V_{DD}$, so $V_{cell} - V_{DD}/2$ = ' + fmtN(half) + ' V. Need ' + fmtN(half) + ' V × $C_s$ / ($C_s$ + ' + Cbl + ' fF) ≥ ' + need / 1000 + ' V.',
+          '$C_s$ (' + fmtN(half) + ' − ' + need / 1000 + ') ≥ ' + need / 1000 + ' × ' + Cbl + ' fF → $C_s$ ≥ ' + fmtN((need / 1000) * Cbl) + ' / ' + fmtN(half - need / 1000) + ' = **' + CsMin.toFixed(1) + ' fF**.',
         ],
       };
     },
   });
 
-  /* --------------------------------------------------------- array organisation */
+  /* --------------------------------------------------------- array organization */
   EL.exercise({
     id: 'sram-array-organisation',
     subcategory: 'memory',
@@ -423,9 +426,9 @@
       const cb = lg(cols / w);
       const words = 2 ** c / w;
       const kind = rng.pick(['row', 'col', 'col', 'total']);
-      const head = an(W(2 ** c)) + W(2 ** c) + 'bit memory is built as an array of ' + (2 ** rb).toLocaleString('en-US').replace(/,/g, ' ') + ' rows × ' + cols.toLocaleString('en-US').replace(/,/g, ' ') + ' columns of cells and delivers ' + w + '-bit words.';
+      const head = an(W(2 ** c)) + W(2 ** c).replace(/([KM])$/, ' $1') + 'bit memory is built as an array of ' + num(2 ** rb) + ' rows × ' + num(cols) + ' columns of cells and delivers ' + w + '-bit words.';
       const steps = [
-        'Words: ' + (2 ** c).toLocaleString('en-US').replace(/,/g, ' ') + ' / ' + w + ' = ' + words.toLocaleString('en-US').replace(/,/g, ' ') + ' = ' + pow2(c - lg(w)) + ' → ' + (c - lg(w)) + ' address bits in all.',
+        'Words: ' + num(2 ** c) + ' / ' + w + ' = ' + num(words) + ' = ' + pow2(c - lg(w)) + ' → ' + (c - lg(w)) + ' address bits in all.',
         'Rows: ' + pow2(rb) + ' → ' + rb + ' row address bits.',
         'Each row holds ' + cols + ' / ' + w + ' = ' + cols / w + ' words → ' + cb + ' column address bits (' + rb + ' + ' + cb + ' = ' + (rb + cb) + ' ✓).',
       ];

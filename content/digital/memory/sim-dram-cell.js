@@ -67,6 +67,9 @@
         return best;
       };
       const dVof = (vc) => (vc - VDD / 2) * ratio();
+      // with a very small C_s on a very large C_BL even a full cell gives less than the amplifier's offset
+      const tooWeak = () => vth() >= VDD;
+      const vthShown = () => Math.min(vth(), VDD); // never draw the threshold line outside the panels
 
       function write() {
         V = pattern.map((b) => (b ? VDD : 0));
@@ -145,7 +148,7 @@
         if (tt < ZR.wl) {
           zv.bl = VDD / 2;
         } else if (tt < ZR.sense) {
-          // charge sharing: both move towards the shared voltage; the cell moves much further
+          // charge sharing: both move toward the shared voltage; the cell moves much further
           zv.bl += (z.vsh - zv.bl) * ex(0.18);
           zv.cell += (z.vsh - zv.cell) * ex(0.18);
         } else if (tt < ZR.wlOff) {
@@ -209,7 +212,7 @@
         const pre = !zoom || zoom.t < ZR.wl || zoom.t >= ZR.pre2;
         const xBL = 74, yWL = 76, yAcc = 140, xN = 196, yCb = 232, yGnd = 250, ySA = 300;
         D.label(g, 'cell ' + sel + ' (stores ' + pattern[sel] + ')', r.x + F.X(12), F.Y(12), { size: fs(11.5), bold: true, color: t.muted });
-        // precharge rail and equaliser transistor
+        // precharge rail and equalizer transistor
         D.wire(g, [P(40, 24), P(116, 24)], { color: t.accent, width: lw(2), v: VDD / 2 });
         D.label(g, 'V_{DD}/2', r.x + F.X(122), F.Y(24), { size: fs(10.5), bold: true, color: t.accent });
         const eq = M.mos(g, { x: r.x + F.X(xBL), y: F.Y(46), orient: 'v', len: 44 * s, type: 'n', on: pre ? 1 : 0, gateSide: 'left', lead: 8, name: 'EQ', nameSide: 1, size: fs(10) });
@@ -245,7 +248,7 @@
         D.capacitor(g, r.x + F.X(34), F.Y(226), r.x + F.X(34), F.Y(262), { plate: 10 * Math.min(1.1, s), gap: 7 * s, v: blV });
         D.ground(g, r.x + F.X(34), F.Y(270));
         D.label(g, 'C_{BL}', r.x + F.X(48), F.Y(240), { size: fs(11.5), bold: true });
-        D.label(g, Cbl + ' fF', r.x + F.X(48), F.Y(255), { size: fs(10), mono: true, color: t.muted });
+        D.label(g, Cbl + ' fF', r.x + F.X(12), F.Y(202), { size: fs(10), mono: true, color: t.muted }); // above the dashed lead, clear of the bit line
         // flow during charge sharing / restore
         if (zoom && zv.wl > 0.5) {
           const diff = zv.cell - zv.bl;
@@ -339,11 +342,11 @@
         g.setLineDash([5, 3]);
         g.strokeStyle = t.warn;
         g.beginPath();
-        g.moveTo(x0, Yv(vth()));
-        g.lineTo(x0 + cw * n, Yv(vth()));
+        g.moveTo(x0, Yv(vthShown()));
+        g.lineTo(x0 + cw * n, Yv(vthShown()));
         g.stroke();
         g.restore();
-        D.label(g, 'reads 1', x0 - 4, Yv(vth()), { align: 'right', size: 9.5, bold: true, color: t.warn });
+        D.label(g, tooWeak() ? 'no 1' : 'reads 1', x0 - 4, Yv(vthShown()) + (tooWeak() ? 8 : 0), { align: 'right', size: 9.5, bold: true, color: t.warn });
         D.label(g, 'written', x0 - 4, top - 14, { align: 'right', size: 9.5, color: t.muted });
         D.label(g, 'reads', x0 - 4, bot + 11, { align: 'right', size: 9.5, color: t.muted });
       }
@@ -378,8 +381,8 @@
         g.lineWidth = 1.3;
         g.setLineDash([5, 3]);
         g.beginPath();
-        g.moveTo(x0, Y(vth()));
-        g.lineTo(x1, Y(vth()));
+        g.moveTo(x0, Y(vthShown()));
+        g.lineTo(x1, Y(vthShown()));
         g.stroke();
         g.strokeStyle = t.muted;
         g.setLineDash([2, 3]);
@@ -388,7 +391,7 @@
         g.lineTo(x1, Y(VDD / 2));
         g.stroke();
         g.restore();
-        D.label(g, 'threshold ' + vth().toFixed(2) + ' V', x1 - 4, Y(vth()) - 9, { align: 'right', size: 9.5, bold: true, color: t.warn, bg: K.rgba(t.simBg, 0.8) });
+        D.label(g, tooWeak() ? 'threshold above V_{DD}: no 1 can be read' : 'threshold ' + vth().toFixed(2) + ' V', x1 - 4, Y(vthShown()) - 9, { align: 'right', size: 9.5, bold: true, color: t.warn, bg: K.rgba(t.simBg, 0.8) });
         // refresh marks
         refreshMarks.forEach((m) => {
           if (m < t0) return;
@@ -435,7 +438,8 @@
           return say('**Word line down, precharge:** the cell keeps the restored value; the bit line returns to $V_{DD}/2$ for the next access.');
         }
         const e = errors();
-        if (!refreshOn && e === 0) return say('Refresh is **off**. Every cell that stores 1 is leaking towards 0 V; when it falls below the threshold (' + vth().toFixed(2) + ' V) it will read as 0.');
+        if (tooWeak()) return say('**The signal is too small to read.** With $C_s$ = ' + Cs + ' fF on a bit line of ' + Cbl + ' fF even a full cell moves the bit line by only ' + (dVof(VDD) * 1000).toFixed(1) + ' mV, less than the ' + Math.round(VOFF * 1000) + ' mV the sense amplifier needs — every stored 1 reads as 0, however often it is refreshed. Make $C_s$ larger or $C_{BL}$ smaller, then press *Write the word again*.');
+        if (!refreshOn && e === 0) return say('Refresh is **off**. Every cell that stores 1 is leaking toward 0 V; when it falls below the threshold (' + vth().toFixed(2) + ' V) it will read as 0.');
         if (e > 0) return say('**' + e + (e === 1 ? ' cell reads' : ' cells read') + ' wrong.** ' + (refreshOn ? 'The refresh interval (' + interval + ' ms) is longer than the retention time of the weakest cells, so by the time refresh reads them they have already fallen below the threshold — and refresh then writes back a 0. ' : 'Without refresh the stored 1s have leaked away. ') + 'Press *Write the word again* to start over.');
         return say('Refresh on: every ' + interval + ' ms the row is read and every cell is restored to a full level before it can leak below the threshold. The weakest cell would last about ' + Math.round(retention(weakest())) + ' ms without refresh.');
       }

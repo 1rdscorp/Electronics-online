@@ -16,7 +16,7 @@
   // relative strengths: pull-down > access > pull-up (cell ratio and pull-up ratio)
   const KN = 1.2, KA = 0.42, KP = 0.16;
   const C_NODE = 0.05, C_BL = 3.0; // the bit line is long: much larger capacitance than a cell node
-  const G_PRE = 6, G_DRV = 10, G_SA = 6;
+  const G_PRE = 15, G_DRV = 10, G_SA = 6; // precharge is strong: the bit lines are back at V_DD before a cycle ends
   const on = (x) => Math.max(0, Math.min(1, (x - VT) / (VDD - VT)));
   const SEQ = {
     read: { end: 4.4, ev: [[0.5, { pre: 0 }], [1.0, { wl: 1 }], [2.2, { sae: 1 }], [3.0, { wl: 0 }], [3.4, { sae: 0, pre: 1 }]] },
@@ -38,7 +38,7 @@
       '* Press **Read**: the bit lines are precharged to $V_{DD}$, WL rises, the side that stores 0 slowly pulls its bit line down, and the **sense amplifier** fires once the difference is about 0.1 V.\n' +
       '* Press **Write 0** or **Write 1**: the write drivers force the bit lines, WL rises, and the access transistor drags the stored 1 node below the inverter’s switching point — the feedback does the rest.\n' +
       '* Turn on **Step by step** to stop after each step (then press **Next step**). The traces below show WL, both bit lines, both cell nodes and the sense-amplifier enable on a nanosecond scale.\n' +
-      '* Colours: wires and nodes are coloured by their voltage, from low to high; a conducting transistor has a bright solid channel; moving dots show current.',
+      '* Colors: wires and nodes are colored by their voltage, from low to high; a conducting transistor has a bright solid channel; moving dots show current.',
     defaults: { stored: 1, auto: true },
     create(root, params, ctx) {
       let Q = params.stored === 0 ? 0 : VDD;
@@ -219,7 +219,7 @@
         D.wire(g, [P(xQ - 30, yG), P(xQb + 30, yG)], { color: t.wire, width: lw(3) });
         D.ground(g, F.X((xQ + xQb) / 2), F.Y(yG + 8));
 
-        /* bit lines (coloured by voltage) */
+        /* bit lines (colored by voltage) */
         D.wire(g, [P(xBL, yTop + 26), P(xBL, yBot)], { color: vc(BL), width: lw(3.4) });
         D.wire(g, [P(xBLb, yTop + 26), P(xBLb, yBot)], { color: vc(BLb), width: lw(3.4) });
         K.lbl(g, 'BL', F.X(xBL) - 8, F.Y(300), { align: 'right', size: fs(12.5), bold: true, color: t.digital });
@@ -296,7 +296,7 @@
           const xB = side ? xBLb : xBL, xN = side ? xQb : xQ;
           const vNode = side ? Qb : Q;
           let pts;
-          // into the cell node: towards ground through the NMOS if the node is low; out of it into the bit line otherwise
+          // into the cell node: toward ground through the NMOS if the node is low; out of it into the bit line otherwise
           if (iA > 0) pts = vNode < VDD / 2 ? [P(xB, yNode), P(xN, yNode), P(xN, yG)] : [P(xB, yNode), P(xN, yNode)];
           else pts = [P(xN, yNode), P(xB, yNode)];
           g.save();
@@ -492,7 +492,7 @@
             start(kind, d);
           }
         }
-        if (!op && !auto) sim(dt * NS_PER_S); // idle: the cell just holds (and settles)
+        if (!op) sim(dt * NS_PER_S); // idle: the cell just holds (and settles), also between the steps of the auto demo
         draw();
         narrate();
         const st = state();

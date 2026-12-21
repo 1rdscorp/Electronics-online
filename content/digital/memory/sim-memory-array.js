@@ -663,7 +663,7 @@
       ctx.button('Read cycle', () => start('read'), 'small', null, gC);
       ctx.button('Write cycle', () => start('write'), 'small', null, gC);
       const tgCS = ctx.toggle({ label: 'Chip selected ($\\overline{CS} = 0$)', value: cs, group: gC, onChange: (v) => { cs = v; loop.redraw(); ctx.emit(state()); } });
-      const segM = ctx.segmented({ label: 'Organisation', options: [['1d', '1-D: 8 rows × 4'], ['2d', '2-D: 4 rows × 8']], value: mode, onChange: (v) => setMode(v) });
+      const segM = ctx.segmented({ label: 'Organization', options: [['1d', '1-D: 8 rows × 4'], ['2d', '2-D: 4 rows × 8']], value: mode, onChange: (v) => setMode(v) });
 
       function setAddr(v) {
         if (op) finish();

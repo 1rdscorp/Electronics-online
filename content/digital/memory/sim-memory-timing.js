@@ -22,6 +22,7 @@
   // each output bit reaches its new value at its own fraction of t_AA (bit 7 … bit 0); the slowest is exactly t_AA
   const FRAC = { 7: 0.7, 6: 0.6, 5: 0.8, 4: 0.88, 3: 1.0, 2: 0.76, 1: 0.66, 0: 0.93 };
   const FREQS = [20, 25, 40, 50, 80, 100];
+  const MAXW = 6; // most wait states the control offers (enough for the default 55 ns memory at every clock)
 
   EL.sim('memory-timing', {
     title: 'Memory read timing: when is the data valid?',
@@ -30,7 +31,7 @@
     subcategory: 'memory',
     description: 'A read cycle of an asynchronous SRAM as a timing diagram. Move the moment the processor latches the data bus: too early and it takes a floating bus or a mix of the old and the new word.',
     howto:
-      '* The address changes at $t = 0$; the processor pulls $\\overline{OE}$ low 10 ns later. Each data bit reaches its new value at its own moment — the data sheet only promises that **all** are valid by the **access time** $t_{AA}$ after the address, and $t_{OE}$ after $\\overline{OE}$ falls.\n' +
+      '* The address changes at $t = 0$; the processor pulls $\\overline{OE}$ low 10 ns later. Each data bit reaches its new value at its own moment — the datasheet only promises that **all** are valid by the **access time** $t_{AA}$ after the address, and $t_{OE}$ after $\\overline{OE}$ falls.\n' +
       '* **Drag** the sample line (or use the slider). The processor needs the data stable for its setup time $t_{su}$ = 5 ns before the sample moment (shaded).\n' +
       '* Too early: you latch **Z** (nobody drives the bus), unknown levels, or a **mix of the old and the new word**.\n' +
       '* In **Clocked processor** mode the processor samples on a clock edge, $1 + w$ clock periods after the address ($w$ = wait states). Find the fewest wait states that still give a positive margin.',
@@ -41,7 +42,7 @@
       let tOE = Number(params.tOE) || 20;
       let tFree = params.tSample == null ? 40 : Number(params.tSample);
       let f = FREQS.includes(Number(params.f)) ? Number(params.f) : 50;
-      let waits = Math.max(0, Math.min(4, Number(params.waits) || 0));
+      let waits = Math.max(0, Math.min(MAXW, Number(params.waits) || 0));
       let drag = false;
       const say = K.narrator(ctx);
 
@@ -162,8 +163,8 @@
         y += 6;
         // dimension arrows
         const R = EL.regKit;
-        R.bracket(g, X(0), X(tAA), y + 14, 't_AA = ' + tAA + ' ns', { color: t.accent, size: nar ? 10 : 11 });
-        R.bracket(g, X(T_OEF), X(tOn()), y + 34, 't_OE = ' + tOE + ' ns', { color: t.digital, size: nar ? 10 : 11 });
+        R.bracket(g, X(0), X(tAA), y + 14, 't_{AA} = ' + tAA + ' ns', { color: t.accent, size: nar ? 10 : 11 });
+        R.bracket(g, X(T_OEF), X(tOn()), y + 34, 't_{OE} = ' + tOE + ' ns', { color: t.digital, size: nar ? 10 : 11 });
         y += 44;
         // time axis
         for (let k = 0; k <= t1; k += step * (nar && t1 > 120 ? 2 : 1)) {
@@ -188,6 +189,8 @@
         g.arc(xs, top0 - 4, mode === 'free' ? 6 : 4, 0, Math.PI * 2);
         g.fill();
         g.restore();
+        // name the shaded window in front of the sample line
+        D.label(g, 't_{su}', xs - 9, top0 - 5, { align: 'right', size: 9.5, bold: true, color: t.warn });
         geo.yTop = top0 - 14;
         geo.yBot = yEnd;
         // result panel
@@ -274,7 +277,10 @@
         } else if (v === 'unknown') tail = 'The output drivers are switching on but their levels are not yet valid.';
         else tail = 'Nobody drives the data bus yet ($\\overline{OE}$ is high or has only just fallen): the processor reads whatever the floating lines happen to hold.';
         let clk = '';
-        if (mode === 'clock') clk = ' Clock ' + f + ' MHz ⇒ $T$ = ' + fmtNs(T()) + ' ns; it needs at least **' + minWaits() + '** wait state' + (minWaits() === 1 ? '' : 's') + '.';
+        if (mode === 'clock') {
+          clk = ' Clock ' + f + ' MHz ⇒ $T$ = ' + fmtNs(T()) + ' ns; it needs at least **' + minWaits() + '** wait state' + (minWaits() === 1 ? '' : 's') + '.';
+          if (minWaits() > MAXW) clk += ' That is more than the ' + MAXW + ' this control offers: a memory this slow calls for a slower clock.';
+        }
         say(head + ' ' + tail + clk);
       }
 
@@ -300,7 +306,7 @@
       const slS = ctx.slider({ label: 'Latch data at', min: 0, max: 155, step: 1, value: tFree, fmt: (v) => v + ' ns', group: gF, onInput: (v) => { tFree = v; loop.redraw(); } });
       const gC = ctx.group('Processor clock');
       const segF = ctx.segmented({ label: 'Clock (MHz)', options: FREQS.map((v) => [v, String(v)]), value: f, group: gC, onChange: (v) => { f = Number(v); loop.redraw(); } });
-      const segW = ctx.segmented({ label: 'Wait states', options: [0, 1, 2, 3, 4].map((v) => [v, String(v)]), value: waits, group: gC, onChange: (v) => { waits = Number(v); loop.redraw(); } });
+      const segW = ctx.segmented({ label: 'Wait states', options: Array.from({ length: MAXW + 1 }, (_, v) => [v, String(v)]), value: waits, group: gC, onChange: (v) => { waits = Number(v); loop.redraw(); } });
       function showCtl() {
         K.show(gF, mode === 'free');
         K.show(gC, mode === 'clock');
@@ -372,7 +378,7 @@
             segF.set(f);
           }
           if (p.waits != null) {
-            waits = Math.max(0, Math.min(4, p.waits | 0));
+            waits = Math.max(0, Math.min(MAXW, p.waits | 0));
             segW.set(waits);
           }
           loop.redraw();
