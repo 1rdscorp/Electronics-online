@@ -137,7 +137,7 @@
     { group: 'Data transfer', form: 'LD Rd, [Ra]', enc: '0010 dd aa', bytes: 1, cycles: 3, mode: 'register-indirect', rtl: 'Rd ← M[Ra]', flags: '—' },
     { group: 'Data transfer', form: 'ST Rs, a', enc: '0001 01 ss · a', bytes: 2, cycles: 3, mode: 'direct', rtl: 'M[a] ← Rs', flags: '—' },
     { group: 'Data transfer', form: 'ST Rs, [Ra]', enc: '0011 ss aa', bytes: 1, cycles: 3, mode: 'register-indirect', rtl: 'M[Ra] ← Rs', flags: '—' },
-    { group: 'Data transfer', form: 'MOV Rd, Rs', enc: '1 000 dd ss', bytes: 1, cycles: 3, mode: 'register', rtl: 'Rd ← Rs', flags: '—' },
+    { group: 'Data transfer', form: 'MOV Rd, Rs', enc: '1000 dd ss', bytes: 1, cycles: 3, mode: 'register', rtl: 'Rd ← Rs', flags: '—' },
     { group: 'Data transfer', form: 'PUSH Rs', enc: '0001 10 ss', bytes: 1, cycles: 4, mode: 'register (stack)', rtl: 'SP ← SP − 1; M[SP] ← Rs', flags: '—' },
     { group: 'Data transfer', form: 'POP Rd', enc: '0001 11 dd', bytes: 1, cycles: 3, mode: 'register (stack)', rtl: 'Rd ← M[SP], SP ← SP + 1', flags: '—' },
     { group: 'Arithmetic and logic', form: 'op Rd, Rs', enc: '1 ooo dd ss', bytes: 1, cycles: 3, mode: 'register', rtl: 'Rd ← Rd op Rs', flags: 'see ops' },
@@ -152,7 +152,7 @@
     { group: 'Program control', form: 'NOP', enc: '0000 0001', bytes: 1, cycles: 2, mode: 'implied', rtl: '(nothing)', flags: '—' },
     { group: 'Program control', form: 'HLT', enc: '0000 0000', bytes: 1, cycles: 2, mode: 'implied', rtl: 'stop', flags: '—' },
   ];
-  /** Flag behaviour of the ALU operations (C = borrow after SUB/CMP). */
+  /** Flag behavior of the ALU operations (C = borrow after SUB/CMP). */
   C.FLAGS_TABLE = [
     ['ADD, ADC', 'N Z C V', 'C = carry out of bit 7; V = signed overflow'],
     ['SUB, CMP', 'N Z C V', 'C = borrow (1 when Rd < operand, unsigned); V = signed overflow'],
@@ -223,20 +223,36 @@
 
   /** Evaluate a simple expression: terms joined by + and −. symbols(name) → value | undefined. */
   function evalExpr(src, symbols) {
-    const s = src.replace(/\s+/g, '');
+    const s = String(src).trim();
     if (!s) return { err: 'a value is missing' };
-    const parts = s.match(/[+-]?[^+-]+/g);
-    if (!parts || parts.join('') !== s) return { err: '“' + src.trim() + '” is not a value I understand' };
+    // split into signed terms at + and − (a quoted character such as '+' or ' ' stays whole)
+    const parts = [];
+    const bad = { err: '“' + s + '” is not a value I understand' };
+    let cur = '', sign = 1, q = false, signed = false;
+    for (const ch of s) {
+      if (q) {
+        cur += ch;
+        if (ch === "'" && cur.trim().length >= 3) q = false;
+      } else if (ch === "'") {
+        q = true;
+        cur += ch;
+      } else if (ch === '+' || ch === '-') {
+        if (cur.trim()) {
+          parts.push({ sign, p: cur.trim() });
+          cur = '';
+        } else if (parts.length || signed) return bad; // two signs in a row
+        sign = ch === '-' ? -1 : 1;
+        signed = true;
+      } else cur += ch;
+    }
+    if (!cur.trim()) return bad;
+    parts.push({ sign, p: cur.trim() });
     let v = 0;
     const unknown = [];
-    for (const p0 of parts) {
-      let sign = 1, p = p0;
-      if (p[0] === '+' || p[0] === '-') {
-        sign = p[0] === '-' ? -1 : 1;
-        p = p.slice(1);
-      }
+    for (const { sign: sg, p } of parts) {
       let n = parseLit(p);
       if (n == null) {
+        if (/\s/.test(p) && !/^'/.test(p)) return { err: '“' + p + '” is not one value (is a comma or a + missing?)' };
         if (!NAME.test(p)) return { err: '“' + p + '” is not a number or a label name' };
         if (REG.test(p)) return { err: 'a register (' + p.toUpperCase() + ') cannot be used inside a value' };
         n = symbols(p);
@@ -245,7 +261,7 @@
           continue;
         }
       }
-      v += sign * n;
+      v += sg * n;
     }
     if (unknown.length) return { unknown };
     return { v };
@@ -337,6 +353,7 @@
   function closest(w, list, max) {
     let best = null, bd = max + 1;
     list.forEach((x) => {
+      if (Math.abs(x.length - w.length) > max) return; // cannot be that close
       const k = dist(w, x);
       if (k < bd) {
         bd = k;
@@ -574,13 +591,16 @@
     // ---------------- pass 2: encode
     const bytes = new Array(256).fill(0);
     const used = new Array(256).fill(0);
+    let labels = null, hints = 0;
     const val = (expr) => {
       const r = evalExpr(expr, (n) => syms[n.toUpperCase()]);
       if (r.err) return r;
       if (r.unknown) {
         const u = r.unknown[0];
-        const near = closest(u.toUpperCase(), Object.keys(syms).filter((k) => symLine[k]), u.length > 3 ? 2 : 1);
-        return { err: 'unknown label or name “' + u + '”' + (near ? ' — did you mean ' + near.toLowerCase() + '?' : '') };
+        // "did you mean": only for the first few errors, so a huge pasted text cannot stall the page
+        if (!labels) labels = Object.keys(syms).filter((k) => symLine[k] || k in C.SYMBOLS);
+        const near = u.length <= 40 && hints++ < 40 ? closest(u.toUpperCase(), labels, u.length > 3 ? 2 : 1) : null;
+        return { err: 'unknown label or name “' + u + '”' + (near ? ' — did you mean ' + (near in C.SYMBOLS ? near : near.toLowerCase()) + '?' : '') };
       }
       return r;
     };

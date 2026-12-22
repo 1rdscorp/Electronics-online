@@ -51,7 +51,7 @@
   function poly(g, pts, col, lw, dash) {
     D.wire(g, pts, { color: col, width: lw || 2, dash });
   }
-  /** A small value tag (packet) centred at p. */
+  /** A small value tag (packet) centered at p. */
   function packet(g, t, p, text, col) {
     g.save();
     g.font = '700 10.5px ' + t.mono;
@@ -569,7 +569,7 @@
     description: 'Run the same EO-8 program on two control styles. A single-cycle design does a whole instruction in one long clock period; the multi-cycle design splits it into short steps and spends 2–4 clock cycles per instruction. Compare clock period, CPI and execution time $T = N \cdot CPI \cdot t_{clk}$.',
     howto:
       '* Pick a **program** and set how long a memory access, an ALU operation and a decode step take.\n' +
-      '* The two timelines show the first instructions. Coloured parts are useful work, hatched parts are time the clock period forces the processor to wait.\n' +
+      '* The two timelines show the first instructions. Colored parts are useful work, hatched parts are time the clock period forces the processor to wait.\n' +
       '* The single-cycle clock must fit the **slowest instruction of the whole instruction set**; the multi-cycle clock only has to fit the **slowest single step**.\n' +
       '* The table under the timelines applies $T = N \\cdot CPI \\cdot t_{clk}$ to the whole program.',
     defaults: { program: 'sum-array', tMem: 10, tAlu: 6, tDec: 3 },
@@ -1046,7 +1046,7 @@
     description: 'CALL saves the return address on the stack and jumps; RET takes it back. Watch the stack pointer move as subroutines call other subroutines (and themselves), and how PUSH and POP keep a register safe.',
     howto:
       '* **Play** runs one instruction every second or so; **Step** finishes the current instruction at once.\n' +
-      '* The stack is ordinary memory just below address F0. **SP** points at the item pushed last; a push first decrements SP, a pop increments it afterwards.\n' +
+      '* The stack is ordinary memory just below address F0. **SP** points at the item pushed last; a push first decrements SP, a pop increments it afterward.\n' +
       '* Each stack cell says what it holds: a return address (and where it returns to) or a saved register. Cells below SP are free: their old values are still there but no longer count.\n' +
       '* The curved arrow beside the listing shows where CALL and RET send the program.',
     defaults: { program: 'nested' },

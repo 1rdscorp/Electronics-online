@@ -12,7 +12,7 @@
       title: 'Count on the LEDs',
       description: 'The smallest useful loop: store a register on the LED port, add one, jump back. Run it and watch the LEDs count in binary.',
       source: L([
-        '; Count on the LEDs: 0, 1, 2, ... for ever',
+        '; Count on the LEDs: 0, 1, 2, ... forever',
         '        LD   R0, #0      ; start at zero',
         'loop:   ST   R0, LEDS    ; show R0 on the LEDs (address F1)',
         '        INC  R0          ; next number',

@@ -178,9 +178,9 @@
       {
         type: 'text',
         md:
-          'Three-address instructions are compact programs but long instructions — three full memory addresses in every word. An accumulator machine names only one operand: the other is always the accumulator register. A stack machine names none: arithmetic takes its operands from the top of a stack. A [[load/store architecture]] like EO-8 allows memory addresses only in load and store instructions; arithmetic works on registers, which are fast and need only two bits each to name. That keeps most EO-8 instructions to a single byte.',
+          'Three-address instructions make programs short but each instruction long: three full memory addresses in every word. An accumulator machine names only one operand: the other is always the accumulator register. A stack machine names none: arithmetic takes its operands from the top of a stack. A [[load/store architecture]] like EO-8 allows memory addresses only in load and store instructions; arithmetic works on registers, which are fast and need only two bits each to name. That keeps most EO-8 instructions to a single byte.',
       },
-      { type: 'figure', svg: formatsSvg(false), svgNarrow: formatsSvg(true), caption: 'The six formats of EO-8. Leading bits (grey) choose the format; the opcode field (amber) gets shorter as the register fields (blue) take more bits — an *expanding opcode*. A second byte (green) holds a constant, an address or a branch offset.' },
+      { type: 'figure', svg: formatsSvg(false), svgNarrow: formatsSvg(true), caption: 'The six formats of EO-8. Leading bits (gray) choose the format; the opcode field (amber) gets shorter as the register fields (blue) take more bits — an *expanding opcode*. A second byte (green) holds a constant, an address or a branch offset.' },
       {
         type: 'callout',
         kind: 'key',

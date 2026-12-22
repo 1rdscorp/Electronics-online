@@ -7,6 +7,10 @@
   const code = (s) => '`' + s + '`';
   const r2 = (v) => Math.round(v * 100) / 100;
   const num = (v) => String(r2(v));
+  /** '=' when the value is exact to two decimals, '≈' when num() rounds it. */
+  const eq = (v) => (Math.abs(v - r2(v)) < 1e-9 ? '=' : '≈');
+  /** Counts take US thousands separators from five digits on (12,500; 5000 stays plain). */
+  const cnt = (n) => (Math.abs(n) >= 10000 ? Number(n).toLocaleString('en-US') : String(n));
   /** Accepted spellings of a sequence of hex bytes: '64 03', '0x64 0x03', '$64 $03', '64h 03h'. */
   const hexAnswers = (bytes) => {
     const h = bytes.map(hex2);
@@ -39,7 +43,7 @@
           hint: '$T = N \\cdot CPI / f_{clk}$.',
           solution: [
             '$t_{clk} = 1/f_{clk} = 1/(' + f + ' \\text{ MHz}) = ' + num(1000 / f) + ' \\text{ ns}$.',
-            '$T = N \\cdot CPI \\cdot t_{clk} = ' + N + ' \\cdot ' + cpi + ' \\cdot ' + num(1000 / f) + ' \\text{ ns}$ = **' + num(T) + ' µs**.',
+            '$T = N \\cdot CPI \\cdot t_{clk} = ' + N + ' \\cdot ' + cpi + ' \\cdot ' + num(1000 / f) + ' \\text{ ns}$ ' + eq(T) + ' **' + num(T) + ' µs**.',
           ],
         };
       }
@@ -65,7 +69,7 @@
           solution: [
             'Clock cycles: ' + rows.map((r) => r[1] + ' · ' + r[2]).join(' + ') + ' = ' + cyc + '.',
             'N = ' + rows.map((r) => r[1]).join(' + ') + ' = ' + N + ', so CPI = ' + cyc + ' / ' + N + ' = ' + (Math.round((cyc / N) * 1000) / 1000) + '.',
-            askCpi ? 'CPI ≈ **' + (Math.round((cyc / N) * 1000) / 1000) + '**.' : '$T = ' + cyc + ' \\cdot t_{clk} = ' + cyc + ' / (' + f + ' \\text{ MHz})$ = **' + num(T) + ' µs**.',
+            askCpi ? 'CPI ≈ **' + (Math.round((cyc / N) * 1000) / 1000) + '**.' : '$T = ' + cyc + ' \\cdot t_{clk} = ' + cyc + ' / (' + f + ' \\text{ MHz})$ ' + eq(T) + ' **' + num(T) + ' µs**.',
           ],
         };
       }
@@ -79,7 +83,7 @@
         tolerance: 0.01,
         calc: { expr: num(T) + 'e-6*' + f + 'e6/' + N, label: 'CPI = $T \\cdot f_{clk} / N$' },
         hint: 'Rearrange $T = N \\cdot CPI / f_{clk}$ for CPI.',
-        solution: ['Clock cycles = $T \\cdot f_{clk}$ = ' + num(T) + ' µs · ' + f + ' MHz = ' + Math.round(T * f) + '.', 'CPI = cycles / N = ' + Math.round(T * f) + ' / ' + N + ' = **' + cpi + '**.'],
+        solution: ['Clock cycles = $T \\cdot f_{clk}$ = ' + num(T) + ' µs · ' + f + ' MHz ' + eq(T) + ' ' + cnt(Math.round(T * f)) + '.', 'CPI = cycles / N = ' + cnt(Math.round(T * f)) + ' / ' + N + ' = **' + cpi + '**.'],
       };
     },
   });
@@ -318,20 +322,24 @@
     difficulty: 2,
     generate(rng) {
       const mode = rng.pick(Object.keys(MODE_TEXT));
-      const at = rng.int(0x10, 0x60);
-      const PC = at + 2;
-      const A = rng.int(0x20, 0x7f);
-      const R = rng.int(0x04, 0x30);
-      const mem = {};
-      const put = (a, v) => {
-        if (mem[a & 0xff] == null) mem[a & 0xff] = v & 0xff;
-      };
-      // fill the cells the modes could touch, so every mode has distinct answers
-      put(A, rng.int(0x80, 0xc0));
-      put(R, rng.int(0x10, 0xff));
-      put(A + R, rng.int(0x10, 0xff));
-      put(PC + A, rng.int(0x10, 0xff));
-      put(mem[A], rng.int(0x10, 0xff));
+      let at, PC, A, R, mem;
+      // fill the cells the modes could touch; draw again if one of them would land on the
+      // instruction's own two bytes (their contents are the opcode and A, not free data)
+      do {
+        at = rng.int(0x10, 0x60);
+        PC = at + 2;
+        A = rng.int(0x20, 0x7f);
+        R = rng.int(0x04, 0x30);
+        mem = {};
+        const put = (a, v) => {
+          if (mem[a & 0xff] == null) mem[a & 0xff] = v & 0xff;
+        };
+        put(A, rng.int(0x80, 0xc0));
+        put(R, rng.int(0x10, 0xff));
+        put(A + R, rng.int(0x10, 0xff));
+        put(PC + A, rng.int(0x10, 0xff));
+        put(mem[A], rng.int(0x10, 0xff));
+      } while (mem[at] != null || mem[at + 1] != null);
       let ea;
       if (mode === 'direct') ea = A;
       else if (mode === 'indirect') ea = mem[A];
@@ -347,7 +355,7 @@
         direct: 'EA = A = ' + hex2(A) + '.',
         indirect: 'EA = M[A] = M[' + hex2(A) + '] = ' + hex2(ea) + '.',
         regind: 'EA = R = ' + hex2(R) + '.',
-        autoinc: 'EA = R = ' + hex2(R) + ' (R becomes ' + hex2(R + 1) + ' afterwards).',
+        autoinc: 'EA = R = ' + hex2(R) + ' (R becomes ' + hex2(R + 1) + ' afterward).',
         indexed: 'EA = A + R = ' + hex2(A) + ' + ' + hex2(R) + ' = ' + hex2(ea) + '.',
         relative: 'PC = ' + hex2(at) + ' + 2 = ' + hex2(PC) + '; EA = PC + A = ' + hex2(PC) + ' + ' + hex2(A) + ' = ' + hex2(ea) + '.',
       }[mode];
@@ -389,8 +397,8 @@
           hint: 'When the offset is added, PC already points at the byte after the branch: ' + hex2(at) + ' + 2.',
           solution: [
             'PC after fetching the branch = ' + hex2(at) + ' + 2 = ' + hex2(at + 2) + '.',
-            'Offset = target − PC = ' + hex2(target) + ' − ' + hex2(at + 2) + ' = ' + (target - at - 2) + (target - at - 2 < 0 ? ' → in 8-bit two’s complement ' + (256 + target - at - 2) : '') + '.',
-            'Offset byte = **' + hex2(off) + '**.',
+            'Offset = target − PC = ' + hex2(target) + ' − ' + hex2(at + 2) + ' (hex) = ' + (target - at - 2 < 0 ? '−' + (at + 2 - target) + ' in decimal. As an 8-bit two’s-complement byte that is 256 − ' + (at + 2 - target) + ' = ' + off : (target - at - 2) + ' in decimal') + '.',
+            'Offset byte = ' + off + ' in hex = **' + hex2(off) + '**.',
           ],
         };
       }
@@ -401,7 +409,7 @@
         hint: 'Add the offset to the address after the branch (' + hex2(at) + ' + 2), modulo 256.',
         solution: [
           'PC after the branch = ' + hex2(at + 2) + '.',
-          'Offset ' + hex2(off) + (off >= 0x80 ? ' is negative in two’s complement: ' + (off - 256) : ' = ' + off) + '.',
+          'Offset ' + hex2(off) + (off >= 0x80 ? ' has bit 7 set, so it is negative in two’s complement: ' + off + ' − 256 = −' + (256 - off) + ' in decimal' : ' = ' + off + ' in decimal (positive: a jump forward)') + '.',
           'Target = ' + hex2(at + 2) + ' + ' + hex2(off) + ' (mod 256) = **' + hex2(target) + '**.',
         ],
       };

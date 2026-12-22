@@ -136,7 +136,7 @@
     level: 'intermediate',
     minutes: 55,
     objectives: [
-      'Explain the stored-program idea and the difference between von Neumann and Harvard memory organisation',
+      'Explain the stored-program idea and the difference between von Neumann and Harvard memory organization',
       'Name the registers of a simple processor (PC, IR, MDR, SP, general registers, flags) and what each one holds',
       'Write the fetch, decode and execute steps of an instruction as register transfers, cycle by cycle',
       'Compare single-cycle and multi-cycle control and compute execution time from the instruction count, the CPI and the clock period',
@@ -205,7 +205,7 @@
       {
         type: 'text',
         md:
-          'However complicated a program is, the processor only ever repeats one loop, the [[instruction cycle]]: **fetch** the next instruction, **decode** it, **execute** it, and start again. Watch a three-instruction program go round that loop, one clock cycle at a time. Follow the PC’s value out to memory and the instruction byte back into IR.',
+          'However complicated a program is, the processor only ever repeats one loop, the [[instruction cycle]]: **fetch** the next instruction, **decode** it, **execute** it, and start again. Watch a short load, add and store program go around that loop, one clock cycle at a time. Follow the PC’s value out to memory and the instruction byte back into IR.',
       },
       { type: 'sim', id: 'instruction-cycle', params: { program: 'load-add-store' }, caption: 'Each clock cycle performs one small register transfer. Try the loop program too: a branch is just an instruction that loads a new value into the PC.' },
       {

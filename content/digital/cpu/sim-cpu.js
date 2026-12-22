@@ -11,6 +11,8 @@
   const K = EL.blocksKit;
   const { h } = EL.util;
   const hex2 = C.hex2;
+  /** A count with US thousands separators from five digits on (12,345; 1234 stays plain). */
+  const nUS = (n) => (Math.abs(n) >= 10000 ? Number(n).toLocaleString('en-US') : String(n));
 
   const KEY_AUTO = 'el-cpu-autosave', KEY_SAVES = 'el-cpu-saves', KEY_HANDOFF = 'el-cpu-handoff';
   const SPEEDS = [0.5, 1, 2, 4, 10, 30, 100, 500, 2000];
@@ -446,7 +448,7 @@
           b.addEventListener('click', () => {
             memView = k;
             syncMemView();
-            needDom = true;
+            renderMem();
           });
           P.memBtn[k] = b;
           mt.appendChild(b);
@@ -485,6 +487,11 @@
         P.addrIn.addEventListener('change', () => {
           const a = parseHex(P.addrIn.value);
           if (a != null) selectCell(a);
+        });
+        // clicking into the value field selects what is there, so typing replaces it (not "00" + "5A")
+        P.valIn.addEventListener('focus', () => P.valIn.select());
+        P.valIn.addEventListener('mouseup', (e) => {
+          if (P.valIn.selectionStart === 0 && P.valIn.selectionEnd === P.valIn.value.length) e.preventDefault();
         });
         P.poke = h('div.cpu-poke', h('span', 'Address'), P.addrIn, h('span', 'value'), P.valIn, pokeBtn, P.pokeInfo);
         P.mem.append(P.memg, P.dis, P.legend, P.poke);
@@ -738,7 +745,7 @@
           }
         }
         markChanges(before);
-        stopMsg = M.halted ? 'Halted after ' + (M.cycles - c0) + ' more cycles' : hitBp ? 'Stopped at the breakpoint at ' + hex2(M.PC) : 'Still running after ' + lim + ' cycles (an endless loop?) — paused';
+        stopMsg = M.halted ? 'Halted after ' + nUS(M.cycles - c0) + ' more cycles' : hitBp ? 'Stopped at the breakpoint at ' + hex2(M.PC) : 'Still running after ' + nUS(lim) + ' cycles (an endless loop?) — paused';
       }
       function doReset(fromUser) {
         pause();
@@ -990,9 +997,12 @@
         const p = M.phase();
         st.phase.textContent = M.halted && !pend ? 'halted' : p;
         st.phase.className = 'cpu-phase' + (M.halted && !pend ? ' halt' : '');
-        st.cycles.textContent = String(M.cycles);
-        st.ins.textContent = String(M.instructions);
-        st.cpi.textContent = M.instructions ? M.cpi().toFixed(2) : '—';
+        st.cycles.textContent = nUS(M.cycles);
+        st.ins.textContent = nUS(M.instructions);
+        // CPI of the completed instructions: the cycles already spent on the one in progress are left out,
+        // so the figure does not jump to 4.00 or 5.00 between clock presses
+        const part = M.atBoundary() ? 0 : M.ins && M.ins.kind === 'interrupt' ? M.si : M.si + 1;
+        st.cpi.textContent = M.instructions ? ((M.cycles - part) / M.instructions).toFixed(2) : '—';
         st.msg.textContent = stopMsg || (dirty && P.code ? 'Edited — Assemble & load to run the new version' : '');
         B_.clock.disabled = B_.step.disabled = B_.fin.disabled = !!(M.halted && !(M.irq && M.IE));
         if (P.codeTitle) P.codeTitle.textContent = progId !== 'custom' && C.example(progId) ? C.example(progId).title : 'Program';
@@ -1006,14 +1016,14 @@
         } else {
           const k = M.atBoundary() ? (pend.phase === 'interrupt' ? 'start of the interrupt' : 'start of the next instruction') : 'cycle ' + (M.si + 2) + ' of this instruction';
           P.rtl.append(
-            h('div.k', 'This clock cycle (' + (M.cycles + 1) + ') · ' + pend.label + ' · ' + k),
+            h('div.k', 'This clock cycle (' + nUS(M.cycles + 1) + ') · ' + pend.label + ' · ' + k),
             h('div.st', pend.rtl),
             h('div.v', pend.vals || ''));
           const sg = h('div.sig');
           (pend.sig.length ? pend.sig : ['(no transfers: the control unit only decodes)']).forEach((s) => sg.appendChild(h('span', s)));
           P.rtl.appendChild(sg);
         }
-        if (last) P.rtl.appendChild(h('div.last', 'Last cycle (' + last.cycle + '): ' + last.rtl));
+        if (last) P.rtl.appendChild(h('div.last', 'Last cycle (' + nUS(last.cycle) + '): ' + last.rtl));
       }
 
       /* ====================================================== rendering: datapath canvas */
@@ -1401,7 +1411,7 @@
             const iy = ph0 + 5 * step_ + 6 * s;
             const it = M.halted && !pend ? 'HALTED' : pend && M.atBoundary() ? (pend.phase === 'interrupt' ? 'IRQ!' : 'next: ?') : insText();
             D.label(g, it, r.x + r.w / 2, iy + 6 * s, { align: 'center', size: fs(10.5), bold: true, mono: true, color: M.halted && !pend ? t.bad : ink });
-            D.label(g, 'cycle ' + (M.cycles + (pend ? 1 : 0)), r.x + r.w / 2, iy + 22 * s, { align: 'center', size: fs(9.5), bold: true, color: t.muted });
+            D.label(g, 'cycle ' + nUS(M.cycles + (pend ? 1 : 0)), r.x + r.w / 2, iy + 22 * s, { align: 'center', size: fs(9.5), bold: true, color: t.muted });
           } else {
             const pw = (r.w - 12 * s) / 5;
             const y = r.y + 20 * s, ph_ = 20 * s;
@@ -1539,7 +1549,7 @@
             did++;
             if (M.halted && !(M.irq && M.IE)) {
               running = false;
-              stopMsg = 'Halted (HLT) after ' + M.cycles + ' cycles';
+              stopMsg = 'Halted (HLT) after ' + nUS(M.cycles) + ' cycles';
               break;
             }
           }
@@ -1709,7 +1719,10 @@
             if (m) M.R[+m[1]] = q.regs[k] & 255;
           });
           if (q.pc != null) M.PC = q.pc & 255;
-          if (q.mem) Object.keys(q.mem).forEach((a) => (M.mem[+a & 255] = q.mem[a] & 255));
+          if (q.mem) Object.keys(q.mem).forEach((a) => {
+            if ((+a & 255) === C.IO.SW) M.setSwitches(q.mem[a]); // F0 is the switch port
+            else M.mem[+a & 255] = q.mem[a] & 255;
+          });
           if (q.irq) M.requestIRQ();
           if (q.clock) {
             pause();

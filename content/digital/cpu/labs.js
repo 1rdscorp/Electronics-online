@@ -41,7 +41,7 @@
       },
       {
         title: 'Clock 1: fetch',
-        md: 'Press **Clock** once. The RTL line read `IR ← M[PC], PC ← PC + 1`: the first byte of `LD R0, first` travelled from memory into the instruction register, and the PC moved on. Look at the highlighted paths on the datapath.',
+        md: 'Press **Clock** once. The RTL line read `IR ← M[PC], PC ← PC + 1`: the first byte of `LD R0, first` traveled from memory into the instruction register, and the PC moved on. Look at the highlighted paths on the datapath.',
         check: (s) => isAdd(s) && s.cycles === 1 && s.ir === 0x10,
         latch: true,
         apply: { program: ADD, reset: true, clock: 1 },
@@ -280,7 +280,7 @@
       },
     ],
     conclusion:
-      'The cycle count of the loop grew linearly, **9n + 13**: 9 cycles for every pass (ADD, DEC and a taken BNE) plus 13 for the instructions outside the loop and the final branch that falls through. The CPI stayed close to 3 because almost every instruction in the loop takes 3 cycles. Execution time is N × CPI × t_clk, and N — the number of instructions executed — depends on the algorithm: shift and add did 13 × 11 in 79 cycles where repeated addition needs 112.',
+      'The cycle count of the loop grew linearly, **9n + 13**: 9 cycles for every pass (ADD, DEC and a taken BNE) plus 13 for the instructions outside the loop and the final branch that falls through. The CPI stayed close to 3 because almost every instruction in the loop takes 3 cycles. Execution time is $N \\cdot CPI \\cdot t_{clk}$, and N — the number of instructions executed — depends on the algorithm: shift and add did 13 × 11 in 79 cycles where repeated addition needs 112.',
   });
 
   /* ============================================================ lab 3: subroutines and the stack */
