@@ -117,7 +117,7 @@
         type: 'text',
         md:
           'Now connect the flip-flops in a chain: $Q_3$ drives $D_2$, $Q_2$ drives $D_1$, $Q_1$ drives $D_0$, and a new bit from the **serial input** enters $D_3$. On every rising edge each flip-flop takes over the bit of its left neighbor, so the whole pattern moves one place to the right and the bit in $Q_0$ leaves through the **serial output**. This works only because flip-flops are edge-triggered: every stage samples its input at the same instant, before any of them has changed. A chain of transparent latches would let a bit race through several stages at once.\n\n' +
-          'In this lesson the stages are drawn with $Q_3$ on the left, so “shift right” moves bits from $Q_3$ toward $Q_0$. Data sheets differ in how they name directions, so always check which end the serial input feeds.',
+          'In this lesson the stages are drawn with $Q_3$ on the left, so “shift right” moves bits from $Q_3$ toward $Q_0$. Datasheets differ in how they name directions, so always check which end the serial input feeds.',
       },
       {
         type: 'sim',

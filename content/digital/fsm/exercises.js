@@ -475,11 +475,20 @@
       }
       const k = rng.int(2, tr.length);
       const reg = rng.pick(['A', 'B']);
-      const val = tr[k - 1][reg === 'A' ? 0 : 1];
+      const col = reg === 'A' ? 0 : 1;
+      const val = tr[k - 1][col];
+      // calculator keys: the subtractions up to the last one that wrote the asked register (none if it still holds the loaded value)
+      let last = 0;
+      for (let c = 1; c < k; c++) if (tr[c][col] !== tr[c - 1][col]) last = c;
+      const calc = tr.slice(0, last).map(([A, B], c) => ({
+        expr: A > B ? EL.calc.expr`${A}-${B}` : EL.calc.expr`${B}-${A}`,
+        label: 'Test cycle ' + (c + 1) + ': ' + (A > B ? 'A ← A − B' : 'B ← B − A') + (c + 1 === last && last < k - 1 ? ' (' + reg + ' then keeps this value)' : ''),
+      }));
       return {
         type: 'numeric',
         q: 'The GCD controller of the lesson loads A = ' + a + ' and B = ' + b + '. What value does register **' + reg + '** hold during Test cycle ' + k + '?',
         answer: val, tolerance: 0,
+        calc: calc.length ? calc : undefined,
         hint: 'The register transfer chosen in one Test cycle takes effect at the clock edge that ends it.',
         solution: rows.slice(0, k).concat(['During Test cycle ' + k + ', ' + reg + ' = **' + val + '**.']),
       };

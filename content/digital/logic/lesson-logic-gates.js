@@ -380,7 +380,7 @@
       {
         type: 'text',
         md:
-          'A gate knows nothing about 0 and 1. It only sees HIGH and LOW voltages, and a data sheet describes it by a table of levels, **H** and **L**. Which level is called 1 is a convention. [[Positive logic]] (H = 1) is used almost everywhere, but [[Negative logic|negative logic]] (L = 1) is just as consistent — and with it the very same circuit performs a **different function**.\n\n' +
+          'A gate knows nothing about 0 and 1. It only sees HIGH and LOW voltages, and a datasheet describes it by a table of levels, **H** and **L**. Which level is called 1 is a convention. [[Positive logic]] (H = 1) is used almost everywhere, but [[Negative logic|negative logic]] (L = 1) is just as consistent — and with it the very same circuit performs a **different function**.\n\n' +
           'Take the gate in the table: its output is H only when both inputs are H. Read with H = 1, that is AND. Read with L = 1, its output is 1 (L) whenever at least one input is 1 (L): the same transistors form an OR gate. Swapping the convention always turns a function into its **dual** — AND ↔ OR, NAND ↔ NOR, XOR ↔ XNOR, while NOT stays NOT. It is De Morgan’s theorem seen from the hardware side: inverting every input and the output of an AND gives an OR.\n\n' +
           'This matters because many control signals are **active-low**: a chip select, a reset or an interrupt request is asserted by pulling the line LOW. Such a signal is in effect negative logic, and drawings mark it with a bubble (or a polarity indicator, below) at the pin. Combining two active-low requests into one active-low output is an OR in meaning — and an ordinary positive-logic AND chip does it.',
       },
@@ -410,13 +410,13 @@
       {
         type: 'text',
         md:
-          'The curved symbols used so far are the **distinctive-shape** symbols, the usual choice in the USA, in most textbooks and in many data sheets. The international standard IEC 60617, and IEEE Std 91 alongside the curved shapes, also define [[Rectangular-outline symbol (IEEE/IEC)|rectangular-outline symbols]]: every element is the same rectangle, and a **qualifying symbol** inside it says what it does.\n\n' +
+          'The curved symbols used so far are the **distinctive-shape** symbols, the usual choice in the USA, in most textbooks and in many datasheets. The international standard IEC 60617, and IEEE Std 91 alongside the curved shapes, also define [[Rectangular-outline symbol (IEEE/IEC)|rectangular-outline symbols]]: every element is the same rectangle, and a **qualifying symbol** inside it says what it does.\n\n' +
           '* **&** — AND: the output is active when all inputs are.\n' +
           '* **≥1** — OR: active when at least one input is.\n' +
           '* **=1** — XOR: active when exactly one of two inputs is (for more inputs the odd-parity element is marked **2k+1**).\n' +
           '* **1** — a single input passed on: a buffer, or a NOT gate when the output is marked as inverted.\n\n' +
           'Inversion is shown in one of two ways. The **negation circle** is the familiar bubble. In drawings that describe every signal by its voltage level, a small right-angled triangle on the line, the **polarity indicator**, says that the input or output is active when it is LOW. Either way a NAND is an & box with a marked output and a NOR a ≥1 box with a marked output.\n\n' +
-          'Rectangles look plainer, but they scale: a decoder, a counter or a whole IC is just a larger rectangle with more qualifying symbols and labeled pins, which is why many data sheets draw their chips this way.',
+          'Rectangles look plainer, but they scale: a decoder, a counter or a whole IC is just a larger rectangle with more qualifying symbols and labeled pins, which is why many datasheets draw their chips this way.',
       },
       {
         type: 'figure',

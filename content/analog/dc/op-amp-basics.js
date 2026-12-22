@@ -158,6 +158,7 @@
         explain: '$V_d = V_{out}/A_{OL}$ = 9 / 150,000 = **60 µV**.' },
       { type: 'numeric', q: 'An op-amp with no feedback, $A_{OL}$ = 200,000, ±9 V supplies ($V_{sat}$ ≈ ±7.5 V), has 1 mV more on its − input than on its + input. What is the output voltage?',
         answer: -7.5, unit: 'V', tolerance: 0.02,
+        calc: [{ expr: '200e3*-1e-3', label: 'Ideal output $A_{OL}V_d$', unit: 'V' }, { run: 'max(Ans, -7.5)', label: 'It cannot pass the −7.5 V rail: the larger of the two' }],
         explain: 'Ideal output = 200,000 × (−1 mV) = −200 V, far beyond the rail. The output saturates at **−7.5 V**.' },
       { type: 'tf', q: 'An op-amp used as a comparator has negative feedback from its output to its − input.',
         answer: false, explain: 'A basic comparator uses **no** feedback (open loop): the huge gain drives the output to one rail or the other.' },

@@ -109,7 +109,7 @@
     objectives: [
       'Read $t_{PHL}$, $t_{PLH}$, rise time and fall time from waveforms and find the critical path delay of a gate network',
       'Explain how unequal path delays produce glitches (hazards) and remove a static hazard with a consensus term',
-      'Explain why fan-out and load capacitance increase delay, and work out DC fan-out from data-sheet currents',
+      'Explain why fan-out and load capacitance increase delay, and work out DC fan-out from datasheet currents',
       'Calculate the noise margins between two logic families and decide whether they can be connected safely',
       'Estimate static and dynamic power and compare logic families with the power–delay product',
     ],
@@ -135,7 +135,7 @@
       {
         type: 'text',
         md:
-          'Data sheets measure delays between the **50 % points** of the edges: from the moment the input crosses half the supply voltage to the moment the output does. Because rising and falling outputs are produced by different transistors, there are two numbers:\n\n' +
+          'Datasheets measure delays between the **50 % points** of the edges: from the moment the input crosses half the supply voltage to the moment the output does. Because rising and falling outputs are produced by different transistors, there are two numbers:\n\n' +
           '* $t_{PHL}$ — the output goes from **H**igh to **L**ow,\n' +
           '* $t_{PLH}$ — the output goes from **L**ow to **H**igh.\n\n' +
           'The steepness of an edge is given separately by the **[[Rise time|rise time]]** $t_r$ (10 % to 90 % of the swing) and the **[[Fall time|fall time]]** $t_f$ (90 % to 10 %). Slow edges matter because a receiving input spends longer in its undefined region, where noise can make it switch more than once.',
@@ -159,7 +159,7 @@
       {
         type: 'callout',
         kind: 'tip',
-        title: 'Reading a data sheet',
+        title: 'Reading a datasheet',
         md: 'Delay tables list *typical* and *maximum* values for a stated supply voltage, temperature range and load (for example $C_L$ = 50 pF). Design with the **maximum** values: the typical figure is what most chips achieve at room temperature, not what every chip guarantees on a hot day with a low supply.',
       },
       {
@@ -273,7 +273,7 @@
       {
         type: 'formula',
         tex: R`F_{max} = \min(I_{OL} / I_{IL},\; I_{OH} / I_{IH})`,
-        caption: 'DC fan-out from data-sheet currents (use magnitudes)',
+        caption: 'DC fan-out from datasheet currents (use magnitudes)',
         where: [
           ['I_{OL}, I_{OH}', 'current the output can sink when low / source when high while still meeting $V_{OL}$ / $V_{OH}$'],
           ['I_{IL}, I_{IH}', 'current one input draws when low / high'],
@@ -293,7 +293,7 @@
       },
       {
         type: 'table',
-        caption: 'Typical worst-case levels of common families (rounded; always check the data sheet of the actual part). The 74HC row holds the data-sheet figures for 4.5 V, the low end of its 5 V supply range; its input thresholds are 70 % and 30 % of the supply. The CMOS output levels are for a light load (other CMOS inputs, which draw almost no current); with the full 4 mA rated load a 74HC output only guarantees about 3.84 V and 0.33 V.',
+        caption: 'Typical worst-case levels of common families (rounded; always check the datasheet of the actual part). The 74HC row holds the datasheet figures for 4.5 V, the low end of its 5 V supply range; its input thresholds are 70 % and 30 % of the supply. The CMOS output levels are for a light load (other CMOS inputs, which draw almost no current); with the full 4 mA rated load a 74HC output only guarantees about 3.84 V and 0.33 V.',
         head: ['Family', 'Supply', '$V_{OH}$ min', '$V_{OL}$ max', '$V_{IH}$ min', '$V_{IL}$ max'],
         rows: [
           ['TTL (74xx)', '5 V', '2.4 V', '0.4 V', '2.0 V', '0.8 V'],
@@ -324,7 +324,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'Higher voltage into a lower-voltage input',
-        md: 'The opposite direction can be destructive. A 5 V CMOS output swings almost to 5 V, but a 3.3 V input is usually rated for at most its supply plus about 0.3–0.5 V. Above that, current flows through the input protection diode into the 3.3 V supply; it can damage the input or even lift the whole 3.3 V rail. Use a **[[Level shifter|level shifter]]**, a resistor divider (for slow signals), or a part whose data sheet explicitly says its inputs are 5 V tolerant.',
+        md: 'The opposite direction can be destructive. A 5 V CMOS output swings almost to 5 V, but a 3.3 V input is usually rated for at most its supply plus about 0.3–0.5 V. Above that, current flows through the input protection diode into the 3.3 V supply; it can damage the input or even lift the whole 3.3 V rail. Use a **[[Level shifter|level shifter]]**, a resistor divider (for slow signals), or a part whose datasheet explicitly says its inputs are 5 V tolerant.',
       },
       {
         type: 'check',
@@ -420,7 +420,7 @@
       {
         type: 'text',
         md:
-          'For TTL the power is almost independent of frequency, so one number describes the family. For CMOS it is not: at low frequencies a 74HC gate beats every TTL subfamily, but its power — and its speed–power product — rises in proportion to the switching rate, and by a few megahertz it has lost its lead over LS (whose power also rises with frequency, but far more slowly). That is why CMOS data sheets give a power-dissipation capacitance $C_{pd}$ instead, from which you work out the power at your own frequency. The full comparison, including ECL and the newer CMOS series, is in the table at the end of [TTL, ECL and the logic families](#lesson-ttl-logic).',
+          'For TTL the power is almost independent of frequency, so one number describes the family. For CMOS it is not: at low frequencies a 74HC gate beats every TTL subfamily, but its power — and its speed–power product — rises in proportion to the switching rate, and by a few megahertz it has lost its lead over LS (whose power also rises with frequency, but far more slowly). That is why CMOS datasheets give a power-dissipation capacitance $C_{pd}$ instead, from which you work out the power at your own frequency. The full comparison, including ECL and the newer CMOS series, is in the table at the end of [TTL, ECL and the logic families](#lesson-ttl-logic).',
       },
       {
         type: 'keypoints',

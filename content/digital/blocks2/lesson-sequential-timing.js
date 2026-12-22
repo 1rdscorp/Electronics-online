@@ -163,7 +163,7 @@
         rows: [
           ['[[Setup time]] $t_{su}$', 'D must be stable this long **before** the active edge', 'before the edge'],
           ['[[Hold time]] $t_h$', 'D must stay stable this long **after** the edge', 'after the edge'],
-          ['[[Clock-to-Q delay]] $t_{cq}$', 'time from the edge until Q shows the new value; data sheets give a minimum $t_{cq,min}$ and a maximum $t_{cq,max}$', 'after the edge'],
+          ['[[Clock-to-Q delay]] $t_{cq}$', 'time from the edge until Q shows the new value; datasheets give a minimum $t_{cq,min}$ and a maximum $t_{cq,max}$', 'after the edge'],
         ],
       },
       {

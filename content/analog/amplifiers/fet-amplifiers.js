@@ -93,7 +93,7 @@
       {
         type: 'text',
         md:
-          'For a BJT the key small-signal number was $r\'_e$. For a FET it is the [[transconductance]] $g_m$: how much the drain current changes for a small change in gate–source voltage. It is a current divided by a voltage, so its unit is the siemens (S); values are usually given in millisiemens (mS) — or, in older data sheets, in mhos or µmhos.',
+          'For a BJT the key small-signal number was $r\'_e$. For a FET it is the [[transconductance]] $g_m$: how much the drain current changes for a small change in gate–source voltage. It is a current divided by a voltage, so its unit is the siemens (S); values are usually given in millisiemens (mS) — or, in older datasheets, in mhos or µmhos.',
       },
       {
         type: 'formula',

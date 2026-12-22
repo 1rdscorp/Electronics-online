@@ -64,7 +64,7 @@
     { term: 'Thermal resistance', see: 'thermal-design', aliases: ['θJA', 'θJC', 'θSA', 'thermal resistances'],
       def: 'How many degrees a part heats up per watt flowing through it, in °C/W. The path from a transistor junction to the air is a chain — junction to case, case to sink, sink to air — whose resistances add: $T_J = T_A + P_D(\\theta_{JC} + \\theta_{CS} + \\theta_{SA})$.' },
     { term: 'Junction temperature', see: 'thermal-design', aliases: ['T_J', 'maximum junction temperature'],
-      def: 'The temperature of the silicon inside a semiconductor device. Data sheets give a maximum, typically 150 °C for silicon power transistors (125 °C for some); above it the device fails or its life drops sharply.' },
+      def: 'The temperature of the silicon inside a semiconductor device. Datasheets give a maximum, typically 150 °C for silicon power transistors (125 °C for some); above it the device fails or its life drops sharply.' },
     { term: 'Thermal runaway', see: 'power-amplifiers', aliases: ['runaway'],
       def: 'A vicious circle in a BJT: as it heats up, $V_{BE}$ falls (about 2 mV per °C), so at a fixed bias voltage its current rises, it heats up more, and so on until it is destroyed. Prevented by emitter resistors and by bias diodes mounted on the heat sink.' },
   ];

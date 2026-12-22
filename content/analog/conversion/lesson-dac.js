@@ -165,7 +165,7 @@
 
       { type: 'text', md:
         '## What a real DAC gets wrong\n\n' +
-        'A real converter\'s stairs are never perfect. Data sheets describe the faults in a standard way — all of them measured in LSBs, so you can compare converters of any size:' },
+        'A real converter\'s stairs are never perfect. Datasheets describe the faults in a standard way — all of them measured in LSBs, so you can compare converters of any size:' },
       { type: 'table', head: ['Specification', 'What it means', 'How it looks on the staircase'],
         rows: [
           ['[[Offset error]]', 'Output when the code is 0 (should be 0 V)', 'The whole staircase shifted up or down'],
@@ -198,8 +198,8 @@
 
       { type: 'text', md:
         '## Resolution is not accuracy\n\n' +
-        'Two numbers on a DAC data sheet are easy to confuse. [[Resolution]] is the size of one step, $V_{ref}/2^n$: how finely you can **set** the output. **Accuracy** is how close the output actually comes to the ideal value: the worst-case sum of offset, gain error, INL and the error of the reference itself, quoted in LSBs or as a percentage of full scale.\n\n' +
-        'A 16-bit converter has a step of 15 ppm of full scale, but if its reference is only within 0.1 %, its absolute output can be wrong by 65 LSBs. It still resolves tiny **changes** — useful for fine adjustment in a feedback loop — but you cannot trust its absolute value to more than about 10 bits. Conversely, a well-trimmed 8-bit DAC accurate to ±½ LSB is exactly as good as its 8 bits promise. When a data sheet says “12 bits”, look for the INL and the reference error before believing all twelve.' },
+        'Two numbers on a DAC datasheet are easy to confuse. [[Resolution]] is the size of one step, $V_{ref}/2^n$: how finely you can **set** the output. **Accuracy** is how close the output actually comes to the ideal value: the worst-case sum of offset, gain error, INL and the error of the reference itself, quoted in LSBs or as a percentage of full scale.\n\n' +
+        'A 16-bit converter has a step of 15 ppm of full scale, but if its reference is only within 0.1 %, its absolute output can be wrong by 65 LSBs. It still resolves tiny **changes** — useful for fine adjustment in a feedback loop — but you cannot trust its absolute value to more than about 10 bits. Conversely, a well-trimmed 8-bit DAC accurate to ±½ LSB is exactly as good as its 8 bits promise. When a datasheet says “12 bits”, look for the INL and the reference error before believing all twelve.' },
       { type: 'check', question: { type: 'numeric', q: 'A 12-bit DAC with a 2.5 V reference is specified as accurate to ±0.05 % of full scale. How many LSBs is that error?', answer: 2.048, unit: 'LSB', tolerance: 0.02,
         calc: [{ expr: '0.0005*2.5', label: 'Error in volts' }, { expr: 'Ans/(2.5/2^12)', label: 'Divided by one LSB' }],
         explain: 'Error: 0.05 % of 2.5 V = 1.25 mV. One LSB = 2.5 V / 4096 = 0.61 mV. So the output can be about **2 LSBs** wrong: 12-bit resolution, roughly 11-bit accuracy.' } },

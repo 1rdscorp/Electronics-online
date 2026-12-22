@@ -40,13 +40,14 @@
 
   /**
    * Label with optional overbar: '~Q', '~S_{1}', '~R'. Everything else as EL.draw.label.
+   * The bar covers the signal name only: the text up to the first space or '_' ('~PRE = 0' bars PRE).
    * Returns the text width.
    */
   K.lbl = function (g, text, x, y, o = {}) {
     text = String(text);
     if (text[0] !== '~') return D.label(g, text, x, y, o);
     const body = text.slice(1);
-    const main = body.split('_')[0];
+    const main = body.split(/[\s_]/)[0];
     const w = D.label(g, body, x, y, o);
     const t = TH();
     const size = o.size || 13;
@@ -341,6 +342,9 @@
     const w = g.measureText(text).width + 14;
     const sx = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
     D.roundRect(g, sx, y - size * 0.85, w, size * 1.7, size * 0.85);
+    // opaque base first, so wires and bus lines under the pill do not show through the tint
+    g.fillStyle = t.simBg;
+    g.fill();
     g.fillStyle = K.rgba(color, t.dark ? 0.22 : 0.13);
     g.fill();
     g.strokeStyle = K.rgba(color, 0.7);

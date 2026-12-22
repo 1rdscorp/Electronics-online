@@ -399,7 +399,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the books',
-        md: 'Floyd, section 18-3, walks through the data-sheet parameters (offset, bias and offset currents, CMRR, slew rate, frequency response), and section 18-6 shows how feedback changes the input and output resistance. Grob, section 33-2, covers the open-loop response, slew rate and power bandwidth. Terrell, chapter 10, treats the DC limitations (10.1, including bias-current compensation and nulling) and the AC limitations (10.2, gain–bandwidth and slew rate) in detail.',
+        md: 'Floyd, section 18-3, walks through the datasheet parameters (offset, bias and offset currents, CMRR, slew rate, frequency response), and section 18-6 shows how feedback changes the input and output resistance. Grob, section 33-2, covers the open-loop response, slew rate and power bandwidth. Terrell, chapter 10, treats the DC limitations (10.1, including bias-current compensation and nulling) and the AC limitations (10.2, gain–bandwidth and slew rate) in detail.',
       },
       {
         type: 'text',

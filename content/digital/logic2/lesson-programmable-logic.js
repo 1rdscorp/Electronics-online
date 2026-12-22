@@ -220,7 +220,7 @@
         type: 'text',
         md:
           'A single PAL is small. Making one huge AND array would be slow and wasteful, so a **[[CPLD]]** (complex programmable logic device) puts several PAL-like **function blocks** — each with its own AND array and typically 16 macrocells — on one chip and joins them with a **programmable interconnect matrix** that can bring any output or input pin to any block.\n\n' +
-          'CPLDs keep their configuration in on-chip flash, so they work the instant power is applied, and because every signal crosses the same matrix their timing is predictable from the data sheet. Sizes range from a few dozen to several hundred macrocells — enough for address decoders, power-up sequencers, bus interfaces and other glue logic, but not for large designs.',
+          'CPLDs keep their configuration in on-chip flash, so they work the instant power is applied, and because every signal crosses the same matrix their timing is predictable from the datasheet. Sizes range from a few dozen to several hundred macrocells — enough for address decoders, power-up sequencers, bus interfaces and other glue logic, but not for large designs.',
       },
       {
         type: 'figure',

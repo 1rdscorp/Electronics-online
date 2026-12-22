@@ -306,6 +306,11 @@
   });
 
   /* ------------------------------------------------------------ op-amps */
+  // Calculator step for an output that stops at a rail: min( ) for the positive rail, max( ) for the negative one.
+  const railStep = (rail) => ({
+    run: (rail > 0 ? 'min' : 'max') + '(Ans, ' + rail + ')',
+    label: 'It cannot pass the ' + (rail > 0 ? '+' : '−') + Math.abs(rail) + ' V rail: the ' + (rail > 0 ? 'smaller' : 'larger') + ' of the two',
+  });
   EL.exercise({
     id: 'open-loop-output', subcategory: 'op-amps', lesson: 'op-amp-basics',
     title: 'Open-loop output (or saturation)',
@@ -324,15 +329,16 @@
       } else Vd = sign * rng.pick([0.1, 0.2, 0.5, 1, 2, 5]) * 1e-3;
       const ideal = A * Vd;
       const out = Math.max(-Vsat, Math.min(Vsat, ideal));
+      const inside = Math.abs(ideal) <= Vsat; // a 0.1 mV input with the lowest gain stays inside the larger rails
       const Atxt = A.toLocaleString('en-US');
       return {
         type: 'numeric',
         q: 'An op-amp with no feedback has $A_{OL}$ = ' + Atxt + ' and runs from ±' + Vcc + ' V, saturating at ±' + Vsat + ' V. The differential input $V_d = V_+ - V_-$ is ' + fmt(Vd, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: '$V_{out} = A_{OL}V_d$ — but it can never go beyond $\\pm V_{sat}$.',
-        // keys only when the answer is the product; a saturated answer is the rail, not a calculation
-        calc: linear ? EL.calc.expr`${A}*${Vd}` : undefined,
-        solution: linear
+        // a saturated answer takes a second step: the product, then the rail it cannot pass
+        calc: inside ? EL.calc.expr`${A}*${Vd}` : [{ expr: EL.calc.expr`${A}*${Vd}`, label: 'Ideal output $A_{OL}V_d$', unit: 'V' }, railStep(out)],
+        solution: inside
           ? ['$V_{out} = A_{OL}V_d$ = ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = **' + fmt(out, 'V') + '**.', 'That is inside ±' + Vsat + ' V, so the op-amp can deliver it.']
           : ['Ideal: ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + ' — far beyond the rails.', 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
       };
@@ -365,8 +371,10 @@
         q: 'An inverting amplifier has $R_i$ = ' + ohm(Ri) + ' and $R_f$ = ' + ohm(Rf) + '. It runs from ±' + Vcc + ' V (output saturates at ±' + Vsat + ' V). The input is a steady ' + fmt(Vin, 'V') + '. What is the output voltage?',
         answer: out, unit: 'V', tolerance: 0.02,
         hint: '$A_v = -R_f/R_i$. Watch the sign, and check against the rails.',
-        // keys only when the output is not clipped (a clipped answer is the rail, not a calculation)
-        calc: Math.abs(ideal) > Vsat ? undefined : [{ expr: EL.calc.expr`-${Rf}/${Ri}`, label: 'Gain $A_v$' }, { expr: EL.calc.expr`Ans*${Vin}`, label: '$v_{out}$' }],
+        // a clipped answer takes a third step: the rail the output cannot pass
+        calc: Math.abs(ideal) > Vsat
+          ? [{ expr: EL.calc.expr`-${Rf}/${Ri}`, label: 'Gain $A_v$' }, { expr: EL.calc.expr`Ans*${Vin}`, label: 'Ideal $v_{out}$', unit: 'V' }, railStep(out)]
+          : [{ expr: EL.calc.expr`-${Rf}/${Ri}`, label: 'Gain $A_v$' }, { expr: EL.calc.expr`Ans*${Vin}`, label: '$v_{out}$' }],
         solution: [
           '$A_v = -R_f/R_i$ = −' + ohm(Rf) + ' / ' + ohm(Ri) + ' = ' + fmt(G, '').trim() + '.',
           '$v_{out}$ = ' + fmt(G, '').trim() + ' × ' + fmt(Vin, 'V') + ' = ' + fmt(ideal, 'V') + '.',

@@ -705,7 +705,7 @@
     id: 'dc-fanout',
     subcategory: 'logic-families',
     lesson: 'gate-timing',
-    title: 'DC fan-out from data-sheet currents',
+    title: 'DC fan-out from datasheet currents',
     description: 'Fan-out = the smaller of I_OL/I_IL and I_OH/I_IH (whole inputs only).',
     difficulty: 2,
     generate(rng) {

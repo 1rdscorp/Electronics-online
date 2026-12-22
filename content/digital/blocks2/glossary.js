@@ -33,7 +33,7 @@ EL.glossary([
   { term: 'LFSR', category: 'digital', see: 'shift-registers', aliases: ['linear-feedback shift register', 'linear feedback shift register', 'LFSRs'],
     def: 'Linear-feedback shift register: a shift register whose input is the XOR of some of its stages (the taps). With suitable taps an n-bit LFSR runs through all 2ⁿ − 1 non-zero states, producing a pseudo-random bit sequence; the all-zero state must be avoided.' },
   { term: 'Clock-to-Q delay', category: 'digital', see: 'sequential-timing', aliases: ['clock-to-output delay', 'clock to Q delay', 'clock-to-Q'],
-    def: 'The time from the active clock edge until the output of a flip-flop shows the newly stored value. Data sheets give a minimum (used in hold checks) and a maximum (used in setup checks).' },
+    def: 'The time from the active clock edge until the output of a flip-flop shows the newly stored value. Datasheets give a minimum (used in hold checks) and a maximum (used in setup checks).' },
   { term: 'Slack', category: 'digital', see: 'synthesis-timing', aliases: ['setup slack', 'hold slack', 'timing slack', 'negative slack'],
     def: 'The time to spare in a timing check: the required time minus the actual arrival time. Positive slack means the check is met; negative slack is a timing violation.' },
   { term: 'Register-to-register path', category: 'digital', see: 'sequential-timing', aliases: ['register-to-register paths', 'reg-to-reg path', 'timing path'],

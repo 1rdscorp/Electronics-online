@@ -144,6 +144,12 @@
   /* Counted things and everyday units never take an SI prefix: 8000 rpm, 600 At, 2000 At/m (not 8 krpm, 600 mAt). */
   const NO_PREFIX = /^(rpm|rev|cycles?|turns?|At|τ|h|min|days?|years?|poles?|bits?|bytes?|LSB|mils?|rad|steps?|levels?|counts?|pulses?|samples?|states?|gates?|words?|ft|in|lb|mi)(\/.+)?$/;
 
+  /** A value as mantissa × 10ⁿ with a true minus sign: 1.6e-19 -> "1.6 × 10⁻¹⁹" (no power when n is 0). */
+  const pow10 = (v, digits) => {
+    const [m, e] = v.toExponential(digits - 1).split('e').map(Number);
+    return (e === 0 ? String(m) : m + ' × 10' + U.sup(e)).replace(/-/g, '−');
+  };
+
   /**
    * Format a value with an SI prefix: U.fmt(0.0047,'F') -> "4.7 mF".
    * Respects the "notation" setting unless opts.notation is given.
@@ -156,13 +162,12 @@
     const sp = unit ? ' ' : '';
     if (v === 0) return '0' + sp + unit;
     const a = Math.abs(v);
-    if (notation === 'scientific') {
-      const e = Math.floor(Math.log10(a));
-      const m = U.sig(v / 10 ** e, digits);
-      return (e === 0 ? m : m + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
-    }
+    if (notation === 'scientific') return pow10(v, digits) + sp + unit;
     if (notation === 'plain' || !unit) {
-      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) return U.sig(v, digits).replace(/-/g, '−') + sp + unit;
+      if (notation === 'plain' || (a >= 1e-3 && a < 1e6)) {
+        const s = U.sig(v, digits);
+        return (/e/.test(s) ? pow10(v, digits) : s.replace(/-/g, '−')) + sp + unit;
+      }
     }
     // squared or cubed units (m², cm³), units that already carry a prefix (mA, kΩ, ms/kΩ, V/µs) and units that
     // never take one (%, ppm, dB, °, °C) get no SI prefix; kΩ/V and kV/s still work
@@ -178,10 +183,12 @@
       const e = Math.floor(Math.log10(Math.abs(r)));
       return (U.sig(r / 10 ** e, digits) + ' × 10' + U.sup(e)).replace(/-/g, '−') + sp + unit;
     }
+    // beyond tera or below femto no prefix fits: a power of ten (3 × 10¹⁵ Hz, 1.6 × 10⁻¹⁹ J)
+    if (a >= 0.9995e15) return pow10(v, digits) + sp + unit;
     for (const [f, p] of PREFIX) {
       if (a >= f * 0.9995) return U.sig(v / f, digits).replace(/-/g, '−') + sp + p + unit;
     }
-    return U.sig(v, digits) + sp + unit;
+    return pow10(v, digits) + sp + unit;
   };
 
   /** Superscript an exponent: 9 -> "⁹", -12 -> "⁻¹²". */
