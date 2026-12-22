@@ -32,7 +32,7 @@
     subcategory: 'computer',
     description: 'A device delivers a block of bytes, one every P clock cycles. Compare, cycle by cycle, how much CPU time programmed I/O (polling), interrupt-driven I/O and DMA cost — and see which one keeps up with a fast device.',
     howto:
-      '* Each lane shows what the **CPU** does in every clock cycle while the same block arrives. Green = the CPU runs its own program; every other colour is time spent on the transfer. The small marks above a lane show when a byte arrives.\n' +
+      '* Each lane shows what the **CPU** does in every clock cycle while the same block arrives. Green = the CPU runs its own program; every other color is time spent on the transfer. The small marks above a lane show when a byte arrives.\n' +
       '* **Polling** loops on the status flag (4 cycles a pass) and copies each byte (6 cycles): the CPU does nothing else until the block is done.\n' +
       '* **Interrupts** cost 20 cycles per byte (6 to enter, 10 for the service routine, 4 to return), but the program runs in between. The CPU only accepts an interrupt at the end of an instruction (3 cycles each).\n' +
       '* **DMA** costs 12 cycles to set up the controller, one stolen bus cycle per byte (or the whole time from first to last byte in **burst** mode) and one 20-cycle interrupt at the end of the block.\n' +

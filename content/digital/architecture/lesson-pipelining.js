@@ -148,7 +148,7 @@
 
   /* ---------- two-bit saturating counter */
   function predictorFig(nar) {
-    const label = 'Two-bit branch predictor: four states 11 strongly taken, 10 weakly taken, 01 weakly not taken and 00 strongly not taken. A taken branch (T) moves one state towards strongly taken, a not-taken branch (N) one state towards strongly not taken. States 11 and 10 predict taken.';
+    const label = 'Two-bit branch predictor: four states 11 strongly taken, 10 weakly taken, 01 weakly not taken and 00 strongly not taken. A taken branch (T) moves one state toward strongly taken, a not-taken branch (N) one state toward strongly not taken. States 11 and 10 predict taken.';
     const st = [
       ['11', 'strongly taken', true],
       ['10', 'weakly taken', true],
@@ -167,7 +167,7 @@
       const ny = nar ? (i < 2 ? y - r - 10 : y + r + 18) : y + r + 20;
       s += S.text(x, ny, name, { anchor: 'middle', size: 10.5, color: MUT });
     });
-    // parallel arrow pair between two circle centres: N goes from a to b, T from b to a
+    // parallel arrow pair between two circle centers: N goes from a to b, T from b to a
     const pair = (a, b) => {
       const [x1, y1] = P[a], [x2, y2] = P[b];
       const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
@@ -213,7 +213,7 @@
     id: 'pipelining',
     subcategory: 'computer',
     title: 'Pipelining, RISC and CISC',
-    summary: 'Overlap the steps of many instructions like a production line: clock period, latency and throughput, the three kinds of hazard and how stalls, forwarding and branch prediction handle them — and why pipelining favours RISC instruction sets.',
+    summary: 'Overlap the steps of many instructions like a production line: clock period, latency and throughput, the three kinds of hazard and how stalls, forwarding and branch prediction handle them — and why pipelining favors RISC instruction sets.',
     level: 'advanced',
     minutes: 55,
     objectives: [
@@ -221,7 +221,7 @@
       'Calculate the clock period, latency, total time and speedup of a k-stage pipeline from its stage delays',
       'Draw a space-time diagram and find structural, data and control hazards in it',
       'Count the stall cycles caused by data dependences (with and without forwarding, including load-use) and by branches under simple prediction schemes',
-      'Compare RISC and CISC instruction sets and explain why pipelining favours RISC',
+      'Compare RISC and CISC instruction sets and explain why pipelining favors RISC',
     ],
     references: [
       { book: 'mano', where: 'Chapter 10, sections 10-1 and 10-2 (pipelined datapath, pipelined control, pipeline performance)' },
@@ -302,7 +302,7 @@
           R`Without pipelining: $T_1 = 200 + 150 + 250 + 300 + 100 + 50 = 1050$ ps (952 MHz).`,
           R`Pipelined: $T_{clk} = \max(\dots) + t_{reg} = 300 + 50 = 350$ ps, so $f = 1/350\text{ ps} \approx 2.86$ GHz.`,
           R`Latency: $5 \times 350 = 1750$ ps — **longer** than the 1050 ps of the unpipelined design. Every instruction pays for the slowest stage five times, plus five registers.`,
-          R`100 instructions: unpipelined $100 \times 1050 = 105\,000$ ps = 105 ns; pipelined $(5 + 99) \times 350 = 36\,400$ ps = 36.4 ns.`,
+          R`100 instructions: unpipelined $100 \times 1050 = 105,000$ ps = 105 ns; pipelined $(5 + 99) \times 350 = 36,400$ ps = 36.4 ns.`,
           R`Speedup $S = 105 / 36.4 \approx 2.88$. For very long programs it approaches $1050 / 350 = 3.0$, well short of 5, because the 300 ps stage forces the other four to wait.`,
         ],
         answer: 'T = 350 ps (2.86 GHz) instead of 1050 ps; latency 1750 ps; 100 instructions take 36.4 ns instead of 105 ns: a speedup of 2.88 (limit 3.0).',
@@ -443,7 +443,7 @@
           'Better hardware shrinks the penalty: resolving the branch in ID (with a comparator next to the register file) cuts it to 1 cycle. Older RISC designs (MIPS, SPARC) used a **delayed branch** instead: the instruction right after the branch always executes, and the compiler puts something useful into that *delay slot*.\n\n' +
           '**[[Branch prediction|Dynamic branch prediction]]** learns from history. A **1-bit** predictor remembers the last outcome of each branch. A **2-bit saturating counter** needs two wrong guesses in a row to change its mind, which suits loops: the branch at the bottom of a 10-iteration loop is taken 9 times and then falls through once. A 1-bit predictor misses twice per run of the loop (at the exit, and again at the first iteration of the next run, because it remembered “not taken”); the 2-bit counter only misses at the exit — 90 % instead of 80 % correct.',
       },
-      { type: 'figure', svg: predictorFig(false), svgNarrow: predictorFig(true), caption: 'A two-bit saturating counter per branch. Taken (T) moves it towards 11, not taken (N) towards 00; the upper two states predict taken.' },
+      { type: 'figure', svg: predictorFig(false), svgNarrow: predictorFig(true), caption: 'A two-bit saturating counter per branch. Taken (T) moves it toward 11, not taken (N) toward 00; the upper two states predict taken.' },
       {
         type: 'sim',
         id: 'pipeline-diagram',
@@ -507,7 +507,7 @@
           ['Load/store architecture', 'each instruction touches memory at most once, in MEM — no instruction needs the data memory twice'],
           ['Simple, uniform instructions', 'every instruction fits the same five stages, so one instruction can start every cycle'],
           ['Many registers', 'the compiler keeps values in registers and has room to schedule around load-use and branch delays'],
-          ['Hardwired control', 'control signals come straight from decode logic, travelling with the instruction through the pipeline registers'],
+          ['Hardwired control', 'control signals come straight from decode logic, traveling with the instruction through the pipeline registers'],
         ],
         caption: 'RISC features and the pipeline problems they avoid.',
       },

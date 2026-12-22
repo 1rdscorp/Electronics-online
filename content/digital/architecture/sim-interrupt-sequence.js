@@ -3,7 +3,7 @@
  * so often, or when you press the key), the CPU finishes the instruction it is executing, acknowledges
  * the request, pushes the return address and the flags on the stack, clears the interrupt-enable flag,
  * fetches the vector and runs the interrupt service routine, which saves R1, reads the key (this clears
- * IRQ), stores it, restores R1 and returns with RETI. A logic-analyser view shows CLK, IRQ, I and INTA.
+ * IRQ), stores it, restores R1 and returns with RETI. A logic-analyzer view shows CLK, IRQ, I and INTA.
  */
 (function () {
   'use strict';
@@ -45,7 +45,7 @@
     kind: 'animation',
     category: 'digital',
     subcategory: 'computer',
-    description: 'A processor adds up an array while a keyboard raises an interrupt request. Watch it finish the current instruction, push the return address and the flags on the stack, fetch the vector, run the service routine and return — with the stack, the registers and a logic-analyser trace of IRQ, I and INTA.',
+    description: 'A processor adds up an array while a keyboard raises an interrupt request. Watch it finish the current instruction, push the return address and the flags on the stack, fetch the vector, run the service routine and return — with the stack, the registers and a logic-analyzer trace of IRQ, I and INTA.',
     howto:
       '* The **main program** (left, top) adds up an array in a loop. The **interrupt service routine** (ISR) at 0x0200 reads a key from the keyboard’s data register at 0xFF00 and stores it in a buffer.\n' +
       '* **Press a key** raises the keyboard’s interrupt request **IRQ** at any moment you like (with *automatic key presses* on, the keyboard does it by itself every 70 cycles). IRQ stays high until the ISR reads the data register.\n' +

@@ -26,7 +26,7 @@
 
   /* ---------- CPU, bus and an I/O interface with its registers */
   function interfaceFig(nar) {
-    const label = 'A processor connected through address, data and control lines to an I/O interface. The interface contains an address decoder that recognises the addresses FF00 to FF03, and a data register at FF00, a status register at FF01 and a control register at FF02. On the other side it connects to a keyboard. The interface can raise an interrupt request line back to the processor.';
+    const label = 'A processor connected through address, data and control lines to an I/O interface. The interface contains an address decoder that recognizes the addresses FF00 to FF03, and a data register at FF00, a status register at FF01 and a control register at FF02. On the other side it connects to a keyboard. The interface can raise an interrupt request line back to the processor.';
     if (!nar) {
       const W = 680, H = 262;
       let s = S.open(W, H, label);
@@ -465,7 +465,7 @@
         type: 'text',
         md:
           'Many devices sit on a serial line rather than a parallel bus. Inside their interface a shift register converts between the two, as in [Registers and shift registers](#lesson-shift-registers) (the [serial link](#sim-serial-link) sim shows a byte crossing a single wire). A synchronous link such as SPI sends a clock along with the data. An asynchronous link — the **UART** (universal asynchronous receiver/transmitter) behind most “serial ports” — sends none.\n\n' +
-          'The line rests at 1. A character begins with a **start bit** (0), whose falling edge tells the receiver to start timing. Then come the data bits, least significant first, an optional parity bit and one or two **stop bits** (1). The receiver times each bit with its own clock, usually 16 times faster than the bit rate, and samples it near the middle. Because the start bit resynchronises it for every character, the two clocks only have to agree to within a few per cent.',
+          'The line rests at 1. A character begins with a **start bit** (0), whose falling edge tells the receiver to start timing. Then come the data bits, least significant first, an optional parity bit and one or two **stop bits** (1). The receiver times each bit with its own clock, usually 16 times faster than the bit rate, and samples it near the middle. Because the start bit resynchronizes it for every character, the two clocks only have to agree to within a few percent.',
       },
       { type: 'figure', svg: uartFig(false), svgNarrow: uartFig(true), caption: 'One frame with 8 data bits, no parity and one stop bit: 10 bit times for each character.' },
       {
@@ -526,11 +526,11 @@
       {
         type: 'example',
         title: 'A serial port at full speed',
-        problem: 'A UART receives a continuous stream at **115 200 bit/s**, 8N1 (10 bits per character). The processor runs at **16 MHz**. (a) How often does a character arrive? (b) What share of the CPU does it cost if every character interrupts and each interrupt costs **250 cycles**? (c) The UART gets a 16-byte receive buffer (FIFO) and interrupts once per 16 characters; that interrupt costs **400 cycles**. What share now?',
+        problem: 'A UART receives a continuous stream at **115,200 bit/s**, 8N1 (10 bits per character). The processor runs at **16 MHz**. (a) How often does a character arrive? (b) What share of the CPU does it cost if every character interrupts and each interrupt costs **250 cycles**? (c) The UART gets a 16-byte receive buffer (FIFO) and interrupts once per 16 characters; that interrupt costs **400 cycles**. What share now?',
         steps: [
-          R`$r_{char} = 115\,200 / 10 = 11\,520$ characters per second, one every $1 / 11\,520 = 86.8$ µs, which is $86.8 \text{ µs} \times 16 \text{ MHz} \approx 1389$ cycles.`,
-          R`(b) $U = 11\,520 \times 250 / (16 \times 10^6) = 0.18$: **18 %** of the processor. Polling instead would tie up 100 %, because the CPU could never leave the loop for more than 86.8 µs.`,
-          R`(c) $r = 11\,520 / 16 = 720$ interrupts per second: $U = 720 \times 400 / (16 \times 10^6) = 0.018$, only **1.8 %**. A small buffer saves most of the entry and return overhead.`,
+          R`$r_{char} = 115,200 / 10 = 11,520$ characters per second, one every $1 / 11,520 = 86.8$ µs, which is $86.8 \text{ µs} \times 16 \text{ MHz} \approx 1389$ cycles.`,
+          R`(b) $U = 11,520 \times 250 / (16 \times 10^6) = 0.18$: **18 %** of the processor. Polling instead would tie up 100 %, because the CPU could never leave the loop for more than 86.8 µs.`,
+          R`(c) $r = 11,520 / 16 = 720$ interrupts per second: $U = 720 \times 400 / (16 \times 10^6) = 0.018$, only **1.8 %**. A small buffer saves most of the entry and return overhead.`,
         ],
         answer: '86.8 µs per character; 18 % of the CPU with one interrupt per character; 1.8 % with a 16-byte FIFO.',
       },
@@ -646,7 +646,7 @@
       {
         type: 'sim',
         id: 'priority-interrupt',
-        caption: 'Four interfaces, two priority schemes. Click request lamps, then Acknowledge: in the daisy chain INTACK ripples from the disk towards the printer; with the priority encoder the mask bits and IEN decide what reaches INT.',
+        caption: 'Four interfaces, two priority schemes. Click request lamps, then Acknowledge: in the daisy chain INTACK ripples from the disk toward the printer; with the priority encoder the mask bits and IEN decide what reaches INT.',
       },
       {
         type: 'table',

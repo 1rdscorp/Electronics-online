@@ -193,7 +193,7 @@
       'Read the stack pointer and the stack contents during the service routine',
       'Measure the interrupt latency and see the effect of the mask bit',
     ],
-    equipment: ['Processor with stack, flags and interrupt-enable flag I', 'Keyboard interface with data register at 0xFF00 and a mask bit', 'Logic-analyser view of CLK, IRQ, I and INTA'],
+    equipment: ['Processor with stack, flags and interrupt-enable flag I', 'Keyboard interface with data register at 0xFF00 and a mask bit', 'Logic-analyzer view of CLK, IRQ, I and INTA'],
     sim: { id: 'interrupt-sequence' },
     steps: [
       {

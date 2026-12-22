@@ -197,14 +197,14 @@
     subcategory: 'computer',
     lesson: 'io-interrupts',
     title: 'What the interrupt leaves on the stack',
-    description: 'Follow the stack pointer through interrupt entry and the pushes of a service routine: return address, where it is stored, and SP afterwards (hex).',
+    description: 'Follow the stack pointer through interrupt entry and the pushes of a service routine: return address, where it is stored, and SP afterward (hex).',
     difficulty: 2,
     generate(rng) {
       const sp0 = rng.int(0x0400, 0x7ff0) & 0xfff0 || 0x1000;
       const pc = rng.int(0x0100, 0x3ff0);
       const m = rng.int(1, 3);
       const kind = rng.pick(['ret', 'where', 'spEntry', 'spIsr', 'flags']);
-      const rules = 'Word-addressed memory; every instruction is one word. The stack grows towards **lower** addresses and SP points at the last word pushed (a push does SP ← SP − 1, then M[SP] ← value). On an interrupt the CPU finishes the current instruction, then pushes the **PC** (the return address) and then the **flags**, and jumps to the service routine.';
+      const rules = 'Word-addressed memory; every instruction is one word. The stack grows toward **lower** addresses and SP points at the last word pushed (a push does SP ← SP − 1, then M[SP] ← value). On an interrupt the CPU finishes the current instruction, then pushes the **PC** (the return address) and then the **flags**, and jumps to the service routine.';
       const setup = ' Before the interrupt, SP = `' + hx(sp0) + '`. The interrupt request arrives while the instruction at `' + hx(pc) + '` is executing.';
       const base = rules + setup;
       const ret = pc + 1;
@@ -414,7 +414,7 @@
     subcategory: 'memory',
     lesson: 'memory-hierarchy',
     title: 'Average memory access time',
-    description: R`Use $t_{avg} = t_{hit} + (1 - h) \cdot t_{miss}$ — for one cache, for two levels, or backwards to find the hit ratio a target needs.`,
+    description: R`Use $t_{avg} = t_{hit} + (1 - h) \cdot t_{miss}$ — for one cache, for two levels, or backward to find the hit ratio a target needs.`,
     difficulty: 2,
     generate(rng) {
       const kind = rng.pick(['one', 'one', 'two', 'need']);
@@ -470,7 +470,7 @@
     subcategory: 'memory',
     lesson: 'memory-hierarchy',
     title: 'Translate a virtual address',
-    description: 'Split a virtual address into page number and offset, look the page up in the page table and form the physical address — or recognise a page fault.',
+    description: 'Split a virtual address into page number and offset, look the page up in the page table and form the physical address — or recognize a page fault.',
     difficulty: 2,
     generate(rng) {
       const pageKB = rng.pick([1, 2, 4]);

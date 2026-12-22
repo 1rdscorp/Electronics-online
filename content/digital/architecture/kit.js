@@ -661,7 +661,7 @@
 
   /* ================================================================ canvas helpers */
   const TH = () => EL.theme();
-  /** Colour of each pipeline stage (theme-aware). */
+  /** Color of each pipeline stage (theme-aware). */
   A.stageColor = (st) => {
     const t = TH();
     return { IF: t.digital, ID: t.field, EX: t.analog, MEM: t.good, WB: t.dark ? '#2dd4bf' : '#0d9488' }[st] || t.muted;
@@ -685,7 +685,7 @@
     g.stroke();
     g.restore();
   };
-  /** Box with a tinted fill and a coloured border. */
+  /** Box with a tinted fill and a colored border. */
   A.box = function (g, x, y, w, h, color, o = {}) {
     const t = TH();
     const D = EL.draw;
@@ -756,7 +756,7 @@
     }
     return null;
   };
-  /** A labelled text input inside a control group. Returns {wrap, input}. */
+  /** A labeled text input inside a control group. Returns {wrap, input}. */
   A.textInput = function (group, label, o = {}) {
     const h = EL.util.h;
     const input = h('input.q-input', { type: 'text', value: o.value || '', spellcheck: 'false', autocomplete: 'off', 'aria-label': o.aria || label, placeholder: o.placeholder || '' });
@@ -775,7 +775,7 @@
   };
 
   /* ================================================================ SVG helpers for figures */
-  // Colours are CSS variables, so figures follow the light and dark themes.
+  // Colors are CSS variables, so figures follow the light and dark themes.
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const SV = (A.svg = {});
   SV.esc = esc;

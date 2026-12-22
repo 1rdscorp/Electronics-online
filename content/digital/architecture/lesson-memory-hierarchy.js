@@ -25,7 +25,7 @@
     ['SSD / hard disk', '0.5–4 TB', '0.1–10 ms', FIELD],
   ];
   function pyramidFig(nar) {
-    const label = 'The memory hierarchy as a pyramid. From the top: registers, about 1 KB, under a nanosecond; L1 cache, 32 to 64 KB, about 1 ns; L2 and L3 caches, 1 to 32 MB, 3 to 15 ns; main memory, 8 to 64 GB, 50 to 100 ns; SSD or hard disk, terabytes, 0.1 to 10 ms. Upwards the levels are faster, smaller and more expensive per bit.';
+    const label = 'The memory hierarchy as a pyramid. From the top: registers, about 1 KB, under a nanosecond; L1 cache, 32 to 64 KB, about 1 ns; L2 and L3 caches, 1 to 32 MB, 3 to 15 ns; main memory, 8 to 64 GB, 50 to 100 ns; SSD or hard disk, terabytes, 0.1 to 10 ms. Upward the levels are faster, smaller and more expensive per bit.';
     const W = nar ? 340 : 680, bh = nar ? 48 : 46, top = 14;
     const H = top + LEVELS.length * bh + (nar ? 14 : 12);
     const cx = nar ? 198 : 320, w0 = nar ? 96 : 110, w1 = nar ? 264 : 400;
@@ -164,7 +164,7 @@
     const xL = wx0 + ww - cOff, xR = wx0 + 3 * (ww + wg) + ww - cOff;
     s += S.line(xL, yo, xR, yo, { color: INK, width: 1.2 });
     s += S.arrow((xL + xR) / 2, yo, (xL + xR) / 2, yo + 13, { color: INK, width: 1.2, head: 5 });
-    const gx = wx0 + (4 * ww + 3 * wg) / 2; // the result box stays centred under the ways
+    const gx = wx0 + (4 * ww + 3 * wg) / 2; // the result box stays centered under the ways
     const bw = nar ? 250 : 330;
     s += S.rect(gx - bw / 2, yo + 14, bw, 26, { fill: GOOD, fillOpacity: 0.14, color: GOOD, width: 1.4, rx: 4 });
     s += S.text(gx, yo + 31, nar ? 'hit = a match with V = 1' : 'hit = a match with V = 1; that way supplies the block', { anchor: 'middle', size: nar ? 9.5 : 10.5, weight: 700 });
@@ -285,7 +285,7 @@
           'The hierarchy works because programs show **[[Locality of reference|locality of reference]]**:\n\n' +
           '* **Temporal locality** — a word used now is likely to be used again soon: the instructions of a loop, a counter, the top of the [[stack]].\n' +
           '* **Spatial locality** — the words *next to* a word used now are likely to be used soon: instructions run one after the other, array elements are visited in order.\n\n' +
-          'A cache exploits temporal locality by keeping recently used words, and spatial locality by loading not one word but a whole **[[Cache line|block]]** (line) of neighbouring words — typically 32 or 64 bytes — whenever it has to go to memory.',
+          'A cache exploits temporal locality by keeping recently used words, and spatial locality by loading not one word but a whole **[[Cache line|block]]** (line) of neighboring words — typically 32 or 64 bytes — whenever it has to go to memory.',
       },
       { type: 'text', md: '## Hits, misses and the average access time' },
       {
@@ -359,7 +359,7 @@
         problem: 'A **32 KB, 4-way set-associative** cache has **64-byte** blocks; addresses are **32 bits**. How many bits are offset, index and tag? Which set does address `0x1234ABCD` use, and what tag is compared?',
         steps: [
           R`Offset: $\log_2 64 = 6$ bits — the byte within the block.`,
-          R`Lines: $32\,768 / 64 = 512$; sets: $512 / 4 = 128$; index: $\log_2 128 = 7$ bits.`,
+          R`Lines: $32,768 / 64 = 512$; sets: $512 / 4 = 128$; index: $\log_2 128 = 7$ bits.`,
           R`Tag: $32 - 7 - 6 = 19$ bits.`,
           '`0x1234ABCD`: offset = lowest 6 bits = 0x0D (13); index = next 7 bits = 0x2F, set **47**; tag = the upper 19 bits = 0x091A5.',
           R`Besides its 512 data bits, each line stores a 19-bit tag, a valid bit and (for write-back) a dirty bit — about 4 % extra.`,
@@ -375,7 +375,7 @@
           answer: 10,
           tolerance: 0,
           calc: [{ expr: 'log(32)/log(2)', label: 'Offset bits: log₂ 32' }, { expr: 'log(16384/32)/log(2)', label: 'Index bits: log₂ of 512 lines' }, { expr: '24-9-5', label: 'Tag: the rest of the address' }],
-          explain: R`Offset $\log_2 32 = 5$; lines $16\,384 / 32 = 512$, one per set, so index $= 9$ bits; tag $= 24 - 9 - 5 = 10$ bits.`,
+          explain: R`Offset $\log_2 32 = 5$; lines $16,384 / 32 = 512$, one per set, so index $= 9$ bits; tag $= 24 - 9 - 5 = 10$ bits.`,
         },
       },
       {
@@ -436,7 +436,7 @@
         problem: 'A memory access takes **100 ns**; servicing a page fault takes **8 ms**. What is the effective access time if one access in a million faults? Which fault rate would slow memory down by at most 10 %?',
         steps: [
           R`$t_{eff} = (1 - p) \cdot 100\text{ ns} + p \cdot 8\text{ ms}$. With $p = 10^{-6}$: $\approx 100 + 8 = 108$ ns.`,
-          R`For at most 10 ns extra: $p \cdot (8\text{ ms} - 100\text{ ns}) \le 10\text{ ns}$, so $p \le 1.25 \times 10^{-6}$ — at most one fault in 800 000 accesses.`,
+          R`For at most 10 ns extra: $p \cdot (8\text{ ms} - 100\text{ ns}) \le 10\text{ ns}$, so $p \le 1.25 \times 10^{-6}$ — at most one fault in 800,000 accesses.`,
         ],
         answer: 'About 108 ns; the fault rate must stay below about 1.25 in a million.',
       },
@@ -471,7 +471,7 @@
         q: 'A program walks once through a large array, element after element. Which property makes a cache with 64-byte blocks useful even though no element is read twice?',
         choices: ['Spatial locality', 'Temporal locality', 'Write-back', 'Associativity'],
         answer: 0,
-        explain: 'Neighbouring elements share a block: the first access to a block misses and loads it, the following elements in the same block hit. That is spatial locality. Temporal locality needs the same word to be reused.',
+        explain: 'Neighboring elements share a block: the first access to a block misses and loads it, the following elements in the same block hit. That is spatial locality. Temporal locality needs the same word to be reused.',
       },
       {
         type: 'numeric',
