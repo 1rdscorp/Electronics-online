@@ -62,11 +62,13 @@ content/<area>/...      lessons, labs, simulations, exercises and glossary terms
 content/tests/          test definitions
 docs/ADDING-CONTENT.md  how to add new material
 sw.js                   service worker: the offline copy of the course
-manifest.webmanifest    app name, colours and icons (assets/icons/) for installing
+manifest.webmanifest    app name, colors and icons (assets/icons/) for installing
 tools/smoke-test.js     headless browser test of every page
 tools/calc-check.js     lists numeric questions without calculator keys and any keys that give the wrong answer
 tools/meter-check.js    checks that a circuit sim's multimeter readings agree with Kirchhoff's laws
 tools/us-check.js       lists British spellings and 230 V / 50 Hz examples (the course uses US English, 120 V / 60 Hz)
+tools/analog-sim-check.js  checks the analog circuit builder's solver and presets against known results
+tools/gen-hdl-examples.js  builds the HDL simulator's example list from tools/hdl-examples/
 tools/gen-sw.js         writes the offline file list into sw.js
 tools/build-dist.js     builds dist/, a copy of the site with each content pack in one file, for hosts that limit files
 ```
@@ -108,7 +110,7 @@ The copy runs the same files in the same order; keep editing the separate files 
 
 ## Stages
 
-The course is being built in stages. The live roadmap is on the site's *About & roadmap* page and in `content/roadmap.js`.
+The course was built in stages. The live roadmap is on the site's *About & roadmap* page and in `content/roadmap.js`.
 
 | Stage | Content |
 | --- | --- |
@@ -118,5 +120,6 @@ The course is being built in stages. The live roadmap is on the site's *About & 
 | 4 (done) | Advanced digital design: Moore and Mealy state machines, the design procedure, ASM charts, state minimization and assignment, asynchronous circuits and hazards, multilevel synthesis, fast adders and multipliers, fixed and floating point, ROM, SRAM and DRAM, and a drag-and-drop logic circuit builder |
 | 5 (done) | Computer design: register transfers, datapaths and ALUs, hardwired and microprogrammed control, a simple processor (EO-8) with a CPU simulator, instruction sets, pipelining, I/O and interrupts, caches and virtual memory. HDL and FPGAs: VHDL and Verilog side by side, testbenches with an in-browser HDL simulator, FPGA architecture, synthesis and timing, clock-domain crossing |
 | 6 (done) | Install as an app and use offline, a spaced-repetition review deck of missed questions, printable certificates for passed tests, progress synced to your Claude account, transfer codes with QR codes, engine polish (tables, number entry, labels without ligatures, lab and sim options) |
-| 7 (done) | Calculator skills: a Calculator Skills track (now part of *Extra Materials*, with the Ohm’s law wheel) for the site’s own engineering calculator (the screen and keys, entering calculations, scientific and engineering notation, memory and formulas, logs, exponentials and angles, complex numbers for AC, simultaneous equations, number bases, statistics and tables), and calculator keystrokes for both models on practice, quiz and test questions across the course |
+| 7 (done) | Calculator skills: a Calculator Skills track (now part of *Extra Materials*, with the Ohm’s law wheel) for the site’s own engineering calculator (the screen and keys, entering calculations, scientific and engineering notation, memory and formulas, logs, exponentials and angles, complex numbers for AC, simultaneous equations, number bases, statistics and tables), and calculator keystrokes on practice, quiz and test questions across the course |
 | 8 (done) | More from the books: four more books (Kleitz, Maini, Sarkar, Scherz) compared with the course and cited in its lessons. Digital: binary multiplication and division, error-correcting codes, Quine–McCluskey, TTL and the other logic families, gate outputs and interfacing, digital troubleshooting, the 555 timer, one-shots and clocks, counter ICs, displays, and a new *Microprocessors & Microcontrollers* subcategory. Analog: a new *Practical Electronics* subcategory (safety and grounding, building circuits, bench instruments, protection from transients, thermal design), optoelectronics, IGBTs and UJTs, motor drivers, Fourier series and harmonics, audio electronics and more sensors |
+| 9 (done) | A full review and the analog circuit builder: every lesson, lab, practice set, test, simulator and tool read again and checked in the browser, errors fixed and explanations improved, US spelling with 120 V / 60 Hz examples throughout; an analog circuit builder (parts on a grid, meters, an oscilloscope and a Bode plot) with presets opened from the lessons |

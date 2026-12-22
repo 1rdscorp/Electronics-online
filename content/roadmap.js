@@ -65,8 +65,9 @@ EL.roadmap = [
   },
   {
     title: 'Stage 9 — A full review and the analog circuit builder',
-    status: 'current',
-    md: 'Every lesson, guided lab, practice set and simulator is being read again from start to finish: errors fixed, explanations made clearer, worked examples and checks added where they were thin, and simulators and labs polished.\n\n' +
-      'The **analog circuit builder** joins the logic circuit builder on the [Tools](#tools) page: place resistors, capacitors, inductors, diodes, transistors, op-amps and sources on a grid, wire them up, and measure with voltmeters, ammeters, an oscilloscope and a Bode plot while the circuit runs.',
+    status: 'done',
+    md: 'Every lesson, guided lab, practice set, test, simulator and tool was read again from start to finish and checked in the browser: errors fixed, explanations made clearer, worked examples and checks added where they were thin, and simulators and labs polished. The course now uses US spelling and wording throughout, with 120 V, 60 Hz examples for household power.\n\n' +
+      'The **analog circuit builder** joins the logic circuit builder on the [Tools](#tools) page: place resistors, capacitors, inductors, diodes, transistors, op-amps and sources on a grid, wire them up, and measure with voltmeters, ammeters, an oscilloscope and a Bode plot while the circuit runs. Many analog lessons open it with their circuit already built.\n\n' +
+      'The engineering calculator, the CPU simulator and the HDL simulator were each compared with an independent reference over thousands of cases, and search now finds glossary terms by their older or British names.',
   },
 ];
