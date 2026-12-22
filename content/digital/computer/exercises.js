@@ -218,8 +218,8 @@
           q: 'An 8-bit register holds $' + v + '$ in two’s complement (' + code(nib(X.u8(v))) + '). It is shifted **arithmetically right** by ' + n + ' place' + (n > 1 ? 's' : '') + '. What signed value does it hold now?',
           answer: out,
           tolerance: 0,
-          calc: { expr: v + '/2^' + n, label: 'Divide by $2^' + n + '$ and round down (towards minus infinity)', round: 'down' },
-          hint: 'Arithmetic right shift copies the sign bit. Each place divides by 2 and rounds **down** (towards minus infinity).',
+          calc: { expr: v + '/2^' + n, label: 'Divide by $2^' + n + '$ and round down (toward minus infinity)', round: 'down' },
+          hint: 'Arithmetic right shift copies the sign bit. Each place divides by 2 and rounds **down** (toward minus infinity).',
           solution: [
             'Shift right ' + n + ' place' + (n > 1 ? 's' : '') + ', copying the sign bit 1 into the top: ' + code(nib(X.u8(v))) + ' → ' + code(nib(X.u8(out))) + '.',
             v % (1 << n) === 0 ? 'That is $' + v + ' / ' + (1 << n) + ' = ' + out + '$ exactly.' : 'That is $' + v + ' / ' + (1 << n) + ' = ' + v / (1 << n) + '$, rounded down to $' + out + '$.',

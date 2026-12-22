@@ -323,7 +323,7 @@
         md:
           'A shift moves every bit of a word one or more places. What enters at the empty end decides the kind of shift:\n\n' +
           '* A [[Logical shift|logical shift]] fills with 0. Left by one doubles an unsigned number, right by one halves it (dropping the remainder).\n' +
-          '* An [[Arithmetic shift|arithmetic shift]] right copies the sign bit into the empty place, so a signed number keeps its sign: it divides by 2, rounding towards −∞. (An arithmetic shift left is the same as a logical one; it overflows when the sign bit changes.)\n' +
+          '* An [[Arithmetic shift|arithmetic shift]] right copies the sign bit into the empty place, so a signed number keeps its sign: it divides by 2, rounding toward −∞. (An arithmetic shift left is the same as a logical one; it overflows when the sign bit changes.)\n' +
           '* A [[Rotate|rotate]] feeds the bit that falls out at one end back in at the other, so no bit is lost.',
       },
       {
@@ -361,7 +361,7 @@
           type: 'tf',
           q: 'An arithmetic shift right of 1111 0011 (−13) by one place gives 1111 1001 (−7).',
           answer: true,
-          explain: 'The bits move right and the sign bit 1 is copied into bit 7: 1111 1001 = −7. Dividing −13 by 2 gives −6.5, and an arithmetic shift rounds towards −∞, giving −7.',
+          explain: 'The bits move right and the sign bit 1 is copied into bit 7: 1111 1001 = −7. Dividing −13 by 2 gives −6.5, and an arithmetic shift rounds toward −∞, giving −7.',
         },
       },
       { type: 'text', md: '## The control word' },

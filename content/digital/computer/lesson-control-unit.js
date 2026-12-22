@@ -193,7 +193,7 @@
       {
         type: 'text',
         md:
-          'An old washing machine has no processor. Behind its big dial sits a **cam timer**: a motor turns a drum slowly, and cams on the drum open and close switches — water valve, heater, drum motor, pump — each at the right moment of the programme. The position of the drum is the machine’s *state*; each cam is one control signal; the whole drum is a stored list of control settings, read one step at a time.\n\n' +
+          'An old washing machine has no processor. Behind its big dial sits a **cam timer**: a motor turns a drum slowly, and cams on the drum open and close switches — water valve, heater, drum motor, pump — each at the right moment of the program. The position of the drum is the machine’s *state*; each cam is one control signal; the whole drum is a stored list of control settings, read one step at a time.\n\n' +
           'The [[Control unit|control unit]] of a digital system does exactly this, millions of times faster. It decides, clock by clock, which register transfers the datapath performs. There are two ways to build one: as a state machine made of gates — **hardwired** — or, like the cam drum, as a memory of control words read out step by step — **microprogrammed**.',
       },
       { type: 'text', md: '## Datapath and controller' },
@@ -404,7 +404,7 @@
           answer: 62464,
           tolerance: 0,
           calc: '2^10*(48+3+10)',
-          explain: 'Width $w = 48 + 3 + 10 = 61$ bits; $2^{10} = 1024$ words. $1024 \\times 61 = 62\\,464$ bits.',
+          explain: 'Width $w = 48 + 3 + 10 = 61$ bits; $2^{10} = 1024$ words. $1024 \\times 61 = 62,464$ bits.',
         },
       },
       {
@@ -418,11 +418,11 @@
         items: [
           {
             title: 'Hardwired control',
-            md: '* A state machine of gates and flip-flops\n* Fastest: no memory access in the control path\n* Compact for small controllers\n* Changing the behaviour means redesigning the logic\n* Used in dedicated processors, simple controllers and most RISC processors',
+            md: '* A state machine of gates and flip-flops\n* Fastest: no memory access in the control path\n* Compact for small controllers\n* Changing the behavior means redesigning the logic\n* Used in dedicated processors, simple controllers and most RISC processors',
           },
           {
             title: 'Microprogrammed control',
-            md: '* A memory of microinstructions and a sequencer\n* Regular structure: the design effort goes into the microprogram\n* Easy to change or extend — edit the memory\n* Slower: every cycle includes a control-memory read\n* Used for complex instruction sets, and where behaviour may need fixing later',
+            md: '* A memory of microinstructions and a sequencer\n* Regular structure: the design effort goes into the microprogram\n* Easy to change or extend — edit the memory\n* Slower: every cycle includes a control-memory read\n* Used for complex instruction sets, and where behavior may need fixing later',
           },
         ],
       },
@@ -495,7 +495,7 @@
       {
         type: 'multi',
         q: 'Which are advantages of **microprogrammed** control over hardwired control?',
-        choices: ['The behaviour can be changed by changing the memory contents', 'Its regular structure makes complex controllers easier to design', 'It is faster, because no memory has to be read', 'Conditional (Mealy-type) outputs come for free'],
+        choices: ['The behavior can be changed by changing the memory contents', 'Its regular structure makes complex controllers easier to design', 'It is faster, because no memory has to be read', 'Conditional (Mealy-type) outputs come for free'],
         answer: [0, 1],
         explain: 'Changeability and regularity are the strengths. Reading the control memory every cycle makes it slower, and because each word’s control field is fixed, a conditional output needs an extra microinstruction.',
       },

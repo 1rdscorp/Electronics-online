@@ -22,7 +22,7 @@
       'Set the select and load-enable signals for a register transfer and see it happen at the clock edge',
       'Load several registers from one source in a single clock',
       'Swap two registers over one bus and count the clocks it needs',
-      'Recognise a floating bus and bus contention on a tri-state bus',
+      'Recognize a floating bus and bus contention on a tri-state bus',
     ],
     equipment: ['Four 8-bit registers R0–R3 with load enables', 'Shared 8-bit bus: 4-to-1 multiplexer or four tri-state buffers', 'Single-step clock and transfer log'],
     sim: { id: 'register-bus-transfer', params: { mode: 'mux' } },
@@ -293,7 +293,7 @@
       'Follow CAR, the condition multiplexer and the next-address choice clock by clock',
       'Measure the cycle count for several inputs and confirm the formula 2R + 3',
       'Compare the size of two-address and increment-or-branch microprograms',
-      'See that changing the control memory changes the behaviour',
+      'See that changing the control memory changes the behavior',
     ],
     equipment: ['Control memory with four microinstructions', 'Control address register (CAR) and next-address logic', 'Datapath with registers N, D, R', 'Start button, single-step clock'],
     sim: { id: 'microprogram-sequencer', params: { format: 'two', nin: 30 } },
@@ -415,7 +415,7 @@
           type: 'tf',
           q: 'A hardwired controller with the same fault would have to be repaired by changing its logic circuit.',
           answer: true,
-          explain: 'In a hardwired controller the next-state behaviour is built into gates. In a microprogrammed one it is data in a memory — which is why processors with microcode can receive fixes after they have been built.',
+          explain: 'In a hardwired controller the next-state behavior is built into gates. In a microprogrammed one it is data in a memory — which is why processors with microcode can receive fixes after they have been built.',
         },
       },
       {
@@ -440,6 +440,6 @@
       },
     ],
     conclusion:
-      'A microprogrammed controller is a state machine whose next-state and output logic is a memory: CAR is the state register, each word holds the control signals of one state, and the condition and address fields choose the next state. The cycle count, 2R + 3, comes from the ASM chart, not from the format; the format only decides how many bits the memory needs. And because the behaviour is data, a wrong word can be fixed by rewriting the memory.',
+      'A microprogrammed controller is a state machine whose next-state and output logic is a memory: CAR is the state register, each word holds the control signals of one state, and the condition and address fields choose the next state. The cycle count, 2R + 3, comes from the ASM chart, not from the format; the format only decides how many bits the memory needs. And because the behavior is data, a wrong word can be fixed by rewriting the memory.',
   });
 })();

@@ -24,7 +24,7 @@
     create(root, params, ctx) {
       let x = X.u8(params.x), amt = Number(params.amt) & 7;
       let mode = X.BMODES.some((m) => m.id === params.mode) ? params.mode : 'lsl';
-      let wave = EL.settings.get('motion') === 'reduced' ? 9 : 0; // how far the front has travelled (stages)
+      let wave = EL.settings.get('motion') === 'reduced' ? 9 : 0; // how far the front has traveled (stages)
       let rects = [];
       const say = K.narrator(ctx);
       const reduced = () => EL.settings.get('motion') === 'reduced';
@@ -144,7 +144,7 @@
         let md = '**' + md0.name.replace(/^./, (s) => s.toUpperCase()) + ' by ' + amt + '** = ' + ([1, 2, 4].filter((d, k) => (amt >> k) & 1).join(' + ') || '0') + '. ';
         if (mode === 'lsl') md += 'Each place to the left doubles an unsigned number; bits pushed out of bit 7 are lost and 0s enter at bit 0. ' + (amt ? x + ' × 2' + (amt > 1 ? '^' + amt : '') + ' mod 256 = ' + ref + '.' : '');
         else if (mode === 'lsr') md += '0s enter at bit 7, so this divides an **unsigned** number by $2^{' + amt + '}$, rounding down: ' + x + ' → ' + ref + '.';
-        else if (mode === 'asr') md += 'The sign bit is copied into bit 7, so a **signed** number keeps its sign and is divided by $2^{' + amt + '}$, rounding towards −∞: ' + X.s8(x) + ' → ' + X.s8(ref) + '.';
+        else if (mode === 'asr') md += 'The sign bit is copied into bit 7, so a **signed** number keeps its sign and is divided by $2^{' + amt + '}$, rounding toward −∞: ' + X.s8(x) + ' → ' + X.s8(ref) + '.';
         else md += 'Nothing is lost: the bits leaving one end come back in at the other (labels like b₆ show where a wrapped bit comes from). Rotating by 8 would give the input back.';
         say(md);
       }

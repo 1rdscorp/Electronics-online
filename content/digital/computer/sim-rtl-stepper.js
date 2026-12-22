@@ -74,7 +74,7 @@
     subcategory: 'computer',
     description: 'Step through short register-transfer programs — a conditional transfer, a swap in one clock, a swap over one bus, single-register microoperations, bit masks — and watch the control signals and the registers in a timing diagram.',
     howto:
-      '* The listing has one line per clock cycle. The highlighted line is the cycle in progress: its values are travelling to the **D inputs** (the boxes above the registers) and are taken at the **rising edge** that ends the cycle.\n' +
+      '* The listing has one line per clock cycle. The highlighted line is the cycle in progress: its values are traveling to the **D inputs** (the boxes above the registers) and are taken at the **rising edge** that ends the cycle.\n' +
       '* Statements separated by commas happen at the **same** edge. A statement with a condition, such as $K_1$: …, happens only if the condition is 1 in that cycle.\n' +
       '* The timing diagram shows the clock, the condition, the load enable **LD** of every register and the register contents. Registers change only at rising edges.\n' +
       '* Use ▶ to run, the step button to move on a little, **Clock ↑** to jump to the next edge.',

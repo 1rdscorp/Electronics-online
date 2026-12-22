@@ -348,7 +348,7 @@
   /* ================================================================ canvas drawing */
   /**
    * Register box. o: {name, val, xm (unknown bits), z (floats), w (bits, default 8), flash (0..1),
-   * active, col (frame colour), nameSide 'top' | 'left' | 'inside', dec (show decimal, default true),
+   * active, col (frame color), nameSide 'top' | 'left' | 'inside', dec (show decimal, default true),
    * bin (show binary, default true), size (value font size), signed}
    */
   X.reg = function (g, x, y, w, h, o = {}) {
@@ -507,7 +507,7 @@
     return { in: base, en, mid: [base[0] + ux * L * 0.45, base[1] + uy * L * 0.45] };
   };
 
-  /** A value travelling on a wire: rounded tag with glow. */
+  /** A value traveling on a wire: rounded tag with glow. */
   X.token = function (g, x, y, text, col, o = {}) {
     const t = TH();
     const size = o.size || 11.5;

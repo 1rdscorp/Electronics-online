@@ -296,7 +296,7 @@
           g.restore();
           D.label(g, nm + (on ? ' = ' + val : ''), ...P(cx, cy + 0.5), { align: 'center', size: fs(11), bold: true, color: on ? t.ink : t.ink });
         });
-        // token travelling along the transition just taken
+        // token traveling along the transition just taken
         if (anim) {
           const pts = anim.path.map((q) => P(q[0], q[1]));
           const L = D.pathLength(pts);
