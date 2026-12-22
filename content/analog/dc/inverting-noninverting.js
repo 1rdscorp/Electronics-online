@@ -1,47 +1,142 @@
 /* Lesson: Inverting and non-inverting amplifiers (Analog → Operational amplifiers). */
 (function () {
-  /* Small theme-aware schematics of the two basic amplifiers. kind: 'inv' | 'non'. */
+  'use strict';
+  const EL = window.EL;
+  const F = EL.dcFigs;
+
+  /* The two basic amplifiers, labeled for their gain derivations. kind: 'inv' | 'non'. */
   function ampSvg(kind) {
-    const ink = 'var(--c-ink)', mut = 'var(--c-muted)', an = 'var(--c-analog)', ac = 'var(--c-accent)';
-    const o = [];
-    const ln = (x1, y1, x2, y2, c, w) => o.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + (c || ink) + ';stroke-width:' + (w || 2) + ';stroke-linecap:round"/>');
-    const tx = (x, y, s, opt) => {
-      opt = opt || {};
-      o.push('<text x="' + x + '" y="' + y + '" text-anchor="' + (opt.a || 'middle') + '" style="font:' + (opt.b ? '600 ' : '') + (opt.sz || 13) + 'px system-ui,sans-serif;fill:' + (opt.c || ink) + '">' + s + '</text>');
-    };
-    const sub = (t, s) => t + '<tspan dy="3" style="font-size:10px">' + s + '</tspan>';
-    const zig = (x1, x2, y) => {
-      const pts = [[x1, y]];
-      for (let k = 0; k < 6; k++) pts.push([x1 + ((x2 - x1) / 6) * (k + 0.5), y + (k % 2 ? 6 : -6)]);
-      pts.push([x2, y]);
-      o.push('<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + ink + ';stroke-width:2;stroke-linejoin:round"/>');
-    };
-    const dot = (x, y, c) => o.push('<circle cx="' + x + '" cy="' + y + '" r="' + (c ? 3.5 : 4) + '" style="fill:' + (c || ink) + '"/>');
-    const gnd = (x, y) => { ln(x, y, x, y + 6); ln(x - 10, y + 6, x + 10, y + 6); ln(x - 6, y + 10, x + 6, y + 10); ln(x - 2, y + 14, x + 2, y + 14); };
-    const tri = (x, y, d, c) => o.push('<polygon points="' + (x + 6 * d) + ',' + y + ' ' + (x - 5 * d) + ',' + (y - 5) + ' ' + (x - 5 * d) + ',' + (y + 5) + '" style="fill:' + c + '"/>');
-    // op-amp
-    o.push('<polygon points="150,65 150,155 240,110" style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:2.2;stroke-linejoin:round"/>');
-    tx(160, 96, '−', { b: 1, sz: 17, a: 'start' }); tx(160, 136, '+', { b: 1, sz: 15, a: 'start' });
-    // feedback resistor Rf (same in both)
-    ln(125, 90, 150, 90); ln(125, 90, 125, 40); ln(125, 40, 165, 40); zig(165, 225, 40); ln(225, 40, 275, 40); ln(275, 40, 275, 110);
-    ln(240, 110, 312, 110); dot(275, 110); dot(312, 110, ac); dot(125, 90);
-    tx(195, 26, sub('R', 'f'), { b: 1 });
-    tx(320, 114, sub('v', 'out'), { a: 'start', b: 1, c: ac });
-    if (kind === 'inv') {
-      ln(46, 90, 60, 90); zig(60, 110, 90); ln(110, 90, 125, 90); dot(46, 90, an);
-      tx(40, 94, sub('v', 'in'), { a: 'end', b: 1, c: an });
-      tx(85, 76, sub('R', 'i'), { b: 1 });
-      ln(150, 130, 125, 130); ln(125, 130, 125, 150); gnd(125, 150);
-      tx(117, 114, '0 V', { a: 'end', sz: 12, c: an });
-      tri(118, 90, 1, an); tri(252, 40, 1, an); tx(252, 30, 'I', { b: 1, c: an, sz: 12 }); tx(118, 80, 'I', { b: 1, c: an, sz: 12 });
+    const inv = kind === 'inv';
+    const b = F.start(620, inv ? 262 : 228, inv
+      ? 'Inverting amplifier: the input reaches the minus input through R i, R f joins the output to the minus input, the plus input is grounded, and the same current flows through R i and R f'
+      : 'Non-inverting amplifier: the input goes to the plus input; R f from the output and R i to ground form a divider whose tap is the minus input');
+    const C = b.C;
+    const a = b.opamp(306, 166, { h: 112 });
+    const yi = a.inv[1], yn = a.non[1], xN = 262, xO = 462, yF = 62;
+    // feedback path and output, the same in both
+    b.wire([[xN, yi], [306, yi]]);
+    b.wire([[xN, yi], [xN, yF]]);
+    b.res(xN, yF, xO, yF, { len: 52 });
+    b.wire([[xO, yF], [xO, a.out[1]]]);
+    b.line(a.out[0], a.out[1], 536, a.out[1]);
+    b.dot(xN, yi); b.dot(xO, a.out[1]);
+    b.term(536, a.out[1], { c: C.accent });
+    b.text(548, a.out[1] + 5, 'v_{out}', { a: 'l', b: 1, sz: 15, c: C.accent });
+    b.text((xN + xO) / 2, yF - 18, 'R_f', { b: 1, sz: 15 });
+    b.text(284, yi - 9, 'i = 0', { sz: 12.5, c: C.muted });
+    if (inv) {
+      b.line(64, yi, 150, yi);
+      b.res(150, yi, xN, yi, { len: 52 });
+      b.term(64, yi, { c: C.analog });
+      b.text(52, yi + 5, 'v_{in}', { a: 'r', b: 1, sz: 15, c: C.analog });
+      b.text(206, yi - 18, 'R_i', { b: 1, sz: 15 });
+      b.wire([[306, yn], [276, yn], [276, yn + 22]]);
+      b.gnd(276, yn + 22);
+      b.flow(112, yi, 1, 0);
+      b.text(108, yi - 14, 'I = v_{in} / R_i', { b: 1, sz: 13.5, c: C.analog });
+      b.flow(xO - 40, yF, 1, 0);
+      b.text(xO - 40, yF - 14, 'I', { b: 1, it: 1, sz: 15, c: C.analog });
+      b.text(xN - 10, yi + 25, '0 V', { a: 'r', b: 1, sz: 14, c: C.good });
+      b.text(xN - 10, yi + 42, 'virtual ground', { a: 'r', sz: 13, c: C.good });
+      b.text(500, a.out[1] + 26, '= −I R_f', { sz: 13.5, b: 1, c: C.accent });
     } else {
-      zig(65, 110, 90); ln(110, 90, 125, 90); ln(55, 90, 65, 90); ln(55, 90, 55, 104); gnd(55, 104);
-      tx(88, 76, sub('R', 'i'), { b: 1 });
-      ln(46, 130, 150, 130); dot(46, 130, an);
-      tx(40, 134, sub('v', 'in'), { a: 'end', b: 1, c: an });
-      tx(104, 118, 'V₋ ≈ ' + sub('v', 'in'), { sz: 11, c: mut });
+      b.res(128, yi, xN, yi, { len: 52 });
+      b.gnd(128, yi);
+      b.text(195, yi - 18, 'R_i', { b: 1, sz: 15 });
+      b.line(64, yn, 306, yn, { c: C.analog });
+      b.term(64, yn, { c: C.analog });
+      b.text(52, yn + 5, 'v_{in}', { a: 'r', b: 1, sz: 15, c: C.analog });
+      b.text(284, yn - 9, 'i = 0', { sz: 12.5, c: C.muted });
+      b.text(xN - 10, yi + 25, 'V_− = v_{in}', { a: 'r', b: 1, sz: 14, c: C.good });
+      b.text(xN - 10, yi + 42, 'virtual short', { a: 'r', sz: 13, c: C.good });
+      b.text(xO + 14, 116, 'R_f and R_i:', { a: 'l', sz: 13, c: C.muted });
+      b.text(xO + 14, 133, 'a divider on v_{out}', { a: 'l', sz: 13, c: C.muted });
     }
-    return '<svg viewBox="0 0 356 172" width="356" height="172" role="img" aria-label="' + (kind === 'inv' ? 'Inverting amplifier' : 'Non-inverting amplifier') + ' schematic">' + o.join('') + '</svg>';
+    return b.svg();
+  }
+
+  /* The loaded divider of the divider lesson, without and with a voltage follower in between. */
+  function followerSvg() {
+    const b = F.start(748, 300, 'A 10 volt, 10 kilohm over 10 kilohm divider with a 10 kilohm load: connected directly the output sags to 3.33 volts; with a voltage follower between divider and load both stay at 5 volts');
+    const C = b.C;
+    const yT = 74, yM = 152, yB = 252;
+    const divider = (x0) => {
+      const xS = x0 + 60, xD = x0 + 138;
+      b.wire([[xS, 141], [xS, yT], [xD, yT]]);
+      b.bat(xS, 141, xS, 185);
+      b.line(xS, 185, xS, yB);
+      b.res(xD, yT, xD, yM, { len: 46 });
+      b.res(xD, yM, xD, yB, { len: 46 });
+      b.dot(xD, yM);
+      b.text(xS - 22, 168, '10 V', { a: 'r', b: 1, sz: 14 });
+      b.text(xD - 16, (yT + yM) / 2 + 5, '10 kΩ', { a: 'r', sz: 13, c: C.muted });
+      b.text(xD - 16, (yM + yB) / 2 + 5, '10 kΩ', { a: 'r', sz: 13, c: C.muted });
+      return { xS, xD };
+    };
+    const load = (x, y) => {
+      b.res(x, y, x, yB, { len: 46, c: C.field, w: 2.4 });
+      b.text(x + 15, (y + yB) / 2 + 1, 'load', { a: 'l', b: 1, sz: 13.5, c: C.field });
+      b.text(x + 15, (y + yB) / 2 + 18, '10 kΩ', { a: 'l', sz: 13, c: C.muted });
+    };
+    b.panel(4, 8, 290, 284, 'Load straight on the divider');
+    {
+      const g = divider(4);
+      const xL = 218;
+      b.wire([[g.xD, yM], [xL, yM]]);
+      b.line(g.xS, yB, xL, yB);
+      b.dot(g.xD, yB);
+      load(xL, yM);
+      b.text((g.xD + xL) / 2 + 2, yM - 12, '3.33 V', { b: 1, sz: 14, c: C.bad });
+    }
+    b.panel(302, 8, 442, 284, 'With a voltage follower in between');
+    {
+      const g = divider(302);
+      const a = b.opamp(534, yM + 26.5, { h: 98, plusTop: true });
+      const xL = 676, xN = a.out[0] + 22;
+      b.line(g.xD, yM, 534, yM);
+      b.line(a.out[0], a.out[1], xL, a.out[1]);
+      b.wire([[xN, a.out[1]], [xN, 228], [512, 228], [512, a.inv[1]], [534, a.inv[1]]]);
+      b.dot(xN, a.out[1]);
+      b.line(g.xS, yB, xL, yB);
+      b.dot(g.xD, yB);
+      load(xL, a.out[1]);
+      b.text((g.xD + 534) / 2, yM - 12, '5 V', { b: 1, sz: 14, c: C.good });
+      b.text((g.xD + 534) / 2, yM + 20, 'no current', { sz: 12.5, c: C.muted });
+      b.text((g.xD + 534) / 2, yM + 36, 'taken', { sz: 12.5, c: C.muted });
+      b.text((xN + xL) / 2 + 4, a.out[1] - 12, '5 V', { b: 1, sz: 14, c: C.good });
+    }
+    return b.svg();
+  }
+
+  /* The gain-of-11 amplifier of the example on ±12 V with a 1.2 V peak input: the output it should give and the one it gives. */
+  function clipSvg() {
+    const b = F.start(680, 340, 'Plot of two cycles: a 1.2 volt peak input sine, the 13.2 volt peak sine the gain of 11 asks for, and the real output, which follows it up to 10.5 volts and is flat there');
+    const C = b.C;
+    const Av = 11, Vp = 1.2, Vsat = 10.5;
+    const vin = (t) => Vp * Math.sin(2 * Math.PI * t);
+    const ideal = (t) => Av * vin(t);
+    const real = (t) => Math.max(-Vsat, Math.min(Vsat, ideal(t)));
+    const P = b.plot({ x: 76, y: 28, w: 500, h: 272, x0: 0, x1: 2, y0: -16, y1: 16 });
+    P.yticks([-12, -6, 0, 6, 12], (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' V');
+    P.axes();
+    b.line(P.X(0), P.Y(0), P.X(2), P.Y(0), { c: C.muted, w: 1.2 });
+    [12, -12].forEach((v) => b.line(P.X(0), P.Y(v), P.X(2), P.Y(v), { c: C.muted, w: 1.6, dash: '6 5' }));
+    P.curve(ideal, 0, 2, { c: C.muted, w: 1.8, dash: '5 4', n: 240 });
+    P.curve(vin, 0, 2, { c: C.analog, w: 2.4, n: 240 });
+    P.curve(real, 0, 2, { c: C.accent, w: 3, n: 480 });
+    b.text(P.X(2) + 10, P.Y(12) + 4, 'supply', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(2) + 10, P.Y(-12) + 4, 'supply', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(2) + 10, P.Y(Vsat) + 16, '+10.5 V', { a: 'l', b: 1, sz: 13, c: C.accent });
+    b.text(P.X(2) + 10, P.Y(-Vsat) - 8, '−10.5 V', { a: 'l', b: 1, sz: 13, c: C.accent });
+    b.text(P.X(0.75), P.Y(Vsat) - 30, 'wanted: 13.2 V peak', { sz: 13, c: C.muted });
+    b.line(P.X(0.44), P.Y(Vsat) - 26, P.X(0.31), P.Y(12.6), { c: C.muted, w: 1.2 });
+    b.text(P.X(0.75), P.Y(7.6), 'clipped: flat at', { sz: 13, b: 1, c: C.accent });
+    b.text(P.X(0.75), P.Y(7.6) + 17, '10.5 V', { sz: 13, b: 1, c: C.accent });
+    b.text(P.X(1.25), P.Y(-3.6), 'input, 1.2 V peak', { sz: 13, b: 1, c: C.analog });
+    b.arrow(P.X(0.9), 318, P.X(1.1), 318, { c: C.muted, w: 1.6, head: 7 });
+    b.text(P.X(0.9) - 8, 322, 'time', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(76, 16, 'volts', { a: 'l', sz: 13, b: 1 });
+    return b.svg();
   }
 
   EL.lesson({
@@ -73,7 +168,7 @@
 
       { type: 'text', md: '## The inverting amplifier' },
       { type: 'figure', svg: ampSvg('inv'),
-        caption: 'Inverting amplifier: the input goes through $R_i$ to the − input; $R_f$ feeds the output back; the + input is grounded.' },
+        caption: 'Inverting amplifier: the input goes through $R_i$ to the − input; $R_f$ feeds the output back; the + input is grounded. The current that $v_{in}$ pushes through $R_i$ has nowhere to go but on through $R_f$.' },
       { type: 'steps', title: 'Why the gain is −Rf/Ri', items: [
         { title: 'Virtual ground', md: 'The + input is at 0 V, so the virtual short holds the − input at 0 V too. It is a [[virtual ground]]: at ground potential, but not connected to ground.' },
         { title: 'Input current', md: '$R_i$ has $v_{in}$ on one end and 0 V on the other, so its current is $I = v_{in}/R_i$.' },
@@ -104,7 +199,7 @@
 
       { type: 'text', md: '## The non-inverting amplifier' },
       { type: 'figure', svg: ampSvg('non'),
-        caption: 'Non-inverting amplifier: the input goes straight to the + input; $R_f$ and $R_i$ form a divider that feeds part of the output back to the − input.' },
+        caption: 'Non-inverting amplifier: the input goes straight to the + input; $R_f$ and $R_i$ form a divider that feeds part of the output back to the − input. The output rises until that part equals $v_{in}$.' },
       { type: 'steps', title: 'Why the gain is 1 + Rf/Ri', items: [
         { title: 'Virtual short', md: 'The output adjusts until $V_- = V_+ = v_{in}$.' },
         { title: 'A divider on the output', md: '$R_f$ and $R_i$ are a [[voltage divider]] from $v_{out}$ to ground (no current is taken by the − input, so it is unloaded): $V_- = v_{out}\\,R_i/(R_i + R_f)$.' },
@@ -130,6 +225,8 @@
         'Take the non-inverting amplifier to the limit: make $R_f$ a plain wire (0 Ω) and remove $R_i$ (∞). The gain becomes $1 + 0/\\infty = 1$. The output simply **follows** the input. That sounds pointless, but the [[voltage follower]] draws almost no current from its source and can deliver plenty of current to a load. It is a **buffer**: it copies a voltage from a weak source to a heavy load without the [[loading effect]].' },
       { type: 'callout', kind: 'tip', title: 'Fixing the loaded divider', md:
         'In the divider lesson, a 10 kΩ load pulled a 10 kΩ / 10 kΩ divider from 5 V down to 3.3 V. Put a follower between them: the divider now sees the follower’s huge input resistance (essentially no load) and stays at 5 V, and the follower drives the 10 kΩ load with 5 V.' },
+      { type: 'figure', svg: followerSvg(),
+        caption: 'A follower as a buffer. Connected directly, the load pulls the divider down to 3.33 V. The follower’s + input takes practically no current, so the divider stays at 5 V, and the op-amp’s output supplies the load current instead.' },
 
       { type: 'table', caption: 'The two basic amplifiers side by side.',
         head: ['', 'Inverting', 'Non-inverting'],
@@ -154,6 +251,8 @@
           'The largest clean input is 10.5 / 11 ≈ **0.95 V peak**. Reduce the input, reduce the gain, or raise the supply.',
         ],
         answer: 'The output clips at about ±10.5 V; inputs up to about 0.95 V peak stay clean.' },
+      { type: 'figure', svg: clipSvg(),
+        caption: 'The example on a graph. The dashed curve is the 13.2 V peak the gain asks for; the real output (blue) follows it only up to $V_{sat}$ and is flat there, about 1.5 V short of the supply.' },
       { type: 'callout', kind: 'tip', title: 'Try it', md:
         'In either bench above, choose a ±9 V supply and turn the input up. The CLIP lamp lights, the cyan trace flattens and the dashed line shows what the output *should* have been. In the inverting bench, watch the $v_-$ reading as well: on the flat tops it leaves 0 V, because the virtual ground only exists while the output is free to move.' },
 

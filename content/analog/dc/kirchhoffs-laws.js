@@ -4,11 +4,6 @@
   const EL = window.EL;
   const F = EL.dcFigs;
 
-  /* A small arrowhead sitting on a wire, pointing along (dx, dy). */
-  function onWire(b, x, y, dx, dy, c) {
-    b.arrow(x - dx * 9, y - dy * 9, x + dx * 8, y + dy * 8, { c: c || b.C.analog, head: 9 });
-  }
-
   /* The two-source circuit of the worked examples.
      kind: 'branch' (guessed branch currents), 'solved' (the real currents), 'node' (node voltages and the
      Ohm's-law currents) or 'mesh' (mesh currents). */
@@ -53,9 +48,9 @@
       b.text(xR, yT - 14, '5 V', { b: 1, sz: 14, c: C.accent });
       b.text(xM, yT - 15, 'V_A = ?', { b: 1, sz: 15, c: C.accent });
       b.text(xM + 20, yB + 23, 'B: 0 V (reference)', { a: 'l', sz: 13, b: 1, c: C.accent });
-      onWire(b, xM - 42, yT, 1, 0);
-      onWire(b, xM + 42, yT, -1, 0);
-      onWire(b, xM, yT + 24, 0, 1);
+      b.flow(xM - 42, yT, 1, 0);
+      b.flow(xM + 42, yT, -1, 0);
+      b.flow(xM, yT + 24, 0, 1);
       return b.svg();
     }
     b.text(x1, yT + 29, '1 kΩ', { sz: 13, c: C.muted });
@@ -65,20 +60,20 @@
     b.text(xM, yT - 15, 'A', { b: 1, sz: 15 });
     b.text(xM + 20, yB + 23, 'B (0 V)', { a: 'l', sz: 13, c: C.muted });
     if (kind === 'branch') {
-      onWire(b, xM - 42, yT, 1, 0);
+      b.flow(xM - 42, yT, 1, 0);
       b.text(xM - 42, yT - 14, 'I_1', { b: 1, sz: 15, c: C.analog });
-      onWire(b, xM + 42, yT, -1, 0);
+      b.flow(xM + 42, yT, -1, 0);
       b.text(xM + 42, yT - 14, 'I_3', { b: 1, sz: 15, c: C.analog });
-      onWire(b, xM, yT + 24, 0, 1);
+      b.flow(xM, yT + 24, 0, 1);
       b.text(xM - 14, yT + 30, 'I_2', { a: 'r', b: 1, sz: 15, c: C.analog });
     } else if (kind === 'solved') {
-      onWire(b, xM - 42, yT, 1, 0);
+      b.flow(xM - 42, yT, 1, 0);
       b.text(xM - 44, yT - 14, '4 mA', { b: 1, sz: 13.5, c: C.analog });
-      onWire(b, xM, yT + 24, 0, 1);
+      b.flow(xM, yT + 24, 0, 1);
       b.text(xM - 14, yT + 30, '3 mA', { a: 'r', b: 1, sz: 13.5, c: C.analog });
-      onWire(b, xM + 42, yT, 1, 0, C.bad);
+      b.flow(xM + 42, yT, 1, 0, C.bad);
       b.text(xM + 46, yT - 14, '1 mA', { b: 1, sz: 13.5, c: C.bad });
-      onWire(b, xR, yT + 26, 0, 1, C.bad);
+      b.flow(xR, yT + 26, 0, 1, C.bad);
       b.text(xM, yB + 62, 'I_3 = −1 mA: the real current runs against the guessed arrow, into the + of V_2', { sz: 13, c: C.bad });
     } else {
       [[x1, 'a'], [x3 + 14, 'b']].forEach((m) => {
@@ -94,18 +89,18 @@
     const b = F.start(744, 268, 'The two-source circuit three times: its four nodes marked, its three branches marked, and its three loops, two of which are meshes');
     const C = b.C;
     const mini = (x0, title, q) => {
-      const xL = x0 + 56, xM = x0 + 122, xR = x0 + 188, yT = 86, yB = 196, ym = (yT + yB) / 2;
+      const xL = x0 + 44, xM = x0 + 120, xR = x0 + 196, yT = 86, yB = 196, ym = (yT + yB) / 2;
       b.panel(x0, 8, 240, 252, title);
       const n = (c) => ({ c: c || C.ink, w: c ? 4 : 2 });
       // parts
       b.bat(xL, ym - 18, xL, ym + 18, { c: q.e1, plus: false });
-      b.res(xL + 14, yT, xM - 14, yT, { len: 34, c: q.e1, w: q.e1 ? 2.8 : 2 });
+      b.res(xL + 14, yT, xM - 14, yT, { len: 40, c: q.e1, w: q.e1 ? 2.8 : 2 });
       b.res(xM, yT + 16, xM, yB - 16, { len: 40, c: q.e2, w: q.e2 ? 2.8 : 2 });
-      b.res(xM + 14, yT, xR - 14, yT, { len: 34, c: q.e3, w: q.e3 ? 2.8 : 2 });
+      b.res(xM + 14, yT, xR - 14, yT, { len: 40, c: q.e3, w: q.e3 ? 2.8 : 2 });
       b.bat(xR, ym - 18, xR, ym + 18, { c: q.e3, plus: false });
       // the four nodes: every piece of plain wire
       b.wire([[xL, ym - 18], [xL, yT], [xL + 14, yT]], n(q.nC));
-      b.wire([[xR - 14, yT], [xR, yT], [xR, ym - 18]], n(q.nC));
+      b.wire([[xR - 14, yT], [xR, yT], [xR, ym - 18]], n(q.nD));
       b.wire([[xM - 14, yT], [xM + 14, yT]], n(q.nA));
       b.line(xM, yT, xM, yT + 16, n(q.nA));
       b.wire([[xL, ym + 18], [xL, yB], [xR, yB], [xR, ym + 18]], n(q.nB));
@@ -115,26 +110,26 @@
       return { xL, xM, xR, yT, yB, ym };
     };
     {
-      const g = mini(4, 'Nodes: 4', { nA: C.analog, nB: C.accent, nC: C.field });
+      const g = mini(4, 'Nodes: 4', { nA: C.analog, nB: C.accent, nC: C.field, nD: C.good });
       b.text(g.xM, g.yT - 14, 'A', { b: 1, sz: 15, c: C.analog });
       b.text(g.xM, g.yB + 24, 'B', { b: 1, sz: 15, c: C.accent });
       b.text(124, 240, 'each color is one node', { sz: 13, c: C.muted });
     }
     {
       const g = mini(252, 'Branches: 3', { e1: C.analog, e2: C.field, e3: C.accent });
-      b.text(g.xL + 33, g.yT - 16, 'V_1, R_1', { b: 1, sz: 13.5, c: C.analog });
+      b.text((g.xL + g.xM) / 2, g.yT - 16, 'V_1, R_1', { b: 1, sz: 13.5, c: C.analog });
       b.text(g.xM + 13, g.ym + 5, 'R_2', { a: 'l', b: 1, sz: 13.5, c: C.field });
-      b.text(g.xR - 28, g.yT - 16, 'R_3, V_2', { b: 1, sz: 13.5, c: C.accent });
+      b.text((g.xM + g.xR) / 2, g.yT - 16, 'R_3, V_2', { b: 1, sz: 13.5, c: C.accent });
       b.text(372, 240, 'one current in each branch', { sz: 13, c: C.muted });
     }
     {
       const g = mini(500, 'Loops: 3, meshes: 2', {});
       const loop = (x, y, w, h, c, r) => b.box(x, y, w, h, { c, dash: '6 5', r, w: 2 });
-      loop(g.xL + 12, g.yT + 12, g.xM - g.xL - 24, g.yB - g.yT - 24, C.accent, 12);
-      loop(g.xM + 12, g.yT + 12, g.xR - g.xM - 24, g.yB - g.yT - 24, C.accent, 12);
+      loop(g.xL + 21, g.yT + 13, g.xM - g.xL - 34, g.yB - g.yT - 26, C.accent, 12);
+      loop(g.xM + 13, g.yT + 13, g.xR - g.xM - 34, g.yB - g.yT - 26, C.accent, 12);
       loop(g.xL - 24, g.yT - 16, g.xR - g.xL + 48, g.yB - g.yT + 32, C.field, 18);
-      b.text((g.xL + g.xM) / 2, g.ym + 5, 'mesh', { b: 1, sz: 12.5, c: C.accent });
-      b.text((g.xM + g.xR) / 2, g.ym + 5, 'mesh', { b: 1, sz: 12.5, c: C.accent });
+      b.text((g.xL + g.xM) / 2 + 4, g.ym + 5, 'mesh', { b: 1, sz: 12.5, c: C.accent });
+      b.text((g.xM + g.xR) / 2 - 4, g.ym + 5, 'mesh', { b: 1, sz: 12.5, c: C.accent });
       b.text(620, 240, 'outer loop: not a mesh', { sz: 13, b: 1, c: C.field });
     }
     return b.svg();
@@ -158,9 +153,9 @@
       b.text(250, y - 14, '6 mA', { b: 1, sz: 14, c: C.accent });
       b.arrow(x, 170, x, 200, { c: C.accent, w: 2.6, head: 10 });
       b.text(x + 14, 190, '4 mA', { a: 'l', b: 1, sz: 14, c: C.accent });
-      b.text(96, 196, 'in', { b: 1, sz: 13.5, c: C.analog });
-      b.text(264, 96, 'out', { b: 1, sz: 13.5, c: C.accent });
-      b.text(180, 252, 'in: 7 mA + 3 mA  =  out: 6 mA + 4 mA', { sz: 13.5, b: 1 });
+      b.text(170, 252, 'in: 7 mA + 3 mA', { a: 'r', sz: 13.5, b: 1, c: C.analog });
+      b.text(180, 252, '=', { sz: 13.5, b: 1 });
+      b.text(190, 252, 'out: 6 mA + 4 mA', { a: 'l', sz: 13.5, b: 1, c: C.accent });
     }
     b.panel(368, 8, 352, 266, 'KVL: voltages around a loop');
     {
@@ -192,10 +187,10 @@
     const b = F.start(744, 206, 'Sign rules for walking a loop: a source crossed from minus to plus counts plus V, from plus to minus counts minus V; a resistor crossed with the current counts minus I R, against the current counts plus I R');
     const C = b.C;
     const cell = (k, title, term, word, src, flip) => {
-      const x0 = 4 + k * 186, xa = x0 + 34, xb = x0 + 146, y = 112;
+      const x0 = 4 + k * 186, xa = x0 + 34, xb = x0 + 146, y = 116;
       b.panel(x0, 8, 178, 190, title);
-      b.arrow(xa, 56, xb, 56, { c: C.field, w: 2, head: 9, dash: '5 4' });
-      b.text((xa + xb) / 2, 48, 'walk', { sz: 12.5, b: 1, c: C.field });
+      b.arrow(xa, 68, xb, 68, { c: C.field, w: 2, head: 9, dash: '5 4' });
+      b.text((xa + xb) / 2, 59, 'walk', { sz: 12.5, b: 1, c: C.field });
       // the left end is the first one met on the walk
       const plusLeft = src ? flip : !flip;
       if (src) {
@@ -252,7 +247,7 @@
           ['[[Mesh current|Mesh]]', 'A loop with no other loop inside it (a “window”)', 'left window, right window'],
         ] },
       { type: 'figure', svg: termsSvg(),
-        caption: 'The circuit of this lesson, three times. Plain wire is all one node, so the whole bottom wire is node B. Each branch runs from one node to the next and carries one current. The outer loop is a loop but not a mesh, because the two windows lie inside it.' },
+        caption: 'The circuit of this lesson, three times. Plain wire is all one node, so the whole bottom wire is node B. Each branch is a path with a single current: $V_1$ and $R_1$ share one, because nothing else joins the wire between them. The outer loop is a loop but not a mesh, because the two windows lie inside it.' },
 
       { type: 'text', md: '## The two laws' },
       { type: 'formula', tex: '\\Sigma I_{in} = \\Sigma I_{out} \\quad\\quad \\text{or} \\quad\\quad \\Sigma I = 0', caption: 'Kirchhoff’s current law (KCL) — at any node.',

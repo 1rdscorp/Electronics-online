@@ -16,6 +16,7 @@
  *                                returns {inv, non, out, top, bot} pin points ([x, y])
  *   b.text(x, y, s, o)           text; "_{..}" or "_x" makes a subscript; o: {a: 'l'|'r', b, sz, c, mono, it}
  *   b.arrow(x1, y1, x2, y2, o)   arrow with a filled head at (x2, y2); o: {c, w, head, dash, both}
+ *   b.flow(x, y, dx, dy, c)     current marker: an arrowhead on a wire at (x, y) pointing along (dx, dy)
  *   b.loop(cx, cy, r, o)         circular arrow (a mesh current or a walking direction); o: {c, ccw, from, sweep}
  *   b.box(x, y, w, h, o)         rounded rectangle; o: {c, fill, dash, r, w, op}
  *   b.panel(x, y, w, h, title)   quiet frame with a title, for figures made of several drawings
@@ -187,6 +188,8 @@
       head(x2, y2, ux, uy, hd, c);
       if (q.both) head(x1, y1, -ux, -uy, hd, c);
     };
+    /* an arrowhead sitting on a wire at (x, y), pointing along the unit direction (dx, dy): a current marker */
+    b.flow = (x, y, dx, dy, c) => b.arrow(x - dx * 9, y - dy * 9, x + dx * 8, y + dy * 8, { c: c || C.analog, head: 9 });
     b.loop = (cx, cy, r, q) => {
       q = q || {};
       const c = q.c || C.accent;

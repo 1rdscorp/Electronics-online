@@ -5,11 +5,6 @@
 
   const F = EL.dcFigs;
 
-  /* A small arrowhead sitting on a wire, pointing along (dx, dy). */
-  function onWire(b, x, y, dx, dy, c) {
-    b.arrow(x - dx * 9, y - dy * 9, x + dx * 8, y + dy * 8, { c: c || b.C.analog, head: 9 });
-  }
-
   /* One parallel circuit drawn two ways, with its two nodes colored. */
   function nodesSvg() {
     const b = F.start(700, 286, 'The same parallel circuit drawn as a ladder and drawn sideways: in both, a source and three resistors each reach from node A to node B');
@@ -76,14 +71,14 @@
       if (k < 2) b.line(x, yT, x, yT + 30);
       b.res(x, yT + 30, x, yB, { len: 50 });
       if (k < 2) { b.dot(x, yT); b.dot(x, yB); }
-      onWire(b, x, yT + 24, 0, 1);
+      b.flow(x, yT + 24, 0, 1);
       b.text(x + 13, yT + 30, ib[k], { a: 'l', b: 1, sz: 13.5, c: C.analog });
       b.text(x + 16, ym + 20, nm[k], { a: 'l', b: 1, sz: 15 });
       b.text(x + 16, ym + 38, val[k], { a: 'l', sz: 13, c: C.muted });
       const xa = k === 0 ? (xS + x) / 2 : (xs[k - 1] + x) / 2 + 6;
-      onWire(b, xa, yT, 1, 0, C.accent);
+      b.flow(xa, yT, 1, 0, C.accent);
       b.text(xa, yT - 13, rail[k], { b: 1, sz: 13.5, c: C.accent });
-      onWire(b, xa, yB, -1, 0, C.accent);
+      b.flow(xa, yB, -1, 0, C.accent);
       b.text(xa, yB + 24, rail[k], { b: 1, sz: 13.5, c: C.accent });
     });
     // equivalent
@@ -97,9 +92,9 @@
     b.res(x2, yT, x2, yB, { len: 50 });
     b.text(x2 + 16, ym + 2, 'R_T', { a: 'l', b: 1, sz: 15 });
     b.text(x2 + 16, ym + 20, '1 kΩ', { a: 'l', sz: 13, c: C.muted });
-    onWire(b, (x1 + x2) / 2, yT, 1, 0, C.accent);
+    b.flow((x1 + x2) / 2, yT, 1, 0, C.accent);
     b.text((x1 + x2) / 2, yT - 13, '12 mA', { b: 1, sz: 13.5, c: C.accent });
-    onWire(b, (x1 + x2) / 2, yB, -1, 0, C.accent);
+    b.flow((x1 + x2) / 2, yB, -1, 0, C.accent);
     b.text((x1 + x2) / 2, yB + 24, '12 mA', { b: 1, sz: 13.5, c: C.accent });
     return b.svg();
   }

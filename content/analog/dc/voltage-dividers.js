@@ -5,9 +5,29 @@
 
   const F = EL.dcFigs;
 
-  /* A small arrowhead sitting on a wire, pointing along (dx, dy). */
-  function onWire(b, x, y, dx, dy, c) {
-    b.arrow(x - dx * 9, y - dy * 9, x + dx * 8, y + dy * 8, { c: c || b.C.analog, head: 9 });
+  /* The divider rule on a three-resistor string: each resistor takes its fraction of the total. */
+  function ruleSvg() {
+    const b = F.start(540, 330, 'Three resistors of 1, 2 and 3 kilohms in series across 12 volts, with a bar showing their shares: 2, 4 and 6 volts, one sixth, two sixths and three sixths of the supply');
+    const C = b.C;
+    const xS = 76, xR = 214, ys = [40, 82, 166, 292];
+    const col = [C.analog, C.accent, C.field], val = ['1 kΩ', '2 kΩ', '3 kΩ'], volts = [2, 4, 6];
+    b.wire([[xS, 144], [xS, ys[0]], [xR, ys[0]]]);
+    b.wire([[xR, ys[3]], [xS, ys[3]], [xS, 188]]);
+    b.bat(xS, 144, xS, 188);
+    b.text(xS - 22, 163, 'V_S', { a: 'r', b: 1, sz: 15 });
+    b.text(xS - 22, 181, '12 V', { a: 'r', sz: 13, c: C.muted });
+    b.text((xS + xR) / 2, ys[3] + 24, 'R_T = 1 + 2 + 3 = 6 kΩ', { sz: 13.5, b: 1 });
+    for (let k = 0; k < 3; k++) {
+      const y0 = ys[k], y1 = ys[k + 1], ym = (y0 + y1) / 2;
+      b.res(xR, y0, xR, y1, { len: k ? 52 : 30, c: col[k], w: 2.4 });
+      b.text(xR - 58, ym + 5, 'R_' + (k + 1), { a: 'r', b: 1, sz: 15, c: col[k] });
+      b.text(xR - 16, ym + 5, val[k], { a: 'r', sz: 13, c: C.muted });
+      b.box(300, y0, 22, y1 - y0, { r: 3, c: col[k], fill: col[k], op: 0.28, w: 1.6 });
+      b.text(334, ym + 5, 'V_' + (k + 1) + ' = 12 V × ' + (k + 1) + '/6 = ' + volts[k] + ' V', { a: 'l', b: 1, sz: 13.5, c: col[k] });
+    }
+    ys.forEach((y) => b.line(xR + 10, y, 300, y, { c: C.muted, w: 1, dash: '3 4' }));
+    [1, 2].forEach((k) => b.dot(xR, ys[k]));
+    return b.svg();
   }
 
   /* A rotary potentiometer seen from the front, beside its symbol: 10 kΩ with the wiper 30 % of the way up. */
@@ -109,9 +129,9 @@
       b.wire([[xI, yT], [x2, yT], [x2, yT + 30]]);
       b.wire([[xI, yB], [x2, yB]]);
       b.term(xI, yT); b.term(xI, yB);
-      onWire(b, 456, yT, 1, 0, C.ink);
+      b.flow(456, yT, 1, 0, C.ink);
       b.text(456, yT - 13, '12 mA', { b: 1, sz: 13.5 });
-      onWire(b, 456, yB, -1, 0, C.ink);
+      b.flow(456, yB, -1, 0, C.ink);
       b.line(x1, yT, x1, yT + 30);
       b.res(x1, yT + 30, x1, yB, { len: 50, c: C.analog, w: 2.4 });
       b.res(x2, yT + 30, x2, yB, { len: 50, c: C.accent, w: 2.4 });
@@ -238,6 +258,8 @@
         'You could find the current first and then multiply — but the ratio does it in one step. The voltage across any series resistor is the supply voltage times that resistor’s **fraction of the total resistance**:' },
       { type: 'formula', tex: 'V_x = V_S \\times \\frac{R_x}{R_T}', caption: 'Voltage-divider rule — any number of series resistors.',
         where: [['V_x', 'voltage across resistor x, V'], ['V_S', 'total voltage across the string, V'], ['R_x', 'the resistor you want, Ω'], ['R_T', 'sum of all the series resistors, Ω']] },
+      { type: 'figure', svg: ruleSvg(),
+        caption: 'The rule on a string of three. The supply is shared like the resistance: $R_3$ is three sixths of the 6 kΩ total, so it takes three sixths of the 12 V. No current had to be calculated.' },
       { type: 'text', md:
         'For the usual two-resistor divider, the output is taken across the **bottom** resistor $R_2$:' },
       { type: 'formula', tex: 'V_{out} = V_{in} \\times \\frac{R_2}{R_1 + R_2}', caption: 'Two-resistor (unloaded) voltage divider.',

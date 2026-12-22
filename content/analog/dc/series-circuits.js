@@ -5,11 +5,6 @@
 
   const F = EL.dcFigs;
 
-  /* A small arrowhead sitting on a wire, pointing along (dx, dy). */
-  function onWire(b, x, y, dx, dy, c) {
-    b.arrow(x - dx * 9, y - dy * 9, x + dx * 8, y + dy * 8, { c: c || b.C.analog, head: 9 });
-  }
-
   /* The series loop with the current direction and the polarity of every IR drop. */
   function polaritySvg() {
     const b = F.start(600, 252, 'Series loop: a source and three resistors, with the current direction and the plus and minus end of each voltage drop');
@@ -27,11 +22,11 @@
       b.text(x, yT + 27, 'V_' + (k + 1), { b: 1, sz: 15, c: C.accent });
       b.text(x, yT + 50, '= I R_' + (k + 1), { sz: 13, c: C.muted });
     });
-    onWire(b, 116, yT, 1, 0);
+    b.flow(116, yT, 1, 0);
     b.text(116, yT - 14, 'I', { b: 1, it: 1, sz: 15, c: C.analog });
-    onWire(b, xR, ym + 14, 0, 1);
+    b.flow(xR, ym + 14, 0, 1);
     b.text(xR + 16, ym + 19, 'I', { b: 1, it: 1, sz: 15, c: C.analog, a: 'l' });
-    onWire(b, 312, yB, -1, 0);
+    b.flow(312, yB, -1, 0);
     b.text(312, yB + 24, 'I', { b: 1, it: 1, sz: 15, c: C.analog });
     b.text(312, yB - 16, 'one path: the same current I in every part', { sz: 13, c: C.muted });
     return b.svg();
@@ -60,7 +55,7 @@
       b.dot(xR, y, { c: C.accent, r: 4.5 });
       b.text(xR + 14, y + 5, pot[k], { a: 'l', b: 1, sz: 14, c: C.accent });
     });
-    onWire(b, 132, yT, 1, 0);
+    b.flow(132, yT, 1, 0);
     b.text(132, yT - 13, '1.5 mA', { b: 1, sz: 13, c: C.analog });
     // staircase of potential, from the same numbers
     const P = b.plot({ x: 356, y: 42, w: 330, h: 226, x0: 0, x1: 4, y0: 0, y1: 16 });
@@ -105,7 +100,7 @@
       push(y2, true, '9 V');
       b.res(xR, yT, xR, yB, { len: 52 });
       b.text(xR + 16, (yT + yB) / 2 + 5, '3 kΩ', { a: 'l', sz: 13.5, b: 1 });
-      onWire(b, (xS + xR) / 2, yT, 1, 0);
+      b.flow((xS + xR) / 2, yT, 1, 0);
       b.text((xS + xR) / 2, yT - 13, opposing ? '1 mA' : '5 mA', { b: 1, sz: 13.5, c: C.analog });
       const xm = (xS + xR) / 2 + 6, ymid = (yT + yB) / 2;
       b.text(xm, ymid - 8, opposing ? '9 V − 6 V' : '9 V + 6 V', { sz: 13.5, c: C.muted });
@@ -143,7 +138,7 @@
         b.text(xR - (hit && kind === 'short' ? 34 : 16), y + 5, 'R_' + (k + 1), { a: 'r', b: 1, sz: 14, c: hit ? C.bad : C.ink });
         b.text(xR + 18, y + 5, volts[k], { a: 'l', b: 1, sz: 14, c: hit ? C.bad : C.accent });
       }
-      if (kind !== 'open') onWire(b, (xS + xR) / 2 + 2, yT, 1, 0);
+      if (kind !== 'open') b.flow((xS + xR) / 2 + 2, yT, 1, 0);
       b.text((xS + xR) / 2 + 2, yT - 13, cur, { b: 1, sz: 13.5, c: kind === 'open' ? C.bad : C.analog });
     };
     draw(4, '', 'Healthy', '1.5 mA', ['1.5 V', '3.3 V', '10.2 V']);
