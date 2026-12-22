@@ -311,7 +311,7 @@
       { type: 'text', md:
         'Three regions stand out:\n\n' +
         '* **Forward, below the knee.** Until about 0.6 V (silicon) the current is tiny. Around the [[knee voltage]] it suddenly takes off, and above it the voltage hardly changes however much current flows — about 0.6–0.8 V for silicon, 0.2–0.3 V for germanium.\n' +
-        '* **Reverse, before breakdown.** Only the leakage current flows — microamps at most. The diode behaves almost like an open switch.\n' +
+        '* **Reverse, before breakdown.** Only the leakage current flows — nanoamps in a small silicon diode, microamps at most in a large one. The diode behaves almost like an open switch.\n' +
         '* **Breakdown.** At the [[breakdown voltage]] the field in the depletion region is strong enough for carriers to knock more electrons out of bonds, which knock out more (an avalanche). The reverse current shoots up. An ordinary rectifier diode is usually destroyed by the heat; a **Zener diode** is built to work here safely, and its nearly constant breakdown voltage makes it a simple voltage reference (see [Zener, LED and special-purpose diodes](#lesson-special-diodes)).' },
       { type: 'figure', svg: ivRegionsSvg(), caption: 'The whole characteristic of a silicon diode with its regions named. The forward half is drawn to scale. In reverse, the leakage would be invisible on a milliamp scale, so the part below the axis is magnified; the reverse voltage axis is compressed too, because $V_{BR}$ is tens or hundreds of volts.' },
       { type: 'reveal', title: 'Dig deeper: the diode equation', md:
