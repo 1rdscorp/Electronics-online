@@ -38,7 +38,8 @@
     subcategory: 'hdl-fpga',
     description: 'A timing report for five register-to-register paths: arrival, required time and slack for every path, the worst path highlighted and $F_{max}$. Change the clock period, then insert pipeline registers on the worst path and watch $F_{max}$ rise while the latency grows.',
     howto:
-      '* The **report** lists every path: data **arrival** time ($t_{cq}$ + logic + routing), **required** time ($T$ + skew − $t_{su}$) and the **setup slack** = required − arrival. Negative slack (red) is a timing failure. The **hold slack** uses the fastest delays.\n' +
+      '* The **report** lists every path: data **arrival** time ($t_{cq}$ + logic + routing), **required** time ($T$ + skew − $t_{su}$) and the **setup slack** = required − arrival. Negative slack (red) is a timing failure. The **hold slack** uses the fastest delays. Skew is the capture clock’s arrival minus the launch clock’s, so a positive skew gives setup more time and hold less.\n' +
+      '* **WNS** (worst negative slack) is the smallest slack in the report; **TNS** (total negative slack) is the sum of the slacks of all failing paths, a measure of how much work is left.\n' +
       '* Click a row to see that path as a time line: launch edge at 0, each LUT, carry chain, DSP and routing delay, then the capture edge.\n' +
       '* **Pipeline the worst path** splits it with a new register where the two halves come out most even. $F_{max} = 1/(T - \\text{WNS})$ is set by whichever path is now the slowest — and the pipelined function delivers its result one clock later.',
     defaults: { T: 5 },
@@ -249,6 +250,7 @@
         draw();
       });
 
+      const sgn = (v) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2); // a real minus sign, as in the readout
       function draw() {
         const t = ctx.theme();
         c.clear();
@@ -264,11 +266,11 @@
         const lat = Object.keys(latency);
         ro5.set(lat.length ? lat.map((k) => k + ' +' + latency[k]).join(', ') : 'none');
         let md = 'Clock period **' + T.toFixed(2) + ' ns** (' + F.sci(1000 / T, 4) + ' MHz). ';
-        if (rep.failing) md += '**' + rep.failing + '** path' + (rep.failing > 1 ? 's fail' : ' fails') + ' setup; the worst, **' + rep.worst.name + '**, arrives ' + rep.worst.arrival.toFixed(2) + ' ns after the launch edge but must be there by ' + rep.worst.required.toFixed(2) + ' ns (WNS = ' + rep.wns.toFixed(2) + ' ns, TNS = ' + rep.tns.toFixed(2) + ' ns). ';
+        if (rep.failing) md += '**' + rep.failing + '** path' + (rep.failing > 1 ? 's fail' : ' fails') + ' setup; the worst, **' + rep.worst.name + '**, arrives ' + rep.worst.arrival.toFixed(2) + ' ns after the launch edge but must be there by ' + rep.worst.required.toFixed(2) + ' ns (WNS = ' + sgn(rep.wns) + ' ns; all failing paths together, TNS = ' + sgn(rep.tns) + ' ns). ';
         else md += 'Every path meets setup; the tightest is **' + rep.worst.name + '** with ' + rep.wns.toFixed(2) + ' ns to spare. ';
         md += 'The design can run at up to $F_{max}$ = **' + F.sci(rep.fmax, 4) + ' MHz** ($T_{min}$ = ' + rep.minT.toFixed(2) + ' ns). ';
         if (pipes) md += 'Pipelining has added ' + pipes + ' register' + (pipes > 1 ? 's' : '') + '; each one makes its function deliver its result one clock later (see *Extra latency*).';
-        else md += 'Notice how much of each path is routing (blue).';
+        else md += 'Click a row and notice how much of each path is routing (the **net** segments).';
         say(md);
         ctx.emit(api.state());
       }

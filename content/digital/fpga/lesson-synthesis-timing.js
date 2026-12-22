@@ -98,7 +98,7 @@
       {
         type: 'sim',
         id: 'lut-mapping',
-        caption: 'Technology mapping in four steps: the gate network, the cover chosen by the mapper, the LUTs with their truth tables, and their placement with an estimated delay. Compare 4-input and 6-input LUTs, and look for gates that are copied into two LUTs.',
+        caption: 'Technology mapping in four steps: the gate network, the cover chosen by the mapper, the LUT netlist with the truth table each LUT stores (as a hex INIT value), and the placement with an estimated delay. Compare 4-input and 6-input LUTs, and look for gates that are copied into two LUTs.',
       },
       {
         type: 'text',
@@ -146,7 +146,7 @@
           'The formula is for one function of $n$ *independent* inputs combined by one associative operator. Real logic is often more compressible. A 4-to-1 multiplexer has six inputs ($d_0 \\dots d_3$, $s_0$, $s_1$), and cutting its gate network into 4-input pieces gives three LUTs. But real tools find a **two**-LUT solution by choosing *what* each LUT computes, not just which gates it covers:\n\n' +
           '* LUT 1 $(s_0, s_1, d_0, d_1)$: if $s_1 = 0$ output $d_0$ or $d_1$ (chosen by $s_0$); if $s_1 = 1$ simply output $s_0$.\n' +
           '* LUT 2 $(\\text{LUT 1}, s_1, d_2, d_3)$: if $s_1 = 0$ pass LUT 1 on; if $s_1 = 1$ output $d_3$ when LUT 1 $= 1$, else $d_2$.\n\n' +
-          'Yosys and the vendor tools both find this. Mappers that look at the *function* (Boolean matching) rather than the gate structure regularly save LUTs this way — so treat hand counts as estimates and the tool’s report as the truth.',
+          'The open-source synthesizer Yosys (0.33) finds exactly this in its iCE40 flow (`synth_ice40`: two 4-input LUTs), while its generic `synth -lut 4` on the same source stops at three. Mappers that look at the *function* (Boolean matching) rather than the gate structure regularly save LUTs this way — so treat hand counts as estimates and the tool’s report as the truth.',
       },
       { type: 'text', md: '## Warnings that are really bugs' },
       {
@@ -200,8 +200,8 @@
         caption: 'A utilization summary (made-up design on an example device with 20,000 LUTs)',
         head: ['Resource', 'Used', 'Available', 'Utilization'],
         rows: [
-          ['LUTs', '1\u00a0842', '20\u00a0000', '9.2 %'],
-          ['Flip-flops', '2\u00a0310', '40\u00a0000', '5.8 %'],
+          ['LUTs', '1842', '20,000', '9.2 %'],
+          ['Flip-flops', '2310', '40,000', '5.8 %'],
           ['Block RAM (18 Kbit)', '6', '60', '10 %'],
           ['DSP blocks', '4', '80', '5 %'],
           ['I/O pins', '23', '150', '15.3 %'],
@@ -219,7 +219,7 @@
       {
         type: 'code',
         lang: 'tcl',
-        caption: 'Timing constraints in SDC form. Without create_clock the tool has nothing to check the design against.',
+        caption: 'Timing constraints in SDC form. Without `create_clock` the tool has nothing to check the design against.',
         code:
           '# A 100 MHz clock arrives on the input pin clk_in\ncreate_clock -name sys_clk -period 10.000 [get_ports clk_in]\n\n# Data from an external ADC is valid at most 3 ns after the clock edge\nset_input_delay  -clock sys_clk -max 3.0 [get_ports {adc_data[*]}]\n\n# The chip that reads our outputs needs them 2 ns before its clock edge\nset_output_delay -clock sys_clk -max 2.0 [get_ports {dac_data[*]}]\n\n# The reset button is asynchronous and is synchronized in the design\nset_false_path -from [get_ports btn_reset]',
       },
@@ -255,11 +255,17 @@
           ['F_{max}', 'highest clock frequency that meets timing'],
         ],
       },
-      { type: 'figure', svg: staFig(false), svgNarrow: staFig(true), caption: 'The worked example below as a time line. The difference between the clock delays to the two flip-flops (1.20 and 1.32 ns) is clock skew; here it helps the setup check by 0.12 ns.' },
+      {
+        type: 'callout',
+        kind: 'note',
+        title: 'Clock skew: capture minus launch',
+        md: '[[Clock skew]] is the difference between the two clock delays. This course always quotes it as **capture minus launch**: $t_{skew} = t_{clk,capture} - t_{clk,launch}$. Measured from the launch edge, the two formulas shrink to $t_{arr} = t_{cq} + \\sum (t_{LUT} + t_{net})$ and $t_{req} = T + t_{skew} - t_{su} - t_{unc}$. A **positive** skew (the capturing clock arrives later) gives the setup check more time and the hold check less; a **negative** skew does the opposite. The timing bench, the lab and the practice problems all state skew this way.',
+      },
+      { type: 'figure', svg: staFig(false), svgNarrow: staFig(true), caption: 'The worked example below as a time line. The difference between the clock delays to the two flip-flops (1.20 and 1.32 ns) is clock skew, $1.32 - 1.20 = +0.12$ ns; being positive, it helps the setup check by 0.12 ns.' },
       {
         type: 'example',
         title: 'Reading one path of a timing report',
-        problem: 'The constraint is T = 4 ns (250 MHz). The clock reaches the launching flip-flop after 1.20 ns and the capturing one after 1.32 ns. The path has t_cq = 0.40 ns, nets of 0.55, 0.70 and 0.45 ns, and two LUTs of 0.30 ns. The capturing flip-flop has t_su = 0.08 ns and the clock uncertainty is 0.10 ns. Find the slack and Fmax.',
+        problem: 'The constraint is T = 4 ns (250 MHz). The clock reaches the launching flip-flop after 1.20 ns and the capturing one after 1.32 ns. The path has $t_{cq}$ = 0.40 ns, nets of 0.55, 0.70 and 0.45 ns, and two LUTs of 0.30 ns. The capturing flip-flop has $t_{su}$ = 0.08 ns and the clock uncertainty is 0.10 ns. Find the slack and $F_{max}$.',
         steps: [
           'Arrival: $1.20 + 0.40 + 0.55 + 0.30 + 0.70 + 0.30 + 0.45 = 3.90$ ns.',
           'Required: $4.00 + 1.32 - 0.08 - 0.10 = 5.14$ ns.',
@@ -299,14 +305,14 @@
           'Getting every path to positive slack is called **[[Timing closure|timing closure]]**. When a path fails, work through the remedies roughly in this order:\n\n' +
           '1. **Pipeline it.** Put a register in the middle of the long path. Each half now has a whole clock period; the price is one clock of latency, so other signals that must stay aligned with it need an extra register too.\n' +
           '2. **Use fewer logic levels.** Rewrite the logic shallower: a tree instead of a chain, a one-hot state machine instead of a binary one, a pre-computed value registered one cycle earlier. Use the carry chain and the DSP block’s internal registers.\n' +
-          '3. **Let the tool retime.** [[Retiming]] moves existing registers backward or forwards through the logic to balance the stages, without changing the behavior seen at the outputs. Most tools can do it if you allow them.\n' +
+          '3. **Let the tool retime.** [[Retiming]] moves existing registers backward or forward through the logic to balance the stages, without changing the behavior seen at the outputs. Most tools can do it if you allow them.\n' +
           '4. **Help placement.** Reduce fan-out by duplicating a heavily loaded register, keep related logic together, avoid an almost-full device: above about 80 % utilization routing gets congested and slow.\n' +
           '5. **Only then, correct the constraint.** Some paths really have more time — a value used only every second clock (a *multicycle path*) — or no timing at all, such as a signal that crosses to another clock through a synchronizer (a *false path*). Telling the tool so is right; using it to hide a real failure produces a design that passes analysis and fails in the field.',
       },
       {
         type: 'example',
         title: 'Pipelining a slow path',
-        problem: 'A path has t_cq = 0.4 ns, 3.5 ns of logic and routing, and t_su = 0.1 ns. The logic can be split after 2.0 ns. What are Fmax before and after inserting a register there?',
+        problem: 'A path has $t_{cq}$ = 0.4 ns, 3.5 ns of logic and routing, and $t_{su}$ = 0.1 ns. The logic can be split after 2.0 ns. What are $F_{max}$ before and after inserting a register there?',
         steps: [
           'Before: $T_{min} = 0.4 + 3.5 + 0.1 = 4.0$ ns, $F_{max} = 250$ MHz.',
           'After: first stage $0.4 + 2.0 + 0.1 = 2.5$ ns; second stage $0.4 + 1.5 + 0.1 = 2.0$ ns.',

@@ -141,7 +141,7 @@
       },
       {
         title: 'Fix it',
-        md: 'Keep $f_{in}$ = 12 MHz and find a legal setting that still gives **100 MHz**. Let it lock.',
+        md: 'Keep $f_{in}$ = 12 MHz and find a legal setting that gives **100 MHz** (the rejected one aimed at 50 MHz). Let it lock.',
         check: (s) => s.fin === 12 && s.valid && near(s.foutTarget, 100) && s.locked,
         apply: { preset: 'p100', settle: true },
         latch: true,
@@ -163,6 +163,7 @@
           q: '720p video needs 74.25 MHz. Keeping this VCO frequency, which output divider O gives it?',
           answer: 16,
           tolerance: 0,
+          calc: { expr: '1188/74.25', label: '$O = f_{VCO} / f_{out}$' },
           explain: '1188 / 74.25 = **16**. Both pixel clocks come from the same VCO, so one PLL can serve both modes by changing only O.',
         },
       },
@@ -182,7 +183,7 @@
       },
     ],
     conclusion:
-      R`A PLL multiplies the reference by M/N inside a feedback loop and divides the VCO by O outside it: $f_{out} = f_{in} \cdot M/(N \cdot O)$. A setting is only legal if $f_{in}/N$ suits the phase detector and $f_{in} \cdot M/N$ suits the VCO; outside those ranges the loop cannot lock, and the tools refuse it. Locking takes a few dozen phase-detector cycles — microseconds — and the design must stay in reset until LOCKED says the clock is right.`,
+      R`A PLL multiplies the reference by M/N inside a feedback loop and divides the VCO by O outside it: $f_{out} = f_{in} \cdot M/(N \cdot O)$. A setting is only legal if $f_{in}/N$ suits the phase detector and $f_{in} \cdot M/N$ suits the VCO; outside those ranges lock is not guaranteed — far outside, the loop cannot lock at all — and the tools refuse the setting. Locking takes a few dozen phase-detector cycles — microseconds — and the design must stay in reset until LOCKED says the clock is right.`,
   });
 
   /* ================================================================== timing closure */
@@ -255,6 +256,7 @@
           answer: 5.6,
           unit: 'ns',
           tolerance: 0.005,
+          calc: { expr: '5+0.6', label: '$T - \\text{WNS}$ = 5.00 − (−0.60), in ns' },
           explain: '5.00 − (−0.60) = **5.60 ns**, so $F_{max}$ = 1000 / 5.6 = 178.6 MHz.',
         },
       },
@@ -363,7 +365,7 @@
       },
     ],
     conclusion:
-      R`Setup slack = required − arrival, and the worst one sets $F_{max} = 1/(T - \text{WNS})$. Pipelining the critical path raised $F_{max}$ from 179 to 385 MHz, but each register helped less than the one before, because $F_{max}$ always moves to the next-slowest path — and every register added a clock of latency. Real timing closure mixes this with better placement, retiming and rewriting the logic that cannot be pipelined.`,
+      R`Setup slack = required − arrival, and the worst one sets $F_{max} = 1/(T - \text{WNS})$. Pipelining the critical path raised $F_{max}$ from 179 to 385 MHz, but in uneven steps (+107, +8, +76 and +14 MHz), because $F_{max}$ always moves to the next-slowest path — and every register added a clock of latency. Real timing closure mixes this with better placement, retiming and rewriting the logic that cannot be pipelined.`,
   });
 
   /* ================================================================== clock domains */
@@ -429,6 +431,7 @@
           q: R`By what factor did the MTBF grow? ($t_r$ rose by 6 ns and τ = 1 ns.)`,
           answer: Math.exp(6),
           tolerance: 0.02,
+          calc: { expr: 'exp(6/1)', label: 'The factor $e^{\\Delta t_r/\\tau}$, with 6 ns and 1 ns' },
           explain: R`$e^{6/1}$ ≈ **403**. The MTBF grows exponentially with $t_r$: 40 µs became 16 ms.`,
         },
       },
@@ -477,7 +480,7 @@
           q: 'The counter goes from 3 (011) to 4 (100). Which of these could the receiver see if it samples while the wires are changing?',
           choices: ['Any of the 8 values, for example 7 (111) or 0 (000)', 'Only 3 or 4', 'Only 3', 'Only 4'],
           answer: 0,
-          explain: 'All three bits change and each wire has its own delay, so the sampling edge can catch any mix of old and new bits — 000, 111, 101 … none of which the counter ever held.',
+          explain: 'All three bits change and each wire has its own delay, so the sampling edge can catch any mix of old and new bits — 000, 111, 101 … none of which the counter ever held. (On this bench the wire delays are fixed — bit 0 arrives first, then bit 2, then bit 1 — so 3 → 4 shows up as 2 (010) or 6 (110); other delays give other mixes.)',
         },
       },
       {
@@ -578,6 +581,6 @@
       },
     ],
     conclusion:
-      R`A synchronizer never removes metastability; it buys time. MTBF = $e^{t_r/\tau}/(T_w f_{clk} f_{data})$ grows exponentially with the resolution time, so one more flip-flop turns microseconds into hours (and, with real flip-flops, into ages of the universe). One synchronizer per bit is only safe when one bit changes at a time — Gray code; anything wider needs a handshake or an asynchronous FIFO. Pulses must be stretched into levels (the toggle synchronizer), and even then they must not come faster than the receiving clock can see them.`,
+      R`A synchronizer never removes metastability; it buys time. MTBF = $e^{t_r/\tau}/(T_w f_{clk} f_{data})$ grows exponentially with the resolution time, so on this bench each extra flip-flop took it from microseconds to milliseconds to minutes (and with real flip-flops, whose τ is tens of picoseconds, one extra clock period buys ages of the universe). One synchronizer per bit is only safe when one bit changes at a time — Gray code; anything wider needs a handshake or an asynchronous FIFO. Pulses must be stretched into levels (the toggle synchronizer), and even then they must not come faster than the receiving clock can see them.`,
   });
 })();

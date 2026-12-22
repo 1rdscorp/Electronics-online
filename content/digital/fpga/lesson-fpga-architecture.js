@@ -248,7 +248,7 @@
         md:
           'Between the blocks run **routing channels** full of wire segments of several lengths: short ones that reach the next block, longer ones that skip four or more blocks, and a few that cross the whole chip. Two kinds of programmable junction connect them:\n\n' +
           '* a [[Connection box|connection box]] joins a block’s input or output pin to some of the wires in the neighboring channel;\n' +
-          '* a [[Switch box|switch box]] sits where channels cross and joins wires to wires — straight on, round a corner, or onto a longer segment.\n\n' +
+          '* a [[Switch box|switch box]] sits where channels cross and joins wires to wires — straight on, around a corner, or onto a longer segment.\n\n' +
           'Each junction is a pass transistor or a small multiplexer controlled by a configuration bit. Together they form the [[Routing fabric|routing fabric]], and it takes up most of the silicon.',
       },
       {
@@ -326,7 +326,7 @@
         md:
           'Memories bigger than a few hundred bits go into [[Block RAM|block RAM]]: dedicated SRAM blocks of 18 or 36 Kbit (sizes vary by family) placed in columns through the fabric. A typical block is **true dual-port** — two completely independent ports, A and B, each with its own clock, address, data in, data out and write enable. You can write on one side and read on the other, even from two different clock domains, which is exactly what a FIFO needs.\n\n' +
           'Four properties matter when you use them:\n\n' +
-          '1. **Width and depth trade off.** The same 18 Kbit block can be 16K × 1, 8K × 2, 4K × 4, 2K × 9, 1K × 18 or 512 × 36. (The ×9, ×18 and ×36 shapes include one extra bit per byte, often used for parity.)\n' +
+          '1. **Width and depth trade off.** The same 18 Kbit block can be 16K × 1, 8K × 2, 4K × 4, 2K × 9, 1K × 18 or 512 × 36. (The ×9, ×18 and ×36 shapes include one extra bit per byte, often used for parity. In several families the widest shape is available only with one write port and one read port.)\n' +
           '2. **Reads are synchronous.** The address is captured at a clock edge and the data appears after it: **one clock of read latency**, two if you switch on the optional output register for a higher clock speed.\n' +
           '3. **Read during write.** When a port writes, its own output can show the new word (*write-first*), the old word (*read-first*) or keep its last value (*no-change*). If the other port reads the same address in the same cycle, the result may be undefined.\n' +
           '4. **Initial contents.** The bitstream can preload every block — a ROM is just a block RAM that is never written.',
@@ -361,11 +361,11 @@
       {
         type: 'text',
         md:
-          'You rarely instantiate a block RAM by hand. Describe an array with a **clocked** read, and synthesis *infers* the block. The registered read is the important part: an array read without a clock cannot go into block RAM and ends up in LUTs or registers. (Yosys maps the listing below to exactly one 18 Kbit block, since 1024 × 16 fits the 1K × 18 shape.)',
+          'You rarely instantiate a block RAM by hand. Describe an array with a **clocked** read, and synthesis *infers* the block. The registered read is the important part: an array read without a clock cannot go into block RAM and ends up in LUTs or registers. Checked with the open-source synthesizer Yosys (0.33): its Xilinx 7-series flow (`synth_xilinx`) maps the listing below to exactly one 18 Kbit block, since 1024 × 16 fits the 1K × 18 shape. Its Lattice ECP5 flow also uses one block, plus a few dozen LUTs and flip-flops so that reading the address that is being written still returns the old word, as the listing says; its iCE40 flow needs four of that family’s smaller 4 Kbit blocks, with the same kind of extra logic.',
       },
       {
         type: 'code',
-        caption: 'A 1024 × 16 RAM that synthesis turns into one block RAM. The read is inside the clocked process: one clock of latency.',
+        caption: 'A 1024 × 16 RAM that synthesis turns into one block RAM. The read is inside the clocked process: one clock of latency. Both versions start with all words at zero, as a block RAM does after configuration.',
         variants: [
           {
             lang: 'vhdl',
@@ -375,9 +375,9 @@
           },
           {
             lang: 'verilog',
-            mark: [14],
+            mark: [19],
             code:
-              'module ram_1k16 (\n  input  wire        clk,\n  input  wire        we,\n  input  wire [9:0]  waddr,\n  input  wire [15:0] din,\n  input  wire [9:0]  raddr,\n  output reg  [15:0] dout\n);\n  reg [15:0] mem [0:1023];\n\n  always @(posedge clk) begin\n    if (we)\n      mem[waddr] <= din;\n    dout <= mem[raddr];  // read is registered: one clock of latency\n  end\nendmodule',
+              'module ram_1k16 (\n  input  wire        clk,\n  input  wire        we,\n  input  wire [9:0]  waddr,\n  input  wire [15:0] din,\n  input  wire [9:0]  raddr,\n  output reg  [15:0] dout\n);\n  reg [15:0] mem [0:1023];\n  integer i;\n\n  initial                              // contents after configuration: all zeros\n    for (i = 0; i < 1024; i = i + 1)\n      mem[i] = 16\'h0000;\n\n  always @(posedge clk) begin\n    if (we)\n      mem[waddr] <= din;\n    dout <= mem[raddr];  // read is registered: one clock of latency\n  end\nendmodule',
           },
         ],
       },
@@ -385,7 +385,7 @@
       {
         type: 'text',
         md:
-          'Multiplication is expensive in LUTs: an 18 × 18-bit multiplier built from the fabric needs several hundred 6-input LUTs (about 750 in one Yosys run) and many levels of logic. A [[DSP slice|DSP block]] does it in hardened silicon. A typical one contains:\n\n' +
+          'Multiplication is expensive in LUTs: an 18 × 18-bit multiplier built from the fabric needs several hundred 6-input LUTs (about 650 in a Yosys 0.33 run for a Xilinx 7-series part with the DSP blocks switched off) and many levels of logic. A [[DSP slice|DSP block]] does it in hardened silicon. A typical one contains:\n\n' +
           '* a **pre-adder** that can add two inputs before the multiplication — useful for symmetric filters;\n' +
           '* a **multiplier** of about 18 × 18 to 27 × 18 bits;\n' +
           '* a wide **adder/accumulator** (often 48 bits) after it, so the block computes multiply–accumulate in one go;\n' +

@@ -8,7 +8,7 @@ EL.glossary([
   { term: 'Routing fabric', category: 'digital', see: 'fpga-architecture', aliases: ['programmable interconnect', 'routing channel', 'routing channels', 'FPGA routing'],
     def: 'All the programmable wiring of an FPGA: wire segments of several lengths in channels between the logic blocks, joined by connection boxes and switch boxes whose switches are set by configuration bits. It takes most of the chip area and often most of the delay.' },
   { term: 'Switch box', category: 'digital', see: 'fpga-architecture', aliases: ['switch boxes', 'switch matrix', 'switch block'],
-    def: 'A programmable junction where FPGA routing channels cross: configuration bits decide which wire segments are joined — straight on, round a corner or onto a longer segment.' },
+    def: 'A programmable junction where FPGA routing channels cross: configuration bits decide which wire segments are joined — straight on, around a corner or onto a longer segment.' },
   { term: 'Connection box', category: 'digital', see: 'fpga-architecture', aliases: ['connection boxes', 'connection block'],
     def: 'The programmable switches that join an FPGA logic block’s input and output pins to the wires of the routing channel next to it.' },
   { term: 'I/O block', category: 'digital', see: 'fpga-architecture', aliases: ['IOB', 'I/O blocks', 'input/output block', 'I/O bank'],
@@ -49,7 +49,7 @@ EL.glossary([
   { term: 'Timing closure', category: 'digital', see: 'synthesis-timing', aliases: ['closing timing', 'meet timing'],
     def: 'Getting every path of a design to non-negative slack at the required clock frequency, by pipelining, restructuring logic, retiming, better placement or correcting the constraints.' },
   { term: 'Retiming', category: 'digital', see: 'synthesis-timing', aliases: ['register retiming'],
-    def: 'Moving registers forwards or backward through combinational logic to balance the delay of pipeline stages, without changing the behavior seen at the outputs.' },
+    def: 'Moving registers forward or backward through combinational logic to balance the delay of pipeline stages, without changing the behavior seen at the outputs.' },
   /* ---------------------------------------------------------------- clock domains */
   { term: 'Clock domain', category: 'digital', see: 'clock-domains', aliases: ['clock domains'],
     def: 'All the flip-flops driven by one clock (or by clocks with a fixed, known relationship). Within a domain timing analysis checks every path; between unrelated domains it cannot.' },

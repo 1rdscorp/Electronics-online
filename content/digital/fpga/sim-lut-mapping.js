@@ -104,6 +104,22 @@
     },
   };
   const STAGES = [['gates', 'Gates'], ['cover', 'LUT cover'], ['luts', 'LUT netlist'], ['placed', 'Placed & routed']];
+  const OPS = { AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b, XNOR: (a, b) => 1 ^ a ^ b, NAND: (a, b) => 1 ^ (a & b), NOR: (a, b) => 1 ^ (a | b), NOT: (a) => 1 ^ a, BUF: (a) => a };
+  /** The truth table one LUT stores, as hex: bit i is its output when its inputs spell the number i
+   *  (first input = least significant bit), written with the highest entry on the left like an INIT value. */
+  function lutInit(net, L) {
+    let bits = [];
+    for (let i = 0; i < 1 << L.leaves.length; i++) {
+      const v = {};
+      L.leaves.forEach((x, j) => (v[x] = (i >> j) & 1));
+      net.gates.forEach((gt) => L.members.includes(gt.id) && (v[gt.id] = OPS[gt.op](v[gt.a], v[gt.b])));
+      bits.push(v[L.root]);
+    }
+    while (bits.length < 4) bits = bits.concat(bits); // an unused input repeats the table
+    let hex = '';
+    for (let i = bits.length - 4; i >= 0; i -= 4) hex += (bits[i] | (bits[i + 1] << 1) | (bits[i + 2] << 2) | (bits[i + 3] << 3)).toString(16).toUpperCase();
+    return hex;
+  }
   const lbl = (n) => n.replace(/^([a-z]+)(\d)$/, (m, a, d) => a + '_{' + d + '}');
 
   EL.sim('lut-mapping', {
@@ -114,7 +130,7 @@
     description: 'Follow synthesis as it turns an expression into a gate network, covers the network with 4- or 6-input look-up tables, then places and routes the LUTs. Count LUTs and logic levels and see how the estimated delay follows the number of levels.',
     howto:
       '* Pick a **function** and the LUT size **k** (4 for small or older FPGAs, 6 for most current ones).\n' +
-      '* **Gates:** the optimized gate network. **LUT cover:** each colored region becomes one LUT; the wires crossing into it are its inputs (at most k). **LUT netlist:** the LUTs by logic level. **Placed & routed:** the LUTs on a grid of sites, wired up, with the critical path highlighted.\n' +
+      '* **Gates:** the optimized gate network. **LUT cover:** each colored region becomes one LUT; the wires crossing into it are its inputs (at most k). **LUT netlist:** the LUTs by logic level, with the truth table each one stores (its INIT value) in the text below. **Placed & routed:** the LUTs on a grid of sites, wired up, with the critical path highlighted.\n' +
       '* Press play to step through the stages, or click a stage. Compare k = 4 with k = 6: fewer, bigger LUTs, and often fewer levels.',
     defaults: { preset: 'and12', k: 4 },
     create(root, params, ctx) {
@@ -200,7 +216,7 @@
           const ids = net.gates.filter((gt) => col[gt.id] === cI);
           ids.forEach((gt) => (gt._bc = [gt.a, gt.b].filter((v) => v != null).reduce((s, v) => s + rowOf[v], 0) / (gt.b != null ? 2 : 1)));
           ids.sort((p, q) => p._bc - q._bc);
-          // keep the barycentre where there is room, otherwise spread evenly
+          // keep the barycenter where there is room, otherwise spread evenly
           ids.forEach((gt, i) => {
             const even = (i + 0.5) / ids.length;
             rowOf[gt.id] = ids.length > 1 ? 0.5 * even + 0.5 * gt._bc : gt._bc;
@@ -487,7 +503,7 @@
         const texts = {
           gates: 'After elaboration and optimization the expression is a network of ' + net.gates.length + ' simple gates. A gate-level ASIC would build exactly these; an FPGA has no gates — only LUTs.',
           cover: 'Technology mapping covers the network with **' + k + '-input LUTs**. Each colored region becomes one LUT, whatever gates are inside it; the colored wires entering a region are its inputs (a *cut* of at most ' + k + ' signals). Result: **' + map.luts.length + ' LUT' + (map.luts.length > 1 ? 's' : '') + ' in ' + map.levels + ' level' + (map.levels > 1 ? 's' : '') + '**.' + (dup ? ' ' + dup + ' gate' + (dup > 1 ? 's are' : ' is') + ' copied into two LUTs: duplicating a little logic is cheaper than adding a level.' : '') + (P.better && P.better[k] ? ' ' + P.better[k] : ''),
-          luts: 'The mapped netlist. The number of **logic levels** — LUTs in series on the longest path — matters more for speed than the number of LUTs, because every level adds a LUT delay and a routing delay.',
+          luts: 'The mapped netlist. Each LUT is a small memory that stores the truth table of its region — $2^m$ bits for the $m$ inputs it uses. As hex INIT values (entry for all inputs 1 on the left): ' + map.luts.map((L) => L.id + ' `' + lutInit(net, L) + '`').join(', ') + '. The number of **logic levels** — LUTs in series on the longest path — matters more for speed than the number of LUTs, because every level adds a LUT delay and a routing delay.',
           placed: 'Placement puts every LUT on a site, routing joins them. Estimated delay = levels × LUT delay (' + T_LUT + ' ns) + the routing on the way (' + T_NET0 + ' ns per net + ' + T_HOP + ' ns per tile crossed): **' + place.delay.toFixed(2) + ' ns** on the critical path (red).',
         };
         say(texts[sname]);
@@ -505,7 +521,7 @@
       ctx.playbar(loop, { reset: () => { stage = 0; prog = 0; auto = true; dwell = 0; seg.set('gates'); } });
 
       const api = {
-        state: () => ({ preset, k, stage: STAGES[stage][0], gates: net.gates.length, luts: map.luts.length, levels: map.levels, delay: F.r2(place.delay), inputs: net.inputs.length }),
+        state: () => ({ preset, k, stage: STAGES[stage][0], gates: net.gates.length, luts: map.luts.length, levels: map.levels, delay: F.r2(place.delay), inputs: net.inputs.length, inits: map.luts.map((L) => ({ lut: L.id, out: L.root, inputs: L.leaves.slice(), init: lutInit(net, L) })) }),
         set: (p) => {
           if (p.preset && PRESETS[p.preset]) { preset = p.preset; fSel.input.value = preset; }
           if (p.k != null) { k = Number(p.k) === 6 ? 6 : 4; kSeg.set(k); }

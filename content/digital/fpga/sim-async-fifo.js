@@ -328,7 +328,7 @@
         if (unsafe) {
           md = '**Binary pointers (unsafe).** ';
           if (S.lastOdd) md += 'Last bad sample: clock ' + S.lastOdd.side + ' caught a pointer changing ' + F.bin(S.lastOdd.from, 4) + ' → ' + F.bin(S.lastOdd.to, 4) + ' and read **' + F.bin(S.lastOdd.got, 4) + '** — a value it never had. ';
-          md += S.errors ? '⚠ The reader has received **' + S.errors + '** wrong word' + (S.errors > 1 ? 's' : '') + (S.lastErr ? ' (wanted ' + S.lastErr.want + ', got ' + (S.lastErr.got == null ? 'an empty slot' : S.lastErr.got) + ')' : '') + ': once a flag is wrong the pointers pass each other and the FIFO stays broken.' : 'So far the bad samples have not hit a flag decision — press **Run 10,000 cycles**.';
+          md += S.errors ? '⚠ The reader has received **' + S.errors + '** wrong word' + (S.errors > 1 ? 's' : '') + (S.lastErr ? ' (wanted ' + S.lastErr.want + ', got ' + (S.lastErr.got == null ? 'an empty slot' : S.lastErr.got) + ')' : '') + ': it trusted a word count worked out from a pointer value that never existed and read past the write pointer. From then on the pointers are out of step and the FIFO stays broken.' : 'So far no bad sample has given the reader a word count that is too large — press **Run 10,000 cycles**.';
         } else {
           md = S.emptyNow
             ? '**empty** is high: in domain R the read pointer equals the write pointer as it arrived through two flip-flops. That copy is a couple of R cycles old — the FIFO may already hold a new word, so empty is *pessimistic*, never wrong in the dangerous direction.'

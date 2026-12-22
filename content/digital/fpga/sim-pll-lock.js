@@ -7,7 +7,9 @@
  *     (it can tune 550–1250 MHz; only 600–1200 MHz is guaranteed, which is the range the tools accept)
  * The gains are scaled with the target so every legal setting locks in about 50 PFD cycles with a
  * little overshoot. A target beyond what the VCO can reach pins the control voltage at a rail and the
- * loop never locks. LOCKED rises after 16 PFD cycles with |φ| < 0.02 cycle and f within 0.2 %.
+ * loop never locks. A target in the margin (550–600 or 1200–1250 MHz) can still lock, but it is
+ * reported as out of spec, never as a usable clock. LOCKED rises after 16 PFD cycles with
+ * |φ| < 0.02 cycle and f within 0.2 %.
  */
 (function () {
   'use strict';
@@ -33,12 +35,12 @@
     kind: 'animation',
     category: 'digital',
     subcategory: 'hdl-fpga',
-    description: 'Watch a phase-locked loop pull its VCO onto the right frequency: the phase detector compares reference and feedback edges, the loop filter turns the error into a control voltage, and the dividers set $f_{out} = f_{in} \\cdot M/(N \\cdot O)$. Settings outside the VCO or phase-detector range never lock.',
+    description: 'Watch a phase-locked loop pull its VCO onto the right frequency: the phase detector compares reference and feedback edges, the loop filter turns the error into a control voltage, and the dividers set $f_{out} = f_{in} \\cdot M/(N \\cdot O)$. Settings outside the guaranteed VCO or phase-detector range are flagged in red: the tools reject them, and a VCO asked for a frequency it cannot reach never locks.',
     howto:
       '* Choose a **preset** or set the input frequency and the dividers **N** (input), **M** (feedback) and **O** (output).\n' +
       '* The strip in the middle is the **phase detector**: reference edges (after ÷N) against feedback edges (VCO ÷ M). A late feedback edge produces an **UP** pulse, an early one a **DN** pulse; their width is the phase error.\n' +
       '* The plot shows the VCO frequency settling on $M \\cdot f_{in}/N$. **LOCKED** goes high once the edges stay lined up.\n' +
-      '* Out-of-range settings are shown in red: the VCO runs into the end of its range, or the tools reject the phase-detector frequency.',
+      '* Out-of-range settings are shown in red. The VCO is guaranteed for 600–1200 MHz only: just outside, this loop may still settle (status **locked, out of spec**), further out the control voltage runs into the end of its range and the loop never locks. A phase-detector frequency outside 10–100 MHz is rejected by the tools.',
     defaults: { preset: 'p125' },
     create(root, params, ctx) {
       const pr = PRESETS[params.preset] || PRESETS.p125;
@@ -306,10 +308,10 @@
         ro1.set(F.sci(s.fpfd, 4) + ' MHz');
         ro2.set(F.sci(s.fvco, 5) + ' MHz');
         ro3.set(F.sci(s.fout, 5) + ' MHz');
-        ro4.set(!s.valid ? 'no lock' : locked ? 'LOCKED' : 'acquiring…');
+        ro4.set(!s.valid ? (locked ? 'locked, out of spec' : 'no lock') : locked ? 'LOCKED' : 'acquiring…');
         ro5.set(lockCycles != null ? lockCycles - (hist.t0 || 0) + ' cycles = ' + F.sci((lockCycles - (hist.t0 || 0)) / s.fpfd, 3) + ' µs' : '—');
         let md = '$f_{PFD} = f_{in}/N$ = ' + F.sci(s.fpfd, 4) + ' MHz, $f_{VCO} = f_{in} \\cdot M/N$ = ' + F.sci(s.fvco, 5) + ' MHz, $f_{out} = f_{VCO}/O$ = **' + F.sci(s.fout, 5) + ' MHz**. ';
-        if (!s.valid) md += '⚠ **Not a legal setting:** ' + s.reason + '. ' + (/VCO/.test(s.reason) ? 'The control voltage runs to the end of its range and the feedback edges keep slipping past the reference — the loop never locks.' : 'The vendor tools reject this configuration, so the PLL is never released from reset.');
+        if (!s.valid) md += '⚠ **Not a legal setting:** ' + s.reason + '. ' + (/VCO/.test(s.reason) ? (locked ? 'This VCO can still just reach it, so the loop settles — but outside 600–1200 MHz the maker guarantees neither lock nor jitter over temperature and supply voltage, so the vendor tools reject the setting. Do not use this clock.' : 'The control voltage runs toward the end of its range and the feedback edges keep slipping past the reference — the loop does not lock.') : 'The vendor tools reject this configuration, so the PLL is never released from reset.');
         else if (locked) md += 'The loop is **locked**: every feedback edge arrives with the reference edge, so $f_{VCO}/M$ equals $f_{in}/N$ exactly and the control voltage stays put.';
         else md += 'The phase detector sees the feedback edges ' + (phi > 0 ? 'late' : 'early') + ' and the loop filter moves the control voltage; the VCO overshoots a little and settles.';
         say(md);

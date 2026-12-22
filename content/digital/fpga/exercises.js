@@ -12,6 +12,8 @@
   const ns = (h) => (h / 100).toFixed(2).replace(/\.?0+$/, '') || '0';
   const nsS = (h) => (h < 0 ? '−' : '') + ns(Math.abs(h));
   const near = (x) => Math.abs(x - Math.round(x)) < 1e-9;
+  /** Whole numbers for prose: a comma from five digits on (16,384), four digits plain (4096). */
+  const big = (v) => (v >= 10000 ? v.toLocaleString('en-US') : String(v));
   const P = F.PLL;
   const RANGES = 'phase detector ' + P.pfd[0] + '–' + P.pfd[1] + ' MHz, VCO ' + P.vco[0] + '–' + P.vco[1] + ' MHz';
 
@@ -40,7 +42,7 @@
             q: 'A PLL is fed with $f_{in}$ = **' + fin + ' MHz** and set to input divider **N = ' + N + '**, feedback divider **M = ' + M + '** and output divider **O = ' + O + '**. What is $f_{out}$?',
             answer: s.fout,
             unit: 'MHz',
-            tolerance: 0.002,
+            tolerance: 0.005,
             calc: { expr: EL.calc.expr`${fin}e6/${N}*${M}/${O}`, label: R`$f_{in} / N \cdot M / O$` },
             hint: R`The loop makes $f_{VCO}/M$ equal to $f_{in}/N$; the output divider sits after the VCO.`,
             solution: steps(s).concat(['Output: $f_{out} = f_{VCO}/O$ = ' + n4(s.fvco) + ' / ' + O + ' = **' + String(s.fout) + ' MHz**.']),
@@ -134,7 +136,7 @@
         const shapes = F.BRAM.map(F.bramLabel).join(', ');
         return {
           type: 'numeric',
-          q: 'A design needs a memory of **' + words + ' words × ' + width + ' bits**. One 18 Kbit block RAM can be set to ' + shapes + ' (words × bits), and every block of this memory uses the same shape. What is the fewest number of blocks?',
+          q: 'A design needs a memory of **' + big(words) + ' words × ' + width + ' bits**. One 18 Kbit block RAM can be set to ' + shapes + ' (words × bits), and every block of this memory uses the same shape. What is the fewest number of blocks?',
           answer: r.blocks,
           tolerance: 0,
           calc: [
@@ -144,8 +146,8 @@
           ],
           hint: 'For each shape: blocks side by side = ⌈width ÷ block width⌉, blocks stacked = ⌈words ÷ block depth⌉. Multiply, then take the smallest.',
           solution: r.all
-            .map((a) => F.bramLabel(a.cfg) + ': ⌈' + width + '/' + a.cfg.w + '⌉ = ' + a.cols + ' wide × ⌈' + words + '/' + a.cfg.d + '⌉ = ' + a.rows + ' deep = ' + a.blocks + (a === r.all.find((b) => b.cfg === r.cfg) ? ' ✓' : ''))
-            .concat(['Fewest: **' + r.blocks + '** block' + (r.blocks > 1 ? 's' : '') + ' (' + F.bramLabel(r.cfg) + '). The memory holds ' + words * width + ' bits; the blocks offer ' + r.blocks * r.cfg.w * r.cfg.d + '.']),
+            .map((a) => F.bramLabel(a.cfg) + ': ⌈' + width + '/' + a.cfg.w + '⌉ = ' + a.cols + ' wide × ⌈' + big(words) + '/' + big(a.cfg.d) + '⌉ = ' + a.rows + ' deep = ' + a.blocks + (a === r.all.find((b) => b.cfg === r.cfg) ? ' ✓' : ''))
+            .concat(['Fewest: **' + r.blocks + '** block' + (r.blocks > 1 ? 's' : '') + ' (' + F.bramLabel(r.cfg) + '). The memory holds ' + big(words * width) + ' bits; the blocks offer ' + big(r.blocks * r.cfg.w * r.cfg.d) + '.']),
         };
       }
     },

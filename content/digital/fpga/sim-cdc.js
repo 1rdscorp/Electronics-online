@@ -7,7 +7,8 @@
  *   bus   — a 3-bit counter crosses bit by bit; each wire has a different delay. Binary counts give samples the
  *           counter never held; Gray counts change one bit at a time and every sample is the old or the new value.
  *   pulse — one-clock pulses from a fast domain into a slow one: straight into a 2-FF synchronizer most of
- *           them are never sampled; a toggle synchronizer turns each pulse into a level change and loses none,
+ *           them are never sampled (and two sampled by B edges in a row merge into one); a toggle synchronizer
+ *           turns each pulse into a level change and loses none,
  *           as long as pulses are spaced by more than one destination period.
  * Times in the bus and pulse modes are in clock-A periods.
  */
@@ -39,7 +40,7 @@
     description: 'Watch a flip-flop go metastable and count synchronizer failures against the MTBF formula with 1, 2 or 3 stages; see why a binary bus must not be synchronized bit by bit while a Gray-coded one can; and see a toggle synchronizer carry short pulses that a plain synchronizer misses.',
     howto:
       '* **One bit:** the waveform replays the latest metastable event in slow motion, while the counters run a fast Monte Carlo — 200,000 clock-B cycles a second (**Run 1,000,000 cycles** jumps ahead). Compare **measured** MTBF with the **formula**, then add a stage.\n' +
-      '* These flip-flops are deliberately slow (τ = T_w = 1 ns) so failures are frequent enough to count; the lesson puts in real numbers.\n' +
+      '* These flip-flops are deliberately slow ($\\tau = T_w$ = 1 ns) so failures are frequent enough to count; the lesson puts in real numbers.\n' +
       '* **Multi-bit bus:** a 3-bit counter crosses on three wires with different delays. Switch between **binary** and **Gray** and watch for red samples — values the counter never held.\n' +
       '* **Pulses:** short pulses from fast clock A into slow clock B. Compare a **plain** synchronizer with the **toggle** synchronizer, then squeeze the **spacing** below one clock-B period.',
     defaults: { mode: 'bit' },
@@ -153,6 +154,15 @@
         pul.m++;
         const te = tPB(pul.m);
         const inp = method === 'direct' ? (pulseA(te) ? 1 : 0) : toggleA(te);
+        if (method === 'direct' && inp && pul.s1) {
+          // the previous B edge sampled a pulse too (a pulse is shorter than a B period, so it was another one):
+          // the two run together into one received pulse, and this one is lost as well
+          const p = pul.list.find((q) => te >= q.n + PUL.tcq && te < q.n + 1 + PUL.tcq);
+          if (p && !p.missed) {
+            p.missed = true;
+            pul.missed++;
+          }
+        }
         if (method === 'toggle') {
           // toggles since the previous B edge: an even number cancels out, so all of them are lost;
           // an odd number shows as one change, so all but one are lost
@@ -650,7 +660,7 @@
           ro[3].label('Clock B period');
           ro[3].set(PUL.Td + ' × clock A');
           let md = method === 'direct'
-            ? 'A pulse lasts **one clock-A period** but clock B ticks only every **' + PUL.Td + '** of them, so most pulses fall between two B edges and are never seen — lost, not delayed.'
+            ? 'A pulse lasts **one clock-A period** but clock B ticks only every **' + PUL.Td + '** of them, so most pulses fall between two B edges and are never seen — lost, not delayed.' + (gap < 4 ? ' At this spacing two pulses can also be caught by B edges in a row and run together into one.' : '')
             : 'The **toggle flip-flop** turns each pulse into a lasting level change; B synchronizes that level and an XOR of two flops turns each change back into a one-cycle pulse.';
           if (method === 'toggle') md += gap < PUL.Td ? ' ⚠ Pulses only **' + gap + '** A-periods apart: two toggles can cancel between B edges and both pulses vanish. Keep pulses more than one B period (plus margin) apart — or use a handshake.' : ' Every level lasts longer than one B period, so no pulse can be lost.';
           say(md);

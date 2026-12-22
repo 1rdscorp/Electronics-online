@@ -125,7 +125,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Related or unrelated?',
-        md: 'Two clocks made by the same PLL from the same input (say 100 MHz and 50 MHz) are **related**: their edges keep a fixed relationship and timing analysis can check paths between them. Clocks from different oscillators, or with no simple ratio, are **asynchronous** to each other. Everything in this lesson is about the asynchronous case — and treating related clocks as asynchronous is always safe, never the other way round.',
+        md: 'Two clocks made by the same PLL from the same input (say 100 MHz and 50 MHz) are **related**: their edges keep a fixed relationship and timing analysis can check paths between them. Clocks from different oscillators, or with no simple ratio, are **asynchronous** to each other. Everything in this lesson is about the asynchronous case — and treating related clocks as asynchronous is always safe, never the other way around.',
       },
       { type: 'text', md: '## One bit: the synchronizer and its MTBF' },
       {
@@ -156,7 +156,7 @@
       {
         type: 'example',
         title: 'Two stages or three?',
-        problem: 'A 500 MHz design receives an asynchronous signal that changes 50 million times a second. The flip-flops have τ = 0.08 ns and T_w = 0.05 ns, and t_cq + t_su = 0.5 ns. Find the MTBF with two and with three flip-flops. (Illustrative numbers — vendors publish theirs, and many tools compute MTBF for you.)',
+        problem: 'A 500 MHz design receives an asynchronous signal that changes 50 million times a second. The flip-flops have $\\tau$ = 0.08 ns and $T_w$ = 0.05 ns, and $t_{cq} + t_{su}$ = 0.5 ns. Find the MTBF with two and with three flip-flops. (Illustrative numbers — vendors publish theirs, and many tools compute MTBF for you.)',
         steps: [
           '$T = 1/500\\text{ MHz} = 2$ ns. Denominator: $T_w f_{clk} f_{data} = 0.05 \\times 10^{-9} \\times 5 \\times 10^{8} \\times 5 \\times 10^{7} = 1.25 \\times 10^{6}\\ \\text{s}^{-1}$.',
           'Two flip-flops: $t_r = 2 - 0.5 = 1.5$ ns, $t_r/\\tau = 18.75$, $e^{18.75} \\approx 1.39 \\times 10^{8}$. MTBF $\\approx 1.39 \\times 10^{8} / 1.25 \\times 10^{6} \\approx$ **111 s** — a failure every two minutes!',
@@ -171,11 +171,12 @@
           'Three practical rules follow from the formula:\n\n' +
           '* **Nothing between the synchronizer flip-flops.** Any logic there eats into $t_r$, and $t_r$ sits in an exponent.\n' +
           '* **Keep them close together.** Tools let you mark synchronizer registers so the placer keeps them side by side and does not merge or retime them, and so CDC checking tools recognize them.\n' +
-          '* **Each crossing signal gets one synchronizer, in one place.** Synchronize a signal in two places and the two copies may disagree for a cycle.',
+          '* **Each crossing signal gets one synchronizer, in one place.** Synchronize a signal in two places and the two copies may disagree for a cycle.\n\n' +
+          'The price is **latency**, and it is not a fixed number of clocks. A change on the input is caught by the first flip-flop at the next clock edge — anything from zero to one period away — and reaches the output one edge after that: **between one and two periods** of the receiving clock (one more for each extra flip-flop). If the change lands inside the metastability window the first flip-flop may settle on the old value, and the change simply arrives one clock later. Logic in domain B must therefore never count on *which* clock a crossing signal arrives in.',
       },
       {
         type: 'code',
-        caption: 'A two-flip-flop synchronizer. Only sync_out may be used in domain B.',
+        caption: 'A two-flip-flop synchronizer. Only `sync_out` may be used in domain B; it follows `async_in` one to two clock-B periods later.',
         variants: [
           { lang: 'vhdl', mark: [18, 19], code: 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity sync2 is\n  port (\n    clk_b    : in  std_logic;  -- clock of the receiving domain\n    async_in : in  std_logic;  -- level from another clock domain\n    sync_out : out std_logic   -- safe to use in domain B\n  );\nend entity;\n\narchitecture rtl of sync2 is\n  signal meta, stable : std_logic := \'0\';\nbegin\n  process (clk_b)\n  begin\n    if rising_edge(clk_b) then\n      meta   <= async_in;  -- may go metastable: nothing else may read it\n      stable <= meta;      -- has a whole clock period to settle\n    end if;\n  end process;\n  sync_out <= stable;\nend architecture;' },
           { lang: 'verilog', mark: [9, 10], code: 'module sync2 (\n  input  wire clk_b,     // clock of the receiving domain\n  input  wire async_in,  // level from another clock domain\n  output wire sync_out   // safe to use in domain B\n);\n  reg meta = 1\'b0, stable = 1\'b0;\n\n  always @(posedge clk_b) begin\n    meta   <= async_in;  // may go metastable: nothing else may read it\n    stable <= meta;      // has a whole clock period to settle\n  end\n\n  assign sync_out = stable;\nendmodule' },
@@ -360,7 +361,7 @@
         type: 'code',
         caption: 'Reset synchronizer: asynchronous assertion, synchronous de-assertion (active-low).',
         variants: [
-          { lang: 'vhdl', mark: [17, 18, 19, 20, 21, 22], code: 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity rst_sync is\n  port (\n    clk        : in  std_logic;\n    rst_n_in   : in  std_logic;  -- asynchronous, active-low reset from a pin or a PLL\n    rst_n_sync : out std_logic   -- asserts at once, releases on a clock edge\n  );\nend entity;\n\narchitecture rtl of rst_sync is\n  signal r1, r2 : std_logic := \'0\';\nbegin\n  process (clk, rst_n_in)\n  begin\n    if rst_n_in = \'0\' then        -- assert: immediately, no clock needed\n      r1 <= \'0\';\n      r2 <= \'0\';\n    elsif rising_edge(clk) then   -- release: a \'1\' marches through two flops\n      r1 <= \'1\';\n      r2 <= r1;\n    end if;\n  end process;\n  rst_n_sync <= r2;\nend architecture;' },
+          { lang: 'vhdl', mark: [17, 18, 19, 20, 21, 22], code: 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity rst_sync is\n  port (\n    clk        : in  std_logic;\n    rst_n_in   : in  std_logic;  -- asynchronous, active-low, from a pin or a PLL\n    rst_n_sync : out std_logic   -- asserts at once, releases on a clock edge\n  );\nend entity;\n\narchitecture rtl of rst_sync is\n  signal r1, r2 : std_logic := \'0\';\nbegin\n  process (clk, rst_n_in)\n  begin\n    if rst_n_in = \'0\' then        -- assert: immediately, no clock needed\n      r1 <= \'0\';\n      r2 <= \'0\';\n    elsif rising_edge(clk) then   -- release: a \'1\' marches through two flops\n      r1 <= \'1\';\n      r2 <= r1;\n    end if;\n  end process;\n  rst_n_sync <= r2;\nend architecture;' },
           { lang: 'verilog', mark: [9, 10, 11, 12, 13, 14], code: 'module rst_sync (\n  input  wire clk,\n  input  wire rst_n_in,    // asynchronous, active-low reset from a pin or a PLL\n  output wire rst_n_sync   // asserts at once, releases on a clock edge\n);\n  reg r1 = 1\'b0, r2 = 1\'b0;\n\n  always @(posedge clk or negedge rst_n_in) begin\n    if (!rst_n_in) begin   // assert: immediately, no clock needed\n      r1 <= 1\'b0;\n      r2 <= 1\'b0;\n    end else begin         // release: a 1 marches through two flops\n      r1 <= 1\'b1;\n      r2 <= r1;\n    end\n  end\n\n  assign rst_n_sync = r2;\nendmodule' },
         ],
       },
