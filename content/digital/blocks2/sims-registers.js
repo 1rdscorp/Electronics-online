@@ -538,7 +538,7 @@
         if (bad) md = type === 'ring'
           ? 'This pattern is **not** a legal ring-counter state' + (q === 0 ? ': with no 1 in the register nothing can circulate, so it stays at ' + '0'.repeat(n) + ' for ever.' : ': more than one 1 circulates, so two decoded outputs are high at once.') + ' A ring counter does not correct itself — it must be reset (loaded with one 1) at start-up.'
           : 'This pattern is **not** one of the 2n legal Johnson states. The counter now runs around a *second*, illegal cycle and never comes back by itself. Real designs reset it or add a correcting gate.';
-        else if (type === 'ring') md = 'Ring counter: the single 1 moves one place per clock and wraps round. ' + n + ' flip-flops give only **' + n + ' states**, but no decoder is needed — each output is high in exactly one state. Each Q is a ' + n + '-phase clock: high one clock in ' + n + '.';
+        else if (type === 'ring') md = 'Ring counter: the single 1 moves one place per clock and wraps around. ' + n + ' flip-flops give only **' + n + ' states**, but no decoder is needed — each output is high in exactly one state. Each Q is a ' + n + '-phase clock: high one clock in ' + n + '.';
         else md = 'Johnson counter: the inverted feedback fills the register with 1s, then with 0s. ' + n + ' flip-flops give **' + 2 * n + ' states**, and every state is recognized by one 2-input AND of neighboring outputs. Each Q is a square wave of ' + 2 * n + ' clocks — the clock divided by ' + 2 * n + '.';
         say(md);
         ro1.set(R.bin(q, n));
