@@ -51,6 +51,11 @@
 @supports not selector(::-webkit-scrollbar){.lb-pal{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
 .lb.lb-wide .lb-pal{flex-basis:252px;display:grid;grid-template-columns:1fr 1fr;gap:3px 4px;align-content:start}
 .lb.lb-wide .lb-pal h5{grid-column:1 / -1}
+.lb.lb-mid .lb-pal{flex-basis:158px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;align-content:start}
+.lb.lb-mid .lb-pal h5{display:none}
+.lb.lb-mid .lb-pal .lb-sep{display:block;grid-column:1 / -1;height:1px;background:var(--line);margin:1px 0}
+.lb.lb-mid .lb-pb{flex-direction:column;justify-content:center;gap:0;min-width:0;min-height:40px;padding:1px;font-size:.66rem;text-align:center}
+.lb.lb-mid .lb-pb svg{width:30px;height:19px}
 .lb-pb{display:flex;align-items:center;gap:7px;min-height:32px;padding:2px 8px 2px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 .8rem var(--font-body);cursor:grab;text-align:left;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .lb-pb:hover{border-color:var(--cat);background:var(--panel)}
 .lb-pb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -108,6 +113,8 @@
 .lb.lb-narrow .lb-pb{flex:none;flex-direction:column;justify-content:center;gap:1px;min-width:60px;min-height:50px;padding:3px 4px;font-size:.7rem;text-align:center;touch-action:pan-x}
 .lb.lb-narrow .lb-pal .lb-sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 .lb-pal .lb-sep{display:none}
+.lb.lb-narrow.lb-wrap .lb-pal{flex-wrap:wrap;overflow:visible;padding:2px 0}
+.lb.lb-narrow.lb-wrap .lb-pb{min-width:50px;min-height:44px;padding:2px 3px;font-size:.66rem}
 .lb.lb-narrow .lb-panels{grid-template-columns:minmax(0,1fr)}
 .lb.lb-narrow .lb-sel{max-width:150px}
 `;
@@ -297,21 +304,27 @@
         needDraw = true;
       });
       pal.style.maxHeight = c.H + 'px';
-      const WIDE = 1100; // from this width the palette has two columns and needs no scrolling
-      const ro = 'ResizeObserver' in window ? new ResizeObserver(() => {
-        const nar = box.clientWidth < 640;
+      // Palette layouts by builder width, none of which scrolls on a desktop: from WIDE two columns of named
+      // parts beside the drawing; from 640 three columns of compact tiles; from 460 a strip above the drawing
+      // that wraps onto more rows; narrower (phones) one row that scrolls sideways.
+      const WIDE = 1100;
+      const layout = () => {
+        const w = box.clientWidth || root.clientWidth || 800;
+        const nar = w < 640;
         if (nar !== box.classList.contains('lb-narrow')) {
           box.classList.toggle('lb-narrow', nar);
           pal.style.maxHeight = nar ? '' : c.H + 'px';
         }
-        box.classList.toggle('lb-wide', !readOnly && box.clientWidth >= WIDE);
-      }) : null;
+        box.classList.toggle('lb-wrap', nar && w >= 460);
+        box.classList.toggle('lb-mid', !nar && w < WIDE);
+        box.classList.toggle('lb-wide', !readOnly && w >= WIDE);
+      };
+      const ro = 'ResizeObserver' in window ? new ResizeObserver(layout) : null;
       if (ro) {
         ro.observe(box);
         ctx.onCleanup(() => ro.disconnect());
       }
-      box.classList.toggle('lb-narrow', (box.clientWidth || root.clientWidth || 800) < 640);
-      box.classList.toggle('lb-wide', !readOnly && (box.clientWidth || root.clientWidth || 800) >= WIDE);
+      layout();
 
       /* ---------------------------------------------- inspector + analysis cards */
       const insp = h('div.lb-card.lb-insp', { 'aria-live': 'polite' });

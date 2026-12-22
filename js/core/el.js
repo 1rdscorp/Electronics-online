@@ -236,7 +236,7 @@
      out ("12 volts", "45 degrees") or with a qualifier ("5 Vrms", "12 V dc"). Lower case; Ω is ω, µ is u. */
   const UNIT_SYM = 'v|a|ω|r|w|f|h|hz|s|j|c|t|wb|n|m|g|k|va|var|wh|ah|ev|b|bps|bd|at|lm|lx|cd|l|ε|sps|sa|' +
     'ohms?|volts?|amps?|amperes?|watts?|farads?|henrys?|henries|hertz|siemens|mhos?|joules?|coulombs?|teslas?|webers?|' +
-    'newtons?|meters?|metres?|grams?|kelvins?|secs?|seconds?|bits?|bytes?|baud|strain|electronvolts?';
+    'newtons?|met(?:er|re)s?|grams?|kelvins?|secs?|seconds?|bits?|bytes?|baud|strain|electronvolts?';
   const UNIT_PLAIN = 'vars|cm|dm|mins?|minutes?|hrs?|hours?|days?|years?|°[cfk]?|degs?|deg[cfk]|degrees?|celsius|centigrade|fahrenheit|' +
     '%|‰|percent|pct|ppm|db[a-z]{0,3}|decibels?|rads?|radians?|rpm|rps|cps|revs?|revolutions?|turns?|poles?|cycles?|lsbs?|counts?|' +
     'steps?|levels?|pulses?|samples?|states?|gates?|words?|lines?|ft|feet|foot|in|inch|inches|lbs?|mi|mils?|gal|gallons?|psi|bar|τ|tau|' +

@@ -186,13 +186,13 @@
   }
 
   /**
-   * Draw the certificate on a canvas, 2400 × 1697 (A4 landscape), with the same layout as the
+   * Draw the certificate on a canvas, 2400 × 1855 (US Letter landscape, 11 × 8.5 in), with the same layout as the
    * page (sizes in "em" of 1.25 % of the width, as in css/review.css). Resolves to a PNG Blob.
    */
   async function drawPng(d) {
     await fontsReady();
     const W = 2400;
-    const H = Math.round((W * 210) / 297);
+    const H = Math.round((W * 8.5) / 11);
     const cv = document.createElement('canvas');
     cv.width = W;
     cv.height = H;

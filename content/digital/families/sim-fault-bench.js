@@ -386,33 +386,48 @@
           g.fill();
           g.stroke();
           g.restore();
-          const nm = id.replace('-', '·');
-          const right = d.role === 'out' || id === 'U1-14' || id === 'U2-14' || id === 'U1-7' || id === 'U2-7';
-          const ps = Math.max(9, fs - 2.5); // pin labels stay legible when the board is drawn small (lab column, 1024 px)
-          if (d.role === 'pwr') D.label(g, nm, p[0] + 10, p[1], { size: ps, mono: true, color: T.muted });
-          else D.label(g, nm, p[0] + (right ? 4 : -4), p[1] - 10, { size: ps, mono: true, color: T.muted, align: right ? 'left' : 'right' });
           hits.push({ x: p[0], y: p[1], r: 13, kind: 'pad', id });
         });
-        // instruments on the pads
+        // instruments on the pads: a ring just outside the pad, a short leader and the tool's name
+        const ringR = 4.5 * k + 5;
         const mark = (id, col, txt, dx, dy) => {
           if (!id) return;
           const p = pin(id);
+          const len = Math.hypot(dx, dy);
           g.save();
           g.strokeStyle = col;
           g.lineWidth = 2.5;
           g.beginPath();
-          g.arc(p[0], p[1], 9 * k + 3, 0, Math.PI * 2);
+          g.arc(p[0], p[1], ringR, 0, Math.PI * 2);
           g.stroke();
           g.beginPath();
-          g.moveTo(p[0] + dx * 0.45, p[1] + dy * 0.45);
+          g.moveTo(p[0] + (dx / len) * ringR, p[1] + (dy / len) * ringR);
           g.lineTo(p[0] + dx, p[1] + dy);
           g.stroke();
           g.restore();
           D.label(g, txt, p[0] + dx * 1.08, p[1] + dy * 1.08, { size: fs - 1.5, bold: true, color: col, align: dx < 0 ? 'right' : 'left', bg: F.alpha(T.simBg, 0.85), pad: 2 });
         };
-        mark(probe, T.accent, 'probe', -24, -22);
-        mark(pulser, T.analog, 'pulser', 24, -22);
-        mark(tracer, T.good, 'tracer', 24, 22);
+        // the lower pin of a gate's input pair has its neighbor's label up-left, so its probe leader goes down-left
+        const lowerOfPair = (id) => !!id && PAD_IDS.some((o) => o !== id && PADS[o].x === PADS[id].x && PADS[o].y < PADS[id].y && PADS[id].y - PADS[o].y < 30);
+        mark(probe, T.accent, 'probe', -24, lowerOfPair(probe) ? 22 : -22);
+        // an output pin has its number up-right, where the pulser's name would go: there the leader goes straight up
+        if (pulser && PADS[pulser].role === 'out') mark(pulser, T.analog, 'pulser', 4, -26);
+        else mark(pulser, T.analog, 'pulser', 24, -16);
+        mark(tracer, T.good, 'tracer', 24, 16);
+        // pin numbers go on last: beside a marked pad they get a backing, so a ring or a leader never hides them
+        const marked = [probe, pulser, tracer].filter(Boolean).map(pin);
+        PAD_IDS.forEach((id) => {
+          const p = pin(id);
+          const d = PADS[id];
+          const nm = id.replace('-', '·');
+          const right = d.role === 'out' || id === 'U1-14' || id === 'U2-14' || id === 'U1-7' || id === 'U2-7';
+          const ps = Math.max(9, fs - 2.5); // pin labels stay legible when the board is drawn small (lab column, 1024 px)
+          const near = marked.some((m) => Math.hypot(m[0] - p[0], m[1] - p[1]) < 48);
+          const lo = { size: ps, mono: true, color: T.muted };
+          if (near) Object.assign(lo, { bg: F.alpha(T.simBg, 0.85), pad: 1 });
+          if (d.role === 'pwr') D.label(g, nm, p[0] + (near ? ringR + 4 : 10), p[1], lo);
+          else D.label(g, nm, p[0] + (right ? 4 : -4), p[1] - 10, Object.assign(lo, { align: right ? 'left' : 'right' }));
+        });
       }
 
       function panel(T, x, y, w, h) {

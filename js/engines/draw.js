@@ -65,9 +65,111 @@
     return total;
   };
 
+  /* ------------------------------------------------------ readable text colors
+   * Trace and signal colors (yellow, cyan, pink, light green, the gray of a low level) are made for the dark
+   * glass of a scope screen. As text on the paper of the light and sepia themes they are too faint, so D.label
+   * writes such a color darker there, in the same hue: 4.5:1 against the theme's drawing background. The
+   * label looks at what is under it first, so a text on something dark (a scope screen, a chip) keeps its
+   * color. Lines, fills, translucent colors and the dark theme are left alone. */
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const lumOf = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  let probe = null;
+  const rgbCache = new Map();
+  /** [r, g, b, alpha] of a CSS color, or null if it is not one. */
+  function rgbOf(color) {
+    if (rgbCache.has(color)) return rgbCache.get(color);
+    let out = null;
+    try {
+      probe = probe || document.createElement('canvas').getContext('2d');
+      probe.fillStyle = '#010203';
+      probe.fillStyle = color;
+      const c = probe.fillStyle;
+      if (c[0] === '#' && (c !== '#010203' || /^#010203$/i.test(String(color).trim()))) out = [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1];
+      else if (c[0] !== '#') {
+        const m = c.match(/[\d.]+/g);
+        if (m && m.length >= 3) out = [+m[0], +m[1], +m[2], m[3] == null ? 1 : +m[3]];
+      }
+    } catch (e) { out = null; }
+    if (rgbCache.size > 500) rgbCache.clear();
+    rgbCache.set(color, out);
+    return out;
+  }
+  const inkCache = new Map();
+  /** A color too faint to read on `paper` (under 3:1), darkened to 4.5:1 there: {color, was, now} with its
+   *  luminance before and after. null for a color that reads well on the paper, or is translucent. */
+  function darkened(color, paper) {
+    const key = color + '|' + paper;
+    if (inkCache.has(key)) return inkCache.get(key);
+    const c = rgbOf(color), p = rgbOf(paper);
+    let out = null;
+    if (c && p && c[3] === 1) {
+      const lp = lumOf(p), was = lumOf(c);
+      if (lp > 0.5 && contrast(was, lp) < 3) {
+        let k = 1, d = c;
+        while (k > 0.05 && contrast(lumOf(d), lp) < 4.5) {
+          k -= 0.02;
+          d = [c[0] * k, c[1] * k, c[2] * k];
+        }
+        out = { color: 'rgb(' + d.slice(0, 3).map(Math.round).join(',') + ')', was, now: lumOf(d) };
+      }
+    }
+    if (inkCache.size > 500) inkCache.clear();
+    inkCache.set(key, out);
+    return out;
+  }
+  /** Luminance of what the canvas shows where a text from (x0, y) to (x1, y) will go (the middle value along
+   *  that line; clear canvas counts as `paper`), or null. Read from the canvas at most once a second per place. */
+  function lumUnder(g, x0, x1, y, paper) {
+    const c = g.canvas;
+    if (!c || !c.width || !c.height || typeof g.getTransform !== 'function' || typeof g.getImageData !== 'function') return null;
+    const M = g.getTransform();
+    const ax = M.a * x0 + M.c * y + M.e, ay = M.b * x0 + M.d * y + M.f, bx = M.a * x1 + M.c * y + M.e, by = M.b * x1 + M.d * y + M.f;
+    let cache = c.__elUnder;
+    if (!cache || cache.w !== c.width || cache.h !== c.height || cache.map.size > 300) cache = c.__elUnder = { w: c.width, h: c.height, map: new Map() };
+    const key = Math.round((ax + bx) / 24) + ',' + Math.round((ay + by) / 24);
+    const now = performance.now();
+    const had = cache.map.get(key);
+    if (had && now - had.t < 1000) return had.l;
+    let l = null;
+    try {
+      // level text: the row through its middle; turned text: its middle point
+      const level = Math.abs(ay - by) < 1;
+      const xa = Math.max(0, Math.floor(level ? Math.min(ax, bx) : (ax + bx) / 2));
+      const xb = Math.min(c.width, level ? Math.ceil(Math.max(ax, bx)) : xa + 1);
+      const row = Math.floor((ay + by) / 2);
+      const p = rgbOf(paper);
+      if (p && xb > xa && row >= 0 && row < c.height) {
+        const d = g.getImageData(xa, row, xb - xa, 1).data;
+        const ls = [];
+        for (let i = 0; i < d.length; i += 4) {
+          const al = d[i + 3] / 255;
+          ls.push(lumOf([d[i] * al + p[0] * (1 - al), d[i + 1] * al + p[1] * (1 - al), d[i + 2] * al + p[2] * (1 - al)]));
+        }
+        ls.sort((u, v) => u - v);
+        l = ls[ls.length >> 1];
+      }
+    } catch (e) { l = null; }
+    cache.map.set(key, { l, t: now });
+    return l;
+  }
+  /** The color to write a text in: `color`, or its darker form where the text would be too faint (see above).
+   *  bg: the label's own background, if it has one. */
+  function inkFor(g, color, t, x0, x1, y, bg) {
+    if (t.dark) return color;
+    const d = darkened(color, t.simBg);
+    if (!d) return color;
+    const own = bg ? rgbOf(bg) : null;
+    let under = own && own[3] === 1 ? lumOf(own) : lumUnder(g, x0, x1, y, t.simBg);
+    // a see-through background of its own lies over what the canvas shows there
+    if (own && own[3] < 1 && under != null) under = own[3] * lumOf(own) + (1 - own[3]) * under;
+    return under != null && contrast(d.was, under) < 3 && contrast(d.now, under) >= 3 ? d.color : color;
+  }
+
   /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, raw, bg}).
    *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise.
-   *  raw: true draws the text as it is (state_idle, a file name, 2^n). Mono text is drawn without ligatures. */
+   *  raw: true draws the text as it is (state_idle, a file name, 2^n). Mono text is drawn without ligatures.
+   *  On the light and sepia themes a color too pale to read where the text stands is written darker. */
   D.label = function (g, text, x, y, o = {}) {
     const t = T();
     const size = o.size || 13;
@@ -88,7 +190,15 @@
     const total = widths.reduce((a, b) => a + b, 0);
     let sx = o.align === 'center' ? x - total / 2 : o.align === 'right' ? x - total : x;
     const base = o.baseline || 'middle';
-    if (g.canvas) noteLabel(g, text, sx + total / 2, base === 'middle' ? y : base === 'top' ? y + size * 0.6 : y - size * 0.4);
+    let mid = base === 'middle' ? y : base === 'top' ? y + size * 0.6 : y - size * 0.4;
+    const move = g.canvas ? clearOfSource(g, sx, sx + total, mid - size * 0.6, mid + size * 0.6) : null;
+    if (move) {
+      sx += move[0];
+      y += move[1];
+      mid += move[1];
+    }
+    if (g.canvas) noteLabel(g, text, sx + total / 2, mid, total, size * 1.2);
+    const ink = inkFor(g, o.color || t.ink, t, sx, sx + total, mid, o.bg);
     if (o.bg) {
       const pad = o.pad == null ? 3 : o.pad;
       g.fillStyle = o.bg;
@@ -96,7 +206,7 @@
       D.roundRect(g, sx - pad, top - pad + 1, total + pad * 2, size * 1.24 + pad * 2 - 2, 4);
       g.fill();
     }
-    g.fillStyle = o.color || t.ink;
+    g.fillStyle = ink;
     g.textBaseline = base;
     g.textAlign = 'left';
     parts.forEach(([s, k], i) => {
@@ -353,13 +463,36 @@
   }
   /* Texts drawn in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ") beside it
    * with D.label instead of passing them to the part; the part editor and the meter read them there. */
-  function noteLabel(g, text, x, y) {
+  function noteLabel(g, text, x, y, w, h) {
     if (!canRecord(g)) return;
     const c = g.canvas;
     pass(c);
     if (c.__elLabels.length > 400) return;
     const M = g.getTransform();
-    c.__elLabels.push({ text: String(text), x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f });
+    c.__elLabels.push({ text: String(text), x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f, w: (w || 0) * Math.hypot(M.a, M.b), h: (h || 0) * Math.hypot(M.c, M.d) });
+  }
+  /* Real components: the pictures of a supply and of an AC source are wider than their symbols, so a text a
+   * sim writes close beside the symbol would start under the picture. For a text whose box (x0..x1, y0..y1)
+   * meets a picture drawn earlier in this pass, returns how far to move it, [dx, dy], to stand 4 px clear
+   * on the side it is on; null for any other text. */
+  function clearOfSource(g, x0, x1, y0, y1) {
+    if (!(EL.settings && EL.settings.get('parts') === 'real') || !canRecord(g)) return null;
+    const c = g.canvas;
+    pass(c);
+    const M = g.getTransform();
+    if (!c.__elHits.length || M.b || M.c || !(M.a > 0) || !(M.d > 0)) return null;
+    const L = M.a * x0 + M.e, R = M.a * x1 + M.e, top = M.d * y0 + M.f, bot = M.d * y1 + M.f;
+    for (const h of c.__elHits) {
+      if (h.kind !== 'source' || !h.edit) continue;
+      const gap = 4 * h.scale;
+      const bl = h.cx - h.half - gap, br = h.cx + h.half + gap, bt = h.cy - h.across - gap, bb = h.cy + h.across + gap;
+      if (R <= bl || L >= br || bot <= bt || top >= bb) continue;
+      if (L >= h.cx) return [(br - L) / M.a, 0];
+      if (R <= h.cx) return [(bl - R) / M.a, 0];
+      if (top >= h.cy) return [0, (bb - top) / M.d];
+      if (bot <= h.cy) return [0, (bt - bot) / M.d];
+    }
+    return null;
   }
   function noteWire(g, pts, o) {
     if (!canRecord(g) || !pts || pts.length < 2) return;
@@ -1489,12 +1622,13 @@
     mark(g, 'meter', { mx: x, my: y, ang: 0 }, r, r, o, { r, letter: String(letter) });
   };
   /** A two-terminal part from (x1, y1) to (x2, y2), with the same options as the part functions:
-   * kind 'resistor', 'capacitor', 'inductor', 'diode' (o.led, o.zener), 'switch' (o.closed), 'lamp' or
+   * kind 'resistor', 'capacitor', 'inductor', 'diode' (o.led, o.zener), 'switch' (o.closed), 'lamp',
+   * 'fuse' (o.blown; o.ohms for its small resistance, else the meter takes an intact fuse as 0 Ω) or
    * 'source' (o.type 'dc', 'ac' or 'current'; a DC source's + end is (x1, y1) unless o.flip). */
   D.meterPart = function (g, kind, x1, y1, x2, y2, o = {}) {
     const L = Math.hypot(x2 - x1, y2 - y1);
     if (!(L > 0)) return;
-    const extra = kind === 'source' ? { type: o.type || 'dc' } : kind === 'diode' ? { led: !!o.led, zener: !!o.zener } : null;
+    const extra = kind === 'source' ? { type: o.type || 'dc' } : kind === 'diode' ? { led: !!o.led, zener: !!o.zener } : kind === 'fuse' ? { closed: !o.blown && o.ohms !== Infinity } : null;
     mark(g, kind, { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang: Math.atan2(y2 - y1, x2 - x1), x1, y1, x2, y2 }, L / 2, o.across || 10, o, extra);
   };
   /** A lead of something the meter cannot see (a transistor, an op-amp, a chip, a supply rail) where it

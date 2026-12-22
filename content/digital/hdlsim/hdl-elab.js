@@ -186,6 +186,18 @@
       sc.names.set(k, entry);
     }
     const E = (msg, n) => new HdlError(msg, n && n.ln, n && n.col, n && n.file);
+    // A declaration that fails leaves its name unknown. An error about that name having no declaration
+    // ("`x` is not declared", "needs a signal") is a consequence of the error already reported at the
+    // declaration, so it is marked and left out of the list shown.
+    function declFailed(sc, name) {
+      if (name) (sc.failed || (sc.failed = new Set())).add(key(name));
+    }
+    function notDeclared(msg, n, name, sc) {
+      const e = E(msg, n);
+      const k = name ? key(name) : '';
+      for (let s = sc; k && s; s = s.parent) if (s.failed && s.failed.has(k)) e.cascade = true;
+      return e;
+    }
 
     /* ============================================================ constant evaluation */
     function constInt(n, sc, what) {
@@ -212,7 +224,12 @@
       };
       // every entity needs its own library and use lines: they apply to the entity (and its architectures) that follows
       const need1164 = () => {
-        if (!sc.uses.std_logic_1164) throw E('`' + nm + '` is defined in ieee.std_logic_1164: write `library ieee;` and `use ieee.std_logic_1164.all;` above this entity (each entity needs its own).', tn);
+        if (sc.uses.std_logic_1164) return;
+        const e = E('`' + nm + '` is defined in ieee.std_logic_1164: write `library ieee;` and `use ieee.std_logic_1164.all;` above this entity (each entity needs its own).', tn);
+        // one missing library clause is one mistake, however many declarations of the entity need it:
+        // the list shown keeps the first of these per design unit
+        e.once = 'std_logic_1164 ' + (sc.unit.raw || sc.unit.name);
+        throw e;
       };
       switch (nm) {
         case 'std_logic': case 'std_ulogic':
@@ -245,7 +262,7 @@
             if (e.t.k === 'int' && tn.lo) return { k: 'int', lo: constInt(tn.lo, sc), hi: constInt(tn.hi, sc) };
             return e.t;
           }
-          throw E('Unknown type `' + (tn.raw || nm) + '`. ' + (/vector|logic/.test(nm) ? 'Did you add `use ieee.std_logic_1164.all;`?' : 'Declare it with type … is (…); first.'), tn);
+          throw notDeclared('Unknown type `' + (tn.raw || nm) + '`. ' + (/vector|logic/.test(nm) ? 'Did you add `use ieee.std_logic_1164.all;`?' : 'Declare it with type … is (…); first.'), tn, nm, sc);
         }
       }
     }
@@ -320,7 +337,7 @@
           const e = lookup(sc, n.name);
           if (!e) {
             if (['rising_edge', 'falling_edge', 'to_unsigned', 'to_integer', 'to_signed'].includes(n.name)) throw E('`' + (n.raw || n.name) + '` needs its arguments in parentheses.', n);
-            throw E('`' + (n.raw || n.name) + '` is not declared.' + hintDecl(n.name, sc), n);
+            throw notDeclared('`' + (n.raw || n.name) + '` is not declared.' + hintDecl(n.name, sc), n, n.name, sc);
           }
           if (e.kind === 'sig') { read(cx, e.sig); return { t: e.sig.type, f: sigReader(e.sig), sig: e.sig }; }
           if (e.kind === 'const') { const v = e.v; return { t: e.t, f: () => v, cst: true }; }
@@ -422,7 +439,7 @@
         case 'rising_edge': case 'falling_edge': {
           want(1);
           const e = args[0].k === 'id' ? lookup(sc, args[0].name) : null;
-          if (!e || e.kind !== 'sig') throw E('`' + fname + '` needs a signal, like ' + fname + '(clk).', args[0]);
+          if (!e || e.kind !== 'sig') throw notDeclared('`' + fname + '` needs a signal, like ' + fname + '(clk).', args[0], !e && args[0].k === 'id' ? args[0].name : '', sc);
           const s = e.sig;
           if (!isBits(s.type) || !s.type.bit) throw E('`' + fname + '` needs a single-bit (std_logic) signal.', args[0]);
           read(cx, s);
@@ -530,7 +547,7 @@
         case 'now': return { t: T.time, f: () => R.now };
         default:
           if (['write', 'writeline', 'uniform', 'std_match', 'to_stdlogicvector', 'to_bitvector'].includes(fname)) throw E('`' + fname + '` is not supported in this simulator.', n);
-          throw E('`' + (n.fn.raw || fname) + '` is not declared (no signal, vector or supported function has this name).' + hintDecl(fname, sc), n);
+          throw notDeclared('`' + (n.fn.raw || fname) + '` is not declared (no signal, vector or supported function has this name).' + hintDecl(fname, sc), n, fname, sc);
       }
     }
     function vattr(n, cx, exp) {
@@ -561,7 +578,7 @@
       let base = null;
       if (n.base.k === 'id') {
         const e = lookup(sc, n.base.name);
-        if (!e) throw E('`' + (n.base.raw || n.base.name) + '` is not declared.', n.base);
+        if (!e) throw notDeclared('`' + (n.base.raw || n.base.name) + '` is not declared.', n.base, n.base.name, sc);
         base = e;
       } else throw E('Attributes are supported on names only.', n);
       const t = base.kind === 'sig' ? base.sig.type : base.t;
@@ -973,7 +990,7 @@
         }
         case 'id': {
           const e = lookup(sc, n.name);
-          if (!e) throw E('`' + n.name + '` is not declared.' + hintDecl(n.name, sc), n);
+          if (!e) throw notDeclared('`' + n.name + '` is not declared.' + hintDecl(n.name, sc), n, n.name, sc);
           if (e.kind === 'sig') {
             const s = e.sig;
             read(cx, s);
@@ -1318,7 +1335,7 @@
       };
       const entryOf = (idn) => {
         const e = lookup(sc, idn.name);
-        if (!e) throw E('`' + (idn.raw || idn.name) + '` is not declared.' + hintDecl(idn.name, sc), idn);
+        if (!e) throw notDeclared('`' + (idn.raw || idn.name) + '` is not declared.' + hintDecl(idn.name, sc), idn, idn.name, sc);
         if (e.kind === 'const') throw E('`' + (idn.raw || idn.name) + '` is a constant' + (isV ? ' (parameter)' : '') + ' and cannot be assigned.', idn);
         if (e.kind !== 'sig') throw E('`' + (idn.raw || idn.name) + '` cannot be assigned.', idn);
         check(e, idn);
@@ -1612,7 +1629,7 @@
           if (cx.hasSens) throw E('A process with a sensitivity list cannot contain wait statements. Remove the list (and wait inside) or remove the waits.', s);
           const onSigs = (s.on || []).map((e) => {
             const en = e.k === 'id' ? lookup(sc, e.name) : null;
-            if (!en || en.kind !== 'sig') throw E('wait on needs signal names.', e);
+            if (!en || en.kind !== 'sig') throw notDeclared('wait on needs signal names.', e, !en && e.k === 'id' ? e.name : '', sc);
             return en.sig;
           });
           if (s.until) {
@@ -1939,7 +1956,7 @@
         cx.hasSens = true;
         const ss = item.sens.map((e) => {
           const en = e.k === 'id' ? lookup(sc, e.name) : null;
-          if (!en || en.kind !== 'sig') throw E('A sensitivity list holds signal names only.', e);
+          if (!en || en.kind !== 'sig') throw notDeclared('A sensitivity list holds signal names only.', e, !en && e.k === 'id' ? e.name : '', sc);
           return en.sig;
         });
         stmts(item.body, cx);
@@ -2027,7 +2044,7 @@
             default: throw E('This declaration is not supported here.', d);
           }
         } catch (e) {
-          if (e instanceof HdlError) errors.push(e); else throw e;
+          if (e instanceof HdlError) { errors.push(e); declFailed(sc, d.name); } else throw e;
         }
       });
     }
@@ -2069,7 +2086,7 @@
             declare(sc, pd.name, { kind: 'const', t, v }, pd);
           }
         } catch (e) {
-          if (e instanceof HdlError) errors.push(e); else throw e;
+          if (e instanceof HdlError) { errors.push(e); declFailed(sc, pd.name); } else throw e;
         }
       });
       if (overrides.size) overrides.forEach((ov, k) => { if (!unit.params.some((p) => key(p.name) === k)) errors.push(E('`' + (unit.raw || unit.name) + '` has no ' + (isV ? 'parameter' : 'generic') + ' called `' + ov.name + '`.', ov.node)); });
@@ -2116,7 +2133,7 @@
           sc.entries.push({ name: pd.raw || pd.name, sig: s, kind: 'port', dir: pd.dir === 'input' ? 'in' : pd.dir === 'output' ? 'out' : pd.dir });
           if (b && b.after) b.after(s);
         } catch (e) {
-          if (e instanceof HdlError) errors.push(e); else throw e;
+          if (e instanceof HdlError) { errors.push(e); declFailed(sc, pd.name); } else throw e;
         }
       });
       // declarations
@@ -2379,12 +2396,20 @@
   }
   function dedupe(list) {
     const seen = new Set();
+    // consequences of a failed declaration go, unless nothing else would be left to show
+    if (list.some((e) => !e.cascade)) list = list.filter((e) => !e.cascade);
     return list.filter((e) => {
-      const k = e.file + ':' + e.ln + ':' + e.col + ':' + e.message;
+      const k = e.file + ':' + e.ln + ':' + e.message; // one line of the list per message and source line
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
-    }).sort((a, b) => (a.file === b.file ? a.ln - b.ln || a.col - b.col : a.file === 'design' ? -1 : 1));
+    }).sort((a, b) => (a.file === b.file ? a.ln - b.ln || a.col - b.col : a.file === 'design' ? -1 : 1)).filter((e) => {
+      if (!e.once) return true;
+      const k = 'once:' + e.file + ':' + e.once;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   }
 
   /* ================================================================ parse + elaborate + run */

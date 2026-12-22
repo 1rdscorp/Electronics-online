@@ -147,10 +147,10 @@
 .cert-hint { margin: 0; color: var(--muted); }
 .cert-after { margin-top: 4px; }
 
-/* the certificate: drawn at A4-landscape proportions on screen (print stretches it to US Letter), every size in em of 1.25 % of its width, so it scales with the frame */
+/* the certificate: US Letter landscape (11 × 8.5 in) on screen, in print and in the saved image; every size is in em of 1.25 % of its width, so it scales with the frame */
 .cert-frame { container-type: inline-size; margin: 0 0 14px; }
 .cert {
-  position: relative; width: 100%; aspect-ratio: 297 / 210; overflow: hidden;
+  position: relative; width: 100%; aspect-ratio: 11 / 8.5; overflow: hidden;
   font: 400 1.25cqw/1.3 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; color: #101a33;
   background: radial-gradient(ellipse 75% 85% at 50% 45%, #fffdf8 35%, #f5eddc 100%);
   border-radius: 3px; box-shadow: 0 1px 3px rgba(14, 20, 36, .12), 0 14px 36px rgba(14, 20, 36, .14);

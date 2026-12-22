@@ -742,6 +742,10 @@ p.ctl-help { margin: -4px 0 6px; }
 .lab-meta ul { margin: 0; padding-left: 1.2em; font-size: .93rem; }
 .lab-runner { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
 .lab-sim { position: sticky; top: 76px; display: grid; gap: 14px; }
+/* a lab on one of the circuit builders gives the bench the larger share: the drawing needs the width */
+@media (min-width: 1001px) {
+  .lab-runner:has(.lab-sim .lb), .lab-runner:has(.lab-sim .ab) { grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr); }
+}
 .lab-data { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); }
 .lab-data h4 { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: .92rem; }
 .lab-data table { width: 100%; }

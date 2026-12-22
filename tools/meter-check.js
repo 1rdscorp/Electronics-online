@@ -20,6 +20,8 @@
  *   LOOSE   no wire meets this end of the part (or this D.meterPin), so a probe on the wire beside it
  *           reads nothing
  *   NODATA  a part with no voltage and no current for the meter
+ * A sim named on the command line that records no part is reported as "no probe-able parts (custom drawing)"
+ * when it draws wires with the kit but paints its parts itself, else as "draws no circuit parts"; neither is a warning.
  * Exit code 1 when there is a KVL, OHM or KCL warning.
  * Needs Playwright (npm i -D playwright) — or any environment where require('playwright') works.
  */
@@ -62,8 +64,12 @@ const { chromium } = require('playwright');
       const X = EL.multimeter._;
       const fmt = (x) => (x === undefined ? '' : !isFinite(x) ? String(x) : Math.abs(x) >= 1e4 || (Math.abs(x) < 1e-3 && x !== 0) ? x.toExponential(3) : String(+x.toPrecision(4)));
       const out = [];
+      let custom = 0; // wires, grounds and pins on a canvas that recorded no part: the sim paints its parts itself
       host.querySelectorAll('canvas').forEach((cv, ci) => {
-        if (!cv.__elHits || !cv.__elHits.length) return;
+        if (!cv.__elHits || !cv.__elHits.length) {
+          custom += (cv.__elWires || []).length + (cv.__elGnds || []).length + (cv.__elPins || []).length;
+          return;
+        }
         const net = X.circuit(cv);
         const rows = [], warns = [];
         const labelOf = (pi) => {
@@ -137,7 +143,7 @@ const { chromium } = require('playwright');
       });
       inst.destroy();
       host.remove();
-      return { out };
+      return { out, custom };
     }, [id, params, Number(process.env.WIDTH || 1000), patch]);
     if (res.missing) {
       console.log(id + ': no such sim');
@@ -149,7 +155,7 @@ const { chromium } = require('playwright');
     const serious = res.out.some((c) => c.warns.some((w) => /^(KVL|OHM|KCL)/.test(w)));
     if (serious) bad++;
     if (quiet && !res.out.some((c) => c.warns.length) && !errors.length) continue;
-    console.log('\n' + id + (res.out.length ? '' : ': draws no circuit parts'));
+    console.log('\n' + id + (res.out.length ? '' : res.custom ? ': no probe-able parts (custom drawing)' : ': draws no circuit parts'));
     res.out.forEach((c) => {
       console.log('  canvas ' + (c.ci + 1) + ': ' + c.parts + ' parts, ' + c.nodes + ' nodes, ' + c.wires + ' wires, ' + c.anchors + ' wire potentials' + (c.pins ? ', ' + c.pins + ' pins' : ''));
       if (!quiet) c.rows.forEach((r) => console.log('    ' + r));

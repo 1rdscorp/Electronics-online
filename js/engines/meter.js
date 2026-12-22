@@ -53,7 +53,7 @@
   const SUBS = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', '−': '₋',
     a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', u: 'ᵤ', v: 'ᵥ', x: 'ₓ' };
   const LEAD = {
-    resistor: /^R/, capacitor: /^C/, inductor: /^L/, diode: /^(D|Z|LED)/, switch: /^(S|SW|K)/, lamp: /^(L|B|X|H)/,
+    resistor: /^R/, capacitor: /^C/, inductor: /^L/, diode: /^(D|Z|LED)/, switch: /^(S|SW|K)/, lamp: /^(L|B|X|H)/, fuse: /^F/,
     dc: /^(V|E|B)/, ac: /^(V|E)/, current: /^I/, meter: /^$/,
   };
   const leadOf = (p) => LEAD[p.kind === 'source' ? p.type : p.kind] || /^$/;
@@ -119,7 +119,8 @@
 
   /** What a part's own values and its labels say about it: {v, i, vac, iac, ohms}. */
   function elec(p, inf) {
-    const isR = p.kind === 'resistor' || p.kind === 'lamp';
+    // a fuse is a small resistance when the sim gives one; otherwise a closed switch, or an open one once blown
+    const isR = p.kind === 'resistor' || p.kind === 'lamp' || p.kind === 'fuse';
     // a resistance may be Infinity (an open part)
     const ohms = isR && p.ohms === undefined ? inf.ohms : p.ohms;
     let v = p.v, i = p.i, vac = p.vac, iac = p.iac;
@@ -131,7 +132,7 @@
       const A = first(p.amps, inf.amps);
       if (A !== undefined) i = p.flip ? -A : A;
     }
-    if (p.kind === 'switch') {
+    if (p.kind === 'switch' || (p.kind === 'fuse' && !(ohms > 0 && isFinite(ohms)))) {
       if (p.closed && v === undefined) v = 0;
       if (!p.closed && i === undefined) i = 0;
     }
@@ -155,6 +156,7 @@
     switch (p.kind) {
       case 'resistor': case 'lamp': return e.ohms;
       case 'switch': return p.closed ? 0 : Infinity;
+      case 'fuse': return !p.closed ? Infinity : e.ohms !== undefined ? e.ohms : 0;
       case 'capacitor': case 'diode': return Infinity;
       case 'inductor': return e.ohms !== undefined ? e.ohms : 0;
       // an ideal ammeter is a short and an ideal voltmeter an open; a movement ('M', 'G') has the coil's ohms

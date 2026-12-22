@@ -39,6 +39,17 @@
     return NaN;
   }
 
+  /* A fitted line's slope takes its unit from the two axes: y unit per x unit. */
+  const UNIT_WORD = { volts: 'V', volt: 'V', amps: 'A', amperes: 'A', ohms: 'Ω', watts: 'W', hertz: 'Hz', seconds: 's' };
+  /** "mA" against "V" → "mA/V"; against "1/s" the s cancels or multiplies ("V/s" → "V", "V" → "V·s"); a unit that
+   *  has a slash or a space in it is written out, "µs per V pp"; '' when either axis has no unit. */
+  function slopeUnit(uy, ux) {
+    if (!uy || !ux) return '';
+    const inv = /^1\/(\S+)$/.exec(ux);
+    if (inv) return uy.endsWith('/' + inv[1]) ? uy.slice(0, -inv[1].length - 1) : uy + '·' + inv[1];
+    return uy + (/[\s/]/.test(ux) || /\//.test(uy) ? ' per ' : '/') + ux;
+  }
+
   /** Evaluate a step check (function or declarative object). */
   function evalCheck(c, s, d) {
     if (!c) return true;
@@ -132,9 +143,9 @@
         g.restore();
         // bottom-right of the plot area: below a rising fit line, clear of it
         // its unit comes from the axis labels, "I (mA)" against "V (V)" → mA/V, unless the step gives slopeUnit
-        const unitOf = (label) => { const u = /\(([^()]+)\)\s*$/.exec(String(label || '')); return u ? u[1].trim() : ''; };
+        const unitOf = (label) => { const u = /\(([^()]+)\)\s*$/.exec(String(label || '')); return u ? UNIT_WORD[u[1].trim()] || u[1].trim() : ''; };
         const ux = unitOf(step.plot.xLabel), uy = unitOf(step.plot.yLabel);
-        const su = step.plot.slopeUnit != null ? String(step.plot.slopeUnit) : ux && uy ? uy + '/' + ux : '';
+        const su = step.plot.slopeUnit != null ? String(step.plot.slopeUnit) : slopeUnit(uy, ux);
         EL.draw.label(g, 'slope ≈ ' + U.sig(k, 3) + (su ? ' ' + su : ''), W - 24, H - 52, { align: 'right', size: 12, color: t.muted, raw: true });
       }
       if (xLog && P.length > 1 && step.plot.line !== false) {

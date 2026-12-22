@@ -461,6 +461,7 @@
       const segSB = ctx.segmented({ label: 'SB (bus B)', options: regOpts, value: f.sb, group: gSrc, onChange: (v) => edit({ sb: Number(v) }) });
       const segBK = ctx.segmented({ label: 'BK (B operand)', options: [[0, 'bus B'], [1, 'K']], value: f.bk, group: gSrc, onChange: (v) => edit({ bk: Number(v) }) });
       const slK = ctx.slider({ label: 'Constant K', min: 0, max: 255, step: 1, value: f.k, group: gSrc, fmt: (v) => v + ' = ' + X.bin8(v), onInput: (v) => edit({ k: v }) });
+      slK.style.flexBasis = slK.style.minWidth = '15.5rem'; // room for the label beside "255 = 1111 1111" on one line
       const gFu = ctx.group('Function unit');
       const segSH = ctx.segmented({ label: 'SH (shift B)', options: [[0, 'none'], [1, 'sl'], [2, 'sr'], [3, 'asr']], value: f.sh, group: gFu, onChange: (v) => edit({ sh: Number(v) }) });
       const selFN = ctx.select({ label: 'FN (ALU function)', options: X.FN.map((o) => [o.code, X.fnBits(o.code) + '   F = ' + WORDS[o.code]]), value: f.fn, group: gFu, onChange: (v) => edit({ fn: Number(v) }) });

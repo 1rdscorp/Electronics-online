@@ -60,7 +60,7 @@
   function cellText(key, c) {
     const kind = COLS[key].kind;
     if (kind === 'digit') return String(c.digit);
-    if (kind === 'tol') return '±' + c.tol + '%';
+    if (kind === 'tol') return '±' + c.tol + '\u00a0%'; // no-break space: the chip never splits the number from its unit
     if (kind === 'tc') return String(c.tc);
     return MULT_SHORT[c.exp];
   }
@@ -323,6 +323,8 @@
             chip.style.setProperty('--c', c.hex);
             chip.style.setProperty('--t', c.text);
             chip.textContent = cellText(key, c);
+            // six columns leave about 48 px a chip at 1024 px: "±0.05 %" needs slightly tighter type to stay inside
+            if (COLS[key].kind === 'tol' && keys.length >= 6) chip.style.cssText += ';font-size:.74rem;letter-spacing:-.06em';
             label.append(input, chip);
             frag.appendChild(label);
           }

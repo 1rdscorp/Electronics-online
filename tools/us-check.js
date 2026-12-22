@@ -100,7 +100,9 @@ const REVIEW = [
   [/\bPP3\b/g, 'PP3 → 9 V battery'],
   [/\b(UK|Britain|British|Europe|European)\b/g, 'UK/Europe reference: make North America the default'],
   [/\bbrackets?\b/gi, 'brackets → parentheses when ( ) is meant'],
-  [/\b(way|go|goes|going|went|come|comes|coming|came|turn|turns|turned|wrap|wraps|wrapped|wrapping|all|right|other way) round\b|\bround (the|a|an|it|them|its|each|this|that|and round)\b/gi, 'round → around (unless rounding a number)'],
+  // "turn it round", "turn the formula round", "swap the parts round", "each time round": a verb of turning or
+  // moving, up to three words, then round (not "the round dial", "round-trip" or "round up/to")
+  [/(?<![-\w])(turn|turns|turned|turning|swap|swaps|swapped|swapping|swing|swings|swung|swinging|flip|flips|flipped|flipping|spin|spins|spun|spinning|switch|switches|switched|move|moves|moved|moving|pass|passes|passed|passing|travel|travels|traveled|travelled|traveling|travelling|run|runs|ran|running|rotate|rotates|rotated|rotating|circulate|circulates|circulated|circulating|chase|chases|chased|bring|brings|brought|send|sends|sent|loop|loops|looped)(\s+(?!round\b)[^\s.,;:!?]+){0,3}?\s+(?<!\b(the|a|an|this|that|its|their|each|every|one|two|three|four|five|six|small|large|big|little|with|of|in|on|and|or|is|are|to|we|you|they|then|not|would|should|must|can|will|always|never|just)\s+)round\b(?![-\w])(?!\s+(up|down|off|trip|numbers?|figures?|half)\b)|\b(way|go|goes|going|went|come|comes|coming|came|wrap|wraps|wrapped|wrapping|all|right|other way|time) round\b(?!-)|\bround (the|a|an|it|them|its|each|this|that|and round)\b/gi, 'round → around (unless rounding a number)'],
   [/\btick(s|ed)? (the|each|every|all|a|off|box)/gi, 'tick → check'],
   [/\bfull stop\b|\bnought\b|\bzed\b|\binverted commas\b|\bfortnight\b|\bstraight away\b|\bone-off\b|\bdifferent to\b|\bin future\b|\bat the weekend\b/gi, 'British idiom'],
   [/\banalyses\b/gi, 'analyses: verb → analyzes (the plural noun stays)'],
