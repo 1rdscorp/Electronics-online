@@ -370,7 +370,7 @@
         const reg = (i) => 'R' + i + ' (' + regs[i] + ')';
         let md = '';
         if (u.alu) {
-          md += '**SA = ' + X.bin(f.sa, 2) + '** puts ' + reg(f.sa) + ' on bus A. ';
+          if (op.use.indexOf('A') >= 0) md += '**SA = ' + X.bin(f.sa, 2) + '** puts ' + reg(f.sa) + ' on bus A. ';
           if (op.use.indexOf('B') >= 0) {
             md += f.bk ? '**BK = 1** takes the constant K = ' + f.k + ' as the B operand' : '**SB = ' + X.bin(f.sb, 2) + '** puts ' + reg(f.sb) + ' on bus B';
             md += f.sh ? ' and **SH = ' + X.bin(f.sh, 2) + '** shifts it (' + X.SH[f.sh].desc + ') to ' + r.bs + '. ' : '. ';

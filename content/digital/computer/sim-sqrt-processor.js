@@ -340,7 +340,7 @@
         const nm = names()[s];
         let md;
         if (s === 0) {
-          if (done) md = '**Done.** R = ' + done.R + ' = ⌊√' + done.nin + '⌋ after **' + done.clocks + ' clocks** (' + (v === 4 ? '2R + 3' : 'R + 2') + ' for this controller). Ready is 1 again; ';
+          if (done) md = '**Done.** R = ' + done.R + ' = ⌊√' + done.nin + '⌋ after **' + done.clocks + ' clocks** (' + (v === 4 ? '2R + 3' : 'R + 2') + ' for this controller). Ready is 1 again. ';
           else md = '**WAIT**: Ready = 1 and no register changes. ';
           md += start ? 'Start = 1, so at the next edge ' + (v === 4 ? 'the controller moves to INIT.' : 'the conditional output INIT loads N ← ' + nin + ', D ← 1, R ← 0 while the controller moves to LOOP.') : 'Press **Start** to begin.';
         } else if (v === 4 && s === 1) md = '**INIT**: INIT = 1 steers the three multiplexers to the start values. At the edge N ← ' + nin + ', D ← 1, R ← 0.';

@@ -129,9 +129,9 @@
   /** The one-place shifter in front of the ALU's B input. */
   X.SH = [
     { code: 0, mn: '—', rtl: '', desc: 'no shift' },
-    { code: 1, mn: 'sl', rtl: 'sl', desc: 'shift left, 0 enters bit 0 (× 2)' },
-    { code: 2, mn: 'sr', rtl: 'sr', desc: 'logical shift right, 0 enters bit 7' },
-    { code: 3, mn: 'asr', rtl: 'asr', desc: 'arithmetic shift right, bit 7 is copied (÷ 2, rounding down)' },
+    { code: 1, mn: 'sl', rtl: 'sl', desc: 'shift left: 0 enters bit 0, × 2' },
+    { code: 2, mn: 'sr', rtl: 'sr', desc: 'logical shift right: 0 enters bit 7' },
+    { code: 3, mn: 'asr', rtl: 'asr', desc: 'arithmetic shift right: bit 7 is copied, ÷ 2 rounding down' },
   ];
   X.shift1 = (b, sh) => {
     b &= 255;
@@ -450,7 +450,16 @@
     }
     if (o.label) {
       const c = [(poly[0][0] + poly[2][0]) / 2, (poly[0][1] + poly[2][1]) / 2];
-      D.label(g, o.label, c[0], c[1] + (o.labelDy || 0), { align: 'center', size: o.labelSize || 11, bold: true, color: o.labelCol || t.ink });
+      const ls = o.labelSize || 11;
+      if (o.sel != null) {
+        // a patch in the body color, so the selected path does not strike through the name
+        const tw = o.label.length * ls * 0.68 + 6;
+        g.save();
+        g.fillStyle = o.fill || t.panel;
+        g.fillRect(c[0] - tw / 2, c[1] + (o.labelDy || 0) - ls * 0.62, tw, ls * 1.24);
+        g.restore();
+      }
+      D.label(g, o.label, c[0], c[1] + (o.labelDy || 0), { align: 'center', size: ls, bold: true, color: o.labelCol || t.ink });
     }
     return { ins, out, side, poly };
   };

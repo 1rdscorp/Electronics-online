@@ -260,7 +260,9 @@
         roNext.set(pendingRTL(b));
         roClk.set(String(clocks));
         let md;
-        if (b.cont) md = 'Two tri-state buffers are enabled at once. Where ' + b.dr.map(name).join(' and ') + ' disagree, one output pulls the wire up while the other pulls it down: the level is undefined (**X**) and a large current flows between the two drivers. Disable one of them.';
+        const many = (b.dr.length === 2 ? 'Two' : 'Several') + ' tri-state buffers are enabled at once. ';
+        if (b.cont && b.conflict) md = many + 'Where ' + b.dr.map(name).join(' and ') + ' disagree, one output pulls the wire up while another pulls it down: the level is undefined (**X**) and a large current flows between the drivers. Disable all but one of them.';
+        else if (b.cont) md = many + b.dr.map(name).join(' and ') + ' hold the same value right now, so no wire is fought over — but as soon as one of them changes, the outputs pull against each other. Only one driver may be enabled: disable the others.';
         else if (b.z) md = 'Every output enable is 0, so the bus is not driven by anyone and floats (**Z**). A register loaded now would store garbage.';
         else if (!ld.some(Boolean)) md = name(b.dr[0]) + ' drives the bus. Switch on the load enable of one or more destination registers and press **Clock ↑**.';
         else md = 'At the next rising edge: **' + pendingRTL(b) + '**. ' + (ld.filter(Boolean).length > 1 ? 'One bus value can be loaded into several registers in the same clock cycle.' : 'Every other register keeps its value.');

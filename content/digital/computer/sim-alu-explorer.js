@@ -206,12 +206,14 @@
           exactS = [sA, sA + 1, sA - 1, sA, sA + sB, sA + sB + 1, sA - sB - 1, sA - sB][op.code];
         }
         const okU = exactU == null || exactU === r.f, okS = exactS == null || exactS === sF;
+        // After A − B, A − B − 1 and A − 1 the carry is the inverted borrow: a wrong unsigned result shows as C = 0.
+        const borrowOp = op.code === 7 || op.code === 6 || op.code === 2;
         const lineU = 'unsigned:  A = ' + a + ', B = ' + b + ',  F = ' + r.f + (arith ? (okU ? ' ✓' : ' ✗ (true ' + exactU + ')') : '');
         const lineS = 'signed:    A = ' + sA + ', B = ' + sB + ',  F = ' + sF + (arith ? (okS ? ' ✓' : ' ✗ (true ' + exactS + ')') : '');
         const ls = Math.min(X.fitSize(g, lineU, T.w - 6, G.nar ? 11.5 : 12.5, { mono: true }), X.fitSize(g, lineS, T.w - 6, G.nar ? 11.5 : 12.5, { mono: true }));
         D.label(g, lineU, T.x + 2, iy, { size: ls, mono: true, color: okU ? t.ink : t.bad });
         D.label(g, lineS, T.x + 2, iy + 19, { size: ls, mono: true, color: okS ? t.ink : t.bad });
-        const verdict = !arith ? 'bitwise: each bit of F depends only on the same bit of A and B' : !okU && !okS ? 'wrong both ways: C = 1 and V = 1' : !okU ? (op.code === 7 || op.code === 6 || op.code === 2 ? 'unsigned borrow (C = ' + r.c + '); the signed result is right' : 'unsigned overflow (C = 1); the signed result is right') : !okS ? 'signed overflow (V = 1); the unsigned result is right' : 'right both as unsigned and as signed numbers';
+        const verdict = !arith ? 'bitwise: each bit of F depends only on the same bit of A and B' : !okU && !okS ? (borrowOp ? 'wrong both ways: borrow (C = ' + r.c + ') and V = 1' : 'wrong both ways: C = 1 and V = 1') : !okU ? (borrowOp ? 'unsigned borrow (C = ' + r.c + '); the signed result is right' : 'unsigned overflow (C = 1); the signed result is right') : !okS ? 'signed overflow (V = 1); the unsigned result is right' : 'right both as unsigned and as signed numbers';
         D.label(g, verdict, T.x + 2, iy + 40, { size: X.fitSize(g, verdict, T.w - 6, G.nar ? 11 : 12, { bold: true }), bold: true, color: okU && okS ? t.good : t.bad });
 
         // ---------- readouts and narration
@@ -221,9 +223,12 @@
         if (arith) {
           if (op.code === 7 || op.code === 6) md += 'Subtraction is addition: the B-input logic inverts every bit of B (I = 1) and, for $A - B$, the carry in adds the 1 that completes the two’s complement. ';
           if (op.code === 7) md += r.c ? 'C = 1 here means **no borrow**: as unsigned numbers A ≥ B. ' : 'C = 0 here means a **borrow**: as unsigned numbers A < B. ';
-          else if (op.E) md += r.c ? 'C = 1: the unsigned sum needs a ninth bit, so the 8-bit result is too small by 256. ' : '';
-          if (r.v) md += 'V = 1: the carry into bit 7 ($c_7 = ' + r.carries[7] + '$) differs from the carry out ($c_8 = ' + r.carries[8] + '$), so the **signed** result is wrong — two numbers of the same sign gave a result of the other sign.';
-          else if (r.c && op.E) md += 'V = 0, so read as signed numbers the result is right: C and V answer different questions.';
+          else if (op.code === 6) md += r.c ? 'C = 1 here means **no borrow**: as unsigned numbers A > B, so $A - B - 1$ is not negative. ' : 'C = 0 here means a **borrow**: as unsigned numbers A ≤ B, so $A - B - 1$ is negative. ';
+          else if (op.code === 2) md += r.c ? 'Y is 1111 1111, which is −1. C = 1 here means **no borrow**: A was not 0. ' : 'Y is 1111 1111, which is −1. C = 0 here means a **borrow**: 0 − 1 wraps around to 255. ';
+          else if (op.code === 3) md += 'Y = 1111 1111 and $C_{in} = 1$ add 256 in all, so F = A and the carry out is always 1. ';
+          else if (r.c) md += 'C = 1: the unsigned sum needs a ninth bit, so the 8-bit result is too small by 256. ';
+          if (r.v) md += 'V = 1: the carry into bit 7 ($c_7 = ' + r.carries[7] + '$) differs from the carry out ($c_8 = ' + r.carries[8] + '$), so the **signed** result is wrong — the adder inputs A and Y have the same sign, but F has the other sign.';
+          else if (!okU) md += 'V = 0, so read as signed numbers the result is right: C and V answer different questions.';
         } else md += 'The logic unit works on each bit position separately; there is no carry, so C = V = 0.';
         say(md);
       }

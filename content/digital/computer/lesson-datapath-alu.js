@@ -261,7 +261,7 @@
         caption: 'The four status flags',
         head: ['Flag', 'Meaning', 'Logic'],
         rows: [
-          ['Z (zero)', 'every bit of F is 0', '$Z = \\overline{F_7 + F_6 + \\dots + F_0}$'],
+          ['Z (zero)', 'every bit of F is 0', '$Z = \\overline{F_7 \\vee F_6 \\vee \\dots \\vee F_0}$'],
           ['N (negative)', 'F is negative when read as a signed number', '$N = F_7$'],
           ['C (carry)', 'unsigned result did not fit in 8 bits; after A − B: no borrow', '$C = c_8$'],
           ['V (overflow)', 'signed result did not fit in 8 bits', '$V = c_8 \\oplus c_7$'],

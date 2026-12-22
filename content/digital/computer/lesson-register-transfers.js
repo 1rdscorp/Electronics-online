@@ -491,7 +491,7 @@
         q: 'Two registers drive a shared bus through tri-state buffers, and both output enables are 1. One register holds 1111 0000, the other 1010 1010. What happens on the bus?',
         choices: ['Bus contention: on the bits where they disagree the level is undefined and a large current flows between the drivers', 'The bus carries the OR of the two words', 'The bus carries the AND of the two words', 'The bus floats in high impedance'],
         answer: 0,
-        explain: 'Tri-state drivers do not combine values. On bits 6, 4, 1 and 3 (where the words differ) one driver pulls high while the other pulls low — **bus contention**: an undefined level and a supply-to-ground current through both drivers. The bus floats only when **no** driver is enabled.',
+        explain: 'Tri-state drivers do not combine values. On bits 6, 4, 3 and 1 (where the words differ) one driver pulls high while the other pulls low — **bus contention**: an undefined level and a supply-to-ground current through both drivers. The bus floats only when **no** driver is enabled.',
       },
       {
         type: 'numeric',

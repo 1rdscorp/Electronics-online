@@ -325,7 +325,11 @@
         const cn = (isTwo ? ['0', 'Start', 'GE', '1'] : ['0', 'not Start', 'not GE', '1'])[q.w.COND];
         md += 'COND = ' + X.bin(q.w.COND, 2) + ' selects ' + (cn === '0' || cn === '1' ? 'the constant ' + cn : cn + ' = ' + q.cv) + ', so the next address is ';
         md += isTwo ? (q.cv ? 'A1 = ' : 'A0 = ') + X.bin(q.next, 2) + '. ' : (q.cv ? 'ADDR = ' : 'CAR + 1 = ') + X.bin(q.next, 2) + '. ';
-        if (done && car === 0) md += '**Done:** R = ' + done.R + ' = ⌊√' + done.nin + '⌋ after ' + done.clocks + ' clocks. ';
+        if (done && car === 0) {
+          // An edited microprogram can stop with a wrong answer: say so instead of calling it the square root.
+          const root = SQ.isqrt(done.nin);
+          md += done.R === root ? '**Done:** R = ' + done.R + ' = ⌊√' + done.nin + '⌋ after ' + done.clocks + ' clocks. ' : '**Stopped with a wrong result:** R = ' + done.R + ' after ' + done.clocks + ' clocks, but ⌊√' + done.nin + '⌋ = ' + root + '. ';
+        }
         else if (car === 0 && !start) md += 'Press **Start**. ';
         if (!same) md += 'The edited microprogram no longer matches the hardwired controller.';
         say(md);

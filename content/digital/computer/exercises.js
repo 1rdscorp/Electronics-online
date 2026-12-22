@@ -73,8 +73,36 @@
           const how = ed.ts.map((t) => RN[t.d] + ' gets ' + (t.op.k === 'copy' ? ed.after[t.d] : '$' + t.op.tex(String(ed.before[t.src[0]]), String(ed.before[t.src[1]])) + ' = ' + ed.after[t.d] + '$')).join('; ');
           return 'Edge ' + (i + 1) + ' (values from before the edge): ' + how + '. Now ' + vals + '.';
         });
+        // Calculator keys: only the arithmetic the asked register depends on, in clock order.
+        const origin = [null, null, null]; // for each register: the arithmetic step its present value came from
+        const arith = [];
+        edges.forEach((ed, i) => {
+          if (ed.guard && !ed.guard.v) return;
+          const now = origin.slice();
+          ed.ts.forEach((t) => {
+            if (t.op.k === 'copy') {
+              now[t.d] = origin[t.src[0]];
+              return;
+            }
+            const x = ed.before[t.src[0]], y = ed.before[t.src[1]];
+            const step = { expr: { add: x + '+' + y, sub: x + '-' + y, inc: x + '+1', sl: '2*' + x, sr: x + '/2' }[t.op.k], label: 'Edge ' + (i + 1) + ': the new ' + RN[t.d] };
+            if (t.op.k === 'sr') step.round = 'down';
+            arith.push({ step, needs: t.src.slice(0, t.op.n).map((r) => origin[r]) });
+            now[t.d] = arith.length - 1;
+          });
+          now.forEach((o, r) => (origin[r] = o));
+        });
+        const need = new Set();
+        (function mark(o) {
+          if (o == null || need.has(o)) return;
+          need.add(o);
+          arith[o].needs.forEach(mark);
+        })(origin[ask]);
+        const calc = arith.filter((a, i) => need.has(i)).map((a) => a.step);
+        if (!calc.length) calc.push({ expr: String(regs[ask]), label: RN[ask] + ' holds a copy of a starting value: nothing to work out' });
         return {
           type: 'numeric',
+          calc,
           q:
             'Three 8-bit registers start with R1 = ' + init[0] + ', R2 = ' + init[1] + ', R3 = ' + init[2] + '. At the next three clock edges these transfers are carried out (transfers in one row happen together, at the same edge):\n\n' +
             table + '\n\nWhat is in **' + RN[ask] + '** after the third edge? (Give a decimal number.)',
@@ -170,7 +198,7 @@
         'Our ALU has the function codes below. Inputs: A = ' + code(nib(a)) + ' and B = ' + code(nib(b)) + ', function FN = ' + code(X.fnBits(fn)) + ' ($' + op.tex + '$).\n\n' + fnTable + '\n\n';
       const sol = [];
       if (op.group === 'arith') {
-        sol.push('Arithmetic: the B-input logic gives Y = ' + code(nib(r.y)) + (op.I ? ' (B inverted)' : '') + ' and $C_{in} = ' + r.cin + '$.');
+        sol.push('Arithmetic: the B-input logic gives Y = ' + code(nib(r.y)) + ' (' + (op.E ? (op.I ? 'B inverted' : 'B itself') : op.I ? 'all ones: E = 0 replaces B with 0 and I = 1 inverts it' : 'all zeros: E = 0 switches B off') + ') and $C_{in} = ' + r.cin + '$.');
         sol.push('$F = A + Y + C_{in}$: ' + code(nib(a)) + ' + ' + code(nib(r.y)) + ' + ' + r.cin + ' = ' + code(nib(r.f)) + ' with carry out $c_8 = ' + r.c + '$ and carry into bit 7 $c_7 = ' + r.carries[7] + '$.');
         sol.push('Z = ' + r.z + ' (' + (r.z ? 'result is zero' : 'result not zero') + '), N = bit 7 = ' + r.n + ', C = $c_8$ = ' + r.c + ', V = $c_8 \\oplus c_7$ = ' + r.v + '.');
       } else {
@@ -253,6 +281,11 @@
         k: kGiven != null ? kGiven : rng.int(0, 255),
       });
     }
+    // Two fixed states with awkward values (every register at 128 or above, then small odd and even ones), so that a
+    // word that only looks the same on lucky values — sr for asr when every sample is below 128 — is never accepted.
+    [[200, 129, 254, 131], [77, 3, 150, 8]].forEach((regs, i) => {
+      states.push({ regs, mem: Array.from({ length: 16 }, (_, a) => (a * 37 + 11 + 90 * i) % 256), k: kGiven != null ? kGiven : 173 - 80 * i });
+    });
     const key = (st, w) => {
       const r = X.cwExec(st, Object.assign({}, w, { k: st.k }));
       return r.regs.join(',') + '|' + r.mem.join(',');
@@ -390,6 +423,8 @@
   });
 
   const clog2 = (n) => Math.ceil(Math.log2(n));
+  /** A whole number for the text: US thousands commas from five digits (15,872); four digits stay plain. */
+  const big = (n) => (n >= 10000 ? n.toLocaleString('en-US') : String(n));
   EL.exercise({
     id: 'microprogram-size',
     subcategory: 'computer',
@@ -413,7 +448,7 @@
         (fmt === 'two' ? 'Two address fields: $2 \\times ' + a + ' = ' + addr + '$ bits.' : 'One address field (the other choice is CAR + 1): ' + a + ' bits.') +
           ' Width $w = ' + c + ' + ' + cf + ' + ' + addr + ' = ' + w + '$ bits.',
       ];
-      if (askTotal) sol.push('Memory: $' + words + ' \\times ' + w + ' = ' + words * w + '$ bits.');
+      if (askTotal) sol.push('Memory: $' + words + ' \\times ' + w + ' = ' + big(words * w) + '$ bits.');
       return {
         type: 'numeric',
         q:

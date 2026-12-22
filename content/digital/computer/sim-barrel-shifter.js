@@ -16,7 +16,7 @@
     subcategory: 'computer',
     description: 'Three columns of 2-to-1 multiplexers shift a byte by 1, 2 and 4 places; the three bits of the shift amount switch the columns on. Watch the bits flow down stage by stage for logical, arithmetic and rotate shifts.',
     howto:
-      '* The shift amount is a 3-bit number $s_2s_1s_0$. Stage 1 shifts by 1 place if $s_0 = 1$, stage 2 by 2 places if $s_1 = 1$, stage 3 by 4 places if $s_2 = 1$. Shifting by 5 = 101₂ is a shift by 4 plus a shift by 1.\n' +
+      '* The shift amount is a 3-bit number $s_2s_1s_0$. The top stage shifts by 1 place if $s_0 = 1$, the middle one by 2 places if $s_1 = 1$, the bottom one by 4 places if $s_2 = 1$: stage $k$ shifts by $2^k$ places when $s_k = 1$. Shifting by 5 = 101₂ is a shift by 4 plus a shift by 1.\n' +
       '* Every multiplexer chooses between the bit straight above it (stage off) and the bit $2^k$ places away (stage on). Lit wires show the choices.\n' +
       '* At the edge, a **logical** shift brings in 0s, an **arithmetic** right shift copies the sign bit, a **rotate** brings in the bits that fell out at the other end.\n' +
       '* Click the input bits to change them.',
@@ -142,7 +142,8 @@
         }
         roOut.set(X.bin8(B.out) + ' = ' + B.out + (mode === 'asr' ? ' (signed ' + X.s8(B.out) + ')' : ''));
         let md = '**' + md0.name.replace(/^./, (s) => s.toUpperCase()) + ' by ' + amt + '** = ' + ([1, 2, 4].filter((d, k) => (amt >> k) & 1).join(' + ') || '0') + '. ';
-        if (mode === 'lsl') md += 'Each place to the left doubles an unsigned number; bits pushed out of bit 7 are lost and 0s enter at bit 0. ' + (amt ? x + ' × 2' + (amt > 1 ? '^' + amt : '') + ' mod 256 = ' + ref + '.' : '');
+        if (!amt) md += 'With amount 0 all three stages pass their bits straight down, so the output equals the input.';
+        else if (mode === 'lsl') md += 'Each place to the left doubles an unsigned number; bits pushed out of bit 7 are lost and 0s enter at bit 0. ' + x + ' × $2^{' + amt + '}$ mod 256 = ' + ref + '.';
         else if (mode === 'lsr') md += '0s enter at bit 7, so this divides an **unsigned** number by $2^{' + amt + '}$, rounding down: ' + x + ' → ' + ref + '.';
         else if (mode === 'asr') md += 'The sign bit is copied into bit 7, so a **signed** number keeps its sign and is divided by $2^{' + amt + '}$, rounding toward −∞: ' + X.s8(x) + ' → ' + X.s8(ref) + '.';
         else md += 'Nothing is lost: the bits leaving one end come back in at the other (labels like b₆ show where a wrapped bit comes from). Rotating by 8 would give the input back.';

@@ -51,7 +51,7 @@ EL.glossary([
     def: 'One word of a control memory. It holds the control signals for one clock cycle and the information needed to find the next microinstruction: a condition field and one or two address fields. A horizontal microinstruction has one bit per control signal; a vertical one codes the signals into short fields that are decoded after the memory.' },
   { term: 'Control memory', category: 'digital', see: 'control-unit', aliases: ['control store', 'control ROM', 'microprogram memory'],
     def: 'The memory, usually a ROM, that holds the microprogram of a microprogrammed control unit — one microinstruction per address. It takes the place of the next-state and output logic of a hardwired controller.' },
-  { term: 'Control address register', category: 'digital', see: 'control-unit', aliases: ['CAR', 'microprogram counter', 'μPC', 'micro-PC'],
+  { term: 'Control address register', category: 'digital', see: 'control-unit', aliases: ['CAR', 'microprogram counter', 'μPC', 'µPC', 'micro-PC'],
     def: 'The register that holds the address of the current microinstruction in a microprogrammed control unit; it plays the part of the state register. At each clock edge it loads the next address chosen by the microprogram sequencer.' },
   { term: 'Microprogram sequencer', category: 'digital', see: 'control-unit', aliases: ['sequencer', 'microsequencer', 'next-address logic', 'next address logic'],
     def: 'The next-address logic of a microprogrammed control unit. From the condition field of the current microinstruction it selects a status signal, and from that condition it chooses the next address — one of two address fields, or either the address field or the incremented current address.' },

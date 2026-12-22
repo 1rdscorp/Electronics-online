@@ -112,10 +112,13 @@
         if (!C) return out;
         P.conds.forEach((n) => (out[n] = C.k[n] ? 1 : 0));
         const act = active(C);
-        P.regs.forEach((r) => (out['LD' + r.slice(1)] = act.some((s) => s.dst === r) ? 1 : 0));
+        P.regs.forEach((r) => (out[ldName(r)] = act.some((s) => s.dst === r) ? 1 : 0));
         return out;
       }
-      const ldName = (r) => 'LD' + (r === 'T' ? 'T' : r.slice(1));
+      /** Load-enable name of a register: LD1 for R1, LDT for the temporary T. */
+      function ldName(r) {
+        return 'LD' + (r === 'T' ? 'T' : r.slice(1));
+      }
 
       /* ---------------- layout */
       function geo(W) {
