@@ -527,7 +527,7 @@
         type: 'text',
         md:
           'An **LED matrix** extends the same trick to two dimensions: an 8 × 8 matrix has its LEDs at the crossings of 8 row and 8 column wires and is scanned one row at a time — exactly like the [keypad](#lesson-mcu-interfacing), but driving instead of reading. Sixteen pins control 64 LEDs at 1/8 duty. Shift registers or dedicated drivers often take over the scanning.\n\n' +
-          R`**[[Charlieplexing]]** goes further by using the third state of a microcontroller pin: high, low or input (off). Between every pair of pins sit two LEDs, one facing each way. Drive one pin high, another low and leave the rest as inputs, and exactly one LED lights. With $n$ pins there are $n(n-1)$ ordered pairs, so 5 pins drive 20 LEDs — one at a time, so the duty cycle is low and the scanning must be fast. Strips of “smart” LEDs go the other way: each LED contains its own driver chip and they are daisy-chained on a single data wire.`,
+          R`**[[Charlieplexing]]** goes further by using the third state of a microcontroller pin: high, low or input (off). Between every pair of pins sit two LEDs, one facing each way. Drive one pin high, another low and leave the rest as inputs, and exactly one LED lights. (Two other LEDs form a series path through a third pin; they stay dark as long as the supply is below twice the LEDs’ forward voltage.) With $n$ pins there are $n(n-1)$ ordered pairs, so 5 pins drive 20 LEDs — one at a time, so the duty cycle is low and the scanning must be fast. Strips of “smart” LEDs go the other way: each LED contains its own driver chip and they are daisy-chained on a single data wire.`,
       },
       {
         type: 'formula',
