@@ -269,6 +269,8 @@ The engine is `js/engines/calc.js`.
   its screen. The box keeps the screen text and adds the plain reading beside it (`62.464 k = 62,464`,
   `990 m = 0.99`) when the answer has no unit or a unit that takes no prefix. Numbers from five digits take
   commas, in "round up →" values too.
+* **An answer that stops at a limit** (a saturated op-amp output): work out the ideal value, then end with a
+  `run` step, `{ run: 'min(Ans, 13.5)' }` or `{ run: 'max(Ans, -13.5)' }`.
 * **A step that begins with a minus sign** (`'-2*Ans'` after another step) is keyed with AC first: right after
   a result the calculator would read `−` as `Ans −`. `Ans` survives AC.
 * **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex, keyed j; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,

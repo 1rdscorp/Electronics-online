@@ -232,9 +232,31 @@
     s = s.replace(/^([-+−]?)([1-9]\d{0,2}(?:,\d{3})+)(?![\d,])/, (m, sign, n) => sign + n.replace(/,/g, ''));
     return s.replace(/^([-+−]?\d+),(\d+)(?![\d,.])/, '$1.$2');
   }
+  /* What may follow the number in a typed answer: a unit, alone or combined ("V/µs", "A·h", "amp-hours"), spelled
+     out ("12 volts", "45 degrees") or with a qualifier ("5 Vrms", "12 V dc"). Lower case; Ω is ω, µ is u. */
+  const UNIT_SYM = 'v|a|ω|r|w|f|h|hz|s|j|c|t|wb|n|m|g|k|va|var|wh|ah|ev|b|bps|bd|at|lm|lx|cd|l|ε|sps|sa|' +
+    'ohms?|volts?|amps?|amperes?|watts?|farads?|henrys?|henries|hertz|siemens|mhos?|joules?|coulombs?|teslas?|webers?|' +
+    'newtons?|meters?|metres?|grams?|kelvins?|secs?|seconds?|bits?|bytes?|baud|strain|electronvolts?';
+  const UNIT_PLAIN = 'vars|cm|dm|mins?|minutes?|hrs?|hours?|days?|years?|°[cfk]?|degs?|deg[cfk]|degrees?|celsius|centigrade|fahrenheit|' +
+    '%|‰|percent|pct|ppm|db[a-z]{0,3}|decibels?|rads?|radians?|rpm|rps|cps|revs?|revolutions?|turns?|poles?|cycles?|lsbs?|counts?|' +
+    'steps?|levels?|pulses?|samples?|states?|gates?|words?|lines?|ft|feet|foot|in|inch|inches|lbs?|mi|mils?|gal|gallons?|psi|bar|τ|tau|' +
+    'time|constants?|electron|octaves?|decades?|div|divisions?|sq|square|cubic|rms|peak|pk|pp|p|dc|ac|avg|average|per|x|×|times|1';
+  const unitToken = (prefix) => new RegExp('^(?:' + prefix + '(?:[vaw](?:rms|pp|pk|peak|p|dc|ac|avg)|' + UNIT_SYM + ')|' + UNIT_PLAIN + ')(?:\\^?-?\\d)?$');
+  const UNIT_BARE = unitToken('');
+  const UNIT_ANY = unitToken('[tgmkuµnpf]?');
+  const unitCanon = (x) => String(x).toLowerCase().replace(/[μµ]/g, 'u').replace(/ohms?/g, 'ω').replace(/strain/g, 'ε').replace(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (e) => e.replace(/./g, (c) => SUPER[c])).replace(/[\s·⋅*^]/g, '');
+  /** Is `tail` a unit: the question's own unit `u`, or units this parser knows? Its first unit carries no prefix. */
+  function isUnitTail(tail, u) {
+    if (u && unitCanon(tail) === unitCanon(u)) return true;
+    const parts = tail.toLowerCase().replace(/μ/g, 'µ').split(/[\s/·⋅*-]+/).filter(Boolean);
+    return parts.length > 0 && parts.every((t, i) => (i ? UNIT_ANY : UNIT_BARE).test(t));
+  }
+  const PREFIX_WORD = { tera: 'T', giga: 'G', mega: 'M', meg: 'M', kilo: 'k', kil: 'k', milli: 'm', micro: 'µ', nano: 'n', pico: 'p', femto: 'f' };
+
   /**
    * Parse what a learner types: "4.7k", "4k7", "2.5 mA", "3e-3", "13,320", "1,5", "−2", "0x1F", "0b1010_0101", "0o17".
-   * Returns a Number or NaN. Unit letters after the prefix are ignored.
+   * Returns a Number or NaN. A unit may follow the number ("4.7 kΩ", "12 volts", "5 Vrms"; after a plain count also
+   * a word, "3 flip-flops"); anything else after it ("4.7 kΩzz") makes it NaN.
    */
   U.parseNum = (str, unit = '') => {
     if (typeof str === 'number') return str;
@@ -259,30 +281,36 @@
     if (pw) s = String(Math.pow(parseFloat(pw[1]), parseInt(pw[2], 10))) + pw[3];
     if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(',', '.');
     // the letter-for-point shorthand printed on parts: 4k7 = 4.7 k, 4R7 = 4.7, 2M2 = 2.2 M, 4n7 = 4.7 n
+    const u = String(unit || '').trim();
     const rkm = s.match(/^([-+]?\d+)([RkKMGmuµμnp])(\d+)\s*([a-zΩω]*)$/i);
     if (rkm && /^[RkKMGmuµμnp]$/.test(rkm[2])) {
       const mult = rkm[2] === 'R' ? 1 : PREFIX_VAL[rkm[2] === 'K' ? 'k' : rkm[2]];
-      if (mult) return parseFloat(rkm[1] + '.' + rkm[3]) * mult;
+      if (mult) return !rkm[4] || isUnitTail(rkm[4], u) ? parseFloat(rkm[1] + '.' + rkm[3]) * mult : NaN;
     }
     s = s.replace(/\s*[×·]\s*10\s*\^?\s*/g, 'e').replace(/\s*[x*]\s*10\s*\^\s*/gi, 'e');
     const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.*)$/i);
     if (!m) return NaN;
-    let num = parseFloat(m[1]);
-    let rest = m[2].trim();
+    const num = parseFloat(m[1]);
+    // closing punctuation and brackets say nothing: "5 V.", "5 (V)"
+    let rest = m[2].replace(/[()[\]]/g, ' ').replace(/[.,;:!?]+$/, '').trim();
     if (!rest) return num;
-    const u = String(unit || '').trim();
-    if (u && rest === u) return num;
+    if (rest === u) return num;
     if (u && rest.toLowerCase() === u.toLowerCase() && rest.length > 1) return num;
+    // a prefix spelled out: "4.7 kilohms", "10 microfarads", "2 megohms"
+    const typed = rest;
+    rest = rest.replace(/^(tera|giga|mega|meg(?=ohm)|kil(?=ohm)|kilo|milli|micro|nano|pico|femto)[\s-]?(?=[a-zΩω])/i, (w, word) => PREFIX_WORD[word.toLowerCase()]);
     const p = rest[0];
-    if (p in PREFIX_VAL) {
-      const after = rest.slice(1).trim();
-      // "m" alone when the unit itself is "m" (meters) is not a prefix
-      if (!(u === p && after === '')) {
-        if (!after || !u || after === u || after.toLowerCase() === u.toLowerCase() || /^[a-zΩω°%]+$/i.test(after)) return num * PREFIX_VAL[p];
-      }
-    }
-    if (/^(ohms?|Ω|v|volts?|a|amps?|hz|f|h|w|s|%)$/i.test(rest)) return num;
-    return num;
+    const after = rest.slice(1).trim();
+    // "m" alone when the unit itself is "m" (meters) is not a prefix
+    const prefixed = p in PREFIX_VAL && !(u === p && after === '');
+    // a prefix standing alone: "4.7k", "4.7 k Ω"
+    const alone = after === '' || /^\s/.test(rest.slice(1));
+    if (prefixed && alone && (!after || isUnitTail(after, u))) return num * PREFIX_VAL[p];
+    if (isUnitTail(rest, u)) return num;
+    if (prefixed && !alone && isUnitTail(after, u)) return num * PREFIX_VAL[p];
+    // after a plain number or count, words name what was counted: "3 flip-flops", "8 pins"
+    if (!u && /^\s/.test(s.slice(m[1].length)) && /^[a-z][a-z'’ -]*$/i.test(typed) && typed.replace(/[^a-z]/gi, '').length >= 3) return num;
+    return NaN;
   };
 
   /** Compare a learner's numeric answer with the expected value. */

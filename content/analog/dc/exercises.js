@@ -340,7 +340,7 @@
         calc: inside ? EL.calc.expr`${A}*${Vd}` : [{ expr: EL.calc.expr`${A}*${Vd}`, label: 'Ideal output $A_{OL}V_d$', unit: 'V' }, railStep(out)],
         solution: inside
           ? ['$V_{out} = A_{OL}V_d$ = ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = **' + fmt(out, 'V') + '**.', 'That is inside ±' + Vsat + ' V, so the op-amp can deliver it.']
-          : ['Ideal: ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + ' — far beyond the rails.', 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
+          : ['Ideal: ' + Atxt + ' × ' + fmt(Vd, 'V') + ' = ' + fmt(ideal, 'V') + (Math.abs(ideal) > 3 * Vsat ? ' — far beyond the rails.' : ' — beyond the ' + fmt(out, 'V') + ' rail.'), 'The output saturates at **' + fmt(out, 'V') + '** (' + (out > 0 ? '+' : '−') + ' because ' + (out > 0 ? 'V₊ > V₋' : 'V₋ > V₊') + ').'],
       };
     },
   });
