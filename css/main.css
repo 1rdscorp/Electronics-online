@@ -41,11 +41,11 @@
 
   /* simulation palette (read by js/engines/sim.js) */
   --c-bg: #ffffff; --c-panel: #f1f3f7; --c-ink: #0e1424; --c-muted: #5a6377; --c-line: #d6dbe4; --c-grid: #e8ebf1;
-  --c-accent: #1240e0; --c-analog: #c9541c; --c-digital: #1240e0; --c-good: #15803d; --c-bad: #c62828; --c-warn: #d97706;
+  --c-accent: #1240e0; --c-analog: #c9541c; --c-digital: #1240e0; --c-good: #15803d; --c-bad: #c62828; --c-warn: #b45f06;
   --c-wire: #283147; --c-electron: #2563eb; --c-hole: #dc2626; --c-pos: #dc2626; --c-neg: #2563eb; --c-field: #7c3aed;
   --c-copper: #c8773a; --c-metal: #9aa3b2; --c-silicon: #c3cad6; --c-ntype: #d4e3ff; --c-ptype: #ffdcd2; --c-oxide: #f3e2a0; --c-glow: #ffcf4a;
   --c-trace1: #ffd23f; --c-trace2: #38e1dc; --c-trace3: #ff6bd6; --c-trace4: #7cf07c;
-  --c-high: #16a34a; --c-low: #94a3b8; --c-scope-bg: #0c1424; --c-scope-grid: #1f2d44; --c-scope-text: #8fb3d9; --c-sim-bg: #fbfcfd;
+  --c-high: #15803d; --c-low: #94a3b8; --c-scope-bg: #0c1424; --c-scope-grid: #1f2d44; --c-scope-text: #8fb3d9; --c-sim-bg: #fbfcfd;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]):not([data-theme=sepia]) {

@@ -9,7 +9,7 @@
   const K = EL.blocksKit;
   const L2 = EL.logic2Kit;
 
-  // Rounded worst-case data-sheet style figures (light load, low end of the supply range).
+  // Rounded worst-case datasheet style figures (light load, low end of the supply range).
   // top = the voltage a HIGH output actually reaches when lightly loaded.
   const FAM = {
     ttl: { name: '5 V TTL (74xx)', short: '5 V TTL', vcc: 5, voh: 2.4, vol: 0.4, vih: 2.0, vil: 0.8, top: 3.4 },
@@ -31,11 +31,11 @@
     subcategory: 'logic-families',
     description: 'Pick a driving gate and a receiving gate from different logic families. See the guaranteed output levels next to the input thresholds, the two noise margins between them, and what noise does to a bit stream on the wire.',
     howto:
-      '* Left: the **driver** column shows the output voltages the data sheet guarantees (a HIGH is at least $V_{OH}$, a LOW at most $V_{OL}$). The **receiver** column shows what the input accepts (HIGH above $V_{IH}$, LOW below $V_{IL}$, undefined in between).\n' +
+      '* Left: the **driver** column shows the output voltages the datasheet guarantees (a HIGH is at least $V_{OH}$, a LOW at most $V_{OL}$). The **receiver** column shows what the input accepts (HIGH above $V_{IH}$, LOW below $V_{IL}$, undefined in between).\n' +
       '* The arrows between the columns are the noise margins $NM_H = V_{OH} - V_{IH}$ and $NM_L = V_{IL} - V_{OL}$. A red, negative margin means the two parts cannot talk reliably even without any noise.\n' +
       '* Right: a bit stream at the worst-case output levels plus random noise, read in the middle of every bit. Raise **Noise (peak)** until errors appear — it happens as soon as the noise peak exceeds the smaller margin.\n' +
       '* Try 5 V TTL → 74HC, 3.3 V → 74HC versus 3.3 V → 74HCT, and 5 V CMOS → 3.3 V CMOS (watch the absolute-maximum warning).\n' +
-      '* Values are rounded typical worst-case figures; always use the data sheet of your actual part.',
+      '* Values are rounded typical worst-case figures; always use the datasheet of your actual part.',
     defaults: { driver: 'ttl', receiver: 'ttl', noise: 0.25 },
     create(root, params, ctx) {
       L2.css();

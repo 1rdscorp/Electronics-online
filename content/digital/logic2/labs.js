@@ -234,7 +234,7 @@
           ],
           answer: 0,
           explain:
-            'Both edges move the same load capacitance, but holes are less mobile than electrons, so a pMOS of the same size has more resistance. The time constant $RC$ is larger for the rising edge. That is why designers widen pMOS transistors, and why data sheets give $t_{PLH}$ and $t_{PHL}$ separately.',
+            'Both edges move the same load capacitance, but holes are less mobile than electrons, so a pMOS of the same size has more resistance. The time constant $RC$ is larger for the rising edge. That is why designers widen pMOS transistors, and why datasheets give $t_{PLH}$ and $t_{PHL}$ separately.',
         },
       },
       {
@@ -344,6 +344,6 @@
       },
     ],
     conclusion:
-      'You measured about **1 ns per gate** at fan-out 1, and the chain delay grew in proportion to the number of gates — delays add along a path, which is why the **critical path** sets the clock speed. Fan-out added capacitance and stretched every edge: roughly 2.9 ns per gate at fan-out 4 and 5.4 ns at fan-out 8, a straight line in the number of loads. Real data sheets quote $t_{pd}$ at a stated load capacitance for exactly this reason.',
+      'You measured about **1 ns per gate** at fan-out 1, and the chain delay grew in proportion to the number of gates — delays add along a path, which is why the **critical path** sets the clock speed. Fan-out added capacitance and stretched every edge: roughly 2.9 ns per gate at fan-out 4 and 5.4 ns at fan-out 8, a straight line in the number of loads. Real datasheets quote $t_{pd}$ at a stated load capacitance for exactly this reason.',
   });
 })();

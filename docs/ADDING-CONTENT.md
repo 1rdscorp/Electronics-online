@@ -457,7 +457,8 @@ Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, 
 path), `arrow` (`D.arrow(g, x1, y1, x2, y2, {color, width, head, dash})`: four numbers, not two points),
 `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `pot` (a potentiometer: `D.pot(g, x1, y1, x2, y2, {pos, side, ohms, label})`, `pos` 0…1 from the first
-terminal; returns the part with `wiper`, the end of its wiper lead),
+terminal; returns the part with `wiper`, the end of its wiper lead; not editable by double-click in real
+mode, the `voltage-divider` sim adds that itself),
 `transistor` (`D.transistor(g, x, y, {type, u, swap, flip, rot, label, on, i, v})`: `type` is `'npn'`, `'pnp'`,
 `'nmos'`, `'pmos'`, `'njf'` or `'pjf'`; (x, y) is the end of the base or gate lead and the other two leads end
 at (x + 2u, y ∓ 2u) with `u` 20 px unless given, collector or drain on top unless `swap`; returns the lead
@@ -623,7 +624,10 @@ femto and from 10¹⁵ up as `1.6 × 10⁻¹⁹ J`. The label reads a small mark
   characters; JetBrains Mono would otherwise draw `<=`, `=>`, `->`, `!=`, `==`, `//` as single symbols).
   Raw `g.fillText` cannot switch ligatures off, so for monospace text drawn without `D.label` use
   `D.fillMono(g, text, x, y)`: it draws like `g.fillText` with the current font, alignment and color,
-  and returns the width.
+  and returns the width. For colored text you draw yourself, `D.ink(g, color, x0, x1, y)` gives the color to
+  use between (x0, y) and (x1, y): the pale-color rule of `D.label`.
+* The digital kit's `K.lbl` draws its `~` overbar over the name only, up to the first space or `_`, so
+  `'~PRE = 0'` bars PRE.
 * SVG figures built with `EL.fsmKit.svg.text(x, y, text, o)` (also `EL.hdlKit.svg`) read `_x`, `_{…}`
   for subscripts and `~X` or `~{…}` for an overbar (`'~Q_1'` is Q̄₁). Pass `raw: true` to switch that
   off, and `pre: true` to keep runs of spaces (code lines); `EL.hdlKit.svg.mono(x, y, text, o)` does
@@ -633,7 +637,9 @@ femto and from 10¹⁵ up as `1.6 × 10⁻¹⁹ J`. The label reads a small mark
 
 A drag-and-drop editor and gate-level simulator for digital circuits (folder `content/digital/builder/`,
 namespace `EL.builder`). It opens full-width at `#sim-logic-builder` and can be embedded in any lesson
-or lab like other sims.
+or lab like other sims. The parts palette follows the builder's width: two named columns from 1100 px,
+three columns of compact tiles from 640 px (lesson embeds), a wrapping strip above the drawing from 460 px.
+A guided lab whose bench is a circuit builder (logic or analog) gets a wider bench column on desktop.
 
 #### Embedding in a lesson
 
@@ -775,7 +781,8 @@ freezes the page.
 A drag-and-drop schematic editor with a live circuit simulator, an oscilloscope and a Bode plot (folder
 `content/analog/builder/`, namespace `EL.analogBuilder`). It opens full-width at `#circuits` (and
 `#sim-analog-builder`) and can be embedded in any lesson or lab like other sims. The site's multimeter
-works on it in Symbols and Real modes.
+works on it in Symbols and Real modes. Source values typed in the inspector are limited (a part's param may
+carry `max`: 1 kV and 10 A for sources); circuit files and `set()` patches are not.
 
 Files, in load order (`pack.js`): `engine.js` (the solver, `EL.analogSim`; no DOM), `circuit.js` (format,
 part library, netlist, presets API; no DOM), `edit.js` (editing operations; no DOM), `runner.js` (the

@@ -62,12 +62,15 @@
     s = String(s);
     g.save();
     g.font = (o.bold ? '600 ' : o.weight ? o.weight + ' ' : '') + (o.size || 12) + 'px ' + (o.mono ? t.mono : t.font);
-    g.fillStyle = o.color || t.ink;
     g.textAlign = o.align || 'left';
     g.textBaseline = o.baseline || 'middle';
+    const w = g.measureText(s).width;
+    // a pale level or trace color is written darker on the light themes (see EL.draw.ink)
+    const x0 = g.textAlign === 'center' ? x - w / 2 : g.textAlign === 'right' ? x - w : x;
+    const size = o.size || 12, mid = g.textBaseline === 'middle' ? y : g.textBaseline === 'top' ? y + size * 0.6 : y - size * 0.4;
+    g.fillStyle = o.color && D.ink ? D.ink(g, o.color, x0, x0 + w, mid) : o.color || t.ink;
     if (o.mono) H.fillMono(g, s, x, y);
     else g.fillText(s, x, y);
-    const w = g.measureText(s).width;
     g.restore();
     return w;
   };

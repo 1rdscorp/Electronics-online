@@ -63,7 +63,7 @@
 .cpu-ed{display:flex;border-radius:8px;overflow:hidden;background:#0c1424;border:1px solid var(--line)}
 .cpu-gut{flex:none;margin:0;padding:8px 6px 8px 8px;text-align:right;color:#5d6b82;font:13px/19.5px var(--font-mono);user-select:none;overflow:hidden;white-space:pre;min-width:2.4em}
 .cpu-gut .e{color:#ff8a80;font-weight:700}
-.cpu-ta{flex:1;min-width:0;border:0;outline:none;resize:none;margin:0;background:transparent;color:#dbe6f5;caret-color:#ffd166;font:13px/19.5px var(--font-mono);padding:8px;white-space:pre;overflow:auto;tab-size:8;font-variant-ligatures:none}
+.cpu-ta{flex:1;min-width:0;border:0;outline:none;resize:none;margin:0;background:transparent;color:#dbe6f5;caret-color:#ffd166;font:13px/19.5px var(--font-mono);padding:8px;white-space:pre;overflow:auto;tab-size:4;font-variant-ligatures:none}
 .cpu-ed:focus-within{box-shadow:0 0 0 2px var(--accent)}
 .cpu-errs{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;max-height:120px;overflow:auto}
 .cpu-errs li{font:500 .82rem var(--font-body);color:var(--bad);cursor:pointer}

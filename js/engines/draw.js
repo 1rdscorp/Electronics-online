@@ -166,6 +166,11 @@
     return under != null && contrast(d.was, under) < 3 && contrast(d.now, under) >= 3 ? d.color : color;
   }
 
+  /** For text a sim or kit draws itself: the color to write it in between (x0, y) and (x1, y), its middle
+   *  line. The same rule as D.label: a pale color is darkened on the light and sepia themes unless the text
+   *  stands on something dark. bg: the text's own background color, if it has one. */
+  D.ink = (g, color, x0, x1, y, bg) => inkFor(g, color, T(), x0, x1, y, bg);
+
   /** Text with optional _{sub} and ^{sup} parts: label(g, "V_{CE} = 5 V", x, y, {size, color, align, baseline, bold, mono, raw, bg}).
    *  _x subscripts one character (write _{out} for more); ^{…} and ^ followed by digits (10^−4, 2^n needs ^{n}) raise.
    *  raw: true draws the text as it is (state_idle, a file name, 2^n). Mono text is drawn without ligatures.
