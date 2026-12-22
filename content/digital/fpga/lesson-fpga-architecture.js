@@ -314,10 +314,9 @@
       t += S.note(cx, top + 190 + 26, verdict, { anchor: 'middle', size: 12 });
       return t;
     };
-    s += panel(152, '4K × 4', 4, 4096, 3, 1, 'no unused width', true);
-    s += panel(390, '1K × 18', 18, 1024, 1, 3, '6 bits of every word unused', true);
-    s += panel(628, '2K × 9', 9, 2048, 2, 2, 'one block more', false);
-    s += S.divider(262, 14, 312) + S.divider(504, 14, 312);
+    s += panel(150, '4K × 4', 4, 4096, 3, 1, 'no unused width', true);
+    s += panel(400, '1K × 18', 18, 1024, 1, 3, '6 bits of every word unused', true);
+    s += panel(650, '2K × 9', 9, 2048, 2, 2, 'one block more', false);
     s += '<rect x="250" y="318" width="16" height="12" style="fill:' + C.acc + ';fill-opacity:0.3"/>' + S.note(273, 329, 'the buffer: 3000 words of 12 bits', { size: 12 });
     return s + S.close();
   }

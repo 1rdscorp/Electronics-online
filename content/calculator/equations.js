@@ -6,6 +6,125 @@
   const SUB = 'calc-circuits';
   const LESSON = 'calc-equations';
   const eng = (v, unit, d) => U.fmt(v, unit, { notation: 'engineering', digits: d || 3 });
+  const F = EL.calcFigs;
+
+  /* The two equations of the first example as lines: the solution is where they cross. */
+  function linesSvg() {
+    const b = F.start(580, 356, 'A graph of two straight lines. The line 2 x plus 3 y equals 12 falls from left to right and the line x minus y equals 1 rises. They cross at the point x equals 3, y equals 2');
+    const C = b.C;
+    const P = b.plot({ x: 56, y: 30, w: 480, h: 280, x0: -1, x1: 7, y0: -2, y1: 5 });
+    P.xticks([-1, 1, 2, 3, 4, 5, 6, 7], (v) => String(v).replace('-', '−'), { zero: true, labelY: P.Y(0) });
+    P.yticks([-2, -1, 1, 2, 3, 4, 5], (v) => (v === 4 || v === -1 ? '' : String(v).replace('-', '−')), { zeroX: true, labelX: P.X(0) });
+    P.axes({ zero: true, zeroX: true });
+    b.text(P.X(7) + 14, P.Y(0) + 5, 'x', { sz: 14, b: 1, it: 1 });
+    b.text(P.X(0), P.Y(5) - 10, 'y', { sz: 14, b: 1, it: 1 });
+    b.line(P.X(3), P.Y(0), P.X(3), P.Y(2), { c: C.muted, w: 1.4, dash: '4 4' });
+    b.line(P.X(0), P.Y(2), P.X(3), P.Y(2), { c: C.muted, w: 1.4, dash: '4 4' });
+    P.curve((x) => (12 - 2 * x) / 3, -1, 7, { c: C.accent, w: 2.6, n: 2 });
+    P.curve((x) => x - 1, -1, 6, { c: C.analog, w: 2.6, n: 2 });
+    b.text(P.X(0.25), P.Y(4.45), '2x + 3y = 12', { a: 'l', sz: 14, b: 1, c: C.accent });
+    b.text(P.X(5.25), P.Y(4.6), 'x − y = 1', { a: 'r', sz: 14, b: 1, c: C.analog });
+    b.dot(P.X(3), P.Y(2), { c: C.ink, r: 5.5 });
+    b.text(P.X(3.55), P.Y(2) + 5, 'x = 3, y = 2', { a: 'l', sz: 14, b: 1 });
+    return b.svg();
+  }
+
+  /* The two-loop circuit of the mesh example, and where the six numbers for simul( ) come from. */
+  function meshSvg() {
+    const b = F.start(720, 292, 'A 12 volt source drives two loops. Loop 1 contains 1 kilohm and 2.2 kilohms; loop 2 contains the same 2.2 kilohms and 4.7 kilohms. The equations have coefficients 3200 and minus 2200 with 12 on the right for loop 1, and minus 2200 and 6900 with 0 on the right for loop 2');
+    const C = b.C;
+    b.panel(8, 8, 412, 276, 'Two loops that share the 2.2 kΩ resistor');
+    const xS = 70, xM = 232, xR = 392, yT = 78, yB = 232;
+    b.wire([[xS, 133], [xS, yT], [106, yT]]);
+    b.res(106, yT, 196, yT, { len: 50, c: C.accent, w: 2.4 });
+    b.wire([[196, yT], [268, yT]]);
+    b.res(268, yT, 358, yT, { len: 50, c: C.analog, w: 2.4 });
+    b.wire([[358, yT], [xR, yT], [xR, yB], [xS, yB], [xS, 177]]);
+    b.bat(xS, 133, xS, 177);
+    b.res(xM, yT, xM, yB, { len: 56, c: C.field, w: 2.4 });
+    b.dot(xM, yT);
+    b.dot(xM, yB);
+    b.text(xS - 22, 160, '12 V', { a: 'r', b: 1, sz: 14 });
+    b.text(151, yT - 17, '1 kΩ', { sz: 13.5, b: 1, c: C.accent });
+    b.text(313, yT - 17, '4.7 kΩ', { sz: 13.5, b: 1, c: C.analog });
+    b.text(xM + 16, 122, '2.2 kΩ', { a: 'l', sz: 13.5, b: 1, c: C.field });
+    b.loop(151, 166, 28, { c: C.accent });
+    b.text(151, 171, 'I_1', { sz: 15, b: 1, c: C.accent });
+    b.loop(322, 166, 28, { c: C.analog });
+    b.text(322, 171, 'I_2', { sz: 15, b: 1, c: C.analog });
+    b.text(214, 262, 'Loop 1 sees 1 k + 2.2 k, loop 2 sees 2.2 k + 4.7 k', { sz: 12.5, c: C.muted });
+
+    b.panel(430, 8, 282, 276, 'The six numbers for simul( )');
+    const cx = [526, 598, 670];
+    b.text(cx[0], 62, 'I_1 (x)', { sz: 13, b: 1, c: C.accent });
+    b.text(cx[1], 62, 'I_2 (y)', { sz: 13, b: 1, c: C.analog });
+    b.text(cx[2], 62, '=', { sz: 13, b: 1 });
+    b.line(634, 46, 634, 138, { c: C.line, w: 1.4 });
+    b.line(444, 72, 698, 72, { c: C.line, w: 1.4 });
+    const cell = (k, y, t, c) => b.text(cx[k], y, t, { sz: 14.5, mono: true, b: 1, c, raw: true });
+    b.text(444, 98, 'loop 1', { a: 'l', sz: 12.5, c: C.muted });
+    cell(0, 98, '3200', C.accent);
+    cell(1, 98, '−2200', C.field);
+    cell(2, 98, '12', C.ink);
+    b.text(444, 128, 'loop 2', { a: 'l', sz: 12.5, c: C.muted });
+    cell(0, 128, '−2200', C.field);
+    cell(1, 128, '6900', C.analog);
+    cell(2, 128, '0', C.ink);
+    b.text(444, 172, '3200 = 1 k + 2.2 k, around loop 1', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(444, 196, '6900 = 2.2 k + 4.7 k, around loop 2', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(444, 220, '−2200: the shared resistor, in both rows', { a: 'l', sz: 12.5, c: C.field });
+    b.text(444, 244, '12 and 0: the source voltage in each loop', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /* x² − 5x + 6 as a curve: the roots are where it crosses zero. */
+  function parabolaSvg() {
+    const b = F.start(580, 350, 'The curve x squared minus 5 x plus 6. It crosses zero at x equals 2 and x equals 3. A second, dashed curve, x squared minus 5 x plus 8, is the same shape lifted by 2 and never reaches zero');
+    const C = b.C;
+    const P = b.plot({ x: 56, y: 30, w: 480, h: 280, x0: 0, x1: 5, y0: -1.5, y1: 6.5 });
+    P.xticks([1, 2, 3, 4, 5], null, { zero: true, labelY: P.Y(0) });
+    P.yticks([-1, 1, 2, 3, 4, 5, 6], (v) => String(v).replace('-', '−'));
+    P.axes({ zero: true });
+    b.text(P.X(5) + 14, P.Y(0) + 5, 'x', { sz: 14, b: 1, it: 1 });
+    b.text(P.X(0) - 6, 18, 'value of the expression', { a: 'l', sz: 12.5, b: 1 });
+    const lo = (5 - Math.sqrt(19)) / 2;
+    P.curve((x) => x * x - 5 * x + 8, lo, 5 - lo, { c: C.muted, w: 1.8, dash: '6 5' });
+    P.curve((x) => x * x - 5 * x + 6, 0, 5, { c: C.accent, w: 2.6 });
+    b.text(P.X(0.1), P.Y(0.75), 'x^{2} − 5x + 6', { a: 'l', sz: 14, b: 1, c: C.accent });
+    b.text(P.X(2.5), P.Y(5.3), 'x^{2} − 5x + 8 never reaches zero:', { sz: 12.5, c: C.muted });
+    b.text(P.X(2.5), P.Y(5.3) + 18, 'its roots are complex, 2.5 ± j1.323', { sz: 12.5, c: C.muted });
+    [[2, 'x2 = 2'], [3, 'x1 = 3']].forEach((r) => {
+      b.dot(P.X(r[0]), P.Y(0), { c: C.good, r: 5.5 });
+      b.text(P.X(r[0]), P.Y(0) + 40, r[1], { sz: 14, b: 1, c: C.good, raw: true });
+    });
+    return b.svg();
+  }
+
+  /* What solve( ) looks for: the zero crossing of the charging expression. */
+  function solveSvg() {
+    const b = F.start(620, 350, 'The expression 12 times 1 minus e to the minus x over 1 millisecond, minus 8, plotted against x. It starts at minus 8, rises toward 4 and crosses zero at 1.0986 milliseconds. The guess of 1 millisecond lies just left of the crossing, where the expression is minus 0.41');
+    const C = b.C;
+    const P = b.plot({ x: 64, y: 34, w: 510, h: 270, x0: 0, x1: 4, y0: -8, y1: 5 });
+    const fx = (x) => 12 * (1 - Math.exp(-x)) - 8;
+    const root = Math.log(3);
+    P.xticks([0, 1, 2, 3, 4], (v) => v + ' ms');
+    b.line(P.X(0), P.Y(-8), P.X(4), P.Y(-8), { c: C.ink, w: 1.6 });
+    P.yticks([-8, -6, -4, -2, 2, 4], (v) => String(v).replace('-', '−'));
+    P.axes({ zero: true });
+    b.text(P.X(0) - 6, 20, 'value of 12 × (1 − e^{−x ÷ 1 ms}) − 8', { a: 'l', sz: 12.5, b: 1 });
+    b.text(P.X(0) - 9, P.Y(0) + 4, '0', { a: 'r', sz: 12, c: C.muted });
+    b.line(P.X(0), P.Y(4), P.X(4), P.Y(4), { c: C.muted, w: 1.4, dash: '6 4' });
+    b.text(P.X(4), P.Y(4) - 7, 'levels off at 12 − 8 = 4', { a: 'r', sz: 12.5, c: C.muted });
+    P.curve(fx, 0, 4, { c: C.accent, w: 2.6 });
+    b.line(P.X(root) + 5, P.Y(0) + 6, P.X(1.5) - 4, P.Y(-2.6) - 8, { c: C.good, w: 1.2 });
+    b.line(P.X(1) + 3, P.Y(fx(1)) + 6, P.X(1.5) - 4, P.Y(-4.9) - 6, { c: C.analog, w: 1.2 });
+    b.dot(P.X(1), P.Y(fx(1)), { c: C.analog, r: 4.5 });
+    b.dot(P.X(root), P.Y(0), { c: C.good, r: 5.5 });
+    b.text(P.X(1.5), P.Y(-2.6), 'zero at x = 1.0986 ms: the answer', { a: 'l', sz: 13.5, b: 1, c: C.good });
+    b.text(P.X(1.5), P.Y(-4.9), 'the guess, 1 ms: the expression is −0.41 here,', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(P.X(1.5), P.Y(-4.9) + 17, 'so the search has only a short way to go', { a: 'l', sz: 12.5, c: C.analog });
+    return b.svg();
+  }
 
   EL.lesson({
     id: LESSON,
@@ -33,8 +152,12 @@
         title: 'Two equations: $2x + 3y = 12$ and $x - y = 1$',
         caption: 'The result line shows x. The small line under it lists every unknown: x = 3 and y = 2.',
         calc: [{ eqn: [[2, 3, 12], [1, -1, 1]], label: 'simul(a1, b1, c1, a2, b2, c2)' }] },
+      { type: 'figure', svg: linesSvg(),
+        caption: 'Each equation is a straight line: all the pairs of x and y that satisfy it. The two lines have one point in common, and that point, x = 3 and y = 2, is what `simul( )` finds. Two equations that say the same thing would be one line drawn twice, with no single crossing point.' },
       { type: 'text', md:
         'The roots are also stored in variables called `x` and `y` (and `z`, `t` for more unknowns), so you can carry on with them: `x × 4.7k` uses the first root at full precision. The [[key:x]] key is on the keypad, with y above it.' },
+      { type: 'figure', svg: meshSvg(),
+        caption: 'The circuit of the next example. Each loop’s own coefficient is the sum of the resistors around that loop. The shared 2.2 kΩ carries both loop currents in opposite directions, so it appears with a minus sign in both rows.' },
       { type: 'keys',
         title: 'Two mesh currents',
         caption: 'Two loops share a 2.2 kΩ resistor: $(1\\,\\text{k} + 2.2\\,\\text{k})I_1 - 2.2\\,\\text{k}\\,I_2 = 12$ and $-2.2\\,\\text{k}\\,I_1 + (2.2\\,\\text{k} + 4.7\\,\\text{k})I_2 = 0$. Coefficients go in with their prefixes, and the currents come out in amperes.',
@@ -46,6 +169,8 @@
       { type: 'keys',
         title: 'A quadratic: $x^2 - 5x + 6 = 0$',
         calc: [{ poly: [1, -5, 6], label: 'quad(a, b, c)' }] },
+      { type: 'figure', svg: parabolaSvg(),
+        caption: 'A quadratic is a curve, and its roots are the places where the curve crosses zero: here 2 and 3. Lift the curve by 2 and it no longer reaches zero; for that quadratic the calculator shows a pair of complex roots.' },
       { type: 'text', md:
         '`cubic(a, b, c, d)` does the same for $ax^3 + bx^2 + cx + d = 0$ and gives three roots.\n\n' +
         '## Any equation with one unknown: solve( )\n\n' +
@@ -56,6 +181,8 @@
         caption: 'x stands for the time, and 1 ms is a sensible first guess. The answer is 1.0986 ms.',
         unit: 's',
         calc: [{ run: 'solve(12×(1−e^(−x÷1m))−8, x, 1m)' }] },
+      { type: 'figure', svg: solveSvg(),
+        caption: 'What `solve( )` looks for is the place where the expression crosses zero. This one starts at −8, rises toward 4 and passes zero once, at 1.0986 ms. The guess of 1 ms puts the start of the search right beside it.' },
       { type: 'callout', kind: 'note', title: 'A guess matters', md:
         'solve( ) searches outward from the guess. An equation with several solutions gives the one nearest to it, and a guess far from any solution may find none. Use a rough estimate of the answer you expect.' },
       { type: 'keypoints', items: [

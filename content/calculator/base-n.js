@@ -8,6 +8,89 @@
   const B8 = (n) => n.toString(2).padStart(8, '0');
   const HX = (n, w) => n.toString(16).toUpperCase().padStart(w || 2, '0');
   const spaced = (b) => b.replace(/(.{4})(?=.)/g, '$1 ');
+  const F = EL.calcFigs;
+
+  /* Why the read-outs agree: 179 as eight bits and two hex digits, and 2F hex as sixteens and ones. */
+  function placeValueSvg() {
+    const b = F.start(720, 250, 'The number 179 as the eight bits 1011 0011 with the place values 128, 64, 32, 16, 8, 4, 2 and 1. The bits that are 1 add up to 179, and the two groups of four bits are the hex digits B and 3. Beside it, 2 F hex is 2 times 16 plus 15 times 1, which is 47');
+    const C = b.C;
+    b.panel(8, 8, 438, 234, '179 as bits and as hex digits');
+    const bits = '10110011', wt = [128, 64, 32, 16, 8, 4, 2, 1];
+    const xs = b.bits(40, 74, bits, { cw: 44, ch: 36, gap: 16, sz: 18 });
+    xs.forEach((x, k) => b.text(x, 64, String(wt[k]), { sz: 12.5, b: bits[k] === '1', c: bits[k] === '1' ? C.accent : C.muted }));
+    b.brace(xs[0] - 20, xs[3] + 20, 120, { label: '8 + 2 + 1 = 11: hex digit B', sz: 12.5, lc: C.ink });
+    b.brace(xs[4] - 20, xs[7] + 20, 120, { label: '2 + 1 = 3: hex digit 3', sz: 12.5, lc: C.ink });
+    b.text(227, 178, '128 + 32 + 16 + 2 + 1 = 179', { sz: 14.5, b: 1, c: C.accent });
+    b.text(227, 206, 'B3 hex: 11 × 16 + 3 = 179', { sz: 14.5, b: 1 });
+    b.text(227, 228, 'each bit is worth twice the one to its right', { sz: 12.5, c: C.muted });
+
+    b.panel(456, 8, 256, 234, '2F hex in decimal');
+    [['2', '16', '2 × 16 = 32', 522], ['F', '1', '15 × 1 = 15', 646]].forEach((d) => {
+      b.box(d[3] - 24, 74, 48, 36, { r: 4, c: C.accent, fill: C.accent, op: 0.16, w: 1.6 });
+      b.text(d[3], 99, d[0], { sz: 19, mono: true, b: 1, c: C.accent });
+      b.text(d[3], 64, d[1], { sz: 12.5, b: 1, c: C.accent });
+      b.text(d[3], 134, d[2], { sz: 12.5 });
+    });
+    b.text(584, 178, '32 + 15 = 47', { sz: 14.5, b: 1, c: C.accent });
+    b.text(584, 206, 'F is the digit for 15', { sz: 12.5, c: C.muted });
+    b.text(584, 228, 'each place is worth 16 times the next', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /* 7A3 + 1C9 in hex, column by column with the carry. */
+  function hexAddSvg() {
+    const b = F.start(680, 250, 'The hex addition 7 A 3 plus 1 C 9 in columns. In the ones column 3 plus 9 is 12, the digit C. In the sixteens column A plus C is 22, which is 16 plus 6: write 6 and carry 1. In the 256s column 7 plus 1 plus the carry is 9. The sum is 9 6 C');
+    const C = b.C;
+    const cx = [118, 170, 222];
+    ['256s', '16s', '1s'].forEach((t, k) => b.text(cx[k], 38, t, { sz: 12, c: C.muted }));
+    b.text(cx[0], 70, '1', { sz: 15, mono: true, b: 1, c: C.analog });
+    b.text(cx[0] - 22, 69, 'carry', { a: 'r', sz: 12, c: C.analog });
+    ['7', 'A', '3'].forEach((t, k) => b.text(cx[k], 108, t, { sz: 25, mono: true, b: 1 }));
+    b.text(72, 146, '+', { sz: 22, b: 1 });
+    ['1', 'C', '9'].forEach((t, k) => b.text(cx[k], 146, t, { sz: 25, mono: true, b: 1 }));
+    b.line(58, 160, 250, 160, { c: C.ink, w: 2 });
+    ['9', '6', 'C'].forEach((t, k) => b.text(cx[k], 196, t, { sz: 25, mono: true, b: 1, c: C.accent }));
+    b.text(cx[1], 226, '96C hex', { sz: 12.5, c: C.accent, b: 1 });
+    const xt = 298;
+    b.text(xt, 62, 'Work from the right, carrying at 16 instead of 10', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(xt, 94, '1s:', { a: 'l', sz: 13.5, b: 1 });
+    b.text(xt + 52, 94, '3 + 9 = 12, the digit C', { a: 'l', sz: 13.5 });
+    b.text(xt, 124, '16s:', { a: 'l', sz: 13.5, b: 1 });
+    b.text(xt + 52, 124, 'A + C = 10 + 12 = 22 = 16 + 6', { a: 'l', sz: 13.5 });
+    b.text(xt + 52, 144, 'write 6, carry 1', { a: 'l', sz: 13.5, c: C.analog, b: 1 });
+    b.text(xt, 174, '256s:', { a: 'l', sz: 13.5, b: 1 });
+    b.text(xt + 52, 174, '7 + 1 + the carried 1 = 9', { a: 'l', sz: 13.5 });
+    b.text(xt, 214, 'In decimal the same sum is 1955 + 457 = 2412', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /* The three mask operations on B6, bit by bit. */
+  function maskSvg() {
+    const b = F.start(726, 250, 'Three bitwise operations on B 6 hex, 1011 0110. AND with 0 F, 0000 1111, clears the high four bits and gives 0000 0110, 06. OR with 01 sets bit 0 and gives 1011 0111, B 7. XOR with 80, 1000 0000, flips bit 7 and gives 0011 0110, 36');
+    const C = b.C;
+    const ops = [
+      ['and: clear the high four bits', '00001111', '00000110', '0F', '06', [0, 1, 2, 3], [0, 1, 2, 3], 'a 0 in the mask clears the bit;', 'a 1 lets it through'],
+      ['or: set bit 0', '00000001', '10110111', '01', 'B7', [7], [7], 'a 1 in the mask sets the bit;', 'a 0 leaves it as it was'],
+      ['xor: toggle bit 7', '10000000', '00110110', '80', '36', [0], [0], 'a 1 in the mask flips the bit;', 'a 0 leaves it as it was'],
+    ];
+    ops.forEach((o, k) => {
+      const px = 8 + k * 240;
+      b.panel(px, 8, 230, 234, o[0]);
+      const x0 = px + 16, cw = 20, gap = 8;
+      const xs = b.bits(x0, 72, '10110110', { cw, ch: 26, gap, sz: 13.5 });
+      xs.forEach((x, i) => b.text(x, 63, String(7 - i), { sz: 11.5, c: C.muted }));
+      b.bits(x0, 108, o[1], { cw, ch: 26, gap, sz: 13.5, hl: o[5], hc: C.analog, dim: [0, 1, 2, 3, 4, 5, 6, 7] });
+      b.line(x0 - 4, 143, x0 + 8 * cw + gap + 38, 143, { c: C.ink, w: 1.6 });
+      b.bits(x0, 152, o[2], { cw, ch: 26, gap, sz: 13.5, hl: o[6], hc: C.analog });
+      const xl = x0 + 8 * cw + gap + 10;
+      b.text(xl, 90, 'B6', { a: 'l', sz: 14, mono: true, b: 1 });
+      b.text(xl, 126, o[3], { a: 'l', sz: 14, mono: true, b: 1, c: C.analog });
+      b.text(xl, 170, o[4], { a: 'l', sz: 14, mono: true, b: 1, c: C.accent });
+      b.text(px + 115, 206, o[7], { sz: 12.5, c: C.muted });
+      b.text(px + 115, 224, o[8], { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  }
 
   EL.lesson({
     id: LESSON,
@@ -38,6 +121,8 @@
       { type: 'keys',
         title: 'Hex to decimal, binary to decimal',
         calc: [{ base: 'hex', value: '2F', to: 'dec', label: '2F hex' }, { base: 'bin', value: '10110011', to: 'dec', label: '1011 0011 binary' }] },
+      { type: 'figure', svg: placeValueSvg(),
+        caption: 'Why the read-outs agree. Every binary place is worth twice the one to its right, and four bits make exactly one hex digit, so 1011 0011 reads B3 and both add up to 179. Going the other way, 2F is two sixteens and fifteen ones: 47.' },
       { type: 'callout', kind: 'note', title: 'Reading large results', md:
         'A result of 1000 or more is shown with a prefix, such as 2.412 k. The line under it starts with the plain number, 2412, followed by HEX and BIN. To see plain numbers on the main line, press the **SI** button until it reads **NORM**. ' +
         'The read-out covers whole numbers from 0 up to FFFF FFFF hex (32 bits). The calculator does not use two’s complement. A negative whole number is written with a minus sign, HEX −5 and BIN −101, so for the two’s complement pattern subtract from $2^n$ yourself, as the digital lessons do.' },
@@ -47,6 +132,8 @@
       { type: 'keys',
         title: 'Adding two addresses',
         calc: [{ hex: '7A3+1C9', label: '7A3 + 1C9 in hex' }] },
+      { type: 'figure', svg: hexAddSvg(),
+        caption: 'The same sum on paper: column by column from the right, carrying whenever a column reaches 16. The calculator does it in one entry, and the decimal check shows that both bases describe the same number.' },
       { type: 'text', md:
         '## Working on single bits\n\n' +
         'Microcontroller registers are changed one bit at a time with a **mask**. The bitwise functions are in the Menu under *Functions*, *Bits and bases*, or type their names:\n\n' +
@@ -58,6 +145,8 @@
         title: 'Masking the low four bits of B6 hex',
         caption: 'B6 is 1011 0110. ANDing with 0F keeps the low nibble: 0110, which is 6.',
         calc: [{ run: 'and(0xB6, 0x0F)', under: true, label: 'Keep the low nibble' }, { run: 'or(0xB6, 0x01)', under: true, label: 'Set bit 0' }, { run: 'xor(0xB6, 0x80)', under: true, label: 'Toggle bit 7' }] },
+      { type: 'figure', svg: maskSvg(),
+        caption: 'The three entries bit by bit: B6 on top, the mask under it, the result at the bottom. The mask decides which bits are touched. AND clears where the mask has a 0, OR sets where it has a 1, XOR flips where it has a 1, and every other bit of B6 passes through unchanged.' },
       { type: 'keypoints', items: [
         'Start hex with `0x` and binary with `0B`; the letter keys A to F are the hex digits.',
         'Every whole result shows decimal on the result line and HEX and BIN on the line under it.',

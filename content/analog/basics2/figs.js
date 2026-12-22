@@ -4,11 +4,12 @@
  * circuit, accent blue for the thing being explained, analog orange for currents and drops, muted gray for
  * secondary text. Every color is a CSS variable. Plots are computed from the formulas in the lessons.
  *
- *   conductors-and-insulators:  sameResistance, awgSizes, cableDrop, cables, switchSymbols, fuseChoice, fuseTest
+ *   conductors-and-insulators:  sameResistance, awgSizes, cableDrop, cables, breakdown, switchSymbols, fuseChoice,
+ *                               fuseTest
  *   batteries-and-sources:      cellsSeriesParallel, pack3s2p, dischargeCurves, peukert, sourceModel, loadLine,
  *                               maxPower, idealSources
  *   multimeters:                shunt, multiplier, voltmeterRanges, loadingEquivalent, ohmmeter, dmmBlocks,
- *                               dualSlope, readingBand, connections
+ *                               dualSlope, readingBand, connections, classicMistake, catZones
  */
 (function () {
   'use strict';
@@ -206,6 +207,42 @@
       b.text(xa + p + 12, yc + 34.5, '1.27 mm pitch', { a: 'l', sz: 12.5, b: 1, c: C.accent });
       b.text(x0 + 18, y0 + 135, 'many parallel wires in one flat strip of insulation', { a: 'l', sz: 12, c: C.muted });
     }
+    return b.svg();
+  };
+
+  /* Dielectric strength × thickness: a 1 mm air gap and a 0.25 mm layer of PVC, drawn to the same scale. */
+  B.breakdown = function () {
+    const b = F.start(724, 240, 'Two pairs of metal plates drawn to the same scale. A 1 millimeter air gap, at about 3 kilovolts per millimeter, sparks over at about 3 kilovolts. A PVC layer only 0.25 millimeters thick, at about 20 kilovolts per millimeter, holds until about 5 kilovolts');
+    const C = b.C;
+    const s = 80; // pixels per millimeter
+    const draw = (x0, t, title, l1, l2, solid) => {
+      b.panel(x0, 8, 352, 224, title);
+      const xc = x0 + 176, g = t * s, yT = 76, h = 84;
+      const xa = xc - g / 2, xb = xc + g / 2;
+      if (solid) b.box(xa, yT - 6, g, h + 12, { r: 0, c: C.ink, w: 1.6, fill: C.panel });
+      [[xa - 28, '+', C.pos], [xb, '−', C.neg]].forEach(([x, sign, c]) => {
+        b.box(x, yT, 28, h, { r: 3, c: C.ink, w: 1.8, fill: 'var(--c-copper)' });
+        b.text(x + (sign === '+' ? -14 : 42), yT + h / 2 + 5, sign, { b: 1, sz: 17, c });
+      });
+      if (!solid) {
+        const pts = [[xa, yT + 40]];
+        [[0.2, -9], [0.36, 7], [0.55, -8], [0.72, 9], [0.86, -4]].forEach(([f, dy]) => pts.push([xa + g * f, yT + 40 + dy]));
+        pts.push([xb, yT + 44]);
+        b.wire(pts, { c: C.warn, w: 2.6 });
+        b.text(xb + 62, yT + 34, 'spark', { a: 'l', sz: 12.5, b: 1, c: C.warn });
+        leader(b, xb + 58, yT + 30, xc + 8, yT + 38);
+      } else {
+        b.text(xb + 62, yT + 34, 'PVC', { a: 'l', sz: 12.5, b: 1 });
+        leader(b, xb + 58, yT + 30, xc + 3, yT + 30);
+      }
+      b.line(xa, yT - 12, xa, yT - 24, { c: C.accent, w: 1.4 });
+      b.line(xb, yT - 12, xb, yT - 24, { c: C.accent, w: 1.4 });
+      b.text(xc, yT - 30, 't = ' + t + ' mm', { sz: 13, b: 1, c: C.accent });
+      b.text(xc, 194, l1, { sz: 13.5, b: 1 });
+      b.text(xc, 214, l2, { sz: 12.5, c: C.muted });
+    };
+    draw(4, 1, 'Air gap', 'about 3 kV/mm × 1 mm = 3 kV', 'above that the air breaks down and a spark jumps', false);
+    draw(368, 0.25, 'PVC insulation', 'about 20 kV/mm × 0.25 mm = 5 kV', 'a quarter of the thickness, yet it stands more', true);
     return b.svg();
   };
 
@@ -455,9 +492,9 @@
     b.dot(P.X(0), P.Y(V(0, 0.6)), { c: C.accent, r: 4.5 });
     b.text(P.X(0.06), P.Y(4.2) - 10, 'full: 4.2 V', { a: 'l', sz: 12.5, b: 1 });
     // the gap between the curves, and where each one ends
-    const qg = 2.0;
+    const qg = 1.75;
     span(b, P.X(qg), P.Y(V(qg, 0.6)) + 3, P.X(qg), P.Y(V(qg, 6)) - 3, C.ink);
-    b.text(P.X(qg) + 9, (P.Y(V(qg, 0.6)) + P.Y(V(qg, 6))) / 2 + 4, 'extra loss inside at 6 A', { a: 'l', sz: 12.5 });
+    b.text(P.X(qg) + 9, (P.Y(V(qg, 0.6)) + P.Y(V(qg, 6))) / 2 + 4, 'more lost inside', { a: 'l', sz: 12.5 });
     const q1 = end(0.6), q2 = end(6);
     b.text(P.X(q2) - 8, P.Y(CUT) + 19, 'at 2C: ' + q2.toFixed(2) + ' Ah', { a: 'r', sz: 12.5, b: 1, c: C.analog });
     b.text(P.X(q1) + 9, P.Y(CUT) - 8, q1.toFixed(2) + ' Ah', { a: 'l', sz: 12.5, b: 1, c: C.accent });
@@ -638,6 +675,437 @@
     };
     draw(4, true);
     draw(368, false);
+    return b.svg();
+  };
+
+  /* ============================================================ analog and digital multimeters */
+
+  const plusMinus = (b, xa, xb, y) => {
+    b.term(xa, y);
+    b.term(xb, y);
+    b.text(xa, y - 13, '+', { b: 1, sz: 15, c: b.C.pos });
+    b.text(xb, y - 13, '−', { b: 1, sz: 15, c: b.C.neg });
+  };
+
+  /* The worked example: a 1 mA, 100 Ω movement with a 1.01 Ω shunt reads 100 mA at full scale. */
+  B.shunt = function () {
+    const b = F.start(620, 252, 'An ammeter made from a 1 milliamp, 100 ohm movement with a 1.01 ohm shunt in parallel. At full scale 100 milliamps enters: 1 milliamp goes through the movement and 99 milliamps through the shunt, with 0.1 volts across both');
+    const C = b.C;
+    const y = 128, xa = 160, xb = 460, yu = 82, yd = 184, xm = 310;
+    b.box(124, 28, 372, 204, { dash: '6 4' });
+    b.text(138, 50, 'the ammeter: about 1 Ω between its terminals', { a: 'l', sz: 12.5, c: C.muted });
+    b.line(44, y, xa, y);
+    b.line(xb, y, 576, y);
+    b.wire([[xa, yd], [xa, yu], [xm - 18, yu]]);
+    b.wire([[xm + 18, yu], [xb, yu], [xb, yd]]);
+    b.res(xa, yd, xb, yd, { c: C.analog, w: 2.4 });
+    movement(b, xm, yu);
+    b.dot(xa, y);
+    b.dot(xb, y);
+    plusMinus(b, 44, 576, y);
+    b.flow(86, y, 1, 0);
+    b.text(86, y + 24, '100 mA', { sz: 13, b: 1, c: C.analog });
+    b.flow(536, y, 1, 0);
+    b.text(536, y + 24, '100 mA', { sz: 13, b: 1, c: C.analog });
+    b.flow(222, yu, 1, 0, C.accent);
+    b.text(222, yu - 13, '1 mA', { sz: 13, b: 1, c: C.accent });
+    b.flow(222, yd, 1, 0);
+    b.text(222, yd - 13, '99 mA', { sz: 13, b: 1, c: C.analog });
+    b.text(xm + 28, yu - 5, 'movement', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+    b.text(xm + 28, yu + 12, '1 mA, 100 Ω', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(xm + 6, y + 9, '0.1 V across both', { sz: 12.5 });
+    b.text(xm, yd + 27, 'R_{sh} = 1.01 Ω', { sz: 14, b: 1, c: C.analog });
+    return b.svg();
+  };
+
+  /* The worked example: the same movement with a 9.9 kΩ multiplier reads 10 V at full scale. */
+  B.multiplier = function () {
+    const b = F.start(620, 216, 'A voltmeter made from a 1 milliamp, 100 ohm movement with a 9.9 kilohm multiplier in series. At full scale 1 milliamp flows, with 9.9 volts across the multiplier and 0.1 volts across the movement: 10 volts in all');
+    const C = b.C;
+    const y = 112, xm = 412;
+    b.box(124, 34, 372, 124, { dash: '6 4' });
+    b.text(138, 56, 'the voltmeter: 10 kΩ between its terminals', { a: 'l', sz: 12.5, c: C.muted });
+    b.line(44, y, 160, y);
+    b.res(160, y, 300, y, { c: C.analog, w: 2.4 });
+    b.line(300, y, xm - 18, y);
+    b.line(xm + 18, y, 576, y);
+    movement(b, xm, y);
+    plusMinus(b, 44, 576, y);
+    b.flow(96, y, 1, 0);
+    b.text(96, y + 24, '1 mA', { sz: 13, b: 1, c: C.analog });
+    b.text(230, y - 17, 'R_{mult} = 9.9 kΩ', { sz: 14, b: 1, c: C.analog });
+    b.text(230, y + 28, '9.9 V', { sz: 13 });
+    b.text(xm, y - 27, 'movement: 1 mA, 100 Ω', { sz: 12.5, b: 1, c: C.accent });
+    b.text(xm, y + 36, '0.1 V', { sz: 13 });
+    span(b, 44, 180, 576, 180);
+    b.text(310, 202, '10 V at full scale', { b: 1, sz: 14, c: C.accent });
+    return b.svg();
+  };
+
+  /* A three-range voltmeter around a 50 µA movement: the range switch adds multipliers, so the meter's
+   * resistance is 20 kΩ for every volt of the range. */
+  B.voltmeterRanges = function () {
+    const b = F.start(680, 256, 'A multi-range voltmeter: a 50 microamp movement in series with a chain of three multiplier resistors, tapped by a range switch. On the 10 volt range the meter is 200 kilohms, on the 50 volt range 1 megohm and on the 250 volt range 5 megohms: 20 kilohms per volt');
+    const C = b.C;
+    const y = 150, xt = [280, 410, 540], yc = 100, xc = 410, ytop = 46;
+    b.line(44, y, 108, y);
+    movement(b, 126, y);
+    b.line(144, y, 170, y);
+    ['R_1', 'R_2', 'R_3'].forEach((name, k) => {
+      const xa = k ? xt[k - 1] + 20 : 170;
+      b.res(xa, y, xt[k] - 20, y);
+      b.line(xt[k] - 20, y, xt[k], y);
+      if (k < 2) b.line(xt[k], y, xt[k] + 20, y);
+      b.line(xt[k], y, xt[k], yc + 5);
+      b.text((xa + xt[k] - 20) / 2, y - 16, name, { b: 1, sz: 14 });
+    });
+    b.dot(xt[0], y);
+    b.dot(xt[1], y);
+    // the range switch: its wiper rests on the 10 V contact
+    b.line(44, ytop, xc, ytop);
+    [1, 2].forEach((k) => b.line(xc, ytop, xt[k] + (k === 1 ? 0 : -4), yc - 5, { c: C.muted, w: 1.4, dash: '4 4' }));
+    b.line(xc, ytop, xt[0] + 5, yc - 3, { w: 2.8 });
+    xt.forEach((x) => b.term(x, yc));
+    b.term(xc, ytop);
+    b.text(xc + 12, ytop - 8, 'range switch', { a: 'l', sz: 12.5, c: C.muted });
+    b.term(44, ytop);
+    b.term(44, y);
+    b.text(44, ytop - 13, '+', { b: 1, sz: 15, c: C.pos });
+    b.text(44, y + 25, '−', { b: 1, sz: 15, c: C.neg });
+    b.text(126, y - 28, '50 µA movement', { sz: 12.5, b: 1, c: C.accent });
+    const rows = [['10 V', '200 kΩ'], ['50 V', '1 MΩ'], ['250 V', '5 MΩ']];
+    rows.forEach((r, k) => {
+      b.text(xt[k] + (k ? 12 : -12), yc + 5, r[0], { a: k ? 'l' : 'r', sz: 13.5, b: 1, c: k ? C.ink : C.accent });
+      b.text(xt[k], 196, r[1], { sz: 14, b: 1, c: C.accent });
+      b.text(xt[k], 214, r[0] + ' × 20 kΩ/V', { sz: 12, c: C.muted });
+    });
+    b.text(44, 196, 'meter resistance R_V', { a: 'l', sz: 12.5 });
+    b.text(44, 214, 'on that range:', { a: 'l', sz: 12.5 });
+    b.text(340, 244, 'sensitivity = 1 / 50 µA = 20 kΩ for every volt of the range', { sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* Meter loading: the divider with the voltmeter's resistance across R2, and the same thing seen from the
+   * meter's terminals: the true voltage behind R_TH = R1 ∥ R2. */
+  B.loadingEquivalent = function () {
+    const b = F.start(724, 262, 'Left: a voltage divider R1 and R2 with a voltmeter of resistance R M connected across R2. Right: what the meter sees, the true voltage in series with the resistance R TH equal to R1 in parallel with R2, feeding R M; the meter reads the share of the true voltage that falls across R M');
+    const C = b.C;
+    const meterR = (x, y1, y2) => {
+      b.box(x - 28, (y1 + y2) / 2 - 34, 86, 68, { dash: '6 4', c: C.accent, w: 1.4 });
+      b.res(x, y1, x, y2, { c: C.accent, w: 2.4 });
+      b.text(x + 16, (y1 + y2) / 2 - 2, 'R_M', { a: 'l', b: 1, sz: 15, c: C.accent });
+      b.text(x + 16, (y1 + y2) / 2 + 18, 'meter', { a: 'l', sz: 12.5, c: C.accent });
+    };
+    {
+      const x0 = 4, xS = x0 + 60, xR = x0 + 164, xM = x0 + 276, yT = 64, yM = 139, yB = 214;
+      b.panel(x0, 8, 352, 246, 'The circuit with the meter connected');
+      b.wire([[xS, 118], [xS, yT], [xR, yT]]);
+      b.wire([[xM, yB], [xS, yB], [xS, 162]]);
+      b.bat(xS, 118, xS, 162);
+      b.text(xS - 20, 145, 'V_S', { a: 'r', b: 1, sz: 15 });
+      b.res(xR, yT, xR, yM);
+      b.res(xR, yM, xR, yB);
+      b.wire([[xR, yM], [xM, yM]]);
+      meterR(xM, yM, yB);
+      b.dot(xR, yM);
+      b.dot(xR, yB);
+      b.text(xR - 16, 107, 'R_1', { a: 'r', b: 1, sz: 15 });
+      b.text(xR - 16, 182, 'R_2', { a: 'r', b: 1, sz: 15 });
+      b.text(x0 + 176, 242, 'R_M in parallel with R_2 pulls the voltage down', { sz: 12.5, c: C.muted });
+    }
+    {
+      const x0 = 368, xS = x0 + 92, xM = x0 + 276, yT = 64, yM = 139, yB = 214;
+      b.panel(x0, 8, 352, 246, 'What the meter sees');
+      b.wire([[xS, 118], [xS, yT], [x0 + 116, yT]]);
+      b.res(x0 + 116, yT, x0 + 236, yT, { len: 52 });
+      b.wire([[x0 + 236, yT], [xM, yT], [xM, yM - 30]]);
+      b.wire([[xM, yB], [xS, yB], [xS, 162]]);
+      b.bat(xS, 118, xS, 162);
+      b.text(xS - 20, 139, 'V_{true}', { a: 'r', b: 1, sz: 15 });
+      b.text(xS - 20, 158, '(no meter)', { a: 'r', sz: 12.5, c: C.muted });
+      b.text(x0 + 176, yT + 30, 'R_{TH} = R_1 ∥ R_2', { b: 1, sz: 14 });
+      meterR(xM, yM - 30, yB);
+      b.text(x0 + 176, 242, 'V_{read} = V_{true} × R_M / (R_M + R_{TH})', { sz: 13.5, b: 1, c: C.accent });
+    }
+    return b.svg();
+  };
+
+  /* An analog ohmmeter (1.5 V, 1 mA movement, 1.5 kΩ in all) and its scale: pointer position = R_i / (R_i + R_x). */
+  B.ohmmeter = function () {
+    const b = F.start(724, 300, 'An analog ohmmeter: a 1.5 volt battery, a zero-adjust resistor and a 1 milliamp movement in series with the part under test. Its scale runs backward: 0 ohms at full scale on the right, 1.5 kilohms, the meter’s own resistance, at mid-scale, and infinity at the left, with the high values crowded together');
+    const C = b.C;
+    // the circuit
+    {
+      const yT = 104, yB = 214, xL = 54, xT = 258, xX = 318;
+      b.box(20, 40, xT - 20, 204, { dash: '6 4' });
+      b.text(34, 62, 'inside the ohmmeter', { a: 'l', sz: 12.5, c: C.muted });
+      b.wire([[xL, 138], [xL, yT], [72, yT]]);
+      b.res(72, yT, 152, yT);
+      b.arrow(92, yT + 16, 132, yT - 17, { head: 7, w: 1.8 });
+      b.line(152, yT, 184, yT);
+      movement(b, 202, yT);
+      b.wire([[220, yT], [xX, yT]]);
+      b.res(xX, yT, xX, yB, { c: C.accent, w: 2.4 });
+      b.wire([[xX, yB], [xL, yB], [xL, 182]]);
+      b.bat(xL, 138, xL, 182);
+      post(b, xT, yT, C.pos);
+      post(b, xT, yB, C.ink);
+      b.text(xL + 22, 165, '1.5 V', { a: 'l', sz: 13, b: 1 });
+      b.text(112, yT + 36, 'zero adjust', { sz: 12.5, c: C.muted });
+      b.text(202, yT + 36, '1 mA', { sz: 12.5, b: 1, c: C.accent });
+      b.text(160, 190, 'in all: R_i = 1.5 kΩ', { sz: 12.5 });
+      b.text(xX + 18, 156, 'R_x', { a: 'l', b: 1, sz: 15, c: C.accent });
+      b.text(xX + 18, 174, 'under', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(xX + 18, 190, 'test', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(xT + 8, yT - 12, 'probes', { a: 'l', sz: 12.5, c: C.muted });
+    }
+    // the scale
+    {
+      const cx = 556, cy = 240, R = 150, Ri = 1500;
+      const pt = (f, r) => {
+        const a = ((-50 + 100 * f) * Math.PI) / 180;
+        return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+      };
+      const arc = (r, c, w) => {
+        const p0 = pt(0, r), p1 = pt(1, r);
+        b.raw('<path d="M' + r1(p0[0]) + ',' + r1(p0[1]) + ' A' + r + ',' + r + ' 0 0 1 ' + r1(p1[0]) + ',' + r1(p1[1]) + '" style="fill:none;stroke:' + c + ';stroke-width:' + w + '"/>');
+      };
+      const frac = (Rx) => Ri / (Ri + Rx);
+      b.text(cx, 32, 'the ohms scale: 0 at the right, crowded toward ∞', { sz: 12.5, b: 1 });
+      arc(R, C.ink, 2);
+      [[0, '0'], [150, '150'], [500, '500'], [1500, '1.5 k'], [5000, '5 k'], [15000, '15 k'], [Infinity, '∞']].forEach(([Rx, lab]) => {
+        const f = isFinite(Rx) ? frac(Rx) : 0;
+        const p0 = pt(f, R), p1 = pt(f, R + 9), p2 = pt(f, R + 23);
+        b.line(p0[0], p0[1], p1[0], p1[1], { w: 2 });
+        b.text(p2[0], p2[1] + 4.5, lab, { sz: lab === '∞' ? 16 : 12.5, b: 1 });
+      });
+      [50, 100, 300, 1000, 2000, 3000, 10000, 30000, 50000].forEach((Rx) => {
+        const p0 = pt(frac(Rx), R), p1 = pt(frac(Rx), R + 5);
+        b.line(p0[0], p0[1], p1[0], p1[1], { w: 1.2 });
+      });
+      // the evenly spaced current scale underneath
+      arc(R - 34, C.muted, 1.4);
+      [[0, '0'], [0.25, '0.25'], [0.5, ''], [0.75, '0.75'], [1, '1 mA']].forEach(([f, lab]) => {
+        const p0 = pt(f, R - 34), p1 = pt(f, R - 40), p2 = pt(f, R - 53);
+        b.line(p0[0], p0[1], p1[0], p1[1], { c: C.muted, w: 1.4 });
+        if (lab) b.text(p2[0], p2[1] + 4, lab, { sz: 12, c: C.muted });
+      });
+      const tip = pt(0.5, R - 4);
+      b.line(cx, cy, tip[0], tip[1], { c: C.bad, w: 2.4 });
+      disc(b, cx, cy, 6, { fill: C.ink });
+      b.text(cx, 270, 'pointer at mid-scale: R_x = 1.5 kΩ, the meter’s own', { sz: 12.5, c: C.muted });
+      b.text(cx, 287, 'resistance, so the current is half of full scale', { sz: 12.5, c: C.muted });
+    }
+    return b.svg();
+  };
+
+  /* Inside a DMM: three front ends each produce a small DC voltage for one ADC. */
+  B.dmmBlocks = function () {
+    const b = F.start(724, 250, 'Block diagram of a digital multimeter. Voltage goes through a divider of about 10 megohms, current through a shunt inside the meter, and for resistance the meter drives a known current through the part. Each gives a small DC voltage, which the dual-slope ADC turns into a count for the display');
+    const C = b.C;
+    const ins = [
+      ['Voltage', 'divider, about 10 MΩ in total'],
+      ['Current', 'through a shunt inside the meter'],
+      ['Resistance', 'a known current through the part'],
+    ];
+    const ax = 376, ay = 125;
+    ins.forEach((t, k) => {
+      const y = 22 + k * 76;
+      b.box(16, y, 250, 54, { c: C.ink, w: 1.8, fill: C.panel });
+      b.text(30, y + 23, t[0], { a: 'l', b: 1, sz: 14 });
+      b.text(30, y + 42, t[1], { a: 'l', sz: 12.5, c: C.muted });
+      b.arrow(266, y + 27, ax - 4, ay + (k - 1) * 16, { c: C.analog, w: 2, head: 8 });
+    });
+    b.text(ax + 85, 50, 'each input arrives as', { sz: 12.5, c: C.analog, b: 1 });
+    b.text(ax + 85, 67, 'a small DC voltage', { sz: 12.5, c: C.analog, b: 1 });
+    b.box(ax, 80, 170, 90, { c: C.accent, w: 2, fill: C.panel });
+    b.text(ax + 85, 108, 'ADC', { b: 1, sz: 15, c: C.accent });
+    b.text(ax + 85, 128, 'dual-slope integrating', { sz: 12.5 });
+    b.text(ax + 85, 147, 'voltage in, count out', { sz: 12.5, c: C.muted });
+    b.arrow(ax + 170, ay, 580, ay, { c: C.analog, w: 2, head: 8 });
+    b.box(584, 92, 126, 66, { c: C.ink, w: 2, fill: C.panel, r: 8 });
+    b.text(672, 136, '5.000', { a: 'r', b: 1, sz: 27, mono: 1 });
+    b.text(678, 136, 'V', { a: 'l', b: 1, sz: 15 });
+    b.text(647, 180, 'the count, shown', { sz: 12.5, c: C.muted });
+    b.text(647, 197, 'as digits', { sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* Dual-slope conversion: the integrator ramps up on the input for a fixed 1000 counts, then down on a 1.000 V
+   * reference at a fixed slope. The counts on the way down are 1000 × V_in / V_ref. */
+  B.dualSlope = function () {
+    const b = F.start(700, 336, 'The integrator voltage of a dual-slope converter against time in clock counts, for inputs of 0.500 and 1.200 volts. Both ramp up for a fixed 1000 counts, the larger input to a higher peak, then ramp down at the same slope set by the reference. The 0.500 volt input is back at zero after 500 counts and the 1.200 volt input after 1200 counts');
+    const C = b.C;
+    const N1 = 1000, VREF = 1;
+    const P = b.plot({ x: 74, y: 64, w: 560, h: 200, x0: 0, x1: 2400, y0: 0, y1: 1.4 });
+    P.xticks([0, 1000, 1500, 2200], (v) => String(v), { grid: false });
+    P.axes();
+    b.raw('<text transform="translate(52 164) rotate(-90)" text-anchor="middle" style="font:12.5px var(--font-body);fill:' + C.muted + '">integrator voltage</text>');
+    b.text(P.X(1200), 322, 'time, in clock counts', { sz: 12.5, c: C.muted });
+    b.line(P.X(N1), 30, P.X(N1), P.Y(0), { c: C.muted, w: 1.2, dash: '3 4' });
+    b.text(P.X(500), 28, 'phase 1: the input,', { sz: 12.5, b: 1 });
+    b.text(P.X(500), 45, 'for a fixed 1000 counts', { sz: 12.5 });
+    b.text(P.X(1700), 28, 'phase 2: the 1.000 V reference, at a fixed slope,', { sz: 12.5, b: 1 });
+    b.text(P.X(1700), 45, 'counted until the voltage is back at zero', { sz: 12.5 });
+    const runs = [[1.2, C.accent], [0.5, C.field]];
+    runs.forEach(([vin, c]) => {
+      const n2 = (N1 * vin) / VREF;
+      P.path([[0, 0], [N1, vin], [N1 + n2, 0]], { c, w: 2.6 });
+      b.dot(P.X(N1 + n2), P.Y(0), { c, r: 4.5 });
+      b.text(P.X(N1) + (vin > 1 ? -12 : 12), P.Y(vin) - (vin > 1 ? 6 : 2), 'V_{in} = ' + vin.toFixed(3) + ' V', { a: vin > 1 ? 'r' : 'l', sz: 13, b: 1, c });
+    });
+    b.text(P.X(1290), P.Y(1.3), 'back at zero 1200 counts later: reads 1.200 V', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+    b.text(P.X(1290), P.Y(1.3) + 19, 'back at zero 500 counts later: reads 0.500 V', { a: 'l', sz: 12.5, b: 1, c: C.field });
+    return b.svg();
+  };
+
+  /* The worked example: 5.000 V on the 6 V range of a 6000-count meter, ±(0.5 % + 2 digits). */
+  B.readingBand = function () {
+    const b = F.start(700, 226, 'A display showing 5.000 volts on the 6 volt range of a 6000-count meter, where the last digit steps in millivolts, beside a voltage scale: the true value lies between 4.973 and 5.027 volts, 25 millivolts for the 0.5 percent of reading plus 2 millivolts for the 2 digits, on each side');
+    const C = b.C;
+    b.text(122, 44, '6 V range, 6000 counts', { sz: 12.5, c: C.muted });
+    b.box(24, 58, 196, 74, { c: C.ink, w: 2, fill: C.panel, r: 8 });
+    b.text(178, 111, '5.000', { a: 'r', b: 1, sz: 40, mono: 1 });
+    b.text(186, 111, 'V', { a: 'l', b: 1, sz: 18 });
+    b.arrow(166, 168, 166, 138, { c: C.accent, w: 1.8, head: 8 });
+    b.text(122, 186, 'the last digit steps by 1 mV', { sz: 12.5, b: 1, c: C.accent });
+    b.text(122, 204, '6 V ÷ 6000 counts', { sz: 12.5, c: C.muted });
+    const X = (v) => 474 + (v - 5) * 4000;
+    const ya = 146;
+    band(b, X(4.975), ya - 40, X(5.025) - X(4.975), 40, C.accent, 0.22);
+    band(b, X(4.973), ya - 40, X(4.975) - X(4.973), 40, C.analog, 0.75);
+    band(b, X(5.025), ya - 40, X(5.027) - X(5.025), 40, C.analog, 0.75);
+    b.line(X(4.955), ya, X(5.045), ya, { w: 1.6 });
+    [4.96, 4.98, 5, 5.02, 5.04].forEach((v, k) => {
+      b.line(X(v), ya, X(v), ya + 5, { w: 1.4 });
+      if (k % 2 === 0) b.text(X(v), ya + 20, v.toFixed(2) + (k === 4 ? ' V' : ''), { sz: 12, c: C.muted });
+    });
+    b.text(X(5), 44, 'the true value is somewhere in here', { b: 1, sz: 13.5 });
+    b.text(X(4.973), ya - 48, '4.973 V', { sz: 12.5, b: 1 });
+    b.text(X(5.027), ya - 48, '5.027 V', { sz: 12.5, b: 1 });
+    b.text(X(5), ya - 23, '0.5 % of the reading: ± 25 mV', { sz: 12.5, b: 1, c: C.accent });
+    span(b, X(4.975), ya - 11, X(5.025), ya - 11);
+    b.dot(X(5), ya, { r: 4.5 });
+    [4.974, 5.026].forEach((v) => b.line(X(v), ya + 2, X(v), ya + 56, { c: C.analog, w: 1.4 }));
+    b.text(X(5), ya + 52, '2 digits: 2 mV more at each end', { sz: 12.5, b: 1, c: C.analog });
+    return b.svg();
+  };
+
+  /* How to connect the meter for voltage, current and resistance, with the jack the red lead goes in. */
+  B.connections = function () {
+    const b = F.start(724, 344, 'Three ways to connect a multimeter. Voltage: the meter across the part, circuit on, red lead in the V jack. Current: the circuit broken and the meter in series, red lead in the milliamp jack. Resistance: the supply disconnected and the meter across the part, red lead in the V and ohms jack');
+    const C = b.C;
+    const panels = [
+      { kind: 'V', title: 'Voltage: across the part', note: ['circuit on; red lead on the', 'more positive point'], jack: 3 },
+      { kind: 'A', title: 'Current: in series', note: ['break the circuit so that the', 'current flows through the meter'], jack: 1 },
+      { kind: 'R', title: 'Resistance: power off', note: ['supply disconnected; lift one end', 'if other parts are in parallel'], jack: 3 },
+    ];
+    panels.forEach((p, i) => {
+      const x0 = 4 + i * 242;
+      b.panel(x0, 8, 232, 328, p.title);
+      const xb = x0 + 44, xr = x0 + 132, xm = x0 + 192, yT = 70, yB = 170;
+      const off = p.kind === 'R';
+      const sc = off ? C.muted : C.ink;
+      // the supply
+      b.bat(xb, 98, xb, 142, { c: sc });
+      b.wire([[xb, 142], [xb, yB], [xr, yB]], { c: off ? C.muted : C.ink });
+      if (p.kind === 'A') {
+        b.wire([[xb, 98], [xb, yT], [x0 + 72, yT]]);
+        b.wire([[x0 + 100, yT], [xr, yT]]);
+        b.meter(x0 + 86, yT, 'A');
+        b.flow(x0 + 116, yT, 1, 0);
+        b.flow(x0 + 88, yB, -1, 0);
+      } else if (off) {
+        b.wire([[xb, 98], [xb, yT], [x0 + 68, yT]], { c: C.muted });
+        b.wire([[x0 + 98, yT], [xr, yT]]);
+        b.term(x0 + 68, yT, { c: C.muted });
+        b.term(x0 + 98, yT);
+        b.text(x0 + 83, yT - 12, 'off', { sz: 12.5, b: 1, c: C.bad });
+      } else {
+        b.wire([[xb, 98], [xb, yT], [xr, yT]]);
+      }
+      b.res(xr, yT, xr, yB);
+      b.text(xr - 16, 125, 'R', { a: 'r', b: 1, sz: 15 });
+      if (p.kind !== 'A') {
+        b.wire([[xr, 84], [xm, 84], [xm, 106]], { c: C.accent, w: 1.8 });
+        b.wire([[xm, 134], [xm, 156], [xr, 156]], { c: C.accent, w: 1.8 });
+        b.dot(xr, 84, { c: C.accent, r: 3.5 });
+        b.dot(xr, 156, { c: C.accent, r: 3.5 });
+        b.meter(xm, 120, off ? 'Ω' : 'V');
+      }
+      p.note.forEach((t, k) => b.text(x0 + 116, 202 + k * 17, t, { sz: 12.5, c: C.muted }));
+      // the jacks of the meter
+      b.box(x0 + 26, 240, 180, 50, { c: C.ink, w: 1.6, fill: C.panel, r: 8 });
+      ['10 A', 'mA', 'COM', 'VΩ'].forEach((name, k) => {
+        const x = x0 + 50 + k * 44;
+        const red = k === p.jack;
+        disc(b, x, 257, k === 2 ? 6.5 : 7.5, { fill: red ? C.pos : C.bg, c: k === 2 ? C.ink : red ? C.pos : C.muted, w: k === 2 ? 4 : 1.8 });
+        b.text(x, 282, name, { sz: 12, b: red || k === 2, c: red ? C.pos : k === 2 ? C.ink : C.muted });
+      });
+      b.text(x0 + 116, 314, 'red in ' + (p.jack === 1 ? 'mA (or 10 A)' : 'VΩ') + ', black in COM', { sz: 12.5, b: 1 });
+    });
+    return b.svg();
+  };
+
+  /* The classic mistake: probes across a supply with the red lead still in a current jack. */
+  B.classicMistake = function () {
+    const b = F.start(724, 240, 'A meter connected across a 12 volt battery. With the red lead in the V jack the meter is 10 megohms and about 1.2 microamps flows. With the red lead left in the milliamp jack only the fuse and the shunt, an ohm or two, are across the battery: a short circuit of several amps that blows the fuse');
+    const C = b.C;
+    const draw = (x0, wrong) => {
+      const c = wrong ? C.bad : C.good;
+      b.panel(x0, 8, 352, 224, wrong ? 'Red lead left in mA: a short circuit' : 'Red lead in VΩ: a voltmeter', { c });
+      const xS = x0 + 62, xM = x0 + 240, yT = 64, yB = 180;
+      b.wire([[xS, 100], [xS, yT], [xM, yT]], wrong ? { c, w: 3 } : {});
+      b.wire([[xM, yB], [xS, yB], [xS, 144]], wrong ? { c, w: 3 } : {});
+      b.bat(xS, 100, xS, 144);
+      b.text(xS - 20, 127, '12 V', { a: 'r', b: 1, sz: 14 });
+      b.box(xM - 34, yT + 10, 122, yB - yT - 20, { dash: '6 4', c: C.accent, w: 1.4 });
+      b.text(xM + 14, yT - 2, 'the meter', { a: 'l', sz: 12.5, c: C.accent });
+      if (wrong) {
+        b.fuse(xM, yT + 8, xM, 128, { c: C.ink });
+        b.res(xM, 128, xM, yB, { len: 30 });
+        b.text(xM + 20, 104, 'fuse', { a: 'l', sz: 12.5 });
+        b.text(xM + 20, 158, 'shunt', { a: 'l', sz: 12.5 });
+        b.flow(x0 + 150, yT, 1, 0, c);
+        b.flow(x0 + 150, yB, -1, 0, c);
+        b.text(x0 + 150, yT + 26, 'several amps', { sz: 13, b: 1, c });
+      } else {
+        b.res(xM, yT, xM, yB);
+        b.text(xM + 20, 127, '10 MΩ', { a: 'l', b: 1, sz: 14 });
+        b.flow(x0 + 150, yT, 1, 0, c);
+        b.text(x0 + 150, yT + 26, '1.2 µA', { sz: 13, b: 1, c });
+      }
+      b.text(x0 + 176, 216, wrong ? 'only an ohm or two limits the current: the fuse blows' : '12 V / 10 MΩ: the supply does not notice the meter', { sz: 12.5, c: C.muted });
+    };
+    draw(4, false);
+    draw(368, true);
+    return b.svg();
+  };
+
+  /* Measurement categories along the path of the power, from the supply's entry to electronics off the line. */
+  B.catZones = function () {
+    const b = F.start(724, 214, 'The path of the power through a building, left to right: the service entrance and electric meter are CAT IV, the breaker panel and fixed wiring CAT III, outlets and plugged-in equipment CAT II, and electronics not connected to the AC line CAT I. The voltage spikes are largest at the supply end');
+    const C = b.C;
+    const zones = [
+      ['CAT IV', C.bad, ['service entrance,', 'electric meter,', 'outside lines']],
+      ['CAT III', C.warn, ['breaker panel,', 'fixed wiring,', 'motors, lighting']],
+      ['CAT II', C.accent, ['wall outlets and', 'whatever plugs', 'into them']],
+      ['CAT I', C.good, ['electronics not', 'connected to the', 'AC line']],
+    ];
+    const w = 164, gap = 14, y0 = 46, h = 104;
+    const x = (k) => 13 + k * (w + gap);
+    b.text(x(0), 28, 'from the utility', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(x(3) + w, 28, 'into the equipment', { a: 'r', sz: 12.5, c: C.muted });
+    b.arrow(x(0) + 104, 24, x(3) + w - 122, 24, { c: C.muted, w: 1.6, head: 8 });
+    zones.forEach((z, k) => {
+      band(b, x(k), y0, w, h, z[1], 0.1, 10);
+      b.box(x(k), y0, w, h, { c: z[1], w: 2 });
+      b.text(x(k) + w / 2, y0 + 27, z[0], { b: 1, sz: 16, c: z[1] });
+      z[2].forEach((t, i) => b.text(x(k) + w / 2, y0 + 50 + i * 17, t, { sz: 12.5 }));
+      if (k < 3) b.arrow(x(k) + w + 1, y0 + h / 2, x(k + 1) - 1, y0 + h / 2, { c: C.ink, w: 2, head: 7 });
+    });
+    b.arrow(x(3) + w, 176, x(0), 176, { c: C.bad, w: 2, head: 9 });
+    b.text(362, 200, 'closer to the supply: larger voltage spikes with more energy behind them, so a higher category', { sz: 12.5, b: 1 });
     return b.svg();
   };
 })();

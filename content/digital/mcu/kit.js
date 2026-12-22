@@ -343,7 +343,7 @@
    *   b.block(x, y, w, h, title, sub, o)   named block (a chip, a register, a memory); o: {c, fill, sz, mono, tc}
    *   b.rail(x, y, label, o)               supply rail with its name above; o: {w, c, below}
    *   b.btn(x1, y1, x2, y2, o)             push-button between two points; o: {pressed, side}
-   *   b.led(x1, y1, x2, y2, o)             LED, anode at (x1, y1); o: {on, c (color when lit), side}
+   *   b.led(x1, y1, x2, y2, o)             LED, anode at (x1, y1); o: {on, c (color when lit), off (color when dark), side, s, rays: false}
    *   b.buf(x, y, o) -> {out, en}          buffer triangle, input side centered at (x, y); o: {w, h, left, c}
    *   b.gate(type, x, y, o)                gate symbol of the logic lessons (EL.dlogic.svg.gate) -> {ins, out, …}
    *   b.bar(x, y, s, o)                    signal name in the mono font with an overbar (active low)
@@ -401,8 +401,8 @@
     b.led = (x1, y1, x2, y2, q) => {
       q = q || {};
       const col = q.c || C.bad;
-      if (q.on) b.circle((x1 + x2) / 2, (y1 + y2) / 2, 19, { fill: C.glow, c: 'none', w: 0, fop: 0.45 });
-      b.diode(x1, y1, x2, y2, { kind: 'led', c: q.on ? col : C.ink, fill: q.on ? col : C.bg, glow: q.on ? col : C.muted, side: q.side, lead: q.lead });
+      if (q.on) b.circle((x1 + x2) / 2, (y1 + y2) / 2, q.s ? q.s * 1.9 : 19, { fill: C.glow, c: 'none', w: 0, fop: 0.45 });
+      b.diode(x1, y1, x2, y2, { kind: q.rays === false ? null : 'led', s: q.s, c: q.on ? col : q.off || C.ink, fill: q.on ? col : C.bg, glow: q.on ? col : C.muted, side: q.side, lead: q.lead });
     };
     b.buf = (x, y, q) => {
       q = q || {};

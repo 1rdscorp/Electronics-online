@@ -2,61 +2,13 @@
 (function () {
   'use strict';
 
-  const FONT = 'font-family="system-ui,sans-serif"';
+  const G = EL.basics2Figs;
+  const FONT = 'style="font-family:var(--font-body)"';
   const txt = (x, y, s, o) => {
     o = o || {};
     return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 13) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.bold ? ' font-weight="600"' : '') + ' fill="' + (o.color || 'var(--c-ink)') + '" ' + FONT + '>' + s + '</text>';
   };
-  const ln = (pts, o) => '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="' + ((o && o.color) || 'var(--c-wire)') + '" stroke-width="' + ((o && o.w) || 2.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (o && o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + (o && o.op ? ' opacity="' + o.op + '"' : '') + '/>';
-  const dot = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" fill="var(--c-wire)"/>';
-  const meter = (x, y, letter, col) => '<circle cx="' + x + '" cy="' + y + '" r="16" fill="var(--c-bg)" stroke="' + col + '" stroke-width="2.4"/>' + txt(x, y + 5, letter, { anchor: 'middle', bold: true, size: 15, color: col });
-  const resistor = (x, y1, y2) => ln([[x, y1], [x, y1 + 30], [x - 8, y1 + 35], [x + 8, y1 + 43], [x - 8, y1 + 51], [x + 8, y1 + 59], [x - 8, y1 + 67], [x + 8, y1 + 75], [x, y1 + 80], [x, y2]]);
-  const battery = (x, y, op) => ln([[x - 15, y], [x + 15, y]], { w: 2.4, op }) + ln([[x - 8, y + 9], [x + 8, y + 9]], { w: 5, op }) + txt(x - 22, y - 2, '+', { size: 13, bold: true, color: 'var(--c-pos)' });
-
-  /* How to connect a meter for V, I and R. */
-  function connectSvg(narrow) {
-    const W = narrow ? 250 : 690;
-    const H = narrow ? 690 : 240;
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:' + (narrow ? 340 : 690) + 'px" role="img" aria-label="A voltmeter connects across a component, an ammeter is inserted in series by breaking the circuit, and an ohmmeter measures a component with the power off">';
-    const panels = [
-      { title: 'Voltage: across (in parallel)', note: ['circuit on, red lead to the', 'more positive point'], kind: 'V' },
-      { title: 'Current: in series', note: ['break the circuit and let the', 'current flow through the meter'], kind: 'A' },
-      { title: 'Resistance: power off', note: ['no supply connected; lift one', 'end if other parts are in parallel'], kind: 'R' },
-    ];
-    panels.forEach((p, i) => {
-      const ox = narrow ? 10 : 10 + i * 228;
-      const oy = narrow ? i * 230 : 0;
-      const xb = ox + 40;
-      const xr = ox + 150;
-      const yT = oy + 62;
-      const yB = oy + 172;
-      s += txt(ox + 110, oy + 24, p.title, { anchor: 'middle', bold: true, size: 13.5 });
-      // battery branch
-      if (p.kind === 'R') {
-        s += battery(xb, oy + 112, 0.3);
-        s += ln([[xb, yT], [xb, oy + 112]], { op: 0.3 }) + ln([[xb, oy + 121], [xb, yB]], { op: 0.3 });
-        s += ln([[xb, yT], [xb + 30, yT]], { op: 0.3 }) + ln([[xb, yB], [xr, yB]]);
-        s += ln([[xb + 50, yT], [xr, yT]]);
-        s += txt(xb + 4, oy + 92, 'off', { size: 11, color: 'var(--c-muted)' });
-      } else {
-        s += battery(xb, oy + 112);
-        s += ln([[xb, yT], [xb, oy + 112]]) + ln([[xb, oy + 121], [xb, yB]]) + ln([[xb, yB], [xr, yB]]);
-        if (p.kind === 'A') s += ln([[xb, yT], [ox + 79, yT]]) + ln([[ox + 111, yT], [xr, yT]]) + meter(ox + 95, yT, 'A', 'var(--c-trace2)');
-        else s += ln([[xb, yT], [xr, yT]]);
-      }
-      s += resistor(xr, yT, yB);
-      s += txt(xr - 14, oy + 120, 'R', { anchor: 'end', bold: true, size: 13 });
-      if (p.kind !== 'A') {
-        const col = p.kind === 'V' ? 'var(--c-trace1)' : 'var(--c-accent)';
-        s += ln([[xr, oy + 78], [xr + 45, oy + 78], [xr + 45, oy + 101]]) + ln([[xr + 45, oy + 133], [xr + 45, oy + 156], [xr, oy + 156]]);
-        s += dot(xr, oy + 78) + dot(xr, oy + 156);
-        s += meter(xr + 45, oy + 117, p.kind === 'V' ? 'V' : 'Ω', col);
-      }
-      p.note.forEach((t, k) => (s += txt(ox + 110, oy + 198 + k * 16, t, { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' })));
-    });
-    s += '</svg>';
-    return s;
-  }
+  const ln = (pts, o) => '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" fill="none" stroke="' + ((o && o.color) || 'var(--c-wire)') + '" stroke-width="' + ((o && o.w) || 2.2) + '" stroke-linejoin="round" stroke-linecap="round"' + (o && o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + '/>';
 
   /* Accuracy versus precision: repeated readings of the same 5.000 V source on three meters. */
   function errorsSvg(narrow) {
@@ -75,13 +27,13 @@
       const X = (d) => xm + (d / 0.05) * ((x1 - x0) / 2);
       const ya = oy + 112;
       s += txt(ox + 114, oy + 22, p.title, { anchor: 'middle', bold: true, size: 13.5 });
-      s += txt(ox + 114, oy + 40, p.sub, { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
+      s += txt(ox + 114, oy + 40, p.sub, { anchor: 'middle', size: 12, color: 'var(--c-muted)' });
       s += ln([[x0, ya], [x1, ya]], { w: 1.6, color: 'var(--c-muted)' });
       [-0.04, -0.02, 0, 0.02, 0.04].forEach((d) => { s += ln([[X(d), ya - 4], [X(d), ya + 4]], { w: 1.4, color: 'var(--c-muted)' }); });
       s += ln([[xm, oy + 54], [xm, ya + 6]], { w: 1.6, color: 'var(--c-good)', dash: '5 4' });
-      s += txt(X(-0.04), ya + 22, '4.96', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
-      s += txt(xm, ya + 22, '5.00', { anchor: 'middle', size: 11, bold: true, color: 'var(--c-good)' });
-      s += txt(X(0.04), ya + 22, '5.04 V', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+      s += txt(X(-0.04), ya + 22, '4.96', { anchor: 'middle', size: 12, color: 'var(--c-muted)' });
+      s += txt(xm, ya + 22, '5.00', { anchor: 'middle', size: 12, bold: true, color: 'var(--c-good)' });
+      s += txt(X(0.04), ya + 22, '5.04 V', { anchor: 'middle', size: 12, color: 'var(--c-muted)' });
       p.pts.forEach((d, k) => { s += '<circle cx="' + X(d).toFixed(1) + '" cy="' + (ya - 12 - (k % 4) * 11) + '" r="4.2" fill="var(--c-accent)" opacity="0.85"/>'; });
     });
     return s + '</svg>';
@@ -177,6 +129,7 @@
         title: 'On the calculator: the shunt for the 100 mA range',
         caption: 'Subtract the coil’s 1 mA from the range before dividing. Leaving it out gives 1.000 Ω, which makes the meter read 1 % low.',
       },
+      { type: 'figure', svg: G.shunt(), caption: 'The ammeter of the example at full scale. The shunt and the coil have the same 0.1 V across them, so the 1 Ω shunt takes 99 times the current of the 100 Ω coil.' },
       {
         type: 'text',
         md:
@@ -205,6 +158,7 @@
         ],
         answer: 'R_mult = 9.9 kΩ.',
       },
+      { type: 'figure', svg: G.multiplier(), caption: 'The voltmeter of the example at full scale: the same 1 mA through both parts, 9.9 V across the multiplier and 0.1 V across the coil.' },
       {
         type: 'text',
         md:
@@ -225,6 +179,7 @@
         type: 'text',
         md: 'A 50 µA movement gives 20 kΩ/V, so on its 10 V range the meter is 200 kΩ and on the 50 V range 1 MΩ. A 1 mA movement gives only 1 kΩ/V. The **higher** the sensitivity, the less the meter disturbs the circuit — and the **higher** the range you choose, the higher its resistance.',
       },
+      { type: 'figure', svg: G.voltmeterRanges(), caption: 'A multi-range voltmeter. Each step of the range switch puts more multiplier resistance in series with the movement, so the meter’s resistance grows in step with the range.' },
       {
         type: 'check',
         question: {
@@ -244,6 +199,7 @@
           'A [[voltmeter]] is connected **across** the part you measure, so its resistance goes **in parallel** with that part. In a low-resistance circuit that hardly matters. In a high-resistance circuit the meter takes a real share of the current, the voltage falls, and the meter reads low. This is the **[[loading effect]]** of a voltmeter.\n\n' +
           'The easy way to see how much: from the meter’s terminals, any circuit looks like a source in series with a resistance $R_{TH}$ (for a divider, $R_1 \\parallel R_2$). The meter and $R_{TH}$ then form a divider of their own:',
       },
+      { type: 'figure', svg: G.loadingEquivalent(), caption: 'Loading in two views. On the left the meter’s resistance sits across $R_2$. On the right the same circuit is redrawn from the meter’s terminals: the voltage that was there before, behind the resistance $R_{TH}$. The meter gets only its share of that voltage.' },
       {
         type: 'formula',
         tex: 'V_{read} = V_{true}\\,\\frac{R_M}{R_M + R_{TH}}',
@@ -299,6 +255,7 @@
           'An analog **[[ohmmeter]]** adds a small battery and a zero-adjust resistor to the movement. Short the probes and adjust for full scale: that is **0 Ω**. Any resistance between the probes reduces the current, so the scale runs **backward** (0 Ω on the right, ∞ on the left) and is crowded at the high end. ' +
           'Mid-scale corresponds to a resistance equal to the meter’s own internal resistance on that range. Always re-zero after changing range, and never use an ohmmeter on a powered circuit.',
       },
+      { type: 'figure', svg: G.ohmmeter(), caption: 'An ohmmeter built on the 1 mA movement, and its scale. The current is $1.5\\text{ V}/(R_i + R_x)$, so equal steps of resistance are not equal steps of the pointer: the whole range from 15 kΩ to infinity is squeezed into the last tenth of the scale.' },
       {
         type: 'text',
         md:
@@ -306,9 +263,15 @@
           'A **DMM** has no moving parts. Everything is turned into a small DC voltage and measured by an **analog-to-digital converter** (ADC):\n\n' +
           '* **Voltage:** the input goes into a precision divider with a total of about **10 MΩ** on every range, so the input resistance is high and constant.\n' +
           '* **Current:** the current flows through an internal shunt and the meter measures the voltage across it.\n' +
-          '* **Resistance:** the meter drives a small known current through the part and measures the voltage across it.\n\n' +
+          '* **Resistance:** the meter drives a small known current through the part and measures the voltage across it.',
+      },
+      { type: 'figure', svg: G.dmmBlocks(), caption: 'Whatever the dial is set to, the converter only ever measures a small DC voltage. The three inputs differ in how they turn the quantity into that voltage.' },
+      {
+        type: 'text',
+        md:
           'Most handheld meters use a **dual-slope integrating** ADC: it charges a capacitor from the input for a fixed time, then times how long a reference takes to discharge it. It is slow (a few readings per second) but very accurate, and it averages out noise and power-line hum.',
       },
+      { type: 'figure', svg: G.dualSlope(), caption: 'Dual-slope conversion of two inputs. A larger input charges the capacitor further in the fixed first phase, so the reference needs proportionally longer to bring it back: the count in the second phase is the reading.' },
       {
         type: 'text',
         md:
@@ -347,6 +310,7 @@
         ],
         answer: '1 mV resolution; 5.000 V ± 0.027 V.',
       },
+      { type: 'figure', svg: G.readingBand(), caption: 'The reading of the example and its uncertainty. Nearly all of it comes from the percentage term here; the “digits” term matters most for readings that are small compared with the range.' },
       {
         type: 'check',
         question: {
@@ -375,7 +339,7 @@
         md:
           '## Measuring V, I and R correctly',
       },
-      { type: 'figure', svg: connectSvg(false), svgNarrow: connectSvg(true), caption: 'Voltmeter across, ammeter in series, ohmmeter with the power off.' },
+      { type: 'figure', svg: G.connections(), caption: 'Voltmeter across, ammeter in series, ohmmeter with the power off. Check where the red lead is before every measurement: it sits in a different jack for current.' },
       {
         type: 'steps',
         items: [
@@ -390,6 +354,7 @@
         title: 'The classic mistake',
         md: 'An ammeter is nearly a short circuit. Leave the leads in the current jacks and touch them **across** a supply — to “check the voltage” — and you short the supply through the meter. At best the meter’s fuse blows; on a battery or the AC line, with an unfused or wrongly fused meter, the meter can explode.',
       },
+      { type: 'figure', svg: G.classicMistake(), caption: 'The same two probes on the same battery. In the V jack the meter is 10 MΩ and draws next to nothing; in a current jack it is little more than a fuse and a short piece of resistance wire.' },
       {
         type: 'text',
         md:
@@ -416,6 +381,7 @@
         ],
         caption: 'Use a meter and leads rated for the highest category and voltage you will measure. CAT III 600 V is a sensible minimum for household line-voltage work.',
       },
+      { type: 'figure', svg: G.catZones(), caption: 'The categories follow the path of the power. The closer to where it enters the building, the larger the spikes and the more current the supply can drive into an arc, so the more protection the meter and its leads must have.' },
       {
         type: 'callout',
         kind: 'safety',

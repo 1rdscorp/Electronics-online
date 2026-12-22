@@ -199,7 +199,7 @@
     b.arrow(ox, oy, tx, ty, { c: C.accent, w: 2.6, head: 10 });
     b.ang(ox, oy, 40, 0, 53.13, { c: C.accent });
     b.text(ox + 40, oy - 34, '53.13°', { a: 'l', sz: 13, b: 1, c: C.accent });
-    b.text((ox + tx) / 2 - 12, (oy + ty) / 2 - 8, 'length 5', { a: 'r', sz: 13.5, b: 1, c: C.accent });
+    b.text(ox + 62, oy - 98, 'length 5', { a: 'r', sz: 13.5, b: 1, c: C.accent });
     b.text((ox + tx) / 2, oy + 38, 'real part 3', { sz: 13, b: 1 });
     b.text(tx + 10, (oy + ty) / 2 + 4, 'j part 4', { a: 'l', sz: 13, b: 1, c: C.analog });
     return b.svg();

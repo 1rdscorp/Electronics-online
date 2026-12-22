@@ -297,6 +297,7 @@
           ['t', 'thickness of the insulation, in mm'],
         ],
       },
+      { type: 'figure', svg: G.breakdown(), caption: 'Both gaps are drawn to the same scale. What counts is the dielectric strength times the thickness: a thin layer of a good insulator stands more voltage than a much wider air gap.' },
       {
         type: 'callout',
         kind: 'safety',

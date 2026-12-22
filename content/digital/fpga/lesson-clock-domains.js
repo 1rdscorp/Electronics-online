@@ -3,95 +3,284 @@
   'use strict';
   const R = String.raw;
   const S = EL.fpgaKit.svg;
-  const A = 'var(--c-analog)', B = 'var(--c-field)', INK = 'var(--c-ink)', MUT = 'var(--c-muted)';
+  const C = S.C;
+  const A = C.an, B = C.field;
 
-  const xor = (x, y, r) => S.circle(x, y, r, { fill: 'var(--c-panel)' }) + S.line([[x - r, y], [x + r, y]], { width: 1.4 }) + S.line([[x, y - r], [x, y + r]], { width: 1.4 });
+  /* Two unrelated clocks: the moment the data changes slides past the sampling edges. */
+  function slideFig() {
+    const W = 750, H = 276;
+    const x0 = 118, k = 12.6, t1 = 49, hh = 22;
+    const X = (t) => x0 + t * k;
+    let s = S.open(W, H, 'Two clocks that are not related, on one time axis: clock A with a period of 10 nanoseconds and clock B with a period of 8 nanoseconds. Data from domain A changes 1 nanosecond after every rising edge of clock A. Clock B samples it at its own rising edges. The time from a data change to the next clock-B edge is 4 nanoseconds, then 2, then 0, then 6, then 4: it is different every time, and at the third change the data changes exactly at a clock-B edge, so what B reads there is uncertain.');
+    const rowY = [34, 82, 150, 212];
+    s += S.text(14, rowY[0] + 10, 'clock A', { weight: 700, color: A }) + S.note(14, rowY[0] + 26, '10 ns', { size: 12 });
+    s += S.text(14, rowY[1] + 15.5, 'data from A', { weight: 700, color: A });
+    s += S.text(14, rowY[2] + 10, 'clock B', { weight: 700, color: B }) + S.note(14, rowY[2] + 26, '8 ns', { size: 12 });
+    s += S.text(14, rowY[3] + 16, 'B reads', { weight: 700, color: B });
+    const edges = [5, 13, 21, 29, 37, 45];
+    const reads = ['d0', 'd1', '?', 'd2', 'd3', 'd4'];
+    edges.forEach((e, i) => {
+      const bad = reads[i] === '?';
+      s += S.rect(X(e - 0.55), rowY[1] - 6, 1.1 * k, rowY[2] + hh - rowY[1] + 12, { rx: 3, tint: bad ? C.bad : C.mut, opacity: bad ? 0.22 : 0.12, width: 0.01 });
+      s += S.line([[X(e), rowY[2] + hh], [X(e), rowY[3]]], { color: bad ? C.bad : B, width: 1.2, dash: '3 3' });
+      s += S.rect(X(e) - 17, rowY[3], 34, 24, { rx: 5, tint: bad ? C.bad : B, opacity: 0.14, width: 1.6 });
+      s += S.text(X(e), rowY[3] + 16.5, reads[i], { mono: true, anchor: 'middle', weight: 700, color: bad ? C.bad : C.ink });
+    });
+    s += S.clock(X, rowY[0], hh, 10, 0, 0, t1, { color: A });
+    const ch = [1, 11, 21, 31, 41];
+    s += S.span(X(0), X(1), rowY[1], hh, null);
+    ch.forEach((c, i) => (s += S.span(X(c), X(i < 4 ? ch[i + 1] : t1), rowY[1], hh, 'd' + i, { color: A, textColor: A })));
+    s += S.clock(X, rowY[2], hh, 8, 5, 0, t1, { color: B });
+    // from each change to the next clock-B edge
+    [[1, 5], [11, 13], [21, 21], [31, 37], [41, 45]].forEach(([a, b]) => {
+      const y = rowY[1] + hh + 22;
+      if (b > a) s += S.arrow(X(a), y, X(b), y, { color: C.mut, width: 1.4, head: 5, both: true }) + S.text((X(a) + X(b)) / 2, y + 16, b - a + ' ns', { size: 12, anchor: 'middle', color: C.mut, weight: 600 });
+      else s += S.text(X(a) + 10, y + 16, '0: on the edge', { size: 12, color: C.bad, weight: 700 });
+    });
+    s += S.note(X(0), 262, 'gray bands: the short window around each clock-B edge in which the data must not change', { size: 12 });
+    return s + S.close();
+  }
+
+  /* MTBF against resolution time, from the formula with the numbers of the worked example (logarithmic scale). */
+  function mtbfFig() {
+    const W = 720, H = 352;
+    const px = 170, py = 30, pw = 500, ph = 262;
+    const X = (t) => px + (t / 5) * pw, Y = (v) => py + ph - ((v + 7) / 28) * ph;
+    const lg = (tr) => Math.log10(EL.fpgaKit.mtbf({ tr: tr * 1e-9, tau: 0.08e-9, tw: 0.05e-9, fclk: 500e6, fdata: 50e6 }));
+    let s = S.open(W, H, 'Mean time between failures of the synchronizer of the example against its resolution time, on a logarithmic scale; the curve is a straight, steeply rising line. With two flip-flops, a resolution time of 1.5 nanoseconds, the MTBF is 111 seconds. With three, 3 nanoseconds, it is about 490 years. With four, 4.5 nanoseconds, it is about 70 billion years, more than the age of the universe. Each extra flip-flop multiplies the MTBF by about one hundred million.');
+    const yt = [[-6, '1 µs'], [-3, '1 ms'], [0, '1 s'], [Math.log10(3600), '1 hour'], [Math.log10(3.156e7), '1 year'], [Math.log10(3.156e10), '1000 years'], [Math.log10(4.35e17), 'age of the universe']];
+    s += S.axes({ x: px, y: py, w: pw, h: ph, X, Y, xt: [0, 1, 2, 3, 4, 5].map((v) => [v, String(v)]), yt, xl: 'resolution time t_{r} (ns)', yl: 'MTBF (logarithmic scale)' });
+    const tEnd = (20 - lg(0)) / (lg(1) - lg(0));
+    s += S.line([[X(0), Y(lg(0))], [X(tEnd), Y(20)]], { color: C.acc, width: 2.6 });
+    [[1.5, '2 flip-flops: 111 s', 1], [3, '3 flip-flops: about 490 years', 1], [4.5, '4 flip-flops: about 7 × 10¹⁰ years', -1]].forEach(([tr, label, side]) => {
+      const x = X(tr), y = Y(lg(tr));
+      s += S.line([[x, y], [x, py + ph]], { color: C.mut, width: 1.2, dash: '3 3' });
+      s += S.circle(x, y, 5, { fill: C.bg, color: C.acc, width: 2.2 });
+      s += S.text(x + side * 12, y + (side > 0 ? 9 : -4), label, { weight: 700, anchor: side > 0 ? 'start' : 'end' });
+    });
+    s += S.note(X(1.5) + 12, Y(lg(1.5)) + 26, 'a failure every two minutes', { size: 12 });
+    return s + S.close();
+  }
+
+  /* Latency of a two-flip-flop synchronizer: between one and two periods. */
+  function latencyFig() {
+    const W = 750, H = 262;
+    let s = S.open(W, H, 'Latency of a two-flip-flop synchronizer in two cases, with the signals of the listing: clock B, async_in, meta and sync_out. Left: async_in changes just after a clock edge; the first flip-flop, meta, takes it at the next edge almost a period later and sync_out follows one edge after that, 1.9 periods after the change. Right: async_in changes just before a clock edge; meta takes it at once and sync_out follows one edge later, 1.1 periods after the change.');
+    const names = ['clk_b', 'async_in', 'meta', 'sync_out'];
+    const cols = [B, A, C.mut, C.good];
+    const hh = 20;
+    const panel = (px, title, tc) => {
+      const x0 = px + 92;
+      const X = (t) => x0 + t * 6.5;
+      let t = S.title(px + 187, 24, title);
+      const ry = (i) => 50 + i * 42;
+      [5, 15, 25, 35].forEach((e) => (t += S.line([[X(e), 42], [X(e), ry(3) + hh + 6]], { color: C.mut, width: 1, dash: '2 4' })));
+      names.forEach((n, i) => (t += S.text(x0 - 10, ry(i) + hh / 2 + 4.5, n, { size: 12.5, weight: 600, mono: true, anchor: 'end', color: i === 2 ? C.ink : cols[i] })));
+      t += S.clock(X, ry(0), hh, 10, 5, 0, 41, { color: B });
+      t += S.sig(X, ry(1), hh, 0, [tc], 0, 41, { color: A });
+      t += S.sig(X, ry(2), hh, 0, [15], 0, 41, { color: C.wire });
+      t += S.sig(X, ry(3), hh, 0, [25], 0, 41, { color: C.good });
+      t += S.dot(X(15), ry(2) + hh / 2, { color: C.wire, r: 3.2 }) + S.dot(X(25), ry(3) + hh / 2, { color: C.good, r: 3.2 });
+      t += S.dim(X(tc), X(25), ry(3) + hh + 20, ((25 - tc) / 10).toFixed(1) + ' clock periods', { below: true, color: C.mut, textColor: C.ink, weight: 700 });
+      return t;
+    };
+    s += panel(0, 'Change just after a clock edge', 6) + S.divider(375, 14, H - 14) + panel(375, 'Change just before a clock edge', 14);
+    return s + S.close();
+  }
+
+  /* Why a bus must not be synchronized bit by bit: 7 → 8 in binary and in Gray code, sampled during the change. */
+  function busFig() {
+    const W = 750, H = 286;
+    let s = S.open(W, H, 'A 4-bit counter stepping from 7 to 8, sampled by clock B while its bits are changing. Left, binary: 0111 becomes 1000, so all four wires change, each at a slightly different moment; at the clock-B edge bits 3, 2 and 0 have already changed and bit 1 has not, so B reads 1010, which is ten, a value the counter never held. Right, Gray code: 0100 becomes 1100, so only bit 3 changes; whichever way that one bit is read, B gets 0100 or 1100, which is 7 or 8.');
+    const hh = 18, te = 5.2;
+    const panel = (px, title, from, to, times, read, verdict, good) => {
+      const x0 = px + 70;
+      const X = (t) => x0 + t * 20;
+      let t = S.title(px + 187, 24, title);
+      const ry = (i) => 72 + i * 38;
+      t += S.line([[X(te), 52], [X(te), ry(3) + hh + 10]], { color: B, width: 2 });
+      t += S.text(X(te), 46, 'clock-B edge', { size: 12, anchor: 'middle', weight: 600, color: B });
+      for (let i = 0; i < 4; i++) {
+        const a = from[i] === '1' ? 1 : 0, b = to[i] === '1' ? 1 : 0;
+        t += S.text(x0 - 10, ry(i) + hh / 2 + 4.5, 'bit ' + (3 - i), { size: 12.5, weight: 600, anchor: 'end', color: C.mut });
+        t += S.sig(X, ry(i), hh, a, a !== b ? [times[i]] : [], 0, 10, { color: a !== b ? A : C.mut, width: a !== b ? 2.4 : 2 });
+        const unsure = a !== b && Math.abs(times[i] - te) < 0.01;
+        t += S.text(X(10) + 46, ry(i) + hh / 2 + 5, read[i], { mono: true, size: 14, weight: 700, anchor: 'middle', color: unsure ? C.warn : a !== b && read[i] === from[i] ? C.bad : C.ink });
+      }
+      t += S.text(X(10) + 46, 46, 'B reads', { size: 12, anchor: 'middle', weight: 600, color: B });
+      t += S.note(X(0), ry(3) + hh + 24, from + ' (7)', { size: 12, mono: true }) + S.note(X(10), ry(3) + hh + 24, to + ' (8)', { size: 12, mono: true, anchor: 'end' });
+      t += S.text(px + 187, 264, verdict, { anchor: 'middle', weight: 700, size: 12.5, color: good ? C.good : C.bad });
+      return t;
+    };
+    s += panel(0, 'Binary: 0111 → 1000, four bits change', '0111', '1000', [3.0, 4.2, 6.6, 3.8], ['1', '0', '1', '0'], 'B reads 1010 = 10: a value the counter never held', false);
+    s += S.divider(375, 14, H - 14);
+    s += panel(375, 'Gray code: 0100 → 1100, one bit changes', '0100', '1100', [te, 0, 0, 0], ['0 or 1', '1', '0', '0'], 'B reads 0100 or 1100: 7 or 8, both real', true);
+    return s + S.close();
+  }
 
   /* Toggle (pulse) synchronizer: a toggle flip-flop in domain A, three flip-flops and an XOR in domain B. */
-  function toggleFig(narrow) {
-    const W = narrow ? 360 : 640, H = narrow ? 300 : 190;
-    let s = S.open(W, H, 'Toggle synchronizer. In domain A, an XOR of the pulse with the toggle flip-flop output feeds the toggle flip-flop, so each pulse flips its level. In domain B, two flip-flops synchronize that level, a third flip-flop delays it by one clock, and an XOR of the last two produces a one-clock pulse for every change.');
-    const ffW = 52, ffH = 56;
-    // domain A part
-    const ax = narrow ? 70 : 92, ay = narrow ? 60 : 70;
-    s += S.rect(narrow ? 10 : 14, narrow ? 24 : 22, narrow ? 200 : 196, narrow ? 112 : 150, { rx: 10, fill: 'var(--c-analog)', opacity: 0.06, color: A, width: 1, dash: '5 4' });
-    s += S.text(narrow ? 20 : 24, narrow ? 40 : 40, 'domain A', { size: 11, weight: 700, color: A });
-    s += S.text(narrow ? 16 : 20, ay + 15, 'pulse_a', { size: 10.5, mono: true, color: A });
-    s += S.line([[narrow ? 16 : 20, ay + 22], [ax - 10, ay + 22]], { width: 1.4 });
-    s += xor(ax, ay + 22, 10);
-    const t = S.ff(ax + 30, ay, ffW, ffH, { label: 'toggle' });
-    s += t.svg + S.line([[ax + 10, ay + 22], [ax + 18, ay + 22], [ax + 18, t.d[1]], t.d], { width: 1.4 });
-    s += S.line([t.q, [t.q[0] + 14, t.q[1]], [t.q[0] + 14, ay + ffH + 16], [ax, ay + ffH + 16], [ax, ay + 32]], { width: 1.4 });
-    s += S.line([[ax + 20, t.clk[1]], t.clk], { color: A, width: 1.3 }) + S.text(ax + 16, t.clk[1] + 4, 'clk_a', { size: 9.5, anchor: 'end', color: A });
-    // domain B part
-    const bx = narrow ? 30 : 250, by = narrow ? 196 : 70;
-    s += S.rect(narrow ? 10 : 230, narrow ? 156 : 22, narrow ? 340 : 396, narrow ? 132 : 150, { rx: 10, fill: 'var(--c-field)', opacity: 0.06, color: B, width: 1, dash: '5 4' });
-    s += S.text(narrow ? 340 : 240, narrow ? 274 : 40, 'domain B', { size: 11, weight: 700, color: B, anchor: narrow ? 'end' : 'start' });
-    const gapF = narrow ? 76 : 86;
-    const f = [0, 1, 2].map((i) => S.ff(bx + i * gapF, by, ffW, ffH, { label: ['sync 1', 'sync 2', 'delay'][i] }));
-    f.forEach((p) => (s += p.svg));
-    // level from A into sync 1
-    const lvlStart = [t.q[0] + 14, t.q[1]];
-    if (narrow) s += S.line([lvlStart, [t.q[0] + 30, t.q[1]], [t.q[0] + 30, by - 26], [bx - 14, by - 26], [bx - 14, f[0].d[1]], f[0].d], { width: 1.6, color: INK });
-    else s += S.line([lvlStart, [bx - 14, t.q[1]], [bx - 14, f[0].d[1]], f[0].d], { width: 1.6, color: INK });
-    s += S.text(narrow ? t.q[0] + 36 : bx - 50, narrow ? by - 32 : t.q[1] - 6, 'level', { size: 10, color: MUT });
-    s += S.line([f[0].q, f[1].d], { width: 1.4 }) + S.line([f[1].q, f[2].d], { width: 1.4 });
-    f.forEach((p) => (s += S.line([[p.clk[0] - 10, by + ffH + 18], [p.clk[0] - 10, p.clk[1]], p.clk], { color: B, width: 1.3 })));
-    s += S.line([[f[0].clk[0] - 10, by + ffH + 18], [f[2].clk[0] - 10, by + ffH + 18]], { color: B, width: 1.3 });
-    s += S.text(f[0].clk[0] - 6, by + ffH + 32, 'clk_b', { size: 9.5, color: B });
-    // XOR of sync 2 and delay
-    const xx = f[2].q[0] + (narrow ? 18 : 30), xy = by + ffH / 2 + 8;
-    s += S.line([[f[1].q[0] + 10, f[1].q[1]], [f[1].q[0] + 10, by - 24], [xx, by - 24], [xx, xy - 10]], { width: 1.3 });
-    s += S.dot(f[1].q[0] + 10, f[1].q[1]);
-    s += S.line([f[2].q, [xx - 18, f[2].q[1]], [xx - 18, xy], [xx - 10, xy]], { width: 1.3 });
-    s += xor(xx, xy, 10);
-    if (narrow) s += S.path([[xx, xy + 10], [xx, xy + 34]], { width: 1.4 }) + S.text(xx - 4, xy + 46, 'pulse_b', { size: 10.5, mono: true, color: B, anchor: 'end' });
-    else s += S.path([[xx + 10, xy], [xx + 40, xy]], { width: 1.4 }) + S.text(xx + 14, xy + 18, 'pulse_b', { size: 10.5, mono: true, color: B });
+  function toggleFig() {
+    const W = 750, H = 232;
+    let s = S.open(W, H, 'Toggle synchronizer. In domain A, an XOR of the pulse with the output of the toggle flip-flop feeds that flip-flop, so each pulse flips its level. The level crosses into domain B, where two flip-flops synchronize it and a third delays it by one clock; an XOR of the last two flip-flop outputs produces a one-clock pulse for every change of the level.');
+    s += S.rect(14, 28, 226, 190, { rx: 10, tint: A, opacity: 0.06, width: 1.4, dash: '6 4' }) + S.text(26, 48, 'domain A', { weight: 700, color: A });
+    s += S.rect(258, 28, 478, 190, { rx: 10, tint: B, opacity: 0.06, width: 1.4, dash: '6 4' }) + S.text(270, 48, 'domain B', { weight: 700, color: B });
+    const y = 96;
+    // domain A
+    s += S.text(24, y - 9, 'pulse_a', { mono: true, size: 12, weight: 600, color: A }) + S.wire([[24, y], [86, y]]);
+    const t = S.ff(136, y - 18, 60, 64, { label: 'toggle' });
+    s += S.wire([[110, y], t.d]) + S.wire([t.q, [300, y]]) + S.dot(222, y);
+    s += S.wire([[222, y], [222, 192], [98, 192], [98, y + 12]]);
+    s += S.xor(98, y, 12) + t.svg;
+    s += S.line([[126, 150], [126, t.clk[1]], t.clk], { color: A, width: 1.8 }) + S.text(128, 166, 'clk_a', { mono: true, size: 12, weight: 600, anchor: 'middle', color: A });
+    s += S.note(212, y - 9, 'level', { anchor: 'middle', size: 12 });
+    // domain B
+    const f = [300, 410, 520].map((x, i) => S.ff(x, y - 18, 60, 64, { label: ['sync 1', 'sync 2', 'delay'][i] }));
+    s += S.wire([f[0].q, f[1].d]) + S.wire([f[1].q, f[2].d]);
+    s += S.wire([[490, y], [490, 52], [640, 52], [640, 104]]) + S.dot(490, y);
+    s += S.wire([f[2].q, [610, y], [610, 116], [628, 116]]);
+    f.forEach((p) => (s += p.svg + S.line([[p.x - 16, 176], [p.x - 16, p.clk[1]], p.clk], { color: B, width: 1.8 })));
+    s += S.line([[284, 176], [504, 176]], { color: B, width: 1.8 }) + S.text(284, 195, 'clk_b', { mono: true, size: 12, weight: 600, color: B });
+    s += S.xor(640, 116, 12) + S.arrow(652, 116, 706, 116, { color: C.wire, width: 2 });
+    s += S.text(682, 140, 'pulse_b', { mono: true, size: 12, weight: 600, anchor: 'middle', color: B });
     return s + S.close();
   }
 
-  /* Four-phase req/ack handshake. */
+  /* Four-phase req/ack handshake: who drives what, and the waveforms. */
   function handshakeFig() {
-    const W = 360, H = 230, x0 = 92, sw = 22;
-    let s = S.open(W, H, 'Four-phase handshake. The sender puts the data on the bus, then raises req. Two receiver clocks later the receiver sees req, captures the data and raises ack. Two sender clocks later the sender sees ack and lowers req; then the receiver lowers ack, and the sender may change the data for the next word.');
+    const W = 750, H = 330;
+    let s = S.open(W, H, 'Four-phase handshake. Left, the connections: the data lines run straight from the sender in domain A to the receiver in domain B, without a synchronizer; req goes from A to B through a two-flip-flop synchronizer in B; ack goes from B to A through a two-flip-flop synchronizer in A. Right, the waveforms: the sender puts word 1 on the data lines and then raises req. About two receiver clocks later the receiver sees req, captures the data and raises ack. About two sender clocks later the sender sees ack and lowers req; then the receiver sees req low and lowers ack, and when the sender sees ack low it may change the data for the next word.');
+    // ---- connections
+    s += S.rect(16, 30, 262, 118, { rx: 10, tint: A, opacity: 0.07, width: 1.4, dash: '6 4' }) + S.text(28, 52, 'domain A: sender', { weight: 700, color: A });
+    s += S.rect(16, 192, 262, 118, { rx: 10, tint: B, opacity: 0.07, width: 1.4, dash: '6 4' }) + S.text(28, 296, 'domain B: receiver', { weight: 700, color: B });
+    s += S.arrow(62, 100, 62, 192, { color: C.acc, width: 4.5, head: 13 });
+    s += S.text(62, 92, 'data', { anchor: 'middle', weight: 700, color: C.acc });
+    s += S.note(28, 216, 'captured', { size: 12 }) + S.note(28, 232, 'directly, no', { size: 12 }) + S.note(28, 248, 'synchronizer', { size: 12 });
+    s += S.arrow(150, 100, 150, 210, { color: A, width: 2.2 });
+    s += S.text(150, 92, 'req', { anchor: 'middle', weight: 700, color: A });
+    s += S.block(112, 210, 76, 30, '2-FF sync', { size: 12, tint: B, textColor: C.ink });
+    s += S.arrow(232, 240, 232, 130, { color: B, width: 2.2 });
+    s += S.text(232, 258, 'ack', { anchor: 'middle', weight: 700, color: B });
+    s += S.block(194, 100, 76, 30, '2-FF sync', { size: 12, tint: A, textColor: C.ink });
+    // ---- waveforms
+    const x0 = 434, sw = 25, hh = 20;
     const rows = [
-      ['data (A)', null],
-      ['req (A)', [0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]],
-      ['req seen in B', [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0]],
-      ['ack (B)', [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0]],
-      ['ack seen in A', [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0]],
+      ['data (A)', null, A],
+      ['req (A)', [0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], A],
+      ['req seen in B', [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0], B],
+      ['ack (B)', [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0], B],
+      ['ack seen in A', [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0], A],
     ];
-    const cols = [A, A, B, B, A];
-    rows.forEach(([n, lv], i) => {
-      const y = 22 + i * 36;
-      s += S.text(8, y + 14, n, { size: 10.5, color: cols[i] });
-      if (lv) s += S.wave(x0, y, 18, sw, lv, { color: cols[i] });
-      else s += S.bus(x0, y, 18, sw, ['', '', '', '', '', '', '', '', '', '', '', ''].map((v, k) => (k < 11 ? 'word 1' : null)), { color: A, size: 10 });
+    const ry = (i) => 36 + i * 44;
+    [1, 4, 7, 10].forEach((k2, n) => {
+      s += S.line([[x0 + k2 * sw, ry(0) + hh + 4], [x0 + k2 * sw, ry(4) + hh + 8]], { color: C.mut, width: 1, dash: '2 4' });
+      s += S.circle(x0 + k2 * sw, ry(4) + hh + 20, 9, { fill: C.bg, color: C.mut, width: 1.4 }) + S.text(x0 + k2 * sw, ry(4) + hh + 24.5, String(n + 1), { size: 12, anchor: 'middle', weight: 700 });
     });
-    const mk = (k, label, y) => S.text(x0 + k * sw + sw / 2, y, label, { size: 10, anchor: 'middle', weight: 700, color: MUT });
-    s += mk(1, '1', 210) + mk(4, '2', 210) + mk(7, '3', 210) + mk(10, '4', 210);
-    [1, 4, 7, 10].forEach((k) => (s += S.line([[x0 + k * sw, 20], [x0 + k * sw, 196]], { color: MUT, width: 0.8, dash: '2 3' })));
-    s += S.text(x0 + 6 * sw, 226, 'four phases: req↑, ack↑, req↓, ack↓', { size: 10.5, anchor: 'middle', color: MUT, weight: 500 });
+    rows.forEach(([n, lv, col], i) => {
+      s += S.text(x0 - 10, ry(i) + hh / 2 + 4.5, n, { size: 12.5, weight: 600, anchor: 'end', color: col });
+      if (lv) s += S.wave(x0, ry(i), hh, sw, lv, { color: col });
+      else s += S.span(x0, x0 + 11.5 * sw, ry(i), hh, 'word 1: held steady', { color: C.acc, fill: C.acc, textColor: C.acc, plain: true }) + S.span(x0 + 11.5 * sw, x0 + 12 * sw, ry(i), hh, null);
+    });
+    s += S.note(x0 + 6 * sw, 300, '1 req rises · 2 ack rises · 3 req falls · 4 ack falls', { anchor: 'middle', size: 12 });
     return s + S.close();
   }
 
-  /* Reset synchronizer: asynchronous assertion, synchronous release. */
+  /* The pointers of a depth-8 FIFO as positions on a ring: empty, partly filled, full. */
+  function ringFig() {
+    const W = 750, H = 332;
+    let s = S.open(W, H, 'A depth-8 asynchronous FIFO drawn as a ring of eight slots, in three states, with the read pointer at 2 in all of them. Empty: the write pointer is also 2; binary 0010 and 0010, Gray 0011 and 0011, equal. Three words inside: the write pointer is 5, slots 2, 3 and 4 are filled; Gray 0111 against 0011. Full: the write pointer is 10, one whole lap ahead, so it points at slot 2 again and all eight slots are filled; binary 1010 against 0010 differ only in the wrap bit, and Gray 1111 against 0011 differ in the top two bits and agree in the rest.');
+    const R1 = 62, R0 = 34;
+    const pt = (cx, cy, r, deg) => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180)];
+    const f1 = (v) => v.toFixed(1);
+    const bits = (x, y, str, hi) => {
+      let t = '';
+      for (let i = 0; i < str.length; i++) t += S.text(x + i * 9, y, str[i], { mono: true, size: 13, weight: 700, color: hi && i < 2 ? hi : C.ink, anchor: 'middle' });
+      return t;
+    };
+    const panel = (cx, title, wr, rd, verdict, vcol, hi) => {
+      const cy = 126;
+      let t = S.title(cx, 24, title);
+      const n = wr - rd;
+      for (let k = 0; k < 8; k++) {
+        const a0 = k * 45 - 22.5, a1 = a0 + 45;
+        const p = [pt(cx, cy, R1, a0), pt(cx, cy, R1, a1), pt(cx, cy, R0, a1), pt(cx, cy, R0, a0)];
+        const filled = ((k - rd) % 8 + 8) % 8 < n;
+        t += '<path d="M' + f1(p[0][0]) + ',' + f1(p[0][1]) + ' A' + R1 + ',' + R1 + ' 0 0 1 ' + f1(p[1][0]) + ',' + f1(p[1][1]) + ' L' + f1(p[2][0]) + ',' + f1(p[2][1]) + ' A' + R0 + ',' + R0 + ' 0 0 0 ' + f1(p[3][0]) + ',' + f1(p[3][1]) + ' Z" style="fill:' + (filled ? C.acc : C.panel) + ';fill-opacity:' + (filled ? 0.3 : 1) + ';stroke:' + C.ink + ';stroke-width:1.6;stroke-linejoin:round"/>';
+        const q = pt(cx, cy, (R0 + R1) / 2, k * 45);
+        t += S.text(q[0], q[1] + 4.5, String(k), { mono: true, size: 12, anchor: 'middle', weight: 600, color: filled ? C.ink : C.mut });
+      }
+      // write pointer from outside, read pointer from the center
+      const wa = (wr % 8) * 45, ra = (rd % 8) * 45;
+      const w0 = pt(cx, cy, R1 + 30, wa), w1 = pt(cx, cy, R1 + 3, wa), wl = pt(cx, cy, R1 + 42, wa);
+      t += S.arrow(w0[0], w0[1], w1[0], w1[1], { color: A, width: 2.4, head: 9 }) + S.text(wl[0], wl[1] + 4.5, 'wr', { anchor: 'middle', weight: 700, color: A });
+      const r0 = pt(cx, cy, 2, ra), r1 = pt(cx, cy, R0 - 3, ra), rl = pt(cx, cy, -14, ra);
+      t += S.arrow(r0[0], r0[1], r1[0], r1[1], { color: B, width: 2.4, head: 9 }) + S.text(rl[0], rl[1] + 4.5, 'rd', { anchor: 'middle', weight: 700, color: B });
+      // the pointers in binary and in Gray code
+      const F = EL.fpgaKit;
+      const row = (y, name, v, col) => S.text(cx - 104, y, name + ' = ' + v, { weight: 700, color: col, size: 12.5 }) + bits(cx - 30, y, F.bin(v, 4)) + bits(cx + 50, y, F.bin(F.gray(v), 4), hi);
+      t += S.note(cx - 16.5, 232, 'binary', { anchor: 'middle', size: 12 }) + S.note(cx + 63.5, 232, 'Gray', { anchor: 'middle', size: 12 });
+      t += row(252, 'write', wr, A) + row(272, 'read', rd, B);
+      verdict.forEach((l, i) => (t += S.text(cx, 298 + i * 17, l, { anchor: 'middle', size: 12.5, weight: 700, color: vcol })));
+      return t;
+    };
+    s += panel(125, 'Empty', 2, 2, ['Gray codes equal: empty'], B);
+    s += panel(375, '3 words inside', 5, 2, ['neither flag is set'], C.mut);
+    s += panel(625, 'Full: the writer is one lap ahead', 10, 2, ['top two Gray bits differ,', 'the rest equal: full'], A, C.bad);
+    s += S.divider(250, 14, H - 14) + S.divider(500, 14, H - 14);
+    return s + S.close();
+  }
+
+  /* The FIFO-sizing example: words written and words read against time; the gap is what the FIFO must hold. */
+  function fillFig() {
+    const W = 720, H = 344;
+    const px = 78, py = 30, pw = 580, ph = 244;
+    const X = (t) => px + (t / 4.6) * pw, Y = (v) => py + ph - (v / 630) * ph;
+    const burst = 512, fw = 200, fr = 125; // words, words per microsecond
+    const tb = burst / fw, te = burst / fr, peak = burst - tb * fr;
+    let s = S.open(W, H, 'Words written into the FIFO and words read from it against time, for the example. The written line rises at 200 words per microsecond and reaches 512 words when the burst ends at 2.56 microseconds. The read line rises more slowly, 125 words per microsecond; it is at 320 words when the burst ends and reaches 512 at about 4.1 microseconds. The gap between the lines is the number of words waiting in the FIFO; it is largest, 192 words, at the end of the burst.');
+    s += S.axes({ x: px, y: py, w: pw, h: ph, X, Y, xt: [0, 1, 2, 3, 4].map((v) => [v, String(v)]), yt: [0, 128, 256, 384, 512].map((v) => [v, String(v)]), xl: 'time (µs)', yl: 'words' });
+    s += '<polygon points="' + [[X(0), Y(0)], [X(tb), Y(burst)], [X(te), Y(burst)]].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" style="fill:' + C.acc + ';fill-opacity:0.14"/>';
+    s += S.line([[X(0), Y(0)], [X(tb), Y(burst)], [X(4.6), Y(burst)]], { color: A, width: 2.6 });
+    s += S.line([[X(0), Y(0)], [X(te), Y(burst)], [X(4.6), Y(burst)]], { color: B, width: 2.6 });
+    s += S.line([[X(tb), Y(0)], [X(tb), Y(tb * fr)]], { color: C.mut, width: 1.2, dash: '3 3' });
+    s += S.arrow(X(tb), Y(tb * fr) - 2, X(tb), Y(burst) + 2, { color: C.acc, width: 2, both: true, head: 7 });
+    s += S.text(X(tb), Y(burst) - 14, 'largest gap: ' + peak + ' words waiting when the burst ends, at ' + tb.toFixed(2) + ' µs', { weight: 700, color: C.acc, anchor: 'middle' });
+    s += S.text(px + 12, Y(340), 'written: 200 words per µs', { size: 12.5, weight: 600, color: A });
+    s += S.text(X(1.6) + 12, Y(1.6 * fr) + 18, 'read: 125 words per µs', { size: 12.5, weight: 600, color: B });
+    s += S.circle(X(tb), Y(tb * fr), 4.5, { fill: C.bg, color: B, width: 2 }) + S.text(X(tb) + 9, Y(tb * fr) + 18, tb * fr + ' words read so far', { size: 12, weight: 600, color: B });
+    s += S.note(X(te) + 4, Y(burst) + 18, 'empty again', { size: 12 });
+    return s + S.close();
+  }
+
+  /* Reset synchronizer: the circuit, and one assertion and release on a time axis. */
   function resetFig() {
-    const W = 360, H = 170;
-    let s = S.open(W, H, 'Reset synchronizer: two flip-flops whose asynchronous clear inputs are driven by the incoming reset. The first flip-flop has its D input tied to 1. When reset is asserted both outputs go low at once; when it is released, a 1 passes through the two flip-flops on the next two clock edges, so the synchronized reset is released in step with the clock.');
-    const f1 = S.ff(96, 40, 56, 60, { label: 'r1' }), f2 = S.ff(206, 40, 56, 60, { label: 'r2' });
+    const W = 750, H = 250;
+    let s = S.open(W, H, 'Reset synchronizer. Left, the circuit: two flip-flops r1 and r2 in a row; the D input of r1 is tied to 1, and the incoming active-low reset drives the asynchronous clear inputs of both. The output of r2 is the synchronized reset. Right, waveforms: when the incoming reset goes low between clock edges, r1 and the synchronized reset go low at once. When it is released, again between clock edges, r1 goes high at the next rising clock edge and the synchronized reset goes high one edge after that, so the design leaves reset in step with the clock.');
+    const y = 96;
+    const f1 = S.ff(96, y - 18, 62, 66, { inside: 'r1' }), f2 = S.ff(210, y - 18, 62, 66, { inside: 'r2' });
+    // asynchronous clear inputs (active low) from above
+    s += S.line([[20, 40], [241, 40], [241, y - 27]], { color: C.bad, width: 1.8 }) + S.line([[127, 40], [127, y - 27]], { color: C.bad, width: 1.8 }) + S.dot(127, 40, { color: C.bad, r: 3 });
+    s += S.text(20, 30, 'rst_n_in', { mono: true, size: 12, weight: 600, color: C.bad }) + S.note(84, 30, '(asynchronous)', { size: 12 });
     s += f1.svg + f2.svg;
-    s += S.text(60, f1.d[1] + 4, "'1'", { size: 11, mono: true, anchor: 'end' }) + S.line([[64, f1.d[1]], f1.d], { width: 1.4 });
-    s += S.line([f1.q, f2.d], { width: 1.4 });
-    s += S.path([f2.q, [338, f2.q[1]]], { width: 1.6 }) + S.text(336, f2.q[1] - 8, 'rst_n_sync', { size: 10.5, anchor: 'end', mono: true, color: 'var(--c-good)' });
-    // async clear inputs from the bottom
-    s += S.line([[124, 100], [124, 128]], { width: 1.3, color: 'var(--c-bad)' }) + S.line([[234, 100], [234, 128]], { width: 1.3, color: 'var(--c-bad)' });
-    s += S.circle(124, 103, 3, { color: 'var(--c-bad)' }) + S.circle(234, 103, 3, { color: 'var(--c-bad)' });
-    s += S.line([[16, 128], [234, 128]], { width: 1.3, color: 'var(--c-bad)' }) + S.text(16, 144, 'rst_n_in (asynchronous)', { size: 10.5, mono: true, color: 'var(--c-bad)' });
-    s += S.line([[80, f1.clk[1]], f1.clk], { color: B, width: 1.3 }) + S.line([[190, f2.clk[1]], f2.clk], { color: B, width: 1.3 });
-    s += S.line([[80, 114], [190, 114]], { color: B, width: 1.3 }) + S.line([[80, 114], [80, f1.clk[1]]], { color: B, width: 1.3 }) + S.line([[190, 114], [190, f2.clk[1]]], { color: B, width: 1.3 });
-    s += S.text(76, f1.clk[1] + 4, 'clk', { size: 10, anchor: 'end', color: B });
-    s += S.text(16, 18, 'assert at once (clear inputs) · release on a clock edge', { size: 10.5, color: MUT, weight: 500 });
+    s += S.circle(127, y - 22.5, 4.2, { color: C.bad, width: 1.8 }) + S.circle(241, y - 22.5, 4.2, { color: C.bad, width: 1.8 });
+    s += S.text(60, y + 4.5, "'1'", { mono: true, weight: 700, anchor: 'end' }) + S.wire([[66, y], f1.d]);
+    s += S.wire([f1.q, f2.d]);
+    s += S.arrow(f2.q[0], y, 322, y, { color: C.wire, width: 2 }) + S.text(278, y - 9, 'rst_n_sync', { mono: true, size: 12, weight: 600, color: C.good });
+    s += S.line([[56, 176], [190, 176], [190, f2.clk[1]], f2.clk], { color: B, width: 1.8 }) + S.line([[76, 176], [76, f1.clk[1]], f1.clk], { color: B, width: 1.8 }) + S.dot(76, 176, { color: B, r: 3 });
+    s += S.text(50, 180.5, 'clk', { mono: true, size: 12, weight: 600, anchor: 'end', color: B });
+    s += S.note(20, 212, 'the clear inputs act at once,', { size: 12 }) + S.note(20, 228, 'without waiting for the clock', { size: 12 });
+    // waveforms
+    const x0 = 462, hh = 20;
+    const X = (t) => x0 + t * 5.1;
+    const ry = (i) => 38 + i * 44;
+    [10, 20, 30, 40, 50].forEach((e) => (s += S.line([[X(e), 30], [X(e), ry(3) + hh + 6]], { color: C.mut, width: 1, dash: '2 4' })));
+    [['clk', B], ['rst_n_in', C.bad], ['r1', C.ink], ['rst_n_sync', C.good]].forEach(([n, col], i) => (s += S.text(x0 - 10, ry(i) + hh / 2 + 4.5, n, { mono: true, size: 12, weight: 600, anchor: 'end', color: col })));
+    s += S.clock(X, ry(0), hh, 10, 10, 0, 55, { color: B });
+    s += S.sig(X, ry(1), hh, 1, [7, 23], 0, 55, { color: C.bad });
+    s += S.sig(X, ry(2), hh, 1, [7, 30], 0, 55, { color: C.wire });
+    s += S.sig(X, ry(3), hh, 1, [7, 40], 0, 55, { color: C.good });
+    s += S.dot(X(30), ry(2) + hh / 2, { color: C.wire, r: 3.2 }) + S.dot(X(40), ry(3) + hh / 2, { color: C.good, r: 3.2 });
+    s += S.text(X(7), ry(3) + hh + 22, 'asserts at once', { size: 12, weight: 700, color: C.bad, anchor: 'middle' });
+    s += S.text(X(40), ry(3) + hh + 22, 'releases on a clock edge', { size: 12, weight: 700, color: C.good, anchor: 'middle' });
     return s + S.close();
   }
 
@@ -120,6 +309,11 @@
         md:
           'Two people on opposite banks of a river pass notes using a rope and a basket. Neither watches the other; each checks the basket when it suits them. A single "yes/no" flag on the basket works well. A note torn into eight strips, each sent separately, does not — the reader may get half of the old note and half of the new one.\n\n' +
           'Every signal that travels from one [[Clock domain|clock domain]] to another has the same problem. A design gets several domains quickly: the system clock, a 125 MHz Ethernet clock, a pixel clock, a clock recovered by a SerDes, the clock of an ADC. Inside one domain [static timing analysis](#lesson-synthesis-timing) guarantees every path. Between two unrelated clocks it cannot — the edges slide past each other, and sooner or later data changes right at a capturing edge. This lesson is the toolbox for [[Clock domain crossing|clock domain crossings]] (CDC).',
+      },
+      {
+        type: 'figure',
+        svg: slideFig(),
+        caption: 'Two unrelated clocks, here with periods of 10 ns and 8 ns. The time between a change of the data and the next clock-B edge is different at every edge, so sooner or later a change lands right on an edge (the third one here), and what B reads at that moment is anyone’s guess.',
       },
       {
         type: 'callout',
@@ -166,6 +360,11 @@
         answer: 'About 111 s with two stages, about 490 years with three',
       },
       {
+        type: 'figure',
+        svg: mtbfFig(),
+        caption: 'The example on a logarithmic scale, drawn from the formula. The MTBF is a straight line here because the resolution time sits in an exponent: each extra flip-flop adds 1.5 ns and multiplies the MTBF by about a hundred million.',
+      },
+      {
         type: 'text',
         md:
           'Three practical rules follow from the formula:\n\n' +
@@ -173,6 +372,11 @@
           '* **Keep them close together.** Tools let you mark synchronizer registers so the placer keeps them side by side and does not merge or retime them, and so CDC checking tools recognize them.\n' +
           '* **Each crossing signal gets one synchronizer, in one place.** Synchronize a signal in two places and the two copies may disagree for a cycle.\n\n' +
           'The price is **latency**, and it is not a fixed number of clocks. A change on the input is caught by the first flip-flop at the next clock edge — anything from zero to one period away — and reaches the output one edge after that: **between one and two periods** of the receiving clock (one more for each extra flip-flop). If the change lands inside the metastability window the first flip-flop may settle on the old value, and the change simply arrives one clock later. Logic in domain B must therefore never count on *which* clock a crossing signal arrives in.',
+      },
+      {
+        type: 'figure',
+        svg: latencyFig(),
+        caption: 'The two extremes of the delay through a two-flip-flop synchronizer (the signal names are those of the listing below). The dots mark the clock edge at which each flip-flop takes the new value.',
       },
       {
         type: 'code',
@@ -198,6 +402,11 @@
         md:
           'Suppose a 4-bit counter in domain A is read in domain B, each bit through its own synchronizer. When the counter goes from 7 to 8 — `0111` to `1000` — all four bits change at once. The four wires have slightly different delays, and each synchronizer independently decides whether its bit was "before" or "after" the change. Domain B can read `1111`, `0000`, `1010`… — values the counter never held. Synchronizers make each bit *clean*; they cannot make the bits *agree*.\n\n' +
           'The fix for counters is [[Gray code]]: consecutive values differ in exactly **one** bit. If only one bit is changing at the moment of sampling, whichever way its synchronizer decides, B reads either the old value or the new one — both of which the counter really held.',
+      },
+      {
+        type: 'figure',
+        svg: busFig(),
+        caption: 'The step from 7 to 8, stretched out in time. In binary the four wires change at slightly different moments, and an edge of clock B that falls among them catches a mixture of old and new bits. In Gray code only one wire changes, so the worst that can happen is reading the old value once more.',
       },
       {
         type: 'formula',
@@ -228,7 +437,11 @@
           'A synchronizer samples a *level*. A **slow → fast** crossing is easy: a level held for one slow period is seen by several fast edges. Keep any pulse at least about one and a half destination periods wide and it cannot slip between two edges.\n\n' +
           'A **fast → slow** pulse is the danger: a pulse one fast period wide often falls entirely between two slow edges and is simply lost. A [[Pulse synchronizer|pulse (toggle) synchronizer]] fixes it by turning each pulse into a *change of level*: in domain A, every pulse flips a toggle flip-flop; domain B synchronizes that level and detects each change with a third flip-flop and an XOR, producing one destination-clock pulse per source pulse.',
       },
-      { type: 'figure', svg: toggleFig(false), svgNarrow: toggleFig(true), caption: 'Toggle synchronizer. A pulse in A becomes a level change; B synchronizes the level and turns each change back into a one-clock pulse.' },
+      {
+        type: 'figure',
+        svg: toggleFig(),
+        caption: 'Toggle synchronizer. A pulse in A flips the level; B synchronizes the level with two flip-flops, and the XOR of that level with its copy from one clock earlier is 1 for exactly one clock after every change.',
+      },
       {
         type: 'text',
         md:
@@ -250,7 +463,11 @@
           '3. The sender synchronizes ack, sees it high, and lowers req.\n' +
           '4. The receiver sees req low and lowers ack; when the sender sees ack low, it may present the next word.',
       },
-      { type: 'figure', svg: handshakeFig(), caption: 'Four-phase handshake. Each arrow between domains costs about two clocks of the receiving side, so one word takes several clocks of each domain.' },
+      {
+        type: 'figure',
+        svg: handshakeFig(),
+        caption: 'Four-phase handshake. Only req and ack pass through synchronizers; the data lines are simply held steady from before step 1 until after step 4. Each crossing of req or ack costs about two clocks of the side that receives it, so one word takes several clocks of each domain.',
+      },
       {
         type: 'text',
         md:
@@ -281,6 +498,11 @@
         md:
           'Why invert two bits? In binary, "full" means the pointers differ only in the wrap bit: the writer is exactly one lap (8 words) ahead. Gray code reflects the lower half of its sequence into the upper half, so a value and the value 8 steps later differ in the **top two** Gray bits and agree in the rest.\n\n' +
           'The synchronized pointers are always a couple of cycles old — and that is safe. An old write pointer makes the reader think there is *less* data than there is (empty stays high a little too long); an old read pointer makes the writer think there is *less* room (full stays high a little too long). The flags are **pessimistic**, never optimistic: the FIFO may pause briefly, but it never reads an empty slot or overwrites an unread word.',
+      },
+      {
+        type: 'figure',
+        svg: ringFig(),
+        caption: 'The eight slots as a ring, with the read pointer at 2. The pointers count on past 7, so a writer that is a whole lap ahead points at the same slot as the reader but has a different wrap bit. In Gray code that shows up as the top two bits inverted.',
       },
       {
         type: 'table',
@@ -349,6 +571,11 @@
         ],
         answer: 'At least 192 words; use 256',
       },
+      {
+        type: 'figure',
+        svg: fillFig(),
+        caption: 'The example as a plot. The FIFO holds the difference between what has been written and what has been read; that gap grows for as long as the burst lasts and then drains away.',
+      },
       { type: 'text', md: '## Resets need synchronizing too' },
       {
         type: 'text',
@@ -356,7 +583,11 @@
           'A reset button or a PLL’s *locked* signal is asynchronous to every clock. **Asserting** reset asynchronously is fine: every flip-flop goes to its reset state, whatever the clock is doing. **Releasing** it asynchronously is not: if the release lands near a clock edge, some flip-flops leave reset on this edge and some on the next — a state machine can start in an impossible state, or one half of a counter starts a cycle before the other.\n\n' +
           'A [[Reset synchronizer|reset synchronizer]] gives you both: it asserts at once and releases on a clock edge. Each clock domain needs its own.',
       },
-      { type: 'figure', svg: resetFig(), caption: 'Reset synchronizer: the incoming reset clears both flip-flops at once; on release, a 1 passes through them on two clock edges, so the design leaves reset in step with its clock.' },
+      {
+        type: 'figure',
+        svg: resetFig(),
+        caption: 'Reset synchronizer. The incoming reset clears both flip-flops at once, whatever the clock is doing; on release, a 1 passes through them on two clock edges, so the design leaves reset in step with its clock.',
+      },
       {
         type: 'code',
         caption: 'Reset synchronizer: asynchronous assertion, synchronous de-assertion (active-low).',

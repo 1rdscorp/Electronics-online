@@ -343,7 +343,7 @@
       b.line(X(v), 208, X(v), 213, { c: C.muted, w: 1.5 });
       b.text(X(v), 228, v + ' µA', { sz: 11.5, mono: 1, b: 0, c: C.muted });
     });
-    b.text(X(0), 250, 'orange: share of the awake time  ·  blue: share of the sleep, 5 µA × 99 %', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(X(0), 250, 'left part: share of the awake time  ·  right part: share of the sleep, 5 µA × 99 % or 99.5 %', { a: 'l', sz: 12, b: 0, c: C.muted });
     return b.svg();
   }
 
