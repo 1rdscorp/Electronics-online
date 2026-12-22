@@ -310,7 +310,7 @@
       }
       function narrate(now) {
         const charging = now[0] > 0;
-        say((charging ? '**Output high:** C charges through R towards $V_{DD}$; when $V_C$ reaches $V_{T+}$ = ' + K.num(res.vtp, 3) + ' V the output snaps low.' : '**Output low:** C discharges through R towards 0 V; when $V_C$ falls to $V_{T-}$ = ' + K.num(res.vtm, 3) + ' V the output snaps high.') +
+        say((charging ? '**Output high:** C charges through R toward $V_{DD}$; when $V_C$ reaches $V_{T+}$ = ' + K.num(res.vtp, 3) + ' V the output snaps low.' : '**Output low:** C discharges through R toward 0 V; when $V_C$ falls to $V_{T-}$ = ' + K.num(res.vtm, 3) + ' V the output snaps high.') +
           ' The hysteresis of ' + K.num(res.vtp - res.vtm, 3) + ' V is what keeps it oscillating: an ordinary inverter would settle with its input in the middle. $f$ = ' + K.fhz(res.f) + ', duty cycle ' + K.num(res.duty * 100, 3) + ' %.');
       }
       function draw() {

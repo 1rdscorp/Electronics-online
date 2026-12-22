@@ -57,7 +57,7 @@
   EL.exercise({
     id: 'timer555-design', subcategory: 'sequential', lesson: 'multivibrators-555',
     title: 'Choosing parts for a 555 astable',
-    description: 'Work backwards from a wanted frequency or duty cycle to $R_B$, C or $R_A$.',
+    description: 'Work backward from a wanted frequency or duty cycle to $R_B$, C or $R_A$.',
     difficulty: 3,
     generate(rng, U) {
       const { fmt, ohm } = U;
@@ -75,7 +75,7 @@
           answer: p.RB, unit: 'Ω', tolerance: 0.02,
           calc: [{ expr: X`1/(ln(2)*${p.f}*${p.C})`, label: '$R_A + 2R_B$', unit: 'Ω' }, { expr: X`(Ans-${p.RA})/2`, label: '$R_B$' }],
           hint: 'From $T = 0.693(R_A + 2R_B)C$: first find $R_A + 2R_B = 1/(0.693fC)$.',
-          solution: ['$R_A + 2R_B = 1/(0.693 f C)$ = 1/(0.693 × ' + fmt(p.f, 'Hz') + ' × ' + capF(U, p.C) + ') = ' + ohm(p.RA + 2 * p.RB) + '.', '$R_B$ = (' + ohm(p.RA + 2 * p.RB) + ' − ' + ohm(p.RA) + ')/2 = **' + ohm(p.RB) + '**.', 'The nearest standard value will move the frequency by a few per cent; trim with a potentiometer if it matters.'],
+          solution: ['$R_A + 2R_B = 1/(0.693 f C)$ = 1/(0.693 × ' + fmt(p.f, 'Hz') + ' × ' + capF(U, p.C) + ') = ' + ohm(p.RA + 2 * p.RB) + '.', '$R_B$ = (' + ohm(p.RA + 2 * p.RB) + ' − ' + ohm(p.RA) + ')/2 = **' + ohm(p.RB) + '**.', 'The nearest standard value will move the frequency by a few percent; trim with a potentiometer if it matters.'],
         };
       }
       if (kind === 'C') {
@@ -175,13 +175,13 @@
       if (ask === 'tH') return {
         type: 'numeric', q: setup + 'How long is the output high in each cycle?', answer: p.tH, unit: 's', tolerance: 0.02,
         calc: X`${p.R}*${p.C}*` + lnH,
-        hint: 'While the output is high, C charges from $V_{T-}$ towards $V_{DD}$ and stops at $V_{T+}$.',
+        hint: 'While the output is high, C charges from $V_{T-}$ toward $V_{DD}$ and stops at $V_{T+}$.',
         solution: [rc, sH.replace(fmt(p.tH, 's') + '.', '**' + fmt(p.tH, 's') + '**.')],
       };
       if (ask === 'tL') return {
         type: 'numeric', q: setup + 'How long is the output low in each cycle?', answer: p.tL, unit: 's', tolerance: 0.02,
         calc: X`${p.R}*${p.C}*` + lnL,
-        hint: 'While the output is low, C discharges from $V_{T+}$ towards 0 V and stops at $V_{T-}$.',
+        hint: 'While the output is low, C discharges from $V_{T+}$ toward 0 V and stops at $V_{T-}$.',
         solution: [rc, sL.replace(fmt(p.tL, 's') + '.', '**' + fmt(p.tL, 's') + '**.')],
       };
       if (ask === 'D') return {
@@ -193,7 +193,7 @@
       return {
         type: 'numeric', q: setup + 'What is its frequency?', answer: p.f, unit: 'Hz', tolerance: 0.02,
         calc: X`1/(${p.R}*${p.C}*(` + lnH + '+' + lnL + '))',
-        hint: 'Find the charging time ($V_{T-}$ up to $V_{T+}$ towards $V_{DD}$) and the discharging time ($V_{T+}$ down to $V_{T-}$ towards 0 V), add them and take the reciprocal.',
+        hint: 'Find the charging time ($V_{T-}$ up to $V_{T+}$ toward $V_{DD}$) and the discharging time ($V_{T+}$ down to $V_{T-}$ toward 0 V), add them and take the reciprocal.',
         solution: [rc, sH, sL, 'T = ' + fmt(p.T, 's') + ', so f = 1/T = **' + fmt(p.f, 'Hz') + '**.'],
       };
     },
@@ -250,7 +250,7 @@
       return {
         type: 'numeric', q: 'A power-on reset uses R = ' + ohm(p.R) + ' and C = ' + capF(U, p.C) + ' followed by a Schmitt buffer whose upper threshold is ' + p.fr + '$V_{DD}$. The supply switches on instantly. How long after switch-on is RESET released?',
         answer: p.t, unit: 's', tolerance: 0.02, calc: X`${p.R}*${p.C}*ln(1/(1-${p.fr}))`,
-        hint: 'C charges from 0 V towards $V_{DD}$; RESET is released when $V_C$ reaches the threshold: $t = RC\\ln\\frac{V_{DD}}{V_{DD} - V_{T+}}$.',
+        hint: 'C charges from 0 V toward $V_{DD}$; RESET is released when $V_C$ reaches the threshold: $t = RC\\ln\\frac{V_{DD}}{V_{DD} - V_{T+}}$.',
         solution: ['RC = ' + ohm(p.R) + ' × ' + capF(U, p.C) + ' = ' + fmt(p.R * p.C, 's') + '.', '$t = RC\\ln\\frac{1}{1 - ' + p.fr + '}$ = ' + fmt(p.R * p.C, 's') + ' × ' + s3(Math.log(1 / (1 - p.fr))) + ' = **' + fmt(p.t, 's') + '**.', 'The supply voltage cancels out because the threshold is a fixed fraction of it.'],
       };
     },

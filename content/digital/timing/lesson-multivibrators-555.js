@@ -72,7 +72,7 @@
     b += S.L(xc + 96, 146, 330, 146) + S.term(333, 146) + small(333, 134, 'out');
     b += S.L(240, 230, 240, 246) + S.cap(240, 246, 240, 276, { color: C.good }) + S.gnd(240, 284) + small(252, 264, '10 nF', 'start') + small(240, 242, '5', 'end');
     b += S.L(196, 230, 196, 262) + S.gnd(196, 269) + small(190, 242, '1', 'end');
-    return S.svg(350, 296, b, 'The 555 astable: R_A from the supply to pin 7, R_B from pin 7 to pins 6 and 2, C from there to ground, pins 4 and 8 to the supply, a 10 nF capacitor from pin 5 to ground, and an optional diode across R_B pointing towards the capacitor.');
+    return S.svg(350, 296, b, 'The 555 astable: R_A from the supply to pin 7, R_B from pin 7 to pins 6 and 2, C from there to ground, pins 4 and 8 to the supply, a 10 nF capacitor from pin 5 to ground, and an optional diode across R_B pointing toward the capacitor.');
   }
 
   EL.lesson({
@@ -117,7 +117,7 @@
       {
         type: 'text',
         md:
-          R`A capacitor charging through a resistor towards a final voltage $V_F$ follows an exponential curve with [[Time constant|time constant]] $\tau = RC$ (see [The RC time constant](#lesson-rc-time-constant)). A timing circuit does not wait for the curve to finish; it watches the voltage with a [[Comparator|comparator]] and acts the moment it crosses a threshold. The time taken depends only on where the voltage starts, where it is heading and where the threshold is:`,
+          R`A capacitor charging through a resistor toward a final voltage $V_F$ follows an exponential curve with [[Time constant|time constant]] $\tau = RC$ (see [The RC time constant](#lesson-rc-time-constant)). A timing circuit does not wait for the curve to finish; it watches the voltage with a [[Comparator|comparator]] and acts the moment it crosses a threshold. The time taken depends only on where the voltage starts, where it is heading and where the threshold is:`,
       },
       {
         type: 'formula',
@@ -137,7 +137,7 @@
           R`* Charging from ⅓$V_{CC}$ to ⅔$V_{CC}$: the ratio is (⅔)/(⅓) = 2, so $t = RC\ln 2 \approx 0.693RC$.` + '\n' +
           R`* Discharging from ⅔$V_{CC}$ to ⅓$V_{CC}$ (heading for 0 V): the ratio is again 2, so $t \approx 0.693RC$.` + '\n' +
           R`* Charging from 0 V to ⅔$V_{CC}$: the ratio is 1/(⅓) = 3, so $t = RC\ln 3 \approx 1.1RC$.` + '\n\n' +
-          R`Notice that $V_{CC}$ itself has cancelled out. If the supply rises, the capacitor charges faster, but the thresholds rise with it by the same factor. That is why a 555 keeps its frequency when its battery runs down.`,
+          R`Notice that $V_{CC}$ itself has canceled out. If the supply rises, the capacitor charges faster, but the thresholds rise with it by the same factor. That is why a 555 keeps its frequency when its battery runs down.`,
       },
       { type: 'text', md: '## Inside the 555' },
       {
@@ -227,7 +227,7 @@
       {
         type: 'text',
         md:
-          R`Put a diode across $R_B$, pointing towards the capacitor. While C charges, the diode conducts and bypasses $R_B$, so C charges through $R_A$ alone; while C discharges, the diode is reverse-biased and the current takes the $R_B$ path as before. Now $t_H \approx 0.693R_AC$ and $t_L = 0.693R_BC$ are set independently, and $R_A < R_B$ gives a duty cycle below 50 %. Equal resistors give roughly a square wave.` + '\n\n' +
+          R`Put a diode across $R_B$, pointing toward the capacitor. While C charges, the diode conducts and bypasses $R_B$, so C charges through $R_A$ alone; while C discharges, the diode is reverse-biased and the current takes the $R_B$ path as before. Now $t_H \approx 0.693R_AC$ and $t_L = 0.693R_BC$ are set independently, and $R_A < R_B$ gives a duty cycle below 50 %. Equal resistors give roughly a square wave.` + '\n\n' +
           R`The diode’s forward drop of about 0.65 V spoils the arithmetic a little: the capacitor now heads for $V_{CC} - 0.65$ V instead of $V_{CC}$, so it charges more slowly than the formula says. At 15 V the high time comes out about 10 % longer than $0.693R_AC$; at 5 V it is closer to 40 % longer, and the frequency starts to depend on the supply again. For an exact 50 % square wave a simpler trick is to follow the 555 with a toggle flip-flop: it divides the frequency by two and its output is high for exactly one 555 period and low for the next.`,
       },
       {
@@ -295,7 +295,7 @@
       {
         type: 'text',
         md:
-          R`Pin 5 is the top of the divider, normally sitting at ⅔$V_{CC}$. Drive it from a voltage source $V_{CV}$ and the upper threshold becomes $V_{CV}$ and the lower one $V_{CV}/2$ (the bottom two resistors halve it). In the astable, the discharge from $V_{CV}$ to $V_{CV}/2$ still takes $0.693R_BC$, but the charging time changes: a lower control voltage means a shorter climb and a higher frequency. For example, at $V_{CC}$ = 9 V and $V_{CV}$ = 4.5 V the charge runs from 2.25 V to 4.5 V towards 9 V, so $t_H = (R_A + R_B)C\ln\frac{9 - 2.25}{9 - 4.5} = 0.405(R_A + R_B)C$ instead of $0.693(R_A + R_B)C$.` + '\n\n' +
+          R`Pin 5 is the top of the divider, normally sitting at ⅔$V_{CC}$. Drive it from a voltage source $V_{CV}$ and the upper threshold becomes $V_{CV}$ and the lower one $V_{CV}/2$ (the bottom two resistors halve it). In the astable, the discharge from $V_{CV}$ to $V_{CV}/2$ still takes $0.693R_BC$, but the charging time changes: a lower control voltage means a shorter climb and a higher frequency. For example, at $V_{CC}$ = 9 V and $V_{CV}$ = 4.5 V the charge runs from 2.25 V to 4.5 V toward 9 V, so $t_H = (R_A + R_B)C\ln\frac{9 - 2.25}{9 - 4.5} = 0.405(R_A + R_B)C$ instead of $0.693(R_A + R_B)C$.` + '\n\n' +
           'A voltage on the [[Control voltage (555)|CONTROL pin]] therefore turns the astable into a simple [[Voltage-controlled oscillator|voltage-controlled oscillator]] (sirens, tone sweeps) and the monostable into a pulse-width modulator: the pulse width follows the control voltage. When you do not use pin 5, decouple it with about 10 nF to ground so that noise on the supply cannot jitter the thresholds.',
       },
       {
@@ -378,13 +378,13 @@
         type: 'tf',
         q: 'The frequency of a 555 astable (without the diode) changes a lot when its supply voltage drops from 12 V to 9 V.',
         answer: false,
-        explain: 'The thresholds are fixed fractions (⅓ and ⅔) of the supply, so a lower supply means a slower charge towards lower thresholds, and the two effects cancel. The frequency stays almost the same.',
+        explain: 'The thresholds are fixed fractions (⅓ and ⅔) of the supply, so a lower supply means a slower charge toward lower thresholds, and the two effects cancel. The frequency stays almost the same.',
       },
       {
         type: 'order',
         q: 'Put one cycle of a running 555 astable in order, starting just after the output has gone high.',
         items: [
-          'C charges through $R_A$ and $R_B$ towards $V_{CC}$',
+          'C charges through $R_A$ and $R_B$ toward $V_{CC}$',
           'The capacitor voltage passes ⅔$V_{CC}$ and the threshold comparator resets the flip-flop',
           'The output goes low and the discharge transistor turns on',
           'C discharges through $R_B$ into pin 7',

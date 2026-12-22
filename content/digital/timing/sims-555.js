@@ -127,7 +127,7 @@
       '* **Astable:** $R_A$ and $R_B$ charge C until the **threshold comparator** sees $V_C > \\frac{2}{3}V_{CC}$ and resets the flip-flop; the **discharge transistor** then empties C through $R_B$ until the **trigger comparator** sees $V_C < \\frac{1}{3}V_{CC}$ and sets it again.\n' +
       '* **Monostable:** press **Trigger** (or leave auto-trigger on). The trigger pulse sets the flip-flop; C charges through R for $1.1RC$, then the threshold comparator ends the pulse. Press Trigger again during the pulse: nothing happens.\n' +
       '* **RESET held low** overrides everything: output low, discharge transistor on.\n' +
-      '* Wires inside the chip are coloured by logic level. The animation runs at one fifth of real time; Restart switches the power off and on again, so you can see the longer first cycle.',
+      '* Wires inside the chip are colored by logic level. The animation runs at one fifth of real time; Restart switches the power off and on again, so you can see the longer first cycle.',
     defaults: { mode: 'astable', vcc: 9, auto: true },
     create(root, params, ctx) {
       const c = ctx.canvas({ height: (w) => (w >= 760 ? 492 : Math.round(480 * Math.min(1, (w - 8) / 520) + 400)) });
@@ -524,7 +524,7 @@
         if (resetHeld) s = '**RESET (pin 4) is held low.** It overrides both comparators: the flip-flop stays reset, the output is low and the discharge transistor holds pin 7 at 0 V. Release it and the timer carries on.';
         else if (mode === 'astable') {
           if (q && cycles === 0) s = '**Switch-on.** C starts empty, below ⅓$V_{CC}$, so the trigger comparator sets the flip-flop at once. The first high time is longer than the rest because C has to charge all the way from 0 V instead of from ⅓$V_{CC}$.';
-          else if (q) s = '**Output high, discharge transistor off.** C charges through $R_A + R_B$ towards $V_{CC}$. When $V_C$ passes ⅔$V_{CC}$ = ' + K.num(vth, 3) + ' V the threshold comparator resets the flip-flop. $t_H = 0.693(R_A + R_B)C$ ≈ 0.395 s.';
+          else if (q) s = '**Output high, discharge transistor off.** C charges through $R_A + R_B$ toward $V_{CC}$. When $V_C$ passes ⅔$V_{CC}$ = ' + K.num(vth, 3) + ' V the threshold comparator resets the flip-flop. $t_H = 0.693(R_A + R_B)C$ ≈ 0.395 s.';
           else s = '**Output low, discharge transistor on.** Pin 7 is pulled to ground, so C discharges through $R_B$ alone (and $R_A$ just passes current from $V_{CC}$ into pin 7). At ⅓$V_{CC}$ the trigger comparator sets the flip-flop again. $t_L = 0.693R_BC$ ≈ 0.326 s.';
         } else if (q && trigLow()) s = '**Triggered.** The trigger pulse has taken pin 2 below ⅓$V_{CC}$: the flip-flop is set, the output goes high and the discharge transistor lets go of C.';
         else if (q) s = '**Timing.** C charges through R; the pulse ends when $V_C$ reaches ⅔$V_{CC}$, after $t = RC\\ln 3 \\approx 1.1RC$ = 0.52 s. A trigger now changes nothing: the flip-flop is already set (the 555 is not retriggerable).';

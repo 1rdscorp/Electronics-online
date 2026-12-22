@@ -245,7 +245,7 @@
         type: 'steps',
         title: 'A seconds and minutes counter',
         items: [
-          { title: 'A 1 Hz clock', md: 'Divide a 32.768 kHz watch crystal by $2^{15}$: a 74HC4060 holds the oscillator and divides by up to 16 384, and one more flip-flop makes ÷32 768. A faster crystal works too: 1 MHz through six decade counters gives 1 Hz.' },
+          { title: 'A 1 Hz clock', md: 'Divide a 32.768 kHz watch crystal by $2^{15}$: a 74HC4060 holds the oscillator and divides by up to 16,384, and one more flip-flop makes ÷32,768. A faster crystal works too: 1 MHz through six decade counters gives 1 Hz.' },
           { title: 'Seconds, units', md: 'A 74HC162 decade counter, enabled all the time, counts 0–9. Its TC enables the next stage.' },
           { title: 'Seconds, tens', md: 'A second 74HC162 enabled by the first one’s TC. A gate detects 5 on this chip **and** TC from the units: that is second 59. It drives $\\overline{\\text{CLR}}$ of the tens chip, so the next edge takes 59 to 00 in one step. The same signal is the 1-per-minute enable for the minutes stage.' },
           { title: 'Minutes and hours', md: 'Repeat the ÷10, ÷6 pair for minutes. Hours need ÷24 (decode 23, clear) or a 1–12 sequence (load 01 at the end of 12), and each digit drives a seven-segment display through a decoder — see [Displays](#lesson-displays) for multiplexing them.' },
@@ -262,7 +262,7 @@
         title: 'Reading a frequency counter',
         problem: 'A frequency counter has six decade counters. With a 0.1 s gate it latches the count 045 270. What is the frequency, what is the resolution, and what is the highest frequency this gate time can show?',
         steps: [
-          'f = count / gate time = 45 270 / 0.1 s = **452.7 kHz**.',
+          'f = count / gate time = 45,270 / 0.1 s = **452.7 kHz**.',
           'The count is uncertain by ±1, which is ±1/0.1 s = **±10 Hz**.',
           'Six digits overflow above 999 999 counts: 999 999 / 0.1 s ≈ **10 MHz**. A 1 s gate would resolve 1 Hz but overflow at 1 MHz.',
         ],
@@ -328,10 +328,10 @@
       },
       {
         type: 'numeric',
-        q: 'A frequency counter with a 1 s gate latches 50 012. With the gate changed to 10 ms, what count would you expect for the same input?',
+        q: 'A frequency counter with a 1 s gate latches 50,012. With the gate changed to 10 ms, what count would you expect for the same input?',
         answer: 500, tolerance: 0.01,
         calc: '50012*10e-3',
-        explain: 'The input is 50 012 Hz. In 10 ms it gives 50 012 × 0.01 = 500.12 pulses, so the counter shows **500** (or 501): one hundredth of the time, one hundredth of the count, and a resolution of ±100 Hz instead of ±1 Hz.',
+        explain: 'The input is 50,012 Hz. In 10 ms it gives 50,012 × 0.01 = 500.12 pulses, so the counter shows **500** (or 501): one hundredth of the time, one hundredth of the count, and a resolution of ±100 Hz instead of ±1 Hz.',
       },
       {
         type: 'order',

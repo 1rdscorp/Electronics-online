@@ -1,6 +1,6 @@
 /* Timing circuits (multivibrators, the 555, one-shots, clock oscillators, power-on reset, counter ICs):
  * helpers shared by the sims of content/digital/timing, exposed as EL.timingKit.
- * Colours are read from the theme at draw time, so everything follows light, dark and sepia.
+ * Colors are read from the theme at draw time, so everything follows light, dark and sepia.
  */
 (function () {
   'use strict';
@@ -42,8 +42,8 @@
    * Steady-state timing of a 555 astable (R_A from V_CC to DISCH, R_B from DISCH to THRES/TRIG, C to ground).
    * p: {RA, RB, C, vcc, cv (control-pin voltage, null = internal 2/3 V_CC), diode (diode across R_B), vd (its drop),
    *     td (extra delay per transition, s)}
-   * Charging runs from the lower threshold V_CV/2 towards V_CC through R_A + R_B (or through R_A and the diode),
-   * discharging from V_CV towards 0 V through R_B.
+   * Charging runs from the lower threshold V_CV/2 toward V_CC through R_A + R_B (or through R_A and the diode),
+   * discharging from V_CV toward 0 V through R_B.
    */
   K.astable = function (p) {
     const vcc = p.vcc || 5;
@@ -51,7 +51,7 @@
     const vLo = vUp / 2;
     const vd = p.diode ? (p.vd == null ? 0.65 : p.vd) : 0;
     const Rch = p.diode ? p.RA : p.RA + p.RB;
-    const top = vcc - vd; // what the capacitor charges towards
+    const top = vcc - vd; // what the capacitor charges toward
     const ok = top > vUp && vUp > 0;
     const td = p.td || 0;
     const tH = ok ? Rch * p.C * Math.log((top - vLo) / (top - vUp)) + td : Infinity;
@@ -83,10 +83,10 @@
     return { tH, tL, T: tH + tL, f: 1 / (tH + tL), duty: tH / (tH + tL) };
   };
 
-  /** Time for an RC node to move from v0 towards vf until it reaches v1. */
+  /** Time for an RC node to move from v0 toward vf until it reaches v1. */
   K.rcTime = (tau, v0, vf, v1) => tau * Math.log((vf - v0) / (vf - v1));
 
-  /* ------------------------------------------------------------------ signal rows (a logic-analyser view) */
+  /* ------------------------------------------------------------------ signal rows (a logic-analyzer view) */
   /**
    * K.rows(g, r, rows, o): one strip per signal over the window o.t0…o.t1.
    * rows: [{name, color, fn(t) → value, kind: 'd' (0/1, or null for unknown) | 'a' (analog), lo, hi,
@@ -293,7 +293,7 @@
     return topPlus ? { p: [x, yA], m: [x, yB], out: [x + w, y + h / 2] } : { m: [x, yA], p: [x, yB], out: [x + w, y + h / 2] };
   };
 
-  /** Logic-level colour for a painted wire: high, low or neutral. */
+  /** Logic-level color for a painted wire: high, low or neutral. */
   K.lvl = (v) => {
     const T = EL.theme();
     return v == null ? T.wire : v ? T.high : T.low;

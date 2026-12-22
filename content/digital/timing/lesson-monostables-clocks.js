@@ -54,7 +54,7 @@
       return S.path(d, { color: col, w: 2 }) + small(x0 - 6, y - 4, name, 'end', col);
     };
     b += row(52, 'trig', C.muted, [[0, 0], [0.12, 0], [0.12, 1], [0.22, 1], [0.22, 0], [1, 0]]);
-    // V_X: jumps to 0 at the trigger and climbs back towards V_DD
+    // V_X: jumps to 0 at the trigger and climbs back toward V_DD
     let d = 'M' + X(0) + ' ' + (112 - 18) + ' L' + X(0.12) + ' ' + (112 - 18) + ' L' + X(0.12) + ' 112';
     for (let k = 1; k <= 30; k++) {
       const u = 0.12 + (k / 30) * 0.62;
@@ -119,7 +119,7 @@
     b += small(240, 146, '74HC14 ×2') + lab(340, 116, 'RESET', C.digital, 'start');
     b += S.L(340, 101, 384, 101, { color: C.digital, w: 1.4 });
     b += small(340, 134, 'active low: use one', 'start') + small(340, 147, 'inverter for active high', 'start');
-    return S.svg(480, 190, b, 'Power-on reset: resistor R from the supply charges capacitor C; an optional diode across R, pointing towards the supply, empties C when the supply is switched off; two Schmitt inverters in series square up the capacitor voltage into an active-low RESET signal.');
+    return S.svg(480, 190, b, 'Power-on reset: resistor R from the supply charges capacitor C; an optional diode across R, pointing toward the supply, empties C when the supply is switched off; two Schmitt inverters in series square up the capacitor voltage into an active-low RESET signal.');
   }
 
   EL.lesson({
@@ -134,7 +134,7 @@
       'Tell retriggerable and non-retriggerable one-shots apart and choose the right one for a pulse stretcher, a delay or a missing-pulse detector',
       'Derive the frequency of a Schmitt-trigger RC oscillator from its two thresholds',
       'Describe a Pierce crystal oscillator and choose its load capacitors',
-      'Design an RC power-on reset, recognise where it fails, and say when a supervisor IC is needed',
+      'Design an RC power-on reset, recognize where it fails, and say when a supervisor IC is needed',
     ],
     references: [
       { book: 'kleitz', where: 'Chapter 11, Practical Considerations for Digital Design (11-2 Automatic Reset, 11-3 Schmitt Trigger ICs); Chapter 14, Multivibrators and the 555 Timer (14-4 Monostable Multivibrators, 14-5 Integrated-Circuit Monostable Multivibrators, 14-6 Retriggerable Monostable Multivibrators, 14-9 Crystal Oscillators)' },
@@ -155,13 +155,13 @@
         type: 'text',
         md:
           R`A [[Monostable multivibrator|one-shot]] needs a state it can leave for a while and a timer to bring it back. Two CMOS gates and an RC pair do it. At rest, R holds node X at $V_{DD}$, so gate 2’s output Q is low; with the trigger also low, the NOR’s output is high and the capacitor has $V_{DD}$ on both plates — no voltage across it.` + '\n\n' +
-          R`A short high pulse on the trigger drives the NOR output low. A capacitor’s voltage cannot change instantly, so node X is dragged down to 0 V with it, gate 2 sees a low input and Q goes high. Q is fed back to the NOR, so gate 1 now stays low even after the trigger has gone. Meanwhile R charges C and X climbs back towards $V_{DD}$; when it crosses the inverter’s switching threshold $V_T$, Q falls, gate 1 goes high again, and the circuit is back at rest.`,
+          R`A short high pulse on the trigger drives the NOR output low. A capacitor’s voltage cannot change instantly, so node X is dragged down to 0 V with it, gate 2 sees a low input and Q goes high. Q is fed back to the NOR, so gate 1 now stays low even after the trigger has gone. Meanwhile R charges C and X climbs back toward $V_{DD}$; when it crosses the inverter’s switching threshold $V_T$, Q falls, gate 1 goes high again, and the circuit is back at rest.`,
       },
       { type: 'figure', svg: gateMonoSvg(), caption: 'A one-shot from a NOR gate and an inverter. The trigger pulls node X to 0 V through C; Q stays high while R charges X back up to the inverter’s threshold.' },
       {
         type: 'formula',
         tex: R`t_w = RC\,\ln\frac{V_{DD}}{V_{DD} - V_T} \;\approx\; 0.69\,RC \quad\text{for } V_T = V_{DD}/2`,
-        caption: 'Pulse width of the gate one-shot: X charges from 0 V towards $V_{DD}$ until it reaches $V_T$',
+        caption: 'Pulse width of the gate one-shot: X charges from 0 V toward $V_{DD}$ until it reaches $V_T$',
         where: [
           ['t_w', 'width of the output pulse'],
           ['R, C', 'the timing resistor and capacitor'],
@@ -205,7 +205,7 @@
         problem: 'A fan’s tachometer gives one pulse every 2 ms at full speed. A 74LS123 should hold its Q output high while the fan turns and let it fall if a pulse is missing. With C = 1 µF, choose R for $t_w$ of about 3 ms.',
         steps: [
           'The width must be longer than the normal spacing (2 ms) but shorter than two spacings (4 ms), so 3 ms is a sensible middle.',
-          R`From $t_w = 0.28RC(1 + 700/R) = 0.28C(R + 700)$: $R + 700$ = 3 ms / (0.28 × 1 µF) = 10 714 Ω, so R ≈ 10.0 kΩ.`,
+          R`From $t_w = 0.28RC(1 + 700/R) = 0.28C(R + 700)$: $R + 700$ = 3 ms / (0.28 × 1 µF) = 10,714 Ω, so R ≈ 10.0 kΩ.`,
           R`Check with R = 10 kΩ: $t_w$ = 0.28 × 10 kΩ × 1 µF × (1 + 0.07) = **3.0 ms**.`,
           'Each tacho pulse retriggers the one-shot 2 ms into its 3 ms timing, so Q never falls while the fan runs. One missing pulse lets the timing finish 3 ms after the last one.',
         ],
@@ -226,7 +226,7 @@
         type: 'text',
         md:
           R`A Schmitt-trigger inverter such as the 74HC14 has two input thresholds: the output goes low when the input rises past $V_{T+}$ and high again only when it falls below $V_{T-}$. Put a resistor from its output back to its input and a capacitor from the input to ground and it oscillates on its own — a [[Relaxation oscillator|relaxation oscillator]] made from one gate.` + '\n\n' +
-          R`While the output is high (at $V_{DD}$), R charges C upwards from $V_{T-}$ towards $V_{DD}$; at $V_{T+}$ the output snaps low. Now R discharges C from $V_{T+}$ towards 0 V; at $V_{T-}$ the output snaps high and the cycle repeats. Each half is the RC formula from the 555 lesson with its own start, end and final voltage:`,
+          R`While the output is high (at $V_{DD}$), R charges C upward from $V_{T-}$ toward $V_{DD}$; at $V_{T+}$ the output snaps low. Now R discharges C from $V_{T+}$ toward 0 V; at $V_{T-}$ the output snaps high and the cycle repeats. Each half is the RC formula from the 555 lesson with its own start, end and final voltage:`,
       },
       {
         type: 'formula',
@@ -266,13 +266,13 @@
       {
         type: 'text',
         md:
-          'Two ordinary inverters with an RC network make the other classic CMOS astable (with a series resistor into the first input, about $f \\approx 1/(2.2RC)$), and the 555 is the tool of choice when the frequency must not depend on the gate. All of them are good to a few per cent at best. Anything that keeps time — a serial link, a real-time clock, a frequency counter — needs a crystal.',
+          'Two ordinary inverters with an RC network make the other classic CMOS astable (with a series resistor into the first input, about $f \\approx 1/(2.2RC)$), and the 555 is the tool of choice when the frequency must not depend on the gate. All of them are good to a few percent at best. Anything that keeps time — a serial link, a real-time clock, a frequency counter — needs a crystal.',
       },
       { type: 'text', md: '## Crystal oscillators' },
       {
         type: 'text',
         md:
-          R`A thin slice of quartz — the [[Crystal oscillator|crystal]] — vibrates mechanically at a frequency set by its size and cut, and because quartz is piezoelectric the vibration appears as a voltage across its electrodes. Electrically it behaves like a series LC circuit with a quality factor in the tens of thousands, so in an oscillator it pins the frequency to within a few tens of parts per million (ppm). A 20 ppm error is about 1.7 s a day — compared with an RC oscillator that may be several per cent out.` + '\n\n' +
+          R`A thin slice of quartz — the [[Crystal oscillator|crystal]] — vibrates mechanically at a frequency set by its size and cut, and because quartz is piezoelectric the vibration appears as a voltage across its electrodes. Electrically it behaves like a series LC circuit with a quality factor in the tens of thousands, so in an oscillator it pins the frequency to within a few tens of parts per million (ppm). A 20 ppm error is about 1.7 s a day — compared with an RC oscillator that may be several percent out.` + '\n\n' +
           R`Almost every digital clock uses the [[Pierce oscillator]]. An **unbuffered** inverter (a single stage, like the 74HCU04) is biased into its linear region by a large feedback resistor $R_F$ of about 1 MΩ, so it acts as an inverting amplifier. The crystal and the two capacitors $C_1$ and $C_2$ form a π network that adds the other 180° of phase shift at exactly one frequency, the crystal’s. A small series resistor $R_S$ limits the power driven into the crystal, and a second gate — preferably a Schmitt type — squares up the sine-like wave at node B into a clean logic clock.`,
       },
       { type: 'figure', svg: pierceSvg(), caption: 'Pierce crystal oscillator. $R_F$ biases the unbuffered inverter as an amplifier; the crystal with $C_1$ and $C_2$ sets the frequency; the buffer delivers a square clock and keeps the load off the crystal.' },
@@ -303,7 +303,7 @@
         md:
           'To step a circuit through its states by hand you need a **single-pulse generator**: one clean clock pulse each time a button is pressed. A bare button will not do, because its contacts bounce and deliver a burst of edges (see [Latches](#lesson-latches) for the SR debouncer). Two standard answers:\n\n' +
           '* **Debounce, then one-shot.** An SR latch or an RC filter with a Schmitt gate cleans up the switch; its edge triggers a non-retriggerable one-shot that gives one pulse of fixed width.\n' +
-          '* **Synchronise to the system clock.** Two D flip-flops in a row sample the debounced button on the running clock. Their outputs Q1 and Q2 differ for exactly one clock period after the press, so Q1 AND NOT Q2 is a pulse exactly one clock wide, lined up with the clock — the safest way to feed a synchronous circuit (see [Clock domains](#lesson-clock-domains)).',
+          '* **Synchronize to the system clock.** Two D flip-flops in a row sample the debounced button on the running clock. Their outputs Q1 and Q2 differ for exactly one clock period after the press, so Q1 AND NOT Q2 is a pulse exactly one clock wide, lined up with the clock — the safest way to feed a synchronous circuit (see [Clock domains](#lesson-clock-domains)).',
       },
       { type: 'text', md: '## Power-on reset' },
       {
@@ -362,14 +362,14 @@
         type: 'callout',
         kind: 'book',
         title: 'In the course books',
-        md: 'Kleitz covers gate-built and integrated one-shots in 14-4 to 14-6 (with the 74121 and 74123 and their data-sheet formulas), crystal oscillators in 14-9, and the RC automatic reset and Schmitt ICs in 11-2 and 11-3. Scherz is the practical guide to crystal and microcontroller oscillators (10.6, 10.7), single-pulse generators (12.6.7) and power-up clear circuits (12.6.8). Maini 10.2 surveys IC multivibrators, and Sarkar 4.4 analyses the gate one-shot.',
+        md: 'Kleitz covers gate-built and integrated one-shots in 14-4 to 14-6 (with the 74121 and 74123 and their data-sheet formulas), crystal oscillators in 14-9, and the RC automatic reset and Schmitt ICs in 11-2 and 11-3. Scherz is the practical guide to crystal and microcontroller oscillators (10.6, 10.7), single-pulse generators (12.6.7) and power-up clear circuits (12.6.8). Maini 10.2 surveys IC multivibrators, and Sarkar 4.4 analyzes the gate one-shot.',
       },
       {
         type: 'keypoints',
         items: [
           'A one-shot answers each trigger with one pulse of fixed width. Gate one-shots give $t_w \\approx 0.69RC$ but depend on the gate threshold; IC one-shots are far more predictable.',
           'Non-retriggerable (74121, 555): triggers during the pulse are ignored. Retriggerable (74123): each trigger restarts the timing, so $n$ close triggers give $(n - 1)T + t_w$ — the basis of the missing-pulse detector.',
-          'A Schmitt inverter with R and C oscillates: $t_H = RC\\ln\\frac{V_{DD} - V_{T-}}{V_{DD} - V_{T+}}$, $t_L = RC\\ln\\frac{V_{T+}}{V_{T-}}$, good to tens of per cent.',
+          'A Schmitt inverter with R and C oscillates: $t_H = RC\\ln\\frac{V_{DD} - V_{T-}}{V_{DD} - V_{T+}}$, $t_L = RC\\ln\\frac{V_{T+}}{V_{T-}}$, good to tens of percent.',
           'A Pierce crystal oscillator — unbuffered inverter, 1 MΩ bias resistor, crystal and two load capacitors — is accurate to tens of ppm. With equal capacitors, $C_1 = C_2 = 2(C_L - C_{stray})$.',
           'Drive clock loads from a buffer, never from the crystal node.',
           'An RC + Schmitt power-on reset handles a clean switch-on; a diode across R adds quick off-on cycles; only a supervisor or brown-out detector catches a sagging supply.',

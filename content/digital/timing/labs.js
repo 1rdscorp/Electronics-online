@@ -1,4 +1,4 @@
-/* Guided labs: characterising a 555 astable on the bench, and building divide-by-N chains from decade counters. */
+/* Guided labs: characterizing a 555 astable on the bench, and building divide-by-N chains from decade counters. */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -13,11 +13,11 @@
     id: 'timer555-astable-lab',
     subcategory: 'sequential',
     lesson: 'multivibrators-555',
-    title: 'Characterising a 555 astable',
+    title: 'Characterizing a 555 astable',
     level: 'intermediate',
     minutes: 30,
     intro:
-      R`A 555 astable is one of the first circuits most people build, and its formulas look simple: $t_H = 0.693(R_A + R_B)C$, $t_L = 0.693R_BC$. In this lab you will measure a real-looking one on the bench: check the formulas, find how the period scales with C, push the duty cycle towards 50 % and below it, test whether the supply voltage matters, bend the frequency with the control pin, and compare a bipolar and a CMOS chip.`,
+      R`A 555 astable is one of the first circuits most people build, and its formulas look simple: $t_H = 0.693(R_A + R_B)C$, $t_L = 0.693R_BC$. In this lab you will measure a real-looking one on the bench: check the formulas, find how the period scales with C, push the duty cycle toward 50 % and below it, test whether the supply voltage matters, bend the frequency with the control pin, and compare a bipolar and a CMOS chip.`,
     objectives: [
       R`Measure $t_H$, $t_L$, the frequency and the duty cycle, and compare them with $t_H = 0.693(R_A + R_B)C$ and $t_L = 0.693R_BC$`,
       'Show that the period is proportional to C',
@@ -44,7 +44,7 @@
           q: R`What frequency do the formulas predict for this circuit?`,
           answer: 5.84, unit: 'kHz', tolerance: 0.02,
           calc: '1/(ln(2)*(4.7e3+2*10e3)*10e-9)',
-          explain: R`$T = 0.693(R_A + 2R_B)C$ = 0.693 × 24.7 kΩ × 10 nF = 171 µs, so f = **5.84 kHz**. The bench reads a fraction of a per cent lower: each switching edge inside the chip takes about 0.1 µs, which the formula ignores.`,
+          explain: R`$T = 0.693(R_A + 2R_B)C$ = 0.693 × 24.7 kΩ × 10 nF = 171 µs, so f = **5.84 kHz**. The bench reads a fraction of a percent lower: each switching edge inside the chip takes about 0.1 µs, which the formula ignores.`,
         },
       },
       {
@@ -94,7 +94,7 @@
         },
       },
       {
-        title: 'Towards 50 %',
+        title: 'Toward 50 %',
         md: R`Back to C = 10 nF. Make $R_A$ small and $R_B$ large: $R_A$ = **1 kΩ**, $R_B$ = **100 kΩ**.`,
         check: (s) => bench(s, 1000, 100000, 10e-9),
         apply: { RA: 1000, RB: 100000, C: 10e-9 },
@@ -125,7 +125,7 @@
           type: 'mcq',
           q: 'With equal resistors the ideal formula says 50 %. Why does the bench read more?',
           choices: [
-            R`The diode drops about 0.65 V, so C charges towards $V_{CC}$ − 0.65 V and takes longer to reach ⅔$V_{CC}$`,
+            R`The diode drops about 0.65 V, so C charges toward $V_{CC}$ − 0.65 V and takes longer to reach ⅔$V_{CC}$`,
             'The diode leaks while it is reverse-biased',
             R`$R_B$ is still in the charging path`,
             'The 10 nF capacitor on pin 5 adds to C',
@@ -158,7 +158,7 @@
           type: 'tf',
           q: R`Tripling $V_{CC}$ from 5 V to 15 V changed the frequency by less than 1 %.`,
           answer: true,
-          explain: R`The thresholds are ⅓ and ⅔ of $V_{CC}$, so a higher supply charges C faster towards higher thresholds and the two effects cancel. That is what makes the 555 a good clock from an unregulated supply.`,
+          explain: R`The thresholds are ⅓ and ⅔ of $V_{CC}$, so a higher supply charges C faster toward higher thresholds and the two effects cancel. That is what makes the 555 a good clock from an unregulated supply.`,
         },
       },
       {
@@ -177,7 +177,7 @@
             R`$R_B$ is shorted by the control source`,
           ],
           answer: 0,
-          explain: R`The discharge from $V_{CV}$ to $V_{CV}/2$ still takes $0.693R_BC$, but the charge from 1.5 V to 3 V towards 9 V is much quicker than from 3 V to 6 V. That is how a voltage on pin 5 turns the 555 into a VCO.`,
+          explain: R`The discharge from $V_{CV}$ to $V_{CV}/2$ still takes $0.693R_BC$, but the charge from 1.5 V to 3 V toward 9 V is much quicker than from 3 V to 6 V. That is how a voltage on pin 5 turns the 555 into a VCO.`,
         },
       },
       {
@@ -215,7 +215,7 @@
       },
     ],
     conclusion:
-      R`The 555 astable did what the formulas say to within a fraction of a per cent: the period is proportional to C, the duty cycle is $(R_A + R_B)/(R_A + 2R_B)$ and stays above 50 %, and the supply voltage hardly matters because the thresholds move with it. A diode across $R_B$ breaks the 50 % barrier at the cost of a small, supply-dependent error, and the CONTROL pin is the one input that does move the frequency. The CMOS version behaves the same while drawing a small fraction of the current.`,
+      R`The 555 astable did what the formulas say to within a fraction of a percent: the period is proportional to C, the duty cycle is $(R_A + R_B)/(R_A + 2R_B)$ and stays above 50 %, and the supply voltage hardly matters because the thresholds move with it. A diode across $R_B$ breaks the 50 % barrier at the cost of a small, supply-dependent error, and the CONTROL pin is the one input that does move the frequency. The CMOS version behaves the same while drawing a small fraction of the current.`,
   });
 
   /* ================================================================== cascaded counters */
@@ -234,9 +234,9 @@
       'Explain how TC → CET makes the tens digit advance on the same clock edge as the units rollover',
       'Find the count to decode for a synchronous and an asynchronous clear, and the preset for a loading counter',
       'Predict the output frequency of a divide-by-N counter',
-      'Recognise the glitch an asynchronous clear produces',
+      'Recognize the glitch an asynchronous clear produces',
     ],
-    equipment: ['Two 74HC160/162 decade counters with a two-digit display', 'Decoding gate (NAND) and an inverter for the load', 'Clock with adjustable rate and a single-step button', 'Logic-analyser strip: clock, units TC, clear or load, count'],
+    equipment: ['Two 74HC160/162 decade counters with a two-digit display', 'Decoding gate (NAND) and an inverter for the load', 'Clock with adjustable rate and a single-step button', 'Logic-analyzer strip: clock, units TC, clear or load, count'],
     sim: { id: 'bcd-cascade', params: { N: 100, method: 'sync', fclk: 5 } },
     steps: [
       {
