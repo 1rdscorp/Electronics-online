@@ -93,5 +93,5 @@
 
   const G = (EL.registry && EL.registry.glossary) || {};
   EL.glossary(terms.map((t) => Object.assign({ category: 'digital' }, t)));
-  EL.glossary(shared.filter((t) => !G[t.term.toLowerCase()]).map((t) => Object.assign({ category: 'digital' }, t)));
+  EL.glossary(shared.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map((t) => Object.assign({ category: 'digital' }, t)));
 })();

@@ -41,7 +41,7 @@ EL.glossary([
   { term: 'Relay', aliases: ['relays', 'electromechanical relay'], def: 'A switch operated by an electromagnet: current in the coil pulls an armature that opens or closes contacts in a separate, isolated circuit.' },
   { term: 'Armature', aliases: ['armatures'], def: 'The moving iron part of a relay or solenoid that the electromagnet attracts; also the rotating, current-carrying winding of a motor or generator.' },
   { term: 'Pull-in voltage', aliases: ['must-operate voltage', 'pick-up voltage', 'pickup voltage'], def: 'The coil voltage at which a relay operates (its armature pulls in). Datasheets give a must-operate value, often around 70–75 % of the rated coil voltage.' },
-  { term: 'Drop-out voltage', aliases: ['must-release voltage', 'relay release voltage'], def: 'The coil voltage below which an operated relay releases. It is much lower than the pull-in voltage because the closed armature leaves almost no air gap.' },
+  { term: 'Drop-out voltage', aliases: ['must-release voltage', 'relay release voltage'], def: 'The coil voltage below which an operated relay releases. It is much lower than the pull-in voltage because the closed armature leaves almost no air gap. (A voltage regulator’s dropout voltage is a different thing: see [[regulator dropout voltage]].)' },
   { term: 'Commutator', aliases: ['commutators', 'split-ring commutator'], def: 'A segmented ring on the shaft of a DC motor or generator that, with the brushes, reverses the connections to each armature coil every half-turn, keeping the torque (or output) in one direction.' },
   { term: 'Brush', aliases: ['brushes', 'carbon brush'], def: 'A spring-loaded block, usually of carbon, that rubs on a commutator or slip ring to connect the rotating winding to the outside circuit.' },
   { term: 'Slip ring', aliases: ['slip rings'], def: 'A continuous ring on a rotating shaft, touched by a brush, that connects one end of a rotating winding to the outside circuit without reversing it — so an alternator with slip rings gives AC.' },
@@ -59,4 +59,4 @@ EL.glossary([
   { term: 'Autotransformer', aliases: ['variac'], def: 'A transformer with a single tapped winding shared by input and output. Smaller and cheaper than a two-winding transformer, but it gives no isolation.' },
   { term: 'Copper loss', aliases: ['copper losses', 'winding loss'], def: 'Power lost as heat in the resistance of a transformer’s or machine’s windings, I²R. It grows with the square of the load current.' },
   { term: 'Core loss', aliases: ['core losses', 'iron loss', 'iron losses'], def: 'Power lost in a magnetic core through hysteresis and eddy currents. It is present whenever the core is magnetized, even with no load.' },
-]);
+].map((t) => Object.assign({ category: 'analog' }, t)));

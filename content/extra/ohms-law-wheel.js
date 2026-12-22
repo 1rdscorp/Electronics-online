@@ -24,7 +24,7 @@ EL.lesson({
     { type: 'text', md:
       'Four quantities describe a resistor, or any other load that behaves like one: **voltage**, **current**, **resistance** and **power**. ' +
       'Know any two of them and you can work out the other two. The Ohm’s law wheel puts the twelve formulas that do it in one chart, so you can find the one you need at a glance.\n\n' +
-      'Try it: type two values into the calculator beside the wheel, or click a slice to see what its formula is for.' },
+      'Try it: type two values into the calculator beside the wheel, or click a slice to see what its formula is for. Values can carry a metric prefix: type `20m` for 20 mA or `4.7k` for 4.7 kΩ.' },
     { type: 'sim', id: 'ohms-law-wheel' },
     { type: 'text', md:
       '## How to read the wheel\n\n' +
@@ -36,6 +36,14 @@ EL.lesson({
     { type: 'text', md:
       'For example, put $V = I \\times R$ into $P = V \\times I$ and you get $P = I^2 R$. Put $I = V / R$ in instead and you get $P = V^2 / R$. ' +
       'Rearranging those two for R or I gives the slices with squares and square roots.' },
+    { type: 'example', title: 'A 60 W lamp on a 120 V outlet',
+      problem: 'An incandescent lamp is rated 60 W at 120 V. How much current does it draw, and what is the resistance of its hot filament?',
+      steps: [
+        'You know power and voltage, so stay with slices that use P and E. Current quarter: $I = P / E = 60 / 120 = 0.5$ A.',
+        'Resistance quarter, again from E and P: $R = E^2 / P = 120^2 / 60 = 14,400 / 60 = 240$ Ω.',
+        'Check with a third slice: $E = I \\times R = 0.5 \\times 240 = 120$ V. The numbers agree.',
+      ],
+      answer: '0.5 A and 240 Ω. A 1500 W heater on the same outlet draws $1500 / 120 = 12.5$ A, most of what a 15 A branch circuit can supply.' },
     { type: 'keys', calc: 'sqrt(50*8)', unit: 'V',
       title: 'On the calculator: an 8 Ω speaker driven with 50 W, $E = \\sqrt{P \\times R}$',
       caption: 'Key the whole formula in one go, so nothing is rounded along the way.' },

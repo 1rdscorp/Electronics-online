@@ -170,7 +170,7 @@
     sec('Animations', EL.ui.select({ label: 'When an animation appears', options: O.motion, value: S.get('motion'), onChange: (v) => S.set('motion', v) }), seg('animSpeed', 'Default speed'));
     sec('Electronics conventions',
       EL.ui.select({ label: 'Direction of current in animations', options: O.currentFlow, value: S.get('currentFlow'), onChange: (v) => S.set('currentFlow', v) }),
-      h('p.ctl-help', 'Grob\'s Basic Electronics mostly uses electron flow; Floyd and most engineering texts use conventional current. Animations follow your choice.'),
+      h('p.ctl-help', 'Grob’s Basic Electronics mostly uses electron flow; Floyd and most engineering texts use conventional current. Animations follow your choice.'),
       EL.ui.select({ label: 'Number format', options: O.notation, value: S.get('notation'), onChange: (v) => S.set('notation', v) }),
       seg('parts', 'Circuit diagrams show'),
       h('p.ctl-help', 'Symbols are what you will meet in books and on schematics. Real components draws each part as it looks on the bench: color-banded resistors, a disc or electrolytic capacitor, cells, a bulb, a meter. You can also switch from the top of any circuit diagram.'));
@@ -222,14 +222,14 @@
 
   /* --------------------------------------------------------------- about */
   P.about = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online was built in eight stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, then offline use, a review deck and certificates, then calculator skills, now taught on the site’s own engineering calculator, and then the topics that four more books add: practical bench skills, power and protection, the 555 timer, logic families and interfacing, and microcontrollers. The course keeps growing as new material is added.')));
+    view.appendChild(h('header.page-head', h('h1', 'About & roadmap'), h('p.lead', 'Electronics Online is a self-study course in analog and digital electronics. It was built in stages: the learning platform first, then the rest of the analog and digital curriculum mapped from the books, with a logic circuit builder, a CPU simulator and an HDL simulator along the way, then offline use, a review deck and certificates, then calculator skills, taught on the site’s own engineering calculator, then the topics that four more books add, from practical bench skills to microcontrollers, and then a review of the whole course together with an analog circuit builder. The stages below say what each one delivered.')));
     const stages = EL.roadmap || [];
     const rm = h('ol.roadmap');
     stages.forEach((s) => rm.appendChild(h('li.rm-' + (s.status || 'planned'), h('div.rm-head', h('b', s.title), h('span.badge' + (s.status === 'done' ? '.badge-good' : s.status === 'current' ? '.badge-accent' : ''), s.status === 'done' ? 'Delivered' : s.status === 'current' ? 'In progress' : 'Planned')), h('div.prose', { html: EL.md(s.md) }))));
     view.appendChild(h('section', h('h2', 'Stages'), rm));
     const bl = h('ul.book-refs');
     Object.values(R.books).forEach((b) => bl.appendChild(h('li', h('b', b.title), ' — ', b.authors, b.publisher ? ', ' + b.publisher : '', h('br'), h('span.muted.small', b.covers || ''))));
-    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'Lessons are original explanations organized around these texts. Each lesson lists the chapters to read for more depth.'), bl));
+    view.appendChild(h('section', h('h2', 'Source books'), h('p.muted', 'The lessons are original text, written for this site and organized around these books. The books are the sources of the chapter references: each lesson lists the chapters to read for more depth.'), bl));
     view.appendChild(h('section.prose', { html: EL.md(
       '## Adding new material\n\n' +
       'There are two ways to extend the course:\n\n' +

@@ -24,7 +24,7 @@
     const hero = h('section.hero');
     const copy = h('div.hero-copy',
       h('h1', 'See what happens inside the circuit.'),
-      h('p.lead', 'A hands-on course in analog and digital electronics, built from eleven textbooks. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why, with the keys to press on the built-in engineering calculator.'),
+      h('p.lead', 'A hands-on course in analog and digital electronics, built on the textbooks listed below. Every idea comes with an animation of the process inside the part, a guided lab on a virtual bench, practice problems with fresh numbers, and quizzes that tell you why, with the keys to press on the built-in engineering calculator.'),
     );
     const cta = h('div.hero-cta');
     const last = EL.progress.data().last;
@@ -66,7 +66,7 @@
       h('div.how-grid',
         howItem('book', 'Read', 'Short explanations in plain language, with formulas you can click through and worked examples revealed step by step.'),
         howItem('wave', 'Watch', 'Animations show the hidden process: electrons drifting, a depletion region growing, a flip-flop catching a clock edge.'),
-        howItem('flask', 'Do', 'Guided labs put a virtual bench in front of you. Set the supply, read the meter, record data, plot it.'),
+        howItem('flask', 'Do', 'Guided labs put a virtual bench in front of you. Set the supply, read the meter, record data, plot it. Then build your own circuits in the analog and logic circuit builders.'),
         howItem('target', 'Check', 'Quick checks inside lessons, end-of-lesson quizzes, endless practice problems and timed tests.')
       )
     );
@@ -106,7 +106,7 @@
 
   /* ----------------------------------------------------------- catalog */
   P.learn = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor color code chart a programmable engineering calculator and lessons on using it. Lessons marked with a lock are planned for a later stage of the site.')));
+    view.appendChild(h('header.page-head', h('h1', 'Courses'), h('p.lead', 'Three tracks, each split into subcategories: Analog, Digital, and Extra Materials, with the Ohm’s law wheel, a resistor color code chart, a programmable engineering calculator and lessons on using it. A topic shown with a lock is planned for a later stage of the site.')));
     const tracks = h('section.tracks');
     R.categories.forEach((cat) => tracks.appendChild(categoryCard(cat)));
     view.appendChild(tracks);

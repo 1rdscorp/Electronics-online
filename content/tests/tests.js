@@ -1,12 +1,14 @@
 /* Electronics Online — tests. Each test draws a random set of questions from the quizzes of the
  * lessons in its sources, plus generated problems from the practice generators of those areas.
- * New lessons added to a subcategory automatically join its test pool. */
+ * New lessons added to a subcategory automatically join its test pool. Every subcategory with lessons
+ * is in the sources of one test; a new subcategory needs adding to a test here (and to its track’s
+ * comprehensive exam). Test ids never change: saved attempts and certificates use them. */
 EL.test({
   id: 'electricity-fundamentals',
   title: 'Electricity fundamentals',
   category: 'analog',
   subcategory: 'basics',
-  description: 'Units and prefixes, charge, voltage, current, resistance, Ohm’s law and power, conductors, switches and fuses, and batteries.',
+  description: 'Units, prefixes and engineering notation, charge, voltage and current, resistance and resistors, Ohm’s law, power and energy, conductors, insulators, switches and fuses, and batteries with their internal resistance.',
   count: 15, minutes: 20, pass: 70,
   sources: { subcategories: ['basics'], perExercise: 1 },
 });
@@ -15,7 +17,7 @@ EL.test({
   title: 'DC circuits',
   category: 'analog',
   subcategory: 'dc-circuits',
-  description: 'Series, parallel and series-parallel circuits, dividers, Kirchhoff’s laws, network theorems, bridges and meters.',
+  description: 'Series, parallel and series-parallel circuits, voltage and current dividers, Kirchhoff’s laws, Thevenin’s and Norton’s theorems, superposition and Millman’s theorem, the Wheatstone bridge, and analog and digital multimeters.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['dc-circuits'], perExercise: 1 },
 });
@@ -30,10 +32,10 @@ EL.test({
 });
 EL.test({
   id: 'ac-reactive-test',
-  title: 'AC and reactive components',
+  title: 'AC and reactive circuits',
   category: 'analog',
   subcategory: 'ac-circuits',
-  description: 'Sine waves, capacitors, inductors, reactance, phasors and impedance, resonance, filters and attenuators, Fourier series and harmonics, transformers and the oscilloscope.',
+  description: 'Sine waves, capacitors and inductors, RC and RL time constants, reactance, phasors and impedance, resonance, passive filters and decibels, harmonics and Fourier series, transformers and the oscilloscope.',
   count: 20, minutes: 30, pass: 70,
   sources: { subcategories: ['ac-circuits'], perExercise: 1 },
 });
@@ -69,7 +71,7 @@ EL.test({
   title: 'Data conversion and measurement',
   category: 'analog',
   subcategory: 'conversion',
-  description: 'DAC resolution and accuracy, the R-2R ladder and bipolar DACs, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors, signal conditioning and calibration.',
+  description: 'DAC resolution and accuracy, the R-2R ladder and bipolar DACs, sampling and aliasing, quantization, flash, dual-slope and successive-approximation ADCs, sensors for temperature, strain, position, motion, distance and the environment, signal conditioning and calibration.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['conversion'], perExercise: 1 },
 });
@@ -78,7 +80,7 @@ EL.test({
   title: 'Practical electronics',
   category: 'analog',
   subcategory: 'practical',
-  description: 'Electrical safety and grounding, building circuits and PCB traces, bench supplies, generators and counters, protecting circuits from transients, and heat sinks and thermal design.',
+  description: 'Electrical safety, grounding and ESD, breadboards, soldering and PCB traces, bench supplies, function generators and counters, protecting circuits from transients and faults, and thermal resistance and heat sinks.',
   count: 15, minutes: 25, pass: 70,
   sources: { subcategories: ['practical'], perExercise: 1 },
 });
@@ -86,7 +88,7 @@ EL.test({
   id: 'analog-final',
   title: 'Analog track — comprehensive exam',
   category: 'analog',
-  description: 'A long mixed exam across every analog lesson written so far.',
+  description: 'A long mixed exam across every lesson of the analog track, from electricity fundamentals to practical electronics.',
   count: 60, minutes: 90, pass: 70,
   sources: { categories: ['analog'], subcategories: ['basics', 'dc-circuits', 'magnetism', 'ac-circuits', 'semiconductors', 'amplifiers', 'op-amps', 'conversion', 'practical'], perExercise: 1 },
 });
@@ -157,7 +159,7 @@ EL.test({
   id: 'digital-final',
   title: 'Digital track — comprehensive exam',
   category: 'digital',
-  description: 'A long mixed exam across every digital lesson written so far.',
+  description: 'A long mixed exam across every lesson of the digital track, from number systems to HDL and FPGAs.',
   count: 70, minutes: 100, pass: 70,
   sources: { categories: ['digital'], subcategories: ['numbers', 'logic', 'logic-families', 'combinational', 'sequential', 'state-machines', 'memory', 'computer', 'microcontrollers', 'hdl-fpga'], perExercise: 1 },
 });
@@ -166,7 +168,7 @@ EL.test({
   title: 'Calculator skills',
   category: 'calculator',
   subcategory: 'calc-basics',
-  description: 'Using the engineering calculator for electronics: the screen and keys, entering calculations, notation and prefixes, memory and formulas, logs and angles, complex numbers, equations and number bases.',
+  description: 'Using the engineering calculator for electronics: the screen and keys, entering calculations, notation and prefixes, memory and formulas, logs, exponentials and angles, complex numbers, equations, number bases, statistics and calculus. It also draws on the reference tools: the Ohm’s law wheel and the resistor color code chart.',
   count: 20, minutes: 30, pass: 70,
-  sources: { subcategories: ['calc-basics', 'calc-circuits'], perExercise: 1 },
+  sources: { subcategories: ['reference-tools', 'calc-basics', 'calc-circuits'], perExercise: 1 },
 });

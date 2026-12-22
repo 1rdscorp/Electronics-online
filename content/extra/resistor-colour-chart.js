@@ -4,22 +4,22 @@ EL.lesson({
   id: 'resistor-colour-chart',
   subcategory: 'reference-tools',
   title: 'The resistor color code chart',
-  summary: 'A color code calculator for 4- and 5-band resistors with the whole chart in view. Read a resistor’s value, tolerance, E-series and RKM code, or type a value to see its bands.',
+  summary: 'A color code calculator for 3-, 4-, 5- and 6-band resistors with the whole chart in view. Read a resistor’s value, tolerance, E-series, RKM code and temperature coefficient, or type a value to see its bands.',
   level: 'beginner',
   minutes: 15,
   objectives: [
-    'Read a 4- or 5-band resistor from the right end',
+    'Read a 3-, 4-, 5- or 6-band resistor, starting from the correct end',
     'Work out the range a resistor’s tolerance allows',
     'Use the E-series to catch a misread band',
     'Read and write RKM codes such as 4K7J and 2R2F',
   ],
   references: [
     { book: 'grob', where: 'Chapter 2, Resistors (2–1 to 2–6)' },
-    { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the colour code)' },
+    { book: 'floyd', where: 'Chapter 2, Voltage, Current, and Resistance (2–5 Resistance, including the color code)' },
     { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.5.3 Reading Resistor Labels)' },
   ],
   exercises: ['color-code-decode'],
-  tags: ['resistor', 'color code', 'color code', 'E-series', 'RKM code', 'tolerance', 'reference'],
+  tags: ['resistor', 'color code', 'colour', 'tempco', 'zero-ohm link', 'E-series', 'RKM code', 'tolerance', 'reference'],
   blocks: [
     { type: 'text', md:
       'Most through-hole resistors are too small to print a value on, so it is painted on as colored bands. ' +
@@ -28,18 +28,27 @@ EL.lesson({
     { type: 'sim', id: 'resistor-colour-chart' },
     { type: 'text', md:
       '## Reading the bands\n\n' +
-      'Hold the resistor so the bands that sit close together are on the left. The first bands are the **digits** (two on a 4-band resistor, three on a 5-band one), ' +
+      'Hold the resistor so the bands that sit close together are on the left. The first bands are the **digits** (two on a 3- or 4-band resistor, three on a 5- or 6-band one), ' +
       'the next is the **multiplier**, the power of ten to multiply the digits by, and the band standing apart on the right is the **tolerance**.\n\n' +
       'Yellow, violet, red, gold is 4, 7, then ×100: $47 \\times 100 = 4700$ Ω, or 4.7 kΩ, within ±5 %. ' +
       'Gold and silver as a multiplier divide instead: gold is ×0.1 and silver ×0.01, so green, blue, gold, gold is 5.6 Ω.\n\n' +
-      'Four bands usually mean a carbon film resistor of ±5 % or ±10 %, often with a beige body; five bands mean a precision metal film resistor of ±1 % or better, often blue.' },
+      'Four bands usually mean a carbon film resistor of ±5 % or ±10 %, often with a beige body; five bands mean a precision metal film resistor of ±1 % or better, often blue.\n\n' +
+      '### Three bands, six bands and one band\n\n' +
+      '- **Three bands** are two digits and a multiplier with no tolerance band at all. No band means ±20 %. You will meet these on old equipment.\n' +
+      '- **Six bands** are a 5-band code with one more band after the tolerance: the **temperature coefficient**, in parts per million per kelvin (ppm/K). ' +
+      'It says how far the resistance drifts as the part warms up. Brown is 100 ppm/K, red 50, orange 15, yellow 25, blue 10 and violet 5. ' +
+      'A 10 kΩ resistor at 100 ppm/K changes by 0.01 % for each degree, which is 1 Ω per °C, so 30 °C of warming moves it by 30 Ω.\n' +
+      '- **One black band** on its own is a **zero-ohm link**: a wire jumper in a resistor body, used so that the machine that places resistors can place jumpers too. It has no value to read.\n\n' +
+      'If the first band you read would be black, gold or silver, you are holding the resistor the wrong way around: none of them can be a first digit. ' +
+      'When both ends look possible, read it both ways. Usually only one reading is a standard value.' },
     { type: 'text', md:
       '## The details panel\n\n' +
       '- **Range** is the lowest and highest resistance the tolerance allows. A 4.7 kΩ ±5 % resistor can measure anywhere from 4.465 kΩ to 4.935 kΩ and still be good.\n' +
       '- **Series** names the standard set of preferred values the value belongs to: E6, E12 and E24 for everyday parts, E48 to E192 for precision ones. ' +
-      'Resistors are only made in these values, so a reading in none of them, marked *Not standard*, almost always means a misread band, or reading from the wrong end. Brown, red and orange are the easiest to confuse.\n' +
+      'Resistors are only made in these values, so a reading in none of them, marked *Not standard*, almost always means a misread band, or reading from the wrong end. The chart then lists the nearest standard values. Brown, red and orange are the easiest to confuse.\n' +
       '- **RKM code** is how values are printed on diagrams and on parts too small for bands: the unit letter R, K or M stands in for the decimal point, and a last letter gives the tolerance. ' +
-      '4K7J is 4.7 kΩ ±5 %, 2R2F is 2.2 Ω ±1 %, and 470R is 470 Ω.' },
+      '4K7J is 4.7 kΩ ±5 %, 2R2F is 2.2 Ω ±1 %, and 470R is 470 Ω.\n' +
+      '- **Tempco** appears for 6-band resistors: the temperature coefficient from the last band.' },
     { type: 'callout', kind: 'note', title: 'Two charts for gray', md:
       'This chart follows the current standard, IEC 60062:2016, where a gray tolerance band means ±0.01 %, orange ±0.05 % and yellow ±0.02 %. ' +
       'Many older charts, and the [Resistance and resistors](#lesson-resistance-and-resistors) lesson, give gray as ±0.05 %. Gray, orange and yellow tolerance bands are only found on precision parts, so check the datasheet when you meet one.' },

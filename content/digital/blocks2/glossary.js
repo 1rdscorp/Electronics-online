@@ -43,7 +43,7 @@ EL.glossary([
   { term: 'Synchronizer', category: 'digital', see: 'clock-domains', aliases: ['synchronizers', 'two-flip-flop synchronizer', 'synchroniser', 'double-flop synchronizer'],
     def: 'A circuit that brings an asynchronous signal into a clock domain, usually two flip-flops in series. The first may go metastable; the second samples it a clock period later, when it has almost certainly settled.' },
   { term: 'MTBF', category: 'digital', see: 'clock-domains', aliases: ['mean time between failures'],
-    def: 'Mean time between failures. For a synchronizer, MTBF = e^(t_r/τ) / (T_w · f_clk · f_data); it grows exponentially with the time t_r a flip-flop is given to resolve.' },
+    def: 'Mean time between failures. For a synchronizer, $\\text{MTBF} = e^{t_r/\\tau} / (T_w \\cdot f_{clk} \\cdot f_{data})$; it grows exponentially with the time $t_r$ a flip-flop is given to resolve.' },
   { term: 'Switch bounce', category: 'digital', see: 'sequential-timing', aliases: ['contact bounce', 'bounce', 'bouncing'],
     def: 'The rapid opening and closing of mechanical switch contacts for a few milliseconds after they are pressed or released, which makes one press look like several.' },
   { term: 'Debouncing', category: 'digital', see: 'sequential-timing', aliases: ['debounce', 'debouncer', 'switch debouncing'],

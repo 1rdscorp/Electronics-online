@@ -826,7 +826,7 @@
     });
     view.appendChild(h('div.studio-form',
       h('section.studio-card', h('h3', 'Test'), h('div.sf-row', field('Title', title), field('Description', desc)),
-        h('div.sf-row', field('Questions per sitting', count), field('Time limit (minutes)', minutes), field('Pass mark %', pass), field('Generated problems per practice set', per))),
+        h('div.sf-row', field('Questions per attempt', count), field('Time limit (minutes)', minutes), field('Passing score %', pass), field('Generated problems per practice set', per))),
       h('section.studio-card', h('h3', 'Draw questions from'), picks)));
     view.appendChild(h('div.studio-bar',
       EL.ui.button('Save test', () => {

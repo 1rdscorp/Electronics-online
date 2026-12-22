@@ -60,5 +60,5 @@
       def: 'A small sleeve or chip of ferrite around a wire or trace. It has almost no effect at DC and low frequencies but becomes lossy at high frequencies, so it soaks up fast spikes and radio-frequency noise on supply lines and cables, usually together with a capacitor to ground.' },
   ];
   const G = (EL.registry && EL.registry.glossary) || {};
-  EL.glossary(terms.filter((t) => !G[t.term.toLowerCase()]).map((t) => Object.assign({ category: 'analog' }, t)));
+  EL.glossary(terms.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map((t) => Object.assign({ category: 'analog' }, t)));
 })();

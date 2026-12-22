@@ -85,5 +85,5 @@
       def: 'A small network, usually a resistor in series with a capacitor, connected across a switching device to slow down voltage changes across it. It stops triacs from false-triggering on high dv/dt and damps ringing.' },
   ];
   const G = (EL.registry && EL.registry.glossary) || {};
-  EL.glossary(terms.filter((t) => !G[t.term.toLowerCase()]).map((t) => Object.assign({ category: 'analog' }, t)));
+  EL.glossary(terms.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map((t) => Object.assign({ category: 'analog' }, t)));
 })();

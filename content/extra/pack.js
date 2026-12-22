@@ -3,7 +3,7 @@
 EL.include([
   'sim-ohms-law-wheel.js', // the Ohm's law wheel tool (styles in css/extra.css)
   'ohms-law-wheel.js',     // its lesson and glossary term
-  'sim-resistor-colour-chart.js', // the resistor colour code chart tool (styles in css/extra.css)
+  'sim-resistor-colour-chart.js', // the resistor color code chart tool (styles in css/extra.css)
   'resistor-colour-chart.js',     // its lesson and glossary term
   'sim-eng-calculator.js', // the programmable engineering calculator tool (styles in css/extra.css)
   'eng-calculator.js',     // its lesson

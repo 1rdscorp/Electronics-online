@@ -49,7 +49,7 @@ content/
   sims/core.js           site-level animations
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
-  extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor colour code chart,
+  extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor color code chart,
                          the engineering calculator)
   calculator/pack.js     Extra Materials: the calculator lessons (the site's engineering calculator)
   tests/tests.js         test definitions
@@ -63,7 +63,7 @@ tools/
   build-dist.js          builds dist/: the site with each pack in one file, for hosts that limit the file count
   gen-icons.js           redraws the app icons in assets/icons/ from the logo
 sw.js                    service worker: the offline copy (used only when served over http(s))
-manifest.webmanifest     app name, colours and icons for installing the course
+manifest.webmanifest     app name, colors and icons for installing the course
 ```
 
 A pack file looks like this:
@@ -389,7 +389,7 @@ EL.sim('capacitor-charging', {
     ctx.slider({ label: 'Resistance', min: 100, max: 10000, step: 100, value: R, unit: 'Ω', onInput: (v) => { R = v; loop.redraw(); } });
     const ro = ctx.readout('Current');
     const loop = ctx.loop((dt, t) => {          // dt is already scaled by the speed settings
-      const T = ctx.theme();                    // colours: ink, muted, line, grid, wire, analog, digital, electron, hole,
+      const T = ctx.theme();                    // colors: ink, muted, line, grid, wire, analog, digital, electron, hole,
       c.clear();                                //   pos, neg, field, copper, metal, silicon, ntype, ptype, oxide, glow,
       // draw with g (Canvas 2D) and EL.draw.*  //   trace1-4, high, low, scopeBg, simBg, good, bad, warn, accent, dark (bool)
       ro.set(ctx.fmt(5 / R, 'A'));

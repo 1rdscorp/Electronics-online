@@ -11,12 +11,12 @@ EL.curriculum({
       id: 'analog',
       title: 'Analog Electronics',
       kicker: 'Continuous signals',
-      blurb: 'From charge and Ohm’s law to capacitors, AC, diodes, transistors and op-amps — signals that can take any value.',
+      blurb: 'From charge and Ohm’s law to capacitors, AC, diodes, transistors, op-amps, data converters and practical bench skills — signals that can take any value.',
       subcategories: [
         {
           id: 'basics',
           title: 'Electricity Fundamentals',
-          blurb: 'Units, charge, voltage, current, resistance, Ohm’s law and power.',
+          blurb: 'Units, charge, voltage, current, resistance, Ohm’s law, power and energy, conductors, switches, fuses and batteries.',
           topics: [
             { id: 'units-and-notation', title: 'Units, prefixes and engineering notation', stage: 1 },
             { id: 'charge-voltage-current', title: 'Charge, voltage and current', stage: 1 },
@@ -30,7 +30,7 @@ EL.curriculum({
         {
           id: 'dc-circuits',
           title: 'DC Circuits',
-          blurb: 'Series, parallel and series-parallel circuits, dividers, Kirchhoff’s laws and network theorems.',
+          blurb: 'Series, parallel and series-parallel circuits, dividers, Kirchhoff’s laws, network theorems, the Wheatstone bridge and multimeters.',
           topics: [
             { id: 'series-circuits', title: 'Series circuits', stage: 1 },
             { id: 'parallel-circuits', title: 'Parallel circuits', stage: 1 },
@@ -46,7 +46,7 @@ EL.curriculum({
         {
           id: 'magnetism',
           title: 'Magnetism & Electromagnetism',
-          blurb: 'Magnetic fields, electromagnets, induction, relays and motors.',
+          blurb: 'Magnetic fields, electromagnets, induction, relays, motors and generators, and driving motors.',
           topics: [
             { id: 'magnetic-fields', title: 'Magnetic fields and flux', stage: 2 },
             { id: 'electromagnetism', title: 'Electromagnetism and the B-H curve', stage: 2 },
@@ -58,13 +58,13 @@ EL.curriculum({
         {
           id: 'ac-circuits',
           title: 'AC & Reactive Circuits',
-          blurb: 'Sine waves, capacitors, inductors, time constants, reactance, impedance, resonance and filters.',
+          blurb: 'Sine waves, capacitors, inductors, time constants, reactance, impedance, resonance, filters, harmonics, transformers and the oscilloscope.',
           topics: [
             { id: 'sine-wave', title: 'Alternating current and the sine wave', stage: 1 },
-            { id: 'capacitors', title: 'Capacitors', stage: 1 },
-            { id: 'rc-time-constant', title: 'RC time constant: charging and discharging', stage: 1 },
-            { id: 'capacitive-reactance', title: 'Capacitive reactance and RC circuits', stage: 1 },
-            { id: 'inductors', title: 'Inductors and the RL time constant', stage: 1 },
+            { id: 'capacitors', title: 'Capacitors and capacitance', stage: 1 },
+            { id: 'rc-time-constant', title: 'The RC time constant', stage: 1 },
+            { id: 'capacitive-reactance', title: 'Capacitive reactance', stage: 1 },
+            { id: 'inductors', title: 'Inductors and inductance', stage: 1 },
             { id: 'inductive-reactance', title: 'Inductive reactance and RL circuits', stage: 2 },
             { id: 'phasors-impedance', title: 'Phasors, complex numbers and impedance', stage: 2 },
             { id: 'resonance', title: 'RLC circuits and resonance', stage: 2 },
@@ -77,13 +77,13 @@ EL.curriculum({
         {
           id: 'semiconductors',
           title: 'Semiconductor Devices',
-          blurb: 'Doping, PN junctions, diodes, rectifiers, BJTs, FETs and thyristors.',
+          blurb: 'Doping, PN junctions, diodes, rectifiers, BJTs, FETs, thyristors, optoelectronics and power switches.',
           topics: [
-            { id: 'semiconductor-basics', title: 'Semiconductors, doping and holes', stage: 1 },
-            { id: 'pn-junction-diode', title: 'The PN-junction diode', stage: 1 },
+            { id: 'semiconductor-basics', title: 'Semiconductors: silicon, holes and doping', stage: 1 },
+            { id: 'pn-junction-diode', title: 'The PN junction and the diode', stage: 1 },
             { id: 'rectifiers', title: 'Rectifiers and DC power supplies', stage: 1 },
-            { id: 'bjt', title: 'Bipolar junction transistors', stage: 1 },
-            { id: 'mosfet', title: 'MOSFETs', stage: 1 },
+            { id: 'bjt', title: 'The bipolar junction transistor (BJT)', stage: 1 },
+            { id: 'mosfet', title: 'The MOSFET', stage: 1 },
             { id: 'special-diodes', title: 'Zener, LED and special-purpose diodes', stage: 2 },
             { id: 'bjt-biasing', title: 'Transistor biasing', stage: 2 },
             { id: 'jfet', title: 'JFETs', stage: 2 },
@@ -95,7 +95,7 @@ EL.curriculum({
         {
           id: 'amplifiers',
           title: 'Transistor Amplifiers',
-          blurb: 'Small-signal amplifiers, emitter followers, power amplifier classes and the differential pair.',
+          blurb: 'Small-signal amplifiers, emitter followers, power amplifier classes, the differential pair and audio electronics.',
           topics: [
             { id: 'common-emitter-amp', title: 'The common-emitter amplifier', stage: 2 },
             { id: 'emitter-follower', title: 'Common-collector and common-base amplifiers', stage: 2 },
@@ -151,12 +151,12 @@ EL.curriculum({
       id: 'digital',
       title: 'Digital Electronics',
       kicker: 'Discrete signals',
-      blurb: 'Binary numbers, logic gates, Boolean algebra, combinational and sequential circuits, up to processors and FPGAs.',
+      blurb: 'Binary numbers, logic gates, Boolean algebra, combinational and sequential circuits, state machines and memory, up to processors, microcontrollers and FPGAs.',
       subcategories: [
         {
           id: 'numbers',
           title: 'Number Systems & Codes',
-          blurb: 'Binary, hexadecimal, binary arithmetic, signed numbers and codes.',
+          blurb: 'Binary, octal and hexadecimal, binary arithmetic and signed numbers, fixed and floating point, and codes that detect and correct errors.',
           topics: [
             { id: 'binary-numbers', title: 'Binary, octal and hexadecimal', stage: 1 },
             { id: 'signed-numbers', title: 'Binary arithmetic and two’s complement', stage: 1 },
@@ -169,7 +169,7 @@ EL.curriculum({
         {
           id: 'logic',
           title: 'Logic Gates & Boolean Algebra',
-          blurb: 'Gates and truth tables, Boolean algebra, canonical forms and Karnaugh maps.',
+          blurb: 'Gates and truth tables, Boolean algebra, canonical forms, Karnaugh maps, NAND/NOR logic and the Quine–McCluskey method.',
           topics: [
             { id: 'logic-gates', title: 'Logic gates and truth tables', stage: 1 },
             { id: 'boolean-algebra', title: 'Boolean algebra and De Morgan’s theorems', stage: 1 },
@@ -182,7 +182,7 @@ EL.curriculum({
         {
           id: 'logic-families',
           title: 'Implementation Technology',
-          blurb: 'How gates are built from transistors, timing, and programmable logic.',
+          blurb: 'How gates are built from transistors: CMOS, TTL and the other logic families, timing and noise margins, outputs and interfacing, programmable logic and troubleshooting.',
           topics: [
             { id: 'cmos-logic', title: 'Transistor switches and CMOS gates', stage: 1 },
             { id: 'gate-timing', title: 'Propagation delay, fan-out and noise margins', stage: 2 },
@@ -195,7 +195,7 @@ EL.curriculum({
         {
           id: 'combinational',
           title: 'Combinational Building Blocks',
-          blurb: 'Multiplexers, decoders, encoders, adders, subtractors and comparators.',
+          blurb: 'Multiplexers, decoders, encoders, adders, subtractors, fast adders and multipliers, comparators and displays.',
           topics: [
             { id: 'multiplexers', title: 'Multiplexers and demultiplexers', stage: 1 },
             { id: 'decoders-encoders', title: 'Decoders, encoders and seven-segment displays', stage: 1 },
@@ -208,7 +208,7 @@ EL.curriculum({
         {
           id: 'sequential',
           title: 'Sequential Logic',
-          blurb: 'Latches, flip-flops, registers, counters and timing.',
+          blurb: 'Latches, flip-flops, registers, counters and counter ICs, timing, the 555 timer, one-shots and clock oscillators.',
           topics: [
             { id: 'latches', title: 'Latches: storing a bit', stage: 1 },
             { id: 'flip-flops', title: 'Edge-triggered flip-flops', stage: 1 },
@@ -223,7 +223,7 @@ EL.curriculum({
         {
           id: 'state-machines',
           title: 'Finite State Machines',
-          blurb: 'Moore and Mealy machines, state diagrams, state assignment and ASM charts.',
+          blurb: 'Moore and Mealy machines, state diagrams, state minimization and assignment, ASM charts, and asynchronous circuits and hazards.',
           topics: [
             { id: 'fsm-intro', title: 'State machines: Moore and Mealy', stage: 4 },
             { id: 'fsm-design', title: 'Designing a state machine step by step', stage: 4 },
@@ -245,7 +245,7 @@ EL.curriculum({
         {
           id: 'computer',
           title: 'Computer Design',
-          blurb: 'Register transfers, datapaths, ALUs, control units and a simple processor.',
+          blurb: 'Register transfers, datapaths, ALUs, control units, a simple processor, instruction sets, pipelining, and input/output with interrupts.',
           topics: [
             { id: 'register-transfers', title: 'Register transfers and microoperations', stage: 5 },
             { id: 'datapath-alu', title: 'Datapaths, ALUs and shifters', stage: 5 },
@@ -269,7 +269,7 @@ EL.curriculum({
         {
           id: 'hdl-fpga',
           title: 'HDL & FPGA Design',
-          blurb: 'VHDL and Verilog, simulation and testbenches, FPGA architecture and the build flow.',
+          blurb: 'VHDL and Verilog, simulation and testbenches, FPGA architecture, the build flow, timing and crossing clock domains.',
           topics: [
             { id: 'hdl-intro', title: 'Hardware description languages', stage: 5 },
             { id: 'vhdl-basics', title: 'VHDL basics', stage: 5 },

@@ -201,7 +201,7 @@
   EL.testPool = buildPool;
 
   P.tests = function (view) {
-    view.appendChild(h('header.page-head', h('h1', 'Tests'), h('p.lead', 'Timed tests draw a fresh mix of questions from the lesson quizzes and the practice generators every time you sit them. Your results are kept so you can see your progress.')));
+    view.appendChild(h('header.page-head', h('h1', 'Tests'), h('p.lead', 'Timed tests draw a fresh mix of questions from the lesson quizzes and the practice generators every time you take them. Your results are kept so you can see your progress.')));
     groupBy(Object.values(R.tests), view, (t) => {
       const hist = EL.progress.tests(t.id);
       const best = hist.length ? Math.max(...hist.map((x) => x.pct)) : null;
@@ -234,8 +234,8 @@
       box.appendChild(facts);
       box.appendChild(h('ul.test-rules',
         h('li', 'Move between questions freely and flag any you want to revisit.'),
-        h('li', 'Answers are marked only when you submit, or when time runs out.'),
-        h('li', 'Numeric answers accept prefixes like 4.7k or 2.5m, within 2 %.')));
+        h('li', 'Answers are graded only when you submit, or when time runs out.'),
+        h('li', 'Numeric answers accept prefixes like 4.7k or 2.5m. Each question says how close your answer must be, so keep at least three significant figures.')));
       if (!count) box.appendChild(h('div.empty', 'This test has no questions yet — its lessons are planned for a later stage.'));
       else box.appendChild(EL.ui.button('Start test', start, 'primary lg', 'play'));
       if (hist.length) {
@@ -352,7 +352,7 @@
       box.appendChild(h('div.test-result' + (pass ? '.pass' : '.fail'),
         EL.ui.ring(pct, 110, 'Score'),
         h('div', h('h1', pass ? 'Passed' : 'Not passed yet'), h('p.lead', score + ' of ' + list.length + ' correct · ' + U.fmtTime(time) + (timeUp ? ' · time ran out' : '')),
-          h('p', pass ? 'You cleared the ' + T.pass + ' % pass mark.' : 'The pass mark is ' + T.pass + ' %. Use the breakdown below to see which areas need another look.'))));
+          h('p', pass ? 'You reached the passing score of ' + T.pass + ' %.' : 'The passing score is ' + T.pass + ' %. Use the breakdown below to see which areas need another look.'))));
       // breakdown by subcategory
       const by = {};
       list.forEach((q, i) => {

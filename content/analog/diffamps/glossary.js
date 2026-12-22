@@ -46,7 +46,7 @@
       def: 'An op-amp whose output (and sometimes input) range reaches to within a few tens of millivolts of the supply rails, instead of the 1–2 V headroom of a classic design. Essential on low single supplies such as 3.3 V or 5 V.' },
     { term: 'Power-supply rejection ratio', see: 'nonideal-op-amps', aliases: ['PSRR', 'supply rejection', 'power supply rejection ratio'],
       def: 'How well an op-amp ignores changes in its supply voltage: the change in supply divided by the input-referred error it causes, usually in dB (80–120 dB). Ripple on a supply appears at the input divided by the PSRR.' },
-    { term: 'Output current limit', see: 'nonideal-op-amps', aliases: ['short-circuit current', 'short-circuit current limit', 'current limiting'],
+    { term: 'Output current limit', see: 'nonideal-op-amps', aliases: ['output short-circuit current', 'short-circuit current limit', 'current limiting'],
       def: 'The largest current an op-amp output will deliver (typically 20–40 mA) before internal protection holds it back. A low-resistance load is driven to at most $I_{lim}R_L$.' },
     // instrumentation and special amplifiers
     { term: 'Instrumentation amplifier', see: 'instrumentation-amps', aliases: ['in-amp', 'in-amps', 'instrumentation amplifiers', 'three-op-amp instrumentation amplifier'],

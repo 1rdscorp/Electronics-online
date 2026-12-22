@@ -41,7 +41,7 @@ EL.books({
     covers: 'Combinational and sequential components, datapaths, control units, dedicated and general-purpose microprocessors.',
   },
   mano: {
-    title: 'Logic & Computer Design Fundamentals, 5th ed.',
+    title: 'Logic and Computer Design Fundamentals, 5th ed.',
     short: 'Mano, Kime & Martin, Logic & Computer Design',
     authors: 'M. Morris Mano, Charles R. Kime, Tom Martin',
     publisher: 'Pearson',

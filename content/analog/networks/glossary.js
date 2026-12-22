@@ -53,5 +53,5 @@
   // never take over a name (term or alias) that another area registered first
   const own = (t) => Object.assign({ category: 'analog' }, t, { aliases: (t.aliases || []).filter((a) => !G[a.toLowerCase()]) });
   EL.glossary(terms.map(own));
-  EL.glossary(shared.filter((t) => !G[t.term.toLowerCase()]).map(own));
+  EL.glossary(shared.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map(own));
 })();

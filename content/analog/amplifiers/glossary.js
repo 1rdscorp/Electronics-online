@@ -70,7 +70,7 @@
   ];
   const G = EL.registry.glossary;
   // Skip any term (or alias) that another area has already registered.
-  const fresh = terms.filter((t) => !G[t.term.toLowerCase()]).map((t) => Object.assign({ category: 'analog' }, t, {
+  const fresh = terms.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map((t) => Object.assign({ category: 'analog' }, t, {
     aliases: (t.aliases || []).filter((a) => !G[a.toLowerCase()]),
   }));
   EL.glossary(fresh);

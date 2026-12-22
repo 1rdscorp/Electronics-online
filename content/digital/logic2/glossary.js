@@ -10,7 +10,7 @@
     { term: 'Parity bit', aliases: ['parity', 'parity bits'], see: 'digital-codes', def: 'An extra bit added to a data word so that the total number of 1s is even (even parity) or odd (odd parity). A receiver that counts a wrong parity knows that an odd number of bits was flipped.' },
     { term: 'Even parity', see: 'digital-codes', def: 'Parity scheme in which the parity bit makes the total number of 1s, including the parity bit, even. The even parity bit is the XOR of all data bits.' },
     { term: 'Odd parity', see: 'digital-codes', def: 'Parity scheme in which the parity bit makes the total number of 1s, including the parity bit, odd. It is the inverse of the even parity bit.' },
-    { term: 'Hamming code', aliases: ['Hamming codes', 'error-correcting code'], see: 'error-correcting-codes', def: 'An error-correcting code that adds several parity bits, each covering an overlapping group of positions. The pattern of failed checks (the syndrome) gives the position of a single wrong bit, so it can be corrected.' },
+    { term: 'Hamming code', aliases: ['Hamming codes'], see: 'error-correcting-codes', def: 'An error-correcting code that adds several parity bits, each covering an overlapping group of positions. The pattern of failed checks (the syndrome) gives the position of a single wrong bit, so it can be corrected.' },
 
     /* ---------- universal gates and XOR circuits */
     { term: 'XNOR gate', aliases: ['XNOR', 'exclusive-NOR', 'equivalence gate', 'XNOR gates'], see: 'universal-gates', def: 'A gate whose output is 1 when its two inputs are equal and 0 when they differ — an XOR followed by an inverter. A row of XNOR gates feeding an AND gate makes an equality comparator.' },

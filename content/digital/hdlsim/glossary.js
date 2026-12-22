@@ -21,7 +21,7 @@ EL.glossary([
   { term: 'Assertion', category: 'digital', see: 'testbenches', aliases: ['assert', 'assert statement', 'assertions'],
     def: 'A statement that a condition must hold at that moment; if it is false the simulator prints the message with the simulation time. VHDL has assert … report … severity; in plain Verilog the same is written as if (…) $display(…), and SystemVerilog adds assert.' },
   { term: 'Exhaustive testing', category: 'digital', see: 'testbenches', aliases: ['exhaustive test', 'exhaustive simulation'],
-    def: 'Applying every possible input combination to a combinational block, which proves it correct. The count is 2^n for n input bits, so it is practical up to about 20–30 inputs; beyond that directed and random tests are used.' },
+    def: 'Applying every possible input combination to a combinational block, which proves it correct. The count is $2^n$ for $n$ input bits, so it is practical up to about 20–30 inputs; beyond that directed and random tests are used.' },
   { term: 'Directed test', category: 'digital', see: 'testbenches', aliases: ['directed tests', 'directed testing'],
     def: 'A test whose input sequence is chosen by hand to exercise a particular feature or corner case — reset, overflow, the largest value, a back-to-back sequence — with the expected result written next to it.' },
   { term: 'Random testing', category: 'digital', see: 'testbenches', aliases: ['random test', 'constrained-random testing', 'constrained random testing', 'random stimulus'],

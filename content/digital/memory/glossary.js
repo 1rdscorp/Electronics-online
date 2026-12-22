@@ -17,7 +17,7 @@ EL.glossary([
   { term: 'EEPROM', category: 'digital', see: 'memory-basics', aliases: ['E2PROM', 'electrically erasable PROM', 'electrically erasable programmable read-only memory', 'EEPROMs'],
     def: 'Electrically erasable programmable ROM: a floating-gate memory that can be erased and rewritten electrically, byte by byte, in the circuit. Writes are slow (milliseconds) and limited to about 10⁵–10⁶ per byte; used for settings and calibration data.' },
   { term: 'Flash memory', category: 'digital', see: 'memory-basics', aliases: ['flash', 'NAND flash', 'NOR flash', 'flash ROM', 'flash memories'],
-    def: 'A dense, non-volatile floating-gate memory that is erased electrically in large blocks and written in pages. NOR flash allows fast random reads (program code); NAND flash is denser and reads whole pages (SSDs, memory cards). It wears out after about 10^3–10^5 erase cycles.' },
+    def: 'A dense, non-volatile floating-gate memory that is erased electrically in large blocks and written in pages. NOR flash allows fast random reads (program code); NAND flash is denser and reads whole pages (SSDs, memory cards). It wears out after about 10³–10⁵ erase cycles.' },
   { term: 'RAM', category: 'digital', see: 'memory-basics', aliases: ['random-access memory', 'random access memory', 'read/write memory', 'RAMs'],
     def: 'Random-access memory: a memory that can be written as fast as it is read, at any address. Ordinary RAM is volatile; its two main kinds are SRAM and DRAM.' },
   { term: 'Volatile memory', category: 'digital', see: 'memory-basics', aliases: ['volatile', 'volatility', 'non-volatile memory', 'nonvolatile memory', 'non-volatile'],

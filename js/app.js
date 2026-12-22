@@ -264,7 +264,8 @@
     });
     Object.values(R.glossary).forEach((g) => {
       if (g.alias) return;
-      const s = score(g.term, 9) + score(g.def, 1);
+      // alternative names count too, so an older or British spelling (analyser, colour, earth) still finds the term
+      const s = score(g.term, 9) + score((g.aliases || []).join(' '), 7) + score(g.def, 1);
       if (s) out.push({ kind: 'Term', title: g.term, href: 'glossary', s, sub: g.def, term: g.term });
     });
     return out.sort((a, b) => b.s - a.s);

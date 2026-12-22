@@ -80,5 +80,5 @@
       def: 'How closely repeated measurements of the same thing agree with each other, whatever the true value. A meter can be precise but inaccurate: steady readings that are all wrong by the same amount.' },
   ];
   const G = (EL.registry && EL.registry.glossary) || {};
-  EL.glossary(terms.filter((t) => !G[t.term.toLowerCase()]).map((t) => Object.assign({ category: 'analog' }, t)));
+  EL.glossary(terms.filter((t) => { const g = G[t.term.toLowerCase()]; return !g || g.alias; }).map((t) => Object.assign({ category: 'analog' }, t)));
 })();

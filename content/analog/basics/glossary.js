@@ -37,7 +37,7 @@ EL.glossary([
   { term: 'Rheostat', category: 'analog', see: 'resistance-and-resistors', aliases: ['rheostats'],
     def: 'A variable resistor connected by only two terminals (one end of the track and the wiper) and placed in series with a load to adjust the current.' },
   { term: 'Efficiency', category: 'analog', see: 'power-and-energy', aliases: ['eta'],
-    def: 'The fraction of the input power that a device delivers as useful output: η = P_out / P_in × 100 %. The rest is lost, usually as heat.' },
+    def: 'The fraction of the input power that a device delivers as useful output: $\\eta = P_{out} / P_{in} \\times 100\\%$. The rest is lost, usually as heat.' },
   { term: 'Closed circuit', category: 'analog', see: 'charge-voltage-current', aliases: ['complete circuit'],
     def: 'A complete, unbroken conducting path from one terminal of a source, through the load and back to the other terminal. Current can flow only in a closed circuit.' },
   { term: 'Ammeter', category: 'analog', see: 'ohms-law', aliases: ['ammeters', 'milliammeter'],

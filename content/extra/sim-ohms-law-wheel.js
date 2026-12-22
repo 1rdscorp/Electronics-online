@@ -1,13 +1,14 @@
 /* Extra Materials — tool: the Ohm's law wheel.
  *
  * The twelve formulas that link voltage (E), current (I), resistance (R) and power (P), drawn as a
- * wheel in SVG. Type any two values and the other two are worked out (the slices used are outlined);
+ * wheel in SVG. Type any two values (metric prefixes work: 4.7k, 20m, 470u) and the other two are worked out (the slices used are outlined);
  * click a slice for its formula, a plain explanation and a worked example you can edit; click a
  * quantity name for the three formulas that solve for it. Styles: css/extra.css (.ow-…).
  */
 (function () {
   'use strict';
   const EL = window.EL;
+  const esc = EL.util.esc;
   let count = 0;
 
   /* ---------- data ---------- */
@@ -70,83 +71,114 @@
   }
 
   /* ---------- number formatting ---------- */
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  /** Five significant figures; plain digits where they are short enough to read, else a power of ten. */
   const N = (x) => {
     if (!isFinite(x)) return '?';
-    const r = Number(x.toPrecision(5));
-    return r.toLocaleString('en-US', { maximumSignificantDigits: 5, useGrouping: Math.abs(r) >= 10000 });
+    const r = Number(x.toPrecision(5)), a = Math.abs(r);
+    if (a !== 0 && (a >= 1e9 || a < 1e-4)) {
+      const [m, e] = r.toExponential(4).split('e');
+      return `${Number(m)} × 10${String(Number(e)).replace(/./g, (c) => SUP[c])}`;
+    }
+    return r.toLocaleString('en-US', { maximumSignificantDigits: 5, useGrouping: a >= 10000 });
   };
+  /** The value with a metric prefix ("23.06 mA"), or '' when the plain unit already reads well. */
   function prefixed(x, unit) {
-    const a = Math.abs(x);
-    if (!isFinite(x) || a === 0) return '';
-    for (const [m, p] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n']])
-      if (a >= m) return p ? `${N(x / m)} ${p}${unit}` : '';
+    if (!isFinite(x) || x === 0) return '';
+    const r = Number(x.toPrecision(5)), a = Math.abs(r);
+    if (a >= 1e15) return '';
+    for (const [m, p] of [[1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']])
+      if (a >= m) return p ? `${N(r / m)} ${p}${unit}` : '';
     return '';
   }
+  /** N(x) for use inside a worked line: a power of ten goes in parentheses, so (3 × 10⁻⁶)² reads right. */
+  const W = (x) => { const t = N(x); return t.includes('×') ? `(${t})` : t; };
   const fieldNum = (x) => String(Number(x.toPrecision(5)));
+
+  /* ---------- reading what was typed ---------- */
+  const PREFIX = { T: 1e12, G: 1e9, M: 1e6, k: 1e3, K: 1e3, m: 1e-3, 'µ': 1e-6, 'μ': 1e-6, u: 1e-6, n: 1e-9, p: 1e-12 };
+  const MIN = 1e-15, MAX = 1e15; // values outside this range are refused, so no result can overflow
+  /** "12", "0.02", "4.7k", "20 mA", "470u", "1.5e3", "1,500" → a number; NaN when it cannot be read.
+   *  A unit after the number (V, A, W, Ω, ohms…) is allowed and ignored; m is milli and M is mega. */
+  function parseQty(text) {
+    let s = String(text == null ? '' : text).trim().replace(/\u2212/g, '-').replace(/\s+/g, '');
+    if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?(\D.*)?$/.test(s)) s = s.replace(/,/g, '');
+    s = s.replace(/(ohms?|volts?|amps?|watts?|[ΩΩ]|[VAW])$/i, '');
+    const m = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)([TGMkKmµμunp]?)$/i.exec(s);
+    if (!m || (m[2] && !PREFIX[m[2]])) return NaN;
+    return Number(m[1]) * (m[2] ? PREFIX[m[2]] : 1);
+  }
+  /** Why a typed value cannot be used ('' when it can). */
+  function refuse(sym, x) {
+    if (Number.isNaN(x)) return `${Q[sym].name} is not a number this tool can read. Type a value such as 12, 0.02, 4.7k or 20m.`;
+    if (x < 0) return 'Use values of zero or more. A minus sign only gives the direction of a voltage or current; the wheel works with sizes.';
+    if (x !== 0 && (x < MIN || x > MAX)) return `${Q[sym].name} is outside the range this tool works with, 10⁻¹⁵ to 10¹⁵ ${Q[sym].units}.`;
+    return '';
+  }
 
   /* ---------- the twelve formulas, clockwise from the top ---------- */
   const F = [
     { q: 'E', tree: row(S('E'), O('='), sqrt(row(S('P'), O('×'), S('R')))), needs: ['P', 'R'], def: [50, 8],
       say: 'Voltage equals the square root of power times resistance',
-      calc: (a, b) => Math.sqrt(a * b), work: (a, b) => `E = √(${N(a)} × ${N(b)}) = √${N(a * b)}`,
+      calc: (a, b) => Math.sqrt(a * b), work: (a, b) => `E = √(${W(a)} × ${W(b)}) = √${W(a * b)}`,
       ask: (a, b) => `A speaker rated ${b} Ω is driven with ${a} W. What voltage is across its terminals?`,
       why: 'Power and resistance together pin down the voltage. Start from P = E² ÷ R, multiply both sides by R, then take the square root.' },
-    { q: 'E', tree: row(S('E'), O('='), frac(S('P'), S('I'))), needs: ['P', 'I'], def: [60, 5],
+    { q: 'E', tree: row(S('E'), O('='), frac(S('P'), S('I'))), needs: ['P', 'I'], def: [60, 0.5],
       say: 'Voltage equals power divided by current',
-      calc: (a, b) => a / b, work: (a, b) => `E = ${N(a)} ÷ ${N(b)}`,
+      calc: (a, b) => a / b, work: (a, b) => `E = ${W(a)} ÷ ${W(b)}`,
       ask: (a, b) => `A lamp uses ${a} W and draws ${b} A. What voltage is it running on?`,
       why: 'Power is voltage times current, so dividing the power by the current leaves the voltage.' },
     { q: 'E', tree: row(S('E'), O('='), S('I'), O('×'), S('R')), needs: ['I', 'R'], def: [0.02, 220],
       say: 'Voltage equals current times resistance',
-      calc: (a, b) => a * b, work: (a, b) => `E = ${N(a)} × ${N(b)}`,
+      calc: (a, b) => a * b, work: (a, b) => `E = ${W(a)} × ${W(b)}`,
       ask: (a, b) => `A resistor of ${b} Ω carries ${a} A. What is the voltage drop across it?`,
       why: 'This is Ohm’s law in its basic form. The voltage across a part equals the current through it times its resistance, which makes it the usual way to find the drop across a resistor.' },
 
     { q: 'R', tree: row(S('R'), O('='), frac(S('E'), S('I'))), needs: ['E', 'I'], def: [3, 0.02],
       say: 'Resistance equals voltage divided by current',
-      calc: (a, b) => a / b, work: (a, b) => `R = ${N(a)} ÷ ${N(b)}`,
+      calc: (a, b) => a / b, work: (a, b) => `R = ${W(a)} ÷ ${W(b)}`,
       ask: (a, b) => `A series resistor has to drop ${a} V while ${b} A flows through it. What resistance do you need?`,
       why: 'Resistance is the voltage across a part divided by the current through it. This is the formula for sizing a series resistor, such as the one that limits current to an LED.' },
     { q: 'R', tree: row(S('R'), O('='), frac(S('E', '2'), S('P'))), needs: ['E', 'P'], def: [120, 1200],
       say: 'Resistance equals voltage squared divided by power',
-      calc: (a, b) => (a * a) / b, work: (a, b) => `R = ${N(a)}² ÷ ${N(b)} = ${N(a * a)} ÷ ${N(b)}`,
+      calc: (a, b) => (a * a) / b, work: (a, b) => `R = ${W(a)}² ÷ ${W(b)} = ${W(a * a)} ÷ ${W(b)}`,
       ask: (a, b) => `A heater is rated ${b} W at ${a} V. What is the resistance of its element when hot?`,
       why: 'Finds the working resistance of a heater, lamp or other load from its nameplate ratings. It is P = E² ÷ R with R and P swapped.' },
     { q: 'R', tree: row(S('R'), O('='), frac(S('P'), S('I', '2'))), needs: ['P', 'I'], def: [100, 5],
       say: 'Resistance equals power divided by current squared',
-      calc: (a, b) => a / (b * b), work: (a, b) => `R = ${N(a)} ÷ ${N(b)}² = ${N(a)} ÷ ${N(b * b)}`,
+      calc: (a, b) => a / (b * b), work: (a, b) => `R = ${W(a)} ÷ ${W(b)}² = ${W(a)} ÷ ${W(b * b)}`,
       ask: (a, b) => `A load dissipates ${a} W while drawing ${b} A. What is its resistance?`,
       why: 'Rearranged from P = I² × R. Because the current is squared, a small error in the current reading changes the answer a lot.' },
 
     { q: 'P', tree: row(S('P'), O('='), frac(S('E', '2'), S('R'))), needs: ['E', 'R'], def: [12, 6],
       say: 'Power equals voltage squared divided by resistance',
-      calc: (a, b) => (a * a) / b, work: (a, b) => `P = ${N(a)}² ÷ ${N(b)} = ${N(a * a)} ÷ ${N(b)}`,
+      calc: (a, b) => (a * a) / b, work: (a, b) => `P = ${W(a)}² ÷ ${W(b)} = ${W(a * a)} ÷ ${W(b)}`,
       ask: (a, b) => `A resistor of ${b} Ω has ${a} V across it. How much power does it dissipate?`,
       why: 'Shows how much heat a resistance gives off at a given voltage. Doubling the voltage makes four times the power, which is why a resistor’s wattage rating matters.' },
     { q: 'P', tree: row(S('P'), O('='), S('I', '2'), O('×'), S('R')), needs: ['I', 'R'], def: [2, 0.5],
       say: 'Power equals current squared times resistance',
-      calc: (a, b) => a * a * b, work: (a, b) => `P = ${N(a)}² × ${N(b)} = ${N(a * a)} × ${N(b)}`,
+      calc: (a, b) => a * a * b, work: (a, b) => `P = ${W(a)}² × ${W(b)} = ${W(a * a)} × ${W(b)}`,
       ask: (a, b) => `A cable with ${b} Ω of resistance carries ${a} A. How much power is lost as heat in the cable?`,
       why: 'This is the heat lost in anything that carries current: wires, traces, connectors and fuses. Doubling the current makes four times the heat.' },
     { q: 'P', tree: row(S('P'), O('='), S('E'), O('×'), S('I')), needs: ['E', 'I'], def: [19, 3.42],
       say: 'Power equals voltage times current',
-      calc: (a, b) => a * b, work: (a, b) => `P = ${N(a)} × ${N(b)}`,
+      calc: (a, b) => a * b, work: (a, b) => `P = ${W(a)} × ${W(b)}`,
       ask: (a, b) => `A laptop charger delivers ${a} V at ${b} A. How much power is that?`,
       why: 'The basic power formula. Volts times amps gives watts, so you can read the power of a supply or a load straight from its voltage and current.' },
 
     { q: 'I', tree: row(S('I'), O('='), frac(S('E'), S('R'))), needs: ['E', 'R'], def: [12, 4],
       say: 'Current equals voltage divided by resistance',
-      calc: (a, b) => a / b, work: (a, b) => `I = ${N(a)} ÷ ${N(b)}`,
+      calc: (a, b) => a / b, work: (a, b) => `I = ${W(a)} ÷ ${W(b)}`,
       ask: (a, b) => `A supply of ${a} V is connected across a load of ${b} Ω. How much current flows?`,
       why: 'Ohm’s law as it is most often stated. More voltage pushes more current through, and more resistance holds it back.' },
     { q: 'I', tree: row(S('I'), O('='), frac(S('P'), S('E'))), needs: ['P', 'E'], def: [1500, 120],
       say: 'Current equals power divided by voltage',
-      calc: (a, b) => a / b, work: (a, b) => `I = ${N(a)} ÷ ${N(b)}`,
+      calc: (a, b) => a / b, work: (a, b) => `I = ${W(a)} ÷ ${W(b)}`,
       ask: (a, b) => `A heater rated ${a} W is plugged into an outlet at ${b} V. How much current does it draw?`,
       why: 'Tells you how much current a device pulls from its supply, which is what you need to choose a fuse, breaker or wire size.' },
     { q: 'I', tree: row(S('I'), O('='), sqrt(frac(S('P'), S('R')))), needs: ['P', 'R'], def: [0.25, 100],
       say: 'Current equals the square root of power divided by resistance',
-      calc: (a, b) => Math.sqrt(a / b), work: (a, b) => `I = √(${N(a)} ÷ ${N(b)}) = √${N(a / b)}`,
+      calc: (a, b) => Math.sqrt(a / b), work: (a, b) => `I = √(${W(a)} ÷ ${W(b)}) = √${W(a / b)}`,
       ask: (a, b) => `A resistor of ${b} Ω is rated for ${a} W. What is the most current it can carry?`,
       why: 'Rearranged from P = I² × R. A common use is finding the most current a resistor can carry without exceeding its wattage rating.' },
   ];
@@ -170,7 +202,7 @@
     description: 'The twelve formulas that link voltage, current, resistance and power on one wheel. Type any two values to get the other two, or click a slice for its formula, a plain explanation and a worked example you can change.',
     howto:
       '**Any two values:** type two of voltage, current, resistance and power in the calculator. The other two are worked out, and the two slices that did it are outlined on the wheel. ' +
-      'If you type a third value, the oldest of the three is dropped.\n\n' +
+      'If you type a third value, the oldest of the three is dropped. Values can carry a metric prefix and a unit: `4.7k`, `20m` or `20 mA`, `470u` (µ), `1.5M`, `2e-3`. Lowercase m is milli and capital M is mega.\n\n' +
       '**One formula:** click a slice to see its formula, when to use it and a worked example. Change either number in the example to run your own values; press **Explain** beside a calculator result to open its formula with your numbers.\n\n' +
       '**One quantity:** click VOLTAGE, CURRENT, RESISTANCE or POWER on the rim (or a letter in the center) for the three formulas that solve for it.\n\n' +
       'Click an empty part of the wheel, press **Esc** or press **Back to calculator** to return. Every slice and rim label also works from the keyboard with Tab and Enter.',
@@ -293,9 +325,10 @@
       function solve() {
         if (calc.known.length < 2) return { msg: calc.known.length
           ? 'Enter one more value.'
-          : 'Enter any two values. The other two are worked out for you, and the slices used are outlined on the wheel.' };
-        const [k1, k2] = calc.known, x = { [k1]: parseFloat(calc.v[k1]), [k2]: parseFloat(calc.v[k2]) };
-        if (!(x[k1] >= 0) || !(x[k2] >= 0)) return { msg: 'Use numbers of zero or more.' };
+          : 'Enter any two values. The other two are worked out for you, and the slices used are outlined on the wheel. Prefixes work: 4.7k, 20m, 470u.' };
+        const [k1, k2] = calc.known, x = { [k1]: parseQty(calc.v[k1]), [k2]: parseQty(calc.v[k2]) };
+        const no = refuse(k1, x[k1]) || refuse(k2, x[k2]);
+        if (no) return { msg: no };
         const out = [];
         for (const s of SYMS) {
           if (s === k1 || s === k2) continue;
@@ -309,7 +342,7 @@
       function panelCalc() {
         const field = (s) =>
           `<div class="ow-field" style="--c:var(--ow-${Q[s].tok})"><label for="${id}calc-${s}"><span class="ow-chip">${s}</span>${Q[s].name}<em class="ow-tag"></em></label>` +
-          `<div class="ow-box"><input id="${id}calc-${s}" data-calc="${s}" type="number" min="0" step="any" inputmode="decimal" placeholder="?" value="${calc.known.includes(s) ? calc.v[s] : ''}"><span>${Q[s].unit}</span></div></div>`;
+          `<div class="ow-box"><input id="${id}calc-${s}" data-calc="${s}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="?" value="${calc.known.includes(s) ? esc(calc.v[s]) : ''}"><span>${Q[s].unit}</span></div></div>`;
         panel.innerHTML =
           `<div class="ow-head">${heading('Calculator · enter any two')}<button type="button" class="ow-ghost" data-act="calc-clear">Clear</button></div>` +
           `<div class="ow-fields">${SYMS.map(field).join('')}</div>` +
@@ -359,7 +392,7 @@
         const key = (s) => `<li><b>${s}</b>${lower(s)}, ${Q[s].units} (${Q[s].unit})</li>`;
         const field = (role, s, val) =>
           `<div class="ow-field"><label for="${id}in-${role}">${Q[s].name} <b>${s}</b></label>` +
-          `<div class="ow-box"><input id="${id}in-${role}" data-ex="${role}" type="number" min="0" step="any" inputmode="decimal" value="${val}"><span>${Q[s].unit}</span></div></div>`;
+          `<div class="ow-box"><input id="${id}in-${role}" data-ex="${role}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(val)}"><span>${Q[s].unit}</span></div></div>`;
         panel.innerHTML =
           `<div class="ow-head">${heading(`Solve for ${lower(f.q)} · ${d.units} (${d.unit})`, true)}${CLEAR}</div>` +
           `<div class="ow-main"><div class="ow-fxbox">${fxSvg(f.tree, 38, f.say)}</div>` +
@@ -368,15 +401,16 @@
           `<div class="ow-ex">${heading('Worked example')}<p class="ow-prose ow-scenario"></p>` +
           `<div class="ow-exgrid"><div class="ow-fields">${field('a', a, v[0])}${field('b', b, v[1])}</div>` +
           '<div class="ow-readout"><p class="ow-work"></p><p class="ow-result"></p></div></div>' +
-          '<p class="ow-hint">Change either number to run your own values.</p></div>';
+          '<p class="ow-hint">Change either number to run your own values. Prefixes work: 4.7k, 20m, 470u.</p></div>';
         updateExample();
       }
       function updateExample() {
         const i = state.f;
         if (i == null) return;
         const f = F[i], d = Q[f.q];
-        const a = parseFloat($('[data-ex="a"]').value), b = parseFloat($('[data-ex="b"]').value);
-        const res = f.calc(a, b), ok = a >= 0 && b >= 0 && isFinite(res);
+        const a = parseQty($('[data-ex="a"]').value), b = parseQty($('[data-ex="b"]').value);
+        const no = refuse(f.needs[0], a) || refuse(f.needs[1], b);
+        const res = f.calc(a, b), ok = !no && isFinite(res);
         $('.ow-scenario').textContent = f.ask(N(a), N(b));
         const work = $('.ow-work'), out = $('.ow-result');
         if (ok) {
@@ -384,7 +418,7 @@
           work.textContent = f.work(a, b) + ' =';
           out.innerHTML = `${f.q} = ${N(res)} ${d.unit}` + (alt ? `<small>that is ${alt}</small>` : '');
         } else {
-          work.textContent = 'Enter two numbers above zero to see the answer.';
+          work.textContent = no || `${d.name} can’t be worked out while one of these values is zero.`;
           out.textContent = `${f.q} = ?`;
         }
       }
@@ -412,6 +446,11 @@
           pickFormula(i, false);
         } else return;
         panel.focus({ preventScroll: true });
+      });
+      /* a worked-out value is selected when its box gets the focus, so typing replaces it */
+      panel.addEventListener('focusin', (e) => {
+        const t = e.target;
+        if (t.dataset && t.dataset.calc && !calc.known.includes(t.dataset.calc) && t.value) t.select();
       });
       panel.addEventListener('input', (e) => {
         const t = e.target;
@@ -443,9 +482,23 @@
       apply(false);
 
       return {
-        state: () => ({ quantity: state.q, formula: state.f, known: calc.known.slice(), values: Object.assign({}, calc.v) }),
+        state: () => {
+          const sol = solve(), results = {};
+          (sol.out || []).forEach((o) => { results[o.s] = o.res; });
+          return { quantity: state.q, formula: state.f, known: calc.known.slice(), values: Object.assign({}, calc.v), results };
+        },
         set(patch) {
           if (!patch) return;
+          if (patch.values && typeof patch.values === 'object') { // { E: 12, R: '4.7k' }: the same as typing them
+            for (const s of SYMS) {
+              if (patch.values[s] == null || patch.values[s] === '') continue;
+              calc.known = calc.known.filter((k) => k !== s);
+              calc.v[s] = String(patch.values[s]);
+              calc.known.push(s);
+              if (calc.known.length > 2) calc.known.shift();
+            }
+            state = { q: null, f: null };
+          }
           if (Number.isInteger(patch.formula) && F[patch.formula]) state = { q: F[patch.formula].q, f: patch.formula };
           else if (Q[patch.quantity]) state = { q: patch.quantity, f: null };
           apply(false);
