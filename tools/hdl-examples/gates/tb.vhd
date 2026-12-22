@@ -19,6 +19,6 @@ begin
     a <= '1'; b <= '0'; wait for 10 ns;
     a <= '1'; b <= '1'; wait for 10 ns;
     report "All four input combinations applied.";
-    wait;   -- nothing more to do: wait for ever
+    wait;   -- nothing more to do: wait forever
   end process;
 end architecture sim;

@@ -115,7 +115,7 @@
       }
       let op = null;
       for (const o of OPS) if (src.startsWith(o, i)) { op = o; break; }
-      if (!op) throw err(c === '!' ? 'VHDL uses `not` (and /= for "not equal"), not `!`.' : c === '#' ? 'VHDL writes delays with `after` and `wait for`, not `#`.' : c === '{' || c === '}' ? 'Curly brackets are Verilog: VHDL concatenates with `&`.' : c === '_' ? 'A VHDL name starts with a letter, not with `_`.' : H.badChar(c));
+      if (!op) throw err(c === '!' ? 'VHDL uses `not` (and /= for "not equal"), not `!`.' : c === '#' ? 'VHDL writes delays with `after` and `wait for`, not `#`.' : c === '{' || c === '}' ? 'Braces { } are Verilog: VHDL concatenates with `&`.' : c === '_' ? 'A VHDL name starts with a letter, not with `_`.' : H.badChar(c));
       tok('op', op, start, op);
       i += op.length;
     }
@@ -265,7 +265,7 @@
         while (isOp(LOGIC)) {
           const t = S.next();
           if (count++ && (t.v !== first || t.v === 'nand' || t.v === 'nor')) {
-            throw S.fail('VHDL does not let you mix `' + first + '` and `' + t.v + '` without brackets: write (a ' + first + ' b) ' + t.v + ' c.', t);
+            throw S.fail('VHDL does not let you mix `' + first + '` and `' + t.v + '` without parentheses: write (a ' + first + ' b) ' + t.v + ' c.', t);
           }
           const right = relation();
           left = Object.assign({ k: 'bin', op: t.v, a: left, b: right }, pos(t));
@@ -371,7 +371,7 @@
         }
         items.push(e);
       } while (S.accept(','));
-      S.expect(')', 'Brackets must be balanced.');
+      S.expect(')', 'Parentheses must be balanced: every ( needs its ).');
       return items;
     }
     function primary() {
@@ -471,7 +471,7 @@
         if (t.v === 'others') throw S.fail('`others` belongs in an aggregate: (others => \'0\').', t);
         throw S.fail('`' + (t.raw || t.v) + '` cannot be used inside an expression here.', t);
       }
-      if (t.k === 'op' && (t.v === '[' || t.v === ']')) throw S.fail('VHDL indexes with round brackets: a(3), a(7 downto 4).', t);
+      if (t.k === 'op' && (t.v === '[' || t.v === ']')) throw S.fail('VHDL indexes with parentheses, not square brackets: a(3), a(7 downto 4).', t);
       if (t.k === 'op' && t.v === '=') throw S.fail('VHDL compares with a single `=` (and /= for "not equal"), not `==`.', t);
       throw S.fail('Expected a value or a name but found ' + S.show(t) + '.', t);
     }

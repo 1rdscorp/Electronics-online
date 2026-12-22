@@ -19,7 +19,7 @@ begin
       if rst = '1' then
         cnt <= (others => '0');
       elsif en = '1' then
-        cnt <= cnt + 1;   -- 15 + 1 wraps round to 0
+        cnt <= cnt + 1;   -- 15 + 1 wraps around to 0
       end if;
     end if;
   end process;

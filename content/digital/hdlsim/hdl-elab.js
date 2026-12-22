@@ -319,7 +319,7 @@
           }
           const e = lookup(sc, n.name);
           if (!e) {
-            if (['rising_edge', 'falling_edge', 'to_unsigned', 'to_integer', 'to_signed'].includes(n.name)) throw E('`' + (n.raw || n.name) + '` needs its arguments in brackets.', n);
+            if (['rising_edge', 'falling_edge', 'to_unsigned', 'to_integer', 'to_signed'].includes(n.name)) throw E('`' + (n.raw || n.name) + '` needs its arguments in parentheses.', n);
             throw E('`' + (n.raw || n.name) + '` is not declared.' + hintDecl(n.name, sc), n);
           }
           if (e.kind === 'sig') { read(cx, e.sig); return { t: e.sig.type, f: sigReader(e.sig), sig: e.sig }; }
@@ -590,7 +590,7 @@
     }
     function vagg(n, cx, exp) {
       if (!exp || !isBits(exp) || exp.bit) {
-        if (n.items.length && n.items.every((it) => it.k !== 'others' && it.k !== 'named')) throw E('A list in brackets (a, b) is only supported as a vector value.', n);
+        if (n.items.length && n.items.every((it) => it.k !== 'others' && it.k !== 'named')) throw E('A list in parentheses (a, b) is only supported as a vector value.', n);
         throw E('The size of (others => …) is not known here. Use it in an assignment to a vector, or write the bits out ("0000").', n);
       }
       const w = exp.w, t = Object.assign({}, exp);
@@ -735,6 +735,8 @@
               const other = sa ? tb : ta;
               throw E('`&` joins two strings here, but one side is ' + tname(other) + ': convert it with ' + (other.k === 'int' ? 'integer\'image(x)' : 'to_string(x)') + '.', n);
             }
+            // two literals joined ("1000" & "0") still count as one literal, so a vector next to them can take them as bits
+            if (a.lit === 'str' && b.lit === 'str' && a.s != null && b.s != null) return { t: T.str, f: () => a.s + b.s, cst: true, lit: 'str', s: a.s + b.s };
             return { t: T.str, f: () => String(sa()) + String(sb()), cst };
           }
           if (!isBits(ta) || !isBits(tb)) throw E('`&` concatenates bits and vectors, not ' + tname(isBits(ta) ? tb : ta) + '.', n);

@@ -9,7 +9,7 @@ module blinker #(
   input  wire rst,
   output reg  led
 );
-  reg [24:0] count;   // wide enough for 25 000 000
+  reg [24:0] count;   // wide enough for 25,000,000
 
   always @(posedge clk) begin
     if (rst) begin

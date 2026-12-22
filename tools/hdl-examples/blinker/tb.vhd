@@ -14,7 +14,7 @@ begin
     generic map (HALF => 4)
     port map (clk => clk, rst => rst, led => led);
 
-  clk <= not clk after 5 ns;       -- 100 MHz, runs for ever
+  clk <= not clk after 5 ns;       -- 100 MHz, runs forever
   rst <= '0' after 20 ns;
 
   measure: process

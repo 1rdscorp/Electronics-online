@@ -226,7 +226,7 @@ module counter4_tb;
           type: 'tf',
           q: 'Without the start value \'0\', the clock generator would never start: not U is U, and ~x is x.',
           answer: true,
-          explain: 'Inverting an unknown gives an unknown, so the signal would toggle between U and U for ever. Every clock in a testbench needs a known start value.',
+          explain: 'Inverting an unknown gives an unknown, so the signal would stay at U forever. Every clock in a testbench needs a known start value.',
         },
       },
       {
@@ -261,7 +261,7 @@ module counter4_tb;
           q: 'Reset ends at 20 ns and the clock period is 10 ns. How many rising edges does the counter need to get from 0 back to 0?',
           answer: 16,
           tolerance: 0,
-          explain: 'A 4-bit counter has 16 states, so it takes 16 increments to come round to 0 again.',
+          explain: 'A 4-bit counter has 16 states, so it takes 16 increments to come back around to 0.',
         },
       },
       {
@@ -287,7 +287,7 @@ module counter4_tb;
         md: 'A checker that has never failed proves nothing. In the **Design** tab, make the counter ignore its enable: change `elsif en = \'1\' then` to `else` (VHDL) or `else if (en)` to `else` (Verilog). Run. How many failures does the checker report?',
         check: (s) => fresh(s) && s.designEdited && s.failures === 0 && /expected/i.test(s.tb),
         apply: { code: CNT_NOEN, run: true },
-        record: [{ key: 'f1', label: 'Failures reported', unit: '', expect: (s) => s.failures, tolerance: 0, tolAbs: 0.01 }],
+        record: [{ key: 'f1', label: 'Failures reported with the broken design', unit: '', expect: (s) => s.failures, tolerance: 0, tolAbs: 0.01 }],
         question: {
           type: 'mcq',
           q: 'The design is now wrong, yet the checker is happy. Why?',
@@ -307,7 +307,7 @@ module counter4_tb;
         check: (s) => fresh(s) && s.designEdited && s.failures > 0,
         apply: { code: CNT_NOEN, tb: tb1({ clock: true, stim: 'hold', check: true }), time: 300, run: true },
         record: [
-          { key: 'f2', label: 'Failures reported', unit: '', expect: (s) => s.failures, tolerance: 0, tolAbs: 0.01 },
+          { key: 'f2', label: 'Failures reported once en is exercised', unit: '', expect: (s) => s.failures, tolerance: 0, tolAbs: 0.01 },
           { key: 'tf2', label: 'Time of the first failure', unit: 'ns', expect: (s) => s.failTimes[0], tolerance: 0.01, tolAbs: 1 },
         ],
       },
@@ -356,14 +356,14 @@ module counter4_tb;
       'Read values with the cursor and step back to the cause',
       'Look at signals inside the device under test and change their radix',
       'Fix a bug and confirm the fix with the same testbench',
-      'Recognise the U / X pattern of a missing reset',
+      'Recognize the U / X pattern of a missing reset',
     ],
     equipment: ['HDL simulator (decade counter example)'],
     sim: { id: 'hdl-sim', params: { example: 'buggy', lang: 'vhdl', autorun: false, panels: ['editor', 'wave', 'console'] } },
     steps: [
       {
         title: 'Run the testbench',
-        md: 'The bench has the **Decade counter (with a bug)** example loaded. Press **Run**. The console at the bottom lists the testbench’s messages; count the lines that start with FAIL.',
+        md: 'The bench has the **Buggy decade counter** example loaded. Press **Run**. The console at the bottom lists the testbench’s messages; count the lines that start with FAIL.',
         check: (s) => fresh(s) && s.example === 'buggy' && !s.designEdited && s.failures > 0,
         apply: { example: 'buggy', reset: true, run: true },
         record: [{ key: 'nFail', label: 'Failures reported', unit: '', expect: (s) => s.failures, tolerance: 0, tolAbs: 0.01 }],
@@ -627,7 +627,8 @@ endmodule
           answer: 1310.72,
           unit: 'µs',
           tolerance: 0.01,
-          explain: '2¹⁷ = 131 072 vectors × 10 ns = 1.31 ms = 1310.72 µs of simulated time — still fine. A 32-bit adder would need 2⁶⁵ vectors: impossible.',
+          calc: { expr: '2^17*10e-9', label: '$2^{17}$ vectors × 10 ns' },
+          explain: '2¹⁷ = 131,072 vectors × 10 ns = 1,310,720 ns = 1310.72 µs (about 1.3 ms) of simulated time — still fine. A 32-bit adder would need 2⁶⁵ vectors: impossible.',
         },
       },
       {
@@ -635,7 +636,7 @@ endmodule
         md: 'In the **Design** tab, break the carry chain: replace the carry line inside the loop by `c := a(i) and b(i);` (VHDL) or `c = a[i] & b[i];` (Verilog). Now a carry can be *generated* but never *passed on*. Run and read the summary.',
         check: (s) => fresh(s) && s.designEdited && !s.tbEdited && errorsIn(s) > 0,
         apply: { code: ADD_FAULT, tb: both(ADD.vhdl.tb, ADD.verilog.tb), run: true },
-        record: [{ key: 'nErr', label: 'Errors reported', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
+        record: [{ key: 'nErr', label: 'Errors in the exhaustive test of the faulty adder', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
         question: {
           type: 'tf',
           q: 'With this fault, 6 + 9 still gives the right answer.',
@@ -667,7 +668,7 @@ endmodule
         md: 'Add the vector **15 + 1** (0b1111 + 0b0001: the carry must ripple through every column) to the directed test and run again.',
         check: (s) => fresh(s) && s.designEdited && vectors(s) >= 5 && errorsIn(s) > 0,
         apply: { code: ADD_FAULT, tb: TB_CORNER, run: true },
-        record: [{ key: 'nCorner', label: 'Errors reported', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
+        record: [{ key: 'nCorner', label: 'Errors reported with the corner case added', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
       },
       {
         title: 'A random test',
@@ -705,7 +706,7 @@ endmodule
         md: 'Restore the original testbench (undo your changes or *Do it for me*) and run it on the repaired design. Read the summary once more.',
         check: (s) => fresh(s) && !s.edited && errorsIn(s) === 0 && vectors(s) > 100,
         apply: { code: both(ADD.vhdl.design, ADD.verilog.design), tb: both(ADD.vhdl.tb, ADD.verilog.tb), run: true },
-        record: [{ key: 'nEnd', label: 'Errors reported', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
+        record: [{ key: 'nEnd', label: 'Errors in the exhaustive test of the repaired adder', unit: '', expect: (s) => errorsIn(s), tolerance: 0, tolAbs: 0.01 }],
       },
       {
         title: 'Which test when?',
@@ -715,7 +716,7 @@ endmodule
           q: 'Match each kind of test with the situation it suits best.',
           pairs: [
             ['Exhaustive test', 'A small combinational block, up to about 20 inputs'],
-            ['Directed test', 'Known corner cases: reset, overflow, wrap-round'],
+            ['Directed test', 'Known corner cases: reset, overflow, wrap-around'],
             ['Random test', 'A large input space that cannot be covered fully'],
           ],
           explain: 'Real verification combines all three: exhaustive where it is affordable, directed tests for the corner cases you know, random tests for the ones you did not think of.',

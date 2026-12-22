@@ -9,6 +9,6 @@ module counter4 (
     if (rst)
       count <= 4'd0;
     else if (en)
-      count <= count + 4'd1;   // 15 + 1 wraps round to 0
+      count <= count + 4'd1;   // 15 + 1 wraps around to 0
   end
 endmodule

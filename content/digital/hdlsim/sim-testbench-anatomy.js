@@ -40,7 +40,7 @@
     [0, 'Reset: the stimulus holds **rst = 1** for two clock edges. Before the first rising edge the count is still unknown (shown red); the reset clears it to 0.'],
     [20, 'Counting: the stimulus sets **en = 1** halfway between two rising edges, so the inputs are steady when the DUT samples them. From now on the checker compares the DUT with its own model on every falling edge.'],
     [120, 'Hold: **en = 0** for three cycles. A correct counter keeps its value; the checker’s model holds too.'],
-    [150, 'Counting again: the count passes 15 and **wraps round to 0**, just as a 4-bit register must.'],
+    [150, 'Counting again: the count passes 15 and **wraps around to 0**, just as a 4-bit register must.'],
     [END, 'Finished. A self-checking testbench ends with a summary: how many checks were made and how many failed. Zero errors is the only result you want to see.'],
   ];
 
@@ -52,7 +52,7 @@
     description: 'Watch a self-checking testbench at work. A clock generator and a stimulus process drive a 4-bit counter, the design under test. A checker keeps its own model of the count and compares it with the DUT on every falling clock edge, and a report counts the checks and the errors while the waveform is drawn underneath.',
     howto:
       '* Press **play** and watch simulated time advance. Wires light up when their value changes; the waveform below records every signal.\n' +
-      '* The **checker** compares the DUT’s count with its own expected value halfway through every clock cycle (on the falling edge), when nothing is changing. A green tick is a pass, a red cross a failure.\n' +
+      '* The **checker** compares the DUT’s count with its own expected value halfway through every clock cycle (on the falling edge), when nothing is changing. A green check mark is a pass, a red cross a failure.\n' +
       '* Turn on **Bug in the DUT**: the counter now jumps from 9 to 11. Watch the checker flag the mistake at once, and keep flagging it, because the expected value and the DUT never agree again.\n' +
       '* **Step** moves on half a clock period at a time; the restart button begins the run again.',
     defaults: { bug: false },
@@ -141,7 +141,7 @@
         g.closePath();
         g.fill();
         if (flash > 0) {
-          // a pulse travelling along the wire just after a change
+          // a pulse traveling along the wire just after a change
           const total = pts.reduce((s, p, k) => (k ? s + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) : 0), 0);
           let d = total * (1 - flash);
           for (let k = 1; k < pts.length; k++) {

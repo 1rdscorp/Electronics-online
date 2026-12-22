@@ -2,7 +2,7 @@
  * (time-ordered event queue, delta cycles, Verilog blocking / non-blocking and VHDL signal / variable
  * semantics, resolved drivers) and the waveform model. No DOM: it also runs in Node for the tests.
  *
- *   Values      {a, b, u} planes of up to 32 bits: a=value bits, b=unknown bits, u=uninitialised.
+ *   Values      {a, b, u} planes of up to 32 bits: a=value bits, b=unknown bits, u=uninitialized.
  *               0 = (0,0)  1 = (1,0)  Z = (0,1)  X = (1,1)  U = (1,1) with u=1 (VHDL 'U').
  *               Integers, booleans, enums and times are plain JS numbers.
  *   simulate(model, opts)  runs an elaborated model (see hdl-elab.js) and returns the result.
@@ -598,7 +598,7 @@
     let error = null;
     let deltaMax = 0;
     try {
-      // Verilog declaration initialisers (reg x = 0;) are starting values: they apply before any process runs
+      // Verilog declaration initializers (reg x = 0;) are starting values: they apply before any process runs
       if (model.inits && model.inits.length) {
         model.inits.forEach((it) => { it.sig.a = it.v.a; it.sig.b = it.v.b; it.sig.u = it.v.u; });
       }
@@ -607,7 +607,7 @@
         s.ia = s.a; s.ib = s.b; s.iu = s.u;
         if (s.ht) { s.ht = [0]; s.ha = [s.a]; s.hb = [s.b]; s.hu = [s.u]; histCount++; }
       });
-      // time 0: every process starts; Verilog declaration initialisers arrive as the first updates
+      // time 0: every process starts; Verilog declaration initializers arrive as the first updates
       runnable = procs.filter((p) => !p.done);
       runnable.forEach((p) => { p.waiting = false; });
       for (;;) {

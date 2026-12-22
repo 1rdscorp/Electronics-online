@@ -536,7 +536,7 @@
         // narration
         let md;
         if (bad) md = type === 'ring'
-          ? 'This pattern is **not** a legal ring-counter state' + (q === 0 ? ': with no 1 in the register nothing can circulate, so it stays at ' + '0'.repeat(n) + ' for ever.' : ': more than one 1 circulates, so two decoded outputs are high at once.') + ' A ring counter does not correct itself — it must be reset (loaded with one 1) at start-up.'
+          ? 'This pattern is **not** a legal ring-counter state' + (q === 0 ? ': with no 1 in the register nothing can circulate, so it stays at ' + '0'.repeat(n) + ' forever.' : ': more than one 1 circulates, so two decoded outputs are high at once.') + ' A ring counter does not correct itself — it must be reset (loaded with one 1) at start-up.'
           : 'This pattern is **not** one of the 2n legal Johnson states. The counter now runs around a *second*, illegal cycle and never comes back by itself. Real designs reset it or add a correcting gate.';
         else if (type === 'ring') md = 'Ring counter: the single 1 moves one place per clock and wraps around. ' + n + ' flip-flops give only **' + n + ' states**, but no decoder is needed — each output is high in exactly one state. Each Q is a ' + n + '-phase clock: high one clock in ' + n + '.';
         else md = 'Johnson counter: the inverted feedback fills the register with 1s, then with 0s. ' + n + ' flip-flops give **' + 2 * n + ' states**, and every state is recognized by one 2-input AND of neighboring outputs. Each Q is a square wave of ' + 2 * n + ' clocks — the clock divided by ' + 2 * n + '.';
@@ -768,7 +768,7 @@
         D.label(g, 'visited ' + seen.size + ' of ' + N + ' states', wcx, wcy - wr - 14, { align: 'center', size: 11, bold: true, color: tt.muted });
 
         let md;
-        if (val(st) === 0) md = 'All zeros: every tap is 0, so the feedback is 0 and the register stays at zero **for ever**. That is why an LFSR must be seeded with a non-zero value, and why it can visit at most 2ⁿ − 1 states.';
+        if (val(st) === 0) md = 'All zeros: every tap is 0, so the feedback is 0 and the register stays at zero **forever**. That is why an LFSR must be seeded with a non-zero value, and why it can visit at most 2ⁿ − 1 states.';
         else if (!taps.length) md = 'No taps: the feedback is always 0, so the register just empties. Add taps to close the loop.';
         else if (period == null) md = 'Clock the register (or *Run until it repeats*). Each new bit at stage 1 is the XOR of stages ' + ts.join(', ') + '. The state jumps around the wheel in an order that looks random, but is completely fixed by the taps and the seed.';
         else if (maximal()) md = 'Period **' + period + ' = 2' + R.sup(n) + ' − 1**: these taps give a **maximal-length** sequence — every non-zero state appears once per cycle. The output bit stream has almost exactly as many 1s as 0s and is used for test patterns, scramblers and noise generators.';

@@ -7,7 +7,7 @@ module blinker_tb;
 
   blinker #(.HALF(4)) dut (.clk(clk), .rst(rst), .led(led));
 
-  always #5 clk = ~clk;            // 100 MHz, runs for ever
+  always #5 clk = ~clk;            // 100 MHz, runs forever
   initial #20 rst = 0;
 
   initial begin

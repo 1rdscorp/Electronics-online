@@ -5,7 +5,8 @@
   const EL = window.EL;
   const fence = (lang, code) => '\n\n```' + lang + '\n' + code + '\n```\n\n';
   const num = (v) => String(Math.round(v * 1e6) / 1e6);
-  const spaced = (n) => n.toLocaleString('en-US').replace(/,/g, ' ');
+  // whole numbers in the worked solutions: commas from five digits on (4096, 65,536)
+  const spaced = (n) => (Math.abs(n) >= 10000 ? n.toLocaleString('en-US') : String(n));
   const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   const pow2 = (k) => '2' + String(k).split('').map((d) => SUP[d]).join('');
 
@@ -173,7 +174,7 @@
           hint: 'Vectors = 2ⁿ, where n counts all input bits. Multiply by the time per vector.',
           solution: [
             'Input bits: ' + b.why + ', so ' + pow2(b.n) + ' = ' + spaced(N) + ' vectors.',
-            spaced(N) + ' × ' + tv + ' ns = ' + spaced(tot) + ' ns = **' + num(ft.v) + ' ' + ft.u + '**.',
+            spaced(N) + ' × ' + tv + ' ns = ' + (ft.u === 'ns' ? '' : spaced(tot) + ' ns = ') + '**' + num(ft.v) + ' ' + ft.u + '**.',
           ],
         };
       }
@@ -222,7 +223,6 @@
       const at = [];
       let t = 0;
       for (let k = 0; k < steps; k++) { at.push(t); t += waits[k]; }
-      const total = t - waits[steps - 1];
       // ask at a time strictly between two changes (or after the last)
       const k = rng.int(0, steps - 1);
       const lo = at[k], hi = k + 1 < steps ? at[k + 1] : at[k] + waits[k];
@@ -267,7 +267,6 @@
           'So ' + name + ' = **' + ans + '**.',
         ].filter(Boolean),
       };
-      void total;
     },
   });
 })();

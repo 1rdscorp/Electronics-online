@@ -156,6 +156,8 @@
       if (typeof panels === 'string') panels = panels.split(/[\s,]+/);
       if (!Array.isArray(panels) || !panels.length) panels = ['editor', 'wave', 'console'];
       panels = panels.map((p) => String(p).toLowerCase());
+      // a list with no panel this tool knows would leave nothing but the toolbar: show everything instead
+      if (!panels.some((p) => ['editor', 'code', 'wave', 'waves', 'console'].includes(p))) panels = ['editor', 'wave', 'console'];
       const showEditor = panels.includes('editor') || panels.includes('code');
       const showWave = panels.includes('wave') || panels.includes('waves');
       const showConsole = panels.includes('console');
@@ -222,6 +224,9 @@
         putCode('tb', params.tb);
       }
       if (Number(params.time) > 0) simNs = Math.min(MAX_NS, Number(params.time));
+      // what the editor started with: the example, or the code the page supplied
+      const baseline = customCode ? { vhdl: Object.assign({}, code.vhdl), verilog: Object.assign({}, code.verilog) } : null;
+      const startText = (lg, part) => (baseline && baseline[lg] ? baseline[lg][part] : exampleCode(exId, lg)[part]);
 
       let saveTimer = 0;
       let emitTimer = 0;
@@ -416,7 +421,7 @@
         bothPanes.style.setProperty('--hs-both-h', max + 'px');
       }
 
-      /* ======================================================== editor behaviour */
+      /* ======================================================== editor behavior */
       function renderHL() {
         const src = ta.value;
         const html = EL.highlight(src + '\n', lang);
@@ -498,7 +503,9 @@
         syncStatus();
       }
       function syncStatus() {
-        edStat.textContent = edited() ? 'edited' + (persist ? ' · kept in this browser' : '') : LNAME[lang] + ' · ' + (tab === 'design' ? 'the circuit' : 'drives and checks it');
+        // "edited" is about what the learner changed here, so a lab's own starting code does not count
+        const changed = persist ? edited() : code[lang][tab] !== startText(lang, tab);
+        edStat.textContent = changed ? 'edited' + (persist ? ' · kept in this browser' : '') : LNAME[lang] + ' · ' + (tab === 'design' ? 'the circuit' : 'drives and checks it');
         resetBtn.disabled = !edited() && !customCode;
       }
       function renderBoth() {
@@ -640,7 +647,8 @@
           m.groups.forEach((g) => g.entries.forEach((e) => byLower.set(e.full.toLowerCase(), e)));
           wantSignals.forEach((n) => {
             const e = byLower.get(String(n).toLowerCase());
-            if (e && entryOk(e)) rows.push({ type: 'sig', e, depth: 0 });
+            // a signal from inside the design keeps its path (dut.count), so two rows cannot look alike
+            if (e && entryOk(e)) rows.push({ type: 'sig', e, depth: 0, label: e.full });
           });
           if (rows.length) return;
         }
@@ -945,7 +953,7 @@
         g.font = '600 12px ' + t.font;
         g.textAlign = 'left';
         g.fillStyle = t.ink;
-        const nm = e.name + (!isBit(s) && !s.isNum && s.width > 1 ? '' : '');
+        const nm = r.label || e.name;
         g.fillText(fitText(g, nm, colW - nameX - vw - 14), nameX, mid);
         g.font = '700 11.5px ' + t.mono;
         g.textAlign = 'right';

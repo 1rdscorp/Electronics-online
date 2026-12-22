@@ -1179,7 +1179,7 @@ picked. Inside a lab and whenever `code`/`tb` params are given, nothing is saved
 
 | Param | Default | Meaning |
 |---|---|---|
-| `example` | `'counter4'` | example id (list below) |
+| `example` | `null` | example id (list below); with none given, an embed shows `counter4` and the full page shows the example used last |
 | `lang` | `'vhdl'` | `'vhdl'`, `'verilog'` or `'both'` (side-by-side read-only view of both, waveform of one) |
 | `code`, `tb` | `null` | replace the design / testbench: a string (for `lang`) or `{vhdl, verilog}` |
 | `time` | example’s | run length in ns (max 1,000,000) |
@@ -1215,7 +1215,7 @@ example or language re-runs. Every change calls `ctx.emit(state())`.
 
 #### Examples (each in VHDL and Verilog, same signal names)
 
-`gates` (and/or/xor/not, 50 ns) · `mux4` (self-checking, 100) · `adder4` (exhaustive, 512 vectors,
+`gates` (AND and OR, 50 ns) · `mux4` (self-checking, 100) · `adder4` (exhaustive, 512 vectors,
 5200) · `dff` (sync reset, 100) · `counter4` (enable, wrap, checker, 260) · `shift4` (120) · `fsm`
 (101 detector, enum states, 200) · `blinker` (generic/parameter HALF, 250) · `buggy` (decade counter that
 compares with 10 — fix: 9; 300) · `swap` (signals vs variables / blocking vs non-blocking, 80) ·
@@ -1228,28 +1228,28 @@ generics and ports (`in/out/inout/buffer`), architectures, signals, constants, v
 subtypes, integer ranges; types `std_logic/std_ulogic(_vector)`, `unsigned/signed`, `bit(_vector)`,
 `boolean`, `integer/natural/positive`, `character`, `string` (constants/messages), `time`.
 Concurrent: assignments with `after`, `when … else`, `with … select`, processes (sensitivity list,
-`all`, or `wait`), component and `entity work.x` instances with port/generic maps, concurrent assert.
+`all`, or `wait`), component and `entity work.x` instances with port/generic maps (`entity work.x(arch)` picks one of several architectures; without a name the last one written is used), concurrent assert.
 Sequential: `if/elsif`, `case` (with `|`, ranges, `others`), `for`/`while`/plain loops with
 `exit`/`next`, `wait for/until/on`, `wait`, `null`, `report`, `assert … report … severity`,
 `std.env.stop/finish`, `transport` delays. Operators: logic, relational, `+ - * / mod
-rem abs **`, `&`, shifts `sll srl sla sra rol ror`, aggregates (`others =>`), slices. Functions:
+rem abs **`, `&`, shifts `sll srl sla sra rol ror` (`sla`/`sra` not on `std_logic_vector`), aggregates (`others =>`, ranges such as `(7 downto 4 => '1', others => '0')`), qualified expressions (`unsigned'("1010")`), slices. Functions:
 `rising_edge/falling_edge`, `to_unsigned/to_signed/to_integer/resize/shift_left/right/rotate_*`,
 `std_logic_vector()`, `unsigned()`, `to_string`, `to_hstring`; attributes `'event 'last_value
 'length 'range 'reverse_range 'high 'low 'left 'right 'image 'pos 'val 'succ 'pred`.
 Not supported (friendly error with line): `generate`, functions, procedures, packages, records,
 array types/memories, files, access types, aliases, shared variables, block, configuration, real,
-user physical types, `reject`, `'value`, character literals in string concatenation (write `" "`, not `' '`).
+user physical types, `reject`, `'value`, character literals in string concatenation (write `" "`, not `' '`), the weak values `'L' 'H' 'W'` and the don't-care `'-'` (an error, never silently remapped). A unit that uses `std_logic` without `library ieee; use ieee.std_logic_1164.all;` above it is an error, as in a real tool.
 
 **Verilog (2001 + a little SystemVerilog):** `` `timescale ``, modules with ANSI or non-ANSI ports,
 `parameter/localparam`, `#(.N(…))` overrides, `wire/reg/integer` (scalar or `[m:n]` up to 32 bits,
-`signed`), `logic`, declaration initializers, `assign` (with delay), `always` (`@(…)`, `@*`, posedge/
+`signed`), `logic`, declaration initializers, `assign` (with delay), `wire #d` net delays, `always` (`@(…)`, `@*`, posedge/
 negedge, `always_comb/always_ff`), `initial`, `begin/end`, `if`, `case/casez/casex`, `for`, `while`,
 `repeat`, `forever`, `#delay`, `@event`, `wait(…)`, blocking and non-blocking (with intra-assignment
 delay on `<=`), gate primitives (`and or not nand nor xor xnor buf`), named or
 ordered instance connections, all operators incl. reduction, `=== !==`, shifts, `?:`, concatenation
 and replication. System tasks: `$display $write $strobe $monitor $monitoroff $finish $stop $time
 $stime $realtime $random [(seed)] $urandom $urandom_range $signed $unsigned $error $warning $info
-$fatal $timeformat $printtimescale`; `$dump*` are accepted and ignored (the waveform is always
+$fatal $timeformat $printtimescale $bits`; `$dump*` are accepted and ignored (the waveform is always
 recorded). Not supported: `generate/genvar`, functions, tasks, memories (`reg [7:0] m [0:15]`),
 `real/time` variables, `fork/join`, `disable`, named events, `defparam`, UDPs, `specify`, gate delays,
 `wand/wor`, `bufif/notif` primitives, vectors wider than 32 bits.
@@ -1258,14 +1258,16 @@ recorded). Not supported: `generate/genvar`, functions, tasks, memories (`reg [7
 
 1000 delta cycles per time step (then “oscillation” error with the signals involved), 200,000
 activations per step, 1,000,000 instructions per activation without a wait (“loop without a wait”),
-30 M instructions per run, 400,000 waveform changes, ~4 s wall clock, 5000 console lines.
+30 M instructions per run, 400,000 waveform changes, ~2 s wall clock, 5000 console lines.
 
 #### Known, intentional differences from ghdl / iverilog
 
 * Verilog `%t` prints in ns; VHDL `time'image` prints `5 ns` (ghdl prints fs). Enum `'image` is lower case.
 * ghdl’s numeric_std “metavalue detected” warnings are not printed.
-* Otherwise every example, every lab variant (36 runs) and the engine's feature tests give
-  identical waveforms (VCD) and console output; `$random` / `$random(seed)` give the same numbers as
+* Same-time messages can print in a different order, and `%t` / `$time` are padded differently.
+* Otherwise every example in both languages (22 runs), the lesson listings and several thousand
+  generated expression and statement cases give the same values and console output as ghdl 4.1 and
+  iverilog 12 (rechecked in the Stage 9 review); `$random` / `$random(seed)` give the same numbers as
   iverilog 12.
 
 ## 7. Guided labs

@@ -51,7 +51,7 @@ begin
     a <= '1'; b <= '0'; wait for 10 ns;
     a <= '1'; b <= '1'; wait for 10 ns;
     report "All four input combinations applied.";
-    wait;   -- nothing more to do: wait for ever
+    wait;   -- nothing more to do: wait forever
   end process;
 end architecture sim;
 `,
@@ -499,7 +499,7 @@ begin
       if rst = '1' then
         cnt <= (others => '0');
       elsif en = '1' then
-        cnt <= cnt + 1;   -- 15 + 1 wraps round to 0
+        cnt <= cnt + 1;   -- 15 + 1 wraps around to 0
       end if;
     end if;
   end process;
@@ -574,7 +574,7 @@ module counter4 (
     if (rst)
       count <= 4'd0;
     else if (en)
-      count <= count + 4'd1;   // 15 + 1 wraps round to 0
+      count <= count + 4'd1;   // 15 + 1 wraps around to 0
   end
 endmodule
 `,
@@ -955,7 +955,7 @@ begin
     generic map (HALF => 4)
     port map (clk => clk, rst => rst, led => led);
 
-  clk <= not clk after 5 ns;       -- 100 MHz, runs for ever
+  clk <= not clk after 5 ns;       -- 100 MHz, runs forever
   rst <= '0' after 20 ns;
 
   measure: process
@@ -983,7 +983,7 @@ module blinker #(
   input  wire rst,
   output reg  led
 );
-  reg [24:0] count;   // wide enough for 25 000 000
+  reg [24:0] count;   // wide enough for 25,000,000
 
   always @(posedge clk) begin
     if (rst) begin
@@ -1006,7 +1006,7 @@ module blinker_tb;
 
   blinker #(.HALF(4)) dut (.clk(clk), .rst(rst), .led(led));
 
-  always #5 clk = ~clk;            // 100 MHz, runs for ever
+  always #5 clk = ~clk;            // 100 MHz, runs forever
   initial #20 rst = 0;
 
   initial begin

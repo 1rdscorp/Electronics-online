@@ -158,7 +158,7 @@ report "Done: " & integer'image(errors) & " errors";`;
   const CHECK_VLOG = `a = 4'd2; b = 4'd4;
 #10;                           // let it settle
 if (sum !== 4'd6) begin
-  $display("FAIL at %0t: 2 + 4 gave %0d",
+  $display("FAIL at %0d ns: 2 + 4 gave %0d",
            $time, sum);
   errors = errors + 1;
 end
@@ -219,7 +219,7 @@ end`;
         md:
           'A design is a box with ports. To simulate it you need something to drive its inputs and to look at its outputs. That something is the [[Testbench|testbench]]: a second piece of HDL, written only for simulation, that contains the design as a component. The design inside is the [[Device under test|device under test]] (DUT, also called UUT, unit under test).\n\n' +
           'A testbench has **no ports** — it is the whole world of the simulation. Inside it you usually find:\n\n' +
-          '* a [[Clock generator|clock generator]] that toggles `clk` for ever,\n' +
+          '* a [[Clock generator|clock generator]] that toggles `clk` forever,\n' +
           '* a **stimulus** process that applies a reset and then the input values, one after another ([[Stimulus|stimulus]]),\n' +
           '* the DUT, connected with a port map (VHDL) or named ports (Verilog),\n' +
           '* a **checker** that compares the outputs with expected values and counts the errors.',
@@ -274,7 +274,7 @@ end`;
       },
       {
         type: 'code',
-        caption: 'A 100 MHz clock and an active-low reset that is released after 25 ns. The clock must start at a known value: inverting an unknown value gives an unknown value again, for ever.',
+        caption: 'A 100 MHz clock and an active-low reset that is released after 25 ns. The clock must start at a known value: inverting an unknown value gives an unknown value again, forever.',
         variants: [
           { lang: 'vhdl', code: CLK_VHDL, mark: [2, 6] },
           { lang: 'verilog', code: CLK_VLOG, mark: [3, 6] },
@@ -290,7 +290,7 @@ end`;
         type: 'callout',
         kind: 'warn',
         title: 'The clock that never starts',
-        md: 'Leave out the initial value and the VHDL clock starts as `\'U\'`; `not \'U\'` is `\'U\'`, so `clk` stays unknown and nothing ever happens. The Verilog version without `= 1\'b0` starts at `x` and `~x` is `x`. In the waveform the clock is a flat red band. Try it in the simulator below: delete `:= \'0\'` from the clock declaration and press Run.',
+        md: 'Leave out the initial value and the VHDL clock starts as `\'U\'`; `not \'U\'` is `\'U\'`, so `clk` stays unknown and nothing ever happens. The Verilog version without `= 1\'b0` starts at `x` and `~x` is `x`. In the waveform the clock is a flat red band. Try it in the simulator below: in the **Testbench** tab, delete `:= \'0\'` from the declaration of `clk` (in the Verilog version, the `= 0` after `clk`) and press Run.',
       },
       {
         type: 'text',
@@ -387,7 +387,7 @@ end`;
         problem: 'A 4-bit adder has inputs a (4 bits), b (4 bits) and a carry in. The testbench holds each vector for 10 ns. How many vectors does an exhaustive test need, and how much simulated time does it take? What about a 32-bit adder?',
         steps: [
           'Input bits: 4 + 4 + 1 = 9, so $2^{9} = 512$ vectors.',
-          'Simulated time: 512 × 10 ns = 5 120 ns = **5.12 µs** — a fraction of a second of computer time.',
+          'Simulated time: 512 × 10 ns = 5120 ns = **5.12 µs** — a fraction of a second of computer time.',
           R`A 32-bit adder has 65 input bits: $2^{65} \approx 3.7\times10^{19}$ vectors. Even at a million vectors per second of computer time that is more than a million years.`,
         ],
         answer: '512 vectors and 5.12 µs of simulated time for 4 bits; out of the question for 32 bits.',
@@ -403,7 +403,7 @@ end`;
         md:
           'For everything bigger, engineers combine two other approaches:\n\n' +
           '* **[[Directed test|Directed tests]]** are vectors chosen by hand to hit the interesting cases: zero, the largest value, the wrap-around, every state of a state machine and every arrow between states, reset in the middle of an operation. They are short and each one has a purpose.\n' +
-          '* **[[Random testing|Random testing]]** lets the testbench draw thousands of inputs from a pseudo-random sequence and checks each against a reference model. It finds the cases nobody thought of. **Constrained-random** testing steers the random values towards legal or interesting inputs. The sequence comes from a **seed**, so a failing run can be repeated exactly.',
+          '* **[[Random testing|Random testing]]** lets the testbench draw thousands of inputs from a pseudo-random sequence and checks each against a reference model. It finds the cases nobody thought of. **Constrained-random** testing steers the random values toward legal or interesting inputs. The sequence comes from a **seed**, so a failing run can be repeated exactly.',
       },
       {
         type: 'code',
@@ -428,7 +428,7 @@ end`;
       {
         type: 'text',
         md:
-          'A testbench is written in the same language as the design, but it uses parts of the language that no circuit can do. Synthesis tools ignore them or refuse them — and that is fine for a testbench, which is never synthesized. Inside the **design**, the same constructs are a trap: the simulation shows one behaviour and the hardware does another.',
+          'A testbench is written in the same language as the design, but it uses parts of the language that no circuit can do. Synthesis tools ignore them or refuse them — and that is fine for a testbench, which is never synthesized. Inside the **design**, the same constructs are a trap: the simulation shows one behavior and the hardware does another.',
       },
       {
         type: 'compare',
@@ -504,7 +504,7 @@ end`;
         type: 'tf',
         q: 'In VHDL, `clk <= not clk after 5 ns;` produces a working clock even if clk is declared without an initial value.',
         answer: false,
-        explain: 'A std_logic signal without an initial value starts as \'U\', and not \'U\' = \'U\'. The clock stays unknown for ever. Declare it `:= \'0\'`.',
+        explain: 'A std_logic signal without an initial value starts as \'U\', and not \'U\' = \'U\'. The clock stays unknown forever. Declare it `:= \'0\'`.',
       },
       {
         type: 'mcq',
@@ -525,7 +525,7 @@ end`;
         tolerance: 0.001,
         unit: 'µs',
         calc: { expr: '2^12*20e-9', label: '$2^{12}$ vectors × 20 ns' },
-        explain: '$2^{12} = 4096$ vectors × 20 ns = 81 920 ns = **81.92 µs**.',
+        explain: '$2^{12} = 4096$ vectors × 20 ns = 81,920 ns = **81.92 µs**.',
       },
       {
         type: 'multi',
@@ -554,7 +554,7 @@ end`;
           'Follow the wrong value back through the DUT’s internal signals',
           'Fix the code and rerun the whole testbench',
         ],
-        explain: 'Start at the first symptom, go back in time and inwards to the cause, then rerun everything — not only the failing case.',
+        explain: 'Start at the first symptom, go back in time and inward to the cause, then rerun everything — not only the failing case.',
       },
       {
         type: 'mcq',

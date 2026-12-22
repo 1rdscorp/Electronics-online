@@ -386,7 +386,7 @@
       if (S.is('(')) {
         S.next();
         const e = expr();
-        S.expect(')', 'Brackets must be balanced.');
+        S.expect(')', 'Parentheses must be balanced: every ( needs its ).');
         return e;
       }
       if (S.is('{')) {
@@ -477,7 +477,7 @@
           }
           case 'if': {
             S.next();
-            S.expect('(', 'Write the condition in brackets: if (a == 1).');
+            S.expect('(', 'Write the condition in parentheses: if (a == 1).');
             const cond = expr();
             if (S.is('=')) throw S.fail('A single `=` assigns. To compare inside a condition, write `==`.', S.peek());
             S.expect(')');
@@ -887,7 +887,7 @@
         const lab = S.peek();
         if (lab.k !== 'id') throw S.fail('Expected an instance name after `' + t.v + '`, for example ' + t.v + ' uut (…);', lab);
         inst.label = S.next().v;
-        S.expect('(', 'Connect the ports in brackets: ' + t.v + ' ' + inst.label + ' (.a(a), .y(y));');
+        S.expect('(', 'Connect the ports in parentheses: ' + t.v + ' ' + inst.label + ' (.a(a), .y(y));');
         if (!S.is(')')) {
           do {
             if (S.accept('.')) {

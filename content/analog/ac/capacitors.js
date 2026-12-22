@@ -90,7 +90,7 @@
           { title: 'Switch closes', md: 'The source pulls electrons off plate A and pushes the same number onto plate B. Current flows in the wires — but only in the wires.' },
           { title: 'Voltage builds', md: 'Every electron moved makes the plates more strongly charged, so the capacitor’s voltage $v_C$ grows and opposes the source.' },
           { title: 'Current tapers', md: 'The difference between source and capacitor shrinks, so the current falls. Charging is fast at first and slows down.' },
-          { title: 'Fully charged', md: 'When $v_C$ equals the source voltage, the current stops. Disconnect the source and the charge stays put — an ideal capacitor would hold it for ever.' },
+          { title: 'Fully charged', md: 'When $v_C$ equals the source voltage, the current stops. Disconnect the source and the charge stays put — an ideal capacitor would hold it forever.' },
           { title: 'Discharge', md: 'Connect a path between the plates and the extra electrons on plate B flow around to plate A. The current is now in the opposite direction, and $v_C$ falls toward zero.' },
         ],
       },
