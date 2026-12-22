@@ -21,7 +21,7 @@
     description: 'A launching flip-flop, a cloud of logic and a capturing flip-flop. Adjust clock-to-Q delay, the fastest and slowest logic delays, setup and hold times, clock skew and the clock period, and watch the setup slack and hold slack on a live timing diagram.',
     howto:
       '* The **slow front** (longest logic path) must reach FF₂ at least $t_{su}$ before the *next* capturing edge: that is the **setup check**. What is left over is the setup slack.\n' +
-      '* The **fast front** (shortest path) must not reach FF₂ before $t_h$ after the *same* edge has been captured: that is the **hold check**. It does not depend on the clock period. (The bench uses one $t_{cq}$ for both checks; a data sheet gives a maximum for the setup check and a minimum for the hold check.)\n' +
+      '* The **fast front** (shortest path) must not reach FF₂ before $t_h$ after the *same* edge has been captured: that is the **hold check**. It does not depend on the clock period. (The bench uses one $t_{cq}$ for both checks; a datasheet gives a maximum for the setup check and a minimum for the hold check.)\n' +
       '* **Skew** delays the clock at FF₂. It gives the slow path more time but makes the hold check harder.\n' +
       '* Red bands are violations. Readouts give both slacks, the minimum period and $f_{max}$.',
     defaults: { T: 10, tcq: 1, tlmax: 6, tlmin: 2, tsu: 1, th: 0.5, skew: 0 },

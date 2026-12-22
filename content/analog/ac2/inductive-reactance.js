@@ -209,7 +209,7 @@
         type: 'sim',
         id: 'rl-circuit',
         params: { mode: 'series' },
-        caption: 'A series RL circuit on a 10 V rms source. Raise the frequency and watch $X_L$ grow, the current fall, and the source voltage swing round toward $V_L$. The phasors rotate; their projections are the waveforms.',
+        caption: 'A series RL circuit on a 10 V rms source. Raise the frequency and watch $X_L$ grow, the current fall, and the source voltage swing around toward $V_L$. The phasors rotate; their projections are the waveforms.',
       },
       { type: 'figure', svg: trianglesSvg(false), svgNarrow: trianglesSvg(true), caption: 'Divide every side of the voltage triangle by the common current and you get the impedance triangle. θ is the angle by which the source voltage leads the current.' },
       {

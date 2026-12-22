@@ -104,18 +104,21 @@
   AB.OPAMP_MODELS = OPAMP_MODELS;
 
   /* ================================================================ part library */
+  // The largest source value a learner can type in the inspector (`max` on a param): a bench stays a bench.
+  // A circuit file may hold more; cleanParam only refuses values that are far out of range.
+  const VMAX = { max: 1000 }, IMAX = { max: 10 };
   const T = (AB.TYPES = {
     VDC: { title: 'Battery / DC supply', short: 'Battery', prefix: 'V', group: 'sources', pins: pn, box: [0, -1, 4, 1],
-      params: [P('value', 'Voltage', 'V', 'num', 9)] },
+      params: [P('value', 'Voltage', 'V', 'num', 9, VMAX)] },
     VAC: { title: 'AC source (sine)', short: 'AC source', prefix: 'V', group: 'sources', pins: pn, box: [0, -1, 4, 1],
-      params: [P('value', 'Amplitude (peak)', 'V', 'nonneg', 10), P('freq', 'Frequency', 'Hz', 'pos', 60), P('offset', 'DC offset', 'V', 'num', 0), P('phase', 'Phase', '°', 'num', 0)] },
+      params: [P('value', 'Amplitude (peak)', 'V', 'nonneg', 10, VMAX), P('freq', 'Frequency', 'Hz', 'pos', 60), P('offset', 'DC offset', 'V', 'num', 0, VMAX), P('phase', 'Phase', '°', 'num', 0)] },
     VSIG: { title: 'Signal generator', short: 'Signal gen.', prefix: 'V', group: 'sources', pins: pn, box: [0, -1, 4, 1],
-      params: [P('wave', 'Waveform', '', 'enum', 'sine', { list: WAVES }), P('value', 'Amplitude (peak)', 'V', 'nonneg', 1), P('freq', 'Frequency', 'Hz', 'pos', 1000),
-        P('offset', 'DC offset', 'V', 'num', 0), P('duty', 'Duty cycle', '', 'frac', 0.5), P('phase', 'Phase', '°', 'num', 0)] },
+      params: [P('wave', 'Waveform', '', 'enum', 'sine', { list: WAVES }), P('value', 'Amplitude (peak)', 'V', 'nonneg', 1, VMAX), P('freq', 'Frequency', 'Hz', 'pos', 1000),
+        P('offset', 'DC offset', 'V', 'num', 0, VMAX), P('duty', 'Duty cycle', '', 'frac', 0.5), P('phase', 'Phase', '°', 'num', 0)] },
     IDC: { title: 'Current source', short: 'Current src.', prefix: 'I', group: 'sources', pins: two, box: [0, -1, 4, 1],
-      params: [P('value', 'Current', 'A', 'num', 1e-3)] },
+      params: [P('value', 'Current', 'A', 'num', 1e-3, IMAX)] },
     RAIL: { title: 'Supply rail', short: 'Supply rail', prefix: 'V', group: 'sources', pins: [['p', 0, 0]], box: [-1, -1.5, 1, 0.2],
-      params: [P('value', 'Voltage', 'V', 'num', 9)] },
+      params: [P('value', 'Voltage', 'V', 'num', 9, VMAX)] },
     GND: { title: 'Ground', short: 'Ground', prefix: 'G', group: 'sources', pins: [['p', 0, 0]], box: [-0.8, -0.2, 0.8, 1.1], params: [] },
 
     R: { title: 'Resistor', short: 'Resistor', prefix: 'R', group: 'passive', pins: two, box: [0, -0.7, 4, 0.7],

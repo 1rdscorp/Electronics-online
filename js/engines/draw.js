@@ -119,7 +119,7 @@
     return out;
   }
   /** Luminance of what the canvas shows where a text from (x0, y) to (x1, y) will go (the middle value along
-   *  that line; clear canvas counts as `paper`), or null. Read from the canvas at most once a second per place. */
+   *  that line; clear canvas counts as `paper`), or null. Read from the canvas at most once every three seconds per place. */
   function lumUnder(g, x0, x1, y, paper) {
     const c = g.canvas;
     if (!c || !c.width || !c.height || typeof g.getTransform !== 'function' || typeof g.getImageData !== 'function') return null;
@@ -130,7 +130,7 @@
     const key = Math.round((ax + bx) / 24) + ',' + Math.round((ay + by) / 24);
     const now = performance.now();
     const had = cache.map.get(key);
-    if (had && now - had.t < 1000) return had.l;
+    if (had && now - had.t < 3000) return had.l;
     let l = null;
     try {
       // level text: the row through its middle; turned text: its middle point

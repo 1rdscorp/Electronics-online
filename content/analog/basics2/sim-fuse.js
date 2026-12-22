@@ -166,7 +166,7 @@
         const bw = len * 0.64;
         D.wire(g, [[x1, y], [bx, y]], { v: pv[0] });
         D.wire(g, [[bx + bw, y], [x2, y]], { v: pv[1] });
-        D.meterPart(g, 'resistor', bx, y, bx + bw, y, { label: 'R_{fuse}', ohms: m.blown ? Infinity : 0.03 * (2 / rating), v: pv[0] - pv[1], i: m.I });
+        D.meterPart(g, 'fuse', bx, y, bx + bw, y, { label: 'F_1', blown: m.blown, ohms: 0.03 * (2 / rating), v: pv[0] - pv[1], i: m.I });
         g.save();
         D.roundRect(g, bx, y - 8, bw, 16, 3);
         g.fillStyle = T.simBg;

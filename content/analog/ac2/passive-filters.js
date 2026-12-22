@@ -171,7 +171,7 @@
       {
         type: 'text',
         md:
-          'Take the **RC [[low-pass filter]]**: a resistor in series, with the output taken across a capacitor. At low frequencies $X_C$ is huge, the capacitor barely loads the output and almost all of the input appears there. At high frequencies $X_C$ is small and the capacitor shorts the output to ground. Swap the parts round — capacitor in series, output across the resistor — and you get a **[[high-pass filter]]**: the capacitor blocks low frequencies and lets high ones through. Coils do the opposite job to capacitors, so in the RL versions L sits in series for low-pass and across the output for high-pass.\n\n' +
+          'Take the **RC [[low-pass filter]]**: a resistor in series, with the output taken across a capacitor. At low frequencies $X_C$ is huge, the capacitor barely loads the output and almost all of the input appears there. At high frequencies $X_C$ is small and the capacitor shorts the output to ground. Swap the parts around — capacitor in series, output across the resistor — and you get a **[[high-pass filter]]**: the capacitor blocks low frequencies and lets high ones through. Coils do the opposite job to capacitors, so in the RL versions L sits in series for low-pass and across the output for high-pass.\n\n' +
           'The boundary is the [[cutoff frequency]]: where the reactance equals the resistance, the output is 0.707 of the input (−3 dB), the same half-power point you met in resonance.',
       },
       {

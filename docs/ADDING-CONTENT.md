@@ -203,7 +203,9 @@ example in the empty answer box, e.g. `placeholder: '1011 0010'`; a leading "e.g
 one a text box shows "Type your answer" and a numeric box shows "4.7k or 0.0047", or "number in mA" when
 the answer is asked for in a prefixed or non-SI unit (mA, kΩ, dB, %), or "whole number" for a count (no
 unit, `tolerance: 0`, an integer answer). Typed answers may use prefixes and the shorthand on parts
-("4.7k", "4k7", "2.5 mA", "3e-3"). Numeric answer boxes are half the width of
+("4.7k", "4k7", "2.5 mA", "3e-3"). Text after the number must be a unit (the question's own, another known
+unit, a unit spelled out such as "12 volts", or one with rms, pp or dc); anything else ("4.7 kΩzz") is not
+read as a number. Plain words are allowed only after a count with no unit ("3 flip-flops"). Numeric answer boxes are half the width of
 text ones, so keep a numeric placeholder to about 14 characters. Template exercises take
 `placeholder` in `template` too.
 
@@ -297,7 +299,8 @@ The engine is `js/engines/calc.js`.
   unit, or in its base unit: `answer: 2.553, unit: 'mA'` accepts a calc giving 0.002553). For complex
   results it also accepts the real or imaginary part, the magnitude or the angle. `node tools/calc-check.js
   [subcategory…]` lists numeric questions and generators that still have no keys (and generators whose
-  variants only sometimes have keys).
+  variants only sometimes have keys). Numeric questions inside guided labs are checked too and counted on
+  their own "labs:" line.
 * `calc` is commentary for the review deck: adding or changing it never drops a learner's cards.
 
 Keys are written with the label printed on the calculator: a SHIFT function is SHIFT followed by the copper
@@ -555,7 +558,8 @@ drawing anything:
 
 * `D.meterPart(g, kind, x1, y1, x2, y2, o)`: a two-terminal part you paint yourself (an ideal EMF drawn
   as a circle, a relay coil, a bulb in a picture). `kind` is `'resistor'`, `'capacitor'`, `'inductor'`,
-  `'diode'`, `'switch'`, `'lamp'` or `'source'` (with `type: 'dc'`, `'ac'` or `'current'`); the options
+  `'diode'`, `'switch'`, `'lamp'`, `'fuse'` (`blown: true` opens it; `ohms` if it is not 0 Ω) or `'source'`
+  (with `type: 'dc'`, `'ac'` or `'current'`); the options
   are those of the part functions (`v`, `i`, `vac`, `iac`, `ohms`, `closed`, `flip`, `label`).
 * `D.meterFace(g, x, y, 'mA', {r, i})` (or `'V'` with `{r, v, i: 0}`): a meter face you paint yourself,
   at its center, with its radius. Its terminals are where its wires meet the circle.
@@ -583,7 +587,7 @@ A diode's first point is its anode. A time-varying sim gives the present values.
 
 Check a sim with `node tools/meter-check.js <sim-id> [--params '{"key": value}'] [--set '{"key": value}']`
 (`--set` calls the sim's `set(patch)` after it starts, for states its params cannot reach, such as a
-switch). It lists every part,
+switch). A sim that paints all its parts itself reports "no probe-able parts (custom drawing)". It lists every part,
 the nodes it joins and the values the meter sees, and warns when:
 
 * a part's voltage disagrees with another path between its ends (**KVL**, usually a sign or direction
@@ -597,7 +601,11 @@ the nodes it joins and the values the meter sees, and warns when:
 #### Canvas text
 
 `D.label(g, text, x, y, {size, color, align, baseline, bold, mono, raw, bg, pad})` draws one line and
-returns its width. It reads a small markup:
+returns its width. On the light and sepia themes a color too pale to read on the page (a scope-trace yellow or
+cyan) is written darker in the same hue, unless the text stands on something dark such as a scope screen;
+text drawn with raw `g.fillText` does not get this, so use `D.label` for colored text. In real-components
+mode a label drawn after a battery or AC source is moved clear of its picture. `ctx.fmt` writes values below
+femto and from 10¹⁵ up as `1.6 × 10⁻¹⁹ J`. The label reads a small markup:
 
 | you write | you get |
 |---|---|
@@ -1301,6 +1309,8 @@ EL.lab({
 ```
 
 A step may combine `check`, `record` and `question`; *Next* unlocks only when all of them are done.
+A plot's fitted slope takes its unit from the "(unit)" at the end of the two axis labels ("mA/V");
+`slopeUnit` in `plot` overrides it.
 
 `apply` is the patch that *Do it for me* passes to the sim's `set()` (the smoke test uses it too). When
 the order of changes matters, give an array of patches; they are applied one after another:
@@ -1341,8 +1351,8 @@ from each practice generator of those subcategories. Each sitting draws `count` 
 
 A learner who reaches the `pass` mark (in %) can open a certificate for the test
 (`#certificate-<testId>`): their name, the test `title`, their best passing score and its date, and
-the topics covered (the titles of the subcategories or lessons in `sources`). It prints on one US Letter
-landscape page or saves as a PNG, and says that it records self-study and is not an accredited
+the topics covered (the titles of the subcategories or lessons in `sources`). It is shaped like a US Letter
+landscape page on screen, prints on one such page or saves as a PNG of the same shape, and says that it records self-study and is not an accredited
 qualification. Each attempt stores whether it passed, so raising `pass` later does not take away a
 certificate already earned.
 

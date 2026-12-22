@@ -24,6 +24,20 @@
     ammeter: [0.01, 0.1, 1],
     voltmeter: [2.5, 10, 50],
   };
+  /**
+   * `range` means the same thing as a param, in a set() patch and in the emitted state: the full-scale
+   * value of the range in the mode's unit (0.1 for the 100 mA range, 10 for the 10 V range).
+   * A 0, 1 or 2 that is not one of the mode's range values is read as a position in the list
+   * (0, the default, is the lowest range). Returns the position, or -1 when there is no such range.
+   */
+  function rangeIndex(mode, r) {
+    const list = RANGES[mode];
+    r = Number(r);
+    if (!list || !isFinite(r)) return -1;
+    const i = list.findIndex((v) => Math.abs(v / r - 1) < 1e-6);
+    if (i >= 0) return i;
+    return Number.isInteger(r) && r >= 0 && r < list.length ? r : -1;
+  }
   const W0 = 2 * Math.PI * 1.1;
   const ZETA = 0.55;
   const STOP_LO = -0.035;
@@ -48,7 +62,7 @@
       const g = c.g;
       let mode = RANGES[params.mode] !== undefined ? params.mode : 'movement';
       let mv = MOVEMENTS[params.movement] ? params.movement : '1mA';
-      let rangeIdx = Math.max(0, Math.min(2, Number(params.range) || 0));
+      let rangeIdx = Math.max(0, rangeIndex(mode, params.range));
       let reversed = !!params.reversed;
       let theta = 0;
       let omega = 0;
@@ -579,11 +593,8 @@
           if (p.mode) setMode(p.mode);
           if (p.movement && MOVEMENTS[p.movement]) { const fr = input / range(); mv = p.movement; selMv.input.value = mv; if (mode === 'movement') input = fr * range(); }
           if (p.range != null) {
-            const list = RANGES[mode];
-            if (list) {
-              const idx = list.findIndex((v) => Math.abs(v / Number(p.range) - 1) < 1e-6);
-              if (idx >= 0) { const fr = input / range(); rangeIdx = idx; input = fr * range(); }
-            }
+            const idx = rangeIndex(mode, p.range);
+            if (idx >= 0) { const fr = input / range(); rangeIdx = idx; input = fr * range(); }
             syncRanges();
           }
           if (p.value != null) input = Number(p.value) * range();

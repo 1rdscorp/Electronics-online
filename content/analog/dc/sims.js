@@ -715,6 +715,37 @@
         return { wide, fs: W < 420 ? 11 : 12, circ: { x: 4, y: 4, w: W - 8, h: ch - 4 }, pan: { x: 8, y: ch + 2, w: W - 16, h: H - ch - 10 } };
       }
 
+      /* The track is recorded for the multimeter as two resistors, which the part editor leaves alone (their
+       * values follow the wiper). So that the potentiometer can be changed like the other parts in real mode,
+       * a double-click on the track opens the editor for the whole part, R_pot, which finds the Potentiometer
+       * slider by its value. The editor is given this part only for the length of that call: the meter never
+       * sees a third resistor. Same record as the kit keeps for a part, in device pixels. */
+      let potHit = null;
+      function trackHit(x, y0, y1) {
+        const M = g.getTransform();
+        const at = (px, py) => [M.a * px + M.c * py + M.e, M.b * px + M.d * py + M.f];
+        const sc = Math.hypot(M.c, M.d) || 1;
+        const mid = at(x, (y0 + y1) / 2);
+        return {
+          kind: 'resistor', edit: true, cx: mid[0], cy: mid[1], ux: M.c / sc, uy: M.d / sc, half: ((y1 - y0) / 2) * sc, across: 14 * sc, scale: sc,
+          label: 'R_{pot}', ohms: Rpot, a: at(x, y0), b: at(x, y1),
+        };
+      }
+      c.cv.addEventListener('dblclick', (e) => {
+        const hits = c.cv.__elHits;
+        if (!potHit || mode !== 'pot' || !hits || !EL.partEditor || EL.settings.get('parts') !== 'real') return;
+        const mine = potHit;
+        hits.push(mine);
+        try {
+          if (EL.partEditor.hitAt(c.cv, e.clientX, e.clientY) !== mine) return; // another part is nearer: the sim host opens it
+          e.preventDefault();
+          e.stopPropagation();
+          EL.partEditor.open(mine, ctx.root);
+        } finally {
+          hits.splice(hits.indexOf(mine), 1);
+        }
+      });
+
       function drawCircuit(r, fs, T) {
         const col1 = T.analog, col2 = T.accent, colL = T.field;
         const xS = r.x + Math.max(58, r.w * 0.13, 28 + 6 * fs * 0.62);
@@ -762,6 +793,7 @@
         D.ground(g, gx, yB + 9);
         // resistors
         if (!pot) {
+          potHit = null;
           const c1 = (yT + yM) / 2, c2 = (yM + yB) / 2;
           knock(g, xC, c1, 24, 60, T);
           knock(g, xC, c2, 24, 60, T);
@@ -809,6 +841,7 @@
           track(yW, potBot + 2, col2);
           D.meterPart(g, 'resistor', xC, potTop - 8, xC, yW, { ohms: s.r1, v: Vin - s.Vout, i: s.I1 });
           D.meterPart(g, 'resistor', xC, yW, xC, potBot + 8, { ohms: s.r2, v: s.Vout, i: s.I2 });
+          potHit = D.realParts(g) ? trackHit(xC, potTop, potBot) : null;
           D.meterWire(g, [[xC, yW], [xC + 10, yW]]);
           D.wire(g, [[xC, yT], [xC, potTop - 8]]);
           D.wire(g, [[xC, potBot + 8], [xC, yB]]);

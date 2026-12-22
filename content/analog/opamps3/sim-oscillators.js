@@ -71,7 +71,7 @@
     description: 'A Wien-bridge oscillator switched on with nothing but noise. Set the loop gain below, at or above 1 and watch the oscillation die away, hold, or grow until something limits it.',
     howto:
       '* The amplifier (gain $A$) feeds the frequency-selective network (gain $\\beta$ = 1/3 and 0° phase shift at $f_0$), which feeds the amplifier again. The product $A\\beta$ is the **loop gain**.\n' +
-      '* Move the **Loop gain** slider. Below 1 the tiny noise signal shrinks each time round; above 1 it grows. The lower plot shows the size of the output in decibels, so steady growth is a straight line.\n' +
+      '* Move the **Loop gain** slider. Below 1 the tiny noise signal shrinks each time around; above 1 it grows. The lower plot shows the size of the output in decibels, so steady growth is a straight line.\n' +
       '* Choose how the amplitude is **limited**: by the supply rails (clipping), by diodes that lower the gain as the signal grows, or by an automatic gain control that adjusts the gain slowly.\n' +
       '* Switch the feedback to **inverted** (180° around the loop) to see that the phase condition matters as much as the gain. **Restart** switches the oscillator off and on again.',
     defaults: { loopGain: 1.05, limit: 'diodes', feedback: 'pos' },

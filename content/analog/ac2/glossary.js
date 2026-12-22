@@ -3,7 +3,7 @@
  * Time constant, Coupling capacitor, Bypass capacitor…) are linked, not redefined. */
 EL.glossary([
   /* ---- phasors and complex numbers */
-  { term: 'j operator', category: 'analog', see: 'phasors-impedance', aliases: ['j-operator', 'operator j', 'imaginary unit'], def: 'A multiplier that rotates a phasor through +90° (counterclockwise). Applying it twice turns a phasor round by 180°, so $j^2 = -1$. Engineers write j rather than i because i already stands for current.' },
+  { term: 'j operator', category: 'analog', see: 'phasors-impedance', aliases: ['j-operator', 'operator j', 'imaginary unit'], def: 'A multiplier that rotates a phasor through +90° (counterclockwise). Applying it twice turns a phasor around by 180°, so $j^2 = -1$. Engineers write j rather than i because i already stands for current.' },
   { term: 'Rectangular form', category: 'analog', see: 'phasors-impedance', aliases: ['rectangular notation', 'rectangular coordinates', 'complex form'], def: 'Writing a phasor or impedance as a real part plus a j part, such as $3 + j4$. It is the convenient form for adding and subtracting.' },
   { term: 'Polar form', category: 'analog', see: 'phasors-impedance', aliases: ['polar notation', 'polar coordinates'], def: 'Writing a phasor or impedance as a magnitude and an angle, such as $5 \\angle 53.1°$. It is the convenient form for multiplying and dividing: multiply the magnitudes and add the angles.' },
   { term: 'Admittance', symbol: 'Y', unit: 'siemens (S)', category: 'analog', see: 'phasors-impedance', aliases: ['admittances'], def: 'The reciprocal of impedance, $Y = 1/Z$: how easily a circuit lets alternating current through. Admittances of parallel branches simply add. Its real part is conductance and its j part is susceptance.' },

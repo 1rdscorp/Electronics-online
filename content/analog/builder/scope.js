@@ -76,6 +76,8 @@
       selT.addEventListener('change', () => run.setScope({ tdiv: selT.value === 'auto' ? 'auto' : Number(selT.value) }));
       selV.addEventListener('change', () => run.setScope({ vdiv: selV.value === 'auto' ? 'auto' : Number(selV.value) }));
       selM.addEventListener('change', () => run.setScope({ mode: selM.value }));
+      // "Time: auto (100 ms/div)" needs about 150 px: in the 300 px side panel it takes a row to itself
+      selT.style.flexBasis = selV.style.flexBasis = '150px';
       scopeBox.append(h('div.ab-ctl', selT, selV, selM), legend);
       const move = (e) => {
         const p = sc.pos(e);

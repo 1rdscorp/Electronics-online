@@ -1562,7 +1562,11 @@
         const commit = () => {
           const raw = inp.value.trim();
           const v = EL.util.parseNum(raw, spec.unit);
-          const [val, problem] = AB.cleanParam(spec, typeof v === 'number' && isFinite(v) ? v : NaN);
+          let [val, problem] = AB.cleanParam(spec, typeof v === 'number' && isFinite(v) ? v : NaN);
+          if (!problem && spec.max != null && Math.abs(val) > spec.max) {
+            const top = fmt(spec.max, spec.unit, 4);
+            problem = (spec.kind === 'num' ? 'must lie between −' + top + ' and ' + top : 'can be at most ' + top) + ' in this builder';
+          }
           if (problem || !isFinite(v)) {
             err.textContent = raw ? spec.label + ' ' + (isFinite(v) ? problem : 'must be a number (prefixes work: 4.7k, 100n, 10 µ)') + '. “' + raw.slice(0, 24) + '” was not used.' : 'Type a number (prefixes work: 4.7k, 100n, 10 µ).';
             showVal();
