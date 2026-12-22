@@ -1,4 +1,4 @@
-/* Logic — lesson: The Quine–McCluskey method (tabular minimisation, prime-implicant chart, essential prime
+/* Logic — lesson: The Quine–McCluskey method (tabular minimization, prime-implicant chart, essential prime
  * implicants, dominance, Petrick’s method, don’t-cares, and why tools use heuristics such as Espresso).
  * The worked example’s tables are produced by EL.num2Kit.qm, the code behind the qm-tool stepper. */
 (function () {
@@ -12,7 +12,7 @@
   const term = (p) => N.termText(p.v, p.m, NV);
   const tex = (p) => N.termText(p.v, p.m, NV, true);
 
-  /** Rows of one QM column: group (number of 1s), minterms, cube, tick or prime label. */
+  /** Rows of one QM column: group (number of 1s), minterms, cube, check mark or prime label. */
   function colRows(j) {
     const rows = [];
     R.columns[j].groups.forEach((g) => {
@@ -29,6 +29,9 @@
     return [p.label + ' = $' + tex(p) + '$' + (R.essential.includes(i) ? ' (essential)' : '')].concat(R.chart.cols.map((x) => (p.cover.includes(x) ? '×' : '')));
   });
   const C2 = N.qm(4, [0, 1, 3, 8, 10, 11], []);
+  // row dominance example: after the essentials b and e, row c dominates rows a and d
+  const D3 = N.qm(4, [0, 2, 3, 5, 7, 8], []);
+  const d3tex = (p) => N.termText(p.v, p.m, 4, true);
   const C2chart = C2.chart.rows.map((i) => {
     const p = C2.primes[i];
     return [p.label + ' = $' + N.termText(p.v, p.m, 4, true) + '$'].concat(C2.chart.cols.map((x) => (p.cover.includes(x) ? '×' : '')));
@@ -52,7 +55,7 @@
       { book: 'brown', where: 'Chapter 8, section 8.4 Optimization Techniques Based on Cubical Representation (8.4.1 A Tabular Method for Minimization, 8.4.2 A Cubical Technique for Minimization, 8.4.3 Practical Considerations)' },
       { book: 'brown', where: 'Chapter 2, sections 2.11 Minimization and Karnaugh Maps and 2.12 Strategy for Minimization (prime and essential prime implicants)' },
     ],
-    tags: ['Quine–McCluskey', 'tabular method', 'prime implicant', 'essential prime implicant', 'prime implicant chart', 'Petrick’s method', 'don’t-care', 'logic minimisation', 'Espresso'],
+    tags: ['Quine–McCluskey', 'tabular method', 'prime implicant', 'essential prime implicant', 'prime implicant chart', 'Petrick’s method', 'don’t-care', 'logic minimization', 'Espresso'],
     blocks: [
       {
         type: 'text',
@@ -78,7 +81,7 @@
       {
         type: 'text',
         md:
-          'Two terms that differ in exactly one bit have numbers of 1s that differ by exactly one. So if the terms are first **sorted into groups by their number of 1s**, only neighbouring groups need comparing — that is what keeps the tables manageable. Terms that already contain dashes merge only if their dashes are in the **same places**: `1−01` and `1−11` give `1−−1`, but `−011` and `0−11` cannot merge.',
+          'Two terms that differ in exactly one bit have numbers of 1s that differ by exactly one. So if the terms are first **sorted into groups by their number of 1s**, only neighboring groups need comparing — that is what keeps the tables manageable. Terms that already contain dashes merge only if their dashes are in the **same places**: `1−01` and `1−11` give `1−−1`, but `−011` and `0−11` cannot merge.',
       },
       { type: 'text', md: '## Step 1: find all the prime implicants' },
       {
@@ -86,9 +89,9 @@
         title: 'The tabular method',
         items: [
           { title: 'List', md: 'Write every minterm **and every don’t-care** in binary, grouped by its number of 1s (column 1).' },
-          { title: 'Combine', md: 'Compare each term with each term of the next group. Wherever two differ in exactly one bit, write the merged term (dash in that bit) in the next column and put a tick (✓) next to both.' },
+          { title: 'Combine', md: 'Compare each term with each term of the next group. Wherever two differ in exactly one bit, write the merged term (dash in that bit) in the next column and put a check mark (✓) next to both.' },
           { title: 'Repeat', md: 'Do the same with the new column, grouped by number of 1s, merging only terms with dashes in the same places. The same merged term often appears twice; keep one copy.' },
-          { title: 'Collect', md: 'Stop when no more merges are possible. Every term that never got a tick is a **prime implicant**: it cannot be made any bigger.' },
+          { title: 'Collect', md: 'Stop when no more merges are possible. Every term that never got a check mark is a **prime implicant**: it cannot be made any bigger.' },
         ],
       },
       {
@@ -99,23 +102,23 @@
         type: 'table',
         head: ['1s', 'Minterm', 'Binary', ''],
         rows: colRows(0),
-        caption: 'Column 1: the minterms and the don’t-care, grouped by their number of 1s. Every one of them merged with something, so each has a tick.',
+        caption: 'Column 1: the minterms and the don’t-care, grouped by their number of 1s. Every one of them merged with something, so each has a check mark.',
       },
       {
         type: 'table',
         head: ['1s', 'Minterms', 'Term', ''],
         rows: colRows(1),
-        caption: 'Column 2: pairs. For example 0 (`0000`) and 2 (`0010`) differ only in bit C, giving `00−0`. All of these merge again, so all are ticked.',
+        caption: 'Column 2: pairs. For example 0 (`0000`) and 2 (`0010`) differ only in bit C, giving `00−0`. All of these merge again, so all are checked off.',
       },
       {
         type: 'table',
         head: ['1s', 'Minterms', 'Term', ''],
         rows: colRows(2),
-        caption: 'Column 3: groups of four. Each one was produced twice (for example 0,2 + 8,10 and 0,8 + 2,10); one copy is kept. Nothing here can merge, so all four are prime implicants, labelled a to d.',
+        caption: 'Column 3: groups of four. Each one was produced twice (for example 0,2 + 8,10 and 0,8 + 2,10); one copy is kept. Nothing here can merge, so all four are prime implicants, labeled a to d.',
       },
       {
         type: 'text',
-        md: 'Reading the dashes off as missing variables: ' + R.primes.map((p) => '**' + p.label + '** = `' + N.cubeText(p.v, p.m, NV) + '` = $' + tex(p) + '$').join(', ') + '. On a Karnaugh map these are exactly the four largest loops: the four corners, two columns of the map, and the middle square.',
+        md: 'Reading the dashes off as missing variables: ' + R.primes.map((p) => '**' + p.label + '** = `' + N.cubeText(p.v, p.m, NV) + '` = $' + tex(p) + '$').join(', ') + '. On a Karnaugh map (rows $AB$, columns $CD$) these are exactly the four largest loops: the four corners (a), a square that wraps from the top row around to the bottom row (b), the whole column $CD = 11$ (c) and the middle square (d).',
       },
       {
         type: 'check',
@@ -160,6 +163,18 @@
           'Deleting rows can create new single-× columns: these give **secondary essential** prime implicants. Repeat until the chart is empty — or until it gets stuck with no essential rows and no dominance left. Such a chart is called **cyclic**.',
       },
       {
+        type: 'example',
+        title: 'Row dominance and a secondary essential',
+        problem: 'Choose a minimal cover for $F(A,B,C,D) = \\sum m(0, 2, 3, 5, 7, 8)$.',
+        steps: [
+          'Step 1 finds five prime implicants, all of them pairs: ' + D3.primes.map((p) => p.label + ' = $' + d3tex(p) + '$ (' + p.cover.join(', ') + ')').join(', ') + '.',
+          'In the chart, minterm 5 has a × only in row e and minterm 8 only in row b. Both are essential; together they cover 0, 5, 7 and 8.',
+          'Minterms 2 and 3 are left. Row a covers only 2 and row d covers only 3, but row c covers **both**, with the same three literals. Row c dominates rows a and d, so both are deleted.',
+          'Now c is the only row left under 2 and 3: it is a secondary essential prime implicant, and the chart is empty.',
+        ],
+        answer: '$F = ' + N.sopText(D3, true) + '$: three terms instead of the four that a and d would need',
+      },
+      {
         type: 'table',
         head: ['Prime implicant'].concat(C2.chart.cols.map(String)),
         rows: C2chart,
@@ -169,7 +184,7 @@
         type: 'text',
         md:
           '[[Petrick’s method]] solves a cyclic chart by algebra. For each minterm, write the OR of the rows that cover it — at least one of them must be chosen. AND all these sums together and multiply out, using $X + XY = X$ to throw away any product that contains another. Every product that is left is a complete cover; pick the one with the fewest prime implicants, then the fewest literals.\n\n' +
-          'For the cyclic chart: $P = (a + b)(a + c)(c + d)(b + e)(e + f)(d + f)$. Pairing the brackets that share a letter, $(a + b)(a + c) = a + bc$, $(c + d)(d + f) = d + cf$ and $(b + e)(e + f) = e + bf$. Multiplying these out and absorbing leaves $P = ade + bcf + bcde + acef + abdf$. Two products have only three terms: **ade** and **bcf**, so there are two minimal solutions, $F = ' + N.sopText(C2, true) + '$ and $F = \\overline{A}\\,\\overline{B}\\,\\overline{C} + \\overline{B}CD + A\\overline{B}\\,\\overline{D}$.',
+          'For the cyclic chart: $P = (a + b)(a + c)(c + d)(b + e)(e + f)(d + f)$. Pairing the parentheses that share a letter, $(a + b)(a + c) = a + bc$, $(c + d)(d + f) = d + cf$ and $(b + e)(e + f) = e + bf$. Multiplying these out and absorbing leaves $P = ade + bcf + bcde + acef + abdf$. Two products need only three prime implicants, **ade** and **bcf**, and all six prime implicants have three literals, so there are two minimal solutions, $F = ' + N.sopText(C2, true) + '$ and $F = \\overline{A}\\,\\overline{B}\\,\\overline{C} + \\overline{B}CD + A\\overline{B}\\,\\overline{D}$.',
       },
       {
         type: 'check',
@@ -197,13 +212,13 @@
         type: 'text',
         md:
           'Exact methods have a limit, though. The number of prime implicants can grow exponentially with the number of variables (some functions of $n$ variables have on the order of $3^{n}/n$), and choosing the cheapest cover is a hard covering problem. A circuit with dozens of inputs is far out of reach.\n\n' +
-          'Logic-synthesis tools therefore use **heuristic** minimisers. The best known, **Espresso** (developed at Berkeley in the 1980s), never lists all prime implicants. It starts from any cover and repeatedly *expands* each term as far as it can, *removes* redundant terms and *reduces* terms to try a different expansion, stopping when nothing improves. The answer is not guaranteed minimal, but it is usually very close and arrives in seconds. Modern FPGA and ASIC flows go further and optimise multi-level logic, but the ideas — implicants, covers, don’t-cares — are the ones in this lesson.',
+          'Logic-synthesis tools therefore use **heuristic** minimizers. The best known, **Espresso** (developed at Berkeley in the 1980s), never lists all prime implicants. It starts from any cover and repeatedly *expands* each term as far as it can, *removes* redundant terms and *reduces* terms to try a different expansion, stopping when nothing improves. The answer is not guaranteed minimal, but it is usually very close and arrives in seconds. Modern FPGA and ASIC flows go further and optimize multi-level logic, but the ideas — implicants, covers, don’t-cares — are the ones in this lesson.',
       },
       {
         type: 'keypoints',
         items: [
           'Two terms that differ in exactly one bit merge into one term with a dash: $XY + X\\overline{Y} = X$.',
-          'Step 1: group minterms and don’t-cares by their number of 1s, merge neighbouring groups column by column, tick every term that merges; unticked terms are the prime implicants.',
+          'Step 1: group minterms and don’t-cares by their number of 1s, merge neighboring groups column by column, put a check mark on every term that merges; the terms left without one are the prime implicants.',
           'Step 2: the prime-implicant chart has one column per minterm (not per don’t-care); a column with a single × gives an essential prime implicant.',
           'Row dominance, column dominance and secondary essentials shrink the chart; a chart that stays stuck is cyclic and is solved with Petrick’s method.',
           'The method is exact and mechanical, so it suits programs, but it grows exponentially; practical tools use heuristics such as Espresso.',
@@ -257,8 +272,8 @@
         q: 'Put the Quine–McCluskey procedure in order.',
         items: [
           'Group the minterms and don’t-cares by their number of 1s',
-          'Merge terms in neighbouring groups, column by column, ticking each term that merges',
-          'Collect the unticked terms: the prime implicants',
+          'Merge terms in neighboring groups, column by column, checking off each term that merges',
+          'Collect the terms without a check mark: the prime implicants',
           'Build the chart of prime implicants against minterms',
           'Take the essential prime implicants, then reduce or use Petrick’s method for the rest',
         ],

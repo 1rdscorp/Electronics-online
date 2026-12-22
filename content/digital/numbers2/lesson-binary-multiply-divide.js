@@ -128,8 +128,8 @@
       {
         type: 'callout',
         kind: 'warning',
-        title: 'An arithmetic shift rounds down, not towards zero',
-        md: 'Shifting −7 (`1111 1001`) one place right arithmetically gives `1111 1100` = **−4**, not −3: the shift rounds towards −∞. Integer division in most programming languages rounds towards zero instead (−7 / 2 = −3), so a compiler that replaces a division by a shift must add a correction for negative numbers. For positive numbers both agree.',
+        title: 'An arithmetic shift rounds down, not toward zero',
+        md: 'Shifting −7 (`1111 1001`) one place right arithmetically gives `1111 1100` = **−4**, not −3: the shift rounds toward −∞. Integer division in most programming languages rounds toward zero instead (−7 / 2 = −3), so a compiler that replaces a division by a shift must add a correction for negative numbers. For positive numbers both agree.',
       },
       {
         type: 'text',
@@ -150,7 +150,7 @@
         type: 'text',
         md:
           'The shift-and-add method treats every 1 in the multiplier separately. Booth’s idea is to treat a **run** of 1s as one unit. The multiplier `0111 1100` (124) has five 1s, so shift-and-add needs five additions. But 124 = 128 − 4: the run from bit 2 to bit 6 is worth $2^{7} - 2^{2}$. So: **subtract** the multiplicand (shifted) where a run of 1s **starts**, and **add** it just past where the run **ends**. Two operations instead of five.\n\n' +
-          '[[Booth’s algorithm]] spots the start and end of each run by looking at two neighbouring bits of the multiplier at a time: the current bit $Q_0$ and the bit to its right, $Q_{-1}$ (an extra flip-flop that starts at 0). And it works for **two’s complement** multipliers too, with no special treatment of the sign.',
+          '[[Booth’s algorithm]] spots the start and end of each run by looking at two neighboring bits of the multiplier at a time: the current bit $Q_0$ and the bit to its right, $Q_{-1}$ (an extra flip-flop that starts at 0). And it works for **two’s complement** multipliers too, with no special treatment of the sign.',
       },
       {
         type: 'table',
@@ -244,7 +244,7 @@
       {
         type: 'text',
         md:
-          'A divider circuit cannot “look and see” whether the divisor fits. It just **subtracts** and looks at the sign of the result. If the result went negative, the divisor did not fit: the quotient bit is 0, and the subtraction must be undone by adding the divisor back. That undoing gives [[Restoring division]] its name.\n\n' +
+          'A divider circuit cannot “look and see” whether the divisor fits. It just **subtracts** and looks at the sign of the result. If the result went negative, the divisor did not fit: the quotient bit is 0, and the subtraction must be undone by adding the divisor back. That undoing gives [[Restoring division|restoring division]] its name.\n\n' +
           'Registers: **A** ($n + 1$ bits, so it can hold a negative partial remainder), **Q** (starts as the dividend and fills up with quotient bits from the right) and **M** (the divisor). Each of the $n$ cycles:',
       },
       {
@@ -267,7 +267,7 @@
       {
         type: 'text',
         md:
-          'Restoring wastes time: whenever A goes negative, the circuit adds M back and then, in the very next cycle, doubles A and subtracts M again. But adding M, doubling and subtracting M gives $2(A + M) - M = 2A + M$. So the restore can be skipped: **leave A negative, shift it, and add M instead of subtracting it.** That is [[Non-restoring division]]. Every cycle does exactly one addition or subtraction, chosen by the sign of A.',
+          'Restoring wastes time: whenever A goes negative, the circuit adds M back and then, in the very next cycle, doubles A and subtracts M again. But adding M, doubling and subtracting M gives $2(A + M) - M = 2A + M$. So the restore can be skipped: **leave A negative, shift it, and add M instead of subtracting it.** That is [[Non-restoring division|non-restoring division]]. Every cycle does exactly one addition or subtraction, chosen by the sign of A.',
       },
       {
         type: 'compare',
@@ -298,7 +298,7 @@
         type: 'check',
         question: {
           type: 'tf',
-          q: 'In non-restoring division, when A becomes negative the circuit adds M back to A straight away, before the next shift.',
+          q: 'In non-restoring division, when A becomes negative the circuit adds M back to A right away, before the next shift.',
           answer: false,
           explain: 'That is restoring division. Non-restoring division leaves A negative and, in the next cycle, shifts it and **adds** M instead of subtracting it, which has the same effect with one operation fewer.',
         },
@@ -339,7 +339,7 @@
         type: 'keypoints',
         items: [
           'Binary long multiplication adds one shifted copy of the multiplicand for each 1 in the multiplier; an $n$-bit × $m$-bit product needs $n + m$ bits.',
-          'Shifting left $k$ places multiplies by $2^{k}$; shifting right divides by $2^{k}$. Signed numbers need an **arithmetic** right shift (sign copied), which rounds towards −∞.',
+          'Shifting left $k$ places multiplies by $2^{k}$; shifting right divides by $2^{k}$. Signed numbers need an **arithmetic** right shift (sign copied), which rounds toward −∞.',
           'Booth’s algorithm looks at $Q_0Q_{-1}$: 10 → subtract M, 01 → add M, 00 or 11 → nothing; then A, Q, $Q_{-1}$ shift right arithmetically. It multiplies two’s complement numbers directly.',
           'Division hardware subtracts and tests the sign. Restoring division adds M back after a failed subtraction; non-restoring division instead adds M in the next cycle, so every cycle has exactly one operation.',
           'After $n$ cycles Q holds the quotient and A the remainder (non-restoring division may need one final A ← A + M).',

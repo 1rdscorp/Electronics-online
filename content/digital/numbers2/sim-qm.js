@@ -1,6 +1,6 @@
 /* Digital → logic: qm-tool — the Quine–McCluskey method, one stage at a time.
  * Enter minterms and don't-cares for 2 to 6 variables. The tool groups the minterms by their number of 1s,
- * combines neighbours column by column, collects the prime implicants, builds the prime-implicant chart,
+ * combines neighbors column by column, collects the prime implicants, builds the prime-implicant chart,
  * reduces it (essential prime implicants, dominance, Petrick’s method) and checks the result by brute force. */
 (function () {
   'use strict';
@@ -37,9 +37,10 @@
     description: 'Enter a function as minterms and don’t-cares (2 to 6 variables) and step through the Quine–McCluskey method: grouping by the number of 1s, combining columns, the prime-implicant chart, essential prime implicants, dominance and Petrick’s method, and the minimal sum of products.',
     howto:
       '* Choose the number of variables and type the **minterms** and **don’t-cares** (for example `0, 2, 5-7`). Variables are named A, B, C … with A the most significant bit.\n' +
-      '* Press **Step ▶** to move through the method: **group** the terms by their number of 1s, **combine** neighbouring groups (terms that differ in one bit merge, the bit becomes a dash, both get a tick), list the **prime implicants** (terms that never got a tick), then reduce the **chart**.\n' +
+      '* Press **Step ▶** to move through the method: **group** the terms by their number of 1s, **combine** neighboring groups (terms that differ in one bit merge, the bit becomes a dash, both get a check mark ✓), list the **prime implicants** (terms that never got a check mark), then reduce the **chart**.\n' +
       '* In the chart, a column with a single × marks an **essential prime implicant**. When no essential one is left, the tool removes dominated rows and columns, and if the chart is still cyclic it uses **Petrick’s method**.\n' +
-      '* The result is checked against the truth table, input by input. Try **Random** a few times, and the **cyclic example**.',
+      '* The result is checked against the truth table, input by input. Try **Random** a few times, and the **cyclic example**.\n' +
+      '* With 6 variables a cyclic chart can be too large to multiply out; the tool then searches the chart directly, and says so if it had to stop before proving that its cover is the smallest.',
     defaults: { nv: 4, ones: '0,2,3,5,7,8,10,11,13', dcs: '15', stage: 0 },
     create(root, params, ctx) {
       N.css();
@@ -192,17 +193,18 @@
         if (nv <= 4 && EL.dlogic && EL.dlogic.minimize) {
           const k = EL.dlogic.minimize(nv, ones, dcs);
           const same = k.cost.terms === res.cost.terms && k.cost.literals === res.cost.literals;
-          cross = '<p>Cross-check with the Karnaugh-map minimiser: ' + k.cost.terms + ' terms, ' + k.cost.literals + ' literals ' + (same ? '<span class="n2-tag good">same cost</span>' : '<span class="n2-tag bad">different</span>') + '</p>';
+          cross = '<p>Cross-check with the Karnaugh-map minimizer: ' + k.cost.terms + ' terms, ' + k.cost.literals + ' literals ' + (same ? '<span class="n2-tag good">same cost</span>' : '<span class="n2-tag bad">different</span>') + '</p>';
         }
         return (
-          '<div class="n2-card"><div class="n2-result"><span class="lbl">Minimal SOP</span>' + EL.fx('F = ' + sop) + '</div>' +
+          '<div class="n2-card"><div class="n2-result"><span class="lbl">' + (res.exact === false ? 'Near-minimal SOP' : 'Minimal SOP') + '</span>' + EL.fx('F = ' + sop) + '</div>' +
+          (res.exact === false ? '<p><span class="n2-tag warn">not proved minimal</span> The chart was too large to search completely in the time allowed; this cover is correct and close to the minimum.</p>' : '') +
           '<p>' + res.cost.terms + ' term' + (res.cost.terms === 1 ? '' : 's') + ', ' + res.cost.literals + ' literals; prime implicants used: ' + res.chosen.map((i) => P()[i].label).sort().join(', ') + (res.essential.length ? ' (essential: ' + res.essential.map((i) => P()[i].label).join(', ') + ')' : ' (no essential prime implicants)') + '.</p>' +
           '<p>Truth-table check on all ' + (maxM() + 1 - dcs.length) + ' specified inputs: ' + (ok ? '<span class="n2-tag good">matches F</span>' : '<span class="n2-tag bad">mismatch</span>') + '</p>' + cross + '</div>'
         );
       }
 
       function primesHtml() {
-        let out = '<div class="n2-card"><h4>Prime implicants (terms that never got a tick)</h4><table class="n2-log"><thead><tr><th>label</th><th>cube</th><th>term</th><th>covers</th></tr></thead><tbody>';
+        let out = '<div class="n2-card"><h4>Prime implicants (terms that never got a check mark)</h4><table class="n2-log"><thead><tr><th>label</th><th>cube</th><th>term</th><th>covers</th></tr></thead><tbody>';
         P().forEach((p) => (out += '<tr><td>' + p.label + '</td><td>' + N.cubeText(p.v, p.m, nv) + '</td><td>' + esc(term(p)) + '</td><td>' + p.mins.join(', ') + (p.dcOnly ? ' (don’t-cares only: not needed)' : '') + '</td></tr>'));
         return out + '</tbody></table></div>';
       }
@@ -227,7 +229,7 @@
           md = 'No minterms: F = 0. Type some minterms above.';
         } else if (s.id === 'group') {
           html = columnsHtml(0, () => false, false);
-          md = '**Step 1: group.** Each minterm' + (dcs.length ? ' and don’t-care (grey)' : '') + ' is written in binary and sorted by its **number of 1s**. Only terms in neighbouring groups can differ in exactly one bit, so only neighbouring groups need comparing.';
+          md = '**Step 1: group.** Each minterm' + (dcs.length ? ' and don’t-care (gray)' : '') + ' is written in binary and sorted by its **number of 1s**. Only terms in neighboring groups can differ in exactly one bit, so only neighboring groups need comparing.';
         } else if (s.id === 'combine') {
           html = columnsHtml(s.k, (j) => j < s.k, false);
           const made = res.columns[s.k].groups.reduce((a, g) => a + g.items.length, 0);
@@ -244,7 +246,7 @@
           md = '**Reduce the chart.** ' + e.text;
         } else {
           html = resultHtml() + (res.log.length ? '<div class="n2-card"><h4>How the cover was chosen</h4><ol class="n2-steps">' + res.log.map((x) => '<li>' + esc(x.text) + '</li>').join('') + '</ol></div>' : '');
-          md = '**Result.** ' + (res.constant !== null ? 'F is constant.' : 'The chosen prime implicants cover every minterm with ' + res.cost.terms + ' terms and ' + res.cost.literals + ' literals' + (res.cyclic ? '; the chart was cyclic, so Petrick’s method made the final choice.' : '.'));
+          md = '**Result.** ' + (res.constant !== null ? 'F is constant.' : 'The chosen prime implicants cover every minterm with ' + res.cost.terms + ' term' + (res.cost.terms === 1 ? '' : 's') + ' and ' + res.cost.literals + ' literal' + (res.cost.literals === 1 ? '' : 's') + (res.cyclic ? (res.petrick && res.petrick.tooBig ? '; the chart was cyclic and too large for Petrick’s method, so a search over the chart made the final choice.' : '; the chart was cyclic, so Petrick’s method made the final choice.') : '.'));
         }
         main.innerHTML = html;
         ctx.note(md);
@@ -310,7 +312,7 @@
             columns: res.columns.length, primes: res.primes.length, primeTerms: res.primes.map((p) => term(p)),
             essentials: res.essential.length, essentialTerms: res.essential.map((i) => term(res.primes[i])),
             minimal: N.sopText(res, false), terms: res.cost.terms, literals: res.cost.literals,
-            cyclic: res.cyclic, petrick: !!res.petrick,
+            cyclic: res.cyclic, petrick: !!res.petrick, exact: res.exact !== false,
           };
         },
         set(p) {

@@ -354,14 +354,15 @@
    *   primes: [ {v, m, mins, label, lits, cover (required minterms), dcOnly} ],
    *   chart: { rows: [prime indices], cols: [minterms] },
    *   log: [ {kind: 'essential'|'rowdom'|'coldom'|'petrick'|'cyclic', …, text} ],
-   *   essential: [prime indices], chosen: [prime indices], cyclic, petrick: {sum, products} | null,
-   *   terms: [prime], cost: {terms, literals}, constant: 0 | 1 | null
+   *   essential: [prime indices], chosen: [prime indices], cyclic, petrick: {sums, products, best, tooBig, proved} | null,
+   *   terms: [prime], cost: {terms, literals}, constant: 0 | 1 | null,
+   *   exact: false only when a very large cyclic chart hit the search limit (the cover is then not proved minimal)
    * }
    */
   N.qm = function (nv, ones, dcs = []) {
     ones = Array.from(new Set(ones.map(Number))).filter((x) => x >= 0 && x < 2 ** nv).sort((a, b) => a - b);
     dcs = Array.from(new Set(dcs.map(Number))).filter((x) => x >= 0 && x < 2 ** nv && !ones.includes(x)).sort((a, b) => a - b);
-    const res = { nv, ones, dcs, columns: [], primes: [], log: [], essential: [], chosen: [], cyclic: false, petrick: null, terms: [], cost: { terms: 0, literals: 0 }, constant: null };
+    const res = { nv, ones, dcs, columns: [], primes: [], log: [], essential: [], chosen: [], cyclic: false, petrick: null, terms: [], cost: { terms: 0, literals: 0 }, constant: null, exact: true };
     if (!ones.length) {
       res.constant = 0;
       return res;
@@ -381,7 +382,7 @@
       groups.forEach((g) => g.items.sort((a, b) => a.mins[0] - b.mins[0] || a.v - b.v));
       const col = { size, groups };
       res.columns.push(col);
-      // combine neighbours: items in groups with k and k + 1 ones, the same dashes, one bit apart
+      // combine neighbors: items in groups with k and k + 1 ones, the same dashes, one bit apart
       const next = [];
       const seen = new Map();
       for (let gi = 0; gi + 1 < groups.length; gi++) {
@@ -411,7 +412,7 @@
       cur = next;
       size *= 2;
     }
-    // prime implicants, labelled a, b, c … in the order they were found (biggest cubes last)
+    // prime implicants, labeled a, b, c … in the order they were found (biggest cubes last)
     const primes = [];
     res.columns.forEach((col) => col.groups.forEach((g) => g.items.forEach((it) => it.prime && primes.push(it))));
     // label the biggest groups first: they are listed first in the chart
@@ -510,10 +511,18 @@
       res.cyclic = true;
       res.cyclicChart = { rows: rows.slice(), cols: cols.slice() };
       const sums = cols.map((x) => colRows(x));
-      // multiply out with absorption; products are sets of row indices (as sorted arrays)
+      const costOf = (p) => [p.length, p.reduce((a, i) => a + primes[i].lits, 0)];
+      const better = (a, b) => !b || a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+      // Multiply out with absorption; products are sets of row indices (as sorted arrays). The expression
+      // is only worth showing while it is small: past PROD_MAX products the search below takes over.
+      const PROD_MAX = 300;
       let prods = [[]];
       let tooBig = false;
       for (const s of sums) {
+        if (prods.length * s.length > 6000) {
+          tooBig = true;
+          break;
+        }
         const nextP = [];
         prods.forEach((p) =>
           s.forEach((i) => {
@@ -528,59 +537,130 @@
         nextP.forEach((p) => {
           const k = p.join(',');
           if (keys.has(k)) return;
-          if (keep.some((q) => q.every((i) => p.includes(i)))) return;
+          if (keep.some((q) => q.length < p.length && q.every((i) => p.includes(i)))) return;
           keys.add(k);
           keep.push(p);
         });
         prods = keep;
-        if (prods.length > 4000) {
+        if (prods.length > PROD_MAX) {
           tooBig = true;
           break;
         }
       }
       let best = null;
-      const costOf = (p) => [p.length, p.reduce((a, i) => a + primes[i].lits, 0)];
-      const better = (a, b) => !b || a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+      let proved = true;
       if (!tooBig) {
         prods.forEach((p) => {
           const c = costOf(p);
           if (better(c, best && best.cost)) best = { p, cost: c };
         });
       } else {
-        // fall back on a branch-and-bound search
-        (function rec(unc, pick) {
-          if (!unc.length) {
-            const c = costOf(pick);
-            if (better(c, best && best.cost)) best = { p: pick.slice(), cost: c };
+        // Too many products to multiply out: a branch-and-bound search over the same chart. It starts from
+        // a greedy cover, always branches on the minterm with the fewest rows left, and prunes with a lower
+        // bound (minterms that share no row need one row each). A step limit keeps a huge chart from
+        // freezing the page; if it is reached, the best cover found so far is used and flagged (res.exact).
+        const R = rows.slice();
+        const C = cols.slice();
+        const lit = R.map((i) => primes[i].lits);
+        const minLit = Math.min.apply(null, lit);
+        const colIdx = new Map(C.map((x, k) => [x, k]));
+        const rowCov = R.map((i) => primes[i].cover.filter((x) => colIdx.has(x)).map((x) => colIdx.get(x)));
+        const colRow = C.map((x, k) => R.map((i, ri) => ri).filter((ri) => rowCov[ri].includes(k)));
+        // greedy start: the row that covers most of what is left (fewest literals on a tie)
+        (function greedy() {
+          const unc = new Set(C.map((x, k) => k));
+          const pick = [];
+          while (unc.size) {
+            let bi = -1;
+            let bn = 0;
+            rowCov.forEach((cv, ri) => {
+              const nC = cv.filter((k) => unc.has(k)).length;
+              if (nC > bn || (nC === bn && nC && lit[ri] < lit[bi])) {
+                bn = nC;
+                bi = ri;
+              }
+            });
+            pick.push(bi);
+            rowCov[bi].forEach((k) => unc.delete(k));
+          }
+          best = { p: pick.map((ri) => R[ri]).sort((a, b) => a - b), cost: [pick.length, pick.reduce((a, ri) => a + lit[ri], 0)] };
+        })();
+        let nodes = 0;
+        const NODE_MAX = 60000;
+        const covered = new Int16Array(C.length); // how many chosen rows cover each column
+        const banned = new Uint8Array(R.length);
+        const pick = [];
+        let nT = 0;
+        let nL = 0;
+        const lowerBound = () => {
+          // greedy set of uncovered columns that share no usable row: each needs a row of its own
+          const hit = new Uint8Array(C.length);
+          let lb = 0;
+          for (let k = 0; k < C.length; k++) {
+            if (covered[k] || hit[k]) continue;
+            lb++;
+            colRow[k].forEach((ri) => !banned[ri] && rowCov[ri].forEach((k2) => (hit[k2] = 1)));
+          }
+          return lb;
+        };
+        (function rec() {
+          if (++nodes > NODE_MAX) {
+            proved = false;
             return;
           }
-          const c = costOf(pick);
-          if (best && !better([c[0] + 1, c[1] + 1], best.cost)) return;
-          let mx = unc[0];
-          let opts = null;
-          unc.forEach((x) => {
-            const o = rows.filter((i) => primes[i].cover.includes(x));
-            if (!opts || o.length < opts.length) {
-              opts = o;
-              mx = x;
+          // the uncovered column with the fewest usable rows
+          let bk = -1;
+          let bo = null;
+          for (let k = 0; k < C.length; k++) {
+            if (covered[k]) continue;
+            const o = colRow[k].filter((ri) => !banned[ri]);
+            if (!bo || o.length < bo.length) {
+              bo = o;
+              bk = k;
+              if (o.length <= 1) break;
             }
-          });
-          void mx;
-          opts.forEach((i) => {
-            pick.push(i);
-            rec(unc.filter((x) => !primes[i].cover.includes(x)), pick);
+          }
+          if (bk < 0) {
+            if (better([nT, nL], best.cost)) best = { p: pick.map((ri) => R[ri]).sort((a, b) => a - b), cost: [nT, nL] };
+            return;
+          }
+          if (!bo.length) return;
+          const lb = lowerBound();
+          if (!better([nT + lb, nL + lb * minLit], best.cost)) return;
+          const gain = (ri) => rowCov[ri].reduce((a, k) => a + (covered[k] ? 0 : 1), 0);
+          bo.sort((x, y) => gain(y) - gain(x) || lit[x] - lit[y] || x - y);
+          const mine = [];
+          for (const ri of bo) {
+            pick.push(ri);
+            nT++;
+            nL += lit[ri];
+            rowCov[ri].forEach((k) => covered[k]++);
+            rec();
+            rowCov[ri].forEach((k) => covered[k]--);
+            nL -= lit[ri];
+            nT--;
             pick.pop();
-          });
-        })(cols.slice(), []);
+            // every cover that uses this row has now been tried: leave it out of the other branches
+            banned[ri] = 1;
+            mine.push(ri);
+            if (!proved) break;
+          }
+          mine.forEach((ri) => (banned[ri] = 0));
+        })();
       }
-      res.petrick = { sums, products: tooBig ? null : prods, best: best.p, tooBig };
+      res.exact = proved;
+      res.petrick = { sums, products: tooBig ? null : prods, best: best.p, tooBig, proved };
       const names = (p) => p.map((i) => primes[i].label).join('');
-      res.log.push({
-        kind: 'petrick',
-        text: tooBig
-          ? 'The remaining chart is cyclic and too large to multiply out here; a branch-and-bound search picks ' + best.p.map((i) => primes[i].label).join(', ') + '.'
-          : 'The remaining chart is cyclic. Petrick’s method: P = ' + sums.map((s) => '(' + s.map((i) => primes[i].label).join(' + ') + ')').join('') + ' = ' + prods.map(names).join(' + ') + '. The cheapest product is ' + names(best.p) + '.',
-      });
+      const sumText = (s) => '(' + s.map((i) => primes[i].label).join(' + ') + ')';
+      let text;
+      if (tooBig) {
+        text = 'The remaining chart is cyclic (' + rows.length + ' rows, ' + cols.length + ' columns) and too large to multiply out here. A branch-and-bound search over the same chart picks ' + best.p.map((i) => primes[i].label).join(', ') + '.' +
+          (proved ? '' : ' The search was stopped at its step limit, so this cover is a good one but is not proved to be the smallest.');
+      } else {
+        const shown = prods.length <= 12 ? ' = ' + prods.map(names).join(' + ') + '.' : ', which multiplies out (with X + XY = X) to ' + prods.length + ' products.';
+        text = 'The remaining chart is cyclic. Petrick’s method: P = ' + (sums.length <= 14 ? sums.map(sumText).join('') : sums.slice(0, 6).map(sumText).join('') + ' … (one sum for each of the ' + sums.length + ' columns)') + shown + ' The cheapest product is ' + names(best.p) + '.';
+      }
+      res.log.push({ kind: 'petrick', text });
       best.p.forEach((i) => take(i));
     }
     res.chosen = chosen;

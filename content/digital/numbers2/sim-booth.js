@@ -29,7 +29,8 @@
       '* Choose the word length n and the two signed numbers: the **multiplicand M** and the **multiplier Q**.\n' +
       '* Press **Step ▶** (or ▶ to run). Each cycle has three steps: **examine** the pair $Q_0Q_{-1}$, **add or subtract** M (10 → A − M, 01 → A + M, 00 or 11 → nothing) and **shift** A, Q, $Q_{-1}$ one place right, copying the sign bit of A.\n' +
       '* After n cycles the product is in **A:Q** (2n bits). The log lists every step, as you would write it on paper.\n' +
-      '* Try a multiplier with a long run of 1s, such as 0111 1100: Booth needs only two operations for the whole run.',
+      '* Try a multiplier with a long run of 1s, such as 0111 1100: Booth needs only two operations for the whole run.\n' +
+      '* The multiplicand stops one short of the most negative number (−7 for 4 bits, not −8): −M would not fit in the n-bit register A. Real multipliers give A one more bit.',
     defaults: { n: 4, M: 5, Q: -3, autorun: false },
     create(root, params, ctx) {
       N.css();

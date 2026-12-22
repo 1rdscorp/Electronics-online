@@ -15,7 +15,7 @@
       const c = v & 1;
       return [70 + 150 * c + 70 * a, 226 - 130 * bb - 50 * a];
     };
-    let s = S.open(460, 262, 'A cube whose corners are the eight 3-bit words; 000 and 111 are at opposite corners');
+    let s = S.open(520, 262, 'A cube whose corners are the eight 3-bit words; 000 and 111 are at opposite corners');
     for (let v = 0; v < 8; v++) for (let k = 0; k < 3; k++) {
       const w = v ^ (1 << k);
       if (w > v) {
@@ -32,9 +32,16 @@
       s += S.rect(p[0] - 24, p[1] - 13, 48, 26, { rx: 8, color: col, width: cw ? 2.4 : 1.4, fill: 'var(--c-bg)' });
       s += S.text(p[0], p[1] + 5, N.bits(v, 3), { anchor: 'middle', size: 13, weight: 700, mono: true, color: col });
     }
-    s += S.text(330, 214, 'blue: one error from 000', { size: 12, color: 'var(--c-digital)', weight: 600 });
-    s += S.text(330, 232, 'orange: one error from 111', { size: 12, color: 'var(--c-analog)', weight: 600 });
-    s += S.text(330, 250, 'accent: the two code words', { size: 12, color: 'var(--c-accent)', weight: 600 });
+    // key: a swatch drawn like the boxes, so it reads the same in every theme
+    [
+      ['var(--c-accent)', 2.4, 'the two code words'],
+      ['var(--c-digital)', 1.4, 'one error away from 000'],
+      ['var(--c-analog)', 1.4, 'one error away from 111'],
+    ].forEach((k, i) => {
+      const y = 210 + 20 * i;
+      s += S.rect(326, y - 10, 18, 12, { rx: 4, color: k[0], width: k[1], fill: 'var(--c-bg)' });
+      s += S.text(352, y, k[2], { size: 12, color: 'var(--c-ink)', weight: 600 });
+    });
     return s + S.close();
   })();
 
@@ -105,7 +112,7 @@
           'Every stored or transmitted bit can be wrong. Noise on a cable pushes a voltage across the threshold; a charged particle from space or from the chip package upsets a memory cell; a scratch hides a pit on a disc; a flash cell slowly leaks its charge. Errors are rare, but a computer moves billions of bits a second, so rare is not rare enough.\n\n' +
           'The cure is **redundancy**: send a few extra check bits computed from the data. The receiver recomputes them and compares. There are two ways to use them:\n\n' +
           '* **Detect and ask again.** A network card that finds a damaged frame simply drops it and the data is sent again. Cheap: a few check bits catch almost every error.\n' +
-          '* **Correct on the spot.** Memory, discs, deep-space probes and QR codes cannot ask again — the original is gone, or too far away. An [[Error-correcting code|error-correcting code]] carries enough redundancy to work out *which* bits are wrong and flip them back.',
+          '* **Correct on the spot.** Memory, disks, deep-space probes and QR codes cannot ask again — the original is gone, or too far away. An [[Error-correcting code|error-correcting code]] carries enough redundancy to work out *which* bits are wrong and flip them back.',
       },
       { type: 'text', md: '## Parity, and why it is not enough' },
       {
@@ -124,20 +131,26 @@
       {
         type: 'formula',
         tex: 's = d_{min} - 1, \\quad t = \\left\\lfloor \\frac{d_{min} - 1}{2} \\right\\rfloor',
-        caption: 'Errors a code can always detect (s) and always correct (t)',
+        caption: 'Errors a code can always detect (s, when it only detects) or always correct (t)',
         where: [
           ['d_{min}', 'the minimum Hamming distance between any two code words'],
-          ['s', 'number of bit errors that are always detected'],
+          ['s', 'number of bit errors that are always detected, if the code is used for detection only'],
           ['t', 'number of bit errors that can always be corrected'],
         ],
       },
-      { type: 'figure', svg: cubeSvg, caption: 'The eight 3-bit words on the corners of a cube: neighbours along an edge differ in one bit. The repetition code uses only 000 and 111, which are three edges apart ($d_{min} = 3$). A single error moves the word one edge, and it is still nearer the word that was sent: correct to the nearest code word.' },
+      {
+        type: 'callout',
+        kind: 'warning',
+        title: 'Detect or correct: not both to the full',
+        md: 'The two numbers are alternatives. A decoder that corrects moves every word within $t$ bits of a code word onto it, so a heavier error that lands there is “corrected” into the **wrong** code word instead of being reported. To correct $t$ errors and still detect up to $s$ errors (with $s \\ge t$) in the same decoder, the code needs $d_{min} \\ge t + s + 1$. With $d_{min} = 3$ that allows *correct 1* **or** *detect 2*; with $d_{min} = 4$ it allows *correct 1 and detect 2* together, which is exactly what SEC-DED does below.',
+      },
+      { type: 'figure', svg: cubeSvg, caption: 'The eight 3-bit words on the corners of a cube: neighbors along an edge differ in one bit. The repetition code uses only 000 and 111, which are three edges apart ($d_{min} = 3$). A single error moves the word one edge, and it is still nearer the word that was sent: correct to the nearest code word.' },
       {
         type: 'table',
         head: ['Code', 'Check bits for 4 data bits', '$d_{min}$', 'Always detects', 'Always corrects'],
         rows: [
           ['Single parity bit', '1', '2', '1 error', 'none'],
-          ['Repetition ×3', '8', '3', '2 errors', '1 error'],
+          ['Repetition ×3', '8', '3', '2 errors (if not correcting)', '1 error'],
           ['Hamming (7,4)', '3', '3', '2 errors (if not correcting)', '1 error'],
           ['Hamming + overall parity (SEC-DED)', '4', '4', '2 errors while correcting 1', '1 error'],
         ],
@@ -148,9 +161,9 @@
         question: {
           type: 'mcq',
           q: 'A code has minimum distance 4. Which is true?',
-          choices: ['It can correct 1 error and detect 3 errors', 'It can correct 2 errors', 'It can detect 4 errors', 'It can only detect errors, never correct them'],
+          choices: ['It can correct 1 error and, in the same decoder, still detect 2 errors', 'It can correct 2 errors', 'It can always detect 4 errors', 'It can only detect errors, never correct them'],
           answer: 0,
-          explain: '$t = \\lfloor 3/2 \\rfloor = 1$ error can be corrected and $d_{min} - 1 = 3$ errors detected. Correcting 2 errors needs $d_{min} \\ge 5$.',
+          explain: '$t = \\lfloor 3/2 \\rfloor = 1$ error can be corrected, and because $d_{min} = 4 \\ge 1 + 2 + 1$ a double error is still told apart from a single one. Used for detection only, the code catches up to $d_{min} - 1 = 3$ errors; four errors can turn one code word into another. Correcting 2 errors needs $d_{min} \\ge 5$.',
         },
       },
       { type: 'text', md: '## The Hamming (7,4) code' },
@@ -288,13 +301,25 @@
         type: 'sim',
         id: 'crc-lfsr',
         params: { gen: '1011', message: '110101', mode: 'sender' },
-        caption: 'The same division as the table, clocked bit by bit: the shaded window in the long division and the shift register always hold the same bits. Then switch to Receiver, flip a bit or two and divide again.',
+        caption: 'The same division as the table, clocked bit by bit: the shaded window in the long division and the shift register always hold the same bits. Then switch to Receiver, flip a bit or two and divide again. To see a CRC miss an error, keep G = `1011` and flip the 1st and the 8th received bit: two errors exactly seven places apart are a multiple of this small generator, so the remainder stays 000.',
       },
       {
         type: 'callout',
         kind: 'key',
         title: 'What a CRC catches',
-        md: 'With a well-chosen generator of degree $r$, a CRC detects every single-bit error, every error burst no longer than $r$ bits, every odd number of errors when $(x + 1)$ is a factor of $G(x)$, and all but about one in $2^{r}$ of the remaining error patterns. CRC-32, used for every Ethernet frame and in ZIP and PNG files, misses about one random error pattern in four billion. A CRC only **detects**: correction is left to retransmission or to stronger codes.',
+        md: 'With a well-chosen generator of degree $r$, a CRC detects every single-bit error, every error burst no longer than $r$ bits, every odd number of errors when $(x + 1)$ is a factor of $G(x)$, every double error in a frame shorter than the generator’s cycle length ($2^{r} - 1$ bits at best), and all but about one in $2^{r}$ of the remaining error patterns. CRC-32, used for every Ethernet frame and in ZIP and PNG files, misses about one random error pattern in four billion. A CRC only **detects**: correction is left to retransmission or to stronger codes.',
+      },
+      {
+        type: 'table',
+        head: ['Name', 'Generator polynomial', 'Hex (top term left out)', 'Used in'],
+        rows: [
+          ['CRC-5-USB', '$x^{5} + x^{2} + 1$', '`0x05`', 'USB token packets'],
+          ['CRC-8', '$x^{8} + x^{2} + x + 1$', '`0x07`', 'ATM cell headers, SMBus'],
+          ['CRC-16-CCITT', '$x^{16} + x^{12} + x^{5} + 1$', '`0x1021`', 'X.25, HDLC, Bluetooth'],
+          ['CRC-16-IBM', '$x^{16} + x^{15} + x^{2} + 1$', '`0x8005`', 'Modbus, USB data packets'],
+          ['CRC-32', '$x^{32} + x^{26} + x^{23} + \\ldots + x + 1$', '`0x04C11DB7`', 'Ethernet, ZIP, PNG'],
+        ],
+        caption: 'Some standard generators. The hex form lists the coefficients below the top term, which is always 1 and is left out: `0x1021` = `0001 0000 0010 0001` has 1s at $x^{12}$, $x^{5}$ and $x^{0}$. The small generators of the stepper are written out in full instead: `1011` is $x^{3} + x + 1$ with its top term.',
       },
       { type: 'text', md: '## Where these codes work' },
       {
@@ -305,7 +330,7 @@
           ['ECC server memory (DRAM)', 'SEC-DED Hamming-type code, 8 check bits per 64', 'single errors corrected, double errors reported'],
           ['Ethernet frames, USB packets', 'CRC-32 (Ethernet), CRC-5 and CRC-16 (USB)', 'frame dropped and sent again'],
           ['IP, TCP and UDP headers', '16-bit one’s complement checksum', 'packet dropped'],
-          ['Flash SSDs, hard discs, CDs', 'BCH, LDPC and Reed–Solomon codes', 'many errors per block corrected'],
+          ['Flash SSDs, hard disks, CDs', 'BCH, LDPC and Reed–Solomon codes', 'many errors per block corrected'],
           ['QR codes', 'Reed–Solomon, four levels (about 7 %, 15 %, 25 %, 30 % of the symbol recoverable)', 'a dirty or torn code still scans'],
         ],
         caption: 'Detection where a retry is cheap, correction where it is impossible.',
@@ -314,7 +339,7 @@
         type: 'keypoints',
         items: [
           'Check bits computed from the data let the receiver **detect** errors (and ask again) or **correct** them (when it cannot ask again).',
-          'The Hamming distance is the number of differing bits; a code with minimum distance $d_{min}$ detects $d_{min} - 1$ errors and corrects $\\lfloor (d_{min} - 1)/2 \\rfloor$.',
+          'The Hamming distance is the number of differing bits; a code with minimum distance $d_{min}$ detects $d_{min} - 1$ errors (when it only detects) or corrects $\\lfloor (d_{min} - 1)/2 \\rfloor$.',
           'Hamming (7,4): check bits at positions 1, 2, 4, each covering the positions with that bit set in binary; the syndrome $c_4c_2c_1$ is the position of a single error.',
           'SEC-DED adds an overall parity bit ($d_{min} = 4$): single errors are corrected, double errors detected. ECC memory stores 64 data bits with 8 check bits.',
           'A checksum adds the data words; it is simple but misses swapped words.',

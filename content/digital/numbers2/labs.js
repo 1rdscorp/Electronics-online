@@ -80,8 +80,8 @@
           choices: [
             'The top bit has weight −2³; a run that reaches the sign bit is worth −2² and needs only its subtraction',
             'Booth’s algorithm adds M once more after the last cycle',
-            'The error is cancelled by the arithmetic shift',
-            'It is not right: the product has to be corrected afterwards',
+            'The error is canceled by the arithmetic shift',
+            'It is not right: the product has to be corrected afterward',
           ],
           answer: 0,
           explain: 'In two’s complement 1101 = −8 + 4 + 1 = −3. Booth recodes it as −1 (bit 0) + 2 (bit 1) − 4 (bit 2) = −3: the run in bits 2–3 together with the sign weight is just −2². That is why Booth needs **no** sign correction.',

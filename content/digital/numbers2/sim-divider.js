@@ -38,7 +38,8 @@
       '* Pick **restoring** or **non-restoring**, the word length n, the **dividend** and the **divisor**.\n' +
       '* Press **Step ▶** (or ▶ to run). Each cycle: **shift** A:Q left (the next dividend bit moves into A), **subtract or add** M, then **set the quotient bit** $Q_0$ from the sign of A.\n' +
       '* Restoring division adds M back whenever A goes negative; non-restoring division leaves A negative and adds M in the *next* cycle instead, with one final correction if needed.\n' +
-      '* After n cycles Q holds the **quotient** and A the **remainder**. Compare the operation counts of the two methods on the same numbers.',
+      '* After n cycles Q holds the **quotient** and A the **remainder**. Compare the operation counts of the two methods on the same numbers.\n' +
+      '* The divisor runs from 1 (dividing by zero has no answer; a real divider tests for it first) to $2^{n-1}$, so that every partial remainder fits in the n + 1 bits of A.',
     defaults: { mode: 'restoring', n: 4, X: 13, D: 3, autorun: false },
     create(root, params, ctx) {
       N.css();
@@ -330,7 +331,7 @@
       const segN = ctx.segmented({ label: 'Bits n', options: [[4, '4'], [6, '6'], [8, '8']], value: n, group: gm, onChange: (v) => setN(Number(v)) });
       const gi = ctx.group('Numbers');
       const slX = ctx.slider({ label: 'Dividend', min: 0, max: 2 ** n - 1, step: 1, value: X, group: gi, fmt: (v) => v + ' = ' + N.bits(v, n), onInput: (v) => setXD(v, Dv) });
-      const slD = ctx.slider({ label: 'Divisor', min: 1, max: N.divRange(n)[1], step: 1, value: Dv, group: gi, fmt: (v) => String(v), onInput: (v) => setXD(X, v) });
+      const slD = ctx.slider({ label: 'Divisor', min: 1, max: N.divRange(n)[1], step: 1, value: Dv, group: gi, fmt: (v) => v + ' = ' + N.bits(v, n), onInput: (v) => setXD(X, v) });
       const gc = ctx.group('Steps');
       ctx.button('◀ Back', () => { loop.pause(); go(cur - 1); }, '', null, gc);
       ctx.button('Step ▶', () => { loop.pause(); tc = 0; go(cur + 1, true); }, 'primary', null, gc);

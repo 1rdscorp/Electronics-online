@@ -112,9 +112,9 @@
           answer: adds + subs,
           tolerance: 0,
           calc: { expr: subs + '+' + adds, label: 'Subtractions (a run of 1s starts) + additions (a run ends)' },
-          hint: 'Look at the bit pairs q_i q_{i−1} from the right, with q₋₁ = 0. Only the pairs 10 (start of a run of 1s: subtract) and 01 (end of a run: add) cost an operation.',
+          hint: 'Look at the bit pairs $q_i\\,q_{i-1}$ from the right, with $q_{-1} = 0$. Only the pairs 10 (start of a run of 1s: subtract) and 01 (end of a run: add) cost an operation.',
           solution: [
-            'Pairs q_i q_{i−1} from i = 0 to 7 (q₋₁ = 0): 10 at i = ' + (where(-1).join(', ') || 'none') + ' (subtract M); 01 at i = ' + (where(1).join(', ') || 'none') + ' (add M); every other pair is 00 or 11 (shift only).',
+            'Pairs $q_i\\,q_{i-1}$ from $i$ = 0 to 7 ($q_{-1} = 0$): 10 at $i$ = ' + (where(-1).join(', ') || 'none') + ' (subtract M); 01 at $i$ = ' + (where(1).join(', ') || 'none') + ' (add M); every other pair is 00 or 11 (shift only).',
             'So **' + (adds + subs) + '** operations: ' + subs + ' subtraction' + (subs === 1 ? '' : 's') + ' and ' + adds + ' addition' + (adds === 1 ? '' : 's') + '. A plain shift-and-add multiplier would add M once per 1 bit: ' + N.popcount(Q) + ' additions.',
           ],
         };
@@ -189,6 +189,7 @@
       const B = b.toString(16).toUpperCase();
       const V = v.toString(16).toUpperCase();
       const HD = '0123456789ABCDEF';
+      const dec = (x) => (x >= 10000 ? x.toLocaleString('en-US') : String(x));
       // column by column, least significant first
       const steps = [];
       let carry = 0;
@@ -212,11 +213,17 @@
       return {
         type: 'text',
         q: 'Work out in hexadecimal: ' + code(A) + ' ' + op + ' ' + code(B) + '.',
-        answer: [V, '0x' + V, V + 'h', V + '₁₆'],
+        // also with leading zeros, up to one digit more than the longer operand (096C, 0x096C)
+        answer: [V, '0x' + V, V + 'h', V + '₁₆'].concat(
+          [...Array(Math.max(A.length, B.length) + 1 - V.length + 1).keys()].slice(1).flatMap((z) => {
+            const P = '0'.repeat(z) + V;
+            return [P, '0x' + P, P + 'h'];
+          }),
+        ),
         calc: [{ hex: A + (op === '+' ? '+' : '-') + B, label: A + ' ' + op + ' ' + B + ' in hex' }],
         hint: op === '+' ? 'Add column by column from the right. A column sum of 16 or more writes (sum − 16) and carries 1.' : 'Subtract column by column from the right. If the top digit is too small, borrow 16 from the next column (and take 1 off that column).',
         solution: steps.map((s, i) => 'Column ' + (i + 1) + ' (16' + (i ? '^' + i : '⁰') + '): ' + s + '.').map((s) => s.replace('16^1', '16¹').replace('16^2', '16²').replace('16^3', '16³'))
-          .concat(['Result: **' + code(V) + '**. Check in decimal: ' + a + ' ' + op + ' ' + b + ' = ' + v + ' = ' + V + '₁₆.']),
+          .concat(['Result: **' + code(V) + '**. Check in decimal: ' + dec(a) + ' ' + op + ' ' + dec(b) + ' = ' + dec(v) + ' = ' + V + '₁₆.']),
       };
     },
   });
@@ -284,7 +291,9 @@
     generate(rng) {
       const kind = rng.pick(['encode', 'encode', 'checkbits', 'distance', 'dmin']);
       if (kind === 'encode') {
-        const data = [0, 1, 2, 3].map(() => (rng.bool() ? 1 : 0)).join('');
+        // 0000 would give the all-zero code word, which teaches nothing
+        let data = '0000';
+        while (data === '0000') data = [0, 1, 2, 3].map(() => (rng.bool() ? 1 : 0)).join('');
         const h = N.ham74(data);
         const w = h.word;
         const lines = [1, 2, 4].map((c) => {
@@ -308,8 +317,8 @@
           q: 'A single-error-correcting Hamming code protects **' + m + '** data bits. How many check bits r does it need at least?',
           answer: r,
           tolerance: 0,
-          calc: { expr: 'log(' + m + '+' + r + '+1)/log(2)', round: 'up', label: 'r must satisfy 2^r ≥ m + r + 1: try r = ' + r },
-          hint: 'The r check bits give 2^r syndromes. They must name every one of the m + r bit positions, plus “no error”: 2^r ≥ m + r + 1.',
+          calc: { expr: 'log(' + m + '+' + r + '+1)/log(2)', round: 'up', label: 'Check r = ' + r + ' in 2ʳ ≥ m + r + 1: log₂(' + (m + r + 1) + '), rounded up, must not be more than ' + r },
+          hint: 'The $r$ check bits give $2^{r}$ syndromes. They must name every one of the $m + r$ bit positions, plus “no error”: $2^{r} \\ge m + r + 1$. Try $r$ = 1, 2, 3 … until it holds.',
           solution: [
             'r = ' + (r - 1) + ': 2' + '^' + (r - 1) + ' = ' + 2 ** (r - 1) + ' < ' + m + ' + ' + (r - 1) + ' + 1 = ' + (m + r) + ' — not enough.',
             'r = ' + r + ': 2^' + r + ' = ' + 2 ** r + ' ≥ ' + m + ' + ' + r + ' + 1 = ' + (m + r + 1) + '. So **' + r + '** check bits (a ' + (m + r) + '-bit code word; one more bit makes it SEC-DED).',
@@ -347,12 +356,12 @@
         q: 'A code has a minimum Hamming distance of **' + dmin + '** between its code words. How many bit errors per word can it always ' + (want === 'correct' ? '**correct**' : '**detect**') + ' (when used for ' + (want === 'correct' ? 'correction' : 'detection only') + ')?',
         answer: want === 'correct' ? t : s,
         tolerance: 0,
-        calc: want === 'correct' ? { expr: '(' + dmin + '-1)/2', round: 'down', label: 't = ⌊(d_min − 1)/2⌋' } : { expr: dmin + '-1', label: 's = d_min − 1' },
-        hint: 'Detecting s errors needs d_min ≥ s + 1. Correcting t errors needs d_min ≥ 2t + 1, so that the received word is still nearer to the word that was sent than to any other.',
+        calc: want === 'correct' ? { expr: '(' + dmin + '-1)/2', round: 'down', label: '$t = \\lfloor (d_{min} - 1)/2 \\rfloor$' } : { expr: dmin + '-1', label: '$s = d_{min} - 1$' },
+        hint: 'Detecting $s$ errors needs $d_{min} \\ge s + 1$. Correcting $t$ errors needs $d_{min} \\ge 2t + 1$, so that the received word is still nearer to the word that was sent than to any other.',
         solution: [
           want === 'correct'
-            ? 'd_min ≥ 2t + 1 → t = ⌊(' + dmin + ' − 1)/2⌋ = **' + t + '**' + (t === 0 ? ': this code cannot correct anything (it can only detect).' : '.')
-            : 'd_min ≥ s + 1 → s = ' + dmin + ' − 1 = **' + s + '**: no pattern of ' + s + ' or fewer flipped bits can turn one code word into another.',
+            ? '$d_{min} \\ge 2t + 1$ → $t$ = ⌊(' + dmin + ' − 1)/2⌋ = **' + t + '**' + (t === 0 ? ': this code cannot correct anything (it can only detect).' : '.')
+            : '$d_{min} \\ge s + 1$ → $s$ = ' + dmin + ' − 1 = **' + s + '**: no pattern of ' + s + ' or fewer flipped bits can turn one code word into another.',
         ],
       };
     },
@@ -416,7 +425,7 @@
         solution: [
           'XOR G under each leading 1 of ' + code(recv) + ':',
           layout(chk),
-          'Remainder **' + code(chk.remainder) + '**: ' + (ok ? 'all zeros, so the word is accepted.' : 'not zero, so the receiver knows the word was corrupted' + (nerr ? ' (here ' + nerr + ' bit' + (nerr > 1 ? 's were' : ' was') + ' flipped)' : '') + '.'),
+          'Remainder **' + code(chk.remainder) + '**: ' + (ok ? 'all zeros, so the word is accepted.' + (nerr ? ' Yet ' + nerr + ' bits were flipped on the way: this error pattern is itself a multiple of G, so this short CRC cannot see it. Real links use 16- or 32-bit generators to make such misses very rare.' : '') : 'not zero, so the receiver knows the word was corrupted' + (nerr ? ' (here ' + nerr + ' bit' + (nerr > 1 ? 's were' : ' was') + ' flipped)' : '') + '.'),
         ],
       };
     },
