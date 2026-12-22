@@ -346,7 +346,7 @@ endmodule`;
       {
         type: 'text',
         md:
-          'A real wire is not just 0 or 1. It can be undriven, driven by two outputs that disagree, pulled weakly by a resistor, or not yet initialised. [[std_logic]] (from the standard IEEE 1164) has a value for each of these, so a simulation can show you what a real board would do.',
+          'A real wire is not just 0 or 1. It can be undriven, driven by two outputs that disagree, pulled weakly by a resistor, or not yet initialized. [[std_logic]] (from the standard IEEE 1164) has a value for each of these, so a simulation can show you what a real board would do.',
       },
       {
         type: 'table',
@@ -365,7 +365,7 @@ endmodule`;
       {
         type: 'text',
         md:
-          'Synthesis only builds `0`, `1` and `Z` (and uses `-` for optimisation); the others exist for simulation. When several drivers share one signal, a [[Resolution function|resolution function]] combines them using the table in the bench below: a strong value beats a weak one beats `Z`, and two different strong values give `X`. Try a bus conflict and a pull-up.',
+          'Synthesis only builds `0`, `1` and `Z` (and uses `-` for optimization); the others exist for simulation. When several drivers share one signal, a [[Resolution function|resolution function]] combines them using the table in the bench below: a strong value beats a weak one beats `Z`, and two different strong values give `X`. Try a bus conflict and a pull-up.',
       },
       {
         type: 'sim',
@@ -425,7 +425,7 @@ endmodule`;
           R`$200 + 100 = 300$ does not fit in 8 bits. numeric_std keeps the low 8 bits: $300 - 256 = 44$.`,
           '$44 = 32 + 8 + 4$ = `"00101100"`. The carry is lost unless you widen first, as the adder above does.',
         ],
-        answer: 'unsigned: **200**; signed: **−56**; `unsigned(v) + 100` = `"00101100"` (44), because the sum wraps round modulo 256.',
+        answer: 'unsigned: **200**; signed: **−56**; `unsigned(v) + 100` = `"00101100"` (44), because the sum wraps around modulo 256.',
       },
       { type: 'text', md: '## Concurrent statements' },
       {
@@ -489,7 +489,7 @@ endmodule`;
       },
       {
         type: 'text',
-        md: 'Inside the synthesis tool, the enable and the synchronous reset turn into multiplexers in front of the flip-flops’ D inputs. Choose the “clocked with enable and reset” snippet below to see it, and give the clock a few pulses.',
+        md: 'Inside the synthesis tool, the enable and the synchronous reset turn into multiplexers in front of the flip-flops’ D inputs. Choose the “Register with enable and reset” snippet below to see it, and give the clock a few pulses.',
       },
       {
         type: 'sim',
@@ -537,7 +537,7 @@ endmodule`;
       {
         type: 'code',
         lang: 'vhdl',
-        caption: 'A WIDTH-bit up/down counter. The generic sets the width of the port and of the inner signal n; n + 1 and n − 1 wrap round at the ends, like the hardware.',
+        caption: 'A WIDTH-bit up/down counter. The generic sets the width of the port and of the inner signal n; n + 1 and n − 1 wrap around at the ends, like the hardware.',
         code: CNT_VHDL,
         mark: [6, 10, 15, 23, 25],
       },
@@ -586,7 +586,7 @@ endmodule`;
         type: 'sim',
         id: 'code-to-hardware',
         params: { snippet: 'if', lang: 'vhdl' },
-        caption: 'The latch in action: with en = 0 the output holds whatever it last had. Press the fix to add an else branch and watch the latch become an AND gate. Then try “case without others” and “two drivers”.',
+        caption: 'The latch in action: with en = 0 the output holds whatever it last had. Press the fix to add an else branch and watch the latch become an AND gate. Then try “case with a missing branch” and “Two assignments to one signal”.',
       },
       {
         type: 'example',
@@ -595,8 +595,8 @@ endmodule`;
         steps: [
           'Edges 1 and 2, up = 1: n + 1 each time → **1**, then **2**.',
           'Edges 3 and 4, up = 0: n − 1 → **1**, then **0**.',
-          'Edge 5, up = 0 with n = 0: $0 - 1$ wraps round in 4-bit unsigned to $2^{4} - 1 = 15$ (`"1111"`). No error, no negative number — the same as the hardware counter.',
-          'Edge 6, up = 1: 15 + 1 wraps round to **0**.',
+          'Edge 5, up = 0 with n = 0: $0 - 1$ wraps around in 4-bit unsigned to $2^{4} - 1 = 15$ (`"1111"`). No error, no negative number — the same as the hardware counter.',
+          'Edge 6, up = 1: 15 + 1 wraps around to **0**.',
         ],
         answer: 'count = 1, 2, 1, 0, **15**, 0.',
       },

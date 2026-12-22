@@ -27,7 +27,7 @@
       width: 1,
     },
     shiftrev: {
-      title: 'shift, written backwards',
+      title: 'shift, written backward',
       regs: ['d', 'q1', 'q2', 'q3'],
       input: 'd',
       init: { d: 1, q1: 0, q2: 0, q3: 0 },
@@ -47,7 +47,7 @@
     howto:
       '* Choose an example and **blocking** (`=`) or **non-blocking** (`<=`), then press **Clock edge**.\n' +
       '* In the **active region** the statements run one after another. Each reads its right-hand side *now*.\n' +
-      '* A **blocking** assignment writes its register straight away (the token flies into the register), so the next statement already sees the new value.\n' +
+      '* A **blocking** assignment writes its register at once (the token flies into the register), so the next statement already sees the new value.\n' +
       '* A **non-blocking** assignment parks its value in the **NBA queue**. When every statement has run, all parked values are written at once — like flip-flops sharing a clock edge.\n' +
       '* The table lists the register values after each edge. *Reset values* restores the start values.',
     defaults: { scenario: 'swap', mode: 'blocking' },
@@ -313,8 +313,8 @@
         } else if (w.phase === 'nba') md = 'Every statement has run. Now the NBA region writes **all queued values together**, exactly like flip-flops that share a clock edge.';
         else {
           if (sc === 'swap') md = bl ? 'After `a = b; b = a;` **both registers hold the old b**: the second statement read the a that the first had just overwritten. Synthesis would build a.D = b and b.D = b — not a swap.' : 'After `a <= b; b <= a;` the values are **swapped**: both right-hand sides were read before anything was written. Synthesis builds two flip-flops with crossed inputs.';
-          else if (sc === 'shift') md = bl ? 'With blocking assignments **q1, q2 and q3 all take d at the first edge**: each statement passed the new value straight on. This is not a shift register.' : 'With non-blocking assignments each register takes the **old** value of its neighbour: d moves one place per edge — a three-stage shift register.';
-          else md = bl ? 'Written backwards, the blocking version happens to shift correctly, because each statement reads its neighbour **before** that neighbour is overwritten. It works, but only because of the order — move one line and it breaks.' : 'Non-blocking assignments do not care about the order: written backwards it is the same shift register.';
+          else if (sc === 'shift') md = bl ? 'With blocking assignments **q1, q2 and q3 all take d at the first edge**: each statement passed the new value straight on. This is not a shift register.' : 'With non-blocking assignments each register takes the **old** value of its neighbor: d moves one place per edge — a three-stage shift register.';
+          else md = bl ? 'Written backward, the blocking version happens to shift correctly, because each statement reads its neighbor **before** that neighbor is overwritten. It works, but only because of the order — move one line and it breaks.' : 'Non-blocking assignments do not care about the order: written backward it is the same shift register.';
           if (!edges && !anim) md = 'Choose blocking or non-blocking and press **Clock edge**. Start values: ' + SC().regs.map((r) => r + ' = ' + SC().init[r]).join(', ') + '.';
         }
         say(md);

@@ -62,13 +62,13 @@
     id: 'hdl-description-style',
     subcategory: 'hdl-fpga',
     lesson: 'hdl-intro',
-    title: 'Structural, dataflow or behavioural?',
+    title: 'Structural, dataflow or behavioral?',
     description: 'Read a short piece of VHDL or Verilog and name its description style.',
     difficulty: 1,
     generate(rng) {
       const lang = rng.pick(['vhdl', 'verilog']);
       const V = lang === 'vhdl';
-      const style = rng.int(0, 2); // 0 structural, 1 dataflow, 2 behavioural
+      const style = rng.int(0, 2); // 0 structural, 1 dataflow, 2 behavioral
       const fn = rng.pick(['and', 'or', 'xor', 'mux']);
       const nm = rng.pick([['a', 'b', 'y'], ['x1', 'x2', 'z'], ['req', 'ack', 'go'], ['p', 'q', 'f']]);
       const [i0, i1, o] = nm;
@@ -99,12 +99,12 @@
       const why = [
         'It places an **instance** of a ready-made component and wires its ports to signals: a netlist in words — **structural**.',
         'It gives the output as an **expression** of the inputs in one concurrent assignment — **dataflow**.',
-        'It describes what happens with **if / else** inside a ' + (V ? 'process' : 'procedural `always` block') + ' — **behavioural**.',
+        'It describes what happens with **if / else** inside a ' + (V ? 'process' : 'procedural `always` block') + ' — **behavioral**.',
       ][style];
       return {
         type: 'mcq',
         q: 'Which description style is this ' + LANG_NAME[lang] + ' code?' + fence(lang, code),
-        choices: ['Structural', 'Dataflow', 'Behavioural'],
+        choices: ['Structural', 'Dataflow', 'Behavioral'],
         answer: style,
         solution: [why, 'All three styles of the same function synthesize to the same hardware.'],
       };
@@ -131,11 +131,11 @@
       const why = (a, b, res) => {
         if (a === 'U' || b === 'U') return "'U' wins over everything";
         if (res === 'X') return a === '-' || b === '-' ? "'-' as a driver gives 'X'" : a === 'X' || b === 'X' ? "an 'X' makes the result 'X'" : 'two different forcing values fight';
-        if (a === 'Z') return "'Z' does not drive, so the other value wins";
-        if (b === 'Z') return "'Z' does not drive, so the other value wins";
+        if (a === 'Z' && b === 'Z') return 'neither one drives, so the wire stays undriven';
+        if (a === 'Z' || b === 'Z') return "'Z' does not drive, so the other value wins";
         if ('01'.includes(a) && !'01'.includes(b)) return 'a forcing value beats a weak one';
         if ('01'.includes(b) && !'01'.includes(a)) return 'a forcing value beats a weak one';
-        if (res === 'W') return 'two different weak values give a weak unknown';
+        if (res === 'W' && a !== b) return a === 'W' || b === 'W' ? "a weak unknown stays unknown against another weak value" : 'two different weak values give a weak unknown';
         return 'both drivers agree';
       };
       const sol = ["Look up the pair in the resolution table: '" + d[0] + "' with '" + d[1] + "' gives '" + r12 + "' (" + why(d[0], d[1], r12) + ').'];
@@ -192,7 +192,7 @@
           solution: ['A negative number is stored as 2^' + w + ' + n = ' + M + ' − ' + -n + ' = ' + (M + n) + ' in ' + w + ' bits.', (M + n) + ' in binary is **' + v + '**. (Or: write ' + -n + ' in binary, invert all bits, add 1.)'],
         };
       }
-      // add: unsigned(v) + k wraps round
+      // add: unsigned(v) + k wraps around
       const a = rng.int(M / 2, M - 1), k = rng.int(Math.max(1, M - a), M - 1 > M - a ? M - 1 : M - a);
       const sum = a + k;
       const v = bitsOf(a), r = bitsOf(sum);
@@ -205,7 +205,7 @@
           { expr: 'Ans+' + k + '-' + M, label: 'Add ' + k + '; the carry ($2^{' + w + '}$ = ' + M + ') is lost' },
           { base: 'dec', value: String(sum - M), to: 'bin' },
         ],
-        solution: ['unsigned(v) = ' + a + '. The sum ' + a + ' + ' + k + ' = ' + sum + ' needs more than ' + w + ' bits.', 'numeric_std keeps the result as wide as v, so it wraps round: ' + sum + ' − ' + M + ' = ' + (sum - M) + ' = **' + r + '**. The carry is lost.'],
+        solution: ['unsigned(v) = ' + a + '. The sum ' + a + ' + ' + k + ' = ' + sum + ' needs more than ' + w + ' bits.', 'numeric_std keeps the result as wide as v, so it wraps around: ' + sum + ' − ' + M + ' = ' + (sum - M) + ' = **' + r + '**. The carry is lost.'],
       };
     },
   });
@@ -370,13 +370,13 @@
         targets.forEach((tg) => {
           const src = rng.pick(names.filter((x) => x !== tg));
           const form = rng.int(0, 2);
-          if (form === 0) st.push({ tg, txt: tg + ' ' + op + ' ' + src + ';', f: (v) => v[src] });
+          if (form === 0) st.push({ tg, txt: tg + ' ' + op + ' ' + src + ';', f: (v) => v[src], x: (e) => e[src] });
           else if (form === 1) {
             const s2 = rng.pick(names);
-            st.push({ tg, txt: tg + ' ' + op + ' ' + src + ' + ' + s2 + ';', f: (v) => v[src] + v[s2] });
+            st.push({ tg, txt: tg + ' ' + op + ' ' + src + ' + ' + s2 + ';', f: (v) => v[src] + v[s2], x: (e) => e[src] + '+' + e[s2] });
           } else {
             const k = rng.int(1, 5);
-            st.push({ tg, txt: tg + ' ' + op + ' ' + src + ' + ' + k + ';', f: (v) => v[src] + k });
+            st.push({ tg, txt: tg + ' ' + op + ' ' + src + ' + ' + k + ';', f: (v) => v[src] + k, x: (e) => e[src] + '+' + k });
           }
         });
         // blocking result
@@ -402,6 +402,11 @@
             sol.push('`' + s.txt + '` → ' + s.tg + ' = ' + v[s.tg] + '.');
           });
         }
+        // calculator keys: the starting numbers that end up added together in the asked register
+        const e0 = { a: String(init.a), b: String(init.b), c: String(init.c) };
+        const ex = Object.assign({}, e0);
+        if (nb) st.map((s) => [s.tg, s.x(e0)]).forEach(([tg, x]) => (ex[tg] = x));
+        else st.forEach((s) => (ex[s.tg] = s.x(ex)));
         sol.push('So ' + ask + ' = **' + res[ask] + '** after the edge' + (res[ask] !== other[ask] ? ' (with ' + (nb ? 'blocking' : 'non-blocking') + ' assignments it would be ' + other[ask] + ').' : '.'));
         return {
           type: 'numeric',
@@ -409,6 +414,7 @@
           answer: res[ask],
           tolerance: 0,
           hint: nb ? 'With <= every line reads the old values.' : 'With = each line sees the new values written above it.',
+          calc: ex[ask].includes('+') ? { expr: ex[ask], label: 'The starting values that reach ' + ask + ', added' } : undefined,
           solution: sol,
         };
       }

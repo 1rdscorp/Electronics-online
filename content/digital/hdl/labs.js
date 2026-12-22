@@ -17,7 +17,7 @@
     intro:
       'Combinational code must give every output a value on every path. When it does not, synthesis has to make the output remember — and builds a latch you never asked for. In this lab you make latches appear, watch them hold a value, remove them, and compare them with a flip-flop that is *meant* to hold. Use the VHDL or Verilog tab of the bench, whichever you prefer.',
     objectives: [
-      'Recognise the code patterns that infer a latch: if without else, case without default',
+      'Recognize the code patterns that infer a latch: if without else, case without default',
       'See a latch hold its value while its enable is off',
       'Remove a latch with an else branch, a default branch or a default assignment',
       'Tell an inferred latch from an intended flip-flop',
@@ -73,7 +73,7 @@
       },
       {
         title: 'A case without a default',
-        md: 'Choose **“case without default”** and switch the fix **off** again. The selector sel has four values but only three branches.',
+        md: 'Choose **“case with a missing branch”** and switch the fix **off** again. The selector sel has four values but only three branches.',
         check: all(eq('snippet', 'case'), eq('fixed', false), eq('latch', true)),
         apply: { snippet: 'case', fixed: false },
         question: {
@@ -100,7 +100,7 @@
       },
       {
         title: 'A clocked process without else',
-        md: 'Choose **“clocked (rising edge)”**. This code has no else either — but it sits inside a clock-edge condition.',
+        md: 'Choose **“Clocked process”**. This code has no else either — but it sits inside a clock-edge condition.',
         check: all(eq('snippet', 'clocked'), eq('ff', true)),
         apply: { snippet: 'clocked' },
         question: {
@@ -120,7 +120,7 @@
       },
       {
         title: 'Two drivers',
-        md: 'Last pattern: choose **“two drivers”** and set **a = 1, b = 0**. Two statements drive y with different values.',
+        md: 'Last pattern: choose **“Two assignments to one signal”** and set **a = 1, b = 0**. Two statements drive y with different values.',
         check: all(eq('snippet', 'twodrv'), eq('conflict', true)),
         apply: { snippet: 'twodrv', a: 1, b: 0 },
         question: {
@@ -169,7 +169,7 @@
     steps: [
       {
         title: 'A swap with blocking assignments',
-        md: 'Choose the **swap** example and **blocking** assignments, and press **Reset values**: a = 5, b = 9. The block is `a = b; b = a;`.',
+        md: 'Choose the **swap a and b** example and **blocking** assignments, and press **Reset values**: a = 5, b = 9. The block is `a = b; b = a;`.',
         check: all(eq('scenario', 'swap'), eq('mode', 'blocking'), eq('edges', 0), eq('a', 5), eq('b', 9)),
         apply: { scenario: 'swap', mode: 'blocking', reset: true },
       },
@@ -227,7 +227,7 @@
       },
       {
         title: 'A shift register, non-blocking',
-        md: 'Choose the **shift register** example (`q1 <= d; q2 <= q1; q3 <= q2;` with d = 1) with **non-blocking** assignments, and reset.',
+        md: 'Choose the **three-register shift** example (`q1 <= d; q2 <= q1; q3 <= q2;` with d = 1) with **non-blocking** assignments, and reset.',
         check: all(eq('scenario', 'shift'), eq('mode', 'nonblocking'), eq('edges', 0), eq('d', 1)),
         apply: { scenario: 'shift', mode: 'nonblocking', reset: true },
       },
@@ -261,7 +261,7 @@
       },
       {
         title: 'Reverse the order',
-        md: 'Choose **shift register, reversed order** (`q3 = q2; q2 = q1; q1 = d;`), keep **blocking**, reset and give **one edge**. Record q3.',
+        md: 'Choose **shift, written backward** (`q3 = q2; q2 = q1; q1 = d;`), keep **blocking**, reset and give **one edge**. Record q3.',
         check: all(eq('scenario', 'shiftrev'), eq('mode', 'blocking'), eq('edges', 1), eq('busy', false)),
         apply: { scenario: 'shiftrev', mode: 'blocking', reset: true, edge: true },
         record: [{ key: 'r1', label: 'q3 after one edge (blocking, reversed)', unit: '', expect: (s) => s.q3, tolerance: 0, tolAbs: 0.01 }],
@@ -353,6 +353,7 @@
           answer: 0.1089,
           unit: 'W',
           tolerance: 0.05,
+          calc: { expr: '0.066^2*25', label: '$P = I^{2} R$ with I = 66 mA = 0.066 A' },
           explain: '$P = I^{2} R = (0.066\\text{ A})^{2} \\cdot 25\\ \\Omega \\approx 0.109\\text{ W}$ per driver — far more than a small logic output is built for. A lasting bus conflict can destroy the outputs.',
         },
       },
@@ -378,6 +379,7 @@
           answer: 0.6984,
           unit: 'mA',
           tolerance: 0.02,
+          calc: { expr: '3.3/(4700+25)*1000', label: '$I = V / (R_{pull} + R_{driver})$, times 1,000 for mA' },
           explain: '$I = 3.3\\text{ V} / (4700 + 25)\\ \\Omega \\approx 0.698\\text{ mA}$. Tiny — which is why a strong 0 wins easily and the table says \'0\'.',
         },
       },
@@ -418,7 +420,7 @@
           q: "Where does a 'U' usually come from in a simulation?",
           choices: ['A register or signal that has never been assigned — for example a flip-flop without reset before its first load', 'A short circuit', 'A pull-up resistor', 'A tri-state output'],
           answer: 0,
-          explain: "'U' wins over every other value, so it spreads to everything the signal feeds. It is a reminder to reset or initialise the register.",
+          explain: "'U' wins over every other value, so it spreads to everything the signal feeds. It is a reminder to reset or initialize the register.",
         },
       },
       {

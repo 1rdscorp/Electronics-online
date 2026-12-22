@@ -1,9 +1,9 @@
 /* Digital → HDL & FPGA design — glossary terms for hdl-intro, vhdl-basics and verilog-basics. */
 EL.glossary([
   { term: 'VHDL', category: 'digital', see: 'vhdl-basics', aliases: ['VHSIC Hardware Description Language'],
-    def: 'A hardware description language from the US VHSIC programme of the 1980s, standardised as IEEE 1076. Strongly typed and wordy (Ada-like); a design is an entity (its ports) plus one or more architectures (what it does).' },
+    def: 'A hardware description language from the US VHSIC program of the 1980s, standardized as IEEE 1076. Strongly typed and wordy (Ada-like); a design is an entity (its ports) plus one or more architectures (what it does).' },
   { term: 'Verilog', category: 'digital', see: 'verilog-basics', aliases: ['Verilog HDL'],
-    def: 'A hardware description language with C-like operators, standardised as IEEE 1364 and today part of SystemVerilog. Weakly typed, terse and case-sensitive; a design is a module.' },
+    def: 'A hardware description language with C-like operators, standardized as IEEE 1364 and today part of SystemVerilog. Weakly typed, terse and case-sensitive; a design is a module.' },
   { term: 'SystemVerilog', category: 'digital', see: 'verilog-basics', aliases: ['System Verilog'],
     def: 'The successor of Verilog (IEEE 1800). Adds the logic type, interfaces, enumerations and many verification features (classes, assertions, constrained random stimulus); every Verilog design is also SystemVerilog.' },
   { term: 'Entity', category: 'digital', see: 'vhdl-basics', aliases: ['VHDL entity', 'entity declaration'],
@@ -32,7 +32,7 @@ EL.glossary([
     def: 'HDL code that describes a circuit as instances of smaller components wired together — a netlist written as text, like a schematic.' },
   { term: 'Dataflow description', category: 'digital', see: 'hdl-intro', aliases: ['dataflow style', 'dataflow model'],
     def: 'HDL code that gives each output as an expression of its inputs with concurrent assignments (y <= a and b; / assign y = a & b;), leaving the choice of gates to synthesis.' },
-  { term: 'Behavioural description', category: 'digital', see: 'hdl-intro', aliases: ['behavioral description', 'behavioural style', 'behavioral style', 'behavioural model', 'behavioral model'],
+  { term: 'Behavioral description', category: 'digital', see: 'hdl-intro', aliases: ['behavioural description', 'behavioral style', 'behavioural style', 'behavioral model', 'behavioural model'],
     def: 'HDL code that states what a circuit does as an algorithm — if, case, loops and variables inside a process or always block — and lets synthesis derive the hardware.' },
   { term: 'std_logic', category: 'digital', see: 'vhdl-basics', aliases: ['std_ulogic', 'std_logic_vector'],
     def: 'The IEEE 1164 nine-valued logic type of VHDL: U, X, 0, 1, Z, W, L, H and - (don’t care). It is resolved, so several drivers may share a signal; std_logic_vector is an array of it.' },
@@ -53,7 +53,7 @@ EL.glossary([
   { term: 'Inferred latch', category: 'digital', see: 'vhdl-basics', aliases: ['unintended latch', 'latch inference'],
     def: 'A latch that synthesis creates because combinational code leaves an output unassigned on some path (if without else, case without default), so the output must remember its value. Usually a bug.' },
   { term: 'Four-state logic', category: 'digital', see: 'verilog-basics', aliases: ['four-valued logic', '4-state logic'],
-    def: 'Verilog’s value system: every bit is 0, 1, x (unknown) or z (high impedance). Comparisons with x give x; synthesis only builds 0, 1 and z.' },
+    def: 'Verilog’s value system: every bit is 0, 1, x (unknown) or z (high impedance). A comparison that an unknown bit could change gives x; synthesis only builds 0, 1 and z.' },
   { term: 'Synthesizable code', category: 'digital', see: 'hdl-intro', aliases: ['synthesizable', 'synthesisable code', 'synthesizable subset'],
     def: 'The part of an HDL that synthesis tools turn into hardware: assignments, if/case, clocked processes, fixed-width arithmetic and instances. Delays, printing, file access and self-timed clocks are simulation-only.' },
 ]);

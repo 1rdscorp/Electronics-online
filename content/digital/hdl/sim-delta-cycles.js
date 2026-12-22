@@ -2,7 +2,7 @@
  * variable (new value at once) and signals (new values only after the process suspends, in the next
  * delta cycle). The event queue, the delta counter and the processes that wake up are shown step by
  * step. Leaving s out of the sensitivity list leaves y2 stale: simulation then disagrees with the
- * hardware synthesis would build. (Behaviour checked against ghdl.) */
+ * hardware synthesis would build. (Behavior checked against ghdl.) */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -123,10 +123,12 @@
       let changes = 0;
 
       function start(xNew) {
+        const xn = Math.max(0, Math.min(99, xNew));
+        if (xn === (P ? P.final : st).x) return; // x keeps its value (already at 0 or 99): no event, nothing to simulate
         if (P) st = Object.assign({}, P.final);
         tns += 10;
         changes++;
-        P = plan(st, Math.max(0, Math.min(99, xNew)), full, tns);
+        P = plan(st, xn, full, tns);
         fi = 0;
         ft = 0;
         if (!loop.running && EL.settings.get('motion') !== 'reduced') loop.play();

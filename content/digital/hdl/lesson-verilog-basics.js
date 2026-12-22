@@ -61,15 +61,17 @@ always @(posedge clk or posedge rst) begin
     q <= d;
 end`;
 
-  const NBA_VLOG = `// Right: three flip-flops in a row.
+  const NBA_VLOG = `// Right: three flip-flops
+// in a row.
 always @(posedge clk) begin
   q1 <= d;
   q2 <= q1;
   q3 <= q2;
 end`;
 
-  const BA_VLOG = `// Wrong: q1 takes d at once, q2 copies the
-// new q1, q3 the new q2: all three equal d.
+  const BA_VLOG = `// Wrong: q1 takes d at once,
+// q2 copies the new q1, q3 the
+// new q2: all three equal d.
 always @(posedge clk) begin
   q1 = d;
   q2 = q1;
@@ -207,7 +209,7 @@ endmodule`;
       'Choose between wire and reg, and explain the four-state values x and z',
       'Describe combinational logic with assign and always @(*), and registers with always @(posedge clk)',
       'Explain why registers are written with non-blocking (<=) and combinational blocks with blocking (=) assignments',
-      'Parameterise a module, instantiate it with named ports, and avoid latches, mixed assignments, multiple drivers and implicit nets',
+      'Parameterize a module, instantiate it with named ports, and avoid latches, mixed assignments, multiple drivers and implicit nets',
     ],
     references: [
       { book: 'mano', where: 'Sections 2-10, 4-8 and 6-12 (Verilog)' },
@@ -294,7 +296,7 @@ endmodule`;
           ['Logical', '`!a`  `a && b`  `a || b`', 'treat a whole vector as true (not 0) or false; result is 1 bit'],
           ['Reduction', '`&a`  `|a`  `^a`', 'combine all bits of one vector into 1 bit (`^a` is the parity)'],
           ['Arithmetic', '`+`  `-`  `*`', 'unsigned by default; `signed` declarations make them two’s complement'],
-          ['Compare', '`==`  `!=`  `<`  `>=`', '1-bit result; x if any compared bit is x or z'],
+          ['Compare', '`==`  `!=`  `<`  `>=`', '1-bit result. `<` and `>=` give x if any bit is x or z; `==` and `!=` give x when the unknown bits could change the answer'],
           ['Shift', '`<<`  `>>`  `>>>`', '`>>>` keeps the sign of a signed value'],
           ['Conditional', '`s ? a : b`', 'a 2-to-1 multiplexer'],
         ],
@@ -389,7 +391,7 @@ endmodule`;
         type: 'check',
         question: {
           type: 'numeric',
-          q: 'Registers a = 5 and b = 9. On a clock edge this block runs: `always @(posedge clk) begin a = b; b = a; end`. What is b afterwards?',
+          q: 'Registers a = 5 and b = 9. On a clock edge this block runs: `always @(posedge clk) begin a = b; b = a; end`. What is b afterward?',
           answer: 9,
           tolerance: 0,
           explain: 'With blocking assignments, `a = b` makes a = 9 at once, and `b = a` then copies that new 9. Both end up **9** — no swap. With `<=` both would read the old values and swap to a = 9, b = 5.',
@@ -403,7 +405,7 @@ endmodule`;
       {
         type: 'code',
         lang: 'verilog',
-        caption: 'A WIDTH-bit up/down counter. {WIDTH{1\'b0}} is a zero of the right width; count − 1 wraps round from 0 to all ones, like the hardware.',
+        caption: 'A WIDTH-bit up/down counter. {WIDTH{1\'b0}} is a zero of the right width; count − 1 wraps around from 0 to all ones, like the hardware.',
         code: CNT_VLOG,
         mark: [1, 2, 5, 9],
       },
@@ -424,14 +426,14 @@ endmodule`;
           ['Blocking assignments in a clocked block, or `=` and `<=` mixed', 'registers vanish or merge; simulation depends on block order', 'the four rules above'],
           ['The same signal assigned in two `always` blocks or two `assign`s', 'x in simulation, a “multiple drivers” error in synthesis', 'one driver per signal'],
           ['A sensitivity list like `@(a or b)` that misses an input', 'simulation ignores that input, hardware does not', '`@(*)`'],
-          ['A misspelt name on the left of an `assign` or in a port connection', 'Verilog quietly creates a new 1-bit wire; the real signal floats (z)', 'put the directive default_nettype none (listing below) at the top of every file'],
+          ['A misspelled name on the left of an `assign` or in a port connection', 'Verilog quietly creates a new 1-bit wire; the real signal floats (z)', 'put the directive default_nettype none (listing below) at the top of every file'],
           ['Widths that do not match', 'extra bits cut off or zero-filled without an error', 'size every literal, read the lint warnings'],
         ],
       },
       {
         type: 'code',
         lang: 'verilog',
-        caption: 'An implicit net. pp is not declared, so Verilog creates it as a new wire; p is never driven and odd reads z — and the compiler only warns.',
+        caption: 'An implicit net. pp is not declared, so Verilog creates it as a new wire; p is never driven and odd reads z — and the compiler only warns. (The site’s HDL simulator is stricter: it reports the undeclared name as an error.)',
         code: NET_VLOG,
         mark: [6, 7],
       },
@@ -457,7 +459,7 @@ endmodule`;
         type: 'code',
         caption: 'A small traffic-light controller. In both languages: a clocked block for the state register, a combinational block for the next state (with a default “stay”), and the outputs decoded from the state.',
         variants: [
-          { lang: 'vhdl', code: FSM_VHDL, mark: [12, 13, 31] },
+          { lang: 'vhdl', code: FSM_VHDL, mark: [12, 13, 30] },
           { lang: 'verilog', code: FSM_VLOG, mark: [5, 6, 7, 8, 18] },
         ],
       },
@@ -487,7 +489,7 @@ endmodule`;
           'A module declares its ports in the header (`input`/`output`, `wire`/`reg`, `[msb:lsb]`) and ends with `endmodule`. Verilog is case-sensitive.',
           '`wire` is driven by `assign` or an instance; `reg` is assigned in an `always` block and is a flip-flop only in a clocked block. SystemVerilog’s `logic` replaces both.',
           "Size your literals (`8'hFF`, `4'b1010`). Concatenation `{a, b}` adds widths; replication `{n{x}}` multiplies them.",
-          'Every bit is 0, 1, x or z. x means unknown, z undriven; `==` with an x gives x.',
+          'Every bit is 0, 1, x or z. x means unknown, z undriven; `==` gives x when an unknown bit could change the answer.',
           'Combinational: `assign`, or `always @(*)` with `=` and a value for every output on every path. Registers: `always @(posedge clk)` with `<=`.',
           'Blocking `=` updates at once; non-blocking `<=` updates after all blocks for the edge have run — which is why registers use it.',
           'Parameters (`#(parameter WIDTH = 4)`) make modules reusable; instantiate with `#(.WIDTH(8))` and named ports. The default_nettype none directive turns typos into errors.',

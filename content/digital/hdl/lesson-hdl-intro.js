@@ -55,7 +55,7 @@ end architecture structural;`;
   or  g4 (y, p, q, r);
 endmodule`;
 
-  const BEH_VHDL = `architecture behavioural of majority is
+  const BEH_VHDL = `architecture behavioral of majority is
 begin
   process (a, b, c)
     variable votes : natural range 0 to 3;
@@ -70,7 +70,7 @@ begin
       y <= '0';
     end if;
   end process;
-end architecture behavioural;`;
+end architecture behavioral;`;
 
   const BEH_VLOG = `module majority (
   input  wire a, b, c,
@@ -220,7 +220,7 @@ end`;
       // simulation loop
       const sx = xs[1] + bw / 2;
       s += S.arrow([[sx, y + bh + 2], [sx, y + bh + 34], [wx + 12, y + bh + 34], [wx + 12, y + bh + 4]], { w: 1.5, col: 'var(--c-accent)', dash: '5 4' });
-      s += S.text((sx + wx) / 2 + 6, y + bh + 50, 'wrong behaviour: fix the text', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-accent)' });
+      s += S.text((sx + wx) / 2 + 6, y + bh + 50, 'wrong behavior: fix the text', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-accent)' });
       // timing loop
       const tx = xs[3] + bw / 2;
       s += S.arrow([[tx, y + bh + 2], [tx, y + bh + 76], [wx - 12, y + bh + 76], [wx - 12, y + bh + 4]], { w: 1.5, col: 'var(--c-warn)', dash: '5 4' });
@@ -256,7 +256,7 @@ end`;
     minutes: 35,
     objectives: [
       'Explain why a list of HDL statements describes circuits that all work at the same time, and why their order does not matter',
-      'Recognise structural, dataflow and behavioural descriptions of the same circuit',
+      'Recognize structural, dataflow and behavioral descriptions of the same circuit',
       'Name the steps from HDL text to a programmed FPGA or a fabricated chip, and what each step checks',
       'Tell synthesizable code from simulation-only code',
       'Compare VHDL and Verilog and read a first small design in both',
@@ -302,7 +302,7 @@ end`;
         type: 'sim',
         id: 'hdl-concurrency',
         params: { program: 'chain' },
-        caption: 'Toggle an input and watch both sides. Then reverse the statement order: the program now needs extra trips round the loop to get the right answer, the hardware does not care.',
+        caption: 'Toggle an input and watch both sides. Then reverse the statement order: the program now needs extra trips around the loop to get the right answer, the hardware does not care.',
       },
       {
         type: 'check',
@@ -339,9 +339,9 @@ end`;
         head: ['Piece', 'VHDL', 'Verilog'],
         rows: [
           ['Libraries', '`library ieee;` and `use ieee.std_logic_1164.all;` bring in the `std_logic` type', 'nothing needed: every net is a four-state bit'],
-          ['Interface', '`entity majority is port (…); end entity;`', '`module majority ( … );` — the port list in the header'],
+          ['Interface', '`entity majority is` with a `port (…);` list, up to `end entity;`', '`module majority ( … );` — the port list in the header'],
           ['Port directions', '`in`, `out`, `inout`, `buffer`', '`input`, `output`, `inout`'],
-          ['Body', '`architecture dataflow of majority is begin … end;`', 'the statements after the header, up to `endmodule`'],
+          ['Body', '`architecture dataflow of majority is`, then `begin` … `end architecture;`', 'the statements after the header, up to `endmodule`'],
           ['A combinational output', '`y <= …;` (a concurrent signal assignment)', '`assign y = …;` (a continuous assignment)'],
           ['Operators', '`and`, `or`, `not`, `xor` (words)', '`&`, `|`, `~`, `^` (symbols, as in C)'],
           ['Comments', '`-- to the end of the line`', '`// to the end of the line` and `/* … */`'],
@@ -354,7 +354,7 @@ end`;
           'The voter above is a **dataflow** description: it states the equation and lets the tools pick the gates. There are two other styles, and real designs mix all three.\n\n' +
           '* A [[Structural description|structural description]] is a netlist in words: it places sub-circuits and wires them together, like the schematic. Placing a sub-circuit is called [[Instantiation|instantiation]].\n' +
           '* A [[Dataflow description|dataflow description]] writes each output as an expression of its inputs.\n' +
-          '* A [[Behavioural description|behavioural description]] states *what* the circuit should do as a small algorithm — counting votes, say — inside a [[Process|process]] (VHDL) or an `always` block (Verilog). The synthesis tool works out the gates.',
+          '* A [[Behavioral description|behavioral description]] states *what* the circuit should do as a small algorithm — counting votes, say — inside a [[Process|process]] (VHDL) or an `always` block (Verilog). The synthesis tool works out the gates.',
       },
       {
         type: 'code',
@@ -371,7 +371,7 @@ end`;
       },
       {
         type: 'code',
-        caption: 'Behavioural: count the votes, then compare with 2. No gate is named anywhere — the synthesis tool derives them.',
+        caption: 'Behavioral: count the votes, then compare with 2. No gate is named anywhere — the synthesis tool derives them.',
         variants: [
           { lang: 'vhdl', code: BEH_VHDL, mark: [6, 7, 8, 9, 10] },
           { lang: 'verilog', code: BEH_VLOG, mark: [8, 9, 10, 11, 12] },
@@ -384,14 +384,14 @@ end`;
         rows: [
           ['Structural', 'instances of components and the wires between them', 'joining big blocks together (the top level of a design), using a ready-made block'],
           ['Dataflow', 'equations: `y <= a and b;` / `assign y = a & b;`', 'small combinational logic, buses, multiplexers'],
-          ['Behavioural', 'an algorithm in a process / `always` block, with `if`, `case` and variables', 'state machines, counters, registers, anything easier to say than to draw'],
+          ['Behavioral', 'an algorithm in a process / `always` block, with `if`, `case` and variables', 'state machines, counters, registers, anything easier to say than to draw'],
         ],
       },
       {
         type: 'callout',
         kind: 'key',
         title: 'Same circuit, three texts',
-        md: 'Run all three voters through a synthesis tool and you get the same function: four product terms collapse to $ab + ac + bc$, or one 3-input look-up table on an FPGA. Style is about how clearly you express the idea, not about which hardware you get.',
+        md: 'Run all three voters through a synthesis tool and you get the same function: the four input combinations with two or more 1s reduce to $ab + ac + bc$, or one 3-input look-up table on an FPGA. Style is about how clearly you express the idea, not about which hardware you get.',
       },
       { type: 'text', md: '## From text to a working chip' },
       {
@@ -451,7 +451,7 @@ end`;
         type: 'sim',
         id: 'code-to-hardware',
         params: { snippet: 'assign' },
-        caption: 'Each snippet next to the hardware synthesis infers. Try “case without default” and “if without else”, then press the fix.',
+        caption: 'Each snippet next to the hardware synthesis infers. Try “case with a missing branch” and “if without else”, then switch on the fix.',
       },
       {
         type: 'check',
@@ -467,7 +467,7 @@ end`;
       {
         type: 'text',
         md:
-          '**VHDL** grew out of the US Department of Defense VHSIC programme (Very High Speed Integrated Circuits) in the early 1980s — the name means *VHSIC Hardware Description Language*. It borrowed its look from the Ada language: words instead of symbols, and strict types. It became IEEE standard 1076 in 1987 and has been revised several times since; this course uses VHDL-2008. The nine-valued `std_logic` type comes from a companion standard, IEEE 1164.\n\n' +
+          '**VHDL** grew out of the US Department of Defense VHSIC program (Very High Speed Integrated Circuits) in the early 1980s — the name means *VHSIC Hardware Description Language*. It borrowed its look from the Ada language: words instead of symbols, and strict types. It became IEEE standard 1076 in 1987 and has been revised several times since; this course uses VHDL-2008. The nine-valued `std_logic` type comes from a companion standard, IEEE 1164.\n\n' +
           '**Verilog** was created in the mid-1980s at a company called Gateway Design Automation as the language of its simulator, and looks like C. It became IEEE standard 1364 in 1995, with revisions in 2001 and 2005. [[SystemVerilog]] (IEEE 1800) extended it with features for verification and has since absorbed it, so today’s Verilog tools are SystemVerilog tools.',
       },
       {
@@ -480,7 +480,7 @@ end`;
           ['Capital letters', 'ignored: `RxDone` and `rxdone` are the same name', 'significant: `RxDone` and `rxDone` are two different signals'],
           ['Length', 'longer, more explicit', 'shorter, more terse'],
           ['Errors found', 'many at compile time, by the type checker', 'more of them in simulation, or not at all'],
-          ['Where it is common', 'Europe, defence and aerospace, many universities', 'US commercial chip design, ASIC flows'],
+          ['Where it is common', 'US defense and aerospace, much of European industry, many universities', 'most commercial chip design, ASIC flows'],
         ],
       },
       {
@@ -491,7 +491,7 @@ end`;
       },
       {
         type: 'code',
-        caption: 'Three concurrent statements written “backwards”: each line uses a signal that is only defined further down.',
+        caption: 'Three concurrent statements written “backward”: each line uses a signal that is only defined further down.',
         variants: [
           { lang: 'vhdl', code: ORDER_VHDL, mark: [3, 4, 5] },
           { lang: 'verilog', code: ORDER_VLOG, mark: [3, 4, 5] },
@@ -514,7 +514,7 @@ end`;
         items: [
           'An HDL describes hardware as text. Each concurrent statement becomes a piece of circuit, and all of them work at the same time — their order in the file does not matter.',
           'VHDL splits a design into an entity (ports) and an architecture (insides); Verilog puts both in a module.',
-          'Structural code wires instances together, dataflow code writes equations, behavioural code states an algorithm in a process or `always` block. Synthesis gives the same hardware for all three.',
+          'Structural code wires instances together, dataflow code writes equations, behavioral code states an algorithm in a process or `always` block. Synthesis gives the same hardware for all three.',
           'The design flow: write → simulate with a testbench → synthesize to a netlist → place and route → program the FPGA (bitstream) or fabricate the ASIC.',
           'Only synthesizable code becomes hardware. Delays, printing, file access and self-toggling clocks are for simulation; synthesis ignores or rejects them.',
           'VHDL is strongly typed, wordy and case-insensitive; Verilog is weakly typed, terse, C-like and case-sensitive. The hardware ideas are the same.',
@@ -534,9 +534,9 @@ end`;
         pairs: [
           ['Structural', 'instances of components wired together'],
           ['Dataflow', 'an equation for each output'],
-          ['Behavioural', 'an algorithm in a process or always block'],
+          ['Behavioral', 'an algorithm in a process or always block'],
         ],
-        explain: 'Structural code is a netlist in words, dataflow code gives equations (`y <= a and b;`), and behavioural code describes what should happen with `if`, `case` and variables.',
+        explain: 'Structural code is a netlist in words, dataflow code gives equations (`y <= a and b;`), and behavioral code describes what should happen with `if`, `case` and variables.',
       },
       {
         type: 'order',
@@ -567,6 +567,7 @@ end`;
       {
         type: 'numeric',
         q: 'The majority voter $y = ab + ac + bc$ has 8 possible input combinations. For how many of them is $y = 1$?',
+        calc: { expr: '3+1', label: 'Three combinations with exactly two 1s, plus 111' },
         answer: 4,
         tolerance: 0,
         explain: 'y is 1 when at least two inputs are 1: 011, 101, 110 and 111 — **4** combinations.',

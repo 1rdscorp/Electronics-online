@@ -4,11 +4,11 @@
  *   H.svg            SVG helpers for lesson figures (EL.fsmKit.svg plus a few extras)
  *   H.text()         plain canvas text — no subscript parsing, so `std_logic` and `y_reg` stay intact
  *   H.tokens()       split a listing into lines of [class, text] tokens (from EL.highlight)
- *   H.code()         draw a listing on the canvas in the site's code colours, with marked lines,
+ *   H.code()         draw a listing on the canvas in the site's code colors, with marked lines,
  *                    a pointer arrow and notes at the end of lines
  *   H.lang(), H.setLang(), H.onLang()   the site-wide VHDL | Verilog preference
  *   H.STD, H.RES, H.resolve()            std_logic values and the IEEE 1164 resolution table
- *   H.levelCol()     colour for a std_logic / Verilog value
+ *   H.levelCol()     color for a std_logic / Verilog value
  *   H.box()          a named value box (register, signal, variable)
  *   H.mux(), H.latchBox()  multiplexer and D-latch symbols
  */
@@ -96,7 +96,7 @@
   };
 
   /* ------------------------------------------------------------------ code on the canvas */
-  // The site draws code listings on a dark panel in both themes; these are the same token colours.
+  // The site draws code listings on a dark panel in both themes; these are the same token colors.
   H.TOK = { kw: '#82aaff', type: '#c792ea', fn: '#ffcb6b', str: '#c3e88d', num: '#f78c6c', com: '#8394ab', attr: '#89ddff', dir: '#89ddff', lbl: '#ffcb6b', reg: '#c792ea' };
   H.CODE_BG = '#0c1424';
   H.CODE_INK = '#dbe6f5';
@@ -123,7 +123,7 @@
 
   /**
    * Draw a listing. src: string or array of lines. o: {lang, size, lineH, pad, w (panel width), title,
-   *   mark: {lineIndex: colour} (0-based), dim: Set of 0-based lines, arrow: 0-based line (pointer at the left),
+   *   mark: {lineIndex: color} (0-based), dim: Set of 0-based lines, arrow: 0-based line (pointer at the left),
    *   arrowCol, notes: {lineIndex: {text, color}} (drawn after the line or right-aligned), gutter (px for the arrow)}.
    * Returns {x, y, w, h, lineY(i), textX, charW}.
    */
@@ -246,9 +246,9 @@
   /** Resolve two driver values. */
   H.resolve = (a, b) => H.RES[H.idx(a)][H.idx(b)];
   /** Resolve any number of drivers (no drivers = 'Z'). */
-  H.resolveAll = (list) => (list.length ? list.reduce((acc, v) => H.resolve(acc, v), 'Z') : 'Z');
+  H.resolveAll = (list) => (list.length === 1 ? list[0] : list.reduce((acc, v) => H.resolve(acc, v), 'Z'));
 
-  /** Colour of a logic value: 0/1 (also L/H), Z, X/W, U, '-', null. */
+  /** Color of a logic value: 0/1 (also L/H), Z, X/W, U, '-', null. */
   H.levelCol = function (v) {
     const t = TH();
     const s = v == null ? '' : String(v).toUpperCase();
@@ -325,7 +325,7 @@
 
   /**
    * D latch / D flip-flop box. o: {kind: 'latch' | 'ff', bit (value shown inside), flash, warn (latch drawn in the
-   *   warning colour), enLabel ('EN'), name, resetPin (adds an R input at the bottom)}
+   *   warning color), enLabel ('EN'), name, resetPin (adds an R input at the bottom)}
    * Returns pins {d, en (or clk), q, r}.
    */
   H.store = function (g, x, y, w, h, o = {}) {
@@ -396,7 +396,7 @@
     return { x: x - w / 2, y: y - h / 2, w, h };
   };
 
-  /** Wire coloured by a logic value; 'Z' dashed, 'X' in the error colour. */
+  /** Wire colored by a logic value; 'Z' dashed, 'X' in the error color. */
   H.wire = function (g, pts, v, o = {}) {
     if (!pts || pts.length < 2) return;
     const s = v == null ? '' : String(v).toUpperCase();
