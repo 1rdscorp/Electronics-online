@@ -3,8 +3,8 @@
  * Everything here is plain logic with no DOM, so other packs (and tests) can use it:
  *   EL.builder.validate(jsonOrObject) → {ok, circuit, errors:[], warnings:[]}
  *   EL.builder.createSim(circuit)      → an event-driven gate-level simulator (unit gate delay)
- *   EL.builder.analyse(circuit)        → inputs, outputs, sequential?, truth table, minimal SOPs
- *                                        (also available as EL.builder.analyze)
+ *   EL.builder.analyze(circuit)        → inputs, outputs, sequential?, truth table, minimal SOPs
+ *                                        (the older British spelling of this name still works)
  *   EL.builder.trace(circuit, n)       → outputs after each of n rising clock edges from reset
  *   EL.builder.route(circuit)          → orthogonal wire routes (grid units)
  *   EL.builder.addPreset(id, {title, description, circuit}), EL.builder.presets (read-only list),
@@ -333,7 +333,7 @@
       const pinsA = TYPES[A.type].pins(A), pinsZ = TYPES[Z.type].pins(Z);
       const find = (ps, name, io) => (name == null ? ps.find((q) => q.io === io) : ps.find((q) => q.name === name));
       let a = find(pinsA, fp, 'out'), z = find(pinsZ, tp, 'in');
-      // written the other way round (input → output)?
+      // written the other way around (input → output)?
       if (a && z && a.io === 'in' && z.io === 'out') {
         [A, Z, a, z] = [Z, A, z, a];
       } else if ((!a || a.io !== 'out') && (!z || z.io !== 'in')) {
@@ -554,6 +554,7 @@
     const S = { t: 0, events: 0, edges: 0, running: opt.running !== false, c: null };
     let parts = [], nets = {}, netList = [], inNet = [], pending = new Map(), old = new Map(), dirty = new Set();
     let order = [], clocks = [], ffq = Object.create(null), L = 10, affects = {}, sched = [], firstClock = null, pidx = {};
+    let lastRise = -1e9, lastFall = -1e9; // when the first clock last rose and fell (for single steps)
     const hist = (v) => ({ v, h: [[-Infinity, v]] });
     const push = (n, v) => {
       const H = n.H;
@@ -731,6 +732,12 @@
           const pins = TYPES[p.type].pins(p).filter((q) => q.io === 'in');
           if (pins.every((q) => inNet[i][q.name])) n.v = 0;
         });
+        // the same for a flip-flop that stored "unknown" while one of its inputs had no wire: once
+        // every input is wired it restarts at 0, or a toggle stage (D = ~Q) would stay unknown until Reset
+        parts.forEach((p, i) => {
+          if (TYPES[p.type].kind !== 'ff' || ffq[p.id] != null) return;
+          if (TYPES[p.type].pins(p).every((q) => q.io !== 'in' || inNet[i][q.name])) ffq[p.id] = 0;
+        });
       }
       // flip-flop outputs first: the gates they feed must see the new state (after a reset, Q = 0),
       // not the one from before, or the next clock edge would store a stale value
@@ -782,7 +789,12 @@
           changed++;
           if (n.kind === 'src') {
             stimulus(key);
-            if (firstClock && key === firstClock.key && v === 1) S.edges++;
+            if (firstClock && key === firstClock.key) {
+              if (v === 1) {
+                S.edges++;
+                lastRise = t;
+              } else lastFall = t;
+            }
           } else if (n.kind === 'gate' && t > n.lastStim + n.L) n.oscAt = t;
           n.fan.forEach((i) => dirty.add(i));
         });
@@ -866,12 +878,15 @@
       const owed = sched.filter((e) => e.key === key && e.v === 1).length;
       sched = sched.filter((e) => e.key !== key);
       const n = nets[key];
+      // Rising edges come at least 2 × quick apart (8 τ, or the clock's own period if that is
+      // shorter), so the logic between the flip-flops has settled before the next edge.
       const width = Math.max(2, firstClock.half), quick = Math.min(width, 4);
       let t = S.t + 1;
       if (n.v !== 0) {
         sched.push({ t, key, v: 0 });
         t += 2;
-      }
+      } else t = Math.max(t, lastFall + 2);
+      t = Math.max(t, lastRise + 2 * quick);
       for (let k = 0; k < owed; k++) {
         sched.push({ t, key, v: 1 });
         sched.push({ t: t + quick, key, v: 0 });
@@ -952,7 +967,7 @@
    * truth: {label: '0110…'} (rows 0…2^n−1, first input = MSB), sop: {label: {text, html, terms}} (≤ 4 inputs)}.
    * Unknown outputs show as X, outputs that never settle as ~.
    */
-  B.analyse = function (c, o = {}) {
+  B.analyze = function (c, o = {}) {
     const io = B.ioLists(c);
     const res = { inputs: io.inputs, outputs: io.outputs, clocks: io.clocks, sequential: B.isSequential(c), truth: null, rows: null, sop: null, tooMany: false, unsettled: false };
     if (res.sequential) return res;
@@ -999,7 +1014,7 @@
     }
     return res;
   };
-  B.analyze = B.analyse; // US spelling of the same function
+  B.analyse = B.analyze; // the name used in docs/ADDING-CONTENT.md; kept so existing callers keep working
   /** Minimal SOP as plain text (A'B + AB') and as term lists [[{name, neg}]]. */
   function sopOf(m, n, names) {
     if (m.constant === 0 || !m.terms.length) return { text: '0', terms: [], constant: 0 };

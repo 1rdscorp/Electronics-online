@@ -45,6 +45,12 @@
 .lb-pal{flex:0 0 128px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 0;touch-action:pan-y}
 .lb-pal h5{margin:6px 0 1px;font:700 .68rem var(--font-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .lb-pal h5:first-child{margin-top:0}
+.lb-pal::-webkit-scrollbar{width:8px;height:8px}
+.lb-pal::-webkit-scrollbar-thumb{background:var(--muted);background:color-mix(in srgb,var(--muted) 55%,transparent);border-radius:4px}
+.lb-pal::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+@supports not selector(::-webkit-scrollbar){.lb-pal{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
+.lb.lb-wide .lb-pal{flex-basis:252px;display:grid;grid-template-columns:1fr 1fr;gap:3px 4px;align-content:start}
+.lb.lb-wide .lb-pal h5{grid-column:1 / -1}
 .lb-pb{display:flex;align-items:center;gap:7px;min-height:32px;padding:2px 8px 2px 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 .8rem var(--font-body);cursor:grab;text-align:left;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 .lb-pb:hover{border-color:var(--cat);background:var(--panel)}
 .lb-pb:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -210,17 +216,17 @@
     description: 'Build any logic circuit by dragging switches, gates, flip-flops, clocks and displays onto a grid and wiring them up. It simulates live with real gate delays and shows the truth table, the minimal SOP and a logic-analyzer timing view.',
     howto:
       '**Build**\n\n' +
-      '* **Add parts:** drag them from the palette onto the grid (on a phone, tap a part and it appears in the middle of the view).\n' +
-      '* **Wire:** drag from an output pin (right side of a part) to an input pin (left side), or tap one pin and then the other. An output may feed many inputs; an input takes one wire, so a new wire replaces the old one. Drag a wire’s end off an input to move or delete it.\n' +
-      '* **Edit:** click a part to select it; its settings appear under the drawing (label, number of inputs, clock rate, asynchronous reset, which signal drives each input). **Shift**-click or Shift-drag selects several. **R** rotates, **Delete** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo, arrow keys nudge.\n' +
-      '* **View:** drag the empty grid to pan; zoom with the buttons, with Ctrl + wheel (or the wheel once you have clicked the drawing) or with two fingers. *Fit* shows the whole circuit.\n\n' +
+      '* **Add parts:** drag them from the palette onto the grid, or click one and it appears in the view.\n' +
+      '* **Wire:** drag from an output pin (right side of a part) to an input pin (left side), or click one pin and then the other. An output may feed many inputs; an input takes one wire, so a new wire replaces the old one. Drag a wire’s end off an input to move or delete it.\n' +
+      '* **Edit:** click a part to select it; its settings appear under the drawing (label, number of inputs, clock rate, asynchronous reset, which signal drives each input). **Shift**-click or Shift-drag selects several and **Ctrl+A** selects everything. **R** rotates, **Delete** removes, **Ctrl+D** duplicates, **Ctrl+Z / Ctrl+Y** undo and redo, arrow keys nudge, **Esc** cancels.\n' +
+      '* **View:** drag the empty grid to pan; zoom with the buttons, with Ctrl + wheel (or the wheel once you have clicked the drawing) or with two fingers. *Fit* (or the **F** key) shows the whole circuit.\n\n' +
       '**Simulate**\n\n' +
-      '* Click a **switch** to flip it; hold a **push button**. Wires show the logic level: the high color for 1, gray for 0, dashed for an unknown value (an input with no wire), and the warning color where a signal never settles.\n' +
+      '* Click a **switch** to flip it; hold a **push button**. Wires show the logic level: green for 1, gray for 0, dashed for an unknown value (an input with no wire, and whatever it feeds), and orange where a signal never settles.\n' +
       '* Every gate and flip-flop has a delay of one **gate delay τ**. Choose *Slow motion* to watch changes travel through the circuit, so you can see glitches, a latch settling, or a ring oscillator chasing its own tail. Flip-flops act on the **rising** clock edge; the clock buttons pause, single-step and reset the circuit.\n' +
       '* **Truth table:** for circuits without memory (up to six inputs) every input combination is tried and the minimal sum of products is shown for up to four inputs. Inputs are ordered by name; numbered names go from the highest number down (D3 D2 D1 D0), so the first column is the most significant bit. Click a row to set the switches.\n' +
       '* **Timing:** a logic-analyzer view of the clock, the inputs and the LEDs.\n\n' +
       '**Keep your work**\n\n' +
-      '* Your circuit is kept in this browser automatically. *Circuits* saves named copies, exports a JSON file to share and imports one (or pasted JSON). *Presets* loads ready-made circuits: adders, a multiplexer, a decoder, latches, counters, a ring oscillator and a sequence detector.',
+      '* Your circuit is kept in this browser automatically. *Circuits* saves named copies, exports a JSON file to share and imports one (or pasted JSON). *Presets* loads ready-made circuits: adders, a multiplexer, a decoder, a majority voter, latches, counters, a ring oscillator and a sequence detector.',
     defaults: { preset: '', circuit: null, palette: null, readOnly: false, height: 0, panels: ['truth', 'timing'], speed: '' },
     create(root, params, ctx) {
       css();
@@ -291,18 +297,21 @@
         needDraw = true;
       });
       pal.style.maxHeight = c.H + 'px';
+      const WIDE = 1100; // from this width the palette has two columns and needs no scrolling
       const ro = 'ResizeObserver' in window ? new ResizeObserver(() => {
         const nar = box.clientWidth < 640;
         if (nar !== box.classList.contains('lb-narrow')) {
           box.classList.toggle('lb-narrow', nar);
           pal.style.maxHeight = nar ? '' : c.H + 'px';
         }
+        box.classList.toggle('lb-wide', !readOnly && box.clientWidth >= WIDE);
       }) : null;
       if (ro) {
         ro.observe(box);
         ctx.onCleanup(() => ro.disconnect());
       }
       box.classList.toggle('lb-narrow', (box.clientWidth || root.clientWidth || 800) < 640);
+      box.classList.toggle('lb-wide', !readOnly && (box.clientWidth || root.clientWidth || 800) >= WIDE);
 
       /* ---------------------------------------------- inspector + analysis cards */
       const insp = h('div.lb-card.lb-insp', { 'aria-live': 'polite' });
@@ -936,7 +945,7 @@
         D.label(g, 't = ' + sim.t + ' τ', c.W - 10, c.H - 12, { align: 'right', size: 10.5, mono: true, color: t.muted });
         if (!circ.parts.length) {
           const nar = c.W < 500;
-          D.label(g, readOnly ? 'Nothing to show.' : nar ? 'Tap a part above to add it' : 'Drag parts here from the palette', c.W / 2, c.H / 2 - 12, { align: 'center', size: 15, bold: true, color: t.muted });
+          D.label(g, readOnly ? 'Nothing to show.' : nar ? 'Click a part above to add it' : 'Drag parts here from the palette', c.W / 2, c.H / 2 - 12, { align: 'center', size: 15, bold: true, color: t.muted });
           if (!readOnly) D.label(g, 'or load a ready-made circuit from Presets', c.W / 2, c.H / 2 + 12, { align: 'center', size: 13, color: t.muted });
         }
         if (Date.now() < wheelHint) {
@@ -1067,7 +1076,7 @@
         selWire = null;
         pend = null;
         renderInspector();
-        hint(B.TYPES[type].kind === 'gate' ? 'Added a ' + B.TYPES[type].title + '. Now wire it: drag from a pin to another pin (or tap one, then the other).' : 'Added: ' + B.TYPES[type].title + '.');
+        hint(B.TYPES[type].kind === 'gate' ? 'Added ' + (/^[AOX]/.test(type) ? 'an ' : 'a ') + B.TYPES[type].title.replace(/^Buffer/, 'buffer') + '. Now wire it: drag from a pin to another pin (or click one, then the other).' : 'Added: ' + B.TYPES[type].title + '.');
         needDraw = true;
         return p;
       }
@@ -1157,6 +1166,7 @@
         sim.setSource(p.id, p.value ? 0 : 1);
         autosave();
         kickSim();
+        if (isSel(p.id)) renderInspector(); // its "Position" control shows the new value
       }
       function setButton(p, v) {
         sim.setSource(p.id, v);
@@ -1177,6 +1187,7 @@
         if (settle) sim.settle();
         autosave();
         needDraw = true;
+        if (sel.size === 1 && (byId(Array.from(sel)[0]) || {}).type === 'SWITCH') renderInspector();
       }
 
       /* ======================================================== view */
@@ -1845,9 +1856,11 @@
         });
         return row;
       }
+      let ffNote = null; // the "Stored bit Q = …" line of a selected flip-flop
       function renderInspector() {
         if (readOnly) return;
         insp.innerHTML = '';
+        ffNote = null;
         const t = (s) => h('span.lb-tt', s);
         if (selWire) {
           const w = circ.wires.find((x) => wireKey(x) === selWire);
@@ -1870,12 +1883,12 @@
         if (!p) {
           insp.append(h('h4', t('How to build')),
             h('ul.lb-hints', { html:
-              '<li><b>Add</b>: drag a part from the palette (or tap it).</li>' +
-              '<li><b>Wire</b>: drag from a pin to a pin, or tap both pins.</li>' +
+              '<li><b>Add</b>: drag a part from the palette (or click it).</li>' +
+              '<li><b>Wire</b>: drag from a pin to a pin, or click one pin, then the other.</li>' +
               '<li><b>Flip a switch</b>: click it. Hold a push button.</li>' +
               '<li><b>Select</b> a part to edit it here; <b>R</b> rotates, <b>Delete</b> removes.</li>' +
               '<li><b>Pan</b>: drag the grid. <b>Zoom</b>: buttons, Ctrl + wheel or pinch.</li>' }),
-            h('p.lb-small', 'Wire colors: high = 1, gray = 0, dashed = unknown, warning color = never settles.'));
+            h('p.lb-small', 'Wire colors: green = 1, gray = 0, dashed = unknown, orange = never settles.'));
           return;
         }
         const TY = B.TYPES[p.type];
@@ -1931,8 +1944,14 @@
             else delete p.reset;
             pruneWires();
           }), 'Asynchronous reset input')));
-          const q = sim.ffState(p.id);
-          insp.appendChild(h('p.lb-small', 'Stored bit Q = ' + (q == null ? 'unknown' : q) + '. It changes only on a rising CLK edge' + (p.reset ? ', or at once while R = 1.' : '.')));
+          // the stored bit is shown live (see the main loop)
+          const note = h('p.lb-small');
+          ffNote = { id: p.id, el: note, text: () => {
+            const q = sim.ffState(p.id);
+            return 'Stored bit Q = ' + (q == null ? 'unknown' : q) + '. It changes only on a rising CLK edge' + (p.reset ? '; R = 1 clears it at once.' : '.');
+          } };
+          note.textContent = ffNote.text();
+          insp.appendChild(note);
         }
         if (p.type === 'NOTE') {
           const ta = h('textarea', { 'aria-label': 'Note text', maxlength: '600' });
@@ -1990,7 +2009,7 @@
       function analysis() {
         if (cache.key !== structKey) {
           cache.key = structKey;
-          cache.an = B.analyse(circ);
+          cache.an = B.analyze(circ);
         }
         return cache.an;
       }
@@ -2042,7 +2061,7 @@
         ttHost.innerHTML = '';
         const msg = (s) => ttHost.appendChild(h('p.lb-msg', { html: s }));
         if (an.sequential) {
-          msg('This circuit has <b>memory</b> (flip-flops, a clock or a feedback loop), so its outputs depend on what happened before — a truth table cannot describe it. Watch it in the <b>Timing</b> view.');
+          msg('This circuit has a flip-flop, a clock or a feedback loop, so its outputs depend on <b>what happened before</b> and not only on the inputs — a truth table cannot describe it.' + (panelsWanted.includes('timing') ? ' Watch it in the <b>Timing</b> view.' : ''));
           if (tr && an.outputs.length) {
             const tb = h('table.lb-trace');
             tb.appendChild(h('thead', h('tr', h('th', ''), Array.from({ length: 8 }, (_, i) => h('th', String(i + 1))))));
@@ -2163,12 +2182,12 @@
       function narrate() {
         let md;
         if (pend) md = pend.io === 'out' ? 'Now tap or click the **input** pin this signal should drive (Esc cancels).' : 'Now tap or click the **output** pin that should drive this input (Esc cancels).';
-        else if (sim.oscillating()) md = '**Oscillation:** some signals (warning color) never settle — a feedback loop with an odd number of inversions keeps chasing itself. Break the loop, or slow the speed down to watch it.';
+        else if (sim.oscillating()) md = '**Oscillation:** some signals (orange) never settle. The usual cause is a feedback loop with an odd number of inversions, which keeps chasing itself. Break the loop, or slow the speed down to watch it.';
         else if (hintText && Date.now() - hintAt < 9000) md = hintText;
         else if (readOnly) md = 'Click the switches to try the circuit' + (sim.hasClock() ? '; the clock buttons run, pause and single-step it.' : '.');
-        else if (!circ.parts.length) md = 'Drag parts from the palette onto the grid' + (box.classList.contains('lb-narrow') ? ' (or tap one to add it)' : '') + ', or pick a ready-made circuit from **Presets**.';
+        else if (!circ.parts.length) md = 'Drag parts from the palette onto the grid' + (box.classList.contains('lb-narrow') ? ' (or click one to add it)' : '') + ', or pick a ready-made circuit from **Presets**.';
         else if (sel.size === 1) md = 'Drag to move it, **R** rotates, **Delete** removes. Its settings are under the drawing.';
-        else md = 'Drag from a pin to another pin to wire, click a switch to flip it. Wires: **high color = 1**, gray = 0, dashed = unknown.';
+        else md = 'Drag from a pin to another pin to wire, click a switch to flip it. Wires: **green = 1**, gray = 0, dashed = unknown.';
         say(md);
       }
 
@@ -2209,6 +2228,10 @@
             needDraw = true;
           }
           narrate();
+          if (ffNote && byId(ffNote.id)) {
+            const txt = ffNote.text();
+            if (ffNote.el.textContent !== txt) ffNote.el.textContent = txt;
+          }
           const st = api.state();
           const es = JSON.stringify(st);
           if (es !== lastEmit) {
@@ -2241,6 +2264,17 @@
             const b = ['b3', 'b2', 'b1', 'b0'].map((n) => sim.inValue(p.id, n));
             hex[p.label || p.id] = b.includes(null) ? null : b.reduce((a, x) => a * 2 + x, 0).toString(16).toUpperCase();
           });
+          // what each LED is wired to, and how many flip-flops a clock drives directly: lets a lab check
+          // the wiring itself, whatever values the signals have at the moment
+          const into = Object.create(null); // input pin → its wire
+          circ.wires.forEach((w) => (into[w.to] = w));
+          const from = (id, pin) => {
+            const w = into[id + '.' + pin];
+            const q = w ? byId(w.from.split('.')[0]) : null;
+            return q ? { id: q.id, type: q.type, pin: w.from.split('.')[1], label: q.label || '' } : null;
+          };
+          const drivers = labelMap(['LED'], (p) => from(p.id, 'in'));
+          const clocked = circ.parts.filter((p) => B.TYPES[p.type].kind === 'ff' && (from(p.id, 'CLK') || {}).type === 'CLOCK').length;
           return {
             parts: circ.parts.length,
             wires: circ.wires.length,
@@ -2251,6 +2285,8 @@
             outputs: labelMap(['LED'], (p) => sim.inValue(p.id, 'in')),
             clocks: labelMap(['CLOCK'], (p) => sim.value(p.id, 'out')),
             hex,
+            drivers,
+            clocked,
             inputOrder: an.inputs,
             outputOrder: an.outputs,
             truth: an.truth || {},

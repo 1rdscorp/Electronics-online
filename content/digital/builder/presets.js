@@ -189,7 +189,7 @@
       parts: [
         gate('n1', 'NOT', 8, 6), gate('n2', 'NOT', 20, 6), gate('n3', 'NOT', 32, 6),
         led('Y', 46, 6),
-        note('t1', 8, 16, 'Three inversions in a loop: no state agrees with itself.\nSlow the speed down to watch the edge go round.'),
+        note('t1', 8, 16, 'Three inversions in a loop: no state agrees with itself.\nSlow the speed down to watch the edge go around.'),
       ],
       wires: [W('n1', 'n2.in0'), W('n2', 'n3.in0'), W('n3', 'n1.in0'), W('n3', 'Y.in')],
     },

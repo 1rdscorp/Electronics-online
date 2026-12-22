@@ -283,7 +283,7 @@
         type: 'sim',
         id: 'logic-builder',
         params: { preset: 'sr-latch-nor', height: 380, panels: ['timing'] },
-        caption: 'The NOR latch in the logic circuit builder, simulated gate by gate. Pulse S and R and watch the two gates hold each other in place; set both to 1 and release them together to see why that input is forbidden. Choose *Slow* to watch the change travel around the loop.',
+        caption: 'The NOR latch in the logic circuit builder, simulated gate by gate. Pulse S and R and watch the two gates hold each other in place; set both to 1 and release them together to see why that input is forbidden. Choose *Slow motion* to watch the change travel around the loop.',
       },
       {
         type: 'keypoints',

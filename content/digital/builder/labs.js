@@ -1,6 +1,7 @@
 /* Guided labs on the logic circuit builder: build a full adder, build a 2-bit synchronous counter.
  * Every check reads the builder's state(): truth (combinational truth table per LED label),
- * trace (LED values after each of 8 clock edges from reset), inputs/outputs, types, edges, running.
+ * trace (LED values after each of 8 clock edges from reset), inputs/outputs, types, edges, running,
+ * drivers (what each LED is wired to) and clocked (flip-flops wired to a clock).
  * Every "Do it for me" loads a finished circuit for that step, in the same layout as the presets.
  */
 (function () {
@@ -55,7 +56,7 @@
         md: 'The grid is empty. Add **two toggle switches** from the palette (drag them onto the grid, or click/tap *Switch* and the part appears in the view). The builder names them **A** and **B** for you — keep those names, the checks below use them.',
         check: (s) => has(s.inputOrder, 'A', 'B'),
         apply: { circuit: FA.inputs },
-        hint: 'If a switch got another name, select it and type the name in the *Label* box under the drawing.',
+        hint: 'If a switch got another name, select it and type the name in the *Signal name* box under the drawing.',
       },
       {
         title: 'An XOR gate and an AND gate',
@@ -65,14 +66,14 @@
       },
       {
         title: 'Two LEDs called S and C',
-        md: 'Add **two LEDs** at the right. Select each one and rename it in the *Label* box: the sum LED **S** and the carry LED **C**. LED names become the column names of the truth table.',
+        md: 'Add **two LEDs** at the right. Select each one and rename it in the *Signal name* box under the drawing: the sum LED **S** and the carry LED **C**. LED names become the column names of the truth table.',
         check: (s) => has(s.outputOrder, 'S', 'C'),
         apply: { circuit: FA.leds },
-        hint: 'Click (or tap) an LED to select it; the settings appear under the drawing.',
+        hint: 'Click an LED to select it; its settings appear under the drawing. Type the new name and press Enter.',
       },
       {
         title: 'Wire the half adder',
-        md: 'Now draw six wires: drag from an **output pin** (on the right of a part) to an **input pin** (on the left), or tap one pin and then the other. Each switch feeds **both** gates; the XOR drives S and the AND drives C.\n\nWatch the *Truth table* panel fill in as the circuit takes shape. The step is done when it shows S = 0110 and C = 0001 down the four rows.',
+        md: 'Now draw six wires: drag from an **output pin** (on the right of a part) to an **input pin** (on the left), or click one pin and then the other. Each switch feeds **both** gates; the XOR drives S and the AND drives C.\n\nWatch the *Truth table* panel fill in as the circuit takes shape. The step is done when it shows S = 0110 and C = 0001 down the four rows.',
         check: (s) => !!s.truth && s.truth.S === '0110' && s.truth.C === '0001',
         apply: { circuit: FA.half },
         hint: 'A dashed wire or an LED with an unknown value means an input pin is still unconnected. Selecting a gate lists where each of its inputs comes from.',
@@ -120,7 +121,7 @@
         md: 'There is a carry out when A and B are both 1, **or** when exactly one of them is 1 and Cin is 1: $C_{out} = AB + C_{in}(A \\oplus B)$. Add a second **AND** gate (inputs: the first XOR and Cin) and an **OR** gate that combines the two ANDs. Drive LED C from the OR gate and rename it **Cout**.\n\nThe step is done when the table shows S = 01101001 and Cout = 00010111.',
         check: (s) => !!s.truth && s.truth.S === '01101001' && s.truth.Cout === '00010111',
         apply: { circuit: fullAdder() },
-        hint: 'Rename the LED in its *Label* box. If a column reads X, an input pin somewhere is not connected yet.',
+        hint: 'Rename the LED in its *Signal name* box. If a column reads X, an input pin somewhere is not connected yet.',
       },
       {
         title: 'Add 1 + 1 + 1',
@@ -141,7 +142,7 @@
         md: 'Under the truth table the builder lists the **minimal sum of products** of every output, found from the table alone — it does not look at how you wired the gates.',
         question: {
           type: 'mcq',
-          q: 'The minimal SOP of Cout is $AB + AC_{in} + BC_{in}$. In words, Cout is 1 when …',
+          q: 'The builder shows the minimal SOP of Cout as $BC_{in} + AC_{in} + AB$. In words, Cout is 1 when …',
           choices: ['at least two of the three inputs are 1', 'an odd number of inputs are 1', 'all three inputs are 1', 'Cin is 1'],
           answer: 0,
           explain: 'Each product term covers one pair of inputs, so any two 1s make a carry: the carry out is the **majority** function of A, B and Cin. (The odd-number rule belongs to S.) Your circuit computes the same function in a different form, reusing the XOR of the sum.',
@@ -202,10 +203,14 @@
       },
       {
         title: 'One clock for both, and two LEDs',
-        md: 'Wire the clock to the **CLK** input of **both** flip-flops — that shared clock is what makes the counter *synchronous*. Then add two LEDs named **Q0** and **Q1** and connect each to the Q output of its flip-flop.',
-        check: (s) => has(s.outputOrder, 'Q0', 'Q1') && !!s.outputs && s.outputs.Q0 != null && s.outputs.Q1 != null,
+        md: 'Wire the clock to the **CLK** input of **both** flip-flops — that shared clock is what makes the counter *synchronous*. Then add two LEDs named **Q0** and **Q1** and connect each to the **Q** output of its own flip-flop.\n\nThe D inputs are still open, so after the first clock edge the flip-flops hold an unknown value and the wires from Q turn dashed. That is expected; the next steps give each D input its signal.',
+        // The wiring is checked, not the LED values: with D still open a flip-flop stores "unknown" at the first clock edge.
+        check: (s) => {
+          const d = s.drivers || {}, isQ = (x) => !!x && x.type === 'DFF' && x.pin === 'Q';
+          return has(s.outputOrder, 'Q0', 'Q1') && isQ(d.Q0) && isQ(d.Q1) && d.Q0.id !== d.Q1.id && s.clocked >= 2;
+        },
         apply: { circuit: K.leds },
-        hint: 'One output may feed many inputs: drag a second wire from the same clock pin. Rename an LED by selecting it and typing in the *Label* box.',
+        hint: 'One output may feed many inputs: drag a second wire from the same clock pin. Rename an LED by selecting it and typing in the *Signal name* box under the drawing.',
       },
       {
         title: 'Bit 0 toggles on every edge',

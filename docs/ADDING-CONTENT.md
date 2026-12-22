@@ -637,7 +637,7 @@ or lab like other sims.
 
 Only the full-page builder (`#sim-logic-builder` with no `preset`/`circuit` param) keeps an autosave
 (`localStorage` key `el-builder-autosave`) and named saves (`el-builder-saves`). Embedded copies work
-in memory only; their *Open in builder* button hands the current circuit to the full page
+in memory only; their *Open this circuit in the full builder page* button hands the current circuit to the full page
 (`el-builder-handoff`), where Undo brings back the user's previous work.
 
 #### state() — what labs can check
@@ -654,6 +654,8 @@ in memory only; their *Open in builder* button hands the current circuit to the 
 | `sop` | `{C: 'AB', Cout: 'B·Cin + A·Cin + A·B'}` | minimal sum of products (≤ 4 inputs) as text; `'` marks a complement, `·` separates names longer than one letter |
 | `sequential` | `true` | has a flip-flop, a clock or a feedback loop |
 | `trace` | `{Q1: '01100110', Q0: '10101010'}` | sequential circuits with a clock: every LED (and hex display, one hex digit) after each of the next 8 rising edges of the first clock, starting from reset (all flip-flops 0) with the switches as they are now. Computed on a copy, so it does not disturb the live circuit. |
+| `drivers` | `{Q0: {id, type, pin, label}}` | what each LED's input is wired to, by LED label (`null` = nothing) |
+| `clocked` | `2` | flip-flops whose CLK input is wired to a clock |
 | `oscillating`, `settled` | `false`, `true` | some gate output keeps changing with no input change / no events pending |
 | `running`, `edges` | `true`, `12` | clock running; rising edges of the first clock since the last reset |
 | `preset`, `speed`, `t` | `'half-adder'`, `'normal'`, `523` | current preset id (or `null`), speed, simulated time in gate delays |
@@ -662,7 +664,7 @@ in memory only; their *Open in builder* button hands the current circuit to the 
 
 `{preset: 'full-adder'}`, `{circuit: {...}}` (undoable), `{inputs: {A: 1, Cin: 0}}` (settles at once),
 `{reset: true}` (flip-flops to 0, clock low, `edges` to 0), `{running: false}`, `{step: true}` or
-`{step: 3}` (that many clock pulses, settled; pauses the clock), `{speed: 'slow'}`, `{fit: true}`.
+`{step: 3}` (that many clock pulses, at most 64, settled; pauses the clock), `{speed: 'slow'}`, `{fit: true}`.
 Several keys may be combined; they apply in the order preset → circuit → speed → reset → inputs →
 running → step.
 
@@ -685,7 +687,9 @@ steps: [
 
 Check behavior, not wiring: compare `truth` (combinational) or `trace` (sequential) strings, and
 tell the student which labels to use — the checks find signals by label. Switch labels default to
-A, B, C …, LEDs to Y, Z, X …, clocks to CLK; students rename them in the inspector.
+A, B, C …, LEDs to Y, Z, X …, clocks to CLK; students rename them in the inspector's *Signal name* field.
+A step that is checked while inputs are still open cannot compare values, because they are unknown:
+check the wiring there instead, with `drivers` and `clocked`.
 See `content/digital/builder/labs.js` (`build-full-adder-lab`, `build-counter-lab`) for complete
 examples.
 
@@ -718,7 +722,7 @@ examples.
   `NOTE` (`text`, no pins).
 - A wire goes from an output to an input, written `"partId.pin"`; a bare `"partId"` means the part's
   first output. An output may feed many inputs; an input takes one wire.
-- Labels (≤ 12 characters, no spaces) name the signals. Display formatting is automatic: one to three letters
+- Labels (≤ 12 characters, no spaces; `__proto__` is refused as an id or label) name the signals. Display formatting is automatic: one to three letters
   followed by a number, or a capital followed by `in`/`out`, get a subscript (D0 → D₀, Cin → C_in), and a
   leading `~` draws an overbar (`~Q`). Keep labels plain so that `state()` keys stay simple.
 - Inside a feedback loop the gate listed first is evaluated first at power-up, which fixes the state
@@ -734,7 +738,7 @@ examples.
   `(EL.builderQueue = EL.builderQueue || []).push([id, def])`.
 - `EL.builder.presets` — read-only list `[{id, title, description, group}]`;
   `EL.builder.getPreset(id)` — a copy including the circuit.
-- `EL.builder.validate`, `analyse(circuit)` (inputs, outputs, truth, sop), `trace(circuit, n)`,
+- `EL.builder.validate`, `analyze(circuit)` (inputs, outputs, truth, sop; `analyse` is kept as an alias), `trace(circuit, n)`,
   `createSim(circuit)` — usable without the UI, e.g. to check a circuit in an exercise.
 
 Built-in presets: `half-adder`, `full-adder`, `mux-2to1`, `decoder-2to4`, `majority-voter`,
@@ -745,7 +749,8 @@ Built-in presets: `half-adder`, `full-adder`, `mux-2to1`, `decoder-2to4`, `major
 
 Every gate and flip-flop has a delay of one gate delay τ; values are 0, 1 or unknown (an unconnected
 input and whatever it feeds). Flip-flops act on the rising clock edge, sampling their inputs as they
-were just before it. A gate output that keeps changing long after the last input change is flagged as
+were just before it. A flip-flop that holds unknown (it was clocked with an input open) restarts at 0
+after an edit once all its inputs are wired. A gate output that keeps changing long after the last input change is flagged as
 oscillating (warning color), and the simulator caps the work per frame so a runaway circuit never
 freezes the page.
 
