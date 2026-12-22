@@ -411,7 +411,7 @@
     const ySDA = 150, ySCL = 176, xa = 244, xb = 490;
     b.line(xa, ySDA, xb, ySDA, { c: C.accent, w: 2.4 });
     b.line(xa, ySCL, xb, ySCL, { c: C.analog, w: 2.4 });
-    b.text(440, ySDA - 8, 'SDA', { sz: 12, mono: 1, c: C.accent });
+    b.text(424, ySDA - 8, 'SDA', { sz: 12, mono: 1, c: C.accent });
     b.text(444, ySCL + 18, 'SCL', { sz: 12, mono: 1, c: C.analog });
     b.line(450, 78, 492, 78, { c: C.pos, w: 2.6 });
     b.text(471, 70, 'VCC', { sz: 12.5, c: C.pos });

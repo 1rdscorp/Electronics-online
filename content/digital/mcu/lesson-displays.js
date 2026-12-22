@@ -89,12 +89,12 @@
       b.text(x, 146, segs, { sz: 11.5, mono: 1, b: 0, c: col || C.muted });
     };
     b.text(22, 30, 'From a lookup table in the program (6 and 9 with their tails)', { a: 'l', sz: 13 });
-    for (let d = 0; d < 10; d++) glyph(46 + d * 57, MK.SEG7[d]);
-    b.line(592, 20, 592, 176, { c: C.line, w: 1.4 });
-    b.text(606, 30, '7447, 4511', { a: 'l', sz: 13 });
-    glyph(634, 'cdefg', C.warn);
-    glyph(698, 'abcfg', C.warn);
-    b.text(666, 172, 'no tails', { sz: 12, c: C.warn });
+    for (let d = 0; d < 10; d++) glyph(46 + d * 60, MK.SEG7[d]);
+    b.line(620, 20, 620, 176, { c: C.line, w: 1.4 });
+    b.text(634, 30, '7447, 4511', { a: 'l', sz: 13 });
+    glyph(654, 'cdefg', C.warn);
+    glyph(710, 'abcfg', C.warn);
+    b.text(682, 172, 'no tails', { sz: 12, c: C.warn });
     b.text(22, 172, 'segments that are lit', { a: 'l', sz: 12, b: 0, c: C.muted });
     return b.svg();
   }
@@ -105,7 +105,7 @@
     const C = b.C;
     const half = (x0, chip, ca) => {
       b.panel(x0, 10, 355, 260, chip + (ca ? ': sinks current, common anode' : ': sources current, common cathode'));
-      b.block(x0 + 84, 80, 84, 112, chip, 'decoder/driver'.split('/')[0], { c: C.digital, mono: 1, sz: 14 });
+      b.block(x0 + 84, 80, 84, 112, chip, 'decoder', { c: C.digital, mono: 1, sz: 14 });
       [['D', 0], ['C', 1], ['B', 0], ['A', 1]].forEach(([n, v], k) => {
         const y = 98 + k * 25;
         b.line(x0 + 60, y, x0 + 84, y);
@@ -113,9 +113,9 @@
       });
       b.text(x0 + 38, 74, 'BCD 5', { sz: 12, c: C.muted });
       const y = 136, xr = x0 + 258;
-      b.line(x0 + 168, y, x0 + 184, y, { c: ca ? C.analog : C.digital, w: 4 });
+      b.line(x0 + 168, y, x0 + 184, y, { c: ca ? C.analog : C.digital, w: 2.2 });
       b.res(x0 + 184, y, x0 + 244, y, { len: 40, c: ca ? C.analog : C.digital });
-      b.line(x0 + 244, y, xr, y, { c: ca ? C.analog : C.digital, w: 4 });
+      b.line(x0 + 244, y, xr, y, { c: ca ? C.analog : C.digital, w: 2.2 });
       b.text(x0 + 213, y - 16, 'a–g', { sz: 12.5, mono: 1, c: ca ? C.analog : C.digital });
       b.text(x0 + 213, y + 26, '7 lines,', { sz: 11.5, b: 0, c: C.muted });
       b.text(x0 + 213, y + 41, '7 resistors', { sz: 11.5, b: 0, c: C.muted });
@@ -145,10 +145,10 @@
     const shown = ['2', '0', '4', '8'];
     const b = F(740, 470, 'The four-digit multiplexed display of the example. Eight segment lines from the microcontroller, each with a 150 ohm resistor, run to all four common-cathode digits in parallel. Each digit has its own NPN transistor between its common cathode and ground, switched from a digit pin through a base resistor; here only the transistor of digit 1 is on, so only that digit lights. Below, the current in one segment of digit 1: pulses of 20 milliamps that last 2.5 milliseconds and repeat every 10 milliseconds, averaging 5 milliamps.');
     const C = b.C;
-    b.rect(16, 36, 92, 300, { fill: C.panel, c: C.digital, w: 1.8, r: 6 });
+    b.rect(16, 36, 92, 314, { fill: C.panel, c: C.digital, w: 1.8, r: 6 });
     b.text(62, 60, 'MCU', { sz: 13, b: 2, c: C.digital });
     // segment lines
-    const ySeg = 84, yTop = 116, yBot = 216, yQ = 256, yG = 298, yD = 322;
+    const ySeg = 84, yTop = 116, yBot = 216, yQ = 256, yG = 298, yD = 334;
     b.text(100, ySeg - 9, 'a–g, dp', { a: 'r', sz: 11.5, mono: 1, b: 0 });
     b.line(108, ySeg, 124, ySeg, { c: C.accent, w: 4 });
     b.res(124, ySeg, 178, ySeg, { len: 40, c: C.accent });
@@ -165,7 +165,6 @@
       b.dot(x + 38, ySeg, { c: C.accent, r: 4.5 });
       b.rect(x, yTop, 76, yBot - yTop, { fill: C.panel, c: lit ? C.ink : C.line, w: lit ? 1.8 : 1.4, r: 6 });
       b.seg7(x + 21, yTop + 18, lit ? MK.SEG7[shown[d]] : '', { w: 34, h: 64, t: 8 });
-      b.text(x + 38, yTop - 8 + 0, '', {});
       // digit transistor: collector to the common cathode, emitter to ground
       const q = b.bjt(x + 38 - 9.9, yQ, { s: 22, lead: 8, c: lit ? C.ink : C.muted });
       b.line(x + 38, yBot, x + 38, q.c[1]);
@@ -174,8 +173,7 @@
       b.res(x - 30, yQ, q.b[0], yQ, { len: 26 });
       b.line(x - 30, yQ, x - 30, yD, { c: lit ? C.good : C.muted, w: 2.2 });
       b.dot(x - 30, yD, { c: C.good, r: 4 });
-      b.text(x - 36, yQ + 26, 'D' + d + (lit ? ' = 1' : ' = 0'), { a: 'r', sz: 11.5, mono: 1, b: lit ? 1 : 0, c: lit ? C.good : C.muted });
-      b.text(x + 38, yBot + 0 - (yBot - yTop) - 0, '', {});
+      b.text(x - 23, yG + 17, 'D' + d + (lit ? ' = 1' : ' = 0'), { a: 'l', sz: 11.5, mono: 1, b: lit ? 1 : 0, c: lit ? C.good : C.muted });
       b.text(x + 84, yTop + 14, 'digit ' + d, { a: 'l', sz: 11.5, b: lit ? 1 : 0, c: lit ? C.ink : C.muted });
       if (lit) b.text(x + 84, yTop + 30, 'on', { a: 'l', sz: 11.5, c: C.good });
     }
@@ -183,8 +181,8 @@
     // current in one segment
     const X = (t) => 150 + t * 21.6;
     const y0 = 440, yP = 384, Y = (i) => y0 - (i / iPeak) * (y0 - yP);
-    b.text(16, 392, 'Current in one', { a: 'l', sz: 12.5 });
-    b.text(16, 408, 'segment of digit ' + on, { a: 'l', sz: 12.5 });
+    b.text(16, 414, 'Current in one', { a: 'l', sz: 12.5 });
+    b.text(16, 430, 'segment of digit ' + on, { a: 'l', sz: 12.5 });
     b.line(X(0), y0, X(25), y0, { c: C.muted, w: 1.5 });
     const pts = [[0, 0]];
     for (let t0 = on * tDigit; t0 < 25; t0 += n * tDigit) pts.push([t0, 1], [t0 + tDigit, 0]);
@@ -194,7 +192,7 @@
     b.text(X(0) - 8, y0 + 4, '0', { a: 'r', sz: 11.5, mono: 1, b: 0, c: C.muted });
     b.text(X(8.4), Y(iAvg) - 7, 'average ' + iAvg + ' mA', { sz: 12, c: C.ink });
     b.dim(X(on * tDigit), X((on + 1) * tDigit), yP - 12, tDigit + ' ms', { c: C.analog, b: 1 });
-    b.dim(X((on + 1) * tDigit), X((on + 1 + n) * tDigit), yP + 20, 'one refresh: ' + n * tDigit + ' ms', { c: C.muted });
+    b.dim(X((on + 1) * tDigit), X((on + 1 + n) * tDigit), yP + 20, 'refresh: ' + n * tDigit + ' ms', { c: C.muted });
     for (let t = 0; t <= 25; t += 5) {
       b.line(X(t), y0, X(t), y0 + 5, { c: C.muted, w: 1.5 });
       b.text(X(t), y0 + 20, t === 25 ? t + ' ms' : String(t), { sz: 11.5, mono: 1, b: 0, c: C.muted });
@@ -209,16 +207,16 @@
     // matrix
     b.panel(10, 10, 355, 316, 'LED matrix: one row at a time');
     const rows = [0, 1, 0, 0], cols = [0, 1, 0, 1]; // row 2 driven high; columns 1 and 3 low
-    const XR = (j) => 118 + j * 58, YR = (i) => 76 + i * 52;
+    const XR = (j) => 118 + j * 58, YR = (i) => 70 + i * 48;
     rows.forEach((r, i) => {
       b.line(62, YR(i), XR(3) + 14, YR(i), { c: r ? C.accent : C.wire, w: r ? 2.8 : 2 });
       b.text(54, YR(i) + 4.5, 'R' + (i + 1), { a: 'r', sz: 12.5, mono: 1, c: r ? C.accent : C.muted });
     });
     b.text(26, YR(1) - 14, 'high', { a: 'l', sz: 11.5, c: C.accent });
     cols.forEach((v, j) => {
-      b.line(XR(j), 56, XR(j), YR(3) + 44, { c: v ? C.wire : C.analog, w: v ? 2 : 2.8 });
-      b.text(XR(j), YR(3) + 62, 'C' + (j + 1), { sz: 12.5, mono: 1, c: v ? C.muted : C.analog });
-      b.text(XR(j), YR(3) + 78, v ? 'high' : 'low', { sz: 11.5, b: v ? 0 : 1, c: v ? C.muted : C.analog });
+      b.line(XR(j), 52, XR(j), YR(3) + 42, { c: v ? C.wire : C.analog, w: v ? 2 : 2.8 });
+      b.text(XR(j), YR(3) + 59, 'C' + (j + 1), { sz: 12.5, mono: 1, c: v ? C.muted : C.analog });
+      b.text(XR(j), YR(3) + 74, v ? 'high' : 'low', { sz: 11.5, b: v ? 0 : 1, c: v ? C.muted : C.analog });
     });
     rows.forEach((r, i) => cols.forEach((v, j) => {
       const lit = r && !v;
@@ -226,7 +224,7 @@
       b.dot(XR(j) - 30, YR(i), { r: 3 });
       b.dot(XR(j), YR(i) + 30, { r: 3 });
     }));
-    b.text(318, 300, '16 LEDs on 8 pins', { a: 'r', sz: 12, b: 0, c: C.muted });
+    b.text(26, 312, '16 LEDs on 8 pins: row 2 is being shown', { a: 'l', sz: 12, b: 0, c: C.muted });
     // Charlieplexing
     const x0 = 375;
     b.panel(x0, 10, 355, 316, 'Charlieplexing: 3 pins, 6 LEDs');
@@ -290,7 +288,7 @@
 
   /* Writing "Hi" on the second line of a 16 × 2 module in 4-bit mode: the display and the signals. */
   function lcdBusFig() {
-    const bytes = [[0xc0, 0, 'command C0h: cursor to address 40h'], [0x48, 1, 'character 48h: H'], [0x69, 1, 'character 69h: i']];
+    const bytes = [[0xc0, 0, 'command C0h: cursor to 40h'], [0x48, 1, 'character 48h: H'], [0x69, 1, 'character 69h: i']];
     const b = F(740, 356, 'Top: a 16 by 2 character display showing the letters H and i at the start of its second line. The first line has the display addresses 00 to 0F hexadecimal and the second line 40 to 4F. Bottom: the signals that put them there in 4-bit mode. Six half-bytes travel on D7 to D4, each taken by the module on the falling edge of a pulse on E. With RS low the first two, 1100 and 0000, form the command C0, which moves the cursor to address 40. With RS high the next four, 0100 1000 and 0110 1001, form the characters 48 and 69 hexadecimal, H and i.');
     const C = b.C;
     // the display
@@ -307,14 +305,15 @@
     b.text(cx - 64, 34, 'address of', { a: 'r', sz: 11.5, b: 0, c: C.muted });
     b.text(cx - 64, 49, 'the first cell', { a: 'r', sz: 11.5, b: 0, c: C.muted });
     // the signals
-    const X = (t) => 122 + t * 100;
+    const X = (t) => 150 + t * 95;
     const yRS = 148, yE = 200, yD = 252;
     b.text(14, yRS + 4, 'RS', { a: 'l', sz: 12.5, mono: 1 });
-    b.text(46, yRS + 4, '0 = command', { a: 'l', sz: 11.5, b: 0, c: C.muted });
     b.text(14, yE + 4, 'E', { a: 'l', sz: 12.5, mono: 1 });
     b.text(14, yD + 4, 'D7–D4', { a: 'l', sz: 12.5, mono: 1, c: C.analog });
     for (let k = 0; k <= 6; k += 2) b.line(X(k), 122, X(k), 300, { c: C.grid, w: 1 });
     b.steps(X, yRS + 12, yRS - 12, [[0, 0], [2, 1]], 6, { c: C.ink, w: 2.2 });
+    b.text(X(1), yRS + 1, 'RS = 0: a command', { sz: 11.5, b: 0, c: C.muted });
+    b.text(X(4), yRS + 9, 'RS = 1: characters', { sz: 11.5, b: 0, c: C.accent });
     const e = [[0, 0]];
     bytes.forEach(([v, rs, note], i) => {
       [v >> 4, v & 15].forEach((nib, h) => {

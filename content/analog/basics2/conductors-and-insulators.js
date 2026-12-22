@@ -430,7 +430,7 @@
           'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.\n\n' +
           'You can try both tests in the fuse simulation above: press **Meter** there and put the two probes on the ends of the fuse, before and after it blows.',
       },
-      { type: 'figure', svg: G.fuseTest(), caption: 'The live test. The voltmeter finds the open fuse because the whole supply voltage moves to the break: 0 V across a good fuse, the full supply across a blown one.' },
+      { type: 'figure', svg: G.fuseTest(), caption: 'The test with the power on. The voltmeter finds the open fuse because the whole supply voltage moves to the break: 0 V across a good fuse, the full supply across a blown one.' },
       {
         type: 'steps',
         items: [

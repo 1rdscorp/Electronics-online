@@ -52,13 +52,12 @@
     s += S.axes({ x: px, y: py, w: pw, h: ph, X, Y, xt: [0, 1, 2, 3, 4, 5].map((v) => [v, String(v)]), yt, xl: 'resolution time t_{r} (ns)', yl: 'MTBF (logarithmic scale)' });
     const tEnd = (20 - lg(0)) / (lg(1) - lg(0));
     s += S.line([[X(0), Y(lg(0))], [X(tEnd), Y(20)]], { color: C.acc, width: 2.6 });
-    [[1.5, '2 flip-flops: 111 s', 1], [3, '3 flip-flops: about 490 years', 1], [4.5, '4 flip-flops: about 7 × 10¹⁰ years', -1]].forEach(([tr, label, side]) => {
+    [[1.5, '2 flip-flops: 111 s', 1], [3, '3 flip-flops: about 490 years', -1], [4.5, '4 flip-flops: about 7 × 10¹⁰ years', -1]].forEach(([tr, label, side]) => {
       const x = X(tr), y = Y(lg(tr));
       s += S.line([[x, y], [x, py + ph]], { color: C.mut, width: 1.2, dash: '3 3' });
       s += S.circle(x, y, 5, { fill: C.bg, color: C.acc, width: 2.2 });
       s += S.text(x + side * 12, y + (side > 0 ? 9 : -4), label, { weight: 700, anchor: side > 0 ? 'start' : 'end' });
     });
-    s += S.note(X(1.5) + 12, Y(lg(1.5)) + 26, 'a failure every two minutes', { size: 12 });
     return s + S.close();
   }
 
@@ -245,7 +244,7 @@
     s += S.arrow(X(tb), Y(tb * fr) - 2, X(tb), Y(burst) + 2, { color: C.acc, width: 2, both: true, head: 7 });
     s += S.text(X(tb), Y(burst) - 14, 'largest gap: ' + peak + ' words waiting when the burst ends, at ' + tb.toFixed(2) + ' µs', { weight: 700, color: C.acc, anchor: 'middle' });
     s += S.text(px + 12, Y(340), 'written: 200 words per µs', { size: 12.5, weight: 600, color: A });
-    s += S.text(X(1.6) + 12, Y(1.6 * fr) + 18, 'read: 125 words per µs', { size: 12.5, weight: 600, color: B });
+    s += S.text(X(1.0) + 4, Y(fr) + 26, 'read: 125 words per µs', { size: 12.5, weight: 600, color: B });
     s += S.circle(X(tb), Y(tb * fr), 4.5, { fill: C.bg, color: B, width: 2 }) + S.text(X(tb) + 9, Y(tb * fr) + 18, tb * fr + ' words read so far', { size: 12, weight: 600, color: B });
     s += S.note(X(te) + 4, Y(burst) + 18, 'empty again', { size: 12 });
     return s + S.close();
