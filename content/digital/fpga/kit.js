@@ -1,7 +1,8 @@
 /* Digital → HDL & FPGA design: FPGA architecture, synthesis and timing, clock-domain crossing.
  * Shared helpers for this folder (namespace EL.fpgaKit, F).
  *
- *   F.svg            small theme-aware SVG helpers for the lesson figures (colors are CSS variables)
+ *   F.svg            theme-aware SVG builders for the lesson figures of this folder: text, wires, blocks, arrows,
+ *                    flip-flops, multiplexers, waveforms, plot axes (listed above their definitions; colors are CSS variables)
  *   F.PLL            the example PLL used in the lesson, the sim, the lab and the exercises
  *   F.pll(fin, N, M, O)            frequencies and range checks
  *   F.BRAM           width × depth configurations of one 18 Kbit block RAM
