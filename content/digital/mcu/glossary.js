@@ -57,7 +57,7 @@ EL.glossary([
   { term: 'Charlieplexing', category: 'digital', see: 'displays', aliases: ['charlieplexed'],
     def: 'Driving LEDs from microcontroller pins that can be high, low or switched off (input): n pins control n(n − 1) LEDs, one at a time, by choosing which pin is high and which is low.' },
   { term: 'Liquid-crystal display', category: 'digital', see: 'displays', aliases: ['LCD', 'LCDs', 'liquid crystal display', 'liquid-crystal displays', 'twisted nematic', 'TN cell'],
-    def: 'A display that blocks or passes light rather than making it. In a twisted-nematic cell between crossed polarisers, a few volts of AC untwist the liquid crystal and the segment turns dark. It must never be driven with DC.' },
+    def: 'A display that blocks or passes light rather than making it. In a twisted-nematic cell between crossed polarizers, a few volts of AC untwist the liquid crystal and the segment turns dark. It must never be driven with DC.' },
   { term: 'OLED', category: 'digital', see: 'displays', aliases: ['OLEDs', 'organic LED', 'organic light-emitting diode'],
     def: 'A display in which every pixel is a thin-film organic light-emitting diode, so it needs no backlight and gives true black; the organic materials slowly age.' },
   { term: 'E-paper', category: 'digital', see: 'displays', aliases: ['electronic paper', 'e-ink', 'electrophoretic display'],

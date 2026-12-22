@@ -351,9 +351,22 @@
         D.label(g, 'D7–D0', cpu.x + cpu.w + 6, yD - 11, { size: 10.5, bold: true, mono: true, color: dOn ? t.analog : t.muted, bg: t.simBg });
         // value tags on the buses
         const xm = (boxes[1].x + boxes[2].x + boxes[2].w) / 2;
-        if (aOn) K.tag(g, MK.hex(cyc.address, 4) + 'h', xm, yA, act, { align: 'center', size: 11 });
-        if (dOn) K.tag(g, MK.hex(dv, 2) + 'h', xm, yD, t.analog, { align: 'center', size: 11 });
-        else if (dv === 'X') K.tag(g, cyc.clash ? 'clash!' : 'not valid yet', xm, yD, t.warn, { align: 'center', size: 10.5 });
+        // (an opaque pill, so that the bus line behind it does not run through the text; the text is in the theme’s ink color)
+        const busTag = (text, y, color, size) => {
+          g.save();
+          g.font = '600 ' + size + 'px ' + t.mono;
+          const w = g.measureText(text).width + 18;
+          D.roundRect(g, xm - w / 2, y - size * 0.9, w, size * 1.8, size * 0.9);
+          g.fillStyle = t.simBg;
+          g.fill();
+          g.fillStyle = K.rgba(color, t.dark ? 0.25 : 0.14);
+          g.fill();
+          g.strokeStyle = color;
+          g.lineWidth = 1.5;
+          g.stroke();
+          g.restore();
+          D.label(g, text, xm, y + 0.5, { align: 'center', size, bold: true, mono: true, color: t.ink });
+        };
         // CPU
         K.panel(g, cpu.x, cpu.y, cpu.w, cpu.h, { r: 8, fill: K.rgba(t.panel, 0.95), stroke: t.ink, lw: 1.5 });
         D.label(g, 'CPU', cpu.x + 10, cpu.y + 16, { size: 13, bold: true, color: t.ink });
@@ -377,6 +390,10 @@
           const pts = cyc.op === 'read' ? [[xs, yD], [cpu.x + cpu.w, yD]] : [[cpu.x + cpu.w, yD], [xs, yD]];
           if (cyc.op === 'read' ? tc < cyc.tEnd : tc < cyc.tEnd) K.march(g, pts, phase8, { color: t.analog });
         }
+        // the value tags go on top of the marching dots
+        if (aOn) busTag(MK.hex(cyc.address, 4) + 'h', yA, act, 11);
+        if (dOn) busTag(MK.hex(dv, 2) + 'h', yD, t.analog, 11);
+        else if (dv === 'X') busTag(cyc.clash ? 'clash!' : 'not valid yet', yD, t.warn, 10.5);
         // decoder
         const csOn = csLow(tc);
         K.panel(g, dec.x, dec.y, dec.w, dec.h, { r: 6, fill: K.rgba(t.panel, 0.95), stroke: csOn ? act : t.line, lw: csOn ? 2 : 1.2 });

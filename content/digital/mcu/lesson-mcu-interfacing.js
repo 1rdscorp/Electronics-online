@@ -105,8 +105,8 @@
     s += S.line(gx + 30, 40, gx + 100, 40, { width: 1.8 }) + S.text(gx + 40, 34, '+12 V', { size: 10.5, weight: 700, mono: true });
     s += S.line(gx + 30, 40, gx + 30, 56, { width: 1.7 });
     s += S.rect(gx + 14, 56, 32, 56, { fill: 'var(--c-panel)', color: ANA, width: 1.8, rx: 3 });
-    s += S.text(gx + 30, 80, 'load', { anchor: 'middle', size: 10.5, weight: 700, color: ANA });
-    s += S.text(gx + 30, 94, 'LEDs,', { anchor: 'middle', size: 9.5, color: MUT }) + S.text(gx + 30, 106, 'heater', { anchor: 'middle', size: 9.5, color: MUT });
+    s += S.text(gx + 54, 80, 'load', { size: 10.5, weight: 700, color: ANA });
+    s += S.text(gx + 54, 94, 'LEDs,', { size: 9.5, color: MUT }) + S.text(gx + 54, 106, 'heater', { size: 9.5, color: MUT });
     s += S.text(x0 + 6, 238, 'the 100 kΩ pull-down keeps the load off', { size: 10.5, color: MUT });
     s += S.text(x0 + 6, 251, 'while the pin is still an input after reset', { size: 10.5, color: MUT });
     return s + S.close();
@@ -138,13 +138,13 @@
       {
         type: 'text',
         md:
-          'A microcontroller pin is a little like a messenger who can only shout “yes” or “no”, and whisper at that: it can report whether a wire is high or low, and it can drive a wire high or low with a few milliamps. Everything else — the bouncing contacts of a real switch, a sensor that gives a voltage instead of a logic level, a motor that wants amps, a mains lamp that must stay far away from the logic, another chip that speaks a protocol — needs a little circuit or a little software in between. That in-between is **interfacing**, and the same handful of ideas cover almost every case.',
+          'A microcontroller pin is a little like a messenger who can only shout “yes” or “no”, and whisper at that: it can report whether a wire is high or low, and it can drive a wire high or low with a few milliamps. Everything else — the bouncing contacts of a real switch, a sensor that gives a voltage instead of a logic level, a motor that wants amps, a 120 V lamp on the AC line that must stay far away from the logic, another chip that speaks a protocol — needs a little circuit or a little software in between. That in-between is **interfacing**, and the same handful of ideas cover almost every case.',
       },
       { type: 'text', md: '## Reading a switch' },
       {
         type: 'text',
         md:
-          'A CMOS input draws almost no current, so an input connected to nothing — a **floating** input — drifts wherever stray charge and mains hum push it, and reads 0s and 1s at random. A switch alone therefore is not enough: it must be paired with a resistor that holds the pin at a known level while the switch is open. With a **[[Pull-up resistor|pull-up]]** the pin reads 1 until the button connects it to ground; the logic is *active low*, which is the usual choice because most microcontrollers have pull-ups built in (see [GPIO pins](#lesson-microcontrollers)).',
+          'A CMOS input draws almost no current, so an input connected to nothing — a **floating** input — drifts wherever stray charge and 60 Hz line hum push it, and reads 0s and 1s at random. A switch alone therefore is not enough: it must be paired with a resistor that holds the pin at a known level while the switch is open. With a **[[Pull-up resistor|pull-up]]** the pin reads 1 until the button connects it to ground; the logic is *active low*, which is the usual choice because most microcontrollers have pull-ups built in (see [GPIO pins](#lesson-microcontrollers)).',
       },
       {
         type: 'figure',
@@ -183,7 +183,7 @@
         type: 'text',
         md:
           'Sixteen buttons on sixteen pins would use up a small microcontroller. A **keypad matrix** puts the keys at the crossings of 4 row wires and 4 column wires, so 8 pins read 16 keys. The program **[[Keypad scanning|scans]]** it: it drives one row low and leaves the others floating (as inputs), then reads the columns, which have pull-ups. A column that reads 0 has a pressed key on the driven row. Four rows, four reads, and the whole keypad is known; repeating that every few milliseconds also debounces it, as above.\n\n' +
-          'Press three keys on the corners of a rectangle, though, and the current finds a path backwards through them: the fourth corner looks pressed too. This **ghost** key is why keyboards that must handle many keys at once put a diode in series with every key.',
+          'Press three keys on the corners of a rectangle, though, and the current finds a path backward through them: the fourth corner looks pressed too. This **ghost** key is why keyboards that must handle many keys at once put a diode in series with every key.',
       },
       {
         type: 'formula',
@@ -225,15 +225,20 @@
         ],
         answer: 'R₁ = 39 kΩ with 10 kΩ at the bottom; at 12.0 V the ADC reads about 3040.',
       },
+      {
+        type: 'text',
+        md:
+          'Some sensors do the divider’s job themselves and give a voltage that follows the measured quantity in a straight line. Two common temperature sensors show how to read them. The **LM35** gives **10 mV per °C** starting from 0 V at 0 °C, so 25 °C reads 250 mV. The **TMP36** has the same 10 mV per °C slope on top of a **500 mV offset** — 750 mV at 25 °C — so it can report temperatures below freezing without a negative supply: temperature in °C = (V − 0.5 V) / 10 mV. The ADC’s step size sets what you can resolve: a 10-bit ADC on a 5 V reference has 4.88 mV steps, about half a degree; the same ADC on an internal 1.1 V reference has steps of about 1.07 mV, a tenth of a degree, as long as the sensor’s voltage stays below 1.1 V.',
+      },
       { type: 'text', md: '## How much can a pin drive?' },
       {
         type: 'text',
         md:
-          'A pin’s output stage is a pair of small MOSFETs. It can **source** current (pin high, current flows out to a load returned to ground) or **sink** it (pin low, current flows in from a load returned to the supply). The data sheet gives three limits that all apply at once, and the voltage sags as the current grows, so a pin loaded near its limit is no longer a clean logic level.',
+          'A pin’s output stage is a pair of small MOSFETs. It can **source** current (pin high, current flows out to a load returned to ground) or **sink** it (pin low, current flows in from a load returned to the supply). The datasheet gives three limits that all apply at once, and the voltage sags as the current grows, so a pin loaded near its limit is no longer a clean logic level.',
       },
       {
         type: 'table',
-        caption: 'Typical current limits (always check the data sheet of your part)',
+        caption: 'Typical current limits (always check the datasheet of your part)',
         head: ['Limit', '5 V AVR (e.g. ATmega328P)', '3.3 V ARM Cortex-M (typical)'],
         rows: [
           ['Per pin, for good logic levels', 'about 20 mA', '4–8 mA'],
@@ -264,7 +269,7 @@
         where: [
           ['I_B', 'base current'],
           ['I_C', 'load (collector) current'],
-          ['\\beta_{forced}', 'chosen ratio I_C/I_B, typically 10–20 for a hard switch'],
+          ['\\beta_{forced}', 'chosen ratio $I_C/I_B$, typically 10–20 for a hard switch'],
           ['R_B', 'base resistor'],
           ['V_{OH}', 'high output voltage of the pin'],
           ['V_{BE}', 'base–emitter voltage, about 0.7 V'],
@@ -280,7 +285,7 @@
           R`$R_B = (5 - 0.7)/5\text{ mA} = 860\ \Omega$. Take the next lower E12 value, **820 Ω**, which gives $4.3/820 = 5.2$ mA — a little more drive, which is the safe side.`,
           'The pin supplies 5.2 mA: well inside its 20 mA rating. Add a 1N4148 or 1N4001 diode across the coil, cathode to +12 V.',
         ],
-        answer: 'R_B = 820 Ω, drawing about 5.2 mA from the pin, with a flyback diode across the coil.',
+        answer: '$R_B$ = 820 Ω, drawing about 5.2 mA from the pin, with a flyback diode across the coil.',
       },
       {
         type: 'keys',
@@ -290,8 +295,8 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Mains loads',
-        md: 'A relay can switch a mains appliance, but the mains side of the board is a shock and fire hazard. Do not build or probe mains wiring yourself: use a ready-made, certified relay module or smart plug in a closed enclosure, or have a qualified electrician do the mains work. Develop and test your circuit with a low-voltage load (a 12 V lamp) and never work on a board while it is connected to the mains. Keep the low-voltage and mains sides well apart, as the relay or an optocoupler is designed to allow.',
+        title: 'Line-voltage loads (120 V)',
+        md: 'A relay can switch an appliance on the 120 V, 60 Hz AC line, but the line-voltage side of the board is a shock and fire hazard: 120 V can kill. Do not build or probe line-voltage wiring yourself: use a ready-made, certified (UL- or ETL-listed) relay module or smart plug in a closed enclosure, or have a licensed electrician do the line-voltage work. Develop and test your circuit with a low-voltage load (a 12 V lamp) and never work on a board while it is connected to the AC line. Keep the low-voltage and line-voltage sides well apart, as the relay or an optocoupler is designed to allow.',
       },
       { type: 'text', md: '## Opto-isolation' },
       {
@@ -304,7 +309,7 @@
         type: 'text',
         md:
           'Most sensors, displays, memories and radios connect to a microcontroller over a serial link — a few wires that carry data one bit at a time. Three kinds cover nearly everything, and most microcontrollers have hardware for all three.\n\n' +
-          '**[[UART]]** (asynchronous serial). No clock wire: transmitter and receiver agree on a **[[Baud rate|baud rate]]** beforehand. The line idles high; a frame starts with a **start bit** (0), carries 5–9 data bits **least significant first**, an optional [[Parity bit|parity bit]], and ends with one or two **stop bits** (1). The receiver times the bits from the start bit’s falling edge and samples each in its middle, so both clocks must agree to within a few per cent. The common format “8N1” — 8 data bits, no parity, 1 stop bit — sends 10 bits per byte. Two wires, TX and RX, cross over between the devices; a common ground is the third. ([[RS-232]] ports use the same frames at ±5 to ±12 V with the logic inverted, so they need a converter chip; USB–serial adapters do the conversion for a PC.)',
+          '**[[UART]]** (asynchronous serial). No clock wire: transmitter and receiver agree on a **[[Baud rate|baud rate]]** beforehand. The line idles high; a frame starts with a **start bit** (0), carries 5–9 data bits **least significant first**, an optional [[Parity bit|parity bit]], and ends with one or two **stop bits** (1). The receiver times the bits from the start bit’s falling edge and samples each in its middle, so both clocks must agree to within a few percent. The common format “8N1” — 8 data bits, no parity, 1 stop bit — sends 10 bits per byte. Two wires, TX and RX, cross over between the devices; a common ground is the third. ([[RS-232]] ports use the same frames at ±5 to ±12 V with the logic inverted, so they need a converter chip; USB–serial adapters do the conversion for a PC.)',
       },
       {
         type: 'formula',
@@ -318,6 +323,29 @@
           ['s', 'stop bits (1 or 2)'],
           ['\\text{baud}', 'bit rate in bits per second'],
         ],
+      },
+      {
+        type: 'text',
+        md:
+          R`One bit lasts $1/\text{baud}$: 104 µs at 9600 baud and 8.68 µs at 115,200 baud. The UART makes its bit clock by dividing the system clock by a whole number, and most UARTs sample every bit 16 times, so the rates they can actually produce are $f_{clk}/(16 \times \text{divisor})$. (On an AVR the register UBRR holds the divisor minus 1; other families have their own baud-rate registers.) The receiver samples the last bit of a 10-bit frame 9.5 bit times after the start edge, so the two ends together may differ by no more than about 5 %; the usual rule is to keep each end within about **±2 %** of the nominal rate.`,
+      },
+      {
+        type: 'example',
+        title: 'Will 115,200 baud work from a 16 MHz clock?',
+        problem: 'A UART that samples each bit 16 times runs from a 16 MHz system clock. Find the divisor and the error for 9600 baud and for 115,200 baud.',
+        steps: [
+          R`9600 baud: $16\text{ MHz}/(16 \times 9600) = 104.17$, so use the divisor 104. Actual rate: $16\text{ MHz}/(16 \times 104) = 9615$ baud, only 0.16 % fast.`,
+          R`115,200 baud: $16\text{ MHz}/(16 \times 115,200) = 8.68$, so the nearest divisor is 9. Actual rate: $16\text{ MHz}/(16 \times 9) = 111,111$ baud.`,
+          R`Error: $(111,111 - 115,200)/115,200 = -3.5$ % — outside ±2 %, so characters may be garbled.`,
+          'The cure is a clock that divides exactly. This is why crystals such as 11.0592 MHz exist: 11,059,200/(16 × 115,200) = 6 with nothing left over. (Many UARTs can also sample 8 times per bit; with 16 MHz that gives the divisor 17 and 117,647 baud, 2.1 % fast — a borderline result.)',
+        ],
+        answer: '9600 baud: divisor 104, +0.16 %. 115,200 baud: divisor 9, −3.5 % — too far off; use a “baud-rate” crystal such as 11.0592 MHz.',
+      },
+      {
+        type: 'keys',
+        title: 'Baud-rate error at 115,200 baud from 16 MHz',
+        calc: [{ expr: '16e6/(16*115200)', label: 'Ideal divisor' }, { expr: '16e6/(16*9)', label: 'Actual baud rate with divisor 9' }, { expr: '(Ans-115200)/115200*100', label: 'Error in percent' }],
+        caption: 'Round the first result to a whole number before the second line.',
       },
       {
         type: 'text',
@@ -352,9 +380,15 @@
           R`The address goes in the top seven bits, so shift it left one place: $48\text{h} \times 2 = 90\text{h}$ (1001 000**0**).`,
           'The last bit is R/W: 1 for read, 0 for write.',
           'Read: 90h + 1 = **91h** (1001 0001). Write: **90h**.',
-          'Data sheets sometimes quote these 8-bit values as “the address”; if a device does not answer, check which form you were given.',
+          'Datasheets sometimes quote these 8-bit values as “the address”; if a device does not answer, check which form you were given.',
         ],
         answer: 'Read: 91h; write: 90h.',
+      },
+      {
+        type: 'keys',
+        title: 'The read address byte on the calculator',
+        calc: { hex: '48+48+1', label: '48h doubled (shifted left one place), plus 1 for read' },
+        caption: 'Type a hexadecimal number after 0x and read the answer on the HEX line under the result.',
       },
       {
         type: 'check',
@@ -403,7 +437,7 @@
           'Sensors that change resistance go into a voltage divider to an ADC pin; keep the source resistance low and the voltage within the supply.',
           'A pin can give about 20 mA (less on 3.3 V parts) within a whole-chip limit. LEDs need a series resistor; anything larger needs a transistor or a logic-level MOSFET, and inductive loads a flyback diode.',
           R`For a saturated NPN switch choose $I_B \approx I_C/10$ to $I_C/20$ and $R_B = (V_{OH} - V_{BE})/I_B$.`,
-          'Opto-isolators carry signals between circuits that must not share a ground. Mains wiring belongs in certified modules, not on a hobby board.',
+          'Opto-isolators carry signals between circuits that must not share a ground. Line-voltage (120 V) wiring belongs in certified modules, not on a hobby board.',
           R`UART: no clock, start bit + LSB-first data + optional parity + stop, $t = n/\text{baud}$. I²C: two open-drain wires, 7-bit address + R/W, every byte acknowledged. SPI: clock, two data lines and a select per device, full duplex, four modes.`,
         ],
       },
@@ -426,7 +460,7 @@
       },
       {
         type: 'numeric',
-        q: 'A 5 V microcontroller pin switches a 120 mA lamp through an NPN transistor. With a forced β of 10 and V_BE = 0.7 V, what base resistor is needed?',
+        q: 'A 5 V microcontroller pin switches a 120 mA lamp through an NPN transistor. With a forced β of 10 and $V_{BE}$ = 0.7 V, what base resistor is needed?',
         answer: 358,
         unit: 'Ω',
         tolerance: 0.02,
@@ -442,12 +476,12 @@
       },
       {
         type: 'numeric',
-        q: 'A UART sends a frame with 8 data bits, even parity and 1 stop bit at 19 200 baud. How long does one frame take?',
+        q: 'A UART sends a frame with 8 data bits, even parity and 1 stop bit at 19,200 baud. How long does one frame take?',
         answer: 0.573,
         unit: 'ms',
         tolerance: 0.01,
         calc: { expr: '(1+8+1+1)/19200', unit: 's' },
-        explain: R`$n = 1 + 8 + 1 + 1 = 11$ bits; $t = 11/19\,200 \approx$ **0.573 ms**.`,
+        explain: R`$n = 1 + 8 + 1 + 1 = 11$ bits; $t = 11/19,200 \approx$ **0.573 ms**.`,
       },
       {
         type: 'text',
@@ -481,6 +515,16 @@
         explain: 'These are the four ways the lesson connects a microcontroller to other circuits.',
       },
       { type: 'gen', exercise: 'mcu-base-resistor' },
+      {
+        type: 'numeric',
+        q: 'A UART that samples each bit 16 times runs from an 8 MHz clock and is set to the divisor 4 to get as near as it can to 115,200 baud. By how many percent is the actual baud rate too fast?',
+        answer: 8.507,
+        unit: '%',
+        tolerance: 0.01,
+        calc: [{ expr: '8e6/(16*4)', label: 'Actual baud rate' }, { expr: '(Ans-115200)/115200*100', label: 'Error in percent' }],
+        hint: 'The actual rate is the clock divided by 16 and by the divisor. Compare it with 115,200.',
+        explain: R`Actual rate: $8\text{ MHz}/(16 \times 4) = 125,000$ baud. Error: $(125,000 - 115,200)/115,200 =$ **+8.5 %** — far outside the ±2 % that a UART link tolerates, so this clock cannot be used for 115,200 baud (the divisor 5 gives 100,000 baud, 13 % slow).`,
+      },
     ],
   });
 })();

@@ -172,10 +172,10 @@
     level: 'intermediate',
     minutes: 25,
     intro:
-      'You will send single bytes over the three common serial buses and read their waveforms like a logic analyser: count the bits of a UART frame and time them, add parity, build I²C address bytes for writing and reading and see what happens when no device answers, and compare SPI clock modes.',
+      'You will send single bytes over the three common serial buses and read their waveforms like a logic analyzer: count the bits of a UART frame and time them, add parity, build I²C address bytes for writing and reading and see what happens when no device answers, and compare SPI clock modes.',
     objectives: [
       'Identify the start, data, parity and stop bits of a UART frame and calculate its duration',
-      'Build an I²C address byte from a 7-bit address and the R/W bit, and recognise ACK and NACK',
+      'Build an I²C address byte from a 7-bit address and the R/W bit, and recognize ACK and NACK',
       'Describe how SPI modes set the clock’s idle level and sampling edge',
     ],
     equipment: ['Serial-bus explorer with UART, I²C and SPI waveforms', 'Byte, address and format settings'],
@@ -222,7 +222,7 @@
       },
       {
         title: 'Double the speed',
-        md: 'Keep even parity and set **19 200 baud**.',
+        md: 'Keep even parity and set **19,200 baud**.',
         check: { all: [{ key: 'proto', op: 'eq', value: 'uart' }, { key: 'parity', op: 'eq', value: 'even' }, { key: 'baud', op: 'eq', value: 19200 }] },
         apply: { proto: 'uart', parity: 'even', baud: 19200 },
         record: [
@@ -232,7 +232,7 @@
       },
       {
         title: 'And faster still',
-        md: 'Set **115 200 baud**, the usual speed of a USB–serial link.',
+        md: 'Set **115,200 baud**, the usual speed of a USB–serial link.',
         check: { all: [{ key: 'proto', op: 'eq', value: 'uart' }, { key: 'parity', op: 'eq', value: 'even' }, { key: 'baud', op: 'eq', value: 115200 }] },
         apply: { proto: 'uart', parity: 'even', baud: 115200 },
         record: [
@@ -246,11 +246,11 @@
         plot: { x: ['b96', 'b192', 'b1152'], y: ['f96', 'f192', 'f1152'], xLabel: 'baud rate (kbaud)', yLabel: 'frame time (ms)', fit: false },
         question: {
           type: 'numeric',
-          q: 'At 115 200 baud with 11-bit frames and no gaps, how many bytes per second can the link carry?',
+          q: 'At 115,200 baud with 11-bit frames and no gaps, how many bytes per second can the link carry?',
           answer: 10473,
           tolerance: 0.01,
           calc: '115200/11',
-          explain: R`$115\,200/11 \approx$ **10 470** bytes per second. The frame time is inversely proportional to the baud rate.`,
+          explain: R`$115,200/11 \approx$ **10,470** bytes per second. The frame time is inversely proportional to the baud rate.`,
         },
       },
       {

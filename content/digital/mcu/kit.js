@@ -333,7 +333,7 @@
   };
   MK.rgbaGlow = (t) => EL.blocksKit.rgba(t.glow, t.dark ? 0.28 : 0.35);
 
-  /** Colour from the palette by name, with a fallback. */
+  /** Color from the palette by name, with a fallback. */
   MK.col = (t, name) => t[name] || t.accent;
 
   if (!document.getElementById('mcu-kit-css')) {

@@ -123,7 +123,7 @@
     [0x0000, 0x2000, 0x4000, 0x8000, 0xa000, 0xe000].forEach((a) => (s += S.text(x0 - 10, Y(a) + 4, a.toString(16).toUpperCase().padStart(4, '0'), { anchor: 'end', size: 11, mono: true, color: MUT })));
     s += S.text(x0 - 10, Y(0xffff) + 10, 'FFFF', { anchor: 'end', size: 11, mono: true, color: MUT });
     const note = (a, txt, col) => S.line(x0 + w + 6, Y(a), x0 + w + 24, Y(a), { color: col || MUT, width: 1.2 }) + S.text(x0 + w + 28, Y(a) + 4, txt, { size: 11, color: col || MUT });
-    s += note(0xf800, 'program, constants, start-up code', GOOD);
+    s += note(0xf800, 'program, constants, startup code', GOOD);
     s += note(0x9000, 'real port at 8000–8003; the rest', ANA);
     s += S.text(x0 + w + 28, Y(0x9000) + 18, 'of the block repeats it', { size: 11, color: ANA });
     s += note(0x3000, 'variables, stack', DIG);
@@ -218,7 +218,8 @@
           '* The **address bus** (here 16 lines, A15–A0) carries the address from the CPU to every memory and I/O chip. Only the CPU drives it, so it goes one way.\n' +
           '* The **[[Data bus|data bus]]** (8 lines, D7–D0) carries the byte being transferred. It goes **both ways**: the CPU drives it during a write, a memory or input chip during a read. Every chip connects to it through [[Tri-state buffer|tri-state]] outputs, so only the selected one drives it; two at once would be [[Bus contention|bus contention]].\n' +
           R`* The **[[Control bus|control bus]]** is a bundle of single signals: the read and write strobes ($\overline{RD}$, $\overline{WR}$), the clock, a READY input that lets slow chips ask for time, interrupt requests from the I/O chips, and reset.` +
-          '\n\nThe width of the address bus sets how many locations the CPU can name; the width of the data bus sets how many bits move in one transfer.',
+          '\n\nThe width of the address bus sets how many locations the CPU can name; the width of the data bus sets how many bits move in one transfer.\n\n' +
+          R`Memory sizes are counted in powers of two, and in them **K means 1024** ($2^{10}$), not 1000: an 8K chip holds 8192 bytes, the 16 address lines of this system name $2^{16}$ = 65,536 locations, written **64K**, and 1M is $2^{20}$ = 1,048,576. Addresses are written in hexadecimal with an **h** after them, so the 64K space runs from 0000h to FFFFh; the same numbers appear as 0x0000 to 0xFFFF in C programs and on the calculator.`,
       },
       {
         type: 'figure',
@@ -242,21 +243,21 @@
           answer: 1048576,
           tolerance: 0,
           calc: '2^20',
-          explain: R`$2^{20}$ = **1 048 576** addresses, one byte each: 1 MB. (This was the 8086’s limit.) The data-bus width does not change the number of addresses.`,
+          explain: R`$2^{20}$ = **1,048,576** addresses, one byte each: 1 MB. (This was the 8086’s limit.) The data-bus width does not change the number of addresses.`,
         },
       },
       { type: 'text', md: '## One transfer: the bus cycle' },
       {
         type: 'text',
         md:
-          'Each read or write is one **[[Bus cycle|bus cycle]]**, a few clock periods long. Processors name the clock periods of a cycle **T-states**. A typical three-state cycle runs like this:',
+          'Each read or write is one **[[Bus cycle|bus cycle]]**, a few clock periods long. Processors name the clock periods of a cycle **T-states**. A typical cycle of three T-states (three clock periods: T1, T2, T3) runs like this:',
       },
       {
         type: 'steps',
         title: 'A read cycle',
         items: [
           { title: 'T1 — address out', md: 'Just after the clock edge the CPU puts the address on the address bus. The decoder sees the top lines settle and, a few nanoseconds later, pulls one chip-select low.' },
-          { title: 'T2 — strobe', md: R`The CPU pulls $\overline{RD}$ low: “selected chip, put your byte on the data bus”. The chip turns its output drivers on; for a while the bus holds rubbish while the chip looks the byte up.` },
+          { title: 'T2 — strobe', md: R`The CPU pulls $\overline{RD}$ low: “selected chip, put your byte on the data bus”. The chip turns its output drivers on; for a while the bus holds garbage while the chip looks the byte up.` },
           { title: 'Wait states, if needed', md: 'A slow chip (or the decoder on its behalf) holds READY low. The CPU checks READY near the end of T2 and inserts whole extra clock periods, **[[Wait state|wait states]]**, until READY goes high.' },
           { title: 'T3 — data in', md: R`At the end of T3 the CPU latches the data bus and lets $\overline{RD}$ go high. The chip lets go of the bus, and the next cycle can start.` },
         ],
@@ -279,21 +280,21 @@
       {
         type: 'formula',
         tex: R`t_{avail} = (3 + w)\,T - t_{over} \qquad w = \left\lceil \frac{t_{acc} - (3T - t_{over})}{T} \right\rceil`,
-        caption: 'Time a chip gets in a three-state cycle, and the wait states it needs (w = 0 if the fraction is negative)',
+        caption: 'Time a chip gets in a three-clock cycle (T1, T2, T3), and the wait states it needs (w = 0 if the fraction is negative)',
         where: [
           ['t_{avail}', 'time from the chip select to the moment the CPU latches the data'],
           ['T', 'clock period'],
           ['w', 'number of wait states'],
-          ['t_{over}', 'fixed overheads: address delay, decoder delay and the CPU’s set-up time'],
+          ['t_{over}', 'fixed overheads: address delay, decoder delay and the CPU’s setup time'],
           ['t_{acc}', 'access time of the chip'],
         ],
       },
       {
         type: 'example',
         title: 'Does the ROM need a wait state?',
-        problem: 'A CPU runs at 8 MHz with three-state bus cycles. The address is valid 30 ns into T1, the decoder adds 20 ns, and the CPU needs the data 20 ns before it latches at the end of T3. Will a ROM with a 350 ns access time work without wait states? If not, how many does it need?',
+        problem: 'A CPU runs at 8 MHz with three-clock bus cycles (T1, T2, T3). The address is valid 30 ns into T1, the decoder adds 20 ns, and the CPU needs the data 20 ns before it latches at the end of T3. Will a ROM with a 350 ns access time work without wait states? If not, how many does it need?',
         steps: [
-          R`Clock period: $T = 1/8\text{ MHz} = 125$ ns, so three states last 375 ns.`,
+          R`Clock period: $T = 1/8\text{ MHz} = 125$ ns, so the three clock periods last 375 ns.`,
           R`Overheads: $t_{over} = 30 + 20 + 20 = 70$ ns. Time left for the ROM: $375 - 70 = 305$ ns.`,
           R`305 ns < 350 ns: too short. Missing time: 45 ns, so one extra clock period (125 ns) is enough: $w = \lceil 45/125 \rceil = 1$.`,
           R`With one wait state the ROM gets $4 \times 125 - 70 = 430$ ns. At 4 MHz ($T$ = 250 ns) it would get $750 - 70 = 680$ ns and need none.`,
@@ -406,7 +407,7 @@
           },
           {
             title: 'Port-mapped ([[Isolated I/O|isolated]]) I/O',
-            md: R`A **separate, small I/O address space** reached only with special IN and OUT instructions; a control signal (IO/$\overline{M}$ on the 8085) tells the decoders which space a cycle is for. Memory keeps its whole range. The 8080, 8085 and Z80 have 256 port addresses (the 8-bit port number is sent on the address bus), x86 processors 65 536.`,
+            md: R`A **separate, small I/O address space** reached only with special IN and OUT instructions; a control signal (IO/$\overline{M}$ on the 8085) tells the decoders which space a cycle is for. Memory keeps its whole range. The 8080, 8085 and Z80 have 256 port addresses (the 8-bit port number is sent on the address bus), x86 processors 65,536.`,
           },
         ],
       },
@@ -428,7 +429,7 @@
       },
       {
         type: 'table',
-        caption: 'Classic peripheral chips (Intel family names, Motorola equivalents in brackets)',
+        caption: 'Classic peripheral chips (Intel family names, Motorola equivalents in parentheses)',
         head: ['Function', 'Typical chips', 'What it does'],
         rows: [
           ['Parallel I/O', '8255 PPI (6821 PIA)', 'two or three 8-bit ports whose pins are set as inputs or outputs by writing to control registers; handshaking modes for printers and the like'],
@@ -448,7 +449,7 @@
           ['1971', 'Intel 4004', '4 / 12', 'the first single-chip microprocessor, made for a calculator'],
           ['1974', 'Intel 8080', '8 / 16', 'the processor of the first personal computer kits'],
           ['1974', 'Motorola 6800', '8 / 16', 'memory-mapped I/O only; ancestor of many microcontrollers'],
-          ['1975', 'MOS 6502', '8 / 16', 'cheap and fast; home computers and games consoles'],
+          ['1975', 'MOS 6502', '8 / 16', 'cheap and fast; home computers and game consoles'],
           ['1976', 'Zilog Z80', '8 / 16', 'runs 8080 programs, more registers, built-in DRAM refresh'],
           ['1976', 'Intel 8085', '8 / 16', '8080 on a single 5 V supply, multiplexed address/data bus'],
           ['1978', 'Intel 8086', '16 / 20', '1 MB address space; the start of the x86 line in today’s PCs'],
@@ -511,7 +512,7 @@
       },
       {
         type: 'numeric',
-        q: 'A CPU runs at 10 MHz with three-state bus cycles, and the fixed overheads (address delay, decoder delay and the CPU’s set-up time) add up to 50 ns. How many wait states does a memory with a 300 ns access time need?',
+        q: 'A CPU runs at 10 MHz with three-clock bus cycles (T1, T2, T3), and the fixed overheads (address delay, decoder delay and the CPU’s setup time) add up to 50 ns. How many wait states does a memory with a 300 ns access time need?',
         answer: 1,
         tolerance: 0,
         calc: [{ expr: '1000/10', label: 'Clock period T in ns' }, { expr: '(300-(3*Ans-50))/Ans', label: 'Wait states', round: 'up' }],

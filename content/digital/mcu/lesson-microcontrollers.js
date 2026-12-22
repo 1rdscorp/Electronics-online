@@ -27,7 +27,7 @@
     s += box(340, 40, 100, 66, 'SRAM', 'variables, stack', DIG);
     s += box(458, 40, 80, 66, 'EEPROM', 'settings', 'var(--c-field)');
     s += S.line(64, 138, 538, 138, { color: DIG, width: 4 });
-    s += S.text(538, 130, 'internal buses', { anchor: 'end', size: 10.5, weight: 700, color: DIG });
+    s += S.text(490, 130, 'internal buses', { anchor: 'end', size: 10.5, weight: 700, color: DIG });
     [134, 272, 390, 498].forEach((x) => (s += S.line(x, 106, x, 138, { color: DIG, width: 2.2 })));
     const per = [['GPIO', 'ports'], ['timers', 'and PWM'], ['ADC', 'analog in'], ['UART', 'SPI, I²C'], ['interrupt', 'controller'], ['watchdog', 'clock, reset']];
     const cols = [ANA, ANA, ANA, ANA, WARN, 'var(--c-bad)'];
@@ -134,7 +134,7 @@
       {
         type: 'text',
         md:
-          'The [microprocessor system](#lesson-microprocessor-systems) of the last lesson filled a circuit board: a CPU, a ROM, a RAM or two, a decoder, a parallel-port chip, a timer chip and a serial chip, all wired together with buses. Now shrink that board until it fits on one piece of silicon a few millimetres across, add a converter that can measure voltages, and sell it for less than a cup of coffee. That is a **[[Microcontroller|microcontroller]]** (MCU).\n\n' +
+          'The [microprocessor system](#lesson-microprocessor-systems) of the last lesson filled a circuit board: a CPU, a ROM, a RAM or two, a decoder, a parallel-port chip, a timer chip and a serial chip, all wired together with buses. Now shrink that board until it fits on one piece of silicon a few millimeters across, add a converter that can measure voltages, and sell it for less than a cup of coffee. That is a **[[Microcontroller|microcontroller]]** (MCU).\n\n' +
           'You own dozens of them. There is one in the washing machine’s dial, the microwave’s keypad, each key fob, the computer mouse, every phone charger with a “smart” protocol and the thermostat on the wall; a modern car carries a hundred. Each runs one program, forever, from the moment power arrives. This lesson opens one up and shows how a program reaches the outside world.',
       },
       { type: 'text', md: '## What is on the chip' },
@@ -170,7 +170,7 @@
         type: 'text',
         md:
           'How does a program tell the timer to start or a pin to become an output? Every peripheral has a handful of **[[Special-function register|special-function registers]]** (SFRs) at fixed addresses in the data space — [[Memory-mapped I/O|memory-mapped I/O]] on the chip itself. Writing a register configures the peripheral; reading one returns its status or its data. On the 8051 the SFRs occupy addresses 80h–FFh; on an ARM Cortex-M they fill blocks of the 4 GB map, thousands of them.\n\n' +
-          'The data sheet lists every register and every bit in it. Most of the work of programming a microcontroller “bare-metal” is setting and clearing the right bits, which in C uses the bit operators: `|=` with a mask sets bits, `&= ~mask` clears them, `& mask` tests them.',
+          'The datasheet lists every register and every bit in it. Most of the work of programming a microcontroller “bare-metal” is setting and clearing the right bits, which in C uses the bit operators: `|=` with a mask sets bits, `&= ~mask` clears them, `& mask` tests them.',
       },
       { type: 'text', md: '## General-purpose I/O pins' },
       {
@@ -196,7 +196,7 @@
       {
         type: 'text',
         md:
-          'Other families use other names and sometimes the opposite sense — a PIC’s TRIS register uses **1 for input** — so always check the data sheet. The internal **[[Pull-up resistor|pull-up]]** (typically 20–50 kΩ) saves an external resistor when you read a switch; the [interfacing lesson](#lesson-mcu-interfacing) shows why a pin must never be left floating. Here is the bit work in C for an LED on bit 5 of port B and a push-button on bit 2:',
+          'Other families use other names and sometimes the opposite sense — a PIC’s TRIS register uses **1 for input** — so always check the datasheet. The internal **[[Pull-up resistor|pull-up]]** (typically 20–50 kΩ) saves an external resistor when you read a switch; the [interfacing lesson](#lesson-mcu-interfacing) shows why a pin must never be left floating. Here is the bit work in C for an LED on bit 5 of port B and a push-button on bit 2:',
       },
       {
         type: 'code',
@@ -231,7 +231,7 @@
       {
         type: 'text',
         md:
-          'A **timer** is a binary counter clocked from the system clock, or from a pin (then it is a *counter* of outside events). An 8-bit timer counts 0, 1, … 255, wraps to 0 and sets its **overflow flag**. To slow it down, the clock first passes through a **[[Prescaler|prescaler]]** — a divider set to 1, 8, 64, 256 or 1024. A **compare register** (OCR) holds a number; when the count equals it, the timer can set another flag, toggle a pin or restart. Those few parts give the program delays, exact periods, frequency measurement and **[[Pulse-width modulation|PWM]]**: in fast-PWM mode the output pin is high while the count is below OCR and low after it, so OCR sets the [[Duty cycle|duty cycle]] without the CPU doing anything.',
+          'A **timer** is a binary counter clocked from the system clock, or from a pin (then it is a *counter* of outside events). An 8-bit timer counts 0, 1, … 255, wraps to 0 and sets its **overflow flag**. To slow it down, the clock first passes through a **[[Prescaler|prescaler]]** — a divider with a few fixed ratios (1, 8, 64, 256 or 1024 on the 8-bit AVR timers used for the examples here; other families offer other sets). A **compare register** (called OCR, the *output compare register*, on an AVR; a capture/compare or period register in other families) holds a number; when the count equals it, the timer can set another flag, toggle a pin or restart. Those few parts give the program delays, exact periods, frequency measurement and **[[Pulse-width modulation|PWM]]**: in fast-PWM mode the output pin is high while the count is below OCR and low after it, so OCR sets the [[Duty cycle|duty cycle]] without the CPU doing anything.',
       },
       {
         type: 'formula',
@@ -239,13 +239,18 @@
         caption: 'An 8-bit timer in fast-PWM mode',
         where: [
           ['t_{tick}', 'time for one count'],
-          ['N', 'prescaler ratio (1, 8, 64, 256 or 1024)'],
+          ['N', 'prescaler ratio (1, 8, 64, 256 or 1024 on an AVR)'],
           ['f_{clk}', 'system clock frequency'],
           ['T_{ov}', 'time from one overflow to the next (256 counts)'],
           ['f_{PWM}', 'PWM frequency, one cycle per overflow'],
           ['D', 'duty cycle: fraction of each cycle that the pin is high'],
           ['OCR', 'value in the compare register (0–255)'],
         ],
+      },
+      {
+        type: 'text',
+        md:
+          R`The 256 is $2^8$, the number of counts of an 8-bit timer. For an $n$-bit timer put $2^n$ in its place: a 16-bit timer overflows only every 65,536 ticks, and its compare value can be set in steps 256 times as fine. A program can also shorten the period by **preloading** the counter: started from the value $P$ instead of 0, the timer overflows after $2^n - P$ ticks, so $T = (2^n - P)\,N/f_{clk}$. For example a 16-bit timer on 16 MHz with a ÷256 prescaler ticks every 16 µs; preloaded with 3036 it overflows after 62,500 ticks — exactly 1 s.`,
       },
       {
         type: 'sim',
@@ -273,7 +278,7 @@
         type: 'callout',
         kind: 'note',
         title: 'Off by one',
-        md: 'Real timers differ in detail. An AVR in fast-PWM mode holds the pin high for OCR + 1 counts, so OCR = 255 gives 100 % and there is no exact 0 % (the pin is simply switched off instead). The simple model here, $D = OCR/256$, is within 0.4 % of that and is the one used in the simulation. Always check the mode table in the data sheet.',
+        md: 'Real timers differ in detail. An AVR in fast-PWM mode holds the pin high for OCR + 1 counts, so OCR = 255 gives 100 % and there is no exact 0 % (the pin is simply switched off instead). The simple model here, $D = OCR/256$, is within 0.4 % of that and is the one used in the simulation. Always check the mode table in the datasheet.',
       },
       {
         type: 'check',
@@ -291,18 +296,23 @@
       {
         type: 'text',
         md:
-          'Most microcontrollers include a 10- or 12-bit [[Successive-approximation ADC|successive-approximation ADC]] with an analog [[Multiplexer|multiplexer]] in front, so one converter can measure any of several pins in turn. The program picks a channel and a [[Reference voltage|reference]] (the supply, an internal reference such as 1.1 V, or an external pin), starts a conversion, waits a few microseconds for the done flag — or lets it raise an interrupt — and reads the result. The [ADC lesson](#lesson-adc) explains how the converter works inside.',
+          'Most microcontrollers include a 10- or 12-bit [[Successive-approximation ADC|successive-approximation ADC]] with an analog [[Multiplexer|multiplexer]] in front, so one converter can measure any of several pins in turn. The program picks a channel and a [[Reference voltage|reference]] (the supply, an internal reference such as 1.1 V, or an external pin), starts a conversion, waits for the done flag — about 0.1 ms on an 8-bit AVR, a few microseconds or less on many 32-bit parts — or lets it raise an interrupt, and reads the result. The [ADC lesson](#lesson-adc) explains how the converter works inside.',
       },
       {
         type: 'formula',
         tex: R`V_{in} = \frac{\text{code} \times V_{ref}}{2^{n}}`,
-        caption: 'Converting an ADC reading back to volts (as most data sheets define it)',
+        caption: 'Converting an ADC reading back to volts (as most datasheets define it)',
         where: [
           ['V_{in}', 'voltage at the selected pin'],
           ['\\text{code}', 'number read from the ADC (0 to 2ⁿ − 1)'],
           ['V_{ref}', 'reference voltage'],
           ['n', 'resolution in bits'],
         ],
+      },
+      {
+        type: 'text',
+        md:
+          R`One step of the code (1 LSB) stands for $V_{ref}/2^n$. A 10-bit converter has 1024 steps: 5 V/1024 ≈ **4.88 mV** each on a 5 V reference and 3.3 V/1024 ≈ **3.22 mV** on 3.3 V; 12 bits on 3.3 V give 4096 steps of about 0.81 mV. The largest code, $2^n - 1$, therefore stands for one step less than $V_{ref}$, and nothing smaller than a step can be told apart, however many decimals the program prints.`,
       },
       { type: 'text', md: '## Interrupts' },
       {
@@ -359,7 +369,7 @@
           R`Awake fraction: $D = 10\text{ ms}/1\text{ s} = 0.01$.`,
           R`$I_{avg} = 2\text{ mA} \times 0.01 + 5\ \mu\text{A} \times 0.99 = 20\ \mu\text{A} + 4.95\ \mu\text{A} \approx 25\ \mu\text{A}$.`,
           R`$t = 225\text{ mAh} / 0.02495\text{ mA} \approx 9000$ h, about 375 days.`,
-          'Halving the awake time to 5 ms almost doubles the life: the sleep current is already the smaller part.',
+          'Halving the awake time to 5 ms cuts the average to about 15 µA and stretches the life to about 15,000 h (some 625 days, two-thirds longer): the awake current is the larger part, so that is the first place to save.',
         ],
         answer: 'About 25 µA on average, so roughly 9000 hours — a year.',
       },
@@ -377,7 +387,7 @@
         rows: [
           ['8051 (MCS-51)', '8-bit', 'many makers, still sold as cores', 'Intel’s 1980 design: Harvard, four 8-bit ports, two 16-bit timers, bit-addressable SFRs'],
           ['AVR', '8-bit', 'ATtiny85 (8 pins), ATmega328P (Arduino Uno)', 'RISC with 32 working registers; most instructions in one clock; easy to program over a 6-pin ISP header'],
-          ['PIC', '8, 16 and 32-bit', 'PIC10, PIC16, PIC18, PIC24, PIC32', 'huge range from 6-pin parts upwards; the 8-bit cores have 12-, 14- or 16-bit instruction words'],
+          ['PIC', '8, 16 and 32-bit', 'PIC10, PIC16, PIC18, PIC24, PIC32', 'huge range from 6-pin parts upward; the 8-bit cores have 12-, 14- or 16-bit instruction words'],
           ['ARM Cortex-M', '32-bit', 'STM32, RP2040, nRF52, SAM, LPC…', 'one core design licensed to many makers; M0+ for low power up to M7 at hundreds of MHz'],
           ['Others', '32-bit', 'ESP32, RISC-V parts', 'Wi-Fi or Bluetooth radios on chip; RISC-V is an open instruction set'],
         ],
@@ -423,7 +433,7 @@
       {
         type: 'reveal',
         title: 'Why a microcontroller rather than logic chips?',
-        md: 'The night-light above could be built from a comparator, a 555 and a transistor. The microcontroller version has one chip and changes behaviour by editing two numbers; it can add a timer that switches off at midnight, remember a setting in EEPROM and report over a serial link, all without changing the board. The price is software that must be written and tested — and a few microseconds of delay where pure logic responds in nanoseconds. For very fast or massively parallel jobs, an FPGA or plain logic still wins.',
+        md: 'The night-light above could be built from a comparator, a 555 and a transistor. The microcontroller version has one chip and changes behavior by editing two numbers; it can add a timer that switches off at midnight, remember a setting in EEPROM and report over a serial link, all without changing the board. The price is software that must be written and tested — and a few microseconds of delay where pure logic responds in nanoseconds. For very fast or massively parallel jobs, an FPGA or plain logic still wins.',
       },
       {
         type: 'keypoints',
@@ -507,9 +517,18 @@
           ['SFR', 'a register that controls a peripheral'],
           ['Watchdog', 'resets the chip if the program stops responding'],
         ],
-        explain: 'These four words turn up in every microcontroller data sheet.',
+        explain: 'These four words turn up in every microcontroller datasheet.',
       },
       { type: 'gen', exercise: 'mcu-timer-period' },
+      {
+        type: 'numeric',
+        q: 'A 16-bit timer is clocked from 8 MHz through a ÷64 prescaler. With what value must the program preload the counter so that it overflows exactly 100 ms later?',
+        answer: 53036,
+        tolerance: 0,
+        calc: [{ expr: '0.1*8e6/64', label: 'Ticks in 100 ms' }, { expr: '2^16-Ans', label: 'Preload value' }],
+        hint: 'Find how many ticks 100 ms holds, then count that many up to the overflow at 65,536.',
+        explain: R`One tick is $64/8\text{ MHz} = 8$ µs, so 100 ms holds 12,500 ticks. The timer overflows when it passes 65,535, so start it at $65,536 - 12,500 =$ **53,036**.`,
+      },
     ],
   });
 })();

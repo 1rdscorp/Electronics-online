@@ -93,7 +93,9 @@
           });
         }
       }
-      const ghosts = () => lastFound.filter((k) => !pressed[k]);
+      // a ghost: reported by the last scan, not pressed, and still read as low by the matrix right now
+      // (a key that was only just released is not a ghost; the next scan drops it)
+      const ghosts = () => lastFound.filter((k) => !pressed[k] && columns(k >> 2)[k & 3] === 0);
 
       /* ---------------------------------------------------------------- canvas, loop, controls */
       const sizeFor = (W) => Math.min(62, Math.max(50, (W - 330) / 5.2));
@@ -182,8 +184,8 @@
         }
         // column pins (inputs with pull-ups) and their wires
         const vddY = yBus(0) - 22;
-        D.wire(g, [[mx + 24, vddY], [mx + 112, vddY]], { color: t.analog, width: 1.6 });
-        D.label(g, '+V', mx + 10, vddY, { size: 10.5, bold: true, color: t.analog });
+        D.wire(g, [[mx + 27, vddY], [mx + 112, vddY]], { color: t.analog, width: 1.6 });
+        D.label(g, '+V', mx + 6, vddY, { size: 10.5, bold: true, color: t.analog });
         for (let cc = 0; cc < 4; cc++) {
           const y = yBus(cc);
           const v = cols[cc];
@@ -316,7 +318,7 @@
       function narrate(cols) {
         const g1 = ghosts();
         let s;
-        if (g1.length) s = 'The scan reports **' + g1.map((k) => LABELS[k]).join(', ') + '** although nobody pressed ' + (g1.length > 1 ? 'them' : 'it') + ': current finds a way round through three pressed keys, so a column goes low in a row it should not. Diodes in series with the keys block that back-path.';
+        if (g1.length) s = 'The scan reports **' + g1.map((k) => LABELS[k]).join(', ') + '** although nobody pressed ' + (g1.length > 1 ? 'them' : 'it') + ': current finds a way around through three pressed keys, so a column goes low in a row it should not. Diodes in series with the keys block that back-path.';
         else if (pressed.every((p) => !p)) s = 'Row **R' + row + '** is pulled low; the other rows float. No key is down, so the pull-ups keep every column at 1. Click a key.';
         else {
           const low = cols.map((v, cc) => (v === 0 ? cc : -1)).filter((x) => x >= 0);

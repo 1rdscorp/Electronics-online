@@ -137,7 +137,7 @@
       { book: 'brown', where: 'Chapter 4, section 4.4 Code Converters (BCD-to-7-segment decoder)' },
       { book: 'merrick', where: 'Chapter 8, Using the Seven-Segment Display' },
     ],
-    tags: ['display', 'LED', 'seven-segment', 'common anode', 'common cathode', '7447', '4511', 'decoder/driver', 'multiplexing', 'persistence of vision', 'LED matrix', 'Charlieplexing', 'LCD', 'twisted nematic', 'polariser', 'HD44780', 'OLED', 'e-paper'],
+    tags: ['display', 'LED', 'seven-segment', 'common anode', 'common cathode', '7447', '4511', 'decoder/driver', 'multiplexing', 'persistence of vision', 'LED matrix', 'Charlieplexing', 'LCD', 'twisted nematic', 'polarizer', 'HD44780', 'OLED', 'e-paper'],
     blocks: [
       {
         type: 'text',
@@ -148,7 +148,7 @@
       {
         type: 'text',
         md:
-          R`A [[Light-emitting diode|light-emitting diode]] lights when a forward current flows, and its forward voltage $V_F$ depends on the colour: the shorter the wavelength, the higher the voltage. Like any diode it must not be connected straight across a supply: once it conducts, the current rises steeply with voltage, so a **series resistor** sets the current.`,
+          R`A [[Light-emitting diode|light-emitting diode]] lights when a forward current flows, and its forward voltage $V_F$ depends on the color: the shorter the wavelength, the higher the voltage. Like any diode it must not be connected straight across a supply: once it conducts, the current rises steeply with voltage, so a **series resistor** sets the current.`,
       },
       {
         type: 'formula',
@@ -163,8 +163,8 @@
       },
       {
         type: 'table',
-        caption: 'Typical forward voltages at about 10–20 mA (check the data sheet)',
-        head: ['Colour', '$V_F$', 'Material'],
+        caption: 'Typical forward voltages at about 10–20 mA (check the datasheet)',
+        head: ['Color', '$V_F$', 'Material'],
         rows: [
           ['infrared', '1.2–1.5 V', 'GaAs'],
           ['red', '1.8–2.2 V', 'GaAsP, AlGaInP'],
@@ -177,7 +177,7 @@
         type: 'check',
         question: {
           type: 'numeric',
-          q: 'A 5 V logic output lights a yellow LED (V_F = 2.1 V) at 15 mA. What series resistor is needed?',
+          q: 'A 5 V logic output lights a yellow LED ($V_F$ = 2.1 V) at 15 mA. What series resistor is needed?',
           answer: 193.3,
           unit: 'Ω',
           tolerance: 0.02,
@@ -218,14 +218,14 @@
           ['Outputs', 'active-low, open-collector: sink up to about 24–40 mA', 'active-high: source up to about 25 mA'],
           ['Inputs above 9', 'odd symbols', 'blank display'],
           ['Extra pins', 'lamp test; ripple-blanking in/out to suppress leading zeros', 'lamp test; blanking; a **latch** that holds the digit'],
-          ['Digits 6 and 9', 'without the “tails” (segments a and d)', 'with tails'],
+          ['Digits 6 and 9', 'without the “tails” (6 without segment a, 9 without segment d)', 'also without tails'],
           ['Supply', '5 V', '3–15 V'],
         ],
       },
       {
         type: 'text',
         md:
-          'Ripple blanking chains the digits of a multi-digit display so that leading zeros go dark: a digit that holds 0 and whose ripple-blanking input is active blanks itself and passes the signal on to the next digit down. Related chips drive LCDs (the 4543 has a phase input for the AC drive described below), and modern display drivers such as the MAX7219 take data over a serial bus and handle eight multiplexed digits by themselves. With a microcontroller you can drop the decoder altogether: a lookup table in the program holds the segment pattern of every digit.',
+          'Ripple blanking chains the digits of a multi-digit display so that leading zeros go dark: a digit that holds 0 and whose ripple-blanking input is active blanks itself and passes the signal on to the next digit down. Related chips drive LCDs (the 4543 has a phase input for the AC drive described below), and modern display drivers such as the MAX7219 take data over a serial bus and handle eight multiplexed digits by themselves. With a microcontroller you can drop the decoder altogether: a lookup table in the program holds the segment pattern of every digit — and there you are free to draw the 6 and the 9 with their tails (segments a and d lit), as the simulations and exercises in this lesson do. (The 74LS247 and 74LS248 are versions of the classic decoders that add the tails.)',
       },
       {
         type: 'check',
@@ -241,7 +241,7 @@
       {
         type: 'text',
         md:
-          'Four digits with eight segments each would need 32 driver pins. A **[[Multiplexed display|multiplexed display]]** joins the same segment of every digit — all the a’s together, all the b’s together — so eight segment lines serve all the digits, and each digit’s common pin is switched by its own transistor. The controller then shows the digits **one at a time**: it puts digit 0’s pattern on the segment lines and turns digit 0 on, a few milliseconds later digit 1, and round again. Above about 60–100 complete cycles per second the eye cannot follow — it averages light over a few tens of milliseconds, the **[[Persistence of vision|persistence of vision]]** — and all the digits seem lit at once. Four digits then need 8 + 4 = 12 pins instead of 32.\n\n' +
+          'Four digits with eight segments each would need 32 driver pins. A **[[Multiplexed display|multiplexed display]]** joins the same segment of every digit — all the a’s together, all the b’s together — so eight segment lines serve all the digits, and each digit’s common pin is switched by its own transistor. The controller then shows the digits **one at a time**: it puts digit 0’s pattern on the segment lines and turns digit 0 on, a few milliseconds later digit 1, and so on around again. Above about 60–100 complete cycles per second the eye cannot follow — it averages light over a few tens of milliseconds, the **[[Persistence of vision|persistence of vision]]** — and all the digits seem lit at once. Four digits then need 8 + 4 = 12 pins instead of 32.\n\n' +
           'The price is brightness. Each digit is lit only 1/N of the time, so to look as bright as a steadily lit digit it needs N times the current while it is on. The digit transistor carries the current of up to eight segments at once, far more than a microcontroller pin can give.',
       },
       {
@@ -290,7 +290,7 @@
         type: 'text',
         md:
           'An **LED matrix** extends the same trick to two dimensions: an 8 × 8 matrix has its LEDs at the crossings of 8 row and 8 column wires and is scanned one row at a time — exactly like the [keypad](#lesson-mcu-interfacing), but driving instead of reading. Sixteen pins control 64 LEDs at 1/8 duty. Shift registers or dedicated drivers often take over the scanning.\n\n' +
-          R`**[[Charlieplexing]]** goes further by using the third state of a microcontroller pin: high, low or input (off). Between every pair of pins sit two LEDs, one each way round. Drive one pin high, another low and leave the rest as inputs, and exactly one LED lights. With $n$ pins there are $n(n-1)$ ordered pairs, so 5 pins drive 20 LEDs — one at a time, so the duty cycle is low and the scanning must be fast. Strips of “smart” LEDs go the other way: each LED contains its own driver chip and they are daisy-chained on a single data wire.`,
+          R`**[[Charlieplexing]]** goes further by using the third state of a microcontroller pin: high, low or input (off). Between every pair of pins sit two LEDs, one facing each way. Drive one pin high, another low and leave the rest as inputs, and exactly one LED lights. With $n$ pins there are $n(n-1)$ ordered pairs, so 5 pins drive 20 LEDs — one at a time, so the duty cycle is low and the scanning must be fast. Strips of “smart” LEDs go the other way: each LED contains its own driver chip and they are daisy-chained on a single data wire.`,
       },
       {
         type: 'formula',
@@ -302,9 +302,9 @@
       {
         type: 'text',
         md:
-          'A [[Liquid-crystal display|liquid-crystal display]] makes no light. It is a shutter. A **twisted-nematic** (TN) cell holds a layer of liquid crystal a few micrometres thick between two glass plates. The inner faces carry transparent electrodes (indium tin oxide) shaped like the segments, and alignment layers rubbed at right angles, so the rod-shaped molecules twist through 90° from one plate to the other. Polarising filters sit outside the glass, also at 90° to each other.\n\n' +
-          '* **No voltage:** light passing the first polariser follows the twist of the molecules and arrives at the second polariser already turned through 90°, so it passes. The segment looks like the background — invisible.\n' +
-          '* **A few volts across the cell:** the molecules turn to line up with the electric field, the twist disappears, the light is no longer rotated, and the crossed polariser blocks it. The segment looks **dark**.\n\n' +
+          'A [[Liquid-crystal display|liquid-crystal display]] makes no light. It is a shutter. A **twisted-nematic** (TN) cell holds a layer of liquid crystal a few micrometers thick between two glass plates. The inner faces carry transparent electrodes (indium tin oxide) shaped like the segments, and alignment layers rubbed at right angles, so the rod-shaped molecules twist through 90° from one plate to the other. Polarizing filters sit outside the glass, also at 90° to each other.\n\n' +
+          '* **No voltage:** light passing the first polarizer follows the twist of the molecules and arrives at the second polarizer already turned through 90°, so it passes. The segment looks like the background — invisible.\n' +
+          '* **A few volts across the cell:** the molecules turn to line up with the electric field, the twist disappears, the light is no longer rotated, and the crossed polarizer blocks it. The segment looks **dark**.\n\n' +
           'A **reflective** LCD has a mirror behind it and uses daylight — a calculator runs for years on a button cell because the cell is a tiny capacitor that draws almost no current. A **transmissive** LCD has a backlight, today usually LEDs, which uses far more power than the LCD itself. LCDs are slow — tens to hundreds of milliseconds to change, worse in the cold — and are seen best from straight ahead.',
       },
       {
@@ -325,13 +325,13 @@
       {
         type: 'text',
         md:
-          'Larger LCDs share electrodes in a grid (several backplanes, scanned like a matrix), and the screens of laptops and phones are **active-matrix** (TFT) LCDs, with a thin-film transistor at every pixel holding its voltage between scans and colour filters over the subpixels.',
+          'Larger LCDs share electrodes in a grid (several backplanes, scanned like a matrix), and the screens of laptops and phones are **active-matrix** (TFT) LCDs, with a thin-film transistor at every pixel holding its voltage between scans and color filters over the subpixels.',
       },
       { type: 'text', md: '## Character LCD modules' },
       {
         type: 'text',
         md:
-          'The familiar 16 × 2 and 20 × 4 text displays carry their own controller, compatible with the Hitachi **HD44780**. It has a character generator ROM, display RAM for the text, room for eight user-designed characters, and generates the AC drive and the multiplexing itself. The microcontroller only sends bytes over a parallel bus:',
+          'The familiar 16 × 2 and 20 × 4 text displays carry their own controller, compatible with the Hitachi **HD44780**. It has a character generator ROM that holds each character as a 5 × 8 dot pattern, display RAM for the text, room for eight user-designed characters, and generates the AC drive and the multiplexing itself. The microcontroller only sends bytes over a parallel bus:',
       },
       {
         type: 'table',
@@ -348,7 +348,7 @@
       },
       {
         type: 'steps',
-        title: 'Writing “Hi” on the second line (4-bit mode, after initialisation)',
+        title: 'Writing “Hi” on the second line (4-bit mode, after initialization)',
         items: [
           { title: 'Move the cursor', md: 'RS = 0, send the command **C0h**: “set display-RAM address” is 80h plus the position, and the second line starts at address 40h.' },
           { title: 'Send the first character', md: 'RS = 1, send 48h (“H” in ASCII): first the high half 4 on D7–D4 with an E pulse, then the low half 8 with another E pulse.' },
@@ -375,7 +375,7 @@
       },
       {
         type: 'text',
-        md: 'Small monochrome [[OLED]] modules (128 × 64 pixels) driven over I²C or SPI are now as common in hobby projects as character LCDs. [[E-paper]] holds charged black and white particles in tiny capsules; a voltage pulls one colour to the front, and the particles stay put when the power goes, which suits shelf labels and e-book readers.',
+        md: 'Small monochrome [[OLED]] modules (128 × 64 pixels) driven over I²C or SPI are now as common in hobby projects as character LCDs. [[E-paper]] holds charged black and white particles in tiny capsules; a voltage pulls one color to the front, and the particles stay put when the power goes, which suits shelf labels and e-book readers.',
       },
       {
         type: 'keypoints',
@@ -385,7 +385,7 @@
           'A 7447-style decoder/driver has active-low open-collector outputs for common anode; a 4511-style has active-high outputs and a latch for common cathode.',
           R`A multiplexed display lights one digit at a time: $t_{digit} = 1/(N f_{refresh})$, duty $1/N$, so the peak current is $N$ times the average. Refresh above about 60–100 Hz to hide the flicker.`,
           R`Matrices scan rows like a keypad; Charlieplexing uses tri-state pins to drive $n(n-1)$ LEDs from $n$ pins.`,
-          'A TN LCD cell twists light through 90° between crossed polarisers; a voltage untwists it and the segment goes dark. LCDs must be driven with AC: segment = backplane XOR on.',
+          'A TN LCD cell twists light through 90° between crossed polarizers; a voltage untwists it and the segment goes dark. LCDs must be driven with AC: segment = backplane XOR on.',
           'HD44780-type character modules take commands (RS = 0) and characters (RS = 1) on an 8- or 4-bit bus latched by the E pulse.',
         ],
       },
@@ -393,7 +393,7 @@
     quiz: [
       {
         type: 'numeric',
-        q: 'A 3.3 V microcontroller pin drives a red LED (V_F = 1.9 V) through a resistor. What resistor gives 4 mA?',
+        q: 'A 3.3 V microcontroller pin drives a red LED ($V_F$ = 1.9 V) through a resistor. What resistor gives 4 mA?',
         answer: 350,
         unit: 'Ω',
         tolerance: 0.02,
@@ -442,10 +442,10 @@
       },
       {
         type: 'mcq',
-        q: 'A twisted-nematic LCD segment sits between crossed polarisers. What happens when a voltage is applied across it?',
-        choices: ['The molecules line up with the field, the twist disappears and the segment goes dark', 'The liquid crystal glows', 'The molecules twist further and the segment becomes clear', 'The polarisers rotate'],
+        q: 'A twisted-nematic LCD segment sits between crossed polarizers. What happens when a voltage is applied across it?',
+        choices: ['The molecules line up with the field, the twist disappears and the segment goes dark', 'The liquid crystal glows', 'The molecules twist further and the segment becomes clear', 'The polarizers rotate'],
         answer: 0,
-        explain: 'Without the twist the light is not rotated, so the second, crossed polariser blocks it.',
+        explain: 'Without the twist the light is not rotated, so the second, crossed polarizer blocks it.',
       },
       {
         type: 'tf',

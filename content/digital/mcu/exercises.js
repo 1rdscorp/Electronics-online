@@ -138,7 +138,7 @@
         const avail = 3 * T - over;
         return {
           type: 'numeric',
-          q: 'A processor runs at **' + f + ' MHz** with three-clock bus cycles. The address delay, decoder delay and the processor’s data set-up time together take **' + over + ' ns** of each cycle. How many wait states does a memory with a **' + tacc + ' ns** access time need?',
+          q: 'A processor runs at **' + f + ' MHz** with three-clock bus cycles. The address delay, decoder delay and the processor’s data setup time together take **' + over + ' ns** of each cycle. How many wait states does a memory with a **' + tacc + ' ns** access time need?',
           answer: w,
           tolerance: 0,
           calc: [{ expr: '1000/' + f, label: 'Clock period T in ns' }, { expr: '(' + tacc + '-(3*Ans-' + over + '))/Ans', label: 'Wait states', round: 'up' }],
@@ -289,7 +289,7 @@
       const p = par === 'none' ? 0 : 1;
       const n = 1 + d + p + stop;
       const fmtTxt = d + ' data bits, ' + (p ? par + ' parity' : 'no parity') + ', ' + stop + ' stop bit' + (stop > 1 ? 's' : '');
-      const baudTxt = baud.toLocaleString('en-GB').replace(/,/g, ' ');
+      const baudTxt = baud >= 10000 ? baud.toLocaleString('en-US') : String(baud);   // 9600, but 19,200 and 115,200
       const nTxt = '$n = 1 + ' + d + ' + ' + p + ' + ' + stop + ' = ' + n + '$ bits';
       const kind = rng.pick(['frame', 'rate', 'message']);
       if (kind === 'frame') {
@@ -344,6 +344,7 @@
           q: 'A device has the 7-bit I²C address **' + M.hex(a, 2) + 'h**. What byte (in hexadecimal) does the controller send after START to **' + dir + '** it?',
           answer: M.hexAnswers(byte, 2).concat([MK.bin(byte, 8)]),
           placeholder: 'e.g. A0',
+          calc: { hex: M.hex(a, 2) + '+' + M.hex(a, 2) + (rw ? '+1' : ''), label: rw ? 'Address doubled (shifted left), plus 1 for read' : 'Address doubled (shifted left)' },
           hint: 'The address takes the top seven bits; the last bit is 1 for read, 0 for write.',
           solution: [
             M.hex(a, 2) + 'h = ' + MK.bin(a, 7) + '. Shift it left one place: ' + MK.bin(a << 1, 8) + ' = ' + M.hex(a << 1, 2) + 'h.',
@@ -353,7 +354,7 @@
       }
       return {
         type: 'text',
-        q: 'A logic analyser shows the byte **' + M.hex(byte, 2) + 'h** straight after an I²C START. What is the 7-bit address of the device (in hexadecimal)? (The transfer is a ' + (rw ? 'read' : 'write') + '.)',
+        q: 'A logic analyzer shows the byte **' + M.hex(byte, 2) + 'h** straight after an I²C START. What is the 7-bit address of the device (in hexadecimal)? (The transfer is a ' + (rw ? 'read' : 'write') + '.)',
         answer: M.hexAnswers(a, 2),
         placeholder: 'e.g. 3C',
         hint: 'Drop the last bit (R/W) and read the top seven bits as a number.',
@@ -476,7 +477,7 @@
       if (kind === 'duty') {
         return {
           type: 'numeric',
-          q: 'A display multiplexes **' + N + ' digits** at ' + f + ' Hz. What is the duty cycle of each digit, in per cent?',
+          q: 'A display multiplexes **' + N + ' digits** at ' + f + ' Hz. What is the duty cycle of each digit, in percent?',
           answer: 100 / N, unit: '%', tolerance: 0.01,
           calc: '100/' + N,
           solution: ['Each digit is on for one slot out of ' + N + ': $D = 1/' + N + '$ = **' + s3(100 / N) + ' %** (the refresh rate does not matter).'],
@@ -523,6 +524,7 @@
         q: 'A microcontroller port drives a **' + (ca ? 'common-anode' : 'common-cathode') + '** seven-segment display directly: bit 0 → segment a, bit 1 → b, … bit 6 → g, bit 7 → dp (kept off). What byte, in hexadecimal, shows the digit **' + ch + '**? (6 and 9 are drawn with their tails.)',
         answer: ans,
         placeholder: 'e.g. 3F',
+        calc: { base: 'bin', value: MK.bin(v, 8), to: 'hex' },
         hint: ca ? 'Common anode: a segment lights when its bit is 0, and the decimal point stays off with a 1.' : 'Common cathode: a segment lights when its bit is 1.',
         solution: [
           'The digit ' + ch + ' lights segments ' + segList + '.',

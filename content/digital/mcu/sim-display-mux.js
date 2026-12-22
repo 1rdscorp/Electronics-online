@@ -17,7 +17,7 @@
   const MK = EL.mcuKit;
 
   const N = 4;
-  const VCC = 5, VF = 2.0, VCE = 0.1, VBE = 0.7, RB = 1000;
+  const VCC = 5, VF = 2.0, VCE = 0.1, VBE = 0.7, RB = 470; // base drive ≈ 9 mA: forced β of about 15–22 at the digit currents here
   const TAU = 0.04;
   const RS = [330, 220, 150, 100];
   const FMIN = 0.5, FMAX = 200;
@@ -58,7 +58,7 @@
       eye[active()] = 1;
 
       /* ---------------------------------------------------------------- canvas, loop, controls */
-      const heightFor = () => 560;
+      const heightFor = () => 568;
       const c = K.canvas(ctx, root, heightFor);
       const g = c.g;
       const loop = ctx.loop(frame);
@@ -166,7 +166,7 @@
           D.label(g, 'a–g = ' + 'abcdefg'.split('').map((s) => (pattern(k).indexOf(s) >= 0 ? '1' : '0')).join(''), ix, py + 124, { size: 12, mono: true, bold: true, raw: true, color: t.ink });
         }
         drawTiming(t, W, py + dh + 70);
-        drawInset(t, W, py + dh + 192);
+        drawInset(t, W, py + dh + 200);
         // readouts and narration
         const tdig = 1 / (N * f);
         roT.set(fmt(tdig, 's'));
@@ -174,7 +174,7 @@
         roAvg.set(fmt(ip / N, 'A'));
         let s;
         if (f < 4) s = 'At ' + EL.util.sig(f, 2) + (Math.abs(f - 1) < 0.01 ? ' refresh' : ' refreshes') + ' per second each digit stays on for ' + fmt(tdig, 's') + ' — you see them **take turns**: only one digit is ever lit, its pattern on the shared segment lines and its own transistor switched on.';
-        else if (f < 45) s = 'At ' + EL.util.sig(f, 2) + ' Hz the digits blur together but the display **flickers** — the eye’s persistence (a few tens of milliseconds) is not long enough to hide a ' + fmt(1 / f, 's') + ' cycle.';
+        else if (f < 50) s = 'At ' + EL.util.sig(f, 2) + ' Hz the digits blur together but the display **flickers** — the eye’s persistence (a few tens of milliseconds) is not long enough to hide a ' + fmt(1 / f, 's') + ' cycle.';
         else s = 'At ' + EL.util.sig(f, 3) + ' Hz the four digits look **steady**: persistence of vision averages them. Each segment is still lit only ' + Math.round(100 / N) + ' % of the time, so it looks about as bright as a steady ' + fmt(ip / N, 'A') + ', not ' + fmt(ip, 'A') + '.';
         say(s);
       }
@@ -207,7 +207,7 @@
           g.stroke();
           g.restore();
         } else D.label(g, 'too fast to follow', x1, y0, { align: 'right', size: 10.5, color: t.muted });
-        EL.regKit.bracket(g, X(pStart + 1), X(pStart + 1 + 1 / N), y0 + 12 + N * (rh + 4) + 8, 't_{digit} = ' + fmt(1 / (N * f), 's'), { color: t.high, size: 10.5 });
+        EL.regKit.bracket(g, X(pStart + 1), X(pStart + 1 + 1 / N), y0 + 12 + N * (rh + 4) + 15, 't_{digit} = ' + fmt(1 / (N * f), 's'), { color: t.high, size: 10.5 });
       }
 
       function drawInset(t, W, y0) {
@@ -256,7 +256,7 @@
         // base drive
         const xB1 = mx + mw + 16, xB2 = xB1 + 56;
         D.wire(g, [pinD, [xB1, yT]], { v: VCC, color: t.high });
-        D.resistor(g, xB1, yT, xB2, yT, { ohms: RB, v: VCC - VBE, i: IB, len: 48, label: 'R_B', value: '1 kΩ' });
+        D.resistor(g, xB1, yT, xB2, yT, { ohms: RB, v: VCC - VBE, i: IB, len: 48, label: 'R_B', value: RB + ' Ω' });
         D.wire(g, [[xB2, yT], q.b], { v: VBE });
         // ground return
         D.wire(g, [q.e, [q.e[0], yG]], { v: 0 });

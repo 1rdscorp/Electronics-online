@@ -1,9 +1,9 @@
 /* Sim: lcd-cell (animation) — cross-section of a twisted-nematic (TN) liquid-crystal cell between
- * crossed polarisers, lit from behind.
+ * crossed polarizers, lit from behind.
  * With no voltage the rod-like molecules lie flat, anchored by the alignment layers, and twist through
- * 90° from the rear glass to the front glass; the light's polarisation follows the twist and passes the
- * front polariser: the segment is clear. Above a threshold voltage the molecules tilt to stand along the
- * field, the twist no longer guides the light, and the crossed front polariser blocks it: the segment
+ * 90° from the rear glass to the front glass; the light's polarization follows the twist and passes the
+ * front polarizer: the segment is clear. Above a threshold voltage the molecules tilt to stand along the
+ * field, the twist no longer guides the light, and the crossed front polarizer blocks it: the segment
  * goes dark. The drive must be AC (no average DC across the cell): segment and backplane get square
  * waves, in phase for "off", in antiphase for "on".
  * Model: transmission T(V) = 1/(1 + exp((V − 2.2)/0.25)) with V the rms voltage; the drawn molecules
@@ -24,9 +24,9 @@
     category: 'digital',
     subcategory: 'combinational',
     description:
-      'A cross-section of a twisted-nematic liquid-crystal cell between crossed polarisers. With no voltage the twisted molecules turn the light so it passes; with an AC voltage they stand up and the segment goes dark.',
+      'A cross-section of a twisted-nematic liquid-crystal cell between crossed polarizers. With no voltage the twisted molecules turn the light so it passes; with an AC voltage they stand up and the segment goes dark.',
     howto:
-      '* Light comes from the **backlight** at the bottom and goes up to the viewer. Only one direction of polarisation gets through the rear polariser (↔); the front polariser is crossed (⊙, into the page).\n' +
+      '* Light comes from the **backlight** at the bottom and goes up to the viewer. Only one direction of polarization gets through the rear polarizer (↔); the front polarizer is crossed: it passes only light polarized at right angles to that (⊙, in and out of the page).\n' +
       '* **Segment on** drives the segment electrode in antiphase with the backplane, so the cell sees an AC voltage. Raise the **drive voltage** past about 1.5 V rms and watch the molecules stand up and the light get blocked.\n' +
       '* Switch the drive to **DC** to see why LCDs are never driven that way: ions drift to the electrodes and the cell slowly degrades.\n' +
       '* The molecules are drawn slowed down: a real cell takes a few tens of milliseconds to switch.',
@@ -86,9 +86,9 @@
         roDC.set(drive === 'dc' && on ? amp.toFixed(2) + ' V' : '0 V');
         let s;
         if (drive === 'dc' && on && amp > 0.05) s = '**DC across the cell.** The molecules respond to it just as to AC, but the steady field drags the liquid’s stray ions to the electrodes and drives slow chemical reactions — the segment fades, sticks or leaves a ghost image. Real drivers keep the average voltage below a few tens of millivolts.';
-        else if (T > 0.9) s = (on ? 'Only ' + amp.toFixed(2) + ' V rms — below the threshold of about ' + VTH + ' V. ' : 'No voltage. ') + 'The molecules lie flat and twist through 90°; the light’s polarisation follows the twist and passes the crossed front polariser. The segment looks **clear** (the same as the background).';
-        else if (T > 0.1) s = 'Part way: the molecules in the middle of the layer have tilted, so the twist only partly turns the light. About ' + Math.round(T * 100) + ' % gets through — a grey segment.';
-        else s = 'The molecules **stand up** along the field. The light keeps its original polarisation, the front polariser is crossed to it, and the light is **blocked**: the segment looks dark against the clear background.';
+        else if (T > 0.9) s = (on ? 'Only ' + amp.toFixed(2) + ' V rms — below the threshold of about ' + VTH + ' V. ' : 'No voltage. ') + 'The molecules lie flat and twist through 90°; the light’s polarization follows the twist and passes the crossed front polarizer. The segment looks **clear** (the same as the background).';
+        else if (T > 0.1) s = 'Part way: the molecules in the middle of the layer have tilted, so the twist only partly turns the light. About ' + Math.round(T * 100) + ' % gets through — a gray segment.';
+        else s = 'The molecules **stand up** along the field. The light keeps its original polarization, the front polarizer is crossed to it, and the light is **blocked**: the segment looks dark against the clear background.';
         say(s);
       }
 
@@ -109,7 +109,7 @@
         g.fillRect(lx, yBL, rx - lx, 24);
         g.restore();
         L(yBL + 12, 'backlight');
-        // polarisers
+        // polarizers
         const polariser = (y, axis) => {
           g.save();
           g.fillStyle = K.rgba(t.ink, t.dark ? 0.2 : 0.12);
@@ -132,9 +132,9 @@
           g.restore();
         };
         polariser(yRP, 'x');
-        L(yRP, 'polariser ↔');
+        L(yRP, 'polarizer ↔');
         polariser(yFP, 'y');
-        L(yFP, 'polariser ⊙');
+        L(yFP, 'polarizer ⊙');
         // glass and electrodes
         const glass = (ya, yb) => {
           g.save();
@@ -209,7 +209,7 @@
           g.restore();
           D.label(g, 'ions drifting to the electrodes', (lx + rx) / 2, yLCt + 8 + (yLCb - yLCt) / 2, { align: 'center', size: 10.5, bold: true, color: t.bad, bg: K.rgba(t.simBg, 0.85), pad: 3 });
         }
-        // light rays with polarisation marks
+        // light rays with polarization marks
         const g90 = (2 / Math.PI) * Math.asin(Math.sqrt(T)); // fraction of the full 90° turn the light makes
         const rays = [lx + (rx - lx) * 0.3, lx + (rx - lx) * 0.72];
         const yTopRay = yEye + 6;
@@ -222,7 +222,7 @@
           D.arrow(g, x - ux, y - uy, x + ux, y + uy, { color: K.rgba(t.warn, alpha), width: 2, head: 5, both: true });
         };
         rays.forEach((x) => {
-          // segments of the ray: backlight → rear pol (full, unpolarised), → front pol (half), → eye (half × T)
+          // segments of the ray: backlight → rear pol (full, unpolarized), → front pol (half), → eye (half × T)
           const seg = (ya, yb, a) => {
             g.save();
             g.strokeStyle = K.rgba(t.warn, a);
@@ -250,7 +250,7 @@
             g.fill();
             g.restore();
           }
-          // polarisation marks
+          // polarization marks
           D.label(g, '✳', x + 18, yBL - 8, { align: 'center', size: 11, color: K.rgba(t.warn, 0.9) });
           arrowPol(x + 18, yGB + 11, 0, 0.9);
           for (let i = 1; i <= 3; i++) {
@@ -287,7 +287,7 @@
         g.lineTo(X(VTH), py1);
         g.stroke();
         g.restore();
-        D.label(g, 'threshold', X(VTH) - 3, py0 + 8, { align: 'right', size: 9.5, color: t.muted });
+        D.label(g, 'threshold ≈ ' + VTH + ' V', X(VTH) - 5, py1 - 10, { align: 'right', size: 9.5, color: t.muted });
         for (let v = 0; v <= 5; v++) D.label(g, String(v), X(v), py1 + 9, { align: 'center', size: 9.5, mono: true, color: t.muted });
         D.label(g, '100 %', px0 - 4, py0, { align: 'right', size: 9, mono: true, color: t.muted });
         D.label(g, '0', px0 - 4, py1, { align: 'right', size: 9, mono: true, color: t.muted });
@@ -368,7 +368,7 @@
         g.fillStyle = 'rgba(20,24,18,' + (0.04 + 0.9 * dark).toFixed(3) + ')';
         g.fill();
         g.restore();
-        if (bw + 10 < w) D.label(g, T > 0.85 ? 'segment invisible' : T < 0.15 ? 'segment dark' : 'segment grey', bx + bw + 10, by + bh / 2, { size: 10.5, color: t.muted });
+        if (bw + 10 < w) D.label(g, T > 0.85 ? 'segment invisible' : T < 0.15 ? 'segment dark' : 'segment gray', bx + bw + 10, by + bh / 2, { size: 10.5, color: t.muted });
       }
 
       /* ---------------------------------------------------------------- state */

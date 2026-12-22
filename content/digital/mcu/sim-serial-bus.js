@@ -1,5 +1,5 @@
 /* Sim: serial-bus-explorer (interactive) — type a byte and see it sent as a UART frame, an I²C write
- * or read, or an SPI transfer: every bit slot labelled, who drives the line, where the receiver samples.
+ * or read, or an SPI transfer: every bit slot labeled, who drives the line, where the receiver samples.
  * The byte is parsed by EL.mcuKit.parseByte (hex, binary, decimal or a character), never evaluated.
  */
 (function () {
@@ -23,8 +23,8 @@
     howto:
       '* Type a **byte** as hex (41h, 0x41), binary (0b01000001), decimal (65) or a single character (A), then press Enter.\n' +
       '* **UART**: one wire, no clock. A low **start bit**, the data **LSB first**, an optional **parity** bit, a high **stop bit**. Both ends must agree on the baud rate.\n' +
-      '* **I²C**: two open-drain wires. Start and stop are SDA changing while SCL is high; the 7-bit address and the R/W bit go first; the receiver pulls SDA low to **acknowledge** each byte. Colours show who drives SDA.\n' +
-      '* **SPI**: the master selects a slave with $\\overline{SS}$ and clocks 8 bits out on MOSI while 8 bits come back on MISO. The **mode** sets the clock’s idle level and which edge samples (the arrows).',
+      '* **I²C**: two open-drain wires. Start and stop are SDA changing while SCL is high; the 7-bit address and the R/W bit go first; the receiver pulls SDA low to **acknowledge** each byte. Colors show who drives SDA.\n' +
+      '* **SPI**: the controller selects a peripheral chip with its chip select $\\overline{CS}$ (also called $\\overline{SS}$) and clocks 8 bits out on MOSI while 8 bits come back on MISO. The **mode** sets the clock’s idle level and which edge samples (the arrows).',
     defaults: { proto: 'uart', byte: '0x41', baud: 9600, parity: 'none', stop: 1, bits: 8, addr: '0x48', rw: 0, present: true, i2cf: 100000, mode: 0, reply: '0xA5' },
     create(root, params, ctx) {
       let proto = ['uart', 'i2c', 'spi'].includes(params.proto) ? params.proto : 'uart';
@@ -80,7 +80,7 @@
       const gS = ctx.group('SPI settings');
       const modeSel = ctx.select({ label: 'Mode', options: [[0, '0 (CPOL 0, CPHA 0)'], [1, '1 (CPOL 0, CPHA 1)'], [2, '2 (CPOL 1, CPHA 0)'], [3, '3 (CPOL 1, CPHA 1)']], value: mode, group: gS, onChange: (v) => ((mode = Number(v)), sync()) });
       const replyField = MK.field(ctx, {
-        label: 'Slave sends back', value: MK.hex(reply, 2) + 'h', maxlength: 12, width: 90,
+        label: 'Device sends back', value: MK.hex(reply, 2) + 'h', maxlength: 12, width: 90,
         check: (s) => MK.parseByte(s).ok,
         onCommit: (s) => {
           reply = MK.parseByte(s).value;
@@ -129,7 +129,7 @@
           return { bits: clocks, time: (clocks + 1) / i2cf, extra: 'address byte ' + MK.hex(MK.i2cAddrByte(addr, rw), 2) + 'h' };
         }
         const m = MK.spiMode(mode);
-        return { bits: 8, time: 8 / 1e6, extra: 'CPOL ' + m.cpol + ', CPHA ' + m.cpha };
+        return { bits: 8, time: 8 / 1e6, extra: 'CPOL ' + m.cpol + ', CPHA ' + m.cpha + ' · time for a 1 MHz clock' };
       }
 
       /* ---------------------------------------------------------------- drawing */
@@ -237,7 +237,7 @@
         D.label(g, 'SDA', 12, (sT + sB) / 2, { size: 11.5, bold: true, mono: true, color: t.ink });
         D.label(g, 'SCL', 12, (cT + cB) / 2, { size: 11.5, bold: true, mono: true, color: t.ink });
         const byCol = (by) => (by === 'slave' ? t.analog : by === 'none' ? t.muted : t.digital);
-        // SDA: each slot drawn in the colour of its driver; released (pulled up) = muted
+        // SDA: each slot drawn in the color of its driver; released (pulled up) = muted
         let prevY = sT;
         let xPrev = x0;
         level(g, [[x0, sT], [X(0), sT]], t.muted, 2);
@@ -280,14 +280,14 @@
         // legend
         const ly = cB + 58;
         let x = x0;
-        [['master drives', t.digital], ['slave drives', t.analog], ['nobody: pull-up holds it high', t.muted]].forEach(([txt, col]) => {
+        [['controller drives', t.digital], ['device drives', t.analog], ['nobody: pull-up holds it high', t.muted]].forEach(([txt, col]) => {
           g.save();
           g.fillStyle = col;
           g.fillRect(x, ly - 5, 14, 10);
           g.restore();
           x += 20 + D.label(g, txt, x + 20, ly, { size: 10.5, color: t.muted }) + 16;
         });
-        if (!present) D.label(g, 'No device has this address: SDA stays high in the ACK slot (NACK), so the master gives up and sends a stop.', x0, ly + 22, { size: 11, bold: true, color: t.bad });
+        if (!present) D.label(g, 'No device has this address: SDA stays high in the ACK slot (NACK), so the controller gives up and sends a stop.', x0, ly + 22, { size: 11, bold: true, color: t.bad });
       }
       const xm2 = (a, b) => (a + b) / 2;
 
@@ -297,7 +297,7 @@
         const x0 = 12 + LW, x1 = W - 14;
         const X = (k) => x0 + (k / n) * (x1 - x0); // bit i occupies [X(i+1), X(i+2)]
         header(t, W, 'SPI mode ' + mode + ' (CPOL ' + m.cpol + ', CPHA ' + m.cpha + '), MSB first — one byte out on MOSI, one byte back on MISO');
-        const rows = [['~SS', 70], ['SCLK', 122], ['MOSI', 174], ['MISO', 226]];
+        const rows = [['~CS', 70], ['SCLK', 122], ['MOSI', 174], ['MISO', 226]];
         const hh = 30;
         rows.forEach(([nm, y]) => K.lbl(g, nm, 12, y + hh / 2, { size: 11.5, bold: true, mono: true, color: nm === 'MISO' ? t.analog : nm === 'MOSI' ? t.digital : t.ink }));
         const hi = (y) => y, lo = (y) => y + hh;
@@ -362,13 +362,13 @@
 
       function narrate(f) {
         let s;
-        if (proto === 'uart') s = 'A UART frame of **' + MK.hex(byte, 2) + 'h**: ' + f.bits + ' bit times of ' + fmt(1 / baud, 's') + ' each = **' + fmt(f.time, 's') + '**. There is no clock wire — the receiver starts timing at the falling edge of the start bit and samples each bit near its middle, so both ends must use the same baud rate (within a few per cent).';
+        if (proto === 'uart') s = 'A UART frame of **' + MK.hex(byte, 2) + 'h**: ' + f.bits + ' bit times of ' + fmt(1 / baud, 's') + ' each = **' + fmt(f.time, 's') + '**. There is no clock wire — the receiver starts timing at the falling edge of the start bit and samples each bit near its middle, so both ends must use the same baud rate (within a few percent).';
         else if (proto === 'i2c') {
           const ab = MK.i2cAddrByte(addr, rw);
-          s = 'The first byte is the 7-bit address **' + MK.hex(addr, 2) + 'h** shifted left with the R/W bit (' + rw + ') at the end: **' + MK.hex(ab, 2) + 'h**. ' + (present ? (rw ? 'The slave answers ACK, then drives the data byte; the master sends NACK after the last byte it wants and then a stop.' : 'The slave answers ACK (pulls SDA low), the master sends the data byte and the slave acknowledges it.') : 'Nobody answers: the ACK slot stays high (NACK).');
+          s = 'The first byte is the 7-bit address **' + MK.hex(addr, 2) + 'h** shifted left with the R/W bit (' + rw + ') at the end: **' + MK.hex(ab, 2) + 'h**. ' + (present ? (rw ? 'The device answers ACK, then drives the data byte; the controller sends NACK after the last byte it wants and then a stop.' : 'The device answers ACK (pulls SDA low), the controller sends the data byte and the device acknowledges it.') : 'Nobody answers: the ACK slot stays high (NACK).');
         } else {
           const m = MK.spiMode(mode);
-          s = 'SPI mode ' + mode + ': the clock idles ' + (m.cpol ? 'high' : 'low') + ' and data is sampled on the ' + (m.cpha ? 'second' : 'first') + ' edge of each clock pulse. While **' + MK.hex(byte, 2) + 'h** shifts out on MOSI, the slave’s **' + MK.hex(reply, 2) + 'h** shifts in on MISO — every SPI transfer is an exchange. No addresses: the $\\overline{SS}$ wire picks the slave.';
+          s = 'SPI mode ' + mode + ': the clock idles ' + (m.cpol ? 'high' : 'low') + ' and data is sampled on the ' + (m.cpha ? 'second' : 'first') + ' edge of each clock pulse. While **' + MK.hex(byte, 2) + 'h** shifts out on MOSI, the peripheral’s **' + MK.hex(reply, 2) + 'h** shifts in on MISO — every SPI transfer is an exchange. No addresses: the chip-select wire $\\overline{CS}$ picks the peripheral.';
         }
         say(s);
       }
