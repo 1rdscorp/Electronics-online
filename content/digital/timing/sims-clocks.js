@@ -100,10 +100,10 @@
         const out = K.rows(g, r, rows, { t0: 0, t1: SPAN, labelW: W < 560 ? 92 : 104, grid: 1, cursor: cur, hlColor: T.bad });
         // group labels
         const yA = out.rowY(1) - out.rh / 2, yB = out.rowY(3) - out.rh / 2;
-        K.line(g, [[r.x + 4, yA + 4], [r.x + 4, yA + 2 * out.rh - 4]], T.trace1, 3);
+        K.line(g, [[r.x + 4, yA + 4], [r.x + 4, yA + 2 * out.rh - 4]], K.pen(T.trace1, 0.28), 3);
         K.line(g, [[r.x + 4, yB + 4], [r.x + 4, yB + 2 * out.rh - 4]], T.good, 3);
         // time axis
-        for (let k = 0; k <= SPAN; k += 2) D.label(g, k + ' ms', out.X(k), r.y + r.h + 12, { align: 'center', size: 10, color: T.muted });
+        for (let k = 0; k <= SPAN; k += 2) D.label(g, k + ' ms', out.X(k) + (k === SPAN ? 8 : 0), r.y + r.h + 12, { align: k === SPAN ? 'right' : 'center', size: 10, color: T.muted });
         // t_w bracket on the first non-retriggerable pulse
         const p0 = res.non[0];
         if (p0) {
@@ -179,7 +179,7 @@
   });
 
   /* ======================================================================= schmitt-clock */
-  /** Typical 74HC14 thresholds as fractions of V_DD, and the two ends of the data-sheet spread. */
+  /** Typical 74HC14 thresholds as fractions of V_DD, and the two ends of the datasheet spread. */
   const SPREAD = { typ: [0.52, 0.32], low: [0.42, 0.24], high: [0.62, 0.42] };
 
   EL.sim('schmitt-clock', {
@@ -191,8 +191,8 @@
     howto:
       '* The output is high while C charges through R from $V_{T-}$ up to $V_{T+}$; then the inverter switches and C discharges back to $V_{T-}$.\n' +
       '* $t_H = RC\\ln\\frac{V_{DD} - V_{T-}}{V_{DD} - V_{T+}}$ and $t_L = RC\\ln\\frac{V_{T+}}{V_{T-}}$, taking the output as swinging rail to rail.\n' +
-      '* **Thresholds** picks a typical 74HC14 or one at either end of the data-sheet range: the same R and C can give quite different frequencies on different chips.\n' +
-      '* The dot moves round the hysteresis loop on the right in slow motion.',
+      '* **Thresholds** picks a typical 74HC14 or one at either end of the datasheet range: the same R and C can give quite different frequencies on different chips.\n' +
+      '* The dot moves around the hysteresis loop on the right in slow motion.',
     defaults: { R: 10000, C: 100e-9, vdd: 5, spread: 'typ' },
     create(root, params, ctx) {
       const RS = K.eseries(1000, 1e6, 'E12');
@@ -258,8 +258,8 @@
         D.label(g, 'C', xin - 18, 168, { align: 'right', size: 11.5, bold: true, color: T.good });
         D.label(g, K.eng(C, 'F'), xin - 18, 182, { align: 'right', size: 10, color: T.muted });
         D.label(g, '74HC14', gx + 30, gy + gh + 16, { align: 'center', size: 10, color: T.muted });
-        D.label(g, 'V_C ' + K.num(vc, 3) + ' V', xin + 10, 232, { size: 10.5, bold: true, mono: true, color: T.trace2 });
-        D.label(g, (vo > 0 ? 'HIGH ' : 'LOW ') + K.num(vo, 3) + ' V', xout + 6, pins.out[1] + 16, { size: 10.5, bold: true, mono: true, color: vo > 0 ? T.trace1 : T.muted });
+        D.label(g, 'V_C ' + K.num(vc, 3) + ' V', xin + 10, 232, { size: 10.5, bold: true, mono: true, color: K.pen(T.trace2) });
+        D.label(g, (vo > 0 ? 'HIGH ' : 'LOW ') + K.num(vo, 3) + ' V', xout + 6, pins.out[1] + 16, { size: 10.5, bold: true, mono: true, color: vo > 0 ? K.pen(T.trace1) : T.muted });
         D.flow(g, vo > vc ? [[xout, yTop], [xin, yTop], [xin, pins.ins[0][1]]] : [[xin, pins.ins[0][1]], [xin, yTop], [xout, yTop]], tau * 30, { spacing: 16, r: 2.4, kind: 'conventional', color: K.alpha(T.analog, 0.85) });
         g.restore();
       }
@@ -477,8 +477,8 @@
         D.battery(g, xs, 120, xs, 160, { volts: v, i: -iSup });
         D.wire(g, [[xs, 160], [xs, 170]], { color: wc, v: 0 });
         D.ground(g, xs, 178);
-        D.label(g, 'V_{DD}', xs + 16, 134, { size: 10.5, bold: true, color: T.pos });
-        D.label(g, K.num(v, 2) + ' V', xs + 16, 148, { size: 10.5, bold: true, mono: true, color: T.pos });
+        D.label(g, 'V_{DD}', xs + 26, 134, { size: 10.5, bold: true, color: T.pos }); // right of the battery’s + sign
+        D.label(g, K.num(v, 2) + ' V', xs + 26, 148, { size: 10.5, bold: true, mono: true, color: T.pos });
         const xm = 250; // the processor
         g.save();
         D.roundRect(g, 214, 186, 76, 70, 6);
@@ -537,7 +537,7 @@
           D.meterPin(g, 214, 206, { i: 0 });
           D.dot(g, xr, yN, 3);
           D.dot(g, xr, rail, 3);
-          D.label(g, 'V_C ' + K.num(vc, 2) + ' V', xr + 8, 236, { size: 10.5, bold: true, mono: true, color: T.trace2 });
+          D.label(g, 'V_C ' + K.num(vc, 2) + ' V', xr + 8, 236, { size: 10.5, bold: true, mono: true, color: K.pen(T.trace2) });
         }
         D.wire(g, [[270, 256], [270, 266]], { color: wc, v: 0 });
         D.meterPin(g, 270, 256, { i: 0 });
@@ -554,7 +554,7 @@
         rows.push({ name: '~RESET', color: T.trace3, fn: (t) => (at(t, 1) < 1.2 ? null : at(t, 3)), hl: unsafeAt });
         rows.push({ name: 'processor', color: T.good, fn: (t) => (at(t, 1) < 1.2 ? null : at(t, 3)), hl: unsafeAt });
         const out = K.rows(g, r, rows, { t0: 0, t1: SPAN, labelW: 80, grid: 10, cursor: cur, hlColor: T.bad });
-        for (let k = 0; k <= SPAN; k += 20) D.label(g, k + ' ms', out.X(k), r.y + r.h + 12, { align: 'center', size: 10, color: T.muted });
+        for (let k = 0; k <= SPAN; k += 20) D.label(g, k + ' ms', out.X(k) + (k === SPAN ? 8 : 0), r.y + r.h + 12, { align: k === SPAN ? 'right' : 'center', size: 10, color: T.muted });
         const last = rows.length - 1;
         D.label(g, 'running', out.x0 + out.w - 4, out.rowY(last) - out.rh * 0.28 - 8, { align: 'right', size: 9, color: T.muted });
         D.label(g, 'in reset', out.x0 + out.w - 4, out.rowY(last) + out.rh * 0.3 + 8, { align: 'right', size: 9, color: T.muted });

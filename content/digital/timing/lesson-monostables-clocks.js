@@ -179,7 +179,7 @@
         md:
           R`An IC one-shot keeps its threshold inside the chip, where it is trimmed and compensated, so the width depends almost only on the external R and C. Two classic families show the two kinds:` + '\n\n' +
           R`* The **74121** is **non-retriggerable**. Its width is $t_w = RC\ln 2 \approx 0.7RC$, with R either the internal 2 kΩ resistor or an external one of roughly 1.4 kΩ to 40 kΩ, and C anything from a few picofarads to hundreds of microfarads. It fires on a falling edge at an A input or a rising edge at the B input, which has a Schmitt trigger so slow edges work too. A trigger that arrives while the pulse is running is ignored.` + '\n' +
-          R`* The **74LS123** (two in a package) is [[Retriggerable monostable|retriggerable]] and has a **clear** input that ends the pulse at once. Every new trigger during the pulse restarts the timing, so a train of $n$ triggers spaced $T$ apart (with $T < t_w$) gives one long pulse of $(n - 1)T + t_w$. Its data sheet gives $t_w \approx 0.28\,R\,C\,(1 + 700/R)$ for C above 1 nF, R in ohms. Other families use other constants — about 0.45 for the 74HC123 — so always take the formula from the data sheet of the exact part.`,
+          R`* The **74123** (two in a package) is [[Retriggerable monostable|retriggerable]] and has a **clear** input that ends the pulse at once. Every new trigger during the pulse restarts the timing, so a train of $n$ triggers spaced $T$ apart (with $T < t_w$) gives one long pulse of $(n - 1)T + t_w$. The datasheet of the standard TTL part gives $t_w \approx 0.28\,R\,C\,(1 + 700/R)$ for C above 1 nF, R in ohms. The LS and HC versions of the same chip use other constants (about 0.45 for a typical 74HC123 at 5 V), and manufacturers differ, so always take the formula from the datasheet of the exact part.`,
       },
       {
         type: 'sim',
@@ -202,7 +202,7 @@
       {
         type: 'example',
         title: 'A stalled-fan alarm',
-        problem: 'A fan’s tachometer gives one pulse every 2 ms at full speed. A 74LS123 should hold its Q output high while the fan turns and let it fall if a pulse is missing. With C = 1 µF, choose R for $t_w$ of about 3 ms.',
+        problem: 'A fan’s tachometer gives one pulse every 2 ms at full speed. A 74123 should hold its Q output high while the fan turns and let it fall if a pulse is missing. With C = 1 µF, choose R for $t_w$ of about 3 ms.',
         steps: [
           'The width must be longer than the normal spacing (2 ms) but shorter than two spacings (4 ms), so 3 ms is a sensible middle.',
           R`From $t_w = 0.28RC(1 + 700/R) = 0.28C(R + 700)$: $R + 700$ = 3 ms / (0.28 × 1 µF) = 10,714 Ω, so R ≈ 10.0 kΩ.`,
@@ -230,7 +230,7 @@
       },
       {
         type: 'formula',
-        tex: R`t_H = RC\ln\frac{V_{DD} - V_{T-}}{V_{DD} - V_{T+}}, \qquad t_L = RC\ln\frac{V_{T+}}{V_{T-}}, \qquad f = \frac{1}{t_H + t_L}`,
+        tex: R`t_H = R\,C\,\ln\frac{V_{DD} - V_{T-}}{V_{DD} - V_{T+}}, \qquad t_L = R\,C\,\ln\frac{V_{T+}}{V_{T-}}, \qquad f = \frac{1}{t_H + t_L}`,
         caption: 'Schmitt-trigger RC oscillator (output swinging rail to rail)',
         where: [
           ['V_{T+}, V_{T-}', 'the upper and lower input thresholds of the Schmitt inverter'],
@@ -261,7 +261,7 @@
         type: 'sim',
         id: 'schmitt-clock',
         params: { R: 10000, C: 100e-9, vdd: 5, spread: 'typ' },
-        caption: 'The example circuit. Watch $V_C$ bounce between the two thresholds while the dot runs round the hysteresis loop. Switch the thresholds to the low or high end of the data-sheet range to see how far the frequency can wander.',
+        caption: 'The example circuit. Watch $V_C$ bounce between the two thresholds while the dot runs around the hysteresis loop. Switch the thresholds to the low or high end of the datasheet range to see how far the frequency can wander.',
       },
       {
         type: 'text',
@@ -279,7 +279,7 @@
       {
         type: 'text',
         md:
-          R`A crystal is cut to give its marked frequency when it sees a particular **load capacitance** $C_L$ — typically 8 to 20 pF, printed on its data sheet. The load it sees is $C_1$ and $C_2$ in series plus the stray capacitance of the pins and tracks, usually 3 to 5 pF:`,
+          R`A crystal is cut to give its marked frequency when it sees a particular **load capacitance** $C_L$ — typically 8 to 20 pF, printed on its datasheet. The load it sees is $C_1$ and $C_2$ in series plus the stray capacitance of the pins and tracks, usually 3 to 5 pF:`,
       },
       {
         type: 'formula',
@@ -288,14 +288,14 @@
         where: [
           ['C_L', 'load capacitance specified for the crystal'],
           ['C_1, C_2', 'the two capacitors from the crystal’s ends to ground'],
-          ['C_{stray}', 'pin, track and amplifier capacitance, about 3 to 5 pF'],
+          ['C_{stray}', 'pin, trace and amplifier capacitance, about 3 to 5 pF'],
         ],
       },
       {
         type: 'text',
         md:
           R`For an 18 pF crystal on a board with about 4 pF of strays, $C_1 = C_2 = 2 × (18 - 4)$ = 28 pF, so 27 pF parts are fitted. The wrong values still oscillate but pull the frequency by some tens of ppm. Microcontrollers contain the inverter and $R_F$, so only the crystal and the two capacitors go on the board, as close to the pins as possible. Cheaper options are a ceramic resonator (about ±0.5 %) or the chip’s internal RC oscillator (often ±1 to 2 %); the luxury option is a complete **oscillator module** in a metal can that delivers a ready-made logic clock. A 32.768 kHz watch crystal divides by $2^{15}$ to give exactly 1 Hz, which is why real-time clocks use it.` + '\n\n' +
-          'One oscillator usually drives many loads. Never hang them on the crystal node itself; feed them from the buffer, and when the fan-out is large or the tracks are long use a dedicated **clock buffer**, a chip with one input and several identical, low-skew outputs.',
+          'One oscillator usually drives many loads. Never hang them on the crystal node itself; feed them from the buffer, and when the fan-out is large or the traces are long use a dedicated **clock buffer**, a chip with one input and several identical, low-skew outputs.',
       },
       { type: 'text', md: '## One pulse per press' },
       {
@@ -340,6 +340,7 @@
           R`$t = RC\ln\frac{1}{1 - 0.42}$ = 0.545RC, so RC ≥ 20 ms / 0.545 = 36.7 ms.`,
           'R ≥ 36.7 ms / 1 µF = 36.7 kΩ: choose **39 kΩ**.',
           'With a typical chip (threshold 0.52$V_{DD}$) the delay is then 0.734 × 39 ms ≈ 29 ms — longer, which does no harm.',
+          'That leaves a margin of only 6 %, and a real capacitor may be 10 % or 20 % below its marked value. If the 20 ms is a hard limit, go up to 47 kΩ: at least 25.6 ms with a nominal capacitor and still 20.5 ms with one that is 20 % low.',
         ],
         answer: 'R = 39 kΩ with 1 µF gives at least 21 ms, about 29 ms typically. Add the diode across R if the supply may be switched off and on quickly.',
       },
@@ -362,7 +363,7 @@
         type: 'callout',
         kind: 'book',
         title: 'In the course books',
-        md: 'Kleitz covers gate-built and integrated one-shots in 14-4 to 14-6 (with the 74121 and 74123 and their data-sheet formulas), crystal oscillators in 14-9, and the RC automatic reset and Schmitt ICs in 11-2 and 11-3. Scherz is the practical guide to crystal and microcontroller oscillators (10.6, 10.7), single-pulse generators (12.6.7) and power-up clear circuits (12.6.8). Maini 10.2 surveys IC multivibrators, and Sarkar 4.4 analyzes the gate one-shot.',
+        md: 'Kleitz covers gate-built and integrated one-shots in 14-4 to 14-6 (with the 74121 and 74123 and their datasheet formulas), crystal oscillators in 14-9, and the RC automatic reset and Schmitt ICs in 11-2 and 11-3. Scherz is the practical guide to crystal and microcontroller oscillators (10.6, 10.7), single-pulse generators (12.6.7) and power-up clear circuits (12.6.8). Maini 10.2 surveys IC multivibrators, and Sarkar 4.4 analyzes the gate one-shot.',
       },
       {
         type: 'keypoints',

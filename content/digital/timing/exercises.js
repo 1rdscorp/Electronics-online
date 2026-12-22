@@ -7,6 +7,17 @@
   const LN2 = Math.log(2), LN3 = Math.log(3);
   const capF = (U, c) => U.fmt(c, 'F', { notation: 'engineering' });
   const s3 = (v) => String(Number(v.toPrecision(3)));
+  /** A frequency for a question text: below 1 Hz as a plain decimal ("0.5 Hz"), never in millihertz. */
+  const hz = (U, f) => (f < 1 ? String(Number(f.toPrecision(3))) + ' Hz' : U.fmt(f, 'Hz'));
+  /** A frequency written out in full (no rounding to three figures): 32768 → "32.768 kHz", 466850 → "466.85 kHz". */
+  const hzx = (f) => {
+    const t = (v) => String(Number(v.toPrecision(10)));
+    return f >= 1e6 ? t(f / 1e6) + ' MHz' : f >= 1e3 ? t(f / 1e3) + ' kHz' : t(f) + ' Hz';
+  };
+  /** A whole number for prose: commas from five digits. */
+  const grp = (n) => (Math.abs(n) >= 10000 ? n.toLocaleString('en-US') : String(n));
+  /** The states a counter runs through from a to b, written out when there are only a few. */
+  const run = (a, b) => (b - a <= 3 ? Array.from({ length: b - a + 1 }, (_, k) => a + k).join(', ') : a + ', ' + (a + 1) + ', … ' + b);
   /** Draw until ok() accepts, so every problem has a sensible answer. */
   function draw(make, ok) {
     let p;
@@ -86,11 +97,11 @@
           return { RA, RB, f, C: 1 / (LN2 * f * (RA + 2 * RB)) };
         }, (p) => p.C >= 470e-12 && p.C <= 470e-6);
         return {
-          type: 'numeric', q: 'A 555 astable has $R_A$ = ' + ohm(p.RA) + ' and $R_B$ = ' + ohm(p.RB) + '. What capacitance makes it run at ' + fmt(p.f, 'Hz') + '?',
+          type: 'numeric', q: 'A 555 astable has $R_A$ = ' + ohm(p.RA) + ' and $R_B$ = ' + ohm(p.RB) + '. What capacitance makes it run at ' + hz(U, p.f) + '?',
           answer: p.C, unit: 'F', tolerance: 0.02,
           calc: X`1/(ln(2)*${p.f}*(${p.RA}+2*${p.RB}))`,
           hint: 'Rearrange $f = 1.44/((R_A + 2R_B)C)$ for C.',
-          solution: ['$C = 1/(0.693 f (R_A + 2R_B))$ = 1/(0.693 × ' + fmt(p.f, 'Hz') + ' × ' + ohm(p.RA + 2 * p.RB) + ') = **' + capF(U, p.C) + '**.'],
+          solution: ['$C = 1/(0.693 f (R_A + 2R_B))$ = 1/(0.693 × ' + hz(U, p.f) + ' × ' + ohm(p.RA + 2 * p.RB) + ') = **' + capF(U, p.C) + '**.'],
         };
       }
       const p = draw(() => {
@@ -126,7 +137,7 @@
         type: 'numeric', q: 'A 555 monostable has R = ' + ohm(p.R) + ' and C = ' + capF(U, p.C) + '. How long is its output pulse?',
         answer: p.t, unit: 's', tolerance: 0.02, calc: X`ln(3)*${p.R}*${p.C}`,
         hint: 'C charges from 0 V to ⅔$V_{CC}$: $t_w = RC\\ln 3$.',
-        solution: ['$t_w = 1.1RC$ = 1.1 × ' + ohm(p.R) + ' × ' + capF(U, p.C) + ' = **' + fmt(p.t, 's') + '**.'],
+        solution: ['$t_w = RC\\ln 3$ = 1.099 × ' + ohm(p.R) + ' × ' + capF(U, p.C) + ' = **' + fmt(p.t, 's') + '**.', 'The rounded constant 1.1 gives the same to within 0.2 %.'],
       };
       const tw = Number(p.t.toPrecision(2));
       if (kind === 'R') {
@@ -134,16 +145,16 @@
         return {
           type: 'numeric', q: 'A 555 monostable must give ' + fmt(tw, 's') + ' pulses using a ' + capF(U, p.C) + ' capacitor. What timing resistor is needed?',
           answer: Rn, unit: 'Ω', tolerance: 0.02, calc: X`${tw}/(ln(3)*${p.C})`,
-          hint: '$R = t_w/(1.1C)$.',
-          solution: ['$R = t_w/(1.1C)$ = ' + fmt(tw, 's') + ' / (1.1 × ' + capF(U, p.C) + ') = **' + ohm(Rn) + '**.'],
+          hint: '$R = t_w/(C\\ln 3) \\approx t_w/(1.1C)$.',
+          solution: ['$R = t_w/(C\\ln 3)$ = ' + fmt(tw, 's') + ' / (1.099 × ' + capF(U, p.C) + ') = **' + ohm(Rn) + '**.', 'Choose the nearest standard value, or a fixed resistor plus a trimmer if the width matters.'],
         };
       }
       const Cn = tw / (LN3 * p.R);
       return {
         type: 'numeric', q: 'A 555 monostable has a ' + ohm(p.R) + ' timing resistor. What capacitance gives ' + fmt(tw, 's') + ' pulses?',
         answer: Cn, unit: 'F', tolerance: 0.02, calc: X`${tw}/(ln(3)*${p.R})`,
-        hint: '$C = t_w/(1.1R)$.',
-        solution: ['$C = t_w/(1.1R)$ = ' + fmt(tw, 's') + ' / (1.1 × ' + ohm(p.R) + ') = **' + capF(U, Cn) + '**.'],
+        hint: '$C = t_w/(R\\ln 3) \\approx t_w/(1.1R)$.',
+        solution: ['$C = t_w/(R\\ln 3)$ = ' + fmt(tw, 's') + ' / (1.099 × ' + ohm(p.R) + ') = **' + capF(U, Cn) + '**.'],
       };
     },
   });
@@ -283,30 +294,30 @@
       if (kind === 'preset') {
         const P = ch.M - N;
         return {
-          type: 'numeric', q: 'You need to divide a clock by ' + N + ' using ' + ch.what + ' that loads a preset value at its terminal count. What preset value (in decimal) goes on the data inputs?',
+          type: 'numeric', q: 'You need to divide a clock by ' + N + ' using ' + ch.what + (ch.digits > 1 ? ', which load a preset value at their terminal count' : ', which loads a preset value at its terminal count') + '. What preset value (in decimal) goes on the data inputs?',
           answer: P, tolerance: 0, calc: X`${ch.M}-${N}`,
           hint: 'The chain counts from the preset up to its top state, ' + (ch.M - 1) + ', and then loads again. How many states is that?',
-          solution: ['The natural modulus of this chain is M = ' + ch.M + ' (it counts 0 to ' + (ch.M - 1) + ').', 'P = M − N = ' + ch.M + ' − ' + N + ' = **' + P + '**, so it counts ' + P + ', ' + (P + 1) + ', … ' + (ch.M - 1) + ': ' + N + ' states.', 'On the data pins (' + (ch.bcd ? 'BCD' : 'binary') + '): ' + pins(P, ch) + '.'],
+          solution: ['The natural modulus of this chain is M = ' + ch.M + ' (it counts 0 to ' + (ch.M - 1) + ').', 'P = M − N = ' + ch.M + ' − ' + N + ' = **' + P + '**, so it counts ' + run(P, ch.M - 1) + ': ' + N + ' states.', 'On the data pins (' + (ch.bcd ? 'BCD' : 'binary') + '): ' + pins(P, ch) + '.'],
         };
       }
       if (kind === 'decode') {
         const sync = rng.bool();
         const v = sync ? N - 1 : N;
         return {
-          type: 'numeric', q: 'A counter built from ' + ch.what.replace('74HC160', sync ? '74HC162' : '74HC160').replace('74HC161', sync ? '74HC163' : '74HC161') + ' must divide by ' + N + ' using its ' + (sync ? '**synchronous**' : '**asynchronous**') + ' clear. Which count (in decimal) must the gate decode to pull the clear input low?',
-          answer: v, tolerance: 0, calc: sync ? X`${N}-1` : X`${N}+0`,
+          type: 'numeric', q: 'A counter built from ' + ch.what.replace('74HC160', sync ? '74HC162' : '74HC160').replace('74HC161', sync ? '74HC163' : '74HC161') + ' must divide by ' + N + ' using the ' + (sync ? '**synchronous**' : '**asynchronous**') + ' clear. Which count (in decimal) must the gate decode to pull the clear input low?',
+          answer: v, tolerance: 0, calc: sync ? X`${N}-1` : X`${N - 1}+1`,
           hint: sync ? 'A synchronous clear acts on the next clock edge, so decode the last state you want to keep.' : 'An asynchronous clear acts at once, so decode the first state you do not want.',
           solution: sync
             ? ['A synchronous clear waits for the next clock edge, so the gate decodes the **last** wanted state: N − 1 = **' + v + '**.', 'The counter shows 0 … ' + v + ' and every state lasts a whole clock period.']
-            : ['An asynchronous clear acts as soon as the gate output goes low, so the gate decodes N = **' + v + '** itself.', 'The counter passes through ' + v + ' for a few nanoseconds before clearing — the glitch that makes this method second best.'],
+            : ['An asynchronous clear acts as soon as the gate output goes low, so the gate decodes the first unwanted state: the last wanted one, ' + (N - 1) + ', plus 1 = N = **' + v + '**.', 'The counter passes through ' + v + ' for a few nanoseconds before clearing — the glitch that makes this method second best.'],
         };
       }
       const P = rng.int(1, ch.M - 2);
       return {
-        type: 'numeric', q: 'A counter made of ' + ch.what + ' loads the preset ' + P + ' (decimal) every time it reaches its terminal count. By what number does it divide its clock?',
+        type: 'numeric', q: 'A counter made of ' + ch.what + ' loads the preset ' + P + ' (decimal) every time it reaches its terminal count, ' + (ch.M - 1) + '. By what number does it divide its clock?',
         answer: ch.M - P, tolerance: 0, calc: X`${ch.M}-${P}`,
         hint: 'Count the states from the preset up to the top state, inclusive.',
-        solution: ['It counts ' + P + ', ' + (P + 1) + ', … ' + (ch.M - 1) + ' and then loads ' + P + ' again.', 'That is ' + ch.M + ' − ' + P + ' = **' + (ch.M - P) + '** states, so it divides by ' + (ch.M - P) + '.'],
+        solution: ['It counts ' + run(P, ch.M - 1) + ' and then loads ' + P + ' again.', 'That is ' + ch.M + ' − ' + P + ' = **' + (ch.M - P) + '** states, so it divides by ' + (ch.M - P) + '.'],
       };
     },
   });
@@ -320,17 +331,17 @@
       const { fmt } = U;
       const kind = rng.pick(['fout', 'fout', 'stages', 'meter', 'meter']);
       if (kind === 'fout') {
-        const fin = rng.pick([32768, 1e6, 2e6, 4e6, 4.194304e6, 6e6, 10e6, 12e6, 50, 60, 1000, 100e3]);
+        const fin = rng.pick([32768, 1e6, 2e6, 4e6, 4.194304e6, 6e6, 10e6, 12e6, 8e6, 60, 1000, 100e3]);
         const n = rng.int(2, 4);
         const divs = [];
         for (let k = 0; k < n; k++) divs.push(rng.pick([2, 6, 10, 10, 10, 12, 16]));
         const tot = divs.reduce((a, b) => a * b, 1);
         const fo = fin / tot;
         return {
-          type: 'numeric', q: 'A ' + fmt(fin, 'Hz') + ' clock passes through a chain of counters dividing by ' + divs.join(', then ') + '. What frequency comes out of the last stage?',
+          type: 'numeric', q: 'A ' + hzx(fin) + ' clock passes through a chain of counters dividing by ' + divs.join(', then ') + '. What frequency comes out of the last stage?',
           answer: fo, unit: 'Hz', tolerance: 0.01, calc: X`${fin}/(` + divs.join('*') + ')',
           hint: 'Dividers in a chain multiply: the total ratio is the product of the stages.',
-          solution: ['Total division ratio: ' + divs.join(' × ') + ' = ' + tot + '.', '$f_{out}$ = ' + fmt(fin, 'Hz') + ' / ' + tot + ' = **' + fmt(fo, 'Hz') + '**.'],
+          solution: ['Total division ratio: ' + divs.join(' × ') + ' = ' + grp(tot) + '.', '$f_{out}$ = ' + hzx(fin) + ' / ' + grp(tot) + ' = **' + hz(U, fo) + '**.'],
         };
       }
       if (kind === 'stages') {
@@ -351,19 +362,19 @@
         type: 'numeric', q: 'A frequency counter uses a gate time of ' + fmt(gate, 's') + '. Its reading is uncertain by ±1 count. What is that uncertainty in hertz?',
         answer: 1 / gate, unit: 'Hz', tolerance: 0.01, calc: X`1/${gate}`,
         hint: 'One count in the gate time is one count divided by that time.',
-        solution: ['±1 count in ' + fmt(gate, 's') + ' is ±1 / ' + fmt(gate, 's') + ' = **±' + fmt(1 / gate, 'Hz') + '**.', 'A longer gate gives finer resolution but slower readings.'],
+        solution: ['One count in ' + fmt(gate, 's') + ' is 1 / ' + fmt(gate, 's') + ' = **' + hz(U, 1 / gate) + '**, so the reading is good to ±' + hz(U, 1 / gate) + '.', 'A longer gate gives finer resolution but slower readings.'],
       };
       if (ask === 'count') return {
-        type: 'numeric', q: 'A signal of ' + fmt(f, 'Hz') + ' is measured by a frequency counter with a gate time of ' + fmt(gate, 's') + '. About what count will it latch?',
+        type: 'numeric', q: 'A signal of ' + hzx(f) + ' is measured by a frequency counter with a gate time of ' + fmt(gate, 's') + '. About what count will it latch?',
         answer: f * gate, tolerance: 0.01, calc: X`${f}*${gate}`,
         hint: 'The counter counts every input cycle while the gate is open.',
-        solution: ['count = f × gate time = ' + fmt(f, 'Hz') + ' × ' + fmt(gate, 's') + ' = **' + Number((f * gate).toPrecision(8)) + '** (give or take one).'],
+        solution: ['count = f × gate time = ' + hzx(f) + ' × ' + fmt(gate, 's') + ' = ' + grp(Number((f * gate).toPrecision(9))) + ', so the counter latches **' + grp(Math.floor(f * gate + 1e-9)) + '** (give or take one).'],
       };
       return {
-        type: 'numeric', q: 'A frequency counter with a gate time of ' + fmt(gate, 's') + ' latches a count of ' + count + '. What is the input frequency?',
+        type: 'numeric', q: 'A frequency counter with a gate time of ' + fmt(gate, 's') + ' latches a count of ' + grp(count) + '. What is the input frequency?',
         answer: count / gate, unit: 'Hz', tolerance: 0.01, calc: X`${count}/${gate}`,
         hint: 'The count is the number of cycles in the gate time.',
-        solution: ['f = count / gate time = ' + count + ' / ' + fmt(gate, 's') + ' = **' + Number((count / gate).toPrecision(9)) + ' Hz** (' + fmt(count / gate, 'Hz') + '), uncertain by ±' + fmt(1 / gate, 'Hz') + '.'],
+        solution: ['f = count / gate time = ' + grp(count) + ' / ' + fmt(gate, 's') + ' = **' + grp(Number((count / gate).toPrecision(9))) + ' Hz** (' + fmt(count / gate, 'Hz') + '), uncertain by ±' + hz(U, 1 / gate) + '.'],
       };
     },
   });

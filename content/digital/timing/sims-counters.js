@@ -214,7 +214,7 @@
           K.line(g, [[164, 318], [164, 166], [200, 166]], cL, 2);
           K.line(g, [[386, 318], [386, 166], [430, 166]], cL, 2);
           D.dot(g, 298, 318, 3, cL);
-          D.label(g, 'tens TC = 1 only at 99', 356, 272, { size: 9.5, color: T.muted });
+          D.label(g, 'tens TC = 1 only at 99', 392, 272, { size: 9.5, color: T.muted }); // right of the LOAD wire
         }
         // chips (drawn after the wires so the pins end on their edges)
         chip(T, 200, 112, 130, 102, I.part, 'tens', tens, { preset: method === 'preset' && !I.full ? Math.floor(I.preset / 10) : null });
@@ -225,7 +225,12 @@
         else if (method === 'sync') { n1 = '~CLR low during ' + (N - 1) + ':'; n2 = 'the next edge clears to 00'; }
         else if (method === 'preset') { n1 = '~LOAD low during 99:'; n2 = 'the next edge loads ' + two(I.preset); }
         else { n1 = '~CLR low as soon as ' + N + ' appears:'; n2 = 'clears at once, no clock needed'; }
-        K.lbl(g, n1, 452, 300, { size: 10.5, bold: true, color: T.ink });
+        // the bar belongs over the pin name only, so the name and the rest of the line are drawn separately
+        const bar = /^~[A-Z]+ /.exec(n1);
+        if (bar) {
+          const wPin = K.lbl(g, bar[0].trim(), 452, 300, { size: 10.5, bold: true, color: T.ink });
+          D.label(g, n1.slice(bar[0].length), 452 + wPin + 3.5, 300, { size: 10.5, bold: true, color: T.ink });
+        } else K.lbl(g, n1, 452, 300, { size: 10.5, bold: true, color: T.ink });
         D.label(g, n2, 452, 316, { size: 10.5, color: T.muted });
         g.restore();
       }
@@ -462,7 +467,7 @@
         K.panel(g, b.x, b.y, b.w, b.h, { r: 8, fill: K.alpha(T.panel, 0.6) });
         const n = res.countAt(cur);
         D.label(g, 'at the cursor', b.x + b.w / 2, b.y + 18, { align: 'center', size: 11, bold: true, color: T.ink });
-        D.label(g, 'Q2 Q1 Q0 = ' + ((n >> 2) & 1) + ' ' + ((n >> 1) & 1) + ' ' + (n & 1), b.x + b.w / 2, b.y + 38, { align: 'center', size: 11, mono: true, color: T.trace2 });
+        D.label(g, 'Q2 Q1 Q0 = ' + ((n >> 2) & 1) + ' ' + ((n >> 1) & 1) + ' ' + (n & 1), b.x + b.w / 2, b.y + 38, { align: 'center', size: 11, mono: true, color: K.pen(T.trace2) });
         const settled = cur < E0 ? 0 : (Math.floor((cur - E0) / P) + 1) % 8;
         const wide = b.w > 200;
         const y0 = b.y + 62;

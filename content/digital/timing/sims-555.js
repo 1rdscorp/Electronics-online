@@ -162,8 +162,8 @@
           nextAuto = t + AUTO_P;
         }
         const vth = (2 * vcc) / 3, vtl = vcc / 3;
-        const Rc = vc > vth;
-        const Sc = vtrig() < vtl;
+        const Rc = vc >= vth - 1e-9;
+        const Sc = vtrig() <= vtl + 1e-9;
         const was = q;
         if (resetHeld) q = false;
         else if (Sc) q = true;
@@ -186,11 +186,28 @@
         t += h;
         H.push([t, vc, q ? VOH() : VOL, vtrig()]);
       }
+      // Time until the capacitor reaches the threshold it is heading for (Infinity if it is not heading for one).
+      function toCross() {
+        if (resetHeld) return [Infinity, 0];
+        const vth = (2 * vcc) / 3, vtl = vcc / 3;
+        if (q) {
+          const tau = (mode === 'astable' ? RA + RB : RM) * CT;
+          return vc < vth ? [tau * Math.log((vcc - vc) / (vcc - vth)), vth] : [Infinity, 0];
+        }
+        if (mode === 'astable' && vc > vtl) return [RB * CT * Math.log(vc / vtl), vtl];
+        return [Infinity, 0];
+      }
       function advance(dtSim) {
         let left = dtSim;
         while (left > 1e-9) {
-          const h = Math.min(0.002, left);
+          // steps end exactly on a threshold crossing, so the measured times equal the formulas
+          const hMax = Math.min(0.002, left);
+          const [tc, target] = toCross();
+          const hit = tc > 1e-12 && tc <= hMax;
+          const h = hit ? tc : hMax;
+          const q0 = q;
           step(h);
+          if (hit && q === q0) vc = target;
           left -= h;
         }
       }
@@ -378,7 +395,7 @@
         D.battery(g, xs, 150, xs, 192, { volts: vcc, i: -e.total });
         D.wire(g, [[xs, 192], [xs, 204]], { color: wc, v: 0 });
         D.ground(g, xs, 212);
-        D.label(g, vcc + ' V', xs + 13, 184, { size: 11, bold: true, color: T.pos });
+        D.label(g, vcc + ' V', xs + (D.realParts(g) ? 24 : 13), 184, { size: 11, bold: true, color: T.pos }); // clear of the battery picture
         // pin 8
         D.wire(g, [[pin[8][0], rail], pin[8]], { color: wc, v: vcc });
         D.dot(g, pin[8][0], rail, 3);
@@ -408,7 +425,7 @@
           D.label(g, '47 kΩ', xr + 13, 166, { size: 10, color: T.muted });
           D.label(g, 'C', xr + 19, 366, { size: 11.5, bold: true, color: T.good });
           D.label(g, '10 µF', xr + 19, 380, { size: 10, color: T.muted });
-          D.label(g, 'V_C = ' + K.num(vc, 3) + ' V', xr - 19, 386, { align: 'right', size: 10.5, bold: true, mono: true, color: T.trace2 });
+          D.label(g, 'V_C = ' + K.num(vc, 3) + ' V', xr - 19, 386, { align: 'right', size: 10.5, bold: true, mono: true, color: K.pen(T.trace2) });
           if (!q) D.flow(g, [[xr, pin[6][1] - 2], [xr, pin[7][1]], pin[7]], tau * 30, { spacing: 16, r: 2.4, kind: 'conventional', color: K.alpha(T.warn, 0.85) });
           else D.flow(g, [[xr, rail], [xr, pin[6][1]]], tau * 30, { spacing: 16, r: 2.4, kind: 'conventional', color: K.alpha(T.analog, 0.8) });
         } else {
@@ -423,8 +440,8 @@
           D.label(g, '47 kΩ', xr + 13, 72, { size: 10, color: T.muted });
           D.label(g, 'C', xr - 19, 232, { align: 'right', size: 11.5, bold: true, color: T.good });
           D.label(g, '10 µF', xr - 19, 246, { align: 'right', size: 10, color: T.muted });
-          D.label(g, 'V_C', xr - 19, 262, { align: 'right', size: 10.5, bold: true, mono: true, color: T.trace2 });
-          D.label(g, K.num(vc, 3) + ' V', xr - 19, 276, { align: 'right', size: 10.5, bold: true, mono: true, color: T.trace2 });
+          D.label(g, 'V_C', xr - 19, 262, { align: 'right', size: 10.5, bold: true, mono: true, color: K.pen(T.trace2) });
+          D.label(g, K.num(vc, 3) + ' V', xr - 19, 276, { align: 'right', size: 10.5, bold: true, mono: true, color: K.pen(T.trace2) });
           // trigger: pull-up and push-button
           const xt = 50;
           const vt = vtrig();
@@ -435,7 +452,7 @@
           D.dot(g, xt, rail, 3);
           D.dot(g, xt, pin[2][1], 3);
           D.label(g, '10 kΩ', xt + 12, 81, { size: 10, color: T.muted });
-          D.label(g, 'TRIGGER', xt - 10, 370, { align: 'right', size: 10, bold: true, color: trigLow() ? T.trace3 : T.muted });
+          D.label(g, 'TRIGGER', xt - 10, 370, { align: 'right', size: 10, bold: true, color: trigLow() ? K.pen(T.trace3) : T.muted });
           if (q) D.flow(g, [[xr, rail], [xr, yC]], tau * 30, { spacing: 16, r: 2.4, kind: 'conventional', color: K.alpha(T.analog, 0.8) });
         }
         // pin 5 bypass capacitor
@@ -714,7 +731,7 @@
         const vAn = iOut > 0 ? VLED : vo;
         const Iq = iq(vcc, cmos());
         const v5 = res.cvv != null ? res.cvv : (2 * vcc) / 3;
-        const i5 = res.cvv != null ? (v5 - (2 * vcc) / 3) / 7500 : 0; // into the internal divider (5 kΩ ‖ 10 kΩ from the ⅔ node)
+        const i5 = res.cvv != null ? (v5 - (2 * vcc) / 3) / (10000 / 3) : 0; // into the internal divider: seen from pin 5 it is ⅔ V_CC behind 5 kΩ ‖ 10 kΩ = 3.33 kΩ
         const total = iA + Iq + iOut;
         const rail = 24, xs = 24, xr = 110;
         const pin = { 8: [184, 112], 4: [240, 112], 7: [160, 140], 6: [160, 204], 2: [160, 250], 3: [262, 204], 1: [190, 292], 5: [240, 292] };
@@ -724,7 +741,7 @@
         D.battery(g, xs, 150, xs, 192, { volts: vcc, i: -total });
         D.wire(g, [[xs, 192], [xs, 200]], { color: wc, v: 0 });
         D.ground(g, xs, 208);
-        D.label(g, K.num(vcc, 3) + ' V', xs + 14, 184, { size: 11, bold: true, color: T.pos });
+        D.label(g, K.num(vcc, 3) + ' V', xs + (D.realParts(g) ? 25 : 14), 184, { size: 11, bold: true, color: T.pos }); // clear of the battery picture
         D.wire(g, [[pin[8][0], rail], pin[8]], { color: wc, v: vcc });
         D.wire(g, [[pin[4][0], rail], pin[4]], { color: wc, v: vcc });
         D.dot(g, pin[8][0], rail, 3);

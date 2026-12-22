@@ -194,7 +194,7 @@
           q: 'About how many times less current does the CMOS chip draw here?',
           answer: 22, tolerance: 0.1,
           calc: '6.1/0.28',
-          explain: 'Roughly 6.1 mA against 0.28 mA: about **20 times** less. For a battery-powered timer that is the difference between days and months.',
+          explain: 'Roughly 6.1 mA against 0.28 mA: about **22 times** less. For a battery-powered timer that is the difference between days and months.',
         },
       },
       {
@@ -357,10 +357,10 @@
         record: [{ key: 'fo10', label: 'Output frequency', unit: 'mHz', expect: (s) => s.fout * 1000, tolerance: 0.01 }],
         question: {
           type: 'numeric',
-          q: 'Clocks once counted the 50 Hz mains cycles. What frequency comes out if a 50 Hz pulse train goes through a ÷50 counter and then through this ÷60 counter?',
+          q: 'Many plug-in clocks count the cycles of the 60 Hz power line. What frequency comes out if a 60 Hz pulse train goes through a ÷60 counter and then through this ÷60 counter?',
           answer: 16.7, unit: 'mHz', tolerance: 0.02,
-          calc: '50/(50*60)',
-          explain: '50 Hz / 50 = 1 Hz (one pulse per second), and 1 Hz / 60 = **16.7 mHz**: one pulse per minute.',
+          calc: '60/(60*60)',
+          explain: '60 Hz / 60 = 1 Hz (one pulse per second), and 1 Hz / 60 = **16.7 mHz**: one pulse per minute. In a real clock the first ÷60 is a ÷10 counter followed by a ÷6 counter.',
         },
       },
       {

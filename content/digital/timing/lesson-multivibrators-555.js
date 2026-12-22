@@ -53,7 +53,7 @@
       const yy = y + 28 + i * 38;
       b += S.L(x + w, yy, x + w + 22, yy, { w: 3, color: C.muted }) + small(x + w - 10, yy + 4, n, 'end', C.ink) + lab(x + w + 28, yy + 4, nm, C.accent, 'start', 12) + small(x + w + 28, yy + 18, what, 'start');
     });
-    return S.svg(470, 214, b, 'Pin-out of the 555 in an 8-pin package: 1 ground, 2 trigger, 3 output, 4 reset on the left; 8 supply, 7 discharge, 6 threshold, 5 control voltage on the right.');
+    return S.svg(470, 214, b, 'Pinout of the 555 in an 8-pin package: 1 ground, 2 trigger, 3 output, 4 reset on the left; 8 supply, 7 discharge, 6 threshold, 5 control voltage on the right.');
   }
 
   /** The 555 astable with the optional diode. */
@@ -68,9 +68,9 @@
     b += S.dot(xr, 96) + S.dot(xr, 166) + S.dot(xr, 206) + S.dot(122, 96) + S.dot(122, 166) + S.dot(xr, rail);
     b += S.rect(xc, 70, 96, 160, { r: 6, color: C.ink, w: 2, fill: 'var(--c-panel)' }) + lab(xc + 48, 128, '555', C.ink, 'middle', 18);
     b += small(xc + 6, 100, '7 DIS', 'start') + small(xc + 6, 170, '6 THR', 'start') + small(xc + 6, 210, '2 TRIG', 'start') + small(xc + 90, 150, 'OUT 3', 'end');
-    b += S.W([[194, rail], [194, 70]]) + S.W([[246, rail], [246, 70]]) + small(194, 84, '8') + small(246, 84, '4') + S.dot(194, rail) ;
+    b += S.W([[194, rail], [194, 70]]) + S.W([[246, rail], [246, 70]]) + small(194, 84, '8') + small(246, 84, '4') + S.dot(194, rail) + S.dot(246, rail);
     b += S.L(xc + 96, 146, 330, 146) + S.term(333, 146) + small(333, 134, 'out');
-    b += S.L(240, 230, 240, 246) + S.cap(240, 246, 240, 276, { color: C.good }) + S.gnd(240, 284) + small(252, 264, '10 nF', 'start') + small(240, 242, '5', 'end');
+    b += S.L(240, 230, 240, 246) + S.cap(240, 246, 240, 276, { color: C.good }) + S.gnd(240, 284) + small(256, 264, '10 nF', 'start') + small(234, 242, '5', 'end');
     b += S.L(196, 230, 196, 262) + S.gnd(196, 269) + small(190, 242, '1', 'end');
     return S.svg(350, 296, b, 'The 555 astable: R_A from the supply to pin 7, R_B from pin 7 to pins 6 and 2, C from there to ground, pins 4 and 8 to the supply, a 10 nF capacitor from pin 5 to ground, and an optional diode across R_B pointing toward the capacitor.');
   }
@@ -100,7 +100,7 @@
       {
         type: 'text',
         md:
-          'A light switch has two resting positions: up or down. It stays wherever you put it. A push-button stair light is different: press it and the light comes on, but after a minute it goes out again by itself, because "on" is not a place it can rest. A turn indicator in a car rests nowhere at all: it flashes on, off, on, off for as long as it is enabled.\n\n' +
+          'A light switch has two resting positions: up or down. It stays wherever you put it. The dome light in a car is different: shut the door and the light stays on, but after half a minute it goes out again by itself, because "on" is not a place it can rest. A turn signal rests nowhere at all: it flashes on, off, on, off for as long as it is enabled.\n\n' +
           'Digital electronics has the same three kinds of circuit, called **multivibrators**. A [[Bistable multivibrator|bistable]] has two stable states — it is the flip-flop you already know. A [[Monostable multivibrator|monostable]] (or **one-shot**) has one stable state: a trigger flips it into the other state, and a built-in timer brings it back. An [[Astable multivibrator|astable]] has no stable state at all, so it keeps switching on its own and makes a clock.\n\n' +
           'The timer inside a monostable or an astable is nearly always a capacitor filling or emptying through a resistor until its voltage crosses a threshold. One small chip, the [[555 timer]], packages everything except that resistor and capacitor, and it has been doing this job in clocks, flashers, alarms and toys since 1972.',
       },
@@ -146,7 +146,7 @@
           R`The 555 contains five building blocks. Three equal resistors from $V_{CC}$ to ground form a **divider** that sets the two reference voltages, ⅔$V_{CC}$ and ⅓$V_{CC}$ (in the original bipolar chip they are about 5 kΩ each, which is often given as the reason for the name). Two **comparators** watch the outside world: the *threshold* comparator fires when pin 6 rises above ⅔$V_{CC}$, the *trigger* comparator fires when pin 2 falls below ⅓$V_{CC}$. Their outputs drive the reset and set inputs of an **SR flip-flop**, which remembers which of the two happened last.` + '\n\n' +
           R`The flip-flop drives two things. A **discharge transistor** with its collector on pin 7 is switched on whenever the flip-flop is reset, shorting pin 7 to ground so that it can empty the timing capacitor. An inverting **output stage** drives pin 3 high while the flip-flop is set and low while it is reset; it can source or sink around 200 mA, enough for a relay or a small loudspeaker. Two more pins adjust the works: **RESET** (pin 4) forces the flip-flop reset whatever the comparators say when it is taken low, and **CONTROL** (pin 5) is the ⅔$V_{CC}$ node of the divider, brought out so that you can move the thresholds.`,
       },
-      { type: 'figure', svg: pinoutSvg(), caption: 'The 555 pin-out. In most circuits RESET is tied to $V_{CC}$ and CONTROL goes to ground through a 10 nF capacitor, which keeps supply noise off the threshold.' },
+      { type: 'figure', svg: pinoutSvg(), caption: 'The 555 pinout. In most circuits RESET is tied to $V_{CC}$ and CONTROL goes to ground through a 10 nF capacitor, which keeps supply noise off the threshold.' },
       {
         type: 'table',
         caption: 'What decides the state of the flip-flop',
@@ -206,7 +206,7 @@
         title: 'On the calculator: the frequency of the example in one line',
         unit: 'Hz',
         calc: '1/(ln(2)*(2.2e3+2*6.8e3)*47e-9)',
-        caption: 'Using $\\ln 2$ instead of 0.693 keeps every digit; $R_A + 2R_B$ in brackets gives the whole period in one go.',
+        caption: 'Using $\\ln 2$ instead of 0.693 keeps every digit; $R_A + 2R_B$ in parentheses gives the whole period in one go.',
       },
       {
         type: 'check',
@@ -222,6 +222,16 @@
         type: 'text',
         md:
           R`Two things follow from the formulas. First, the duty cycle is **always above 50 %**, because the capacitor charges through $R_A + R_B$ but discharges through $R_B$ alone. Making $R_B$ much larger than $R_A$ brings it close to 50 %, but never quite there. ($R_A$ cannot be zero: when the discharge transistor turns on it would short the supply to ground.) Second, the very first high time after switch-on is longer than the rest — about $1.1(R_A + R_B)C$ — because the capacitor starts from 0 V instead of from ⅓$V_{CC}$.`,
+      },
+      {
+        type: 'callout',
+        kind: 'tip',
+        title: 'Sensible values for the timing parts',
+        md:
+          '* Keep $R_A$ at **1 kΩ or more**. Whenever the output is low, the discharge transistor connects the bottom of $R_A$ to ground, so $V_{CC}/R_A$ flows through it and is wasted.\n' +
+          '* Keep $R_A + R_B$ below **a few megohms** with a bipolar 555. The threshold input needs a small current, and a very large resistance cannot supply it and still charge the capacitor on time. CMOS versions accept tens of megohms.\n' +
+          '* Keep C above about **1 nF**. Smaller values are no longer large compared with the stray capacitance of the pins and the wiring.\n' +
+          '* For long times, remember that large electrolytic capacitors leak and have wide tolerances. Their leakage current acts like a resistor across C and stretches the timing, or stops it altogether if the charging current is too small.',
       },
       { type: 'text', md: '## Getting below 50 %' },
       {
@@ -244,7 +254,7 @@
       },
       {
         type: 'formula',
-        tex: R`t_w = RC\ln 3 \approx 1.1\,RC`,
+        tex: R`t_w = R\,C\,\ln 3 \approx 1.1\,R\,C`,
         caption: 'Pulse width of a 555 monostable: C charges from 0 V to ⅔$V_{CC}$',
         where: [
           ['t_w', 'width of the output pulse'],
@@ -269,7 +279,7 @@
         title: 'A five-second timeout',
         problem: 'A 555 monostable should hold a relay on for about 5 s after a button press. You have a 47 µF capacitor. Choose R and find the pulse width you get with the nearest standard value.',
         steps: [
-          '$R = t_w/(1.1C)$ = 5 s / (1.1 × 47 µF) = 96.8 kΩ (with $\\ln 3$ = 1.0986: 96.8 kΩ).',
+          '$R = t_w/(1.1C)$ = 5 s / (1.1 × 47 µF) = 96.7 kΩ (with $\\ln 3$ = 1.0986 instead of 1.1: 96.8 kΩ).',
           'The nearest E12 value is 100 kΩ.',
           '$t_w$ = 1.0986 × 100 kΩ × 47 µF = **5.16 s**.',
           'Large electrolytic capacitors have wide tolerances (often −20 %…+50 %) and some leakage current, which adds to the error. For long, accurate delays, use a smaller film capacitor with a larger resistor, or a counter clocked by a crystal.',

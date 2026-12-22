@@ -93,7 +93,7 @@
       {
         type: 'text',
         md:
-          'Watch the mileage counter in an old car. Each wheel counts 0 to 9, and as it rolls from 9 back to 0 it nudges the wheel to its left on by one. Nobody wires up the wheels individually: you buy the whole unit, and the only connections between wheels are “I am rolling over” signals.\n\n' +
+          'Watch the odometer in an old car. Each wheel counts 0 to 9, and as it rolls from 9 back to 0 it nudges the wheel to its left on by one. Nobody wires up the wheels individually: you buy the whole unit, and the only connections between wheels are “I am rolling over” signals.\n\n' +
           'Counter ICs work the same way. [Counters](#lesson-counters) showed how flip-flops count; a counter chip packages four of them with everything a real design needs around them: a **clear** to start from zero, a **load** to start from any value, **enables** to start and stop counting, and a [[Terminal count|terminal-count]] output that tells the next chip “I am about to roll over”. With those pins you can chain chips for more digits, make a counter divide by any number, and decode its states — provided you know where the traps are.',
       },
       { type: 'text', md: '## Ripple counter ICs' },
@@ -104,7 +104,7 @@
           R`* **74LS93**: a ÷2 and a ÷8 section. Join $Q_0$ to the second clock input and it is a 4-bit binary counter (÷16).` + '\n' +
           R`* **74LS90**: a ÷2 and a ÷5 section. Join $Q_0$ to the second clock and it counts in [[BCD]] (÷10, a [[Decade counter|decade counter]]); join the ÷5 output to the ÷2 input instead and the ÷10 output becomes a square wave.` + '\n' +
           R`* **74LS92**: a ÷2 and a ÷6 section, giving ÷12.` + '\n\n' +
-          'They have gated **asynchronous** reset inputs (both reset pins high clears the counter at once; the ’90 also has a set-to-9 pair), but no parallel load. CMOS families offer dual versions (74HC390 decade, 74HC393 binary) and long single chains such as the 12-stage 74HC4040 and the 14-stage 74HC4060, which also contains an oscillator — a crystal and a 4060 make a complete timebase. Ripple counters are simple and frugal, but their outputs settle one after another, which matters as soon as you decode them.',
+          'They have gated **asynchronous** reset inputs (both reset pins high clears the counter at once; the ’90 also has a set-to-9 pair), but no parallel load. CMOS families offer dual versions (74HC390 decade, 74HC393 binary) and long single chains such as the 12-stage 74HC4040 and the 14-stage 74HC4060, which also contains an oscillator — a crystal and a 4060 make a complete timebase. Ripple counters are simple and frugal, but their outputs settle one after another, which matters as soon as you decode them. It also limits the speed when the whole count is read: the last of $n$ flip-flops settles $n \\cdot t_{pd}$ after the clock edge, so the count is only valid in time for the next edge if $f_{max} = 1/(n \\cdot t_{pd})$ or less. Four stages of 15 ns each need 60 ns, which allows about 16.7 MHz; twelve stages need 180 ns and allow only about 5.6 MHz.',
       },
       { type: 'text', md: '## Synchronous counters: the ’160 to ’163 family' },
       {
@@ -138,13 +138,13 @@
       {
         type: 'text',
         md:
-          R`The terminal count output is $TC = CET \cdot (\text{count} = 9 \text{ or } 15)$: high during the last state, but only if the chip is enabled. Data sheets also call it the [[Ripple-carry output|ripple-carry output]] (RCO). Why two enables? **CEP** is a plain enable; **CET** also gates TC, so a chain of chips can pass “everyone below me is at their last state” from one to the next.`,
+          R`The terminal count output is $TC = CET \cdot (\text{count} = 9 \text{ or } 15)$: high during the last state, but only if the chip is enabled. Datasheets also call it the [[Ripple-carry output|ripple-carry output]] (RCO), and many of them name the two enables ENP and ENT instead of CEP and CET: same pins, same behavior. Why two enables? **CEP** is a plain enable; **CET** also gates TC, so a chain of chips can pass “everyone below me is at their last state” from one to the next.`,
       },
       { type: 'text', md: '## Counting both ways' },
       {
         type: 'text',
         md:
-          R`Up/down counters add a direction. The **74HC190/191** (decade/binary) have one clock, a $\overline{\text{U}}$/D direction input and an active-low count enable; their TC goes high at 9 or 15 when counting up and at 0 when counting down, and a ripple-clock output $\overline{\text{RC}}$ pulses low during that state for cascading. Their parallel load $\overline{\text{PL}}$ is **asynchronous**: it loads at once, without a clock. The **74HC192/193** have two clocks instead, one for up and one for down, an asynchronous master reset and load, and separate carry and borrow outputs ($\overline{\text{TC}}_U$, $\overline{\text{TC}}_D$) that plug straight into the next chip’s clocks. Typical jobs: tracking the position of a shaft from an encoder, or counting people in and out of a room.`,
+          R`Up/down counters add a direction. The **74HC190/191** (decade/binary) have one clock, a $\overline{\text{U}}$/D direction input and an active-low count enable; their TC goes high at 9 or 15 when counting up and at 0 when counting down, and a ripple-clock output $\overline{\text{RC}}$ pulses low during that state, while the clock is low, for cascading. Their parallel load $\overline{\text{PL}}$ is **asynchronous**: it loads at once, without a clock. The **74HC192/193** have two clocks instead, one for up and one for down, an asynchronous master reset (active-high) and load (active-low), and separate carry and borrow outputs ($\overline{\text{TC}}_U$, $\overline{\text{TC}}_D$) that plug straight into the next chip’s clocks. Typical jobs: tracking the position of a shaft from an encoder, or counting people in and out of a room.`,
       },
       { type: 'text', md: '## Cascading for more digits' },
       { type: 'figure', svg: cascadeSvg(), caption: 'Synchronous cascading (left) keeps one clock and passes the terminal count into the next chip’s enable; ripple cascading (right) clocks each chip from the one before.' },
@@ -245,7 +245,7 @@
         type: 'steps',
         title: 'A seconds and minutes counter',
         items: [
-          { title: 'A 1 Hz clock', md: 'Divide a 32.768 kHz watch crystal by $2^{15}$: a 74HC4060 holds the oscillator and divides by up to 16,384, and one more flip-flop makes ÷32,768. A faster crystal works too: 1 MHz through six decade counters gives 1 Hz.' },
+          { title: 'A 1 Hz clock', md: 'Divide a 32.768 kHz watch crystal by $2^{15}$: a 74HC4060 holds the oscillator and divides by up to 16,384, and one more flip-flop makes ÷32,768. A faster crystal works too: 1 MHz through six decade counters gives 1 Hz. Plug-in clocks often skip the crystal and count the 60 Hz power line instead: ÷10 followed by ÷6 gives 1 Hz, and the power company keeps the long-term average very close to 60 Hz.' },
           { title: 'Seconds, units', md: 'A 74HC162 decade counter, enabled all the time, counts 0–9. Its TC enables the next stage.' },
           { title: 'Seconds, tens', md: 'A second 74HC162 enabled by the first one’s TC. A gate detects 5 on this chip **and** TC from the units: that is second 59. It drives $\\overline{\\text{CLR}}$ of the tens chip, so the next edge takes 59 to 00 in one step. The same signal is the 1-per-minute enable for the minutes stage.' },
           { title: 'Minutes and hours', md: 'Repeat the ÷10, ÷6 pair for minutes. Hours need ÷24 (decode 23, clear) or a 1–12 sequence (load 01 at the end of 12), and each digit drives a seven-segment display through a decoder — see [Displays](#lesson-displays) for multiplexing them.' },
@@ -254,17 +254,17 @@
       {
         type: 'text',
         md:
-          R`A **[[Frequency counter|frequency counter]]** turns the same chips into an instrument. Open an AND gate for exactly one second and count the pulses that get through: the count **is** the frequency in hertz. The second comes from a crystal oscillator divided down by decade counters (the [[Counter timebase|timebase]]); at the end of the gate a latch copies the count to the display, so the reading does not flicker, and the counters are cleared ready for the next gate. A shorter gate — 0.1 s or 10 ms — gives faster readings with less resolution: the result is always uncertain by ±1 count. [Bench instruments](#lesson-bench-instruments) shows how real counters get round this.`,
+          R`A **[[Frequency counter|frequency counter]]** turns the same chips into an instrument. Open an AND gate for exactly one second and count the pulses that get through: the count **is** the frequency in hertz. The second comes from a crystal oscillator divided down by decade counters (the [[Counter timebase|timebase]]); at the end of the gate a latch copies the count to the display, so the reading does not flicker, and the counters are cleared ready for the next gate. A shorter gate — 0.1 s or 10 ms — gives faster readings with less resolution: the result is always uncertain by ±1 count. [Bench instruments](#lesson-bench-instruments) shows how real counters get around this.`,
       },
       { type: 'figure', svg: freqCounterSvg(), caption: 'A frequency counter: a crystal timebase opens the gate for exactly 1 s, the decade counters count the input pulses, and the control block latches the result and clears the counters for the next measurement.' },
       {
         type: 'example',
         title: 'Reading a frequency counter',
-        problem: 'A frequency counter has six decade counters. With a 0.1 s gate it latches the count 045 270. What is the frequency, what is the resolution, and what is the highest frequency this gate time can show?',
+        problem: 'A frequency counter has six decade counters. With a 0.1 s gate it latches the count 045270. What is the frequency, what is the resolution, and what is the highest frequency this gate time can show?',
         steps: [
           'f = count / gate time = 45,270 / 0.1 s = **452.7 kHz**.',
           'The count is uncertain by ±1, which is ±1/0.1 s = **±10 Hz**.',
-          'Six digits overflow above 999 999 counts: 999 999 / 0.1 s ≈ **10 MHz**. A 1 s gate would resolve 1 Hz but overflow at 1 MHz.',
+          'Six digits overflow above 999,999 counts: 999,999 / 0.1 s ≈ **10 MHz**. A 1 s gate would resolve 1 Hz but overflow at 1 MHz.',
         ],
         answer: '452.7 kHz, ±10 Hz; up to about 10 MHz with a 0.1 s gate.',
       },
@@ -305,7 +305,7 @@
         q: 'Which chip is a 4-bit **binary** counter with a **synchronous** clear?',
         choices: ['74HC163', '74HC161', '74HC162', '74HC160'],
         answer: 0,
-        explain: '’160 and ’162 are decade counters, ’161 and ’163 binary. The odd-numbered pair of each kind (’160, ’161) clear asynchronously; ’162 and ’163 clear on the clock edge.',
+        explain: '’160 and ’162 are decade counters, ’161 and ’163 binary. The lower-numbered pair (’160, ’161) clear asynchronously, the moment CLR goes low; ’162 and ’163 clear on the next clock edge.',
       },
       {
         type: 'numeric',

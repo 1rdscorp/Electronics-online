@@ -26,6 +26,33 @@
   K.lbl = BK.lbl;
   K.narrator = BK.narrator;
 
+  /**
+   * A trace color made dark enough to read as text (or a thin line) on the light and sepia sim backgrounds.
+   * The scope colors are chosen for a dark screen; on a light panel yellow and cyan are too pale. In the dark
+   * theme the color is returned unchanged. f = how far to move toward black (default 0.5).
+   */
+  K.pen = function (color, f) {
+    const T = EL.theme();
+    if (T.dark || !color) return color;
+    let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
+    let rgb = null;
+    let a = 1;
+    if (m) {
+      const hx = m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1];
+      rgb = [0, 2, 4].map((i) => parseInt(hx.slice(i, i + 2), 16));
+    } else if ((m = /^rgba?\(([^)]+)\)$/i.exec(String(color).trim()))) {
+      const parts = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
+      if (parts.length >= 3 && parts.every((v) => isFinite(v))) {
+        rgb = parts.slice(0, 3);
+        if (parts.length > 3) a = parts[3];
+      }
+    }
+    if (!rgb) return T.ink;
+    const k = 1 - (f == null ? 0.5 : f);
+    const c = rgb.map((v) => Math.round(v * k));
+    return a < 1 ? 'rgba(' + c.join(', ') + ', ' + a + ')' : 'rgb(' + c.join(', ') + ')';
+  };
+
   /** Small label on a translucent background, readable over drawings. */
   K.tag = function (g, text, x, y, o) {
     const T = EL.theme();
@@ -126,7 +153,7 @@
     rows.forEach((row, i) => {
       const yTop = r.y + i * rh + rh * 0.22;
       const yBot = r.y + (i + 1) * rh - rh * 0.2;
-      const col = row.color || T.digital;
+      const col = row.color ? K.pen(row.color, 0.28) : T.digital; // a little darker on light backgrounds
       if (i) {
         g.strokeStyle = K.alpha(T.line, 0.6);
         g.lineWidth = 1;
@@ -206,7 +233,7 @@
     g.restore();
     rows.forEach((row, i) => {
       const yc = r.y + (i + 0.5) * rh;
-      K.lbl(g, row.name, r.x + 8, yc, { size: row.nameSize || 11.5, bold: true, color: row.color || T.ink });
+      K.lbl(g, row.name, r.x + 8, yc, { size: row.nameSize || 11.5, bold: true, color: row.color ? K.pen(row.color) : T.ink });
     });
     return { X, x0, w, rh, rowY: (i) => r.y + (i + 0.5) * rh };
   };
