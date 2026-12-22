@@ -133,6 +133,27 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 | `table` | `head: [...]`, `rows: [[...]]`, `caption` | Data table; cells accept inline markdown |
 | `keys` | `calc`, `title`, `caption`, `unit` | Calculator keys for the site's engineering calculator, with its screen, a Play button and *Open the calculator* (see *Calculator keys* in section 4) |
 
+### Figures
+
+A `figure` block is an inline SVG string built by a small function at the top of the lesson file or in the
+folder's kit. Give a lesson a figure wherever it describes something visual in words: a circuit, a curve
+with its regions, a process in stages, a comparison, the circuit of a worked example. A simulator block at
+that spot already is the picture.
+
+* Colors only through the theme's CSS variables (`var(--c-ink)`, `var(--c-wire)`, `var(--c-muted)`,
+  `var(--c-accent)`, `var(--c-analog)`, `var(--c-digital)`, `var(--c-good)`, `var(--c-bad)` … at the top of
+  `css/main.css`), fonts `var(--font-body)` and `var(--font-mono)`, so that the figure follows the light, dark
+  and sepia themes. The scope-trace colors belong on a dark scope background only.
+* A `viewBox` with a natural `width` of 480–760 px, text of at least 11.5 px, `role="img"` and an `aria-label`.
+* Plots are computed from the formula in the function, not sketched. The caption says what to notice.
+* Builders that give a folder's figures one look: `EL.dcFigs` (`content/analog/dc/figs.js`: schematics, op-amp,
+  panels, plots), the schematic builder in `content/analog/networks/svg.js`, `EL.semiKit.fig(width, height,
+  ariaLabel)` (`content/analog/semiconductors/kit.js`), `EL.dlogic.svg` (`content/digital/logic/common.js`: gate
+  symbols, expressions with overbars, bit cells, waveforms, Karnaugh maps with wrap-around loops) and the
+  `.svg` helpers of the other kits. Use the one of your folder, or add helpers to its kit.
+* Adding or changing `figure` blocks never touches a learner's review cards; adding a `figure` to an existing
+  question does (see below).
+
 ### Code listings
 
 ```js
@@ -481,6 +502,8 @@ Settings and in a *Symbols | Real* switch in the header of every sim that draws 
 gates and `led` stay as they are. Your sim needs no code for this:
 
 * The header switch appears once the sim draws one of those parts, and a paused sim redraws when it changes.
+* The pictures of a resistor, capacitor, inductor, diode and switch are drawn 30 % larger than the symbol
+  where the terminals leave room, and a `D.label` drawn after a part is moved clear of its picture.
 * A real resistor shows the color code of its value. The kit reads the value from `o.ohms` (a number), or else
   from `o.value` or the label ("R1 = 4.7 kΩ", "4k7"). A label with no value gives a plain resistor. A ceramic
   capacitor prints its code ("104") when `o.value` holds a capacitance.
