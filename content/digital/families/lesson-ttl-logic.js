@@ -191,12 +191,12 @@
     id: 'ttl-logic',
     subcategory: 'logic-families',
     title: 'TTL, ECL and the logic families',
-    summary: 'How bipolar logic grew from RTL and DTL into TTL, what happens inside a TTL NAND gate, how to read the levels and currents on a data sheet and turn them into noise margins and fan-out, and how the TTL subfamilies, their CMOS replacements, ECL, BiCMOS and I²L compare on speed and power.',
+    summary: 'How bipolar logic grew from RTL and DTL into TTL, what happens inside a TTL NAND gate, how to read the levels and currents on a datasheet and turn them into noise margins and fan-out, and how the TTL subfamilies, their CMOS replacements, ECL, BiCMOS and I²L compare on speed and power.',
     level: 'intermediate',
     minutes: 55,
     objectives: [
       'Explain how a TTL NAND gate works, why current flows out of a LOW input and why an open TTL input acts HIGH',
-      'Read $V_{IL}$, $V_{IH}$, $V_{OL}$, $V_{OH}$ and the four input and output currents from a data sheet, and work out noise margins, unit loads and fan-out for any driver and load',
+      'Read $V_{IL}$, $V_{IH}$, $V_{OL}$, $V_{OH}$ and the four input and output currents from a datasheet, and work out noise margins, unit loads and fan-out for any driver and load',
       'Compare the 74-series subfamilies (standard, S, LS, ALS, F) and their CMOS replacements (HC, HCT, AC, ACT, LVC) using delay, power and the speed–power product',
       'Describe how ECL reaches high speed without saturating, and what BiCMOS and I²L were designed for',
     ],
@@ -212,8 +212,8 @@
       {
         type: 'text',
         md:
-          'Picture a row of taps on one water pipe. Opening a tap is easy; the question is how many taps one pipe can feed before the pressure drops. A logic output is that pipe and every input it drives is a tap. For CMOS inputs the taps are almost closed — they take next to no current — but the gates that built the first generations of digital equipment were **bipolar**, and their inputs really do draw current. An output can only feed so many of them before its voltage sags out of the guaranteed range.\n\n' +
-          'This lesson is about those bipolar families — above all **[[TTL]]**, transistor–transistor logic, whose 7400-series pinouts and voltage levels are still the reference that CMOS parts copy — and about the data-sheet arithmetic that tells you whether one chip can safely drive another. You met the CMOS gate in [Transistor switches and CMOS gates](#lesson-cmos-logic) and the timing side of the story in [Propagation delay, fan-out and noise margins](#lesson-gate-timing); here we look inside the bipolar gate and compare all the families side by side.',
+          'Picture a row of faucets on one water pipe. Opening a faucet is easy; the question is how many faucets one pipe can feed before the pressure drops. A logic output is that pipe and every input it drives is a faucet. For CMOS inputs the faucets are almost closed — they take next to no current — but the gates that built the first generations of digital equipment were **bipolar**, and their inputs really do draw current. An output can only feed so many of them before its voltage sags out of the guaranteed range.\n\n' +
+          'This lesson is about those bipolar families — above all **[[TTL]]**, transistor–transistor logic, whose 7400-series pinouts and voltage levels are still the reference that CMOS parts copy — and about the datasheet arithmetic that tells you whether one chip can safely drive another. You met the CMOS gate in [Transistor switches and CMOS gates](#lesson-cmos-logic) and the timing side of the story in [Propagation delay, fan-out and noise margins](#lesson-gate-timing); here we look inside the bipolar gate and compare all the families side by side.',
       },
       { type: 'text', md: '## From RTL to TTL' },
       {
@@ -222,7 +222,7 @@
           'Each early family fixed the worst weakness of the one before it:\n\n' +
           '* **[[Resistor–transistor logic|RTL]]** (early 1960s) gives every input its own transistor and base resistor, with the collectors joined to one load resistor: a NOR gate. It is simple, but the HIGH output comes only through the collector resistor, so it is weak and slow, and the noise margin is small.\n' +
           '* **[[Diode–transistor logic|DTL]]** does the logic with **diodes** (any LOW input pulls a node down through its diode) and uses the transistor only to invert and amplify: a NAND gate with better noise margin and fan-in. It is slow to switch off, because the charge stored in the saturated transistor can only drain through a resistor.\n' +
-          '* **TTL** (1964 onwards) replaces the input diodes with the emitters of one **multi-emitter transistor**, which actively pulls the stored charge out of the next stage, and adds a **totem-pole** output that drives hard both ways. The result was the 7400 series: fast, cheap and robust, the workhorse of digital design for twenty years.',
+          '* **TTL** (1964 onward) replaces the input diodes with the emitters of one **multi-emitter transistor**, which actively pulls the stored charge out of the next stage, and adds a **totem-pole** output that drives hard both ways. The result was the 7400 series: fast, cheap and robust, the workhorse of digital design for twenty years.',
       },
       { type: 'figure', svg: ancestorsFig(), caption: 'The two ancestors of TTL. RTL (left) builds a NOR from transistors and resistors; DTL (right) builds a NAND from diodes and uses the transistor only as an inverting amplifier.' },
       { type: 'text', md: '## Inside a TTL NAND gate' },
@@ -240,7 +240,7 @@
         title: 'How the gate decides',
         items: [
           { title: 'Any input LOW', md: 'The base–emitter junction of Q1 on that input conducts. About $(5 - 0.7)\\text{ V} / 4\\text{ kΩ} \\approx 1.1\\text{ mA}$ flows from $V_{CC}$ through $R_1$ and **out of the input pin** into whatever holds it LOW. Q1’s base sits at about 0.7 V — too low to turn on Q2 and Q4.' },
-          { title: 'Q2 and Q4 off, Q3 on', md: 'With Q2 off, $R_2$ lifts Q3’s base towards $V_{CC}$. Q3 works as an emitter follower and the output sits two junction drops below the supply, about 3.4–3.6 V with a light load: a HIGH.' },
+          { title: 'Q2 and Q4 off, Q3 on', md: 'With Q2 off, $R_2$ lifts Q3’s base toward $V_{CC}$. Q3 works as an emitter follower and the output sits two junction drops below the supply, about 3.4–3.6 V with a light load: a HIGH.' },
           { title: 'All inputs HIGH (or open)', md: 'No emitter can take $R_1$’s current, so it flows the other way, through Q1’s base–collector junction into Q2’s base. Q2 saturates, its emitter current turns on Q4, and the output is pulled down to about 0.1–0.3 V: a LOW.' },
           { title: 'Why D3 is there', md: 'With Q2 and Q4 on, Q3’s base is at about 0.9 V and the output at about 0.2 V. Without D3, Q3 would still be on; the extra diode drop makes sure Q3 is off while Q4 conducts.' },
         ],
@@ -262,11 +262,11 @@
         md:
           'The totem pole has a price. For a few nanoseconds while the output changes, Q3 and Q4 are both on, and a current spike of tens of milliamps flows from $V_{CC}$ to ground through $R_3$, whose job is to limit it. A chip with many switching outputs draws a train of these spikes, which is why every TTL chip needs a **[[Decoupling capacitor|decoupling capacitor]]** (typically 0.1 µF) right at its supply pins. And two totem-pole outputs must **never** be connected together: if one drives HIGH while the other drives LOW, the same path carries a continuous current that can destroy both.',
       },
-      { type: 'text', md: '## Reading the data sheet: levels and currents' },
+      { type: 'text', md: '## Reading the datasheet: levels and currents' },
       {
         type: 'text',
         md:
-          'Every logic data sheet guarantees eight numbers, valid over the whole supply and temperature range. Four are voltages, four are currents (magnitudes here; data sheets give the direction with a sign, current **into** a pin counted positive).',
+          'Every logic datasheet guarantees eight numbers, valid over the whole supply and temperature range. Four are voltages, four are currents (magnitudes here; datasheets give the direction with a sign, current **into** a pin counted positive).',
       },
       {
         type: 'table',
@@ -283,7 +283,7 @@
           ['$I_{OL}$', 'current the output can **sink** while LOW', '16 mA'],
         ],
       },
-      { type: 'figure', svg: sinkSourceFig(), caption: 'With the output LOW the driver is **[[Current sinking|sinking]]** current: every driven input pushes its $I_{IL}$ into it. With the output HIGH it is **[[Current sourcing|sourcing]]**: only the small $I_{IH}$ of each input flows outwards.' },
+      { type: 'figure', svg: sinkSourceFig(), caption: 'With the output LOW the driver is **[[Current sinking|sinking]]** current: every driven input pushes its $I_{IL}$ into it. With the output HIGH it is **[[Current sourcing|sourcing]]**: only the small $I_{IH}$ of each input flows outward.' },
       {
         type: 'text',
         md:
@@ -314,7 +314,7 @@
       {
         type: 'text',
         md:
-          'For standard TTL driving standard TTL both ratios are 10, so the fan-out is **10**. Older data sheets express loading in **[[Unit load|unit loads]]**: one unit load is one standard 74 input, 40 µA HIGH and 1.6 mA LOW. A 74LS input is 20 µA / 0.4 mA, so it counts as 0.5 UL HIGH and 0.25 UL LOW; a 74LS output (0.4 mA / 8 mA) can drive 10 UL HIGH and 5 UL LOW. Adding up unit loads is the quickest way to check a node that drives inputs of several families.',
+          'For standard TTL driving standard TTL both ratios are 10, so the fan-out is **10**. Older datasheets express loading in **[[Unit load|unit loads]]**: one unit load is one standard 74 input, 40 µA HIGH and 1.6 mA LOW. A 74LS input is 20 µA / 0.4 mA, so it counts as 0.5 UL HIGH and 0.25 UL LOW; a 74LS output (0.4 mA / 8 mA) can drive 10 UL HIGH and 5 UL LOW. Adding up unit loads is the quickest way to check a node that drives inputs of several families.',
       },
       {
         type: 'example',
@@ -398,7 +398,7 @@
           unit: 'pJ',
           tolerance: 0.01,
           calc: '3e-9*19e-3',
-          explain: '$3\\text{ ns} \\times 19\\text{ mW} = 57\\text{ pJ}$ — three times better than standard TTL’s 100 pJ, but LS (19 pJ) and ALS (under 5 pJ) are better still.',
+          explain: '$3\\text{ ns} \\times 19\\text{ mW} = 57\\text{ pJ}$ — better than standard TTL’s 100 pJ (over three times the speed for about twice the power), but LS (19 pJ) and ALS (under 5 pJ) are better still.',
         },
       },
       { type: 'text', md: '## The CMOS replacements' },
@@ -428,10 +428,10 @@
       {
         type: 'text',
         md:
-          'ECL ran the fastest mainframes and supercomputers of the 1970s and 1980s. Its descendants live on in high-speed interfaces: **PECL** and **LVPECL** are ECL shifted to positive supplies, used for clock distribution and fibre-optic links.\n\n' +
+          'ECL ran the fastest mainframes and supercomputers of the 1970s and 1980s. Its descendants live on in high-speed interfaces: **PECL** and **LVPECL** are ECL shifted to positive supplies, used for clock distribution and fiber-optic links.\n\n' +
           'Two more bipolar ideas complete the family tree:\n\n' +
           '* **[[BiCMOS]]** combines CMOS logic inside with bipolar transistors at the outputs, for low idle power plus strong, fast drive. It was used for bus drivers (the 74BCT and 74ABT families) and in fast processors and memories.\n' +
-          '* **[[Integrated injection logic|Integrated injection logic (I²L)]]** merges the transistors of a gate into a single tiny structure fed by a current “injector”. It packs very densely and runs on tiny currents, so it was used for logic inside analogue bipolar chips and early digital watches — but it is slow and cannot drive outside loads.',
+          '* **[[Integrated injection logic|Integrated injection logic (I²L)]]** merges the transistors of a gate into a single tiny structure fed by a current “injector”. It packs very densely and runs on tiny currents, so it was used for logic inside analog bipolar chips and early digital watches — but it is slow and cannot drive outside loads.',
       },
       { type: 'text', md: '## Comparing the families' },
       {
@@ -451,7 +451,7 @@
         question: {
           type: 'mcq',
           q: 'An old board uses 74LS chips. You must replace one 74LS04 with a CMOS part that reads the 74LS outputs correctly and drives the remaining 74LS inputs. Which family?',
-          choices: ['74HC04', '74HCT04', '4069B (4000-series)', '74LVC04 at 3.3 V'],
+          choices: ['74HC04', '74HCT04', '4069UB (4000-series)', '74LVC04 at 3.3 V'],
           answer: 1,
           explain: 'A 74LS HIGH is only guaranteed to reach 2.7 V, below the 3.15 V a 74HC input needs, so **74HCT**, whose thresholds match TTL (0.8 V / 2.0 V), is the safe choice. Its outputs sink 4 mA — enough for ten 74LS inputs. The 4000-series is far slower and has CMOS thresholds; the LVC part would need its own 3.3 V supply.',
         },
@@ -460,7 +460,7 @@
         type: 'reveal',
         title: 'Dig deeper: where the 1.6 mA comes from',
         md:
-          'With an input at 0.4 V (the worst LOW a TTL output may deliver), Q1’s base is one junction drop higher, about 1.1 V. The current through $R_1$ is then $(5.25 - 1.1)\\text{ V} / 4\\text{ kΩ} \\approx 1.04\\text{ mA}$ at the highest supply. The data sheet’s 1.6 mA adds margin for the resistor’s tolerance (it may be as low as about 2.8 kΩ in the worst case), the supply range and temperature. The 74LS input uses a much larger resistor, which is why its $I_{IL}$ is only 0.4 mA — and why it is easier to drive.',
+          'With an input at 0.4 V (the worst LOW a TTL output may deliver), Q1’s base is one junction drop higher, about 1.1 V. The current through $R_1$ is then $(5.25 - 1.1)\\text{ V} / 4\\text{ kΩ} \\approx 1.04\\text{ mA}$ at the highest supply. The datasheet’s 1.6 mA adds margin for the resistor’s tolerance (it may be as low as about 2.8 kΩ in the worst case), the supply range and temperature. The 74LS input uses a much larger resistor, which is why its $I_{IL}$ is only 0.4 mA — and why it is easier to drive.',
       },
       {
         type: 'keypoints',

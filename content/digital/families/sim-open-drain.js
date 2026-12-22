@@ -3,7 +3,7 @@
  * The learner switches the drivers (wired-AND), picks R_P from the E12 series and watches the
  * worst-case LOW level (one driver sinking everything), the HIGH level (all leakage and input currents
  * through R_P) and the rise time 2.2·R_P·C, against the pull-up window R_min … R_max.
- * Model: an ON output is its worst-case data-sheet point as a resistance, R_on = V_OL,max / I_OL,max
+ * Model: an ON output is its worst-case datasheet point as a resistance, R_on = V_OL,max / I_OL,max
  * (so V_OL reaches V_OL,max exactly at the rated current); OFF outputs leak I_OH; TTL inputs source
  * I_IL when LOW and draw I_IH when HIGH; CMOS inputs leak 1 µA. The HIGH level must keep 0.4 V of noise
  * margin above the receivers' V_IH.
@@ -47,6 +47,9 @@
     const VOH = Math.max(0, t.VDD - R * (NDRV * t.ILK + n * t.IIH));
     const Vbus = m > 0 ? vLow(m) : VOH;
     const IR = (t.VDD - Vbus) / R;
+    // a pull-up too large to hold the line HIGH passes only V_DD / R: the off outputs and the inputs then share that current
+    const Ihigh = NDRV * t.ILK + n * t.IIH;
+    const share = m === 0 && t.VDD - R * Ihigh < 0 ? IR / Ihigh : 1;
     const Rmin = t.IOL > n * t.IIL ? (t.VDD - t.VOL) / (t.IOL - n * t.IIL) : Infinity;
     const RmaxDC = (t.VDD - (t.VIH + MARGIN)) / (NDRV * t.ILK + n * t.IIH);
     const RmaxRise = trMax / (2.2 * C);
@@ -60,8 +63,8 @@
       okLow, okHigh, okRise, ok: okLow && okHigh && okRise, line: m > 0 ? 0 : 1,
       // per-driver currents in the present state
       // (an off output leaks I_OH only while the line is HIGH; with the line LOW it has almost no voltage)
-      Id: on.map((x) => (x ? Vbus / Ron : m > 0 ? 0 : t.ILK)),
-      Iload: m > 0 ? n * t.IIL : -n * t.IIH,
+      Id: on.map((x) => (x ? Vbus / Ron : m > 0 ? 0 : t.ILK * share)),
+      Iload: m > 0 ? n * t.IIL : -n * t.IIH * share,
     };
   }
 
@@ -168,7 +171,7 @@
         const xEnd = P(478, 0)[0];
         D.wire(g, [[xr, yBus], [xEnd, yBus]], { v: r.Vbus, color: busCol });
         D.dot(g, xr, yBus, 3);
-        D.label(g, 'line ' + F.v(r.Vbus), P(118, 0)[0], yBus - 13, { size: fs, mono: true, bold: true, color: busCol });
+        D.label(g, 'line ' + F.v(r.Vbus), P(118, 0)[0], yBus - 13, { size: fs, mono: true, bold: true, color: busCol === T.low ? T.muted : busCol }); // the pale LOW wire color is too faint for text
         // drivers
         const yG = P(0, 360)[1];
         const xs = [P(180, 0)[0], P(270, 0)[0], P(360, 0)[0]];
@@ -384,10 +387,19 @@
 
       function narrate() {
         const r = res, t = r.t;
-        let s = r.m === 0
-          ? 'Every output is off, so nothing pulls the line down: $R_P$ holds it HIGH at **' + F.v(r.VOH) + '** (the off outputs leak ' + F.eng(NDRV * t.ILK, 'A') + ' and the inputs draw ' + F.eng(n * t.IIH, 'A') + ' through it).'
-          : (r.m === 1 ? 'One output is on' : r.m + ' outputs are on') + ' and the line is LOW at **' + F.v(r.Vbus) + '**. Any single output can pull the line LOW — the line is the AND of the outputs: **wired-AND**.';
-        if (!r.okLow) s += ' **$R_P$ is too small:** a lone output would have to sink ' + F.eng(r.Isink, 'A') + ', more than its ' + F.eng(t.IOL, 'A') + ' rating, so $V_{OL}$ is no longer guaranteed.';
+        const who = r.m === 1 ? 'One output is on' : r.m + ' outputs are on';
+        let s;
+        if (r.m === 0) {
+          s = r.VOH >= t.VIH
+            ? 'Every output is off, so nothing pulls the line down: $R_P$ holds it HIGH at **' + F.v(r.VOH) + '** (the off outputs leak ' + F.eng(NDRV * t.ILK, 'A') + ' and the inputs draw ' + F.eng(n * t.IIH, 'A') + ' through it).'
+            : 'Every output is off, but $R_P$ cannot hold the line HIGH: the off outputs leak ' + F.eng(NDRV * t.ILK, 'A') + ' and the inputs draw ' + F.eng(n * t.IIH, 'A') + ', and that current through ' + F.eng(r.R, 'Ω') + ' would drop **' + F.v(r.R * (NDRV * t.ILK + n * t.IIH), 1) + '** — too much to leave the ' + F.v(t.VIH, 1) + ' the inputs need for a HIGH ($V_{IH}$).';
+        } else if (r.Vbus <= t.VIL) {
+          s = who + ' and the line is LOW at **' + F.v(r.Vbus) + '**. Any single output can pull the line LOW — the line is the AND of the outputs: **wired-AND**.';
+        } else {
+          s = who + ', but the line only comes down to **' + F.v(r.Vbus) + '** — above the inputs’ $V_{IL}$ of ' + F.v(t.VIL, 1) + ', so it is not a valid LOW.';
+        }
+        if (!isFinite(r.Rmin)) s += ' **No pull-up value works here:** the ' + n + ' inputs alone push ' + F.eng(n * t.IIL, 'A') + ' into a lone output, all of its ' + F.eng(t.IOL, 'A') + ' rating. Use fewer inputs on the line.';
+        else if (!r.okLow) s += ' **$R_P$ is too small:** a lone output would have to sink ' + F.eng(r.Isink, 'A') + ', more than its ' + F.eng(t.IOL, 'A') + ' rating, so $V_{OL}$ is no longer guaranteed.';
         else if (!r.okHigh) s += ' **$R_P$ is too large for the HIGH level:** the leakage and input currents drop too much voltage across it.';
         else if (!r.okRise) s += ' **$R_P$ is too large for the speed:** charging ' + F.eng(C, 'F') + ' through it takes ' + F.eng(r.tr, 's') + ', longer than the ' + F.eng(trMax, 's') + ' allowed.';
         else s += ' This pull-up is inside the window ' + F.eng(r.Rmin, 'Ω') + ' … ' + F.eng(r.Rmax, 'Ω') + '.';

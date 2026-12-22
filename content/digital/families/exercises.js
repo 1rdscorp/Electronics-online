@@ -1,5 +1,5 @@
 /* Practice generators for the logic families (Stage 8): TTL loading and speed–power, sizing pull-up
- * and LED resistors on logic outputs, and fault finding with a logic probe. */
+ * and LED resistors on logic outputs, and troubleshooting with a logic probe. */
 (function () {
   'use strict';
   const EL = window.EL;
@@ -79,7 +79,8 @@
         { g: 3, what: 'triple 3-input NAND' },
       ]);
       const ICCH = rng.pick([0.8, 1.2, 1.6, 2, 3, 4, 6, 8]);
-      const ICCL = rng.pick([2.4, 3, 4.4, 6, 8, 12, 16, 20]);
+      // a TTL gate draws more supply current with its output LOW (Q2 and Q4 on) than HIGH
+      const ICCL = rng.pick([2.4, 3, 4.4, 6, 8, 12, 16, 20].filter((v) => v > ICCH));
       const tpd = rng.pick([3, 4, 5, 6, 8, 9.5, 10, 12]);
       const Pg = (5 * (ICCH + ICCL)) / 2 / pkg.g; // mW
       const spp = Pg * tpd; // mW × ns = pJ
@@ -227,7 +228,7 @@
     outOpen: 'U3 output pin 3 open inside U3',
     trace: 'An open trace between U3 pin 3 and U4 pin 5',
     inOpen: 'U3 input pin 1 open inside U3',
-    bridge: 'A solder bridge between the tracks from U3 pin 3 and U3 pin 6',
+    bridge: 'A solder bridge between the traces from U3 pin 3 and U3 pin 6',
     noVcc: 'No +5 V on U3 pin 14 (open supply trace)',
     outVcc: 'U3 output pin 3 shorted to +5 V inside U3',
   };
@@ -258,7 +259,7 @@
     },
     {
       ans: 'noVcc',
-      md: 'All four gates of U3 give wrong outputs. U3 pin 7 reads 0 V as it should, but the meter shows only about 0.7 V on **U3 pin 14**, while pin 14 of the neighbouring chips reads 5.0 V.',
+      md: 'All four gates of U3 give wrong outputs. U3 pin 7 reads 0 V as it should, but the meter shows only about 0.7 V on **U3 pin 14**, while pin 14 of the neighboring chips reads 5.0 V.',
     },
     {
       ans: 'outVcc',

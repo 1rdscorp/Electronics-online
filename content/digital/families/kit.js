@@ -1,7 +1,7 @@
 /* Digital → Implementation technology, Stage 8 (TTL, ECL and the logic families; gate outputs and
  * interfacing; troubleshooting). Shared helpers for the sims, lessons and exercises in this folder.
  * Everything hangs off EL.famKit:
- *   F.FAM / F.FAM_ORDER   data-sheet figures of the logic families (worst-case levels and currents,
+ *   F.FAM / F.FAM_ORDER   datasheet figures of the logic families (worst-case levels and currents,
  *                         typical delay and power), used by the fan-out sim, the lesson tables and the
  *                         practice generators, so every number comes from one place
  *   F.pdp(fam)            speed–power product in joules (CMOS: at 1 MHz with a 15 pF load)
@@ -18,10 +18,10 @@
   const TAU = Math.PI * 2;
 
   /* ------------------------------------------------------------------ family data
-   * Levels are the guaranteed (worst-case) data-sheet limits at the rated output current: 5 V CMOS
+   * Levels are the guaranteed (worst-case) datasheet limits at the rated output current: 5 V CMOS
    * families at V_CC = 4.5 V, LVC at 3.0 V. Currents are magnitudes. Delay and power are typical
    * single-gate figures (power for bipolar families: average of the HIGH and LOW supply currents;
-   * for CMOS, Cpd is the data-sheet power-dissipation capacitance used in P = (Cpd + C_L)·V²·f). */
+   * for CMOS, Cpd is the datasheet power-dissipation capacitance used in P = (Cpd + C_L)·V²·f). */
   F.FAM = {
     std: { id: 'std', short: '74', name: '74 standard TTL', tech: 'TTL', vcc: 5, VIH: 2.0, VIL: 0.8, VOH: 2.4, VOL: 0.4, IIH: 40e-6, IIL: 1.6e-3, IOH: 0.4e-3, IOL: 16e-3, tpd: 10e-9, P: 10e-3, cin: 3e-12 },
     s: { id: 's', short: '74S', name: '74S Schottky TTL', tech: 'TTL', vcc: 5, VIH: 2.0, VIL: 0.8, VOH: 2.7, VOL: 0.5, IIH: 50e-6, IIL: 2.0e-3, IOH: 1e-3, IOL: 20e-3, tpd: 3e-9, P: 19e-3, cin: 3e-12 },
@@ -164,8 +164,9 @@
 
   /**
    * An n-channel enhancement MOSFET at (x, y), size s: gate on the left, drain up, source down.
-   * o: {glow, color, p: true for p-channel (arrow pointing out), flip: true to put the gate on the
-   * right}. Returns lead ends {g, d, s} (d is the upper lead, s the lower, whatever the channel type).
+   * o: {glow, color, p: true for p-channel (arrow pointing out, body tied to the upper lead, which is
+   * then the source), flip: true to put the gate on the right}. Returns lead ends {g, d, s}: d is the
+   * upper lead and s the lower, whatever the channel type.
    */
   F.nmos = function (g, x, y, s, T, o = {}) {
     const col = o.color || T.wire;
@@ -201,7 +202,8 @@
     // drain, source and body connections
     ln([[xc, y - s * 0.52], [xs, y - s * 0.52], [xs, y - s - 8]]);
     ln([[xc, y + s * 0.52], [xs, y + s * 0.52], [xs, y + s + 8]]);
-    ln([[xc, y], [xs, y], [xs, y + s * 0.52]]);
+    // the body is tied to the source: the lower lead of an n-channel, the upper lead (the supply side) of a p-channel
+    ln([[xc, y], [xs, y], [xs, y + (o.p ? -1 : 1) * s * 0.52]]);
     // arrow on the body connection: into the channel for n-channel
     const ax = o.p ? xs - 3 : xc + 2, dir = o.p ? 1 : -1;
     g.beginPath();
@@ -329,7 +331,7 @@
     return { svg: s, b: P(-r - 8, 0), c: P(cx, -r - 8), e };
   };
   /**
-   * Enhancement N-channel MOSFET, gate on the left, drain up, source down; (x, y) = channel centre.
+   * Enhancement N-channel MOSFET, gate on the left, drain up, source down; (x, y) = channel center.
    * Returns {svg, g, d, s}. o: {col, body: true draws the body diode}
    */
   S.nmos = (x, y, o = {}) => {

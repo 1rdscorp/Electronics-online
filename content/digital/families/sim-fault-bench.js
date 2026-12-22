@@ -117,7 +117,7 @@
   const DRIVER = { Sb: 'U2-2', P: 'U1-3', Q: 'U1-6', F: 'U1-8' };
 
   EL.sim('logic-fault-bench', {
-    title: 'Fault-finding bench: logic probe, pulser and current tracer',
+    title: 'Troubleshooting bench: logic probe, pulser and current tracer',
     kind: 'interactive',
     category: 'digital',
     subcategory: 'logic-families',
@@ -125,7 +125,7 @@
     howto:
       '* The board should give **F = A when S = 0** and **F = B when S = 1**. Flip the switches A, B and S (click them) and compare F with the table on the right.\n' +
       '* Choose a tool, then click a pin: the **logic probe** shows HIGH, LOW, PULSE — or no light at all for a bad level — and reads the voltage; the **pulser** injects short pulses into a pin; the **current tracer** senses pulsing current in a pin’s lead. Click the same pin again to take the tool away.\n' +
-      '* Start with power (pins 14 and 7), then split the circuit in half and work towards the fault.\n' +
+      '* Start with power (pins 14 and 7), then split the circuit in half and work toward the fault.\n' +
       '* A node that will not move when pulsed is shorted to a rail; the tracer then shows where the current goes.\n' +
       '* When you are sure, pick the fault from the list and press **Check**. **New fault** hides another one.',
     defaults: { fault: 'random', A: 0, B: 0, S: 0 },
@@ -388,8 +388,9 @@
           g.restore();
           const nm = id.replace('-', '·');
           const right = d.role === 'out' || id === 'U1-14' || id === 'U2-14' || id === 'U1-7' || id === 'U2-7';
-          if (d.role === 'pwr') D.label(g, nm, p[0] + 10, p[1], { size: fs - 2.5, mono: true, color: T.muted });
-          else D.label(g, nm, p[0] + (right ? 4 : -4), p[1] - 10, { size: fs - 2.5, mono: true, color: T.muted, align: right ? 'left' : 'right' });
+          const ps = Math.max(9, fs - 2.5); // pin labels stay legible when the board is drawn small (lab column, 1024 px)
+          if (d.role === 'pwr') D.label(g, nm, p[0] + 10, p[1], { size: ps, mono: true, color: T.muted });
+          else D.label(g, nm, p[0] + (right ? 4 : -4), p[1] - 10, { size: ps, mono: true, color: T.muted, align: right ? 'left' : 'right' });
           hits.push({ x: p[0], y: p[1], r: 13, kind: 'pad', id });
         });
         // instruments on the pads

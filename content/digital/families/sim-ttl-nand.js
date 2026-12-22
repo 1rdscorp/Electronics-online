@@ -5,7 +5,7 @@
  * (V_BE = V_D = 0.7 V, V_CE(sat) = 0.1–0.2 V, typical resistor values, V_CC = 5 V), animates the
  * currents and, when the output changes, shows the brief current spike through the totem pole.
  * Simplifications: typical (not worst-case) values; input leakage of a HIGH input (a few µA) is
- * ignored; Q4's saturation voltage is modelled as 0.1 V plus 12 Ω.
+ * ignored; Q4's saturation voltage is modeled as 0.1 V plus 12 Ω.
  */
 (function () {
   'use strict';
@@ -15,7 +15,7 @@
 
   const VCC = 5, VBE = 0.7, VD = 0.7, VSAT2 = 0.2, VSAT1 = 0.1, BETA3 = 30, BETA4 = 20;
   const R1 = 4000, R2 = 1600, R3 = 130, R4 = 1000;
-  const I_IH_LOAD = 10e-6; // a standard TTL input held HIGH: typically ~10 µA (data-sheet limit 40 µA)
+  const I_IH_LOAD = 10e-6; // a standard TTL input held HIGH: typically ~10 µA (datasheet limit 40 µA)
   const IN = ['0', '1', 'z'];
 
   /** DC solution of the gate for inputs a, b ('0' | '1' | 'z') driving n standard TTL loads. */
@@ -93,7 +93,7 @@
       '* Set each input to **0 V**, **+5 V** or **open** with the buttons, or click the input pins A and B on the drawing to step through the three choices.\n' +
       '* Glowing transistors conduct. The moving marks show the current (conventional or electron flow, as chosen in Settings); faster marks mean more current.\n' +
       '* With any input LOW, Q1 pulls the current of $R_1$ **out of that input**: the driving gate must sink it. With all inputs HIGH or open, that current turns on Q2 and Q4 and the output goes LOW.\n' +
-      '* Add loads: in the LOW state every standard TTL input pushes about 1 mA into Q4. Watch $V_{OL}$ and the sink current against the data-sheet limit of 16 mA.\n' +
+      '* Add loads: in the LOW state every standard TTL input pushes about 1 mA into Q4. Watch $V_{OL}$ and the sink current against the datasheet limit of 16 mA.\n' +
       '* Each time the output changes, Q3 and Q4 are both on for a few nanoseconds and a current spike flows from $V_{CC}$ to ground through $R_3$ (shown slowed down).\n' +
       '* Voltages are typical values from the usual hand analysis ($V_{BE}$ = 0.7 V); a real gate differs by a few tenths of a volt.',
     defaults: { a: '1', b: '1', loads: 3, volts: true },
@@ -107,6 +107,8 @@
       let ph = { r1: 0, r2: 0, load: 0, b3: 0, sp: 0 };
       let hits = [];
       let res = solve(a, b, loads);
+      // just over the 16 mA limit, show one more digit: “16.03 mA”, not a “16 mA” that is said to exceed 16 mA
+      const fmtSink = (i) => F.eng(i, 'A', i > 16e-3 && i < 16.05e-3 ? 4 : 3);
       const c = ctx.canvas({ height: (w) => (w >= 700 ? Math.max(390, Math.min(500, w * 0.54)) : Math.round(w * 0.64) + 250) });
       const g = c.g;
 
@@ -263,7 +265,7 @@
         g.stroke();
         g.restore();
         D.label(g, 'Y', pinY[0], pinY[1] - 14, { size: fs + 1, bold: true, align: 'center' });
-        D.label(g, F.v(r.VY), pinY[0], pinY[1] + 16, { size: fs, mono: true, bold: true, align: 'center', color: wc(r.VY) });
+        D.label(g, F.v(r.VY), pinY[0], pinY[1] + 16, { size: fs, mono: true, bold: true, align: 'center', color: r.VY < 0.8 ? T.muted : wc(r.VY) }); // the pale LOW wire color is too faint for text
         if (loads > 0) {
           const lx = P(548, 0)[0], bw = 82 * k + 10, bh = 54 * k + 8;
           D.wire(g, [pinY, [lx, pinY[1]]], { v: r.VY, color: wc(r.VY) });
@@ -385,12 +387,12 @@
           kv('loads draw (HIGH)', loads ? F.eng(r.IL, 'A') : '—');
         } else {
           kv('current into Q2 base', F.eng(r.IR1, 'A'), T.analog);
-          kv('V_{OL} at Y', F.v(r.VY), r.VY > 0.4 ? T.bad : T.low);
-          kv('Q4 sinks (I_{OL})', loads ? F.eng(r.IOL, 'A') : '0 A', r.IOL > 16e-3 ? T.bad : T.ink);
+          kv('V_{OL} at Y', F.v(r.VY), r.VY > 0.4 ? T.bad : T.ink);
+          kv('Q4 sinks (I_{OL})', loads ? fmtSink(r.IOL) : '0 A', r.IOL > 16e-3 ? T.bad : T.ink);
         }
         kv('supply current I_{CC}', F.eng(r.ICC, 'A'));
         yy += 2;
-        // sink-current bar against the data-sheet limit
+        // sink-current bar against the datasheet limit
         const bx = x + 12, bw = w - 24;
         D.label(g, 'sink current vs. guaranteed 16 mA', bx, yy, { size: fs - 2, color: T.muted });
         yy += 10;
@@ -445,8 +447,9 @@
         } else {
           t = 'No input is pulled LOW, so the current through $R_1$ has nowhere to go but through Q1’s base–collector junction into Q2. Q2 and Q4 saturate, the output is pulled to **' + F.v(r.VY) + '** (a LOW), and Q3 stays off because its base (0.9 V) is not two junction drops above the output.';
           if (a === 'z' || b === 'z') t += ' An **open** input gives the same result as a HIGH one: no current can leave through it. That is why an unconnected TTL input “floats HIGH” — but it is noise-sensitive, so tie unused inputs HIGH through a resistor.';
-          if (loads > 0) t += ' Each of the ' + loads + ' load inputs pushes about ' + F.eng(r.IOL / loads, 'A') + ' into Q4: the output **sinks** ' + F.eng(r.IOL, 'A') + '.';
-          if (r.IOL > 16e-3) t += ' That is more than the 16 mA the data sheet guarantees: a typical gate still copes, a worst-case one may not.';
+          if (loads > 0) t += ' Each of the ' + loads + ' load inputs pushes about ' + F.eng(r.IOL / loads, 'A') + ' into Q4: the output **sinks** ' + fmtSink(r.IOL) + '.';
+          if (r.IOL > 16e-3) t += ' That is more than the 16 mA the datasheet guarantees: a typical gate still copes, a worst-case one may not.';
+          else if (loads > 10) t += ' These are typical currents. The datasheet allows each input up to 1.6 mA, so only **10** loads are guaranteed: 10 × 1.6 mA = 16 mA.';
         }
         if (spike > 0) t = '**Switching:** for a few nanoseconds both Q3 and Q4 conduct, and a spike of about (5 − 0.2 − 0.7 − 0.2) V / 130 Ω ≈ 30 mA flows straight from $V_{CC}$ to ground. $R_3$ limits it; a decoupling capacitor next to the chip supplies it. ' + t;
         ctx.note(t);
@@ -465,7 +468,7 @@
         draw(dt);
         roY.set(res.y + ' (' + F.v(res.VY) + ')');
         roI.set(res.y ? F.eng(res.IR1, 'A') : '—');
-        roS.set(res.y ? '—' : F.eng(res.IOL, 'A'));
+        roS.set(res.y ? '—' : fmtSink(res.IOL));
         ctx.emit(state());
       });
       ctx.playbar(loop, { reset: () => { spike = 0; } });

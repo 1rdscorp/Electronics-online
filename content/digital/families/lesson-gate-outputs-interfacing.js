@@ -209,7 +209,7 @@
       { book: 'kleitz', where: 'Chapter 9, section 9-8 Interfacing Logic Families; Chapter 11, sections 11-3 Schmitt Trigger ICs, 11-5 Sizing Pull-Up Resistors and 11-6 Practical Input and Output Considerations; Chapter 13, section 13-10 Three-State Buffers, Latches, and Transceivers' },
       { book: 'sarkar', where: 'Chapter 5, sections 5.8 Open Collector Output, 5.9 Wire and Logic for Open Collector TTL, 5.10 Tristate TTL Inverter and 5.11 QUAD D-Type F/F with Tristated Output (74LS373)' },
       { book: 'scherz', where: 'Chapter 12, sections 12.5 Powering and Testing Logic ICs (12.5.1 Power Supply Decoupling, 12.5.2 Unused Inputs), 12.6.9 Pullup and Pulldown Resistors, 12.9.1 Triggering Simple Logic Responses from Analog Signals and 12.9.2 Using Logic to Drive External Loads; Chapter 13, section 13.5.6 Level Conversion' },
-      { book: 'mano', where: 'Chapter 5, section 5-1 The Design Space (three-state buffers and gate outputs)' },
+      { book: 'mano', where: 'Chapter 6, section 6-8 Multiplexer and Bus-Based Transfers for Multiple Registers (High-Impedance Outputs, Three-State Bus); Chapter 5, section 5-1 The Design Space (Technology Parameters: fan-out, noise margin)' },
     ],
     tags: ['open collector', 'open drain', 'pull-up resistor', 'wired-AND', 'tri-state', 'high impedance', 'bus', 'bus contention', '74245', 'transceiver', 'Schmitt trigger', 'unused inputs', 'decoupling', 'level shifter', '5 V tolerant', 'LED driver', 'relay driver', 'flyback diode'],
     blocks: [
@@ -248,7 +248,7 @@
         type: 'text',
         md:
           'The pull-up has to satisfy three conditions at once, and they pull in opposite directions:\n\n' +
-          '1. **LOW state — not too small.** In the worst case a single output pulls the line down on its own. It must sink the resistor current *and* the $I_{IL}$ of every TTL input on the line, and still stay at or below $V_{OL(max)}$, which the data sheet only guarantees up to $I_{OL}$.\n' +
+          '1. **LOW state — not too small.** In the worst case a single output pulls the line down on its own. It must sink the resistor current *and* the $I_{IL}$ of every TTL input on the line, and still stay at or below $V_{OL(max)}$, which the datasheet only guarantees up to $I_{OL}$.\n' +
           '2. **HIGH state — not too large.** With every output off, each off output still leaks a little current ($I_{OH}$, the off-state leakage) and each input draws $I_{IH}$. All of it flows through $R_P$, and the line must stay comfortably above $V_{IH}$ — a 0.4 V margin is usual.\n' +
           '3. **Speed — not too large.** Only $R_P$ charges the capacitance of the line and the inputs on it, so the rising edge is an RC curve. A falling edge is fast, because the transistor discharges the line.',
       },
@@ -289,7 +289,7 @@
         type: 'keys',
         calc: '(5-0.5)/(8e-3-4*0.4e-3)',
         unit: 'Ω',
-        title: 'R_min on the calculator',
+        title: '$R_{min}$ on the calculator',
         caption: 'Supply minus $V_{OL}$, divided by what is left of $I_{OL}$ after the inputs’ $I_{IL}$.',
       },
       {
@@ -359,7 +359,7 @@
       {
         type: 'text',
         md:
-          'Every logic chip draws its supply current in short, sharp pulses — the totem-pole spike of TTL, the switching current of CMOS charging its loads. The inductance of the supply wiring turns these pulses into voltage spikes on $V_{CC}$ and ground ([[Ground bounce|ground bounce]]) that can flip other gates. The cure is a **[[Decoupling capacitor|decoupling capacitor]]**: a 100 nF ceramic capacitor across the supply pins of **every** chip, as close to the pins as possible, plus a larger electrolytic or tantalum capacitor (10–100 µF) where the supply enters the board.',
+          'Every logic chip draws its supply current in short, sharp pulses — the totem-pole spike of TTL, the switching current of CMOS charging its loads. The inductance of the supply wiring turns these pulses into voltage spikes on $V_{CC}$ and ground ([[Ground bounce|ground bounce]]) that can flip other gates. The cure is a **[[Decoupling capacitor|decoupling capacitor]]**: a 0.1 µF (100 nF) ceramic capacitor across the supply pins of **every** chip, as close to the pins as possible, plus a larger electrolytic or tantalum capacitor (10–100 µF) where the supply enters the board.',
       },
       {
         type: 'callout',
@@ -404,7 +404,7 @@
         caption: 'Series resistor for an LED on a logic output',
         where: [
           ['V_F, I_F', 'the LED’s forward voltage and the current you want (keep $I_F$ within the output’s rating)'],
-          ['V_{OL}, V_{OH}', 'the output’s levels at that current (from the data sheet’s output curves)'],
+          ['V_{OL}, V_{OH}', 'the output’s levels at that current (from the datasheet’s output curves)'],
         ],
       },
       {
@@ -413,7 +413,7 @@
         problem: 'A red LED ($V_F$ = 1.8 V) is driven by a 74HC04 output from a 5 V supply in the sinking connection. At 5 mA the output’s LOW level is about 0.2 V. Choose the resistor. Could you run it at 20 mA?',
         steps: [
           '$R = (5 - 1.8 - 0.2)\\text{ V} / 5\\text{ mA} = 3.0\\text{ V} / 5\\text{ mA} = 600\\text{ Ω}$: use **620 Ω** (E24) or 680 Ω (E12).',
-          'At 20 mA the 74HC04 is beyond its 4 mA logic rating and near its 25 mA absolute maximum per pin; its LOW level would rise towards a volt. Use a 74AC part (24 mA rating) or a transistor.',
+          'At 20 mA the 74HC04 is beyond its 4 mA logic rating and near its 25 mA absolute maximum per pin; its LOW level would rise toward a volt. Use a 74AC part (24 mA rating) or a transistor.',
         ],
         answer: '620 Ω (or 680 Ω); not at 20 mA from an HC output.',
       },
@@ -426,8 +426,8 @@
       {
         type: 'callout',
         kind: 'safety',
-        title: 'Relays and mains',
-        md: 'Keep these experiments to low-voltage loads. A relay can switch mains, but mains wiring needs proper isolation, enclosures and a qualified person — never build or probe mains circuits on a logic breadboard.',
+        title: 'Relays and line voltage',
+        md: 'Keep these experiments to low-voltage loads. A relay can switch 120 V AC line voltage, but line-voltage wiring needs proper isolation, enclosures and a qualified person — never build or probe line-voltage circuits on a logic breadboard.',
       },
       {
         type: 'check',
@@ -449,7 +449,7 @@
           '$R_{min} = (V_{CC} - V_{OL}) / (I_{OL} - N I_{IL})$; $R_{max}$ is the smaller of $(V_{CC} - V_{OH(min)}) / (n I_{OH} + N I_{IH})$ and $t_r / 2.2C$.',
           'A bus allows exactly one enabled tri-state driver: two give bus contention, none leaves it floating unless pull-ups or bus-hold keep it defined. Transceivers (’245) pass data both ways under DIR and $\\overline{OE}$.',
           'Schmitt-trigger inputs use two thresholds (hysteresis) to turn slow or noisy edges into clean ones.',
-          'Tie every unused input (never leave CMOS inputs open), decouple every chip with 100 nF at its pins, and handle CMOS with static precautions.',
+          'Tie every unused input (never leave CMOS inputs open), decouple every chip with 0.1 µF at its pins, and handle CMOS with static precautions.',
           'TTL → HC needs HCT or a pull-up; 5 V → 3.3 V needs a 5 V-tolerant input, a divider, a series resistor or a shifter; open-drain buses use the MOSFET shifter.',
           'LED resistor $R = (V_{CC} - V_F - V_{OL}) / I_F$ when sinking; heavier loads need a transistor or logic-level MOSFET, and inductive loads a flyback diode.',
         ],

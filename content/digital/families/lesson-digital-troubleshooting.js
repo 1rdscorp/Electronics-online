@@ -68,9 +68,9 @@
     return s + S.close();
   }
 
-  /* Timing mode against state mode on a logic analyser. */
+  /* Timing mode against state mode on a logic analyzer. */
   function analyserFig() {
-    let s = S.open(640, 250, 'Four channels on a logic analyser. In timing mode the analyser samples every channel at its own fast rate, shown by the tick marks, so it can show where edges fall and catch a narrow glitch on Y. In state mode it samples only on the rising edges of the circuit’s clock, shown by the dots, and lists one word per clock. A dashed line marks the trigger point, where the pattern A = 1, B = 0 first appears.');
+    let s = S.open(640, 250, 'Four channels on a logic analyzer. In timing mode the analyzer samples every channel at its own fast rate, shown by the tick marks, so it can show where edges fall and catch a narrow glitch on Y. In state mode it samples only on the rising edges of the circuit’s clock, shown by the dots, and lists one word per clock. A dashed line marks the trigger point, where the pattern A = 1, B = 0 first appears.');
     const x0 = 70, x1 = 610, rows = [['CLK', 40], ['A', 80], ['B', 120], ['Y', 160]];
     const hi = 12;
     const per = 60;
@@ -112,14 +112,14 @@
     id: 'digital-troubleshooting',
     subcategory: 'logic-families',
     title: 'Troubleshooting digital circuits',
-    summary: 'A systematic way to find faults in logic circuits: check power and clock first, compare with the truth table, and half-split. What faults inside and outside ICs look like, how to read a logic probe, pulser and current tracer, when to use a logic analyser, and how to test sequential, arithmetic and memory circuits.',
+    summary: 'A systematic way to find faults in logic circuits: check power and clock first, compare with the truth table, and half-split. What faults inside and outside ICs look like, how to read a logic probe, pulser and current tracer, when to use a logic analyzer, and how to test sequential, arithmetic and memory circuits.',
     level: 'intermediate',
     minutes: 55,
     objectives: [
-      'Follow a systematic fault-finding method: observe, check power, ground and clock, compare with the expected behaviour, and half-split',
-      'Recognise the symptoms of open and shorted pins inside ICs and of open tracks, bridges, missing supplies and floating inputs outside them',
+      'Follow a systematic troubleshooting method: observe, check power, ground and clock, compare with the expected behavior, and half-split',
+      'Recognize the symptoms of open and shorted pins inside ICs and of open traces, bridges, missing supplies and floating inputs outside them',
       'Interpret the readings of a logic probe, logic pulser and current tracer',
-      'Choose between timing and state mode on a logic analyser and set a useful trigger',
+      'Choose between timing and state mode on a logic analyzer and set a useful trigger',
       'Plan tests for counters, adders and memories, including walking-ones and checkerboard RAM tests',
     ],
     references: [
@@ -127,13 +127,13 @@
       { book: 'kleitz', where: 'Chapter 3, section 3-6 Introduction to Troubleshooting Techniques, and the Troubleshooting Exercises at the end of later chapters' },
       { book: 'scherz', where: 'Chapter 12, section 12.5.3 Logic Probes and Logic Pulsers; Chapter 7, section 7.2.11 Troubleshooting the Circuits You Build' },
     ],
-    tags: ['troubleshooting', 'fault finding', 'logic probe', 'logic pulser', 'current tracer', 'logic analyser', 'half-splitting', 'stuck-at fault', 'open input', 'solder bridge', 'walking ones', 'checkerboard', 'memory test'],
+    tags: ['troubleshooting', 'fault finding', 'logic probe', 'logic pulser', 'current tracer', 'logic analyzer', 'half-splitting', 'stuck-at fault', 'open input', 'solder bridge', 'walking ones', 'checkerboard', 'memory test'],
     blocks: [
       {
         type: 'text',
         md:
-          'When a car will not start, a good mechanic does not begin by taking the gearbox apart. First: is there fuel, is the battery charged, does the starter turn? Most faults are simple, and checking the simple things first is quick. A doctor works the same way — pulse, temperature, blood pressure — before ordering a scan.\n\n' +
-          'Digital circuits reward the same habit. A large share of faults on a board are a missing supply, a missing clock, a floating input, a bad joint or a short between tracks; only a minority are failed chips. This lesson gives you a **method**, shows what the common faults **look like** on your instruments, and practises it on a bench where the fault is hidden from you.',
+          'When a car will not start, a good mechanic does not begin by taking the transmission apart. First: is there fuel, is the battery charged, does the starter turn? Most faults are simple, and checking the simple things first is quick. A doctor works the same way — pulse, temperature, blood pressure — before ordering a scan.\n\n' +
+          'Digital circuits reward the same habit. A large share of faults on a board are a missing supply, a missing clock, a floating input, a bad solder joint or a short between traces; only a minority are failed chips. This lesson gives you a **method**, shows what the common faults **look like** on your instruments, and practices it on a bench where the fault is hidden from you.',
       },
       { type: 'text', md: '## A systematic method' },
       {
@@ -141,9 +141,9 @@
         title: 'Finding a fault',
         items: [
           { title: 'Observe and define the symptom', md: 'What exactly is wrong, and what still works? Does it fail always, or only when warm, at one input combination, or after a while? Write it down. A good description often points straight at a block of the circuit.' },
-          { title: 'Look and feel', md: 'With the power off: chips in the wrong way round or in the wrong socket, bent pins, solder bridges, cracked tracks, burnt parts. With the power on, carefully: a chip that is too hot to touch is a strong clue.' },
+          { title: 'Look and feel', md: 'With the power off: chips inserted backward or in the wrong socket, bent pins, solder bridges, cracked traces, burned parts. With the power on, carefully: a chip that is too hot to touch is a strong clue.' },
           { title: 'Check power, ground and clock first', md: 'Measure $V_{CC}$ and ground **at the pins of each chip**, not just at the supply. Check that the clock is present with the right level and frequency, and that reset lines are not stuck active.' },
-          { title: 'Compare with the expected behaviour', md: 'Apply known inputs and compare each output with the truth table or timing diagram. Note which input combinations fail — the pattern of failures is a fingerprint of the fault.' },
+          { title: 'Compare with the expected behavior', md: 'Apply known inputs and compare each output with the truth table or timing diagram. Note which input combinations fail — the pattern of failures is a fingerprint of the fault.' },
           { title: 'Half-split', md: 'Test in the middle of the suspect signal path. If the signal is good there, the fault is after that point; if it is bad, before. Repeat on the half that is wrong.' },
           { title: 'Repair, then verify', md: 'Fix the fault, then test the whole circuit again under the conditions in which it failed. Note what you found: the same fault often comes back on other boards.' },
         ],
@@ -162,7 +162,7 @@
       {
         type: 'example',
         title: 'Testing stage by stage or half-splitting',
-        problem: 'A signal passes through 20 stages of logic and arrives wrong at the end. How many measurements does it take, in the worst case, to find the bad stage by testing from the input onwards, and by half-splitting?',
+        problem: 'A signal passes through 20 stages of logic and arrives wrong at the end. How many measurements does it take, in the worst case, to find the bad stage by testing from the input onward, and by half-splitting?',
         steps: [
           'Stage by stage: in the worst case the fault is in the last stage, so you test the output of 19 stages (the 20th is already known to be bad): **19** measurements.',
           'Half-splitting: $\\log_2 20 = 4.32$, rounded up gives **5** measurements (20 → 10 → 5 → 3 → 2 → 1 suspects).',
@@ -192,14 +192,14 @@
         type: 'compare',
         items: [
           { title: 'Logic pulser', md: 'A **[[Logic pulser|logic pulser]]** forces short pulses into a node, briefly overpowering whatever drives it. Probe the next stage: if the pulses come through, that path works. A node that **will not move** under the pulser is shorted to $V_{CC}$ or ground.' },
-          { title: 'Current tracer', md: 'A **[[Current tracer|current tracer]]** senses the magnetic field of current pulses through a track or pin, without contact. With the pulser driving a shorted node, the tracer lights strongly along the path to the short and goes dark past it — it finds **which** pin or track on a node takes the current.' },
+          { title: 'Current tracer', md: 'A **[[Current tracer|current tracer]]** senses the magnetic field of current pulses through a trace or pin, without contact. With the pulser driving a shorted node, the tracer lights strongly along the path to the short and goes dark past it — it finds **which** pin or trace on a node takes the current.' },
         ],
       },
       {
         type: 'callout',
         kind: 'safety',
         title: 'Low-voltage logic only',
-        md: 'These techniques are for low-voltage logic boards. Switch off before you remove chips, solder or cut tracks. Equipment that runs from the mains has dangerous voltages in its power supply: leave fault-finding there to qualified people, and never probe live mains wiring.',
+        md: 'These techniques are for low-voltage logic boards. Switch off before you remove chips, solder or cut traces. Equipment that plugs into a 120 V AC wall outlet has dangerous voltages in its power supply: leave troubleshooting there to qualified people, and never probe live line-voltage wiring.',
       },
       { type: 'text', md: '## Faults inside ICs' },
       {
@@ -224,8 +224,8 @@
         type: 'text',
         md:
           'Most faults on a new board are outside the chips:\n\n' +
-          '* **Open tracks, cracked joints, broken wires** — the signal is good at the source pin and missing at the far end; the far inputs float.\n' +
-          '* **Shorts between tracks**, often solder bridges between neighbouring pins — two signals fight whenever they differ.\n' +
+          '* **Open traces, cracked solder joints, broken wires** — the signal is good at the source pin and missing at the far end; the far inputs float.\n' +
+          '* **Shorts between traces**, often solder bridges between neighboring pins — two signals fight whenever they differ.\n' +
           '* **Missing supply or ground** on one chip — every gate on it misbehaves; inputs may even back-feed a little voltage onto the supply pin.\n' +
           '* **[[Floating input|Floating inputs]]** — unused inputs left open, or a pull-up forgotten on an open-collector line.\n' +
           '* **Poor [[Decoupling capacitor|decoupling]]** — random, timing-dependent errors that change when you touch the board or move the probe.\n' +
@@ -247,27 +247,27 @@
             'U6’s input is shorted to ground inside U6',
             'U5’s output is shorted to ground inside U5',
             'U5’s output is open inside U5',
-            'The track to U7 is open',
+            'The trace to U7 is open',
           ],
           answer: 0,
           explain: 'A node the pulser cannot move is shorted to a rail. The pulse current flows to where the short is — here into U6’s input pin — so U6 must be replaced, even though U5’s output looked faulty.',
         },
       },
-      { type: 'text', md: '## The logic analyser' },
+      { type: 'text', md: '## The logic analyzer' },
       {
         type: 'text',
         md:
-          'A logic probe looks at one node at a time and cannot show *when* things happen. A **[[Logic analyser|logic analyser]]** records 8 to hundreds of channels at once into memory and displays them afterwards. It has two ways of sampling:\n\n' +
-          '* **Timing mode** (asynchronous): it samples every channel on its own fast internal clock and draws timing diagrams. Use it to see the order of edges, delays, missing pulses and glitches. Sample at least four times faster than the fastest signal — better ten — or narrow pulses fall between samples. Many analysers have a **glitch-capture** mode that marks any extra transition between two samples.\n' +
+          'A logic probe looks at one node at a time and cannot show *when* things happen. A **[[Logic analyzer|logic analyzer]]** records 8 to hundreds of channels at once into memory and displays them afterward. It has two ways of sampling:\n\n' +
+          '* **Timing mode** (asynchronous): it samples every channel on its own fast internal clock and draws timing diagrams. Use it to see the order of edges, delays, missing pulses and glitches. Sample at least four times faster than the fastest signal — better ten — or narrow pulses fall between samples. Many analyzers have a **glitch-capture** mode that marks any extra transition between two samples.\n' +
           '* **State mode** (synchronous): it samples on the edges of a clock taken *from the circuit under test* and lists one word per clock, like a table of what the circuit saw. Use it to follow a counter, a state machine or the data on a processor bus.\n\n' +
-          'Because memory is limited, the **trigger** decides what is recorded: a word on several channels, an edge, a sequence of events, or a glitch. The analyser can also keep data from *before* the trigger, so you can see what led up to a fault. It shows only logic levels, though: for slow edges, ringing or a bad level, use an oscilloscope (see [Using the oscilloscope](#lesson-oscilloscope)).',
+          'Because memory is limited, the **trigger** decides what is recorded: a word on several channels, an edge, a sequence of events, or a glitch. The analyzer can also keep data from *before* the trigger, so you can see what led up to a fault. It shows only logic levels, though: for slow edges, ringing or a bad level, use an oscilloscope (see [Using the oscilloscope](#lesson-oscilloscope)).',
       },
       { type: 'figure', svg: analyserFig(), caption: 'Timing mode samples continuously (ticks) and can catch the short glitch on Y; state mode samples only on the circuit’s rising clock edges (dots) and would miss it. The dashed line is the trigger.' },
       { type: 'text', md: '## Sequential, arithmetic and memory circuits' },
       {
         type: 'text',
         md:
-          '**Sequential circuits** add the clock and memory to everything above. Check the clock *at each flip-flop* — level, frequency and clean edges — and check that asynchronous clear and preset inputs are inactive. Then step through the sequence (single-step the clock, or use a state-mode analyser) and compare with the [state diagram](#lesson-state-machines). The pattern of wrong states tells you which bit is at fault. Faults that come and go with temperature or supply voltage often point to timing: setup and hold violations, clock skew or a slow edge (see [Sequential timing](#lesson-sequential-timing)).\n\n' +
+          '**Sequential circuits** add the clock and memory to everything above. Check the clock *at each flip-flop* — level, frequency and clean edges — and check that asynchronous clear and preset inputs are inactive. Then step through the sequence (single-step the clock, or use a state-mode analyzer) and compare with the [state diagram](#lesson-state-machines). The pattern of wrong states tells you which bit is at fault. Faults that come and go with temperature or supply voltage often point to timing: setup and hold violations, clock skew or a slow edge (see [Sequential timing](#lesson-sequential-timing)).\n\n' +
           '**Arithmetic circuits** are tested with patterns chosen to exercise each part: all zeros, all ones, a single 1 walked through every bit of each operand, and sums that make a carry ripple the whole length (0111 + 0001). A wrong bit that appears only when a carry ripples points at the carry path of that stage.',
       },
       {
@@ -277,7 +277,7 @@
         steps: [
           'The pattern is the correct count with the weight-4 bit ($Q_2$) always 0: 4–7 appear as 0–3 and 12–15 as 8–11.',
           'The counter still reaches 8 after 7, and the counter’s own logic needs $Q_2$ to get there, so the count inside the chip is right. The fault is between the chip’s internal $Q_2$ and the LED.',
-          'Probe the $Q_2$ pin: if it pulses (at a quarter of the clock rate), the fault is after it — the LED, its resistor or the track. If it is a steady LOW, the output stage or something on that node is shorted to ground; use the pulser and tracer to find which.',
+          'Probe the $Q_2$ pin: if it pulses (at one eighth of the clock rate), the fault is after it — the LED, its resistor or the trace. If it is a steady LOW, the output stage or something on that node is shorted to ground; use the pulser and tracer to find which.',
         ],
         answer: 'Bit $Q_2$ never reaches the display; probe the $Q_2$ pin to tell a chip fault from a display-path fault.',
       },
@@ -286,7 +286,7 @@
         md:
           '**Memories** have too many cells to check one by one, so test programs write patterns and read them back:\n\n' +
           '* **Walking ones** — write a word with a single 1 and move it through every bit position (and the same with a single 0). A data line stuck at 0 or 1, or two data lines shorted, shows up at once.\n' +
-          '* **Checkerboard** — fill the memory with alternating 0s and 1s (01010101 then 10101010 in neighbouring cells) and read it back; then the inverse. Shorts between neighbouring cells or lines show up as a broken pattern.\n' +
+          '* **Checkerboard** — fill the memory with alternating 0s and 1s (01010101 then 10101010 in neighboring cells) and read it back; then the inverse. Shorts between neighboring cells or lines show up as a broken pattern.\n' +
           '* **Address test** — write a different value to every address, then read them all. If two addresses return the same value, an address line is stuck or open: the two addresses differ only in that line, so they reach the same cell.\n' +
           '* **ROMs** are checked by reading every location and comparing a checksum (or the whole contents) with the known-good data.',
       },
@@ -303,7 +303,7 @@
       {
         type: 'reveal',
         title: 'Why “check power first” is not a cliché',
-        md: 'An unpowered chip is still connected to signals from its powered neighbours. Current flows from their HIGH outputs into its inputs and on through the protection structures to its supply pin, which can then sit at a volt or two. The chip may half-work, its outputs may sit at odd levels, and it can be damaged. Every symptom looks like a logic fault — until you measure $V_{CC}$ on the chip’s own pin.',
+        md: 'An unpowered chip is still connected to signals from its powered neighbors. Current flows from their HIGH outputs into its inputs and on through the protection structures to its supply pin, which can then sit at a volt or two. The chip may half-work, its outputs may sit at odd levels, and it can be damaged. Every symptom looks like a logic fault — until you measure $V_{CC}$ on the chip’s own pin.',
       },
       {
         type: 'keypoints',
@@ -313,7 +313,7 @@
           'A logic probe shows valid HIGH, valid LOW and pulses — and no lamp for a bad level or an open node. A pulser injects pulses; a current tracer follows the current to a short.',
           'A node stuck at a level that the pulser cannot move is shorted to a rail; the short may be in the driver or in any input on that node.',
           'An open output leaves its inputs floating (bad level); an open input leaves the node normal but the gate ignores that input (a TTL input acts HIGH).',
-          'Timing mode on a logic analyser samples on its own fast clock and catches glitches; state mode samples on the circuit’s clock and lists words. The trigger chooses what is recorded.',
+          'Timing mode on a logic analyzer samples on its own fast clock and catches glitches; state mode samples on the circuit’s clock and lists words. The trigger chooses what is recorded.',
           'Test memories with walking ones, checkerboard and address patterns; two addresses that return the same data point to the address line in which they differ.',
         ],
       },
@@ -322,7 +322,7 @@
       {
         type: 'mcq',
         q: 'A board that worked yesterday is completely dead today: no output changes at all. What should you check first?',
-        choices: ['The supply voltage at the chips’ $V_{CC}$ and ground pins, and the clock', 'Replace the most complex chip', 'The truth table of each gate', 'The logic analyser’s trigger settings'],
+        choices: ['The supply voltage at the chips’ $V_{CC}$ and ground pins, and the clock', 'Replace the most complex chip', 'The truth table of each gate', 'The logic analyzer’s trigger settings'],
         answer: 0,
         explain: 'When nothing works, the cause is almost always something everything shares: power, ground, clock or reset. Check those at the chip pins before anything else.',
       },
@@ -343,14 +343,14 @@
       {
         type: 'multi',
         q: 'Which of these would make a logic probe show a bad level (no lamp) on a TTL node? (Select all that apply.)',
-        choices: ['The output driving the node is open inside its chip', 'Two outputs on the node fight, one HIGH and one LOW', 'The node is shorted to ground', 'A track break separates the node from its driver', 'The node carries a 1 kHz square wave'],
+        choices: ['The output driving the node is open inside its chip', 'Two outputs on the node fight, one HIGH and one LOW', 'The node is shorted to ground', 'A trace break separates the node from its driver', 'The node carries a 1 kHz square wave'],
         answer: [0, 1, 3],
-        explain: 'An open output or a broken track leaves TTL inputs floating at about 1.5 V, and two fighting outputs settle between the levels: no lamp. A short to ground gives a valid LOW; a square wave gives PULSE.',
+        explain: 'An open output or a broken trace leaves TTL inputs floating at about 1.5 V, and two fighting outputs settle between the levels: no lamp. A short to ground gives a valid LOW; a square wave gives PULSE.',
       },
       {
         type: 'order',
-        q: 'Put these fault-finding steps in a sensible order.',
-        items: ['Define the symptom and what still works', 'Inspect for damage, bridges and wrongly fitted chips', 'Check power, ground and clock at the chip pins', 'Compare outputs with the truth table or timing diagram', 'Half-split to locate the faulty stage', 'Repair and re-test the whole circuit'],
+        q: 'Put these troubleshooting steps in a sensible order.',
+        items: ['Define the symptom and what still works', 'Inspect for damage, bridges and wrongly installed chips', 'Check power, ground and clock at the chip pins', 'Compare outputs with the truth table or timing diagram', 'Half-split to locate the faulty stage', 'Repair and re-test the whole circuit'],
         explain: 'Start with the cheapest, most likely causes and narrow down; finish by checking that the repair really cured the original symptom.',
       },
       {
@@ -360,13 +360,13 @@
           ['Logic probe', 'Shows whether one node is HIGH, LOW, pulsing or at a bad level'],
           ['Logic pulser', 'Injects pulses into a node to test the path that follows it'],
           ['Current tracer', 'Follows the current along a shorted node to the pin that takes it'],
-          ['Logic analyser', 'Records many channels at once around a trigger event'],
+          ['Logic analyzer', 'Records many channels at once around a trigger event'],
         ],
-        explain: 'Probe and pulser work together on one node; the tracer finds where a short is; the analyser shows timing and sequences across many signals.',
+        explain: 'Probe and pulser work together on one node; the tracer finds where a short is; the analyzer shows timing and sequences across many signals.',
       },
       {
         type: 'mcq',
-        q: 'You need to see a 15 ns glitch on a control line that sometimes resets a counter. Which logic-analyser setting is right?',
+        q: 'You need to see a 15 ns glitch on a control line that sometimes resets a counter. Which logic-analyzer setting is right?',
         choices: ['Timing mode with a fast sample rate (or glitch capture), triggered on the glitch or the reset', 'State mode clocked by the counter’s clock', 'State mode clocked by the glitch', 'Any mode: every sample shows every edge'],
         answer: 0,
         explain: 'State mode samples only once per circuit clock and would miss a short glitch between clock edges. Timing mode sampling much faster than 15 ns — or a glitch-capture mode — records it, and triggering on it shows what happened just before.',

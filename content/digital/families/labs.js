@@ -13,7 +13,7 @@
     level: 'intermediate',
     minutes: 30,
     intro:
-      'Three 74LS01 open-collector gates share an interrupt line with four 74LS inputs. You will work out the window of allowed pull-up values from the data sheet, then check each limit on the bench: too small and one output cannot pull the line LOW enough; too large and the line rises too slowly. Finally the line gets longer and the window closes in.',
+      'Three 74LS01 open-collector gates share an interrupt line with four 74LS inputs. You will work out the window of allowed pull-up values from the datasheet, then check each limit on the bench: too small and one output cannot pull the line LOW enough; too large and the line rises too slowly. Finally the line gets longer and the window closes in.',
     objectives: [
       'Calculate the smallest pull-up from $I_{OL}$, $V_{OL}$ and the inputs’ $I_{IL}$',
       'Calculate the largest pull-up from the HIGH-level budget and from the rise time',
@@ -33,7 +33,7 @@
       },
       {
         title: 'The lower limit on paper',
-        md: 'In the worst case **one** output pulls the line LOW by itself. It must sink the pull-up current plus the current that flows out of all four inputs, and stay at or below 0.5 V — which the data sheet guarantees only up to 8 mA.',
+        md: 'In the worst case **one** output pulls the line LOW by itself. It must sink the pull-up current plus the current that flows out of all four inputs, and stay at or below 0.5 V — which the datasheet guarantees only up to 8 mA.',
         question: {
           type: 'numeric',
           q: 'What is the smallest pull-up resistor, $R_{min} = (V_{CC} - V_{OL}) / (I_{OL} - N I_{IL})$?',
@@ -68,13 +68,13 @@
           type: 'mcq',
           q: 'At 680 Ω the sink current is just over 8 mA and the LOW level just over 0.5 V. Why is that a problem, when the receivers’ $V_{IL}$ is 0.8 V?',
           choices: [
-            'Beyond $I_{OL}$ the data sheet guarantees nothing: a worst-case part, a hot chip or ground noise could take the line past 0.8 V, and the LOW-state noise margin is already eaten into',
+            'Beyond $I_{OL}$ the datasheet guarantees nothing: a worst-case part, a hot chip or ground noise could take the line past 0.8 V, and the LOW-state noise margin is already eaten into',
             'It is not a problem: 0.5 V is below 0.8 V',
             'The pull-up resistor would overheat',
             'The line would then be HIGH',
           ],
           answer: 0,
-          explain: 'Data-sheet limits are guarantees only within the stated conditions. Above 8 mA, $V_{OL}$ can rise further on a worst-case part, and every millivolt above 0.4 V comes off the 0.4 V noise margin designers rely on.',
+          explain: 'Datasheet limits are guarantees only within the stated conditions. Above 8 mA, $V_{OL}$ can rise further on a worst-case part, and every millivolt above 0.5 V comes off the 0.3 V LOW-state noise margin (0.8 V − 0.5 V) that designers rely on.',
         },
       },
       {
@@ -96,7 +96,7 @@
         check: { all: [{ key: 'R', op: 'eq', value: 2200 }, { key: 'on', op: 'eq', value: 0 }] },
         apply: Object.assign({ R: 2200 }, offAll),
         record: [
-          { key: 'Ra', label: 'R_P', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
+          { key: 'Ra', label: '$R_P$', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
           { key: 'ta', label: 'Rise time', unit: 'µs', expect: 'tr', tolerance: 0.03 },
         ],
       },
@@ -106,7 +106,7 @@
         check: { all: [{ key: 'R', op: 'eq', value: 3900 }, { key: 'on', op: 'eq', value: 0 }] },
         apply: Object.assign({ R: 3900 }, offAll),
         record: [
-          { key: 'Rb', label: 'R_P', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
+          { key: 'Rb', label: '$R_P$', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
           { key: 'tb', label: 'Rise time', unit: 'µs', expect: 'tr', tolerance: 0.03 },
         ],
       },
@@ -116,7 +116,7 @@
         check: { all: [{ key: 'R', op: 'eq', value: 4700 }, { key: 'on', op: 'eq', value: 0 }] },
         apply: Object.assign({ R: 4700 }, offAll),
         record: [
-          { key: 'Rc', label: 'R_P', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
+          { key: 'Rc', label: '$R_P$', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
           { key: 'tc', label: 'Rise time', unit: 'µs', expect: 'tr', tolerance: 0.03 },
         ],
       },
@@ -141,7 +141,7 @@
         apply: Object.assign({ C: 300, R: 1500 }, offAll),
         hint: 'The new rise-time limit is 1 µs / (2.2 × 300 pF) ≈ 1.5 kΩ.',
         record: [
-          { key: 'R300', label: 'Largest working R_P', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
+          { key: 'R300', label: 'Largest working $R_P$', unit: 'kΩ', expect: 'R/1000', tolerance: 0.001 },
           { key: 't300', label: 'Rise time', unit: 'µs', expect: 'tr', tolerance: 0.03 },
         ],
       },
@@ -168,7 +168,7 @@
       'One open-collector output must sink the pull-up current plus the inputs’ $I_{IL}$, which set $R_{min}$ = 703 Ω; leakage and $I_{IH}$ allowed up to 6.84 kΩ, but the 1 µs rise time on 100 pF limited $R_P$ to 4.55 kΩ, and your measurements showed $t_r$ rising in proportion to $R_P$ at 0.22 µs per kΩ. Tripling the capacitance cut the upper limit to 1.5 kΩ. Long or heavily loaded open-drain lines run out of room quickly — which is why fast buses use push-pull or tri-state outputs, and I²C limits its bus capacitance.',
   });
 
-  /* ------------------------------------------------------------ fault finding with probe, pulser and tracer */
+  /* ------------------------------------------------------------ troubleshooting with probe, pulser and tracer */
   EL.lab({
     id: 'logic-probe-fault-lab',
     subcategory: 'logic-families',
@@ -181,7 +181,7 @@
     objectives: [
       'Check the supply at the chip pins before anything else',
       'Use truth-table tests to find which input combinations fail',
-      'Recognise a node stuck LOW with the logic probe and confirm it with the pulser',
+      'Recognize a node stuck LOW with the logic probe and confirm it with the pulser',
       'Use the current tracer to find which pin on a shorted node takes the current',
       'Name the fault and record the evidence in a table',
     ],
@@ -193,7 +193,7 @@
         md: 'Choose the **probe** and touch it on **U1 pin 14** ($V_{CC}$). Record the voltage.',
         check: { key: 'probe', op: 'eq', value: 'U1-14' },
         apply: { tool: 'probe', probe: 'U1-14' },
-        hint: 'Pick “Probe” in the tool buttons, then click the pad labelled 14 in U1’s supply row.',
+        hint: 'Pick “Logic probe” in the tool buttons, then click the pad labeled U1·14 in the “Supply pins” block.',
         record: [{ key: 'vcc1', label: 'U1 pin 14', unit: 'V', expect: 'probeV', tolerance: 0.02 }],
       },
       {
@@ -249,7 +249,7 @@
           type: 'mcq',
           q: 'P reads 0 V and the pulser cannot make it pulse. What does that tell you?',
           choices: [
-            'Node P is shorted to ground — at U1 pin 3, at U1 pin 9 or on the track between',
+            'Node P is shorted to ground — at U1 pin 3, at U1 pin 9 or on the trace between',
             'U1 pin 3 is open inside the chip',
             'The pulser is broken',
             'Gate c is faulty, because F is wrong',
@@ -260,7 +260,7 @@
       },
       {
         title: 'Trace the current: pin 3',
-        md: 'Keep the pulser on U1 pin 3. Choose the **current tracer** and hold it on **U1 pin 3**. The tracer shows how strongly the pulse current flows there (0 = none, 2 = strong).',
+        md: 'Keep the pulser on U1 pin 3. Choose the **current tracer** and hold it on **U1 pin 3**. The tracer shows how strongly the pulse current flows there. Record it as a number: 0 = no pulses, 1 = weak pulses, 2 = strong pulses.',
         check: { all: [{ key: 'tracer', op: 'eq', value: 'U1-3' }, { key: 'pulser', op: 'eq', value: 'U1-3' }] },
         apply: { tool: 'tracer', pulser: 'U1-3', tracer: 'U1-3' },
         record: [{ key: 'tr3', label: 'Tracer at U1 pin 3', unit: '', expect: 'tracerN', tolerance: 0, tolAbs: 0.01 }],
@@ -291,13 +291,13 @@
         question: {
           type: 'mcq',
           q: 'Suppose instead that the tracer had been strong at U1 pin 3 and dark at pin 9. What would the fault have been?',
-          choices: ['U1 pin 3 (gate a’s output) shorted to ground inside the chip', 'U1 pin 9 shorted to ground inside the chip', 'U1 pin 3 open inside the chip', 'An open track between pin 3 and pin 9'],
+          choices: ['U1 pin 3 (gate a’s output) shorted to ground inside the chip', 'U1 pin 9 shorted to ground inside the chip', 'U1 pin 3 open inside the chip', 'An open trace between pin 3 and pin 9'],
           answer: 0,
           explain: 'The pulser drives current into whatever holds the node down. Strong at pin 3 and nothing at pin 9 would mean the short is in gate a’s output stage. The probe readings alone could never tell these two apart.',
         },
       },
     ],
     conclusion:
-      'Power was fine (5.0 V at both chips), so you moved on to the truth table: with S = 0 the output stuck at 1 instead of following A. The probe found node P at 0 V when it should have been HIGH, and the pulser could not move it, which proved a short to ground somewhere on the node. The current tracer then showed the pulse current entering **U1 pin 9** — an input of gate c — not the output of gate a that looked guilty. On a real board you would replace U1; the same method (power, truth table, probe, pulser, tracer) works on any logic circuit. Press “New fault” in the bench to practise on the other hidden faults.',
+      'Power was fine (5.0 V at both chips), so you moved on to the truth table: with S = 0 the output stuck at 1 instead of following A. The probe found node P at 0 V when it should have been HIGH, and the pulser could not move it, which proved a short to ground somewhere on the node. The current tracer then showed the pulse current entering **U1 pin 9** — an input of gate c — not the output of gate a that looked guilty. On a real board you would replace U1; the same method (power, truth table, probe, pulser, tracer) works on any logic circuit. Press “New fault” in the bench to practice on the other hidden faults.',
   });
 })();

@@ -2,7 +2,7 @@
  * Left: the guaranteed output levels of the driver beside the input thresholds of the load, with both
  * noise margins. Middle: the driver and its N load inputs, with the current the output must source
  * (HIGH) or sink (LOW). Right: the two current budgets against I_OH and I_OL, the DC fan-out and a
- * verdict. All figures come from EL.famKit.FAM (worst-case data-sheet limits).
+ * verdict. All figures come from EL.famKit.FAM (worst-case datasheet limits).
  */
 (function () {
   'use strict';
@@ -12,6 +12,11 @@
   const FAM = F.FAM;
   const ORDER = F.FAM_ORDER;
   const UL_H = 40e-6, UL_L = 1.6e-3; // one unit load: a standard 74-series input
+  /** Whole number for display; thousands separators only from five digits (4000, 24,000). */
+  const whole = (v) => {
+    const k = Math.floor(v + 1e-9);
+    return k >= 10000 ? k.toLocaleString('en-US') : String(k);
+  };
 
   /** Everything the drawing and state() need for driver d, load l and n inputs. */
   function analyse(dId, lId, n) {
@@ -36,7 +41,7 @@
     kind: 'interactive',
     category: 'digital',
     subcategory: 'logic-families',
-    description: 'Choose the family of the driving gate and of the gates it drives, set the number of inputs, and see both noise margins, the HIGH and LOW current budgets and the DC fan-out — straight from data-sheet limits.',
+    description: 'Choose the family of the driving gate and of the gates it drives, set the number of inputs, and see both noise margins, the HIGH and LOW current budgets and the DC fan-out — straight from datasheet limits.',
     howto:
       '* Pick a **driver** family and a **load** family, then set how many load inputs hang on the output.\n' +
       '* **Left:** the driver’s guaranteed output levels beside the load’s input thresholds. $NM_H = V_{OH} - V_{IH}$ and $NM_L = V_{IL} - V_{OL}$ must both be positive, or the pair is not compatible at any fan-out.\n' +
@@ -225,7 +230,7 @@
         D.wire(g, [dg.out, [bus, dg.out[1]]], {});
         D.wire(g, [[bus, Math.min(ys[0], dg.out[1])], [bus, Math.max(ys[ys.length - 1], dg.out[1])]], {});
         D.dot(g, bus, dg.out[1], 3);
-        D.label(g, 'N = ' + r.n + ' inputs (' + r.l.short + ')', lx + gw * 0.3, y + h - 12, { size: fs - 1, align: 'center', bold: true });
+        D.label(g, 'N = ' + r.n + ' input' + (r.n === 1 ? '' : 's') + ' (' + r.l.short + ')', x + w - 10, y + h - 12, { size: fs - 1, align: 'right', bold: true });
         // the two currents
         const ax0 = dg.out[0] + 8, ax1 = bus - 8;
         const yHi = cy - 26, yLo = cy + 26;
@@ -275,7 +280,7 @@
           D.label(g, v, x + w - 12, yy, { size: fs - 0.5, mono: true, align: 'right', bold: !!bold, color: col || T.ink });
           yy += lh;
         };
-        const big = (v) => (v >= 1000 ? Math.floor(v).toLocaleString('en-GB') : String(Math.floor(v + 1e-9)));
+        const big = whole;
         kv('fan-out HIGH  I_{OH}/I_{IH}', big(r.fo.high));
         kv('fan-out LOW  I_{OL}/I_{IL}', big(r.fo.low));
         kv('DC fan-out', big(r.fo.n), r.okLevels ? T.accent : T.muted, true);
@@ -331,12 +336,14 @@
         } else if (r.m.L < 0) {
           t = 'The driver’s guaranteed LOW is above the load’s LOW threshold: not compatible.';
         } else {
-          const lim = r.fo.high < r.fo.low ? 'HIGH' : 'LOW';
+          const fh = Math.floor(r.fo.high + 1e-9), fl = Math.floor(r.fo.low + 1e-9);
           t = 'Both noise margins are positive (' + r.m.H.toFixed(2) + ' V HIGH, ' + r.m.L.toFixed(2) + ' V LOW). ' +
-            'With the output LOW each ' + l.short + ' input pushes up to ' + F.eng(l.IIL, 'A') + ' into the driver; with it HIGH it draws ' + F.eng(l.IIH, 'A') + '. ' +
-            'The **' + lim + '** state sets the fan-out: **' + r.fo.n.toLocaleString('en-GB') + '**.';
+            (l.tech === 'CMOS' && l.IIL === l.IIH
+              ? 'Each ' + l.short + ' input takes at most ' + F.eng(l.IIL, 'A') + ' of leakage current in either state. '
+              : 'With the output LOW each ' + l.short + ' input pushes up to ' + F.eng(l.IIL, 'A') + ' into the driver; with it HIGH it draws ' + F.eng(l.IIH, 'A') + '. ') +
+            (fh === fl ? 'Both states allow the same number of inputs, so the fan-out is **' + whole(r.fo.n) + '**.' : 'The **' + (fh < fl ? 'HIGH' : 'LOW') + '** state sets the fan-out: **' + whole(r.fo.n) + '**.');
           if (l.tech === 'CMOS') t += ' CMOS inputs take almost no DC current, so the real limit is their capacitance (' + F.eng(l.cin, 'F') + ' each), which slows the edges as you add inputs.';
-          if (!r.okH || !r.okL) t += ' With ' + r.n + ' inputs the output is overloaded: the data sheet no longer guarantees its output levels.';
+          if (!r.okH || !r.okL) t += ' With ' + r.n + ' inputs the output is overloaded: the datasheet no longer guarantees its output levels.';
         }
         ctx.note(t);
       }
@@ -355,8 +362,8 @@
         if (selD.input && selD.input.value !== driver) selD.input.value = driver;
         if (selL.input && selL.input.value !== load) selL.input.value = load;
         slN.set(n);
-        roF.set(res.fo.n.toLocaleString('en-GB') + (res.ok ? '' : ' — check'));
-        roM.set(res.m.H.toFixed(2) + ' V / ' + res.m.L.toFixed(2) + ' V');
+        roF.set(whole(res.fo.n) + (res.ok ? '' : ' — check'));
+        roM.set((res.m.H.toFixed(2) + ' V / ' + res.m.L.toFixed(2) + ' V').replace(/-/g, '−'));
         narrate();
         loop.redraw();
         ctx.emit(state());

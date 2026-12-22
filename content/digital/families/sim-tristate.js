@@ -140,6 +140,7 @@
         const s = Math.max(13, 18 * k);
         const ok = isFinite(r.V);
         const busCol = !ok ? T.muted : r.level === '1' ? T.high : r.level === '0' ? T.low : T.bad;
+        const busTxt = busCol === T.low ? T.muted : busCol; // the pale LOW wire color is too faint for text
         const yV = P(0, 34)[1], yG = P(0, 306)[1], yBus = P(0, 170)[1];
         // rails
         D.wire(g, [P(40, 34), P(600, 34)], { v: VDD });
@@ -151,7 +152,7 @@
         const drv = (side) => {
           const A = side === 'A';
           const xm = P(A ? 230 : 410, 0)[0];
-          const xc = A ? xm - s * 0.45 : xm + s * 0.45; // transistor centre so that the leads land on xm
+          const xc = A ? xm - s * 0.45 : xm + s * 0.45; // transistor center so that the leads land on xm
           const p = F.nmos(g, xc, P(0, 100)[1], s, T, { p: true, flip: !A, glow: (A ? r.pA : r.pB) ? 0.85 : 0 });
           const n2 = F.nmos(g, xc, P(0, 240)[1], s, T, { flip: !A, glow: (A ? r.nA : r.nB) ? 0.85 : 0 });
           const Ip = A ? r.IpA : r.IpB, In = A ? r.InA : r.InB;
@@ -187,12 +188,16 @@
             D.wire(g, [[tx, yy], [ix, yy]], { v: val ? VDD : 0, color: val ? T.high : T.low });
             D.meterPin(g, ix, yy, { i: 0 });
             g.save();
-            g.fillStyle = val ? F.alpha(T.high, 0.25) : T.simBg;
             g.strokeStyle = val ? T.high : T.low;
             g.lineWidth = 2;
             g.beginPath();
             g.arc(tx, yy, 8, 0, Math.PI * 2);
+            g.fillStyle = T.simBg; // opaque first, so the wire end does not show through the digit
             g.fill();
+            if (val) {
+              g.fillStyle = F.alpha(T.high, 0.25);
+              g.fill();
+            }
             g.stroke();
             g.restore();
             D.label(g, String(val), tx, yy, { size: fs - 1, bold: true, mono: true, align: 'center' });
@@ -231,7 +236,7 @@
         g.stroke();
         g.restore();
         D.label(g, 'receiver', xR, ry + rw * 0.8 + 12, { size: fs - 1.5, align: 'center', color: T.muted });
-        D.label(g, 'reads ' + r.level, xR, ry + rw * 0.8 + 12 + fs + 2, { size: fs, align: 'center', bold: true, color: busCol });
+        D.label(g, 'reads ' + r.level, xR, ry + rw * 0.8 + 12 + fs + 2, { size: fs, align: 'center', bold: true, color: busTxt });
         // pull-up or bus hold above the bus
         if (hold === 'pullup') {
           D.resistor(g, xR, yV, xR, yBus, { len: 52 * k + 8, ohms: RPU, v: VDD - r.V, i: r.Ipu });
@@ -245,7 +250,7 @@
           F.panel(g, xR - hw / 2, hy - 26 * k, hw, 26 * k, T, {});
           D.label(g, 'bus hold: ' + lastLevel, xR, hy - 13 * k, { size: fs - 1.5, align: 'center', bold: true });
         }
-        D.label(g, ok ? 'bus ' + F.v(r.V) : 'bus floating', (a.xm + xR) / 2 + 6, yBus - 12, { size: fs, mono: true, bold: true, align: 'center', color: busCol, bg: F.alpha(T.simBg, 0.85), pad: 2 });
+        D.label(g, ok ? 'bus ' + F.v(r.V) : 'bus floating', (a.xm + xR) / 2 + 6, yBus - 12, { size: fs, mono: true, bold: true, align: 'center', color: busTxt, bg: F.alpha(T.simBg, 0.85), pad: 2 });
         // moving charges in the conducting transistors
         const spd = (I) => (I > 2e-5 ? Math.max(6, Math.min(110, 26 * Math.sqrt(I / 1e-3))) * k : 0);
         ph.a += dt * spd(Math.max(r.IpA, r.InA, r.IpB, r.InB));
@@ -263,7 +268,7 @@
         let yy = y + 36;
         const fs = 12, lh = 19;
         const big = r.level === 'Z' ? 'Z — floating' : r.level === 'X' ? 'X — undefined' : 'logic ' + r.level;
-        const col = r.level === '1' ? T.high : r.level === '0' ? T.low : r.level === 'X' ? T.bad : T.warn;
+        const col = r.level === '1' ? T.high : r.level === '0' ? T.muted : r.level === 'X' ? T.bad : T.warn;
         D.label(g, big, x + 12, yy, { size: 16, bold: true, color: col });
         yy += lh + 6;
         const kv = (k2, v, c2) => {
@@ -292,7 +297,13 @@
       /** Handover A → B: enables, who drives, overlap or gap. */
       function strip(T, x, y, w, h) {
         const r = res;
-        F.panel(g, x, y, w, h, T, { title: 'HANDOVER A → B  (t_en = 12 ns, t_dis = 18 ns)' });
+        F.panel(g, x, y, w, h, T, { title: 'HANDOVER A → B' });
+        // the times go beside the (raw) panel title so that their subscripts are drawn as subscripts
+        g.save();
+        g.font = 'bold 10.5px ' + T.font;
+        const titleW = g.measureText('HANDOVER A → B').width;
+        g.restore();
+        D.label(g, '(t_{en} = 12 ns, t_{dis} = 18 ns)', x + 10 + titleW + 8, y + 13, { size: 10.5, color: T.muted });
         const lx = x + 110, rx = x + w - 16;
         const t0 = -20e-9, t1 = 80e-9;
         const X = (t) => lx + ((t - t0) / (t1 - t0)) * (rx - lx);
