@@ -246,7 +246,10 @@ function processFile(file) {
       const line = lineOf(src, t.start + gm.index);
       const digits = gm[0].replace(/\D/g, '');
       const plain = gm[3].includes(' ');
-      const bits = /^[01]+$/.test(digits) && !/^1?0+$/.test(digits);
+      // '1 000 dd ss' is an encoding (digits and doubled field letters), not one thousand
+      const after = text.slice(gm.index + gm[0].length, gm.index + gm[0].length + 8), before = text.slice(Math.max(0, gm.index - 8), gm.index);
+      const field = /^[01]+$/.test(digits) && (/^\s+([a-z])\1+\b/i.test(after) || /\b([a-z])\1+\s+$/i.test(before));
+      const bits = field || (/^[01]+$/.test(digits) && !/^1?0+$/.test(digits));
       // with ordinary spaces it could be a list of values (100 220 470): be sure before rewriting
       const list = plain && !gm[1] && (groups.length > 1 ? !groups.every((x) => x === '000') : gm[2].length === 3 && !/00$/.test(groups[0]));
       if (bits || list) {

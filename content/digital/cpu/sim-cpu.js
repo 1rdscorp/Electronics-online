@@ -549,7 +549,9 @@
         if (P.io) side.appendChild(P.io);
         const hasSide = side.children.length > 0;
         if (cls === 'w' && (P.code || hasSide) && (P.dp || P.mem)) {
-          cols.style.gridTemplateColumns = 'minmax(280px, 340px) minmax(0, 1fr)';
+          // the code column takes the room the datapath does not need (340 px up to about 1120 wide, 460 px
+          // from about 1240), so that the comments in the listing are not cut off on a desktop screen
+          cols.style.gridTemplateColumns = 'clamp(340px, calc(100% - 780px), 460px) minmax(0, 1fr)';
           const L = h('div.cpu-col'), R = h('div.cpu-col');
           if (P.code) L.appendChild(P.code);
           if (hasSide) {

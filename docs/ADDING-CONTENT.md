@@ -970,7 +970,7 @@ EO-8 is an original teaching processor. It is not Mano's, Hwang's or Brown's.
   - SP starts at F0, grows down and points at the last item pushed;
   - flags N, Z, C, V, plus IE (interrupt enable).
 - **Memory-mapped I/O:**
-  - F0 `SW`: read the 8 switches;
+  - F0 `SW`: read the 8 switches (a write to F0 is ignored);
   - F1 `LEDS`: 8 LEDs;
   - F2 `DISP`: 2-digit hex display;
   - FF `VEC`: interrupt vector, holding the handler address.
@@ -985,7 +985,7 @@ Fields: `dd` = destination, `ss` = source, `aa` = address register, `rr` = regis
 |---|---|---|---|---|
 | `op Rd, Rs` (MOV ADD ADC SUB CMP AND OR XOR, ooo = 0–7) | `1ooo ddss` | 1 | 3 | Rd ← Rd op Rs |
 | `LD Rd, #n` / `op Rd, #n` (ooo = 000 is LD #) | `011o oodd`, n | 2 | 3 | Rd ← n / Rd op n |
-| `INC DEC NOT SHL SHR ASR ROL ROR Rd` (uuu = 0–7) | `010u uudd` | 1 | 3 | Rd ← f(Rd) |
+| `INC DEC NOT SHL SHR ASR ROL ROR Rd` (uuu = 0–7) | `010u uudd` | 1 | 3 | Rd ← f(Rd); ROL and ROR rotate the 8 bits of Rd, not through carry (C gets the bit that moved around) |
 | `LD Rd, [Ra]` | `0010 ddaa` | 1 | 3 | Rd ← M[Ra] |
 | `ST Rs, [Ra]` | `0011 ssaa` | 1 | 3 | M[Ra] ← Rs |
 | `LD Rd, a` | `0001 00dd`, a | 2 | 3 | Rd ← M[a] |
@@ -1016,7 +1016,7 @@ Fields: `dd` = destination, `ss` = source, `aa` = address register, `rr` = regis
 | Data transfers | none | |
 
 **Interrupts (optional, implemented).**
-- **Request:** the IRQ button or `set({irq:true})` raises a request. It is taken at an instruction boundary when IE = 1, even after HLT.
+- **Request:** the IRQ button or `set({irq:true})` raises a request. It is taken at an instruction boundary when IE = 1, even after HLT; `RETI` then continues with the instruction after the HLT.
 - **Entry sequence**, 4 cycles:
   1. SP−1;
   2. M[SP] ← PC, then SP−1;
@@ -1031,20 +1031,19 @@ Fields: `dd` = destination, `ss` = source, `aa` = address register, `rr` = regis
 
 - **Lines:** `label:` optional, then a mnemonic and operands separated by commas; `;` starts a comment. Case-insensitive.
 - **Registers:** `R0`–`R3`.
-- **Constants:** `#5`, `#0x1F`, `#$1F`, `#1Fh`, `#%1010`, `#'A'`. Labels and built-in names can be used as constants (`#list`).
+- **Constants:** `#5`, `#0x1F`, `#$1F`, `#1Fh`, `#%1010`, `#0b1010`, `#'A'` (any printable character, a space included). `MOV Rd, #n` is accepted for `LD Rd, #n`. Labels and built-in names can be used as constants (`#list`).
 - **Addresses:** a number or a label without `#`. `[R1]` is register-indirect. There is no indexed form: `[R1+2]` is reported with a suggestion.
 - **Directives:**
   - `.org a`
-  - `.byte v, v, …`
-  - `.fill n, v`
-  - `.equ NAME, v`
+  - `.byte v, v, …` (also `.db`; a quoted string gives one byte per character: `.byte "Hi"`)
+  - `.fill n, v` (also `.space n`)
+  - `.equ NAME, v` (also `NAME = v`)
 - **Built-in names:** `SW`, `LEDS`, `DISP`, `VEC`.
-- **Two passes.** Pass 1 builds the symbol table; pass 2 encodes.
+- **Two passes.** Pass 1 builds the symbol table; pass 2 encodes. Branch offsets wrap modulo 256, so every address is in reach of a branch.
 - **Errors** carry a line number and a reason, for example:
   - unknown mnemonic (with a "did you mean"),
   - undefined label,
   - value out of range,
-  - branch too far,
   - wrong operand kind,
   - overlapping `.org`,
   - a label that is a register or mnemonic name.
@@ -1109,7 +1108,7 @@ Every change calls `ctx.emit`.
 
 **Theme:** colors come from `ctx.theme()` and CSS variables, and the tool redraws when settings change.
 
-**Width:** checked at 1360 and 390 px. Below about 640 px it uses a vertical datapath layout.
+**Width:** checked at 1360 and 1024 px. Below about 640 px it uses a vertical datapath layout.
 
 #### Embedding in a lesson
 
