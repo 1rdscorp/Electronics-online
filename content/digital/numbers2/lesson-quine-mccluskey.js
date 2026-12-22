@@ -98,7 +98,7 @@
 
   /* Terms with dashes merge only when the dashes are in the same places. */
   function dashSvg() {
-    let s = S.open(700, 208, 'Two pairs of terms that already contain dashes. 1 dash 0 1 and 1 dash 1 1 have their dash in the same place and differ in one bit, so they merge into 1 dash dash 1. Dash 0 1 1 and 0 dash 1 1 have their dashes in different places and cannot merge.');
+    let s = S.open(700, 190, 'Two pairs of terms that already contain dashes. 1 dash 0 1 and 1 dash 1 1 have their dash in the same place and differ in one bit, so they merge into 1 dash dash 1. Dash 0 1 1 and 0 dash 1 1 have their dashes in different places and cannot merge.');
     // left: same places
     s += F.tick(40, 17, { r: 6 }) + F.title(54, 22, 'Dashes in the same place: they merge');
     const A = mergeRows(40, 40, '1−01', '1−11', '1−−1', { hot: [2] });
@@ -177,7 +177,7 @@
       s += link(pr, prime);
     });
     routeB.forEach((pr) => (s += link(pr, prime, { color: F.ANA, dash: '5 4' })));
-    const H = yMax + 30;
+    const H = yMax + 6;
     const c3 = cols[2];
     s += S.text(c3.x + c3.w, 48, 'prime', { size: 12, color: F.ACC, weight: 700, anchor: 'end' });
     const ny = pos.get(R.columns[2].groups[R.columns[2].groups.length - 1].items.slice(-1)[0]).y + 52;
@@ -345,6 +345,30 @@
     const names = (set) => set.map((e) => e.label).sort().join(', ');
     s += S.line(440, ly - 4, 468, ly - 4, { color: F.ACC, width: 3 }) + F.note(478, ly, names(setA) + ': one minimal cover', { color: F.ACC, weight: 600 });
     s += S.line(440, ly + 18, 468, ly + 18, { color: F.ANA, width: 2.4, dash: '6 4' }) + F.note(478, ly + 22, names(edges.filter((e) => !setA.includes(e))) + ': the other minimal cover', { color: F.ANA, weight: 600 });
+    return s + S.close();
+  }
+
+  /* What a heuristic minimizer does, on a three-variable map: start from any cover, expand, drop what is redundant. */
+  function espressoSvg() {
+    const ones = [1, 3, 6, 7];
+    const cs = 40;
+    const stages = [
+      { title: '1. Start from any cover', expr: '~A~BC + BC + AB~C', lits: 8, loops: [{ cells: [1], color: F.INK, ins: 5, width: 2.2 }, { cells: [3, 7], color: F.INK, ins: 9, width: 2.2 }, { cells: [6], color: F.INK, ins: 5, width: 2.2 }] },
+      { title: '2. Expand each term', expr: '~AC + BC + AB', lits: 6, loops: [{ cells: [1, 3], color: F.ACC, ins: 4 }, { cells: [3, 7], color: F.INK, ins: 9, width: 2.2 }, { cells: [6, 7], color: F.ACC, ins: 4 }] },
+      { title: '3. Drop redundant terms', expr: '~AC + AB', lits: 4, loops: [{ cells: [1, 3], color: F.ACC, ins: 4 }, { cells: [3, 7], color: F.BAD, ins: 9, width: 2, dash: '4 4' }, { cells: [6, 7], color: F.ACC, ins: 4 }] },
+    ];
+    let s = S.open(720, 250, 'Three Karnaugh maps of the same three-variable function, with 1s in cells 1, 3, 6 and 7. First map, the starting cover: single cell 1, the pair 3 and 7, and single cell 6, eight literals. Second map, after expanding: cell 1 has grown into the pair 1 and 3, cell 6 into the pair 6 and 7, and the pair 3 and 7 is unchanged, six literals. Third map: the pair 3 and 7 is now covered by the other two terms and is dropped, leaving two terms and four literals.');
+    stages.forEach((st, k) => {
+      const x = 8 + k * 236;
+      const K = S.kmap(3, (m) => (ones.includes(m) ? { text: '1', size: 16 } : ''), { x, y: 30, cs, loops: st.loops });
+      s += K.svg;
+      const mid = K.x0 + K.w / 2;
+      s += F.title(mid, 20, st.title, { anchor: 'middle' });
+      s += S.fx(mid, K.y0 + K.h + 32, 'F = ' + st.expr, { size: 15, anchor: 'middle' });
+      s += F.note(mid, K.y0 + K.h + 54, st.lits + ' literals', { anchor: 'middle', weight: 600 });
+      if (k) s += S.arrow(K.x0 - 62, K.y0 + K.h / 2, K.x0 - 40, K.y0 + K.h / 2, { color: F.MUTED, width: 2 });
+    });
+    s += F.note(360, 240, 'Then reduce: shrink some terms, expand them another way, and keep the result if it is cheaper.', { anchor: 'middle' });
     return s + S.close();
   }
 
@@ -532,6 +556,7 @@
           'Exact methods have a limit, though. The number of prime implicants can grow exponentially with the number of variables (some functions of $n$ variables have on the order of $3^{n}/n$), and choosing the cheapest cover is a hard covering problem. A circuit with dozens of inputs is far out of reach.\n\n' +
           'Logic-synthesis tools therefore use **heuristic** minimizers. The best known, **Espresso** (developed at Berkeley in the 1980s), never lists all prime implicants. It starts from any cover and repeatedly *expands* each term as far as it can, *removes* redundant terms and *reduces* terms to try a different expansion, stopping when nothing improves. The answer is not guaranteed minimal, but it is usually very close and arrives in seconds. Modern FPGA and ASIC flows go further and optimize multi-level logic, but the ideas — implicants, covers, don’t-cares — are the ones in this lesson.',
       },
+      { type: 'figure', svg: espressoSvg(), caption: 'One round of a heuristic minimizer on a small function. Nothing here lists all the prime implicants: each term of the cover is simply made as large as it will go, and any term that the others now cover is thrown away. The dashed loop is the term that was dropped.' },
       {
         type: 'keypoints',
         items: [

@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   const N = EL.num2Kit;
-  const S = EL.logic2Kit.svg;
+  const S = EL.dlogic.svg;
+  const F = N.fig;
   const b = N.bits;
   const sgn = (v) => (v > 0 ? '+' + v : N.minus(v));
   const code = (s) => '`' + s + '`';
@@ -34,24 +35,328 @@
     return rows;
   }
 
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg + N.fig) */
+  const DIGIT = { pitch: 28, size: 19, weight: 600 };
+
+  /* Long multiplication of the worked example: one shifted copy of the multiplicand per 1 of the multiplier. */
+  const mulPaperSvg = (() => {
+    const M = 14;
+    const Q = 11;
+    const n = 4;
+    const P = DIGIT.pitch;
+    const xr = 318;
+    const tx = xr + 34;
+    let s = S.open(700, 262, 'Long multiplication of 1110 by 1011 in binary. Under the line there is one row for each bit of the multiplier, starting from the right: 1110 for bit 0, 1110 shifted one place left for bit 1, a row of zeros for bit 2, which is 0, and 1110 shifted three places left for bit 3. The rows add up to 1001 1010, which is 154.');
+    const row = (y, str, o = {}) => F.word(xr - (o.shift || 0) * P, y, str, Object.assign({ anchor: 'end' }, DIGIT, o)).svg;
+    s += row(38, b(M, n)) + S.text(tx, 38, 'multiplicand (14)', { size: 13, color: F.MUTED });
+    s += row(68, b(Q, n), { ink: F.ACC, weight: 700 }) + S.text(xr - n * P - 16, 68, '×', { size: 18, weight: 600, anchor: 'middle', raw: true }) + S.text(tx, 68, 'multiplier (11): read its bits from the right', { size: 13, color: F.ACC, weight: 600 });
+    s += S.line(xr - 8 * P - 6, 80, xr + 2, 80, { color: F.INK, width: 1.8 });
+    let y = 106;
+    for (let k = 0; k < n; k++) {
+      const bit = (Q >> k) & 1;
+      // the places the copy has moved past, shown as muted zeros
+      if (k) s += F.word(xr, y, '0'.repeat(k), Object.assign({ anchor: 'end' }, DIGIT, { ink: F.MUTED, weight: 500 })).svg;
+      s += row(y, bit ? b(M, n) : '0'.repeat(n), { shift: k, ink: bit ? F.INK : F.MUTED, weight: bit ? 600 : 500 });
+      s += S.text(tx, y, 'bit ' + k + ' is ', { size: 13, color: F.MUTED }) + S.text(tx + 46, y, String(bit), { size: 14, weight: 700, mono: true, color: F.ACC, raw: true });
+      s += S.text(tx + 60, y, bit ? (k ? 'copy, shifted ' + k + (k > 1 ? ' places' : ' place') + ' left' : 'copy the multiplicand') : 'nothing to add', { size: 13, color: bit ? F.INK : F.MUTED });
+      y += 30;
+    }
+    s += S.text(xr - 8 * P - 20, y - 30, '+', { size: 18, weight: 600, anchor: 'middle', raw: true });
+    s += S.line(xr - 8 * P - 6, y - 18, xr + 2, y - 18, { color: F.INK, width: 1.8 });
+    s += row(y + 8, b(M * Q, 2 * n), { weight: 700 }) + S.text(tx, y + 8, 'product = ' + M * Q + ', in 4 + 4 = 8 bits', { size: 13, weight: 700 });
+    return s + S.close();
+  })();
+
+  /* Logical and arithmetic shift right of the pattern in the table: which bits move, fall off and come in. */
+  const shiftsSvg = (() => {
+    const v = 0b11101100;
+    const k = 2;
+    const cw = 30;
+    const opt = { w: cw, h: 32, group: 4, gap: 10, size: 16 };
+    const panel = (x0, arith) => {
+      const out = arith ? N.uval(N.sval(v, 8) >> k, 8) : v >>> k;
+      const top = b(v, 8).split('');
+      const bot = b(out, 8).split('');
+      let s = '';
+      const T = S.cells(x0, 46, top, Object.assign({}, opt, {
+        color: (i) => (i >= 8 - k ? F.MUTED : arith && i === 0 ? F.ACC : F.INK),
+        stroke: (i) => (arith && i === 0 ? F.ACC : null),
+        dash: (i) => i >= 8 - k,
+      }));
+      const B = S.cells(x0, 136, bot, Object.assign({}, opt, { color: (i) => (i < k ? F.ACC : F.INK), stroke: (i) => (i < k ? F.ACC : null) }));
+      s += T.svg + B.svg;
+      for (let i = 0; i < 8 - k; i++) s += S.arrow(T.cx[i], 80, B.cx[i + k], 134, { color: F.MUTED, width: 1.4, head: 6 });
+      if (arith) for (let i = 0; i < k; i++) s += S.arrow(T.cx[0] - 4 - 5 * (k - 1 - i), 80, B.cx[i] - 3, 134, { color: F.ACC, width: 1.6, head: 6 });
+      // the bits that fall off
+      s += S.arrow(T.cx[7] + 4, 80, T.cx[7] + 34, 112, { color: F.MUTED, width: 1.4, head: 6, dash: '4 3' });
+      s += F.note(T.x1 + 10, 128, 'the last ' + k + ' bits');
+      s += F.note(T.x1 + 10, 144, 'fall off');
+      s += S.text(x0, 186, arith ? 'copies of the sign bit come in' : '0s come in', { size: 12.5, weight: 700, color: F.ACC });
+      const sg = N.sval(out, 8);
+      const good = arith ? 'signed: ' + N.minus(N.sval(v, 8)) + ' → ' + N.minus(sg) : 'unsigned: ' + v + ' → ' + out;
+      const bad = arith ? 'unsigned: ' + v + ' → ' + out : 'signed: ' + N.minus(N.sval(v, 8)) + ' → +' + sg;
+      s += F.tick(x0 + 6, 208, { r: 5 }) + S.text(x0 + 20, 213, good + '  (÷ 4)', { size: 13, weight: 600, color: F.GOOD });
+      s += F.cross(x0 + 6, 230, { r: 4.5 }) + S.text(x0 + 20, 235, bad + '  (wrong)', { size: 13, weight: 600, color: F.BAD });
+      return s;
+    };
+    let s = S.open(760, 246, 'The pattern 1110 1100 shifted right by two places in two ways. Logical shift: every bit moves two places right, the last two bits fall off and two 0s come in at the left, giving 0011 1011. Read as unsigned, 236 becomes 59, which is right; read as signed, −20 becomes +59, which is wrong. Arithmetic shift: the same move, but the two empty places are filled with copies of the sign bit, giving 1111 1011. Read as signed, −20 becomes −5, which is right; read as unsigned, 236 becomes 251, which is wrong.');
+    s += F.title(24, 24, 'Logical shift right by 2') + panel(24, false);
+    s += S.line(384, 12, 384, 236, { color: F.LINE, width: 1.4, dash: '4 4' });
+    s += F.title(406, 24, 'Arithmetic shift right by 2') + panel(406, true);
+    return s + S.close();
+  })();
+
+  /* Booth's idea on the multiplier 0111 1100: a run of 1s is worth one subtraction and one addition. */
+  const boothRunsSvg = (() => {
+    const Q = 124;
+    const n = 8;
+    const bitsQ = b(Q, n).split('');
+    const dig = N.boothDigits(Q, n).reverse(); // most significant first, like the cells
+    const cw = 44;
+    const x0 = 200;
+    const ones = bitsQ.filter((c) => c === '1').length;
+    const ops = dig.filter((d) => d).length;
+    let s = S.open(720, 268, 'The multiplier 0111 1100, which is 124, has a run of five 1s in bits 2 to 6. Shift-and-add adds the multiplicand five times, with the weights 64, 32, 16, 8 and 4. Booth’s recoding has a digit −1 at bit 2, where the run starts, a digit +1 at bit 7, just past its end, and 0 everywhere else: subtract 4 times the multiplicand and add 128 times the multiplicand, two operations instead of five.');
+    const opt = { w: cw, h: 34, gap: 0, size: 16 };
+    bitsQ.forEach((c, i) => (s += S.text(x0 + i * cw + cw / 2, 26, 'bit ' + (n - 1 - i), { size: 12, anchor: 'middle', color: F.MUTED })));
+    const first = bitsQ.indexOf('1');
+    const last = bitsQ.lastIndexOf('1');
+    s += F.band(x0 + first * cw - 3, 32, (last - first + 1) * cw + 6, 96, F.ACC, { opacity: 0.09 });
+    s += S.cells(x0, 36, bitsQ, Object.assign({}, opt, { color: (i, v) => (v === '1' ? F.ACC : F.MUTED), stroke: (i, v) => (v === '1' ? F.ACC : null) })).svg;
+    s += S.text(24, 52, 'Multiplier', { size: 13, weight: 700 }) + F.note(24, 68, b(Q, n).replace(/(.{4})/, '$1 ') + ' = ' + Q, { mono: true, size: 12 });
+    // shift-and-add
+    s += S.text(24, 104, 'Shift-and-add', { size: 13, weight: 700 }) + F.note(24, 120, 'one addition per 1');
+    bitsQ.forEach((c, i) => {
+      if (c === '1') s += S.text(x0 + i * cw + cw / 2, 108, '+' + 2 ** (n - 1 - i), { size: 14, weight: 700, mono: true, anchor: 'middle', color: F.ANA, raw: true });
+    });
+    s += S.text(x0 + n * cw + 16, 104, ones + ' additions', { size: 13, weight: 700, color: F.ANA }) + F.note(x0 + n * cw + 16, 120, 'of M, shifted');
+    // Booth
+    s += S.line(24, 140, 696, 140, { color: F.LINE, width: 1.4, dash: '4 4' });
+    s += S.text(24, 178, 'Booth digits', { size: 13, weight: 700 }) + F.note(24, 194, 'one per bit');
+    s += S.cells(x0, 158, dig.map((d) => (d > 0 ? '+1' : d < 0 ? '−1' : '0')), Object.assign({}, opt, {
+      color: (i) => (dig[i] > 0 ? F.GOOD : dig[i] < 0 ? F.BAD : F.MUTED),
+      stroke: (i) => (dig[i] > 0 ? F.GOOD : dig[i] < 0 ? F.BAD : null),
+      fill: (i) => (dig[i] ? 'var(--c-panel)' : 'none'),
+    })).svg;
+    s += S.text(x0 + n * cw + 16, 174, ops + ' operations', { size: 13, weight: 700, color: F.ACC }) + F.note(x0 + n * cw + 16, 190, 'instead of ' + ones);
+    dig.forEach((d, i) => {
+      if (!d) return;
+      const cx = x0 + i * cw + cw / 2;
+      const w = 2 ** (n - 1 - i);
+      const col = d > 0 ? F.GOOD : F.BAD;
+      s += S.text(cx, 214, (d > 0 ? '+' : '−') + w + '·M', { size: 14, weight: 700, mono: true, anchor: 'middle', color: col, raw: true });
+      s += S.text(cx - cw / 2, 234, d > 0 ? 'add: just past the end of the run' : 'subtract: the run starts here', { size: 12.5, weight: 600, color: col });
+    });
+    s += S.text(x0 + (n * cw) / 2, 260, '124 = 64 + 32 + 16 + 8 + 4 = 128 − 4', { size: 13.5, weight: 700, anchor: 'middle', raw: true });
+    return s + S.close();
+  })();
+
   // Booth’s datapath: registers, adder/subtractor and a control unit that looks at Q₀ Q₋₁.
   const datapathSvg = (() => {
-    let s = S.open(600, 236, 'Datapath for Booth’s algorithm: registers M, A, Q and Q minus 1, an adder-subtractor and a control unit');
-    s += S.rect(40, 12, 160, 34, { color: 'var(--c-analog)' }) + S.text(120, 34, 'M  (multiplicand)', { anchor: 'middle', size: 13, weight: 600 });
-    s += S.rect(40, 80, 160, 40, { color: 'var(--c-digital)' }) + S.text(120, 105, 'adder / subtractor', { anchor: 'middle', size: 13, weight: 600, color: 'var(--c-digital)' });
-    s += S.arrow(90, 46, 90, 79, { color: 'var(--c-ink)' });
-    // A feeds back into the adder
-    s += S.poly([[40, 173], [20, 173], [20, 62], [160, 62]], { color: 'var(--c-ink)' }) + S.arrow(160, 62, 160, 79, { color: 'var(--c-ink)' });
-    s += S.arrow(120, 120, 120, 155, { color: 'var(--c-ink)' });
-    s += S.rect(40, 156, 160, 34, { color: 'var(--c-ink)' }) + S.text(120, 178, 'A', { anchor: 'middle', size: 14, weight: 700 });
-    s += S.rect(210, 156, 160, 34, { color: 'var(--c-ink)' }) + S.text(290, 178, 'Q  (multiplier)', { anchor: 'middle', size: 13, weight: 600 });
-    s += S.rect(380, 156, 44, 34, { color: 'var(--c-accent)' }) + S.text(402, 178, 'Q₋₁', { anchor: 'middle', size: 13, weight: 700, color: 'var(--c-accent)' });
-    s += S.rect(346, 158, 22, 30, { rx: 4, color: 'var(--c-accent)', fill: 'none', dash: '3 3' }) + S.text(357, 151, 'Q₀', { anchor: 'middle', size: 11, weight: 700, color: 'var(--c-accent)' });
-    // control unit
-    s += S.rect(458, 66, 128, 70, { color: 'var(--c-muted)' }) + S.text(522, 88, 'control', { anchor: 'middle', size: 13, weight: 700 }) + S.text(522, 106, 'counts n cycles,', { anchor: 'middle', size: 11, color: 'var(--c-muted)' }) + S.text(522, 121, 'reads Q₀ Q₋₁', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
-    s += S.poly([[357, 145], [357, 128], [458, 128]], { color: 'var(--c-accent)' }) + S.poly([[402, 156], [402, 140], [440, 140], [440, 128]], { color: 'var(--c-accent)' });
-    s += S.arrow(458, 92, 202, 92, { color: 'var(--c-ink)', dash: '5 4' }) + S.text(330, 86, 'add / subtract / nothing', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
-    s += S.arrow(40, 214, 424, 214, { color: 'var(--c-accent)' }) + S.text(232, 230, 'then shift A, Q, Q₋₁ right as one register (sign of A copied)', { anchor: 'middle', size: 11.5, color: 'var(--c-accent)' });
+    let s = S.open(720, 318, 'Datapath for Booth’s algorithm. Register M, the multiplicand, and register A feed an adder-subtractor whose result goes back into A. Register Q holds the multiplier; its last bit Q0 and the extra flip-flop Q minus 1 go to a control unit, which tells the adder-subtractor to add, subtract or do nothing and then shifts A, Q and Q minus 1 right together as one register.');
+    const box = (x, y, w, h, col) => S.rect(x, y, w, h, { color: col, width: 2, rx: 7 });
+    // M and the adder
+    s += box(70, 18, 200, 40, F.ANA) + S.text(124, 43, 'M', { size: 15, weight: 700, anchor: 'middle', color: F.ANA }) + S.text(140, 43, 'multiplicand', { size: 13, color: F.MUTED });
+    s += box(70, 104, 200, 46, F.DIG) + S.text(170, 132, 'adder / subtractor', { size: 14, weight: 700, anchor: 'middle', color: F.DIG });
+    s += S.arrow(125, 58, 125, 103, { color: F.WIRE, width: 2 });
+    // A, with the feedback into the adder
+    s += box(70, 196, 200, 42, F.INK) + S.text(130, 222, 'A', { size: 15, weight: 700, anchor: 'middle' }) + S.text(146, 222, 'starts at 0', { size: 13, color: F.MUTED });
+    s += S.arrow(170, 150, 170, 195, { color: F.WIRE, width: 2 });
+    s += S.wire([[70, 217], [36, 217], [36, 82], [215, 82]]) + S.arrow(215, 82, 215, 103, { color: F.WIRE, width: 2 });
+    // Q and Q-1
+    s += box(282, 196, 200, 42, F.INK) + S.text(330, 222, 'Q', { size: 15, weight: 700, anchor: 'middle' }) + S.text(346, 222, 'multiplier', { size: 13, color: F.MUTED });
+    s += S.rect(448, 200, 30, 34, { rx: 5, color: F.ACC, width: 2, fill: 'none', dash: '4 3' });
+    s += box(494, 196, 62, 42, F.ACC) + S.text(525, 222, 'Q_{−1}', { size: 15, weight: 700, anchor: 'middle', color: F.ACC });
+    s += S.text(463, 190, 'Q_0', { size: 14.5, weight: 700, anchor: 'middle', color: F.ACC });
+    // control
+    s += box(560, 80, 144, 74, F.MUTED) + S.text(632, 104, 'control', { size: 14, weight: 700, anchor: 'middle' });
+    s += S.text(632, 123, 'counts n cycles,', { size: 12.5, anchor: 'middle', color: F.MUTED }) + S.text(632, 142, 'reads Q_0 Q_{−1}', { size: 14.5, anchor: 'middle', color: F.ACC, weight: 600 });
+    s += S.wire([[463, 176], [463, 168], [596, 168]], { color: F.ACC }) + S.arrow(596, 168, 596, 155, { color: F.ACC, width: 2 });
+    s += S.wire([[525, 196], [525, 180], [650, 180]], { color: F.ACC }) + S.arrow(650, 180, 650, 155, { color: F.ACC, width: 2 });
+    s += S.arrow(560, 127, 272, 127, { color: F.MUTED, width: 1.8, dash: '6 4' });
+    s += S.text(414, 119, 'add, subtract or do nothing', { size: 12.5, anchor: 'middle', color: F.MUTED });
+    // the shift
+    s += S.arrow(70, 262, 556, 262, { color: F.ACC, width: 2.2 });
+    s += S.text(313, 284, 'then A, Q and Q_{−1} shift right one place, as one long register', { size: 14.5, weight: 600, anchor: 'middle', color: F.ACC });
+    s += S.text(313, 304, 'the sign bit of A is copied into the place that opens up at the left', { size: 12.5, anchor: 'middle', color: F.MUTED });
+    return s + S.close();
+  })();
+
+  /* Long division of 11101 by 101, set out as on paper. */
+  const longDivSvg = (() => {
+    const P = DIGIT.pitch;
+    const X0 = 152;
+    const cx = (k) => X0 + k * P;
+    const put = (k, y, str, o = {}) => F.word(cx(k), y, str, Object.assign({}, DIGIT, o)).svg;
+    const tx = cx(5) + 34;
+    let s = S.open(700, 252, 'Long division of 11101, which is 29, by 101, which is 5, set out as on paper. The quotient 00101 is written above the dividend. 101 is subtracted under the first three bits 111, leaving 10. The next bit, 0, is brought down to make 100, which is smaller than 101, so the quotient bit is 0. The last bit, 1, is brought down to make 1001; 101 is subtracted and leaves the remainder 100, which is 4.');
+    s += put(0, 34, '00101', { ink: F.ACC, weight: 700 }) + S.text(tx, 34, 'quotient = 5', { size: 13, weight: 700, color: F.ACC });
+    s += S.path('M' + (X0 - 12) + ',76 Q' + (X0 - 2) + ',62 ' + (X0 - 12) + ',46 H' + (cx(5) + 4), { color: F.INK, width: 1.8 });
+    s += F.word(X0 - 22, 68, '101', Object.assign({ anchor: 'end' }, DIGIT)).svg + F.note(X0 - 22, 42, 'divisor = 5', { anchor: 'end' });
+    s += put(0, 68, '11101') + S.text(tx, 68, 'dividend = 29', { size: 13, color: F.MUTED });
+    // first subtraction
+    s += S.text(cx(0) - 14, 98, '−', { size: 18, weight: 600, anchor: 'middle', raw: true }) + put(0, 98, '101');
+    s += S.text(tx, 98, '1 and 11 are too small (0, 0); 111 ≥ 101: write 1, subtract', { size: 13 });
+    s += S.line(cx(0) - 4, 108, cx(3) + 2, 108, { color: F.INK, width: 1.8 });
+    // partial remainder with the two bits brought down
+    s += put(1, 134, '10') + put(3, 134, '01', { ink: F.ACC, weight: 700 });
+    [3, 4].forEach((k) => (s += S.arrow(cx(k) + P / 2, 76, cx(k) + P / 2, 114, { color: F.ACC, width: 1.4, head: 6, dash: '3 3' })));
+    s += S.text(tx, 128, 'bring down 0: 100 < 101, write 0', { size: 13 });
+    s += S.text(tx, 146, 'bring down 1: 1001 ≥ 101, write 1, subtract', { size: 13 });
+    s += S.text(cx(2) - 14, 166, '−', { size: 18, weight: 600, anchor: 'middle', raw: true }) + put(2, 166, '101');
+    s += S.line(cx(1) - 4, 176, cx(5) + 2, 176, { color: F.INK, width: 1.8 });
+    s += put(2, 202, '100', { weight: 700 }) + S.text(tx, 202, 'remainder = 4', { size: 13, weight: 700 });
+    s += F.note(X0 - 22, 240, 'Check: 5 × 5 + 4 = 29');
+    return s + S.close();
+  })();
+
+  /* Two cycles of the restoring division 11 ÷ 3 in bits: one where the divisor does not fit and one where it does. */
+  const restoreCycleSvg = (() => {
+    const n = 4;
+    const r = N.divide(11, 3, n, 'restoring');
+    const cw = 24;
+    const panel = (x0, k) => {
+      const c = r.cycles[k];
+      const before = k ? r.cycles[k - 1].after : { A: 0, Q: r.X };
+      const ax = x0 + 98;
+      const qx = ax + (n + 1) * cw + 14;
+      const col = c.neg ? F.BAD : F.GOOD;
+      let s = F.title(x0, 22, 'Cycle ' + c.k + ': the divisor ' + (c.neg ? 'does not fit' : 'fits'), { color: col });
+      s += F.note(ax + ((n + 1) * cw) / 2, 46, 'A (' + (n + 1) + ' bits)', { anchor: 'middle', weight: 600 }) + F.note(qx + (n * cw) / 2, 46, 'Q', { anchor: 'middle', weight: 600 });
+      const qShift = b(c.shifted.Q, n).slice(0, n - 1) + '?';
+      const rows = [
+        { y: 54, label: 'start', sub: 'A = ' + N.minus(before.A), A: b(before.A, n + 1), Q: b(before.Q, n) },
+        { y: 110, label: '1. shift left', sub: 'A = ' + N.minus(c.shifted.A), A: b(c.shifted.A, n + 1), Q: qShift },
+        { y: 166, label: '2. A − M', sub: 'A = ' + N.minus(c.afterOp.A), A: b(c.afterOp.A, n + 1), Q: qShift },
+        { y: 222, label: '3. Q_0 ← ' + c.q0, sub: (c.neg ? 'restore: A = ' : 'A = ') + N.minus(c.after.A), A: b(c.after.A, n + 1), Q: b(c.after.Q, n) },
+      ];
+      const cells = rows.map((R, i) => {
+        s += S.text(x0, R.y + 14, R.label, { size: i === 3 ? 14.5 : 13, weight: 700 }) + F.note(x0, R.y + 30, R.sub, { size: 12 });
+        const A = S.cells(ax, R.y, R.A.split(''), {
+          w: cw, h: 30, gap: 0, size: 15,
+          color: (j) => (i === 1 && j === n ? F.ACC : i === 2 && j === 0 ? col : F.INK),
+          stroke: (j) => (i === 1 && j === n ? F.ACC : i === 2 && j === 0 ? col : null),
+        });
+        const Q = S.cells(qx, R.y, R.Q.split(''), {
+          w: cw, h: 30, gap: 0, size: 15,
+          color: (j, v) => (i === 0 && j === 0 ? F.ACC : v === '?' ? F.MUTED : i === 3 && j === n - 1 ? col : F.INK),
+          stroke: (j) => (i === 0 && j === 0 ? F.ACC : i === 3 && j === n - 1 ? col : null),
+          dash: (j, v) => v === '?',
+        });
+        s += A.svg + Q.svg;
+        return { A, Q, y: R.y };
+      });
+      // the shift: every bit moves one place left, the top bit of Q into A
+      const a = cells[0];
+      const d = cells[1];
+      for (let j = 1; j <= n; j++) s += S.arrow(a.A.cx[j], a.y + 32, d.A.cx[j - 1] + 3, d.y - 2, { color: F.MUTED, width: 1.3, head: 5 });
+      s += S.arrow(a.Q.cx[0], a.y + 32, d.A.cx[n] + 3, d.y - 2, { color: F.ACC, width: 1.8, head: 6 });
+      for (let j = 1; j < n; j++) s += S.arrow(a.Q.cx[j], a.y + 32, d.Q.cx[j - 1] + 3, d.y - 2, { color: F.MUTED, width: 1.3, head: 5 });
+      // the sign test
+      const t = cells[2];
+      const f = cells[3];
+      s += S.path('M' + t.A.cx[0] + ',' + (t.y + 32) + ' V' + (t.y + 37) + ' H' + f.Q.cx[n - 1] + ' V' + (f.y - 9), { color: col, width: 1.6 }) + S.head(f.Q.cx[n - 1], f.y - 2, Math.PI / 2, { color: col, head: 7 });
+      s += S.text((t.A.cx[1] + f.Q.cx[n - 2]) / 2, t.y + 51, 'sign bit ' + (c.neg ? '1: A < 0' : '0: A ≥ 0'), { size: 12.5, weight: 700, anchor: 'middle', color: col });
+      return s;
+    };
+    let s = S.open(740, 288, 'Two cycles of the restoring division of 11 by 3, shown as the bits of registers A and Q. Cycle 1: A:Q shifts left and the top bit of Q moves into A, giving A = 1; subtracting M gives A = −2, sign bit 1, so the quotient bit Q0 is 0 and M is added back, restoring A = 1. Cycle 3: after the shift A = 5; subtracting M gives A = 2, sign bit 0, so Q0 is 1 and A keeps the result.');
+    s += panel(22, 0);
+    s += S.line(370, 12, 370, 262, { color: F.LINE, width: 1.4, dash: '4 4' });
+    s += panel(394, 2);
+    s += F.note(22, 280, '11 ÷ 3 with n = 4: M = ' + b(3, 5) + '. The blue bit is the next bit of the dividend, “brought down” into A by the shift.');
+    return s + S.close();
+  })();
+
+  /* The value in A through both division algorithms for 11 ÷ 3, plotted operation by operation. */
+  const remainderPlotSvg = (() => {
+    const n = 4;
+    const X = 11;
+    const D = 3;
+    const x0 = 96;
+    const cw = 148;
+    const U = 13;
+    const trace = (mode) => {
+      const r = N.divide(X, D, n, mode);
+      const pts = [{ x: x0, v: 0, kind: 'start' }];
+      r.cycles.forEach((c, k) => {
+        const base = x0 + k * cw;
+        pts.push({ x: base + 0.26 * cw, v: c.shifted.A, kind: 'shift' });
+        pts.push({ x: base + 0.56 * cw, v: c.afterOp.A, kind: c.op });
+        if (c.restored) pts.push({ x: base + 0.86 * cw, v: c.after.A, kind: 'restore' });
+      });
+      if (r.correction) pts.push({ x: x0 + n * cw + 0.1 * cw, v: r.correction.after, kind: 'add' });
+      return { r, pts };
+    };
+    const panel = (y0, mode, title) => {
+      const T = trace(mode);
+      const Y = (v) => y0 - v * U;
+      let s = F.title(24, y0 - 6 * U - 12, title);
+      s += F.band(x0 - 10, y0, n * cw + 20, 6 * U, F.BAD, { opacity: 0.08, rx: 0 });
+      for (let k = 0; k <= n; k++) s += S.line(x0 + k * cw, Y(5.8), x0 + k * cw, Y(-6), { color: F.LINE, width: 1.2, dash: '3 4', cap: 'butt' });
+      for (let k = 0; k < n; k++) s += F.note(x0 + k * cw + cw / 2, Y(-6) + 16, 'cycle ' + (k + 1), { anchor: 'middle', size: 12 });
+      [-4, -2, 0, 2, 4].forEach((v) => {
+        s += S.text(x0 - 18, Y(v) + 4.5, N.minus(v), { size: 12, mono: true, anchor: 'end', color: F.MUTED, raw: true });
+        if (v) s += S.line(x0 - 12, Y(v), x0 - 8, Y(v), { color: F.MUTED, width: 1.2 });
+      });
+      s += S.line(x0 - 12, y0, x0 + n * cw + 12, y0, { color: F.INK, width: 1.6, cap: 'butt' });
+      s += F.note(x0 + n * cw + 16, Y(-2.6), 'A < 0', { color: F.BAD, weight: 600 });
+      s += S.text(40, y0 + 4.5, 'A', { size: 14, weight: 700, anchor: 'middle' });
+      const colOf = (k) => (k === 'shift' ? F.MUTED : k === 'sub' ? F.ANA : F.ACC);
+      for (let i = 1; i < T.pts.length; i++) {
+        const p = T.pts[i - 1];
+        const q = T.pts[i];
+        s += S.line(p.x, Y(p.v), q.x, Y(q.v), { color: colOf(q.kind), width: q.kind === 'shift' ? 1.8 : 2.6, dash: q.kind === 'shift' ? '5 4' : null });
+      }
+      T.pts.forEach((p, i) => {
+        const col = i ? colOf(p.kind) : F.INK;
+        s += S.circle(p.x, Y(p.v), p.kind === 'shift' ? 3.2 : 4.2, { color: col, width: 2, fill: p.kind === 'shift' ? 'var(--c-bg)' : col });
+        const prev = i ? T.pts[i - 1].v : 0;
+        const up = p.v >= 0 && p.v >= prev;
+        s += S.text(p.x + (p.kind === 'shift' ? 0 : 2), Y(p.v) + (up ? -9 : 18), N.minus(p.v), { size: 12.5, weight: 700, mono: true, anchor: 'middle', color: col === F.MUTED ? F.INK : col, raw: true });
+      });
+      return s;
+    };
+    const rest = N.divide(X, D, n, 'restoring');
+    const non = N.divide(X, D, n, 'nonrestoring');
+    let s = S.open(740, 456, 'Two plots of the value in register A during the division of 11 by 3, four cycles each. Restoring: A goes 0, 1, −2, back to 1, then 2, −1, back to 2, then 5, 2, 5, 2; each time A goes negative an addition brings it back, six additions and subtractions in all. Non-restoring: A goes 0, 1, −2, then is doubled to −4 and 3 is added to give −1, doubled to −1 and 3 is added to give 2, then 5 and 2; four additions and subtractions. Both end with the remainder 2, and after every cycle’s operation following a negative value the two traces meet again.');
+    s += panel(112, 'restoring', 'Restoring: ' + rest.subs + ' subtractions + ' + rest.adds + ' restoring additions = ' + (rest.subs + rest.adds) + ' operations');
+    s += panel(326, 'nonrestoring', 'Non-restoring: ' + non.subs + ' subtractions + ' + non.adds + ' additions = ' + (non.subs + non.adds) + ' operations');
+    const ly = 442;
+    s += S.line(96, ly - 4, 126, ly - 4, { color: F.MUTED, width: 1.8, dash: '5 4' }) + F.note(134, ly, 'shift: double A, bring down a bit');
+    s += S.line(372, ly - 4, 402, ly - 4, { color: F.ANA, width: 2.6 }) + F.note(410, ly, 'subtract M = ' + D, { color: F.ANA, weight: 600 });
+    s += S.line(540, ly - 4, 570, ly - 4, { color: F.ACC, width: 2.6 }) + F.note(578, ly, 'add M = ' + D, { color: F.ACC, weight: 600 });
+    return s + S.close();
+  })();
+
+  /* The hexadecimal example in columns, with the carry and the borrows marked. */
+  const hexColsSvg = (() => {
+    const P = 40;
+    const dg = { pitch: P, size: 22, weight: 600 };
+    const panel = (x0, title, a, bb, op, res, marks, notes) => {
+      const xr = x0 + 4 * P + 60;
+      let s = F.title(x0, 22, title);
+      marks.forEach((m, i) => {
+        if (m) s += S.text(xr - (3 - i) * P + P / 2, 52, m, { size: 13, weight: 700, mono: true, anchor: 'middle', color: F.ACC, raw: true });
+      });
+      s += F.word(xr, 82, a, Object.assign({ anchor: 'end' }, dg)).svg;
+      s += S.text(xr - 3 * P - P / 2, 116, op, { size: 22, weight: 600, anchor: 'middle', raw: true }) + F.word(xr, 116, bb, Object.assign({ anchor: 'end' }, dg)).svg;
+      s += S.line(xr - 4 * P + 6, 130, xr + 2, 130, { color: F.INK, width: 1.8 });
+      s += F.word(xr, 162, res, Object.assign({ anchor: 'end' }, dg, { weight: 700, ink: F.ACC })).svg;
+      notes.forEach((t, i) => (s += S.text(x0, 196 + i * 21, t[0], { size: 12.5, weight: 700, color: F.MUTED }) + S.text(x0 + 104, 196 + i * 21, t[1], { size: 13, weight: 500 })));
+      return s;
+    };
+    let s = S.open(740, 250, 'The two hexadecimal sums in columns. Addition: 7A3 plus 1C9. Right column 3 + 9 = 12, written C; middle column A + C = 22, which is 16 + 6, so 6 is written and 1 is carried; left column 7 + 1 + 1 = 9. Result 96C. Subtraction: 5B2 minus 2E7. Right column borrows: 2 + 16 − 7 = 11, written B; middle column, B has lent 1 and is A, and borrows: 10 + 16 − 14 = 12, written C; left column 5 − 1 − 2 = 2. Result 2CB.');
+    s += panel(24, 'Adding: carry when a column reaches 16', '7A3', '1C9', '+', N.hex(0x7a3 + 0x1c9, 3), ['+1', '', ''], [
+      ['right column', '3 + 9 = 12 = C'],
+      ['middle column', 'A + C = 22 = 16 + 6: write 6, carry 1'],
+      ['left column', '7 + 1 + 1 (carry) = 9'],
+    ]);
+    s += S.line(376, 12, 376, 240, { color: F.LINE, width: 1.4, dash: '4 4' });
+    s += panel(400, 'Subtracting: borrow 16 from the left', '5B2', '2E7', '−', N.hex(0x5b2 - 0x2e7, 3), ['−1', '−1', ''], [
+      ['right column', '2 + 16 − 7 = 11 = B'],
+      ['middle column', 'B − 1 = A; 10 + 16 − 14 = 12 = C'],
+      ['left column', '5 − 1 − 2 = 2'],
+    ]);
     return s + S.close();
   })();
 
@@ -108,6 +413,7 @@
         ],
         answer: '`1110` × `1011` = `1001 1010` (154)',
       },
+      { type: 'figure', svg: mulPaperSvg, caption: 'The example set out as on paper. Each 1 in the multiplier gives a copy of the multiplicand, moved left to line up under that bit; a 0 gives nothing. The answer is the sum of the copies.' },
       { type: 'text', md: '## Multiplying and dividing by powers of two' },
       {
         type: 'text',
@@ -125,6 +431,7 @@
         ],
         caption: 'The same pattern shifted three ways. Which shift is right depends on whether the number is signed.',
       },
+      { type: 'figure', svg: shiftsSvg, caption: 'The two right shifts of the table, bit by bit. Both move every bit two places and drop the last two; they differ only in what fills the two places that open up at the left: 0s, or copies of the sign bit.' },
       {
         type: 'callout',
         kind: 'warning',
@@ -152,6 +459,7 @@
           'The shift-and-add method treats every 1 in the multiplier separately. Booth’s idea is to treat a **run** of 1s as one unit. The multiplier `0111 1100` (124) has five 1s, so shift-and-add needs five additions. But 124 = 128 − 4: the run from bit 2 to bit 6 is worth $2^{7} - 2^{2}$. So: **subtract** the multiplicand (shifted) where a run of 1s **starts**, and **add** it just past where the run **ends**. Two operations instead of five.\n\n' +
           '[[Booth’s algorithm]] spots the start and end of each run by looking at two neighboring bits of the multiplier at a time: the current bit $Q_0$ and the bit to its right, $Q_{-1}$ (an extra flip-flop that starts at 0). And it works for **two’s complement** multipliers too, with no special treatment of the sign.',
       },
+      { type: 'figure', svg: boothRunsSvg, caption: 'Booth’s idea on the multiplier 124. The five additions of shift-and-add are replaced by one subtraction where the run of 1s starts and one addition just past its end.' },
       {
         type: 'table',
         head: ['$Q_0$ $Q_{-1}$', 'Meaning', 'Action this cycle'],
@@ -229,6 +537,7 @@
           'Binary long division works like decimal long division, but each quotient digit is found with a single comparison: does the divisor fit into the current partial remainder? If yes, write 1 and subtract; if no, write 0. Then bring down the next dividend bit.\n\n' +
           'Dividing 29 by 5 (`11101` ÷ `101`): `1` and `11` are smaller than `101`, so the first two quotient bits are 0. `111` ≥ `101`: write 1, remainder `10`. Bring down 0: `100` < `101`, write 0. Bring down 1: `1001` ≥ `101`, write 1, remainder `100`. Quotient `00101` = 5, remainder `100` = 4. Check: 5 × 5 + 4 = 29. ✓',
       },
+      { type: 'figure', svg: longDivSvg, caption: '29 ÷ 5 set out as on paper. Each quotient bit answers one question: does the divisor fit into the bits collected so far? If it does, subtract it; either way, bring down the next bit of the dividend.' },
       {
         type: 'formula',
         tex: 'X = Q \\times D + R, \\quad 0 \\le R < D',
@@ -257,6 +566,7 @@
           { title: 'Restore if needed', md: 'If A < 0 (sign bit 1), it did not fit: set $Q_0$ ← 0 and restore A ← A + M.' },
         ],
       },
+      { type: 'figure', svg: restoreCycleSvg, caption: 'Two cycles of 11 ÷ 3 in bits. The shift moves the next dividend bit into A; the subtraction is the test. The sign bit of the result decides the quotient bit, and when it is 1 the divisor is added back so that A is as it was before the test.' },
       {
         type: 'table',
         head: ['Cycle', 'Operation', 'A (5 bits)', 'Q'],
@@ -276,6 +586,7 @@
           { title: 'Non-restoring', md: '* If A ≥ 0: shift A:Q left, A ← A − M.\n* If A < 0: shift A:Q left, A ← A + M.\n* Then $Q_0$ = 1 if A ≥ 0, else 0.\n* Exactly **one** operation per cycle, plus one final correction (A ← A + M) if the last A is negative.' },
         ],
       },
+      { type: 'figure', svg: remainderPlotSvg, caption: 'The value in A during 11 ÷ 3, both ways. Restoring climbs back out of the shaded region at once and subtracts again in the next cycle. Non-restoring stays below zero, lets the shift double the negative value and then adds M. One cycle later both are at the same value again, but non-restoring got there with one operation fewer.' },
       {
         type: 'table',
         head: ['Cycle', 'Operation', 'A (5 bits)', 'Q'],
@@ -325,6 +636,7 @@
         ],
         answer: '`7A3` + `1C9` = `96C`; `5B2` − `2E7` = `2CB`',
       },
+      { type: 'figure', svg: hexColsSvg, caption: 'The example in columns. A carry is worth 16 of the column to its right, and so is a borrow: the small +1 and −1 show which columns passed one on.' },
       {
         type: 'keys',
         title: 'Hex arithmetic on the calculator',

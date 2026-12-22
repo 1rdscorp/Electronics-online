@@ -85,7 +85,7 @@
       });
       return s;
     };
-    let s = S.open(700, 278, 'Block parity. Sixteen data bits in four rows of four, with a parity bit at the end of every row and under every column. Left, as sent: every row and every column holds an even number of 1s. Right: one data bit has flipped. The check of its row, the second, and the check of its column, the third, both fail, and the bit where that row and column cross is the wrong one.');
+    let s = S.open(720, 278, 'Block parity. Sixteen data bits in four rows of four, with a parity bit at the end of every row and under every column. Left, as sent: every row and every column holds an even number of 1s. Right: one data bit has flipped. The check of its row, the second, and the check of its column, the third, both fail, and the bit where that row and column cross is the wrong one.');
     s += F.title(40, 22, 'As sent: every row and column is even');
     s += panel(40, 58, false);
     s += F.note(40 + 4 * cw + 10 + cw / 2, 50, 'row parity', { anchor: 'middle', color: F.ANA, weight: 600, size: 12 });
@@ -135,7 +135,7 @@
     const R = 78;
     const panel = (x0, y0, w, flip) => {
       const C = { 1: [x0 + 110, y0 + 122], 2: [x0 + 200, y0 + 122], 4: [x0 + 155, y0 + 200] };
-      const P = { 1: [72, 106], 2: [238, 106], 4: [155, 248], 3: [155, 80], 5: [106, 178], 6: [204, 178], 7: [155, 146] };
+      const P = { 1: [72, 106], 2: [238, 106], 4: [155, 248], 3: [155, 80], 5: [110, 168], 6: [200, 168], 7: [155, 146] };
       let s = '';
       [1, 2, 4].forEach((c) => {
         const fail = flip && dec.checks[c];
@@ -148,9 +148,9 @@
         const parity = N.HAM_PARITY_POS.includes(p);
         const hit = flip && p === VENN_FLIP;
         const col = hit ? F.BAD : parity ? F.ANA : F.DIG;
-        if (hit) s += '<circle cx="' + x + '" cy="' + (y - 3) + '" r="17" style="fill:var(--c-bg);stroke:' + F.BAD + ';stroke-width:2"/>';
+        if (hit) s += '<circle cx="' + x + '" cy="' + (y - 3) + '" r="14.5" style="fill:var(--c-bg);stroke:' + F.BAD + ';stroke-width:2"/>';
         s += S.text(x, y + 3, String(w[p]), { size: 19, weight: 700, mono: true, anchor: 'middle', color: col, raw: true });
-        s += S.text(x, y + (hit ? 30 : 21), (parity ? 'p_' : 'd_') + p, { size: 14.5, weight: 600, anchor: 'middle', color: col });
+        s += S.text(x, y + (hit ? 27 : 21), (parity ? 'p_' : 'd_') + p, { size: 14.5, weight: 600, anchor: 'middle', color: col });
       });
       const lab = (c, x, y, anchor) => {
         const fail = flip && dec.checks[c];

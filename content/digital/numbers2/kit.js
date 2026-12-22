@@ -709,6 +709,7 @@
   F.MUTED = 'var(--c-muted)';
   F.INK = 'var(--c-ink)';
   F.LINE = 'var(--c-line)';
+  F.WIRE = 'var(--c-wire)';
   const r1 = (v) => Math.round(v * 10) / 10;
   /** Secondary text (12.5 px, muted) and a panel title (13.5 px, bold). o: as for EL.dlogic.svg.text. */
   F.note = (x, y, t, o = {}) => DS().text(x, y, t, Object.assign({ size: 12.5, color: F.MUTED }, o));
