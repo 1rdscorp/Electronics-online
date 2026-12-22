@@ -27,7 +27,8 @@
       { type: 'text', md:
         'In an AC circuit a resistor, a capacitor and an inductor each oppose current, but not in step with each other. A [[complex number]] keeps both parts of the story: the resistance is its real part and the reactance its imaginary part. ' +
         'Electronics writes the imaginary unit **j**, because *i* is already the current.\n\n' +
-        'There is nothing to switch on. Any entry may contain [[key:j]], and from then on the calculator works in complex numbers by itself.\n\n' +
+        'There is nothing to switch on. Any entry may contain [[key:j]], and from then on the calculator works in complex numbers by itself. ' +
+        'Key j before or after its number, whichever you prefer: `j680` and `680j` are the same value. Results are written with j in front.\n\n' +
         '- an inductor is $jX_L = j2\\pi fL$\n' +
         '- a capacitor is $-jX_C = \\dfrac{1}{j2\\pi fC}$' },
       { type: 'keys',

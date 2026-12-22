@@ -47,7 +47,7 @@
         unit: 'V',
         calc: '12*(1-exp(-(5e-3)/(10e3*1e-6)))' },
       { type: 'text', md:
-        'To find the **time** for a given voltage, turn the formula round: $t = -\\tau \\ln(1 - v/V)$. [[key:ln]] is the [[natural logarithm]], the opposite of eˣ.' },
+        'To find the **time** for a given voltage, turn the formula around: $t = -\\tau \\ln(1 - v/V)$. [[key:ln]] is the [[natural logarithm]], the opposite of eˣ.' },
       { type: 'keys',
         title: 'Time to reach 8 V of 12 V with τ = 10 ms',
         unit: 's',
@@ -168,7 +168,7 @@
         answer: t, unit: 's',
         calc: X`-(${R}*${C})*ln(1-${v}/${V})`,
         hint: '$t = -RC \\ln(1 - v/V)$. The log of a number below 1 is negative, and the minus sign in front makes the time positive.',
-        solution: ['$\\tau = RC$ = ' + eng(tau, 's') + '.', 'Turn the charging formula round: $t = -\\tau \\ln(1 - v/V)$.', '$t$ = **' + eng(t, 's', 4) + '**.'],
+        solution: ['$\\tau = RC$ = ' + eng(tau, 's') + '.', 'Turn the charging formula around: $t = -\\tau \\ln(1 - v/V)$.', '$t$ = **' + eng(t, 's', 4) + '**.'],
       };
     },
   });

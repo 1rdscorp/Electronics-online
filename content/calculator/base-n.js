@@ -40,7 +40,7 @@
         calc: [{ base: 'hex', value: '2F', to: 'dec', label: '2F hex' }, { base: 'bin', value: '10110011', to: 'dec', label: '1011 0011 binary' }] },
       { type: 'callout', kind: 'note', title: 'Reading large results', md:
         'A result of 1000 or more is shown with a prefix, such as 2.412 k. The line under it starts with the plain number, 2412, followed by HEX and BIN. To see plain numbers on the main line, press the **SI** button until it reads **NORM**. ' +
-        'The read-out covers whole numbers from 0 up to FFFF FFFF hex (32 bits). The calculator does not show negative numbers in two’s complement: subtract from $2^n$ yourself, as the digital lessons do.' },
+        'The read-out covers whole numbers from 0 up to FFFF FFFF hex (32 bits). The calculator does not use two’s complement. A negative whole number is written with a minus sign, HEX −5 and BIN −101, so for the two’s complement pattern subtract from $2^n$ yourself, as the digital lessons do.' },
       { type: 'text', md:
         '## Hex arithmetic\n\n' +
         'Because a hex number is just a number, you can add and subtract them directly, and mix bases in one entry. Read the answer in HEX on the line under the result.' },

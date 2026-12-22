@@ -67,7 +67,7 @@
         '## Powers of ten that are not a prefix: EXP\n\n' +
         'Some values have a power of ten with no prefix of its own, such as the charge of an electron, $1.6 \\times 10^{-19}$ C. For these use [[key:EXP]], which means "times ten to the power of": [[keys:1.6 EXP − 19]]. ' +
         'The entry line shows it as `1.6E−19`.\n\n' +
-        'Do **not** key `× 10` in front of EXP as well. EXP already says "times ten to the power", so `1.6 × 10 EXP −19` is ten times too big. This is the number-entry mistake that costs the most marks.' },
+        'Do **not** key `× 10` in front of EXP as well. EXP already says "times ten to the power", so `1.6 × 10 EXP −19` is ten times too big. This is the number-entry mistake that costs the most points.' },
       { type: 'keys',
         title: 'Charge: how many coulombs are $6.25 \\times 10^{18}$ electrons?',
         caption: 'Neither power of ten is a prefix, so both go in with EXP. The result is 1: one coulomb.',

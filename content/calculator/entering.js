@@ -69,7 +69,8 @@
         calc: 'par(10e3,15e3,22e3)' },
       { type: 'text', md:
         '## Carrying on with Ans\n\n' +
-        '[[key:Ans]] holds the last result with all its digits. Use it wherever the next step needs that value. If an entry **starts** with an operator, the calculator puts `Ans` in front for you, so after a result you can simply key [[keys:÷ 2 =]].' },
+        '[[key:Ans]] holds the last result with all its digits. Use it wherever the next step needs that value. If an entry **starts** with an operator, the calculator puts `Ans` in front for you, so after a result you can simply key [[keys:÷ 2 =]].\n\n' +
+        'That goes for [[key:−]] as well: right after a result, `− 3` means `Ans − 3`. When a new entry begins with a negative number, press [[key:AC]] first; then − is the sign of the number. The boxes of calculator keys in this course show that AC wherever it is needed.' },
       { type: 'keys',
         title: 'Two steps: series total, then the current',
         caption: '2.2 kΩ and 4.7 kΩ in series across 12 V. The second step uses the first result without retyping it.',
@@ -77,7 +78,7 @@
         calc: [{ expr: '2.2e3+4.7e3', label: 'Total resistance', unit: 'Ω' }, { expr: '12/Ans', label: 'Current: $I = V / R_T$' }] },
       { type: 'text', md:
         '## Percent\n\n' +
-        '[[key:%]] after a number divides it by 100: `5%` is 0.05. After + or − it means "of the value before it", as on a shop calculator: `4.7k + 5%` is the top of a ±5 % tolerance range, and `4.7k − 5%` the bottom.' },
+        '[[key:%]] after a number divides it by 100: `5%` is 0.05. After + or − it means "of the value before it", as on a pocket calculator: `4.7k + 5%` is the top of a ±5 % tolerance range, and `4.7k − 5%` the bottom.' },
       { type: 'keys',
         title: 'Tolerance limits of a 4.7 kΩ ±5 % resistor',
         calc: [{ run: '4.7k+5%', label: 'Highest value', unit: 'Ω' }, { run: '4.7k−5%', label: 'Lowest value', unit: 'Ω' }] },
@@ -86,9 +87,10 @@
         rows: [
           ['Something is missing at the end', 'The entry stops after an operator or an opening parenthesis', 'Finish the entry'],
           ['Expected )', 'A parenthesis is closed in the wrong place or not at all inside the entry', 'Count the pairs'],
-          ['Unknown name: …', 'A name that is not a function, a variable or a constant, often a mistyped prefix with a space before it', 'Check the spelling; a prefix follows its number directly'],
+          ['Unknown name: …', 'A name that is not a function, a variable or a constant', 'Check the spelling. A value must be stored under a name before the name is used'],
           ['Division by zero', 'A bottom line that works out to 0', 'Check the values and the parentheses'],
           ['… needs a real number', 'A function was given a complex value it cannot use', 'Use abs( ) or re( ) on the value first'],
+          ['Too large', 'The result is beyond the largest number the calculator can hold, about $1.8 \\times 10^{308}$', 'Check the powers of ten and the prefixes'],
         ],
         caption: 'The calculator says what is wrong in plain words. The entry stays on the line so that you can correct it.' },
       { type: 'keypoints', items: [
@@ -161,7 +163,7 @@
     description: 'Capacitive reactance: everything under the fraction bar goes in parentheses.',
     difficulty: 2,
     generate(rng) {
-      const f = rng.pick([50, 60, 100, 400, 1e3, 2e3, 10e3]);
+      const f = rng.pick([60, 120, 100, 400, 1e3, 2e3, 10e3]);
       const Cn = rng.pick([10, 22, 47, 100, 220, 470]);
       const C = Cn * 1e-9;
       const Xc = 1 / (2 * Math.PI * f * C);

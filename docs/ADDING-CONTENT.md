@@ -265,6 +265,12 @@ The engine is `js/engines/calc.js`.
 * **Whole-number answers** (bits needed, filter order, counter stages): `{ expr: 'log(1000)/log(2)', round: 'up' }`
   (`'up'`, `'down'` or `'nearest'`). The box shows "round up → 10" and the check uses the rounded value;
   `Ans` keeps the unrounded result, as on the calculator.
+* **Counts and plain numbers:** the calculator writes every result with a prefix, so 62,464 is `62.464 k` on
+  its screen. The box keeps the screen text and adds the plain reading beside it (`62.464 k = 62,464`,
+  `990 m = 0.99`) when the answer has no unit or a unit that takes no prefix. Numbers from five digits take
+  commas, in "round up →" values too.
+* **A step that begins with a minus sign** (`'-2*Ans'` after another step) is keyed with AC first: right after
+  a result the calculator would read `−` as `Ans −`. `Ans` survives AC.
 * **Syntax:** `+ - * / ^ ( )`, `pi`, `e`, `i` (complex, keyed j; `3+4i` is fine), `Ans`, variables `A`–`F X Y M`,
   `sqrt cbrt root(n,x) ln log exp pow10 sin cos tan asin acos atan inv sq cube fact abs arg`,
   `par(a,b,…)` (parallel parts, keyed with ∥), `polar(r,θ)` (r∠θ). `x^2`, `x^3`, `x^-1` use the x², x³, x⁻¹

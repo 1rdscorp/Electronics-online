@@ -60,7 +60,7 @@
   const snap = (v) => { const r = Number(v.toPrecision(15)); return Number(r.toPrecision(12)) === r ? r : v; };
   /** [sin, cos] of a real angle in radians. Next to a multiple of π/2 the rounding of the angle itself is all that is left: that is 0. */
   function sinCosRad(x) {
-    const s = Math.sin(x), c = Math.cos(x), noise = 9e-16 * Math.abs(x);
+    const s = Math.sin(x), c = Math.cos(x), noise = Math.min(9e-16 * Math.abs(x), 1e-6); // sin(1Mπ) is 0; an angle of 1E25 has no 0 to find
     return [Math.abs(s) <= noise ? 0 : s, Math.abs(c) <= noise ? 0 : c];
   }
   /** [sin, cos] of a real angle in the unit in use. Degrees are brought into one turn first, which is exact, so sin(180) and
@@ -293,15 +293,19 @@
     const n = a.length === 6 ? 2 : a.length === 12 ? 3 : a.length === 20 ? 4 : fail('simul takes 6 values for 2 unknowns, 12 for 3 or 20 for 4, row by row');
     const m = [];
     for (let r = 0; r < n; r++) m.push(a.slice(r * (n + 1), (r + 1) * (n + 1)));
+    // size[r][k]: how large the terms were that made up m[r][k]. A pivot far smaller than that is what rounding left of a 0:
+    // two equations that say the same thing, even when their coefficients are in kilohms or millisiemens.
+    const size = m.map((row) => row.map(cabs));
     for (let c = 0; c < n; c++) {
       let p = c;
       for (let r = c + 1; r < n; r++) if (cabs(m[r][c]) > cabs(m[p][c])) p = r;
-      if (cabs(m[p][c]) < 1e-300) fail('These equations have no single solution');
+      if (cabs(m[p][c]) < 1e-300 || cabs(m[p][c]) <= 1e-12 * size[p][c]) fail('These equations have no single solution');
       const t = m[c]; m[c] = m[p]; m[p] = t;
+      const ts = size[c]; size[c] = size[p]; size[p] = ts;
       for (let r = 0; r < n; r++) {
         if (r === c) continue;
-        const f = cdiv(m[r][c], m[c][c]);
-        for (let k = c; k <= n; k++) m[r][k] = csub(m[r][k], cmul(f, m[c][k]));
+        const f = cdiv(m[r][c], m[c][c]), fa = cabs(f);
+        for (let k = c; k <= n; k++) { m[r][k] = csub(m[r][k], cmul(f, m[c][k])); size[r][k] += fa * size[c][k]; }
       }
     }
     return keep(env, cx, ['x', 'y', 'z', 't'].slice(0, n).map((nm, k) => [nm, cdiv(m[k][n], m[k][k])]));
@@ -375,10 +379,14 @@
   const OP2 = { '**': '^', '==': '==', '!=': '!=', '<=': '<=', '>=': '>=', '||': '∥', '⁻¹': 'inv', '->': 'sto', '−>': 'sto' };
   const OP1 = {
     '+': '+', '-': '-', '−': '-', '*': '*', '×': '*', '·': '*', '⋅': '*', '/': '/', '÷': '/', '^': '^', '(': '(', ')': ')', ',': ',',
-    '!': '!', '%': '%', '=': '=', '<': '<', '>': '>', '≤': '<=', '≥': '>=', '≠': '!=', '∥': '∥', '∠': '∠', '@': '∠', '√': '√', '²': 'sq', '³': 'cu', '→': 'sto',
+    '!': '!', '%': '%', '=': '=', '<': '<', '>': '>', '≤': '<=', '≥': '>=', '≠': '!=', '∥': '∥', '∠': '∠', '@': '∠', '√': '√', '²': 'sq', '³': 'cu', '→': 'sto', '°': 'deg',
   };
-  function tokenize(src) {
+  const SUPDIG = { '⁻': '-', '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
+  /* Whatever the screen shows can be entered again, typed or pasted: 2.55319149 m (a space before the prefix), 1k − j1.59154943k
+   * (j in front), 15.1515152×10⁻⁶ (a raised power) and 1.87963549k ∠ −57.8581°. known(name): is this a name in use? */
+  function tokenize(src, known) {
     const out = [];
+    const inUse = known || (() => false);
     let i = 0;
     while (i < src.length) {
       const ch = src[i];
@@ -399,17 +407,48 @@
         if (em) { exp = parseInt(em[1].replace('−', '-'), 10); len += em[0].length; }
         const pc = rest[len], nx = rest[len + 1] || '';
         const thenJ = nx === 'j' && !/[\wµμ.]/.test(rest[len + 2] || ''); // 2.2kj: a prefix, then the imaginary unit
-        if (pc !== undefined && PEXP[pc] !== undefined && (thenJ || !/[\wµμ.]/.test(nx))) { exp += PEXP[pc]; len++; }
-        out.push({ k: 'num', v: C(Number(m[0] + 'e' + exp)) });
+        let pre = '';
+        if (pc !== undefined && PEXP[pc] !== undefined && (thenJ || !/[\wµμ.]/.test(nx))) { exp += PEXP[pc]; len++; pre = pc; }
+        out.push({ k: 'num', v: C(Number(m[0] + 'e' + exp)), pre: pre, digits: m[0], exp: exp });
         i += len;
         continue;
       }
-      if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) { out.push({ k: 'id', v: m[0] }); i += m[0].length; continue; }
+      // a prefix letter standing by itself after a number and a space, as results are shown: 4.7 k. Settled at the end.
+      const spaced = i > 0 && /\s/.test(src[i - 1]) && out.length && out[out.length - 1].k === 'num' && out[out.length - 1].pre === '' && PEXP[ch] !== undefined && !/[\wµμ.(]/.test(src[i + 1] || '');
+      if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) {
+        // j2.2k is j × 2.2k, the way a result is written, unless j2 is a name already in use
+        if (m[0][0] === 'j' && /^j\d/.test(m[0]) && !inUse(m[0])) { out.push({ k: 'id', v: 'j' }); i++; continue; }
+        out.push(spaced ? { k: 'id', v: m[0], maybe: true } : { k: 'id', v: m[0] });
+        i += m[0].length;
+        continue;
+      }
+      if (spaced) { out.push({ k: 'id', v: ch, maybe: true }); i++; continue; } // µ
       if (ch === 'π') { out.push({ k: 'id', v: 'pi' }); i++; continue; }
+      if ((m = /^⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/.exec(rest))) { // 10⁻⁶: a raised number, as results are shown
+        // ², ³ and ⁻¹ one after the other are what the keys x², x³ and x⁻¹ write, and each acts on the value so far: 3²² is 81.
+        // After ×10 the same marks are the power of ten of a result: 6.02×10²³, 4.7×10⁻¹².
+        const n1 = out[out.length - 1], n2 = out[out.length - 2];
+        const sci = m[0].length > 1 && n1 && n1.k === 'num' && n1.digits === '10' && n1.exp === 0 && n1.pre === '' && n2 && n2.k === 'op' && n2.v === '*';
+        if (sci || !/^(?:²|³|⁻¹)+$/.test(m[0])) {
+          out.push({ k: 'op', v: 'sup', n: Number(m[0].replace(/./g, (c) => SUPDIG[c])) });
+          i += m[0].length;
+          continue;
+        }
+        m[0].replace(/²|³|⁻¹/g, (c) => { out.push({ k: 'op', v: c === '²' ? 'sq' : c === '³' ? 'cu' : 'inv' }); return c; });
+        i += m[0].length;
+        continue;
+      }
       const two = rest.slice(0, 2);
       if (OP2[two]) { out.push({ k: 'op', v: OP2[two] }); i += 2; continue; }
       if (OP1[ch]) { out.push({ k: 'op', v: OP1[ch] }); i++; continue; }
       fail('Cannot read “' + ch + '”');
+    }
+    for (let q = out.length - 1; q > 0; q--) { // 4.7 k: a prefix, unless k is a name (a variable, or used as one elsewhere in the entry)
+      const t = out[q];
+      if (!t.maybe) continue;
+      if (inUse(t.v) || out.some((o) => o !== t && o.k === 'id' && o.v === t.v && !o.maybe)) continue;
+      const n = out[q - 1];
+      out.splice(q - 1, 2, { k: 'num', v: C(Number(n.digits + 'e' + (n.exp + PEXP[t.v]))), pre: t.v });
     }
     return out;
   }
@@ -418,7 +457,7 @@
    *   → (store), comparison, + −, × ÷, implied × (2π, 3(4+5): tighter than ÷, so 1/2π is 1/(2π)), ∥, ∠,
    *   unary −, ^ (right to left), postfix ! % ² ³ ⁻¹ ---------- */
   const CMP = { '<': 1, '>': 1, '<=': 1, '>=': 1, '==': 1, '!=': 1 };
-  const SHOW = { sq: '²', cu: '³', inv: '⁻¹', '*': '×', '/': '÷', '-': '−', sto: '→' };
+  const SHOW = { sq: '²', cu: '³', inv: '⁻¹', '*': '×', '/': '÷', '-': '−', sto: '→', sup: 'raised number', deg: '°' };
   function parse(toks, isFunc) {
     let p = 0;
     const isOp = (v) => p < toks.length && toks[p].k === 'op' && toks[p].v === v;
@@ -427,6 +466,7 @@
     const num = (v) => ({ t: 'num', v: C(v) });
 
     function statement() {
+      if (toks.length > 2 && toks[0].k === 'id' && toks[0].v === 'j' && toks[1].k === 'num' && toks[2].k === 'op' && toks[2].v === '=') fail('j and a number is j times that number, so it cannot be a name. Pick another name');
       if (toks.length > 1 && toks[0].k === 'id' && toks[1].k === 'op' && toks[1].v === '=') {
         p = 2;
         return { t: 'assign', n: toks[0].v, x: expr() };
@@ -484,6 +524,9 @@
         else if (eat('sq')) x = { t: 'bin', op: '^', l: x, r: num(2) };
         else if (eat('cu')) x = { t: 'bin', op: '^', l: x, r: num(3) };
         else if (eat('inv')) x = { t: 'bin', op: '^', l: x, r: num(-1) };
+        else if (isOp('sup')) x = { t: 'bin', op: '^', l: x, r: num(toks[p++].n) };
+        else if (eat('deg')) x = { t: 'degrees', x: x }; // 30°: degrees, whatever the angle unit in use
+        else if (p < toks.length && toks[p].k === 'id' && toks[p].v === 'rad' && !(p + 1 < toks.length && toks[p + 1].k === 'op' && toks[p + 1].v === '(')) { p++; x = { t: 'radians', x: x }; } // 1.0098 rad
         else return x;
       }
     }
@@ -493,17 +536,28 @@
       if (t.k === 'num') {
         p++;
         // 2.2kj is one quantity, so that 1k ∥ 2.2kj and 10 ÷ 4j mean what they say
-        if (p < toks.length && toks[p].k === 'id' && toks[p].v === 'j') { p++; return { t: 'bin', op: '*', l: { t: 'num', v: t.v }, r: { t: 'var', n: 'j' } }; }
-        return { t: 'num', v: t.v };
+        if (p < toks.length && toks[p].k === 'id' && toks[p].v === 'j') { p++; return { t: 'bin', op: '*', l: { t: 'num', v: t.v, pre: t.pre }, r: { t: 'var', n: 'j' } }; }
+        return { t: 'num', v: t.v, pre: t.pre };
       }
       if (t.k === 'id') {
         p++;
+        // j2.2k, as results are written, is one quantity too
+        if (t.v === 'j' && p < toks.length && toks[p].k === 'num') { const n = toks[p++]; return { t: 'bin', op: '*', l: { t: 'var', n: 'j' }, r: { t: 'num', v: n.v, pre: n.pre } }; }
         if (isOp('(') && isFunc(t.v)) {
           p++;
           const a = [];
           if (!isOp(')') && p < toks.length) do a.push(expr()); while (eat(','));
           close();
           return { t: 'call', n: t.v, a: a };
+        }
+        if (isOp('(')) { // name(1, 2) with a name that is no function: say so, rather than “Expected )” at the comma
+          let depth = 0;
+          for (let q = p; q < toks.length; q++) {
+            if (toks[q].k !== 'op') continue;
+            if (toks[q].v === '(') depth++;
+            else if (toks[q].v === ')') { if (--depth === 0) break; }
+            else if (toks[q].v === ',' && depth === 1) fail('Unknown function: ' + t.v);
+          }
         }
         return { t: 'var', n: t.v };
       }
@@ -520,11 +574,15 @@
     return tree;
   }
   /** Source text → list of statement trees. Steps are separated by new lines or ;  and # starts a comment. */
-  function compile(src, isFunc) {
-    const out = [];
+  function compile(src, isFunc, known) {
+    const out = [], stored = Object.create(null); // names an earlier step stored are names in use for the steps after it
+    const inUse = (n) => n in stored || (!!known && known(n));
     String(src).split(/[;\n]/).forEach((line) => {
       const t = line.replace(/#.*$/, '').trim();
-      if (t) out.push(parse(tokenize(t), isFunc));
+      if (!t) return;
+      const tree = parse(tokenize(t, inUse), isFunc);
+      if (tree.t === 'assign') stored[tree.n] = true;
+      out.push(tree);
     });
     return out;
   }
@@ -535,6 +593,9 @@
     let pending = null; // the name of a program being defined, so that it may call itself
     const LAZY = Object.create(null); // forms that choose which arguments to evaluate
     const isFunc = (n) => n in FN || n in LAZY || n in env.progs || n === pending;
+    let inputs = null; // the inputs of the program being read: names in use
+    const known = (n) => n in env.vars || isFunc(n) || (!!inputs && inputs.indexOf(n) >= 0);
+    const readProgram = (pr) => { inputs = pr.params; try { return compile(pr.body || '', isFunc, known); } finally { inputs = null; } };
     const sig = (pr) => pr.name + '(' + pr.params.join(', ') + ')';
     const near = (x, y) => x === y || Math.abs(x - y) <= 1e-12 * Math.max(Math.abs(x), Math.abs(y));
 
@@ -549,13 +610,17 @@
       if (isFunc(name)) fail(name + ' is a function: write ' + name + '( )');
       fail('Unknown name: ' + name);
     }
+    // Besides the budget of steps, = watches the clock (every 65,536 steps), so that a slow machine stops in time too
+    const late = (cx) => !!cx.st.until && Date.now() > cx.st.until;
     function ev(n, cx) {
-      if (++cx.st.ops > cx.st.max) fail('This is taking too long. Stopped.');
+      if (++cx.st.ops > cx.st.max || ((cx.st.ops & 0xFFFF) === 0 && late(cx))) fail('This is taking too long. Stopped.');
       switch (n.t) {
         case 'num': return n.v;
         case 'var': return lookup(n.n, cx);
         case 'neg': { const v = ev(n.x, cx); return C(-v.r, -v.i); }
         case 'pct': { const v = ev(n.x, cx); return C(v.r / 100, v.i / 100); }
+        case 'degrees': { const v = ev(n.x, cx), k = env.angle === 'deg' ? 1 : Math.PI / 180; return C(v.r * k, v.i * k); }
+        case 'radians': { const v = ev(n.x, cx), k = env.angle === 'deg' ? 180 / Math.PI : 1; return C(v.r * k, v.i * k); }
         case 'assign': {
           if (RESERVED[n.n]) fail(n.n + ' is built in and cannot be changed');
           if (isFunc(n.n)) fail(n.n + ' is a function name. Pick another name');
@@ -570,7 +635,7 @@
           while (node.t === 'bin') { chain.push(node); node = node.l; }
           let a = ev(node, cx);
           for (let k = chain.length - 1; k >= 0; k--) {
-            if (++cx.st.ops > cx.st.max) fail('This is taking too long. Stopped.');
+            if (++cx.st.ops > cx.st.max || ((cx.st.ops & 0xFFFF) === 0 && late(cx))) fail('This is taking too long. Stopped.');
             a = binary(chain[k], a, cx);
           }
           return a;
@@ -616,7 +681,7 @@
       if (!pr) fail('Unknown function');
       if (args.length !== pr.params.length) fail(pr.name + ' needs ' + pr.params.length + (pr.params.length === 1 ? ' value: ' : ' values: ') + sig(pr));
       if (cx.depth >= 200) fail('Programs are nested too deeply');
-      if (pr._ver !== env.ver) { pr._ast = compile(pr.body, isFunc); pr._ver = env.ver; }
+      if (pr._ver !== env.ver) { pr._ast = readProgram(pr); pr._ver = env.ver; }
       const locals = Object.create(null);
       pr.params.forEach((q, k) => { locals[q] = args[k]; });
       const inner = { st: cx.st, depth: cx.depth + 1, locals: locals };
@@ -628,12 +693,25 @@
     /* forms: if, sigma, prod, integ, deriv, solve */
     const child = (cx) => ({ st: cx.st, depth: cx.depth, locals: Object.create(cx.locals || null) });
     const need = (a, n, usage) => { if (a.length !== n) fail('Write it as ' + usage); };
-    const varName = (node, usage) => {
+    const varName = (node, usage, expr) => {
       if (!node || node.t !== 'var' || RESERVED[node.n]) fail('Write it as ' + usage);
+      // sigma(1÷(2k+1), k, 0, 4): the k in 2k is the prefix kilo, so the sum would quietly be of 1÷2001
+      if (PEXP[node.n] !== undefined && expr && node.seen !== expr) {
+        node.seen = expr; // looked at once, not again for every term of a series inside a series
+        const todo = [expr];
+        while (todo.length) {
+          const x = todo.pop();
+          if (!x) continue;
+          if (x.t === 'num' && x.pre === node.n) fail('A number followed by ' + node.n + ' is read with the prefix ' + node.n + '. Write × between them, or use another name such as x');
+          if (x.l) todo.push(x.l, x.r);
+          if (x.x) todo.push(x.x);
+          if (x.a) x.a.forEach((y) => todo.push(y));
+        }
+      }
       return node.n;
     };
     const realFn = (a, cx, usage) => { // expr and its variable → a plain function of one real number
-      const name = varName(a[1], usage), c = child(cx);
+      const name = varName(a[1], usage, a[0]), c = child(cx);
       return (x) => { c.locals[name] = C(x); return R(ev(a[0], c), usage.split('(')[0]); };
     };
     LAZY.if = (a, cx) => {
@@ -643,15 +721,15 @@
     };
     const series = (usage, start, step) => (a, cx) => {
       need(a, 4, usage);
-      const name = varName(a[1], usage), c = child(cx);
+      const name = varName(a[1], usage, a[0]), c = child(cx);
       const lo = INT(R(ev(a[2], cx), usage), 'The range'), hi = INT(R(ev(a[3], cx), usage), 'The range');
       if (hi - lo > 1e6) fail('That is more than a million terms');
       let acc = C(start);
       for (let k = lo; k <= hi; k++) { c.locals[name] = C(k); acc = step(acc, ev(a[0], c)); }
       return acc;
     };
-    LAZY.sigma = series('sigma(expr, k, from, to)', 0, cadd);
-    LAZY.prod = series('prod(expr, k, from, to)', 1, cmul);
+    LAZY.sigma = series('sigma(expr, x, from, to)', 0, cadd);
+    LAZY.prod = series('prod(expr, x, from, to)', 1, cmul);
     LAZY.integ = (a, cx) => { // adaptive Simpson on 16 panels
       const usage = 'integ(expr, x, from, to)';
       need(a, 4, usage);
@@ -718,7 +796,7 @@
       });
       pending = name;
       let ast;
-      try { ast = compile(pr.body || '', isFunc); } finally { pending = null; }
+      try { ast = readProgram({ params: params, body: pr.body }); } finally { pending = null; }
       if (!ast.length) fail('Add at least one step');
       if (dry) return;
       env.progs[name] = { name: name, params: params, body: String(pr.body), desc: String(pr.desc || '') };
@@ -737,10 +815,10 @@
         return { kind: 'def', name: d[1], params: params };
       }
       // the live preview gets a small budget so that typing never stalls; = may take about a second
-      const cx = { st: { ops: 0, max: dry ? 4e5 : 2e7 }, depth: 0, locals: dry ? Object.create(null) : null };
+      const cx = { st: { ops: 0, max: dry ? 4e5 : 2e7, until: dry ? 0 : Date.now() + 800 }, depth: 0, locals: dry ? Object.create(null) : null };
       let v;
       try {
-        const steps = compile(src, isFunc);
+        const steps = compile(src, isFunc, known);
         if (!steps.length) fail('Nothing to calculate');
         steps.forEach((s) => { v = ev(s, cx); });
       } catch (err) {
@@ -886,7 +964,8 @@
   const FORMATS = [['si', 'SI', 'results with a prefix, 4.7 k'], ['eng', 'ENG', 'engineering notation, 4.7×10³'], ['sci', 'SCI', 'scientific notation'], ['norm', 'NORM', 'plain numbers']];
   const DIGITS = [4, 6, 9, 12];
 
-  /* [text to enter, how it is written, what it does] */
+  /* [text to enter, how it is written, what it does]. A function that has no key gets a line of its own, because the
+   * calculator-key boxes send the learner to it by name: Menu ▸ Functions ▸ or( */
   const REF = [
     ['Electronics', [
       ['par(', 'par(a, b, …)', 'Parallel combination. Also a ∥ b'],
@@ -896,54 +975,75 @@
       ['undbp(', 'undbp(dB)', 'dB back to a power ratio'],
       ['dbm(', 'dbm(watts)', 'Power in dBm'],
       ['undbm(', 'undbm(dBm)', 'dBm back to watts'],
-      ['e12(', 'e12(x)', 'Nearest standard value. Also e6, e24, e48, e96'],
+      ['e12(', 'e12(x)', 'Nearest standard value in the E12 series'],
+      ['e24(', 'e24(x)', 'Nearest E24 value. Also e6, e48, e96'],
     ]],
     ['Trigonometry (DEG or RAD)', [
       ['sin(', 'sin(x)  cos(x)  tan(x)', 'Sine, cosine, tangent'],
       ['asin(', 'asin(x)  acos(x)  atan(x)', 'Inverse functions: the angle'],
       ['atan2(', 'atan2(y, x)', 'Angle of the point (x, y), all four quadrants'],
-      ['sinh(', 'sinh(x)  cosh(x)  tanh(x)', 'Hyperbolic functions'],
-      ['deg(', 'deg(x)  rad(x)', 'Radians to degrees, degrees to radians'],
+      ['sinh(', 'sinh(x)', 'Hyperbolic sine'],
+      ['cosh(', 'cosh(x)', 'Hyperbolic cosine'],
+      ['tanh(', 'tanh(x)', 'Hyperbolic tangent'],
+      ['deg(', 'deg(x)', 'Radians to degrees'],
+      ['rad(', 'rad(x)', 'Degrees to radians'],
     ]],
     ['Powers and logs', [
       ['sqrt(', 'sqrt(x)  cbrt(x)', 'Square root (also √), cube root'],
       ['root(', 'root(x, n)', 'nth root'],
       ['exp(', 'exp(x)', 'e to the power x'],
-      ['ln(', 'ln(x)  log(x)  log2(x)', 'Natural, base 10 and base 2 logs'],
+      ['ln(', 'ln(x)  log(x)', 'Natural and base 10 logs'],
+      ['log2(', 'log2(x)', 'Base 2 log'],
       ['log(', 'log(x, base)', 'Log to any base'],
     ]],
     ['Complex numbers', [
       ['polar(', 'polar(mag, angle)', 'Polar entry. Also mag ∠ angle'],
       ['abs(', 'abs(z)  arg(z)', 'Magnitude and angle'],
-      ['re(', 're(z)  im(z)', 'Real and imaginary parts'],
+      ['re(', 're(z)', 'Real part'],
+      ['im(', 'im(z)', 'Imaginary part'],
       ['conj(', 'conj(z)', 'Complex conjugate'],
     ]],
     ['Numbers', [
       ['round(', 'round(x, places)', 'Round. Also floor, ceil, trunc, sign'],
-      ['min(', 'min(a, b, …)  max(a, b, …)', 'Smallest, largest'],
-      ['sum(', 'sum(a, b, …)  avg(a, b, …)', 'Total, average'],
-      ['rms(', 'rms(a, b, …)  hypot(a, b)', 'Root mean square, √(a² + b²)'],
-      ['mod(', 'mod(a, b)', 'Remainder. Also gcd(a, b), lcm(a, b)'],
-      ['fact(', 'fact(n)  nCr(n, r)  nPr(n, r)', 'Factorial (also n!), combinations, permutations'],
+      ['min(', 'min(a, b, …)', 'Smallest'],
+      ['max(', 'max(a, b, …)', 'Largest'],
+      ['sum(', 'sum(a, b, …)', 'Total'],
+      ['avg(', 'avg(a, b, …)', 'Average (mean)'],
+      ['rms(', 'rms(a, b, …)', 'Root mean square'],
+      ['hypot(', 'hypot(a, b)', '√(a² + b²)'],
+      ['mod(', 'mod(a, b)', 'Remainder'],
+      ['gcd(', 'gcd(a, b)', 'Greatest common divisor'],
+      ['lcm(', 'lcm(a, b)', 'Least common multiple'],
+      ['fact(', 'fact(n)', 'Factorial (also n!)'],
+      ['nCr(', 'nCr(n, r)', 'Combinations'],
+      ['nPr(', 'nPr(n, r)', 'Permutations'],
       ['rand(', 'rand()', 'A random number from 0 to 1'],
     ]],
     ['Bits and bases', [
       ['0x', '0x1F   0b1010', 'Enter hex or binary. Whole results also show HEX and BIN'],
-      ['and(', 'and(a, b)  or(a, b)  xor(a, b)', 'Bitwise logic on whole numbers'],
-      ['not(', 'not(a)  shl(a, n)  shr(a, n)', '32-bit invert and shifts'],
+      ['and(', 'and(a, b)', 'Bitwise AND of whole numbers'],
+      ['or(', 'or(a, b)', 'Bitwise OR'],
+      ['xor(', 'xor(a, b)', 'Bitwise exclusive OR'],
+      ['not(', 'not(a)', 'Invert all 32 bits'],
+      ['shl(', 'shl(a, n)', 'Shift left n places'],
+      ['shr(', 'shr(a, n)', 'Shift right n places'],
     ]],
     ['Equations and statistics', [
       ['simul(', 'simul(a1, b1, c1, a2, b2, c2)', 'Two equations a·x + b·y = c, row by row. 12 values for three unknowns, 20 for four. Roots go to x, y, z, t'],
-      ['quad(', 'quad(a, b, c)', 'Roots of a·x² + b·x + c = 0, stored in x1 and x2. Also cubic(a, b, c, d)'],
-      ['sd(', 'sd(a, b, …)  psd(a, b, …)', 'Standard deviation of a sample, of a whole population'],
-      ['slope(', 'slope(x1, y1, x2, y2, …)', 'Slope of the best straight line through the points. icept( ) gives where it crosses x = 0'],
+      ['quad(', 'quad(a, b, c)', 'Roots of a·x² + b·x + c = 0, stored in x1 and x2'],
+      ['cubic(', 'cubic(a, b, c, d)', 'Roots of a·x³ + b·x² + c·x + d = 0, stored in x1, x2 and x3'],
+      ['solve(', 'solve(expr, x, guess)', 'The x near the guess where expr is 0'],
+      ['sd(', 'sd(a, b, …)', 'Standard deviation of a sample'],
+      ['psd(', 'psd(a, b, …)', 'Standard deviation of a whole population'],
+      ['slope(', 'slope(x1, y1, x2, y2, …)', 'Slope of the best straight line through the points'],
+      ['icept(', 'icept(x1, y1, x2, y2, …)', 'Where that line crosses x = 0'],
     ]],
     ['Programming and calculus', [
       ['if(', 'if(test, then, else)', 'Choose a value. Tests: <  >  <=  >=  ==  !='],
-      ['sigma(', 'sigma(expr, k, from, to)', 'Sum of expr for k = from … to. Also prod( )'],
+      ['sigma(', 'sigma(expr, x, from, to)', 'Sum of expr for x = from … to, in whole steps'],
+      ['prod(', 'prod(expr, x, from, to)', 'Product of expr for x = from … to'],
       ['integ(', 'integ(expr, x, from, to)', 'Definite integral'],
       ['deriv(', 'deriv(expr, x, at)', 'Slope of expr at a point'],
-      ['solve(', 'solve(expr, x, guess)', 'The x near the guess where expr is 0'],
     ]],
   ];
 
@@ -963,10 +1063,10 @@
     'The keyboard works the same way: type the number, tap the <b>Shift</b> key by itself (SHIFT lights up on the screen), then press the digit. Tap Shift again to cancel. Holding Shift with another key is still ordinary typing, so <code>*</code> and <code>(</code> work as usual. ' +
     'You can also type the letter right after the number: <code>4.7k</code>, <code>100n</code>, <code>2.2u</code>, <code>1M</code>. <code>4k7</code> and <code>2R2</code> work too.</p>' +
     '<p><b>SHIFT 0</b> (ENG) and <b>SHIFT .</b> (←ENG) move a result to the next prefix down or up. The screen button <b>SI</b> changes how results are written.</p>' +
-    '<h4>Carrying on</h4><p><code>Ans</code> is the last result. Start with an operator to continue from it. <code>r1 = 4.7k</code> stores a value; use <code>r1</code> afterward. On the keys, <b>SHIFT STO</b> does the same after a value: <code>4.7k→A</code>. The letter keys A to F are six ready-made names (and the hex digits: <code>0x2F</code>). ↑ and ↓ bring back earlier entries.</p>' +
+    '<h4>Carrying on</h4><p><code>Ans</code> is the last result. Start with an operator to continue from it. Right after a result that includes −, so press <b>AC</b> first when a new entry begins with a negative number. <code>r1 = 4.7k</code> stores a value; use <code>r1</code> afterward. On the keys, <b>SHIFT STO</b> does the same after a value: <code>4.7k→A</code>. The letter keys A to F are six ready-made names (and the hex digits: <code>0x2F</code>). ↑ and ↓ bring back earlier entries.</p>' +
     '<h4>Written the way you say it</h4><p><code>2π</code> and <code>3(4+5)</code> multiply without a × sign, and that is done before ÷: <code>1÷2π</code> is 1/(2π). <code>200 + 10%</code> is 220. A missing <code>)</code> at the end is filled in.</p>' +
-    '<h4>Parallel and complex</h4><p><code>10k ∥ 15k</code> (keyboard: <code>||</code>) or <code>par(10k, 15k, 22k)</code>. Complex values use <code>j</code>: <code>3+4j</code>, or polar <code>10∠30</code> (keyboard: <code>@</code>). <b>RECT</b> / <b>POLAR</b> on the screen sets how they are shown.</p>' +
-    '<h4>Programs</h4><p>A program is a formula with a name. Type <code>f(x) = x² + 1</code> in the entry line, or use the Programs tab for several steps. Then <code>f(3)</code> works like any function.</p>' +
+    '<h4>Parallel and complex</h4><p><code>10k ∥ 15k</code> (keyboard: <code>||</code>) or <code>par(10k, 15k, 22k)</code>. Complex values use <code>j</code>, before or after the number: <code>3+4j</code>, <code>3+j4</code>, or polar <code>10∠30</code> (keyboard: <code>@</code>). <b>RECT</b> / <b>POLAR</b> on the screen sets how they are shown.</p>' +
+    '<h4>Programs</h4><p>A program is a formula with a name. Type <code>tau(r, c) = r × c</code> in the entry line, or use the Programs tab for several steps. Then <code>tau(10k, 100n)</code> works like any function.</p>' +
     '<h4>Keys and buttons</h4><p>Enter is =, Esc clears. Click a result to copy it. The two small buttons above the screen switch between light and dark and open or close this panel.</p>';
 
   const svg = (d) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -1205,8 +1305,9 @@
       if (/(^|[^\w.])0[xX][0-9A-Fa-f]*$/.test(before) && /^[A-F]$/.test(text)) return text; // a hex digit
       if (text === '10^(') return /[\w.)π²³!%¹]$/.test(before) ? '×' + text : text;
       if ((text === 'e' || text === 'E') && /[0-9.]$/.test(before)) return '×' + text;
-      if (/^[A-Za-z]/.test(text) && text !== 'j' && /[0-9.][fpnuµμmkKMGT]$/.test(before)) return '×' + text;
-      return text;
+      if (!/^[A-Za-z]/.test(text) || !/[A-Za-zµμ]$/.test(before)) return text;
+      if (text === 'j' && /[0-9.][fpnuµμmkKMGT]$/.test(before)) return text; // 1.6kj: a prefix, then the imaginary unit
+      return '×' + text; // a letter after a letter would run into one unknown name: A then B is A×B, 4.7k then A is 4.7k×A, j then x is j×x
     }
     function insert(text, key) {
       let v = input.value, a = input.selectionStart == null ? v.length : input.selectionStart, b = input.selectionEnd == null ? v.length : input.selectionEnd;

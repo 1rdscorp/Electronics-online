@@ -47,10 +47,11 @@
         calc: [{ run: 'slope(1, 0.21m, 2, 0.43m, 3, 0.62m, 4, 0.85m)', label: 'Slope in A/V', unit: 'S' }, { expr: 'Ans^-1', label: 'Resistance' }] },
       { type: 'text', md:
         '## Sums\n\n' +
-        '`sigma(expression, k, from, to)` adds up the expression for every whole number k from the first value to the last. It is the Σ of the textbooks. Use it for a ladder of parts or the terms of a series.' },
+        '`sigma(expression, x, from, to)` adds up the expression for every whole number x from the first value to the last. It is the Σ of the textbooks. Use it for a ladder of parts or the terms of a series.\n\n' +
+        'Textbooks often call the counter k or n. On this calculator use x, or any name that is not a prefix letter: `2k` would be read as 2 kilo, which is 2000.' },
       { type: 'keys',
         title: 'The first five odd harmonics of a square wave',
-        caption: 'A square wave contains odd harmonics with amplitudes 1, 1/3, 1/5 and so on. Their sum for k = 0 to 4:',
+        caption: 'A square wave contains odd harmonics with amplitudes 1, 1/3, 1/5 and so on. Their sum, with x counting from 0 to 4:',
         calc: [{ run: 'sigma(1÷(2x+1), x, 0, 4)' }] },
       { type: 'text', md:
         '## Area and slope\n\n' +
@@ -65,7 +66,7 @@
       { type: 'keypoints', items: [
         '`avg( )` and `sd( )` give the mean and standard deviation of a list of readings; `min( )` and `max( )` the extremes.',
         '`slope( )` and `icept( )` fit a straight line to points entered as x, y pairs.',
-        '`sigma(expression, k, from, to)` adds a series.',
+        '`sigma(expression, x, from, to)` adds a series; x counts in whole steps.',
         '`integ( )` is the area under a curve and `deriv( )` its slope at a point.',
       ] },
     ],

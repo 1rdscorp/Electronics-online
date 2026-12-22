@@ -203,7 +203,7 @@
   const cmul = (a, b) => cx(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re);
   function cdiv(a, b) {
     const d = b.re * b.re + b.im * b.im;
-    if (d === 0) throw perr('division by zero (Math ERROR)');
+    if (d === 0) throw perr('division by zero');
     return cx((a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d);
   }
   function cpow(a, b) {
@@ -212,7 +212,7 @@
       if (x < 0 && !Number.isInteger(y)) {
         const inv = 1 / y;
         if (Number.isInteger(Math.round(inv)) && Math.abs(inv - Math.round(inv)) < 1e-9 && Math.round(inv) % 2) return cx(-Math.pow(-x, y));
-        throw perr('power of a negative number (Math ERROR)');
+        throw perr('power of a negative number');
       }
       return cx(Math.pow(x, y));
     }
@@ -257,11 +257,11 @@
         const A = n.args.map(ev);
         const r = (k = 0) => real(A[k], n.f);
         switch (n.f) {
-          case 'sqrt': { const x = r(); if (x < 0) throw perr('√ of a negative number (Math ERROR)'); return cx(Math.sqrt(x)); }
+          case 'sqrt': { const x = r(); if (x < 0) throw perr('√ of a negative number'); return cx(Math.sqrt(x)); }
           case 'cbrt': return cx(Math.cbrt(r()));
           case 'root': { const k = r(0), x = r(1); return cpow(cx(x), cx(1 / k)); }
-          case 'ln': { const x = r(); if (x <= 0) throw perr('ln of zero or a negative number (Math ERROR)'); return cx(Math.log(x)); }
-          case 'log': { const x = r(); if (x <= 0) throw perr('log of zero or a negative number (Math ERROR)'); return cx(Math.log10(x)); }
+          case 'ln': { const x = r(); if (x <= 0) throw perr('ln of zero or a negative number'); return cx(Math.log(x)); }
+          case 'log': { const x = r(); if (x <= 0) throw perr('log of zero or a negative number'); return cx(Math.log10(x)); }
           case 'exp': return cx(Math.exp(r()));
           case 'pow10': return cx(Math.pow(10, r()));
           case 'sin': return cx(Math.sin(toRad(r(), ang)));
@@ -287,7 +287,7 @@
   /* --------------------------------------------------------------- the display */
   /** {m, e}: a value as mantissa and exponent, plain (e = null: no exponent) or in engineering form (how = 'eng'). */
   C.digits = function (v, how = 'norm') {
-    if (!isFinite(v)) return { m: 'Math ERROR', e: null, err: true };
+    if (!isFinite(v)) return { m: 'Too large', e: null, err: true };
     if (v === 0) return { m: '0', e: how === 'eng' ? 0 : null };
     const a = Math.abs(v);
     const strip = (x) => {
@@ -652,7 +652,7 @@
         step.keys = k;
         step.lcd = [lcdNum(v)];
         step.below = lcdBelow(cx(v), angle);
-        step.read = tob === 'dec' ? (lcdNum(v) === String(v) ? '' : 'decimal: ' + v) : tob.toUpperCase() + ' ' + (tob === 'bin' ? group4(outStr) : outStr);
+        step.read = tob === 'dec' ? (lcdNum(v) === String(v) ? '' : 'decimal: ' + U.group(String(v))) : tob.toUpperCase() + ' ' + (tob === 'bin' ? group4(outStr) : outStr);
       } else if (st.run) {
         if (!EL.engcalc) throw perr('the calculator is not loaded');
         if (!machine) {
@@ -676,6 +676,7 @@
           if (/\b(a?sin|a?cos|a?tan|arg|polar|atan2)\(|∠/.test(src) || !isReal(z)) plan.angle = angle;
           const unit = st.unit !== undefined ? st.unit : si === lastExpr ? opts.unit : null;
           step.unit = unit;
+          step.final = si === lastExpr;
           step.vs = 1;
           step.noRead = st.eng === false;
           if (isReal(z)) {
@@ -734,6 +735,7 @@
           }
         }
         step.unit = unit;
+        step.final = si === lastExpr;
         step.vs = vs;
         step.noRead = st.eng === false;
         if (st.round && isReal(shown)) {
@@ -761,6 +763,8 @@
         }
         if (st.store) { const sv = step.raw || step.value; env.vars[st.store] = isReal(sv) ? sv.re : sv; }
       }
+      // Right after a result the − key carries on from it (Ans−…). A step that starts with a negative number clears first.
+      if (!step.manual && step.keys.length && step.keys[0].k === '−' && !step.keys[0].sh) step.keys.unshift({ k: 'AC', ty: '', note: 'Clear first: right after a result, − would carry on from Ans' });
       step.typed = typedOf(step.keys);
       // the calculator keeps the unrounded result in Ans
       const av = step.ans || step.raw || step.value;
@@ -845,8 +849,35 @@
   /** Reading of a value with its unit: 2.553191489×10⁻³ with unit mA -> "2.553 mA". */
   function reading(v, unit) {
     if (!prefixable(unit)) return '';
-    const sc = U.unitScale(unit);
-    return U.fmt(v, sc ? sc.base : unit, { notation: 'engineering', digits: 4 });
+    const sc = U.unitScale(unit), base = sc ? sc.base : unit;
+    const r = U.fmt(v, base, { notation: 'engineering', digits: 4 });
+    if (!/\de[-+]?\d/.test(r)) return r;
+    // smaller than femto or far beyond tera: no prefix fits, so a power of ten (1.602 × 10⁻¹⁹ J, not 1.602e-19 J)
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    return minus(U.sig(v / Math.pow(10, e), 4)) + ' × 10' + U.sup(e) + ' ' + base;
+  }
+  /** A plain number the US way: every digit of a whole number, else `digits` significant ones; commas from five digits. */
+  function plainNum(v) {
+    const a = Math.abs(v);
+    if (!isFinite(v) || a >= 1e15 || (a < 1e-6 && v !== 0)) return '';
+    const s = Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(Math.min(9, Math.max(4, String(Math.floor(a)).length + 2)))));
+    return /e/.test(s) ? '' : minus(U.group(s));
+  }
+  /**
+   * The calculator writes every result with a prefix: 62,464 bits is 62.464 k on its screen and a gain of 0.025 is 25 m.
+   * That suits a quantity (62.464 kΩ) but not a count or a plain number, so those are read out in full next to the
+   * screen text: "= 62,464 bits", "= 0.025". '' when the screen already shows the plain number or the value is a quantity.
+   */
+  function plainReading(step, opts) {
+    if (!step.lcd || !/[a-zA-Zµ×]/.test(String(step.lcd[0]))) return ''; // 20, 4.6875: already plain
+    const v = step.value.re, unit = step.unit ? String(step.unit).trim() : '';
+    if (unit) {
+      if (prefixable(unit) || U.unitScale(unit)) return '';
+    } else if (!step.final || (!Number.isInteger(v) && opts.answer == null)) return '';
+    // a question's last step: only when it is the answer itself
+    if (step.final && opts.answer != null && isFinite(Number(opts.answer)) && !U.numEqual(v, Number(opts.answer), 0.02)) return '';
+    const n = plainNum(v);
+    return n ? n + (!unit ? '' : unit === '°' ? unit : ' ' + unit) : '';
   }
   function stepHTML(step, opts) {
     const li = h('li.calc-step');
@@ -858,11 +889,12 @@
       if (step.below) out.appendChild(h('span.calc-then', h('span.muted.small', 'under it'), lcdSpan(step.below, '.calc-under')));
       if (step.rounded) {
         const how = step.rounded.how === 'up' ? 'round up' : step.rounded.how === 'down' ? 'round down' : 'round';
-        out.appendChild(h('span.calc-read', { html: esc(how) + ' → <b>' + esc(String(step.rounded.v)) + '</b>' }));
+        out.appendChild(h('span.calc-read', { html: esc(how) + ' → <b>' + esc(minus(U.group(String(step.rounded.v)))) + '</b>' }));
       } else if (step.read) out.appendChild(h('span.calc-read', 'read ' + step.read));
-      else if (step.unit && !step.noRead && step.value && isReal(step.value) && !step.manual && !step.special) {
-        const r = reading(step.value.re * (step.vs || 1), step.unit);
-        if (r && (step.wantRead || opts.showReading)) out.appendChild(h('span.calc-read', '= ' + r));
+      else if (!step.noRead && step.value && isReal(step.value) && !step.manual && !step.special) {
+        const r = step.unit ? reading(step.value.re * (step.vs || 1), step.unit) : '';
+        if (r) { if (step.wantRead || opts.showReading) out.appendChild(h('span.calc-read', '= ' + r)); }
+        else { const p = plainReading(step, opts); if (p) out.appendChild(h('span.calc-read', '= ' + p)); }
       }
     }
     if (out.childNodes.length) li.appendChild(out);

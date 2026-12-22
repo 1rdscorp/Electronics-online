@@ -44,8 +44,8 @@ EL.lesson({
     { type: 'text', md:
       '## Parallel parts and impedance\n\n' +
       'The `∥` key combines parts in parallel: `10k ∥ 15k` is 6 k. For three or more, use `par(10k, 15k, 22k)`.\n\n' +
-      'Complex numbers use `j`. Enter rectangular values as `3+4j` and polar ones with the angle key: `10∠30`. ' +
-      'The impedance of 1 kΩ in series with 100 nF at 1 kHz is `1k + 1÷(j×2π×1k×100n)`, which gives 1k − j1.59k. ' +
+      'Complex numbers use `j`. Enter rectangular values as `3+4j` or `3+j4`, and polar ones with the angle key: `10∠30`. ' +
+      'The impedance of 1 kΩ in series with 100 nF at 1 kHz is `1k + 1÷(j×2π×1k×100n)`, which gives `1k − j1.59154943k`: 1 kΩ of resistance and 1.59 kΩ of capacitive reactance. ' +
       '**RECT** / **POLAR** on the screen chooses how complex results are shown, and the small line under the result always shows the other form.\n\n' +
       'The *Functions* tab in the Menu lists everything else: decibels (`db`, `dbm`), the nearest standard value (`e12`, `e24`, `e96`), hex and binary, simultaneous equations (`simul`), statistics, sums, integrals and an equation solver. ' +
       'The lessons in [Calculator Basics](#sub-calc-basics) and [Calculator for Circuits](#sub-calc-circuits) go through them one at a time.' },
@@ -71,7 +71,7 @@ EL.lesson({
       explain: 'The number comes first, then SHIFT and the digit key under the prefix. The k legend is above the 4 key. Above 7 is T, for tera.' },
     { type: 'mcq',
       q: 'On a keyboard you type `2.2M` when you meant 2.2 milliamps. What does the calculator read?',
-      choices: ['2 200 000', '0.0022', '2.2', 'An error'],
+      choices: ['2,200,000', '0.0022', '2.2', 'An error'],
       answer: 0,
       explain: 'Capital M is mega, 10⁶, and small m is milli, 10⁻³. The two differ by a factor of a billion, so check the letter case.' },
     { type: 'mcq',
