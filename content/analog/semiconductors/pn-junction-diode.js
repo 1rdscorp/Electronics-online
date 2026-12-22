@@ -51,7 +51,7 @@
   // The I–V characteristic with its regions named. The forward half is the real exponential law
   // (the silicon model of the curve tracer); the reverse half is on a magnified current scale.
   function ivRegionsSvg() {
-    const b = K.fig(720, 384, 'Current against voltage for a silicon diode. Forward bias: almost no current up to the knee near 0.6 to 0.7 volts, then a steep rise. Reverse bias: only a tiny leakage current until the breakdown voltage, where the reverse current shoots up');
+    const b = K.fig(720, 364, 'Current against voltage for a silicon diode. Forward bias: almost no current up to the knee near 0.6 to 0.7 volts, then a steep rise. Reverse bias: only a tiny leakage current until the breakdown voltage, where the reverse current shoots up');
     const C = b.C;
     const x0 = 352, y0 = 246, xL = 44, xR = 690, yT = 34, yB = 344;
     const X = (v) => x0 + (v / 0.9) * (xR - x0); // forward volts

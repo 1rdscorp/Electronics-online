@@ -29,7 +29,7 @@
 
   /* Legal loops that use the wrap-around edges, and shapes that are not loops at all. */
   function groupsSvg() {
-    const W = 716;
+    const W = 734;
     const H = 318;
     const cs = 38;
     const BAD = 'var(--c-bad)';
@@ -69,34 +69,56 @@
   /* Worked example: F = Σm(0, 2, 4, 5, 6) with both loops. */
   const ones = [0, 2, 4, 5, 6];
   function ex3Svg() {
-    const W = 600;
-    const H = 172;
+    const W = 640;
+    const H = 184;
     const AN = 'var(--c-analog)';
     let s = S.open(W, H, 'Three-variable Karnaugh map of F = Σm(0, 2, 4, 5, 6). A group of four covers cells 0, 4, 2 and 6: the left column and the right column, joined around the edge; its term is C-bar. A pair covers cells 4 and 5; its term is A B-bar. F = C-bar + A B-bar.');
-    const k = S.kmap(3, (m) => (ones.includes(m) ? '1' : '0'), { x: 0, y: 0, cs: 52, index: true, loops: [{ cells: [0, 2, 4, 6], color: ACC }, { cells: [4, 5], color: AN, ins: 9 }] });
+    const k = S.kmap(3, (m) => (ones.includes(m) ? '1' : '0'), { x: 0, y: 0, cs: 60, index: true, loops: [{ cells: [0, 2, 4, 6], color: ACC }, { cells: [4, 5], color: AN, ins: 14.5 }] });
     s += k.svg;
     const x = k.x0 + k.w + 44;
-    s += legend(x, 62, ACC, '~C', 'cells 0, 4, 2, 6: one group of 4') + cap(x + 34, 80, 'that wraps around the left and right edges', { anchor: 'start', weight: 500 });
-    s += legend(x, 112, AN, 'A~B', 'cells 4, 5: a pair');
-    s += S.fx(x, 152, 'F = ~C + A~B', { size: 17 });
+    s += legend(x, 66, ACC, '~C', 'cells 0, 4, 2, 6: one group of 4') + cap(x + 34, 84, 'that wraps around the left and right edges', { anchor: 'start', weight: 500 });
+    s += legend(x, 118, AN, 'A~B', 'cells 4, 5: a pair');
+    s += S.fx(x, 160, 'F = ~C + A~B', { size: 17 });
     return s + S.close();
   }
 
   /* Product of sums: the same map with the 0s looped. */
   function posSvg() {
-    const W = 600;
-    const H = 172;
+    const W = 640;
+    const H = 184;
     const AN = 'var(--c-analog)';
     const GOOD = 'var(--c-good)';
     let s = S.open(W, H, 'The map of F = Σm(0, 2, 4, 5, 6) with its three 0 cells looped. The pair of cells 1 and 3 has A = 0 and C = 1 and gives the sum A + C-bar. The pair of cells 3 and 7 has B = 1 and C = 1 and gives the sum B-bar + C-bar. F is the product of the two sums.');
     const k = S.kmap(3, (m) => (ones.includes(m) ? { text: '1', color: S.MUTED, fill: 'none' } : { text: '0', color: AN, fill: 'var(--c-panel)' }), {
-      x: 0, y: 0, cs: 52, index: true, loops: [{ cells: [1, 3], color: AN }, { cells: [3, 7], color: GOOD, ins: 9 }],
+      x: 0, y: 0, cs: 60, index: true, loops: [{ cells: [1, 3], color: AN }, { cells: [3, 7], color: GOOD, ins: 14.5 }],
     });
     s += k.svg;
     const x = k.x0 + k.w + 44;
-    s += legend(x, 58, AN, '(A + ~C)', 'cells 1, 3: A = 0, C = 1');
-    s += legend(x, 96, GOOD, '(~B + ~C)', 'cells 3, 7: B = 1, C = 1');
-    s += S.fx(x, 144, 'F = (A + ~C)(~B + ~C)', { size: 17 });
+    s += legend(x, 66, AN, '(A + ~C)', 'cells 1, 3: A = 0, C = 1');
+    s += legend(x, 106, GOOD, '(~B + ~C)', 'cells 3, 7: B = 1, C = 1');
+    s += S.fx(x, 156, 'F = (A + ~C)(~B + ~C)', { size: 17 });
+    return s + S.close();
+  }
+
+  /* Worked example: the BCD "5 or more" detector without and with its don't-care cells. */
+  function dontCareSvg() {
+    const W = 700;
+    const H = 318;
+    const cs = 44;
+    const AN = 'var(--c-analog)';
+    const GOOD = 'var(--c-good)';
+    const on = [5, 6, 7, 8, 9];
+    const dc = [10, 11, 12, 13, 14, 15];
+    const cell = (m) => (on.includes(m) ? '1' : dc.includes(m) ? 'X' : '');
+    let s = S.open(W, H, 'The map of F = Σm(5, 6, 7, 8, 9) with don’t-cares in cells 10 to 15, looped two ways. Left, the X cells left out: three pairs, A B-bar C-bar for cells 8 and 9, A-bar B D for cells 5 and 7, A-bar B C for cells 6 and 7; 9 literals. Right, the X cells used as 1s: a group of eight for the two bottom rows gives A, a group of four for cells 5, 7, 13, 15 gives B D and a group of four for cells 6, 7, 14, 15 gives B C; 5 literals.');
+    const k1 = S.kmap(4, cell, { x: 20, y: 28, cs, loops: [{ cells: [8, 9], color: ACC }, { cells: [5, 7], color: AN }, { cells: [6, 7], color: GOOD, ins: 10 }] });
+    const k2 = S.kmap(4, cell, { x: 372, y: 28, cs, loops: [{ cells: [8, 9, 10, 11, 12, 13, 14, 15], color: ACC, ins: 4 }, { cells: [5, 7, 13, 15], color: AN, ins: 8 }, { cells: [6, 7, 14, 15], color: GOOD, ins: 12 }] });
+    s += S.text(k1.x0 + k1.w / 2, 20, 'X cells left out', { size: 13.5, weight: 700, anchor: 'middle' }) + S.text(k2.x0 + k2.w / 2, 20, 'X cells used as 1s where they help', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += k1.svg + k2.svg;
+    const y = k1.y0 + k1.h + 30;
+    s += S.fx(k1.x0 + k1.w / 2, y, 'F = A~B~C + ~ABD + ~ABC', { size: 16, anchor: 'middle' }) + cap(k1.x0 + k1.w / 2, y + 22, '3 terms, 9 literals', { weight: 500 });
+    s += S.fx(k2.x0 + k2.w / 2, y, 'F = A + BD + BC', { size: 16, anchor: 'middle' }) + cap(k2.x0 + k2.w / 2, y + 22, '3 terms, 5 literals', { weight: 500 });
+    s += S.arrow(k1.x0 + k1.w + 26, k1.y0 + k1.h / 2, k2.x0 - 70, k1.y0 + k1.h / 2, { color: ACC, width: 2.4, head: 10 });
     return s + S.close();
   }
 
@@ -104,35 +126,35 @@
   const dblArrow = (x1, y1, x2, y2) => S.arrow(x1, y1, x2, y2, { color: S.MUTED, width: 1.6, dash: '5 4', both: true, head: 8 });
   const ones5 = [0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31];
   function map5Svg() {
-    const cs = 52;
-    const W = 700;
-    const H = 368;
+    const cs = 60;
+    const W = 740;
+    const H = 396;
     const GOOD = 'var(--c-good)';
     const WARN = 'var(--c-warn)';
     const names = ['B', 'C', 'D', 'E'];
     const ce = { cells: [5, 7, 13, 15], color: ACC };
     const bcd = { cells: [0, 1], color: GOOD };
-    const abcd = { cells: [15, 14], color: WARN, ins: 9 };
+    const abcd = { cells: [15, 14], color: WARN, ins: 14.5 };
     let s = S.open(W, H, 'Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only');
     const cell = (a) => (m) => (ones5.includes(a * 16 + m) ? '1' : '');
     const k0 = S.kmap(4, cell(0), { x: 0, y: 0, cs, names, index: true, base: 0, title: 'A = 0', loops: [ce, bcd] });
-    const k1 = S.kmap(4, cell(1), { x: 372, y: 0, cs, names, index: true, base: 16, title: 'A = 1', loops: [ce, bcd, abcd] });
+    const k1 = S.kmap(4, cell(1), { x: 420, y: 0, cs, names, index: true, base: 16, title: 'A = 1', loops: [ce, bcd, abcd] });
     s += k0.svg + k1.svg;
     const ym = k0.y0 + 2 * cs;
     s += dblArrow(k0.x0 + k0.w + 12, ym, k1.x0 - 62, ym);
     s += cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym - 12, 'same position', { weight: 500 }) + cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym + 22, '= neighbors', { weight: 500 });
     const ly = k0.y0 + 4 * cs + 34;
-    s += legend(24, ly, ACC, 'CE', '') + cap(58, ly + 20, '8 cells, both maps', { anchor: 'start', weight: 500 });
-    s += legend(254, ly, GOOD, '~B~C~D', '') + cap(288, ly + 20, '4 cells, both maps', { anchor: 'start', weight: 500 });
-    s += legend(484, ly, WARN, 'ABCD', '') + cap(518, ly + 20, '2 cells, A = 1 only', { anchor: 'start', weight: 500 });
+    s += legend(40, ly, ACC, 'CE', '') + cap(74, ly + 20, '8 cells, both maps', { anchor: 'start', weight: 500 });
+    s += legend(280, ly, GOOD, '~B~C~D', '') + cap(314, ly + 20, '4 cells, both maps', { anchor: 'start', weight: 500 });
+    s += legend(520, ly, WARN, 'ABCD', '') + cap(554, ly + 20, '2 cells, A = 1 only', { anchor: 'start', weight: 500 });
     return s + S.close();
   }
   function map6Svg() {
     const cs = 30;
     const W = 500;
-    const H = 478;
+    const H = 474;
     const names = ['C', 'D', 'E', 'F'];
-    const pos = { '00': [0, 0], '01': [264, 0], '10': [0, 232], '11': [264, 232] };
+    const pos = { '00': [0, 0], '01': [264, 0], '10': [0, 246], '11': [264, 246] };
     const target = 7; // CD = 01, EF = 11
     let s = S.open(W, H, 'Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbors, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps');
     const K = {};
@@ -151,7 +173,7 @@
       s += dblArrow(xl, midY(k) + 8, xr, midY(k) + 8) + cap((xl + xr) / 2, midY(k) - 2, 'B differs', { weight: 500 });
     });
     const yt = a.y0 + a.h + 8;
-    const yb = c.y0 - 44;
+    const yb = c.y0 - 76;
     [a, b].forEach((k) => {
       s += dblArrow(midX(k), yt, midX(k), yb) + cap(midX(k) + 9, (yt + yb) / 2 + 4, 'A differs', { anchor: 'start', weight: 500 });
     });
@@ -336,6 +358,11 @@
           'Every 1 is covered; the X cells did not need to be.',
         ],
         answer: '$F = A + B\\,D + B\\,C$ (3 terms, 5 literals)',
+      },
+      {
+        type: 'figure',
+        svg: dontCareSvg(),
+        caption: 'The example both ways. Every loop on the right contains its loop on the left and has grown by swallowing X cells; each doubling removes one literal.',
       },
       {
         type: 'sim',

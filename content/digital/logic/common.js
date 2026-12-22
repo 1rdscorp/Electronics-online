@@ -587,7 +587,7 @@
       const d = n1(size * 0.24);
       while ((m = re.exec(str))) {
         body += esc(str.slice(last, m.index));
-        body += '<tspan dy="' + d + '" style="font-size:' + n1(size * 0.76) + 'px">' + esc(m[1] != null ? m[1] : m[2]) + '</tspan><tspan dy="' + -d + '">&#8203;</tspan>';
+        body += '<tspan dy="' + d + '" style="font-size:' + n1(size * 0.8) + 'px">' + esc(m[1] != null ? m[1] : m[2]) + '</tspan><tspan dy="' + -d + '">&#8203;</tspan>';
         last = m.index + m[0].length;
       }
       body += esc(str.slice(last));
@@ -874,7 +874,7 @@
    * MOSFET drawn as a switch, the way CMOS schematics show it: a gate plate beside a channel bar; a PMOS has a
    * circle at its gate. The source-drain line runs vertically through (x, y - 26) … (x, y + 26).
    * o: {on: true | false | undefined (conducting channel in the "good" color, blocked one dashed), name, state (text under the name),
-   *     lead (length of the gate lead, 22), labelSide: 'right' | 'none'}
+   *     lead (length of the gate lead, 22), labelDx (distance of the name from the source-drain line, 8)}
    * Returns {svg, top: [x, y - 26], bot: [x, y + 26], g: [x of the free end of the gate lead, y]}.
    */
   S.mos = function (type, x, y, o = {}) {
@@ -895,9 +895,10 @@
     }
     const gx = plateX - (o.lead == null ? 22 : o.lead);
     s += S.wire([[gx, y], [leadEnd, y]], { width: 2.2 });
-    if (o.name && o.labelSide !== 'none') {
-      s += S.text(x + 8, y - (o.state ? 3 : -4), o.name, { size: 13, weight: 700, color: p ? 'var(--c-analog)' : 'var(--c-digital)' });
-      if (o.state) s += S.text(x + 8, y + 13, o.state, { size: 11.5, weight: 700, color: o.on ? 'var(--c-good)' : MUTED });
+    if (o.name) {
+      const lx = x + (o.labelDx == null ? 8 : o.labelDx);
+      s += S.text(lx, y - (o.state ? 3 : -4), o.name, { size: 13, weight: 700, color: p ? 'var(--c-analog)' : 'var(--c-digital)' });
+      if (o.state) s += S.text(lx, y + 13, o.state, { size: 11.5, weight: 700, color: o.on ? 'var(--c-good)' : MUTED });
     }
     return { svg: s, top: [x, y - 26], bot: [x, y + 26], g: [gx, y] };
   };
@@ -912,7 +913,8 @@
    *     minterm numbers shown, for the maps of a 5- or 6-variable function), title, fill1 (shade cells holding '1', true),
    *     loops: [{cells: [m…], color, ins (inset px), dash, width}], axis (false hides the variable names and Gray labels)}
    * A loop whose cells sit at opposite edges (a wrap-around group, the four corners included) is drawn as open
-   * pieces that run off the edges of the map.
+   * pieces that run off the edges of the map. With index: true use cs 60: the loops are then inset by 18 px
+   * (give a one-row loop that overlaps another loop ins: 14.5), which keeps every line clear of the minterm numbers.
    * Returns {svg, x0, y0, w, h, W, H (outer size from (o.x, o.y)), cx(m), cy(m), cs, rc(m) → [row, col]}.
    */
   S.kmap = function (nv, cell, o = {}) {
@@ -950,7 +952,7 @@
         const y = y0 + r * cs;
         const fill = k.fill || (k.text === '1' && o.fill1 !== false ? 'var(--c-panel)' : 'none');
         s += '<rect x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" style="fill:' + fill + ';stroke:var(--c-line);stroke-width:1.2"/>';
-        if (o.index) s += S.text(x + 4, y + 13.5, String(m + (o.base || 0)), { size: 11.5, color: MUTED, raw: true });
+        if (o.index) s += S.text(x + 3, y + 11.5, String(m + (o.base || 0)), { size: 11.5, color: MUTED, raw: true });
         if (k.text) {
           const fs = k.size || (k.text.length > 2 ? 13 : k.text.length > 1 ? 14.5 : 19);
           const col = k.color || (k.text === '1' ? 'var(--c-digital)' : k.text === 'X' ? 'var(--c-warn)' : MUTED);
@@ -968,9 +970,9 @@
     (o.loops || []).forEach((lp) => {
       const pos = lp.cells.map((m) => where[m]).filter(Boolean);
       if (!pos.length) return;
-      const ins = lp.ins == null ? (o.index ? 13 : 6) : lp.ins;
+      const ins = lp.ins == null ? (o.index ? 18 : 6) : lp.ins;
       const rad = Math.min(lp.rx || 13, (cs - 2 * ins) / 2);
-      const over = 7; // how far an open piece runs past the edge of the map
+      const over = 6; // how far an open piece runs past the edge of the map
       const style = { color: lp.color || 'var(--c-accent)', width: lp.width || 2.6, dash: lp.dash };
       segs(new Set(pos.map((p) => p[0])), rows).forEach((R) => {
         segs(new Set(pos.map((p) => p[1])), cols).forEach((C) => {

@@ -2,33 +2,11 @@
 (function () {
   'use strict';
 
+  const K = EL.semiKit;
+
   // Block diagram of a linear power supply, with a small waveform under each stage
-  // (a vertical version is used on phones).
+  // (a vertical version is used on phones). All four waveforms share one voltage scale.
   function supplySvg() {
-    const t = (x, y, s, col, size, weight, anchor) =>
-      '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" style="font:' + (weight || 600) + ' ' + (size || 13) + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const box = (x, y, label, sub) =>
-      '<rect x="' + x + '" y="' + y + '" width="112" height="54" rx="9" style="fill:var(--c-panel);stroke:var(--c-line);stroke-width:1.5"/>' +
-      t(x + 56, y + 24, label, 'var(--c-ink)', 13, 700) + t(x + 56, y + 42, sub, 'var(--c-muted)', 11, 500);
-    const load = (x, y) =>
-      '<rect x="' + x + '" y="' + y + '" width="112" height="54" rx="9" style="fill:none;stroke:var(--c-line);stroke-width:1.5;stroke-dasharray:5 4"/>' +
-      t(x + 56, y + 32, 'Load', 'var(--c-ink)', 13, 700);
-    const arrowR = (x1, x2, y) =>
-      '<line x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - 7) + '" y2="' + y + '" style="stroke:var(--c-wire);stroke-width:2"/>' +
-      '<polygon points="' + (x2 - 8) + ',' + (y - 5) + ' ' + x2 + ',' + y + ' ' + (x2 - 8) + ',' + (y + 5) + '" style="fill:var(--c-wire)"/>';
-    const arrowD = (x, y1, y2) =>
-      '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + (y2 - 7) + '" style="stroke:var(--c-wire);stroke-width:2"/>' +
-      '<polygon points="' + (x - 5) + ',' + (y2 - 8) + ' ' + x + ',' + y2 + ' ' + (x + 5) + ',' + (y2 - 8) + '" style="fill:var(--c-wire)"/>';
-    // waveform f(u) in [-1, 1] for u in [0, 1], drawn w wide around baseline y0
-    const wave = (x, y0, w, f, col) => {
-      let d = '';
-      for (let k = 0; k <= 60; k++) {
-        const u = k / 60;
-        d += (k ? 'L' : 'M') + (x + u * w).toFixed(1) + ',' + (y0 - f(u) * 18).toFixed(1);
-      }
-      return '<line x1="' + x + '" y1="' + y0 + '" x2="' + (x + w) + '" y2="' + y0 + '" style="stroke:var(--c-grid);stroke-width:1"/>' +
-        '<path d="' + d + '" style="fill:none;stroke:' + col + ';stroke-width:2"/>';
-    };
     const S = (u) => Math.sin(u * 4 * Math.PI);
     const full = (u) => Math.abs(S(u));
     // capacitor voltage: topped up at each rectified peak (u = 1/8, 3/8, …), sagging in between
@@ -37,28 +15,232 @@
       return ph < 0.8 ? 0.95 - (0.23 * ph) / 0.8 : 0.72 + (0.23 * (ph - 0.8)) / 0.2;
     };
     const stages = [
-      ['Transformer', 'steps 120 V down', S, 'var(--c-trace1)', 'low-voltage AC'],
-      ['Rectifier', 'diodes', full, 'var(--c-trace2)', 'pulsating DC'],
-      ['Filter', 'capacitor', filt, 'var(--c-trace2)', 'DC + ripple'],
+      ['Transformer', 'steps 120 V down', S, 'low-voltage AC'],
+      ['Rectifier', 'diodes', full, 'pulsating DC'],
+      ['Filter', 'capacitor', filt, 'DC + ripple'],
       // a regulator can only take voltage away, so its output sits below the lowest point of the ripple
-      ['Regulator', 'Zener or IC', () => 0.6, 'var(--c-trace2)', 'steady DC'],
+      ['Regulator', 'Zener or IC', () => 0.6, 'steady DC'],
     ];
-    const label = 'role="img" aria-label="Block diagram of a DC power supply: transformer, rectifier, filter, regulator, load"';
+    const aria = 'Block diagram of a DC power supply: transformer, rectifier, filter, regulator, load, with the waveform after each stage: a sine wave, a row of humps, a nearly level line with ripple, and a steady level below the ripple';
+    const box = (b, x, y, label, sub) => {
+      b.rect(x, y, 118, 56, { fill: b.C.panel, c: b.C.line, w: 1.5, r: 9 });
+      b.text(x + 59, y + 25, label, { sz: 13.5, b: 2 });
+      b.text(x + 59, y + 43, sub, { sz: 11.5, c: b.C.muted, b: 0 });
+    };
+    const load = (b, x, y) => {
+      b.rect(x, y, 118, 56, { c: b.C.muted, w: 1.5, r: 9, dash: '5 4' });
+      b.text(x + 59, y + 33, 'Load', { sz: 13.5, b: 2 });
+    };
+    // waveform f(u) in [-1, 1] for u in [0, 1], drawn w wide around the 0 V line y0
+    const wave = (b, x, y0, w, amp, f, col) => {
+      const pts = [];
+      for (let k = 0; k <= 80; k++) pts.push([x + (k / 80) * w, y0 - f(k / 80) * amp]);
+      b.line(x - 4, y0, x + w + 4, y0, { c: b.C.line, w: 1.5 });
+      b.wire(pts, { c: col, w: 2.4 });
+    };
     // wide: one row of blocks, waveforms underneath
-    let wide = '<svg viewBox="0 0 690 175" width="690" ' + label + '>';
+    const wd = K.fig(720, 212, aria);
     stages.forEach((st, i) => {
-      const x = 8 + i * 136;
-      wide += box(x, 30, st[0], st[1]) + arrowR(x + 112, x + 136, 57) + wave(x + 8, 140, 96, st[2], st[3]) + t(x + 56, 170, st[4], 'var(--c-muted)', 11, 500);
+      const x = 10 + i * 142;
+      box(wd, x, 12, st[0], st[1]);
+      wd.arrow(x + 120, 40, x + 140, 40, { c: wd.C.wire, w: 2, head: 8 });
+      wave(wd, x + 11, 140, 96, 30, st[2], i ? wd.C.accent : wd.C.analog);
+      wd.text(x + 59, 196, st[3], { sz: 12, c: wd.C.muted, b: 0 });
     });
-    wide += load(552, 30) + '</svg>';
+    wd.line(10 + 142, 110, 10 + 3 * 142 + 111, 110, { c: wd.C.muted, w: 1.2, dash: '3 4' });
+    wd.text(10 + 3 * 142 + 118, 114, 'peak', { a: 'l', sz: 11.5, c: wd.C.muted, b: 0 });
+    wd.text(10 + 3 * 142 + 118, 144, '0 V', { a: 'l', sz: 11.5, c: wd.C.muted, b: 0 });
+    load(wd, 578, 12);
     // narrow: one stage per row, waveform to the right
-    let narrow = '<svg viewBox="0 0 330 440" width="330" ' + label + '>';
+    const nr = K.fig(330, 446, aria);
     stages.forEach((st, i) => {
-      const y = 8 + i * 86;
-      narrow += box(8, y, st[0], st[1]) + arrowD(64, y + 54, y + 86) + wave(150, y + 34, 170, st[2], st[3]) + t(235, y + 72, st[4], 'var(--c-muted)', 11, 500);
+      const y = 8 + i * 88;
+      box(nr, 8, y, st[0], st[1]);
+      nr.arrow(67, y + 58, 67, y + 86, { c: nr.C.wire, w: 2, head: 8 });
+      wave(nr, 150, y + 36, 168, 20, st[2], i ? nr.C.accent : nr.C.analog);
+      nr.text(234, y + 74, st[3], { sz: 12, c: nr.C.muted, b: 0 });
     });
-    narrow += load(8, 8 + 4 * 86) + '</svg>';
-    return EL.semiKit.figPair(wide, narrow);
+    load(nr, 8, 8 + 4 * 88);
+    return K.figPair(wd.svg(), nr.svg());
+  }
+
+  // Transformer: primary, core and a secondary winding from (x, y1) to (x, y2); tap adds a center connection.
+  function xfmr(b, x, y1, y2) {
+    const n = Math.round((y2 - y1) / 20);
+    b.coil(x - 29, y1, x - 29, y2, { n, r: (y2 - y1) / n / 2, flip: 1 });
+    b.line(x - 17, y1, x - 17, y2, { c: b.C.muted, w: 1.6 });
+    b.line(x - 12, y1, x - 12, y2, { c: b.C.muted, w: 1.6 });
+    b.coil(x, y1, x, y2, { n, r: (y2 - y1) / n / 2 });
+    b.line(x - 29, y1, x - 44, y1);
+    b.line(x - 29, y2, x - 44, y2);
+  }
+
+  // The worked example "Bridge versus center-tap" at the instant of the positive peak, with its voltages.
+  function ctBridgeSvg() {
+    const b = K.fig(760, 300, 'Two rectifiers on the same 24 volt transformer at the positive peak. Center-tapped: the top half of the winding gives 17.0 volts, D1 conducts, the output is 16.3 volts and D2 blocks 33.3 volts. Bridge: the whole 33.9 volts is used, D1 and D4 conduct, the output is 32.5 volts and D2 and D3 each block 33.2 volts');
+    const C = b.C;
+    const on = { fill: C.good, c: C.good, s: 11 };
+    const off = { s: 11 };
+    const volt = (x, y, s, a) => b.text(x, y, s, { a, sz: 12.5, c: C.accent, halo: 1 });
+    // ---- center-tapped
+    b.text(180, 22, 'Center-tapped: half the winding at a time', { sz: 14 });
+    xfmr(b, 74, 60, 220);
+    b.wire([[74, 60], [128, 60]]);
+    b.diode(128, 60, 208, 60, on);
+    b.wire([[208, 60], [262, 60], [262, 220], [208, 220]]);
+    b.wire([[74, 220], [128, 220]]);
+    b.diode(128, 220, 208, 220, off);
+    b.wire([[74, 140], [118, 140]]);
+    b.res(118, 140, 218, 140);
+    b.line(218, 140, 262, 140);
+    b.dot(262, 140);
+    b.dot(96, 140);
+    b.gnd(96, 140);
+    b.text(184, 44, 'D1 conducts', { sz: 12.5, c: C.good });
+    b.text(168, 87, '0.7 V', { sz: 12, c: C.muted, b: 0 });
+    b.text(168, 246, 'D2 blocks', { sz: 12.5, c: C.bad });
+    b.text(168, 124, 'R_{L}', { sz: 13 });
+    b.arrow(206, 160, 132, 160, { c: C.analog, w: 2, head: 8 });
+    volt(100, 51, '+17.0 V', 'm');
+    volt(100, 238, '−17.0 V', 'm');
+    volt(118, 176, '0 V', 'l');
+    volt(272, 144.5, '+16.3 V', 'l');
+    b.text(180, 284, 'Across D2: 17.0 V + 16.3 V = 33.3 V in reverse', { sz: 12.5, c: C.bad, b: 0 });
+    // ---- bridge
+    const ox = 388;
+    b.text(ox + 190, 22, 'Bridge: the whole winding, all the time', { sz: 14 });
+    xfmr(b, ox + 66, 60, 220);
+    const T = [ox + 186, 80], R = [ox + 246, 140], B = [ox + 186, 200], L = [ox + 126, 140];
+    b.wire([[ox + 66, 60], [T[0], 60], T]);
+    b.wire([[ox + 66, 220], [B[0], 220], B]);
+    b.diode(L[0], L[1], T[0], T[1], off); // D3
+    b.diode(T[0], T[1], R[0], R[1], on); // D1
+    b.diode(L[0], L[1], B[0], B[1], on); // D4
+    b.diode(B[0], B[1], R[0], R[1], off); // D2
+    [T, R, B, L].forEach((p) => b.dot(p[0], p[1]));
+    b.wire([R, [ox + 322, 140], [ox + 322, 150]]);
+    b.res(ox + 322, 150, ox + 322, 232);
+    b.wire([[ox + 322, 232], [ox + 322, 252], [L[0], 252], [L[0], 227]]);
+    b.path('M' + L[0] + ',227A7,7 0 0 1 ' + L[0] + ',213', { c: C.wire });
+    b.line(L[0], 213, L[0], L[1]);
+    b.dot(ox + 230, 252);
+    b.gnd(ox + 230, 252);
+    b.text(T[0] + 44, 103, 'D1', { sz: 12.5, c: C.good });
+    b.text(B[0] - 44, 186, 'D4', { sz: 12.5, c: C.good });
+    b.text(T[0] - 44, 103, 'D3', { sz: 12.5, c: C.bad });
+    b.text(B[0] + 44, 186, 'D2', { sz: 12.5, c: C.bad });
+    b.text(ox + 340, 196, 'R_{L}', { a: 'l', sz: 13 });
+    b.arrow(ox + 306, 166, ox + 306, 218, { c: C.analog, w: 2, head: 8 });
+    volt(ox + 120, 51, '+33.2 V', 'm');
+    volt(ox + 96, 238, '−0.7 V', 'm');
+    volt(L[0] - 9, 133, '0 V', 'r');
+    volt(ox + 290, 131, '+32.5 V', 'm');
+    b.text(ox + 190, 284, 'D2 and D3 each block 32.5 V + 0.7 V = 33.2 V', { sz: 12.5, c: C.bad, b: 0 });
+    return b.svg();
+  }
+
+  // Output of a full-wave rectifier with a filter capacitor, computed step by step for a 16 V peak,
+  // 60 Hz line, 330 Ω load and a deliberately small 100 µF capacitor so that the ripple shows.
+  function rippleSvg() {
+    const b = K.fig(720, 404, 'Top: the voltage across the filter capacitor. It follows the rectified sine wave up to each peak, then sags along a slow discharge curve until the next peak; the ripple, the DC level and the ripple period are marked. Bottom: the diode current, a short tall pulse just before each peak, compared with the nearly steady load current');
+    const C = b.C;
+    const Vp = 16, R = 330, Cap = 100e-6, w = 2 * Math.PI * 60, dt = 5e-6;
+    const vs = (t) => Vp * Math.abs(Math.sin(w * t));
+    // run a few cycles to settle, then record 25 ms starting at a zero crossing
+    const pts = [];
+    let v = 0;
+    for (let k = 0; k * dt < 0.075; k++) {
+      const t = k * dt;
+      const charge = Cap * ((vs(t + dt) - vs(t)) / dt) + vs(t) / R; // diode current if it follows the input
+      const onNow = vs(t) >= v && charge > 0;
+      if (onNow) v = vs(t);
+      else v *= Math.exp(-dt / (R * Cap));
+      if (t >= 0.05 && k % 8 === 0) pts.push({ t: (t - 0.05) * 1000, v, id: onNow ? charge : 0 });
+    }
+    const vmin = Math.min.apply(null, pts.map((p) => p.v));
+    const vdc = (Vp + vmin) / 2;
+    const T1 = { x: 64, y: 46, w: 580, h: 168 }, T2 = { x: 64, y: 268, w: 580, h: 92 };
+    const ms = (t) => (Math.round(t * 10) / 10) + ' ms';
+    const P1 = b.axes(T1, { x0: 0, x1: 25, y0: 0, y1: 18, xt: [], yt: [4, 8, 12, 16], fy: (y) => y + ' V' });
+    const P2 = b.axes(T2, { x0: 0, x1: 25, y0: 0, y1: 0.6, xt: [25 / 3, 50 / 3, 25], yt: [0.2, 0.4], fy: (y) => y + ' A', fx: ms, xl: 'time' });
+    // the intervals in which the diodes conduct, shaded through both graphs
+    let start = null;
+    pts.forEach((p, k) => {
+      if (p.id > 0 && start == null) start = p.t;
+      if ((p.id === 0 || k === pts.length - 1) && start != null) {
+        b.rect(P1.X(start), T1.y, P1.X(p.t) - P1.X(start), T2.y + T2.h - T1.y, { fill: C.analog, c: 'none', w: 0, fop: 0.13 });
+        start = null;
+      }
+    });
+    b.curve((t) => vs(t / 1000), P1, 0, 25, { c: C.muted, w: 1.6, dash: '5 4', n: 300 });
+    b.line(T1.x, P1.Y(Vp), T1.x + T1.w + 8, P1.Y(Vp), { c: C.muted, w: 1.2, dash: '3 4' });
+    b.line(T1.x, P1.Y(vdc), T1.x + T1.w + 8, P1.Y(vdc), { c: C.good, w: 1.6, dash: '7 4' });
+    b.line(T1.x + T1.w, P1.Y(vmin), T1.x + T1.w + 22, P1.Y(vmin), { c: C.muted, w: 1.2, dash: '3 4' });
+    b.wire(pts.map((p) => [P1.X(p.t), P1.Y(p.v)]), { c: C.accent, w: 2.8 });
+    b.wire(pts.map((p) => [P2.X(p.t), P2.Y(p.id)]), { c: C.analog, w: 2.4 });
+    b.wire(pts.map((p) => [P2.X(p.t), P2.Y(p.v / R)]), { c: C.accent, w: 2, dash: '6 4' });
+    // labels
+    b.text(T1.x + 8, 38, 'V_{p(out)}', { a: 'l', sz: 12.5 });
+    b.arrow(T1.x + T1.w + 16, P1.Y(Vp), T1.x + T1.w + 16, P1.Y(vmin), { c: C.ink, w: 1.5, head: 6, both: 1 });
+    b.text(T1.x + T1.w + 12, P1.Y(Vp) - 10, 'V_{r(pp)}', { a: 'l', sz: 12.5 });
+    b.text(T1.x + T1.w + 26, P1.Y(vdc) + 5, 'V_{DC}', { a: 'l', sz: 12.5, c: C.good });
+    const tp = 25 / 6; // first peak, ms
+    b.arrow(P1.X(tp), P1.Y(2.6), P1.X(tp + 25 / 3), P1.Y(2.6), { c: C.ink, w: 1.5, head: 7, both: 1 });
+    b.text(P1.X(tp + 25 / 6), P1.Y(2.6) - 8, 'one ripple period, T = 1/f_{r}', { sz: 12.5, halo: 1 });
+    b.text(P1.X(tp + 25 / 6) + 6, P1.Y(9.4), 'the capacitor alone', { sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P1.X(tp + 25 / 6) + 6, P1.Y(9.4) + 16, 'feeds the load', { sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P1.X(tp + 50 / 3) - 16, 38, 'diodes conduct: the capacitor recharges', { sz: 12.5, c: C.analog });
+    b.text(T2.x + 8, T2.y - 8, 'current', { a: 'l', sz: 12.5 });
+    b.text(P2.X(tp + 25 / 6), P2.Y(0.5), 'diode current: short, tall pulses', { sz: 12.5, c: C.analog, halo: 1 });
+    b.text(P2.X(tp + 25 / 6) + 10, P2.Y(0.1), 'load current', { sz: 12.5, c: C.accent, halo: 1 });
+    return b.svg();
+  }
+
+  // The Zener regulator of the worked example, with the load connected and unplugged.
+  function zenerSvg() {
+    const b = K.fig(720, 262, 'A Zener regulator: 9 volts in, a 150 ohm series resistor, a 5.1 volt Zener diode across the output. With the load connected, 26 milliamps through the resistor splits into 11 milliamps in the Zener and 15 milliamps in the load. With the load unplugged, all 26 milliamps flow in the Zener');
+    const C = b.C;
+    const one = (ox, title, iz, loaded, note) => {
+      const yt = 82, yb = 184;
+      b.text(ox + 170, 22, title, { sz: 14 });
+      b.line(ox + 31, yt, ox + 56, yt);
+      b.res(ox + 56, yt, ox + 146, yt);
+      b.wire([[ox + 146, yt], [ox + 268, yt]]);
+      b.wire([[ox + 31, yb], [ox + 268, yb]]);
+      b.diode(ox + 186, yb, ox + 186, yt, { kind: 'zener', s: 11 });
+      b.dot(ox + 186, yt);
+      b.dot(ox + 186, yb);
+      b.term(ox + 26, yt);
+      b.term(ox + 26, yb);
+      b.dot(ox + 100, yb);
+      b.gnd(ox + 100, yb);
+      b.text(ox + 26, yt - 14, '+9 V', { sz: 13, c: C.pos });
+      b.text(ox + 101, yt - 30, 'R_{S} = 150 Ω', { sz: 12.5 });
+      b.text(ox + 101, yt - 14, 'drops 3.9 V', { sz: 12, c: C.muted, b: 0 });
+      b.arrow(ox + 68, yt + 20, ox + 134, yt + 20, { c: C.analog, w: 2, head: 8 });
+      b.text(ox + 101, yt + 40, '26 mA', { sz: 13, c: C.analog });
+      b.arrow(ox + 166, yt + 26, ox + 166, yb - 26, { c: C.analog, w: 2, head: 8 });
+      b.text(ox + 158, (yt + yb) / 2 + 5, iz, { a: 'r', sz: 13, c: C.analog });
+      b.text(ox + 204, (yt + yb) / 2 - 3, '5.1 V', { a: 'l', sz: 13, c: C.accent });
+      b.text(ox + 204, (yt + yb) / 2 + 13, 'Zener', { a: 'l', sz: 12, c: C.muted, b: 0 });
+      if (loaded) {
+        b.wire([[ox + 268, yt], [ox + 286, yt], [ox + 286, yt + 6]]);
+        b.res(ox + 286, yt + 6, ox + 286, yb - 6);
+        b.wire([[ox + 286, yb - 6], [ox + 286, yb], [ox + 268, yb]]);
+        b.arrow(ox + 304, yt + 26, ox + 304, yb - 26, { c: C.analog, w: 2, head: 8 });
+        b.text(ox + 312, (yt + yb) / 2 - 3, '15 mA', { a: 'l', sz: 13, c: C.analog });
+        b.text(ox + 312, (yt + yb) / 2 + 13, 'load', { a: 'l', sz: 12, c: C.muted, b: 0 });
+      } else {
+        b.term(ox + 272, yt);
+        b.term(ox + 272, yb);
+        b.text(ox + 284, (yt + yb) / 2 - 3, 'no load:', { a: 'l', sz: 12, c: C.muted, b: 0 });
+        b.text(ox + 284, (yt + yb) / 2 + 13, '0 mA', { a: 'l', sz: 13, c: C.analog });
+      }
+      b.text(ox + 170, 244, note, { sz: 12.5, c: C.muted, b: 0 });
+    };
+    one(4, 'Load connected', '11 mA', true, 'Zener power: 5.1 V × 11 mA ≈ 0.06 W');
+    one(366, 'Load unplugged', '26 mA', false, 'Zener power: 5.1 V × 26 mA ≈ 0.13 W, its worst case');
+    return b.svg();
   }
 
   EL.lesson({
@@ -147,6 +329,7 @@
           'Same diode stress, but the bridge gives twice the voltage from the same winding.',
         ],
         answer: 'CT: 16.3 V peak, 10.4 V DC. Bridge: 32.5 V peak, 20.7 V DC. PIV ≈ 33 V in both.' },
+      { type: 'figure', svg: ctBridgeSvg(), caption: 'The example frozen at the positive peak, with each voltage measured from ground. Green diodes are conducting; the outlined ones are blocking. The diodes are stressed about equally in the two circuits, but the bridge delivers twice the voltage from the same winding.' },
       { type: 'check', question: { type: 'numeric',
         q: 'A bridge rectifier is fed from a secondary with a peak of 20 V. Using silicon diodes, what is the peak output voltage?',
         answer: 18.6, unit: 'V', tolerance: 0.01,
@@ -163,6 +346,7 @@
         where: [['V_{r(pp)}', 'peak-to-peak ripple voltage, V'], ['I_L', 'load current, A (≈ $V_{p(out)}/R_L$)'], ['f_r', 'ripple frequency: $f_{in}$ for half-wave, $2f_{in}$ for full-wave, Hz'], ['C', 'filter capacitance, F']] },
       { type: 'text', md:
         'Where does this come from? Between peaks the capacitor delivers the load current for about one ripple period $T = 1/f_r$. A capacitor that loses charge $Q = I_L T$ drops in voltage by $Q/C = I_L/(f_r C)$. (It is slightly pessimistic, because the diodes take over a little before the full period is up.) The quality of a filtered supply is often given as the **ripple factor**, $r = V_{r(pp)} / V_{DC}$ — smaller is better. (Some books use the rms value of the ripple instead of its peak-to-peak value, which gives a smaller number for the same supply, so check which is meant.)' },
+      { type: 'figure', svg: rippleSvg(), caption: 'The capacitor voltage (solid) rides just under the peaks of the rectifier output (dashed). Between peaks it sags by $V_{r(pp)}$ while the capacitor alone feeds the load. In the shaded slices the diodes conduct and put the lost charge back in one short, tall pulse of current. (Drawn with a small capacitor so that the ripple is easy to see.)' },
       { type: 'example', title: 'Sizing the ripple',
         problem: 'A bridge rectifier on the 60 Hz AC line gives a peak output of 16 V into a 330 Ω load. The filter capacitor is 1000 µF. Estimate the ripple, the DC output and the ripple factor.',
         steps: [
@@ -198,6 +382,7 @@
           'Load unplugged: the current through $R_S$ does not change, so the Zener must now take all 26 mA. Its power is $5.1 \\times 0.026$ ≈ **0.13 W** — fine for a common 0.4 W or 0.5 W part. The resistor dissipates $3.9 \\times 0.026$ ≈ 0.1 W.',
         ],
         answer: '$R_S$ = 150 Ω; worst-case Zener power ≈ 0.13 W (with no load).' },
+      { type: 'figure', svg: zenerSvg(), caption: 'The regulator of the example. The current through $R_S$ is the same 26 mA either way, because the input and the Zener voltage are both fixed. Whatever the load does not take, the Zener must: with the load unplugged it carries all of it.' },
       { type: 'text', md:
         'The no-load check matters: a Zener regulator wastes the same current whether or not the load uses it, and the Zener is stressed most when the load takes nothing. Designing one for a varying input and load, and the other special-purpose diodes, are covered in [Zener, LED and special-purpose diodes](#lesson-special-diodes); regulator circuits and ICs in [voltage regulators](#lesson-voltage-regulators).' },
       { type: 'sim', id: 'diode-iv-tracer', params: { type: 'zener', R: 470 }, title: 'A Zener in breakdown',

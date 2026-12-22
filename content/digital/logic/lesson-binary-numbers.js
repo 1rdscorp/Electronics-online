@@ -8,6 +8,166 @@
     countRows.push([String(n), '`' + n.toString(2).padStart(4, '0') + '`', n.toString(8), n.toString(16).toUpperCase()]);
   }
 
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg) */
+  const S = EL.dlogic.svg;
+  const ACC = 'var(--c-accent)';
+  const note = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 500, color: S.MUTED }, o));
+  const SUP = ['⁰', '¹', '²', '³'];
+
+  /* Place value in four bases: 407 in decimal, and the quantity eleven in binary, octal and hex. */
+  function placeValueSvg() {
+    const W = 700;
+    const H = 226;
+    const cw = 44;
+    const panels = [
+      { base: 10, digits: ['4', '0', '7'], title: 'base 10 (decimal)' },
+      { base: 2, digits: ['1', '0', '1', '1'], title: 'base 2 (binary)' },
+      { base: 8, digits: ['1', '3'], title: 'base 8 (octal)' },
+      { base: 16, digits: ['B'], title: 'base 16 (hex)' },
+    ];
+    let s = S.open(W, H, 'Place value in four bases. Decimal 407: digits 4, 0, 7 under the place values 100, 10, 1 give 400 + 0 + 7 = 407. Binary 1011: place values 8, 4, 2, 1 give 8 + 0 + 2 + 1 = 11. Octal 13: place values 8 and 1 give 8 + 3 = 11. Hexadecimal B: place value 1 and digit value 11 give 11. The last three are the same number.');
+    let x = 26;
+    panels.forEach((p, k) => {
+      const n = p.digits.length;
+      const w = n * cw;
+      const mid = x + w / 2;
+      s += S.text(mid, 22, p.title, { size: 13, weight: 700, anchor: 'middle' });
+      const cells = S.cells(x, 86, p.digits, { w: cw, h: 40, gap: 0, size: 20, fill: () => 'var(--c-panel)' });
+      s += cells.svg;
+      const terms = [];
+      p.digits.forEach((d, i) => {
+        const e = n - 1 - i;
+        const pv = Math.pow(p.base, e);
+        const dv = parseInt(d, 16);
+        s += S.text(cells.cx[i], 52, p.base + SUP[e], { size: 12.5, anchor: 'middle', color: S.MUTED, raw: true });
+        s += S.text(cells.cx[i], 74, String(pv), { size: 14, weight: 700, anchor: 'middle', color: ACC, raw: true });
+        s += S.text(cells.cx[i], 146, dv + '×' + pv, { size: 12, anchor: 'middle', color: S.MUTED, raw: true });
+        terms.push(String(dv * pv));
+      });
+      const total = terms.reduce((a, b) => a + Number(b), 0);
+      s += S.text(mid, 172, (n > 1 ? terms.join(' + ') + ' = ' : '= ') + total, { size: 13.5, weight: 700, anchor: 'middle', raw: true });
+      x += w + (k === 0 ? 70 : 48);
+    });
+    // the three ways of writing eleven
+    const x1 = 26 + 3 * cw + 70;
+    s += S.bracket(x1, x - 48, 190, { depth: 8, color: S.MUTED });
+    s += note((x1 + x - 48) / 2, 216, 'three ways to write the same quantity, eleven', { anchor: 'middle' });
+    s += note(26 + (3 * cw) / 2, 216, 'place values 100, 10, 1', { anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* Why repeated division by 2 gives the bits: each division drops the last bit. Worked example 156. */
+  function divisionSvg() {
+    const W = 700;
+    const H = 318;
+    const cw = 28;
+    const rh = 30;
+    const x0 = 196;
+    const y0 = 50;
+    let s = S.open(W, H, 'Repeated division of 156 by 2, with each quotient written in binary. 156 is 10011100; dividing by 2 drops its last bit, 0, as the remainder and leaves 78 = 1001110; then 39 = 100111 with remainder 0, 19 with remainder 1, 9 with remainder 1, 4 with remainder 1, 2 with remainder 0, 1 with remainder 0, and finally 0 with remainder 1. Read from the last remainder to the first, the remainders are 10011100.');
+    s += note(72, 30, 'number', { anchor: 'middle', weight: 600 }) + note(x0 + 4 * cw, 30, 'the same number in binary', { anchor: 'middle', weight: 600 }) + S.text(x0 + 8 * cw + 90, 30, 'remainder of ÷ 2', { size: 12.5, weight: 700, anchor: 'middle', color: ACC });
+    let n = 156;
+    const rems = [];
+    for (let r = 0; r < 8; r++) {
+      const y = y0 + r * rh;
+      const bits = n.toString(2).split('');
+      const off = 8 - bits.length;
+      s += S.text(96, y + 19, String(n), { size: 15, weight: 700, anchor: 'end', mono: true, raw: true }) + note(104, y + 19, '÷ 2');
+      bits.forEach((b, i) => {
+        const x = x0 + (off + i) * cw;
+        const last = i === bits.length - 1;
+        s += S.rect(x + 1, y + 1, cw - 2, rh - 6, { rx: 4, fill: last ? 'var(--c-panel)' : 'none', color: last ? ACC : 'var(--c-line)', width: last ? 2.2 : 1.2 });
+        s += S.text(x + cw / 2, y + 19, b, { size: 15, weight: 700, mono: true, anchor: 'middle', color: last ? ACC : S.INK, raw: true });
+      });
+      const rem = n % 2;
+      rems.push(rem);
+      s += S.arrow(x0 + 8 * cw + 6, y + 13, x0 + 8 * cw + 66, y + 13, { color: ACC, width: 1.8, head: 7 });
+      s += S.text(x0 + 8 * cw + 90, y + 19, String(rem), { size: 16, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
+      if (r === 0) s += note(x0 + 8 * cw + 112, y + 18, 'LSB');
+      if (r === 7) s += note(x0 + 8 * cw + 112, y + 18, 'MSB');
+      n = Math.floor(n / 2);
+    }
+    // read upward
+    const xr = x0 + 8 * cw + 168;
+    s += S.arrow(xr, y0 + 8 * rh - 12, xr, y0 + 4, { color: ACC, width: 2.4, head: 10 });
+    s += S.text(xr + 14, y0 + 4 * rh - 12, 'read the', { size: 13, weight: 600, color: ACC }) + S.text(xr + 14, y0 + 4 * rh + 5, 'remainders', { size: 13, weight: 600, color: ACC }) + S.text(xr + 14, y0 + 4 * rh + 22, 'upward', { size: 13, weight: 600, color: ACC });
+    s += S.text(W / 2, H - 10, '156 = ' + rems.slice().reverse().join('').replace(/(\d{4})(\d{4})/, '$1 $2') + ' in binary', { size: 14, weight: 700, anchor: 'middle', raw: true });
+    return s + S.close();
+  }
+
+  /* Bit, nibble, byte and word on one 16-bit word. */
+  function wordSvg() {
+    const W = 700;
+    const H = 232;
+    const bits = '0011101011110000'.split('');
+    const cw = 34;
+    const x0 = 48;
+    const y = 86;
+    let s = S.open(W, H, 'A 16-bit word, 0011 1010 1111 0000, with its parts named. One cell is a bit. Bit 15 at the left is the most significant bit and bit 0 at the right is the least significant bit. Each group of four bits is a nibble and is written as one hex digit: 3, A, F, 0. Each group of eight bits is a byte, two hex digits: 3A and F0. All sixteen bits form the word 3AF0.');
+    const cells = S.cells(x0, y, bits, { w: cw, h: 36, group: 4, gap: 10, fill: (i) => (i === 9 ? 'var(--c-panel)' : 'none'), stroke: (i) => (i === 9 ? ACC : null), color: (i) => (i === 9 ? ACC : S.INK) });
+    s += cells.svg;
+    cells.cx.forEach((cx, i) => (s += S.text(cx, y - 8, String(15 - i), { size: 11.5, anchor: 'middle', color: S.MUTED, raw: true })));
+    s += note(cells.cx[0], 30, 'MSB', { anchor: 'middle', weight: 700, color: S.INK }) + note(cells.cx[15], 30, 'LSB', { anchor: 'middle', weight: 700, color: S.INK });
+    s += S.arrow(cells.cx[0], 36, cells.cx[0], 62, { color: S.MUTED, width: 1.4, head: 6 }) + S.arrow(cells.cx[15], 36, cells.cx[15], 62, { color: S.MUTED, width: 1.4, head: 6 });
+    s += note((cells.cx[7] + cells.cx[8]) / 2, 52, 'bit number', { anchor: 'middle' });
+    // one bit
+    s += S.arrow(cells.cx[9], 44, cells.cx[9], 62, { color: ACC, width: 1.6, head: 6 }) + S.text(cells.cx[9], 38, '1 bit', { size: 12.5, weight: 700, anchor: 'middle', color: ACC });
+    // nibbles
+    const hex = ['3', 'A', 'F', '0'];
+    for (let k = 0; k < 4; k++) {
+      const a = cells.cx[4 * k] - cw / 2 + 2;
+      const b = cells.cx[4 * k + 3] + cw / 2 - 2;
+      s += S.bracket(a, b, y + 42, { depth: 7 });
+      s += S.text((a + b) / 2, y + 68, hex[k], { size: 16, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
+    }
+    s += note(cells.x1 + 8, y + 67, 'nibble', { weight: 600 });
+    // bytes
+    for (let k = 0; k < 2; k++) {
+      const a = cells.cx[8 * k] - cw / 2 + 2;
+      const b = cells.cx[8 * k + 7] + cw / 2 - 2;
+      s += S.bracket(a, b, y + 80, { depth: 7 });
+      s += S.text((a + b) / 2, y + 106, hex[2 * k] + hex[2 * k + 1], { size: 16, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
+    }
+    s += note(cells.x1 + 8, y + 105, 'byte', { weight: 600 });
+    // word
+    s += S.bracket(cells.cx[0] - cw / 2 + 2, cells.cx[15] + cw / 2 - 2, y + 118, { depth: 7 });
+    s += S.text((cells.cx[0] + cells.cx[15]) / 2, y + 143, '3AF0', { size: 16, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
+    s += note(cells.x1 + 8, y + 143, 'word', { weight: 600 });
+    return s + S.close();
+  }
+
+  /* Worked example: the bits of 3AF grouped in fours (hex) and in threes (octal). */
+  function groupingSvg() {
+    const W = 660;
+    const H = 232;
+    const bits = '001110101111'.split('');
+    const cw = 36;
+    const x0 = 132;
+    const y = 96;
+    let s = S.open(W, H, 'The twelve bits 0011 1010 1111 grouped two ways, starting from the right. In groups of four they are the hex digits 3, A, F. The same bits in groups of three, 001 110 101 111, are the octal digits 1, 6, 5, 7. The two leftmost zeros are padding.');
+    const cells = S.cells(x0, y, bits, { w: cw, h: 38, gap: 0, color: (i) => (i < 2 ? S.MUTED : S.INK), dash: (i) => i < 2 });
+    s += cells.svg;
+    const grp = (size, digits, up, col) => {
+      for (let k = 0; k < 12 / size; k++) {
+        const a = cells.cx[k * size] - cw / 2 + 3;
+        const b = cells.cx[k * size + size - 1] + cw / 2 - 3;
+        s += S.bracket(a, b, up ? y - 6 : y + 44, { depth: 8, up, color: col });
+        s += S.text((a + b) / 2, up ? y - 24 : y + 74, digits[k], { size: 19, weight: 700, mono: true, anchor: 'middle', color: col, raw: true });
+      }
+    };
+    grp(4, ['3', 'A', 'F'], true, ACC);
+    grp(3, ['1', '6', '5', '7'], false, 'var(--c-analog)');
+    s += S.text(x0 - 16, y - 24, 'hex', { size: 14, weight: 700, anchor: 'end', color: ACC }) + note(x0 - 16, y - 7, 'groups of 4', { anchor: 'end' });
+    s += S.text(x0 - 16, y + 74, 'octal', { size: 14, weight: 700, anchor: 'end', color: 'var(--c-analog)' }) + note(x0 - 16, y + 56, 'groups of 3', { anchor: 'end' });
+    s += note(x0 - 16, y + 24, 'binary', { anchor: 'end', weight: 600, color: S.INK });
+    // start from the right
+    s += S.arrow(cells.x1 + 78, y + 19, cells.x1 + 10, y + 19, { color: S.MUTED, width: 1.8, head: 8 });
+    s += note(cells.x1 + 12, y + 44, 'start grouping') + note(cells.x1 + 12, y + 61, 'from the right');
+    s += note(cells.cx[0] + cw / 2, 22, 'padding 0s', { anchor: 'middle' }) + S.arrow(cells.cx[0] + cw / 2, 28, cells.cx[0] + cw / 2, 46, { color: S.MUTED, width: 1.4, head: 6 });
+    s += S.text(W / 2, H - 10, '3AF in hex = 0011 1010 1111 in binary = 1657 in octal', { size: 13.5, weight: 700, anchor: 'middle', raw: true });
+    return s + S.close();
+  }
+
   EL.lesson({
     id: 'binary-numbers',
     subcategory: 'numbers',
@@ -56,6 +216,11 @@
           ['r', 'the base (radix): 2, 8, 10 or 16'],
           ['d_i', 'the digit in position $i$ (position 0 is the rightmost), $0 \\le d_i < r$'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: placeValueSvg(),
+        caption: 'The same rule in four bases: multiply each digit by the place value above it and add. Only the place values change with the base. The last three numbers are all eleven.',
       },
       { type: 'text', md: '## Counting in binary, octal and hex' },
       {
@@ -117,6 +282,11 @@
         answer: '$156_{10} = 10011100_2$',
       },
       {
+        type: 'figure',
+        svg: divisionSvg(),
+        caption: 'Why the method works. In binary, dividing by 2 just drops the last bit, and the bit that drops off is the remainder. So the bits come out one at a time, least significant first.',
+      },
+      {
         type: 'callout',
         kind: 'tip',
         title: 'A quicker way for small numbers',
@@ -158,6 +328,11 @@
         ],
         caption: 'Common groupings of bits.',
       },
+      {
+        type: 'figure',
+        svg: wordSvg(),
+        caption: 'One 16-bit word and the names of its parts. Each nibble is one hex digit, so a byte is two hex digits and this word is written 3AF0.',
+      },
       { type: 'text', md: '## Octal and hex: shorthand for binary' },
       {
         type: 'text',
@@ -178,6 +353,11 @@
           'Binary → octal: regroup the same bits in threes from the right: `001 110 101 111` → 1, 6, 5, 7.',
         ],
         answer: '$\\text{3AF}_{16} = 0011\\,1010\\,1111_2 = 943_{10} = 1657_8$',
+      },
+      {
+        type: 'figure',
+        svg: groupingSvg(),
+        caption: 'The bits of the example grouped both ways. The bits themselves never change: hex and octal are only two ways of reading the same row in chunks.',
       },
       {
         type: 'example',

@@ -498,7 +498,7 @@
     metal: 'var(--c-metal)', ntype: 'var(--c-ntype)', ptype: 'var(--c-ptype)', oxide: 'var(--c-oxide)',
   });
   const fx = (v) => String(Math.round(v * 10) / 10);
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   K.fig = (W, H, aria) => {
     const out = [];
@@ -638,7 +638,7 @@
       const { g, A, B } = leads(x1, y1, x2, y2, 30, q.lead);
       const a = q.open ? -0.5 : 0;
       const ex = g.ux * Math.cos(a) - g.uy * Math.sin(a), ey = g.ux * Math.sin(a) + g.uy * Math.cos(a);
-      b.line(A[0], A[1], A[0] + ex * (q.open ? 30 : 30), A[1] + ey * 30, { c, w: 2.4 });
+      b.line(A[0], A[1], A[0] + ex * 30, A[1] + ey * 30, { c, w: 2.4 });
       b.circle(A[0], A[1], 3.2, { fill: FC.bg, c, w: 1.8 });
       b.circle(B[0], B[1], 3.2, { fill: FC.bg, c, w: 1.8 });
     };

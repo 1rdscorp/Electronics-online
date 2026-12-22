@@ -20,6 +20,35 @@
   /** Wire from a gate output to a gate input with one vertical run at xv. */
   const route = (from, to, xv) => S.wire([from, [xv, from[1]], [xv, to[1]], to]);
 
+  /* The one-variable laws as gates: what a gate does when its second input is a constant, A itself or NOT A. */
+  function lawsSvg() {
+    const W = 740;
+    const H = 246;
+    const cw = 166;
+    const xL = 76;
+    const cols = [
+      ['Identity', ['A', '1'], 'A', ['A', '0'], 'A'],
+      ['Null', ['A', '0'], '0', ['A', '1'], '1'],
+      ['Idempotent', ['A', 'A'], 'A', ['A', 'A'], 'A'],
+      ['Complement', ['A', '~A'], '0', ['A', '~A'], '1'],
+    ];
+    let s = S.open(W, H, 'The one-variable laws drawn as gates. AND row: A AND 1 gives A, A AND 0 gives 0, A AND A gives A, A AND NOT A gives 0. OR row, the duals: A OR 0 gives A, A OR 1 gives 1, A OR A gives A, A OR NOT A gives 1.');
+    s += S.text(14, 88, 'AND', { size: 13.5, weight: 700 }) + cap(14, 105, 'form', { anchor: 'start', weight: 500 });
+    s += S.text(14, 182, 'OR', { size: 13.5, weight: 700 }) + cap(14, 199, 'form:', { anchor: 'start', weight: 500 }) + cap(14, 215, 'the dual', { anchor: 'start', weight: 500 });
+    s += S.line(xL - 8, 136, W - 12, 136, { color: 'var(--c-line)', width: 1 });
+    cols.forEach((c, k) => {
+      const xm = xL + k * cw + cw / 2;
+      s += S.text(xm, 22, c[0], { size: 13.5, weight: 700, anchor: 'middle' });
+      const cell = (type, y, ins, out) => {
+        const g = S.gateIO(type, xm - 26, y, { h: 38, ins, out, lead: 22, outLead: 22, size: 15 });
+        const op = type === 'and' ? '·' : ' + ';
+        return g.svg + S.fx(xm, y + 44, ins[0] + op + ins[1] + ' = ' + out, { size: 15.5, anchor: 'middle', color: ACC });
+      };
+      s += cell('and', 66, c[1], c[2]) + cell('or', 166, c[3], c[4]);
+    });
+    return s + S.close();
+  }
+
   /* De Morgan's theorems as gate symbols: the bubble moves from the output to the inputs and the shape changes. */
   function deMorganSvg() {
     const W = 660;
@@ -78,11 +107,11 @@
   function sopPosSvg() {
     const W = 700;
     const H = 232;
-    let s = S.open(W, H, 'Two-level circuits. Left, sum of products: two AND gates (A B and NOT A C) feed one OR gate, F = A B + NOT A C. Right, product of sums: two OR gates (A + B and NOT A + C) feed one AND gate, F = (A + B)(NOT A + C).');
+    let s = S.open(W, H, 'Two-level circuits. Left, sum of products: two AND gates (A B and NOT A C) feed one OR gate, F = A B + NOT A C. Right, product of sums: two OR gates (A + B and NOT A + C) feed one AND gate, G = (A + B)(NOT A + C).');
     const half = (x, first, second, ins1, ins2, title, expr) => {
       const g1 = S.gateIO(first, x + 62, 80, { h: 40, ins: ins1, lead: 26, out: null });
       const g2 = S.gateIO(first, x + 62, 150, { h: 40, ins: ins2, lead: 26, out: null });
-      const go = S.gateIO(second, x + 190, 115, { h: 44, ins: [null, null], out: 'F', outLead: 28 });
+      const go = S.gateIO(second, x + 190, 115, { h: 44, ins: [null, null], out: expr[0], outLead: 28 });
       s += S.text(x + 150, 22, title, { size: 13.5, weight: 700, anchor: 'middle' });
       s += g1.svg + g2.svg + route(g1.out, go.ins[0], x + 150) + route(g2.out, go.ins[1], x + 150) + go.svg;
       s += cap(x + 62 + g1.w / 2, 46, 'level 1') + cap(x + 190 + go.w / 2, 46, 'level 2');
@@ -90,7 +119,7 @@
     };
     half(20, 'and', 'or', ['A', 'B'], ['~A', 'C'], 'Sum of products: ANDs, then one OR', 'F = A·B + ~A·C');
     s += S.line(350, 14, 350, H - 14, { color: 'var(--c-line)', width: 1 });
-    half(370, 'or', 'and', ['A', 'B'], ['~A', 'C'], 'Product of sums: ORs, then one AND', 'F = (A + B)·(~A + C)');
+    half(370, 'or', 'and', ['A', 'B'], ['~A', 'C'], 'Product of sums: ORs, then one AND', 'G = (A + B)·(~A + C)');
     return s + S.close();
   }
 
@@ -251,6 +280,11 @@
         caption: 'Laws and theorems of Boolean algebra. Each row’s two forms are duals of each other.',
       },
       {
+        type: 'figure',
+        svg: lawsSvg(),
+        caption: 'The first four rows of the table as gates. Each OR picture is the AND picture above it with the gate shape and the constants 0 and 1 swapped: that is duality.',
+      },
+      {
         type: 'callout',
         kind: 'warning',
         title: 'Not quite ordinary algebra',
@@ -380,7 +414,7 @@
       {
         type: 'figure',
         svg: sopPosSvg(),
-        caption: 'The two standard layouts. Follow any input to F: it passes through one gate of the first level and the single gate of the second level.',
+        caption: 'The two standard layouts, drawn for the two example expressions. Follow any input to the output: it passes through one gate of the first level and the single gate of the second level.',
       },
       { type: 'text', md: '## Minterms and maxterms' },
       {

@@ -2,49 +2,160 @@
 (function () {
   'use strict';
 
-  // NPN and PNP symbols with the three terminal currents (conventional direction).
+  const K = EL.semiKit;
+
+  // NPN and PNP: the three-layer structure beside the symbol, with the three terminal currents
+  // (conventional direction).
   function symbolsSvg() {
-    const t = (x, y, s, col, anchor, size, weight) =>
-      '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" style="font:' + (weight || 600) + ' ' + (size || 13) + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const L = (x1, y1, x2, y2, col, w) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + (col || 'var(--c-ink)') + ';stroke-width:' + (w || 2.5) + ';stroke-linecap:round"/>';
-    const tri = (x, y, ang, col) => {
-      const p = (r, a) => (x + r * Math.cos(a)).toFixed(1) + ',' + (y + r * Math.sin(a)).toFixed(1);
-      return '<polygon points="' + p(9, ang) + ' ' + p(7, ang + 2.5) + ' ' + p(7, ang - 2.5) + '" style="fill:' + (col || 'var(--c-ink)') + '"/>';
+    const aria = 'An NPN transistor as a stack of N collector, thin P base and heavily doped N emitter, beside its symbol with the base and collector currents flowing in and the emitter current flowing out; and a PNP transistor, with every layer and every current reversed';
+    const unit = (b, ox, oy, npn) => {
+      const C = b.C;
+      const big = npn ? C.ntype : C.ptype, thin = npn ? C.ptype : C.ntype;
+      // the layers
+      b.line(ox + 79, oy + 34, ox + 79, oy + 14);
+      b.line(ox + 79, oy + 150, ox + 79, oy + 172);
+      b.line(ox + 34, oy + 95, ox + 12, oy + 95);
+      b.rect(ox + 34, oy + 34, 90, 54, { fill: big, c: 'none', w: 0 });
+      b.rect(ox + 34, oy + 88, 90, 14, { fill: thin, c: 'none', w: 0 });
+      b.rect(ox + 34, oy + 102, 90, 48, { fill: big, c: 'none', w: 0 });
+      b.rect(ox + 34, oy + 34, 90, 116, { c: C.ink, w: 1.6, r: 2 });
+      b.line(ox + 34, oy + 88, ox + 124, oy + 88, { c: C.ink, w: 1.2 });
+      b.line(ox + 34, oy + 102, ox + 124, oy + 102, { c: C.ink, w: 1.2 });
+      b.text(ox + 79, oy + 59, npn ? 'N' : 'P', { sz: 15, b: 2 });
+      b.text(ox + 79, oy + 76, 'collector', { sz: 12, c: C.muted, b: 0 });
+      b.text(ox + 79, oy + 99.5, npn ? 'P' : 'N', { sz: 12, b: 2 });
+      b.text(ox + 79, oy + 123, npn ? 'N⁺' : 'P⁺', { sz: 15, b: 2 });
+      b.text(ox + 79, oy + 140, 'emitter', { sz: 12, c: C.muted, b: 0 });
+      b.text(ox + 89, oy + 23, 'C', { a: 'l', sz: 14, b: 2 });
+      b.text(ox + 89, oy + 171, 'E', { a: 'l', sz: 14, b: 2 });
+      b.text(ox + 12, oy + 87, 'B', { a: 'l', sz: 14, b: 2 });
+      b.line(ox + 126, oy + 95, ox + 138, oy + 95, { c: C.muted, w: 1.2 });
+      b.text(ox + 142, oy + 92, 'thin', { a: 'l', sz: 12, c: C.muted, b: 0 });
+      b.text(ox + 142, oy + 106, 'base', { a: 'l', sz: 12, c: C.muted, b: 0 });
+      b.text(ox + 79, oy + 198, npn ? 'NPN layers' : 'PNP layers', { sz: 13 });
+      // the symbol
+      const p = b.bjt(ox + 262, oy + 95, { s: 34, pnp: !npn, lead: 26 });
+      b.text(p.b[0] - 6, oy + 100, 'B', { a: 'r', sz: 14, b: 2 });
+      b.text(p.c[0] - 9, oy + 44, 'C', { a: 'r', sz: 14, b: 2 });
+      b.text(p.e[0] - 9, oy + 157, 'E', { a: 'r', sz: 14, b: 2 });
+      const a = C.analog;
+      const ar = (x1, y1, x2, y2) => (npn ? b.arrow(x1, y1, x2, y2, { c: a, w: 2, head: 8 }) : b.arrow(x2, y2, x1, y1, { c: a, w: 2, head: 8 }));
+      ar(p.b[0] + 4, oy + 84, p.b[0] + 36, oy + 84);
+      b.text(p.b[0] + 20, oy + 75, 'I_{B}', { c: a });
+      ar(p.c[0] + 13, oy + 36, p.c[0] + 13, oy + 66);
+      b.text(p.c[0] + 22, oy + 52, 'I_{C}', { c: a, a: 'l' });
+      ar(p.e[0] + 13, oy + 124, p.e[0] + 13, oy + 154);
+      b.text(p.e[0] + 22, oy + 146, 'I_{E}', { c: a, a: 'l' });
+      b.text(ox + 258, oy + 198, npn ? 'NPN: arrow points out' : 'PNP: arrow points in', { sz: 13 });
     };
-    const sym = (ox, npn) => {
-      const bx = ox + 70; // base bar x
-      let s = '';
-      s += '<circle cx="' + (bx + 18) + '" cy="95" r="38" style="fill:none;stroke:var(--c-line);stroke-width:1.5"/>';
-      s += L(ox, 95, bx, 95, 'var(--c-wire)');
-      s += L(bx, 72, bx, 118, 'var(--c-ink)', 4);
-      s += L(bx, 84, bx + 30, 62) + L(bx + 30, 62, bx + 30, 30, 'var(--c-wire)');
-      s += L(bx, 106, bx + 30, 128) + L(bx + 30, 128, bx + 30, 160, 'var(--c-wire)');
-      const ang = Math.atan2(22, 30);
-      if (npn) s += tri(bx + 24, 123.6, ang);
-      else s += tri(bx + 8, 111.9, ang + Math.PI);
-      s += t(ox - 4, 90, 'B', 'var(--c-ink)', 'end', 14, 700);
-      s += t(bx + 22, 36, 'C', 'var(--c-ink)', 'end', 14, 700);
-      s += t(bx + 22, 162, 'E', 'var(--c-ink)', 'end', 14, 700);
-      // current arrows
-      const a = 'var(--c-analog)';
-      const down = npn;
-      // IB on the base lead
-      s += L(ox + 12, 82, ox + 46, 82, a, 2) + tri(down ? ox + 48 : ox + 10, 82, down ? 0 : Math.PI, a);
-      s += t(ox + 29, 74, 'I<tspan dy="3" font-size="10">B</tspan>', a, 'middle', 13);
-      // IC on the collector lead
-      s += L(bx + 44, 50, bx + 44, 18, a, 2) + tri(bx + 44, down ? 52 : 16, down ? Math.PI / 2 : -Math.PI / 2, a);
-      s += t(bx + 52, 30, 'I<tspan dy="3" font-size="10">C</tspan>', a, 'start', 13);
-      // IE on the emitter lead
-      s += L(bx + 44, 140, bx + 44, 172, a, 2) + tri(bx + 44, down ? 174 : 138, down ? Math.PI / 2 : -Math.PI / 2, a);
-      s += t(bx + 52, 182, 'I<tspan dy="3" font-size="10">E</tspan>', a, 'start', 13);
-      s += t(bx + 10, 205, npn ? 'NPN — arrow points out' : 'PNP — arrow points in', 'var(--c-ink)', 'middle', 13, 700);
-      return s;
+    const wide = K.fig(720, 210, aria);
+    unit(wide, 14, 0, true);
+    unit(wide, 376, 0, false);
+    const narrow = K.fig(340, 424, aria);
+    unit(narrow, 0, 0, true);
+    unit(narrow, 0, 212, false);
+    return K.figPair(wide.svg(), narrow.svg());
+  }
+
+  // The relay driver of the worked example "Switching a relay from a logic pin".
+  function relaySvg() {
+    const b = K.fig(640, 296, 'A transistor switch: a 5 volt logic output drives the base of an NPN transistor through a 2.7 kilohm resistor. The relay coil, 80 milliamps, is between plus 12 volts and the collector, with a diode across it whose cathode is on the plus 12 volt side. The emitter is grounded');
+    const C = b.C;
+    const p = b.bjt(389, 206, { s: 24, lead: 14 }); // collector and emitter leads at x = 400
+    const cx = p.c[0];
+    // 12 V rail, coil and its diode
+    b.line(cx, 45, cx, 64);
+    b.coil(cx, 64, cx, 136, { n: 4, r: 9 });
+    b.line(cx, 136, cx, p.c[1]);
+    b.wire([[cx, 56], [326, 56], [326, 76]]);
+    b.diode(326, 124, 326, 76, { s: 10 });
+    b.wire([[326, 124], [326, 146], [cx, 146]]);
+    b.dot(cx, 56);
+    b.dot(cx, 146);
+    b.term(cx, 40);
+    b.text(cx, 24, '+12 V', { sz: 13, c: C.pos });
+    b.text(cx + 26, 96, 'relay coil', { a: 'l', sz: 13 });
+    b.text(cx + 26, 113, '80 mA when on', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(310, 88, 'diode across the coil,', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    b.text(310, 104, 'cathode to +12 V', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    // emitter to ground
+    b.line(cx, p.e[1], cx, 258);
+    b.gnd(cx, 258);
+    // base drive
+    b.line(101, 206, 150, 206);
+    b.res(150, 206, 250, 206);
+    b.line(250, 206, p.b[0], 206);
+    b.term(96, 206);
+    b.text(100, 184, '5 V logic output', { sz: 13 });
+    b.text(200, 186, 'R_{B} = 2.7 kΩ', { sz: 13 });
+    b.arrow(270, 222, 330, 222, { c: C.analog, w: 2, head: 8 });
+    b.text(300, 243, 'I_{B} ≈ 1.6 mA', { sz: 13, c: C.analog });
+    b.arrow(cx + 14, 150, cx + 14, 178, { c: C.analog, w: 2, head: 8 });
+    b.text(cx + 26, 168, 'I_{C} = 80 mA', { a: 'l', sz: 13, c: C.analog });
+    b.text(cx + 26, 211, 'saturated:', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(cx + 26, 227, 'V_{CE} ≈ 0.2 V', { a: 'l', sz: 13, c: C.accent });
+    b.text(200, 238, '(5 V − 0.7 V) / 1.6 mA', { sz: 12, c: C.muted, b: 0 });
+    return b.svg();
+  }
+
+  // What a diode tester sees: two junctions that meet at the base.
+  function twoDiodeSvg() {
+    const b = K.fig(720, 248, 'For testing, an NPN transistor looks like two diodes with their anodes joined at the base, one pointing to the collector and one to the emitter. A PNP transistor looks like two diodes with their cathodes joined at the base');
+    const C = b.C;
+    const unit = (ox, npn) => {
+      b.text(ox + 170, 22, npn ? 'NPN: anodes meet at the base' : 'PNP: cathodes meet at the base', { sz: 14 });
+      const p = b.bjt(ox + 74, 118, { s: 30, pnp: !npn, lead: 22 });
+      b.text(p.b[0] - 7, 123, 'B', { a: 'r', sz: 13, b: 2 });
+      b.text(p.c[0] + 9, 76, 'C', { a: 'l', sz: 13, b: 2 });
+      b.text(p.e[0] + 9, 168, 'E', { a: 'l', sz: 13, b: 2 });
+      b.text(ox + 150, 114, 'tests', { sz: 12.5, c: C.muted, b: 0 });
+      b.text(ox + 150, 130, 'like', { sz: 12.5, c: C.muted, b: 0 });
+      // two diodes
+      const x = ox + 244;
+      b.line(ox + 196, 118, x, 118);
+      if (npn) {
+        b.diode(x, 118, x, 52, { s: 11 });
+        b.diode(x, 118, x, 184, { s: 11 });
+      } else {
+        b.diode(x, 52, x, 118, { s: 11 });
+        b.diode(x, 184, x, 118, { s: 11 });
+      }
+      b.dot(x, 118);
+      b.term(ox + 192, 118);
+      b.term(x, 48);
+      b.term(x, 188);
+      b.text(ox + 192, 105, 'B', { sz: 13, b: 2 });
+      b.text(x + 12, 52, 'C', { a: 'l', sz: 13, b: 2 });
+      b.text(x + 12, 193, 'E', { a: 'l', sz: 13, b: 2 });
+      b.text(x + 22, 90, '≈ 0.65 V', { a: 'l', sz: 12.5, c: C.accent });
+      b.text(x + 22, 158, '≈ 0.65 V', { a: 'l', sz: 12.5, c: C.accent });
+      b.text(ox + 170, 226, (npn ? 'red' : 'black') + ' lead on the base: both junctions conduct', { sz: 12.5, c: C.muted, b: 0 });
+      b.text(ox + 170, 242, 'leads swapped: both read OL', { sz: 12.5, c: C.muted, b: 0 });
     };
-    const label = 'role="img" aria-label="Schematic symbols of NPN and PNP transistors with base, collector and emitter currents"';
-    return EL.semiKit.figPair(
-      '<svg viewBox="0 0 520 215" width="520" ' + label + '>' + sym(40, true) + sym(300, false) + '</svg>',
-      '<svg viewBox="0 0 260 430" width="260" ' + label + '>' + sym(50, true) + '<g transform="translate(0,215)">' + sym(50, false) + '</g></svg>'
-    );
+    unit(10, true);
+    unit(370, false);
+    return b.svg();
+  }
+
+  // A first look at amplification: the base current, the collector current and V_CE of the text's numbers.
+  function ampSvg() {
+    const b = K.fig(720, 250, 'Three graphs against time. The base current swings 10 microamps either side of 40 microamps. The collector current follows it 150 times bigger: 1.5 milliamps either side of 6 milliamps. The collector-emitter voltage swings 1.5 volts either side of 6 volts, falling when the currents rise');
+    const C = b.C;
+    const s = (t) => Math.sin(2 * Math.PI * t);
+    const plot = (k, title, sub, y1, yt, unit, f, col, note) => {
+      const r = { x: 62 + k * 232, y: 58, w: 150, h: 128 };
+      b.text(r.x + 75 - 16, 22, title, { sz: 13.5 });
+      b.text(r.x + 75 - 16, 40, sub, { sz: 12, c: C.muted, b: 0 });
+      const P = b.axes(r, { x0: 0, x1: 2, y0: 0, y1, xt: [], yt, fy: (v) => v + ' ' + unit });
+      b.line(r.x, P.Y(yt[1]), r.x + r.w, P.Y(yt[1]), { c: C.muted, w: 1.2, dash: '4 4' });
+      b.curve(f, P, 0, 2, { c: col, w: 2.6 });
+      b.text(r.x + r.w, r.y + r.h + 17, 'time', { a: 'r', sz: 12, c: C.muted, b: 0 });
+      b.text(r.x + 75 - 16, 232, note, { sz: 12.5, c: C.muted, b: 0 });
+    };
+    plot(0, 'Base current', '40 µA ± 10 µA', 60, [30, 40, 50], 'µA', (t) => 40 + 10 * s(t), C.accent, 'the small input');
+    plot(1, 'Collector current', '6 mA ± 1.5 mA', 9, [4.5, 6, 7.5], 'mA', (t) => 6 + 1.5 * s(t), C.analog, 'I_{C} = β I_{B}, with β = 150');
+    plot(2, 'Collector–emitter voltage', '6 V ± 1.5 V, upside down', 9, [4.5, 6, 7.5], 'V', (t) => 12 - (6 + 1.5 * s(t)), C.analog, 'V_{CE} = 12 V − I_{C} × 1 kΩ');
+    return b.svg();
   }
 
   EL.lesson({
@@ -80,7 +191,7 @@
         '* The **base** is *very thin* — often under a micrometer — and *lightly* doped. Carriers from the emitter pass straight through it.\n' +
         '* The **collector** is moderately doped and physically the largest region, because it collects the carriers and gets rid of most of the heat.\n\n' +
         'That makes two junctions: the base–emitter (BE) junction and the collector–base (CB) junction. Because emitter and collector are doped differently, you cannot swap them and expect the transistor to work properly.' },
-      { type: 'figure', svg: symbolsSvg(), caption: 'Schematic symbols. The arrow is always on the emitter and shows the direction of conventional current through the BE junction: out of an NPN, into a PNP. All three currents reverse for the PNP.' },
+      { type: 'figure', svg: symbolsSvg(), caption: 'The three layers of each type beside its schematic symbol. The arrow is always on the emitter and shows the direction of conventional current through the BE junction: out of an NPN, into a PNP. All three currents reverse for the PNP.' },
 
       { type: 'text', md:
         '## Biasing for the active region\n\n' +
@@ -170,6 +281,7 @@
           'Remember the diode across the relay coil (cathode to +12 V): when the transistor switches off, the coil’s stored energy would otherwise produce a voltage spike large enough to break down the transistor (more in [protection and transients](#lesson-protection-transients)).',
         ],
         answer: '$R_B$ ≈ 2.7 kΩ (base current ≈ 1.6 mA).' },
+      { type: 'figure', svg: relaySvg(), caption: 'The circuit of the example. The load goes between the supply and the collector, the emitter goes to ground, and the logic pin only has to supply the small base current. The diode across the coil is reverse-biased while the relay is on; it conducts only for a moment at switch-off, to absorb the coil’s voltage spike.' },
       { type: 'check', question: { type: 'numeric',
         q: 'A transistor switch must carry 150 mA when on. Its minimum β is 60 and you want 3× overdrive. What base current should you supply (in mA)?',
         answer: 7.5, unit: 'mA', tolerance: 0.02,
@@ -180,6 +292,7 @@
       { type: 'text', md:
         '## A first look at amplification\n\n' +
         'In the active region, a small *change* in base current causes a β-times bigger change in collector current. Pass that collector current through $R_C$ and the change becomes a large change in voltage. For instance, wiggling $I_B$ by ±10 µA around 40 µA in the example above (β = 150, $R_C$ = 1 kΩ) wiggles $I_C$ by ±1.5 mA and $V_{CE}$ by ±1.5 V. If the base current is itself driven by a small input voltage, the output swing can be many times larger than the input. Biasing the transistor in the middle of the active region, so it can swing both ways, is the subject of [transistor biasing](#lesson-bjt-biasing); the amplifier itself is built in [the common-emitter amplifier](#lesson-common-emitter-amp).' },
+      { type: 'figure', svg: ampSvg(), caption: 'The numbers of the paragraph above as waveforms. The collector current is a copy of the base current, 150 times larger. Notice that $V_{CE}$ moves the opposite way: when $I_C$ rises, more of the 12 V is dropped across $R_C$ and less is left across the transistor.' },
 
       { type: 'text', md:
         '## Ratings\n\n' +
@@ -192,6 +305,7 @@
         '* Collector to emitter must read OL **both** ways.\n' +
         '* The BE reading is usually a few millivolts higher than the BC reading, which helps to tell emitter from collector.\n\n' +
         'A reading near 0 V on any pair means a shorted junction; OL in both directions on BE or BC means an open junction. The same test tells you whether an unknown part is NPN or PNP.' },
+      { type: 'figure', svg: twoDiodeSvg(), caption: 'What the meter sees. This picture is only for testing: two separate diodes wired like this would not amplify, because transistor action needs the two junctions to share one thin base.' },
       { type: 'check', question: { type: 'mcq',
         q: 'On diode test, an NPN transistor reads 0.65 V base-to-emitter (red on base) but **OL** base-to-collector with the red lead on the base. What is wrong?',
         choices: ['The collector–base junction is open', 'The base–emitter junction is shorted', 'Nothing — that is normal', 'It is really a PNP transistor'], answer: 0,

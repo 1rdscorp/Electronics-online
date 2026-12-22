@@ -58,6 +58,286 @@
     return s + '</svg>';
   }
 
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg) */
+  const S = EL.dlogic.svg;
+  const ACC = 'var(--c-accent)';
+  const GOOD = 'var(--c-good)';
+  const note = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 500, color: S.MUTED, anchor: 'middle' }, o));
+
+  /* NMOS and PMOS as switches: the symbol, and what it is for each gate value. */
+  function mosSwitchSvg() {
+    const W = 700;
+    const H = 292;
+    let s = S.open(W, H, 'The two MOS transistors as switches. NMOS, drawn with a plain gate: an open switch when its gate is 0 and a closed switch when its gate is 1; it connects a node to ground and passes a strong 0. PMOS, drawn with a small circle on its gate: a closed switch when its gate is 0 and an open switch when its gate is 1; it connects a node to V DD and passes a strong 1.');
+    /** a switch between (x, y - 26) and (x, y + 26) */
+    const sw = (x, y, closed) => {
+      const col = closed ? GOOD : S.MUTED;
+      let t = S.wire([[x, y - 26], [x, y - 11]]) + S.wire([[x, y + 11], [x, y + 26]]);
+      t += closed ? S.line(x, y + 11, x, y - 11, { color: col, width: 3 }) : S.line(x, y + 11, x + 13, y - 9, { color: col, width: 2.6 });
+      t += S.circle(x, y - 11, 3, { fill: 'var(--c-bg)', color: S.WIRE, width: 1.8 }) + S.circle(x, y + 11, 3, { fill: 'var(--c-bg)', color: S.WIRE, width: 1.8 });
+      return t;
+    };
+    const cols = [222, 392, 520];
+    s += note(cols[0] - 12, 24, 'symbol', { weight: 600 }) + S.text(cols[1], 24, 'gate = 0', { size: 13.5, weight: 700, anchor: 'middle' }) + S.text(cols[2], 24, 'gate = 1', { size: 13.5, weight: 700, anchor: 'middle' });
+    const row = (y, type, name, colr, top, bot, on0, strong, role) => {
+      s += S.text(24, y - 4, name, { size: 15, weight: 700, color: colr });
+      s += note(24, y + 15, type === 'n' ? 'n-channel' : 'p-channel', { anchor: 'start' });
+      const m = S.mos(type, cols[0], y, { lead: 30 });
+      s += m.svg + note(m.g[0] - 6, y + 4.5, 'gate', { anchor: 'end' }) + note(cols[0] + 8, y - 16, top, { anchor: 'start' }) + note(cols[0] + 8, y + 24, bot, { anchor: 'start' });
+      [0, 1].forEach((v) => {
+        const on = v === 0 ? on0 : !on0;
+        s += sw(cols[1 + v], y, on);
+        s += S.text(cols[1 + v] + 20, y + 5, on ? 'on' : 'off', { size: 13.5, weight: 700, color: on ? GOOD : S.MUTED });
+      });
+      s += S.text(590, y - 12, strong, { size: 13, weight: 600 }) + note(590, y + 6, role[0], { anchor: 'start' }) + note(590, y + 23, role[1], { anchor: 'start' });
+    };
+    row(90, 'n', 'NMOS', 'var(--c-digital)', 'drain', 'source', false, 'passes a strong 0', ['pulls a node', 'down to ground']);
+    s += S.line(20, 152, W - 20, 152, { color: 'var(--c-line)', width: 1 });
+    row(216, 'p', 'PMOS', 'var(--c-analog)', 'source', 'drain', true, 'passes a strong 1', ['pulls a node', 'up to V_{DD}']);
+    s += note(cols[0] - 12, 276, 'the circle marks “on when the gate is 0”', { color: ACC });
+    return s + S.close();
+  }
+
+  /* Transistor-level schematic of the complex gate Y = NOT (A (B + C)). */
+  function complexGateSvg() {
+    const W = 640;
+    const H = 416;
+    const xl = 130;
+    const xr = 270;
+    const xm = (xl + xr) / 2;
+    let s = S.open(W, H, 'Transistor schematic of the complex CMOS gate Y = NOT (A AND (B OR C)), six transistors. Pull-up network between V DD and the output: PMOS A in parallel with PMOS B and PMOS C in series. Pull-down network between the output and ground: NMOS A in series with NMOS B and NMOS C in parallel.');
+    const yV = 36;
+    const yY = 196;
+    // pull-up
+    s += S.vdd(xm, yV, { w: 110 });
+    const pA = S.mos('p', xl, 116, { name: 'P_A' });
+    const pB = S.mos('p', xr, 84, { name: 'P_B' });
+    const pC = S.mos('p', xr, 148, { name: 'P_C' });
+    s += S.wire([[xl, yV], pA.top]) + S.wire([pA.bot, [xl, yY]]) + S.wire([[xr, yV], pB.top]) + S.wire([pB.bot, pC.top]) + S.wire([pC.bot, [xr, yY]]);
+    s += pA.svg + pB.svg + pC.svg;
+    // output node
+    s += S.wire([[xl, yY], [xr + 110, yY]]) + S.dot(xl, yY) + S.dot(xm, yY) + S.dot(xr, yY);
+    s += S.fx(xr + 118, yY + 6, 'Y = ~{A·(B + C)}', { size: 17 });
+    // pull-down
+    const nA = S.mos('n', xm, 244, { name: 'N_A' });
+    const nB = S.mos('n', xl, 326, { name: 'N_B' });
+    const nC = S.mos('n', xr, 326, { name: 'N_C' });
+    const yN = 286;
+    const yG = 366;
+    s += S.wire([[xm, yY], nA.top]) + S.wire([nA.bot, [xm, yN]]) + S.wire([[xl, yN], [xr, yN]]) + S.dot(xm, yN) + S.wire([[xl, yN], nB.top]) + S.wire([[xr, yN], nC.top]);
+    s += S.wire([nB.bot, [xl, yG], [xr, yG], nC.bot]) + S.dot(xm, yG) + S.wire([[xm, yG], [xm, yG + 12]]) + S.gnd(xm, yG + 12);
+    s += nA.svg + nB.svg + nC.svg;
+    // inputs at the gates
+    [[pA, 'A'], [pB, 'B'], [pC, 'C'], [nA, 'A'], [nB, 'B'], [nC, 'C']].forEach(([m, n]) => (s += S.fx(m.g[0] - 5, m.g[1] + 5, n, { size: 16, anchor: 'end' })));
+    // what the networks are
+    const xb = 344;
+    const brace = (y1, y2) => S.path('M' + xb + ',' + y1 + ' h8 V' + y2 + ' h-8', { color: S.MUTED, width: 1.6 });
+    s += brace(52, 176);
+    s += S.text(xb + 20, 96, 'Pull-up network (PMOS)', { size: 13, weight: 700, color: 'var(--c-analog)' });
+    s += note(xb + 20, 115, 'A in parallel with (B and C in series):', { anchor: 'start' }) + note(xb + 20, 132, 'conducts when A = 0, or B = 0 and C = 0', { anchor: 'start' });
+    s += brace(216, 356);
+    s += S.text(xb + 20, 270, 'Pull-down network (NMOS)', { size: 13, weight: 700, color: 'var(--c-digital)' });
+    s += note(xb + 20, 289, 'A in series with (B and C in parallel):', { anchor: 'start' }) + note(xb + 20, 306, 'conducts when A = 1, and B = 1 or C = 1', { anchor: 'start' });
+    return s + S.close();
+  }
+
+  /* Where the energy goes when the output of an inverter rises and falls. */
+  function energySvg() {
+    const W = 720;
+    const H = 346;
+    const HEAT = 'var(--c-analog)';
+    let s = S.open(W, H, 'Energy in a CMOS inverter that drives a load capacitance. Left, output rising: the PMOS is on and the NMOS is off; the supply delivers the energy C L times V DD squared, half is stored in the load capacitance and half becomes heat in the PMOS. Right, output falling: the NMOS is on and the PMOS is off; the stored half becomes heat in the NMOS and nothing is drawn from the supply.');
+    const capSym = (x, y) => S.line(x - 13, y - 4, x + 13, y - 4, { width: 2.4, color: S.WIRE }) + S.line(x - 13, y + 4, x + 13, y + 4, { width: 2.4, color: S.WIRE });
+    const panel = (x0, rising) => {
+      const x = x0 + 170;
+      const xc = x0 + 270;
+      const yV = 62;
+      const yY = 160;
+      const yG = 258;
+      s += S.vdd(x, yV, { w: 34 });
+      const p = S.mos('p', x, 108, { name: 'PMOS', state: rising ? 'on' : 'off', on: rising, labelDx: 20 });
+      const n = S.mos('n', x, 212, { name: 'NMOS', state: rising ? 'off' : 'on', on: !rising, labelDx: 20 });
+      s += S.wire([[x, yV], p.top]) + S.wire([p.bot, n.top]) + S.wire([n.bot, [x, yG]]) + S.gnd(x, yG);
+      s += S.wire([[x, yY], [xc, yY], [xc, 196]]) + S.wire([[xc, 204], [xc, yG]]) + S.gnd(xc, yG) + capSym(xc, 200) + S.dot(x, yY);
+      s += S.text(xc + 20, 205, 'C_L', { size: 14, weight: 700 }) + S.fx(xc + 8, yY - 8, 'Y', { size: 16 });
+      s += p.svg + n.svg;
+      // the two gates are driven together
+      s += S.wire([p.g, [p.g[0], n.g[1]]]) + S.wire([[p.g[0] - 20, yY], [p.g[0], yY]]) + S.dot(p.g[0], yY) + S.fx(p.g[0] - 26, yY + 5, rising ? 'A = 0' : 'A = 1', { size: 15, anchor: 'end' });
+      // energy path: a broad translucent stroke with an arrow head
+      const e = { color: HEAT, width: 7, opacity: 0.32 };
+      if (rising) s += S.wire([[x + 9, yV + 8], [x + 9, yY - 9], [xc - 9, yY - 9], [xc - 9, 184]], e) + S.head(xc - 9, 193, Math.PI / 2, { color: HEAT, head: 12 });
+      else s += S.wire([[xc - 9, 190], [xc - 9, yY + 9], [x + 9, yY + 9], [x + 9, yG - 16]], e) + S.head(x + 9, yG - 7, Math.PI / 2, { color: HEAT, head: 12 });
+      s += S.text(x0 + 180, 24, rising ? 'Output rises: 0 → 1' : 'Output falls: 1 → 0', { size: 13.5, weight: 700, anchor: 'middle' });
+    };
+    panel(0, true);
+    const y1 = 302;
+    s += S.text(40, y1, 'The supply delivers the energy C_LV_{DD}²:', { size: 12.5, weight: 600 });
+    s += S.text(40, y1 + 20, 'half is stored in C_L, half becomes heat in the PMOS.', { size: 12.5, color: S.MUTED });
+    s += S.line(360, 14, 360, H - 14, { color: 'var(--c-line)', width: 1 });
+    panel(360, false);
+    s += S.text(400, y1, 'The supply delivers nothing:', { size: 12.5, weight: 600 });
+    s += S.text(400, y1 + 20, 'the stored half becomes heat in the NMOS.', { size: 12.5, color: S.MUTED });
+    return s + S.close();
+  }
+
+  /* Propagation delay: drawn from the RC formula with the numbers of the example (2 kΩ, 50 fF). */
+  function delaySvg() {
+    const W = 700;
+    const H = 356;
+    const tau = 100; // ps = 2 kΩ × 50 fF
+    const tp = tau * Math.LN2; // 69.3 ps
+    const t1 = 100; // input rises
+    const t2 = 560; // input falls
+    const tEnd = 1000;
+    const x0 = 86;
+    const x1 = W - 30;
+    const X = (t) => x0 + ((x1 - x0) * t) / tEnd;
+    const inHi = 52;
+    const inLo = 112;
+    const oHi = 172;
+    const oLo = 282;
+    const vin = (t) => (t >= t1 && t < t2 ? 1 : 0);
+    const vout = (t) => (t < t1 ? 1 : t < t2 ? Math.exp(-(t - t1) / tau) : 1 - (1 - Math.exp(-(t2 - t1) / tau)) * Math.exp(-(t - t2) / tau));
+    const Yo = (v) => oLo - v * (oLo - oHi);
+    let s = S.open(W, H, 'Propagation delay of a CMOS gate with R on = 2 kilohms and C L = 50 femtofarads, so RC = 100 picoseconds. The input A steps from 0 to V DD at 100 ps and back at 560 ps. The output Y falls and rises exponentially. The delay t PHL runs from the input edge to the point where the falling output crosses 50 percent of V DD, 69 ps later; t PLH is measured the same way on the rising output and is also 69 ps.');
+    // levels
+    const lev = (y, t) => S.text(x0 - 10, y + 4.5, t, { size: 12.5, anchor: 'end', color: S.MUTED });
+    s += lev(inHi, 'V_{DD}') + lev(inLo, '0') + lev(oHi, 'V_{DD}') + lev(oLo, '0') + lev((oHi + oLo) / 2, '50 %') + lev((inHi + inLo) / 2, '50 %');
+    s += S.text(20, inHi - 16, 'input A', { size: 13.5, weight: 700 }) + S.text(20, oHi - 16, 'output Y', { size: 13.5, weight: 700, color: 'var(--c-digital)' });
+    [inHi, inLo, oHi, oLo].forEach((y) => (s += S.line(x0, y, x1, y, { color: 'var(--c-grid)', width: 1 })));
+    [(inHi + inLo) / 2, (oHi + oLo) / 2].forEach((y) => (s += S.line(x0, y, x1, y, { color: S.MUTED, width: 1.2, dash: '5 4' })));
+    // time axis
+    s += S.line(x0, oLo + 22, x1, oLo + 22, { color: S.MUTED, width: 1.4 });
+    for (let t = 0; t <= tEnd; t += 200) {
+      s += S.line(X(t), oLo + 22, X(t), oLo + 27, { color: S.MUTED, width: 1.4 }) + S.text(X(t), oLo + 42, t + (t === tEnd ? ' ps' : ''), { size: 12.5, anchor: 'middle', color: S.MUTED });
+    }
+    s += S.text((x0 + x1) / 2, H - 6, 'time', { size: 12.5, anchor: 'middle', color: S.MUTED });
+    // input (an ideal step) and output (computed)
+    s += S.path('M' + x0 + ',' + inLo + ' H' + X(t1) + ' V' + inHi + ' H' + X(t2) + ' V' + inLo + ' H' + x1, { color: S.INK, width: 2.4 });
+    let d = '';
+    for (let t = 0; t <= tEnd; t += 4) d += (t ? ' L' : 'M') + X(t).toFixed(1) + ',' + Yo(vout(t)).toFixed(1);
+    s += S.path(d, { color: 'var(--c-digital)', width: 2.6 });
+    void vin;
+    // the two delays
+    const mark = (te, name) => {
+      const ta = te + tp;
+      const ym = (oHi + oLo) / 2;
+      const ya = (inLo + oHi) / 2 + 2;
+      s += S.line(X(te), (inHi + inLo) / 2, X(te), ya + 8, { color: ACC, width: 1.4, dash: '3 3' }) + S.line(X(ta), ya - 8, X(ta), ym, { color: ACC, width: 1.4, dash: '3 3' });
+      s += S.circle(X(te), (inHi + inLo) / 2, 3.6, { fill: ACC, color: ACC, width: 1 }) + S.circle(X(ta), ym, 3.6, { fill: ACC, color: ACC, width: 1 });
+      s += S.arrow(X(te), ya, X(ta), ya, { color: ACC, width: 1.8, both: true, head: 7 });
+      s += S.text(X(ta) + 9, ya + 5, name + ' = 69 ps', { size: 13.5, weight: 700, color: ACC });
+    };
+    mark(t1, 't_{PHL}');
+    mark(t2, 't_{PLH}');
+    s += S.text(X(366), (oHi + oLo) / 2 - 14, 'exponential with RC = 100 ps', { size: 12.5, color: S.MUTED, anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* What sits behind a CMOS input pin: two clamp diodes and the gates of a transistor pair. */
+  function inputSvg() {
+    const W = 720;
+    const H = 316;
+    const yV = 48;
+    const yG = 268;
+    const yI = 158;
+    const xd = 250;
+    const xt = 420;
+    let s = S.open(W, H, 'The input of a CMOS chip. Inside the chip the input pin leads to the gates of a PMOS and an NMOS transistor and to two protection diodes: one from the input up to V DD and one from ground up to the input. At normal input levels both diodes are off. An input more than about 0.5 V above V DD turns on the upper diode and an input more than about 0.5 V below ground turns on the lower diode. A series resistor outside the chip limits that current.');
+    const diode = (x, y) => S.path('M' + (x - 8) + ',' + (y + 7) + ' H' + (x + 8) + ' L' + x + ',' + (y - 7) + ' Z', { fill: 'var(--c-panel)', width: 2 }) + S.line(x - 8, y - 7, x + 8, y - 7, { width: 2.4 });
+    // the chip outline
+    s += S.rect(196, 20, 316, 276, { fill: 'none', color: S.MUTED, width: 1.4, dash: '6 5', rx: 10 }) + note(354, 310, 'inside the chip');
+    // rails
+    s += S.line(xd - 30, yV, xt + 30, yV, { color: 'var(--c-pos)', width: 2.6 }) + S.text(xt + 38, yV + 5, 'V_{DD}', { size: 13, weight: 700, color: 'var(--c-pos)' });
+    s += S.line(xd - 30, yG, xt + 30, yG, { color: S.WIRE, width: 2.4 }) + S.text(xt + 38, yG + 5, 'ground', { size: 13, weight: 600 });
+    // input pin, series resistor (outside the chip), input node
+    s += S.path('M51,' + yI + ' H84 l4,-7 l8,14 l8,-14 l8,14 l8,-14 l8,14 l4,-7 H' + xd, { color: S.WIRE, width: 2 });
+    s += S.circle(46, yI, 5, { fill: 'var(--c-bg)', width: 2 }) + S.text(46, yI - 14, 'input', { size: 13, weight: 700, anchor: 'middle' });
+    s += note(108, yI + 30, 'series resistor,') + note(108, yI + 46, 'if the input can') + note(108, yI + 62, 'be overdriven');
+    s += S.dot(xd, yI);
+    // diodes
+    s += S.wire([[xd, yI], [xd, 110]]) + diode(xd, 103) + S.wire([[xd, 96], [xd, yV]]) + S.text(xd + 16, 108, 'D_1', { size: 13, weight: 700 });
+    s += S.wire([[xd, yG], [xd, 220]]) + diode(xd, 213) + S.wire([[xd, 206], [xd, yI]]) + S.text(xd + 16, 218, 'D_2', { size: 13, weight: 700 });
+    // the transistor pair
+    const p = S.mos('p', xt, 108, {});
+    const n = S.mos('n', xt, 208, {});
+    s += S.wire([[xd, yI], [p.g[0], yI]]) + S.wire([p.g, [p.g[0], n.g[1]]]) + S.dot(p.g[0], yI);
+    s += S.wire([[xt, yV], p.top]) + S.wire([p.bot, n.top]) + S.wire([n.bot, [xt, yG]]) + p.svg + n.svg;
+    s += S.wire([[xt, yI], [xt + 44, yI]]) + S.head(xt + 52, yI, 0, { color: S.WIRE, head: 9 }) + S.dot(xt, yI) + note(xt + 12, yI - 9, 'to the logic', { anchor: 'start' });
+    // what the diodes do
+    const xn = 530;
+    const left = { anchor: 'start' };
+    s += S.text(xn, 84, 'Input above V_{DD} + 0.5 V:', { size: 12.5, weight: 700 }) + note(xn, 101, 'D_1 conducts', left);
+    s += S.text(xn, 148, 'Input between the rails:', { size: 12.5, weight: 700, color: GOOD }) + note(xn, 165, 'both diodes off; the gates', left) + note(xn, 182, 'draw no steady current', left);
+    s += S.text(xn, 228, 'Input below −0.5 V:', { size: 12.5, weight: 700 }) + note(xn, 245, 'D_2 conducts', left);
+    return s + S.close();
+  }
+
+  /* Transfer curve and supply current of a CMOS inverter, computed from the square-law transistor model. */
+  function vtcSvg() {
+    const VDD = 3.3;
+    const VT = 0.7;
+    const LAM = 0.05;
+    // drain current of one transistor (k = 1): vgs and vds measured the transistor's own way around
+    const id = (vgs, vds) => {
+      const ov = vgs - VT;
+      if (ov <= 0 || vds <= 0) return 0;
+      return (vds < ov ? ov * vds - (vds * vds) / 2 : (ov * ov) / 2) * (1 + LAM * vds);
+    };
+    const solve = (vin) => {
+      let lo = 0;
+      let hi = VDD;
+      for (let k = 0; k < 50; k++) {
+        const mid = (lo + hi) / 2;
+        if (id(vin, mid) - id(VDD - vin, VDD - mid) > 0) hi = mid;
+        else lo = mid;
+      }
+      const vo = (lo + hi) / 2;
+      return [vo, Math.max(id(vin, vo), id(VDD - vin, VDD - vo))];
+    };
+    const pts = [];
+    for (let i = 0; i <= 330; i++) pts.push([i / 100].concat(solve(i / 100)));
+    const iMax = Math.max(...pts.map((p) => p[2]));
+    const W = 600;
+    const H = 452;
+    const x0 = 96;
+    const x1 = 470;
+    const yT = 62;
+    const yB = 272;
+    const cT = 322;
+    const cB = 398;
+    const X = (v) => x0 + ((x1 - x0) * v) / VDD;
+    const Y = (v) => yB - ((yB - yT) * v) / VDD;
+    const C = (i) => cB - ((cB - cT) * i) / iMax;
+    let s = S.open(W, H, 'Transfer curve of a CMOS inverter with a 3.3 volt supply. For inputs below about 0.7 V the output stays at 3.3 V; between 0.7 V and 2.6 V both transistors conduct and the output drops steeply, passing through 1.65 V when the input is 1.65 V; above 2.6 V the output is 0 V. A second graph shows the supply current: zero at both ends and a peak when the input is at half the supply.');
+    // regions
+    const reg = [[0, VT, 'only the PMOS on'], [VT, VDD - VT, 'both transistors on'], [VDD - VT, VDD, 'only the NMOS on']];
+    s += S.rect(X(VT), yT, X(VDD - VT) - X(VT), cB - yT, { fill: 'var(--c-warn)', fillOpacity: 0.1, color: 'none', width: 0, rx: 0 });
+    reg.forEach((r, k) => (s += S.text((X(r[0]) + X(r[1])) / 2, yT - 10, r[2], { size: 12, weight: 600, anchor: 'middle', color: k === 1 ? 'var(--c-warn)' : S.MUTED })));
+    // axes
+    const ax = { color: S.MUTED, width: 1.4 };
+    s += S.line(x0, yT, x0, yB, ax) + S.line(x0, yB, x1, yB, ax) + S.line(x0, cT - 8, x0, cB, ax) + S.line(x0, cB, x1, cB, ax);
+    [[0, '0'], [VDD / 2, '1.65 V'], [VDD, '3.3 V']].forEach(([v, t]) => {
+      s += S.line(x0 - 5, Y(v), x0, Y(v), ax) + S.text(x0 - 9, Y(v) + 4.5, t, { size: 12.5, anchor: 'end', color: S.MUTED });
+      s += S.line(X(v), cB, X(v), cB + 5, ax) + S.text(X(v), cB + 20, t, { size: 12.5, anchor: 'middle', color: S.MUTED });
+    });
+    s += S.text(x0 - 9, C(0) + 4.5, '0', { size: 12.5, anchor: 'end', color: S.MUTED });
+    s += S.text(30, yT - 36, 'output voltage V_{out}', { size: 13, weight: 700 }) + S.text(30, cT - 12, 'supply current', { size: 13, weight: 700, color: 'var(--c-analog)' });
+    s += S.text((x0 + x1) / 2, H - 8, 'input voltage V_{in}', { size: 13, weight: 600, anchor: 'middle' });
+    // guide lines through the switching point
+    s += S.line(X(VDD / 2), yT, X(VDD / 2), cB, { color: S.MUTED, width: 1.2, dash: '4 4' }) + S.line(x0, Y(VDD / 2), X(VDD / 2), Y(VDD / 2), { color: S.MUTED, width: 1.2, dash: '4 4' });
+    // curves
+    s += S.path(pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), { color: 'var(--c-digital)', width: 2.8 });
+    s += S.path(pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + C(p[2]).toFixed(1)).join(' '), { color: 'var(--c-analog)', width: 2.6 });
+    s += S.circle(X(VDD / 2), Y(VDD / 2), 4, { fill: ACC, color: ACC, width: 1 });
+    // notes on the right
+    const xn = x1 + 14;
+    s += S.text(xn, Y(VDD) + 5, 'output 1', { size: 12.5, weight: 600 }) + S.text(xn, Y(0) + 2, 'output 0', { size: 12.5, weight: 600 });
+    s += S.text(xn, Y(VDD / 2) - 4, 'switching point:', { size: 12.5, color: ACC, weight: 600 }) + S.text(xn, Y(VDD / 2) + 13, 'V_{out} = V_{in}', { size: 12.5, color: ACC, weight: 600 });
+    s += S.text(xn, C(iMax) + 12, 'peak: both', { size: 12.5, color: 'var(--c-analog)' }) + S.text(xn, C(iMax) + 29, 'transistors', { size: 12.5, color: 'var(--c-analog)' }) + S.text(xn, C(iMax) + 46, 'conduct', { size: 12.5, color: 'var(--c-analog)' });
+    return s + S.close();
+  }
+
   EL.lesson({
     id: 'cmos-logic',
     subcategory: 'logic-families',
@@ -106,6 +386,11 @@
             md: '* **On when its gate is 0**, off when its gate is 1 — drawn with a bubble on the gate.\n* Passes a good, solid **1**: it can pull a node all the way up to $V_{DD}$.\n* Passes a poor 0.\n* Used in the **pull-up** network, between $V_{DD}$ and the output.',
           },
         ],
+      },
+      {
+        type: 'figure',
+        svg: mosSwitchSvg(),
+        caption: 'The two transistors as switches. They react to the gate in opposite ways, and the small circle on the PMOS gate is the reminder: it is on when its gate is 0.',
       },
       { type: 'text', md: '## The CMOS inverter' },
       {
@@ -184,6 +469,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: complexGateSvg(),
+        caption: 'The finished gate. Wherever the NMOS are in series the PMOS are in parallel, and the other way around, so for every input combination exactly one of the two networks conducts.',
+      },
+      {
         type: 'callout',
         kind: 'note',
         title: 'Why CMOS gates invert',
@@ -195,6 +485,11 @@
         md:
           'In a settled CMOS gate one network is always off, so there is **no DC path** from $V_{DD}$ to ground. Apart from tiny leakage currents, an idle gate draws no current at all — the property that made CMOS dominant.\n\n' +
           'Power is drawn when the output **switches**. Every output drives a load capacitance $C_L$: the wiring plus the gates of the transistors it feeds. Charging it from 0 to $V_{DD}$ takes the energy $C_L V_{DD}^2$ from the supply; half is stored in the capacitor and half is turned to heat in the PMOS. On the next falling edge the stored half is dumped as heat in the NMOS. So every full 0 → 1 → 0 cycle costs $C_L V_{DD}^2$.',
+      },
+      {
+        type: 'figure',
+        svg: energySvg(),
+        caption: 'Where the energy goes. The supply pays only on the rising edge; on the falling edge the charge stored in $C_L$ is simply dumped to ground through the NMOS.',
       },
       {
         type: 'formula',
@@ -268,6 +563,11 @@
           'The output cannot jump instantly: the load capacitance has to be charged through the on-resistance of the PMOS network, or emptied through the NMOS network, like an RC circuit. The [[Propagation delay|propagation delay]] is the time from the input crossing 50 % of its swing to the output crossing 50 % of its swing. It is quoted separately for a rising output ($t_{PLH}$) and a falling output ($t_{PHL}$), and often as their average $t_p$.',
       },
       {
+        type: 'figure',
+        svg: delaySvg(),
+        caption: 'Both delays run from the 50 % point of the input edge to the 50 % point of the output edge. The output is drawn for $R_{on} = 2$ kΩ and $C_L = 50$ fF, the values of the example below; the input is shown as an ideal step.',
+      },
+      {
         type: 'formula',
         tex: 't_{p} \\approx 0.69\\, R_{on}\\, C_L',
         caption: 'RC estimate of a CMOS gate’s delay (time for an exponential to reach 50 %: RC·ln 2)',
@@ -295,6 +595,11 @@
         id: 'cmos-gate',
         params: { gate: 'NOR', auto: true, load: 4 },
         caption: 'A NOR gate driving a load of ×4. Compare the measured $t_{PLH}$ (two PMOS in series) with $t_{PHL}$, then change the load.',
+      },
+      {
+        type: 'figure',
+        svg: vtcSvg(),
+        caption: 'The transfer curve of an inverter: the output plotted against a slowly rising input (calculated for a 3.3 V supply and matched transistors that start to conduct at 0.7 V). In the shaded middle both transistors conduct: the output drops steeply around half the supply, and current flows straight from $V_{DD}$ to ground.',
       },
       {
         type: 'reveal',
@@ -330,6 +635,11 @@
           '* **Stay inside the rails.** Never drive an input more than about 0.5 V above $V_{DD}$ or below ground, and never apply signals to an unpowered chip. Current through the protection diodes can trigger **[[Latch-up|latch-up]]**, a parasitic thyristor that shorts the supply until power is removed; if an input can be overdriven, a series resistor must keep its current well inside the datasheet’s input clamp current.\n' +
           '* **Fast edges.** HC inputs need rise and fall times of a few hundred nanoseconds or less; slower signals belong on a Schmitt-trigger input.\n' +
           '* **Decouple** every chip with a 100 nF capacitor at its supply pins: the switching current pulses are large even though the average current is tiny.',
+      },
+      {
+        type: 'figure',
+        svg: inputSvg(),
+        caption: 'Behind every input pin. The two protection diodes stay off as long as the input is between ground and $V_{DD}$. Drive it outside the rails and one of them conducts: that is the current that can trigger latch-up, and the reason for the series resistor.',
       },
       {
         type: 'keypoints',

@@ -16,6 +16,236 @@
     repRows.push(['`' + u.toString(2).padStart(4, '0') + '`', String(u), sm, oc, minus(tc)]);
   }
 
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg) */
+  const S = EL.dlogic.svg;
+  const ACC = 'var(--c-accent)';
+  const POS = 'var(--c-digital)';
+  const NEG = 'var(--c-analog)';
+  const BAD = 'var(--c-bad)';
+  const GOOD = 'var(--c-good)';
+  const note = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 500, color: S.MUTED }, o));
+  const signedText = (v) => (v > 0 ? '+' + v : v < 0 ? '−' + -v : '0');
+
+  /**
+   * The sixteen 4-bit patterns on a circle, 0000 at the top, counting up clockwise.
+   * o: {cx, cy, value(k) → {text, color}, seam (the range ends between pattern seam - 1 and pattern seam),
+   *     plain (one ring color: the patterns are read as unsigned), move: {from, steps, color, label: [lines]}}
+   */
+  function wheel(o) {
+    const { cx, cy } = o;
+    const rRing = 96;
+    const rPat = 124;
+    const rVal = 72;
+    const ang = (k) => ((-90 + k * 22.5) * Math.PI) / 180;
+    const P = (r, k) => [cx + r * Math.cos(ang(k)), cy + r * Math.sin(ang(k))];
+    const arc = (r, k1, k2, st) => {
+      const [x1, y1] = P(r, k1);
+      const [x2, y2] = P(r, k2);
+      return S.path('M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' A' + r + ',' + r + ' 0 ' + (k2 - k1 > 8 ? 1 : 0) + ' 1 ' + x2.toFixed(1) + ',' + y2.toFixed(1), st);
+    };
+    let s = '';
+    // the ring: the half with MSB = 0 and the half with MSB = 1
+    const half = o.plain ? POS : NEG;
+    s += arc(rRing, -0.5, 7.5, { color: POS, width: 5, opacity: 0.55 }) + arc(rRing, 7.5, 15.5, { color: half, width: 5, opacity: 0.55 });
+    for (let k = 0; k < 16; k++) {
+      const [px, py] = P(rPat, k);
+      const [vx, vy] = P(rVal, k);
+      const [dx, dy] = P(rRing, k);
+      const v = o.value(k);
+      s += S.circle(dx, dy, 3.4, { fill: 'var(--c-bg)', color: k < 8 ? POS : half, width: 2 });
+      s += S.text(px, py + 4.5, k.toString(2).padStart(4, '0'), { size: 13, weight: 600, mono: true, anchor: 'middle', raw: true });
+      s += S.text(vx, vy + 5, v.text, { size: 14, weight: 700, anchor: 'middle', color: v.color, raw: true });
+    }
+    // the seam: where the values jump
+    if (o.seam != null) {
+      const k = o.seam - 0.5;
+      const [x1, y1] = P(o.move ? 22 : rVal - 22, k);
+      const [x2, y2] = P(rPat + 12, k);
+      s += S.line(x1, y1, x2, y2, { color: BAD, width: 2.4, dash: '6 4' });
+    }
+    if (o.move) {
+      const r = 40;
+      const m = o.move;
+      const col = m.color || ACC;
+      s += arc(r, m.from, m.from + m.steps - 0.25, { color: col, width: 3 });
+      const a = ang(m.from + m.steps);
+      s += S.head(cx + r * Math.cos(a), cy + r * Math.sin(a), a + Math.PI / 2 - 0.12, { color: col, head: 11 });
+      const [sx, sy] = P(r, m.from);
+      s += S.circle(sx, sy, 3.6, { fill: col, color: col, width: 1 });
+      // spokes from the arc ends to the values they belong to
+      [m.from, m.from + m.steps].forEach((k) => {
+        const [a1, b1] = P(r + 5, k);
+        const [a2, b2] = P(rVal - 13, k);
+        s += S.line(a1, b1, a2, b2, { color: col, width: 1.4, dash: '2 3' });
+      });
+      (m.label || []).forEach((t, i) => (s += S.text(cx, cy - 6 + i * 16, t, { size: 13, weight: 700, anchor: 'middle', color: col })));
+    }
+    return s;
+  }
+  const twos = (k) => ({ text: signedText(k < 8 ? k : k - 16), color: k < 8 ? POS : NEG });
+  const uns = (k) => ({ text: String(k), color: POS });
+
+  /* The two's complement number wheel. */
+  function wheelSvg() {
+    const W = 680;
+    const H = 318;
+    const cx = 196;
+    const cy = 160;
+    let s = S.open(W, H, 'The sixteen 4-bit patterns arranged on a circle with their two’s complement values. 0000 is at the top; going clockwise the patterns count up 0001 = +1, 0010 = +2 … 0111 = +7, then 1000 = −8, 1001 = −7 … 1111 = −1, and back to 0000. Adding 1 is one step clockwise. The jump from +7 to −8 at the bottom is where the range ends.');
+    s += wheel({ cx, cy, value: twos, seam: 8 });
+    // +1 direction: a short arc with an arrow in the middle of the wheel
+    s += S.path('M' + (cx - 26) + ',' + (cy - 15) + ' A30,30 0 0 1 ' + (cx + 26) + ',' + (cy - 15), { color: ACC, width: 2.4 }) + S.head(cx + 28, cy - 12, Math.PI / 2 - 0.5, { color: ACC, head: 10 });
+    s += S.text(cx, cy + 6, '+1', { size: 15, weight: 700, anchor: 'middle', color: ACC }) + note(cx, cy + 24, 'clockwise', { anchor: 'middle' });
+    const x = 396;
+    s += S.line(x, 40, x + 22, 40, { color: POS, width: 5, opacity: 0.55 }) + S.text(x + 32, 44.5, 'MSB = 0: zero and the positive values', { size: 13, weight: 600 });
+    s += S.line(x, 68, x + 22, 68, { color: NEG, width: 5, opacity: 0.55 }) + S.text(x + 32, 72.5, 'MSB = 1: the negative values', { size: 13, weight: 600 });
+    s += note(x, 112, 'One step back from 0000 is 1111,') + note(x, 129, 'so 1111 means −1, 1110 means −2 …');
+    s += note(x, 162, 'One step on from 1111 is 0000:') + note(x, 179, '−1 + 1 = 0, with no special rule.');
+    s += S.line(x, 216, x + 22, 216, { color: BAD, width: 2.4, dash: '6 4' }) + S.text(x + 32, 220.5, 'The range ends here', { size: 13, weight: 600, color: BAD });
+    s += note(x, 242, 'After 0111 (+7) comes 1000 (−8).') + note(x, 259, 'A sum that crosses this line has') + note(x, 276, 'overflowed.');
+    return s + S.close();
+  }
+
+  /* 6 + 3 on the wheel, read as signed and as unsigned. */
+  function overflowSvg() {
+    const W = 720;
+    const H = 356;
+    let s = S.open(W, H, 'The addition 0110 + 0011 = 1001 shown as three steps clockwise on the circle of 4-bit patterns, twice. Left, the patterns read as two’s complement: the steps go from +6 across the end of the range between +7 and −8 and land on −7, so the signed result has overflowed. Right, the same patterns read as unsigned: the steps go from 6 to 9 and stay clear of the end of the range between 15 and 0, so the unsigned result is correct.');
+    s += S.text(180, 22, 'Read as two’s complement', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += wheel({ cx: 180, cy: 180, value: twos, seam: 8, move: { from: 6, steps: 3, color: BAD, label: ['6 + 3', '= −7 ?'] } });
+    s += S.text(180, H - 8, 'crosses the end of the range: overflow (V = 1)', { size: 12.5, weight: 600, anchor: 'middle', color: BAD });
+    s += S.line(360, 14, 360, H - 14, { color: 'var(--c-line)', width: 1 });
+    s += S.text(540, 22, 'Read as unsigned', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += wheel({ cx: 540, cy: 180, value: uns, plain: true, seam: 0, move: { from: 6, steps: 3, color: GOOD, label: ['6 + 3', '= 9'] } });
+    s += S.text(540, H - 8, 'stays clear of the end of the range: correct (no carry out)', { size: 12.5, weight: 600, anchor: 'middle', color: GOOD });
+    return s + S.close();
+  }
+
+  /* Worked example: negating +45 in 8 bits. */
+  function negateSvg() {
+    const W = 680;
+    const H = 262;
+    const x0 = 214;
+    const rows = [
+      ['+45', '00101101', 54],
+      ['', '11010010', 122],
+      ['−45', '11010011', 190],
+    ];
+    const w = ['−128', '64', '32', '16', '8', '4', '2', '1'];
+    let s = S.open(W, H, 'Negating +45 in 8-bit two’s complement, in three rows of bits under the place values −128, 64, 32, 16, 8, 4, 2, 1. Row 1: 0010 1101 is +45. Row 2, every bit inverted: 1101 0010. Row 3, after adding 1: 1101 0011, which is −45 because −128 + 64 + 16 + 2 + 1 = −45.');
+    let cells;
+    rows.forEach(([lab, bits, y], r) => {
+      cells = S.cells(x0, y, bits.split(''), {
+        w: 36, h: 36, group: 4, gap: 12,
+        fill: (i, v) => (r === 2 && v === '1' ? 'var(--c-panel)' : 'none'),
+        color: (i, v) => (r === 1 ? ACC : r === 2 && i === 0 ? NEG : r === 2 && v === '1' ? POS : S.INK),
+        stroke: (i) => (r === 2 && i === 0 ? NEG : null),
+      });
+      s += cells.svg;
+      if (lab) s += S.text(x0 - 16, y + 24, lab, { size: 16, weight: 700, anchor: 'end', color: r === 2 ? NEG : S.INK });
+    });
+    // place values
+    cells.cx.forEach((cx, i) => (s += S.text(cx, 40, w[i], { size: 12.5, weight: i ? 500 : 700, anchor: 'middle', color: i ? S.MUTED : NEG, raw: true })));
+    s += note(x0 - 16, 40, 'place value', { anchor: 'end' });
+    // the two steps
+    const step = (y, t1, t2) => {
+      s += S.arrow(x0 - 60, y - 8, x0 - 60, y + 22, { color: ACC, width: 2, head: 8 });
+      s += S.text(x0 - 72, y + 4, t1, { size: 13, weight: 700, anchor: 'end', color: ACC }) + note(x0 - 72, y + 20, t2, { anchor: 'end' });
+    };
+    step(98, '1. invert every bit', 'the one’s complement');
+    step(166, '2. add 1', 'a carry may ripple left');
+    s += note(x0, 250, 'Check with the place values of the 1s: −128 + 64 + 16 + 2 + 1 = −45', { color: S.INK });
+    return s + S.close();
+  }
+
+  /* Subtracting with an adder: the worked example 7 − 12. */
+  function subtractorSvg() {
+    const W = 700;
+    const H = 252;
+    let s = S.open(W, H, 'Block diagram of subtraction with an adder, with the values of 7 − 12 in 8 bits. A = 0000 0111 goes straight to the adder. B = 0000 1100 passes through inverters, one per bit, and reaches the adder as 1111 0011. The carry input of the adder is tied to 1. The adder output is 1111 1011, which is −5; the carry out is ignored.');
+    const bus = (pts, o = {}) => S.wire(pts, Object.assign({ width: 3.4 }, o));
+    const bx = 400;
+    const by = 62;
+    const bw = 130;
+    const bh = 120;
+    // A
+    s += S.fx(30, 96, 'A', { size: 17 }) + S.text(52, 82, '0000 0111', { size: 13.5, weight: 600, mono: true, raw: true }) + note(136, 82, '(7)');
+    s += bus([[52, 92], [bx - 8, 92]]) + S.head(bx, 92, 0, { color: S.WIRE, head: 10 });
+    // B through the inverters
+    s += S.fx(30, 156, 'B', { size: 17 }) + S.text(52, 142, '0000 1100', { size: 13.5, weight: 600, mono: true, raw: true }) + note(136, 142, '(12)');
+    const g = S.gate('not', 196, 152, { h: 34, bubbleColor: ACC });
+    s += bus([[52, 152], [196, 152]]) + g.svg + bus([g.out, [bx - 8, 152]]) + S.head(bx, 152, 0, { color: S.WIRE, head: 10 });
+    s += note(196 + g.w / 2, 190, 'one inverter per bit', { anchor: 'middle' });
+    s += S.fx(254, 143, '~B', { size: 15 }) + S.text(280, 142, '1111 0011', { size: 13.5, weight: 600, mono: true, color: ACC, raw: true });
+    // adder
+    s += S.rect(bx, by, bw, bh, { rx: 8, color: S.INK, width: 2.2 });
+    s += S.text(bx + bw / 2, by + 54, '8-bit', { size: 14, weight: 700, anchor: 'middle' }) + S.text(bx + bw / 2, by + 72, 'adder', { size: 14, weight: 700, anchor: 'middle' });
+    // carry in (at the LSB end, drawn underneath) and carry out (on top)
+    s += S.wire([[bx + bw - 30, by + bh + 38], [bx + bw - 30, by + bh + 9]], { color: ACC, width: 2.4 }) + S.head(bx + bw - 30, by + bh + 1, -Math.PI / 2, { color: ACC, head: 10 });
+    s += S.text(bx + bw - 30, by + bh + 55, 'carry in = 1', { size: 13, weight: 700, anchor: 'middle', color: ACC });
+    s += S.wire([[bx + 30, by], [bx + 30, by - 22]], { color: S.MUTED, width: 2, dash: '4 3' }) + S.text(bx + 30, by - 30, 'carry out: ignored', { size: 12.5, anchor: 'middle', color: S.MUTED });
+    // result
+    s += bus([[bx + bw, by + bh / 2], [bx + bw + 30, by + bh / 2]]) + S.head(bx + bw + 38, by + bh / 2, 0, { color: S.WIRE, head: 10 });
+    s += S.text(bx + bw + 46, by + bh / 2 - 8, '1111 1011', { size: 13.5, weight: 700, mono: true, raw: true });
+    s += S.fx(bx + bw + 46, by + bh / 2 + 14, 'A − B = −5', { size: 15.5 });
+    return s + S.close();
+  }
+
+  /* End-around carry: 6 − 2 in 4-bit one's complement. */
+  function endAroundSvg() {
+    const W = 640;
+    const H = 268;
+    const x0 = 250;
+    const cw = 38;
+    let s = S.open(W, H, '6 − 2 in 4-bit one’s complement. 0110 plus 1101, the inverted 0010, gives 0011 with a carry of 1 out of the leftmost column. The carry is taken around to the rightmost column and added there: 0011 + 1 = 0100, which is 4.');
+    const row = (y, bits, o = {}) => S.cells(x0, y, bits.split(''), { w: cw, h: 34, gap: 0, fill: () => o.fill || 'none', color: () => o.color || S.INK, stroke: () => o.stroke || null });
+    const lab = (y, t, t2) => S.text(x0 - 56, y + 23, t, { size: 15, weight: 700, anchor: 'end', mono: true, raw: true }) + (t2 ? note(x0 + 4 * cw + 16, y + 22, t2) : '');
+    s += row(20, '0110').svg + lab(20, '', '6');
+    s += row(60, '1101').svg + S.text(x0 - 14, 83, '+', { size: 18, weight: 700, anchor: 'end' }) + lab(60, '', '−2  (0010 with every bit inverted)');
+    s += S.line(x0 - 50, 102, x0 + 4 * cw, 102, { color: S.INK, width: 2 });
+    const r3 = row(110, '0011');
+    s += r3.svg + note(x0 + 4 * cw + 16, 132, 'not yet the answer');
+    // the carry out of the MSB, in its own cell
+    const cx = x0 - 44;
+    s += S.rect(cx, 110, cw - 4, 34, { rx: 5, fill: 'none', color: ACC, width: 2.2 }) + S.text(cx + (cw - 4) / 2, 133, '1', { size: 17, weight: 700, mono: true, anchor: 'middle', color: ACC });
+    s += S.text(cx - 10, 124, 'carry out', { size: 13, weight: 700, anchor: 'end', color: ACC }) + note(cx - 10, 140, 'of the MSB', { anchor: 'end' });
+    // around to the LSB
+    const xl = r3.cx[3];
+    s += S.path('M' + (cx + 17) + ',146 V172 Q' + (cx + 17) + ',184 ' + (cx + 29) + ',184 H' + (xl - 12) + ' Q' + xl + ',184 ' + xl + ',190', { color: ACC, width: 2.4 }) + S.head(xl, 198, Math.PI / 2, { color: ACC, head: 10 });
+    s += S.text((cx + xl) / 2 + 10, 177, 'end-around carry', { size: 13, weight: 700, anchor: 'middle', color: ACC });
+    s += S.text(xl, 216, '+1', { size: 16, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
+    s += S.line(x0 - 50, 224, x0 + 4 * cw, 224, { color: S.INK, width: 2 });
+    s += row(230, '0100', { fill: 'var(--c-panel)' }).svg + S.text(x0 + 4 * cw + 16, 253, '4', { size: 15, weight: 700 }) + note(x0 + 4 * cw + 32, 253, '= 6 − 2');
+    return s + S.close();
+  }
+
+  /* Sign extension of −5 from 4 to 8 bits, and what zero padding would do. */
+  function signExtSvg() {
+    const W = 680;
+    const H = 252;
+    const cw = 36;
+    const gap = 12;
+    const x8 = 214;
+    const x4 = x8 + 4 * cw + gap;
+    let s = S.open(W, H, 'Sign extension of the 4-bit number 1011, which is −5, to 8 bits. The four low bits are copied straight down and the sign bit 1 is copied into each of the four new upper bits, giving 1111 1011, still −5. Filling the new bits with 0 instead gives 0000 1011, which is +11: wrong.');
+    const top = S.cells(x4, 28, '1011'.split(''), { w: cw, h: 34, gap: 0, fill: (i) => (i === 0 ? 'var(--c-panel)' : 'none'), color: (i) => (i === 0 ? ACC : S.INK), stroke: (i) => (i === 0 ? ACC : null) });
+    s += top.svg + S.text(x4 + 4 * cw + 16, 51, '−5', { size: 15, weight: 700 }) + note(x4 + 4 * cw + 44, 51, 'in 4 bits');
+    s += S.text(top.cx[0], 18, 'sign bit', { size: 12.5, weight: 700, anchor: 'middle', color: ACC });
+    const ext = S.cells(x8, 120, '11111011'.split(''), { w: cw, h: 34, group: 4, gap, fill: (i) => (i < 4 ? 'var(--c-panel)' : 'none'), color: (i) => (i < 4 ? ACC : S.INK), stroke: (i) => (i < 4 ? ACC : null) });
+    s += ext.svg + S.text(ext.x1 + 16, 143, '−5', { size: 15, weight: 700, color: GOOD }) + note(ext.x1 + 44, 143, 'in 8 bits: unchanged', { color: GOOD, weight: 600 });
+    // low bits straight down, sign bit fanned out to the new bits
+    for (let i = 0; i < 4; i++) s += S.arrow(top.cx[i], 64, ext.cx[4 + i], 116, { color: S.MUTED, width: 1.5, head: 7 });
+    for (let i = 0; i < 4; i++) s += S.arrow(top.cx[0] - 6, 64, ext.cx[i] + (i === 3 ? 4 : 0), 116, { color: ACC, width: 1.8, head: 7 });
+    s += S.text(x8 - 16, 84, 'copy the sign bit', { size: 13, weight: 700, anchor: 'end', color: ACC }) + note(x8 - 16, 101, 'into every new bit', { anchor: 'end' });
+    s += S.text(x8 - 16, 143, 'sign extension', { size: 13, weight: 700, anchor: 'end' });
+    // the wrong way
+    s += S.line(24, 176, W - 24, 176, { color: 'var(--c-line)', width: 1 });
+    const bad = S.cells(x8, 196, '00001011'.split(''), { w: cw, h: 34, group: 4, gap, fill: () => 'none', color: (i) => (i < 4 ? BAD : S.INK), stroke: (i) => (i < 4 ? BAD : null), dash: (i) => i < 4 });
+    s += bad.svg + S.text(bad.x1 + 16, 219, '+11', { size: 15, weight: 700, color: BAD }) + note(bad.x1 + 50, 219, 'a different number', { color: BAD, weight: 600 });
+    s += S.text(x8 - 16, 213, 'padding with 0s', { size: 13, weight: 700, anchor: 'end', color: BAD }) + note(x8 - 16, 230, 'is wrong for a negative number', { anchor: 'end' });
+    return s + S.close();
+  }
+
   EL.lesson({
     id: 'signed-numbers',
     subcategory: 'numbers',
@@ -99,6 +329,11 @@
         caption: 'Every 4-bit pattern read four ways. Only two’s complement has a single zero, and it runs neatly from −8 to +7.',
       },
       {
+        type: 'figure',
+        svg: wheelSvg(),
+        caption: 'The two’s complement column of the table bent into a circle, like the wheels of the counter. Adding 1 is always one step clockwise, for positive and negative values alike. That is why one adder serves both.',
+      },
+      {
         type: 'text',
         md:
           'There is another way to see two’s complement: the MSB simply has a **negative** place value. In 4 bits the place values are −8, 4, 2, 1, so `1011` = −8 + 2 + 1 = −5. In 8 bits the MSB is worth −128. This view is the fastest way to read a negative pattern.',
@@ -129,6 +364,11 @@
           'Check with the negative place value: −128 + 64 + 16 + 2 + 1 = −45. ✓',
         ],
         answer: '−45 = `1101 0011`',
+      },
+      {
+        type: 'figure',
+        svg: negateSvg(),
+        caption: 'The example in pictures. The MSB of the result is 1, and its place value of −128 outweighs all the other bits together, so the pattern is negative.',
       },
       {
         type: 'example',
@@ -199,6 +439,11 @@
         answer: '7 − 12 = `1111 1011` = −5',
       },
       {
+        type: 'figure',
+        svg: subtractorSvg(),
+        caption: 'The example as hardware: an ordinary adder, a row of inverters on B and a 1 on the carry input. The inverters and the carry-in together form −B, so no separate subtractor is needed.',
+      },
+      {
         type: 'sim',
         id: 'binary-adder-visual',
         params: { bits: 4, a: 3, b: 5, op: 'sub' },
@@ -233,6 +478,11 @@
           '`1011` has MSB 1, so it is negative; inverting gives `0100` = 4, so the result is **−4** ✓.',
         ],
         answer: '6 − 2 = `0100` (after the end-around carry), 2 − 6 = `1011` = −4',
+      },
+      {
+        type: 'figure',
+        svg: endAroundSvg(),
+        caption: 'The first half of the example. The carry that leaves at the left end comes back in at the right end; two’s complement would simply drop it.',
       },
       {
         type: 'compare',
@@ -284,6 +534,11 @@
         answer: 'Signed overflow (V = 1); the unsigned result 9 is fine.',
       },
       {
+        type: 'figure',
+        svg: overflowSvg(),
+        caption: 'The example on the number circle. The adder takes the same three steps in both pictures and ends on `1001`; whether that is an overflow depends on where the range ends for the way the bits are read.',
+      },
+      {
         type: 'check',
         question: {
           type: 'tf',
@@ -297,6 +552,11 @@
         type: 'text',
         md:
           'To move a two’s complement number into a wider register, copy its sign bit into all the new positions on the left. This is [[Sign extension|sign extension]]. Positive numbers get extra 0s (nothing changes), negative numbers get extra 1s: −5 is `1011` in 4 bits and `1111 1011` in 8 bits. Padding a negative number with 0s instead would turn it into a large positive number (`0000 1011` = 11).',
+      },
+      {
+        type: 'figure',
+        svg: signExtSvg(),
+        caption: 'Widening −5 from 4 to 8 bits. The value does not change, because the five 1s at the top (−128 + 64 + 32 + 16 + 8) add up to −8: exactly what the sign bit was worth in 4 bits.',
       },
       {
         type: 'callout',
