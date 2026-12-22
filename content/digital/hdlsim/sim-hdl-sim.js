@@ -146,7 +146,8 @@
       '* **Zoom** with the buttons, with Ctrl + mouse wheel or with two fingers; drag the scroll bar (or Shift + wheel) to move along. Faint lines mark the rising edges of the clock.\n' +
       '* Click a vector\'s **name** to choose binary, hex, unsigned or signed. Click a block name (like *dut*) to open the signals inside the design.\n' +
       '* The **console** lists the messages from `report`, `assert` and `$display` with their times: click one to move the cursor there.',
-    defaults: { example: 'counter4', lang: 'vhdl', code: null, tb: null, height: 0, panels: null, autorun: true, time: 0, signals: null },
+    // example: null means "not chosen": counter4, or on the full page the example used last
+    defaults: { example: null, lang: 'vhdl', code: null, tb: null, height: 0, panels: null, autorun: true, time: 0, signals: null },
     create(root, params, ctx) {
       css();
       const onPage = !!root.closest('.sim-page');
@@ -210,10 +211,10 @@
         if (v == null) return false;
         if (typeof v === 'object') {
           let any = false;
-          for (const lg of ['vhdl', 'verilog']) if (typeof v[lg] === 'string') { code[lg][part] = v[lg]; any = true; }
+          for (const lg of ['vhdl', 'verilog']) if (typeof v[lg] === 'string') { code[lg][part] = v[lg].replace(/\t/g, '  '); any = true; }
           return any;
         }
-        code[lang][part] = String(v);
+        code[lang][part] = String(v).replace(/\t/g, '  ');
         return true;
       }
       if (customCode) {
@@ -435,6 +436,12 @@
       }
       ta.addEventListener('scroll', syncScroll);
       ta.addEventListener('input', () => {
+        if (ta.value.indexOf('\t') >= 0) {
+          // pasted tab characters become two spaces, so the colored text stays exactly under the caret
+          const at = ta.value.slice(0, ta.selectionStart).replace(/\t/g, '  ').length;
+          ta.value = ta.value.replace(/\t/g, '  ');
+          ta.setSelectionRange(at, at);
+        }
         code[lang][tab] = ta.value;
         if (errorLines[tab].size) errorLines[tab] = new Set();
         renderHL();
@@ -744,7 +751,8 @@
         const r = radix.get(fullName(e));
         if (r) return r;
         const ex = H.example(exId);
-        const hint = ex && ex.radix && ex.radix[fullName(e).toLowerCase()];
+        const key = fullName(e).toLowerCase();
+        const hint = ex && ex.radix && Object.prototype.hasOwnProperty.call(ex.radix, key) ? ex.radix[key] : null;
         return hint && !isBit(e.sig) && !e.sig.isNum ? hint : H.defaultRadix(e.sig);
       };
       const isBit = (s) => !s.isNum && s.width === 1 && (s.type.bit || s.type.k === 'bits');
@@ -1279,9 +1287,13 @@
         syncButtons();
       }
       function resetExample() {
-        if (customCode && params.code != null) {
-          code[lang].design = String(params.code);
-          if (params.tb != null) code[lang].tb = String(params.tb);
+        if (customCode) {
+          // back to what the page supplied (a string or {vhdl, verilog}); a part it did not supply comes from the example
+          const ex = exampleCode(exId, lang);
+          code[lang].design = ex.design;
+          code[lang].tb = ex.tb;
+          putCode('design', params.code);
+          putCode('tb', params.tb);
         } else {
           if (edited() && Date.now() - resetArmed > 3000) {
             resetArmed = Date.now();
@@ -1348,9 +1360,11 @@
         const entries = sigEntries();
         const values = {}, cursorValues = {};
         const curT = cursor != null ? cursor : ok ? res.run.endTime : 0;
+        // (defineProperty: a signal may be called __proto__, which a plain assignment would swallow)
+        const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
         if (ok) entries.forEach((e) => {
-          values[e.full] = H.textAt(e.sig, res.run.endTime, radixOf(e), res.model.lang);
-          cursorValues[e.full] = H.textAt(e.sig, curT, radixOf(e), res.model.lang);
+          put(values, e.full, H.textAt(e.sig, res.run.endTime, radixOf(e), res.model.lang));
+          put(cursorValues, e.full, H.textAt(e.sig, curT, radixOf(e), res.model.lang));
         });
         const errs = res && !res.ok ? res.errors : res && res.run && res.run.error ? [res.run.error] : [];
         const ex = exampleCode(exId, lang);

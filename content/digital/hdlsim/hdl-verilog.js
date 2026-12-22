@@ -76,7 +76,7 @@
     while (i < n) {
       const c = src[i];
       if (c === '\n') { ln++; i++; lineStart = i; continue; }
-      if (c === ' ' || c === '\t' || c === '\r' || c === '\f') { i++; continue; }
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || H.isOddSpace(c)) { i++; continue; }
       if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
       if (c === '/' && src[i + 1] === '*') {
         const s0 = i, l0 = ln, c0 = i - lineStart + 1;
@@ -182,7 +182,7 @@
       }
       let op = null;
       for (const o of OPS) if (src.startsWith(o, i)) { op = o; break; }
-      if (!op) throw err('Unexpected character `' + c + '`.');
+      if (!op) throw err(H.badChar(c));
       tok('op', op, start, op);
       i += op.length;
     }
@@ -479,6 +479,7 @@
             S.next();
             S.expect('(', 'Write the condition in brackets: if (a == 1).');
             const cond = expr();
+            if (S.is('=')) throw S.fail('A single `=` assigns. To compare inside a condition, write `==`.', S.peek());
             S.expect(')');
             const then = stmtOrNull();
             let els = null;
@@ -502,7 +503,7 @@
               }
               const choices = [expr()];
               while (S.accept(',')) choices.push(expr());
-              S.expect(':', 'Each case item is written value: statement;');
+              S.expect(':', 'Each case item is written value: statement; and the case closes with `endcase`.');
               arms.push({ choices, body: flat(stmtOrNull()), ln: at.ln });
             }
             S.next();
@@ -713,6 +714,7 @@
                 signed = S.isKw('signed') ? (S.next(), true) : false;
                 rng = range();
               } else if (!dir) throw S.fail('Each port needs a direction: input, output or inout.', S.peek());
+              else if (S.isKw('wire') || S.isKw('reg')) throw S.fail('A port starts with its direction: input ' + S.peek().v + ' name. (Only a bare name, like `, b`, repeats the direction of the port before it.)', S.peek());
               const list = [];
               const id = S.ident('a port name');
               memCheck();
@@ -770,9 +772,17 @@
             const kind = t.v === 'tri' ? 'wire' : t.v;
             const signed = S.isKw('signed') ? (S.next(), true) : false;
             const rng = kind === 'integer' ? null : range();
+            // wire #3 y = a;  is a continuous assignment with a delay
+            let netDelay = null;
+            if (S.is('#')) {
+              if (kind !== 'wire') throw S.fail('Only a wire can have a delay in its declaration (wire #3 y = a;).', S.peek());
+              S.next();
+              netDelay = delayValue();
+            }
             const list = [];
             declList(kind, rng, signed, list, t);
             S.expect(';');
+            if (netDelay && list.some((d) => !d.init)) throw S.fail('A delay on a wire declaration needs a value: wire #3 y = a;  (or declare the wire, then write assign #3 y = a;).', t);
             list.forEach((d) => {
               // a non-ANSI port declared again as reg/wire: merge its kind
               const port = u.ports.find((p) => p.name === d.name);
@@ -783,7 +793,7 @@
               }
               if (d.init && kind === 'wire') {
                 u.decls.push(Object.assign({}, d, { k: 'sig', init: null }));
-                u.items.push(Object.assign({ k: 'assign', tgt: { k: 'id', name: d.name, ln: d.ln, col: d.col, file: d.file }, ex: d.init, delay: null }, pos(d)));
+                u.items.push(Object.assign({ k: 'assign', tgt: { k: 'id', name: d.name, ln: d.ln, col: d.col, file: d.file }, ex: d.init, delay: netDelay }, pos(d)));
               } else u.decls.push(Object.assign({ k: 'sig' }, d));
             });
             return;
@@ -817,6 +827,7 @@
           }
           case 'always': case 'always_ff': case 'always_comb': {
             S.next();
+            if (S.is('(')) throw S.fail('An event list starts with `@`: always @(posedge clk) or always @(*).', S.peek());
             const body = stmt();
             u.items.push(Object.assign({ k: 'proc', kind: t.v === 'always_comb' ? 'comb' : 'always', body: [body] }, P));
             return;
@@ -849,6 +860,7 @@
           case 'module': throw S.fail('Module `' + u.name + '` is missing its `endmodule` before the next module starts.', t);
           default:
             unsupported(t);
+            if (t.v === 'end') throw S.fail('This `end` has no `begin`. A block with more than one statement needs begin … end: always @(posedge clk) begin … end', t);
             throw S.fail('`' + t.v + '` cannot start an item inside a module.', t);
         }
       }
@@ -879,6 +891,7 @@
         if (!S.is(')')) {
           do {
             if (S.accept('.')) {
+              if (S.is('*')) throw S.fail('`.*` (connect every port to the signal of the same name) is not supported in this simulator: connect each port, like .clk(clk).', S.peek());
               const pn = S.ident('a port name');
               if (S.accept('(')) {
                 const ex = S.is(')') ? null : expr();
@@ -900,6 +913,7 @@
       }
       if (t.k === 'sys') throw S.fail('System tasks like ' + t.v + ' must be inside an initial or always block.', t);
       if (t.k === 'dir') { S.next(); directive(t); return; }
+      if (S.is(';')) throw S.fail('This `;` is not needed: there is no `;` after `end`, `endcase` or `endmodule`.', t);
       throw S.fail('Expected a declaration, assign, always, initial or an instance, but found ' + S.show(t) + '.', t);
     }
 

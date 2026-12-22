@@ -33,7 +33,7 @@
     while (i < n) {
       const c = src[i];
       if (c === '\n') { ln++; i++; lineStart = i; continue; }
-      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === ' ') { i++; continue; }
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || H.isOddSpace(c)) { i++; continue; }
       if (c === '-' && src[i + 1] === '-') { while (i < n && src[i] !== '\n') i++; continue; }
       if (c === '/' && src[i + 1] === '*') {
         const l0 = ln, c0 = i - lineStart + 1;
@@ -115,7 +115,7 @@
       }
       let op = null;
       for (const o of OPS) if (src.startsWith(o, i)) { op = o; break; }
-      if (!op) throw err(c === '!' ? 'VHDL uses `not` (and /= for "not equal"), not `!`.' : c === '#' ? 'VHDL writes delays with `after` and `wait for`, not `#`.' : c === '{' || c === '}' ? 'Curly brackets are Verilog: VHDL concatenates with `&`.' : 'Unexpected character `' + c + '`.');
+      if (!op) throw err(c === '!' ? 'VHDL uses `not` (and /= for "not equal"), not `!`.' : c === '#' ? 'VHDL writes delays with `after` and `wait for`, not `#`.' : c === '{' || c === '}' ? 'Curly brackets are Verilog: VHDL concatenates with `&`.' : c === '_' ? 'A VHDL name starts with a letter, not with `_`.' : H.badChar(c));
       tok('op', op, start, op);
       i += op.length;
     }
@@ -242,8 +242,8 @@
         let init = null;
         if (S.accept(':=')) init = expr();
         ids.forEach((id) => list.push(Object.assign({ name: id.v, raw: id.raw, dir, type, init }, pos(id))));
+        if (S.is(';') && S.is(')', 1)) throw S.fail('Remove the `;` after the last ' + (isPort ? 'port' : 'generic') + ': a `;` separates two ' + (isPort ? 'ports' : 'generics') + ', and the list closes with `);`.', S.peek());
       } while (S.accept(';'));
-      if (S.is(';')) S.next();
       S.expect(')', isPort ? 'Separate ports with `;` and close the list with `);`. The last port has no `;`.' : 'Close the generic list with `);`.');
       semi();
       return list;
@@ -343,7 +343,25 @@
         if (S.isKw('downto') || S.isKw('to')) {
           const dir = S.next().v;
           const r = expr();
+          if (S.is('=>') || S.is('|')) {
+            // aggregate choice with a range: (7 downto 4 => '1', others => '0')
+            const chs = [{ range: { l: e, r, dir } }];
+            while (S.accept('|')) { const c2 = expr(); if (S.isKw('downto') || S.isKw('to')) { const d2 = S.next().v; chs.push({ range: { l: c2, r: expr(), dir: d2 } }); } else chs.push({ name: c2 }); }
+            S.expect('=>', 'An aggregate choice is written (7 downto 4 => \'1\', others => \'0\').');
+            const ex = expr();
+            chs.forEach((c) => items.push(Object.assign({ k: 'named', name: c.name || null, range: c.range || null, ex }, pos(t))));
+            continue;
+          }
           items.push(Object.assign({ k: 'range', l: e, r, dir }, pos(t)));
+          continue;
+        }
+        if (S.is('|')) {
+          // several choices for one value: (0 | 7 => '1', others => '0')
+          const chs = [{ name: e }];
+          while (S.accept('|')) { const c2 = expr(); if (S.isKw('downto') || S.isKw('to')) { const d2 = S.next().v; chs.push({ range: { l: c2, r: expr(), dir: d2 } }); } else chs.push({ name: c2 }); }
+          S.expect('=>', 'An aggregate choice is written (0 | 7 => \'1\', others => \'0\').');
+          const ex = expr();
+          chs.forEach((c) => items.push(Object.assign({ k: 'named', name: c.name || null, range: c.range || null, ex }, pos(t))));
           continue;
         }
         if (S.accept('=>')) {
@@ -413,7 +431,15 @@
             const at = S.next();
             const an = S.peek();
             if (an.k !== 'id' && !(an.k === 'kw' && an.v === 'range')) {
-              if (S.is('(')) throw S.fail('Qualified expressions (type\'(value)) are not supported in this simulator.', an);
+              if (S.is('(')) {
+                // qualified expression: unsigned'("0101"), std_logic_vector'(x"F0"), integer'(5)
+                if (e.k !== 'id') throw S.fail('A qualified expression is written type\'(value), like unsigned\'("0101").', an);
+                S.next();
+                const items = assocList();
+                const ex = items.length === 1 && items[0].k !== 'others' && items[0].k !== 'named' && items[0].k !== 'range' ? items[0] : Object.assign({ k: 'agg', items }, pos(an));
+                e = Object.assign({ k: 'qual', tn: e, ex }, pos(at));
+                continue;
+              }
               throw S.fail('Expected an attribute name after `\'` (like clk\'event).', an);
             }
             S.next();
@@ -435,6 +461,7 @@
             e = Object.assign({ k: 'id', name: nx.v, raw: nx.raw, prefix: e.name }, pos(nx));
             continue;
           }
+          if (S.is('[')) throw S.fail('VHDL indexes with parentheses, not square brackets: ' + (e.raw || e.name || 'a') + '(0), ' + (e.raw || e.name || 'a') + '(7 downto 4).', S.peek());
           break;
         }
         return e;
@@ -445,6 +472,7 @@
         throw S.fail('`' + (t.raw || t.v) + '` cannot be used inside an expression here.', t);
       }
       if (t.k === 'op' && (t.v === '[' || t.v === ']')) throw S.fail('VHDL indexes with round brackets: a(3), a(7 downto 4).', t);
+      if (t.k === 'op' && t.v === '=') throw S.fail('VHDL compares with a single `=` (and /= for "not equal"), not `==`.', t);
       throw S.fail('Expected a value or a name but found ' + S.show(t) + '.', t);
     }
 
@@ -787,7 +815,7 @@
       const items = assocList();
       return items.map((it) => {
         if (it.k === 'named') {
-          if (it.name.k !== 'id') throw new HdlError('Port map formals must be plain names (a => x).', it.ln, it.col, it.file);
+          if (!it.name || it.name.k !== 'id') throw new HdlError('Port map formals must be plain names (a => x).', it.ln, it.col, it.file);
           return { name: it.name.name, ex: it.ex, ln: it.ln, col: it.col, file: it.file };
         }
         if (it.k === 'open') return { name: null, ex: null };
@@ -985,7 +1013,7 @@
         kwExpect('of', 'An architecture is written architecture rtl of name is');
         const en = S.ident('an entity name');
         kwExpect('is');
-        const a = Object.assign({ entity: en, name: id.v, decls: [], items: [], uses: Object.assign({}, uses) }, pos(id));
+        const a = Object.assign({ entity: en, name: id.v, raw: id.raw, decls: [], items: [], uses: Object.assign({}, uses) }, pos(id));
         while (!S.isKw('begin')) {
           if (S.peek().k === 'eof') throw S.fail('The architecture needs `begin` before its statements.', id);
           if (!declaration(a.decls, 'arch')) {
@@ -1016,10 +1044,14 @@
       if (t.k === 'id' && (t.v === 'module' || t.v === 'endmodule')) throw S.fail('This looks like Verilog. Switch the language to Verilog, or write VHDL here.', t);
       throw S.fail('Expected library, use, entity or architecture but found ' + S.show(t) + '.', t);
     }
-    // join architectures to their entities (the last architecture of an entity wins)
+    // join architectures to their entities: every architecture is kept (an instance can name one, as in
+    // entity work.x(rtl)); the last one written is the default, as in VHDL
     archs.forEach((a) => {
       const e = entities.get(a.entity.v);
-      if (!e) throw new HdlError('Architecture `' + a.name + '` is of entity `' + a.entity.raw + '`, which is not declared in this file.', a.entity.ln, a.entity.col, a.entity.file);
+      if (!e) throw new HdlError('Architecture `' + a.raw + '` is of entity `' + a.entity.raw + '`, which is not declared in this file.', a.entity.ln, a.entity.col, a.entity.file);
+      e.archs = e.archs || [];
+      if (e.archs.some((x) => x.name === a.name)) throw new HdlError('Entity `' + e.raw + '` already has an architecture called `' + a.raw + '`. Give each architecture of one entity its own name.', a.ln, a.col, a.file);
+      e.archs.push({ name: a.name, raw: a.raw, decls: a.decls, items: a.items, ln: a.ln, file: a.file });
       e.decls = a.decls;
       e.items = a.items;
       e.arch = a.name;

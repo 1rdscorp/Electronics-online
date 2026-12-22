@@ -17,7 +17,8 @@
   /** An error with a position in the learner's code. file: 'design' | 'tb'. */
   class HdlError extends Error {
     constructor(msg, ln, col, file) {
-      super(msg);
+      // a message can quote the learner's text: keep it readable when that text is enormous
+      super(typeof msg === 'string' && msg.length > 600 ? msg.slice(0, 380) + ' … ' + msg.slice(-120) : msg);
       this.ln = ln || 0;
       this.col = col || 0;
       this.file = file || '';
@@ -25,6 +26,23 @@
   }
   H.HdlError = HdlError;
   H.err = (msg, node) => new HdlError(msg, node && node.ln, node && node.col, node && node.file);
+  /** White space that is not a plain space: no-break and other spaces that arrive with pasted text. */
+  H.isOddSpace = (c) => c === '\u00a0' || c === '\ufeff' || c === '\u200b' || c === '\u202f' || c === '\u3000' || c === '\v' || (c >= '\u2000' && c <= '\u200a');
+  /** The message for a character that cannot start any token. */
+  H.badChar = function (c) {
+    const code = c.charCodeAt(0);
+    const hex = 'U+' + code.toString(16).toUpperCase().padStart(4, '0');
+    if ('\u201c\u201d\u201e\u00ab\u00bb'.includes(c)) return 'This is a curly quote (' + c + '), probably pasted from a document. Type a straight double quote: "';
+    if ('\u2018\u2019'.includes(c)) return 'This is a curly quote (' + c + '), probably pasted from a document. Type a straight single quote: \'';
+    if ('\u2013\u2014\u2212'.includes(c)) return 'This is a long dash (' + c + '), probably pasted from a document. Type a plain minus sign: -';
+    if (code < 32 || (code >= 127 && code < 160)) return 'There is an invisible control character here (' + hex + '). Delete it.';
+    if (code >= 0xd800 && code <= 0xdfff) return 'This symbol can be used only inside strings and comments.';
+    if (code > 126) return 'The character `' + c + '` can be used only inside strings and comments: names use the letters a to z, digits and _.';
+    return 'Unexpected character `' + c + '`.';
+  };
+  /** JavaScript ran out of stack: the learner's code is nested very deeply. */
+  H.tooDeep = (e) => e instanceof RangeError && /call stack/i.test(e.message);
+  H.TOO_DEEP = 'This code is nested too deeply for this simulator: too many parentheses, operators or blocks inside each other. Split it into smaller parts.';
 
   /* ================================================================ values */
   const MASK = (w) => (w >= 32 ? 0xffffffff : 2 ** w - 1);
@@ -257,7 +275,7 @@
     steps: 1000000,        // instructions in one activation without waiting
     totalSteps: 30000000,  // instructions in one run
     history: 400000,       // waveform changes kept
-    wallMs: 4000,          // wall-clock budget
+    wallMs: 2000,          // wall-clock budget
   };
   H.LIMITS = LIMITS;
 
@@ -300,13 +318,24 @@
       seed ^= seed << 5; seed >>>= 0;
       return seed;
     };
+    let wbuf = null; // text written by $write that has not had its line break yet
     R.print = (text, sev, ln, file) => {
+      if (wbuf) { text = wbuf.text + String(text); wbuf = null; }
       const m = { t: R.now, text: String(text), sev: sev || 'info', ln: ln || 0, file: file || '' };
       const fail = sev === 'error' || sev === 'failure' || /^\s*(\*+\s*)?(fail|error)\b/i.test(m.text);
       if (fail) { failures++; m.fail = true; }
       messages.push(m);
       if (messages.length > 5000) throw new HdlError('More than 5000 console messages: the simulation was stopped. Print less, or shorten the run.', ln, 0, file);
       return m;
+    };
+    /** Verilog $write: no line break is added, so the text stays pending until one arrives. */
+    R.write = (text, ln, file) => {
+      const lines = ((wbuf ? wbuf.text : '') + String(text)).split('\n');
+      const at = wbuf || { ln, file };
+      const rest = lines.pop();
+      wbuf = null;
+      lines.forEach((l) => R.print(l, 'info', at.ln, at.file));
+      if (rest) wbuf = { text: rest, ln: at.ln, file: at.file };
     };
     R.finish = (why) => {
       if (!stop) stop = { reason: why || 'finish' };
@@ -401,7 +430,7 @@
       switch (ins.w) {
         case 'time': {
           const d = ins.ex();
-          if (!(d >= 0)) throw new HdlError('A delay must be a positive time (got ' + d + ').', ins.ln, 0, ins.file);
+          if (!(d >= 0)) throw new HdlError('A delay cannot be negative (got ' + fmtTime(d) + ').', ins.ln, 0, ins.file);
           if (d === 0) deltaWakes.push(p);
           else heap.push({ t: R.now + d, seq: seq++, p, e: p.epoch });
           return;
@@ -446,7 +475,7 @@
         }
         const msk = pt.sig.isNum ? 0 : u32(MASK(pt.w) * 2 ** off);
         if (mode === 'now') { write(pt.sig, pt.drv, msk, a, b, u); continue; }
-        const tx = { t: R.now + delay, seq: seq++, sig: pt.sig, drv: pt.drv, msk, a, b, u, dead: false };
+        const tx = { t: R.now + delay, seq: seq++, sig: pt.sig, drv: pt.drv, msk, a, b, u, dead: false, nba: mode === 'nba' };
         if (mode === 'sig' || mode === 'cont' || mode === 'inertial') {
           // a new transaction on a driver deletes its pending ones at the same or later times
           const pend = pt.sig.pend || (pt.sig.pend = []);
@@ -454,7 +483,12 @@
           for (let k = 0; k < pend.length; k++) {
             const q = pend[k];
             if (q.dead || q.done) continue;
-            if (q.drv === tx.drv && (q.msk === tx.msk || (q.msk & tx.msk)) && (q.t > tx.t || (q.t === tx.t))) { q.dead = true; continue; }
+            if (q.drv === tx.drv && (q.msk === tx.msk || (q.msk & tx.msk)) && (q.t > tx.t || (q.t === tx.t))) {
+              // the new transaction replaces the pending one on the bits they share (v <= "0000"; v(2) <= '1';)
+              const left = u32(q.msk & ~tx.msk);
+              if (q.msk === tx.msk || !left) { q.dead = true; continue; }
+              q.msk = left;
+            }
             if (mode === 'inertial' && q.drv === tx.drv && q.msk === tx.msk && q.t < tx.t && !(q.a === a && q.b === b && q.u === u)) { q.dead = true; continue; }
             pend[j++] = q;
           }
@@ -467,10 +501,13 @@
     }
     function applyUpdates(list) {
       R.deltaId++;
+      let k = 0;
       for (const tx of list) {
         if (tx.dead) continue;
         tx.done = true;
         write(tx.sig, tx.drv, tx.msk, tx.a, tx.b, tx.u);
+        // thousands of drivers on one signal make every update slow: keep an eye on the clock here too
+        if ((++k & 255) === 0 && Date.now() - t0 > LIMITS.wallMs) throw new HdlError('The simulation took too long and was stopped at t = ' + fmtTime(R.now) + '. Shorten the run time.');
       }
     }
 
@@ -632,7 +669,9 @@
         const ups = [];
         while (heap.size && heap.peek().t === next) {
           const x = heap.pop();
-          if (x.sig) { if (!x.dead) ups.push(x); }
+          // a delayed Verilog non-blocking update (q <= #2 d) lands in the NBA region of its time step:
+          // after the processes that wake at that same time have run
+          if (x.sig) { if (!x.dead) (x.nba ? nextDelta : ups).push(x); }
           else if (x.p.epoch === x.e) { x.p.epoch++; x.p.waiting = false; runnable.push(x.p); }
         }
         if (ups.length) {
@@ -644,10 +683,16 @@
       if (!(e instanceof HdlError)) {
         // a bug in the simulator itself: report it as an error rather than breaking the page
         if (typeof console !== 'undefined') console.error(e);
-        error = new HdlError('Internal simulator error: ' + e.message);
+        error = new HdlError(H.tooDeep(e) ? H.TOO_DEEP : 'Internal simulator error: ' + e.message);
       } else error = e;
       if (curProc && !error.ln) { error.ln = curProc.line; error.file = curProc.file; }
       stop = { reason: 'error' };
+    }
+    if (wbuf) {
+      // an unfinished $write line is shown as it stands
+      const w = wbuf;
+      wbuf = null;
+      try { R.print(w.text, 'info', w.ln, w.file); } catch (e) { /* the console is already full */ }
     }
     const endTime = R.now;
     return {

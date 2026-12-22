@@ -75,7 +75,7 @@
   function shiftPlanes(v, n, W, left) {
     if (n >= W) return { a: 0, b: 0, u: 0 };
     const m = MASK(W);
-    if (left) return { a: u32((v.a * 2 ** n) % 4294967296) & m >>> 0, b: u32((v.b * 2 ** n) % 4294967296) & m >>> 0, u: u32((v.u * 2 ** n) % 4294967296) & m >>> 0 };
+    if (left) return { a: u32(u32((v.a * 2 ** n) % 4294967296) & m), b: u32(u32((v.b * 2 ** n) % 4294967296) & m), u: u32(u32((v.u * 2 ** n) % 4294967296) & m) };
     return { a: Math.floor(v.a / 2 ** n), b: Math.floor(v.b / 2 ** n), u: Math.floor(v.u / 2 ** n) };
   }
   const fixMask = (v, W) => {
@@ -99,7 +99,7 @@
     return fixMask({ a: l.a | r.a, b: l.b | r.b, u: l.u | r.u }, W);
   }
   function mulW(x, y, W) {
-    return u32(Math.imul(x, y) >>> 0) & MASK(W) >>> 0;
+    return u32(Math.imul(x, y) & MASK(W));
   }
 
   /* ================================================================ elaboration */
@@ -117,12 +117,13 @@
     if (!units.length) return { ok: false, errors: [new HdlError('There is no ' + (isV ? 'module' : 'entity') + ' to simulate. Write one in the Design tab and a testbench in the Testbench tab.')], warnings };
     // top: a unit that nobody instantiates (prefer one without ports, then the last)
     const used = new Set();
-    units.forEach((u) => u.items.forEach((it) => it.k === 'inst' && used.add(key(it.unit))));
+    units.forEach((u) => (u.archs && u.archs.length ? u.archs : [u]).forEach((a) => a.items.forEach((it) => it.k === 'inst' && used.add(key(it.unit)))));
     let roots = units.filter((u) => !used.has(key(u.name)));
     if (opts.top && unitMap.has(key(opts.top))) roots = [unitMap.get(key(opts.top))];
-    if (!roots.length) return { ok: false, errors: [new HdlError('Every ' + (isV ? 'module' : 'entity') + ' is instantiated by another: there is no top level (a module instantiating itself?).')], warnings };
+    if (!roots.length) return { ok: false, errors: [new HdlError('Every ' + (isV ? 'module' : 'entity') + ' is instantiated by another: there is no top level (' + (isV ? 'a module' : 'an entity') + ' instantiating itself?).')], warnings };
     const noPorts = roots.filter((u) => !u.ports.length);
     const top = (noPorts.length ? noPorts : roots)[(noPorts.length ? noPorts : roots).length - 1];
+    if (top.archs && top.archs.length > 1) warnings.push({ msg: 'Entity `' + (top.raw || top.name) + '` has ' + top.archs.length + ' architectures (' + top.archs.map((a) => a.raw || a.name).join(', ') + '): the last one, `' + (top.archs[top.archs.length - 1].raw || top.arch) + '`, is simulated.', ln: top.ln, file: top.file });
     if (!noPorts.length) warnings.push({ msg: 'There is no testbench (a ' + (isV ? 'module' : 'entity') + ' without ports): simulating `' + (top.raw || top.name) + '` on its own, with its inputs unconnected.', ln: top.ln, file: top.file });
 
     const R = { now: 0, deltaId: 1 };
@@ -209,12 +210,17 @@
         if (Math.abs(l - r) + 1 > 32) throw E('Vectors wider than 32 bits are not supported in this simulator.', tn);
         return [l, r, asc];
       };
+      // every entity needs its own library and use lines: they apply to the entity (and its architectures) that follows
+      const need1164 = () => {
+        if (!sc.uses.std_logic_1164) throw E('`' + nm + '` is defined in ieee.std_logic_1164: write `library ieee;` and `use ieee.std_logic_1164.all;` above this entity (each entity needs its own).', tn);
+      };
       switch (nm) {
         case 'std_logic': case 'std_ulogic':
+          need1164();
           if (tn.range) throw E('std_logic is a single bit; for a bus use std_logic_vector' + '(…).', tn);
           return T.logic;
         case 'bit': return T.bitT;
-        case 'std_logic_vector': case 'std_ulogic_vector': { const [l, r, a] = rng(); return vec('slv', l, r, a); }
+        case 'std_logic_vector': case 'std_ulogic_vector': { need1164(); const [l, r, a] = rng(); return vec('slv', l, r, a); }
         case 'bit_vector': { const [l, r, a] = rng(); return vec('bitv', l, r, a); }
         case 'unsigned': case 'signed': {
           if (!sc.uses.numeric_std && !sc.uses.numeric_bit) throw E('`' + nm + '` is defined in ieee.numeric_std: add `use ieee.numeric_std.all;` at the top.', tn);
@@ -260,8 +266,10 @@
       return s.isNum ? () => s.a : () => ({ a: s.a, b: s.b, u: s.u });
     }
     function isBits(t) { return t && t.k === 'bits'; }
+    const WEAK = 'The weak values \'L\', \'H\', \'W\' and the don\'t-care \'-\' are not supported in this simulator: it works with \'0\', \'1\', \'X\', \'Z\' and \'U\'.';
     function strBits(s, n) {
-      if (!/^[01XZUHLW\-]*$/i.test(s)) throw E('"' + s + '" is not a bit string: only 0, 1, X, Z, U, H, L, W and - are allowed.', n);
+      if (!/^[01XZUHLW\-]*$/i.test(s)) throw E('"' + s + '" is not a bit string (only 0, 1, X, Z and U are allowed). To join text and a value with &, convert the value: "count = " & to_string(count).', n);
+      if (/[HLW\-]/i.test(s)) throw E(WEAK, n);
       if (s.length > 32) throw E('Bit strings longer than 32 bits are not supported in this simulator.', n);
       if (!s.length) throw E('An empty string cannot be a vector.', n);
       return V.fromBits(s);
@@ -285,6 +293,7 @@
         case 'time': return { t: T.time, f: () => n.ps, cst: true };
         case 'chr': {
           if (!/^[01XZUHLW\-]$/.test(n.c)) throw E('\'' + n.c + '\' is not a std_logic value: use \'0\', \'1\', \'X\', \'Z\' or \'U\'.', n);
+          if (/[HLW\-]/.test(n.c)) throw E(WEAK, n);
           if (exp && isBits(exp) && !exp.bit) throw E('\'' + n.c + '\' is a single bit, but `' + tname(exp) + '` needs ' + exp.w + ' bits: write "' + n.c.repeat(exp.w) + '" or (others => \'' + n.c + '\').', n);
           const v = V.fromBits(n.c);
           return { t: exp && exp.vk === 'bit' ? T.bitT : T.logic, f: () => v, cst: true, lit: 'chr' };
@@ -332,9 +341,25 @@
           const t = vec(b.t.vk, l, r, asc);
           const fb = b.f;
           const m = MASK(w);
-          return { t, f: () => { const v = fb(); const d = 2 ** lo; return { a: Math.floor(v.a / d) & m >>> 0, b: Math.floor(v.b / d) & m >>> 0, u: Math.floor(v.u / d) & m >>> 0 }; }, cst: b.cst };
+          return { t, f: () => { const v = fb(); const d = 2 ** lo; return { a: u32(Math.floor(v.a / d) & m), b: u32(Math.floor(v.b / d) & m), u: u32(Math.floor(v.u / d) & m) }; }, cst: b.cst };
         }
         case 'attr': return vattr(n, cx, exp);
+        case 'qual': {
+          // type'(value): the value is read as that type (it must already be of it, or be a literal)
+          const nm = n.tn.name;
+          const vk = { std_logic_vector: 'slv', std_ulogic_vector: 'slv', unsigned: 'uns', signed: 'sgn', bit_vector: 'bitv' }[nm];
+          if (vk && !lookup(sc, nm)) {
+            if (vk === 'uns' || vk === 'sgn') needUse(sc, n, nm);
+            if (n.ex.k === 'agg') throw E('The size of this aggregate is not known: write the bits out, like ' + nm + '\'("0000").', n.ex);
+            const c = coerceLit(vx(n.ex, cx, null), { k: 'bits', vk, w: 0 }, n.ex);
+            if (!isBits(c.t) || c.t.bit) throw E(nm + '\'(…) needs a vector value such as "0101"; this is ' + tname(c.t) + '.', n.ex);
+            if (c.t.vk !== vk && !c.lit) throw E('The value in ' + nm + '\'(…) is ' + vkWord[c.t.vk] + ', not ' + nm + '. A qualified expression does not convert: use ' + nm + '(…) without the quote mark.', n.ex);
+            return { t: Object.assign({}, c.t, { vk, signed: vk === 'sgn' }), f: c.f, cst: c.cst };
+          }
+          const qt = vtype({ k: 'tname', name: nm, raw: n.tn.raw, range: null, lo: null, hi: null, ln: n.tn.ln, col: n.tn.col, file: n.tn.file }, sc);
+          const c = vassignable(qt, coerceLit(vx(n.ex, cx, qt), qt, n.ex), n.ex, 'the type `' + (n.tn.raw || nm) + '`');
+          return { t: qt, f: c.f, cst: c.cst };
+        }
         case 'agg': return vagg(n, cx, exp);
         case 'un': return vun(n, cx, exp);
         case 'bin': return vbin(n, cx, exp);
@@ -420,7 +445,13 @@
           const w = constInt(args[1], sc, 'The width of ' + fname);
           if (w < 1 || w > 32) throw E('Widths from 1 to 32 bits are supported.', args[1]);
           const f = c.f;
-          return { t: vec(fname === 'to_unsigned' ? 'uns' : 'sgn', w - 1, 0), f: () => V.n(f(), w), cst: c.cst };
+          if (fname === 'to_unsigned') {
+            return {
+              t: vec('uns', w - 1, 0), cst: c.cst,
+              f: () => { const v = f(); if (v < 0) throw new HdlError('to_unsigned needs a number that is 0 or more, but got ' + v + ' at t = ' + H.fmtTime(R.now) + '. Use to_signed for negative numbers.', n.ln, n.col, n.file); return V.n(v, w); },
+            };
+          }
+          return { t: vec('sgn', w - 1, 0), f: () => V.n(f(), w), cst: c.cst };
         }
         case 'to_integer': case 'conv_integer': {
           if (fname === 'to_integer') needUse(sc, n, fname);
@@ -450,6 +481,12 @@
           const w = constInt(args[1], sc, 'The width of resize');
           if (w < 1 || w > 32) throw E('Widths from 1 to 32 bits are supported.', args[1]);
           const from = c.t.w, sg = c.t.vk === 'sgn', f = c.f;
+          if (sg && w < from) {
+            // numeric_std: a signed value that is made narrower keeps its sign bit and its low w − 1 bits
+            const lowM = MASK(w - 1), top = 2 ** (w - 1), sb = from - 1;
+            const cut = (x) => u32(x & lowM) + ((x >>> sb) & 1) * top;
+            return { t: vec(c.t.vk, w - 1, 0), f: () => { const v = f(); return { a: cut(v.a), b: cut(v.b), u: cut(v.u) }; }, cst: c.cst };
+          }
           return { t: vec(c.t.vk, w - 1, 0), f: () => V.resize(f(), from, w, sg), cst: c.cst };
         }
         case 'shift_left': case 'shift_right': case 'rotate_left': case 'rotate_right': {
@@ -461,9 +498,10 @@
           if (k.t.k !== 'int') throw E('The shift amount must be an integer.', args[1]);
           const W = c.t.w, f = c.f, fk = k.f, sg = c.t.vk === 'sgn';
           let g;
-          if (fname === 'shift_left') g = () => fixMask(shiftPlanes(f(), Math.max(0, fk()), W, true), W);
-          else if (fname === 'shift_right') g = () => (sg ? sar(f(), Math.max(0, fk()), W) : shiftPlanes(f(), Math.max(0, fk()), W, false));
-          else g = () => rot(f(), fk(), W, fname === 'rotate_left');
+          const cnt = () => { const k = fk(); if (k < 0) throw new HdlError('The count of ' + fname + ' must be 0 or more, but it is ' + k + ' at t = ' + H.fmtTime(R.now) + '.', n.ln, n.col, n.file); return k; };
+          if (fname === 'shift_left') g = () => fixMask(shiftPlanes(f(), cnt(), W, true), W);
+          else if (fname === 'shift_right') g = () => (sg ? sar(f(), cnt(), W) : shiftPlanes(f(), cnt(), W, false));
+          else g = () => rot(f(), cnt(), W, fname === 'rotate_left');
           return { t: c.t, f: g, cst: c.cst && k.cst };
         }
         case 'to_string': case 'to_hstring': {
@@ -472,7 +510,20 @@
           const f = c.f, t = c.t;
           if (fname === 'to_hstring') {
             if (!isBits(t)) throw E('to_hstring needs a vector.', args[0]);
-            return { t: T.str, f: () => H.fmtVal(t, f(), 'hex', 'vhdl') };
+            // as in the IEEE packages: padded on the left to whole hex digits (signed: with its sign bit; a leading Z
+            // with Z); a digit with any unknown bit prints X, four Z bits print Z
+            const w = t.w, sgn = t.vk === 'sgn';
+            return {
+              t: T.str,
+              f: () => {
+                let bs = V.bin(f(), w, 'vhdl');
+                const pad = sgn || bs[0] === 'Z' ? bs[0] : '0';
+                bs = pad.repeat((4 - (w % 4)) % 4) + bs;
+                let out = '';
+                for (let k = 0; k < bs.length; k += 4) { const d = bs.slice(k, k + 4); out += /^[01]+$/.test(d) ? parseInt(d, 2).toString(16).toUpperCase() : d === 'ZZZZ' ? 'Z' : 'X'; }
+                return out;
+              },
+            };
           }
           return { t: T.str, f: () => H.fmtVal(t, f(), 'bin', 'vhdl') };
         }
@@ -558,10 +609,18 @@
         pos.forEach((e, k) => { elems[w - 1 - k] = elemC(e); });
       }
       named.forEach((it) => {
-        const i = constInt(it.name, cx.sc, 'An aggregate index');
-        const off = offsetOf(exp, i);
-        if (off < 0) throw E('Index ' + i + ' is outside ' + tname(exp) + '.', it);
-        elems[off] = elemC(it.ex);
+        const c = elemC(it.ex);
+        const put = (i) => {
+          const off = offsetOf(exp, i);
+          if (off < 0) throw E('Index ' + i + ' is outside ' + tname(exp) + '.', it);
+          if (elems[off]) throw E('Index ' + i + ' is given a value twice in this aggregate.', it);
+          elems[off] = c;
+        };
+        if (it.range) {
+          // (7 downto 4 => '1', others => '0')
+          const l = constInt(it.range.l, cx.sc, 'An aggregate index'), r = constInt(it.range.r, cx.sc, 'An aggregate index');
+          for (let i = Math.min(l, r); i <= Math.max(l, r) && i - Math.min(l, r) < 64; i++) if (it.range.dir === 'to' ? l <= r : l >= r) put(i);
+        } else put(constInt(it.name, cx.sc, 'An aggregate index'));
       });
       const oc = others ? elemC(others.ex) : null;
       if (!oc && elems.some((x) => !x)) throw E('This aggregate does not give every bit a value: add others => \'0\'.', n);
@@ -583,7 +642,8 @@
       if (n.op === 'not') {
         const c = vx(n.a, cx, exp);
         if (c.t.k === 'bool') { const f = c.f; return { t: T.bool, f: () => !f(), cst: c.cst }; }
-        const cc = coerceLit(c, exp, n.a);
+        // not "0101" with no type from the context: a std_logic_vector literal
+        const cc = c.lit === 'str' && !isBits(c.t) && !(exp && isBits(exp)) && /^[01XZUHLW\-]+$/i.test(c.s) ? coerceLit(c, vec('slv', c.s.length - 1, 0), n.a) : coerceLit(c, exp, n.a);
         asBits(cc, n.a, 'The operand of not');
         const f = cc.f, w = cc.t.w;
         return { t: cc.t, f: () => V.not(f(), w), cst: cc.cst };
@@ -613,13 +673,14 @@
     function reduce(op, v, w) {
       const m = MASK(w);
       let r;
-      if (op === 'and' || op === 'nand' || op === '&' || op === '~&') r = (v.a & ~v.b & m) === m ? 1 : ((~v.a & ~v.b & m) ? 0 : -1);
+      if (op === 'and' || op === 'nand' || op === '&' || op === '~&') r = u32(v.a & ~v.b & m) === m ? 1 : ((~v.a & ~v.b & m) ? 0 : -1);
       else if (op === 'or' || op === 'nor' || op === '|' || op === '~|') r = (v.a & ~v.b & m) ? 1 : (v.b & m) ? -1 : 0;
       else {
         if (v.b & m) r = -1;
         else { let x = v.a & m, p = 0; while (x) { p ^= x & 1; x >>>= 1; } r = p; }
       }
       if (op === 'nand' || op === 'nor' || op === 'xnor' || op[0] === '~') r = r < 0 ? r : 1 - r;
+      if (r < 0 && (v.u & m)) return { a: 1, b: 1, u: 1 }; // VHDL: an unknown result is 'U' when a 'U' took part
       return tri(r);
     }
     function sameWidth(a, b, op, n) {
@@ -629,7 +690,8 @@
       const op = n.op;
       // compile both sides; string/aggregate literals take the type of the other side
       let a = vx(n.a, cx, ['and', 'or', 'nand', 'nor', 'xor', 'xnor'].includes(op) ? exp : null);
-      let b = vx(n.b, cx, isBits(a.t) && !a.lit ? a.t : (['and', 'or', 'nand', 'nor', 'xor', 'xnor'].includes(op) ? exp : null));
+      // (in a concatenation each side has its own size, so the left side says nothing about the right)
+      let b = vx(n.b, cx, op === '&' ? null : isBits(a.t) && !a.lit ? a.t : (['and', 'or', 'nand', 'nor', 'xor', 'xnor'].includes(op) ? exp : null));
       if (a.lit === 'str' && isBits(b.t) && !b.lit) a = coerceLit(a, b.t, n.a);
       if (b.lit === 'str' && isBits(a.t)) b = coerceLit(b, a.t, n.b);
       if (n.b.k === 'agg' || n.a.k === 'agg') { /* handled by exp */ }
@@ -664,8 +726,8 @@
         case '&': {
           // string concatenation (report messages) or vector concatenation
           const litBits = (c, node) => coerceLit(c, vec('slv', c.s.length - 1, 0), node);
-          if (a.lit === 'str' && (isBits(tb) || (b.lit === 'str' && isBits(exp)))) return vbin(Object.assign({}, n, { a: { k: 'str', s: a.s, bits: true, ln: n.a.ln, col: n.a.col, file: n.a.file } }), cx, exp);
-          if (b.lit === 'str' && isBits(ta)) return vbin(Object.assign({}, n, { b: { k: 'str', s: b.s, bits: true, ln: n.b.ln, col: n.b.col, file: n.b.file } }), cx, exp);
+          if (a.lit === 'str' && !isBits(ta) && (isBits(tb) || (b.lit === 'str' && isBits(exp)))) return vbin(Object.assign({}, n, { a: { k: 'str', s: a.s, bits: true, ln: n.a.ln, col: n.a.col, file: n.a.file } }), cx, exp);
+          if (b.lit === 'str' && !isBits(tb) && isBits(ta)) return vbin(Object.assign({}, n, { b: { k: 'str', s: b.s, bits: true, ln: n.b.ln, col: n.b.col, file: n.b.file } }), cx, exp);
           void litBits;
           if (ta.k === 'str' || tb.k === 'str') {
             const sa = ta.k === 'str' ? fa : null, sb = tb.k === 'str' ? fb : null;
@@ -687,8 +749,15 @@
           if (!isBits(ta) || ta.bit) throw E('`' + op + '` shifts a vector.', n);
           if (tb.k !== 'int') throw E('The shift amount must be an integer.', n.b);
           const W = ta.w;
-          const g = op === 'sll' || op === 'sla' ? (v, k) => fixMask(shiftPlanes(v, k, W, true), W) : op === 'srl' ? (v, k) => shiftPlanes(v, k, W, false) : op === 'sra' ? (v, k) => sar(v, k, W) : (v, k) => rot(v, k, W, op === 'rol');
-          return { t: ta, f: () => { const k = fb(); return k < 0 ? g(fa(), 0) : g(fa(), k); }, cst };
+          if ((op === 'sla' || op === 'sra') && ta.vk === 'slv') throw E('`' + op + '` is not defined for std_logic_vector: use sll or srl, or convert to signed(…) for an arithmetic shift.', n);
+          const shl = (v, k) => fixMask(shiftPlanes(v, k, W, true), W);
+          const shr = (v, k) => shiftPlanes(v, k, W, false);
+          // arithmetic shifts: signed copies its sign bit (sra); unsigned shifts in zeros; bit_vector repeats its end bit
+          const ar = ta.vk === 'sgn' || ta.vk === 'bitv' ? (v, k) => sar(v, k, W) : shr;
+          const al = ta.vk === 'bitv' ? (v, k) => { const r = shl(v, k); const fill = MASK(Math.min(k, W)); return { a: u32(r.a | ((v.a & 1) ? fill : 0)), b: r.b, u: r.u }; } : shl;
+          const pair = { sll: [shl, shr], srl: [shr, shl], sla: [al, ar], sra: [ar, al], rol: [(v, k) => rot(v, k, W, true), (v, k) => rot(v, k, W, false)], ror: [(v, k) => rot(v, k, W, false), (v, k) => rot(v, k, W, true)] }[op];
+          // a negative count shifts the other way
+          return { t: ta, f: () => { const k = fb(); return k < 0 ? pair[1](fa(), -k) : pair[0](fa(), k); }, cst };
         }
         default: throw E('The operator `' + op + '` is not supported here.', n);
       }
@@ -729,7 +798,7 @@
           const x = fa(), y = fb();
           const nx = typeof x === 'number' ? x : V.num(x, wa, sa);
           const ny = typeof y === 'number' ? y : V.num(y, wb, sb);
-          if (nx == null || ny == null) return false; // metavalue: numeric_std returns false
+          if (nx == null || ny == null) return op === '/='; // metavalue: numeric_std returns false ("/=" returns true)
           return pick(nx < ny ? -1 : nx > ny ? 1 : 0);
         };
       }
@@ -740,18 +809,24 @@
           if (ta.w !== tb.w) return () => pick(1); // different lengths are never equal
           return () => { const x = fa(), y = fb(); return pick(x.a === y.a && x.b === y.b && x.u === y.u ? 0 : 1); };
         }
-        // std_logic_vector ordering: as unsigned numbers (equal lengths)
+        // std_logic(_vector) ordering is VHDL's predefined one: element by element from the left, by the
+        // position of each value in the type (U < X < 0 < 1 < Z); a shorter vector that matches so far is less
         const wa = ta.w, wb = tb.w;
+        const rank = (v, i) => { const a1 = Math.floor(v.a / 2 ** i) & 1, b1 = Math.floor(v.b / 2 ** i) & 1; return !b1 ? 2 + a1 : !a1 ? 4 : (Math.floor(v.u / 2 ** i) & 1) ? 0 : 1; };
         return () => {
-          const nx = V.num(fa(), wa, false), ny = V.num(fb(), wb, false);
-          if (nx == null || ny == null) return false;
-          return pick(nx < ny ? -1 : nx > ny ? 1 : 0);
+          const x = fa(), y = fb();
+          for (let k = 0; k < Math.min(wa, wb); k++) {
+            const rx = rank(x, wa - 1 - k), ry = rank(y, wb - 1 - k);
+            if (rx !== ry) return pick(rx < ry ? -1 : 1);
+          }
+          return pick(wa < wb ? -1 : wa > wb ? 1 : 0);
         };
       }
       if (isBits(ta) && tb.k === 'int' || isBits(tb) && ta.k === 'int') {
         const v = isBits(ta) ? ta : tb;
         throw E('Cannot compare ' + tname(v) + ' with an integer' + (v.bit ? ': compare with \'0\' or \'1\'' : v.vk === 'slv' ? ': convert with unsigned(…), or compare with a bit string like "0101"' : '') + '.', n);
       }
+      if ((isBits(ta) && ta.bit && b.lit === 'str') || (isBits(tb) && tb.bit && a.lit === 'str')) throw E('std_logic is a single bit: compare it with \'1\' in single quotes, not with a string in double quotes.', n);
       throw E('Cannot compare ' + tname(ta) + ' with ' + tname(tb) + '.', n);
     }
     let curCx = null; // the ieee packages in use where the current code is compiled
@@ -804,10 +879,22 @@
         return {
           t,
           f: () => {
-            const x = toN(fa(), wa, ia), y = toN(fb(), wb, ib);
+            let x = toN(fa(), wa, ia), y = toN(fb(), wb, ib);
+            // vector / integer where the integer needs more bits than the vector: numeric_std returns 0
+            if (ib && op === '/' && y != null && (sg ? (y >= 2 ** (W - 1) || y < -(2 ** (W - 1))) : y >= 2 ** W)) return V.n(0, W);
             if (x == null || y == null) return V.x(W);
+            if (op === '*' && (ia || ib)) {
+              // numeric_std converts the integer to the width of the vector first
+              if (ia) x = V.num(V.n(x, wb), wb, sg); else y = V.num(V.n(y, wa), wa, sg);
+            }
             const r = g(x, y);
             if (r == null) return V.x(W);
+            if (sg && (ia || ib) && op !== '+' && op !== '-' && op !== '*') {
+              // signed / mod rem with an integer that needs more bits than the vector: numeric_std works at the
+              // larger size, then keeps the sign bit and the low W − 1 bits
+              const lowM = 2 ** (W - 1);
+              return { a: (((r % lowM) + lowM) % lowM) + (r < 0 ? lowM : 0), b: 0, u: 0 };
+            }
             if (op === '*') {
               // exact low bits of the product
               const big = BigInt(Math.trunc(x)) * BigInt(Math.trunc(y));
@@ -943,9 +1030,18 @@
               const base = V.num(av, aw, false);
               const lsbIdx = up ? base : base - w + 1;
               const o1 = offsetOf(bt, lsbIdx), o2 = offsetOf(bt, lsbIdx + w - 1);
-              if (o1 < 0 || o2 < 0) return V.x(w);
-              const d = 2 ** Math.min(o1, o2);
               const v = fb();
+              if (o1 < 0 || o2 < 0) {
+                // partly (or wholly) outside the vector: the bits outside read as x
+                let ra = 0, rb = 0;
+                for (let k = 0; k < w; k++) {
+                  const o = offsetOf(bt, bt.left >= bt.right ? lsbIdx + k : lsbIdx + w - 1 - k);
+                  const p2 = 2 ** k;
+                  if (o < 0) { ra += p2; rb += p2; } else { ra += (Math.floor(v.a / 2 ** o) & 1) * p2; rb += (Math.floor(v.b / 2 ** o) & 1) * p2; }
+                }
+                return { a: ra, b: rb, u: 0 };
+              }
+              const d = 2 ** Math.min(o1, o2);
               return { a: (Math.floor(v.a / d) & m) >>> 0, b: (Math.floor(v.b / d) & m) >>> 0, u: 0 };
             },
           };
@@ -1065,6 +1161,11 @@
           const sg = nm === '$signed';
           return { w: a.w, s: sg, cst: a.cst, build: (W, S) => { const f = a.build(a.w, a.s), aw = a.w; return () => V.resize(f(), aw, W, S && sg); } };
         }
+        case '$bits': {
+          if (n.args.length !== 1 || !n.args[0]) throw E('$bits takes one argument: a signal or an expression.', n);
+          const bw = wa(n.args[0], { sc, reads: null }).w;
+          return { w: 32, s: false, cst: true, build: (W) => () => V.n(bw, W) };
+        }
         case '$clog2': {
           const v = constInt(n.args[0], sc, 'The argument of $clog2');
           let r = 0;
@@ -1091,8 +1192,8 @@
               case '|': return () => V.or(fa(), fb(), W);
               case '^': return () => V.xor(fa(), fb(), W);
               case '~^': return () => V.not(V.xor(fa(), fb(), W), W);
-              case '+': return () => { const x = fa(), y = fb(); return x.b || y.b ? V.x(W) : { a: u32((x.a + y.a) % 4294967296) & m >>> 0, b: 0, u: 0 }; };
-              case '-': return () => { const x = fa(), y = fb(); return x.b || y.b ? V.x(W) : { a: u32((x.a - y.a + 4294967296) % 4294967296) & m >>> 0, b: 0, u: 0 }; };
+              case '+': return () => { const x = fa(), y = fb(); return x.b || y.b ? V.x(W) : { a: u32(u32((x.a + y.a) % 4294967296) & m), b: 0, u: 0 }; };
+              case '-': return () => { const x = fa(), y = fb(); return x.b || y.b ? V.x(W) : { a: u32(u32((x.a - y.a + 4294967296) % 4294967296) & m), b: 0, u: 0 }; };
               case '*': return () => { const x = fa(), y = fb(); return x.b || y.b ? V.x(W) : { a: mulW(x.a, y.a, W), b: 0, u: 0 }; };
               default: return () => {
                 const x = fa(), y = fb();
@@ -1160,8 +1261,21 @@
             return () => {
               const x = fa(), y = fb();
               if (x.b || y.b) return V.x(W);
-              const r = BigInt(V.num(x, W, S)) ** BigInt(Math.max(0, V.num(y, bw, bs)));
-              return { a: Number(BigInt.asUintN(W, r)), b: 0, u: 0 };
+              const base = V.num(x, W, S), e = V.num(y, bw, bs);
+              if (e < 0) {
+                // a negative power: 0 gives x, 1 gives 1, -1 gives ±1, anything else rounds to 0
+                if (base === 0) return V.x(W);
+                if (base === 1) return V.n(1, W);
+                if (base === -1) return V.n(e % 2 ? -1 : 1, W);
+                return V.n(0, W);
+              }
+              // square and multiply, keeping W bits (the full power can be astronomically large)
+              let r = 1n, sq = BigInt.asUintN(W, BigInt(base));
+              for (let k = e; k > 0; k = Math.floor(k / 2)) {
+                if (k % 2) r = BigInt.asUintN(W, r * sq);
+                sq = BigInt.asUintN(W, sq * sq);
+              }
+              return { a: Number(r), b: 0, u: 0 };
             };
           },
         };
@@ -1670,7 +1784,7 @@
       const parts = [];
       let i = 0;
       const argFn = (n) => {
-        if (!n) return { str: () => '' };
+        if (!n) return { lit: ' ', blank: true }; // an empty argument ($display(a, , b)) prints one space
         if (n.k === 'str') return { lit: n.s };
         const a = wa(n, cx);
         const f = a.build(a.w, a.s);
@@ -1679,11 +1793,13 @@
       const list = args.map(argFn);
       while (i < list.length) {
         const a = list[i];
-        if (a.lit != null) {
+        if (a.lit != null && !a.blank) {
           // a format string consumes the following arguments
           const fmt = a.lit;
           const specs = [];
           const re = /%(-?)(\d*)([bBoOdDhHxXtTsScCmMlL%])/g;
+          const odd = (fmt.replace(/%%/g, '').match(/%-?\d*(?:\.\d+)?[a-zA-Z]/g) || []).map((x) => /[a-zA-Z]$/.exec(x)).find((x) => !'bBoOdDhHxXtTsScCmMlL'.includes(x[0]));
+          if (odd) throw E('The format code %' + odd[0] + ' in "' + fmt + '" is not supported in this simulator. Use %b, %o, %d, %h, %c, %s, %t or %m.', s);
           let m, last = 0;
           const pieces = [];
           while ((m = re.exec(fmt))) {
@@ -1695,7 +1811,7 @@
             else {
               const arg = list[++i];
               if (!arg) throw E('The format "' + fmt + '" has more % codes than arguments.', s);
-              pieces.push({ spec: sp, zero: m[2] === '0', width: m[2] ? Number(m[2]) : null, arg });
+              pieces.push({ spec: sp, zero: m[2] === '0', zpad: m[2].length > 1 && m[2][0] === '0', left: m[1] === '-', width: m[2] ? Number(m[2]) : null, arg });
               specs.push(sp);
             }
             last = re.lastIndex;
@@ -1711,13 +1827,18 @@
       const fmtOne = (p) => {
         if (p.text != null) return p.text;
         const a = p.arg;
-        if (a.lit != null) return a.lit;
+        if (a.lit != null) return p.width != null && p.width > 0 ? (p.left ? a.lit.padEnd(p.width, ' ') : a.lit.padStart(p.width, ' ')) : a.lit;
         const v = a.f();
         let out;
         switch (p.spec) {
           case 'b': out = V.bin(v, a.w, 'verilog'); break;
           case 'o': out = vRadix(v, a.w, 3); break;
           case 'h': case 'x': out = vRadix(v, a.w, 4); break;
+        }
+        // %0b, %0o, %0h drop the leading zeros
+        if (p.zero && (p.spec === 'b' || p.spec === 'o' || p.spec === 'h' || p.spec === 'x')) out = out.replace(/^0+(?=.)/, '');
+        switch (p.spec) {
+          case 'b': case 'o': case 'h': case 'x': break;
           case 'c': out = String.fromCharCode(v.a & 255); break;
           case 's': {
             let t = '';
@@ -1727,15 +1848,17 @@
           }
           case 't': out = v.b ? 'x' : String(V.num(v, a.w, false)); break;
           default: {
-            if (v.b) out = (v.b === MASK(a.w) && v.a === MASK(a.w)) ? 'x' : (v.b === MASK(a.w) && !v.a) ? 'z' : 'X';
+            // all bits x → x, all z → z, some x → X, some z (and no x) → Z
+            if (v.b) out = (v.b === MASK(a.w) && v.a === MASK(a.w)) ? 'x' : (v.b === MASK(a.w) && !v.a) ? 'z' : (v.a & v.b) ? 'X' : 'Z';
             else out = String(V.num(v, a.w, a.s));
             if (p.width == null && !a.isTime) {
-              const digits = String(2 ** a.w - 1).length + (a.s ? 1 : 0);
+              // the column is as wide as the largest value of this size (plus a sign for signed values)
+              const digits = a.s && a.w > 1 ? String(2 ** (a.w - 1)).length + 1 : String(2 ** a.w - 1).length;
               if (!p.zero) out = out.padStart(digits, ' ');
             }
           }
         }
-        if (p.width != null && p.width > 0) out = out.padStart(p.width, p.zero && p.spec !== 's' ? '0' : ' ');
+        if (p.width != null && p.width > 0) out = p.left ? out.padEnd(p.width, ' ') : out.padStart(p.width, p.zpad && p.spec !== 's' && p.spec !== 'c' ? '0' : ' ');
         return out;
       };
       const out = () => parts.map((pc) => pc.map(fmtOne).join('')).join('');
@@ -1750,6 +1873,7 @@
           const f = fmtArgs(s, cx);
           const sev = nm === '$error' ? 'error' : nm === '$warning' ? 'warning' : 'info';
           if (nm === '$strobe') emit(cx, { op: 'call', fn: () => R.strobes.push(() => R.print(f(), 'info', ln, file)), ln, file });
+          else if (nm === '$write') emit(cx, { op: 'call', fn: () => R.write(f(), ln, file), ln, file });
           else emit(cx, { op: 'call', fn: () => R.print(f(), sev, ln, file), ln, file });
           return;
         }
@@ -1908,8 +2032,8 @@
 
     /* ============================================================ instances */
     let depth = 0;
-    function elabUnit(unit, path, overrides, bindings, topName) {
-      if (++depth > 16) throw E('Instances are nested too deeply (does a ' + (isV ? 'module' : 'entity') + ' instantiate itself?).', unit);
+    function elabUnit(unit, path, overrides, bindings, topName, instNode) {
+      if (++depth > 16) throw E('Instances are nested too deeply (does ' + (isV ? 'a module' : 'an entity') + ' instantiate itself?).', unit);
       const prefix = path ? path + '.' : '';
       const sc = newScope(unit, path, prefix, null);
       sc.top = topName;
@@ -1965,8 +2089,11 @@
                   const c = vassignable(t, coerceLit(vx(pd.init, { sc, reads: null }, t), t, pd.init), pd.init, 'port `' + pd.name + '`');
                   const v = c.f();
                   if (s.isNum) s.a = v; else { s.a = v.a; s.b = v.b; s.u = v.u; }
-                } else if (!isV && path) throw E('Input port `' + (pd.raw || pd.name) + '` of `' + (unit.raw || unit.name) + '` is not connected (and has no default value).', b && b.node ? b.node : pd);
-                else if (isV) { const v = V.z(s.width); s.a = v.a; s.b = v.b; s.u = 0; s.floating = true; }
+                } else if (!isV && path) errors.push(E('Input port `' + (pd.raw || pd.name) + '` of `' + (unit.raw || unit.name) + '` is not connected (and has no default value). Add it to the port map, like ' + (pd.raw || pd.name) + ' => ' + (pd.raw || pd.name) + '.', b && b.node ? b.node : instNode || pd));
+                else if (isV) {
+                  const v = V.z(s.width); s.a = v.a; s.b = v.b; s.u = 0; s.floating = true;
+                  if (path) warnings.push({ msg: 'Input port `' + pd.name + '` of ' + path + ' is not connected, so it floats (z).', ln: (instNode || pd).ln, file: (instNode || pd).file });
+                }
               }
             }
           }
@@ -2020,11 +2147,22 @@
       compileAssign({ tgt: it.out, ex, ln: it.ln, col: it.col, file: it.file, name: (it.label ? 'gate ' + it.label : 'the ' + g + ' gate at line ' + it.ln) + (sc.path ? ' in ' + sc.path : '') }, sc);
     }
     function elabInst(it, sc, topName) {
-      const child = unitMap.get(key(it.unit));
+      let child = unitMap.get(key(it.unit));
       if (!child) {
         throw E('There is no ' + (isV ? 'module' : 'entity') + ' called `' + it.unit + '`.' + (units.length ? ' Known: ' + units.map((u) => u.raw || u.name).join(', ') + '.' : ''), it);
       }
-      if (!isV && it.arch && child.arch && it.arch !== child.arch) throw E('Entity `' + (child.raw || child.name) + '` has no architecture called `' + it.arch + '` (it has `' + child.arch + '`).', it);
+      if (!isV && child.archs && child.archs.length > 1) {
+        // entity work.x(name) picks one architecture; without a name the last one written is used
+        const names = child.archs.map((a) => a.raw || a.name);
+        if (it.arch) {
+          const a = child.archs.find((x) => x.name === it.arch);
+          if (!a) throw E('Entity `' + (child.raw || child.name) + '` has no architecture called `' + it.arch + '` (it has ' + names.map((x) => '`' + x + '`').join(', ') + ').', it);
+          if (a.name !== child.arch) child = Object.assign({}, child, { decls: a.decls, items: a.items, arch: a.name });
+        } else if (!child.archNoted) {
+          child.archNoted = true;
+          warnings.push({ msg: 'Entity `' + (child.raw || child.name) + '` has ' + names.length + ' architectures (' + names.join(', ') + '): instances that do not name one use the last, `' + names[names.length - 1] + '`. Pick another with entity work.' + (child.raw || child.name) + '(' + names[0] + ').', ln: it.ln, file: it.file });
+        }
+      } else if (!isV && it.arch && child.arch && it.arch !== child.arch) throw E('Entity `' + (child.raw || child.name) + '` has no architecture called `' + it.arch + '` (it has `' + child.arch + '`).', it);
       if (!isV && !it.arch && it.compDecl === false) { /* entity instantiation */ }
       const path = (sc.path ? sc.path + '.' : '') + (it.label || 'u');
       // parameter overrides, evaluated in the parent scope
@@ -2109,7 +2247,7 @@
           }
         };
       });
-      elabUnit(child, path, overrides, bindings, topName);
+      elabUnit(child, path, overrides, bindings, topName, it);
     }
     function scopeForChildTypes(child, overrides, parentSc) {
       // a scope with the child's generics/parameters, to size its port types before it is elaborated
@@ -2186,10 +2324,31 @@
         errors.push(new HdlError('Signal `' + s.local + '` (' + tname(s.type) + ') is assigned by more than one process (' + ws.join(' and ') + '). Only std_logic types can have several drivers.', s.ln, 0, s.file));
         return;
       }
-      const init = isV ? V.z(s.width) : { a: s.a, b: s.b, u: s.u };
-      s.drv = Array.from({ length: m.size }, () => Object.assign({}, init));
+      // which bits each process drives: a process that assigns v(0) only does not drive the rest of v
+      const full = MASK(s.width);
+      const masks = new Array(m.size).fill(0);
+      parts.forEach((p) => {
+        if (p.sig !== s || (p.mode !== 'sig' && p.mode !== 'cont')) return;
+        const k = m.get(p.key);
+        masks[k] = p.idx ? full : u32(masks[k] | (MASK(p.w) * 2 ** p.off));
+      });
+      let overlap = false;
+      masks.reduce((seen, x) => { if (seen & x) overlap = true; return seen | x; }, 0);
       const ws = procs.filter((p) => m.has(p.key)).map((p) => p.name);
-      warnings.push({ msg: '`' + s.name + '` has ' + m.size + ' drivers (' + ws.join('; ') + '). Their values are resolved: a conflict between 0 and 1 shows as X.', ln: s.ln, file: s.file });
+      if (!isV && overlap && (s.type.vk === 'bit' || s.type.vk === 'bitv')) {
+        errors.push(new HdlError('Signal `' + s.local + '` (' + tname(s.type) + ') is assigned by more than one process (' + ws.join(' and ') + '). Only std_logic types can have several drivers.', s.ln, 0, s.file));
+        return;
+      }
+      if (isV) s.drv = Array.from({ length: m.size }, () => V.z(s.width));
+      else {
+        // VHDL: a driver starts at the signal's initial value on the bits it drives and stays out of the others (Z yields)
+        const init = { a: s.a, b: s.b, u: s.u };
+        const only = (msk) => ({ a: u32(init.a & msk), b: u32((init.b & msk) | (full & ~msk)), u: u32(init.u & msk) });
+        s.drv = masks.map(only);
+        const none = u32(full & ~masks.reduce((x, y) => x | y, 0));
+        if (none) s.drv.push(only(none)); // bits that nothing drives keep their initial value
+      }
+      if (overlap) warnings.push({ msg: '`' + s.name + '` has ' + m.size.toLocaleString('en-US') + ' drivers (' + (ws.length > 6 ? ws.slice(0, 5).concat('and ' + (ws.length - 5).toLocaleString('en-US') + ' more') : ws).join('; ') + '). Their values are resolved: a conflict between 0 and 1 shows as X.', ln: s.ln, file: s.file });
     });
     parts.forEach((p) => {
       const m = drvMap.get(p.sig);
@@ -2245,6 +2404,7 @@
         } else units.push(...H.vhdl.parse(f.text, f.name).units);
       } catch (e) {
         if (e instanceof HdlError) errors.push(e);
+        else if (H.tooDeep(e)) errors.push(new HdlError(H.TOO_DEEP, 0, 0, f.name));
         else { if (typeof console !== 'undefined') console.error(e); errors.push(new HdlError('Internal parser error: ' + e.message, 0, 0, f.name)); }
       }
     });
@@ -2254,6 +2414,7 @@
       r = elaborate(units, lang, opts);
     } catch (e) {
       if (e instanceof HdlError) return { ok: false, errors: [e], warnings: [], units };
+      if (H.tooDeep(e)) return { ok: false, errors: [new HdlError(H.TOO_DEEP)], warnings: [], units };
       if (typeof console !== 'undefined') console.error(e);
       return { ok: false, errors: [new HdlError('Internal elaboration error: ' + e.message)], warnings: [], units };
     }
