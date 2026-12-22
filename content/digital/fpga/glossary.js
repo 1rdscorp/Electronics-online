@@ -29,11 +29,11 @@ EL.glossary([
     def: 'The part of a PLL that compares two clocks — the reference and the divided feedback — and outputs “up” or “down” pulses as long as one edge comes before the other. A phase-frequency detector also pulls the loop the right way when the frequencies differ.' },
   /* ---------------------------------------------------------------- synthesis and timing */
   { term: 'Elaboration', category: 'digital', see: 'synthesis-timing', aliases: ['elaborate'],
-    def: 'The first step of synthesis or simulation: building the complete design from the HDL — expanding the hierarchy, fixing generics and parameters, unrolling loops and recognising registers, memories and other patterns.' },
+    def: 'The first step of synthesis or simulation: building the complete design from the HDL — expanding the hierarchy, fixing generics and parameters, unrolling loops and recognizing registers, memories and other patterns.' },
   { term: 'Netlist', category: 'digital', see: 'synthesis-timing', aliases: ['netlists'],
     def: 'A description of a circuit as a list of primitive cells (gates, or LUTs, flip-flops, RAM and DSP blocks) and the nets that connect their pins. It is what synthesis produces and what place and route consume.' },
   { term: 'Technology mapping', category: 'digital', see: 'synthesis-timing', aliases: ['tech mapping', 'LUT mapping'],
-    def: 'The synthesis step that covers optimised generic logic with the primitives of the target device — for an FPGA, cutting the gate network into pieces of at most k inputs, each becoming one LUT, while keeping the number of logic levels and LUTs small.' },
+    def: 'The synthesis step that covers optimized generic logic with the primitives of the target device — for an FPGA, cutting the gate network into pieces of at most k inputs, each becoming one LUT, while keeping the number of logic levels and LUTs small.' },
   { term: 'Static timing analysis', category: 'digital', see: 'synthesis-timing', aliases: ['STA', 'timing analysis', 'static timing'],
     def: 'Checking every register-to-register and I/O path of a design against its clock constraints using worst-case delays, without simulation vectors. It reports arrival time, required time and slack for each path.' },
   { term: 'Fmax', category: 'digital', see: 'synthesis-timing', aliases: ['f_max', 'maximum clock frequency'],
@@ -49,7 +49,7 @@ EL.glossary([
   { term: 'Timing closure', category: 'digital', see: 'synthesis-timing', aliases: ['closing timing', 'meet timing'],
     def: 'Getting every path of a design to non-negative slack at the required clock frequency, by pipelining, restructuring logic, retiming, better placement or correcting the constraints.' },
   { term: 'Retiming', category: 'digital', see: 'synthesis-timing', aliases: ['register retiming'],
-    def: 'Moving registers forwards or backwards through combinational logic to balance the delay of pipeline stages, without changing the behaviour seen at the outputs.' },
+    def: 'Moving registers forwards or backward through combinational logic to balance the delay of pipeline stages, without changing the behavior seen at the outputs.' },
   /* ---------------------------------------------------------------- clock domains */
   { term: 'Clock domain', category: 'digital', see: 'clock-domains', aliases: ['clock domains'],
     def: 'All the flip-flops driven by one clock (or by clocks with a fixed, known relationship). Within a domain timing analysis checks every path; between unrelated domains it cannot.' },

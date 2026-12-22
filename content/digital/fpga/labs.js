@@ -21,7 +21,7 @@
       R`Use $f_{out} = f_{in} \cdot M/(N \cdot O)$ to predict and choose PLL settings`,
       'Check a setting against the phase-detector and VCO ranges',
       'Measure the lock time and say why logic must wait for LOCKED',
-      'Recognise what an out-of-range setting does to the loop',
+      'Recognize what an out-of-range setting does to the loop',
     ],
     equipment: ['PLL with input divider N, feedback divider M and output divider O', 'Phase-detector view (UP / DN pulses)', 'Plot of the VCO frequency against time', R`Readouts for $f_{PFD}$, $f_{VCO}$, $f_{out}$ and lock time`],
     sim: { id: 'pll-lock', params: { preset: 'p125' } },
@@ -397,7 +397,7 @@
       },
       {
         title: 'Count failures',
-        md: 'Let the Monte Carlo run until at least **1 000 000** clock-B cycles have passed (or press **Run 1 000 000 cycles**). Then read the measured MTBF.',
+        md: 'Let the Monte Carlo run until at least **1,000,000** clock-B cycles have passed (or press **Run 1,000,000 cycles**). Then read the measured MTBF.',
         check: (s) => s.mode === 'bit' && s.stages === 1 && s.cycles >= 1e6,
         apply: { mode: 'bit', stages: 1, fdata: 5, run: 1000000 },
         latch: true,
@@ -412,7 +412,7 @@
             'Metastability depends on the temperature, which changes during the run',
           ],
           answer: 0,
-          explain: 'Each data change lands at a random point in the clock cycle. A few hundred failures give a spread of a few per cent around the average that the formula predicts.',
+          explain: 'Each data change lands at a random point in the clock cycle. A few hundred failures give a spread of a few percent around the average that the formula predicts.',
         },
       },
       {
@@ -467,7 +467,7 @@
       },
       {
         title: 'A binary counter crossing',
-        md: 'Switch to **Multi-bit bus**, choose **Binary**, and press **Run 10 000 samples**. Red samples are values the counter never held.',
+        md: 'Switch to **Multi-bit bus**, choose **Binary**, and press **Run 10,000 samples**. Red samples are values the counter never held.',
         check: (s) => s.mode === 'bus' && s.encoding === 'binary' && s.samples >= 10000,
         apply: { mode: 'bus', encoding: 'binary', run: 10000 },
         latch: true,
@@ -482,7 +482,7 @@
       },
       {
         title: 'The same counter in Gray code',
-        md: 'Choose **Gray** and press **Run 10 000 samples** again.',
+        md: 'Choose **Gray** and press **Run 10,000 samples** again.',
         check: (s) => s.mode === 'bus' && s.encoding === 'gray' && s.samples >= 10000,
         apply: { mode: 'bus', encoding: 'gray', run: 10000 },
         latch: true,
@@ -502,7 +502,7 @@
       },
       {
         title: 'Short pulses, plain synchronizer',
-        md: 'Switch to **Pulses**, choose **Plain 2-FF**, set the spacing to **4**, and press **Run 10 000 clock-B cycles**. Each pulse lasts one clock-A period; clock B is 2.6 times slower.',
+        md: 'Switch to **Pulses**, choose **Plain 2-FF**, set the spacing to **4**, and press **Run 10,000 clock-B cycles**. Each pulse lasts one clock-A period; clock B is 2.6 times slower.',
         check: (s) => s.mode === 'pulse' && s.method === 'direct' && s.gap === 4 && s.sent >= 4000,
         apply: { mode: 'pulse', method: 'direct', gap: 4, run: 10000 },
         latch: true,
@@ -522,7 +522,7 @@
       },
       {
         title: 'Toggle synchronizer',
-        md: 'Choose **Toggle**, keep the spacing at **4** and run 10 000 clock-B cycles. Each pulse now flips a level in domain A; domain B synchronizes the level and makes a pulse on every change it sees.',
+        md: 'Choose **Toggle**, keep the spacing at **4** and run 10,000 clock-B cycles. Each pulse now flips a level in domain A; domain B synchronizes the level and makes a pulse on every change it sees.',
         check: (s) => s.mode === 'pulse' && s.method === 'toggle' && s.gap === 4 && s.sent >= 4000,
         apply: { mode: 'pulse', method: 'toggle', gap: 4, run: 10000 },
         latch: true,
@@ -530,7 +530,7 @@
       },
       {
         title: 'Pulses too close together',
-        md: 'Keep **Toggle** and move the spacing down to **2**. Run 10 000 clock-B cycles.',
+        md: 'Keep **Toggle** and move the spacing down to **2**. Run 10,000 clock-B cycles.',
         check: (s) => s.mode === 'pulse' && s.method === 'toggle' && s.gap === 2 && s.sent >= 4000,
         apply: { mode: 'pulse', method: 'toggle', gap: 2, run: 10000 },
         latch: true,

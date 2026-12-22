@@ -6,7 +6,7 @@
  *   Port B reading the address port A is writing in the same cycle is a collision: its data is only
  *   defined in read-first mode (the old word).
  * The array shows the first 16 words (8 bits each) of the block; the configuration panel shows how the
- * same 18 Kbit block can be organised.
+ * same 18 Kbit block can be organized.
  */
 (function () {
   'use strict';

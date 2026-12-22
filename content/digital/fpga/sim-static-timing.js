@@ -7,7 +7,7 @@
  *   required = T + skew − t_su                     setup slack = required − arrival
  *   hold slack = 0.6 · arrival − (t_h + skew)       (fast-corner delays are taken as 60 % of the slow ones)
  *   Fmax = 1 / (T − WNS)
- * "Pipeline the worst path" cuts the worst path at the cell boundary that minimises the slower of the two
+ * "Pipeline the worst path" cuts the worst path at the cell boundary that minimizes the slower of the two
  * halves and inserts a register there (skew 0 to it); the function of that path gets one clock more latency.
  */
 (function () {

@@ -53,12 +53,12 @@
     id: 'synthesis-timing',
     subcategory: 'hdl-fpga',
     title: 'Synthesis, place & route and timing',
-    summary: 'What happens between your HDL and a working bitstream: elaboration, optimisation and technology mapping into LUTs, the warnings that matter, placement and routing guided by constraints, and static timing analysis — slack, Fmax and how to fix a failing path.',
+    summary: 'What happens between your HDL and a working bitstream: elaboration, optimization and technology mapping into LUTs, the warnings that matter, placement and routing guided by constraints, and static timing analysis — slack, Fmax and how to fix a failing path.',
     level: 'advanced',
     minutes: 60,
     objectives: [
       'Name the steps from HDL to bitstream and what each one produces',
-      R`Estimate how many k-input LUTs and logic levels a wide function needs, and recognise when synthesis does better`,
+      R`Estimate how many k-input LUTs and logic levels a wide function needs, and recognize when synthesis does better`,
       'Spot the synthesis warnings that signal real bugs: inferred latches, removed logic and multiple drivers',
       'Write the basic timing constraints and read a static timing report: arrival, required, setup and hold slack, Fmax',
       'Choose a fix for a failing path: pipelining, fewer logic levels, retiming, better placement or a correct timing exception',
@@ -73,14 +73,14 @@
         type: 'text',
         md:
           'When you compile a C program, nobody asks how fast each line will run before the program is accepted. Building hardware is stricter: the tools must turn your description into real LUTs, flip-flops and wires, put each one somewhere on the chip, and then **prove** that every signal arrives before the next clock edge. If the proof fails, the design may work on your desk and fail in a warm room.\n\n' +
-          'You already know how to describe hardware ([Hardware description languages](#lesson-hdl-intro)) and how to check its behaviour in a simulator ([Simulation and testbenches](#lesson-testbenches)). This lesson follows the design through the tools — and teaches you to read what they tell you.',
+          'You already know how to describe hardware ([Hardware description languages](#lesson-hdl-intro)) and how to check its behavior in a simulator ([Simulation and testbenches](#lesson-testbenches)). This lesson follows the design through the tools — and teaches you to read what they tell you.',
       },
       {
         type: 'steps',
         title: 'From HDL to bitstream',
         items: [
           { title: 'Elaboration', md: 'The tool reads the HDL, expands the hierarchy, fixes every generic or parameter, unrolls loops and works out which signals are registers, which are wires and which are memories.' },
-          { title: 'Synthesis', md: 'The elaborated design becomes generic logic, is optimised, and is then **mapped** onto the primitives of the target FPGA: LUTs, flip-flops, carry chains, block RAM, DSP blocks. The result is a [[Netlist|netlist]].' },
+          { title: 'Synthesis', md: 'The elaborated design becomes generic logic, is optimized, and is then **mapped** onto the primitives of the target FPGA: LUTs, flip-flops, carry chains, block RAM, DSP blocks. The result is a [[Netlist|netlist]].' },
           { title: 'Placement', md: 'Every primitive in the netlist is given a real site on the chip.' },
           { title: 'Routing', md: 'Wires and switches are chosen to make every connection.' },
           { title: 'Static timing analysis', md: 'Every path is checked against the clock constraints, using the real delays of the placed and routed design.' },
@@ -91,9 +91,9 @@
       {
         type: 'text',
         md:
-          '**[[Elaboration]]** comes first. Here the tool recognises *patterns*: a process sensitive to a clock edge becomes flip-flops; an array read at a clock edge becomes block RAM; `a * b` becomes a DSP block; a `case` on a state signal becomes a state machine the tool may re-encode. That is why coding style matters — the tool looks for the patterns it knows.\n\n' +
-          'Next, the logic is turned into a network of **generic gates** and optimised with the same ideas you used by hand in Boolean algebra and multilevel synthesis: constants are propagated, duplicate logic is shared, unused logic is removed, and expressions are restructured to be shallower.\n\n' +
-          'Finally **[[Technology mapping|technology mapping]]** covers the gate network with the FPGA’s building blocks. For LUTs this means cutting the network into pieces of at most $k$ inputs each — every piece, however many gates it contains, costs one LUT and one LUT delay. The tool tries to minimise the number of **logic levels** (LUTs in series on the slowest path) first, and the number of LUTs second.',
+          '**[[Elaboration]]** comes first. Here the tool recognizes *patterns*: a process sensitive to a clock edge becomes flip-flops; an array read at a clock edge becomes block RAM; `a * b` becomes a DSP block; a `case` on a state signal becomes a state machine the tool may re-encode. That is why coding style matters — the tool looks for the patterns it knows.\n\n' +
+          'Next, the logic is turned into a network of **generic gates** and optimized with the same ideas you used by hand in Boolean algebra and multilevel synthesis: constants are propagated, duplicate logic is shared, unused logic is removed, and expressions are restructured to be shallower.\n\n' +
+          'Finally **[[Technology mapping|technology mapping]]** covers the gate network with the FPGA’s building blocks. For LUTs this means cutting the network into pieces of at most $k$ inputs each — every piece, however many gates it contains, costs one LUT and one LUT delay. The tool tries to minimize the number of **logic levels** (LUTs in series on the slowest path) first, and the number of LUTs second.',
       },
       {
         type: 'sim',
@@ -160,7 +160,7 @@
         head: ['Warning (wording varies)', 'What it means', 'Usual cause'],
         rows: [
           ['**Latch inferred** for signal `y`', 'a combinational process does not assign `y` on every path, so `y` must remember its value', 'missing `else` or `case` default'],
-          ['Signal `x` is **unused** / logic removed', 'nothing observable depends on it, so it was optimised away', 'output not connected, typo in a name, a test signal left behind'],
+          ['Signal `x` is **unused** / logic removed', 'nothing observable depends on it, so it was optimized away', 'output not connected, typo in a name, a test signal left behind'],
           ['**Multiple drivers** for `z`', 'two processes or assignments drive the same signal', 'the same signal written in two processes'],
           ['**Width mismatch**, value truncated', 'a wider value was assigned to a narrower signal', 'counter or sum one bit too short'],
           ['**Combinational loop**', 'a signal depends on itself without a register', 'feedback written in a combinational process'],
@@ -187,7 +187,7 @@
         type: 'callout',
         kind: 'warning',
         title: 'What synthesis cannot build',
-        md: 'Anything that only makes sense in a simulator: `wait for 10 ns` / `#10` delays, file reading and writing, `report` and `$display` (ignored), loops whose number of iterations is not fixed at compile time, and `real` arithmetic. Testbenches may use all of these; the design itself may not. Initial values on signals are honoured by most FPGA tools (they go into the bitstream) but not by ASIC tools — a reset is the portable way.',
+        md: 'Anything that only makes sense in a simulator: `wait for 10 ns` / `#10` delays, file reading and writing, `report` and `$display` (ignored), loops whose number of iterations is not fixed at compile time, and `real` arithmetic. Testbenches may use all of these; the design itself may not. Initial values on signals are honored by most FPGA tools (they go into the bitstream) but not by ASIC tools — a reset is the portable way.',
       },
       {
         type: 'text',
@@ -197,8 +197,8 @@
       },
       {
         type: 'table',
-        caption: 'A utilisation summary (made-up design on an example device with 20 000 LUTs)',
-        head: ['Resource', 'Used', 'Available', 'Utilisation'],
+        caption: 'A utilization summary (made-up design on an example device with 20,000 LUTs)',
+        head: ['Resource', 'Used', 'Available', 'Utilization'],
         rows: [
           ['LUTs', '1\u00a0842', '20\u00a0000', '9.2 %'],
           ['Flip-flops', '2\u00a0310', '40\u00a0000', '5.8 %'],
@@ -299,8 +299,8 @@
           'Getting every path to positive slack is called **[[Timing closure|timing closure]]**. When a path fails, work through the remedies roughly in this order:\n\n' +
           '1. **Pipeline it.** Put a register in the middle of the long path. Each half now has a whole clock period; the price is one clock of latency, so other signals that must stay aligned with it need an extra register too.\n' +
           '2. **Use fewer logic levels.** Rewrite the logic shallower: a tree instead of a chain, a one-hot state machine instead of a binary one, a pre-computed value registered one cycle earlier. Use the carry chain and the DSP block’s internal registers.\n' +
-          '3. **Let the tool retime.** [[Retiming]] moves existing registers backwards or forwards through the logic to balance the stages, without changing the behaviour seen at the outputs. Most tools can do it if you allow them.\n' +
-          '4. **Help placement.** Reduce fan-out by duplicating a heavily loaded register, keep related logic together, avoid an almost-full device: above about 80 % utilisation routing gets congested and slow.\n' +
+          '3. **Let the tool retime.** [[Retiming]] moves existing registers backward or forwards through the logic to balance the stages, without changing the behavior seen at the outputs. Most tools can do it if you allow them.\n' +
+          '4. **Help placement.** Reduce fan-out by duplicating a heavily loaded register, keep related logic together, avoid an almost-full device: above about 80 % utilization routing gets congested and slow.\n' +
           '5. **Only then, correct the constraint.** Some paths really have more time — a value used only every second clock (a *multicycle path*) — or no timing at all, such as a signal that crosses to another clock through a synchronizer (a *false path*). Telling the tool so is right; using it to hide a real failure produces a design that passes analysis and fails in the field.',
       },
       {
@@ -318,7 +318,7 @@
       {
         type: 'keypoints',
         items: [
-          'Elaboration recognises patterns (registers, RAM, multipliers, state machines); synthesis optimises and maps them onto LUTs, flip-flops, carry chains, block RAM and DSP; the result is a netlist.',
+          'Elaboration recognizes patterns (registers, RAM, multipliers, state machines); synthesis optimizes and maps them onto LUTs, flip-flops, carry chains, block RAM and DSP; the result is a netlist.',
           R`An n-input AND/OR/XOR needs at least $\lceil (n-1)/(k-1) \rceil$ k-input LUTs in $\lceil \log_k n \rceil$ levels; Boolean matching can beat structural counts.`,
           '"Latch inferred", "unused signal removed", "multiple drivers" and "width mismatch" are bugs until proven otherwise.',
           'Place and route need constraints: pins with their I/O standards, and every clock period and I/O delay.',
@@ -332,7 +332,7 @@
         type: 'order',
         q: 'Put the steps of an FPGA build in order.',
         items: ['Elaboration', 'Synthesis and technology mapping', 'Placement', 'Routing', 'Static timing analysis', 'Bitstream generation'],
-        explain: 'Timing can only be analysed with real delays, which exist once the design has been placed and routed.',
+        explain: 'Timing can only be analyzed with real delays, which exist once the design has been placed and routed.',
       },
       {
         type: 'numeric',

@@ -151,7 +151,7 @@
         type: 'sim',
         id: 'cdc-synchronizer',
         params: { mode: 'bit' },
-        caption: 'A synchronizer in slow motion and at full speed. The waveform replays the latest metastable event; the counters run 200 000 clock cycles a second. These flip-flops are deliberately slow so failures are frequent — compare the measured MTBF with the formula, then add a second and third stage.',
+        caption: 'A synchronizer in slow motion and at full speed. The waveform replays the latest metastable event; the counters run 200,000 clock cycles a second. These flip-flops are deliberately slow so failures are frequent — compare the measured MTBF with the formula, then add a second and third stage.',
       },
       {
         type: 'example',
@@ -161,7 +161,7 @@
           '$T = 1/500\\text{ MHz} = 2$ ns. Denominator: $T_w f_{clk} f_{data} = 0.05 \\times 10^{-9} \\times 5 \\times 10^{8} \\times 5 \\times 10^{7} = 1.25 \\times 10^{6}\\ \\text{s}^{-1}$.',
           'Two flip-flops: $t_r = 2 - 0.5 = 1.5$ ns, $t_r/\\tau = 18.75$, $e^{18.75} \\approx 1.39 \\times 10^{8}$. MTBF $\\approx 1.39 \\times 10^{8} / 1.25 \\times 10^{6} \\approx$ **111 s** — a failure every two minutes!',
           'Three flip-flops: $t_r = 2 \\times 1.5 = 3$ ns, $t_r/\\tau = 37.5$, $e^{37.5} \\approx 1.93 \\times 10^{16}$. MTBF $\\approx 1.55 \\times 10^{10}$ s $\\approx$ **490 years**.',
-          'But a product ships in thousands: 10 000 boards together see a failure every $490/10\\,000$ years $\\approx$ 18 days. At this clock rate a fourth stage ($t_r = 4.5$ ns, MTBF $\\approx 7 \\times 10^{10}$ years) or a slower synchronizer clock is the right call.',
+          'But a product ships in thousands: 10,000 boards together see a failure every $490/10,000$ years $\\approx$ 18 days. At this clock rate a fourth stage ($t_r = 4.5$ ns, MTBF $\\approx 7 \\times 10^{10}$ years) or a slower synchronizer clock is the right call.',
         ],
         answer: 'About 111 s with two stages, about 490 years with three',
       },
@@ -170,7 +170,7 @@
         md:
           'Three practical rules follow from the formula:\n\n' +
           '* **Nothing between the synchronizer flip-flops.** Any logic there eats into $t_r$, and $t_r$ sits in an exponent.\n' +
-          '* **Keep them close together.** Tools let you mark synchronizer registers so the placer keeps them side by side and does not merge or retime them, and so CDC checking tools recognise them.\n' +
+          '* **Keep them close together.** Tools let you mark synchronizer registers so the placer keeps them side by side and does not merge or retime them, and so CDC checking tools recognize them.\n' +
           '* **Each crossing signal gets one synchronizer, in one place.** Synchronize a signal in two places and the two copies may disagree for a cycle.',
       },
       {
@@ -212,7 +212,7 @@
         type: 'sim',
         id: 'cdc-synchronizer',
         params: { mode: 'bus' },
-        caption: 'A 3-bit counter crossing bit by bit. In binary about one sample in eight is a value the counter never held; switch to Gray and press Run 10 000 samples.',
+        caption: 'A 3-bit counter crossing bit by bit. In binary about one sample in eight is a value the counter never held; switch to Gray and press Run 10,000 samples.',
       },
       {
         type: 'callout',
@@ -299,7 +299,7 @@
       {
         type: 'sim',
         id: 'async-fifo',
-        caption: 'Words flow from clock W to clock R. Watch each pointer cross in Gray code through two flip-flops and the flags form. Then send the pointers in binary and run 10 000 cycles: a bad sample eventually makes the reader trust a word count that is too large.',
+        caption: 'Words flow from clock W to clock R. Watch each pointer cross in Gray code through two flip-flops and the flags form. Then send the pointers in binary and run 10,000 cycles: a bad sample eventually makes the reader trust a word count that is too large.',
       },
       {
         type: 'example',

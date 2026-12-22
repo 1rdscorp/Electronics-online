@@ -442,7 +442,7 @@
             type: 'text',
             q: 'A ' + w + '-bit FIFO pointer holds ' + b + ' (binary ' + code(B) + '). What does it send across the clock boundary in Gray code? Give all ' + w + ' bits.',
             answer: answers,
-            hint: 'Gray = binary XOR (binary shifted right by one): keep the top bit, then each Gray bit is the XOR of two neighbouring binary bits.',
+            hint: 'Gray = binary XOR (binary shifted right by one): keep the top bit, then each Gray bit is the XOR of two neighboring binary bits.',
             solution: [
               'Binary ' + code(B) + ', shifted right one place: ' + code(F.bin(b >>> 1, w)) + '.',
               'XOR bit by bit: **' + code(G) + '**.',

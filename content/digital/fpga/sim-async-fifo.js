@@ -32,8 +32,8 @@
     howto:
       '* The writer (clock W) writes numbered words while **full** is low. The reader (clock R) works in bursts like a DMA engine: it takes the word count it can see, reads that many words, and checks that the numbers arrive in order.\n' +
       '* Each pointer crosses to the other side in **Gray code** through two flip-flops (the boxes in the middle). The pointer a domain sees is a couple of its cycles old.\n' +
-      '* Change the **write** and **read rates** to drive the FIFO towards full or towards empty.\n' +
-      '* Switch on **Binary pointers (unsafe)** and press **Run 10 000 cycles**: sooner or later a pointer is sampled while several bits change, and the data checks fail.',
+      '* Change the **write** and **read rates** to drive the FIFO toward full or toward empty.\n' +
+      '* Switch on **Binary pointers (unsafe)** and press **Run 10,000 cycles**: sooner or later a pointer is sampled while several bits change, and the data checks fail.',
     defaults: {},
     create(root, params, ctx) {
       let wRate = 0.6, rRate = 0.95, unsafe = false;
@@ -328,7 +328,7 @@
         if (unsafe) {
           md = '**Binary pointers (unsafe).** ';
           if (S.lastOdd) md += 'Last bad sample: clock ' + S.lastOdd.side + ' caught a pointer changing ' + F.bin(S.lastOdd.from, 4) + ' → ' + F.bin(S.lastOdd.to, 4) + ' and read **' + F.bin(S.lastOdd.got, 4) + '** — a value it never had. ';
-          md += S.errors ? '⚠ The reader has received **' + S.errors + '** wrong word' + (S.errors > 1 ? 's' : '') + (S.lastErr ? ' (wanted ' + S.lastErr.want + ', got ' + (S.lastErr.got == null ? 'an empty slot' : S.lastErr.got) + ')' : '') + ': once a flag is wrong the pointers pass each other and the FIFO stays broken.' : 'So far the bad samples have not hit a flag decision — press **Run 10 000 cycles**.';
+          md += S.errors ? '⚠ The reader has received **' + S.errors + '** wrong word' + (S.errors > 1 ? 's' : '') + (S.lastErr ? ' (wanted ' + S.lastErr.want + ', got ' + (S.lastErr.got == null ? 'an empty slot' : S.lastErr.got) + ')' : '') + ': once a flag is wrong the pointers pass each other and the FIFO stays broken.' : 'So far the bad samples have not hit a flag decision — press **Run 10,000 cycles**.';
         } else {
           md = S.emptyNow
             ? '**empty** is high: in domain R the read pointer equals the write pointer as it arrived through two flip-flops. That copy is a couple of R cycles old — the FIFO may already hold a new word, so empty is *pessimistic*, never wrong in the dangerous direction.'
@@ -351,7 +351,7 @@
       const sW = ctx.slider({ label: 'Write rate (clock W cycles with a word)', min: 0, max: 100, step: 5, value: wRate * 100, fmt: (v) => v + ' %', onInput: (v) => { wRate = v / 100; loop.redraw(); } });
       const sR = ctx.slider({ label: 'Read rate (clock R cycles that read)', min: 0, max: 100, step: 5, value: rRate * 100, fmt: (v) => v + ' %', onInput: (v) => { rRate = v / 100; loop.redraw(); } });
       const tU = ctx.toggle({ label: 'Binary pointers (unsafe)', value: unsafe, onChange: (v) => { unsafe = v; clear(); loop.redraw(); } });
-      ctx.button('Run 10 000 cycles', () => { advance(S.t + 10000 * TW, false); anims = []; loop.redraw(); });
+      ctx.button('Run 10,000 cycles', () => { advance(S.t + 10000 * TW, false); anims = []; loop.redraw(); });
       const ro = [ctx.readout('Words written'), ctx.readout('Words read'), ctx.readout('Words inside'), ctx.readout('Data errors')];
 
       const api = {

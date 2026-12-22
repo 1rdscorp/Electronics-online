@@ -203,7 +203,7 @@
         md:
           'The smallest repeated unit is the **logic element** (vendors say *logic cell*, *LE* or *ALM*). In a current mid-range FPGA it holds:\n\n' +
           '* a **6-input LUT** — 64 configuration bits addressed by the inputs. Most families can split it into two 5-input LUTs that share their inputs, so two small functions can live in one element;\n' +
-          '* **carry logic** — a multiplexer and an XOR gate wired to the neighbouring elements (next section);\n' +
+          '* **carry logic** — a multiplexer and an XOR gate wired to the neighboring elements (next section);\n' +
           '* a **D flip-flop** with a [[Clock enable|clock enable]] (CE) and a set/reset input. It can capture the LUT output, the sum from the carry logic, or a signal arriving directly from the routing;\n' +
           '* **output multiplexers** that send the combinational value, the registered value, or both, out to the routing.\n\n' +
           'Every multiplexer select line in the drawing is a configuration bit: the bitstream decides, for each of the hundreds of thousands of elements, which paths are used.',
@@ -212,7 +212,7 @@
         type: 'figure',
         svg: leFig(false),
         svgNarrow: leFig(true),
-        caption: 'One logic element (simplified). The LUT computes any function of up to six inputs; the carry logic links the element to its neighbours; the flip-flop has a clock enable; small squares are configuration bits that set the multiplexers.',
+        caption: 'One logic element (simplified). The LUT computes any function of up to six inputs; the carry logic links the element to its neighbors; the flip-flop has a clock enable; small squares are configuration bits that set the multiplexers.',
       },
       { type: 'text', md: '### The carry chain' },
       {
@@ -247,7 +247,7 @@
         type: 'text',
         md:
           'Between the blocks run **routing channels** full of wire segments of several lengths: short ones that reach the next block, longer ones that skip four or more blocks, and a few that cross the whole chip. Two kinds of programmable junction connect them:\n\n' +
-          '* a [[Connection box|connection box]] joins a block’s input or output pin to some of the wires in the neighbouring channel;\n' +
+          '* a [[Connection box|connection box]] joins a block’s input or output pin to some of the wires in the neighboring channel;\n' +
           '* a [[Switch box|switch box]] sits where channels cross and joins wires to wires — straight on, round a corner, or onto a longer segment.\n\n' +
           'Each junction is a pass transistor or a small multiplexer controlled by a configuration bit. Together they form the [[Routing fabric|routing fabric]], and it takes up most of the silicon.',
       },
@@ -260,7 +260,7 @@
       {
         type: 'text',
         md:
-          '**Why routing delay dominates.** A signal inside a LUT travels a few micrometres; a signal between blocks passes through a chain of switches, each adding resistance and capacitance, and must charge every wire and input pin it is connected to. One LUT costs a few tenths of a nanosecond; a route across a busy region can cost several times that, and a net that drives fifty inputs (high [[Fan-out|fan-out]]) is slower still. In a well-pipelined FPGA design, typically half or more of each register-to-register delay is routing.\n\n' +
+          '**Why routing delay dominates.** A signal inside a LUT travels a few micrometers; a signal between blocks passes through a chain of switches, each adding resistance and capacitance, and must charge every wire and input pin it is connected to. One LUT costs a few tenths of a nanosecond; a route across a busy region can cost several times that, and a net that drives fifty inputs (high [[Fan-out|fan-out]]) is slower still. In a well-pipelined FPGA design, typically half or more of each register-to-register delay is routing.\n\n' +
           'That is why the placer tries to put connected logic close together, why timing reports list net delays next to LUT delays, and why the same design can gain or lose 20 % of its speed between two runs of the tools. The sim below, from the programmable-logic lesson, lets you route nets by hand and watch the channels fill up.',
       },
       {
@@ -389,7 +389,7 @@
           '* a **pre-adder** that can add two inputs before the multiplication — useful for symmetric filters;\n' +
           '* a **multiplier** of about 18 × 18 to 27 × 18 bits;\n' +
           '* a wide **adder/accumulator** (often 48 bits) after it, so the block computes multiply–accumulate in one go;\n' +
-          '* optional **pipeline registers** between the stages, and cascade connections to the neighbouring DSP block.',
+          '* optional **pipeline registers** between the stages, and cascade connections to the neighboring DSP block.',
       },
       {
         type: 'formula',
@@ -489,7 +489,7 @@
         type: 'callout',
         kind: 'tip',
         title: 'More than frequency',
-        md: 'A PLL can also shift the phase of an output (to centre a sampling clock in a data eye), remove the delay of the clock tree by putting it inside the feedback loop, and clean up jitter. Until its **locked** output goes high, its clocks are not trustworthy — hold the logic in reset until then.',
+        md: 'A PLL can also shift the phase of an output (to center a sampling clock in a data eye), remove the delay of the clock tree by putting it inside the feedback loop, and clean up jitter. Until its **locked** output goes high, its clocks are not trustworthy — hold the logic in reset until then.',
       },
       { type: 'text', md: '## Configuration: waking up' },
       {
@@ -532,13 +532,13 @@
       {
         type: 'example',
         title: 'Where does the ASIC become cheaper?',
-        problem: 'An ASIC costs \\$2 000 000 in design and mask charges (NRE) and \\$3 per chip. An FPGA solution costs \\$50 000 in development and \\$40 per chip. Above what volume is the ASIC cheaper?',
+        problem: 'An ASIC costs \\$2,000,000 in design and mask charges (NRE) and \\$3 per chip. An FPGA solution costs \\$50,000 in development and \\$40 per chip. Above what volume is the ASIC cheaper?',
         steps: [
-          'Total cost: ASIC $= 2\\,000\\,000 + 3N$; FPGA $= 50\\,000 + 40N$.',
-          'Equal when $2\\,000\\,000 + 3N = 50\\,000 + 40N$, so $37N = 1\\,950\\,000$.',
-          '$N \\approx$ **52 700 units**. Below that the FPGA is cheaper — and available a year earlier.',
+          'Total cost: ASIC $= 2,000,000 + 3N$; FPGA $= 50,000 + 40N$.',
+          'Equal when $2,000,000 + 3N = 50,000 + 40N$, so $37N = 1,950,000$.',
+          '$N \\approx$ **52,700 units**. Below that the FPGA is cheaper — and available a year earlier.',
         ],
-        answer: 'About 52 700 units',
+        answer: 'About 52,700 units',
       },
       {
         type: 'keypoints',
@@ -566,7 +566,7 @@
           'Storage for the carry flag of a processor',
         ],
         answer: 0,
-        explain: 'The carry multiplexers of neighbouring elements are wired directly to each other, so a carry costs tens of picoseconds per bit instead of a LUT plus a trip through the routing.',
+        explain: 'The carry multiplexers of neighboring elements are wired directly to each other, so a carry costs tens of picoseconds per bit instead of a LUT plus a trip through the routing.',
       },
       {
         type: 'numeric',
@@ -604,7 +604,7 @@
         answer: 4,
         tolerance: 0,
         calc: { expr: '2048*36/(18*1024)', label: 'Bits needed / 18 Kbit per block', round: 'up' },
-        explain: '512 × 36 needs 1 wide × 4 deep; 1K × 18 needs 2 × 2; 2K × 9 needs 4 × 1 — all **4** blocks. It holds $2048 \\times 36 = 73\\,728$ bits, exactly four full blocks of 18 432 bits.',
+        explain: '512 × 36 needs 1 wide × 4 deep; 1K × 18 needs 2 × 2; 2K × 9 needs 4 × 1 — all **4** blocks. It holds $2048 \\times 36 = 73,728$ bits, exactly four full blocks of 18,432 bits.',
       },
       {
         type: 'tf',

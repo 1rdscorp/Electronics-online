@@ -38,7 +38,7 @@
     subcategory: 'hdl-fpga',
     description: 'Watch a flip-flop go metastable and count synchronizer failures against the MTBF formula with 1, 2 or 3 stages; see why a binary bus must not be synchronized bit by bit while a Gray-coded one can; and see a toggle synchronizer carry short pulses that a plain synchronizer misses.',
     howto:
-      '* **One bit:** the waveform replays the latest metastable event in slow motion, while the counters run a fast Monte Carlo — 200 000 clock-B cycles a second (**Run 1 000 000 cycles** jumps ahead). Compare **measured** MTBF with the **formula**, then add a stage.\n' +
+      '* **One bit:** the waveform replays the latest metastable event in slow motion, while the counters run a fast Monte Carlo — 200,000 clock-B cycles a second (**Run 1,000,000 cycles** jumps ahead). Compare **measured** MTBF with the **formula**, then add a stage.\n' +
       '* These flip-flops are deliberately slow (τ = T_w = 1 ns) so failures are frequent enough to count; the lesson puts in real numbers.\n' +
       '* **Multi-bit bus:** a 3-bit counter crosses on three wires with different delays. Switch between **binary** and **Gray** and watch for red samples — values the counter never held.\n' +
       '* **Pulses:** short pulses from fast clock A into slow clock B. Compare a **plain** synchronizer with the **toggle** synchronizer, then squeeze the **spacing** below one clock-B period.',
@@ -592,14 +592,14 @@
       const gBit = ctx.group('One bit');
       const segSt = ctx.segmented({ label: 'Flip-flops in the synchronizer', options: [[1, '1'], [2, '2'], [3, '3']], value: stages, group: gBit, onChange: (v) => { stages = Number(v); clearBit(); loop.redraw(); } });
       const slF = ctx.slider({ label: 'Data changes per second $f_{data}$', min: 1, max: 20, step: 1, value: fdata, group: gBit, fmt: (v) => v + ' MHz', onInput: (v) => { fdata = v; clearBit(); loop.redraw(); } });
-      ctx.button('Run 1 000 000 cycles', () => { runBit(1e6); loop.redraw(); }, 'small', null, gBit);
+      ctx.button('Run 1,000,000 cycles', () => { runBit(1e6); loop.redraw(); }, 'small', null, gBit);
       const gBus = ctx.group('Bus');
       const segEnc = ctx.segmented({ label: 'Counter code', options: [['binary', 'Binary'], ['gray', 'Gray']], value: enc, group: gBus, onChange: (v) => { enc = v; clearBus(); advanceBus(14); loop.redraw(); } });
-      ctx.button('Run 10 000 samples', () => { advanceBus(bus.t + 10000 * BUS.Td); loop.redraw(); }, 'small', null, gBus);
+      ctx.button('Run 10,000 samples', () => { advanceBus(bus.t + 10000 * BUS.Td); loop.redraw(); }, 'small', null, gBus);
       const gPul = ctx.group('Pulses');
       const segMeth = ctx.segmented({ label: 'Synchronizer', options: [['direct', 'Plain 2-FF'], ['toggle', 'Toggle']], value: method, group: gPul, onChange: (v) => { method = v; clearPulse(); advancePulse(20); loop.redraw(); } });
       const slGap = ctx.slider({ label: 'Pulses at least … clock-A periods apart', min: 2, max: 10, step: 1, value: gap, group: gPul, fmt: (v) => String(v), onInput: (v) => { gap = v; clearPulse(); advancePulse(20); loop.redraw(); } });
-      ctx.button('Run 10 000 clock-B cycles', () => { advancePulse(pul.t + 10000 * PUL.Td); loop.redraw(); }, 'small', null, gPul);
+      ctx.button('Run 10,000 clock-B cycles', () => { advancePulse(pul.t + 10000 * PUL.Td); loop.redraw(); }, 'small', null, gPul);
       const ro = [ctx.readout('—'), ctx.readout('—'), ctx.readout('—'), ctx.readout('—')];
 
       function readouts() {

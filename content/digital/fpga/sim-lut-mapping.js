@@ -1,6 +1,6 @@
 /* Sim: lut-mapping (animation) — from an expression to LUTs.
- *   1 Gates:   the expression after elaboration and optimisation, as a network of 1- and 2-input gates
- *   2 Cover:   technology mapping covers the network with k-input LUTs (every coloured region is one LUT;
+ *   1 Gates:   the expression after elaboration and optimization, as a network of 1- and 2-input gates
+ *   2 Cover:   technology mapping covers the network with k-input LUTs (every colored region is one LUT;
  *              the wires that cross into a region are its inputs — a "cut")
  *   3 LUTs:    the mapped netlist: LUTs by logic level
  *   4 Placed:  LUTs placed on a grid of sites and routed; the critical path and its estimated delay
@@ -114,7 +114,7 @@
     description: 'Follow synthesis as it turns an expression into a gate network, covers the network with 4- or 6-input look-up tables, then places and routes the LUTs. Count LUTs and logic levels and see how the estimated delay follows the number of levels.',
     howto:
       '* Pick a **function** and the LUT size **k** (4 for small or older FPGAs, 6 for most current ones).\n' +
-      '* **Gates:** the optimised gate network. **LUT cover:** each coloured region becomes one LUT; the wires crossing into it are its inputs (at most k). **LUT netlist:** the LUTs by logic level. **Placed & routed:** the LUTs on a grid of sites, wired up, with the critical path highlighted.\n' +
+      '* **Gates:** the optimized gate network. **LUT cover:** each colored region becomes one LUT; the wires crossing into it are its inputs (at most k). **LUT netlist:** the LUTs by logic level. **Placed & routed:** the LUTs on a grid of sites, wired up, with the critical path highlighted.\n' +
       '* Press play to step through the stages, or click a stage. Compare k = 4 with k = 6: fewer, bigger LUTs, and often fewer levels.',
     defaults: { preset: 'and12', k: 4 },
     create(root, params, ctx) {
@@ -206,7 +206,7 @@
             rowOf[gt.id] = ids.length > 1 ? 0.5 * even + 0.5 * gt._bc : gt._bc;
             columns[cI].push(gt.id);
           });
-          // separate neighbours that came too close
+          // separate neighbors that came too close
           for (let i = 1; i < ids.length; i++) {
             const minGap = 0.8 / Math.max(net.inputs.length, ids.length + 1);
             if (rowOf[ids[i].id] - rowOf[ids[i - 1].id] < minGap) rowOf[ids[i].id] = rowOf[ids[i - 1].id] + minGap;
@@ -485,8 +485,8 @@
         roD.set(place.delay.toFixed(2) + ' ns');
         const dup = net.gates.filter((gt) => map.luts.filter((L) => L.members.includes(gt.id)).length > 1).length;
         const texts = {
-          gates: 'After elaboration and optimisation the expression is a network of ' + net.gates.length + ' simple gates. A gate-level ASIC would build exactly these; an FPGA has no gates — only LUTs.',
-          cover: 'Technology mapping covers the network with **' + k + '-input LUTs**. Each coloured region becomes one LUT, whatever gates are inside it; the coloured wires entering a region are its inputs (a *cut* of at most ' + k + ' signals). Result: **' + map.luts.length + ' LUT' + (map.luts.length > 1 ? 's' : '') + ' in ' + map.levels + ' level' + (map.levels > 1 ? 's' : '') + '**.' + (dup ? ' ' + dup + ' gate' + (dup > 1 ? 's are' : ' is') + ' copied into two LUTs: duplicating a little logic is cheaper than adding a level.' : '') + (P.better && P.better[k] ? ' ' + P.better[k] : ''),
+          gates: 'After elaboration and optimization the expression is a network of ' + net.gates.length + ' simple gates. A gate-level ASIC would build exactly these; an FPGA has no gates — only LUTs.',
+          cover: 'Technology mapping covers the network with **' + k + '-input LUTs**. Each colored region becomes one LUT, whatever gates are inside it; the colored wires entering a region are its inputs (a *cut* of at most ' + k + ' signals). Result: **' + map.luts.length + ' LUT' + (map.luts.length > 1 ? 's' : '') + ' in ' + map.levels + ' level' + (map.levels > 1 ? 's' : '') + '**.' + (dup ? ' ' + dup + ' gate' + (dup > 1 ? 's are' : ' is') + ' copied into two LUTs: duplicating a little logic is cheaper than adding a level.' : '') + (P.better && P.better[k] ? ' ' + P.better[k] : ''),
           luts: 'The mapped netlist. The number of **logic levels** — LUTs in series on the longest path — matters more for speed than the number of LUTs, because every level adds a LUT delay and a routing delay.',
           placed: 'Placement puts every LUT on a site, routing joins them. Estimated delay = levels × LUT delay (' + T_LUT + ' ns) + the routing on the way (' + T_NET0 + ' ns per net + ' + T_HOP + ' ns per tile crossed): **' + place.delay.toFixed(2) + ' ns** on the critical path (red).',
         };

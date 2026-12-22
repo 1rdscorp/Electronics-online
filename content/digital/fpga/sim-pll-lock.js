@@ -25,7 +25,7 @@
     slow: { label: 'Phase detector at 6 MHz', fin: 12, N: 2, M: 50, O: 6 },
   };
   const VMIN = 0, VMAX = 1.2, F0 = 550, KV = 700 / 1.2; // f_VCO = F0 + KV·V (MHz): 550–1250 MHz physically
-  const A = 0.3, B = 0.03; // normalised loop gains
+  const A = 0.3, B = 0.03; // normalized loop gains
   const CYC_PER_S = 14; // animation speed: PFD cycles per second at 1×
 
   EL.sim('pll-lock', {
@@ -75,7 +75,7 @@
           lockCnt = 0;
         } else {
           const target = s.fvco;
-          const g = target / KV; // scales the normalised gains to volts
+          const g = target / KV; // scales the normalized gains to volts
           const pd = Math.max(-1, Math.min(1, phi)); // a phase-frequency detector saturates beyond ±1 cycle
           V = Math.max(VMIN, Math.min(VMAX, VI + A * g * pd));
           phi = phi + 1 - fvco() / target;
