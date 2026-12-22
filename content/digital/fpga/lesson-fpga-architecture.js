@@ -240,6 +240,108 @@
     return s + S.close();
   }
 
+  /* Single-ended against differential signaling, on one voltage scale. */
+  function ioStdFig() {
+    const W = 740, H = 262;
+    let s = S.open(W, H, 'Two kinds of I/O standard carrying the same bits, on the same voltage scale. Left, single-ended LVCMOS 3.3 volts: one wire swings all the way between 0 and 3.3 volts and is measured against ground. Right, differential LVDS: two wires, P and N, each swing only about 350 millivolts around 1.2 volts, always in opposite directions, and the receiver looks at the difference between them.');
+    const bits = [1, 0, 1, 1, 0, 1, 0, 0];
+    const y0 = 206, kv = 44; // y of 0 V, pixels per volt
+    const Y = (v) => y0 - v * kv;
+    const panel = (px, title, sub, diff) => {
+      const x0 = px + 76, sw = 31;
+      let t = S.title(px + 185, 24, title) + S.note(px + 185, 42, sub, { anchor: 'middle' });
+      const ticks = diff ? [[0, '0 V'], [1.2, '1.2 V'], [3.3, '3.3 V']] : [[0, '0 V'], [3.3, '3.3 V']];
+      ticks.forEach(([v, l]) => {
+        t += S.line([[x0 - 5, Y(v)], [x0, Y(v)]], { width: 1.6 }) + S.text(x0 - 9, Y(v) + 4.5, l, { size: 12, anchor: 'end', color: C.mut });
+        t += S.line([[x0, Y(v)], [x0 + 8 * sw + 10, Y(v)]], { color: C.grid, width: 1 });
+      });
+      t += S.line([[x0, Y(3.3) - 12], [x0, y0], [x0 + 8 * sw + 10, y0]], { width: 1.8 });
+      const wave = (hi, lo, inv, col) => {
+        const pts = [];
+        bits.forEach((b, i) => {
+          const v = (inv ? !b : b) ? hi : lo;
+          pts.push([x0 + i * sw + (i ? 3 : 0), Y(v)], [x0 + (i + 1) * sw - (i < 7 ? 3 : 0), Y(v)]);
+        });
+        return S.line(pts, { color: col, width: 2.4 });
+      };
+      if (diff) {
+        t += wave(1.375, 1.025, false, C.acc) + wave(1.375, 1.025, true, C.an);
+        t += S.text(x0 + 8 * sw + 14, Y(1.375) - 3, 'P', { weight: 700, color: C.acc }) + S.text(x0 + 8 * sw + 14, Y(1.025) + 11, 'N', { weight: 700, color: C.an });
+        t += S.line([[x0 + 1.5 * sw, Y(1.375) - 8], [x0 + 1.5 * sw, Y(1.375) - 34]], { color: C.mut, width: 1.2 });
+        t += S.note(x0 + 1.5 * sw - 30, Y(1.375) - 40, 'each wire swings about 350 mV', { size: 12 });
+      } else {
+        t += wave(3.3, 0, false, C.acc);
+      }
+      bits.forEach((b, i) => (t += S.text(x0 + (i + 0.5) * sw, y0 + 20, String(b), { mono: true, size: 12.5, anchor: 'middle', weight: 600, color: C.mut })));
+      t += S.note(px + 185, y0 + 44, diff ? 'the receiver compares P with N' : 'the receiver compares the wire with ground', { anchor: 'middle', size: 12 });
+      return t;
+    };
+    s += panel(0, 'Single-ended: LVCMOS 3.3 V', 'one wire, rail to rail', false) + S.divider(370, 14, H - 14) + panel(370, 'Differential: LVDS', 'a pair of wires, a small swing', true);
+    return s + S.close();
+  }
+
+  /* The global clock network as a balanced tree, against a clock that wanders through general routing. */
+  function clockTreeFig() {
+    const W = 740, H = 356;
+    let s = S.open(W, H, 'Two ways to bring a clock to sixteen flip-flops arranged in a four by four grid. Left, a global clock network: the clock enters a buffer in the middle and spreads through a balanced tree shaped like nested letters H, so the wire from the buffer to every flip-flop has exactly the same length and the edge arrives everywhere at the same moment. Right, a clock on general routing: it enters at one corner and reaches the flip-flops through branches of very different lengths, so the edge arrives early at the nearest flip-flop and much later at the farthest: clock skew.');
+    const L = 208, top = 58;
+    const leaves = (cx, cy) => {
+      const out = [];
+      [-1, 1].forEach((a) => [-1, 1].forEach((b) => [-1, 1].forEach((c) => [-1, 1].forEach((d) => out.push([cx + (a * L) / 4 + (c * L) / 8, cy + (b * L) / 4 + (d * L) / 8])))));
+      return out;
+    };
+    const ffs = (pts, col) => pts.map((p) => S.rect(p[0] - 7, p[1] - 7, 14, 14, { rx: 3, width: 1.6, color: col })).join('');
+    const strip = (px, arrivals, label, col) => {
+      // when the edge arrives at each flip-flop: one tick per flip-flop on a short time axis
+      const x0 = px + 96, x1 = px + 330, y = 318;
+      let t = S.text(x0 - 10, y + 4.5, 'edge arrives', { size: 12, anchor: 'end', color: C.mut }) + S.arrow(x0, y, x1, y, { color: C.mut, width: 1.4, head: 6 });
+      const max = 400; // a little more than the longest path of the two drawings, in px of wire
+      arrivals.forEach((a) => (t += S.line([[x0 + 10 + (a / max) * 200, y - 9], [x0 + 10 + (a / max) * 200, y + 9]], { color: col, width: 2.2 })));
+      t += S.text((x0 + x1) / 2, y + 28, label, { size: 12.5, anchor: 'middle', weight: 700, color: col });
+      return t;
+    };
+    // ---- left: balanced H tree
+    let cx = 185, cy = top + L / 2 + 14;
+    s += S.title(185, 24, 'Global clock network: a balanced tree');
+    const clk = { color: C.field, width: 2.2 };
+    s += S.line([[cx, top - 8], [cx, cy - 12]], clk) + S.text(cx + 8, top, 'clk', { size: 12.5, weight: 700, color: C.field });
+    s += S.line([[cx - L / 4, cy], [cx + L / 4, cy]], clk);
+    [-1, 1].forEach((a) => {
+      const x = cx + (a * L) / 4;
+      s += S.line([[x, cy - L / 4], [x, cy + L / 4]], clk);
+      [-1, 1].forEach((b) => {
+        const y = cy + (b * L) / 4;
+        s += S.line([[x - L / 8, y], [x + L / 8, y]], clk);
+        [-1, 1].forEach((c) => (s += S.line([[x + (c * L) / 8, y - L / 8], [x + (c * L) / 8, y + L / 8]], clk)));
+      });
+    });
+    s += ffs(leaves(cx, cy), C.ink);
+    s += '<polygon points="' + (cx - 9) + ',' + (cy - 14) + ' ' + (cx + 9) + ',' + (cy - 14) + ' ' + cx + ',' + (cy + 2) + '" style="fill:' + C.panel + ';stroke:' + C.field + ';stroke-width:2;stroke-linejoin:round"/>';
+    const eq = (3 * L) / 4;
+    s += strip(0, leaves(cx, cy).map(() => eq), 'all sixteen at the same moment', C.good);
+    s += S.divider(370, 14, H - 14);
+    // ---- right: a trunk along the bottom and branches of unequal length
+    cx = 555;
+    s += S.title(555, 24, 'A clock on general routing: skew');
+    const pts = leaves(cx, cy);
+    const xs = Array.from(new Set(pts.map((p) => p[0]))).sort((a, b) => a - b);
+    const ys = Array.from(new Set(pts.map((p) => p[1]))).sort((a, b) => a - b);
+    const yb = ys[3] + 22, xin = xs[0] - 34;
+    s += S.line([[xin, yb], [xs[3] - 14, yb]], { color: C.bad, width: 2.2 }) + S.text(xin, yb + 17, 'clk', { size: 12.5, weight: 700, color: C.bad });
+    const arr = [];
+    xs.forEach((x) => {
+      s += S.line([[x - 14, yb], [x - 14, ys[0]]], { color: C.bad, width: 2.2 });
+      ys.forEach((y) => {
+        s += S.line([[x - 14, y], [x - 7, y]], { color: C.bad, width: 2.2 });
+        arr.push(x - 14 - xin + (yb - y) + 7);
+      });
+    });
+    s += ffs(pts, C.ink);
+    s += S.text(xs[0] - 22, ys[3] + 4.5, 'early', { size: 12, weight: 700, anchor: 'end', color: C.bad }) + S.text(xs[3] + 14, ys[0] + 4.5, 'late', { size: 12, weight: 700, color: C.bad });
+    s += strip(370, arr, 'spread out: clock skew', C.bad);
+    return s + S.close();
+  }
+
   /* DDR output: one flip-flop per clock edge and a multiplexer at the pin; the waveforms beside it. */
   function ddrFig() {
     const W = 740, H = 262;
@@ -631,6 +733,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: ioStdFig(),
+        caption: 'The first and the third row of the table, carrying the same eight bits on the same voltage scale. The differential pair moves about a tenth as far, which is one reason it can switch so much faster; and noise that reaches both wires alike does not change their difference.',
+      },
+      {
         type: 'text',
         md:
           'Each I/O block also contains **input and output flip-flops**. Using them puts the register right at the pin, so the delay between pin and register is short and the same on every build — essential for meeting the timing of an external chip. Options for drive strength, slew rate, pull-up resistors and on-chip termination complete the picture.',
@@ -774,6 +881,11 @@
         md:
           'A clock reaches thousands of flip-flops and must arrive at all of them at almost the same moment. FPGAs therefore have a separate [[Global clock network|global clock network]]: dedicated buffers and balanced trees of wire that reach every region with very small [[Clock skew|skew]]. There are only a limited number of them — a few dozen global and some regional clocks — so a design should use few clocks.\n\n' +
           'That leads to a rule that surprises software engineers: **do not gate or divide clocks in logic.** If part of the design must run at one quarter of the rate, keep the same clock and give those registers a **clock enable** that is high one cycle in four.',
+      },
+      {
+        type: 'figure',
+        svg: clockTreeFig(),
+        caption: 'Sixteen flip-flops, clocked two ways. In the balanced tree every path from the buffer to a flip-flop has the same length, so the edge arrives everywhere together. A clock that travels on ordinary routing reaches near flip-flops early and far ones late; the strips under the drawings show the arrival times, computed from the wire lengths drawn.',
       },
       {
         type: 'compare',
