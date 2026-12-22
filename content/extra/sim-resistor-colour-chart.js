@@ -1,9 +1,9 @@
-/* Extra Materials — tool: the resistor colour code chart.
+/* Extra Materials — tool: the resistor color code chart.
  *
- * A colour code calculator for 4- and 5-band resistors with the whole colour chart as its control
- * surface: click a chip in each column (or click a band on the drawing to step its colour), read the
- * value, tolerance range, E-series and RKM code, or type a value to set the bands. Tolerance colours
- * follow IEC 60062:2016 (grey ±0.01 %, orange ±0.05 %, yellow ±0.02 %). The last setting is kept in
+ * A color code calculator for 4- and 5-band resistors with the whole color chart as its control
+ * surface: click a chip in each column (or click a band on the drawing to step its color), read the
+ * value, tolerance range, E-series and RKM code, or type a value to set the bands. Tolerance colors
+ * follow IEC 60062:2016 (gray ±0.01 %, orange ±0.05 %, yellow ±0.02 %). The last setting is kept in
  * this browser (EL.store 'colourChart'). Styles: css/extra.css (.rc-…).
  */
 (function () {
@@ -11,7 +11,7 @@
   const EL = window.EL;
   let count = 0;
 
-  /* ---------- colour code data and pure helpers ---------- */
+  /* ---------- color code data and pure helpers ---------- */
   const COLORS = [
     { id: 'black', name: 'Black', hex: '#16181a', text: '#ffffff', digit: 0, exp: 0 },
     { id: 'brown', name: 'Brown', hex: '#7a4a21', text: '#ffffff', digit: 1, exp: 1, tol: '1', e4: 100, letter: 'F' },
@@ -21,7 +21,7 @@
     { id: 'green', name: 'Green', hex: '#1f7d36', text: '#ffffff', digit: 5, exp: 5, tol: '0.5', e4: 50, letter: 'D' },
     { id: 'blue', name: 'Blue', hex: '#1a4fbf', text: '#ffffff', digit: 6, exp: 6, tol: '0.25', e4: 25, letter: 'C' },
     { id: 'violet', name: 'Violet', hex: '#7b3aa8', text: '#ffffff', digit: 7, exp: 7, tol: '0.1', e4: 10, letter: 'B' },
-    { id: 'grey', name: 'Grey', hex: '#868b8f', text: '#111111', digit: 8, exp: 8, tol: '0.01', e4: 1, letter: 'L' },
+    { id: 'grey', name: 'Gray', hex: '#868b8f', text: '#111111', digit: 8, exp: 8, tol: '0.01', e4: 1, letter: 'L' },
     { id: 'white', name: 'White', hex: '#f4f5f5', text: '#111111', digit: 9, exp: 9 },
     { id: 'gold', name: 'Gold', hex: '#c6a02a', text: '#111111', exp: -1, tol: '5', e4: 500, letter: 'J' },
     { id: 'silver', name: 'Silver', hex: '#b5bbc0', text: '#111111', exp: -2, tol: '10', e4: 1000, letter: 'K' },
@@ -180,13 +180,13 @@
   }
 
   EL.sim('resistor-colour-chart', {
-    title: 'Resistor colour code chart',
+    title: 'Resistor color code chart',
     kind: 'tool',
     category: 'calculator',
     subcategory: 'reference-tools',
-    description: 'A colour code calculator for 4- and 5-band resistors, with the whole colour chart to pick from. Read the value, tolerance range, E-series and RKM code, or type a value to see its bands.',
+    description: 'A color code calculator for 4- and 5-band resistors, with the whole color chart to pick from. Read the value, tolerance range, E-series and RKM code, or type a value to see its bands.',
     howto:
-      '**Bands → value:** pick one colour in each column of the chart, or click a band on the drawing to step it to the next colour (Shift-click steps back). ' +
+      '**Bands → value:** pick one color in each column of the chart, or click a band on the drawing to step it to the next color (Shift-click steps back). ' +
       'With the keyboard, Tab to a band and press Enter or the arrow keys.\n\n' +
       '**Value → bands:** type a value such as `4.7k`, `4k7`, `330`, `1M` or `2R2` and press **Set bands**. ' +
       'If the value needs three digits, the chart switches to 5 bands.\n\n' +
@@ -207,8 +207,8 @@
         `<label><input type="radio" name="${id}mode" value="5"><span>5 bands</span></label></fieldset></div>` +
         '<div class="rc-bench">' +
         '<section class="rc-panel rc-stage" aria-label="Resistor and value">' +
-        '<div class="rc-stage-cap"><span class="rc-bodystyle"></span><span>Click a band to step its colour</span></div>' +
-        `<svg class="rc-resistor" viewBox="70 28 500 245" role="group" aria-label="Resistor drawing. Each band is a button that steps through its colours.">` +
+        '<div class="rc-stage-cap"><span class="rc-bodystyle"></span><span>Click a band to step its color</span></div>' +
+        `<svg class="rc-resistor" viewBox="70 28 500 245" role="group" aria-label="Resistor drawing. Each band is a button that steps through its colors.">` +
         `<defs><clipPath id="${id}clip"><path d="${BODY}"/></clipPath>` +
         `<linearGradient id="${id}shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.38"/><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="0.68" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.2"/></linearGradient></defs>` +
         '<line class="rc-lead" x1="80" y1="110" x2="124" y2="110"/><line class="rc-lead" x1="516" y1="110" x2="560" y2="110"/>' +
@@ -219,8 +219,8 @@
         '<div class="rc-value-row"><div class="rc-value"><span class="rc-valnum"></span><span class="rc-unit"></span></div>' +
         '<div class="rc-tol"></div><button type="button" class="rc-btn ghost" data-act="copy">Copy value</button></div>' +
         '<p class="rc-vh rc-live" aria-live="polite"></p></section>' +
-        '<section class="rc-panel rc-chart-panel" aria-label="Band colours">' +
-        '<div class="rc-panel-head"><div class="rc-h" role="heading" aria-level="3">Band colours</div><p class="rc-hint">Pick one colour in each column.</p></div>' +
+        '<section class="rc-panel rc-chart-panel" aria-label="Band colors">' +
+        '<div class="rc-panel-head"><div class="rc-h" role="heading" aria-level="3">Band colors</div><p class="rc-hint">Pick one color in each column.</p></div>' +
         '<div class="rc-chart"></div></section>' +
         '<section class="rc-panel rc-details" aria-label="Details"><dl>' +
         '<dt>Reading</dt><dd data-out="reading"></dd><dt>Range</dt><dd data-out="range"></dd>' +
@@ -231,7 +231,7 @@
         '</div>' +
         '<div class="rc-notes">' +
         '<p><b>Which end first?</b> Start from the end where the bands sit closer together. The tolerance band stands apart from the rest, and the first band is never black, gold or silver.</p>' +
-        '<p><b>Tolerance colours</b> follow IEC 60062:2016, where grey is ±0.01%. Many older charts and parts use grey for ±0.05%, so check the datasheet on precision parts.</p>' +
+        '<p><b>Tolerance colors</b> follow IEC 60062:2016, where gray is ±0.01%. Many older charts and parts use gray for ±0.05%, so check the datasheet on precision parts.</p>' +
         '</div></div>';
       root.appendChild(host);
       const $ = (sel) => host.querySelector(sel);
@@ -319,7 +319,7 @@
           const c = BY_ID[state.bands[key]];
           bandFills.querySelector(`[data-key="${key}"]`).setAttribute('fill', c.hex);
           bandUi.querySelector(`.call-val[data-key="${key}"]`).textContent = cellText(key, c);
-          bandUi.querySelector(`.rc-band[data-key="${key}"]`).setAttribute('aria-label', COLS[key].full + ': ' + c.name + ', ' + cellText(key, c) + '. Press to step to the next colour.');
+          bandUi.querySelector(`.rc-band[data-key="${key}"]`).setAttribute('aria-label', COLS[key].full + ': ' + c.name + ', ' + cellText(key, c) + '. Press to step to the next color.');
           const radio = chart.querySelector(`input[data-key="${key}"][value="${c.id}"]`);
           if (radio) radio.checked = true;
         }

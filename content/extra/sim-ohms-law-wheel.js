@@ -172,7 +172,7 @@
       '**Any two values:** type two of voltage, current, resistance and power in the calculator. The other two are worked out, and the two slices that did it are outlined on the wheel. ' +
       'If you type a third value, the oldest of the three is dropped.\n\n' +
       '**One formula:** click a slice to see its formula, when to use it and a worked example. Change either number in the example to run your own values; press **Explain** beside a calculator result to open its formula with your numbers.\n\n' +
-      '**One quantity:** click VOLTAGE, CURRENT, RESISTANCE or POWER on the rim (or a letter in the centre) for the three formulas that solve for it.\n\n' +
+      '**One quantity:** click VOLTAGE, CURRENT, RESISTANCE or POWER on the rim (or a letter in the center) for the three formulas that solve for it.\n\n' +
       'Click an empty part of the wheel, press **Esc** or press **Back to calculator** to return. Every slice and rim label also works from the keyboard with Tab and Enter.',
     defaults: {},
     create(root) {

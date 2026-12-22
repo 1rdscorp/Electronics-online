@@ -28,7 +28,7 @@ EL.lesson({
     { type: 'sim', id: 'ohms-law-wheel' },
     { type: 'text', md:
       '## How to read the wheel\n\n' +
-      'Each coloured quarter solves for one quantity, named on the rim and by its letter in the centre: **E** for voltage, **I** for current, **R** for resistance and **P** for power. ' +
+      'Each colored quarter solves for one quantity, named on the rim and by its letter in the center: **E** for voltage, **I** for current, **R** for resistance and **P** for power. ' +
       'The wheel writes voltage as E, for electromotive force; the rest of this course writes it as V, and the formulas are the same.\n\n' +
       'Each quarter has three slices, one for each pair of the other quantities you might know. Find the quarter for the value you want, then the slice that uses the two values you have.' },
     { type: 'formula', tex: 'V = I \\times R \\qquad P = V \\times I',
@@ -63,7 +63,7 @@ EL.lesson({
     { type: 'numeric',
       q: 'A heater is rated 1500 W at 120 V. What is the resistance of its element when hot?',
       answer: 9.6, unit: 'Ω', tolerance: 0.01, calc: '120^2/1500',
-      explain: 'Resistance quarter, slice from voltage and power: $R = E^2 / P = 14\\,400 / 1500 = 9.6$ Ω.' },
+      explain: 'Resistance quarter, slice from voltage and power: $R = E^2 / P = 14,400 / 1500 = 9.6$ Ω.' },
     { type: 'numeric',
       q: 'A series resistor has to drop 7 V while 15 mA flows through it. What resistance do you need?',
       answer: 466.7, unit: 'Ω', tolerance: 0.01, calc: '7/15e-3',

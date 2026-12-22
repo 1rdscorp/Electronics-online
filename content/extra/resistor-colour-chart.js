@@ -1,10 +1,10 @@
-/* Extra Materials — Lesson: The resistor colour code chart (resistor-colour-chart), built around the
+/* Extra Materials — Lesson: The resistor color code chart (resistor-color-chart), built around the
  * chart tool (sim-resistor-colour-chart.js). */
 EL.lesson({
   id: 'resistor-colour-chart',
   subcategory: 'reference-tools',
-  title: 'The resistor colour code chart',
-  summary: 'A colour code calculator for 4- and 5-band resistors with the whole chart in view. Read a resistor’s value, tolerance, E-series and RKM code, or type a value to see its bands.',
+  title: 'The resistor color code chart',
+  summary: 'A color code calculator for 4- and 5-band resistors with the whole chart in view. Read a resistor’s value, tolerance, E-series and RKM code, or type a value to see its bands.',
   level: 'beginner',
   minutes: 15,
   objectives: [
@@ -19,12 +19,12 @@ EL.lesson({
     { book: 'scherz', where: 'Chapter 3, Basic Electronic Circuit Components (3.5.3 Reading Resistor Labels)' },
   ],
   exercises: ['color-code-decode'],
-  tags: ['resistor', 'colour code', 'color code', 'E-series', 'RKM code', 'tolerance', 'reference'],
+  tags: ['resistor', 'color code', 'color code', 'E-series', 'RKM code', 'tolerance', 'reference'],
   blocks: [
     { type: 'text', md:
-      'Most through-hole resistors are too small to print a value on, so it is painted on as coloured bands. ' +
-      'This chart decodes them both ways: pick the colours to read the value, or type a value to see which colours it needs.\n\n' +
-      'Try it: click a colour in each column, or click a band on the drawing to step it through its colours.' },
+      'Most through-hole resistors are too small to print a value on, so it is painted on as colored bands. ' +
+      'This chart decodes them both ways: pick the colors to read the value, or type a value to see which colors it needs.\n\n' +
+      'Try it: click a color in each column, or click a band on the drawing to step it through its colors.' },
     { type: 'sim', id: 'resistor-colour-chart' },
     { type: 'text', md:
       '## Reading the bands\n\n' +
@@ -40,11 +40,11 @@ EL.lesson({
       'Resistors are only made in these values, so a reading in none of them, marked *Not standard*, almost always means a misread band, or reading from the wrong end. Brown, red and orange are the easiest to confuse.\n' +
       '- **RKM code** is how values are printed on diagrams and on parts too small for bands: the unit letter R, K or M stands in for the decimal point, and a last letter gives the tolerance. ' +
       '4K7J is 4.7 kΩ ±5 %, 2R2F is 2.2 Ω ±1 %, and 470R is 470 Ω.' },
-    { type: 'callout', kind: 'note', title: 'Two charts for grey', md:
-      'This chart follows the current standard, IEC 60062:2016, where a grey tolerance band means ±0.01 %, orange ±0.05 % and yellow ±0.02 %. ' +
-      'Many older charts, and the [Resistance and resistors](#lesson-resistance-and-resistors) lesson, give grey as ±0.05 %. Grey, orange and yellow tolerance bands are only found on precision parts, so check the datasheet when you meet one.' },
+    { type: 'callout', kind: 'note', title: 'Two charts for gray', md:
+      'This chart follows the current standard, IEC 60062:2016, where a gray tolerance band means ±0.01 %, orange ±0.05 % and yellow ±0.02 %. ' +
+      'Many older charts, and the [Resistance and resistors](#lesson-resistance-and-resistors) lesson, give gray as ±0.05 %. Gray, orange and yellow tolerance bands are only found on precision parts, so check the datasheet when you meet one.' },
     { type: 'callout', kind: 'tip', title: 'Check with a meter', md:
-      'Colours fade and look different under warm light. When a reading matters, or the chart says *Not standard*, measure the resistor out of circuit with a multimeter on its ohms range.' },
+      'Colors fade and look different under warm light. When a reading matters, or the chart says *Not standard*, measure the resistor out of circuit with a multimeter on its ohms range.' },
   ],
   quiz: [
     { type: 'mcq',
@@ -56,7 +56,7 @@ EL.lesson({
       q: 'A 5-band resistor reads brown, black, black, red, brown. What is it?',
       choices: ['10 kΩ ±1 %', '1 kΩ ±1 %', '100 kΩ ±1 %', '10 kΩ ±2 %'],
       answer: 0,
-      explain: 'Three digits: brown 1, black 0, black 0 make 100. Red multiplies by 100: 10 000 Ω = 10 kΩ. Brown in the tolerance place is ±1 %.' },
+      explain: 'Three digits: brown 1, black 0, black 0 make 100. Red multiplies by 100: 10,000 Ω = 10 kΩ. Brown in the tolerance place is ±1 %.' },
     { type: 'numeric',
       q: 'A resistor is marked 4.7 kΩ ±5 %. What is the highest resistance it can measure and still be within tolerance?',
       answer: 4935, unit: 'Ω', tolerance: 0.002, calc: '4.7e3*1.05',
