@@ -1,5 +1,86 @@
 /* Extra Materials — Lesson: The Ohm's law wheel (ohms-law-wheel), built around the wheel tool
- * (sim-ohms-law-wheel.js). Quiz answers carry calculator keys for the engineering calculator. */
+ * (sim-ohms-law-wheel.js). Quiz answers carry calculator keys for the engineering calculator.
+ * Figures: built below with EL.extraFigs (figs.js). */
+(function () {
+'use strict';
+const EL = window.EL;
+const F = EL.extraFigs;
+
+/* The two formulas as triangles: cover the quantity you want, the other two show the formula. */
+function figTriangles() {
+  const b = F.start(700, 232, 'Two formula triangles. Ohm’s law: V on top, I and R below, giving V = I × R, I = V / R and R = V / I. Power: P on top, V and I below, giving P = V × I, V = P / I and I = P / V.');
+  const C = b.C;
+  const panel = (px, title, L, rows) => {
+    b.panel(px, 10, 335, 212, title);
+    rows.forEach((r, k) => {
+      const cx = px + 62 + 105.5 * k;
+      b.tri(cx, 52, 96, 80, L, k);
+      b.text(cx, 158, 'cover ' + L[k], { sz: 12.5, c: C.muted });
+      b.text(cx, 182, r, { sz: 14.5, b: 1 });
+    });
+  };
+  panel(10, 'Ohm’s law', ['V', 'I', 'R'], ['V = I × R', 'I = V / R', 'R = V / I']);
+  panel(355, 'Power', ['P', 'V', 'I'], ['P = V × I', 'V = P / I', 'I = P / V']);
+  b.text(177.5, 208, 'side by side: multiply · one over the other: divide', { sz: 12, c: C.muted });
+  b.text(522.5, 208, 'side by side: multiply · one over the other: divide', { sz: 12, c: C.muted });
+  return b.svg();
+}
+
+/* All twelve formulas of the wheel, laid out by where they come from. */
+function figTwelve() {
+  const b = F.start(680, 300, 'The twelve formulas of the wheel in four rows of three. Rows one and two: V = I × R and P = V × I, each rearranged for its other two letters. Rows three and four: the two put together, P = I squared × R and P = V squared / R, each rearranged for its other two letters.');
+  const C = b.C;
+  const cx = [110, 374, 560];
+  const row = (y, fs, c) => {
+    b.chip(cx[0], y, 168, 34, fs[0], { c, tc: c, sw: 2 });
+    b.arrow(200, y, 284, y, { c: C.muted, w: 1.6, head: 7 });
+    b.chip(cx[1], y, 168, 34, fs[1]);
+    b.chip(cx[2], y, 168, 34, fs[2]);
+  };
+  b.text(cx[0], 26, 'the two you start with', { sz: 12.5, c: C.muted });
+  b.text((cx[1] + cx[2]) / 2, 26, 'rearranged for the other two letters', { sz: 12.5, c: C.muted });
+  row(56, ['V = I × R', 'I = V / R', 'R = V / I'], C.accent);
+  row(100, ['P = V × I', 'I = P / V', 'V = P / I'], C.accent);
+  b.line(26, 134, 654, 134, { c: C.line, w: 1.2 });
+  b.text(26, 160, 'P = V × I with I × R in place of V:', { a: 'l', sz: 12.5, c: C.muted });
+  row(186, ['P = I^{2} × R', 'R = P / I^{2}', 'I = √(P / R)'], C.analog);
+  b.text(26, 232, 'P = V × I with V / R in place of I:', { a: 'l', sz: 12.5, c: C.muted });
+  row(258, ['P = V^{2} / R', 'R = V^{2} / P', 'V = √(P × R)'], C.analog);
+  return b.svg();
+}
+
+/* The circuit of the worked example: a 60 W lamp on a 120 V outlet. */
+function figLamp() {
+  const b = F.start(700, 250, 'A 120 V outlet feeding a 60 W lamp. From the voltage and the power: current 0.5 A and hot resistance 240 Ω; the check 0.5 A × 240 Ω gives 120 V.');
+  const C = b.C;
+  // circuit
+  b.wire([[120, 114], [120, 62], [270, 62], [270, 82]]);
+  b.wire([[270, 182], [270, 202], [120, 202], [120, 142]]);
+  b.acsrc(120, 128);
+  b.res(270, 82, 270, 182);
+  b.flow(195, 62, 1, 0);
+  b.text(195, 46, 'I = 0.5 A', { sz: 13.5, b: 1, c: C.analog });
+  b.text(98, 124, 'E = 120 V', { a: 'r', sz: 13.5, b: 1 });
+  b.text(98, 142, 'outlet', { a: 'r', sz: 12, c: C.muted });
+  b.text(288, 120, '60 W lamp', { a: 'l', sz: 13.5, b: 1 });
+  b.text(288, 139, 'R = 240 Ω', { a: 'l', sz: 13.5, b: 1, c: C.accent });
+  b.text(288, 156, 'hot filament', { a: 'l', sz: 12, c: C.muted });
+  // from two known values to the other two
+  const x = 410;
+  b.text(x, 40, 'you know', { a: 'l', sz: 12.5, c: C.muted });
+  b.chip(x + 52, 64, 104, 30, 'E = 120 V');
+  b.chip(x + 170, 64, 104, 30, 'P = 60 W');
+  b.text(x, 112, 'the wheel gives', { a: 'l', sz: 12.5, c: C.muted });
+  b.text(x, 136, 'I = P / E', { a: 'l', sz: 14, b: 1, c: C.analog });
+  b.text(x + 88, 136, '= 60 / 120 = 0.5 A', { a: 'l', sz: 14 });
+  b.text(x, 162, 'R = E^{2} / P', { a: 'l', sz: 14, b: 1, c: C.accent });
+  b.text(x + 88, 162, '= 14,400 / 60 = 240 Ω', { a: 'l', sz: 14 });
+  b.text(x, 200, 'check with a third slice', { a: 'l', sz: 12.5, c: C.muted });
+  b.text(x, 224, 'E = I × R', { a: 'l', sz: 14, b: 1, c: C.good });
+  b.text(x + 88, 224, '= 0.5 × 240 = 120 V', { a: 'l', sz: 14 });
+  return b.svg();
+}
+
 EL.lesson({
   id: 'ohms-law-wheel',
   subcategory: 'reference-tools',
@@ -33,9 +114,13 @@ EL.lesson({
       'Each quarter has three slices, one for each pair of the other quantities you might know. Find the quarter for the value you want, then the slice that uses the two values you have.' },
     { type: 'formula', tex: 'V = I \\times R \\qquad P = V \\times I',
       caption: 'Ohm’s law and the power formula. Put one into the other and rearrange, and you get the other ten.' },
+    { type: 'figure', svg: figTriangles(),
+      caption: 'Each formula is really three. Cover the quantity you want: what is left shows how to get it from the other two. Those are six of the twelve slices (the wheel writes E where these triangles have V).' },
     { type: 'text', md:
       'For example, put $V = I \\times R$ into $P = V \\times I$ and you get $P = I^2 R$. Put $I = V / R$ in instead and you get $P = V^2 / R$. ' +
       'Rearranging those two for R or I gives the slices with squares and square roots.' },
+    { type: 'figure', svg: figTwelve(),
+      caption: 'All twelve slices and where they come from. The top two rows are the triangles again; the bottom two come from putting Ohm’s law into the power formula, which is why they hold a square or a square root.' },
     { type: 'example', title: 'A 60 W lamp on a 120 V outlet',
       problem: 'An incandescent lamp is rated 60 W at 120 V. How much current does it draw, and what is the resistance of its hot filament?',
       steps: [
@@ -44,6 +129,8 @@ EL.lesson({
         'Check with a third slice: $E = I \\times R = 0.5 \\times 240 = 120$ V. The numbers agree.',
       ],
       answer: '0.5 A and 240 Ω. A 1500 W heater on the same outlet draws $1500 / 120 = 12.5$ A, most of what a 15 A branch circuit can supply.' },
+    { type: 'figure', svg: figLamp(),
+      caption: 'The example as a circuit. Two values were given, and one slice for each unknown turned them straight into the other two; a third slice checks the pair.' },
     { type: 'keys', calc: 'sqrt(50*8)', unit: 'V',
       title: 'On the calculator: an 8 Ω speaker driven with 50 W, $E = \\sqrt{P \\times R}$',
       caption: 'Key the whole formula in one go, so nothing is rounded along the way.' },
@@ -88,3 +175,4 @@ EL.glossary([
   { term: 'Ohm’s law wheel', category: 'calculator', see: 'ohms-law-wheel', aliases: ['Ohms law wheel', 'PIER chart', 'Ohm’s law pie chart', 'formula wheel'],
     def: 'A circular chart of the twelve formulas that link voltage, current, resistance and power. Each quarter solves for one quantity, and each of its three slices uses a different pair of the others.' },
 ]);
+})();
