@@ -4,7 +4,6 @@
   const R = String.raw;
   const S = EL.fpgaKit.svg;
   const C = S.C;
-  const fmt = (v) => String(v).replace('-', '−');
 
   /* One logic element: a 6-input LUT, carry logic, a flip-flop with clock enable and the output multiplexers. */
   function leFig() {
