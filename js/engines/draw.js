@@ -359,10 +359,15 @@
   /* minLen (real parts): a part given a shorter span than this is drawn this long anyway, centered on
    * the span, over the wire that continues past its ends, so a battery drawn between two close
    * terminals still looks like a battery. */
-  function between(g, x1, y1, x2, y2, len, body, o, minLen) {
+  /* The picture of a real part is drawn larger than its symbol where the terminals leave room, so that its
+   * color bands, markings and shape can be made out. */
+  const REAL_GROW = 1.3;
+  function between(g, x1, y1, x2, y2, len, body, o, minLen, grow) {
     const L = Math.hypot(x2 - x1, y2 - y1);
     const ang = Math.atan2(y2 - y1, x2 - x1);
-    const b = Math.max(Math.min(len, L), Math.min(len, minLen || 0));
+    const b0 = Math.max(Math.min(len, L), Math.min(len, minLen || 0));
+    const k = grow > 1 && b0 > 0 ? Math.max(1, Math.min(grow, (L - 6) / b0)) : 1;
+    const b = b0 * k;
     const lead = (L - b) / 2;
     if (lead > 0) {
       strokeWire(g, [[x1, y1], [x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead]], o);
@@ -371,12 +376,14 @@
     g.save();
     g.translate(x1 + Math.cos(ang) * lead, y1 + Math.sin(ang) * lead);
     g.rotate(ang);
-    body(b);
+    if (k !== 1) g.scale(k, k);
+    body(b0);
     g.restore();
-    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang, b, x1, y1, x2, y2 };
+    return { mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang, b, k, x1, y1, x2, y2 };
   }
   function labelNear(g, m, o, offset = 18) {
     if (!o.label) return;
+    if (m.k > 1) offset += (m.k - 1) * 10; // a real part drawn larger is thicker too
     const nx = -Math.sin(m.ang), ny = Math.cos(m.ang);
     const side = o.labelSide || -1;
     if (Math.abs(nx) > 0.7) {
@@ -476,10 +483,10 @@
     const M = g.getTransform();
     c.__elLabels.push({ text: String(text), x: M.a * x + M.c * y + M.e, y: M.b * x + M.d * y + M.f, w: (w || 0) * Math.hypot(M.a, M.b), h: (h || 0) * Math.hypot(M.c, M.d) });
   }
-  /* Real components: the pictures of a supply and of an AC source are wider than their symbols, so a text a
-   * sim writes close beside the symbol would start under the picture. For a text whose box (x0..x1, y0..y1)
-   * meets a picture drawn earlier in this pass, returns how far to move it, [dx, dy], to stand 4 px clear
-   * on the side it is on; null for any other text. */
+  /* Real components: the picture of a part is wider than its symbol, so a text a sim writes close beside
+   * the symbol would start under the picture. For a text whose box (x0..x1, y0..y1) meets a picture drawn
+   * earlier in this pass, returns how far to move it, [dx, dy], to stand clear on the side it is on; null
+   * for any other text (also one written across the middle of a part on purpose). */
   function clearOfSource(g, x0, x1, y0, y1) {
     if (!(EL.settings && EL.settings.get('parts') === 'real') || !canRecord(g)) return null;
     const c = g.canvas;
@@ -488,14 +495,20 @@
     if (!c.__elHits.length || M.b || M.c || !(M.a > 0) || !(M.d > 0)) return null;
     const L = M.a * x0 + M.e, R = M.a * x1 + M.e, top = M.d * y0 + M.f, bot = M.d * y1 + M.f;
     for (const h of c.__elHits) {
-      if (h.kind !== 'source' || !h.edit) continue;
-      const gap = 4 * h.scale;
-      const bl = h.cx - h.half - gap, br = h.cx + h.half + gap, bt = h.cy - h.across - gap, bb = h.cy + h.across + gap;
+      const source = h.kind === 'source' && h.edit;
+      if (!source && !h.pic) continue;
+      const gap = (source ? 4 : 3) * h.scale;
+      // the picture's box: `half` runs along the part, `across` over it
+      const flat = source || Math.abs(h.ux) > 0.92, tall = !source && Math.abs(h.uy) > 0.92;
+      const hw = flat ? h.half : tall ? h.across : Math.max(h.half, h.across), hh = flat ? h.across : tall ? h.half : Math.max(h.half, h.across);
+      const bl = h.cx - hw - gap, br = h.cx + hw + gap, bt = h.cy - hh - gap, bb = h.cy + hh + gap;
       if (R <= bl || L >= br || bot <= bt || top >= bb) continue;
-      if (L >= h.cx) return [(br - L) / M.a, 0];
-      if (R <= h.cx) return [(bl - R) / M.a, 0];
-      if (top >= h.cy) return [0, (bb - top) / M.d];
-      if (bot <= h.cy) return [0, (bt - bot) / M.d];
+      const dx = L >= h.cx ? br - L : R <= h.cx ? bl - R : 0;
+      const dy = dx ? 0 : top >= h.cy ? bb - top : bot <= h.cy ? bt - bot : 0;
+      if (!dx && !dy) continue;
+      // not onto a text that is already there: touching the picture is the lesser fault
+      const onText = c.__elLabels.some((l) => l.w > 0 && L + dx < l.x + l.w / 2 - 1 && R + dx > l.x - l.w / 2 + 1 && top + dy < l.y + l.h / 2 - 1 && bot + dy > l.y - l.h / 2 + 1);
+      return onText ? null : [dx / M.a, dy / M.d];
     }
     return null;
   }
@@ -1132,8 +1145,8 @@
       }
       g.lineTo(b, 0);
       g.stroke();
-    }, o);
-    mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10, o, { edit: R });
+    }, o, 0, R ? REAL_GROW : 0);
+    mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10 * m.k, o, { edit: R, pic: R });
     labelNear(g, m, o, 20);
     return m;
   };
@@ -1166,8 +1179,8 @@
           g.fillText(o.charge > 0 ? '−' : '+', b + 7, yy);
         }
       }
-    }, o);
-    mark(g, 'capacitor', m, Math.max(6, m.b / 2), o.plate || 15, o);
+    }, o, 0, R ? REAL_GROW : 0);
+    mark(g, 'capacitor', m, Math.max(6, m.b / 2), R ? 12 * m.k : o.plate || 15, o, { pic: R });
     labelNear(g, m, o, 24);
     return m;
   };
@@ -1190,8 +1203,8 @@
         g.moveTo(0, -w * 0.95); g.lineTo(b, -w * 0.95);
         g.stroke();
       }
-    }, o);
-    mark(g, 'inductor', m, m.b / 2, 10, o);
+    }, o, 0, R ? REAL_GROW : 0);
+    mark(g, 'inductor', m, m.b / 2, 10 * m.k, o, { pic: R });
     labelNear(g, m, o, 22);
     return m;
   };
@@ -1227,8 +1240,8 @@
           g.fillStyle = g.strokeStyle; g.fill();
         }
       }
-    }, o);
-    mark(g, 'diode', m, m.b / 2, 12, o, { led: !!o.led, zener: !!o.zener });
+    }, o, 0, R ? REAL_GROW : 0);
+    mark(g, 'diode', m, m.b / 2, (R && !o.led ? 8 : 12) * m.k, o, { led: !!o.led, zener: !!o.zener, pic: R });
     labelNear(g, m, o, 22);
     return m;
   };
@@ -1253,8 +1266,8 @@
         g.fill();
         g.stroke();
       }
-    }, o);
-    mark(g, 'switch', m, m.b / 2, 12, o);
+    }, o, 0, R ? REAL_GROW : 0);
+    mark(g, 'switch', m, m.b / 2, 12 * m.k, o, { pic: R });
     labelNear(g, m, o, 20);
     return m;
   };

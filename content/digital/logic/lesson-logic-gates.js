@@ -44,134 +44,201 @@
     return s + '</svg>';
   }
 
-  /* Stage 8: the same gates as distinctive-shape symbols and as rectangular-outline (IEC / IEEE Std 91) symbols. */
+  /* ------------------------------------------------------------------ figures built with EL.dlogic.svg */
+  const DL = EL.dlogic;
+  const S = DL.svg;
+  const ACC = 'var(--c-accent)';
+  const cap = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 600, color: S.MUTED, anchor: 'middle' }, o));
+  const route = (from, to, xv) => S.wire([from, [xv, from[1]], [xv, to[1]], to]);
+
+  /* The same gates as distinctive-shape symbols and as rectangular-outline (IEC / IEEE Std 91) symbols. */
   function symbolsSvg() {
-    const W = 560;
-    const rh = 58;
-    const top = 50;
+    const W = 600;
+    const rh = 62;
+    const top = 44;
     const rows = [
       ['AND', 'and', '&', false],
       ['OR', 'or', '≥1', false],
       ['XOR', 'xor', '=1', false],
-      ['NAND', 'and', '&', true],
-      ['NOR', 'or', '≥1', true],
+      ['NAND', 'nand', '&', true],
+      ['NOR', 'nor', '≥1', true],
       ['NOT', 'not', '1', true],
     ];
-    const H = top + rows.length * rh + 8;
-    const ink = 'var(--c-ink)';
-    const body = 'style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8;stroke-linejoin:round"';
-    const ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + ink + ';stroke-width:1.6"/>';
-    const bub = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.6"/>';
-    const tx = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 600) + ' ' + (o.size || 12.5) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || ink) + '">' + t + '</text>';
-    /* distinctive shape: (x, y) = middle of the input side */
-    function shape(kind, inv, x, y) {
-      const w = 50;
-      const h = 34;
-      const t = y - h / 2;
-      const b = y + h / 2;
-      let s = '';
-      const one = kind === 'not';
-      if (one) s += ln(x - 22, y, x + 2, y);
-      else s += ln(x - 22, y - 9, x + 9, y - 9) + ln(x - 22, y + 9, x + 9, y + 9);
-      if (kind === 'and') s += '<path d="M' + x + ',' + t + ' H' + (x + w - h / 2) + ' A' + h / 2 + ',' + h / 2 + ' 0 0 1 ' + (x + w - h / 2) + ',' + b + ' H' + x + ' Z" ' + body + '/>';
-      else if (kind === 'not') s += '<path d="M' + x + ',' + t + ' L' + (x + w * 0.72) + ',' + y + ' L' + x + ',' + b + ' Z" ' + body + '/>';
-      else {
-        s += '<path d="M' + x + ',' + t + ' Q' + (x + w * 0.6) + ',' + t + ' ' + (x + w) + ',' + y + ' Q' + (x + w * 0.6) + ',' + b + ' ' + x + ',' + b + ' Q' + (x + 9) + ',' + y + ' ' + x + ',' + t + ' Z" ' + body + '/>';
-        if (kind === 'xor') s += '<path d="M' + (x - 6) + ',' + t + ' Q' + (x + 3) + ',' + y + ' ' + (x - 6) + ',' + b + '" style="fill:none;stroke:' + ink + ';stroke-width:1.8"/>';
-      }
-      const xo = one ? x + w * 0.72 : x + w;
-      if (inv) s += bub(xo + 4.5, y) + ln(xo + 9, y, xo + 28, y);
-      else s += ln(xo, y, xo + 24, y);
-      return s;
-    }
+    const H = top + rows.length * rh + 4;
     /* rectangular outline with a qualifying symbol; mark: 'bubble' | 'polarity' | null */
     function rectSym(q, n, mark, x, y) {
-      const w = 44;
-      const h = 42;
+      const w = 46;
+      const h = 46;
       let s = '';
-      if (n === 1) s += ln(x - 20, y, x, y);
-      else s += ln(x - 20, y - 10, x, y - 10) + ln(x - 20, y + 10, x, y + 10);
-      s += '<rect x="' + x + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '" style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8"/>';
-      s += tx(x + w / 2, y - h / 2 + 16, q, { size: 13, weight: 700, mono: true, color: 'var(--c-accent)' });
+      if (n === 1) s += S.wire([[x - 24, y], [x, y]]);
+      else s += S.wire([[x - 24, y - 11], [x, y - 11]]) + S.wire([[x - 24, y + 11], [x, y + 11]]);
+      s += S.rect(x, y - h / 2, w, h, { rx: 0, color: S.INK, width: 2.2 });
+      s += S.text(x + w / 2, y - h / 2 + 18, q, { size: 14, weight: 700, mono: true, anchor: 'middle', color: ACC, raw: true });
       const xo = x + w;
-      if (mark === 'bubble') s += bub(xo + 4.5, y) + ln(xo + 9, y, xo + 26, y);
-      else if (mark === 'polarity') s += '<polygon points="' + xo + ',' + (y - 8) + ' ' + xo + ',' + y + ' ' + (xo + 12) + ',' + y + '" style="fill:none;stroke:' + ink + ';stroke-width:1.5;stroke-linejoin:round"/>' + ln(xo, y, xo + 26, y);
-      else s += ln(xo, y, xo + 22, y);
+      if (mark === 'bubble') s += S.circle(xo + 4.6, y, 4.6, { width: 2 }) + S.wire([[xo + 9.2, y], [xo + 30, y]]);
+      else if (mark === 'polarity') s += S.wire([[xo, y], [xo + 30, y]]) + S.path('M' + xo + ',' + (y - 9) + ' L' + (xo + 13) + ',' + y, { width: 2 });
+      else s += S.wire([[xo, y], [xo + 26, y]]);
       return s;
     }
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="AND, OR, XOR, NAND, NOR and NOT drawn as distinctive-shape symbols and as rectangular-outline symbols with the qualifying symbols ampersand, greater-or-equal 1, equals 1 and 1; the inverting gates are shown with a negation circle and with a polarity indicator triangle">';
-    s += tx(40, 22, 'gate', { color: 'var(--c-muted)', size: 11.5 });
-    s += tx(185, 22, 'distinctive shape', { color: 'var(--c-muted)', size: 11.5 });
-    s += tx(330, 22, 'rectangular outline', { color: 'var(--c-muted)', size: 11.5 });
-    s += tx(470, 22, 'with polarity indicator', { color: 'var(--c-muted)', size: 11.5 });
+    let s = S.open(W, H, 'AND, OR, XOR, NAND, NOR and NOT drawn as distinctive-shape symbols and as rectangular-outline symbols with the qualifying symbols ampersand, greater-or-equal 1, equals 1 and 1; the inverting gates are shown with a negation circle and with a polarity indicator triangle');
+    s += cap(50, 24, 'gate') + cap(204, 24, 'distinctive shape') + cap(362, 24, 'rectangular outline') + cap(508, 24, 'with polarity indicator');
     rows.forEach((r, i) => {
-      const y = top + i * rh + rh / 2 - 4;
-      s += tx(40, y + 5, r[0], { size: 13, weight: 700 });
-      s += shape(r[1], r[3], 162, y);
-      s += rectSym(r[2], r[1] === 'not' ? 1 : 2, r[3] ? 'bubble' : null, 312, y);
-      if (r[3]) s += rectSym(r[2], r[1] === 'not' ? 1 : 2, 'polarity', 450, y);
-      if (i) s += '<line x1="14" y1="' + (top + i * rh - 6) + '" x2="' + (W - 14) + '" y2="' + (top + i * rh - 6) + '" style="stroke:var(--c-line);stroke-width:1"/>';
+      const y = top + i * rh + rh / 2 - 2;
+      const one = r[1] === 'not';
+      s += S.text(50, y + 5, r[0], { size: 13.5, weight: 700, anchor: 'middle' });
+      s += S.gateIO(r[1], 182, y, { h: one ? 34 : 40, lead: 24, outLead: 24 }).svg;
+      s += rectSym(r[2], one ? 1 : 2, r[3] ? 'bubble' : null, 338, y);
+      if (r[3]) s += rectSym(r[2], one ? 1 : 2, 'polarity', 484, y);
+      if (i) s += S.line(14, top + i * rh - 2, W - 14, top + i * rh - 2, { color: 'var(--c-line)', width: 1 });
     });
-    return s + '</svg>';
+    return s + S.close();
   }
 
   /* The seven basic gates side by side: each inverting gate sits under its partner, so the bubble is the only difference. */
   function sevenGatesSvg() {
-    const cw = 150;
-    const ch = 112;
+    const cw = 164;
+    const ch = 122;
     const W = 4 * cw;
-    const H = 2 * ch + 6;
-    const ink = 'var(--c-ink)';
-    const body = 'style="fill:var(--c-panel);stroke:' + ink + ';stroke-width:1.8;stroke-linejoin:round"';
-    const ln = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + ink + ';stroke-width:1.6"/>';
-    const tx = (x, y, t, o = {}) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 500) + ' ' + (o.size || 12) + 'px var(--font-body);fill:' + (o.color || ink) + '">' + t + '</text>';
-    // Expressions are set like the formulas in the text: serif, italic letters. The overbar is drawn as a line over
-    // text of a fixed length, so it is one unbroken bar in every font (a broken bar would read as a different function).
-    const FX = 'style="font:15px \'Cambria Math\',\'STIX Two Math\',\'Latin Modern Math\',Georgia,serif;fill:' + ink + '"';
-    const it = (t) => t.replace(/[ABY]/g, '<tspan font-style="italic">$&</tspan>').replace('⊕', '<tspan font-size="11.5">⊕</tspan>');
-    const fx = (rhs, len, over) => {
-      const lhs = 30;
-      const x0 = -(lhs + len) / 2;
-      return '<text x="' + x0 + '" y="0" textLength="' + (lhs - 6) + '" ' + FX + '>' + it('Y =') + '</text>' +
-        '<text x="' + (x0 + lhs) + '" y="0" textLength="' + len + '" ' + FX + '>' + it(rhs) + '</text>' +
-        (over ? '<line x1="' + (x0 + lhs - 1.5) + '" y1="-13.5" x2="' + (x0 + lhs + len + 1.5) + '" y2="-13.5" style="stroke:' + ink + ';stroke-width:1.2"/>' : '');
-    };
-    // [name, body shape, bubble on the output, expression, column, row]
+    const H = 2 * ch + 4;
+    // [name, type, expression, column, row]
     const gates = [
-      ['AND', 'and', false, fx('A · B', 34), 0, 0],
-      ['OR', 'or', false, fx('A + B', 38), 1, 0],
-      ['XOR', 'xor', false, fx('A ⊕ B', 44), 2, 0],
-      ['NOT', 'not', true, fx('A', 10, true), 3, 0],
-      ['NAND', 'and', true, fx('A · B', 34, true), 0, 1],
-      ['NOR', 'or', true, fx('A + B', 38, true), 1, 1],
-      ['XNOR', 'xor', true, fx('A ⊕ B', 44, true), 2, 1],
+      ['AND', 'and', 'Y = A·B', 0, 0],
+      ['OR', 'or', 'Y = A + B', 1, 0],
+      ['XOR', 'xor', 'Y = A ⊕ B', 2, 0],
+      ['NOT', 'not', 'Y = ~A', 3, 0],
+      ['NAND', 'nand', 'Y = ~{A·B}', 0, 1],
+      ['NOR', 'nor', 'Y = ~{A + B}', 1, 1],
+      ['XNOR', 'xnor', 'Y = ~{A ⊕ B}', 2, 1],
     ];
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Circuit symbols of the seven basic gates with their expressions. Top row: AND, OR, XOR and NOT. Bottom row: NAND, NOR and XNOR, each drawn as the gate above it with a small circle on the output">';
-    s += '<line x1="12" y1="' + ch + '" x2="' + (3 * cw - 12) + '" y2="' + ch + '" style="stroke:var(--c-line);stroke-width:1"/>';
-    gates.forEach(([name, kind, inv, expr, col, row]) => {
-      const w = 50;
-      const h = 34;
-      const x = col * cw + cw / 2 - 26;
-      const y = row * ch + 56;
-      const t = y - h / 2;
-      const b = y + h / 2;
-      s += tx(col * cw + cw / 2, row * ch + 20, name, { size: 13.5, weight: 700 });
-      if (kind === 'not') s += ln(x - 22, y, x + 2, y) + tx(x - 28, y + 4, 'A', { anchor: 'end', color: 'var(--c-muted)' });
-      else s += ln(x - 22, y - 9, x + 9, y - 9) + ln(x - 22, y + 9, x + 9, y + 9) + tx(x - 28, y - 5, 'A', { anchor: 'end', color: 'var(--c-muted)' }) + tx(x - 28, y + 13, 'B', { anchor: 'end', color: 'var(--c-muted)' });
-      if (kind === 'and') s += '<path d="M' + x + ',' + t + ' H' + (x + w - h / 2) + ' A' + h / 2 + ',' + h / 2 + ' 0 0 1 ' + (x + w - h / 2) + ',' + b + ' H' + x + ' Z" ' + body + '/>';
-      else if (kind === 'not') s += '<path d="M' + x + ',' + t + ' L' + (x + w * 0.72) + ',' + y + ' L' + x + ',' + b + ' Z" ' + body + '/>';
-      else {
-        s += '<path d="M' + x + ',' + t + ' Q' + (x + w * 0.6) + ',' + t + ' ' + (x + w) + ',' + y + ' Q' + (x + w * 0.6) + ',' + b + ' ' + x + ',' + b + ' Q' + (x + 9) + ',' + y + ' ' + x + ',' + t + ' Z" ' + body + '/>';
-        if (kind === 'xor') s += '<path d="M' + (x - 6) + ',' + t + ' Q' + (x + 3) + ',' + y + ' ' + (x - 6) + ',' + b + '" style="fill:none;stroke:' + ink + ';stroke-width:1.8"/>';
-      }
-      const xo = kind === 'not' ? x + w * 0.72 : x + w;
+    let s = S.open(W, H, 'Circuit symbols of the seven basic gates with their expressions. Top row: AND, OR, XOR and NOT. Bottom row: NAND, NOR and XNOR, each drawn as the gate above it with a small circle on the output');
+    s += S.line(12, ch, 3 * cw - 12, ch, { color: 'var(--c-line)', width: 1 });
+    gates.forEach(([name, type, expr, col, row]) => {
+      const one = type === 'not';
+      const xm = col * cw + cw / 2;
+      const y = row * ch + 62;
+      s += S.text(xm, row * ch + 24, name, { size: 14, weight: 700, anchor: 'middle' });
       // the bubble is drawn in the accent color: it is the one thing to look for
-      if (inv) s += '<circle cx="' + (xo + 4.5) + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:var(--c-accent);stroke-width:2"/>' + ln(xo + 9, y, xo + 28, y);
-      else s += ln(xo, y, xo + 28, y);
-      s += tx(xo + 34, y + 4, 'Y', { anchor: 'start', color: 'var(--c-muted)' });
-      s += '<g transform="translate(' + (col * cw + cw / 2) + ',' + (row * ch + 98) + ')">' + expr + '</g>';
+      const g = S.gateIO(type, xm - (one ? 14 : 22), y, { h: one ? 34 : 42, ins: one ? ['A'] : ['A', 'B'], out: 'Y', lead: 24, outLead: 24, size: 14, bubbleColor: ACC });
+      s += g.svg;
+      s += S.fx(xm, row * ch + 108, expr, { size: 16, anchor: 'middle' });
     });
-    return s + '</svg>';
+    return s + S.close();
+  }
+
+  /* Worked example: the circuit of Y = A·B + NOT C, with its intermediate signals named. */
+  function exampleCircuitSvg() {
+    const W = 570;
+    const H = 178;
+    let s = S.open(W, H, 'Circuit of Y = A B + NOT C. Inputs A and B go to an AND gate whose output is the intermediate signal A B. Input C goes through a NOT gate, giving NOT C. An OR gate combines the two into Y.');
+    const and = S.gateIO('and', 150, 58, { h: 42, ins: ['A', 'B'], lead: 60, out: null });
+    const not = S.gateIO('not', 150, 128, { h: 34, ins: ['C'], lead: 60, out: null });
+    const or = S.gateIO('or', 356, 93, { h: 46, ins: [null, null], out: 'Y = A·B + ~C', outLead: 30 });
+    s += and.svg + not.svg + route(and.out, or.ins[0], 310) + route(not.out, or.ins[1], 310) + or.svg;
+    s += S.fx(252, 48, 'A·B', { size: 15, anchor: 'middle', color: ACC }) + S.fx(252, 118, '~C', { size: 15, anchor: 'middle', color: ACC });
+    s += cap(252, 24, 'intermediate signals', { color: ACC, weight: 500 });
+    return s + S.close();
+  }
+
+  /* One input as a control: timing diagram for the table of the "enabling" section. */
+  function controlTimingSvg() {
+    const D = [0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1];
+    const C = D.map((_, i) => (i < 8 ? 0 : 1));
+    const rows = [
+      ['D (data)', D, S.INK, null],
+      ['C (control)', C, S.INK, null],
+      ['AND', 'AND', null, ['held at 0 (blocked)', 'passes D']],
+      ['OR', 'OR', null, ['passes D', 'held at 1']],
+      ['NAND', 'NAND', null, ['held at 1', 'passes D inverted']],
+      ['NOR', 'NOR', null, ['passes D inverted', 'held at 0']],
+      ['XOR', 'XOR', null, ['passes D', 'passes D inverted']],
+    ];
+    const W = 680;
+    const x0 = 118;
+    const sw = 34;
+    const pitch = 46;
+    const top = 34;
+    const H = top + rows.length * pitch + 6;
+    const xe = x0 + 16 * sw;
+    let s = S.open(W, H, 'Timing diagram of a data input D and a control input C applied to five gates. While C is 0: AND holds its output at 0, OR passes D, NAND holds 1, NOR passes D inverted, XOR passes D. While C is 1: AND passes D, OR holds 1, NAND passes D inverted, NOR holds 0, XOR passes D inverted.');
+    s += S.rect(x0 + 8 * sw, top - 6, 8 * sw, rows.length * pitch + 4, { fill: 'var(--c-panel)', color: 'none', width: 0, rx: 6 });
+    s += S.text(x0 + 4 * sw, 18, 'C = 0', { size: 13.5, weight: 700, anchor: 'middle' }) + S.text(x0 + 12 * sw, 18, 'C = 1', { size: 13.5, weight: 700, anchor: 'middle' });
+    rows.forEach((r, i) => {
+      const yt = top + i * pitch;
+      const y1 = yt + 20;
+      const y0 = yt + 38;
+      const vals = typeof r[1] === 'string' ? D.map((d, k) => DL.gateEval(r[1], [d, C[k]])) : r[1];
+      if (i === 2) s += S.line(14, yt - 4, xe + 4, yt - 4, { color: 'var(--c-line)', width: 1 });
+      s += S.text(x0 - 12, y0 - 4, r[0], { size: 13, weight: i < 2 ? 600 : 700, anchor: 'end' });
+      s += S.line(x0, y0, xe, y0, { color: 'var(--c-grid)', width: 1 });
+      s += S.wave(x0, sw, y0, y1, vals, { color: r[2] || 'var(--c-digital)', width: 2.4 });
+      if (r[3]) r[3].forEach((t, k) => (s += S.text(x0 + (4 + 8 * k) * sw, yt + 12, t, { size: 12, weight: 500, anchor: 'middle', color: S.MUTED })));
+    });
+    return s + S.close();
+  }
+
+  /* A 3-input look-up table: eight stored bits and a selector addressed by the inputs. */
+  function lutSvg() {
+    const W = 660;
+    const H = 356;
+    const bits = [0, 1, 1, 0, 1, 0, 0, 1];
+    const sel = 4; // ABC = 100
+    const cx = 196;
+    const cw = 46;
+    const rh = 28;
+    const y0 = 52;
+    const mx = 330; // selector
+    let s = S.open(W, H, 'A 3-input look-up table holding the truth table of A XOR B XOR C. Eight memory cells store the bits 0, 1, 1, 0, 1, 0, 0, 1 at addresses 000 to 111. The inputs A B C = 1 0 0 select the cell at address 100, which holds 1, and a selector passes it to the output Y.');
+    s += cap(cx - 44, 24, 'address', { anchor: 'end' }) + S.fx(cx - 40, 41, 'A B C', { size: 14, anchor: 'end' });
+    s += cap(cx + cw / 2, 24, 'stored bit') + cap(cx + cw / 2, 40, '(memory cell)', { size: 11.5, weight: 500 });
+    const mTop = y0 - 8;
+    const mBot = y0 + 8 * rh + 8;
+    for (let i = 0; i < 8; i++) {
+      const y = y0 + i * rh;
+      const on = i === sel;
+      s += S.text(cx - 44, y + rh / 2 + 5, i.toString(2).padStart(3, '0'), { size: 14, weight: on ? 700 : 500, anchor: 'end', mono: true, color: on ? ACC : S.MUTED });
+      s += S.rect(cx, y + 2, cw, rh - 4, { rx: 5, color: on ? ACC : 'var(--c-line)', width: on ? 2.4 : 1.4 });
+      s += S.text(cx + cw / 2, y + rh / 2 + 5.5, String(bits[i]), { size: 16, weight: 700, anchor: 'middle', mono: true, color: bits[i] ? 'var(--c-digital)' : S.MUTED });
+      s += S.wire([[cx + cw, y + rh / 2], [mx, y + rh / 2]], on ? { color: ACC, width: 2.6 } : { color: S.MUTED, width: 1.4 });
+      if (on) s += S.arrow(cx - 34, y + rh / 2, cx - 4, y + rh / 2, { color: ACC, width: 2, head: 8 });
+    }
+    // selector (multiplexer): a trapezoid, narrow side toward the output
+    s += S.path('M' + mx + ',' + mTop + ' L' + (mx + 46) + ',' + (mTop + 34) + ' L' + (mx + 46) + ',' + (mBot - 34) + ' L' + mx + ',' + mBot + ' Z', { fill: 'var(--c-panel)', width: 2.2 });
+    s += cap(mx + 24, mTop - 8, 'selector');
+    const ys = y0 + sel * rh + rh / 2;
+    s += S.wire([[mx, ys], [mx + 46, ys]], { color: ACC, width: 2.6, dash: '5 4' });
+    s += S.wire([[mx + 46, ys], [mx + 104, ys]], { color: ACC, width: 2.6 }) + S.head(mx + 112, ys, 0, { color: ACC, head: 10 });
+    s += S.fx(mx + 120, ys + 5, 'Y = 1', { size: 16 });
+    // address inputs enter the selector from below
+    const yb = mBot + 30;
+    ['A', 'B', 'C'].forEach((n, k) => {
+      const x = mx + 9 + k * 14;
+      const yy = mBot - (9 + k * 14) * (34 / 46);
+      s += S.wire([[x, yb - 2], [x, yy]], { width: 2 });
+      s += S.fx(x, yb + 13, n, { size: 14.5, anchor: 'middle' }) + S.text(x, yb + 30, k ? '0' : '1', { size: 14, weight: 700, mono: true, anchor: 'middle', color: ACC });
+    });
+    s += cap(mx + 50, yb + 14, 'inputs', { anchor: 'start', weight: 500 }) + cap(mx + 50, yb + 30, '= address 100', { anchor: 'start', weight: 500, color: ACC });
+    // note on the right
+    const xn = mx + 122;
+    s += S.text(xn, 60, 'The stored column is the', { size: 12.5, color: S.MUTED }) + S.text(xn, 77, 'truth table of', { size: 12.5, color: S.MUTED }) + S.fx(xn + 84, 78, 'A ⊕ B ⊕ C.', { size: 14.5 });
+    s += S.text(xn, 228, 'Store other bits and the same', { size: 12.5, color: S.MUTED }) + S.text(xn, 245, 'hardware is another function.', { size: 12.5, color: S.MUTED });
+    return s + S.close();
+  }
+
+  /* One gate, two symbols: the positive-logic AND is a negative-logic OR. */
+  function dualSymbolSvg() {
+    const W = 660;
+    const H = 196;
+    let s = S.open(W, H, 'Two symbols for the same gate. Left: an AND symbol, read with HIGH = 1: Y is HIGH only when A and B are both HIGH. Right: an OR symbol with a bubble on every input and on the output, read with LOW = 1: Y is LOW when A or B is LOW.');
+    const gl = S.gateIO('and', 110, 86, { h: 46, ins: ['A', 'B'], lead: 34, out: 'Y', outLead: 34 });
+    const gr = S.gateIO('nor', 454, 86, { h: 46, ins: ['A', 'B'], lead: 34, out: 'Y', outLead: 34, inBubbles: true, bubbleColor: ACC });
+    s += S.text(110 + gl.w / 2, 24, 'Read with H = 1: AND', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += S.text(454 + gr.w / 2, 24, 'Read with L = 1: OR', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += gl.svg + gr.svg;
+    s += S.text(330, 95, '=', { size: 26, weight: 600, anchor: 'middle', color: ACC }) + cap(330, 116, 'same chip', { size: 11.5, weight: 500 });
+    s += cap(110 + gl.w / 2, 150, 'Y is HIGH only when', { weight: 500 }) + cap(110 + gl.w / 2, 167, 'A and B are both HIGH', { weight: 500 });
+    s += cap(454 + gr.w / 2, 150, 'Y is LOW when', { weight: 500 }) + cap(454 + gr.w / 2, 167, 'A or B is LOW', { weight: 500 });
+    s += cap(454 + gr.w / 2, 186, 'bubble = this pin is active when LOW', { size: 11.5, weight: 500, color: ACC });
+    return s + S.close();
   }
 
   EL.lesson({
@@ -298,6 +365,11 @@
         answer: 'Y = 1 for ABC = 000, 010, 100, 110 and 111; Y = 0 otherwise.',
       },
       {
+        type: 'figure',
+        svg: exampleCircuitSvg(),
+        caption: 'The circuit of the example. Each gate output is one intermediate signal, and each intermediate signal gets its own column in the truth table below.',
+      },
+      {
         type: 'table',
         head: ['A', 'B', 'C', '$A\\,B$', '$\\overline{C}$', '$Y = A\\,B + \\overline{C}$'],
         rows: [
@@ -343,6 +415,11 @@
         caption: 'One input as a control: each gate either blocks, passes or inverts the other input.',
       },
       {
+        type: 'figure',
+        svg: controlTimingSvg(),
+        caption: 'The table as waveforms: the same data D on every gate, with the control C low and then high. Compare each output with D to see which gates block, which pass and which invert.',
+      },
+      {
         type: 'text',
         md:
           'An AND gate used this way is how a clock or data line is switched on and off; an XOR gate is a **controllable inverter**, used for example in adder/subtractor circuits to invert B only when subtracting. Try it: choose XOR in the playground below, hold A at 1 and toggle B.',
@@ -371,6 +448,11 @@
           'This is exactly how an [[FPGA]] works. Instead of fixed AND and OR gates it contains many small LUTs (typically with 4 to 6 inputs). Loading a design into the FPGA writes the right truth-table bits into every LUT and sets up the wiring between them. A 3-input XOR, for example, is a LUT storing the eight bits 0, 1, 1, 0, 1, 0, 0, 1 at addresses 000 … 111.',
       },
       {
+        type: 'figure',
+        svg: lutSvg(),
+        caption: 'A 3-input LUT loaded with the 3-input XOR. The inputs do not go through any gates: they only pick which stored bit reaches the output. Here ABC = 100 selects the 1 stored at address 100.',
+      },
+      {
         type: 'callout',
         kind: 'key',
         title: 'How many different functions are there?',
@@ -395,6 +477,11 @@
           ['H', 'H', 'H', '1 1 → 1', '0 0 → 0'],
           ['', '', '', '**AND**', '**OR**'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: dualSymbolSvg(),
+        caption: 'The gate of the table drawn both ways. The bubbles on the right-hand symbol say that every pin is active when LOW; drawings use this form where the signals are active-low.',
       },
       {
         type: 'check',

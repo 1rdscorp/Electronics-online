@@ -13,6 +13,187 @@
     mmRows.push([String(i), '`' + b.join('') + '`', '$m_' + i + ' = ' + mt + '$', '$M_' + i + ' = ' + Mt + '$']);
   }
 
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg) */
+  const S = EL.dlogic.svg;
+  const ACC = 'var(--c-accent)';
+  const cap = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 600, color: S.MUTED, anchor: 'middle' }, o));
+  /** Wire from a gate output to a gate input with one vertical run at xv. */
+  const route = (from, to, xv) => S.wire([from, [xv, from[1]], [xv, to[1]], to]);
+
+  /* De Morgan's theorems as gate symbols: the bubble moves from the output to the inputs and the shape changes. */
+  function deMorganSvg() {
+    const W = 660;
+    const H = 268;
+    let s = S.open(W, H, 'De Morgan’s theorems drawn with gates. Top: a NAND gate with inputs A and B equals an OR gate with a bubble on each input; both give NOT (A AND B) = NOT A OR NOT B. Bottom: a NOR gate equals an AND gate with a bubble on each input; both give NOT (A OR B) = NOT A AND NOT B.');
+    const row = (y, left, right, lName, rName, lExpr, rExpr) => {
+      const gl = S.gateIO(left, 104, y, { h: 46, ins: ['A', 'B'], lead: 34, outLead: 34, bubbleColor: ACC });
+      const gr = S.gateIO(right, 444, y, { h: 46, ins: ['A', 'B'], lead: 34, outLead: 34, inBubbles: true, bubbleColor: ACC });
+      s += cap(104 + gl.w / 2, y - 36, lName) + cap(444 + gr.w / 2, y - 36, rName);
+      s += gl.svg + gr.svg;
+      s += S.fx(gl.out[0] + 8, y + 5.5, lExpr, { size: 17 }) + S.fx(gr.out[0] + 8, y + 5.5, rExpr, { size: 17 });
+      s += S.text(330, y + 9, '=', { size: 26, weight: 600, anchor: 'middle', color: ACC });
+      s += cap(330, y + 30, 'same truth table', { size: 11.5, weight: 500 });
+    };
+    row(72, 'nand', 'or', 'NAND', 'OR with inverted inputs', '~{A·B}', '~A + ~B');
+    s += S.line(30, 134, W - 30, 134, { color: 'var(--c-line)', width: 1 });
+    row(204, 'nor', 'and', 'NOR', 'AND with inverted inputs', '~{A + B}', '~A · ~B');
+    return s + S.close();
+  }
+
+  /* The majority function before and after simplification (worked example). */
+  function majoritySvg() {
+    const W = 730;
+    const H = 336;
+    const yc = 168;
+    let s = S.open(W, H, 'The majority circuit before and after simplification. Before: four 3-input AND gates for the terms NOT A B C, A NOT B C, A B NOT C and A B C feed a 4-input OR gate. After: three 2-input AND gates for B C, A C and A B feed a 3-input OR gate. Both give the same output Y.');
+    // before
+    const termsB = [['~A', 'B', 'C'], ['A', '~B', 'C'], ['A', 'B', '~C'], ['A', 'B', 'C']];
+    const ys = [yc - 102, yc - 34, yc + 34, yc + 102];
+    const orB = S.gateIO('or', 212, yc, { h: 64, n: 4, ins: [null, null, null, null], out: 'Y', outLead: 24 });
+    termsB.forEach((t, i) => {
+      const g = S.gateIO('and', 62, ys[i], { h: 58, n: 3, ins: t, lead: 20, out: null, size: 13.5 });
+      s += g.svg + route(g.out, orB.ins[i], i === 0 || i === 3 ? 186 : 170);
+    });
+    s += orB.svg;
+    s += S.text(160, 22, 'Before: 4 terms, 12 literals', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += cap(160, H - 10, '4 AND gates + 1 OR gate, 16 gate inputs', { weight: 500 });
+    // arrow
+    s += S.arrow(344, yc, 396, yc, { color: ACC, width: 2.4, head: 10 });
+    s += cap(370, yc - 12, 'simplify', { color: ACC });
+    // after
+    const termsA = [['B', 'C'], ['A', 'C'], ['A', 'B']];
+    const ya = [yc - 66, yc, yc + 66];
+    const orA = S.gateIO('or', 598, yc, { h: 56, n: 3, ins: [null, null, null], out: 'Y', outLead: 24 });
+    termsA.forEach((t, i) => {
+      const g = S.gateIO('and', 458, ya[i], { h: 42, ins: t, lead: 22, out: null });
+      s += g.svg + (i === 1 ? S.wire([g.out, orA.ins[1]]) : route(g.out, orA.ins[i], 556));
+    });
+    s += orA.svg;
+    s += S.text(560, 22, 'After: 3 terms, 6 literals', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += cap(560, H - 10, '3 AND gates + 1 OR gate, 9 gate inputs', { weight: 500 });
+    return s + S.close();
+  }
+
+  /* Sum of products and product of sums as two-level circuits. */
+  function sopPosSvg() {
+    const W = 700;
+    const H = 232;
+    let s = S.open(W, H, 'Two-level circuits. Left, sum of products: two AND gates (A B and NOT A C) feed one OR gate, F = A B + NOT A C. Right, product of sums: two OR gates (A + B and NOT A + C) feed one AND gate, F = (A + B)(NOT A + C).');
+    const half = (x, first, second, ins1, ins2, title, expr) => {
+      const g1 = S.gateIO(first, x + 62, 80, { h: 40, ins: ins1, lead: 26, out: null });
+      const g2 = S.gateIO(first, x + 62, 150, { h: 40, ins: ins2, lead: 26, out: null });
+      const go = S.gateIO(second, x + 190, 115, { h: 44, ins: [null, null], out: 'F', outLead: 28 });
+      s += S.text(x + 150, 22, title, { size: 13.5, weight: 700, anchor: 'middle' });
+      s += g1.svg + g2.svg + route(g1.out, go.ins[0], x + 150) + route(g2.out, go.ins[1], x + 150) + go.svg;
+      s += cap(x + 62 + g1.w / 2, 46, 'level 1') + cap(x + 190 + go.w / 2, 46, 'level 2');
+      s += S.fx(x + 150, 212, expr, { size: 17, anchor: 'middle' });
+    };
+    half(20, 'and', 'or', ['A', 'B'], ['~A', 'C'], 'Sum of products: ANDs, then one OR', 'F = A·B + ~A·C');
+    s += S.line(350, 14, 350, H - 14, { color: 'var(--c-line)', width: 1 });
+    half(370, 'or', 'and', ['A', 'B'], ['~A', 'C'], 'Product of sums: ORs, then one AND', 'F = (A + B)·(~A + C)');
+    return s + S.close();
+  }
+
+  /* Canonical forms read off the truth table of F = Σm(1, 2, 5, 7). */
+  function canonicalSvg() {
+    const W = 700;
+    const rh = 27;
+    const y0 = 62;
+    const H = y0 + 8 * rh + 74;
+    const ones = [1, 2, 5, 7];
+    const ONE = 'var(--c-digital)';
+    const ZERO = 'var(--c-analog)';
+    let s = S.open(W, H, 'Truth table of F = Σm(1, 2, 5, 7) with the canonical forms read from it. Each row where F is 1 gives a minterm: m1 = NOT A NOT B C, m2 = NOT A B NOT C, m5 = A NOT B C, m7 = A B C; ORed together they are the canonical sum of products. Each row where F is 0 gives a maxterm: M0 = A + B + C, M3 = A + NOT B + NOT C, M4 = NOT A + B + C, M6 = NOT A + NOT B + C; ANDed together they are the canonical product of sums.');
+    const xRow = 46;
+    const xA = 96;
+    const xF = 196;
+    s += cap(xRow, 28, 'row') + S.fx(xA + 24, 29, 'A B C', { size: 15, anchor: 'middle' }) + S.fx(xF, 29, 'F', { size: 15, anchor: 'middle' });
+    s += cap(330, 20, 'F = 1: write a minterm', { color: ONE, weight: 700 }) + cap(330, 37, '(1 → plain, 0 → barred)', { size: 11.5, weight: 500 });
+    s += cap(560, 20, 'F = 0: write a maxterm', { color: ZERO, weight: 700 }) + cap(560, 37, '(0 → plain, 1 → barred)', { size: 11.5, weight: 500 });
+    s += S.line(20, 46, 222, 46, { color: S.MUTED, width: 1.2 });
+    const names = ['A', 'B', 'C'];
+    for (let i = 0; i < 8; i++) {
+      const y = y0 + i * rh;
+      const b = [(i >> 2) & 1, (i >> 1) & 1, i & 1];
+      const one = ones.includes(i);
+      const col = one ? ONE : ZERO;
+      s += S.rect(20, y - 18, 202, rh - 3, { fill: one ? 'var(--c-panel)' : 'none', color: 'none', width: 0, rx: 5 });
+      s += S.text(xRow, y, String(i), { size: 13, anchor: 'middle', color: S.MUTED, mono: true });
+      b.forEach((v, k) => (s += S.text(xA + k * 24, y, String(v), { size: 14.5, weight: 600, anchor: 'middle', mono: true })));
+      s += S.text(xF, y, one ? '1' : '0', { size: 15.5, weight: 700, anchor: 'middle', mono: true, color: col });
+      if (one) {
+        s += S.arrow(226, y - 5, 262, y - 5, { color: col, width: 1.6, head: 7 });
+        s += S.fx(270, y, 'm_' + i + ' = ' + b.map((v, k) => (v ? names[k] : '~' + names[k])).join(''), { size: 15.5, color: col });
+      } else {
+        s += S.line(226, y - 5, 458, y - 5, { color: col, width: 1.4, dash: '2 5' }) + S.arrow(440, y - 5, 476, y - 5, { color: col, width: 1.6, head: 7 });
+        s += S.fx(484, y, 'M_' + i + ' = ' + b.map((v, k) => (v ? '~' + names[k] : names[k])).join(' + '), { size: 15.5, color: col });
+      }
+    }
+    const yb = y0 + 8 * rh + 8;
+    s += S.line(20, yb - 12, W - 20, yb - 12, { color: 'var(--c-line)', width: 1 });
+    s += S.text(20, yb + 12, 'OR the minterms:', { size: 12.5, weight: 600, color: ONE });
+    s += S.fx(150, yb + 13, 'F = m_1 + m_2 + m_5 + m_7 = Σm(1, 2, 5, 7)', { size: 15.5 });
+    s += S.text(20, yb + 42, 'AND the maxterms:', { size: 12.5, weight: 600, color: ZERO });
+    s += S.fx(150, yb + 43, 'F = M_0 · M_3 · M_4 · M_6 = ΠM(0, 3, 4, 6)', { size: 15.5 });
+    return s + S.close();
+  }
+
+  /* NOT, AND and OR built from 2-input NAND gates. */
+  function nandBuildSvg() {
+    const W = 720;
+    const H = 206;
+    let s = S.open(W, H, 'NOT, AND and OR built from 2-input NAND gates. NOT: one NAND with both inputs tied to A. AND: a NAND followed by a NAND wired as an inverter. OR: A and B each go through a NAND wired as an inverter, and a third NAND combines the results.');
+    const h = 38;
+    /** NAND wired as an inverter: its two inputs are joined at (x - 16, y) */
+    const inv = (x, y) => {
+      const g = S.gate('nand', x, y, { h });
+      const sv = S.wire([[x - 16, g.ins[0][1]], g.ins[0]]) + S.wire([[x - 16, g.ins[1][1]], g.ins[1]]) + S.wire([[x - 16, g.ins[0][1]], [x - 16, g.ins[1][1]]]) + S.dot(x - 16, y) + g.svg;
+      return { svg: sv, in: [x - 16, y], out: g.out };
+    };
+    const title = (x, t, sub) => S.text(x, 24, t, { size: 13.5, weight: 700, anchor: 'middle' }) + cap(x, 42, sub, { weight: 500 });
+    // NOT
+    let a = inv(72, 110);
+    s += title(100, 'NOT', '1 gate') + S.wire([[30, 110], a.in]) + S.fx(24, 115, 'A', { anchor: 'end' }) + a.svg + S.wire([a.out, [a.out[0] + 22, 110]]) + S.fx(100, 186, '~{A·A} = ~A', { size: 16, anchor: 'middle' });
+    s += S.line(172, 14, 172, H - 14, { color: 'var(--c-line)', width: 1 });
+    // AND
+    const g1 = S.gateIO('nand', 222, 110, { h, ins: ['A', 'B'], lead: 22, out: null });
+    a = inv(344, 110);
+    s += title(308, 'AND', '2 gates') + g1.svg + S.wire([g1.out, a.in]) + a.svg + S.wire([a.out, [a.out[0] + 22, 110]]);
+    s += S.fx((g1.out[0] + a.in[0]) / 2, 100, '~{A·B}', { size: 13, anchor: 'middle', color: S.MUTED });
+    s += S.fx(308, 186, '~{~{A·B}} = A·B', { size: 16, anchor: 'middle' });
+    s += S.line(440, 14, 440, H - 14, { color: 'var(--c-line)', width: 1 });
+    // OR
+    const ia = inv(510, 82);
+    const ib = inv(510, 138);
+    const go = S.gate('nand', 620, 110, { h });
+    s += title(588, 'OR', '3 gates') + S.wire([[476, 82], ia.in]) + S.wire([[476, 138], ib.in]) + S.fx(470, 87, 'A', { anchor: 'end' }) + S.fx(470, 143, 'B', { anchor: 'end' });
+    s += ia.svg + ib.svg + route(ia.out, go.ins[0], 594) + route(ib.out, go.ins[1], 594) + go.svg + S.wire([go.out, [go.out[0] + 22, 110]]);
+    s += S.fx(578, 72, '~A', { size: 13, anchor: 'middle', color: S.MUTED }) + S.fx(578, 160, '~B', { size: 13, anchor: 'middle', color: S.MUTED });
+    s += S.fx(588, 186, '~{~A·~B} = A + B', { size: 16, anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* AND–OR turned into NAND–NAND by adding pairs of bubbles. */
+  function nandNandSvg() {
+    const W = 756;
+    const H = 226;
+    let s = S.open(W, H, 'Turning the AND-OR circuit for A B + C D into NAND gates in three stages. Stage 1: two AND gates feed an OR gate. Stage 2: a bubble is added at each end of the two wires between the levels; the pairs cancel, so the function is unchanged. Stage 3: an OR gate with bubbles on its inputs is a NAND gate, so the circuit is three NAND gates.');
+    const stage = (x, t1, t2, o1, o2, title, sub, expr) => {
+      const g1 = S.gateIO(t1, x + 44, 84, Object.assign({ h: 36, ins: ['A', 'B'], lead: 18, out: null }, o1));
+      const g2 = S.gateIO(t1, x + 44, 144, Object.assign({ h: 36, ins: ['C', 'D'], lead: 18, out: null }, o1));
+      const go = S.gateIO(t2, x + 142, 114, Object.assign({ h: 40, ins: [null, null], out: 'Y', outLead: 18 }, o2));
+      s += S.text(x + 108, 22, title, { size: 13.5, weight: 700, anchor: 'middle' }) + cap(x + 108, 40, sub, { weight: 500 });
+      s += g1.svg + g2.svg + route(g1.out, go.ins[0], x + 116) + route(g2.out, go.ins[1], x + 116) + go.svg;
+      s += S.fx(x + 108, 206, expr, { size: 16, anchor: 'middle' });
+    };
+    stage(4, 'and', 'or', {}, {}, '1. AND–OR', 'the sum of products', 'A·B + C·D');
+    s += S.text(249, 122, '=', { size: 24, weight: 600, anchor: 'middle', color: ACC });
+    stage(262, 'nand', 'or', { bubbleColor: ACC }, { inBubbles: true, bubbleColor: ACC }, '2. Add bubbles in pairs', 'two on a wire cancel', '~{~{A·B}}  + ~{~{C·D}}');
+    s += S.text(507, 122, '=', { size: 24, weight: 600, anchor: 'middle', color: ACC });
+    stage(520, 'nand', 'nand', {}, {}, '3. NAND–NAND', 'OR with bubbles = NAND', '~{~{A·B}·~{C·D}}');
+    return s + S.close();
+  }
+
   EL.lesson({
     id: 'boolean-algebra',
     subcategory: 'logic',
@@ -109,6 +290,11 @@
           'For gates this means a NAND is the same as an OR with inverted inputs, and a NOR is the same as an AND with inverted inputs — the “bubbles” can be pushed from the output to the inputs if the gate shape is swapped.',
       },
       {
+        type: 'figure',
+        svg: deMorganSvg(),
+        caption: 'De Morgan’s theorems as gates. Slide the bubble from the output to every input and swap the shape, AND ↔ OR: the two symbols in each row are the same gate.',
+      },
+      {
         type: 'table',
         head: ['A', 'B', '$\\overline{A \\cdot B}$', '$\\overline{A} + \\overline{B}$', '$\\overline{A + B}$', '$\\overline{A}\\,\\cdot\\,\\overline{B}$'],
         rows: [
@@ -164,6 +350,11 @@
         answer: '$Y = A\\,B + A\\,C + B\\,C$',
       },
       {
+        type: 'figure',
+        svg: majoritySvg(),
+        caption: 'The majority circuit before and after. Both have the same truth table, but the simplified one needs one gate less and 9 gate inputs instead of 16.',
+      },
+      {
         type: 'example',
         title: 'Using De Morgan first',
         problem: 'Simplify $Y = \\overline{A\\,\\overline{B}}\\cdot(A + B)$.',
@@ -185,6 +376,11 @@
           '* **[[Sum of products]] (SOP)** — an OR of AND terms, e.g. $A\\,B + \\overline{A}\\,C$. Built as a layer of AND gates feeding one OR gate.\n' +
           '* **[[Product of sums]] (POS)** — an AND of OR terms, e.g. $(A + B)(\\overline{A} + C)$. Built as a layer of OR gates feeding one AND gate.\n\n' +
           'Both are *two-level* circuits: every signal passes through at most two gates (plus input inverters), which keeps them fast.',
+      },
+      {
+        type: 'figure',
+        svg: sopPosSvg(),
+        caption: 'The two standard layouts. Follow any input to F: it passes through one gate of the first level and the single gate of the second level.',
       },
       { type: 'text', md: '## Minterms and maxterms' },
       {
@@ -226,6 +422,11 @@
         answer: '$F = \\overline{B}\\,C + A\\,C + \\overline{A}\\,B\\,\\overline{C}$',
       },
       {
+        type: 'figure',
+        svg: canonicalSvg(),
+        caption: 'The truth table of the example. Every row contributes to exactly one of the two forms: a 1-row gives a minterm, a 0-row gives a maxterm with the bars the other way around.',
+      },
+      {
         type: 'check',
         question: {
           type: 'mcq',
@@ -250,6 +451,16 @@
           { title: 'OR from three NANDs', md: 'Invert each input with a NAND, then NAND the results: $\\overline{\\overline{A}\\cdot\\overline{B}} = A + B$ by De Morgan.' },
           { title: 'Any SOP as NAND–NAND', md: 'An AND–OR circuit becomes NAND–NAND by adding two bubbles on every wire between the levels (they cancel), then reading each OR-with-input-bubbles as a NAND. So $A\\,B + C\\,D = \\overline{\\overline{A\\,B}\\cdot\\overline{C\\,D}}$: three NAND gates.' },
         ],
+      },
+      {
+        type: 'figure',
+        svg: nandBuildSvg(),
+        caption: 'The three basic gates from NAND gates only. A NAND with its inputs tied together is an inverter; the OR circuit is De Morgan’s theorem in hardware.',
+      },
+      {
+        type: 'figure',
+        svg: nandNandSvg(),
+        caption: 'From AND–OR to NAND–NAND. The bubbles are added two to a wire, so nothing changes; then each gate is read as a NAND. The gate count stays at three.',
       },
       {
         type: 'reveal',

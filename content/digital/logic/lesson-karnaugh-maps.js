@@ -3,102 +3,160 @@
   'use strict';
   const DL = EL.dlogic;
 
-  const layout3 = DL.kmapSvg(3, (m) => 'm' + m, { showIndex: false, label: 'Three-variable Karnaugh map with the minterm number in each cell' });
-  const layout4 = DL.kmapSvg(4, (m) => 'm' + m, { showIndex: false, label: 'Four-variable Karnaugh map with the minterm number in each cell' });
-  const ones = [0, 2, 4, 5, 6];
-  const ex3 = DL.kmapSvg(3, (m) => (ones.includes(m) ? '1' : '0'), {
-    label: 'Map of F = Σm(0, 2, 4, 5, 6)',
-    loops: [{ cells: [4, 5], color: 'var(--c-analog)' }],
-  });
+  /* ------------------------------------------------------------------ figures (EL.dlogic.svg) */
+  const S = DL.svg;
+  const ACC = 'var(--c-accent)';
+  const cap = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 600, color: S.MUTED, anchor: 'middle' }, o));
+  /** A legend entry: a small loop in the group's color, then the term (S.fx syntax) and a note. */
+  const legend = (x, y, color, term, note, o = {}) =>
+    '<rect x="' + x + '" y="' + (y - 12) + '" width="24" height="15" rx="6" style="fill:none;stroke:' + color + ';stroke-width:2.6' + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>' +
+    S.fx(x + 34, y + 1, term, { size: 16 }) + (note ? S.text(x + 34 + S.fxW(term, 16) + 10, y, note, { size: 12.5, color: S.MUTED }) : '');
 
-  /* Stage 8: five- and six-variable maps, drawn as 4-variable maps side by side (raw SVG, theme colors). */
-  const G2 = ['00', '01', '11', '10'];
-  const T = (x, y, t, o = {}) =>
-    '<text x="' + x + '" y="' + y + '" text-anchor="' + (o.anchor || 'middle') + '" style="font:' + (o.weight || 500) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || 'var(--c-ink)') + '">' + t + '</text>';
-  const bar = (v) => '<tspan style="text-decoration:overline">' + v + '</tspan>';
-  /** One 4 × 4 map: rows rv, columns cv in Gray order. cell(r, c) → {text, idx, hi}. loops: [{r0, r1, c0, c1, color, ins}] */
-  function grid(x0, y0, cs, title, rv, cv, cell, loops, o = {}) {
-    let s = T(x0 + 2 * cs, y0 - (o.small ? 26 : 32), title, { size: o.small ? 12 : 13.5, weight: 700, color: 'var(--c-accent)' });
-    s += T(x0 - 6, y0 - 6, rv + '\\' + cv, { anchor: 'end', size: o.small ? 9 : 10.5, weight: 600, color: 'var(--c-muted)', mono: true });
-    for (let i = 0; i < 4; i++) {
-      s += T(x0 + i * cs + cs / 2, y0 - 6, G2[i], { size: o.small ? 9.5 : 11, mono: true, color: 'var(--c-muted)' });
-      s += T(x0 - 6, y0 + i * cs + cs / 2 + 4, G2[i], { anchor: 'end', size: o.small ? 9.5 : 11, mono: true, color: 'var(--c-muted)' });
-    }
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        const k = cell(r, c);
-        const x = x0 + c * cs;
-        const y = y0 + r * cs;
-        s += '<rect x="' + x + '" y="' + y + '" width="' + cs + '" height="' + cs + '" style="fill:' + (k.text === '1' ? 'var(--c-panel)' : 'none') + ';stroke:var(--c-line);stroke-width:1.1"/>';
-        if (k.idx != null) s += T(x + 3, y + 10, String(k.idx), { anchor: 'start', size: 8.5, color: 'var(--c-muted)' });
-        if (k.text) s += T(x + cs / 2, y + cs / 2 + 6, k.text, { size: o.small ? 13 : 16, weight: 700, mono: true, color: 'var(--c-digital)' });
-      }
-    }
-    s += '<rect x="' + x0 + '" y="' + y0 + '" width="' + 4 * cs + '" height="' + 4 * cs + '" style="fill:none;stroke:var(--c-ink);stroke-opacity:.55;stroke-width:1.4"/>';
-    loops.forEach((l) => {
-      const ins = l.ins || 4;
-      s += '<rect x="' + (x0 + l.c0 * cs + ins) + '" y="' + (y0 + l.r0 * cs + ins) + '" width="' + ((l.c1 - l.c0 + 1) * cs - 2 * ins) + '" height="' + ((l.r1 - l.r0 + 1) * cs - 2 * ins) + '" rx="10" style="fill:none;stroke:' + l.color + ';stroke-width:2.4"/>';
-    });
-    return s;
+  /* Where each minterm lives on a 3-variable and a 4-variable map. */
+  function layoutSvg() {
+    const W = 560;
+    const H = 246;
+    let s = S.open(W, H, 'Two Karnaugh maps with the minterm number in each cell. Left: three variables, rows A = 0 and 1, columns BC in the order 00, 01, 11, 10, holding m0 m1 m3 m2 and m4 m5 m7 m6. Right: four variables, rows AB and columns CD in the order 00, 01, 11, 10, holding m0 m1 m3 m2, m4 m5 m7 m6, m12 m13 m15 m14 and m8 m9 m11 m10.');
+    const swap = (m, a, b) => ({ text: 'm' + m, color: m === a || m === b ? ACC : S.INK });
+    const k3 = S.kmap(3, (m) => swap(m, 2, 3), { x: 6, y: 0, cs: 46 });
+    const k4 = S.kmap(4, (m) => swap(m, -1, -1), { x: 290, y: 0, cs: 46 });
+    s += k3.svg + k4.svg;
+    s += cap(k3.x0 + k3.w / 2, k3.y0 + k3.h + 24, 'Gray order: m3 comes before m2', { color: ACC, weight: 500 });
+    s += cap(k3.x0 + k3.w / 2, k3.y0 + k3.h + 62, '3 variables: rows A, columns BC', { weight: 500 });
+    s += cap(k3.x0 + k3.w / 2, k3.y0 + k3.h + 79, '4 variables: rows AB, columns CD', { weight: 500 });
+    return s + S.close();
   }
-  const dblArrow = (x1, y1, x2, y2, col) => {
-    const a = Math.atan2(y2 - y1, x2 - x1);
-    const hd = 7;
-    const head = (x, y, d) => '<polygon points="' + x + ',' + y + ' ' + (x - d * hd * Math.cos(a - 0.4)) + ',' + (y - d * hd * Math.sin(a - 0.4)) + ' ' + (x - d * hd * Math.cos(a + 0.4)) + ',' + (y - d * hd * Math.sin(a + 0.4)) + '" style="fill:' + col + '"/>';
-    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + col + ';stroke-width:1.5;stroke-dasharray:5 4"/>' + head(x2, y2, 1) + head(x1, y1, -1);
-  };
+
+  /* Legal loops that use the wrap-around edges, and shapes that are not loops at all. */
+  function groupsSvg() {
+    const W = 716;
+    const H = 318;
+    const cs = 38;
+    const BAD = 'var(--c-bad)';
+    const GOOD = 'var(--c-good)';
+    const AN = 'var(--c-analog)';
+    let s = S.open(W, H, 'Three four-variable Karnaugh maps. First map, allowed: a group of four made of the left and right ends of the two middle rows, B D-bar, and a pair made of the top and bottom cells of one column, B-bar C-bar D; both wrap around the edges. Second map, allowed: the four corner cells form one group of four, B-bar D-bar. Third map, not allowed: three cells in a row, two cells on a diagonal and an L-shape of three cells are crossed out.');
+    const one = (set) => (m) => (set.includes(m) ? '1' : '');
+    const title = (k, t, col) => S.text(k.x0 + k.w / 2, 20, t, { size: 13.5, weight: 700, anchor: 'middle', color: col || S.INK });
+    // 1: left-right and top-bottom wrap
+    const k1 = S.kmap(4, one([4, 6, 12, 14, 1, 9]), { x: 0, y: 28, cs, loops: [{ cells: [4, 6, 12, 14], color: ACC }, { cells: [1, 9], color: AN }] });
+    s += title(k1, 'Allowed: across the edges') + k1.svg;
+    s += legend(k1.x0 - 40, k1.y0 + k1.h + 32, ACC, 'B~D', '4 cells, left–right') + legend(k1.x0 - 40, k1.y0 + k1.h + 58, AN, '~B~CD', '2 cells, top–bottom');
+    // 2: the four corners
+    const k2 = S.kmap(4, one([0, 2, 8, 10]), { x: 244, y: 28, cs, loops: [{ cells: [0, 2, 8, 10], color: GOOD }] });
+    s += title(k2, 'Allowed: the four corners') + k2.svg;
+    s += legend(k2.x0 - 40, k2.y0 + k2.h + 32, GOOD, '~B~D', '4 cells, one group');
+    // 3: not loops
+    const k3 = S.kmap(4, one([0, 1, 3, 12, 9, 15, 14, 10]), { x: 488, y: 28, cs });
+    s += title(k3, 'Not allowed', BAD) + k3.svg;
+    const X = (c) => k3.x0 + c * cs;
+    const Y = (r) => k3.y0 + r * cs;
+    const bad = { color: BAD, width: 2.6, dash: '6 4' };
+    // three in a row (row 0, columns 0–2)
+    s += '<rect x="' + (X(0) + 5) + '" y="' + (Y(0) + 5) + '" width="' + (3 * cs - 10) + '" height="' + (cs - 10) + '" rx="12" style="fill:none;stroke:' + BAD + ';stroke-width:2.6;stroke-dasharray:6 4"/>';
+    // diagonal pair: (row 2, col 0) and (row 3, col 1)
+    s += '<rect x="' + (-cs * 0.707 - 13) + '" y="-14" width="' + (cs * 1.414 + 26) + '" height="28" rx="14" transform="translate(' + X(1) + ',' + Y(3) + ') rotate(45)" style="fill:none;stroke:' + BAD + ';stroke-width:2.6;stroke-dasharray:6 4"/>';
+    // L-shape: (2, 2), (2, 3), (3, 3)
+    const i = 5;
+    const r = 11;
+    s += S.path('M' + (X(2) + i + r) + ',' + (Y(2) + i) + ' H' + (X(4) - i - r) + ' a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r + ' V' + (Y(4) - i - r) + ' a' + r + ',' + r + ' 0 0 1 ' + -r + ',' + r +
+      ' H' + (X(3) + i + r) + ' a' + r + ',' + r + ' 0 0 1 ' + -r + ',' + -r + ' V' + (Y(3) + i) + ' H' + (X(2) + i + r) + ' a' + r + ',' + r + ' 0 0 1 ' + -r + ',' + -r + ' V' + (Y(2) + i + r) + ' a' + r + ',' + r + ' 0 0 1 ' + r + ',' + -r + ' Z', bad);
+    s += S.text(k3.x0 - 40, k3.y0 + k3.h + 31, '3 in a row, a diagonal, an L-shape:', { size: 12.5, color: S.MUTED });
+    s += S.text(k3.x0 - 40, k3.y0 + k3.h + 48, 'not rectangles of 1, 2, 4, 8 or 16 cells', { size: 12.5, color: S.MUTED });
+    return s + S.close();
+  }
+
+  /* Worked example: F = Σm(0, 2, 4, 5, 6) with both loops. */
+  const ones = [0, 2, 4, 5, 6];
+  function ex3Svg() {
+    const W = 600;
+    const H = 172;
+    const AN = 'var(--c-analog)';
+    let s = S.open(W, H, 'Three-variable Karnaugh map of F = Σm(0, 2, 4, 5, 6). A group of four covers cells 0, 4, 2 and 6: the left column and the right column, joined around the edge; its term is C-bar. A pair covers cells 4 and 5; its term is A B-bar. F = C-bar + A B-bar.');
+    const k = S.kmap(3, (m) => (ones.includes(m) ? '1' : '0'), { x: 0, y: 0, cs: 52, index: true, loops: [{ cells: [0, 2, 4, 6], color: ACC }, { cells: [4, 5], color: AN, ins: 9 }] });
+    s += k.svg;
+    const x = k.x0 + k.w + 44;
+    s += legend(x, 62, ACC, '~C', 'cells 0, 4, 2, 6: one group of 4') + cap(x + 34, 80, 'that wraps around the left and right edges', { anchor: 'start', weight: 500 });
+    s += legend(x, 112, AN, 'A~B', 'cells 4, 5: a pair');
+    s += S.fx(x, 152, 'F = ~C + A~B', { size: 17 });
+    return s + S.close();
+  }
+
+  /* Product of sums: the same map with the 0s looped. */
+  function posSvg() {
+    const W = 600;
+    const H = 172;
+    const AN = 'var(--c-analog)';
+    const GOOD = 'var(--c-good)';
+    let s = S.open(W, H, 'The map of F = Σm(0, 2, 4, 5, 6) with its three 0 cells looped. The pair of cells 1 and 3 has A = 0 and C = 1 and gives the sum A + C-bar. The pair of cells 3 and 7 has B = 1 and C = 1 and gives the sum B-bar + C-bar. F is the product of the two sums.');
+    const k = S.kmap(3, (m) => (ones.includes(m) ? { text: '1', color: S.MUTED, fill: 'none' } : { text: '0', color: AN, fill: 'var(--c-panel)' }), {
+      x: 0, y: 0, cs: 52, index: true, loops: [{ cells: [1, 3], color: AN }, { cells: [3, 7], color: GOOD, ins: 9 }],
+    });
+    s += k.svg;
+    const x = k.x0 + k.w + 44;
+    s += legend(x, 58, AN, '(A + ~C)', 'cells 1, 3: A = 0, C = 1');
+    s += legend(x, 96, GOOD, '(~B + ~C)', 'cells 3, 7: B = 1, C = 1');
+    s += S.fx(x, 144, 'F = (A + ~C)(~B + ~C)', { size: 17 });
+    return s + S.close();
+  }
+
+  /* Five- and six-variable maps, drawn as 4-variable maps side by side. */
+  const dblArrow = (x1, y1, x2, y2) => S.arrow(x1, y1, x2, y2, { color: S.MUTED, width: 1.6, dash: '5 4', both: true, head: 8 });
   const ones5 = [0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31];
   function map5Svg() {
-    const cs = 38;
-    const W = 600;
-    const H = 300;
-    const cell = (a) => (r, c) => {
-      const m = a * 16 + parseInt(G2[r] + G2[c], 2);
-      return { text: ones5.includes(m) ? '1' : '', idx: m };
-    };
-    const ce = { r0: 1, r1: 2, c0: 1, c1: 2, color: 'var(--c-accent)', ins: 3 };
-    const bcd = { r0: 0, r1: 0, c0: 0, c1: 1, color: 'var(--c-good)', ins: 4 };
-    const abcd = { r0: 2, r1: 2, c0: 2, c1: 3, color: 'var(--c-warn)', ins: 7 };
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only">';
-    s += grid(70, 62, cs, 'A = 0', 'BC', 'DE', cell(0), [ce, bcd]);
-    s += grid(380, 62, cs, 'A = 1', 'BC', 'DE', cell(1), [ce, bcd, abcd]);
-    s += dblArrow(70 + 4 * cs + 10, 62 + 2 * cs, 380 - 46, 62 + 2 * cs, 'var(--c-muted)');
-    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs - 10, 'same cell', { size: 11, color: 'var(--c-muted)' });
-    s += T((70 + 4 * cs + 380 - 36) / 2, 62 + 2 * cs + 20, '= neighbors', { size: 11, color: 'var(--c-muted)' });
-    // legend
-    const ly = 62 + 4 * cs + 34;
-    const leg = [['var(--c-accent)', 'C E', '8 cells, both maps'], ['var(--c-good)', bar('B') + ' ' + bar('C') + ' ' + bar('D'), '4 cells, both maps'], ['var(--c-warn)', 'A B C D', '2 cells, A = 1 only']];
-    leg.forEach((l, i) => {
-      const x = 40 + i * 190;
-      s += '<rect x="' + x + '" y="' + (ly - 11) + '" width="22" height="14" rx="5" style="fill:none;stroke:' + l[0] + ';stroke-width:2.4"/>';
-      s += T(x + 30, ly, l[1], { anchor: 'start', size: 13, weight: 700, mono: true });
-      s += T(x + 30, ly + 17, l[2], { anchor: 'start', size: 11, color: 'var(--c-muted)' });
-    });
-    return s + '</svg>';
+    const cs = 52;
+    const W = 700;
+    const H = 368;
+    const GOOD = 'var(--c-good)';
+    const WARN = 'var(--c-warn)';
+    const names = ['B', 'C', 'D', 'E'];
+    const ce = { cells: [5, 7, 13, 15], color: ACC };
+    const bcd = { cells: [0, 1], color: GOOD };
+    const abcd = { cells: [15, 14], color: WARN, ins: 9 };
+    let s = S.open(W, H, 'Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only');
+    const cell = (a) => (m) => (ones5.includes(a * 16 + m) ? '1' : '');
+    const k0 = S.kmap(4, cell(0), { x: 0, y: 0, cs, names, index: true, base: 0, title: 'A = 0', loops: [ce, bcd] });
+    const k1 = S.kmap(4, cell(1), { x: 372, y: 0, cs, names, index: true, base: 16, title: 'A = 1', loops: [ce, bcd, abcd] });
+    s += k0.svg + k1.svg;
+    const ym = k0.y0 + 2 * cs;
+    s += dblArrow(k0.x0 + k0.w + 12, ym, k1.x0 - 62, ym);
+    s += cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym - 12, 'same position', { weight: 500 }) + cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym + 22, '= neighbors', { weight: 500 });
+    const ly = k0.y0 + 4 * cs + 34;
+    s += legend(24, ly, ACC, 'CE', '') + cap(58, ly + 20, '8 cells, both maps', { anchor: 'start', weight: 500 });
+    s += legend(254, ly, GOOD, '~B~C~D', '') + cap(288, ly + 20, '4 cells, both maps', { anchor: 'start', weight: 500 });
+    s += legend(484, ly, WARN, 'ABCD', '') + cap(518, ly + 20, '2 cells, A = 1 only', { anchor: 'start', weight: 500 });
+    return s + S.close();
   }
   function map6Svg() {
-    const cs = 24;
-    const W = 470;
-    const H = 372;
-    const pos = { '00': [70, 60], '01': [300, 60], '10': [70, 252], '11': [300, 252] };
-    const target = [1, 2]; // CD = 01, EF = 11
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbors, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps">';
+    const cs = 30;
+    const W = 500;
+    const H = 478;
+    const names = ['C', 'D', 'E', 'F'];
+    const pos = { '00': [0, 0], '01': [264, 0], '10': [0, 232], '11': [264, 232] };
+    const target = 7; // CD = 01, EF = 11
+    let s = S.open(W, H, 'Six-variable Karnaugh map drawn as four four-variable maps for AB = 00, 01, 10 and 11 arranged in a square; maps side by side or one above the other differ in one variable and are neighbors, maps on a diagonal are not; the same cell CD = 01, EF = 11 is looped on all four maps');
+    const K = {};
     Object.keys(pos).forEach((ab) => {
-      const [x, y] = pos[ab];
-      const cell = (r, c) => (r === target[0] && c === target[1] ? { text: '1' } : { text: '' });
-      s += grid(x, y, cs, 'AB = ' + ab, 'CD', 'EF', cell, [{ r0: target[0], r1: target[0], c0: target[1], c1: target[1], color: 'var(--c-accent)', ins: 2 }], { small: true });
+      K[ab] = S.kmap(4, (m) => (m === target ? '1' : ''), { x: pos[ab][0], y: pos[ab][1], cs, names, title: 'AB = ' + ab, loops: [{ cells: [target], color: ACC, ins: 3, rx: 9 }] });
+      s += K[ab].svg;
     });
-    const mid = (k, d) => pos[k][d] + 2 * cs;
-    s += dblArrow(70 + 4 * cs + 10, mid('00', 1), 300 - 40, mid('01', 1), 'var(--c-muted)');
-    s += T(((70 + 4 * cs + 10) + 260) / 2, mid('00', 1) - 8, 'B differs', { size: 11, color: 'var(--c-muted)' });
-    s += dblArrow(70 + 4 * cs + 10, mid('10', 1), 300 - 40, mid('11', 1), 'var(--c-muted)');
-    s += T(((70 + 4 * cs + 10) + 260) / 2, mid('10', 1) - 8, 'B differs', { size: 11, color: 'var(--c-muted)' });
-    s += dblArrow(mid('00', 0), 60 + 4 * cs + 10, mid('10', 0), 252 - 44, 'var(--c-muted)');
-    s += T(mid('00', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
-    s += dblArrow(mid('01', 0), 60 + 4 * cs + 10, mid('11', 0), 252 - 44, 'var(--c-muted)');
-    s += T(mid('01', 0) + 10, (60 + 4 * cs + 252 - 34) / 2 + 4, 'A differs', { anchor: 'start', size: 11, color: 'var(--c-muted)' });
-    s += T(W / 2, H - 6, 'diagonal maps (00 and 11, 01 and 10) differ in two variables: not neighbors', { size: 11, color: 'var(--c-muted)' });
-    return s + '</svg>';
+    const a = K['00'];
+    const b = K['01'];
+    const c = K['10'];
+    const midY = (k) => k.y0 + 2 * cs;
+    const midX = (k) => k.x0 + 2 * cs;
+    const xl = a.x0 + a.w + 10;
+    const xr = b.x0 - 34;
+    [a, c].forEach((k) => {
+      s += dblArrow(xl, midY(k) + 8, xr, midY(k) + 8) + cap((xl + xr) / 2, midY(k) - 2, 'B differs', { weight: 500 });
+    });
+    const yt = a.y0 + a.h + 8;
+    const yb = c.y0 - 44;
+    [a, b].forEach((k) => {
+      s += dblArrow(midX(k), yt, midX(k), yb) + cap(midX(k) + 9, (yt + yb) / 2 + 4, 'A differs', { anchor: 'start', weight: 500 });
+    });
+    s += cap(W / 2, H - 8, 'Maps on a diagonal (00 and 11, 01 and 10) differ in two variables: not neighbors', { weight: 500 });
+    return s + S.close();
   }
 
   EL.lesson({
@@ -141,7 +199,7 @@
       },
       {
         type: 'figure',
-        svg: '<div style="display:flex;flex-wrap:wrap;gap:18px 34px;justify-content:center;align-items:flex-end">' + layout3 + layout4 + '</div>',
+        svg: layoutSvg(),
         caption: 'Where each minterm lives on a 3-variable map (rows A, columns BC) and a 4-variable map (rows AB, columns CD). Note the order 00, 01, 11, 10 — cells m3 and m2 swap places compared with counting order.',
       },
       {
@@ -171,6 +229,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: groupsSvg(),
+        caption: 'Loops that are easy to miss, and shapes that are not loops. A group may leave the map at one edge and come back in at the opposite edge, and the four corners are one group of four. Three cells, a diagonal or an L-shape can never be one loop.',
+      },
+      {
         type: 'example',
         title: 'A 3-variable map',
         problem: 'Minimize $F(A,B,C) = \\Sigma m(0, 2, 4, 5, 6)$.',
@@ -184,8 +247,8 @@
       },
       {
         type: 'figure',
-        svg: ex3,
-        caption: 'The pair 4–5 is outlined. The group of four (C = 0) wraps from the left column to the right column — try it in the interactive map below.',
+        svg: ex3Svg(),
+        caption: 'Both loops of the example. The blue group of four is open at the left and right edges because it continues around the back of the map: columns 00 and 10 are neighbors. Try it in the interactive map below.',
       },
       {
         type: 'sim',
@@ -297,6 +360,11 @@
           'De Morgan: $F = \\overline{\\overline{A}\\,C + B\\,C} = (A + \\overline{C})(\\overline{B} + \\overline{C})$.',
         ],
         answer: '$F = (A + \\overline{C})(\\overline{B} + \\overline{C})$ — 2 sums, 4 literals (the SOP had 3 literals, so here SOP is cheaper)',
+      },
+      {
+        type: 'figure',
+        svg: posSvg(),
+        caption: 'The same map with the 0s looped. Read each loop of 0s as a sum: a variable that is 0 in the loop stays plain, a variable that is 1 gets a bar.',
       },
       {
         type: 'callout',

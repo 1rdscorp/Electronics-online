@@ -470,4 +470,261 @@
       '@media (max-width:' + w + 'px){.' + c + 'w{display:none}.' + c + 'n{display:block}}</style>' +
       '<div class="' + c + 'w">' + wide + '</div><div class="' + c + 'n">' + narrow + '</div>';
   };
+
+  /* ------------------------------------------- lesson figures: an inline-SVG builder
+   * K.fig(width, height, ariaLabel) -> builder b. Every color is a CSS variable (K.C), so the
+   * figures follow the light, dark and sepia themes; the page behind a figure is K.C.bg.
+   *   b.wire(points, o), b.line(x1,y1,x2,y2,o)   polyline / line; o: {c, w, dash, op}
+   *   b.path(d, o)                               any path; o: {c, w, fill, dash, op, fop}
+   *   b.rect(x,y,w,h,o), b.circle(x,y,r,o), b.poly(points,o)   o: {c, w, fill, r, dash, op, fop}
+   *   b.text(x, y, s, o)      "_{..}" subscript, "^{..}" superscript; o: {a:'l'|'r', sz, b, c, mono, it, halo}
+   *   b.arrow(x1,y1,x2,y2,o)  filled head at (x2,y2); o: {c, w, head, both, dash}
+   *   b.dot(x,y), b.term(x,y), b.gnd(x,y)        junction dot, open terminal, ground symbol
+   *   b.res, b.bat, b.cap, b.coil, b.diode, b.sw (x1,y1,x2,y2,o)   two-terminal parts between two points
+   *       bat: the long (+) plate faces (x1,y1). diode: anode at (x1,y1); o: {kind:'led'|'zener', fill, s, side}
+   *       sw: o.open draws the lever lifted
+   *   b.bjt(x, y, o) -> {b, c, e}    NPN (o.pnp for PNP), base lead to the left
+   *   b.nmos(x, y, o) -> {g, d, s}   n-channel enhancement MOSFET, gate lead to the left
+   *   b.meter(x, y, letter, o)       round meter symbol
+   *   b.axes(r, a) -> {X, Y}         plot frame r:{x,y,w,h}; a:{x0,x1,y0,y1, xt:[ticks], yt:[ticks], fx, fy, xl, yl, grid}
+   *   b.curve(fn, P, v0, v1, o)      y = fn(x) drawn through the scale P from b.axes, clipped to the frame
+   *   b.raw(s), b.svg(width)         raw SVG; the finished <svg> string
+   */
+  const FC = (K.C = {
+    ink: 'var(--c-ink)', muted: 'var(--c-muted)', wire: 'var(--c-wire)', line: 'var(--c-line)', grid: 'var(--c-grid)',
+    panel: 'var(--c-panel)', bg: 'var(--c-sim-bg)', accent: 'var(--c-accent)', analog: 'var(--c-analog)',
+    good: 'var(--c-good)', bad: 'var(--c-bad)', warn: 'var(--c-warn)', pos: 'var(--c-pos)', neg: 'var(--c-neg)',
+    electron: 'var(--c-electron)', hole: 'var(--c-hole)', field: 'var(--c-field)', copper: 'var(--c-copper)',
+    metal: 'var(--c-metal)', ntype: 'var(--c-ntype)', ptype: 'var(--c-ptype)', oxide: 'var(--c-oxide)',
+  });
+  const fx = (v) => String(Math.round(v * 10) / 10);
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  K.fig = (W, H, aria) => {
+    const out = [];
+    const b = { C: FC, W, H };
+    const shape = (q, dflt) =>
+      'fill:' + (q.fill || 'none') + ';stroke:' + (q.c || dflt || FC.ink) + ';stroke-width:' + (q.w == null ? 2.2 : q.w) +
+      ';stroke-linejoin:round;stroke-linecap:' + (q.cap || 'round') + (q.dash ? ';stroke-dasharray:' + q.dash : '') +
+      (q.op != null ? ';opacity:' + q.op : '') + (q.fop != null ? ';fill-opacity:' + q.fop : '');
+    // unit vector along a part and its normal
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+    };
+    b.raw = (s) => out.push(s);
+    b.path = (d, q) => out.push('<path d="' + d + '" style="' + shape(q || {}) + '"/>');
+    b.wire = (pts, q) => b.path(pts.map((p, i) => (i ? 'L' : 'M') + fx(p[0]) + ',' + fx(p[1])).join(''), Object.assign({ c: FC.wire }, q));
+    b.line = (x1, y1, x2, y2, q) => b.wire([[x1, y1], [x2, y2]], q);
+    b.poly = (pts, q) => b.path(pts.map((p, i) => (i ? 'L' : 'M') + fx(p[0]) + ',' + fx(p[1])).join('') + 'Z', q);
+    b.rect = (x, y, w, h, q) => {
+      q = q || {};
+      out.push('<rect x="' + fx(x) + '" y="' + fx(y) + '" width="' + fx(w) + '" height="' + fx(h) + '" rx="' + (q.r || 0) + '" style="' + shape(q, FC.line) + '"/>');
+    };
+    b.circle = (x, y, r, q) => out.push('<circle cx="' + fx(x) + '" cy="' + fx(y) + '" r="' + fx(r) + '" style="' + shape(q || {}) + '"/>');
+    b.text = (x, y, s, q) => {
+      q = q || {};
+      const sz = q.sz || 13;
+      let body = '';
+      let off = 0;
+      String(s).split(/(_\{[^}]*\}|\^\{[^}]*\})/).forEach((p) => {
+        if (!p) return;
+        const sub = p[0] === '_' && p[1] === '{';
+        const sup = p[0] === '^' && p[1] === '{';
+        if (sub || sup) {
+          const to = sub ? sz * 0.26 : -sz * 0.4;
+          body += '<tspan dy="' + fx(to - off) + '" style="font-size:' + fx(sz * 0.76) + 'px">' + esc(p.slice(2, -1)) + '</tspan>';
+          off = to;
+        } else {
+          body += off ? '<tspan dy="' + fx(-off) + '">' + esc(p) + '</tspan>' : esc(p);
+          off = 0;
+        }
+      });
+      const font = (q.b === 0 ? '500 ' : q.b === 2 ? '700 ' : '600 ') + (q.it ? 'italic ' : '') + sz + 'px ' + (q.mono ? 'var(--font-mono)' : 'var(--font-body)');
+      out.push('<text x="' + fx(x) + '" y="' + fx(y) + '" text-anchor="' + ({ l: 'start', r: 'end' }[q.a] || 'middle') + '" style="font:' + font + ';fill:' + (q.c || FC.ink) +
+        (q.halo ? ';paint-order:stroke;stroke:' + FC.bg + ';stroke-width:4px;stroke-linejoin:round' : '') + '">' + body + '</text>');
+    };
+    const head = (x, y, ux, uy, hd, c) =>
+      b.poly([[x, y], [x - ux * hd - uy * hd * 0.5, y - uy * hd + ux * hd * 0.5], [x - ux * hd + uy * hd * 0.5, y - uy * hd - ux * hd * 0.5]], { fill: c, c: 'none', w: 0 });
+    b.arrow = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const g = geo(x1, y1, x2, y2);
+      const hd = q.head || 8;
+      b.line(x1 + (q.both ? g.ux * hd * 0.8 : 0), y1 + (q.both ? g.uy * hd * 0.8 : 0), x2 - g.ux * hd * 0.8, y2 - g.uy * hd * 0.8, { c, w: q.w || 2, dash: q.dash, cap: 'butt' });
+      head(x2, y2, g.ux, g.uy, hd, c);
+      if (q.both) head(x1, y1, -g.ux, -g.uy, hd, c);
+    };
+    b.dot = (x, y, q) => b.circle(x, y, (q && q.r) || 3.6, { fill: (q && q.c) || FC.wire, c: 'none', w: 0 });
+    b.term = (x, y, q) => b.circle(x, y, 4.5, { fill: FC.bg, c: (q && q.c) || FC.wire, w: 2 });
+    b.gnd = (x, y, q) => {
+      const c = (q && q.c) || FC.wire;
+      b.line(x, y, x, y + 9, { c });
+      b.line(x - 11, y + 9, x + 11, y + 9, { c });
+      b.line(x - 7, y + 14, x + 7, y + 14, { c });
+      b.line(x - 3, y + 19, x + 3, y + 19, { c });
+    };
+    // leads from both ends up to a part of length len in the middle; returns the part's two ends
+    const leads = (x1, y1, x2, y2, len, c) => {
+      const g = geo(x1, y1, x2, y2);
+      const s = Math.max(0, (g.L - len) / 2);
+      const A = [x1 + g.ux * s, y1 + g.uy * s];
+      const B = [x2 - g.ux * s, y2 - g.uy * s];
+      if (s > 0) {
+        b.line(x1, y1, A[0], A[1], { c });
+        b.line(B[0], B[1], x2, y2, { c });
+      }
+      return { g, A, B };
+    };
+    b.res = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const len = Math.min(q.len || 44, Math.hypot(x2 - x1, y2 - y1));
+      const { g, A, B } = leads(x1, y1, x2, y2, len, q.lead);
+      const pts = [A];
+      for (let k = 0; k < 6; k++) {
+        const t = (len * (k + 0.5)) / 6;
+        const a = k % 2 ? 7 : -7;
+        pts.push([A[0] + g.ux * t + g.nx * a, A[1] + g.uy * t + g.ny * a]);
+      }
+      pts.push(B);
+      b.wire(pts, { c: q.c || FC.ink });
+    };
+    b.bat = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const { g, A, B } = leads(x1, y1, x2, y2, 9, q.lead);
+      const c = q.c || FC.ink;
+      b.line(A[0] - g.nx * 14, A[1] - g.ny * 14, A[0] + g.nx * 14, A[1] + g.ny * 14, { c, w: 2.4 });
+      b.line(B[0] - g.nx * 8, B[1] - g.ny * 8, B[0] + g.nx * 8, B[1] + g.ny * 8, { c, w: 4.5, cap: 'butt' });
+    };
+    b.cap = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const { g, A, B } = leads(x1, y1, x2, y2, 8, q.lead);
+      const c = q.c || FC.ink;
+      b.line(A[0] - g.nx * 12, A[1] - g.ny * 12, A[0] + g.nx * 12, A[1] + g.ny * 12, { c, w: 2.6 });
+      b.line(B[0] - g.nx * 12, B[1] - g.ny * 12, B[0] + g.nx * 12, B[1] + g.ny * 12, { c, w: 2.6 });
+    };
+    b.coil = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const n = q.n || 4;
+      const r = q.r || 7;
+      const { g, A } = leads(x1, y1, x2, y2, n * 2 * r, q.lead);
+      let d = 'M' + fx(A[0]) + ',' + fx(A[1]);
+      for (let k = 1; k <= n; k++) d += 'A' + r + ',' + r + ' 0 0 ' + (q.flip ? 0 : 1) + ' ' + fx(A[0] + g.ux * 2 * r * k) + ',' + fx(A[1] + g.uy * 2 * r * k);
+      b.path(d, { c: q.c || FC.ink });
+    };
+    b.diode = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10;
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, s * 1.8, q.lead);
+      b.poly([[A[0] + g.nx * s, A[1] + g.ny * s], [A[0] - g.nx * s, A[1] - g.ny * s], B], { fill: q.fill || FC.bg, c, w: 2 });
+      const e1 = [B[0] + g.nx * s, B[1] + g.ny * s];
+      const e2 = [B[0] - g.nx * s, B[1] - g.ny * s];
+      if (q.kind === 'zener') b.wire([[e1[0] - g.ux * 5, e1[1] - g.uy * 5], e1, e2, [e2[0] + g.ux * 5, e2[1] + g.uy * 5]], { c, w: 2.6 });
+      else b.wire([e1, e2], { c, w: 2.8 });
+      if (q.kind === 'led') {
+        const sd = q.side || 1;
+        const ex = g.nx * sd * 0.8 + g.ux * 0.6, ey = g.ny * sd * 0.8 + g.uy * 0.6;
+        [-6, 5].forEach((t) => {
+          const px = g.mx + g.nx * sd * (s + 4) + g.ux * t, py = g.my + g.ny * sd * (s + 4) + g.uy * t;
+          b.arrow(px, py, px + ex * 15, py + ey * 15, { c: q.glow || c, w: 1.8, head: 6.5 });
+        });
+      }
+    };
+    b.sw = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, 30, q.lead);
+      const a = q.open ? -0.5 : 0;
+      const ex = g.ux * Math.cos(a) - g.uy * Math.sin(a), ey = g.ux * Math.sin(a) + g.uy * Math.cos(a);
+      b.line(A[0], A[1], A[0] + ex * (q.open ? 30 : 30), A[1] + ey * 30, { c, w: 2.4 });
+      b.circle(A[0], A[1], 3.2, { fill: FC.bg, c, w: 1.8 });
+      b.circle(B[0], B[1], 3.2, { fill: FC.bg, c, w: 1.8 });
+    };
+    b.meter = (x, y, letter, q) => {
+      q = q || {};
+      b.circle(x, y, q.r || 14, { fill: FC.bg, c: q.c || FC.accent, w: 2 });
+      b.text(x, y + 4.5, letter, { sz: 13, c: q.c || FC.accent });
+    };
+    b.bjt = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22;
+      const c = q.c || FC.ink;
+      const bx = x - s * 0.3, cx = x + s * 0.45, ld = q.lead == null ? 12 : q.lead;
+      b.circle(x, y, s, { fill: FC.bg, c: FC.line, w: 1.5 });
+      b.line(x - s - ld, y, bx, y);
+      b.line(bx, y - s * 0.55, bx, y + s * 0.55, { c, w: 4, cap: 'butt' });
+      b.wire([[bx, y - s * 0.2], [cx, y - s * 0.68]], { c });
+      b.line(cx, y - s * 0.68, cx, y - s - ld);
+      b.line(cx, y + s * 0.68, cx, y + s + ld);
+      const g = geo(bx, y + s * 0.2, cx, y + s * 0.68);
+      if (q.pnp) {
+        b.wire([[bx, y + s * 0.2], [cx, y + s * 0.68]], { c });
+        head(bx + g.ux * 3, y + s * 0.2 + g.uy * 3, -g.ux, -g.uy, 9, c);
+      } else b.arrow(bx, y + s * 0.2, cx, y + s * 0.68, { c, w: 2.2, head: 9 });
+      return { b: [x - s - ld, y], c: [cx, y - s - ld], e: [cx, y + s + ld] };
+    };
+    b.nmos = (x, y, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const ld = q.lead == null ? 22 : q.lead;
+      b.line(x - 9, y - 19, x - 9, y + 19, { c, w: 2.6 }); // gate plate
+      b.line(x - 9 - ld, y, x - 9, y);
+      [[-25, -13], [-6, 6], [13, 25]].forEach((sg) => b.line(x, y + sg[0], x, y + sg[1], { c, w: 3.6, cap: 'butt' })); // broken channel: enhancement
+      b.wire([[x, y - 19], [x + 24, y - 19]], { c });
+      b.line(x + 24, y - 19, x + 24, y - 40);
+      b.wire([[x, y + 19], [x + 24, y + 19]], { c });
+      b.line(x + 24, y + 19, x + 24, y + 40);
+      b.wire([[x + 11, y], [x + 24, y], [x + 24, y + 19]], { c }); // body tied to the source
+      head(x + 2, y, -1, 0, 10, c); // arrow into the channel: n-channel
+      b.dot(x + 24, y + 19, { r: 2.8, c });
+      return { g: [x - 9 - ld, y], d: [x + 24, y - 40], s: [x + 24, y + 40] };
+    };
+    b.axes = (r, a) => {
+      const X = (v) => r.x + ((v - a.x0) / (a.x1 - a.x0)) * r.w;
+      const Y = (v) => r.y + r.h - ((v - a.y0) / (a.y1 - a.y0)) * r.h;
+      const ax = X(Math.max(a.x0, Math.min(0, a.x1)));
+      const ay = Y(Math.max(a.y0, Math.min(0, a.y1)));
+      if (a.grid !== false) {
+        (a.xt || []).forEach((v) => b.line(X(v), r.y, X(v), r.y + r.h, { c: FC.grid, w: 1 }));
+        (a.yt || []).forEach((v) => b.line(r.x, Y(v), r.x + r.w, Y(v), { c: FC.grid, w: 1 }));
+      }
+      b.line(r.x, ay, r.x + r.w, ay, { c: FC.muted, w: 1.5 });
+      b.line(ax, r.y, ax, r.y + r.h, { c: FC.muted, w: 1.5 });
+      const lab = (v, f) => (f ? f(v) : String(v)).replace('-', '−');
+      (a.xt || []).forEach((v) => {
+        b.line(X(v), ay, X(v), ay + 4, { c: FC.muted, w: 1.5 });
+        b.text(X(v), ay + 17, lab(v, a.fx), { sz: 11.5, c: FC.muted, mono: 1, b: 0 });
+      });
+      (a.yt || []).forEach((v) => {
+        b.line(ax - 4, Y(v), ax, Y(v), { c: FC.muted, w: 1.5 });
+        b.text(ax - 7, Y(v) + 4, lab(v, a.fy), { sz: 11.5, c: FC.muted, mono: 1, b: 0, a: 'r' });
+      });
+      if (a.xl) b.text(r.x + r.w, ay + (a.xt && a.xt.length ? 34 : 18), a.xl, { sz: 12.5, a: 'r' });
+      if (a.yl) b.text(ax + (a.ylx || 0), r.y - 8, a.yl, { sz: 12.5, a: a.yla || 'l' });
+      return { X, Y, r, a };
+    };
+    b.curve = (fn, P, v0, v1, q) => {
+      q = q || {};
+      const n = q.n || 160;
+      const lo = P.r.y - 0.5, hi = P.r.y + P.r.h + 0.5;
+      let d = '';
+      let pen = false;
+      for (let k = 0; k <= n; k++) {
+        const v = v0 + ((v1 - v0) * k) / n;
+        const y = P.Y(fn(v));
+        if (!(y >= lo && y <= hi)) {
+          pen = false;
+          continue;
+        }
+        d += (pen ? 'L' : 'M') + fx(P.X(v)) + ',' + (Math.round(y * 100) / 100);
+        pen = true;
+      }
+      b.path(d, Object.assign({ c: FC.analog, w: 2.5 }, q));
+    };
+    b.svg = (width) =>
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + (width || W) + '" role="img" aria-label="' + esc(aria || 'figure') + '">' + out.join('') + '</svg>';
+    return b;
+  };
 })();
