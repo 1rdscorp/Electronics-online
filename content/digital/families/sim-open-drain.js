@@ -229,7 +229,8 @@
         D.label(g, t.rcv + ' in', bx + bw / 2, yBus + bh * 0.22, { size: fs - 1.5, align: 'center', color: T.muted });
         if (r.m > 0 && t.IIL > 1e-5) D.flow(g, [[bx, yBus], [xs[on.lastIndexOf(true)], yBus]], ph[1], { spacing: 22 * k + 4, r: 2, color: T.analog });
         // wired-AND summary
-        D.label(g, 'line = Y1 · Y2 · Y3 = ' + r.line, P(40, 402)[0], P(0, 402)[1], { size: fs + 0.5, mono: true, bold: true, color: r.line ? T.high : T.ink });
+        const weak = !r.m && r.VOH < t.VIH; // logic says 1, but this pull-up cannot bring the line up to a valid HIGH
+        D.label(g, 'line = Y1 · Y2 · Y3 = ' + r.line + (weak ? ' (not reached)' : ''), P(40, 402)[0], P(0, 402)[1], { size: fs + 0.5, mono: true, bold: true, color: r.line && !weak ? T.high : T.ink });
         D.label(g, t.drv + ' open-' + (tech === 'ttl' ? 'collector' : 'drain') + ' outputs', P(470, 402)[0] + 60 * k, P(0, 402)[1], { size: fs - 1.5, color: T.muted, align: 'right' });
       }
 

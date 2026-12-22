@@ -362,7 +362,7 @@
         if (selD.input && selD.input.value !== driver) selD.input.value = driver;
         if (selL.input && selL.input.value !== load) selL.input.value = load;
         slN.set(n);
-        roF.set(whole(res.fo.n) + (res.ok ? '' : ' — check'));
+        roF.set(whole(res.fo.n) + (res.ok ? '' : res.over || !res.okLevels ? ' — levels do not fit' : ' — overloaded'));
         roM.set((res.m.H.toFixed(2) + ' V / ' + res.m.L.toFixed(2) + ' V').replace(/-/g, '−'));
         narrate();
         loop.redraw();
