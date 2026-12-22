@@ -50,10 +50,28 @@
     if (isZero(b)) fail('Division by zero');
     if (b.i === 0) return C(a.r / b.r, a.i / b.r);
     const d = b.r * b.r + b.i * b.i;
-    return C((a.r * b.r + a.i * b.i) / d, (a.i * b.r - a.r * b.i) / d);
+    if (isFinite(d) && d > 1e-290) return C((a.r * b.r + a.i * b.i) / d, (a.i * b.r - a.r * b.i) / d);
+    // |b|² is out of range: scale by the larger part of b instead (Smith's method)
+    if (Math.abs(b.r) >= Math.abs(b.i)) { const t = b.i / b.r, s = b.r + b.i * t; return C((a.r + a.i * t) / s, (a.i - a.r * t) / s); }
+    const t = b.r / b.i, s = b.r * t + b.i;
+    return C((a.r * t + a.i) / s, (a.i * t - a.r) / s);
   }
-  const snap = (v) => Math.round(v * 1e15) / 1e15; // sin(180°) is 0, not 1.2e-16
-  const cexp = (z) => (z.i === 0 ? C(Math.exp(z.r)) : C(Math.exp(z.r) * snap(Math.cos(z.i)), Math.exp(z.r) * snap(Math.sin(z.i))));
+  // sin(30°) is 0.5, not 0.49999999999999994: a result within rounding of a short decimal is that decimal. Others keep every digit.
+  const snap = (v) => { const r = Number(v.toPrecision(15)); return Number(r.toPrecision(12)) === r ? r : v; };
+  /** [sin, cos] of a real angle in radians. Next to a multiple of π/2 the rounding of the angle itself is all that is left: that is 0. */
+  function sinCosRad(x) {
+    const s = Math.sin(x), c = Math.cos(x), noise = 9e-16 * Math.abs(x);
+    return [Math.abs(s) <= noise ? 0 : s, Math.abs(c) <= noise ? 0 : c];
+  }
+  /** [sin, cos] of a real angle in the unit in use. Degrees are brought into one turn first, which is exact, so sin(180) and
+   * cos(90) are 0 and sin(3600030) is sin(30). */
+  function sinCos(x, env) {
+    if (env.angle !== 'deg') return sinCosRad(x);
+    const d = x % 360;
+    if (d % 90 === 0) { const q = (((d / 90) % 4) + 4) % 4; return [[0, 1, 0, -1][q], [1, 0, -1, 0][q]]; }
+    return sinCosRad((d * Math.PI) / 180);
+  }
+  const cexp = (z) => { if (z.i === 0) return C(Math.exp(z.r)); const sc = sinCosRad(z.i), m = Math.exp(z.r); return C(m * snap(sc[1]), m * snap(sc[0])); };
   function cln(z) {
     if (isZero(z)) fail('The log of 0 is undefined');
     return z.i === 0 && z.r > 0 ? C(Math.log(z.r)) : C(Math.log(cabs(z)), carg(z));
@@ -97,10 +115,11 @@
   };
   const toRad = (x, env) => (env.angle === 'deg' ? (x * Math.PI) / 180 : x);
   const fromRad = (x, env) => (env.angle === 'deg' ? (x * 180) / Math.PI : x);
-  const polar = (mag, ang, env) => { const a = toRad(ang, env); return C(snap(mag * Math.cos(a)), snap(mag * Math.sin(a))); };
+  const polar = (mag, ang, env) => { const sc = sinCos(ang, env); return C(mag * snap(sc[1]), mag * snap(sc[0])); };
 
   const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
   function gamma(x) { // Lanczos approximation
+    if (x > 172) return Infinity;
     if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gamma(1 - x));
     x -= 1;
     let a = LG[0];
@@ -154,24 +173,25 @@
   const reals = (name, n, f) => def(name, n, (a) => C(f.apply(null, a.map((z) => R(z, name)))));
   const MANY = [1, Infinity];
 
-  def('sin', 1, (a, env) => { const z = a[0]; return z.i === 0 ? C(snap(Math.sin(toRad(z.r, env)))) : C(Math.sin(z.r) * Math.cosh(z.i), Math.cos(z.r) * Math.sinh(z.i)); });
-  def('cos', 1, (a, env) => { const z = a[0]; return z.i === 0 ? C(snap(Math.cos(toRad(z.r, env)))) : C(Math.cos(z.r) * Math.cosh(z.i), -Math.sin(z.r) * Math.sinh(z.i)); });
+  // a complex angle follows the angle unit too: both of its parts are in degrees when DEG is on
+  def('sin', 1, (a, env) => { const z = a[0]; if (z.i === 0) return C(snap(sinCos(z.r, env)[0])); const sc = sinCos(z.r, env), y = toRad(z.i, env); return C(sc[0] * Math.cosh(y), sc[1] * Math.sinh(y)); });
+  def('cos', 1, (a, env) => { const z = a[0]; if (z.i === 0) return C(snap(sinCos(z.r, env)[1])); const sc = sinCos(z.r, env), y = toRad(z.i, env); return C(sc[1] * Math.cosh(y), -sc[0] * Math.sinh(y)); });
   def('tan', 1, (a, env) => {
     const z = a[0];
     if (z.i !== 0) return cdiv(FN.sin.f(a, env), FN.cos.f(a, env));
-    const s = snap(Math.sin(toRad(z.r, env))), c = snap(Math.cos(toRad(z.r, env)));
-    if (c === 0) fail('tan is undefined at this angle');
-    return C(snap(s / c));
+    const sc = sinCos(z.r, env);
+    if (sc[1] === 0) fail('tan is undefined at this angle');
+    return C(snap(sc[0] / sc[1]));
   });
   const arc = (name, f) => def(name, 1, (a, env) => {
     const x = R(a[0], name);
     if (x < -1 || x > 1) fail(name + ' needs a value from −1 to 1');
-    return C(fromRad(f(x), env));
+    return C(snap(fromRad(f(x), env)));
   });
   arc('asin', Math.asin);
   arc('acos', Math.acos);
-  def('atan', 1, (a, env) => C(fromRad(Math.atan(R(a[0], 'atan')), env)));
-  def('atan2', 2, (a, env) => C(fromRad(Math.atan2(R(a[0], 'atan2'), R(a[1], 'atan2')), env)));
+  def('atan', 1, (a, env) => C(snap(fromRad(Math.atan(R(a[0], 'atan')), env))));
+  def('atan2', 2, (a, env) => C(snap(fromRad(Math.atan2(R(a[0], 'atan2'), R(a[1], 'atan2')), env))));
   ['sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'floor', 'ceil', 'trunc', 'sign', 'cbrt'].forEach((nm) => reals(nm, 1, Math[nm]));
   reals('deg', 1, (x) => (x * 180) / Math.PI);
   reals('rad', 1, (x) => (x * Math.PI) / 180);
@@ -190,7 +210,7 @@
     return cpow(C(x), C(1 / n));
   });
   def('abs', 1, (a) => C(cabs(a[0])));
-  def('arg', 1, (a, env) => C(fromRad(carg(a[0]), env)));
+  def('arg', 1, (a, env) => C(snap(fromRad(carg(a[0]), env))));
   def('conj', 1, (a) => C(a[0].r, -a[0].i));
   def('re', 1, (a) => C(a[0].r));
   def('im', 1, (a) => C(a[0].i));
@@ -198,7 +218,14 @@
 
   def('round', [1, 2], (a) => {
     const x = R(a[0], 'round'), d = a.length > 1 ? INT(R(a[1], 'round'), 'round') : 0;
-    return C(Number(Math.round(Number(x + 'e' + d)) + 'e' + -d));
+    if (!isFinite(x) || x === 0) return C(x);
+    // on the decimal digits of the number, so that round(1.005, 2) is 1.01; a half goes away from zero: round(−2.5) is −3
+    const s = Math.abs(x).toExponential().split('e');
+    const whole = Math.round(Number(s[0] + 'e' + (Number(s[1]) + d)));
+    if (!isFinite(whole)) return C(x); // more places than the number has
+    if (whole === 0) return C(0);
+    const t = whole.toExponential().split('e');
+    return C((x < 0 ? -1 : 1) * Number(t[0] + 'e' + (Number(t[1]) - d)));
   });
   def('min', MANY, (a) => C(Math.min.apply(null, a.map((z) => R(z, 'min')))));
   def('max', MANY, (a) => C(Math.max.apply(null, a.map((z) => R(z, 'max')))));
@@ -249,7 +276,7 @@
     const d = n * sxx - sx * sx;
     if (d === 0) fail(name + ' needs at least two different x values');
     const m = (n * sxy - sx * sy) / d;
-    return { m: m, b: (sy - m * sx) / n };
+    return { m: m, b: sumPart(sy, -m * sx) / n };
   };
   def('slope', [4, Infinity], (a) => C(line('slope', a).m));
   def('icept', [4, Infinity], (a) => C(line('icept', a).b));
@@ -257,11 +284,12 @@
   /* Equation solvers. Each returns its first root, stores every root in a variable (x, y, z, t or
    * x1, x2, x3) and lists them on the line under the result. */
   const keep = (env, cx, roots) => {
+    roots.forEach((r) => { if (!isFinite(r[1].r) || !isFinite(r[1].i)) fail('The coefficients are too far apart to solve'); });
     roots.forEach((r) => { if (cx.locals) cx.locals[r[0]] = r[1]; else env.vars[r[0]] = r[1]; });
     cx.st.roots = roots;
     return roots[0][1];
   };
-  def('simul', [6, 20], (a, env, cx) => { // simul(a1, b1, c1, a2, b2, c2): a1·x + b1·y = c1 and a2·x + b2·y = c2
+  def('simul', MANY, (a, env, cx) => { // simul(a1, b1, c1, a2, b2, c2): a1·x + b1·y = c1 and a2·x + b2·y = c2
     const n = a.length === 6 ? 2 : a.length === 12 ? 3 : a.length === 20 ? 4 : fail('simul takes 6 values for 2 unknowns, 12 for 3 or 20 for 4, row by row');
     const m = [];
     for (let r = 0; r < n; r++) m.push(a.slice(r * (n + 1), (r + 1) * (n + 1)));
@@ -278,24 +306,53 @@
     }
     return keep(env, cx, ['x', 'y', 'z', 't'].slice(0, n).map((nm, k) => [nm, cdiv(m[k][n], m[k][k])]));
   });
-  const quadRoots = (a, b, c) => {
+  const quadRoots = (a, b, c) => { // [(−b + √D) ÷ 2a, (−b − √D) ÷ 2a]
     if (isZero(a)) fail('The first coefficient cannot be 0');
-    const d = csqrt(csub(cmul(b, b), cmul(C(4), cmul(a, c)))), nb = C(-b.r, -b.i), two = cmul(C(2), a);
-    return [cdiv(cadd(nb, d), two), cdiv(csub(nb, d), two)];
+    const d = csqrt(csub(cmul(b, b), cmul(C(4), cmul(a, c))));
+    // Of −b + √D and −b − √D, one adds two like terms and the other subtracts them. The one that adds keeps all its digits
+    // (q); the other root then comes from x1·x2 = c ÷ a, so a small root beside a large one is not lost: quad(1, −1G, 1).
+    const same = b.r * d.r + b.i * d.i >= 0;
+    const q = cmul(C(-0.5), same ? cadd(b, d) : csub(b, d));
+    if (isZero(q)) return [C(0), C(0)];
+    const big = cdiv(q, a), small = cdiv(c, q);
+    return same ? [small, big] : [big, small];
   };
   def('quad', 3, (a, env, cx) => keep(env, cx, quadRoots(a[0], a[1], a[2]).map((z, k) => ['x' + (k + 1), z]))); // a·x² + b·x + c = 0
   def('cubic', 4, (z, env, cx) => { // a·x³ + b·x² + c·x + d = 0, real coefficients: one real root by Newton's method, then the quadratic that is left
     const a = R(z[0], 'cubic'), b = R(z[1], 'cubic'), c = R(z[2], 'cubic'), d = R(z[3], 'cubic');
     if (a === 0) fail('The first coefficient cannot be 0');
+    const name = (roots) => keep(env, cx, roots.map((r, k) => ['x' + (k + 1), r]));
+    // Repeated roots have exact formulas. Searched for, they would come out slightly apart: (x − 1)³ as 0.999995 and 1.0000025 ± j0.000004.
+    const d0 = b * b - 3 * a * c, d1 = 2 * b * b * b - 9 * a * b * c + 27 * a * a * d;
+    const small = (v, parts) => Math.abs(v) <= 1e-13 * parts.reduce((p, q) => p + Math.abs(q), 0);
+    if (small(d0, [b * b, 3 * a * c]) && small(d1, [2 * b * b * b, 9 * a * b * c, 27 * a * a * d])) { const t = C(-b / (3 * a)); return name([t, t, t]); }
+    if (small(4 * d0 * d0 * d0 - d1 * d1, [4 * d0 * d0 * d0, d1 * d1])) {
+      const two = C((9 * a * d - b * c) / (2 * d0));
+      return name([C((4 * a * b * c - 9 * a * a * d - b * b * b) / (a * d0)), two, two]);
+    }
     const f = (x) => ((a * x + b) * x + c) * x + d, df = (x) => (3 * a * x + 2 * b) * x + c;
-    let x = 0;
+    const size = (x) => Math.abs(a * x * x * x) + Math.abs(b * x * x) + Math.abs(c * x) + Math.abs(d);
+    const found = (x) => isFinite(x) && Math.abs(f(x)) <= 1e-12 * size(x);
+    let x = 0, ok = false;
     for (const s0 of [0, 1, -1, 10, -10, 100, -100]) {
       x = s0;
-      for (let k = 0; k < 200; k++) { const g = df(x); if (!g) break; x -= f(x) / g; }
-      if (Math.abs(f(x)) < 1e-9 * Math.max(1, Math.abs(d))) break;
+      for (let k = 0; k < 200; k++) { const g = df(x); if (!g || !isFinite(g)) break; x -= f(x) / g; }
+      if ((ok = found(x))) break;
+    }
+    if (!ok) { // a cubic changes sign between −B and +B, where B is larger than any root: halve that range
+      const bound = 1 + Math.max(Math.abs(b / a), Math.abs(c / a), Math.abs(d / a));
+      let lo = -bound, hi = bound, flo = f(lo);
+      if (!isFinite(bound) || !isFinite(flo) || !isFinite(f(hi))) fail('The coefficients are too far apart to solve');
+      for (let k = 0; k < 2200 && lo < hi; k++) {
+        const mid = lo + (hi - lo) / 2, fm = f(mid);
+        if (mid === lo || mid === hi) break;
+        if (fm === 0) { lo = hi = mid; break; }
+        if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
+      }
+      x = Math.abs(f(lo)) <= Math.abs(f(hi)) ? lo : hi;
     }
     const B = b + a * x;
-    return keep(env, cx, [C(x)].concat(quadRoots(C(a), C(B), C(c + B * x))).map((r, k) => ['x' + (k + 1), r]));
+    return name([C(x)].concat(quadRoots(C(a), C(B), C(c + B * x))));
   });
 
   /* Physical constants (CODATA 2018 exact or recommended values). Vt is kT/q at 300 K. */
@@ -451,7 +508,10 @@
         return { t: 'var', n: t.v };
       }
       if (eat('(')) { const x = expr(); close(); return x; }
-      if (eat('√')) return { t: 'call', n: 'sqrt', a: [power()] };
+      if (eat('√')) { // √(…) is the root of what is inside its parentheses, so √(4)! is 2!; √2 without them takes the next value
+        if (eat('(')) { const x = expr(); close(); return { t: 'call', n: 'sqrt', a: [x] }; }
+        return { t: 'call', n: 'sqrt', a: [power()] };
+      }
       fail('Unexpected ' + (SHOW[t.v] || t.v));
     }
 
@@ -504,27 +564,16 @@
           else env.vars[n.n] = v;
           return v;
         }
-        case 'bin': {
-          if ((n.op === '+' || n.op === '-') && n.r.t === 'pct') { // 200 + 10% is 220
-            const a = ev(n.l, cx), pc = ev(n.r.x, cx), d = cmul(a, C(pc.r / 100, pc.i / 100));
-            return n.op === '+' ? cadd(a, d) : csub(a, d);
+        case 'bin': { // a long chain (1+2+3+…, a∥b∥c∥…) leans to the left: walk down it in a loop, so its length is not a depth
+          const chain = [];
+          let node = n;
+          while (node.t === 'bin') { chain.push(node); node = node.l; }
+          let a = ev(node, cx);
+          for (let k = chain.length - 1; k >= 0; k--) {
+            if (++cx.st.ops > cx.st.max) fail('This is taking too long. Stopped.');
+            a = binary(chain[k], a, cx);
           }
-          const a = ev(n.l, cx), b = ev(n.r, cx);
-          switch (n.op) {
-            case '+': return cadd(a, b);
-            case '-': return csub(a, b);
-            case '*': return cmul(a, b);
-            case '/': return cdiv(a, b);
-            case '^': return cpow(a, b);
-            case '∥': return par([a, b]);
-            case '∠': return polar(R(a, 'A magnitude'), R(b, 'An angle'), env);
-            case '==': return C(near(a.r, b.r) && near(a.i, b.i) ? 1 : 0);
-            case '!=': return C(near(a.r, b.r) && near(a.i, b.i) ? 0 : 1);
-            default: {
-              const x = R(a, 'A comparison'), y = R(b, 'A comparison');
-              return C((n.op === '<' ? x < y : n.op === '>' ? x > y : n.op === '<=' ? x <= y : x >= y) ? 1 : 0);
-            }
-          }
+          return a;
         }
         case 'call': {
           if (LAZY[n.n]) return LAZY[n.n](n.a, cx);
@@ -539,6 +588,29 @@
         }
       }
       return fail('Cannot calculate this');
+    }
+    /** One operator: a is the value on its left, already worked out. */
+    function binary(n, a, cx) {
+      if ((n.op === '+' || n.op === '-') && n.r.t === 'pct') { // 200 + 10% is 220
+        const pc = ev(n.r.x, cx), d = cmul(a, C(pc.r / 100, pc.i / 100));
+        return n.op === '+' ? cadd(a, d) : csub(a, d);
+      }
+      const b = ev(n.r, cx);
+      switch (n.op) {
+        case '+': return cadd(a, b);
+        case '-': return csub(a, b);
+        case '*': return cmul(a, b);
+        case '/': return cdiv(a, b);
+        case '^': return cpow(a, b);
+        case '∥': return par([a, b]);
+        case '∠': return polar(R(a, 'A magnitude'), R(b, 'An angle'), env);
+        case '==': return C(near(a.r, b.r) && near(a.i, b.i) ? 1 : 0);
+        case '!=': return C(near(a.r, b.r) && near(a.i, b.i) ? 0 : 1);
+        default: {
+          const x = R(a, 'A comparison'), y = R(b, 'A comparison');
+          return C((n.op === '<' ? x < y : n.op === '>' ? x > y : n.op === '<=' ? x <= y : x >= y) ? 1 : 0);
+        }
+      }
     }
     function callProgram(pr, args, cx) {
       if (!pr) fail('Unknown function');
@@ -616,6 +688,7 @@
       need(a, 3, usage);
       const f = realFn(a, cx, usage);
       let x0 = R(ev(a[2], cx), 'solve'), x1 = x0 !== 0 ? x0 * 1.001 : 1e-3;
+      const scale = Math.max(Math.abs(x0), Math.abs(x1));
       let f0 = f(x0), f1 = f(x1);
       if (f0 === 0) return C(x0);
       for (let k = 0; k < 200; k++) {
@@ -623,6 +696,8 @@
         if (f1 === f0) break;
         const x2 = x1 - (f1 * (x1 - x0)) / (f1 - f0);
         if (!isFinite(x2)) break;
+        // closing in on a root at 0 leaves only rounding noise such as −2.4e-14: that is 0
+        if (Math.abs(x2) <= 1e-12 * scale) { let z; try { z = f(0); } catch (e) { z = NaN; } if (z === 0) return C(0); }
         if (Math.abs(x2 - x1) <= 1e-13 * Math.max(Math.abs(x2), Math.abs(x1))) return C(x2);
         x0 = x1; f0 = f1; x1 = x2; f1 = f(x1);
       }
@@ -673,6 +748,7 @@
         throw err;
       }
       if (isNaN(v.r) || isNaN(v.i)) fail('The result is undefined');
+      if (!isFinite(v.r) || !isFinite(v.i)) fail('Too large: the calculator stops at about 1.8×10³⁰⁸');
       if (!dry) env.ans = v;
       return { kind: 'value', value: v, roots: cx.st.roots || null };
     }
@@ -910,10 +986,10 @@
     const st = {
       theme: saved.theme === 'dark' ? 'dark' : 'light', // light unless the visitor chose dark
       panel: false,       // the Menu panel starts closed on every visit: only the calculator shows
-      fmt: saved.fmt || 'si',
-      digits: saved.digits || 9,
+      fmt: FORMATS.some((f) => f[0] === saved.fmt) ? saved.fmt : 'si',
+      digits: DIGITS.indexOf(saved.digits) >= 0 ? saved.digits : 9,
       polar: !!saved.polar,
-      tab: saved.tab || 'history',
+      tab: TABS.some((t) => t[0] === saved.tab) ? saved.tab : 'history',
       hist: Array.isArray(saved.hist) ? saved.hist.filter((h) => h && typeof h.e === 'string') : [],
       kb: false,          // phone keyboard allowed in the entry line
       shift: false,
@@ -1122,9 +1198,20 @@
       st.histPos = -1;
       preview();
     }
-    function insert(text) {
+    /* A key or a Menu line adds its text at the caret. Where the line could not be read back as it was meant, the × is put in:
+     * 2 then e is 2×e (2e−3 would read as 0.002), 4.7k then A is 4.7k×A (kA is no name), 2 then 10ˣ is 2×10^( (not 210^(). */
+    function joined(text, before, key) {
+      if (key && key.l === 'EXP') return text;
+      if (/(^|[^\w.])0[xX][0-9A-Fa-f]*$/.test(before) && /^[A-F]$/.test(text)) return text; // a hex digit
+      if (text === '10^(') return /[\w.)π²³!%¹]$/.test(before) ? '×' + text : text;
+      if ((text === 'e' || text === 'E') && /[0-9.]$/.test(before)) return '×' + text;
+      if (/^[A-Za-z]/.test(text) && text !== 'j' && /[0-9.][fpnuµμmkKMGT]$/.test(before)) return '×' + text;
+      return text;
+    }
+    function insert(text, key) {
       let v = input.value, a = input.selectionStart == null ? v.length : input.selectionStart, b = input.selectionEnd == null ? v.length : input.selectionEnd;
       if (v === '' && env.ans && (STARTERS.test(text) || (text === '−' && st.fresh))) { v = 'Ans'; a = b = 3; }
+      text = joined(text, v.slice(0, a), key);
       setInput(v.slice(0, a) + text + v.slice(b), a + text.length);
     }
     function backspace() {
@@ -1138,12 +1225,13 @@
     function clearAll() {
       if (input.value === '' && st.view.kind !== 'error') { st.last = null; st.engShift = 0; }
       input.value = '';
+      st.fresh = false; // after AC a − starts a negative number; it no longer carries on from Ans
       st.histPos = -1;
       preview();
     }
     function negate() {
       const v = input.value.trim();
-      if (!v) return insert('−');
+      if (!v) return setInput('−'); // an empty line: the start of a negative number (the − key right after a result gives Ans−)
       return setInput(/^−\(.*\)$/.test(v) ? v.slice(2, -1) : '−(' + v + ')');
     }
     function enter() {
@@ -1213,7 +1301,7 @@
       if (act === 'negate') return negate();
       if (act === 'eng') return engStep(1);
       if (act === 'engback') return engStep(-1);
-      if (text != null) return insert(text);
+      if (text != null) return insert(text, k);
       return undefined;
     }
     let before = ''; // the entry line as it was before the latest typed change
