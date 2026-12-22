@@ -2,7 +2,8 @@
 (function () {
   'use strict';
 
-  const FONT = 'font-family="system-ui,sans-serif"';
+  const G = EL.basics2Figs;
+  const FONT = 'style="font-family:var(--font-body)"';
   const txt = (x, y, s, o) => {
     o = o || {};
     return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 13) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.bold ? ' font-weight="600"' : '') + (o.italic ? ' font-style="italic"' : '') + ' fill="' + (o.color || 'var(--c-ink)') + '" ' + FONT + '>' + s + '</text>';
@@ -55,39 +56,6 @@
         s += txt(x + colW - 18, (g0 + g1) / 2 + 4, c.gapTxt, { anchor: 'end', size: fs - 1, color: 'var(--c-accent)' });
       }
       c.note.forEach((line, k) => (s += txt(x + colW / 2, bot + 18 + k * (fs + 3), line, { anchor: 'middle', size: fs - 1, color: 'var(--c-muted)' })));
-    });
-    s += '</svg>';
-    return s;
-  }
-
-  /* Switch symbols: SPST, SPDT, DPST, DPDT and the two kinds of push button. */
-  function switchesSvg(narrow) {
-    const cell = narrow ? { w: 120, h: 160 } : { w: 106, h: 170 };
-    const cols = narrow ? 3 : 6;
-    const W = cell.w * cols;
-    const H = cell.h * (narrow ? 2 : 1);
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:' + (narrow ? 360 : 640) + 'px" role="img" aria-label="Switch symbols: SPST, SPDT, DPST, DPDT, normally-open and normally-closed push buttons">';
-    const st = 'stroke="var(--c-ink)" stroke-width="2.2" fill="none" stroke-linecap="round"';
-    const term = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="3.6" fill="var(--c-bg)" stroke="var(--c-ink)" stroke-width="1.8"/>';
-    const spst = (x, y) => term(x, y) + term(x + 56, y) + '<line x1="' + (x + 3) + '" y1="' + (y - 1) + '" x2="' + (x + 50) + '" y2="' + (y - 18) + '" ' + st + '/>';
-    const spdt = (x, y) => term(x, y) + term(x + 56, y - 16) + term(x + 56, y + 16) + '<line x1="' + (x + 3) + '" y1="' + y + '" x2="' + (x + 51) + '" y2="' + (y - 14) + '" ' + st + '/>';
-    const link = (x, y1, y2) => '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" stroke="var(--c-muted)" stroke-width="1.6" stroke-dasharray="4 3"/>';
-    const items = [
-      { name: 'SPST', sub: '1 pole, 1 throw', draw: (x, y) => spst(x, y) },
-      { name: 'SPDT', sub: '1 pole, 2 throws', draw: (x, y) => spdt(x, y) },
-      { name: 'DPST', sub: '2 poles, 1 throw', draw: (x, y) => spst(x, y - 22) + spst(x, y + 22) + link(x + 28, y - 30, y + 12) },
-      { name: 'DPDT', sub: '2 poles, 2 throws', draw: (x, y) => spdt(x, y - 26) + spdt(x, y + 26) + link(x + 28, y - 33, y + 19) },
-      { name: 'Push, NO', sub: 'push to make', draw: (x, y) => term(x, y) + term(x + 56, y) + '<line x1="' + (x + 2) + '" y1="' + (y - 12) + '" x2="' + (x + 54) + '" y2="' + (y - 12) + '" ' + st + '/><line x1="' + (x + 28) + '" y1="' + (y - 12) + '" x2="' + (x + 28) + '" y2="' + (y - 32) + '" ' + st + '/><line x1="' + (x + 20) + '" y1="' + (y - 32) + '" x2="' + (x + 36) + '" y2="' + (y - 32) + '" ' + st + '/>' },
-      { name: 'Push, NC', sub: 'push to break', draw: (x, y) => term(x, y) + term(x + 56, y) + '<line x1="' + (x - 2) + '" y1="' + (y + 5) + '" x2="' + (x + 58) + '" y2="' + (y + 5) + '" ' + st + '/><line x1="' + (x + 28) + '" y1="' + (y + 5) + '" x2="' + (x + 28) + '" y2="' + (y - 26) + '" ' + st + '/><line x1="' + (x + 20) + '" y1="' + (y - 26) + '" x2="' + (x + 36) + '" y2="' + (y - 26) + '" ' + st + '/>' },
-    ];
-    items.forEach((it, i) => {
-      const cx = (i % cols) * cell.w;
-      const cy = Math.floor(i / cols) * cell.h;
-      const x = cx + (cell.w - 56) / 2;
-      const y = cy + (narrow ? 58 : 66);
-      s += it.draw(x, y);
-      s += txt(cx + cell.w / 2, cy + cell.h - (narrow ? 34 : 44), it.name, { anchor: 'middle', bold: true, size: 13 });
-      s += txt(cx + cell.w / 2, cy + cell.h - (narrow ? 16 : 24), it.sub, { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
     });
     s += '</svg>';
     return s;
@@ -166,6 +134,7 @@
         ],
         caption: 'Silver is the best conductor, but copper is nearly as good at a fraction of the price.',
       },
+      { type: 'figure', svg: G.sameResistance(), caption: 'What each metal costs you in size and weight for the same resistance. Aluminum has to be 1.64 times as thick in cross-section as copper, yet the wire weighs only half as much; gold would weigh three times as much.' },
       {
         type: 'compare',
         items: [
@@ -187,8 +156,12 @@
           'In North America wire size is given by the **[[wire gauge|American Wire Gauge]]** (AWG) number. The scale runs backward: a **bigger number is a thinner wire**. Three easy rules cover most of it:\n\n' +
           '* **3 gauges** up halves the cross-section, so it **doubles** the resistance per meter.\n' +
           '* **6 gauges** up halves the diameter (a quarter of the area).\n' +
-          '* **10 gauges** up gives ten times the resistance.\n\n' +
-          'Elsewhere cables are sold by their cross-section in mm² (0.75, 1.5, 2.5 mm² …). 1.5 mm² sits between 16 and 15 AWG.',
+          '* **10 gauges** up gives ten times the resistance.',
+      },
+      { type: 'figure', svg: G.awgSizes(), caption: 'Copper wire drawn to scale, every third gauge. Each step to the right has half the copper and twice the resistance; after two steps the diameter has halved.' },
+      {
+        type: 'text',
+        md: 'Elsewhere cables are sold by their cross-section in mm² (0.75, 1.5, 2.5 mm² …). 1.5 mm² sits between 16 and 15 AWG.',
       },
       {
         type: 'formula',
@@ -244,6 +217,7 @@
         ],
         answer: '18 AWG drops about 0.84 V (3.3 W wasted); 14 AWG drops about 0.33 V (1.3 W).',
       },
+      { type: 'figure', svg: G.cableDrop(), caption: 'The example as a circuit. Both wires are in the loop, so the cable counts twice: the current that goes out through 5 m has to come back through another 5 m.' },
       {
         type: 'check',
         question: {
@@ -273,6 +247,7 @@
         ],
         caption: 'Common cable types. The characteristic impedance of coax (50 Ω or 75 Ω) matters once cables become a noticeable fraction of a wavelength, or carry fast edges.',
       },
+      { type: 'figure', svg: G.cables(), caption: 'How four of these cables are built. In a twisted pair the interference cancels; in coax and shielded cable the shield surrounds the signal wires and keeps the interference out.' },
       {
         type: 'text',
         md:
@@ -339,7 +314,7 @@
           '* **Throws**: how many closed positions each pole can connect to.\n\n' +
           'So a **single-pole, single-throw** (SPST) switch is a simple on-off switch, and a **double-pole, double-throw** (DPDT) switch is two changeover switches operated by one lever. See the [[switch poles and throws]] glossary entry.',
       },
-      { type: 'figure', svg: switchesSvg(false), svgNarrow: switchesSvg(true), caption: 'Common switch symbols. The dashed line means the poles are worked together. Push buttons are drawn in their rest position.' },
+      { type: 'figure', svg: G.switchSymbols(), caption: 'Common switch symbols. Count the terminals: one per pole, plus one for each throw of each pole. The dashed line means the poles are worked together by one lever. Push buttons are drawn in their rest position.' },
       {
         type: 'sim',
         id: 'switch-explorer',
@@ -428,6 +403,7 @@
         ],
         answer: '5 A time-delay.',
       },
+      { type: 'figure', svg: G.fuseChoice(), caption: 'The example on a current scale. The rating has to sit in the green window, above the running current with a margin and no higher than the wire’s rating; the speed is then chosen so that the surge does not blow it.' },
       {
         type: 'check',
         question: {
@@ -453,6 +429,7 @@
           'Look at a glass fuse too: a cleanly parted wire suggests a modest overload or an aged fuse; a blackened, metal-spattered tube means a heavy short circuit.\n\n' +
           'You can try both tests in the fuse simulation above: press **Meter** there and put the two probes on the ends of the fuse, before and after it blows.',
       },
+      { type: 'figure', svg: G.fuseTest(), caption: 'The live test. The voltmeter finds the open fuse because the whole supply voltage moves to the break: 0 V across a good fuse, the full supply across a blown one.' },
       {
         type: 'steps',
         items: [

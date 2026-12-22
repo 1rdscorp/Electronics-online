@@ -2,76 +2,7 @@
 (function () {
   'use strict';
 
-  const FONT = 'font-family="system-ui,sans-serif"';
-  const txt = (x, y, s, o) => {
-    o = o || {};
-    return '<text x="' + x + '" y="' + y + '" font-size="' + (o.size || 13) + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') + (o.bold ? ' font-weight="600"' : '') + ' fill="' + (o.color || 'var(--c-ink)') + '" ' + FONT + '>' + s + '</text>';
-  };
-  const line = (x1, y1, x2, y2, o) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + ((o && o.color) || 'var(--c-wire)') + '" stroke-width="' + ((o && o.w) || 2.2) + '" stroke-linecap="round"/>';
-  /* horizontal cell, + plate on the left, occupying x .. x+40 */
-  const cell = (x, y) => line(x, y, x + 15, y) + line(x + 15, y - 16, x + 15, y + 16, { w: 2.4 }) + line(x + 24, y - 8, x + 24, y + 8, { w: 5 }) + line(x + 24, y, x + 40, y) + txt(x + 9, y - 14, '+', { anchor: 'middle', size: 13, bold: true, color: 'var(--c-pos)' });
-  const term = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + col + '"/>';
-
-  /* Cells in series and in parallel. */
-  function packsSvg(narrow) {
-    const W = narrow ? 340 : 640;
-    const H = narrow ? 380 : 200;
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:' + W + 'px" role="img" aria-label="Three 1.5 V cells in series give 4.5 V; two cells in parallel give 1.5 V with twice the capacity">';
-    // series
-    const sx = narrow ? 50 : 40;
-    const sy = narrow ? 80 : 96;
-    s += txt(sx + 120, sy - 56, 'Series: voltages add', { anchor: 'middle', bold: true, size: 14 });
-    s += term(sx - 10, sy, 'var(--c-pos)');
-    s += line(sx - 10, sy, sx, sy);
-    for (let k = 0; k < 3; k++) {
-      s += cell(sx + k * 80, sy);
-      if (k < 2) s += line(sx + k * 80 + 40, sy, sx + (k + 1) * 80, sy);
-      s += txt(sx + k * 80 + 20, sy + 34, '1.5 V', { anchor: 'middle', size: 12, color: 'var(--c-muted)' });
-    }
-    s += line(sx + 200, sy, sx + 250, sy);
-    s += term(sx + 250, sy, 'var(--c-neg)');
-    s += txt(sx + 120, sy + 62, '4.5 V, same capacity (Ah)', { anchor: 'middle', size: 13, color: 'var(--c-accent)', bold: true });
-    // parallel
-    const px = narrow ? 80 : 400;
-    const py = narrow ? 260 : 96;
-    s += txt(px + 90, py - 56, 'Parallel: capacities add', { anchor: 'middle', bold: true, size: 14 });
-    s += line(px, py - 26, px, py + 26) + line(px + 180, py - 26, px + 180, py + 26);
-    [py - 26, py + 26].forEach((y) => {
-      s += line(px, y, px + 70, y) + cell(px + 70, y) + line(px + 110, y, px + 180, y);
-    });
-    s += txt(px + 90, py + 2, '1.5 V each', { anchor: 'middle', size: 12, color: 'var(--c-muted)' });
-    s += line(px - 24, py, px, py) + term(px - 24, py, 'var(--c-pos)');
-    s += line(px + 180, py, px + 204, py) + term(px + 204, py, 'var(--c-neg)');
-    s += txt(px + 90, py + 62, '1.5 V, twice the capacity', { anchor: 'middle', size: 13, color: 'var(--c-accent)', bold: true });
-    s += '</svg>';
-    return s;
-  }
-
-  /* A real source: ideal EMF plus internal resistance, with the load. */
-  function modelSvg() {
-    let s = '<svg viewBox="0 0 520 220" width="100%" style="max-width:520px" role="img" aria-label="A battery drawn as an ideal EMF E in series with an internal resistance r, connected to a load resistance R_L">';
-    s += '<rect x="30" y="22" width="190" height="176" rx="10" fill="none" stroke="var(--c-muted)" stroke-width="1.5" stroke-dasharray="6 4"/>';
-    s += txt(36, 16, 'the battery', { size: 12, color: 'var(--c-muted)' });
-    // EMF circle
-    s += '<circle cx="90" cy="140" r="24" fill="var(--c-bg)" stroke="var(--c-wire)" stroke-width="2.4"/>';
-    s += txt(90, 132, '+', { anchor: 'middle', bold: true, color: 'var(--c-pos)', size: 15 }) + txt(90, 156, '−', { anchor: 'middle', bold: true, color: 'var(--c-neg)', size: 15 });
-    s += txt(124, 136, 'E', { bold: true, size: 15 }) + txt(124, 154, 'ideal EMF', { size: 11, color: 'var(--c-muted)' });
-    // r (zigzag)
-    s += line(90, 116, 90, 96) + '<polyline points="90,96 82,90 98,82 82,74 98,66 82,58 90,52" fill="none" stroke="var(--c-wire)" stroke-width="2.4" stroke-linejoin="round"/>';
-    s += txt(108, 78, 'r', { bold: true, size: 15 }) + txt(108, 95, 'internal', { size: 11, color: 'var(--c-muted)' });
-    // wiring to terminals
-    s += line(90, 52, 90, 40) + line(90, 40, 220, 40) + line(90, 164, 90, 184) + line(90, 184, 220, 184);
-    s += term(220, 40, 'var(--c-pos)') + term(220, 184, 'var(--c-neg)');
-    // load
-    s += line(220, 40, 420, 40) + line(420, 40, 420, 82) + '<polyline points="420,82 410,88 430,96 410,104 430,112 410,120 420,126" fill="none" stroke="var(--c-wire)" stroke-width="2.4" stroke-linejoin="round"/>' + line(420, 126, 420, 184) + line(420, 184, 220, 184);
-    s += txt(440, 100, 'R', { bold: true, size: 15 }) + txt(451, 104, 'L', { size: 11, bold: true }) + txt(440, 120, 'load', { size: 11, color: 'var(--c-muted)' });
-    // terminal voltage arrow
-    s += '<line x1="300" y1="170" x2="300" y2="56" stroke="var(--c-accent)" stroke-width="1.6"/><path d="M295 64 L300 54 L305 64" fill="none" stroke="var(--c-accent)" stroke-width="1.6"/>';
-    s += txt(310, 108, 'V = E − I r', { size: 13, bold: true, color: 'var(--c-accent)' }) + txt(310, 126, 'terminal voltage', { size: 11, color: 'var(--c-muted)' });
-    s += txt(320, 32, 'I →', { size: 13, bold: true, color: 'var(--c-analog)' });
-    s += '</svg>';
-    return s;
-  }
+  const G = EL.basics2Figs;
 
   EL.lesson({
     id: 'batteries-and-sources',
@@ -188,7 +119,7 @@
           '* **Parallel** (all + together, all − together): the voltage stays that of one cell but the **capacities add**, and the pack can supply more current because the internal resistances are in parallel.\n\n' +
           'Large packs do both. A pack labeled **3S2P** has three groups in series, each made of two cells in parallel.',
       },
-      { type: 'figure', svg: packsSvg(false), svgNarrow: packsSvg(true), caption: 'Series connection raises the voltage; parallel connection raises the capacity and the current the pack can give.' },
+      { type: 'figure', svg: G.cellsSeriesParallel(), caption: 'Series connection raises the voltage, and the internal resistance with it. Parallel connection raises the capacity and lowers the internal resistance, so the pack can give more current.' },
       {
         type: 'formula',
         tex: 'V_{pack} = n_s V_{cell}, \\quad C_{pack} = n_p C_{cell}',
@@ -211,6 +142,7 @@
         ],
         answer: '10.8 V, 6.0 Ah, 0.075 Ω, about 65 Wh.',
       },
+      { type: 'figure', svg: G.pack3s2p(), caption: 'The pack of the example. Work from the inside out: first each pair in parallel (capacity doubles, resistance halves), then the three pairs in series (voltage and resistance triple).' },
       {
         type: 'callout',
         kind: 'warning',
@@ -268,7 +200,12 @@
         type: 'text',
         md:
           '## C-rate, Peukert’s law and choosing a chemistry\n\n' +
-          'Battery currents are often quoted as a **C-rate**: the current divided by the capacity in ampere-hours. On a 2 Ah cell, 1C is 2 A (empty in about an hour), 0.5C is 1 A and 2C is 4 A. Datasheets give the largest safe charge and discharge currents this way.\n\n' +
+          'Battery currents are often quoted as a **C-rate**: the current divided by the capacity in ampere-hours. On a 2 Ah cell, 1C is 2 A (empty in about an hour), 0.5C is 1 A and 2C is 4 A. Datasheets give the largest safe charge and discharge currents this way.',
+      },
+      { type: 'figure', svg: G.dischargeCurves(), caption: 'Typical discharge curves of a 3.0 Ah lithium-ion cell, from a standard battery model. The cell starts at 4.2 V, spends most of its charge near the nominal voltage and then falls off steeply. At ten times the current the whole curve sits lower, because more voltage is lost inside the cell, and it reaches the cut-off before all the charge is out.' },
+      {
+        type: 'text',
+        md:
           'The faster you discharge, the less capacity you get. For lead-acid batteries an empirical rule, **Peukert’s law**, puts a number on it. Lithium-ion cells are much less affected, with an exponent close to 1.',
       },
       {
@@ -294,6 +231,7 @@
         ],
         answer: 'About 2.9 hours, not 4.',
       },
+      { type: 'figure', svg: G.peukert(), caption: 'The example on logarithmic axes, where both rules are straight lines. They agree at the rated 5 A; the further the current is above it, the more the simple estimate overstates the run time.' },
       {
         type: 'table',
         head: ['Chemistry', 'Energy per kg', 'Self-discharge', 'Charging'],
@@ -331,7 +269,7 @@
           '## Internal resistance and terminal voltage\n\n' +
           'Connect a load and the voltage at the terminals drops a little. Increase the current and it drops more. Every real source behaves as if an ideal EMF $E$ were hidden in series with a small **[[internal resistance]]** $r$ — the resistance of the electrolyte, the electrodes and the connections, plus the sluggishness of the chemistry.',
       },
-      { type: 'figure', svg: modelSvg(), caption: 'The model of a real source: an ideal EMF in series with its internal resistance. Only the terminals can be reached.' },
+      { type: 'figure', svg: G.sourceModel(), caption: 'The model of a real source: an ideal EMF in series with its internal resistance. Only the two terminals can be reached, so the voltage you measure is what is left after the drop inside.' },
       {
         type: 'formula',
         tex: 'I = \\frac{E}{R_L + r}, \\qquad V = E - I r = I R_L',
@@ -377,6 +315,7 @@
         title: 'On the calculator: internal resistance from the two readings',
         caption: 'Memory A keeps the unrounded current for the second step, so nothing is lost by rounding it to 0.193 on the way.',
       },
+      { type: 'figure', svg: G.loadLine(), caption: 'The battery of the example as a graph: a straight line that starts at $E$ and falls by $r$ volts for every ampere. Two measured points fix the line; every other load, right down to a short circuit, can then be read off where its own line (dashed) crosses it.' },
       {
         type: 'check',
         question: {
@@ -429,6 +368,7 @@
         ],
         answer: '11.1 mW, 20 mW (maximum), 11.1 mW.',
       },
+      { type: 'figure', svg: G.maxPower(), caption: 'The three loads of the example on the power curve. 10 Ω and 250 Ω receive the same power, but the 250 Ω load wastes far less inside the source to get it.' },
       {
         type: 'callout',
         kind: 'key',
@@ -454,6 +394,7 @@
           },
         ],
       },
+      { type: 'figure', svg: G.idealSources(), caption: 'The two symbols, and what each source does as the load changes. A real battery is a voltage source that droops a little; a real current source lets its current fall a little as the voltage across it rises.' },
       {
         type: 'example',
         title: 'A near-constant current',

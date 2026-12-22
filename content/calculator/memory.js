@@ -8,6 +8,115 @@
   const X = EL.calc.expr;
   const ohm = (r) => U.fmt(r, 'Ω', { notation: 'engineering', digits: 3 });
   const far = (c) => U.fmt(c, 'F', { notation: 'engineering', digits: 3 });
+  const F = EL.calcFigs;
+
+  /* The divider of the example, and what Ans, A and B hold after each of its four entries. */
+  function storesSvg() {
+    const b = F.start(720, 276, 'A voltage divider with R1, 4.7 kilohms, stored in A and R2, 10 kilohms, stored in B. A chart of four entries shows Ans changing every time, 4.7 k, 10 k, 8.163 and 3.401, while A holds 4.7 k from the first entry on and B holds 10 k from the second');
+    const C = b.C;
+    b.panel(8, 8, 238, 260, 'The divider');
+    const xS = 52, xR = 150, yT = 62, yM = 136, yB = 210;
+    b.wire([[xS, 114], [xS, yT], [xR, yT]]);
+    b.wire([[xR, yB], [xS, yB], [xS, 158]]);
+    b.bat(xS, 114, xS, 158);
+    b.res(xR, yT, xR, yM, { len: 44, c: C.accent, w: 2.4 });
+    b.res(xR, yM, xR, yB, { len: 44, c: C.analog, w: 2.4 });
+    b.text(xR - 15, 96, 'R_1', { a: 'r', b: 1, sz: 14.5, c: C.accent });
+    b.text(xR - 15, 114, '4.7 kΩ', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(xR - 15, 170, 'R_2', { a: 'r', b: 1, sz: 14.5, c: C.analog });
+    b.text(xR - 15, 188, '10 kΩ', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(xR + 17, 104, 'in A', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(xR + 17, 196, 'in B', { a: 'l', sz: 13, b: 1, c: C.analog });
+    b.line(xR, yM, 190, yM);
+    b.dot(xR, yM);
+    b.term(194, yM);
+    b.text(194, yM - 12, 'V_{out}', { sz: 13.5, b: 1 });
+    b.text(127, 246, 'supply: 12 V, then 5 V', { sz: 12.5, c: C.muted });
+
+    b.panel(256, 8, 456, 260, 'What each store holds after every entry');
+    const cols = ['4.7k→A', '10k→B', '12×B÷(A+B)', '5×B÷(A+B)'];
+    const cx = (k) => 336 + k * 93;
+    cols.forEach((t, k) => b.text(cx(k) + 44, 62, t, { sz: 12.5, mono: true, raw: true }));
+    b.text(270, 62, 'entry', { a: 'l', sz: 12, c: C.muted });
+    const rowY = [78, 128, 178];
+    ['Ans', 'A', 'B'].forEach((t, k) => b.text(270, rowY[k] + 22, t, { a: 'l', sz: 15, mono: true, b: 1, c: [C.ink, C.accent, C.analog][k] }));
+    ['4.7 k', '10 k', '8.163', '3.401'].forEach((t, k) => {
+      b.box(cx(k) + 3, rowY[0], 82, 34, { r: 6, c: C.muted, fill: C.panel, w: 1.4 });
+      b.text(cx(k) + 44, rowY[0] + 22, t, { sz: 14, mono: true, b: 1, raw: true });
+    });
+    b.box(cx(0) + 3, rowY[1], 82 + 3 * 93, 34, { r: 6, c: C.accent, fill: C.accent, op: 0.14, w: 1.8 });
+    for (let k = 0; k < 4; k++) b.text(cx(k) + 44, rowY[1] + 22, '4.7 k', { sz: 14, mono: true, b: 1, raw: true, c: C.accent });
+    b.box(cx(0) + 3, rowY[2], 82, 34, { r: 6, c: C.muted, w: 1.2, dash: '4 3' });
+    b.text(cx(0) + 44, rowY[2] + 21, 'not yet', { sz: 12, c: C.muted });
+    b.box(cx(1) + 3, rowY[2], 82 + 2 * 93, 34, { r: 6, c: C.analog, fill: C.analog, op: 0.14, w: 1.8 });
+    for (let k = 1; k < 4; k++) b.text(cx(k) + 44, rowY[2] + 22, '10 k', { sz: 14, mono: true, b: 1, raw: true, c: C.analog });
+    b.text(270, 238, 'Ans is replaced by every new result.', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(270, 255, 'A and B stay until another value is stored in them.', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /* A program is a formula with blanks: each call fills r and c and works the formula out. */
+  function programSvg() {
+    const b = F.start(720, 232, 'The program tau of r and c equals r times c. The call tau of 10 k and 4.7 micro puts 10 kilohms in r and 4.7 microfarads in c and gives 47 milliseconds; the call tau of 2.2 k and 100 n gives 220 microseconds');
+    const C = b.C;
+    const two = (i, j) => (ch, k) => (i.indexOf(k) >= 0 ? C.accent : j.indexOf(k) >= 0 ? C.analog : C.ink);
+    b.text(360, 26, 'The saved program: a name, its inputs, and the formula', { sz: 12.5, c: C.muted });
+    b.box(236, 36, 248, 44, { r: 8, c: C.ink, fill: C.panel, w: 1.8 });
+    b.seq(276, 64, 'tau(r, c) = r × c', { pitch: 10.5, sz: 16, b: 1, c: two([4, 12], [7, 16]) });
+    const xc = [40, 228, 440, 600];
+    ['You enter', 'The inputs take these values', 'The formula is worked', 'Result'].forEach((t, k) => b.text(xc[k], 112, t, { a: 'l', sz: 12, c: C.muted }));
+    b.line(36, 121, 684, 121, { c: C.line, w: 1.2 });
+    const call = (y, src, i, j, r, c, work, res) => {
+      b.seq(xc[0] + 4, y, src, { pitch: 8.7, sz: 14, c: two(i, j) });
+      b.arrow(190, y - 5, 214, y - 5, { c: C.muted, w: 1.6, head: 7 });
+      b.text(xc[1], y, 'r = ' + r, { a: 'l', sz: 13.5, b: 1, c: C.accent });
+      b.text(xc[1] + 88, y, 'c = ' + c, { a: 'l', sz: 13.5, b: 1, c: C.analog });
+      b.arrow(402, y - 5, 426, y - 5, { c: C.muted, w: 1.6, head: 7 });
+      b.text(xc[2], y, work, { a: 'l', sz: 14, mono: true, raw: true });
+      b.arrow(562, y - 5, 586, y - 5, { c: C.muted, w: 1.6, head: 7 });
+      b.text(xc[3], y, res, { a: 'l', sz: 15, b: 1 });
+    };
+    call(152, 'tau(10k, 4.7u)', [4, 5, 6], [9, 10, 11, 12], '10 kΩ', '4.7 µF', '10 k × 4.7 µ', '47 ms');
+    call(198, 'tau(2.2k, 100n)', [4, 5, 6, 7], [10, 11, 12, 13], '2.2 kΩ', '100 nF', '2.2 k × 100 n', '220 µs');
+    return b.svg();
+  }
+
+  /* The LED circuit behind ledr(5, 2, 20m), and the program's two steps. */
+  function ledrSvg() {
+    const b = F.start(720, 262, 'A 5 volt supply, a series resistor and an LED with 2 volts across it carrying 20 milliamps. Step 1 of the program finds the 3 volts left for the resistor; step 2 divides 3 volts by 20 milliamps, 150 ohms, and picks the nearest E12 value, 150 ohms');
+    const C = b.C;
+    b.panel(8, 8, 282, 246, 'The circuit');
+    const xS = 62, xL = 226, yT = 78, yB = 212;
+    b.wire([[xS, 123], [xS, yT], [96, yT]]);
+    b.res(96, yT, 196, yT, { len: 52, c: C.analog, w: 2.4 });
+    b.wire([[196, yT], [xL, yT]]);
+    b.led(xL, yT, xL, yB, { side: -1 });
+    b.wire([[xL, yB], [xS, yB], [xS, 167]]);
+    b.bat(xS, 123, xS, 167);
+    b.text(xS - 20, 141, 'v_s', { a: 'r', b: 1, sz: 14 });
+    b.text(xS - 20, 159, '5 V', { a: 'r', sz: 13, c: C.muted });
+    b.text(146, yT - 17, 'R = ?', { b: 1, sz: 14, c: C.analog });
+    b.text(146, yT + 27, 'v_r = 3 V', { sz: 13, b: 1, c: C.analog });
+    b.text(xL - 20, 141, 'v_f', { a: 'r', b: 1, sz: 14 });
+    b.text(xL - 20, 159, '2 V', { a: 'r', sz: 13, c: C.muted });
+    b.flow(144, yB, -1, 0);
+    b.text(144, yB + 24, 'i = 20 mA', { sz: 13, b: 1, c: C.analog });
+
+    b.panel(300, 8, 412, 246, 'The two steps of ledr(5, 2, 20m)');
+    b.text(316, 54, 'Inputs: vs = 5 V, vf = 2 V, i = 20 mA', { a: 'l', sz: 12.5, c: C.muted });
+    b.box(314, 66, 384, 58, { c: C.line, fill: C.panel, w: 1.2 });
+    b.text(328, 86, 'Step 1: the voltage left for the resistor', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(328, 110, 'vr = vs − vf', { a: 'l', sz: 14.5, mono: true, raw: true });
+    b.text(684, 110, '5 − 2 = 3 V', { a: 'r', sz: 14, b: 1, c: C.analog });
+    b.arrow(664, 126, 664, 150, { c: C.analog, w: 2, head: 7 });
+    b.text(652, 142, 'vr goes on to step 2', { a: 'r', sz: 12, c: C.analog });
+    b.box(314, 152, 384, 58, { c: C.line, fill: C.panel, w: 1.2 });
+    b.text(328, 172, 'Step 2: Ohm’s law, then the nearest E12 value', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(328, 196, 'e12(vr ÷ i)', { a: 'l', sz: 14.5, mono: true, raw: true });
+    b.text(684, 196, '3 V ÷ 20 mA = 150 Ω', { a: 'r', sz: 14, b: 1, c: C.accent });
+    b.text(316, 236, 'The last line is the answer: 150 Ω, itself an E12 value', { a: 'l', sz: 13, b: 1 });
+    return b.svg();
+  }
 
   EL.lesson({
     id: LESSON,
@@ -45,6 +154,8 @@
           { expr: '12*B/(A+B)', label: 'Output with a 12 V supply', unit: 'V' },
           { expr: '5*B/(A+B)', label: 'Output with a 5 V supply' },
         ] },
+      { type: 'figure', svg: storesSvg(),
+        caption: 'The divider of the example, and what each store holds after every entry. Ans is replaced by each new result. A and B keep the two resistors, so the supply voltage can change without a resistor being entered again.' },
       { type: 'text', md:
         'You can store the result of a whole calculation the same way: `1÷(2π×1k×100n)→C` works out the reactance and keeps it in C.\n\n' +
         '## Names of your own\n\n' +
@@ -72,6 +183,8 @@
           { run: 'tau(10k, 4.7u)', label: 'Use it', unit: 's' },
           { run: 'tau(2.2k, 100n)', label: 'And again with other parts' },
         ] },
+      { type: 'figure', svg: programSvg(),
+        caption: 'A program is a formula with blanks in it. Each call fills the blanks r and c with the values in its parentheses, in that order, and works the formula out.' },
       { type: 'text', md:
         'The *Programs* tab in the Menu lists your programs together with eight examples that come with the calculator, among them `divider(vin, r1, r2)`, `xc(f, c)` for capacitive reactance, `fres(l, c)` for resonance and `ledr(vs, vf, i)` for an LED resistor. Press one to start an entry with it.' },
       { type: 'keys',
@@ -89,6 +202,8 @@
         caption: '5 V supply, 2 V across the LED, 20 mA.',
         unit: 'Ω',
         calc: [{ run: 'ledr(5, 2, 20m)' }] },
+      { type: 'figure', svg: ledrSvg(),
+        caption: 'The circuit behind `ledr(5, 2, 20m)` and the program’s two steps. Step 1 stores the 3 V left for the resistor under the name vr; step 2 uses it, and the value of the last line, 150 Ω, is what the program gives back.' },
       { type: 'callout', kind: 'tip', title: 'Which one to use', md:
         'Use **Ans** to carry one result into the next step. Use a **letter or a name** for a value you need more than once. Use a **program** when it is the *formula* you need more than once.' },
       { type: 'keypoints', items: [

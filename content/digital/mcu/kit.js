@@ -7,6 +7,7 @@
  *   - serial frames: UART, I²C and SPI bit sequences
  *   - seven-segment patterns
  *   - small UI helpers: hit testing on a canvas, a text field in the control row, a little CSS
+ *   - MK.fig: the builder of the lesson figures (theme-aware inline SVG)
  * Learner text is parsed here, never evaluated.
  */
 (function () {
@@ -332,6 +333,160 @@
     return { b: [x - s - 10, y], c: [cx, y - s - 10], e: [cx, y + s + 10] };
   };
   MK.rgbaGlow = (t) => EL.blocksKit.rgba(t.glow, t.dark ? 0.28 : 0.35);
+
+  /* ------------------------------------------------------------ lesson figures
+   * MK.fig(width, height, ariaLabel) -> builder. It is the inline-SVG builder of the semiconductor lessons
+   * (EL.semiKit.fig: wire, line, path, rect, circle, poly, text with _{sub}, arrow, dot, term, gnd, res, cap,
+   * coil, diode, sw, bjt, nmos, axes, curve, svg) with the parts that the figures of this area share, so that
+   * they have one look. Every color is a CSS variable (b.C), so the figures follow the theme.
+   *   b.panel(x, y, w, h, title, o)        quiet frame with a title; o: {sub (second line), c}
+   *   b.block(x, y, w, h, title, sub, o)   named block (a chip, a register, a memory); o: {c, fill, sz, mono, tc}
+   *   b.rail(x, y, label, o)               supply rail with its name above; o: {w, c, below}
+   *   b.btn(x1, y1, x2, y2, o)             push-button between two points; o: {pressed, side}
+   *   b.led(x1, y1, x2, y2, o)             LED, anode at (x1, y1); o: {on, c (color when lit), side}
+   *   b.buf(x, y, o) -> {out, en}          buffer triangle, input side centered at (x, y); o: {w, h, left, c}
+   *   b.gate(type, x, y, o)                gate symbol of the logic lessons (EL.dlogic.svg.gate) -> {ins, out, …}
+   *   b.bar(x, y, s, o)                    signal name in the mono font with an overbar (active low)
+   *   b.wave(x, sw, y0, y1, vals, o)       logic waveform, one 0/1 per slot of width sw (y0 = level of 0)
+   *   b.steps(X, y0, y1, pts, tEnd, o)     logic waveform from [[time, level]…] through the time scale X
+   *   b.bus(x1, x2, y, text, o)            bus value: a long hexagon with text in it; o: {h, c, fill, fop, dash, sz, tc, mono}
+   *   b.cells(x, y, vals, o)               row of bit cells (EL.dlogic.svg.cells) -> its geometry
+   *   b.dim(x1, x2, y, text, o)            dimension line with a head at both ends and a label; o: {c, below, sz}
+   *   b.flow(x, y, dx, dy, o)              arrowhead on a wire at (x, y) pointing along (dx, dy): a current marker
+   *   b.seg7(x, y, segs, o)                seven-segment digit, top-left of segment a at (x, y); segs: 'abcdefg'
+   *                                        letters that are lit; o: {w, h, t, on, off, dp, labels}
+   */
+  MK.fig = function (W, H, aria) {
+    const b = EL.semiKit.fig(W, H, aria);
+    const C = (b.C = Object.assign({ digital: 'var(--c-digital)', page: 'var(--c-bg)', glow: 'var(--c-glow)' }, b.C));
+    const DS = EL.dlogic.svg;
+    b.panel = (x, y, w, h, title, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { c: C.line, w: 1.2, r: 10 });
+      if (title) b.text(x + 14, y + 23, title, { a: 'l', sz: 13.5, c: q.c });
+      if (q.sub) b.text(x + 14, y + 41, q.sub, { a: 'l', sz: 12, b: 0, c: C.muted });
+    };
+    b.block = (x, y, w, h, title, sub, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { fill: q.fill || C.panel, c: q.c || C.ink, w: q.w || 1.8, r: q.r == null ? 6 : q.r, dash: q.dash });
+      const cy = y + h / 2;
+      if (title) b.text(x + w / 2, cy + (sub ? -3 : 4.5), title, { sz: q.sz || 13, b: 2, c: q.tc || q.c || C.ink, mono: q.mono });
+      if (sub) b.text(x + w / 2, cy + 14, sub, { sz: 11.5, b: 0, c: C.muted });
+    };
+    b.rail = (x, y, label, q) => {
+      q = q || {};
+      const w = q.w || 18;
+      b.line(x - w, y, x + w, y, { c: q.c || C.pos, w: 2.6 });
+      if (label) b.text(x, q.below ? y + 16 : y - 7, label, { sz: 12.5, c: q.c || C.pos });
+    };
+    b.btn = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      const sd = q.side || 1;
+      const nx = -uy * sd, ny = ux * sd;
+      const s = (L - 24) / 2;
+      const A = [x1 + ux * s, y1 + uy * s], B = [x2 - ux * s, y2 - uy * s];
+      const c = q.c || C.ink;
+      b.line(x1, y1, A[0], A[1]);
+      b.line(B[0], B[1], x2, y2);
+      const off = q.pressed ? 4.5 : 11;
+      b.line(A[0] - ux * 5 + nx * off, A[1] - uy * 5 + ny * off, B[0] + ux * 5 + nx * off, B[1] + uy * 5 + ny * off, { c, w: 2.6 });
+      const mx = (A[0] + B[0]) / 2 + nx * off, my = (A[1] + B[1]) / 2 + ny * off;
+      b.line(mx, my, mx + nx * 10, my + ny * 10, { c, w: 2.2 });
+      b.line(mx + nx * 10 - ux * 7, my + ny * 10 - uy * 7, mx + nx * 10 + ux * 7, my + ny * 10 + uy * 7, { c, w: 2.2 });
+      b.circle(A[0], A[1], 3.2, { fill: C.bg, c, w: 1.8 });
+      b.circle(B[0], B[1], 3.2, { fill: C.bg, c, w: 1.8 });
+    };
+    b.led = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const col = q.c || C.bad;
+      if (q.on) b.circle((x1 + x2) / 2, (y1 + y2) / 2, 19, { fill: C.glow, c: 'none', w: 0, fop: 0.45 });
+      b.diode(x1, y1, x2, y2, { kind: 'led', c: q.on ? col : C.ink, fill: q.on ? col : C.bg, glow: q.on ? col : C.muted, side: q.side, lead: q.lead });
+    };
+    b.buf = (x, y, q) => {
+      q = q || {};
+      const w = q.w || 44, h = q.h || 24, d = q.left ? -1 : 1;
+      b.poly([[x, y - h], [x, y + h], [x + d * w, y]], { fill: C.panel, c: q.c || C.ink, w: 2 });
+      return { out: [x + d * w, y], en: [x + (d * w) / 2, y + h / 2], enTop: [x + (d * w) / 2, y - h / 2] };
+    };
+    b.gate = (type, x, y, q) => {
+      const g = DS.gate(type, x, y, q || {});
+      b.raw(g.svg);
+      return g;
+    };
+    b.bar = (x, y, s, q) => {
+      q = q || {};
+      const sz = q.sz || 12.5;
+      const w = String(s).length * sz * 0.6;
+      const x0 = q.a === 'l' ? x : q.a === 'r' ? x - w : x - w / 2;
+      b.text(x, y, s, Object.assign({ mono: 1 }, q, { sz }));
+      b.line(x0, y - sz * 0.98, x0 + w, y - sz * 0.98, { c: q.c || C.ink, w: 1.3, cap: 'butt' });
+    };
+    b.wave = (x, sw, y0, y1, vals, q) => {
+      q = q || {};
+      let d = 'M' + x + ',' + (vals[0] ? y1 : y0);
+      for (let i = 1; i < vals.length; i++) if (vals[i] !== vals[i - 1]) d += 'H' + (x + i * sw) + 'V' + (vals[i] ? y1 : y0);
+      d += 'H' + (x + vals.length * sw);
+      b.path(d, { c: q.c || C.accent, w: q.w || 2.2, dash: q.dash });
+    };
+    b.steps = (X, y0, y1, pts, tEnd, q) => {
+      q = q || {};
+      const r = (v) => Math.round(v * 10) / 10;
+      let d = 'M' + r(X(pts[0][0])) + ',' + (pts[0][1] ? y1 : y0);
+      for (let i = 1; i < pts.length; i++) d += 'H' + r(X(pts[i][0])) + 'V' + (pts[i][1] ? y1 : y0);
+      d += 'H' + r(X(tEnd));
+      b.path(d, { c: q.c || C.accent, w: q.w || 2.2, dash: q.dash });
+    };
+    b.bus = (x1, x2, y, text, q) => {
+      q = q || {};
+      const h = (q.h || 24) / 2, e = Math.min(7, (x2 - x1) / 2);
+      b.poly([[x1, y], [x1 + e, y - h], [x2 - e, y - h], [x2, y], [x2 - e, y + h], [x1 + e, y + h]], { c: q.c || C.accent, w: q.w || 2, fill: q.fill || 'none', fop: q.fop, dash: q.dash });
+      if (text) b.text((x1 + x2) / 2, y + 4.3, text, { sz: q.sz || 12, c: q.tc || q.c || C.accent, mono: q.mono, b: q.b });
+    };
+    b.cells = (x, y, vals, q) => {
+      const r = DS.cells(x, y, vals, q || {});
+      b.raw(r.svg);
+      return r;
+    };
+    b.dim = (x1, x2, y, text, q) => {
+      q = q || {};
+      const c = q.c || C.muted;
+      b.arrow(x1, y, x2, y, { c, w: 1.5, head: 7, both: true });
+      if (text) b.text((x1 + x2) / 2, y + (q.below ? 16 : -6), text, { sz: q.sz || 12, c, b: q.b == null ? 0 : q.b });
+    };
+    b.flow = (x, y, dx, dy, q) => {
+      q = q || {};
+      b.arrow(x - dx * 8, y - dy * 8, x + dx * 8, y + dy * 8, { c: q.c || C.analog, w: q.w || 2.2, head: q.head || 9 });
+    };
+    b.seg7 = (x, y, segs, q) => {
+      q = q || {};
+      const w = q.w || 40, h = q.h || 76, t = q.t || 8;
+      const on = q.on || C.bad, off = q.off || C.line;
+      const lit = (n) => String(segs).indexOf(n) >= 0;
+      const hs = (n, xx, yy) => b.poly([[xx + 1, yy], [xx + t / 2 + 1, yy - t / 2], [xx + w - t / 2 - 1, yy - t / 2], [xx + w - 1, yy], [xx + w - t / 2 - 1, yy + t / 2], [xx + t / 2 + 1, yy + t / 2]], { fill: lit(n) ? on : off, c: 'none', w: 0 });
+      const vs = (n, xx, yy) => b.poly([[xx, yy + 1], [xx + t / 2, yy + t / 2 + 1], [xx + t / 2, yy + h / 2 - t / 2 - 1], [xx, yy + h / 2 - 1], [xx - t / 2, yy + h / 2 - t / 2 - 1], [xx - t / 2, yy + t / 2 + 1]], { fill: lit(n) ? on : off, c: 'none', w: 0 });
+      hs('a', x, y);
+      hs('g', x, y + h / 2);
+      hs('d', x, y + h);
+      vs('f', x, y);
+      vs('b', x + w, y);
+      vs('e', x, y + h / 2);
+      vs('c', x + w, y + h / 2);
+      if (q.dp != null) b.circle(x + w + t + 3, y + h, t / 2 + 0.5, { fill: q.dp ? on : off, c: 'none', w: 0 });
+      if (q.labels) {
+        const L = (xx, yy, n) => b.text(xx, yy + 4.5, n, { sz: 13, b: 2, c: C.page });
+        L(x + w / 2, y, 'a');
+        L(x + w, y + h / 4, 'b');
+        L(x + w, y + (3 * h) / 4, 'c');
+        L(x + w / 2, y + h, 'd');
+        L(x, y + (3 * h) / 4, 'e');
+        L(x, y + h / 4, 'f');
+        L(x + w / 2, y + h / 2, 'g');
+      }
+    };
+    return b;
+  };
 
   /** Color from the palette by name, with a fallback. */
   MK.col = (t, name) => t[name] || t.accent;

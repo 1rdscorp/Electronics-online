@@ -230,56 +230,122 @@
   /** MTBF in seconds. o: {tr, tau, tw, fclk, fdata} (seconds and hertz). */
   F.mtbf = (o) => Math.exp(o.tr / o.tau) / (o.tw * o.fclk * o.fdata);
 
-  /* ------------------------------------------------------------ SVG figures */
+  /* ------------------------------------------------------------ SVG figures
+   * F.svg: the builders shared by the lesson figures of this folder, so that they have one look (the line weights
+   * and label sizes of EL.dlogic.svg, whose gate symbols S.gate reuses). Colors are CSS variables only, so the
+   * figures follow the light, dark and sepia themes. Points are [x, y] pairs; text reads "_{…}" as a subscript.
+   *   S.open / S.close, S.text, S.title, S.note, S.line, S.wire, S.rect, S.block, S.dot, S.circle,
+   *   S.arrow, S.path (polyline ending in an arrow), S.dim (a span with a label), S.divider,
+   *   S.ff (D flip-flop), S.mux, S.cfg (configuration bit), S.xor, S.gate (distinctive-shape gate),
+   *   S.wave / S.bus (waveforms in slots), S.sig / S.clock / S.span (waveforms on a time axis),
+   *   S.axes (plot frame with ticks).
+   */
   const S = (F.svg = {});
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const INK = 'var(--c-ink)';
+  const WIRE = 'var(--c-wire)';
+  const MUT = 'var(--c-muted)';
+  const PANEL = 'var(--c-panel)';
+  S.C = {
+    ink: INK, wire: WIRE, mut: MUT, panel: PANEL, bg: 'var(--c-bg)', line: 'var(--c-line)', grid: 'var(--c-grid)',
+    acc: 'var(--c-accent)', dig: 'var(--c-digital)', an: 'var(--c-analog)', good: 'var(--c-good)', bad: 'var(--c-bad)',
+    warn: 'var(--c-warn)', field: 'var(--c-field)',
+  };
+  const n1 = (v) => Math.round(v * 10) / 10;
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   S.open = (W, H, label) => '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + esc(label) + '">';
   S.close = () => '</svg>';
-  /** Text; `_{…}` becomes a subscript. o: {anchor, size, weight, color, mono, italic} */
-  S.text = (x, y, s, o = {}) =>
-    '<text x="' + x + '" y="' + y + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
-    ' style="font:' + (o.italic ? 'italic ' : '') + (o.weight || 600) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || 'var(--c-ink)') + '">' +
-    esc(s).replace(/_\{([^}]*)\}/g, '<tspan dy="0.3em" style="font-size:72%">$1</tspan><tspan dy="-0.3em">​</tspan>') + '</text>';
+  /** One line of text; `_{…}` becomes a subscript. o: {anchor, size (13), weight (500), color, mono, italic, raw} */
+  S.text = (x, y, s, o = {}) => {
+    const size = o.size || 13;
+    const sub = Math.min(size, Math.max(11.5, n1(size * 0.8)));
+    const d = n1(size * 0.24);
+    const body = o.raw ? esc(s) : esc(s).replace(/_\{([^}]*)\}/g, (m, a) => '<tspan dy="' + d + '" style="font-size:' + sub + 'px">' + a + '</tspan><tspan dy="' + -d + '">&#8203;</tspan>');
+    return '<text x="' + n1(x) + '" y="' + n1(y) + '"' + (o.anchor && o.anchor !== 'start' ? ' text-anchor="' + o.anchor + '"' : '') +
+      ' style="font:' + (o.italic ? 'italic ' : '') + (o.weight || 500) + ' ' + size + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || INK) + '">' + body + '</text>';
+  };
+  /** Panel title (bold, centered) and a secondary note (muted). */
+  S.title = (x, y, s, o = {}) => S.text(x, y, s, Object.assign({ size: 13.5, weight: 700, anchor: 'middle' }, o));
+  S.note = (x, y, s, o = {}) => S.text(x, y, s, Object.assign({ size: 12.5, color: MUT }, o));
+  const stroke = (o, dflt, w) => 'stroke:' + (o.color || dflt) + ';stroke-width:' + (o.width || w) + (o.dash ? ';stroke-dasharray:' + o.dash : '');
+  const poly = (pts) => pts.map((p) => n1(p[0]) + ',' + n1(p[1])).join(' ');
+  /** Polyline in the ink color (outlines, axes); o: {color, width (2), dash, cap} */
+  S.line = (pts, o = {}) => '<polyline points="' + poly(pts) + '" style="fill:none;' + stroke(o, INK, 2) + ';stroke-linejoin:round;stroke-linecap:' + (o.cap || 'round') + '"/>';
+  /** Polyline in the wire color (signal wires). */
+  S.wire = (pts, o = {}) => S.line(pts, Object.assign({ color: WIRE }, o));
+  /** Rectangle. o: {rx (6), fill, color, width (2), dash, opacity (of the fill), tint: color → pale fill and outline of that color} */
   S.rect = (x, y, w, h, o = {}) =>
-    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (o.rx == null ? 6 : o.rx) + '" style="fill:' + (o.fill || 'var(--c-panel)') +
-    ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.6) + (o.dash ? ';stroke-dasharray:' + o.dash : '') + (o.opacity != null ? ';fill-opacity:' + o.opacity : '') + '"/>';
-  S.line = (pts, o = {}) =>
-    '<polyline points="' + pts.map((p) => p[0] + ',' + p[1]).join(' ') + '" style="fill:none;stroke:' + (o.color || 'var(--c-ink)') +
-    ';stroke-width:' + (o.width || 1.6) + ';stroke-linejoin:round;stroke-linecap:round' + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';
-  S.dot = (x, y, o = {}) => '<circle cx="' + x + '" cy="' + y + '" r="' + (o.r || 3) + '" style="fill:' + (o.color || 'var(--c-ink)') + '"/>';
-  S.circle = (x, y, r, o = {}) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.6) + '"/>';
+    '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" rx="' + (o.rx == null ? 6 : o.rx) + '" style="fill:' + (o.tint || o.fill || PANEL) +
+    ';' + stroke({ color: o.color || o.tint, width: o.width, dash: o.dash }, INK, 2) + (o.tint ? ';fill-opacity:' + (o.opacity == null ? 0.13 : o.opacity) : o.opacity != null ? ';fill-opacity:' + o.opacity : '') + '"/>';
+  /** A labeled block: title (bold) and an optional second line. o: as S.rect, plus {sub, size, textColor, subSize} */
+  S.block = (x, y, w, h, title, o = {}) => {
+    const size = o.size || 13;
+    const cy = y + h / 2;
+    let s = S.rect(x, y, w, h, o);
+    s += S.text(x + w / 2, cy + (o.sub ? -3 : size * 0.36), title, { size, weight: 700, anchor: 'middle', color: o.textColor || o.tint || INK });
+    if (o.sub) s += S.text(x + w / 2, cy + 14, o.sub, { size: o.subSize || 12, anchor: 'middle', color: MUT });
+    return s;
+  };
+  S.dot = (x, y, o = {}) => '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + (o.r || 3.6) + '" style="fill:' + (o.color || WIRE) + '"/>';
+  S.circle = (x, y, r, o = {}) => '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '" style="fill:' + (o.fill || PANEL) + ';' + stroke(o, INK, 2) + '"/>';
+  /** Straight arrow. o: {color, width (1.8), head (8), both, dash} */
   S.arrow = (x1, y1, x2, y2, o = {}) => {
-    const col = o.color || 'var(--c-ink)';
+    const col = o.color || INK;
     const a = Math.atan2(y2 - y1, x2 - x1);
-    const hl = o.head || 7;
-    const p1 = [x2 - hl * Math.cos(a - 0.42), y2 - hl * Math.sin(a - 0.42)];
-    const p2 = [x2 - hl * Math.cos(a + 0.42), y2 - hl * Math.sin(a + 0.42)];
-    return S.line([[x1, y1], [x2 - (hl * 0.6) * Math.cos(a), y2 - (hl * 0.6) * Math.sin(a)]], o) +
-      '<polygon points="' + x2 + ',' + y2 + ' ' + p1.map((v) => v.toFixed(1)).join(',') + ' ' + p2.map((v) => v.toFixed(1)).join(',') + '" style="fill:' + col + '"/>';
+    const hd = o.head || 8;
+    const tip = (x, y, d) =>
+      '<polygon points="' + n1(x) + ',' + n1(y) + ' ' + n1(x - d * hd * Math.cos(a - 0.42)) + ',' + n1(y - d * hd * Math.sin(a - 0.42)) + ' ' + n1(x - d * hd * Math.cos(a + 0.42)) + ',' + n1(y - d * hd * Math.sin(a + 0.42)) + '" style="fill:' + col + '"/>';
+    const back = hd * 0.7;
+    return S.line([[x1 + (o.both ? back * Math.cos(a) : 0), y1 + (o.both ? back * Math.sin(a) : 0)], [x2 - back * Math.cos(a), y2 - back * Math.sin(a)]], { color: col, width: o.width || 1.8, dash: o.dash, cap: 'butt' }) +
+      tip(x2, y2, 1) + (o.both ? tip(x1, y1, -1) : '');
   };
   /** Polyline ending in an arrow head. */
   S.path = (pts, o = {}) => {
-    if (pts.length < 2) return '';
     const n = pts.length;
-    return (n > 2 ? S.line(pts.slice(0, n - 1), o) : '') + S.arrow(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], o);
+    if (n < 2) return '';
+    return (n > 2 ? S.line(pts.slice(0, n - 1), { color: o.color || INK, width: o.width || 1.8, dash: o.dash }) : '') + S.arrow(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], o);
   };
-  /** A D flip-flop box with D / Q labels and a clock triangle; returns {svg, d, q, clk}. o: {label, sub, color} */
+  /** A span x1…x2 at height y: a double arrow with a label above it (or below with o.below). o: {color, size, weight, dy} */
+  S.dim = (x1, x2, y, label, o = {}) => {
+    const col = o.color || MUT;
+    return S.arrow(x1, y, x2, y, { color: col, width: o.width || 1.6, head: o.head || 7, both: true }) +
+      (label ? S.text((x1 + x2) / 2 + (o.dx || 0), y + (o.below ? 16 : -7) + (o.dy || 0), label, { size: o.size || 12.5, weight: o.weight || 600, anchor: 'middle', color: o.textColor || col }) : '');
+  };
+  S.divider = (x, y1, y2) => S.line([[x, y1], [x, y2]], { color: 'var(--c-line)', width: 1.2 });
+  /**
+   * A D flip-flop: a box with D and Q and a clock triangle. o: {label (above), labelColor, inside, color, tint, d, q, pin}
+   * Returns {svg, d, q, clk (the pins, on the box edge), top, bot, x, y, w, h}.
+   */
   S.ff = (x, y, w, h, o = {}) => {
-    const col = o.color || 'var(--c-ink)';
-    let s = S.rect(x, y, w, h, { rx: 5, color: col });
-    s += S.text(x + 5, y + 15, o.dLabel || 'D', { size: 10, color: 'var(--c-muted)' });
-    s += S.text(x + w - 5, y + 15, o.qLabel || 'Q', { size: 10, anchor: 'end', color: 'var(--c-muted)' });
-    s += S.line([[x, y + h - 14], [x + 7, y + h - 9], [x, y + h - 4]], { color: col, width: 1.3 });
-    if (o.label) s += S.text(x + w / 2, y - 5, o.label, { size: 10.5, anchor: 'middle', color: o.labelColor || 'var(--c-muted)' });
-    if (o.inside) s += S.text(x + w / 2, y + h / 2 + 8, o.inside, { size: 10, anchor: 'middle', color: 'var(--c-muted)', weight: 500 });
-    return { svg: s, d: [x, y + 11], q: [x + w, y + 11], clk: [x, y + h - 9] };
+    const col = o.color || INK;
+    const py = y + (o.pin || 18);
+    const cy = y + h - 17;
+    let s = S.rect(x, y, w, h, { rx: 5, color: col, tint: o.tint });
+    s += S.text(x + 7, py + 4.5, o.d || 'D', { size: 12, weight: 600, color: MUT });
+    s += S.text(x + w - 7, py + 4.5, o.q || 'Q', { size: 12, weight: 600, color: MUT, anchor: 'end' });
+    s += S.line([[x, cy - 7], [x + 9, cy], [x, cy + 7]], { color: col, width: 1.8 });
+    if (o.label) s += S.text(x + w / 2, y - 8, o.label, { size: 12.5, weight: 600, anchor: 'middle', color: o.labelColor || MUT });
+    if (o.inside) s += S.text(x + w / 2, y + h / 2 + 8, o.inside, { size: 12, anchor: 'middle', color: MUT });
+    return { svg: s, d: [x, py], q: [x + w, py], clk: [x, cy], top: [x + w / 2, y], bot: [x + w / 2, y + h], x, y, w, h };
   };
-  /** A multiplexer trapezoid (inputs left, output right). */
-  S.mux = (x, y, w, h, o = {}) =>
-    '<polygon points="' + x + ',' + y + ' ' + (x + w) + ',' + (y + h * 0.2) + ' ' + (x + w) + ',' + (y + h * 0.8) + ' ' + x + ',' + (y + h) + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:1.5"/>';
-  /** A small configuration-memory cell (a square with a bit). */
-  S.cfg = (x, y, bit) => S.rect(x - 5, y - 5, 10, 10, { rx: 2, fill: 'var(--c-warn)', color: 'var(--c-warn)', width: 1, opacity: 0.35 }) + (bit != null ? S.text(x, y + 3.5, String(bit), { size: 8.5, anchor: 'middle', mono: true, weight: 700 }) : '');
-  /** Clock / logic waveform from a list of levels per half-slot, for timing figures. */
+  /** A multiplexer trapezoid; the narrow side is the output: o.dir 'right' (default), 'up' or 'down'. o: {color, fill, tint} */
+  S.mux = (x, y, w, h, o = {}) => {
+    const pts = o.dir === 'up' ? [[x, y + h], [x + w * 0.18, y], [x + w * 0.82, y], [x + w, y + h]]
+      : o.dir === 'down' ? [[x, y], [x + w, y], [x + w * 0.82, y + h], [x + w * 0.18, y + h]]
+        : [[x, y], [x + w, y + h * 0.2], [x + w, y + h * 0.8], [x, y + h]];
+    return '<polygon points="' + poly(pts) + '" style="fill:' + (o.tint || o.fill || PANEL) + (o.tint ? ';fill-opacity:0.13' : '') + ';' + stroke({ color: o.color || o.tint }, INK, 2) + ';stroke-linejoin:round"/>';
+  };
+  /** A configuration-memory cell: a small square, with its bit if given. */
+  S.cfg = (x, y, bit, o = {}) => {
+    const r = o.r || 6;
+    return S.rect(x - r, y - r, 2 * r, 2 * r, { rx: 2.5, tint: 'var(--c-warn)', width: 1.4, opacity: 0.4 }) + (bit != null ? S.text(x, y + 4.2, String(bit), { size: 11.5, anchor: 'middle', mono: true, weight: 700 }) : '');
+  };
+  /** XOR drawn as a circled plus (for block diagrams). */
+  S.xor = (x, y, r, o = {}) => S.circle(x, y, r, { color: o.color }) + S.line([[x - r, y], [x + r, y]], { width: 1.8, color: o.color }) + S.line([[x, y - r], [x, y + r]], { width: 1.8, color: o.color });
+  /** Distinctive-shape gate symbol of the logic lessons (EL.dlogic.svg.gate): type and, or, xor, nand, nor, xnor, not, buf. */
+  S.gate = (type, x, y, o) => EL.dlogic.svg.gate(type, x, y, o);
+
+  /* ---- waveforms */
+  /** Logic waveform from a list of levels, one per slot of width slotW; (x, y) is the top left, h the height. */
   S.wave = (x, y, h, slotW, levels, o = {}) => {
     const pts = [];
     levels.forEach((v, i) => {
@@ -288,23 +354,79 @@
       pts.push([x + i * slotW, yy]);
       pts.push([x + (i + 1) * slotW, yy]);
     });
-    return S.line(pts, { color: o.color || 'var(--c-digital)', width: o.width || 1.8 });
+    return S.line(pts, { color: o.color || 'var(--c-digital)', width: o.width || 2.2 });
   };
-  /** Bus waveform: values per slot (null = invalid / hatched). */
+  /** Bus waveform: one value per slot (equal neighbors merge; null = unknown, drawn gray). o: {color, size} */
   S.bus = (x, y, h, slotW, vals, o = {}) => {
     let s = '';
     let i = 0;
     while (i < vals.length) {
       let j = i;
       while (j + 1 < vals.length && vals[j + 1] === vals[i]) j++;
-      const xa = x + i * slotW;
-      const xb = x + (j + 1) * slotW;
-      const c = 3;
-      const col = vals[i] == null ? 'var(--c-muted)' : o.color || 'var(--c-digital)';
-      s += '<polygon points="' + xa + ',' + (y + h / 2) + ' ' + (xa + c) + ',' + y + ' ' + (xb - c) + ',' + y + ' ' + xb + ',' + (y + h / 2) + ' ' + (xb - c) + ',' + (y + h) + ' ' + (xa + c) + ',' + (y + h) + '" style="fill:' + (vals[i] == null ? 'var(--c-muted)' : 'none') + ';fill-opacity:0.18;stroke:' + col + ';stroke-width:1.5"/>';
-      if (vals[i] != null) s += S.text((xa + xb) / 2, y + h / 2 + 4, vals[i], { size: o.size || 10.5, anchor: 'middle', mono: true, color: col });
+      s += S.span(x + i * slotW, x + (j + 1) * slotW, y, h, vals[i], o);
       i = j + 1;
     }
+    return s;
+  };
+  /** One bus value from x1 to x2 (a stretched hexagon with its text; null = unknown, gray). o: {color, size, fill, textColor, plain (body font)} */
+  S.span = (x1, x2, y, h, val, o = {}) => {
+    const c = Math.min(4, (x2 - x1) / 2);
+    const col = val == null ? MUT : o.color || 'var(--c-digital)';
+    return '<polygon points="' + poly([[x1, y + h / 2], [x1 + c, y], [x2 - c, y], [x2, y + h / 2], [x2 - c, y + h], [x1 + c, y + h]]) + '" style="fill:' + (val == null ? MUT : o.fill || 'none') +
+      ';fill-opacity:' + (val == null ? 0.2 : 0.14) + ';stroke:' + col + ';stroke-width:1.8;stroke-linejoin:round"/>' +
+      (val != null && val !== '' ? S.text((x1 + x2) / 2, y + h / 2 + (o.size || 12) * 0.36, val, { size: o.size || 12, anchor: 'middle', mono: !o.plain, weight: 600, color: o.textColor || col }) : '');
+  };
+  /**
+   * Logic waveform on a time axis. X maps a time to an x coordinate; y is the top (level 1) and h the height;
+   * v0 is the level at t0 and `times` lists the moments it toggles. o: {color, width, shade (pale fill under the 1 level)}
+   */
+  S.sig = (X, y, h, v0, times, t0, t1, o = {}) => {
+    let v = v0 ? 1 : 0;
+    const lv = (q) => (q ? y : y + h);
+    const pts = [[X(t0), lv(v)]];
+    let fill = '';
+    let last = t0;
+    times.filter((t) => t > t0 && t < t1).concat([t1]).forEach((t, i, arr) => {
+      if (o.shade && v) fill += '<rect x="' + n1(X(last)) + '" y="' + n1(y) + '" width="' + n1(X(t) - X(last)) + '" height="' + n1(h) + '" style="fill:' + (o.color || 'var(--c-digital)') + ';fill-opacity:0.12"/>';
+      pts.push([X(t), lv(v)]);
+      if (i < arr.length - 1) {
+        v = v ? 0 : 1;
+        pts.push([X(t), lv(v)]);
+      }
+      last = t;
+    });
+    return fill + S.line(pts, { color: o.color || 'var(--c-digital)', width: o.width || 2.2 });
+  };
+  /** The moments a clock of period T toggles between t0 and t1, its first rising edge at `rise`; S.clock draws it. */
+  S.clockEdges = (T, rise, t0, t1) => {
+    const out = [];
+    for (let k = Math.ceil((t0 - rise) / (T / 2)) ; rise + k * T / 2 < t1; k++) if (rise + k * T / 2 > t0) out.push(rise + k * T / 2);
+    return out;
+  };
+  S.clock = (X, y, h, T, rise, t0, t1, o = {}) => {
+    const ph = (((t0 - rise) / T) % 1 + 1) % 1; // position of t0 inside a period that starts with the rising edge
+    return S.sig(X, y, h, ph < 0.5 ? 1 : 0, S.clockEdges(T, rise, t0, t1), t0, t1, Object.assign({ color: 'var(--c-field)' }, o));
+  };
+  /**
+   * Plot frame: axes with ticks and labels. o: {x, y, w, h (the plot area), xt: [[value, label]…], yt: [[value, label]…],
+   * X, Y (value → coordinate), xl, yl (axis titles), grid}
+   */
+  S.axes = (o) => {
+    let s = '';
+    (o.yt || []).forEach(([v, l]) => {
+      const yy = o.Y(v);
+      if (o.grid !== false) s += S.line([[o.x, yy], [o.x + o.w, yy]], { color: 'var(--c-grid)', width: 1 });
+      s += S.line([[o.x - 5, yy], [o.x, yy]], { width: 1.6 });
+      s += S.text(o.x - 9, yy + 4.5, l, { size: 12, anchor: 'end', color: MUT });
+    });
+    (o.xt || []).forEach(([v, l]) => {
+      const xx = o.X(v);
+      s += S.line([[xx, o.y + o.h], [xx, o.y + o.h + 5]], { width: 1.6 });
+      s += S.text(xx, o.y + o.h + 20, l, { size: 12, anchor: 'middle', color: MUT });
+    });
+    s += S.line([[o.x, o.y], [o.x, o.y + o.h], [o.x + o.w, o.y + o.h]], { width: 1.8 });
+    if (o.xl) s += S.text(o.x + o.w / 2, o.y + o.h + 40, o.xl, { size: 12.5, anchor: 'middle', color: MUT });
+    if (o.yl) s += S.text(o.x - 4, o.y - 10, o.yl, { size: 12.5, color: MUT, anchor: o.ylAnchor || 'start' });
     return s;
   };
 })();

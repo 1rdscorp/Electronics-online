@@ -2,182 +2,308 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.memKit.svg;
-  const DIG = 'var(--c-digital)';
-  const ANA = 'var(--c-analog)';
-  const MUT = 'var(--c-muted)';
-  const GOOD = 'var(--c-good)';
-  const WARN = 'var(--c-warn)';
+  const MK = EL.mcuKit;
+  const F = MK.fig;
 
   /* CPU, address decoder, ROM, RAM and I/O on three buses. */
   function systemFig() {
-    const W = 700, H = 282;
-    let s = S.open(W, H, 'Block diagram of a microprocessor system: the CPU drives a 16-line address bus to every chip, shares an 8-line bidirectional data bus with them, and sends read, write and timing signals on the control bus; an address decoder turns the top address lines into one chip-select signal per chip');
-    s += S.rect(14, 54, 110, 150, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.8, rx: 8 });
-    s += S.text(69, 118, 'CPU', { anchor: 'middle', size: 16, weight: 700 });
-    s += S.text(69, 138, 'micro-', { anchor: 'middle', size: 11, color: MUT });
-    s += S.text(69, 152, 'processor', { anchor: 'middle', size: 11, color: MUT });
-    // buses
-    const xe = 686;
-    s += S.bus([[124, 74], [xe, 74]], 16, { at: 0.04 });
-    s += S.arrow(xe - 16, 74, xe + 2, 74, { color: DIG, width: 3.2, head: 9 });
-    s += S.text(176, 64, 'address bus A15–A0', { size: 11.5, weight: 700, color: DIG });
-    s += S.text(176, 90, 'CPU → every chip', { size: 10, color: MUT });
-    s += S.bus([[124, 114], [xe, 114]], 8, { at: 0.04, color: ANA });
-    s += S.arrow(140, 114, 125, 114, { color: ANA, width: 3.2, head: 9 });
-    s += S.arrow(xe - 16, 114, xe + 2, 114, { color: ANA, width: 3.2, head: 9 });
-    s += S.text(176, 104, 'data bus D7–D0', { size: 11.5, weight: 700, color: ANA });
-    s += S.text(176, 130, 'both ways', { size: 10, color: MUT });
-    [150, 160, 170].forEach((y) => (s += S.line(124, y, xe, y, { color: 'var(--c-ink)', width: 1.4 })));
-    s += S.text(176, 188, 'control bus', { size: 11.5, weight: 700 });
-    s += S.text(176, 202, 'RD, WR, clock, READY,', { size: 10, color: MUT });
-    s += S.text(176, 215, 'interrupts, reset', { size: 10, color: MUT });
+    const b = F(768, 372, 'Block diagram of a microprocessor system: the CPU drives a 16-line address bus to every chip, shares an 8-line bidirectional data bus with them, and sends read, write and timing signals on the control bus; an address decoder turns the top address lines into one chip-select signal per chip');
+    const C = b.C;
+    const xe = 752, yA = 78, yD = 142, yK = 206, yc = 276;
+    b.block(16, 56, 112, 200, 'CPU', 'microprocessor', { sz: 17 });
+    // address bus
+    b.arrow(128, yA, xe, yA, { c: C.digital, w: 4, head: 12 });
+    b.line(153, yA + 9, 163, yA - 9, { c: C.digital, w: 1.6 });
+    b.text(158, yA - 14, '16', { sz: 12, mono: 1, c: C.digital });
+    b.text(180, yA - 12, 'address bus A15–A0', { a: 'l', sz: 13, c: C.digital });
+    b.text(180, yA + 20, 'from the CPU to every chip', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    // data bus
+    b.arrow(128, yD, xe, yD, { c: C.analog, w: 4, head: 12, both: true });
+    b.line(153, yD + 9, 163, yD - 9, { c: C.analog, w: 1.6 });
+    b.text(158, yD - 14, '8', { sz: 12, mono: 1, c: C.analog });
+    b.text(180, yD - 12, 'data bus D7–D0', { a: 'l', sz: 13, c: C.analog });
+    b.text(180, yD + 20, 'both ways', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    // control bus
+    [yK - 8, yK, yK + 8].forEach((y) => b.line(128, y, xe - 6, y, { c: C.ink, w: 1.5 }));
+    b.text(180, yK - 18, 'control bus', { a: 'l', sz: 13 });
+    b.text(180, yK + 26, 'RD, WR, clock, READY,', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(180, yK + 41, 'interrupts, reset', { a: 'l', sz: 11.5, b: 0, c: C.muted });
     // chips
-    const chips = [['address', 'decoder', 300, 96, MUT], ['ROM', 'program', 408, 80, GOOD], ['RAM', 'data', 500, 80, DIG], ['I/O ports', 'switches, LEDs…', 592, 94, ANA]];
-    chips.forEach(([a, b, x, w, col], i) => {
-      s += S.rect(x, 196, w, 46, { fill: 'var(--c-panel)', color: col, width: 1.8 });
-      s += S.text(x + w / 2, 215, a, { anchor: 'middle', size: 12.5, weight: 700, color: i ? col : 'var(--c-ink)' });
-      s += S.text(x + w / 2, 232, b, { anchor: 'middle', size: 10.5, color: MUT });
-      const xa = x + 14, xd = x + w * 0.45, xc = x + w - 14;
-      s += S.line(xa, 196, xa, 74, { color: DIG, width: 2 }) + S.dot(xa, 74, { color: DIG });
-      if (i) s += S.line(xd, 196, xd, 114, { color: ANA, width: 2 }) + S.dot(xd, 114, { color: ANA });
-      s += S.line(xc, 196, xc, 160, { color: 'var(--c-ink)', width: 1.4 }) + S.dot(xc, 160, { r: 2.6 });
+    const chips = [['decoder', 'top address lines', 334, 108, C.ink], ['ROM', 'program', 454, 86, C.good], ['RAM', 'data', 552, 86, C.digital], ['I/O ports', 'switches, LEDs', 650, 102, C.analog]];
+    chips.forEach(([a, sub, x, w, col], i) => {
+      const xa = x + 16, xd = x + w / 2, xc = x + w - 16;
+      b.line(xa, yc, xa, yA, { c: C.digital, w: 2.2 });
+      b.dot(xa, yA, { c: C.digital, r: 4 });
+      if (i) {
+        b.line(xd, yc, xd, yD, { c: C.analog, w: 2.2 });
+        b.dot(xd, yD, { c: C.analog, r: 4 });
+        b.line(xc, yc, xc, yK, { c: C.ink, w: 1.5 });
+        b.dot(xc, yK, { c: C.ink, r: 3 });
+      }
+      b.block(x, yc, w, 52, a, sub, { c: i ? col : C.muted, tc: col });
     });
     // chip selects from the decoder
-    const dash = { color: MUT, width: 1.4, dash: '4 3' };
-    s += S.poly([[396, 230], [402, 230], [402, 262], [654, 262], [654, 242]], dash);
-    s += S.poly([[448, 262], [448, 242]], dash) + S.poly([[548, 262], [548, 242]], dash);
-    s += S.text(472, 276, 'chip-select lines (one per chip)', { size: 10.5, color: MUT });
-    return s + S.close();
+    const dash = { c: C.muted, w: 1.6, dash: '5 4' };
+    b.wire([[442, yc + 36], [448, yc + 36], [448, yc + 70], [701, yc + 70]], dash);
+    [497, 595, 701].forEach((x) => b.arrow(x, yc + 70, x, yc + 55, { c: C.muted, w: 1.6, head: 7 }));
+    b.text(574, yc + 88, 'chip-select lines, one per chip', { sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   /* A read cycle and a write cycle as timing diagrams. */
   function timingFig() {
-    const W = 600, H = 236;
-    let s = S.open(W, H, 'Timing diagrams of a read cycle and a write cycle, each three clock states long. In both the address appears early in T1. In the read cycle the read strobe goes low in T2 and the memory drives the data bus until the strobe rises at the end of T3, when the CPU latches the data. In the write cycle the CPU drives the data bus and pulls the write strobe low; the memory stores the data when the strobe rises.');
-    const rows = [['CLK', 40], ['address', 82], ['RD', 120], ['WR', 156], ['data', 198]];
-    rows.forEach(([n, y]) => {
-      if (n === 'RD' || n === 'WR') s += S.textBar(12, y + 4, n, { size: 12, weight: 700, mono: true });
-      else s += S.text(12, y + 4, n, { size: 12, weight: 700, mono: n === 'CLK', color: n === 'data' ? ANA : n === 'address' ? DIG : 'var(--c-ink)' });
-    });
+    const b = F(740, 300, 'Timing diagrams of a read cycle and a write cycle, each three clock states long. In both the address appears early in T1. In the read cycle the read strobe goes low in T2 and the memory drives the data bus until the strobe rises at the end of T3, when the CPU latches the data. In the write cycle the CPU drives the data bus and pulls the write strobe low; the memory stores the data when the strobe rises.');
+    const C = b.C;
+    const yC = 54, yA = 104, yR = 150, yW = 194, yD = 244;
+    b.text(14, yC + 4, 'CLK', { a: 'l', sz: 12.5, mono: 1 });
+    b.text(14, yA + 4, 'address', { a: 'l', sz: 12.5, c: C.digital });
+    b.bar(14, yR + 4, 'RD', { a: 'l' });
+    b.bar(14, yW + 4, 'WR', { a: 'l' });
+    b.text(14, yD + 4, 'data', { a: 'l', sz: 12.5, c: C.analog });
     const cyc = (x0, write) => {
-      const T = 78;
+      const T = 94;
       const X = (t) => x0 + t * T;
-      let o = '';
-      // T-state labels and clock
-      ['T1', 'T2', 'T3'].forEach((n, i) => (o += S.text(X(i + 0.5), 18, n, { anchor: 'middle', size: 11.5, weight: 700, mono: true })));
-      const ck = [];
-      for (let i = 0; i < 3; i++) ck.push([X(i), 50], [X(i), 30], [X(i + 0.5), 30], [X(i + 0.5), 50], [X(i + 1), 50]);
-      o += S.poly(ck, { color: 'var(--c-accent)', width: 1.6 });
+      for (let i = 0; i <= 3; i++) b.line(X(i), 32, X(i), 262, { c: C.grid, w: 1 });
+      ['T1', 'T2', 'T3'].forEach((n, i) => b.text(X(i + 0.5), 24, n, { sz: 12.5, mono: 1 }));
+      b.steps(X, yC + 12, yC - 12, [[0, 1], [0.5, 0], [1, 1], [1.5, 0], [2, 1], [2.5, 0]], 3, { c: C.ink, w: 2 });
       // address
-      const yA = 82, h = 10;
-      o += S.poly([[X(0), yA - h], [X(0.15), yA - h], [X(0.22), yA + h], [X(0), yA + h]], { color: MUT, width: 1.2 });
-      o += S.polygon([[X(0.15), yA], [X(0.22), yA - h], [X(2.95), yA - h], [X(3.02), yA], [X(2.95), yA + h], [X(0.22), yA + h]], { fill: 'none', color: DIG, width: 1.8 });
-      o += S.text(X(1.5), yA + 4, 'address valid', { anchor: 'middle', size: 10.5, weight: 600, color: DIG });
+      b.wire([[X(0), yA - 12], [X(0.1), yA - 12], [X(0.18), yA]], { c: C.muted, w: 1.5 });
+      b.wire([[X(0), yA + 12], [X(0.1), yA + 12], [X(0.18), yA]], { c: C.muted, w: 1.5 });
+      b.bus(X(0.18), X(3.04), yA, 'address valid', { c: C.digital });
       // strobes
-      const strobe = (y, active) => (active ? S.poly([[X(0), y - 10], [X(1.15), y - 10], [X(1.15), y + 10], [X(3), y + 10], [X(3), y - 10], [X(3.1), y - 10]], { width: 1.8 }) : S.line(X(0), y - 10, X(3.1), y - 10, { width: 1.8, color: MUT }));
-      o += strobe(120, !write);
-      o += strobe(156, write);
+      const strobe = (y, active) => (active ? b.steps(X, y + 11, y - 11, [[0, 1], [1.2, 0], [3, 1]], 3.08, { c: C.ink, w: 2.2 }) : b.line(X(0), y - 11, X(3.08), y - 11, { c: C.muted, w: 1.6 }));
+      strobe(yR, !write);
+      strobe(yW, write);
       // data
-      const yD = 198;
       if (!write) {
-        o += S.line(X(0), yD, X(1.3), yD, { color: MUT, width: 1.4, dash: '4 3' });
-        o += S.polygon([[X(1.3), yD], [X(1.37), yD - h], [X(2.2), yD - h], [X(2.27), yD], [X(2.2), yD + h], [X(1.37), yD + h]], { fill: 'none', color: WARN, width: 1.4 });
-        o += S.text(X(1.78), yD + 4, 'settling', { anchor: 'middle', size: 9.5, color: WARN });
-        o += S.polygon([[X(2.2), yD], [X(2.27), yD - h], [X(3.02), yD - h], [X(3.09), yD], [X(3.02), yD + h], [X(2.27), yD + h]], { fill: 'none', color: ANA, width: 1.8 });
-        o += S.text(X(2.66), yD + 4, 'valid', { anchor: 'middle', size: 10.5, weight: 600, color: ANA });
-        o += S.line(X(3), 26, X(3), 214, { color: GOOD, width: 1.4, dash: '3 3' });
-        o += S.text(X(3) - 4, 228, 'CPU latches data', { anchor: 'end', size: 10.5, weight: 700, color: GOOD });
+        b.line(X(0), yD, X(1.35), yD, { c: C.muted, w: 1.5, dash: '5 4' });
+        b.bus(X(1.35), X(2.2), yD, 'settling', { c: C.warn, w: 1.6, sz: 11.5, b: 0 });
+        b.bus(X(2.2), X(3.06), yD, 'valid', { c: C.analog });
       } else {
-        o += S.line(X(0), yD, X(0.95), yD, { color: MUT, width: 1.4, dash: '4 3' });
-        o += S.polygon([[X(0.95), yD], [X(1.02), yD - h], [X(3.02), yD - h], [X(3.09), yD], [X(3.02), yD + h], [X(1.02), yD + h]], { fill: 'none', color: ANA, width: 1.8 });
-        o += S.text(X(2), yD + 4, 'data from the CPU', { anchor: 'middle', size: 10.5, weight: 600, color: ANA });
-        o += S.line(X(3), 26, X(3), 214, { color: GOOD, width: 1.4, dash: '3 3' });
-        o += S.text(X(3) - 4, 228, 'memory stores data', { anchor: 'end', size: 10.5, weight: 700, color: GOOD });
+        b.line(X(0), yD, X(1.05), yD, { c: C.muted, w: 1.5, dash: '5 4' });
+        b.bus(X(1.05), X(3.08), yD, 'data from the CPU', { c: C.analog });
       }
-      o += S.text(x0, 228, write ? 'write cycle' : 'read cycle', { size: 11.5, weight: 700 });
-      return o;
+      b.line(X(3), 32, X(3), 264, { c: C.good, w: 1.8, dash: '4 3' });
+      b.text(x0, 288, write ? 'Write cycle' : 'Read cycle', { a: 'l', sz: 13 });
+      b.text(X(3) + 4, 288, write ? 'the memory stores the data' : 'the CPU latches the data', { a: 'r', sz: 12, c: C.good });
     };
-    s += cyc(70, false);
-    s += cyc(330, true);
-    return s + S.close();
+    cyc(96, false);
+    cyc(424, true);
+    return b.svg();
   }
 
   /* The memory map of the example system (same as the sims' first design). */
   function mapFig() {
-    const W = 520, H = 300;
-    let s = S.open(W, H, 'Memory map of the example system drawn as a bar from 0000 at the bottom to FFFF at the top: RAM 0 at 0000 to 1FFF, RAM 1 at 2000 to 3FFF, free space from 4000 to 7FFF, the I/O port at 8000 to 8003 with copies up to 9FFF, free space from A000 to DFFF and the ROM at E000 to FFFF');
-    const x0 = 120, w = 120, top = 16, bot = 284;
+    const b = F(640, 344, 'Memory map of the example system drawn as a bar from 0000 at the bottom to FFFF at the top: RAM 0 at 0000 to 1FFF, RAM 1 at 2000 to 3FFF, free space from 4000 to 7FFF, the I/O port at 8000 to 8003 with copies up to 9FFF, free space from A000 to DFFF and the ROM at E000 to FFFF');
+    const C = b.C;
+    const x0 = 140, w = 150, top = 26, bot = 322;
     const Y = (a) => bot - (a / 65536) * (bot - top);
-    const region = (a, b, name, col, hatch) => {
-      let o = S.rect(x0, Y(b), w, Y(a) - Y(b), { fill: col ? 'color-mix(in srgb, ' + col + ' 22%, transparent)' : 'var(--c-panel)', color: col || 'var(--c-line)', width: 1.4, rx: 0, dash: hatch ? '5 3' : null });
-      if (name) o += S.text(x0 + w / 2, (Y(a) + Y(b)) / 2 + 4, name, { anchor: 'middle', size: 12, weight: 700, color: col || MUT });
-      return o;
+    const region = (a, e, name, col, dashed) => {
+      b.rect(x0, Y(e), w, Y(a) - Y(e), { fill: col || C.panel, fop: col ? 0.2 : 1, c: col || C.line, w: col ? 1.8 : 1.3, dash: dashed ? '6 4' : null });
+      b.text(x0 + w / 2, (Y(a) + Y(e)) / 2 + 4.5, name, { sz: 13, b: col ? 2 : 0, c: col || C.muted });
     };
-    s += region(0x0000, 0x2000, 'RAM 0', DIG);
-    s += region(0x2000, 0x4000, 'RAM 1', 'var(--c-field)');
-    s += region(0x4000, 0x8000, 'free', null);
-    s += region(0x8000, 0xa000, 'I/O port', ANA, true);
-    s += region(0xa000, 0xe000, 'free', null);
-    s += region(0xe000, 0x10000, 'ROM', GOOD);
-    [0x0000, 0x2000, 0x4000, 0x8000, 0xa000, 0xe000].forEach((a) => (s += S.text(x0 - 10, Y(a) + 4, a.toString(16).toUpperCase().padStart(4, '0'), { anchor: 'end', size: 11, mono: true, color: MUT })));
-    s += S.text(x0 - 10, Y(0xffff) + 10, 'FFFF', { anchor: 'end', size: 11, mono: true, color: MUT });
-    const note = (a, txt, col) => S.line(x0 + w + 6, Y(a), x0 + w + 24, Y(a), { color: col || MUT, width: 1.2 }) + S.text(x0 + w + 28, Y(a) + 4, txt, { size: 11, color: col || MUT });
-    s += note(0xf800, 'program, constants, startup code', GOOD);
-    s += note(0x9000, 'real port at 8000–8003; the rest', ANA);
-    s += S.text(x0 + w + 28, Y(0x9000) + 18, 'of the block repeats it', { size: 11, color: ANA });
-    s += note(0x3000, 'variables, stack', DIG);
-    s += S.text(x0 - 10, 10, 'address', { anchor: 'end', size: 10.5, weight: 700, color: MUT });
-    return s + S.close();
+    region(0x4000, 0x8000, 'free', null);
+    region(0xa000, 0xe000, 'free', null);
+    region(0x0000, 0x2000, 'RAM 0', C.digital);
+    region(0x2000, 0x4000, 'RAM 1', C.field);
+    region(0x8000, 0xa000, 'I/O port', C.analog, true);
+    region(0xe000, 0x10000, 'ROM', C.good);
+    [0x0000, 0x2000, 0x4000, 0x8000, 0xa000, 0xe000].forEach((a) => b.text(x0 - 10, Y(a) + 4, MK.hex(a, 4), { a: 'r', sz: 12, mono: 1, b: 0, c: C.muted }));
+    b.text(x0 - 10, Y(0xffff) + 12, 'FFFF', { a: 'r', sz: 12, mono: 1, b: 0, c: C.muted });
+    b.text(x0 - 10, 14, 'address', { a: 'r', sz: 12, c: C.muted });
+    const note = (a, lines, col) => {
+      b.line(x0 + w + 6, Y(a), x0 + w + 24, Y(a), { c: col, w: 1.5 });
+      lines.forEach((t, i) => b.text(x0 + w + 30, Y(a) + 4 + i * 16, t, { a: 'l', sz: 12, b: 0, c: col }));
+    };
+    note(0xf800, ['program, constants, startup code'], C.good);
+    note(0x9400, ['the real port is at 8000–8003;', 'the rest of the block repeats it'], C.analog);
+    note(0x2000, ['variables and the stack'], C.digital);
+    return b.svg();
+  }
+
+  /* The address 2C5Ah split into the bits the decoder reads and the bits the chip reads; the eight blocks. */
+  function fieldsFig() {
+    const b = F(740, 296, 'How a 3-to-8 decoder on A15, A14 and A13 reads the address 2C5A hexadecimal, 0010 1100 0101 1010 in binary. The top three bits, 001, go to the decoder inputs C, B and A and pull output Y1 low, which selects RAM 1 in the block 2000 to 3FFF. The other thirteen bits, A12 to A0, go to every chip and pick the byte at offset 0C5A inside the 8K block. Below, the eight blocks with their decoder outputs: Y0 0000 to 1FFF RAM 0, Y1 2000 to 3FFF RAM 1, Y2 and Y3 free, Y4 8000 to 9FFF I/O port, Y5 and Y6 free, Y7 E000 to FFFF ROM.');
+    const C = b.C;
+    const addr = 0x2c5a;
+    const y = (addr >> 13) & 7;
+    const bits = MK.bin(addr, 16).split('');
+    b.rect(104, 44, 96, 34, { fill: C.accent, fop: 0.14, c: 'none', w: 0, r: 5 });
+    const r = b.cells(104, 44, bits, { w: 32, h: 34, group: 4, gap: 10, fill: () => 'none', stroke: (i) => (i < 3 ? C.accent : C.line), color: (i) => (i < 3 ? C.accent : C.ink) });
+    r.cx.forEach((x, i) => b.text(x, 36, 'A' + (15 - i), { sz: 11.5, mono: 1, b: 0, c: i < 3 ? C.accent : C.muted }));
+    b.text(94, 58, 'address', { a: 'r', sz: 12, b: 0, c: C.muted });
+    b.text(94, 74, MK.hex(addr, 4) + 'h', { a: 'r', sz: 13, mono: 1 });
+    const br = (xa, xb, col) => b.path('M' + xa + ',84 V90 H' + xb + ' V84', { c: col, w: 1.6 });
+    br(r.cx[0] - 15, r.cx[2] + 15, C.accent);
+    br(r.cx[3] - 15, r.cx[15] + 15, C.muted);
+    b.text(r.cx[2] + 15, 108, 'to the decoder: C B A = ' + MK.bin(y, 3), { a: 'r', sz: 12.5, c: C.accent });
+    b.text((r.cx[3] + r.cx[15]) / 2, 108, 'to every chip: byte ' + MK.hex(addr & 0x1fff, 4) + 'h inside its 8K block', { sz: 12.5, b: 0, c: C.muted });
+    // the eight blocks
+    const x0 = 34, bw = 84, yb = 172, bh = 82;
+    const own = {};
+    MK.presets.full.chips.forEach((c) => (own[c.out] = c));
+    const cols = { ram0: C.digital, ram1: C.field, io: C.analog, rom: C.good };
+    for (let i = 0; i < 8; i++) {
+      const x = x0 + i * bw;
+      const sel = i === y;
+      const c = own[i];
+      b.rect(x, yb, bw, bh, { fill: sel ? C.accent : C.panel, fop: sel ? 0.14 : 1, c: sel ? C.accent : C.line, w: sel ? 2.2 : 1.3 });
+      b.bar(x + bw / 2, yb + 23, 'Y' + i, { sz: 13.5, c: sel ? C.accent : C.ink });
+      b.text(x + bw / 2, yb + 44, MK.range(i << 13, ((i + 1) << 13) - 1), { sz: 11.5, mono: 1, b: 0, c: C.muted });
+      b.text(x + bw / 2, yb + 66, c ? c.name : 'free', { sz: 12.5, b: c ? 2 : 0, c: c ? cols[c.id] : C.muted });
+    }
+    const xs = x0 + y * bw + bw / 2;
+    b.arrow((r.cx[0] + r.cx[2]) / 2, 116, xs, yb - 4, { c: C.accent, w: 2 });
+    b.text(xs + 16, 148, 'output Y' + y + ' goes low: RAM 1 is selected', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(370, 282, 'Each decoder output owns one block of 2¹³ = 8192 addresses.', { sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* The worked example on aliases: A15 ignored, a 4K RAM on Y3. */
+  function aliasFig() {
+    const b = F(740, 306, 'The alias example. The addresses 3123 and B123 hexadecimal differ only in bit A15, which is not connected, so both give the decoder inputs 011, output Y3, and the same twelve low bits 123 hexadecimal: they reach the same byte of the 4K RAM. On the map of the 64K space the RAM appears at 3000 to 3FFF, in the half where A15 is 0, and again at B000 to BFFF, in the half where A15 is 1.');
+    const C = b.C;
+    b.text(104, 18, 'A15 is not connected: the RAM answers whether it is 0 or 1', { a: 'l', sz: 12.5, c: C.warn });
+    let r;
+    [0x3123, 0xb123].forEach((addr, k) => {
+      const yy = 48 + k * 40;
+      b.rect(104, yy, 32, 34, { fill: C.warn, fop: 0.16, c: 'none', w: 0, r: 5 });
+      b.rect(136, yy, 96, 34, { fill: C.accent, fop: 0.14, c: 'none', w: 0, r: 5 });
+      r = b.cells(104, yy, MK.bin(addr, 16).split(''), { w: 32, h: 34, group: 4, gap: 10, fill: () => 'none', stroke: (i) => (i === 0 ? C.warn : i < 4 ? C.accent : C.line), color: (i) => (i === 0 ? C.warn : i < 4 ? C.accent : C.ink) });
+      b.text(94, yy + 22, MK.hex(addr, 4) + 'h', { a: 'r', sz: 13, mono: 1 });
+    });
+    r.cx.forEach((x, i) => b.text(x, 40, 'A' + (15 - i), { sz: 11.5, mono: 1, b: 0, c: i === 0 ? C.warn : i < 4 ? C.accent : C.muted }));
+    const br = (xa, xb, col) => b.path('M' + xa + ',126 V132 H' + xb + ' V126', { c: col, w: 1.6 });
+    br(r.cx[1] - 15, r.cx[3] + 15, C.accent);
+    br(r.cx[4] - 15, r.cx[15] + 15, C.muted);
+    b.text(r.cx[3] + 15, 150, 'C B A = 011: output Y3', { a: 'r', sz: 12.5, c: C.accent });
+    b.text(r.cx[4] - 13, 150, 'A11–A0 pick the byte inside the 4K RAM: offset 123h', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    b.path('M654,52 H662 V118 H654', { c: C.muted, w: 1.6 });
+    b.text(670, 82, 'the same', { a: 'l', sz: 12, c: C.ink });
+    b.text(670, 98, 'byte', { a: 'l', sz: 12, c: C.ink });
+    // the 64K space in 4K blocks
+    const x0 = 50, bw = 40, yb = 214, bh = 34;
+    const X = (a) => x0 + (a / 65536) * 16 * bw;
+    for (let i = 0; i < 16; i++) {
+      const first = i === 3, copy = i === 11;
+      b.rect(x0 + i * bw, yb, bw, bh, { fill: first || copy ? C.accent : C.panel, fop: first ? 0.3 : copy ? 0.1 : 1, c: first || copy ? C.accent : C.line, w: first || copy ? 2 : 1.2, dash: copy ? '5 3' : null });
+    }
+    b.text(X(0x3800), yb - 8, 'RAM', { sz: 12.5, b: 2, c: C.accent });
+    b.text(X(0xb800), yb - 8, 'alias', { sz: 12.5, b: 2, c: C.accent });
+    [[0, 'l'], [0x3000, ''], [0x4000, ''], [0x8000, ''], [0xb000, ''], [0xc000, '']].forEach(([a, al]) => b.text(X(a), yb + bh + 16, MK.hex(a, 4), { a: al || undefined, sz: 11.5, mono: 1, b: 0, c: C.muted }));
+    b.text(X(0x10000), yb + bh + 16, 'FFFF', { a: 'r', sz: 11.5, mono: 1, b: 0, c: C.muted });
+    const half = (a, e, t) => {
+      b.path('M' + (X(a) + 3) + ',188 V182 H' + (X(e) - 3) + ' V188', { c: C.warn, w: 1.5 });
+      b.text((X(a) + X(e)) / 2, 176, t, { sz: 12, c: C.warn });
+    };
+    half(0, 0x8000, 'A15 = 0');
+    half(0x8000, 0x10000, 'A15 = 1');
+    [0x3123, 0xb123].forEach((a) => {
+      b.line(X(a), yb - 2, X(a), yb + bh + 2, { c: C.ink, w: 2 });
+      b.arrow(X(a), yb + bh + 40, X(a), yb + bh + 22, { c: C.ink, w: 1.6, head: 6 });
+      b.text(X(a), yb + bh + 56, MK.hex(a, 4) + 'h', { sz: 12.5, mono: 1 });
+    });
+    b.text(X(0x7200), yb + bh + 56, 'B123h − 3123h = 8000h: one A15 apart', { sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* The wait-state example as a time budget (computed from the example's numbers). */
+  function waitFig() {
+    const T = 125, addr = 30, dec = 20, setup = 20, acc = 350;
+    const b = F(740, 340, 'Time budget of the wait-state example on a scale of nanoseconds. With no wait state the bus cycle lasts three clock periods, 375 nanoseconds: 50 nanoseconds go to the address and decoder delays and 20 to the setup time, leaving 305 nanoseconds, but the ROM needs 350 and is 45 nanoseconds late. With one wait state the cycle lasts 500 nanoseconds and leaves 430: the ROM is ready 80 nanoseconds early.');
+    const C = b.C;
+    const X = (ns) => 136 + ns * 1.14;
+    const row = (y0, w, title, sub) => {
+      const end = (3 + w) * T, start = addr + dec, dead = end - setup;
+      b.text(14, y0 + 16, title, { a: 'l', sz: 13 });
+      b.text(14, y0 + 33, sub, { a: 'l', sz: 11.5, b: 0, c: C.muted });
+      const names = w ? ['T1', 'T2', 'Tw', 'T3'] : ['T1', 'T2', 'T3'];
+      names.forEach((n, i) => {
+        b.line(X(i * T), y0 - 8, X(i * T), y0 + 62, { c: C.grid, w: 1 });
+        b.text(X((i + 0.5) * T), y0 - 10, n, { sz: 12.5, mono: 1, c: n === 'Tw' ? C.warn : C.ink });
+      });
+      // the CPU's budget
+      b.rect(X(0), y0, X(start) - X(0), 24, { fill: C.panel, c: C.muted, w: 1.4, r: 3 });
+      b.text((X(0) + X(start)) / 2, y0 + 16.5, String(start), { sz: 11.5, mono: 1, b: 0, c: C.muted });
+      b.rect(X(start), y0, X(dead) - X(start), 24, { fill: C.accent, fop: 0.14, c: C.accent, w: 1.8, r: 3 });
+      b.text((X(start) + X(dead)) / 2, y0 + 16.5, 'the chip gets ' + (dead - start) + ' ns', { sz: 12.5, c: C.accent });
+      b.rect(X(dead), y0, X(end) - X(dead), 24, { fill: C.panel, c: C.muted, w: 1.4, r: 3 });
+      b.text((X(dead) + X(end)) / 2, y0 + 16.5, String(setup), { sz: 11.5, mono: 1, b: 0, c: C.muted });
+      b.line(X(end), y0 - 8, X(end), y0 + 64, { c: C.good, w: 1.8, dash: '4 3' });
+      b.text(X(end) + 4, y0 + 80, 'the CPU latches here', { a: 'r', sz: 12, c: C.good });
+      // what the ROM needs
+      const ready = start + acc;
+      const late = ready > dead;
+      b.rect(X(start), y0 + 32, X(Math.min(ready, dead)) - X(start), 24, { fill: C.analog, fop: 0.18, c: C.analog, w: 1.8, r: 3 });
+      b.text((X(start) + X(Math.min(ready, dead))) / 2, y0 + 48.5, 'the ROM needs ' + acc + ' ns', { sz: 12.5, c: C.analog });
+      if (late) {
+        b.rect(X(dead), y0 + 32, X(ready) - X(dead), 24, { fill: C.bad, fop: 0.3, c: C.bad, w: 1.8, r: 3 });
+        b.text(X(ready) + 10, y0 + 48.5, (ready - dead) + ' ns too late', { a: 'l', sz: 12.5, c: C.bad });
+      } else {
+        b.dim(X(ready) + 1, X(dead), y0 + 44, (dead - ready) + ' ns to spare', { c: C.good, below: true, b: 1 });
+      }
+    };
+    row(40, 0, 'No wait state', '3 × 125 = 375 ns');
+    row(174, 1, 'One wait state', '4 × 125 = 500 ns');
+    // time axis
+    const ya = 276;
+    b.line(X(0), ya, X(500), ya, { c: C.muted, w: 1.5 });
+    [0, 125, 250, 375, 500].forEach((t) => {
+      b.line(X(t), ya, X(t), ya + 5, { c: C.muted, w: 1.5 });
+      b.text(X(t), ya + 19, t + ' ns', { sz: 11.5, mono: 1, b: 0, c: C.muted });
+    });
+    b.text(X(0), 326, (addr + dec) + ' ns: address delay (' + addr + ') + decoder delay (' + dec + ')  ·  ' + setup + ' ns: setup time before the latch', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   /* An input port (tri-state buffer) and an output port (latch). */
   function portFig() {
-    const W = 650, H = 232;
-    let s = S.open(W, H, 'Left: an input port. Eight switches connect to the data bus through an octal tri-state buffer whose active-low enable comes from an OR gate combining the port select and the read strobe. Right: an output port. The data bus feeds an octal D latch whose clock comes from an OR gate combining the port select and the write strobe; the latch outputs drive eight LEDs.');
-    // left: input port
-    s += S.text(12, 18, 'input port', { size: 12.5, weight: 700 });
-    s += S.rect(30, 40, 70, 90, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.4 });
-    s += S.text(65, 80, '8', { anchor: 'middle', size: 12, weight: 700 });
-    s += S.text(65, 96, 'switches', { anchor: 'middle', size: 10.5, color: MUT });
-    s += S.bus([[100, 85], [150, 85]], 8, { at: 0.5, color: MUT });
-    s += S.polygon([[150, 55], [150, 115], [204, 85]], { fill: 'var(--c-panel)', color: DIG, width: 1.8 });
-    s += S.text(166, 89, '×8', { size: 10.5, weight: 700, color: DIG });
-    s += S.bus([[204, 85], [292, 85]], 8, { at: 0.45, color: ANA });
-    s += S.text(292, 104, 'to the data bus', { anchor: 'end', size: 10.5, color: ANA });
-    s += S.line(177, 101, 177, 150, { width: 1.6 }) + S.circle(177, 105, 4, { width: 1.4 });
-    s += S.textBar(186, 136, 'OE', { size: 10.5, mono: true, color: MUT });
-    s += S.rect(150, 150, 54, 40, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.6, rx: 3 });
-    s += S.text(177, 175, '≥1', { anchor: 'middle', size: 12, weight: 700 });
-    s += S.line(110, 162, 150, 162, { width: 1.6 }) + S.line(110, 180, 150, 180, { width: 1.6 });
-    s += S.textBar(106, 166, 'CS_IN', { anchor: 'end', size: 10.5, mono: true });
-    s += S.textBar(106, 184, 'RD', { anchor: 'end', size: 10.5, mono: true });
-    s += S.text(30, 214, 'buffer drives the bus only while', { size: 10.5, color: MUT });
-    s += S.text(30, 228, 'this port is read: select AND read both low', { size: 10.5, color: MUT });
-    // right: output port
-    const ox = 330, lx = ox + 96;
-    s += S.text(ox, 18, 'output port', { size: 12.5, weight: 700 });
-    s += S.bus([[ox, 85], [lx, 85]], 8, { at: 0.55, color: ANA });
-    s += S.text(ox, 104, 'from the data bus', { size: 10.5, color: ANA });
-    s += S.rect(lx, 44, 84, 84, { fill: 'var(--c-panel)', color: DIG, width: 1.8 });
-    s += S.text(lx + 42, 78, 'octal', { anchor: 'middle', size: 11, weight: 700, color: DIG });
-    s += S.text(lx + 42, 94, 'D latch', { anchor: 'middle', size: 11, weight: 700, color: DIG });
-    s += S.polygon([[lx + 34, 128], [lx + 42, 118], [lx + 50, 128]], { fill: 'none', color: 'var(--c-ink)', width: 1.3 });
-    s += S.bus([[lx + 84, 85], [lx + 140, 85]], 8, { at: 0.5, color: MUT });
-    for (let i = 0; i < 4; i++) {
-      s += S.circle(lx + 152 + i * 16, 85, 6, { fill: i % 2 ? 'var(--c-panel)' : 'var(--c-bad)', color: 'var(--c-bad)', width: 1.4 });
-    }
-    s += S.text(lx + 176, 106, 'LEDs', { anchor: 'middle', size: 10.5, color: MUT });
-    s += S.line(lx + 42, 128, lx + 42, 150, { width: 1.6 });
-    s += S.text(lx + 50, 142, 'clock', { size: 10.5, color: MUT });
-    s += S.rect(lx + 15, 150, 54, 40, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.6, rx: 3 });
-    s += S.text(lx + 42, 175, '≥1', { anchor: 'middle', size: 12, weight: 700 });
-    s += S.line(lx - 26, 162, lx + 15, 162, { width: 1.6 }) + S.line(lx - 26, 180, lx + 15, 180, { width: 1.6 });
-    s += S.textBar(lx - 30, 166, 'CS_OUT', { anchor: 'end', size: 10.5, mono: true });
-    s += S.textBar(lx - 30, 184, 'WR', { anchor: 'end', size: 10.5, mono: true });
-    s += S.text(ox, 214, 'the rising edge at the end of the write', { size: 10.5, color: MUT });
-    s += S.text(ox, 228, 'clocks the byte in; the LEDs keep it', { size: 10.5, color: MUT });
-    return s + S.close();
+    const b = F(740, 304, 'Left: an input port. Eight switches connect to the data bus through an octal tri-state buffer whose active-low enable comes from an OR gate combining the port select and the read strobe. Right: an output port. The data bus feeds an octal D latch whose clock comes from an OR gate combining the port select and the write strobe; the latch outputs drive eight LEDs.');
+    const C = b.C;
+    const slash = (x, y, col) => {
+      b.line(x - 5, y + 9, x + 5, y - 9, { c: col, w: 1.6 });
+      b.text(x, y - 14, '8', { sz: 12, mono: 1, c: col });
+    };
+    // input port
+    b.panel(10, 10, 355, 284, 'Input port: a tri-state buffer');
+    b.block(28, 74, 88, 60, 'switches', '8 lines');
+    b.line(116, 104, 168, 104, { c: C.muted, w: 4 });
+    slash(142, 104, C.muted);
+    const bf = b.buf(168, 104, { w: 54, h: 30, c: C.digital });
+    b.text(184, 108.5, '×8', { sz: 12, c: C.digital });
+    b.arrow(bf.out[0], 104, 348, 104, { c: C.analog, w: 4, head: 12 });
+    slash(262, 104, C.analog);
+    b.text(286, 128, 'to the data bus', { sz: 12, b: 0, c: C.analog });
+    const g1 = b.gate('or', 96, 204, { h: 38 });
+    b.wire([g1.out, [195, 204], [195, 127]]);
+    b.circle(195, 123, 4, { fill: C.bg, c: C.ink, w: 1.8 });
+    b.bar(204, 168, 'OE', { a: 'l', c: C.muted });
+    g1.ins.forEach((p, i) => {
+      b.line(72, p[1], p[0], p[1]);
+      b.bar(66, p[1] + 4.5, i ? 'RD' : 'CS_IN', { a: 'r' });
+    });
+    b.text(26, 260, 'The buffer drives the bus only while this', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(26, 277, 'port is read: select and RD are both low.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    // output port
+    b.panel(375, 10, 355, 284, 'Output port: a latch');
+    b.arrow(390, 104, 500, 104, { c: C.analog, w: 4, head: 12 });
+    slash(430, 104, C.analog);
+    b.text(444, 128, 'from the data bus', { sz: 12, b: 0, c: C.analog });
+    b.block(500, 62, 92, 84, 'D latch', '8 bits', { c: C.digital });
+    b.poly([[538, 146], [546, 135], [554, 146]], { c: C.digital, w: 1.6 });
+    b.line(592, 104, 636, 104, { c: C.muted, w: 4 });
+    slash(614, 104, C.muted);
+    b.block(636, 74, 78, 60, 'LEDs', '8 lines');
+    const g2 = b.gate('or', 466, 204, { h: 38 });
+    b.wire([g2.out, [546, 204], [546, 146]]);
+    b.text(554, 172, 'clock', { a: 'l', sz: 12, b: 0, c: C.muted });
+    g2.ins.forEach((p, i) => {
+      b.line(446, p[1], p[0], p[1]);
+      b.bar(440, p[1] + 4.5, i ? 'WR' : 'CS_OUT', { a: 'r' });
+    });
+    b.text(389, 260, 'The rising edge at the end of the write clocks', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(389, 277, 'the byte in; the latch holds it until the next write.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   EL.lesson({
@@ -307,6 +433,11 @@
         calc: [{ expr: '1000/8', label: 'Clock period T in ns' }, { expr: '(350-(3*Ans-70))/Ans', label: 'Wait states needed', round: 'up' }],
         caption: 'The second line is negative when no wait state is needed.',
       },
+      {
+        type: 'figure',
+        svg: waitFig(),
+        caption: 'The example as a time budget. The chip gets what is left of the cycle after the address and decoder delays at the front and the setup time at the end; one more clock period turns 45 ns too little into 80 ns to spare.',
+      },
       { type: 'text', md: '## The memory map' },
       {
         type: 'text',
@@ -326,6 +457,11 @@
           R`The decoder’s job is to turn “address in this range” into “this chip’s $\overline{CS}$ goes low”. The workhorse is the **74HC138**-type 3-to-8 [[Decoder|decoder]]: three select inputs C, B, A, eight active-low outputs $\overline{Y0}$–$\overline{Y7}$, and three enables — G1 must be high, $\overline{G2A}$ and $\overline{G2B}$ must be low — or every output stays high.` +
           '\n\n' +
           R`Connect C B A to A15 A14 A13 and the decoder splits the 64K space into eight 8K blocks: $\overline{Y0}$ for 0000–1FFF, $\overline{Y1}$ for 2000–3FFF, and so on up to $\overline{Y7}$ for E000–FFFF. An 8K chip uses the other 13 lines, A12–A0, to pick a byte inside its block. Every one of the 16 lines then plays a part in choosing a byte: this is **full address decoding**, and each byte has exactly one address.`,
+      },
+      {
+        type: 'figure',
+        svg: fieldsFig(),
+        caption: 'One address, two readers. The decoder looks only at the top three bits and wakes one chip; the chip looks only at the other thirteen and finds the byte. Here 2C5Ah lands in RAM 1 of the example system.',
       },
       {
         type: 'table',
@@ -375,6 +511,11 @@
           'The byte at 3123h is also at 3123h + 8000h = **B123h**.',
         ],
         answer: 'The RAM answers at 3000–3FFF and again at B000–BFFF; 3123h and B123h are the same byte.',
+      },
+      {
+        type: 'figure',
+        svg: aliasFig(),
+        caption: 'The example on the map. The two addresses differ only in the bit that nobody reads, so the whole upper half of the map is a copy of the lower half.',
       },
       {
         type: 'check',

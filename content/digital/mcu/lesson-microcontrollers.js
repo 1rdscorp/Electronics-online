@@ -2,111 +2,384 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.memKit.svg;
-  const DIG = 'var(--c-digital)';
-  const ANA = 'var(--c-analog)';
-  const MUT = 'var(--c-muted)';
-  const GOOD = 'var(--c-good)';
-  const WARN = 'var(--c-warn)';
+  const MK = EL.mcuKit;
+  const F = MK.fig;
 
   /* What sits inside a microcontroller. */
   function mcuFig() {
-    const W = 600, H = 300;
-    let s = S.open(W, H, 'Block diagram of a microcontroller: one chip holds a CPU core, flash program memory, SRAM data memory and EEPROM, joined by internal buses to six peripheral blocks: general-purpose I/O ports, timers with PWM, an analog-to-digital converter, serial interfaces (UART, SPI, I2C), an interrupt controller, and the watchdog, clock and reset circuits. Pins line the edges of the chip.');
-    s += S.rect(40, 22, 520, 256, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 2, rx: 10 });
-    for (let i = 0; i < 16; i++) {
-      const x = 64 + i * 31.5;
-      s += S.line(x, 10, x, 22, { color: 'var(--c-metal)', width: 4 }) + S.line(x, 278, x, 290, { color: 'var(--c-metal)', width: 4 });
+    const b = F(680, 320, 'Block diagram of a microcontroller: one chip holds a CPU core, flash program memory, SRAM data memory and EEPROM, joined by internal buses to six peripheral blocks: general-purpose I/O ports, timers with PWM, an analog-to-digital converter, serial interfaces (UART, SPI, I2C), an interrupt controller, and the watchdog, clock and reset circuits. Pins line the edges of the chip.');
+    const C = b.C;
+    for (let i = 0; i < 18; i++) {
+      const x = 56 + i * 33.4;
+      b.line(x, 9, x, 24, { c: C.metal, w: 4.5, cap: 'butt' });
+      b.line(x, 296, x, 311, { c: C.metal, w: 4.5, cap: 'butt' });
     }
-    const box = (x, y, w, h, a, b, col) =>
-      S.rect(x, y, w, h, { fill: 'var(--c-bg)', color: col, width: 1.6, rx: 5 }) +
-      S.text(x + w / 2, y + h / 2 - 2, a, { anchor: 'middle', size: 12.5, weight: 700, color: col }) +
-      S.text(x + w / 2, y + h / 2 + 14, b, { anchor: 'middle', size: 10.5, color: MUT });
-    s += box(64, 40, 140, 66, 'CPU core', 'ALU, registers, PC', 'var(--c-ink)');
-    s += box(222, 40, 100, 66, 'flash', 'the program', GOOD);
-    s += box(340, 40, 100, 66, 'SRAM', 'variables, stack', DIG);
-    s += box(458, 40, 80, 66, 'EEPROM', 'settings', 'var(--c-field)');
-    s += S.line(64, 138, 538, 138, { color: DIG, width: 4 });
-    s += S.text(490, 130, 'internal buses', { anchor: 'end', size: 10.5, weight: 700, color: DIG });
-    [134, 272, 390, 498].forEach((x) => (s += S.line(x, 106, x, 138, { color: DIG, width: 2.2 })));
-    const per = [['GPIO', 'ports'], ['timers', 'and PWM'], ['ADC', 'analog in'], ['UART', 'SPI, I²C'], ['interrupt', 'controller'], ['watchdog', 'clock, reset']];
-    const cols = [ANA, ANA, ANA, ANA, WARN, 'var(--c-bad)'];
-    per.forEach(([a, b], i) => {
-      const x = 64 + i * 80;
-      s += S.line(x + 36, 138, x + 36, 166, { color: DIG, width: 2.2 });
-      s += box(x, 166, 72, 62, a, b, cols[i]);
-      if (i < 4) s += S.line(x + 36, 228, x + 36, 278, { color: 'var(--c-metal)', width: 1.4, dash: '3 3' });
+    b.rect(30, 24, 620, 272, { fill: C.panel, c: C.ink, w: 2, r: 12 });
+    const box = (x, y, w, h, a, sub, col) => b.block(x, y, w, h, a, sub, { c: col, fill: C.page });
+    b.line(54, 146, 626, 146, { c: C.digital, w: 4.5 });
+    b.text(150, 136, 'internal buses', { a: 'l', sz: 12, c: C.digital });
+    [[54, 160, 'CPU core', 'ALU, registers, PC', C.ink], [232, 124, 'flash', 'the program', C.good], [374, 124, 'SRAM', 'variables, stack', C.digital], [516, 110, 'EEPROM', 'settings', C.field]].forEach(([x, w, a, sub, col]) => {
+      b.line(x + w / 2, 112, x + w / 2, 146, { c: C.digital, w: 2.4 });
+      box(x, 44, w, 68, a, sub, col);
     });
-    return s + S.close();
+    const per = [['GPIO', 'ports', C.analog], ['timers', 'and PWM', C.analog], ['ADC', 'analog in', C.analog], ['UART', 'SPI, I²C', C.analog], ['interrupt', 'controller', C.warn], ['watchdog', 'clock, reset', C.bad]];
+    per.forEach(([a, sub, col], i) => {
+      const x = 54 + i * 97.6;
+      b.line(x + 42, 146, x + 42, 180, { c: C.digital, w: 2.4 });
+      if (i < 4) b.line(x + 42, 246, x + 42, 296, { c: C.muted, w: 1.6, dash: '4 4' });
+      box(x, 180, 84, 66, a, sub, col);
+    });
+    return b.svg();
+  }
+
+  /* Harvard and von Neumann side by side. */
+  function harvardFig() {
+    const b = F(740, 250, 'Left: a Harvard machine. The CPU sits between two memories, each on its own bus: flash holding the program on one side, SRAM holding the data on the other, so an instruction can be fetched while data is read or written. Right: a von Neumann machine. The CPU has one bus to one memory whose address space holds both the program and the data, so fetches and data accesses take turns.');
+    const C = b.C;
+    b.panel(10, 10, 355, 230, 'Harvard: two memories, two buses');
+    b.block(26, 68, 84, 84, 'flash', 'program', { c: C.good });
+    b.block(146, 68, 84, 84, 'CPU', null, { sz: 15 });
+    b.block(266, 68, 84, 84, 'SRAM', 'data', { c: C.digital });
+    b.arrow(110, 110, 146, 110, { c: C.good, w: 4, head: 11 });
+    b.arrow(230, 110, 266, 110, { c: C.digital, w: 4, head: 11, both: true });
+    b.text(128, 174, 'program bus', { sz: 12, c: C.good });
+    b.text(248, 174, 'data bus', { sz: 12, c: C.digital });
+    b.text(24, 207, 'The next instruction is fetched while the', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(24, 224, 'current one reads or writes data.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.panel(375, 10, 355, 230, 'Von Neumann: one memory, one bus');
+    b.block(399, 68, 84, 84, 'CPU', null, { sz: 15 });
+    b.rect(563, 56, 140, 54, { fill: C.good, fop: 0.16, c: C.good, w: 1.8 });
+    b.rect(563, 110, 140, 54, { fill: C.digital, fop: 0.16, c: C.digital, w: 1.8 });
+    b.text(633, 88, 'program', { sz: 13, b: 2, c: C.good });
+    b.text(633, 142, 'data', { sz: 13, b: 2, c: C.digital });
+    b.arrow(483, 110, 563, 110, { c: C.ink, w: 4, head: 11, both: true });
+    b.text(523, 96, 'one bus', { sz: 12 });
+    b.text(633, 184, 'one address space', { sz: 12, b: 0, c: C.muted });
+    b.text(389, 207, 'Instruction fetches and data accesses', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(389, 224, 'take turns on the bus.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* Setting, clearing and testing one bit of a register with a mask. */
+  function bitOpsFig() {
+    const b = F(760, 252, 'Three bit operations on a register that holds 0100 0110. Set: OR with the mask 0010 0000 gives 0110 0110, bit 5 becomes 1 and the other bits stay. Clear: AND with the inverted mask 1101 1111 gives 0100 0110 again, bit 5 becomes 0 and the other bits stay. Test: AND with the mask 0000 0100 gives 0000 0100, which is not zero, so bit 2 is 1.');
+    const C = b.C;
+    const ops = [
+      { code: 'PORTB |= (1 << 5);', sub: 'sets bit 5, keeps the rest', reg: 'PORTB', a: 0x46, m: 0x20, op: 'OR', res: 0x46 | 0x20, bit: 5, note: 'bit 5 is now 1' },
+      { code: 'PORTB &= ~(1 << 5);', sub: 'clears bit 5, keeps the rest', reg: 'PORTB', a: 0x66, m: ~0x20 & 0xff, op: 'AND', res: 0x66 & ~0x20, bit: 5, note: 'bit 5 is now 0' },
+      { code: 'PINB & (1 << 2)', sub: 'tests bit 2', reg: 'PINB', a: 0x46, m: 0x04, op: 'AND', res: 0x46 & 0x04, bit: 2, note: 'not zero, so bit 2 is 1' },
+    ];
+    ops.forEach((o, k) => {
+      const x = 10 + k * 250;
+      b.panel(x, 10, 240, 232);
+      b.text(x + 14, 33, o.code, { a: 'l', sz: 13, mono: 1 });
+      b.text(x + 14, 51, o.sub, { a: 'l', sz: 12, b: 0, c: C.muted });
+      const idx = 7 - o.bit;
+      const row = (y, v, label, strong) => {
+        const r = b.cells(x + 76, y, MK.bin(v, 8).split(''), { w: 19, h: 28, group: 4, gap: 4, size: 15, fill: () => 'none', stroke: (i) => (i === idx ? C.accent : C.line), color: (i) => (i === idx ? C.accent : strong ? C.ink : C.muted) });
+        b.text(x + 69, y + 19, label, { a: 'r', sz: 12, b: strong ? 1 : 0, c: strong ? C.ink : C.muted });
+        return r;
+      };
+      const r = row(82, o.a, o.reg, true);
+      r.cx.forEach((cx, i) => b.text(cx, 76, String(7 - i), { sz: 11.5, mono: 1, b: 0, c: i === idx ? C.accent : C.muted }));
+      b.rect(r.cx[idx] - 11.5, 62, 23, 142, { fill: C.accent, fop: 0.1, c: 'none', w: 0, r: 6 });
+      row(118, o.m, o.op + ' mask', false);
+      b.line(x + 14, 154, x + 228, 154, { c: C.ink, w: 1.5 });
+      row(164, o.res, 'result', true);
+      b.text(x + 154, 226, o.note, { sz: 12.5, c: C.accent });
+    });
+    return b.svg();
   }
 
   /* One GPIO pin: direction, output latch, pull-up and Schmitt input. */
   function pinFig() {
-    const W = 600, H = 252;
-    let s = S.open(W, H, 'One general-purpose I/O pin. A DDR bit enables a tri-state output driver that copies the PORT bit to the pin. When the pin is an input and the PORT bit is 1, a switch connects a pull-up resistor from VCC to the pin. The pin also feeds a Schmitt-trigger input buffer whose output is read through the PIN register. Two clamp diodes protect the pin against voltages above VCC or below ground.');
-    const reg = (y, name, note) =>
-      S.rect(16, y, 100, 34, { fill: 'var(--c-bg)', color: DIG, width: 1.6, rx: 4 }) +
-      S.text(66, y + 15, name, { anchor: 'middle', size: 12, weight: 700, mono: true, color: DIG }) +
-      S.text(66, y + 28, note, { anchor: 'middle', size: 9.5, color: MUT });
-    s += reg(38, 'DDR bit', '1 = output');
-    s += reg(108, 'PORT bit', 'output value');
-    s += reg(188, 'PIN bit', 'read the pin');
+    const b = F(720, 304, 'One general-purpose I/O pin. A DDR bit enables a tri-state output driver that copies the PORT bit to the pin. When the pin is an input and the PORT bit is 1, a switch connects a pull-up resistor from VCC to the pin. The pin also feeds a Schmitt-trigger input buffer whose output is read through the PIN register. Two clamp diodes protect the pin against voltages above VCC or below ground.');
+    const C = b.C;
+    const reg = (y, name, note) => {
+      b.rect(16, y, 122, 44, { fill: C.page, c: C.digital, w: 1.8, r: 5 });
+      b.text(77, y + 19, name, { sz: 13, b: 2, mono: 1, c: C.digital });
+      b.text(77, y + 35, note, { sz: 11.5, b: 0, c: C.muted });
+    };
+    const yP = 150, yI = 246;
+    reg(40, 'DDR bit', '1 = output');
+    reg(yP - 22, 'PORT bit', 'output value');
+    reg(yI - 22, 'PIN bit', 'read the pin');
     // output driver
-    s += S.line(116, 125, 250, 125, { width: 1.8 });
-    s += S.polygon([[250, 105], [250, 145], [292, 125]], { fill: 'var(--c-panel)', color: ANA, width: 1.8 });
-    s += S.poly([[116, 55], [271, 55], [271, 112]], { width: 1.6 });
-    s += S.text(278, 76, 'enable', { size: 10, color: MUT });
-    s += S.text(271, 166, 'output driver', { anchor: 'middle', size: 10.5, color: ANA });
-    s += S.line(292, 125, 512, 125, { width: 1.8 }) + S.dot(400, 125) + S.dot(462, 125);
+    b.line(138, yP, 286, yP);
+    const d = b.buf(286, yP, { w: 52, h: 27, c: C.analog });
+    b.wire([[138, 62], [312, 62], [312, yP - 14]]);
+    b.text(320, 84, 'enable', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(312, yP + 46, 'output driver', { sz: 12, c: C.analog });
+    b.line(d.out[0], yP, 612, yP);
     // pin pad
-    s += S.rect(512, 111, 30, 28, { fill: 'var(--c-metal)', color: 'var(--c-ink)', width: 1.4, rx: 2 });
-    s += S.line(542, 125, 586, 125, { width: 2.2 });
-    s += S.text(527, 104, 'pin', { anchor: 'middle', size: 11.5, weight: 700 });
-    // VCC rail
-    s += S.line(372, 24, 492, 24, { width: 1.8 });
-    s += S.text(432, 16, 'VCC', { anchor: 'middle', size: 11, weight: 700, mono: true });
-    // pull-up resistor and switch
-    s += S.line(400, 24, 400, 36, { width: 1.6 });
-    s += S.rect(393, 36, 14, 32, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.5, rx: 1 });
-    s += S.text(388, 56, 'pull-up', { anchor: 'end', size: 10, color: MUT });
-    s += S.line(400, 68, 400, 80, { width: 1.6 }) + S.line(400, 80, 410, 98, { width: 1.8 }) + S.line(400, 100, 400, 125, { width: 1.6 });
-    s += S.dot(400, 80, { r: 2.4 }) + S.dot(400, 100, { r: 2.4 });
-    s += S.text(338, 96, 'on if input', { anchor: 'middle', size: 9.5, color: MUT });
-    s += S.text(338, 108, 'and PORT = 1', { anchor: 'middle', size: 9.5, color: MUT });
+    b.rect(612, yP - 16, 36, 32, { fill: C.metal, c: C.ink, w: 1.6, r: 3 });
+    b.line(648, yP, 706, yP, { w: 2.6 });
+    b.text(630, yP - 25, 'pin', { sz: 13, b: 2 });
+    // supply rail
+    b.line(440, 30, 590, 30, { c: C.pos, w: 2.6 });
+    b.text(515, 21, 'VCC', { sz: 12.5, c: C.pos });
+    // pull-up and its switch
+    b.res(474, 30, 474, 88, { len: 36 });
+    b.sw(474, 88, 474, yP, { open: true });
+    b.text(460, 62, 'pull-up', { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    b.text(452, 112, 'on when the pin is an', { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    b.text(452, 127, 'input and PORT = 1', { a: 'r', sz: 11.5, b: 0, c: C.muted });
     // clamp diodes
-    s += S.line(462, 24, 462, 84, { width: 1.5 }) + S.polygon([[454, 98], [470, 98], [462, 86]], { fill: 'var(--c-ink)', color: 'var(--c-ink)', width: 1 }) + S.line(454, 85, 470, 85, { width: 1.6 }) + S.line(462, 98, 462, 125, { width: 1.5 });
-    s += S.line(462, 125, 462, 150, { width: 1.5 }) + S.polygon([[454, 164], [470, 164], [462, 152]], { fill: 'var(--c-ink)', color: 'var(--c-ink)', width: 1 }) + S.line(454, 151, 470, 151, { width: 1.6 }) + S.line(462, 164, 462, 176, { width: 1.5 });
-    s += S.ground(462, 176);
-    s += S.text(476, 162, 'clamp', { size: 9.5, color: MUT }) + S.text(476, 174, 'diodes', { size: 9.5, color: MUT });
+    b.diode(548, yP, 548, 30, { s: 8 });
+    b.diode(548, yP + 68, 548, yP, { s: 8 });
+    b.gnd(548, yP + 68);
+    b.text(563, yP + 44, 'clamp', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(563, yP + 59, 'diodes', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.dot(474, yP);
+    b.dot(548, yP);
     // input path
-    s += S.poly([[400, 125], [400, 205], [318, 205]], { width: 1.6 });
-    s += S.polygon([[318, 189], [318, 221], [280, 205]], { fill: 'var(--c-panel)', color: DIG, width: 1.8 });
-    s += S.poly([[296, 211], [302, 211], [302, 199], [310, 199]], { color: DIG, width: 1.1 });
-    s += S.poly([[298, 211], [306, 211], [306, 199], [312, 199]], { color: DIG, width: 1.1 });
-    s += S.line(280, 205, 116, 205, { width: 1.6 });
-    s += S.text(300, 240, 'Schmitt-trigger input', { anchor: 'middle', size: 10.5, color: DIG });
-    return s + S.close();
+    b.wire([[474, yP], [474, yI], [384, yI]]);
+    const s = b.buf(384, yI, { left: true, w: 48, h: 24, c: C.digital });
+    b.path('M356,' + (yI + 6) + ' h9 v-12 h9 M361,' + (yI + 6) + ' h9 v-12 h-9', { c: C.digital, w: 1.4 });
+    b.line(s.out[0], yI, 138, yI);
+    b.text(360, yI + 46, 'Schmitt-trigger input', { sz: 12, c: C.digital });
+    return b.svg();
+  }
+
+  /* The circuit that the C listing assumes: an LED on PB5, a button on PB2 with the internal pull-up. */
+  function ledButtonFig() {
+    const b = F(740, 300, 'The circuit for the program, drawn twice. An LED with a 330 ohm resistor goes from pin PB5 to ground, and a push-button goes from pin PB2 to ground; inside the microcontroller a pull-up resistor connects PB2 to VCC. Left, button released: the pull-up holds PB2 high, the program reads 1 and drives PB5 low, so the LED is off. Right, button pressed: PB2 is connected to ground, the program reads 0 and drives PB5 high, so the LED lights.');
+    const C = b.C;
+    const half = (x0, pressed) => {
+      b.panel(x0, 10, 355, 280, pressed ? 'Button pressed' : 'Button released');
+      b.rect(x0 + 18, 50, 124, 196, { fill: C.panel, c: C.digital, w: 1.8, r: 6 });
+      b.text(x0 + 30, 72, 'MCU', { a: 'l', sz: 13, b: 2, c: C.digital });
+      const xp = x0 + 142, y5 = 96, y2 = 196, xl = x0 + 262;
+      b.text(xp - 8, y5 - 8, 'PB5', { a: 'r', sz: 12, mono: 1 });
+      b.text(xp - 8, y2 - 8, 'PB2', { a: 'r', sz: 12, mono: 1 });
+      // internal pull-up
+      b.rail(x0 + 62, 124, 'VCC', { w: 14 });
+      b.res(x0 + 62, 124, x0 + 62, y2, { len: 36 });
+      b.wire([[x0 + 62, y2], [xp, y2]]);
+      b.text(x0 + 76, 164, 'pull-up', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+      // LED branch
+      b.res(xp, y5, x0 + 232, y5, { len: 44 });
+      b.text(x0 + 187, y5 - 14, '330 Ω', { sz: 12, b: 0, c: C.muted });
+      b.wire([[x0 + 232, y5], [xl, y5]]);
+      b.led(xl, y5, xl, y5 + 56, { on: pressed, side: -1 });
+      b.gnd(xl, y5 + 56);
+      b.text(x0 + 187, y5 + 22, pressed ? 'PB5 = 1' : 'PB5 = 0', { sz: 12, mono: 1, c: pressed ? C.good : C.muted });
+      b.text(xl + 34, y5 + 62, pressed ? 'LED on' : 'LED off', { a: 'l', sz: 12.5, c: pressed ? C.bad : C.muted });
+      if (pressed) b.flow(x0 + 248, y5, 1, 0);
+      // button branch
+      b.wire([[xp, y2], [xl, y2]]);
+      b.btn(xl, y2, xl, y2 + 54, { pressed, side: -1 });
+      b.gnd(xl, y2 + 54);
+      b.text(x0 + 200, y2 - 9, pressed ? 'reads 0' : 'reads 1', { sz: 12, mono: 1, c: pressed ? C.muted : C.good });
+      b.text(xl + 34, y2 + 31, pressed ? 'closed' : 'open', { a: 'l', sz: 12.5, c: C.muted, b: 0 });
+    };
+    half(10, false);
+    half(375, true);
+    return b.svg();
+  }
+
+  /* Three ways to set a timer's period: overflow, clear on compare, preload (8-bit, 4 µs per tick). */
+  function timerModesFig() {
+    const tick = 64 / 16e6 * 1e3; // ms per tick: 16 MHz, prescaler 64
+    const b = F(760, 290, 'Three ways to set the period of an 8-bit timer that ticks every 4 microseconds, each drawn as the count against time. Overflow: the count climbs from 0 to 255 and wraps, every 256 ticks, 1.024 milliseconds. Clear on compare with OCR equal to 99: the count restarts at 0 after reaching 99, every 100 ticks, 0.4 milliseconds. Preload with 156: the count starts at 156 after each overflow and climbs to 255, also every 100 ticks, 0.4 milliseconds.');
+    const C = b.C;
+    const modes = [
+      { title: 'Overflow', sub: 'counts 0 to 255, then wraps', lo: 0, hi: 255, note: '256 ticks' },
+      { title: 'Clear on compare', sub: 'restarts at 0 after reaching OCR', lo: 0, hi: 99, mark: [99, 'OCR = 99'], note: 'OCR + 1 = 100 ticks' },
+      { title: 'Preload', sub: 'reloaded with 156 at each overflow', lo: 156, hi: 255, mark: [156, 'preload 156'], note: '256 − 156 = 100 ticks' },
+    ];
+    modes.forEach((m, k) => {
+      const px = 10 + k * 250;
+      b.panel(px, 10, 240, 270, m.title, { sub: m.sub });
+      const tMax = 2.2;
+      const X = (t) => px + 44 + (t / tMax) * 182;
+      const Y = (c) => 226 - (c / 255) * 126;
+      [0, 255].forEach((c) => {
+        b.line(X(0), Y(c), X(tMax), Y(c), { c: C.grid, w: 1 });
+        b.text(X(0) - 7, Y(c) + 4, String(c), { a: 'r', sz: 11.5, mono: 1, b: 0, c: C.muted });
+      });
+      b.line(X(0), Y(0), X(tMax), Y(0), { c: C.muted, w: 1.5 });
+      b.line(X(0), Y(0), X(0), Y(255) - 8, { c: C.muted, w: 1.5 });
+      [0, 1, 2].forEach((t) => {
+        b.line(X(t), Y(0), X(t), Y(0) + 4, { c: C.muted, w: 1.5 });
+        b.text(X(t), Y(0) + 18, t ? t + ' ms' : '0', { sz: 11.5, mono: 1, b: 0, c: C.muted });
+      });
+      if (m.mark) {
+        b.line(X(0), Y(m.mark[0]), X(tMax), Y(m.mark[0]), { c: C.analog, w: 1.5, dash: '5 4' });
+        b.text(X(tMax), Y(m.mark[0]) + (m.lo ? 16 : -7), m.mark[1], { a: 'r', sz: 11.5, c: C.analog });
+      }
+      const period = (m.hi - m.lo + 1) * tick;
+      const pts = [];
+      for (let t0 = 0; t0 < tMax; t0 += period) {
+        const t1 = Math.min(t0 + period, tMax);
+        pts.push([X(t0), Y(m.lo)], [X(t1), Y(m.lo + ((t1 - t0) / period) * (m.hi - m.lo + 1))]);
+      }
+      b.wire(pts, { c: C.accent, w: 2.2 });
+      b.dim(X(0), X(period), 88, null, { c: C.ink });
+      b.text(k ? X(period) + 8 : X(period / 2), k ? 92 : 80, (Math.round(period * 1000) / 1000) + ' ms', { a: k ? 'l' : undefined, sz: 12, c: C.ink });
+      b.text(px + 120, 268, m.note, { sz: 12, b: 0, c: C.muted });
+    });
+    return b.svg();
+  }
+
+  /* An ADC reading against the input voltage: the whole range and a zoom on the first steps (10 bits, 5 V). */
+  function adcFig() {
+    const n = 10, vref = 5, lsb = vref / Math.pow(2, n);
+    const b = F(740, 300, 'Transfer curve of a 10-bit analog-to-digital converter with a 5 volt reference. Left, the whole range: the code rises in a straight line from 0 at 0 volts to 1023 just below 5 volts; 2.5 volts gives the code 512. Right, a zoom on the first 25 millivolts: the code is a staircase that goes up by one every 4.88 millivolts, so any voltage inside one step gives the same code.');
+    const C = b.C;
+    b.panel(10, 10, 345, 280, 'The whole range', { sub: '10 bits, 5 V reference: 1024 steps' });
+    const P = b.axes({ x: 76, y: 78, w: 250, h: 160 }, { x0: 0, x1: 5, y0: 0, y1: 1100, xt: [0, 1, 2, 3, 4, 5], yt: [0, 256, 512, 768, 1023], xl: 'input voltage, V', yl: 'code' });
+    b.curve((v) => Math.min(Math.pow(2, n) - 1, Math.floor(v / lsb)), P, 0, 5, { c: C.accent, n: 400 });
+    b.wire([[P.X(2.5), P.Y(0)], [P.X(2.5), P.Y(512)], [P.X(0), P.Y(512)]], { c: C.analog, w: 1.5, dash: '4 4' });
+    b.dot(P.X(2.5), P.Y(512), { c: C.analog, r: 4 });
+    b.text(P.X(2.5) + 9, P.Y(512) + 16, '2.5 V reads 512', { a: 'l', sz: 12, c: C.analog });
+    b.text(P.X(5) - 4, P.Y(1023) - 9, '1023 at 4.995 V', { a: 'r', sz: 12, c: C.accent });
+    b.panel(365, 10, 365, 280, 'Zoom on the first steps', { sub: '1 step = 5 V / 1024 = 4.88 mV' });
+    const Q = b.axes({ x: 416, y: 78, w: 290, h: 160 }, { x0: 0, x1: 25, y0: 0, y1: 5.5, xt: [0, 5, 10, 15, 20, 25], yt: [0, 1, 2, 3, 4, 5], xl: 'input voltage, mV', yl: 'code' });
+    const pts = [];
+    for (let k = 0; k * lsb * 1000 < 25; k++) pts.push([Q.X(k * lsb * 1000), Q.Y(k)], [Q.X(Math.min(25, (k + 1) * lsb * 1000)), Q.Y(k)]);
+    b.wire([[Q.X(0), Q.Y(0)], [Q.X(25), Q.Y(25 / (lsb * 1000))]], { c: C.muted, w: 1.4, dash: '4 4' });
+    b.wire(pts, { c: C.accent, w: 2.4 });
+    b.dim(Q.X(2 * lsb * 1000), Q.X(3 * lsb * 1000), Q.Y(2) + 14, '4.88 mV', { c: C.analog, below: true, b: 1 });
+    b.text(Q.X(12.4), Q.Y(4.6), 'every voltage on one', { a: 'r', sz: 12, b: 0, c: C.muted });
+    b.text(Q.X(12.4), Q.Y(4.6) + 16, 'step reads the same', { a: 'r', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   /* Timeline of an interrupt. */
   function irqFig() {
-    const W = 600, H = 150;
-    let s = S.open(W, H, 'Timeline of an interrupt: the main program runs until a timer sets its flag; the CPU finishes the current instruction, saves the return address on the stack and jumps through the vector table to the interrupt service routine, which runs and ends with a return-from-interrupt instruction; the main program then carries on where it stopped.');
-    s += S.text(14, 52, 'main', { size: 12, weight: 700 });
-    s += S.text(14, 112, 'ISR', { size: 12, weight: 700, color: WARN });
-    s += S.line(70, 48, 250, 48, { color: DIG, width: 6 });
-    s += S.line(250, 48, 286, 108, { color: MUT, width: 1.6, dash: '4 3' });
-    s += S.line(286, 108, 440, 108, { color: WARN, width: 6 });
-    s += S.line(440, 108, 470, 48, { color: MUT, width: 1.6, dash: '4 3' });
-    s += S.line(470, 48, 586, 48, { color: DIG, width: 6 });
-    s += S.arrow(250, 16, 250, 38, { color: 'var(--c-bad)', width: 1.8 });
-    s += S.text(250, 12, 'flag set', { anchor: 'middle', size: 10.5, weight: 700, color: 'var(--c-bad)' });
-    s += S.text(256, 78, 'save PC,', { anchor: 'end', size: 10, color: MUT }) + S.text(256, 91, 'jump via vector', { anchor: 'end', size: 10, color: MUT });
-    s += S.text(363, 132, 'service routine: short and quick', { anchor: 'middle', size: 10.5, color: WARN });
-    s += S.text(478, 76, 'return from', { size: 10, color: MUT }) + S.text(478, 88, 'interrupt', { size: 10, color: MUT });
-    s += S.text(160, 36, 'program running', { anchor: 'middle', size: 10.5, color: DIG });
-    s += S.text(528, 36, 'carries on', { anchor: 'middle', size: 10.5, color: DIG });
-    return s + S.close();
+    const b = F(720, 200, 'Timeline of an interrupt: the main program runs until a timer sets its flag; the CPU finishes the current instruction, saves the return address on the stack and jumps through the vector table to the interrupt service routine, which runs and ends with a return-from-interrupt instruction; the main program then carries on where it stopped.');
+    const C = b.C;
+    const yM = 66, yI = 144;
+    b.text(14, yM + 5, 'main', { a: 'l', sz: 13, b: 2, c: C.digital });
+    b.text(14, yI + 5, 'ISR', { a: 'l', sz: 13, b: 2, c: C.warn });
+    b.line(84, yM, 296, yM, { c: C.digital, w: 7 });
+    b.line(296, yM, 336, yI, { c: C.muted, w: 1.8, dash: '5 4' });
+    b.line(336, yI, 520, yI, { c: C.warn, w: 7 });
+    b.line(520, yI, 556, yM, { c: C.muted, w: 1.8, dash: '5 4' });
+    b.line(556, yM, 706, yM, { c: C.digital, w: 7 });
+    b.arrow(296, 24, 296, yM - 10, { c: C.bad, w: 2 });
+    b.text(296, 17, 'flag set', { sz: 12.5, c: C.bad });
+    b.text(184, yM - 14, 'program running', { sz: 12, c: C.digital });
+    b.text(634, yM - 14, 'carries on where it stopped', { sz: 12, c: C.digital });
+    ['finish the instruction,', 'push the return address,', 'jump through the vector'].forEach((t, i) => b.text(300, yM + 28 + i * 15, t, { a: 'r', sz: 11.5, b: 0, c: C.muted }));
+    b.text(552, yM + 42, 'return from interrupt:', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(552, yM + 57, 'pop the return address', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(428, yI + 26, 'service routine: short and quick', { sz: 12, c: C.warn });
+    return b.svg();
+  }
+
+  /* The watchdog counter: kicked regularly, then the program hangs and the counter reaches the timeout. */
+  function watchdogFig() {
+    const timeout = 2, kick = 0.5, hang = 3.2, tEnd = 8;
+    const b = F(720, 270, 'The count of a watchdog timer with a 2 second timeout against time. While the program runs it kicks the watchdog every half second, so the count keeps falling back to zero and never gets near the timeout. At 3.2 seconds the program hangs and the kicks stop; the count climbs until it reaches the timeout at 5 seconds, the watchdog resets the chip, and the restarted program kicks it regularly again.');
+    const C = b.C;
+    const X = (t) => 84 + t * 76;
+    const Y = (c) => 204 - (c / timeout) * 130;
+    const last = Math.floor(hang / kick) * kick;
+    const reset = last + timeout;
+    b.rect(X(hang), Y(timeout) - 14, X(reset) - X(hang), 204 - Y(timeout) + 14, { fill: C.bad, fop: 0.1, c: 'none', w: 0 });
+    b.line(X(0), Y(timeout), X(tEnd), Y(timeout), { c: C.bad, w: 1.6, dash: '6 4' });
+    b.text(X(0) + 6, Y(timeout) - 7, 'timeout: 2 s', { a: 'l', sz: 12, c: C.bad });
+    b.line(X(0), 204, X(tEnd), 204, { c: C.muted, w: 1.5 });
+    b.line(X(0), 204, X(0), Y(timeout) - 22, { c: C.muted, w: 1.5 });
+    for (let t = 0; t <= tEnd; t++) {
+      b.line(X(t), 204, X(t), 209, { c: C.muted, w: 1.5 });
+      b.text(X(t), 224, t + ' s', { sz: 11.5, mono: 1, b: 0, c: C.muted });
+    }
+    b.text(X(0) - 10, Y(0) + 4, '0', { a: 'r', sz: 11.5, mono: 1, b: 0, c: C.muted });
+    b.text(14, 30, 'watchdog', { a: 'l', sz: 12 });
+    b.text(14, 46, 'count', { a: 'l', sz: 12 });
+    // the count: back to zero at every kick, and at the reset
+    const pts = [[X(0), Y(0)]];
+    const kicks = [];
+    for (let t = kick; t <= last + 1e-9; t += kick) kicks.push(t);
+    for (let t = reset + kick; t <= tEnd + 1e-9; t += kick) kicks.push(t);
+    let t0 = 0;
+    kicks.concat([reset]).sort((p, q) => p - q).forEach((t) => {
+      pts.push([X(t), Y(t - t0)], [X(t), Y(0)]);
+      t0 = t;
+    });
+    pts.push([X(tEnd), Y(tEnd - t0)]);
+    b.wire(pts, { c: C.accent, w: 2.2 });
+    kicks.forEach((t) => b.poly([[X(t), 198], [X(t) - 4, 190], [X(t) + 4, 190]], { fill: C.good, c: 'none', w: 0 }));
+    b.text(X(1.75), 252, 'the main loop kicks the watchdog', { sz: 12, c: C.good });
+    b.text((X(hang) + X(reset)) / 2 + 6, 252, 'program hung: no kicks', { sz: 12, c: C.bad });
+    b.arrow(X(reset), Y(timeout) - 30, X(reset), Y(timeout) - 5, { c: C.bad, w: 2 });
+    b.text(X(reset), Y(timeout) - 36, 'the watchdog resets the chip', { sz: 12.5, c: C.bad });
+    b.text(X(6.75), 252, 'running again', { sz: 12, c: C.good });
+    return b.svg();
+  }
+
+  /* The coin-cell example: where the average current comes from. */
+  function powerFig() {
+    const iAct = 2000, iSleep = 5; // µA
+    const b = F(720, 262, 'The coin-cell example to scale. In each second the sensor is awake for 10 milliseconds at 2 milliamps, a sliver one hundredth of the bar wide, and asleep for 990 milliseconds at 5 microamps. Yet the awake sliver contributes 20 microamps to the average and the long sleep only 4.95, about 25 microamps in all. With the awake time halved to 5 milliseconds the shares are 10 and 4.975 microamps, about 15 in all.');
+    const C = b.C;
+    const x0 = 128, x1 = 700;
+    // one second, to scale
+    b.text(14, 62, 'one second', { a: 'l', sz: 12.5 });
+    b.rect(x0, 44, x1 - x0, 28, { fill: C.digital, fop: 0.12, c: C.digital, w: 1.6 });
+    b.rect(x0, 44, (x1 - x0) * 0.01, 28, { fill: C.analog, c: C.analog, w: 1.6 });
+    b.text((x0 + x1) / 2, 63, 'asleep 990 ms at 5 µA', { sz: 12.5, c: C.digital });
+    b.line(x0 + 3, 40, x0 + 3, 28, { c: C.analog, w: 1.6 });
+    b.text(x0, 22, 'awake 10 ms at 2 mA', { a: 'l', sz: 12.5, c: C.analog });
+    // average current: the two shares
+    const X = (uA) => x0 + (uA / 30) * (x1 - x0);
+    const bar = (y, d, label) => {
+      const a = iAct * d, s = iSleep * (1 - d);
+      b.text(14, y + 19, label, { a: 'l', sz: 12.5 });
+      b.rect(X(0), y, X(a) - X(0), 28, { fill: C.analog, fop: 0.22, c: C.analog, w: 1.6 });
+      b.rect(X(a), y, X(a + s) - X(a), 28, { fill: C.digital, fop: 0.12, c: C.digital, w: 1.6 });
+      b.text((X(0) + X(a)) / 2, y + 19, '2 mA × ' + d * 100 + ' % = ' + a + ' µA', { sz: 12.5, c: C.analog });
+      b.text((X(a) + X(a + s)) / 2, y + 19, String(Math.round(s * 1000) / 1000), { sz: 12, c: C.digital });
+      b.text(X(a + s) + 8, y + 19, '≈ ' + Math.round(a + s) + ' µA', { a: 'l', sz: 12.5 });
+    };
+    b.text(14, 112, 'average current', { a: 'l', sz: 12, b: 0, c: C.muted });
+    bar(124, 0.01, 'awake 10 ms');
+    bar(166, 0.005, 'awake 5 ms');
+    b.line(X(0), 208, X(25), 208, { c: C.muted, w: 1.5 });
+    [0, 5, 10, 15, 20, 25].forEach((v) => {
+      b.line(X(v), 208, X(v), 213, { c: C.muted, w: 1.5 });
+      b.text(X(v), 228, v + ' µA', { sz: 11.5, mono: 1, b: 0, c: C.muted });
+    });
+    b.text(X(0), 250, 'orange: share of the awake time  ·  blue: share of the sleep, 5 µA × 99 %', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* The circuit of the night-light sketch. */
+  function nightLightFig() {
+    const b = F(700, 290, 'Circuit of the night-light sketch. A light-dependent resistor from 5 volts and a 10 kilohm resistor to ground form a voltage divider whose middle point goes to the analog input A0: more light means less resistance and a higher voltage. An LED with a 330 ohm resistor goes from PWM pin 9 to ground.');
+    const C = b.C;
+    b.rect(250, 44, 140, 200, { fill: C.panel, c: C.digital, w: 1.8, r: 6 });
+    b.text(320, 70, 'Arduino board', { sz: 13, b: 2, c: C.digital });
+    b.text(260, 154, 'A0', { a: 'l', sz: 12.5, mono: 1 });
+    b.text(260, 170, 'analog in', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    b.text(380, 114, '9', { a: 'r', sz: 12.5, mono: 1 });
+    b.text(380, 130, 'PWM out', { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    // sensor divider
+    b.rail(130, 44, '+5 V');
+    b.res(130, 44, 130, 150, { len: 44, c: C.analog });
+    b.arrow(84, 74, 108, 90, { c: C.analog, w: 1.8, head: 7 });
+    b.arrow(84, 90, 108, 106, { c: C.analog, w: 1.8, head: 7 });
+    b.text(76, 78, 'LDR', { a: 'r', sz: 12.5, c: C.analog });
+    b.text(76, 94, 'bright: low', { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    b.text(76, 109, 'resistance', { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    b.res(130, 150, 130, 230, { len: 44 });
+    b.text(116, 196, '10 kΩ', { a: 'r', sz: 12, b: 0, c: C.muted });
+    b.gnd(130, 230);
+    b.wire([[130, 150], [250, 150]]);
+    b.dot(130, 150);
+    b.text(190, 140, 'rises with light', { sz: 11.5, b: 0, c: C.muted });
+    // lamp
+    b.res(390, 110, 480, 110, { len: 44 });
+    b.text(435, 96, '330 Ω', { sz: 12, b: 0, c: C.muted });
+    b.wire([[480, 110], [520, 110]]);
+    b.led(520, 110, 520, 176, { on: true, side: -1 });
+    b.gnd(520, 176);
+    b.text(554, 150, 'lamp LED', { a: 'l', sz: 12.5, c: C.bad });
+    b.text(554, 166, 'dimmed by PWM', { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    return b.svg();
   }
 
   EL.lesson({
@@ -165,12 +438,22 @@
           },
         ],
       },
+      {
+        type: 'figure',
+        svg: harvardFig(),
+        caption: 'The two layouts. A Harvard chip has a separate bus to each memory and can use both in the same clock cycle; a von Neumann machine sends everything over one bus, one access at a time.',
+      },
       { type: 'text', md: '## Special-function registers' },
       {
         type: 'text',
         md:
           'How does a program tell the timer to start or a pin to become an output? Every peripheral has a handful of **[[Special-function register|special-function registers]]** (SFRs) at fixed addresses in the data space — [[Memory-mapped I/O|memory-mapped I/O]] on the chip itself. Writing a register configures the peripheral; reading one returns its status or its data. On the 8051 the SFRs occupy addresses 80h–FFh; on an ARM Cortex-M they fill blocks of the 4 GB map, thousands of them.\n\n' +
           'The datasheet lists every register and every bit in it. Most of the work of programming a microcontroller “bare-metal” is setting and clearing the right bits, which in C uses the bit operators: `|=` with a mask sets bits, `&= ~mask` clears them, `& mask` tests them.',
+      },
+      {
+        type: 'figure',
+        svg: bitOpsFig(),
+        caption: 'The three bit operations on a register that holds 0100 0110. The mask has a 1 only at the bit you mean: OR with it sets that bit, AND with its inverse clears it, AND with it leaves that bit alone and zeroes the rest, so the result is nonzero only if the bit was 1.',
       },
       { type: 'text', md: '## General-purpose I/O pins' },
       {
@@ -196,7 +479,12 @@
       {
         type: 'text',
         md:
-          'Other families use other names and sometimes the opposite sense — a PIC’s TRIS register uses **1 for input** — so always check the datasheet. The internal **[[Pull-up resistor|pull-up]]** (typically 20–50 kΩ) saves an external resistor when you read a switch; the [interfacing lesson](#lesson-mcu-interfacing) shows why a pin must never be left floating. Here is the bit work in C for an LED on bit 5 of port B and a push-button on bit 2:',
+          'Other families use other names and sometimes the opposite sense — a PIC’s TRIS register uses **1 for input** — so always check the datasheet. The internal **[[Pull-up resistor|pull-up]]** (typically 20–50 kΩ) saves an external resistor when you read a switch; the [interfacing lesson](#lesson-mcu-interfacing) shows why a pin must never be left floating. Here is the bit work in C for an LED on bit 5 of port B and a push-button on bit 2, wired as in the figure:',
+      },
+      {
+        type: 'figure',
+        svg: ledButtonFig(),
+        caption: 'The circuit the program below assumes. The button needs no resistor of its own: the internal pull-up holds PB2 at 1 until the button connects it to ground, so pressed reads 0 and the program then drives PB5 high.',
       },
       {
         type: 'code',
@@ -275,6 +563,11 @@
         calc: [{ expr: '16e6/(64*1000)', label: 'Ticks in 1 ms' }, { expr: 'Ans-1', label: 'Compare value OCR' }],
       },
       {
+        type: 'figure',
+        svg: timerModesFig(),
+        caption: 'Three ways to set a period, on the timer of the example (4 µs per tick). Overflow gives only the fixed 256 ticks; a compare value or a preload shortens the ramp to any number of ticks, here 100 ticks (0.4 ms) both ways.',
+      },
+      {
         type: 'callout',
         kind: 'note',
         title: 'Off by one',
@@ -314,6 +607,11 @@
         md:
           R`One step of the code (1 LSB) stands for $V_{ref}/2^n$. A 10-bit converter has 1024 steps: 5 V/1024 ≈ **4.88 mV** each on a 5 V reference and 3.3 V/1024 ≈ **3.22 mV** on 3.3 V; 12 bits on 3.3 V give 4096 steps of about 0.81 mV. The largest code, $2^n - 1$, therefore stands for one step less than $V_{ref}$, and nothing smaller than a step can be told apart, however many decimals the program prints.`,
       },
+      {
+        type: 'figure',
+        svg: adcFig(),
+        caption: 'Code against input voltage for a 10-bit ADC on a 5 V reference. Over the whole range it looks like a straight line; close up it is a staircase with 4.88 mV treads, and that tread is the smallest change the reading can show.',
+      },
       { type: 'text', md: '## Interrupts' },
       {
         type: 'text',
@@ -336,6 +634,11 @@
         type: 'text',
         md:
           'Firmware can hang — a bug, an electrical spike, a sensor that never answers. A **[[Watchdog timer|watchdog timer]]** is an independent counter with its own oscillator that resets the whole chip if it ever times out. The program restarts the watchdog (“kicks” or “feeds” it) at one point in its main loop, more often than the timeout of perhaps 16 ms to 8 s. While the program runs normally the watchdog never fires; if it gets stuck, the chip restarts within the timeout. Kick it only where the program has proved it is healthy — not from a timer interrupt that keeps running when the main loop has hung.',
+      },
+      {
+        type: 'figure',
+        svg: watchdogFig(),
+        caption: 'A watchdog with a 2 s timeout, kicked every 0.5 s. Each kick sends the count back to zero; when the program hangs, the count runs on to the timeout and the chip is reset.',
       },
       { type: 'text', md: '## Clock sources and power' },
       {
@@ -379,6 +682,11 @@
         calc: [{ expr: '2e-3*0.01+5e-6*0.99', label: 'Average current', unit: 'A' }, { expr: '0.225/Ans', label: 'Battery life', unit: 'h', eng: false }],
         caption: 'Capacity in ampere-hours divided by current in amperes gives hours.',
       },
+      {
+        type: 'figure',
+        svg: powerFig(),
+        caption: 'The example to scale. The sensor is awake for only a hundredth of each second, yet that sliver supplies four fifths of the average current, which is why halving the awake time helps far more than a better sleep mode would.',
+      },
       { type: 'text', md: '## Families' },
       {
         type: 'table',
@@ -407,6 +715,11 @@
         type: 'text',
         md:
           'The Arduino environment hides the registers behind functions: `pinMode()` writes the DDR bit, `digitalWrite()` the PORT bit, `analogRead()` runs the ADC and `analogWrite()` sets up a timer’s PWM. Every Arduino program (“sketch”) has two functions: `setup()` runs once after reset, then `loop()` runs over and over. Here is a night-light that dims an LED as the room gets brighter:',
+      },
+      {
+        type: 'figure',
+        svg: nightLightFig(),
+        caption: 'The night-light circuit. The light sensor and the 10 kΩ resistor form a divider, so the voltage at A0, and with it the reading, rises with the light; pin 9 dims the LED with PWM.',
       },
       {
         type: 'code',

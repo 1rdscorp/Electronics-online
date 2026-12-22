@@ -6,6 +6,38 @@
   const LESSON = 'calc-getting-started';
   const X = EL.calc.expr;
   const KOHM = [1, 1.5, 2.2, 3.3, 4.7, 6.8, 10, 15, 22, 33, 47];
+  const F = EL.calcFigs;
+
+  /* The first calculation as a circuit, and how its result reads: the prefix m is the decimal point moved three places. */
+  function firstCalcSvg() {
+    const b = F.start(720, 250, 'A 12 volt source across a 4.7 kilohm resistor drives 2.553 milliamps. Beside it, the plain number 0.00255319149 with its decimal point moved three places to the right is 2.55319149 with the prefix m');
+    const C = b.C;
+    b.panel(8, 8, 262, 234, 'The circuit: I = V / R');
+    const xS = 76, xR = 196, yT = 76, yB = 212;
+    b.wire([[xS, 122], [xS, yT], [xR, yT]]);
+    b.wire([[xR, yB], [xS, yB], [xS, 166]]);
+    b.bat(xS, 122, xS, 166);
+    b.text(xS - 22, 149, '12 V', { a: 'r', b: 1, sz: 14 });
+    b.res(xR, yT, xR, yB, { len: 56 });
+    b.text(xR + 17, 140, 'R', { a: 'l', b: 1, sz: 15 });
+    b.text(xR + 17, 158, '4.7 kΩ', { a: 'l', sz: 13, c: C.muted });
+    b.flow(136, yT, 1, 0);
+    b.text(136, yT - 13, 'I = 2.553 mA', { b: 1, sz: 13.5, c: C.analog });
+
+    b.panel(282, 8, 430, 234, 'Reading the result');
+    const x0 = 322, pitch = 17;
+    b.text(300, 60, 'The small line under the result: the plain number, in amperes', { a: 'l', sz: 12.5, c: C.muted });
+    const xs = b.seq(x0, 94, '0.00255319149', { pitch, sz: 21, c: (ch, k) => (k < 4 ? C.muted : C.ink) });
+    b.text(xs[12] + 26, 94, 'A', { sz: 16, c: C.muted });
+    b.hops([xs[1], xs[2] + pitch / 2, xs[3] + pitch / 2, xs[4] + pitch / 2], 101, { c: C.accent, dip: 10 });
+    b.text(xs[4] + 26, 124, 'the point moves 3 places: × 1000', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+    b.text(300, 158, 'The result line: the same value, counted in thousandths', { a: 'l', sz: 12.5, c: C.muted });
+    const x2 = b.seq(xs[4], 192, '2.55319149', { pitch, sz: 21 });
+    b.text(x2[9] + 26, 192, 'm', { sz: 21, b: 1, c: C.accent, mono: true });
+    b.text(x2[9] + 48, 192, '= milli = 10^{−3}', { a: 'l', sz: 13, c: C.accent });
+    b.text(300, 226, 'Read it with the unit: 2.553 mA', { a: 'l', sz: 13.5, b: 1 });
+    return b.svg();
+  }
 
   EL.lesson({
     id: LESSON,
@@ -55,6 +87,8 @@
         caption: '12 V across 4.7 kΩ. The result reads 2.55319149 m, that is 2.553 mA, and the small line under it gives the plain number, 0.00255319149.',
         unit: 'A',
         calc: '12/4.7e3' },
+      { type: 'figure', svg: firstCalcSvg(),
+        caption: 'The circuit behind this first calculation, and what the two lines of the screen say about it. The prefix m counts in thousandths, so 2.55319149 m and 0.00255319149 are the same current.' },
       { type: 'text', md:
         '## Correcting and repeating\n\n' +
         '- [[key:DEL]] removes the last thing you entered. A function such as `sin(` goes in one press.\n' +

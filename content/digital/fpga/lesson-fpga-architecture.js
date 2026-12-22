@@ -3,167 +3,494 @@
   'use strict';
   const R = String.raw;
   const S = EL.fpgaKit.svg;
-  const C = { ink: 'var(--c-ink)', mut: 'var(--c-muted)', acc: 'var(--c-accent)', dig: 'var(--c-digital)', good: 'var(--c-good)', warn: 'var(--c-warn)', field: 'var(--c-field)', an: 'var(--c-analog)', line: 'var(--c-line)' };
+  const C = S.C;
+  const fmt = (v) => String(v).replace('-', '−');
 
   /* One logic element: a 6-input LUT, carry logic, a flip-flop with clock enable and the output multiplexers. */
-  function leFig(narrow) {
-    if (!narrow) {
-      const W = 600, H = 262;
-      let s = S.open(W, H, 'A logic element: six inputs feed a 6-input look-up table; its output goes to the carry logic and to a multiplexer that chooses between the plain LUT output and the sum from the carry logic; that signal feeds a D flip-flop with clock enable and set/reset, and an output multiplexer chooses the registered or the combinational value. Carry in enters from the element below and carry out leaves to the element above. Small squares mark configuration bits.');
-      // inputs
-      ['A', 'B', 'C', 'D', 'E', 'F'].forEach((n, i) => {
-        const y = 66 + i * 18;
-        s += S.text(26, y + 4, n, { size: 11, anchor: 'end', mono: true, color: C.mut });
-        s += S.line([[30, y], [62, y]], { color: C.ink, width: 1.4 });
-      });
-      s += S.rect(62, 52, 104, 120, { fill: 'var(--c-digital)', opacity: 0.12, color: C.dig });
-      s += S.text(114, 100, '6-input LUT', { anchor: 'middle', size: 12, weight: 700, color: C.dig });
-      s += S.text(114, 117, '64 memory bits', { anchor: 'middle', size: 10.5, color: C.mut, weight: 500 });
-      for (let i = 0; i < 6; i++) s += S.cfg(76 + i * 15, 150, null);
-      // LUT out
-      s += S.line([[166, 112], [214, 112]], { color: C.ink });
-      s += S.dot(196, 112);
-      // carry logic
-      s += S.rect(214, 92, 74, 76, { fill: 'var(--c-good)', opacity: 0.12, color: C.good });
-      s += S.text(251, 124, 'carry', { anchor: 'middle', size: 11.5, weight: 700, color: C.good });
-      s += S.text(251, 139, 'mux + XOR', { anchor: 'middle', size: 10, color: C.mut, weight: 500 });
-      s += S.path([[251, 246], [251, 168]], { color: C.good, width: 2 });
-      s += S.text(258, 240, 'carry in (from below)', { size: 10.5, color: C.good });
-      s += S.path([[251, 92], [251, 18]], { color: C.good, width: 2 });
-      s += S.text(258, 24, 'carry out (to the element above)', { size: 10.5, color: C.good });
-      // mux 1: LUT or sum
-      s += S.line([[196, 112], [196, 70], [318, 70]], { color: C.ink, width: 1.4 });
-      s += S.line([[288, 130], [318, 130]], { color: C.ink, width: 1.4 });
-      s += S.text(300, 145, 'sum', { size: 9.5, anchor: 'middle', color: C.mut });
-      s += S.mux(318, 56, 22, 88);
-      s += S.cfg(329, 40, null);
-      s += S.line([[329, 45], [329, 58]], { color: C.warn, width: 1.2 });
-      // flip-flop
-      const ff = S.ff(384, 74, 72, 84, { label: 'flip-flop' });
-      s += ff.svg;
-      s += S.line([[340, 100], [362, 100], [362, ff.d[1]], ff.d], { color: C.ink });
-      s += S.dot(362, 100);
-      s += S.text(392, 116, 'CE', { size: 10, color: C.acc, weight: 700 });
-      s += S.text(392, 132, 'S/R', { size: 10, color: C.mut, weight: 700 });
-      s += S.line([[352, 112], [384, 112]], { color: C.acc, width: 1.3 });
-      s += S.text(348, 116, 'CE', { size: 10, anchor: 'end', color: C.acc });
-      s += S.line([[352, ff.clk[1]], [384, ff.clk[1]]], { color: C.field, width: 1.3 });
-      s += S.text(348, ff.clk[1] + 4, 'clk', { size: 10, anchor: 'end', color: C.field });
-      // output mux: registered or combinational
-      s += S.line([[362, 100], [362, 196], [486, 196], [486, 150], [500, 150]], { color: C.ink, width: 1.4 });
-      s += S.line([ff.q, [500, ff.q[1]]], { color: C.ink });
-      s += S.mux(500, 70, 22, 96);
-      s += S.text(496, 82, 'Q', { size: 9.5, anchor: 'end', color: C.mut });
-      s += S.text(478, 190, 'combinational', { size: 9.5, anchor: 'end', color: C.mut });
-      s += S.cfg(511, 178, null);
-      s += S.line([[511, 164], [511, 173]], { color: C.warn, width: 1.2 });
-      s += S.path([[522, 118], [578, 118]], { color: C.ink });
-      s += S.text(574, 106, 'to routing', { size: 10.5, anchor: 'end', color: C.mut });
-      s += S.cfg(28, 214, null) + S.text(40, 218, '= configuration bit', { size: 10.5, color: C.mut });
-      return s + S.close();
-    }
-    const W = 360, H = 440;
-    let s = S.open(W, H, 'A logic element drawn top to bottom: six inputs feed a 6-input LUT; its output goes to the carry logic (carry in from the left, carry out to the right) and to a multiplexer that chooses the LUT output or the sum; a D flip-flop with clock enable follows, and an output multiplexer chooses the registered or the combinational value. Small squares mark configuration bits.');
+  function leFig() {
+    const W = 750, H = 336;
+    let s = S.open(W, H, 'A logic element. Six inputs A to F feed a 6-input look-up table of 64 memory bits. Its output goes to the carry logic and to a multiplexer that chooses between the plain LUT output and the sum from the carry logic. That signal feeds a D flip-flop with clock enable, clock and set/reset inputs, and an output multiplexer chooses the combinational value or the registered one and sends it to the routing. Carry in enters from the element below and carry out leaves to the element above. Small squares mark configuration bits: the LUT contents and the select line of each multiplexer.');
     ['A', 'B', 'C', 'D', 'E', 'F'].forEach((n, i) => {
-      const x = 92 + i * 22;
-      s += S.text(x, 16, n, { size: 11, anchor: 'middle', mono: true, color: C.mut });
-      s += S.line([[x, 22], [x, 40]], { color: C.ink, width: 1.4 });
+      const y = 90 + i * 22;
+      s += S.text(30, y + 4.5, n, { mono: true, anchor: 'end', color: C.mut, weight: 600 });
+      s += S.wire([[36, y], [72, y]]);
     });
-    s += S.rect(76, 40, 142, 76, { fill: 'var(--c-digital)', opacity: 0.12, color: C.dig });
-    s += S.text(147, 70, '6-input LUT', { anchor: 'middle', size: 12, weight: 700, color: C.dig });
-    s += S.text(147, 86, '64 memory bits', { anchor: 'middle', size: 10.5, color: C.mut, weight: 500 });
-    for (let i = 0; i < 6; i++) s += S.cfg(100 + i * 18, 102, null);
-    s += S.line([[147, 116], [147, 150]], { color: C.ink });
-    s += S.dot(147, 132);
-    s += S.rect(110, 150, 74, 52, { fill: 'var(--c-good)', opacity: 0.12, color: C.good });
-    s += S.text(147, 172, 'carry', { anchor: 'middle', size: 11.5, weight: 700, color: C.good });
-    s += S.text(147, 188, 'mux + XOR', { anchor: 'middle', size: 10, color: C.mut, weight: 500 });
-    s += S.path([[22, 176], [110, 176]], { color: C.good, width: 2 });
-    s += S.text(22, 166, 'carry in', { size: 10.5, color: C.good });
-    s += S.path([[184, 176], [340, 176]], { color: C.good, width: 2 });
-    s += S.text(338, 166, 'carry out', { size: 10.5, anchor: 'end', color: C.good });
-    // mux 1 (pointing down): drawn as a rotated trapezoid
-    s += '<polygon points="110,222 184,222 172,240 122,240" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.5"/>';
-    s += S.line([[147, 132], [232, 132], [232, 212], [166, 212], [166, 222]], { color: C.ink, width: 1.4 });
-    s += S.line([[147, 202], [128, 212], [128, 222]], { color: C.ink, width: 1.4 });
-    s += S.text(112, 214, 'sum', { size: 9.5, anchor: 'end', color: C.mut });
-    s += S.cfg(196, 232, null);
-    s += S.line([[147, 240], [147, 270]], { color: C.ink });
-    s += S.dot(147, 254);
-    const ff = S.ff(110, 270, 74, 70, { label: '' });
+    s += S.rect(72, 72, 128, 146, { tint: C.dig });
+    s += S.text(136, 128, '6-input LUT', { anchor: 'middle', size: 14, weight: 700, color: C.dig });
+    s += S.note(136, 147, '64 memory bits', { anchor: 'middle' });
+    for (let i = 0; i < 6; i++) s += S.cfg(96 + i * 16, 190);
+    // LUT output: to the carry logic and, around it, straight to the first multiplexer
+    s += S.wire([[226, 145], [226, 84], [378, 84]]);
+    s += S.wire([[200, 145], [250, 145]]) + S.dot(226, 145);
+    s += S.rect(250, 105, 90, 80, { tint: C.good });
+    s += S.text(295, 141, 'carry', { anchor: 'middle', size: 14, weight: 700, color: C.good });
+    s += S.note(295, 160, 'mux + XOR', { anchor: 'middle' });
+    s += S.arrow(295, 322, 295, 186, { color: C.good, width: 2.6, head: 10 });
+    s += S.text(306, 316, 'carry in (from the element below)', { size: 12.5, color: C.good, weight: 600 });
+    s += S.arrow(295, 104, 295, 20, { color: C.good, width: 2.6, head: 10 });
+    s += S.text(306, 32, 'carry out (to the element above)', { size: 12.5, color: C.good, weight: 600 });
+    s += S.wire([[340, 160], [378, 160]]) + S.note(359, 153, 'sum', { anchor: 'middle', size: 12 });
+    s += S.line([[390, 50], [390, 80]], { color: C.warn, width: 1.6 }) + S.cfg(390, 44);
+    s += S.mux(378, 70, 24, 106);
+    // flip-flop
+    s += S.wire([[402, 123], [466, 123]]);
+    const ff = S.ff(466, 105, 82, 100, { label: 'flip-flop' });
     s += ff.svg;
-    s += S.text(212, 296, 'flip-flop', { size: 10.5, color: C.mut });
-    s += S.text(212, 312, 'CE, clk, S/R', { size: 10, color: C.acc });
-    s += S.line([[147, 254], [96, 254], [96, ff.d[1]], ff.d], { color: C.ink, width: 1.4 });
-    s += S.line([[60, 312], [110, 312]], { color: C.acc, width: 1.3 }) + S.text(56, 316, 'CE', { size: 10, anchor: 'end', color: C.acc });
-    s += S.line([[60, ff.clk[1]], [110, ff.clk[1]]], { color: C.field, width: 1.3 }) + S.text(56, ff.clk[1] + 4, 'clk', { size: 10, anchor: 'end', color: C.field });
-    // output mux
-    s += S.line([ff.q, [200, ff.q[1]], [200, 362], [166, 362], [166, 370]], { color: C.ink, width: 1.4 });
-    s += S.line([[96, 254], [80, 254], [80, 362], [128, 362], [128, 370]], { color: C.ink, width: 1.4 });
-    s += '<polygon points="110,370 184,370 172,388 122,388" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.5"/>';
-    s += S.text(70, 358, 'comb.', { size: 9.5, anchor: 'end', color: C.mut });
-    s += S.text(206, 358, 'Q', { size: 9.5, color: C.mut });
-    s += S.cfg(196, 380, null);
-    s += S.path([[147, 388], [147, 420]], { color: C.ink });
-    s += S.text(156, 416, 'to routing', { size: 10.5, color: C.mut });
-    s += S.cfg(250, 420, null) + S.text(262, 424, '= config bit', { size: 10.5, color: C.mut });
+    s += S.wire([[446, 157], [466, 157]], { color: C.acc }) + S.text(442, 161.5, 'CE', { anchor: 'end', size: 12.5, weight: 700, color: C.acc });
+    s += S.text(473, 161.5, 'CE', { size: 12, weight: 600, color: C.mut });
+    s += S.wire([[446, ff.clk[1]], ff.clk], { color: C.field }) + S.text(442, ff.clk[1] + 4.5, 'clk', { anchor: 'end', size: 12.5, weight: 700, color: C.field });
+    s += S.wire([[507, 205], [507, 224]]) + S.note(507, 241, 'set / reset', { anchor: 'middle', size: 12 });
+    // around the flip-flop to the output multiplexer
+    s += S.wire([[432, 123], [432, 48], [610, 48], [610, 107], [632, 107]]) + S.dot(432, 123);
+    s += S.note(521, 66, 'combinational', { anchor: 'middle', size: 12 });
+    s += S.wire([ff.q, [578, 123], [578, 175], [632, 175]]);
+    s += S.note(626, 194, 'registered', { anchor: 'end', size: 12 });
+    s += S.line([[644, 181], [644, 210]], { color: C.warn, width: 1.6 }) + S.cfg(644, 216);
+    s += S.mux(632, 92, 24, 98);
+    s += S.arrow(656, 141, 724, 141, { width: 2, color: C.wire });
+    s += S.note(691, 128, 'to routing', { anchor: 'middle' });
+    s += S.cfg(44, 300) + S.note(58, 304.5, '= configuration bit');
     return s + S.close();
   }
 
-  /* Routing: logic blocks, connection boxes, switch boxes and one routed net. */
-  function routingFig(narrow) {
-    const cols = narrow ? 3 : 4, rows = 3;
-    const pitch = narrow ? 104 : 118, blk = narrow ? 52 : 58, ox = 34, oy = 34;
-    const W = ox * 2 + cols * pitch - (pitch - blk) + 12, H = oy + rows * pitch + (narrow ? 64 : 48);
-    let s = S.open(W, H, 'A corner of the routing fabric: a grid of logic blocks with routing channels between them. Connection boxes join block pins to the channel wires; switch boxes join channel wires where channels cross. One highlighted net leaves a logic block, passes through a connection box, three switch boxes and another connection box, and enters a distant logic block.');
+  /* The carry chain: three bits of an adder, with the delays of the worked example. */
+  function carryFig() {
+    const W = 740, H = 420;
+    let s = S.open(W, H, 'Two ways to pass a carry from bit to bit. Left, the dedicated carry chain, three bits drawn: in each bit a LUT computes the propagate signal P as A XOR B; a carry multiplexer selected by P passes the incoming carry upward when P is 1 and takes A when P is 0; an XOR gate of P and the incoming carry gives the sum bit. The carry runs straight up from multiplexer to multiplexer, 0.05 nanoseconds per bit. Right, the same carry built from LUTs and general routing: each bit is one LUT, 0.30 nanoseconds, and its carry travels through switch boxes to the next LUT, 0.50 nanoseconds.');
+    s += S.title(215, 24, 'With the dedicated carry chain');
+    s += S.note(215, 43, 'the carry climbs from mux to mux: 0.05 ns per bit', { anchor: 'middle' });
+    s += S.divider(452, 14, H - 14);
+    s += S.title(596, 24, 'Without it: LUTs and general routing');
+    s += S.note(596, 43, 'per bit: LUT 0.30 ns + routing 0.50 ns', { anchor: 'middle' });
+    const Y = (i) => 338 - i * 100;
+    const cx = 250;
+    // the carry line (drawn first, under the multiplexers)
+    s += S.line([[cx, 404], [cx, Y(2) - 20]], { color: C.good, width: 2.8 });
+    s += S.arrow(cx, Y(2) - 20, cx, 62, { color: C.good, width: 2.8, head: 10 });
+    s += S.text(cx + 12, 76, 'C_{3}: to the next bit', { size: 12.5, weight: 600, color: C.good });
+    s += S.text(cx - 9, 402, 'carry in C_{0}', { size: 12.5, weight: 600, color: C.good, anchor: 'end' });
+    for (let i = 0; i < 3; i++) {
+      const y = Y(i);
+      s += S.text(40, y - 9.5, 'B_{' + i + '}', { anchor: 'end', weight: 600 }) + S.wire([[46, y - 14], [70, y - 14]]);
+      s += S.text(40, y + 18.5, 'A_{' + i + '}', { anchor: 'end', weight: 600 }) + S.wire([[46, y + 14], [70, y + 14]]);
+      s += S.wire([[56, y + 14], [56, y + 42], [234, y + 42], [234, y + 22]]) + S.dot(56, y + 14);
+      s += S.block(70, y - 28, 90, 56, 'LUT', { tint: C.dig, sub: 'A ⊕ B' });
+      // propagate: to the multiplexer select and to the XOR gate
+      s += S.wire([[176, y], [176, y - 36], [290, y - 36], [290, y - 8]]);
+      s += S.wire([[160, y], [228, y]]) + S.dot(176, y);
+      s += S.text(202, y - 7, 'P_{' + i + '}', { anchor: 'middle', weight: 600, color: C.dig });
+      s += S.mux(222, y - 20, 56, 42, { dir: 'up' });
+      s += S.text(234, y + 16, '0', { size: 11.5, anchor: 'middle', color: C.mut, weight: 600 }) + S.text(cx, y + 16, '1', { size: 11.5, anchor: 'middle', color: C.mut, weight: 600 });
+      // incoming carry: tap to the XOR gate
+      s += S.wire([[cx, y + 52], [304, y + 52], [304, y + 8]]) + S.dot(cx, y + 52, { color: C.good });
+      const g = S.gate('xor', 314, y, { h: 32 });
+      s += S.wire([[290, y - 8], g.ins[0]]) + S.wire([[304, y + 8], g.ins[1]]) + g.svg;
+      s += S.wire([g.out, [372, y]]) + S.text(378, y + 4.5, 'S_{' + i + '}', { weight: 600 });
+      if (i) s += S.text(cx + 8, y + 45, 'C_{' + i + '}', { size: 12.5, weight: 600, color: C.good });
+    }
+    // right: every carry goes through a LUT and the routing
+    const rx = 540;
+    const net = { color: C.acc, width: 2.6 };
+    const sb = (x, y) => S.rect(x - 9, y - 9, 18, 18, { rx: 4, tint: C.warn, width: 1.4, opacity: 0.2 }) + S.dot(x, y, { color: C.acc, r: 3.4 });
+    s += S.line([[506, 404], [506, Y(0)], [rx, Y(0)]], net);
+    s += S.text(516, 402, 'carry in', { size: 12.5, weight: 600, color: C.acc });
+    for (let i = 0; i < 3; i++) {
+      const y = Y(i);
+      if (i < 2) s += S.line([[rx + 90, y], [668, y], [668, y - 50], [506, y - 50], [506, y - 100], [rx, y - 100]], net) + sb(668, y) + sb(668, y - 50) + sb(506, y - 50) + sb(506, y - 100);
+      else s += S.line([[rx + 90, y], [668, y]], net) + S.arrow(668, y, 668, 62, { color: C.acc, width: 2.6, head: 10 }) + sb(668, y);
+      s += S.block(rx, y - 28, 90, 56, 'LUT', { tint: C.dig, sub: 'carry of bit ' + i });
+    }
+    s += S.rect(700 - 9, 399 - 9, 18, 18, { rx: 4, tint: C.warn, width: 1.4, opacity: 0.2 }) + S.note(686, 403.5, 'routing switch', { anchor: 'end', size: 12 });
+    return s + S.close();
+  }
+
+  /* A slice: four logic elements, one carry-chain segment and one shared set of control signals. */
+  function sliceFig() {
+    const W = 740, H = 410;
+    let s = S.open(W, H, 'A slice of four logic elements stacked one above the other. In each element a 6-input LUT feeds a carry cell and a flip-flop. The carry chain runs straight up through the four carry cells. Three vertical wires, clock, set/reset and clock enable, connect to all four flip-flops: the control set that the flip-flops of one slice must share.');
+    s += S.rect(96, 42, 426, 318, { rx: 12, fill: 'none', color: C.mut, width: 1.6, dash: '6 5' });
+    s += S.text(108, 62, 'slice', { weight: 700, color: C.mut });
+    const Y = (i) => 314 - i * 72;
+    const xs = { clk: 332, sr: 360, ce: 388 };
+    s += S.line([[245, 392], [245, Y(3) - 14]], { color: C.good, width: 2.8 }) + S.arrow(245, Y(3) - 14, 245, 14, { color: C.good, width: 2.8, head: 10 });
+    s += S.text(256, 28, 'carry out, to the slice above', { size: 12.5, weight: 600, color: C.good });
+    s += S.text(256, 396, 'carry in', { size: 12.5, weight: 600, color: C.good });
+    s += S.line([[xs.clk, 378], [xs.clk, Y(3) + 22]], { color: C.field, width: 1.8 }) + S.text(xs.clk, 396, 'clk', { size: 12.5, weight: 700, anchor: 'middle', color: C.field });
+    s += S.line([[xs.sr, 378], [xs.sr, Y(3) + 8]], { color: C.bad, width: 1.8 }) + S.text(xs.sr, 396, 'S/R', { size: 12.5, weight: 700, anchor: 'middle', color: C.bad });
+    s += S.line([[xs.ce, 378], [xs.ce, Y(3) - 6]], { color: C.acc, width: 1.8 }) + S.text(xs.ce, 396, 'CE', { size: 12.5, weight: 700, anchor: 'middle', color: C.acc });
+    for (let i = 0; i < 4; i++) {
+      const y = Y(i);
+      s += S.arrow(52, y, 122, y, { color: C.wire, width: 2 });
+      s += S.line([[66, y + 6], [74, y - 6]], { color: C.wire, width: 1.6 }) + S.text(70, y - 11, '6', { size: 12, anchor: 'middle', color: C.mut });
+      s += S.block(122, y - 22, 78, 44, 'LUT', { tint: C.dig });
+      s += S.wire([[200, y], [228, y]]);
+      s += S.rect(228, y - 14, 34, 28, { rx: 4, tint: C.good, opacity: 0.25 });
+      s += S.wire([[262, y], [306, y], [306, y - 20], [410, y - 20]]);
+      // flip-flop with its control pins
+      s += S.rect(410, y - 31, 62, 62, { rx: 5 });
+      s += S.text(417, y - 15.5, 'D', { size: 11.5, weight: 600, color: C.mut }) + S.text(465, y - 15.5, 'Q', { size: 11.5, weight: 600, color: C.mut, anchor: 'end' });
+      s += S.text(417, y - 1.5, 'CE', { size: 11.5, weight: 600, color: C.acc }) + S.text(417, y + 12.5, 'S/R', { size: 11.5, weight: 600, color: C.bad });
+      s += S.line([[410, y + 16], [418, y + 22], [410, y + 28]], { width: 1.8 });
+      s += S.line([[xs.ce, y - 6], [410, y - 6]], { color: C.acc, width: 1.8 }) + S.dot(xs.ce, y - 6, { color: C.acc, r: 3 });
+      s += S.line([[xs.sr, y + 8], [410, y + 8]], { color: C.bad, width: 1.8 }) + S.dot(xs.sr, y + 8, { color: C.bad, r: 3 });
+      s += S.line([[xs.clk, y + 22], [410, y + 22]], { color: C.field, width: 1.8 }) + S.dot(xs.clk, y + 22, { color: C.field, r: 3 });
+      s += S.arrow(472, y - 20, 548, y - 20, { color: C.wire, width: 2 });
+    }
+    // notes on the right
+    s += S.line([[560, Y(3) - 31], [566, Y(3) - 31], [566, Y(3) + 31], [560, Y(3) + 31]], { color: C.mut, width: 1.6 });
+    s += S.text(576, Y(3) - 4, 'one logic element:', { weight: 700 }) + S.note(576, Y(3) + 14, 'LUT, carry cell, flip-flop');
+    s += S.text(576, Y(1) - 22, 'four elements', { weight: 700 }) + S.note(576, Y(1) - 4, 'share one carry chain');
+    s += S.note(576, Y(1) + 14, 'and one control set:') + S.note(576, Y(1) + 32, 'the same clk, CE and S/R');
+    s += S.note(576, Y(1) + 50, 'for all four flip-flops.');
+    return s + S.close();
+  }
+
+  /* Routing: logic blocks, connection boxes, switch boxes and one routed net; beside it, what one switch is. */
+  function routingFig() {
+    const cols = 4, rows = 3, pitch = 112, blk = 62, ox = 30, oy = 34;
+    const W = 750, H = 392;
+    let s = S.open(W, H, 'Left: a corner of the routing fabric, a grid of logic blocks with routing channels between them. Connection boxes join block pins to the channel wires; switch boxes join channel wires where channels cross. One highlighted net leaves a logic block through a connection box, passes four switch boxes and enters a distant logic block. Right: one routing switch is a pass transistor between two wire segments, with a configuration bit on its gate: a stored 1 joins the wires, a stored 0 leaves them apart.');
     const bx = (c) => ox + c * pitch, by = (r) => oy + r * pitch;
     const gap = (pitch - blk) / 2;
-    // channels (two tracks each)
-    for (let r = -1; r < rows; r++) {
-      const y = by(r) + blk + gap;
-      if (r < 0) continue;
-      [-5, 5].forEach((d) => (s += S.line([[ox - 18, y + d], [bx(cols - 1) + blk + 18, y + d]], { color: C.line, width: 1.2 })));
-    }
-    for (let c = 0; c < cols; c++) {
-      const x = bx(c) + blk + gap;
-      if (c === cols - 1) continue;
-      [-5, 5].forEach((d) => (s += S.line([[x + d, oy - 18], [x + d, by(rows - 1) + blk + 18]], { color: C.line, width: 1.2 })));
-    }
-    // switch boxes at crossings
-    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) s += S.rect(bx(c) + blk + gap - 12, by(r) + blk + gap - 12, 24, 24, { rx: 4, fill: 'var(--c-warn)', opacity: 0.16, color: C.warn, width: 1.2 });
-    // logic blocks with connection boxes
+    const sx = (c) => bx(c) + blk + gap, sy = (r) => by(r) + blk + gap;
+    for (let r = 0; r < rows - 1; r++) [-6, 6].forEach((d) => (s += S.line([[ox - 14, sy(r) + d], [bx(cols - 1) + blk + 14, sy(r) + d]], { color: C.line, width: 1.6 })));
+    for (let c = 0; c < cols - 1; c++) [-6, 6].forEach((d) => (s += S.line([[sx(c) + d, oy - 14], [sx(c) + d, by(rows - 1) + blk + 14]], { color: C.line, width: 1.6 })));
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) s += S.rect(sx(c) - 14, sy(r) - 14, 28, 28, { rx: 5, tint: C.warn, opacity: 0.2, width: 1.6 });
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
-        s += S.rect(bx(c), by(r), blk, blk, { fill: 'var(--c-digital)', opacity: 0.1, color: C.dig, width: 1.4 });
-        s += S.text(bx(c) + blk / 2, by(r) + blk / 2 + 4, 'CLB', { anchor: 'middle', size: 10.5, color: C.dig });
-        if (c < cols - 1) s += S.rect(bx(c) + blk + 2, by(r) + blk / 2 - 8, gap - 16, 16, { rx: 3, fill: 'var(--c-field)', opacity: 0.18, color: C.field, width: 1 });
+        s += S.rect(bx(c), by(r), blk, blk, { tint: C.dig, width: 1.8 });
+        s += S.text(bx(c) + blk / 2, by(r) + blk / 2 + 4.5, 'CLB', { anchor: 'middle', size: 12.5, weight: 700, color: C.dig });
+        if (c < cols - 1) s += S.rect(bx(c) + blk + 2, by(r) + blk / 2 - 9, gap - 12, 18, { rx: 3, tint: C.field, opacity: 0.22, width: 1.4 });
+        if (c > 0) s += S.rect(bx(c) - gap + 10, by(r) + blk / 2 - 9, gap - 12, 18, { rx: 3, tint: C.field, opacity: 0.22, width: 1.4 });
       }
-    // the routed net: CLB(0,0) → CB → SB(0,0) → SB(0,1) → SB(1,1)… → CB → CLB(cols-1, 2)
-    const sx = (c) => bx(c) + blk + gap, sy = (r) => by(r) + blk + gap;
+    // the routed net: CLB (row 0, column 0) to CLB (row 2, column 3)
     const c2 = cols - 2;
-    const pts = [[bx(0) + blk, by(0) + blk / 2], [sx(0) - 5, by(0) + blk / 2], [sx(0) - 5, sy(0) - 5], [sx(c2) + 5, sy(0) - 5], [sx(c2) + 5, sy(1) + 5], [sx(c2) + 5, by(2) + blk / 2], [bx(cols - 1), by(2) + blk / 2]];
-    s += S.path(pts, { color: C.acc, width: 3 });
-    for (let c = 0; c <= c2; c++) s += S.circle(sx(c), sy(0), 4, { fill: C.acc, color: C.acc });
-    s += S.circle(sx(c2), sy(1), 4, { fill: C.acc, color: C.acc });
-    const ly = oy + rows * pitch - (pitch - blk) + 30;
-    s += S.rect(ox, ly - 9, 14, 12, { rx: 3, fill: 'var(--c-warn)', opacity: 0.16, color: C.warn, width: 1.2 }) + S.text(ox + 20, ly + 1, 'switch box', { size: 10.5, color: C.mut });
-    s += S.rect(ox + (narrow ? 104 : 120), ly - 9, 14, 12, { rx: 3, fill: 'var(--c-field)', opacity: 0.18, color: C.field, width: 1 }) + S.text(ox + (narrow ? 124 : 140), ly + 1, 'connection box', { size: 10.5, color: C.mut });
-    if (narrow) s += S.line([[ox, ly + 20], [ox + 20, ly + 20]], { color: C.acc, width: 3 }) + S.text(ox + 26, ly + 24, 'a routed net: every dot is a switch hop', { size: 10.5, color: C.mut });
-    else s += S.line([[ox + 262, ly - 3], [ox + 282, ly - 3]], { color: C.acc, width: 3 }) + S.text(ox + 288, ly + 1, 'routed net (dots = switch hops)', { size: 10.5, color: C.mut });
+    const ym = by(0) + blk / 2, ye = by(2) + blk / 2;
+    s += S.line([[bx(0) + blk, ym], [sx(0) - 6, ym], [sx(0) - 6, sy(0) - 6], [sx(c2) + 6, sy(0) - 6], [sx(c2) + 6, ye], [bx(cols - 1) - 8, ye]], { color: C.acc, width: 3.2 });
+    s += S.arrow(bx(cols - 1) - 12, ye, bx(cols - 1), ye, { color: C.acc, width: 3.2, head: 10 });
+    for (let c = 0; c <= c2; c++) s += S.dot(sx(c) + (c === 0 ? -6 : c === c2 ? 6 : 0), sy(0) - 6, { color: C.acc, r: 4.6 });
+    s += S.dot(sx(c2) + 6, sy(1), { color: C.acc, r: 4.6 });
+    const ly = by(rows - 1) + blk + 42;
+    s += S.rect(ox, ly - 10, 16, 14, { rx: 3, tint: C.warn, opacity: 0.2, width: 1.4 }) + S.note(ox + 23, ly + 2, 'switch box', { size: 12 });
+    s += S.rect(ox + 104, ly - 10, 16, 14, { rx: 3, tint: C.field, opacity: 0.22, width: 1.4 }) + S.note(ox + 127, ly + 2, 'connection box', { size: 12 });
+    s += S.line([[ox + 236, ly - 3], [ox + 258, ly - 3]], { color: C.acc, width: 3.2 }) + S.dot(ox + 247, ly - 3, { color: C.acc, r: 4.6 }) + S.note(ox + 266, ly + 2, 'a routed net (dots: switches)', { size: 12 });
+    // right: one switch
+    s += S.divider(486, 14, H - 14);
+    const mx = 618;
+    s += S.title(mx, 30, 'One routing switch');
+    const sw = (y, bit) => {
+      const on = bit === 1;
+      const col = on ? C.acc : C.wire;
+      let t = S.line([[mx - 100, y], [mx - 14, y], [mx - 14, y - 14]], { color: col, width: 2.4 }) + S.line([[mx + 14, y - 14], [mx + 14, y], [mx + 100, y]], { color: col, width: 2.4 });
+      t += on ? S.line([[mx - 18, y - 14], [mx + 18, y - 14]], { color: C.good, width: 4.6 }) : S.line([[mx - 18, y - 14], [mx + 18, y - 14]], { color: C.mut, width: 2.4, dash: '4 4', cap: 'butt' });
+      t += S.line([[mx - 13, y - 23], [mx + 13, y - 23]], { width: 2.6 }) + S.wire([[mx, y - 23], [mx, y - 44]]);
+      t += S.cfg(mx, y - 54, bit, { r: 10 });
+      t += S.note(mx + 18, y - 49.5, on ? 'stored 1' : 'stored 0', { size: 12 });
+      t += S.text(mx, y + 24, on ? 'the two wire segments are joined' : 'the segments stay apart', { anchor: 'middle', size: 12.5, weight: 600, color: on ? C.good : C.mut });
+      return t;
+    };
+    s += sw(140, 1) + sw(282, 0);
+    s += S.note(mx, 336, 'a pass transistor with a', { anchor: 'middle', size: 12 }) + S.note(mx, 353, 'configuration bit on its gate', { anchor: 'middle', size: 12 });
     return s + S.close();
   }
 
-  /* DDR output: one bit on the rising edge and one on the falling edge. */
+  /* One I/O block: output and input paths with their flip-flops, the three-state driver, pull-up and pad. */
+  function iobFig() {
+    const W = 750, H = 340;
+    let s = S.open(W, H, 'An I/O block. Output path: data from the fabric passes an output flip-flop and a three-state output driver to the pad; a second flip-flop holds the output enable that switches the driver on or off. Input path: the pad feeds an input buffer and an input flip-flop, whose output goes to the fabric. An optional pull-up resistor connects the pad to the bank supply V CCO. Configuration bits set the drive strength and slew rate of the driver, the I/O standard and threshold of the input buffer, and the pull-up. One clock feeds the three flip-flops.');
+    s += S.rect(128, 18, 470, 304, { rx: 12, fill: 'none', color: C.mut, width: 1.6, dash: '6 5' });
+    s += S.text(140, 38, 'I/O block', { weight: 700, color: C.mut });
+    const oe = S.ff(190, 46, 60, 58, { label: '' }), out = S.ff(190, 130, 60, 58), inn = S.ff(190, 232, 60, 58, { d: 'Q', q: 'D' });
+    // clock
+    s += S.line([[166, 308], [166, oe.clk[1]], oe.clk], { color: C.field, width: 1.8 });
+    [out, inn].forEach((f) => (s += S.line([[166, f.clk[1]], f.clk], { color: C.field, width: 1.8 }) + S.dot(166, f.clk[1], { color: C.field, r: 3 })));
+    s += S.text(158, 312, 'clk', { size: 12.5, weight: 700, anchor: 'end', color: C.field });
+    s += oe.svg + out.svg + inn.svg;
+    // from and to the fabric
+    s += S.text(20, oe.d[1] + 4.5, 'output enable', { weight: 600 }) + S.arrow(110, oe.d[1], 190, oe.d[1], { color: C.wire, width: 2 });
+    s += S.text(20, out.d[1] + 4.5, 'data out', { weight: 600 }) + S.arrow(110, out.d[1], 190, out.d[1], { color: C.wire, width: 2 });
+    s += S.text(20, inn.d[1] + 4.5, 'data in', { weight: 600 }) + S.arrow(190, inn.d[1], 110, inn.d[1], { color: C.wire, width: 2 });
+    s += S.note(20, 286, 'to and from', { size: 12 }) + S.note(20, 302, 'the fabric', { size: 12 });
+    // output driver (three-state) and its enable
+    const oy = out.q[1], iy = inn.q[1];
+    s += S.wire([out.q, [372, oy]]);
+    s += S.wire([oe.q, [394, oe.q[1]], [394, oy - 11]]);
+    s += '<polygon points="372,' + (oy - 22) + ' 372,' + (oy + 22) + ' 416,' + oy + '" style="fill:' + C.panel + ';stroke:' + C.ink + ';stroke-width:2;stroke-linejoin:round"/>';
+    s += S.note(322, oe.q[1] - 8, 'driver on / off', { anchor: 'middle', size: 12 });
+    s += S.wire([[416, oy], [626, oy]]);
+    s += S.cfg(394, oy + 34) + S.note(406, oy + 38.5, 'drive strength, slew rate', { size: 12 });
+    // input buffer
+    s += S.wire([[572, oy], [572, iy], [416, iy]]) + S.dot(572, oy);
+    s += '<polygon points="416,' + (iy - 22) + ' 416,' + (iy + 22) + ' 372,' + iy + '" style="fill:' + C.panel + ';stroke:' + C.ink + ';stroke-width:2;stroke-linejoin:round"/>';
+    s += S.wire([[372, iy], inn.q]);
+    s += S.cfg(394, iy + 34) + S.note(406, iy + 38.5, 'I/O standard, threshold', { size: 12 });
+    // pull-up to the bank supply
+    const px = 474;
+    s += S.line([[px - 16, 52], [px + 16, 52]], { color: 'var(--c-pos)', width: 2.6 }) + S.text(px, 44, 'V_{CCO}', { anchor: 'middle', weight: 700, color: 'var(--c-pos)' });
+    const zz = [[px, 52], [px, 68]];
+    for (let k = 0; k < 6; k++) zz.push([px + (k % 2 ? 7 : -7), 71 + k * 6]);
+    zz.push([px, 104], [px, oy]);
+    s += S.wire(zz) + S.dot(px, oy);
+    s += S.cfg(px + 22, 86) + S.note(px + 34, 82, 'optional', { size: 12 }) + S.note(px + 34, 98, 'pull-up', { size: 12 });
+    // pad
+    s += S.rect(626, oy - 26, 52, 52, { rx: 6, tint: 'var(--c-copper)', opacity: 0.3 });
+    s += S.text(652, oy + 4.5, 'pad', { anchor: 'middle', weight: 700 });
+    s += S.arrow(686, oy, 734, oy, { color: C.wire, width: 2, both: true });
+    s += S.note(676, oy + 46, 'to the', { anchor: 'middle', size: 12 }) + S.note(676, oy + 62, 'package pin', { anchor: 'middle', size: 12 });
+    return s + S.close();
+  }
+
+  /* DDR output: one flip-flop per clock edge and a multiplexer at the pin; the waveforms beside it. */
   function ddrFig() {
-    const W = 360, H = 150;
-    let s = S.open(W, H, 'Double data rate: the clock and a data line that changes on every rising and every falling edge, carrying D0 to D7 in four clock periods.');
-    const x0 = 64, sw = 34;
-    s += S.text(10, 42, 'clk', { size: 11, mono: true, color: C.field });
-    s += S.wave(x0, 28, 22, sw, [1, 0, 1, 0, 1, 0, 1, 0], { color: C.field });
-    s += S.text(10, 92, 'data', { size: 11, mono: true, color: C.dig });
-    s += S.bus(x0, 78, 22, sw, ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'], { color: C.dig, size: 10 });
-    for (let i = 0; i <= 8; i++) s += S.line([[x0 + i * sw, 20], [x0 + i * sw, 108]], { color: C.mut, width: 0.8, dash: '2 3' });
-    s += S.text(x0 + 4 * sw, 132, 'two bits per clock period, one per edge', { size: 11, anchor: 'middle', color: C.mut, weight: 500 });
+    const W = 740, H = 262;
+    let s = S.open(W, H, 'Double data rate output. Left: two flip-flops, one clocked on the rising edge that holds the even bits and one clocked on the falling edge that holds the odd bits, feed a multiplexer selected by the clock, which drives the pin. Right: waveforms over four clock periods. The rising-edge flip-flop holds D0, D2, D4, D6 for one period each; the falling-edge flip-flop holds D1, D3, D5 half a period later; the pin carries D0 to D7, one bit per half period.');
+    const fr = S.ff(104, 42, 60, 58, { label: 'rising edge' }), ffl = S.ff(104, 150, 60, 58, { label: 'falling edge' });
+    s += fr.svg + ffl.svg;
+    s += S.text(18, fr.d[1] - 5, 'D0, D2,', { size: 12, mono: true, weight: 600 }) + S.text(18, fr.d[1] + 11, 'D4 …', { size: 12, mono: true, weight: 600 }) + S.wire([[76, fr.d[1]], fr.d]);
+    s += S.text(18, ffl.d[1] - 5, 'D1, D3,', { size: 12, mono: true, weight: 600 }) + S.text(18, ffl.d[1] + 11, 'D5 …', { size: 12, mono: true, weight: 600 }) + S.wire([[76, ffl.d[1]], ffl.d]);
+    // clock: straight to the first flip-flop, inverted (circle) at the second, and to the multiplexer select
+    s += S.line([[84, 240], [84, fr.clk[1]], fr.clk], { color: C.field, width: 1.8 });
+    s += S.line([[84, ffl.clk[1]], [ffl.clk[0] - 9, ffl.clk[1]]], { color: C.field, width: 1.8 }) + S.dot(84, ffl.clk[1], { color: C.field, r: 3 });
+    s += S.circle(ffl.clk[0] - 4.5, ffl.clk[1], 4.2, { color: C.field, width: 1.8 });
+    s += S.line([[84, 232], [215, 232], [215, 158]], { color: C.field, width: 1.8 }) + S.dot(84, 232, { color: C.field, r: 3 });
+    s += S.text(76, 244, 'clk', { size: 12.5, weight: 700, anchor: 'end', color: C.field });
+    s += S.wire([fr.q, [184, fr.q[1]], [184, 96], [204, 96]]) + S.wire([ffl.q, [184, ffl.q[1]], [184, 144], [204, 144]]);
+    s += S.mux(204, 76, 22, 88);
+    s += S.text(210, 100, '1', { size: 11.5, color: C.mut, weight: 600 }) + S.text(210, 148, '0', { size: 11.5, color: C.mut, weight: 600 });
+    s += S.arrow(226, 120, 270, 120, { color: C.wire, width: 2 }) + S.text(250, 110, 'pin', { anchor: 'middle', weight: 700 });
+    // waveforms
+    const x0 = 380, sw = 42, hh = 24;
+    const rowY = [34, 84, 134, 184];
+    ['clk', 'rising-edge FF', 'falling-edge FF', 'pin'].forEach((n, i) => (s += S.text(x0 - 10, rowY[i] + hh / 2 + 4.5, n, { size: 12.5, weight: 600, anchor: 'end', color: i === 0 ? C.field : i === 3 ? C.ink : C.mut })));
+    for (let i = 0; i <= 8; i++) {
+      // dashed time marks, left out where a value is held across the mark
+      const gx = x0 + i * sw;
+      const cut = i % 2 ? rowY[1] : rowY[2];
+      s += S.line([[gx, 24], [gx, cut - 3]], { color: C.mut, width: 1, dash: '2 4' }) + S.line([[gx, cut + hh + 3], [gx, 216]], { color: C.mut, width: 1, dash: '2 4' });
+    }
+    s += S.wave(x0, rowY[0], hh, sw, [1, 0, 1, 0, 1, 0, 1, 0], { color: C.field });
+    s += S.bus(x0, rowY[1], hh, sw, ['D0', 'D0', 'D2', 'D2', 'D4', 'D4', 'D6', 'D6'], { color: C.mut, textColor: C.ink });
+    s += S.bus(x0, rowY[2], hh, sw, [null, 'D1', 'D1', 'D3', 'D3', 'D5', 'D5', 'D7'], { color: C.mut, textColor: C.ink });
+    s += S.bus(x0, rowY[3], hh, sw, ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'], { color: C.dig, fill: C.dig });
+    s += S.dim(x0, x0 + 2 * sw, 236, 'one clock period: two bits', { below: true, color: C.mut, weight: 500 });
+    return s + S.close();
+  }
+
+  /* SerDes: a 10-bit word at 125 MHz leaves as a 1.25 Gbit/s serial stream (the numbers of the text). */
+  function serdesFig() {
+    const W = 740, H = 236;
+    let s = S.open(W, H, 'A serializer on a time axis, two words shown. The word clock has a period of 8 nanoseconds (125 megahertz) and the parallel data holds one 10-bit word per period. The bit clock is ten times faster, and the serial output carries the ten bits b0 to b9 of each word one after another, 0.8 nanoseconds per bit: 1.25 gigabits per second.');
+    const x0 = 196, bw = 26, hh = 22;
+    const rows = [['word clock, 125 MHz', C.field], ['parallel data, 10 bits wide', C.ink], ['bit clock, 10 times faster', C.field], ['serial output, 1 wire', C.dig]];
+    const rowY = [42, 84, 126, 168];
+    rows.forEach(([n, col], i) => (s += S.text(x0 - 12, rowY[i] + hh / 2 + 4.5, n, { size: 12.5, weight: 600, anchor: 'end', color: col })));
+    [0, 10, 20].forEach((k) => (s += S.line([[x0 + k * bw, 30], [x0 + k * bw, 198]], { color: C.mut, width: 1, dash: '2 4' })));
+    s += S.wave(x0, rowY[0], hh, bw * 5, [1, 0, 1, 0], { color: C.field });
+    s += S.span(x0, x0 + 10 * bw, rowY[1], hh, 'word 1', { color: C.mut, textColor: C.ink }) + S.span(x0 + 10 * bw, x0 + 20 * bw, rowY[1], hh, 'word 2', { color: C.mut, textColor: C.ink });
+    const bits = [];
+    for (let i = 0; i < 40; i++) bits.push(i % 2 ? 0 : 1);
+    s += S.wave(x0, rowY[2], hh, bw / 2, bits, { color: C.field, width: 1.8 });
+    for (let k = 0; k < 20; k++) s += S.span(x0 + k * bw, x0 + (k + 1) * bw, rowY[3], hh, 'b' + (k % 10), { color: C.dig, fill: k < 10 ? C.dig : 'none', size: 11.5 });
+    s += S.dim(x0, x0 + 10 * bw, 26, 'one word: 8 ns', { color: C.mut, weight: 500, dy: 1 });
+    s += S.dim(x0 + 10 * bw, x0 + 11 * bw, 208, '', { color: C.dig, head: 5 });
+    s += S.text(x0 + 11 * bw + 8, 212.5, 'one bit: 0.8 ns, so 1.25 Gbit/s', { size: 12.5, weight: 600, color: C.dig });
+    return s + S.close();
+  }
+
+  /* The block RAM example: a 3000 × 12 buffer covered with 18 Kbit blocks in three configurations (to scale). */
+  function bramFig() {
+    const W = 740, H = 338;
+    let s = S.open(W, H, 'The 3000-word, 12-bit buffer of the example drawn to scale on three sets of 18 kilobit blocks. Three 4K by 4 blocks side by side are exactly 12 bits wide and 4096 words deep: 3 blocks, with 1096 words spare. Three 1K by 18 blocks stacked are 18 bits wide and 3072 words deep: 3 blocks, with 6 bits of every word unused. Four 2K by 9 blocks, two wide and two deep, are 18 bits wide and 4096 words deep: 4 blocks.');
+    const kx = 6.4, ky = 190 / 4096, top = 90;
+    const panel = (cx, title, w, d, colsN, rowsN, verdict, good) => {
+      const tw = colsN * w * kx, th = rowsN * d * ky;
+      const x = cx - tw / 2;
+      let t = S.title(cx, 24, title) + S.note(cx, 42, colsN * rowsN + ' blocks: ' + colsN + ' wide, ' + rowsN + ' deep', { anchor: 'middle', color: good ? C.good : C.mut, weight: 600 });
+      t += '<rect x="' + x + '" y="' + top + '" width="' + (12 * kx).toFixed(1) + '" height="' + (3000 * ky).toFixed(1) + '" style="fill:' + C.acc + ';fill-opacity:0.3"/>';
+      for (let r = 0; r < rowsN; r++) for (let c = 0; c < colsN; c++) t += S.rect(x + c * w * kx, top + r * d * ky, w * kx, d * ky, { rx: 2, fill: 'none', color: C.dig, width: 1.8 });
+      t += S.dim(x, x + tw, top - 12, colsN * w + ' bits', { color: C.mut, weight: 500, head: 6 });
+      t += S.line([[x - 10, top], [x - 16, top], [x - 16, top + th], [x - 10, top + th]], { color: C.mut, width: 1.4 });
+      t += S.text(x - 24, top + th / 2 + 4.5, rowsN * d + ' words', { size: 12.5, anchor: 'end', color: C.mut });
+      t += S.note(cx, top + 190 + 26, verdict, { anchor: 'middle', size: 12 });
+      return t;
+    };
+    s += panel(152, '4K × 4', 4, 4096, 3, 1, 'no unused width', true);
+    s += panel(390, '1K × 18', 18, 1024, 1, 3, '6 bits of every word unused', true);
+    s += panel(628, '2K × 9', 9, 2048, 2, 2, 'one block more', false);
+    s += S.divider(262, 14, 312) + S.divider(504, 14, 312);
+    s += '<rect x="250" y="318" width="16" height="12" style="fill:' + C.acc + ';fill-opacity:0.3"/>' + S.note(273, 329, 'the buffer: 3000 words of 12 bits', { size: 12 });
+    return s + S.close();
+  }
+
+  /* The data path of a DSP block: pre-adder, multiplier, accumulator. */
+  function dspFig() {
+    const W = 740, H = 262;
+    let s = S.open(W, H, 'The data path of a DSP block, left to right. Inputs A and D, 18 bits each, enter a pre-adder. Its sum and the 18-bit input B enter a multiplier, which gives a 36-bit product. An adder adds the product to the fed-back value of the 48-bit register P and stores the result in P at each clock: P becomes P plus A plus D, times B. Dashed bars mark the optional pipeline registers between the stages.');
+    const y = 112;
+    const op = (x, sym) => S.circle(x, y, 21, { width: 2 }) + S.text(x, y + (sym === '×' ? 8 : 8), sym, { size: 24, anchor: 'middle', weight: 600 });
+    const bus = (x, yy, n) => S.line([[x - 4, yy + 6], [x + 4, yy - 6]], { color: C.wire, width: 1.6 }) + S.text(x, yy - 10, String(n), { size: 12, anchor: 'middle', color: C.mut });
+    const reg = (x, yy) => S.rect(x - 6, yy - 17, 12, 34, { rx: 3, fill: C.bg, color: C.mut, width: 1.6, dash: '4 3' });
+    // inputs
+    s += S.text(24, 72.5, 'A', { weight: 700, size: 14 }) + S.wire([[42, 68], [150, 68], [150, y - 21]]) + bus(64, 68, 18) + reg(104, 68);
+    s += S.text(24, 160.5, 'D', { weight: 700, size: 14 }) + S.wire([[42, 156], [150, 156], [150, y + 21]]) + bus(64, 156, 18) + reg(104, 156);
+    s += S.text(24, 226.5, 'B', { weight: 700, size: 14 }) + S.wire([[42, 222], [300, 222], [300, y + 21]]) + bus(64, 222, 18) + reg(104, 222);
+    s += S.note(124, 240, 'for example a filter coefficient', { size: 12 });
+    s += op(150, '+') + S.wire([[171, y], [279, y]]) + reg(226, y);
+    s += op(300, '×') + S.wire([[321, y], [429, y]]) + bus(346, y, 36) + reg(384, y);
+    s += op(450, '+') + S.wire([[471, y], [530, y]]);
+    // P register and its feedback
+    s += S.rect(530, y - 30, 70, 60, { rx: 5 }) + S.text(565, y + 1, 'P', { anchor: 'middle', weight: 700, size: 15 }) + S.note(565, y + 18, 'register', { anchor: 'middle', size: 12 });
+    s += S.line([[530, y + 14], [538, y + 20], [530, y + 26]], { width: 1.8 });
+    s += S.wire([[600, y], [640, y]]) + S.arrow(640, y, 716, y, { color: C.wire, width: 2 }) + bus(668, y, 48) + S.text(704, y - 12, 'P', { weight: 700, size: 14, anchor: 'middle' });
+    s += S.wire([[640, y], [640, 36], [450, 36]]) + S.arrow(450, 36, 450, y - 21, { color: C.wire, width: 2 }) + S.dot(640, y);
+    s += S.note(545, 28, 'the running total, fed back', { anchor: 'middle', size: 12 });
+    // stage names
+    s += S.text(150, 196, 'pre-adder', { anchor: 'middle', weight: 700, size: 12.5 }) + S.note(150, 212, 'A + D', { anchor: 'middle', size: 12 });
+    s += S.text(326, 196, 'multiplier', { anchor: 'start', weight: 700, size: 12.5 }) + S.note(326, 212, '18 × 18 → 36 bits', { size: 12 });
+    s += S.text(450, 164, 'accumulator', { anchor: 'middle', weight: 700, size: 12.5 }) + S.note(450, 180, '48 bits wide', { anchor: 'middle', size: 12 });
+    s += reg(560, 232) + S.note(574, 236.5, 'optional pipeline register', { size: 12 });
+    return s + S.close();
+  }
+
+  /* Gated clock against clock enable: the same enable signal, with a glitch, in both circuits. */
+  function gatedFig() {
+    const W = 750, H = 342;
+    let s = S.open(W, H, 'The same enable signal used in two ways; it has a short glitch while the clock is high and is then properly high across one rising clock edge. Left, gated clock: an AND gate of the clock and the enable drives the counter clock, so the glitch becomes an extra, narrow clock pulse and the counter counts twice, from n to n plus 2. Right, clock enable: the counter keeps the plain clock and the enable goes to its clock-enable input, which is only looked at on rising clock edges, so the glitch is ignored and the counter counts once, from n to n plus 1.');
+    const T = 4, t0 = 0, t1 = 20, hh = 20;
+    const glitch = [6.8, 7.6], en = [9, 13];
+    const panel = (px, gated) => {
+      const x0 = px + 86;
+      const X = (t) => x0 + (t / (t1 - t0)) * 262;
+      const mid = px + 185;
+      let t = S.title(mid, 24, gated ? 'Gated clock: avoid' : 'Clock enable: use', { color: gated ? C.bad : C.good });
+      // circuit
+      const ffx = px + 232, ffy = 58;
+      const f = S.ff(ffx, ffy, 64, 62, { label: 'counter' });
+      t += f.svg + S.arrow(f.q[0], f.q[1], f.q[0] + 40, f.q[1], { color: C.wire, width: 2 }) + S.text(f.q[0] + 22, f.q[1] - 8, 'count', { size: 12, anchor: 'middle', color: C.mut });
+      if (gated) {
+        const g = S.gate('and', px + 120, f.clk[1], { h: 30 });
+        t += S.text(px + 84, g.ins[0][1] + 4.5, 'clk', { size: 12.5, weight: 700, anchor: 'end', color: C.field }) + S.line([[px + 90, g.ins[0][1]], g.ins[0]], { color: C.field, width: 1.8 });
+        t += S.text(px + 84, g.ins[1][1] + 4.5, 'en', { size: 12.5, weight: 700, anchor: 'end', color: C.an }) + S.line([[px + 90, g.ins[1][1]], g.ins[1]], { color: C.an, width: 1.8 });
+        t += g.svg + S.line([g.out, f.clk], { color: C.bad, width: 1.8 });
+        t += S.text((g.out[0] + f.clk[0]) / 2, f.clk[1] - 8, 'clk_g', { size: 12, anchor: 'middle', color: C.bad, weight: 600 });
+      } else {
+        t += S.text(px + 150, f.clk[1] + 4.5, 'clk', { size: 12.5, weight: 700, anchor: 'end', color: C.field }) + S.line([[px + 156, f.clk[1]], f.clk], { color: C.field, width: 1.8 });
+        t += S.text(px + 150, ffy + 34 + 4.5, 'en', { size: 12.5, weight: 700, anchor: 'end', color: C.an }) + S.line([[px + 156, ffy + 34], [ffx, ffy + 34]], { color: C.an, width: 1.8 });
+        t += S.text(ffx + 7, ffy + 38.5, 'CE', { size: 12, weight: 600, color: C.an });
+      }
+      // waveforms
+      const rows = gated ? ['clk', 'en', 'clk_g', 'count'] : ['clk', 'en', 'count'];
+      const ry = (i) => 158 + i * 42;
+      [2, 6, 10, 14, 18].forEach((e) => (t += S.line([[X(e), 150], [X(e), ry(rows.length - 2) + hh + 8]], { color: C.mut, width: 1, dash: '2 4' })));
+      rows.forEach((n, i) => (t += S.text(x0 - 10, ry(i) + hh / 2 + 4.5, n, { size: 12.5, weight: 600, anchor: 'end', color: n === 'clk' ? C.field : n === 'en' ? C.an : n === 'clk_g' ? C.bad : C.ink })));
+      t += S.clock(X, ry(0), hh, T, 2, t0, t1);
+      t += S.sig(X, ry(1), hh, 0, glitch.concat(en), t0, t1, { color: C.an });
+      t += S.text(X(6.3), ry(1) - 6, 'glitch', { size: 12, color: C.an, weight: 600 });
+      if (gated) {
+        t += S.sig(X, ry(2), hh, 0, [6.8, 7.6, 10, 12], t0, t1, { color: C.bad });
+        t += S.span(X(0), X(6.8), ry(3), hh, 'n', { color: C.mut, textColor: C.ink }) + S.span(X(6.8), X(10), ry(3), hh, 'n+1', { color: C.bad, fill: C.bad, textColor: C.bad }) + S.span(X(10), X(20), ry(3), hh, 'n+2', { color: C.mut, textColor: C.ink });
+        t += S.note(mid, ry(3) + hh + 26, 'the glitch is an extra clock pulse: two counts', { anchor: 'middle', color: C.bad, weight: 600 });
+      } else {
+        t += S.span(X(0), X(10), ry(2), hh, 'n', { color: C.mut, textColor: C.ink }) + S.span(X(10), X(20), ry(2), hh, 'n+1', { color: C.mut, textColor: C.ink });
+        [2, 6, 10, 14, 18].forEach((e) => (t += S.dot(X(e), e === 10 ? ry(1) : ry(1) + hh, { color: e === 10 ? C.good : C.mut, r: 3.4 })));
+        t += S.note(mid, ry(2) + hh + 26, 'en is read only at the rising edges (dots): one count', { anchor: 'middle', color: C.good, weight: 600 });
+      }
+      return t;
+    };
+    s += panel(0, true) + S.divider(375, 14, H - 14) + panel(375, false);
+    return s + S.close();
+  }
+
+  /* The PLL of the worked example: one VCO, two output dividers; and the choice of the VCO frequency. */
+  function pllFig() {
+    const W = 750, H = 306;
+    let s = S.open(W, H, 'The PLL of the example. The 25 megahertz input passes the input divider N equals 1 to the phase detector, charge pump and loop filter, which steer the VCO to 1000 megahertz. The feedback divider M equals 40 brings 1000 megahertz back down to 25 megahertz at the phase detector. Two output dividers follow the VCO: divide by 10 gives 100 megahertz for the logic, divide by 25 gives 40 megahertz for the display. Below, a frequency axis shows the allowed VCO range, 600 to 1200 megahertz, with the common multiples of 100 and 40 megahertz marked at 600, 800, 1000 and 1200; 1000 is the one chosen.');
+    const y = 62, bh = 46;
+    const blk = (x, w, t, sub, o) => S.block(x, y - bh / 2, w, bh, t, Object.assign({ sub, size: 13 }, o || {}));
+    const f = (x, yy, t, o) => S.text(x, yy, t, Object.assign({ size: 12, anchor: 'middle', mono: true, weight: 600, color: C.acc }, o || {}));
+    s += S.text(16, y - 4, 'crystal', { size: 12.5, weight: 600 }) + f(40, y + 14, '25 MHz');
+    s += S.arrow(72, y, 96, y, { color: C.wire, width: 2 });
+    s += blk(96, 64, '÷ N', 'N = 1');
+    s += S.arrow(160, y, 222, y, { color: C.wire, width: 2 }) + f(191, y - 9, '25 MHz');
+    s += blk(222, 136, 'phase detector', 'charge pump, filter');
+    s += S.arrow(358, y, 392, y, { color: C.wire, width: 2 });
+    s += blk(392, 96, 'VCO', '1000 MHz', { tint: C.acc });
+    // outputs
+    s += S.wire([[488, y], [520, y]]) + S.dot(520, y);
+    s += S.wire([[520, y], [520, 34], [546, 34]]) + S.wire([[520, y], [520, 92], [546, 92]]);
+    s += S.block(546, 16, 70, 36, '÷ 10', { size: 13 }) + S.arrow(616, 34, 650, 34, { color: C.wire, width: 2 }) + f(654, 30, '100 MHz', { anchor: 'start', color: C.good }) + S.note(654, 46, 'logic', { size: 12 });
+    s += S.block(546, 74, 70, 36, '÷ 25', { size: 13 }) + S.arrow(616, 92, 650, 92, { color: C.wire, width: 2 }) + f(654, 88, '40 MHz', { anchor: 'start', color: C.good }) + S.note(654, 104, 'display', { size: 12 });
+    // feedback
+    s += S.wire([[504, y], [504, 150], [356, 150]]) + S.dot(504, y);
+    s += S.block(292, 132, 64, 36, '÷ M', { size: 13 }) + S.note(324, 184, 'M = 40', { anchor: 'middle', size: 12 });
+    s += S.wire([[292, 150], [250, 150]]) + S.arrow(250, 150, 250, y + bh / 2, { color: C.wire, width: 2 });
+    s += f(430, 143, '1000 MHz') + f(228, 124, '25 MHz', { anchor: 'end' });
+    // the choice of the VCO frequency
+    const ax = 96, aw = 560, ay = 252;
+    const X = (v) => ax + ((v - 500) / 800) * aw;
+    s += S.rect(X(600), ay - 16, X(1200) - X(600), 16, { rx: 0, tint: C.good, width: 0.01, opacity: 0.2 });
+    s += S.line([[ax, ay], [ax + aw, ay]], { width: 1.8 });
+    for (let v = 500; v <= 1300; v += 100) s += S.line([[X(v), ay], [X(v), ay + 5]], { width: 1.6 }) + S.text(X(v), ay + 20, String(v), { size: 12, anchor: 'middle', color: C.mut });
+    s += S.note(ax + aw + 22, ay + 20, 'MHz', { size: 12 });
+    s += S.text(X(600) + 6, ay - 22, 'allowed VCO range: 600 to 1200 MHz', { size: 12.5, weight: 600, color: C.good });
+    [600, 800, 1000, 1200].forEach((v) => {
+      const pick = v === 1000;
+      s += S.circle(X(v), ay, pick ? 6.5 : 5, { fill: pick ? C.acc : C.bg, color: C.acc, width: 2 });
+    });
+    s += S.text(X(1000), ay - 22, 'chosen', { size: 12.5, weight: 700, anchor: 'middle', color: C.acc });
+    s += S.note(ax + aw / 2, ay + 44, 'circles: the multiples of 200 MHz, which divide exactly into both 100 MHz and 40 MHz', { anchor: 'middle', size: 12 });
+    s += S.text(16, ay - 4, 'f_{VCO}', { weight: 700 });
+    return s + S.close();
+  }
+
+  /* Power-up of an SRAM FPGA as a time line: what the chip does, its user pins and DONE. */
+  function configFig() {
+    const W = 740, H = 280;
+    let s = S.open(W, H, 'Power-up of an SRAM-based FPGA on a time axis that is not to scale. The supply rises. The FPGA first clears its configuration memory, then loads the bitstream from the flash, which takes 0.16 seconds in the example, then checks the CRC and starts up. During all of that the user I/O pins are held inactive and the DONE pin is low. At the end DONE goes high, the pins are driven by the design, and the design runs.');
+    const x0 = 150, x1 = 720, hh = 24;
+    const ph = [[x0 + 40, 'clear'], [x0 + 100, 'load the bitstream'], [x0 + 324, 'CRC'], [x0 + 374, 'start'], [x0 + 428, 'design runs']];
+    const rowY = [34, 84, 162, 212];
+    ['supply', 'the FPGA', 'user I/O pins', 'DONE'].forEach((n, i) => (s += S.text(x0 - 12, rowY[i] + hh / 2 + 4.5, n, { size: 12.5, weight: 600, anchor: 'end' })));
+    // supply ramp
+    s += S.line([[x0, rowY[0] + hh], [x0 + 12, rowY[0] + hh], [x0 + 40, rowY[0]], [x1, rowY[0]]], { color: 'var(--c-pos)', width: 2.2 });
+    // phases
+    s += S.line([[x0, rowY[1] + hh / 2], [ph[0][0], rowY[1] + hh / 2]], { color: C.mut, width: 1.8 });
+    ph.forEach(([x, name], i) => {
+      const xe = i < ph.length - 1 ? ph[i + 1][0] : x1;
+      const last = i === ph.length - 1;
+      s += S.span(x, xe, rowY[1], hh, name, { color: last ? C.good : C.acc, fill: last ? C.good : C.acc, textColor: last ? C.good : C.ink, size: 12, plain: true });
+    });
+    s += S.dim(ph[1][0], ph[2][0], rowY[1] + hh + 14, '0.16 s in the example (32 Mbit at 200 Mbit/s)', { below: true, color: C.mut, weight: 500, size: 12 });
+    // pins and DONE
+    const xd = ph[4][0];
+    s += S.span(x0, xd, rowY[2], hh, null) + S.text((x0 + xd) / 2, rowY[2] + hh / 2 + 4.5, 'held inactive', { size: 12, anchor: 'middle', weight: 600 });
+    s += S.span(xd, x1, rowY[2], hh, 'driven by the design', { color: C.good, fill: C.good, textColor: C.good, size: 12, plain: true });
+    s += S.line([[x0, rowY[3] + hh], [xd, rowY[3] + hh], [xd, rowY[3]], [x1, rowY[3]]], { color: C.good, width: 2.4 });
+    s += S.line([[xd, 26], [xd, rowY[3] + hh + 8]], { color: C.mut, width: 1, dash: '2 4' });
+    s += S.arrow(x0, 264, x1, 264, { color: C.mut, width: 1.4, head: 7 }) + S.note(x0 + 6, 257, 'time (not to scale)', { size: 12 });
+    return s + S.close();
+  }
+
+  /* Total cost of the ASIC and of the FPGA against the number of units (the numbers of the worked example). */
+  function costFig() {
+    const W = 700, H = 330;
+    const asic = (n) => 2e6 + 3 * n, fpga = (n) => 5e4 + 40 * n;
+    const nx = (2e6 - 5e4) / (40 - 3); // break-even volume
+    let s = S.open(W, H, 'Total cost against the number of units, from 0 to 100,000. The FPGA line starts at 50,000 dollars and rises steeply, 40 dollars per unit, to 4.05 million dollars at 100,000 units. The ASIC line starts at 2 million dollars and rises slowly, 3 dollars per unit. The lines cross at about 52,700 units and 2.16 million dollars: to the left the FPGA is cheaper, to the right the ASIC.');
+    const px = 86, py = 30, pw = 560, phh = 236;
+    const X = (n) => px + (n / 1e5) * pw, Y = (c) => py + phh - (c / 4.5e6) * phh;
+    s += S.rect(px, py, X(nx) - px, phh, { rx: 0, tint: C.dig, width: 0.01, opacity: 0.07 });
+    s += S.rect(X(nx), py, px + pw - X(nx), phh, { rx: 0, tint: C.an, width: 0.01, opacity: 0.07 });
+    s += S.axes({ x: px, y: py, w: pw, h: phh, X, Y, xt: [0, 20000, 40000, 60000, 80000, 100000].map((v) => [v, v ? v / 1000 + ',000' : '0']), yt: [0, 1e6, 2e6, 3e6, 4e6].map((v) => [v, v ? '$' + v / 1e6 + 'M' : '$0']), xl: 'units made', yl: 'total cost' });
+    s += S.line([[X(0), Y(fpga(0))], [X(1e5), Y(fpga(1e5))]], { color: C.dig, width: 2.6 });
+    s += S.line([[X(0), Y(asic(0))], [X(1e5), Y(asic(1e5))]], { color: C.an, width: 2.6 });
+    s += S.line([[X(nx), Y(asic(nx))], [X(nx), py + phh]], { color: C.mut, width: 1.4, dash: '4 4' });
+    s += S.circle(X(nx), Y(asic(nx)), 5, { fill: C.bg, width: 2 });
+    s += S.text(X(nx) + 10, Y(asic(nx)) + 22, 'break-even: about 52,700 units', { size: 12.5, weight: 700 });
+    s += S.text(X(8000), Y(asic(8000)) - 10, 'ASIC: $2,000,000 + $3 per unit', { size: 12.5, weight: 600, color: C.an });
+    s += S.text(X(64000), Y(fpga(64000)) - 2, 'FPGA: $50,000 + $40 per unit', { size: 12.5, weight: 600, color: C.dig, anchor: 'end' });
+    s += S.text((px + X(nx)) / 2, py + phh - 12, 'FPGA cheaper', { anchor: 'middle', size: 12.5, weight: 700, color: C.dig });
+    s += S.text((X(nx) + px + pw) / 2, py + phh - 12, 'ASIC cheaper', { anchor: 'middle', size: 12.5, weight: 700, color: C.an });
     return s + S.close();
   }
 
@@ -210,9 +537,8 @@
       },
       {
         type: 'figure',
-        svg: leFig(false),
-        svgNarrow: leFig(true),
-        caption: 'One logic element (simplified). The LUT computes any function of up to six inputs; the carry logic links the element to its neighbors; the flip-flop has a clock enable; small squares are configuration bits that set the multiplexers.',
+        svg: leFig(),
+        caption: 'One logic element (simplified). Follow a signal from the inputs to the routing: the LUT computes any function of up to six inputs, the first multiplexer picks that or the sum from the carry logic, and the output multiplexer picks the value before or after the flip-flop. The small squares are configuration bits: they hold the LUT contents and set the multiplexers.',
       },
       { type: 'text', md: '### The carry chain' },
       {
@@ -220,6 +546,11 @@
         md:
           'An adder built from LUTs alone would pass the carry from bit to bit through a LUT **and the general routing** each time — the [ripple-carry adder](#lesson-fast-adders) at its slowest. So FPGAs add a dedicated [[Carry chain|carry chain]]: a vertical line of carry multiplexers that runs straight from each element to the one above it, with no switches in between.\n\n' +
           'The LUT in each bit computes the **propagate** signal $P_i = A_i \\oplus B_i$; the carry multiplexer passes $C_{in}$ on when $P_i = 1$ and generates a new carry from $A_i$ when $P_i = 0$; the XOR gate forms the sum $S_i = P_i \\oplus C_i$. One bit of carry costs only tens of picoseconds, so a 32-bit add fits comfortably in a few nanoseconds. Synthesis uses the chain automatically for `+`, `-`, comparisons and counters.',
+      },
+      {
+        type: 'figure',
+        svg: carryFig(),
+        caption: 'Three bits of an adder, built both ways (the delays are those of the example below). Left: each LUT only computes its propagate signal, all of them at the same time, and the carry itself climbs a dedicated column of multiplexers with nothing but wire between them. Right: without that column every carry leaves its LUT through the routing switches before it reaches the next bit.',
       },
       {
         type: 'example',
@@ -242,6 +573,11 @@
           '* **Control sets.** The flip-flops of a slice share their clock, clock-enable and reset wires. Registers with different clocks or enables cannot be packed into the same slice, so a design with hundreds of different enable signals wastes flip-flops.\n' +
           '* **LUTs as memory.** Because a LUT *is* a small RAM, some slices let the design write to their LUTs while running. They become **distributed RAM** (64 bits per LUT) or 32-bit **shift registers** — handy for small buffers and delay lines without spending a block RAM.',
       },
+      {
+        type: 'figure',
+        svg: sliceFig(),
+        caption: 'One slice (simplified). The carry chain runs straight up through the four elements, and one set of clock, clock-enable and set/reset wires serves all four flip-flops, which is why registers with different control signals cannot share a slice.',
+      },
       { type: 'text', md: '## The routing fabric' },
       {
         type: 'text',
@@ -253,9 +589,8 @@
       },
       {
         type: 'figure',
-        svg: routingFig(false),
-        svgNarrow: routingFig(true),
-        caption: 'Routing fabric (simplified, two tracks per channel). A net leaves one CLB through a connection box, hops through switch boxes and enters another CLB. Every hop adds the resistance and capacitance of a transistor and a wire.',
+        svg: routingFig(),
+        caption: 'Left: routing fabric (simplified, two tracks per channel). A net leaves one CLB through a connection box, hops through switch boxes and enters another CLB. Right: each of those hops is a pass transistor switched by one configuration bit, and it adds its resistance and capacitance to the path.',
       },
       {
         type: 'text',
@@ -299,14 +634,32 @@
       {
         type: 'text',
         md:
-          'Each I/O block also contains **input and output flip-flops**. Using them puts the register right at the pin, so the delay between pin and register is short and the same on every build — essential for meeting the timing of an external chip. Options for drive strength, slew rate, pull-up resistors and on-chip termination complete the picture.\n\n' +
+          'Each I/O block also contains **input and output flip-flops**. Using them puts the register right at the pin, so the delay between pin and register is short and the same on every build — essential for meeting the timing of an external chip. Options for drive strength, slew rate, pull-up resistors and on-chip termination complete the picture.',
+      },
+      {
+        type: 'figure',
+        svg: iobFig(),
+        caption: 'One I/O block (simplified). The output driver can be switched off, which turns the pin into an input; all three signals have a flip-flop right at the pin. The small squares are settings made by the bitstream.',
+      },
+      {
+        type: 'text',
+        md:
           '**DDR I/O.** To move data faster without a faster clock, an I/O block can send or receive a bit on **both** clock edges: [[DDR I/O]] uses two flip-flops, one clocked on each edge, and a multiplexer (or two input flip-flops) at the pin. A 200 MHz clock then carries 400 Mbit/s per pin.',
       },
-      { type: 'figure', svg: ddrFig(), caption: 'Double data rate: the data line changes on every clock edge, so each clock period carries two bits.' },
+      {
+        type: 'figure',
+        svg: ddrFig(),
+        caption: 'A DDR output. One flip-flop loads a bit on every rising edge, the other on every falling edge, and the clock itself switches the multiplexer between them: the pin changes on every clock edge, so each clock period carries two bits.',
+      },
       {
         type: 'text',
         md:
           '**SerDes.** For gigabits per second, a [[SerDes]] (serializer/deserializer) takes a wide word at a modest internal clock and shifts it out one bit at a time at a much higher rate — for example 10 bits at 125 MHz become a 1.25 Gbit/s serial stream — and does the reverse on the receiving side, recovering the clock from the data itself. Dedicated transceivers reach tens of Gbit/s per lane.',
+      },
+      {
+        type: 'figure',
+        svg: serdesFig(),
+        caption: 'The serializer of the text on a time axis. Each 10-bit word is held for one 8 ns period of the word clock; in the same 8 ns the single output wire carries its ten bits one after another.',
       },
       {
         type: 'check',
@@ -359,6 +712,11 @@
         answer: '3 blocks of 18 Kbit',
       },
       {
+        type: 'figure',
+        svg: bramFig(),
+        caption: 'The three best candidates of the example, drawn to scale: each outlined rectangle is one 18 Kbit block and the shaded area is the 3000 × 12 buffer. A shape wastes blocks when the buffer leaves much of them empty.',
+      },
+      {
         type: 'text',
         md:
           'You rarely instantiate a block RAM by hand. Describe an array with a **clocked** read, and synthesis *infers* the block. The registered read is the important part: an array read without a clock cannot go into block RAM and ends up in LUTs or registers. Checked with the open-source synthesizer Yosys (0.33): its Xilinx 7-series flow (`synth_xilinx`) maps the listing below to exactly one 18 Kbit block, since 1024 × 16 fits the 1K × 18 shape. Its Lattice ECP5 flow also uses one block, plus a few dozen LUTs and flip-flops so that reading the address that is being written still returns the old word, as the listing says; its iCE40 flow needs four of that family’s smaller 4 Kbit blocks, with the same kind of extra logic.',
@@ -402,6 +760,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: dspFig(),
+        caption: 'The data path of a DSP block (simplified), with the widths used in the text. The slashes give the number of bits; each dashed bar is a pipeline register that can be switched on.',
+      },
+      {
         type: 'text',
         md:
           'The wide accumulator exists so that sums do not overflow. Two 18-bit signed numbers give a 36-bit product; a 48-bit accumulator has 12 bits to spare and can add $2^{12} = 4096$ worst-case products before it can overflow — enough for a 4096-tap filter. The pipeline registers matter just as much: with all of them switched on the block runs at its full rated speed, at the price of a few clocks of latency. Write `p <= p + a * b;` in a clocked process and synthesis uses the DSP block and its registers for you.',
@@ -425,6 +788,11 @@
             md: 'Same `clk` everywhere; `if tick = \'1\' then …` inside the clocked process.\n\n* The flip-flops’ dedicated CE input does the work, no extra logic on the clock.\n* One clock domain: timing analysis covers every path.\n* A glitch on `tick` between edges is harmless — it is only sampled at the edge.',
           },
         ],
+      },
+      {
+        type: 'figure',
+        svg: gatedFig(),
+        caption: 'The same enable signal in both circuits: it glitches once while the clock is high, then is properly high across one rising edge. The AND gate passes the glitch on as an extra clock pulse, so the counter counts twice. The clock-enable input is only looked at on the rising edges, so the glitch does nothing.',
       },
       {
         type: 'code',
@@ -486,6 +854,11 @@
         answer: 'N = 1, M = 40 (VCO 1000 MHz), O = 10 for 100 MHz and O = 25 for 40 MHz',
       },
       {
+        type: 'figure',
+        svg: pllFig(),
+        caption: 'The PLL of the example with its frequencies. Both output dividers hang on the same VCO, so the VCO frequency has to be a multiple of both outputs and lie inside the allowed range. That leaves four candidates, and the example picks 1000 MHz.',
+      },
+      {
         type: 'callout',
         kind: 'tip',
         title: 'More than frequency',
@@ -519,6 +892,11 @@
         answer: '0.16 s',
       },
       {
+        type: 'figure',
+        svg: configFig(),
+        caption: 'Power-up as a time line. Until DONE goes high the user pins are held inactive, so for that long the circuits around the FPGA get no signals from it.',
+      },
+      {
         type: 'text',
         md:
           '**Flash-based FPGAs** store their configuration in non-volatile cells on the chip itself. They are *instant-on*, use less standby power and keep no bitstream on an external chip where it could be read, but they are smaller and slower than the largest SRAM devices. (Older *antifuse* devices were programmed once, permanently — still used where radiation could upset SRAM cells.)',
@@ -539,6 +917,11 @@
           '$N \\approx$ **52,700 units**. Below that the FPGA is cheaper — and available a year earlier.',
         ],
         answer: 'About 52,700 units',
+      },
+      {
+        type: 'figure',
+        svg: costFig(),
+        caption: 'The two cost lines of the example. The FPGA starts almost at zero but climbs steeply; the ASIC starts two million dollars up and climbs slowly. They cross at the break-even volume.',
       },
       {
         type: 'keypoints',

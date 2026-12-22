@@ -11,6 +11,8 @@
  *   N.ham74 / N.hamDecode         Hamming (7,4) code, with SEC-DED overall parity
  *   N.crc(msgBits, genBits)      CRC by modulo-2 long division, with the LFSR register per clock
  *   N.qm(nv, ones, dcs)          the Quine–McCluskey method: columns, prime implicants, chart, reduction, Petrick
+ *   N.fig                        helpers for the lesson figures of this folder (inline SVG on EL.dlogic.svg):
+ *                                note, title, word, band, tick, cross, chart (prime-implicant chart)
  *   N.css()                      style sheet for the HTML panels beside the canvases
  */
 (function () {
@@ -304,6 +306,13 @@
     { id: '11001', name: 'x⁴ + x³ + 1', tex: 'x^{4} + x^{3} + 1' },
     { id: '100101', name: 'CRC-5: x⁵ + x² + 1', tex: 'x^{5} + x^{2} + 1' },
   ];
+  /** Remainder of a bit string divided by a generator, modulo 2: the last r = generator length − 1 bits. */
+  N.mod2rem = (bits, gen) => {
+    const a = String(bits).split('').map(Number);
+    const g = String(gen).split('').map(Number);
+    for (let i = 0; i + g.length <= a.length; i++) if (a[i]) g.forEach((b, k) => (a[i + k] ^= b));
+    return a.slice(a.length - (g.length - 1)).join('');
+  };
   /** Polynomial text of a generator bit string: '1011' → 'x³ + x + 1'. */
   N.polyText = (gen) => {
     const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -673,6 +682,128 @@
     if (res.constant === 0) return '0';
     if (res.constant === 1) return '1';
     return res.terms.map((p) => N.termText(p.v, p.m, res.nv, tex)).join(' + ');
+  };
+
+  /** Product term as an EL.dlogic.svg.fx expression: '~B~D' draws B and D with overbars. */
+  N.termFx = (v, m, nv) => {
+    let s = '';
+    for (let i = 0; i < nv; i++) {
+      const bit = 1 << (nv - 1 - i);
+      if (m & bit) continue;
+      s += (v & bit ? '' : '~') + N.VARS[i];
+    }
+    return s || '1';
+  };
+
+  /* ------------------------------------------------------------ lesson figures (inline SVG)
+   * N.fig: what the figures of this folder share, on top of EL.dlogic.svg (content/digital/logic/common.js,
+   * which loads before this folder), so that they have the look of the other number-system and logic lessons.
+   * Colors are CSS variables only. The figures themselves are built at the top of each lesson file. */
+  const F = (N.fig = {});
+  const DS = () => EL.dlogic.svg;
+  F.ACC = 'var(--c-accent)';
+  F.ANA = 'var(--c-analog)';
+  F.DIG = 'var(--c-digital)';
+  F.GOOD = 'var(--c-good)';
+  F.BAD = 'var(--c-bad)';
+  F.MUTED = 'var(--c-muted)';
+  F.INK = 'var(--c-ink)';
+  F.LINE = 'var(--c-line)';
+  const r1 = (v) => Math.round(v * 10) / 10;
+  /** Secondary text (12.5 px, muted) and a panel title (13.5 px, bold). o: as for EL.dlogic.svg.text. */
+  F.note = (x, y, t, o = {}) => DS().text(x, y, t, Object.assign({ size: 12.5, color: F.MUTED }, o));
+  F.title = (x, y, t, o = {}) => DS().text(x, y, t, Object.assign({ size: 13.5, weight: 700 }, o));
+  /**
+   * A string set one character per slot of fixed width, so that digits line up in columns whatever the font.
+   * o: {pitch (10), size (15), weight (600), anchor: 'start' | 'middle' | 'end', ink, color(i, ch),
+   *     minus: true to set '−' as a character (a sign) instead of drawing it as the dash of a merged term}
+   * Returns {svg, x0, x1, cx(i)}.
+   */
+  F.word = function (x, y, str, o = {}) {
+    const pitch = o.pitch || 10;
+    const chars = String(str).split('');
+    const w = chars.length * pitch;
+    const x0 = o.anchor === 'middle' ? x - w / 2 : o.anchor === 'end' ? x - w : x;
+    let s = '';
+    chars.forEach((ch, i) => {
+      if (ch === ' ') return;
+      if (ch === '−' && !o.minus) {
+        // the dash of a merged term, drawn as a line so that it has the same length in every font
+        const yy = y - (o.size || 15) * 0.34;
+        s += DS().line(x0 + i * pitch + pitch * 0.2, yy, x0 + (i + 1) * pitch - pitch * 0.2, yy, { color: (o.color && o.color(i, ch)) || o.ink || F.INK, width: o.dashWidth || 1.8, cap: 'butt' });
+        return;
+      }
+      s += DS().text(x0 + i * pitch + pitch / 2, y, ch, { size: o.size || 15, weight: o.weight || 600, mono: true, anchor: 'middle', raw: true, color: (o.color && o.color(i, ch)) || o.ink || F.INK });
+    });
+    return { svg: s, x0, x1: x0 + w, cx: (i) => x0 + i * pitch + pitch / 2 };
+  };
+  /** A tinted band behind something that is being pointed out. o: {opacity (0.13), rx (5)} */
+  F.band = (x, y, w, h, color, o = {}) =>
+    '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + (o.rx == null ? 5 : o.rx) + '" style="fill:' + (color || F.ACC) + ';fill-opacity:' + (o.opacity || 0.13) + ';stroke:none"/>';
+  /** Check mark and cross drawn as lines (the same in every font), centered on (x, y). o: {color, r (half size, 5), width} */
+  F.tick = (x, y, o = {}) => {
+    const r = o.r || 5;
+    return DS().path('M' + r1(x - r) + ',' + r1(y) + ' L' + r1(x - r * 0.3) + ',' + r1(y + r * 0.75) + ' L' + r1(x + r) + ',' + r1(y - r * 0.85), { color: o.color || F.GOOD, width: o.width || 2.2 });
+  };
+  F.cross = (x, y, o = {}) => {
+    const r = o.r || 5;
+    return DS().path('M' + r1(x - r) + ',' + r1(y - r) + ' L' + r1(x + r) + ',' + r1(y + r) + ' M' + r1(x + r) + ',' + r1(y - r) + ' L' + r1(x - r) + ',' + r1(y + r), { color: o.color || F.BAD, width: o.width || 2.2 });
+  };
+  /**
+   * A prime-implicant chart drawn at (x, y): one row per prime implicant, one column per minterm.
+   * o: {cols: [minterm…], rows: [{label, expr (S.fx syntax), marks: [minterm…], state: 'take' | 'out' | undefined}],
+   *     circle: [[row index, minterm]…] (the × that stands alone in its column),
+   *     foot: {label, cells: [{text, color}…]} (a line under the chart, one entry per column),
+   *     cw (38), rh (32), labelW (118), title}
+   * A 'take' row is tinted and drawn in the accent color; an 'out' row is muted and struck through.
+   * Returns {svg, w, h, x0 (left of the grid), colX(j) (center of column j), rowY(i) (center of row i)}.
+   */
+  F.chart = function (x, y, o) {
+    const S = DS();
+    const cw = o.cw || 38;
+    const rh = o.rh || 32;
+    const lw = o.labelW == null ? 118 : o.labelW;
+    const top = (o.title ? 26 : 0) + 26;
+    const gx = x + lw;
+    const gy = y + top;
+    const nc = o.cols.length;
+    const nr = o.rows.length;
+    const colX = (j) => gx + j * cw + cw / 2;
+    const rowY = (i) => gy + i * rh + rh / 2;
+    let s = '';
+    if (o.title) s += F.title(x, y + 15, o.title);
+    o.rows.forEach((r, i) => {
+      if (r.state === 'take') s += F.band(x, gy + i * rh + 2, lw + nc * cw, rh - 4, F.ACC);
+    });
+    o.cols.forEach((c, j) => {
+      s += S.text(colX(j), gy - 8, String(c), { size: 13.5, weight: 700, mono: true, anchor: 'middle', raw: true });
+    });
+    for (let i = 0; i <= nr; i++) s += S.line(gx, gy + i * rh, gx + nc * cw, gy + i * rh, { color: F.LINE, width: i === 0 || i === nr ? 1.6 : 1.1, cap: 'butt' });
+    for (let j = 0; j <= nc; j++) s += S.line(gx + j * cw, gy, gx + j * cw, gy + nr * rh, { color: F.LINE, width: j === 0 || j === nc ? 1.6 : 1.1, cap: 'butt' });
+    o.rows.forEach((r, i) => {
+      const col = r.state === 'take' ? F.ACC : r.state === 'out' ? F.MUTED : F.INK;
+      const yy = rowY(i);
+      s += S.text(x + 10, yy + 5, r.label, { size: 14.5, weight: 700, color: col, raw: true });
+      if (r.expr) s += S.fx(x + 32, yy + 5, r.expr, { size: 15, color: col });
+      r.marks.forEach((m) => {
+        const j = o.cols.indexOf(m);
+        if (j < 0) return;
+        const lone = (o.circle || []).some((c) => c[0] === i && c[1] === m);
+        s += F.cross(colX(j), yy, { color: lone ? F.ACC : col, r: 4.5, width: lone ? 2.4 : 2 });
+        if (lone) s += '<circle cx="' + r1(colX(j)) + '" cy="' + r1(yy) + '" r="11" style="fill:none;stroke:' + F.ACC + ';stroke-width:2"/>';
+      });
+      if (r.state === 'out') s += S.line(x + 6, yy, gx + nc * cw - 4, yy, { color: F.MUTED, width: 1.6 });
+    });
+    let h = top + nr * rh;
+    if (o.foot) {
+      const fy = gy + nr * rh + 22;
+      s += F.note(gx - 10, fy, o.foot.label, { anchor: 'end' });
+      o.foot.cells.forEach((c, j) => {
+        if (c && c.text) s += S.text(colX(j), fy, c.text, { size: 13.5, weight: 700, anchor: 'middle', color: c.color || F.ACC, raw: true });
+      });
+      h += 30;
+    }
+    return { svg: s, w: lw + nc * cw, h, x0: gx, y0: gy, colX, rowY, cw, rh };
   };
 
   /* ------------------------------------------------------------ style (browser only) */

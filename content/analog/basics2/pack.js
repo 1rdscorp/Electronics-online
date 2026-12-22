@@ -2,6 +2,7 @@
 EL.include([
   // shared helpers, then animations / interactives, so lessons and labs can use them
   'kit.js',                        // EL.b2Kit: colors, meter face, DMM, wire-gauge data
+  'figs.js',                       // EL.basics2Figs: the lesson figures (inline SVG, drawn with EL.dcFigs)
   'sim-fuse.js',                   // animation: fuse-blow
   'sim-switches.js',               // interactive: switch-explorer
   'sim-cell.js',                   // animation: cell-inside
