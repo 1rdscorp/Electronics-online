@@ -38,7 +38,7 @@
       '* A **hit** means a valid line in the set holds the same tag. On a **miss** the whole block is loaded from main memory into the set — into an empty line, otherwise into the victim chosen by the **replacement policy** (marked “next out”).\n' +
       '* **Write-back** only marks the line dirty (D = 1) and writes the block to memory when it is evicted; **write-through** sends every write to memory at once. Without **write-allocate**, a write miss goes straight to memory and loads nothing.\n' +
       '* Type your own addresses (hex, e.g. `0100 0104 W0200`) under **Your addresses**; a leading W marks a write.\n' +
-      '* The readouts give the hit ratio and the average access time t = t_hit + (1 − h)·t_miss with t_hit = 1 ns and a 50 ns miss penalty.',
+      '* The readouts give the hit ratio and the average access time $t_{avg} = t_{hit} + (1 - h) \\cdot t_{miss}$ with $t_{hit}$ = 1 ns and a 50 ns miss penalty.',
     defaults: { size: 64, block: 16, ways: 1, policy: 'lru', write: 'wb', allocate: true, preset: 'seq' },
     create(root, params, ctx) {
       const cfg = {
@@ -421,7 +421,7 @@
         if (selP.input) selP.input.value = 'custom';
         stream = custom;
         const clean = (s) => String(s).replace(/[^0-9A-Za-z$:]/g, '').slice(0, 12);
-        badNote = r.bad.length ? 'Not understood and skipped: ' + r.bad.slice(0, 4).map((b) => '`' + clean(b) + '`').join(', ') + (r.bad.length > 4 ? ' …' : '') + '. Use hex addresses below 10000 (16 bits), e.g. 0100 01A4 W0200.' : '';
+        badNote = r.bad.length ? 'Not understood and skipped: ' + r.bad.slice(0, 4).map((b) => '`' + clean(b) + '`').join(', ') + (r.bad.length > 4 ? ' …' : '') + '. Use hex addresses from 0000 to FFFF (16 bits), e.g. 0100 01A4 W0200.' : '';
         if (!custom.length && !badNote) badNote = 'Type some hex addresses first, e.g. 0100 0104 W0200.';
         rebuild();
         if (badNote) setTimeout(() => { badNote = ''; }, 0);

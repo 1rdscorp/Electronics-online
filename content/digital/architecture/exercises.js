@@ -15,6 +15,8 @@
   };
   const hx = (n, d = 4) => '0x' + A.hex(n, d);
   const cyc = (n) => n + (n === 1 ? ' cycle' : ' cycles');
+  /** Large numbers with US thousands separators from five digits on (115,200), smaller ones plain (4096). */
+  const big = (v) => (Math.abs(v) >= 10000 ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) : String(v));
   /** 'A' or 'An' before a size such as "8 KB" or "128-byte". */
   const an = (t) => (/^(8|11|18)\b|^8\d\b|^8\d\d\b/.test(String(t)) ? 'An' : 'A');
 
@@ -60,7 +62,7 @@
           tolerance: 0.001,
           calc: '(' + k + '+' + N + '-1)*' + T + 'e-12',
           hint: R`$t_N = (k + N - 1) \cdot T_{clk}$.`,
-          solution: [s1, R`$t_N = (k + N - 1) \cdot T_{clk} = (` + k + ' + ' + N + R` - 1) \times ` + T + ' = ' + t + '$ ps = **' + num(t / 1000) + ' ns**.'],
+          solution: [s1, R`$t_N = (k + N - 1) \cdot T_{clk} = (` + k + ' + ' + N + R` - 1) \times ` + T + ' = ' + big(t) + '$ ps = **' + num(t / 1000) + ' ns**.'],
         };
       }
       const S = (N * T1) / ((k + N - 1) * T);
@@ -138,11 +140,17 @@
         sol.push('`' + r.ins.text + '`: EX in cycle ' + r.first.EX + (b ? ' — **' + b + ' bubble' + (b > 1 ? 's' : '') + '** before it' : ' — no stall') + '.');
       });
       sol.push('Bubbles: ' + res.dataBubbles + '; last write-back in cycle **' + res.total + '**.');
+      // calculator keys: the bubbles in front of each instruction after the first, and 4 + n + bubbles for the total
+      const perIns = res.rows.slice(1).map((r, i) => r.first.EX - res.rows[i].first.EX - 1);
+      const calc = askTotal
+        ? [{ expr: perIns.join('+'), label: 'Bubbles: the stall cycles in front of each instruction after the first' }, { expr: '4+' + n + '+Ans', label: 'Cycles: 4 to fill the pipeline + ' + n + ' instructions + bubbles' }]
+        : { expr: perIns.join('+'), label: 'The stall cycles in front of each instruction after the first' };
       return {
         type: 'numeric',
         q: 'The five-stage pipeline (IF ID EX MEM WB) runs ' + (fwd ? '**with forwarding**' : '**without forwarding**') + ' (registers are written in the first half of WB and read in the second half of ID):\n\n' + listing(lines) + '\n\n' + (askTotal ? 'How many clock cycles pass from the first fetch to the last write-back?' : 'How many stall cycles (bubbles) are inserted in total?'),
         answer: askTotal ? res.total : res.dataBubbles,
         tolerance: 0,
+        calc,
         hint: fwd ? 'Look for a LOAD whose result is used by the very next instruction.' : 'Each user must read its operand in or after the producer’s WB cycle.',
         solution: sol,
       };
@@ -275,16 +283,17 @@
         const pct = ((cps * C) / (f * 1e6)) * 100;
         return {
           type: 'numeric',
-          q: 'A UART receives a continuous stream at **' + baud + ' bit/s**, 10 bits per character (start bit, 8 data bits, stop bit). Each character causes one interrupt that costs **' + C + ' clock cycles** in total (entry, service routine, return). The processor runs at **' + f + ' MHz**. What percentage of the processor’s time goes into these interrupts?',
+          q: 'A UART receives a continuous stream at **' + big(baud) + ' bit/s**, 10 bits per character (start bit, 8 data bits, stop bit). Each character causes one interrupt that costs **' + C + ' clock cycles** in total (entry, service routine, return). The processor runs at **' + f + ' MHz**. What percentage of the processor’s time goes into these interrupts?',
           answer: +pct.toPrecision(4),
           unit: '%',
           tolerance: 0.01,
           calc: [{ expr: baud + '/10*' + C, label: 'I/O cycles per second' }, { expr: '100*Ans/' + f + 'e6', label: 'Share of the clock cycles, in %' }],
           hint: 'Characters per second × cycles per interrupt, divided by the clock frequency.',
-          solution: ['Characters per second: ' + baud + ' / 10 = ' + cps + '.', 'Cycles per second for I/O: ' + cps + ' × ' + C + ' = ' + cps * C + '.', 'Share: ' + cps * C + ' / (' + f + ' × 10⁶) = **' + +pct.toPrecision(4) + ' %**.'],
+          solution: ['Characters per second: ' + big(baud) + ' / 10 = ' + big(cps) + '.', 'Cycles per second for I/O: ' + big(cps) + ' × ' + C + ' = ' + big(cps * C) + '.', 'Share: ' + big(cps * C) + ' / (' + f + ' × 10⁶) = **' + +pct.toPrecision(4) + ' %**.'],
         };
       }
-      const rate = rng.pick([1, 2, 4, 5, 10, 20]); // MB/s
+      // MB/s; at most a quarter of the clock rate, so that the stolen bus cycles (one per byte) leave the CPU most of its time
+      const rate = rng.pick([1, 2, 4, 5, 10, 20].filter((r) => r <= f / 4));
       const B = rng.pick([512, 1024, 2048, 4096]);
       const S = rng.int(2, 10) * 10;
       const I = rng.int(10, 40) * 10;
@@ -297,19 +306,20 @@
         answer: +pct.toPrecision(4),
         unit: '%',
         tolerance: 0.01,
-        calc: [{ expr: rate + 'e6/' + B + '*(' + S + '+' + I + ')+' + rate + 'e6', label: 'Cycles per second: blocks × (set-up + interrupt) + one stolen cycle per byte' }, { expr: '100*Ans/' + f + 'e6', label: 'Share of the clock cycles, in %' }],
-        hint: 'Count per second: blocks × (set-up + interrupt) cycles, plus one stolen cycle per byte.',
+        calc: [{ expr: rate + 'e6/' + B + '*(' + S + '+' + I + ')+' + rate + 'e6', label: 'Cycles per second: blocks × (setup + interrupt) + one stolen cycle per byte' }, { expr: '100*Ans/' + f + 'e6', label: 'Share of the clock cycles, in %' }],
+        hint: 'Count per second: blocks × (setup + interrupt) cycles, plus one stolen cycle per byte.',
         solution: [
-          'Blocks per second: ' + bytes + ' / ' + B + ' = ' + num(bytes / B, 2) + '; their cost: × ' + (S + I) + ' = ' + num((bytes / B) * (S + I), 1) + ' cycles/s.',
-          'Stolen cycles: ' + bytes + ' per second.',
-          'Total ' + num(cycles, 1) + ' cycles/s out of ' + f + ' × 10⁶: **' + +pct.toPrecision(4) + ' %**' + (bytes > (bytes / B) * (S + I) ? ' — most of it is the stolen bus cycles; the per-block software cost is small.' : ' — here the per-block software cost outweighs the stolen bus cycles.'),
+          'Blocks per second: ' + big(bytes) + ' / ' + B + ' = ' + big(+(bytes / B).toFixed(2)) + '; their cost: × ' + (S + I) + ' = ' + big(+((bytes / B) * (S + I)).toFixed(1)) + ' cycles/s.',
+          'Stolen cycles: ' + big(bytes) + ' per second.',
+          'Total ' + big(+cycles.toFixed(1)) + ' cycles/s out of ' + f + ' × 10⁶: **' + +pct.toPrecision(4) + ' %**' + (bytes > (bytes / B) * (S + I) ? ' — most of it is the stolen bus cycles; the per-block software cost is small.' : ' — here the per-block software cost outweighs the stolen bus cycles.'),
         ],
       };
     },
   });
 
   /* ================================================================ caches and virtual memory */
-  const sizeTxt = (n) => A.bytes(n);
+  const sizeTxt = (n) => (n < 1024 ? n + '-byte' : A.bytes(n)); // '256-byte', '8 KB'
+  const bitsTxt = (n) => n + (n === 1 ? ' bit' : ' bits');
   EL.exercise({
     id: 'cache-address-split',
     subcategory: 'memory',
@@ -351,9 +361,9 @@
         hint: 'offset = log₂(block size); sets = lines / ways; index = log₂(sets); tag = the rest.',
         solution: [
           'Offset: $\\log_2 ' + block + ' = ' + G.offBits + '$ bits.',
-          'Lines: ' + size + ' / ' + block + ' = ' + G.lines + '; sets: ' + G.lines + ' / ' + G.ways + ' = ' + G.sets + (G.full ? ' (fully associative: one set, no index)' : '') + '; index: $\\log_2 ' + G.sets + ' = ' + G.idxBits + '$ bits.',
+          'Lines: ' + big(size) + ' / ' + block + ' = ' + big(G.lines) + '; sets: ' + big(G.lines) + ' / ' + big(G.ways) + ' = ' + big(G.sets) + (G.full ? ' (fully associative: one set, no index)' : '') + '; index: $\\log_2 ' + big(G.sets) + ' = ' + G.idxBits + '$ ' + (G.idxBits === 1 ? 'bit' : 'bits') + '.',
           'Tag: ' + aBits + ' − ' + G.idxBits + ' − ' + G.offBits + ' = ' + G.tagBits + ' bits.',
-          'Answer: **' + ans + '**.',
+          'Answer: **' + big(ans) + '**.',
         ],
       };
     },
@@ -399,9 +409,9 @@
         type: 'text',
         q: an(cfg.size) + ' **' + cfg.size + '-byte ' + org + '** cache has **' + cfg.block + '-byte** blocks; addresses are 16 bits. It starts empty. The processor reads these addresses (hex), in order:\n\n`' + addrs.map((a) => A.hex(a, 4)).join('  ') + '`\n\nWrite H for a hit and M for a miss for each access, as one string (for example `MMHM…`).',
         answer: [hm, hm.split('').join(' '), hm.split('').join(','), hm.split('').join(', ')],
-        hint: 'Offset = ' + G.offBits + ' bits, index = ' + G.idxBits + ' bits, the rest is the tag. A hit needs the same tag in the indexed set.',
+        hint: 'Offset = ' + bitsTxt(G.offBits) + ', index = ' + bitsTxt(G.idxBits) + ', the rest is the tag. A hit needs the same tag in the indexed set.',
         solution: [
-          'Split: offset ' + G.offBits + ' bits, index ' + G.idxBits + ' bits (' + G.sets + ' sets), tag ' + G.tagBits + ' bits.',
+          'Split: offset ' + bitsTxt(G.offBits) + ', index ' + bitsTxt(G.idxBits) + ' (' + G.sets + ' sets), tag ' + bitsTxt(G.tagBits) + '.',
           '| address | tag | set | offset | result |\n|---|---|---|---|---|\n' + rows,
           'Answer: **' + hm + '**.',
         ],

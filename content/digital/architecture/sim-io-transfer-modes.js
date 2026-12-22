@@ -200,7 +200,7 @@
         g.stroke();
         A.text(g, 'cycle ' + Math.floor(tc), xc, ya + 27, { size: 10.5, bold: true, color: T.accent, align: xc < x0 + 40 ? 'left' : xc > x1 - 40 ? 'right' : 'center', bg: A.rgba(T.simBg, 0.9) });
         // legend
-        const items = [['work', 'program'], ['poll', 'polling'], ['copy', 'copy'], ['entry', 'enter / return'], ['isr', 'service routine'], ['setup', 'DMA set-up'], ['stolen', 'DMA bus cycles']];
+        const items = [['work', 'program'], ['poll', 'polling'], ['copy', 'copy'], ['entry', 'enter / return'], ['isr', 'service routine'], ['setup', 'DMA setup'], ['stolen', 'DMA bus cycles']];
         let lx = pad, ly = ya + (nar ? 44 : 46);
         items.forEach(([k, s]) => {
           const w = 14 + A.measure(g, s, 10.5) + 16;

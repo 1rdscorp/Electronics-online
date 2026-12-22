@@ -20,12 +20,12 @@
   const LEVELS = [
     ['registers', 'about 1 KB', '< 1 ns', ANA],
     ['L1 cache (SRAM)', '32–64 KB', '≈ 1 ns', WARN],
-    ['L2 / L3 cache (SRAM)', '1–32 MB', '3–15 ns', GOOD],
+    ['L2 / L3 cache (SRAM)', '256 KB–32 MB', '3–15 ns', GOOD],
     ['main memory (DRAM)', '8–64 GB', '50–100 ns', ACC],
     ['SSD / hard disk', '0.5–4 TB', '0.1–10 ms', FIELD],
   ];
   function pyramidFig(nar) {
-    const label = 'The memory hierarchy as a pyramid. From the top: registers, about 1 KB, under a nanosecond; L1 cache, 32 to 64 KB, about 1 ns; L2 and L3 caches, 1 to 32 MB, 3 to 15 ns; main memory, 8 to 64 GB, 50 to 100 ns; SSD or hard disk, terabytes, 0.1 to 10 ms. Upward the levels are faster, smaller and more expensive per bit.';
+    const label = 'The memory hierarchy as a pyramid. From the top: registers, about 1 KB, under a nanosecond; L1 cache, 32 to 64 KB, about 1 ns; L2 and L3 caches, 256 KB to 32 MB, 3 to 15 ns; main memory, 8 to 64 GB, 50 to 100 ns; SSD or hard disk, terabytes, 0.1 to 10 ms. Upward the levels are faster, smaller and more expensive per bit.';
     const W = nar ? 340 : 680, bh = nar ? 48 : 46, top = 14;
     const H = top + LEVELS.length * bh + (nar ? 14 : 12);
     const cx = nar ? 198 : 320, w0 = nar ? 96 : 110, w1 = nar ? 264 : 400;
@@ -48,12 +48,12 @@
     s += S.arrow(x, y1, x, y0, { color: MUT, width: 1.5, head: 7 });
     if (nar) {
       s += S.text(x + 6, y0 + 10, 'faster,', { size: 9.5, color: MUT });
-      s += S.text(x + 6, y0 + 22, 'dearer', { size: 9.5, color: MUT });
+      s += S.text(x + 6, y0 + 22, 'costlier', { size: 9.5, color: MUT });
       s += S.text(x + 6, y1 - 14, 'larger,', { size: 9.5, color: MUT });
       s += S.text(x + 6, y1 - 2, 'cheaper', { size: 9.5, color: MUT });
     } else {
       s += S.text(x + 8, y0 + 12, 'faster, smaller,', { size: 10.5, color: MUT });
-      s += S.text(x + 8, y0 + 26, 'dearer per bit', { size: 10.5, color: MUT });
+      s += S.text(x + 8, y0 + 26, 'costlier per bit', { size: 10.5, color: MUT });
       s += S.text(x + 8, y1 - 16, 'larger, slower,', { size: 10.5, color: MUT });
       s += S.text(x + 8, y1 - 2, 'cheaper per bit', { size: 10.5, color: MUT });
       s += S.text(548, top - 2, 'typical size · access time', { size: 10, color: MUT });
@@ -64,7 +64,7 @@
   /* ---------- where may memory block 13 go in an 8-line cache? */
   function placementFig(nar) {
     const label = 'Where memory block 13 may be placed in a cache of eight lines. Direct-mapped: only line 5, because 13 mod 8 = 5. Two-way set-associative with four sets: either line of set 1, because 13 mod 4 = 1. Fully associative: any of the eight lines.';
-    const W = nar ? 340 : 680, rh = nar ? 19 : 22, pw = nar ? 104 : 200, gap = nar ? 14 : 40, x0 = nar ? 4 : 20, yT = nar ? 46 : 44;
+    const W = nar ? 340 : 680, rh = nar ? 19 : 22, pw = nar ? 104 : 200, gap = nar ? 14 : 30, x0 = nar ? 4 : 14, yT = nar ? 46 : 44;
     const H = yT + 8 * rh + (nar ? 20 : 26);
     let s = S.open(W, H, label);
     const panels = [
@@ -214,8 +214,10 @@
       s += S.arrow(45, 66, 45, 96, { color: ACC, width: 1.5, head: 6 });
       s += S.path('M45,80 L236,80 L236,62', { color: ACC, width: 1.3, dash: '4 3' });
       s += S.arrow(236, 62, 249, 62, { color: ACC, width: 1.3, head: 5 });
-      s += S.text(430, 58, '1 · TLB miss: page 2 is not', { size: 10.5, color: BAD, weight: 600 });
-      s += S.text(430, 72, 'among the cached translations', { size: 10.5, color: BAD, weight: 600 });
+      // three short lines, so that the text stays clear of the dashed "offset copied" line at x = 567
+      s += S.text(430, 50, '1 · TLB miss: page 2', { size: 10.5, color: BAD, weight: 600 });
+      s += S.text(430, 64, 'is not among the', { size: 10.5, color: BAD, weight: 600 });
+      s += S.text(430, 78, 'cached translations', { size: 10.5, color: BAD, weight: 600 });
       s += table(20, 112, 170, 2);
       s += S.text(206, 176, '2 · entry 2: valid, frame 3', { size: 10.5, color: WARN, weight: 600 });
       s += S.text(206, 200, '(and copied into the TLB)', { size: 10, color: MUT });
@@ -273,7 +275,7 @@
       {
         type: 'text',
         md:
-          'Cooking at home, you keep salt, oil and a knife on the counter, the week’s food in the fridge, and everything else in the shop down the road. You do not walk to the shop for every pinch of salt: what you used a minute ago you will probably use again soon, and when you fetch the flour you bring the whole bag, because the sugar and the eggs are needed next. Most of the time the counter has what you need, so cooking feels as quick as if everything were within reach — even though most of the food is far away.\n\n' +
+          'Cooking at home, you keep salt, oil and a knife on the counter, the week’s food in the fridge, and everything else at the store down the road. You do not walk to the store for every pinch of salt: what you used a minute ago you will probably use again soon, and when you fetch the flour you bring the whole bag, because the sugar and the eggs are needed next. Most of the time the counter has what you need, so cooking feels as quick as if everything were within reach — even though most of the food is far away.\n\n' +
           'A processor faces the same problem. As [Inside SRAM and DRAM cells](#lesson-sram-dram) showed, fast memory (SRAM) needs six transistors per bit and costs far more per bit, dense memory (DRAM) is slow, and flash or disk is slower still. The answer is a **[[Memory hierarchy|memory hierarchy]]**: a small fast **[[Cache|cache]]** holds copies of the data in use right now, main memory holds the running programs, and the disk holds everything. Done well, the processor sees memory nearly as fast as the cache and nearly as large as the disk.',
       },
       { type: 'text', md: '## The memory hierarchy' },
@@ -281,7 +283,7 @@
       {
         type: 'text',
         md:
-          'Each level acts as a buffer for the one below. Registers are managed by the compiler, the caches entirely by hardware, and main memory and disk by the operating system with help from hardware — the virtual memory at the end of this lesson. The time to read from main memory is the [[Access time|access time]] of its DRAM chips plus the trip over the bus: around a hundred processor clock cycles, far too slow to wait for on every load.\n\n' +
+          'Each level acts as a buffer for the one below. Registers are managed by the compiler, the caches entirely by hardware, and main memory and disk by the operating system with help from hardware — the virtual memory at the end of this lesson. The time to read from main memory is the [[Access time|access time]] of its DRAM chips plus the trip over the bus: a few hundred processor clock cycles, far too slow to wait for on every load.\n\n' +
           'The hierarchy works because programs show **[[Locality of reference|locality of reference]]**:\n\n' +
           '* **Temporal locality** — a word used now is likely to be used again soon: the instructions of a loop, a counter, the top of the [[stack]].\n' +
           '* **Spatial locality** — the words *next to* a word used now are likely to be used soon: instructions run one after the other, array elements are visited in order.\n\n' +
@@ -422,7 +424,7 @@
       {
         type: 'text',
         md:
-          'If the valid bit is 0, the page is not in memory: a **[[Page fault|page fault]]**. That is an exception (see [Input/output and interrupts](#lesson-io-interrupts)): the operating system picks a frame — evicting a victim page and writing it to disk first if it is dirty — loads the page from disk, updates the table and restarts the instruction that faulted. Reading a page from disk takes milliseconds, a million times longer than a memory access, so virtual memory is designed to keep faults extremely rare: pages are large, placement is fully associative (any page in any frame), replacement is chosen carefully by software, and writes are always write-back.\n\n' +
+          'If the valid bit is 0, the page is not in memory: a **[[Page fault|page fault]]**. That is an exception (see [Input/output and interrupts](#lesson-io-interrupts)): the operating system picks a frame — evicting a victim page and writing it to disk first if it is dirty — loads the page from disk, updates the table and restarts the instruction that faulted. Reading a page takes about a tenth of a millisecond from an SSD and several milliseconds from a hard disk — thousands to a hundred thousand times longer than a memory access — so virtual memory is designed to keep faults extremely rare: pages are large, placement is fully associative (any page in any frame), replacement is chosen carefully by software, and writes are always write-back.\n\n' +
           'A page table in memory would double the time of every access: one read for the table entry, one for the data. So the MMU keeps the most recent translations in a small, fully associative cache, the **[[TLB]]** (translation lookaside buffer). With a few dozen to a few thousand entries it hits on almost every access; only on a TLB miss is the page table read.',
       },
       {
@@ -445,7 +447,7 @@
         head: ['', 'Cache', 'Virtual memory'],
         rows: [
           ['unit', 'block (line), 16–128 bytes', 'page, typically 4 KB'],
-          ['not present', 'miss: tens of ns', 'page fault: milliseconds'],
+          ['not present', 'miss: tens of ns', 'page fault: 0.1 ms (SSD) to 10 ms (hard disk)'],
           ['placement', 'direct-mapped or set-associative', 'fully associative: any frame'],
           ['replacement', 'hardware: LRU, FIFO or random', 'operating system software'],
           ['writes', 'write-through or write-back', 'always write-back (dirty bit)'],

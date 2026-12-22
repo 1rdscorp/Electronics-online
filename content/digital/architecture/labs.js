@@ -67,6 +67,7 @@
           q: 'Six instructions were executed (the two skipped ones were flushed). What CPI does this run give, counting all cycles?',
           answer: 3,
           tolerance: 0.01,
+          calc: { expr: '18/6', label: 'CPI = clock cycles / instructions executed' },
           explain: R`$CPI = 18 / 6 = 3$. Without hazards the same 6 instructions would need $4 + 6 = 10$ cycles; three RAW dependences cost 2 bubbles each and the taken branch 2 more.`,
         },
       },
@@ -311,6 +312,7 @@
           q: 'What is the worst-case latency in the main loop, in cycles (IRQ rising in the first cycle of a LOAD)?',
           answer: 9,
           tolerance: 0,
+          calc: { expr: '4+5', label: 'Longest instruction + interrupt entry, in cycles' },
           explain: R`$t_{lat,max} = t_{instr,max} + t_{entry} = 4 + 5 = 9$ cycles. Interrupts are never disabled in this loop, so there is no $t_{disabled}$ term.`,
         },
       },
@@ -386,6 +388,7 @@
           q: 'The stream reads 24 words of 4 bytes, one after the other, once. How many hits would 4-byte blocks give?',
           answer: 0,
           tolerance: 0,
+          calc: { expr: '24-96/4', label: 'Hits = accesses − blocks loaded (96 bytes / 4-byte blocks)' },
           explain: 'Each block then holds one word, and no word is read twice: every access misses. Hits = 24 − (96 bytes / block size).',
         },
       },
@@ -459,11 +462,12 @@
           answer: 13.5,
           unit: 'ns',
           tolerance: 0.01,
+          calc: { expr: '1+(1-12/16)*50' }, // in ns
           explain: R`$h = 12/16 = 0.75$: $t_{avg} = 1 + 0.25 \times 50 = 13.5$ ns — against $1 + 1 \times 50 = 51$ ns for the direct-mapped cache.`,
         },
       },
     ],
     conclusion:
-      'Loading whole blocks turned one miss into three hits for a sequential stream (spatial locality); halving the block size halved the hits. Two arrays that map to the same set made a direct-mapped cache miss every time, while a 2-way cache only had compulsory misses. Write-back sent whole dirty blocks at eviction, write-through every single write. The average access time follows directly from the hit ratio: $t_{avg} = t_{hit} + (1 - h) \\cdot t_{miss}$.',
+      'Loading whole blocks turned one miss into three hits for a sequential stream (spatial locality); halving the block size to 8 bytes doubled the misses, from 6 to 12. Two arrays that map to the same set made a direct-mapped cache miss every time, while a 2-way cache only had compulsory misses. Write-back sent whole dirty blocks at eviction, write-through every single write. The average access time follows directly from the hit ratio: $t_{avg} = t_{hit} + (1 - h) \\cdot t_{miss}$.',
   });
 })();

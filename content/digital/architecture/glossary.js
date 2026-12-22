@@ -74,7 +74,7 @@ EL.glossary([
   { term: 'Hit ratio', category: 'digital', see: 'memory-hierarchy', aliases: ['hit rate', 'miss ratio', 'miss rate'],
     def: 'The fraction h of accesses that hit in a cache; 1 − h is the miss ratio. Even a few percent change in h changes the average access time a lot, because misses are so much slower.' },
   { term: 'Average memory access time', category: 'digital', see: 'memory-hierarchy', aliases: ['AMAT', 'average access time', 'effective access time'],
-    def: 'The mean time per memory access with a cache: t_avg = t_hit + (1 − h)·t_miss, where t_miss is the extra time of a miss. For two cache levels the miss penalty of the first is itself an average access time of the second.' },
+    def: 'The mean time per memory access with a cache: $t_{avg} = t_{hit} + (1 - h) \\cdot t_{miss}$, where $t_{miss}$ is the extra time of a miss (the miss penalty) and $h$ the hit ratio. For two cache levels the miss penalty of the first is itself an average access time of the second.' },
   { term: 'Cache line', category: 'digital', see: 'memory-hierarchy', aliases: ['cache line (block)', 'cache lines', 'cache block', 'cache blocks', 'line size', 'block size'],
     def: 'The unit a cache stores and moves: a block of consecutive bytes (for example 64) fetched from memory as a whole on a miss, together with its tag and valid (and dirty) bits.' },
   { term: 'Tag', category: 'digital', see: 'memory-hierarchy', aliases: ['tag bits', 'cache tag', 'tag field'],

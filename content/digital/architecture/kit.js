@@ -528,21 +528,17 @@
   };
 
   /* ================================================================ I/O transfer modes */
-  /**
-   * CPU cost of moving one block of N bytes from a device that delivers a byte every P cycles.
-   * p: {N, P, poll, entry, isr, exit, setup, dmaMode: 'steal'|'burst', instr}
-   *   poll   — cycles of one pass of the status-polling loop (read status, test, branch)
-   *   entry  — interrupt entry (finish the current instruction on average + save PC and flags + vector)
-   *   isr    — body of the interrupt service routine for one byte
-   *   exit   — return from interrupt
-   *   setup  — programming the DMA controller
-   * Returns, per mode, the cycles the CPU spends on the transfer and the time the transfer takes.
-   */
-  /* ================================================================ I/O transfer modes */
   /* A device delivers N bytes, one every P clock cycles, through a one-byte data register with a
    * ready flag (handshake: it cannot put the next byte there before the previous one was taken, so a
    * CPU that is too slow holds the device up). The CPU's own program uses instructions of `ins`
-   * cycles and accepts an interrupt only at the end of an instruction. Costs, in clock cycles: */
+   * cycles and accepts an interrupt only at the end of an instruction. Costs, in clock cycles:
+   *   poll   — one pass of the status-polling loop (read status, test, branch)
+   *   copy   — reading the data register and storing the byte (polling)
+   *   ins    — one instruction of the CPU's own program
+   *   entry  — interrupt entry (save PC and flags, fetch the vector); the data register is read `readAt` cycles into the routine
+   *   isr    — body of the interrupt service routine for one byte
+   *   exit   — return from interrupt
+   *   setup  — programming the DMA controller */
   A.IO_COST = { poll: 4, copy: 6, ins: 3, entry: 6, isr: 10, exit: 4, readAt: 2, setup: 12 };
   /**
    * Cycle-by-cycle schedule of one block transfer. mode: 'poll' | 'irq' | 'dma'; dma: 'steal' | 'burst'.

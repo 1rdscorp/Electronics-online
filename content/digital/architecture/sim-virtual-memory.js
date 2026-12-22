@@ -129,8 +129,16 @@
           const half = (W - 2 * pad - 10) / 2;
           L = { tlb: { x: pad, y: 128, w: half }, disk: { x: pad + half + 10, y: 128, w: half }, pt: { x: pad, y: 222, w: half }, mem: { x: pad + half + 10, y: 222, w: half }, rowPT: 18, rowF: 52 };
         } else {
-          const x0 = pad;
-          L = { tlb: { x: x0, y: 112, w: 170 }, pt: { x: x0 + 210, y: 112, w: 210 }, mem: { x: x0 + 470, y: 112, w: 200 }, disk: { x: x0 + 810, y: 112, w: Math.max(120, Math.min(220, W - pad - x0 - 810)) }, rowPT: 17, rowF: 56 };
+          // From 930 px of room the four columns have their full size; below that (a lesson column, a 1024 px window)
+          // the columns and the gaps shrink together, so that the disk stays inside the canvas.
+          const x0 = pad, avail = W - 2 * pad;
+          const t = Math.max(0, Math.min(1, (avail - 672) / (930 - 672)));
+          const mix = (a, b) => Math.round(a + (b - a) * t);
+          const wT = mix(140, 170), wP = mix(150, 210), wM = mix(170, 200);
+          const wD = avail >= 930 ? Math.min(220, avail - 810) : mix(110, 120);
+          const xP = x0 + wT + mix(12, 40), xM = xP + wP + mix(12, 50);
+          const xD = avail >= 930 ? x0 + 810 : x0 + avail - wD;
+          L = { tlb: { x: x0, y: 112, w: wT }, pt: { x: xP, y: 112, w: wP }, mem: { x: xM, y: 112, w: wM }, disk: { x: xD, y: 112, w: wD }, rowPT: 17, rowF: 56 };
         }
         // TLB
         const tl = L.tlb;
@@ -246,7 +254,7 @@
         if (!anim) {
           if (pos >= stream.length) {
             const S = V.stats;
-            return say('Done: ' + S.accesses + ' accesses, **' + S.tlbHits + ' TLB hits**, ' + S.faults + ' page faults, ' + S.writeBacks + ' dirty pages written back. A real TLB is much bigger, so most accesses hit it, and page faults must be rare: each one costs as much time as hundreds of thousands of memory accesses.');
+            return say('Done: ' + S.accesses + ' accesses, **' + S.tlbHits + ' TLB hits**, ' + S.faults + ' page faults, ' + S.writeBacks + ' dirty pages written back. A real TLB is much bigger, so most accesses hit it, and page faults must be rare: even from an SSD each one costs as much time as thousands of memory accesses, and from a hard disk a hundred thousand.');
           }
           return say('Next: ' + (stream[pos].write ? 'write to' : 'read from') + ' virtual address **' + h4(stream[pos].va) + '**. Press play or step.');
         }

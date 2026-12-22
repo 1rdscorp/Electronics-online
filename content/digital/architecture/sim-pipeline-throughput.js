@@ -106,7 +106,7 @@
         g.moveTo(xs + cur.T * sx, yb - 3);
         g.lineTo(xs + cur.T * sx, yb + 3);
         g.stroke();
-        A.text(g, 'T_clk = ' + Math.round(cur.slow) + ' + ' + Math.round(treg) + ' = ' + Math.round(cur.T) + ' ps', Math.min(W - pad - 4, Math.max(x0 + 4, xs + (cur.T * sx) / 2)), yb + 11, { size: nar ? 10 : 11, bold: true, color: T.accent, align: xs + (cur.T * sx) / 2 > W - 120 ? 'right' : xs + (cur.T * sx) / 2 < x0 + 100 ? 'left' : 'center' });
+        A.text(g, 'Clock period: ' + Math.round(cur.slow) + ' + ' + Math.round(treg) + ' = ' + Math.round(cur.T) + ' ps', Math.min(W - pad - 4, Math.max(x0 + 4, xs + (cur.T * sx) / 2)), yb + 11, { size: nar ? 10 : 11, bold: true, color: T.accent, align: xs + (cur.T * sx) / 2 > W - 120 ? 'right' : xs + (cur.T * sx) / 2 < x0 + 100 ? 'left' : 'center' });
         // legend
         let ly = yb + (nar ? 30 : 32);
         let lx = pad;

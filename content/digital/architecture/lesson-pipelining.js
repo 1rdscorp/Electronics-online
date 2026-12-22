@@ -235,9 +235,9 @@
       {
         type: 'text',
         md:
-          'Picture a sandwich bar with four jobs per order: slice the bread, add the filling, toast it, wrap it. If one cook does all four jobs for every order and each job takes a minute, a sandwich leaves the counter every **4 minutes**.\n\n' +
+          'Picture a sandwich shop with four jobs per order: slice the bread, add the filling, toast it, wrap it. If one cook does all four jobs for every order and each job takes a minute, a sandwich leaves the counter every **4 minutes**.\n\n' +
           'Now put four cooks in a row. Each does one job and slides the sandwich to the next. The first sandwich still needs 4 minutes — but from then on a finished sandwich leaves **every minute**. Nobody works faster; four orders are simply being worked on at the same time.\n\n' +
-          'A processor does the same with instructions. That is **[[Pipeline|pipelining]]**, and the sandwich bar already shows its rules and its troubles:\n\n' +
+          'A processor does the same with instructions. That is **[[Pipeline|pipelining]]**, and the sandwich shop already shows its rules and its troubles:\n\n' +
           '* The line moves at the pace of its **slowest** station, and passing the plate along costs a little time.\n' +
           '* One sandwich still takes as long as before (its **latency**); what grows is how many leave per minute (the **throughput**).\n' +
           '* Trouble starts when two stations need the same toaster at once, when an order needs something the previous order has not finished, or when nobody knows the next order until a customer decides. These are the three kinds of **hazard**.',
@@ -266,7 +266,7 @@
       {
         type: 'text',
         md:
-          R`Without pipelining, one instruction passes through all the logic in one long clock period $T_1$, the sum of all stage delays plus one register. With $k$ stages, the clock period only has to cover the **slowest** stage plus the overhead of a pipeline register (clock-to-Q delay and setup time, plus clock skew). Filling the pipeline takes $k$ cycles; after that one instruction finishes every cycle.`,
+          R`Without pipelining, one instruction passes through all the logic in one long clock period $T_1$, the sum of all stage delays plus one register. With $k$ stages, the clock period only has to cover the **slowest** stage plus the overhead of a pipeline register (clock-to-Q delay and setup time, plus clock skew). The first instruction needs $k$ cycles to come out at the far end; after that one instruction finishes every cycle.`,
       },
       {
         type: 'formula',
@@ -327,7 +327,7 @@
       { type: 'text', md: '## The space-time diagram' },
       {
         type: 'text',
-        md: 'A **space-time diagram** (pipeline diagram) has one row per instruction and one column per clock cycle; each cell says which stage the instruction occupies. Read a column from top to bottom and you see what every stage is doing in that cycle. Five independent instructions fill the pipeline in four cycles and then finish one per cycle — 9 cycles in all, as $(k + N - 1) = 5 + 5 - 1$ predicts.',
+        md: 'A **space-time diagram** (pipeline diagram) has one row per instruction and one column per clock cycle; each cell says which stage the instruction occupies. Read a column from top to bottom and you see what every stage is doing in that cycle. The first of five independent instructions finishes in cycle 5, and then one more finishes in every cycle — 9 cycles in all, as $(k + N - 1) = 5 + 5 - 1$ predicts.',
       },
       {
         type: 'figure',
@@ -429,7 +429,7 @@
           'A conditional branch decides the next PC — but in our pipeline the comparison happens in EX, so the outcome is known only at the **end of the branch’s EX stage**, its third clock cycle in the pipe. By then the pipeline has already fetched the next two instructions. This is a **[[Control hazard|control hazard]]**, and the cycles lost on a branch are its **[[Branch penalty|branch penalty]]** (here up to 2). Three simple strategies:\n\n' +
           '* **Stall:** stop fetching as soon as a branch is decoded, until it is resolved. Every branch costs 2 cycles, taken or not.\n' +
           '* **Predict not taken:** keep fetching the following instructions. If the branch is not taken, nothing is lost. If it is taken, the two wrongly fetched instructions are **flushed** (turned into bubbles before they change any register or memory) and fetching restarts at the target: 2 cycles lost.\n' +
-          '* **Predict taken:** fetch from the target straight away. That needs the target address while the branch is still being fetched, which a small cache of recent branches, the **branch target buffer (BTB)**, provides. A not-taken branch then costs 2 cycles.',
+          '* **Predict taken:** fetch from the target right away. That needs the target address while the branch is still being fetched, which a small cache of recent branches, the **branch target buffer (BTB)**, provides. A not-taken branch then costs 2 cycles.',
       },
       {
         type: 'figure',
@@ -465,7 +465,7 @@
       {
         type: 'example',
         title: 'Real CPI of the five-stage pipeline',
-        problem: 'In a program, 25 % of the instructions are loads and 40 % of those are followed immediately by an instruction that uses the loaded value. 15 % are branches, 60 % of which are taken. The pipeline forwards, predicts *not taken* and loses 2 cycles on a taken branch. The clock period is 350 ps (the first worked example). Find the CPI, the average time per instruction and the speedup over the 1050 ps unpipelined design.',
+        problem: 'In a program, 25 % of the instructions are loads and 40 % of those are followed immediately by an instruction that uses the loaded value. 15 % are branches, 60 % of which are taken. The pipeline has forwarding, predicts *not taken* and loses 2 cycles on a taken branch. The clock period is 350 ps (the first worked example). Find the CPI, the average time per instruction and the speedup over the 1050 ps unpipelined design.',
         steps: [
           R`Load-use stalls: $0.25 \times 0.40 \times 1 = 0.10$ cycles per instruction.`,
           R`Branch penalty: only taken branches pay (they are the mispredicted ones): $0.15 \times 0.60 \times 2 = 0.18$ cycles per instruction.`,
@@ -582,6 +582,7 @@
         q: 'There is **no forwarding**. `ADD R1, R2, R3` is followed immediately by `SUB R4, R1, R5`. How many stall cycles are inserted? (Registers are written in the first half of a cycle and read in the second half.)',
         answer: 2,
         tolerance: 0,
+        calc: [{ expr: '5-3', label: 'ADD writes R1 in cycle 5 (its WB); SUB would read it in cycle 3 (its ID)' }],
         explain: 'ADD writes R1 in WB (cycle 5); SUB would read it in ID in cycle 3. SUB is held in ID for cycles 3 and 4 and reads R1 in cycle 5: 2 stalls. With forwarding there would be none.',
       },
       {

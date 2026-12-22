@@ -407,7 +407,7 @@
       {
         type: 'text',
         md:
-          'You are expecting a parcel. You could walk to the front door every few minutes to look — and get nothing else done. You could fit a doorbell and carry on with your work until it rings. Or, for a big delivery, you could give the courier a key to the store-room, let them carry the boxes in without you, and only check the delivery note at the end.\n\n' +
+          'You are expecting a package. You could walk to the front door every few minutes to look — and get nothing else done. You could install a doorbell and keep working until it rings. Or, for a big delivery, you could give the driver a key to the storeroom, let them carry the boxes in without you, and only check the packing slip at the end.\n\n' +
           'A processor talks to its keyboard, disk, network card and sensors in exactly these three ways: **[[Polling|polling]]** (programmed I/O), **[[Interrupt|interrupts]]** and **[[DMA|direct memory access]]**. This lesson first looks at the hardware between the processor and a device — the interface, its registers and addresses, the handshake — and then at the three transfer modes, at what happens when an interrupt is taken, and at how several devices that ask at the same time are put in order.',
       },
       { type: 'text', md: '## The I/O interface: registers at addresses' },
@@ -675,7 +675,7 @@
         items: [
           'An I/O interface decodes its addresses, holds data, status and control registers (the ports) and adapts the device to the bus. Memory-mapped I/O uses ordinary loads and stores; isolated I/O has its own address space and IN/OUT instructions.',
           'Strobe transfers are one-way; a handshake (DATA VALID, DATA ACCEPTED) confirms every step. An asynchronous serial frame is start bit, data bits LSB first, optional parity, stop bit.',
-          'Polling keeps the CPU busy-waiting; interrupt-driven I/O costs entry + ISR + return per transfer; DMA costs a set-up, one bus cycle per word (cycle stealing) or the whole burst, and one interrupt per block.',
+          'Polling keeps the CPU busy-waiting; interrupt-driven I/O costs entry + ISR + return per transfer; DMA costs a setup, one bus cycle per word (cycle stealing) or the whole burst, and one interrupt per block.',
           R`CPU share $U = r \cdot C / f$. Buffers (FIFOs) and DMA reduce the number of interrupts $r$.`,
           'An interrupt is taken between instructions: push the return address and flags, clear I, fetch the vector, run the ISR, RETI. The ISR must restore everything it changes.',
           R`$t_{lat,max} = t_{disabled} + t_{instr,max} + t_{entry}$. Exceptions and software interrupts use the same mechanism; an NMI cannot be masked.`,
