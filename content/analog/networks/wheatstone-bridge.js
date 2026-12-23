@@ -289,10 +289,10 @@
     b.tag(g.xA + 56, g.ym, 'A  ' + va.toFixed(3) + ' V');
     b.tag(g.xB - 46, g.ym, 'B  5 V');
     head(385, 10, 365, 250, 2, 'Source shorted: R_{TH}', '1 kΩ ∥ 1.1 kΩ + 1 kΩ ∥ 1 kΩ = ' + num(rth) + ' Ω');
-    const xs = pairs(b, 414, 148, ['1 kΩ', '1.1 kΩ', '1 kΩ', '1 kΩ']);
-    b.text((xs[0] + xs[1]) / 2, 242, ((1000 * 1100) / 2100).toFixed(1) + ' Ω', { b: 1, sz: 13 });
-    b.text((xs[1] + xs[2]) / 2, 242, '+', { b: 1, sz: 13, c: C.muted });
-    b.text((xs[2] + xs[3]) / 2, 242, '500 Ω', { b: 1, sz: 13 });
+    const xs = pairs(b, 414, 136, ['1 kΩ', '1.1 kΩ', '1 kΩ', '1 kΩ']);
+    b.text((xs[0] + xs[1]) / 2, 246, '= ' + ((1000 * 1100) / 2100).toFixed(1) + ' Ω', { b: 1, sz: 13 });
+    b.text((xs[1] + xs[2]) / 2, 246, '+', { b: 1, sz: 14 });
+    b.text((xs[2] + xs[3]) / 2, 246, '= 500 Ω', { b: 1, sz: 13 });
     head(10, 270, 740, 166, 3, 'The detector on the equivalent');
     const yT = 342;
     const yB = 398;
