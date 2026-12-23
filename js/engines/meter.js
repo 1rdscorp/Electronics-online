@@ -1034,6 +1034,7 @@
       if (!st.red.at && !st.red.ref) parkProbes(W, H);
       const R = st.drag && st.drag.which === 'red' ? dragPos('red', net) : resolve(st.red, net, cv);
       const B = st.drag && st.drag.which === 'black' ? dragPos('black', net) : resolve(st.black, net, cv);
+      st.touch = { red: R.node >= 0, black: B.node >= 0 };   // which probes are on the circuit now
       // probes and leads (CSS px); the probes lean apart, more when their tips are close together
       const close = Math.hypot(R.x - B.x, R.y - B.y) / k < 34;
       // the red plug: in VΩ, or in A for the amps ranges (it slides across when the dial is turned)
@@ -1150,8 +1151,18 @@
       const d = st.drag;
       if (!d || e.pointerId !== d.id) return;
       const lr = layer.getBoundingClientRect();
-      d.x = Math.max(2, Math.min(lw - 2, e.clientX - lr.left + d.dx));
-      d.y = Math.max(2, Math.min(lh - 2, e.clientY - lr.top + d.dy));
+      // on the drawing, or, where the meter is free to leave it, anywhere in the window below the top bar
+      // (a probe carried off the drawing by the meter has to be reachable, and to come back)
+      let x0 = 2, x1 = lw - 2, y0 = 2, y1 = lh - 2;
+      if (free && !wrap.classList.contains('sim-maxed')) {
+        const lim = limits(cv.getBoundingClientRect());
+        const bar = document.getElementById('topbar');
+        x0 = lim.l + 8; x1 = lim.r - 8;
+        y0 = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) - lr.top + TIP.y;
+        y1 = window.innerHeight - lr.top - 6;
+      }
+      d.x = Math.max(x0, Math.min(x1, e.clientX - lr.left + d.dx));
+      d.y = Math.max(y0, Math.min(y1, e.clientY - lr.top + d.dy));
       d.moved = true;
     }
     function endDrag(e) {
@@ -1201,7 +1212,10 @@
     let bodyDrag = null, lastTap = null;
     body.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button, select, label, .mm-dial') || e.button > 0) return;
-      bodyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: st.bx, by: st.by, moved: false };
+      // A probe that is not on the circuit travels with the meter; one that is touching the circuit stays
+      // where it is and its lead stretches, so that a reading is not lost by moving the meter out of the way.
+      const carry = ['red', 'black'].filter((w) => !st[w].ref && st[w].at && !(st.touch && st.touch[w]) && !(st.drag && st.drag.which === w));
+      bodyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: st.bx, by: st.by, moved: false, carry };
       try { body.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
     });
     body.addEventListener('pointermove', (e) => {
@@ -1217,9 +1231,26 @@
         const cr = cv.getBoundingClientRect();
         const bar = document.getElementById('topbar');
         const top = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 4;
-        st.by = Math.max(top - cr.top, Math.min(window.innerHeight - cr.top - 60, st.by));
+        // (and, for the small meter, with the probes it carries still in the window under it)
+        const room = bodyDrag.carry.length && !st.big ? body.offsetHeight + 80 : 60;
+        st.by = Math.max(top - cr.top, Math.min(window.innerHeight - cr.top - room, st.by));
       }
+      const wasX = bodyDrag.px == null ? bodyDrag.bx : bodyDrag.px, wasY = bodyDrag.py == null ? bodyDrag.by : bodyDrag.py;
       place(false);
+      // the probes it carries move by as much as the meter did (after its limits), as fractions of the drawing
+      const mx = st.bx - wasX, my = st.by - wasY;
+      bodyDrag.px = st.bx;
+      bodyDrag.py = st.by;
+      if ((mx || my) && lw && lh) {
+        bodyDrag.carry.forEach((w) => {
+          const at = st[w].at;
+          if (!at || st[w].ref) return;
+          let fx = at.fx + mx / lw, fy = at.fy + my / lh;
+          if (!free) { fx = Math.max(0, Math.min(1, fx)); fy = Math.max(0, Math.min(1, fy)); }
+          st[w].at = { fx, fy };
+        });
+        st.dirty = true;
+      }
     });
     const endBody = (e) => {
       if (!bodyDrag || e.pointerId !== bodyDrag.id) return;

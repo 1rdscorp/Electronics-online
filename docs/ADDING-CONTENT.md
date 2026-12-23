@@ -582,7 +582,9 @@ It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). 
   dragging.
 * **Moving it.** The meter is dragged by its body, small or enlarged, and can leave the drawing: anywhere
   in the window sideways and up to the top of the page, so that it need not cover the circuit. It stays
-  with its sim when the page scrolls. The sim's frame gets the class `sim-has-meter` (no clipping) while
+  with its sim when the page scrolls. A probe that is not touching the circuit travels with the meter; one
+  that is on the circuit stays there and its lead stretches. A probe is dragged by itself wherever the
+  meter can go. The sim's frame gets the class `sim-has-meter` (no clipping) while
   the meter is out. The meter stays on the drawing only where a box between the drawing and the sim's
   frame clips its content (`overflow` other than `visible`), and inside a maximized sim it stays in the frame.
 * **Jacks and leads.** The meter has three jacks: A, COM and VΩ. Each lead is drawn plugged into its
