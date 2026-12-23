@@ -1,119 +1,7 @@
 /* Digital → Computer design — lesson: Building a simple processor (EO-8) */
 (function () {
   'use strict';
-  const S = EL.fsmKit.svg;
-
-  /* ------------------------------------------------------------------ figures */
-  const box = (x, y, w, h, title, sub, o = {}) =>
-    S.rect(x, y, w, h, { r: 7, col: o.col || 'var(--c-ink)', fill: o.fill, dash: o.dash, w: o.w }) +
-    S.text(x + w / 2, y + (sub ? h / 2 - 3 : h / 2 + 4), title, { anchor: 'middle', size: o.size || 12.5, w: 700, col: o.tcol }) +
-    (sub ? S.text(x + w / 2, y + h / 2 + 13, sub, { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' }) : '');
-  const small = (x, y, w, h, t, col) => S.rect(x, y, w, h, { r: 4, w: 1.4, col: col || 'var(--c-ink)' }) + S.text(x + w / 2, y + h / 2 + 4, t, { anchor: 'middle', size: 11, w: 700, mono: true });
-  const ctl = { col: 'var(--c-warn)', dash: '5 4', w: 1.6 };
-
-  /** The stored-program computer: control unit + datapath, buses, memory with program and data, I/O. */
-  function storedProgramSvg(narrow) {
-    if (!narrow) {
-      let s = S.open(700, 300, 'Block diagram of a stored-program computer: a processor made of a control unit and a datapath, connected by an address bus and a data bus to one memory that holds both the program and the data, and to input/output');
-      s += S.rect(12, 14, 392, 272, { r: 10, dash: '6 4', w: 1.4, col: 'var(--c-muted)', fill: 'none' });
-      s += S.text(24, 34, 'Processor (CPU)', { size: 12.5, w: 700, col: 'var(--c-muted)' });
-      s += box(28, 62, 128, 92, 'Control unit', 'decodes IR,', { col: 'var(--c-warn)' });
-      s += S.text(92, 136, 'sequences steps', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      // datapath
-      s += S.rect(186, 46, 204, 226, { r: 8, col: 'var(--c-digital)' });
-      s += S.text(198, 66, 'Datapath', { size: 12.5, w: 700, col: 'var(--c-digital)' });
-      s += small(200, 78, 54, 26, 'PC') + small(262, 78, 54, 26, 'IR') + small(324, 78, 54, 26, 'MDR');
-      s += small(200, 114, 54, 26, 'SP') + small(262, 114, 116, 26, 'R0 – R3');
-      s += '<polygon points="226,164 352,164 338,214 304,214 289,200 274,214 240,214" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.6"/>';
-      s += S.text(289, 194, 'ALU', { anchor: 'middle', size: 12.5, w: 700 });
-      s += small(200, 232, 70, 26, 'flags') + S.text(330, 249, 'N Z C V', { anchor: 'middle', size: 10.5, w: 600, mono: true, col: 'var(--c-muted)' });
-      // control signals and status
-      s += S.arrow([[156, 92], [186, 92]], ctl);
-      s += S.arrow([[186, 128], [156, 128]], ctl);
-      s += S.text(92, 178, 'control signals →', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-      s += S.text(92, 194, '← opcode, flags', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-      // buses
-      s += S.arrow([[390, 100], [468, 100]], { w: 3, col: 'var(--c-digital)' });
-      s += S.text(429, 92, 'address', { anchor: 'middle', size: 10.5, w: 700, col: 'var(--c-digital)' });
-      s += S.arrow([[390, 176], [468, 176]], { w: 3, col: 'var(--c-digital)' });
-      s += S.arrow([[468, 186], [390, 186]], { w: 3, col: 'var(--c-digital)' });
-      s += S.text(429, 170, 'data', { anchor: 'middle', size: 10.5, w: 700, col: 'var(--c-digital)' });
-      // memory
-      s += S.rect(468, 30, 130, 256, { r: 8 });
-      s += S.text(533, 50, 'Memory', { anchor: 'middle', size: 12.5, w: 700 });
-      s += S.rect(480, 60, 106, 98, { r: 5, w: 1.2, col: 'var(--c-digital)', fill: 'none' });
-      s += S.text(533, 98, 'program', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-digital)' });
-      s += S.text(533, 115, 'instructions', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      s += S.text(533, 129, 'as numbers', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      s += S.rect(480, 166, 106, 76, { r: 5, w: 1.2, col: 'var(--c-good)', fill: 'none' });
-      s += S.text(533, 200, 'data', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-good)' });
-      s += S.text(533, 216, 'variables, results', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      s += S.text(533, 266, 'same words, same bus', { anchor: 'middle', size: 10, w: 600, col: 'var(--c-muted)' });
-      // I/O
-      s += S.line([[598, 100], [620, 100]], { w: 2.4, col: 'var(--c-digital)' });
-      s += S.line([[598, 180], [620, 180]], { w: 2.4, col: 'var(--c-digital)' });
-      s += box(620, 72, 72, 136, 'I/O', 'switches,', { size: 12.5 });
-      s += S.text(656, 168, 'LEDs,', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      s += S.text(656, 182, 'display', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-      return s + '</svg>';
-    }
-    let s = S.open(360, 520, 'Block diagram of a stored-program computer, drawn top to bottom: processor, buses, memory with program and data, and input/output');
-    s += S.rect(8, 8, 344, 262, { r: 10, dash: '6 4', w: 1.4, col: 'var(--c-muted)', fill: 'none' });
-    s += S.text(18, 28, 'Processor (CPU)', { size: 12.5, w: 700, col: 'var(--c-muted)' });
-    s += box(18, 46, 116, 84, 'Control unit', 'decodes IR,', { col: 'var(--c-warn)' });
-    s += S.text(76, 112, 'sequences steps', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-    s += S.arrow([[134, 72], [160, 72]], ctl);
-    s += S.arrow([[160, 104], [134, 104]], ctl);
-    s += S.text(76, 156, 'control signals →', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-    s += S.text(76, 172, '← opcode, flags', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-    s += S.rect(160, 36, 184, 224, { r: 8, col: 'var(--c-digital)' });
-    s += S.text(170, 55, 'Datapath', { size: 12.5, w: 700, col: 'var(--c-digital)' });
-    s += small(170, 66, 50, 26, 'PC') + small(226, 66, 50, 26, 'IR') + small(282, 66, 52, 26, 'MDR');
-    s += small(170, 100, 50, 26, 'SP') + small(226, 100, 108, 26, 'R0 – R3');
-    s += '<polygon points="196,142 318,142 304,190 272,190 257,176 242,190 210,190" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.6"/>';
-    s += S.text(257, 170, 'ALU', { anchor: 'middle', size: 12.5, w: 700 });
-    s += small(170, 220, 62, 26, 'flags') + S.text(292, 237, 'N Z C V', { anchor: 'middle', size: 10.5, w: 600, mono: true, col: 'var(--c-muted)' });
-    s += S.arrow([[110, 270], [110, 326]], { w: 3, col: 'var(--c-digital)' });
-    s += S.text(118, 296, 'address', { size: 10.5, w: 700, col: 'var(--c-digital)' });
-    s += S.arrow([[226, 270], [226, 326]], { w: 3, col: 'var(--c-digital)' });
-    s += S.arrow([[238, 326], [238, 270]], { w: 3, col: 'var(--c-digital)' });
-    s += S.text(246, 296, 'data', { size: 10.5, w: 700, col: 'var(--c-digital)' });
-    s += S.rect(14, 326, 226, 186, { r: 8 });
-    s += S.text(26, 346, 'Memory', { size: 12.5, w: 700 });
-    s += S.rect(26, 356, 202, 66, { r: 5, w: 1.2, col: 'var(--c-digital)', fill: 'none' });
-    s += S.text(127, 382, 'program', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-digital)' });
-    s += S.text(127, 400, 'instructions as numbers', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-    s += S.rect(26, 430, 202, 56, { r: 5, w: 1.2, col: 'var(--c-good)', fill: 'none' });
-    s += S.text(127, 454, 'data', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-good)' });
-    s += S.text(127, 471, 'variables, results', { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)' });
-    s += S.text(127, 503, 'same words, same bus', { anchor: 'middle', size: 10, w: 600, col: 'var(--c-muted)' });
-    s += S.line([[240, 360], [262, 360]], { w: 2.4, col: 'var(--c-digital)' });
-    s += box(262, 334, 84, 106, 'I/O', 'switches,');
-    s += S.text(304, 416, 'LEDs, display', { anchor: 'middle', size: 10, w: 500, col: 'var(--c-muted)' });
-    return s + '</svg>';
-  }
-
-  /** von Neumann (one memory, one bus) beside Harvard (two memories, two buses). */
-  function vonNeumannHarvardSvg(narrow) {
-    const cpu = (x, y) => box(x, y, 92, 60, 'CPU', null, { col: 'var(--c-digital)' });
-    const bus = (x1, y1, x2, y2, t, tx, ty, anchor) =>
-      S.arrow([[x1, y1], [x2, y2]], { w: 2.6, col: 'var(--c-digital)' }) + S.arrow([[x2, y2 + 10], [x1, y1 + 10]], { w: 2.6, col: 'var(--c-digital)' }) +
-      S.text(tx, ty, t, { anchor: anchor || 'middle', size: 10.5, w: 600, col: 'var(--c-muted)' });
-    const vn = (ox, oy) =>
-      S.text(ox, oy + 14, 'von Neumann', { size: 13, w: 700 }) +
-      cpu(ox, oy + 50) + bus(ox + 92, oy + 70, ox + 170, oy + 70, 'one bus', ox + 131, oy + 60) +
-      box(ox + 170, oy + 34, 120, 92, 'Memory', 'program + data') +
-      S.text(ox, oy + 150, 'fetch and data access take turns', { size: 11, w: 500, col: 'var(--c-muted)' });
-    const hv = (ox, oy) =>
-      S.text(ox, oy + 14, 'Harvard', { size: 13, w: 700 }) +
-      cpu(ox, oy + 50) +
-      bus(ox + 92, oy + 54, ox + 170, oy + 40, 'instructions', ox + 131, oy + 32) +
-      bus(ox + 92, oy + 86, ox + 170, oy + 106, 'data', ox + 131, oy + 120) +
-      box(ox + 170, oy + 22, 120, 40, 'Program memory') + box(ox + 170, oy + 92, 120, 40, 'Data memory') +
-      S.text(ox, oy + 150, 'fetch and data access at the same time', { size: 11, w: 500, col: 'var(--c-muted)' });
-    if (!narrow) return S.open(700, 170, 'Two ways to connect memory: von Neumann with one memory and one bus for program and data, Harvard with separate program and data memories and buses') + vn(14, 6) + hv(380, 6) + '</svg>';
-    return S.open(360, 350, 'von Neumann with one memory and one bus, above Harvard with separate program and data memories') + vn(20, 4) + hv(20, 180) + '</svg>';
-  }
+  const FIG = EL.cpuFigs; // the figures of this folder (figs.js); the EO-8 facts in them come from the engine
 
   const ADD_LISTING = [
     '; Add two numbers from memory and show the sum',
@@ -158,7 +46,7 @@
           'That is the [[stored-program computer|stored-program idea]], and it is why one chip can run a spreadsheet today and a game tomorrow. In this lesson you put together the pieces from earlier lessons — [register transfers](#lesson-register-transfers), a [datapath with an ALU](#lesson-datapath-alu), a [control unit](#lesson-control-unit), [memory](#lesson-memory-basics) and a [counter](#lesson-counters) that becomes the program counter — into a complete small computer, and you watch it run.',
       },
       { type: 'text', md: '## The stored-program computer' },
-      { type: 'figure', svg: storedProgramSvg(false), svgNarrow: storedProgramSvg(true), caption: 'A stored-program computer. The control unit decides which register transfers happen in each clock cycle; the datapath carries them out; memory holds the program and the data as words of the same kind.' },
+      { type: 'figure', svg: FIG.storedProgram(), caption: 'A stored-program computer. The control unit decides which register transfers happen in each clock cycle; the datapath carries them out; memory holds the program and the data as words of the same kind. The address bus says which byte, the data bus carries its contents.' },
       {
         type: 'text',
         md:
@@ -168,7 +56,7 @@
           '* The **control unit** decides *which* transfers happen in each clock cycle. It reads the current instruction and the status flags and drives the control signals: register loads, multiplexer selects, the ALU function, memory read and write.\n\n' +
           'Two registers tie them together. The [[program counter]] (PC) holds the [[address]] of the next instruction; the [[instruction register]] (IR) holds the instruction being carried out, so the control unit can see it.',
       },
-      { type: 'figure', svg: vonNeumannHarvardSvg(false), svgNarrow: vonNeumannHarvardSvg(true), caption: 'Where the program lives. One shared memory (von Neumann) or separate program and data memories (Harvard).' },
+      { type: 'figure', svg: FIG.vnHarvard(), caption: 'Where the program lives. With one shared memory (von Neumann) an instruction fetch and a data access must take turns on the buses; with separate program and data memories (Harvard) both can happen in the same clock cycle.' },
       {
         type: 'compare',
         items: [
@@ -201,6 +89,7 @@
         title: 'EO-8’s memory map',
         md: 'Programs start at address `00`. The top of the [[memory map]] is used for input and output: reading address `F0` gives the eight switches, a byte written to `F1` lights the eight LEDs, and a byte written to `F2` appears on the two-digit display. Because I/O looks like memory, the same load and store instructions do both jobs.',
       },
+      { type: 'figure', svg: FIG.model(), caption: 'EO-8 as a programmer sees it. After reset the PC points at address 00, where the program starts, and SP holds F0: the first item pushed goes to EF, and the stack grows from there toward lower addresses. IR and MDR cannot be named in a program; the processor uses them for the instruction it is working on.' },
       { type: 'text', md: '## The instruction cycle' },
       {
         type: 'text',
@@ -218,6 +107,7 @@
           { title: 'Back to fetch', md: 'The PC already points at the next instruction — or at the jump target — so the next cycle is a fetch again. The loop only stops at `HLT`.' },
         ],
       },
+      { type: 'figure', svg: FIG.trace(), caption: 'The second instruction of the animation, `ADD R0, #3`, cycle by cycle. Each cycle loads only the registers that are highlighted: the fetch fills IR, the decode cycle fills MDR with the constant, and the execute cycle sends R0 and MDR through the ALU. The PC has moved on twice, so it already points at the next instruction.' },
       {
         type: 'table',
         head: ['Instruction', 'Cycle 2 (decode)', 'Cycle 3 and later', 'Cycles'],
@@ -255,6 +145,7 @@
         md:
           'The assembled program is ten bytes: `10 0A 11 0B 91 14 0C 14 F2 00`, followed by the three data bytes `17 2A 00` at addresses `0A`–`0C`. Notice that `14` appears twice: it is the opcode of `ST R0, a` and the next byte says *which* address. Load it into the simulator below and clock it one cycle at a time.',
       },
+      { type: 'figure', svg: FIG.inMemory(ADD_LISTING), caption: 'What the assembler makes of add.asm. Every instruction becomes one or two bytes, and the second byte of each load and store is the address the assembler worked out for the label. Program and data sit in the same memory: nothing but their use tells `17` (data) from `14` (an opcode).' },
       { type: 'sim', id: 'cpu-sim', params: { program: 'add', panels: ['datapath', 'registers'], mode: 'cycle' }, caption: 'The EO-8 simulator with the add program. **Clock** does one cycle, **Step** one instruction; the panel under the datapath gives the register transfer of the coming cycle and its control signals. Open the full simulator to edit the program.' },
       {
         type: 'steps',
@@ -266,6 +157,7 @@
           { title: 'Finish', md: 'Press **Finish**: the program stops at `HLT` after **17 cycles** and **6 instructions**, and the display shows `41` (65 in decimal).' },
         ],
       },
+      { type: 'figure', svg: FIG.timeline(ADD_LISTING), caption: 'The whole run, one box per clock cycle. Every instruction begins with a fetch and a decode cycle; the loads and stores finish with a memory cycle, `ADD` with an ALU cycle, and `HLT` stops after its decode cycle.' },
       { type: 'text', md: '## Single-cycle or multi-cycle control?' },
       {
         type: 'text',
@@ -299,6 +191,8 @@
           'Ratio: $26.4 / 23.6 \\approx 1.12$.',
         ],
         answer: 'The multi-cycle machine is about **1.12 times faster** (23.6 µs against 26.4 µs), and it needs only one memory and one ALU.',
+        figure: { svg: FIG.cpiGiven(), caption: 'The givens, drawn to scale: the three step times, the chain of steps a single-cycle `CALL` must fit into one clock period, and the 400 executed instructions by class.' },
+        solved: { svg: FIG.cpiSolved(), caption: 'The two run times to the same scale. The multi-cycle machine needs almost three times as many cycles, but each is less than a third as long.' },
       },
       {
         type: 'text',

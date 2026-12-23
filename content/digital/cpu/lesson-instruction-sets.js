@@ -1,85 +1,7 @@
 /* Digital → Computer design — lesson: Instruction sets and addressing modes (EO-8) */
 (function () {
   'use strict';
-  const S = EL.fsmKit.svg;
-
-  /* ------------------------------------------------------------------ figures */
-  const KIND = {
-    fix: { fill: 'var(--c-panel)', col: 'var(--c-muted)', tcol: 'var(--c-muted)' },
-    op: { fill: 'var(--c-panel)', col: 'var(--c-warn)', tcol: 'var(--c-warn)' },
-    reg: { fill: 'var(--c-panel)', col: 'var(--c-digital)', tcol: 'var(--c-digital)' },
-  };
-  const FORMATS = [
-    { name: 'Register ALU', fields: [[1, '1', 'fix'], [3, 'ooo', 'op'], [2, 'dd', 'reg'], [2, 'ss', 'reg']], ex: 'ADD R0, R1 → 91' },
-    { name: 'ALU with constant', fields: [[3, '011', 'fix'], [3, 'ooo', 'op'], [2, 'dd', 'reg']], byte2: 'n', ex: 'ADD R2, #20 → 66 14' },
-    { name: 'One register', fields: [[3, '010', 'fix'], [3, 'uuu', 'op'], [2, 'dd', 'reg']], ex: 'INC R1 → 41' },
-    { name: 'Load/store via [Ra]', fields: [[3, '001', 'fix'], [1, 's', 'op'], [2, 'rr', 'reg'], [2, 'aa', 'reg']], ex: 'LD R3, [R1] → 2D' },
-    { name: 'Direct and stack', fields: [[4, '0001', 'fix'], [2, 'kk', 'op'], [2, 'rr', 'reg']], byte2: 'a', ex: 'ST R0, 0x80 → 14 80' },
-    { name: 'Program control', fields: [[4, '0000', 'fix'], [4, 'cccc', 'op']], byte2: 'a or r', ex: 'BNE again → 09 FC' },
-  ];
-  function fields(x, y, cw, h, f) {
-    let s = '', bx = x;
-    f.fields.forEach(([n, t, k]) => {
-      const K = KIND[k];
-      s += S.rect(bx, y, n * cw, h, { r: 3, w: 1.6, col: K.col, fill: K.fill });
-      s += S.text(bx + (n * cw) / 2, y + h / 2 + 4.5, t, { anchor: 'middle', size: 12.5, w: 700, mono: true, col: K.tcol });
-      bx += n * cw;
-    });
-    return s;
-  }
-  function formatsSvg(narrow) {
-    const legend = [
-      ['ooo', 'LD#/MOV ADD ADC SUB CMP AND OR XOR'],
-      ['uuu', 'INC DEC NOT SHL SHR ASR ROL ROR'],
-      ['s, kk', 's: LD, ST · kk: LD a, ST a, PUSH, POP'],
-      ['cccc', 'HLT NOP RET RETI EI DI JMP CALL, 1ffc: branches'],
-    ];
-    if (!narrow) {
-      const cw = 30, x0 = 170, rh = 42, y0 = 34;
-      let s = S.open(700, 362, 'The six instruction formats of EO-8: bit fields of the first byte, an optional second byte, and an example of each');
-      for (let b = 0; b < 8; b++) s += S.text(x0 + b * cw + cw / 2, 22, String(7 - b), { anchor: 'middle', size: 10.5, w: 600, mono: true, col: 'var(--c-muted)' });
-      s += S.text(x0 + 8 * cw + 16 + 30, 22, '2nd byte', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-muted)' });
-      FORMATS.forEach((f, i) => {
-        const y = y0 + i * rh;
-        s += S.text(10, y + 19, f.name, { size: 12, w: 700 });
-        s += fields(x0, y, cw, 28, f);
-        if (f.byte2) {
-          s += S.rect(x0 + 8 * cw + 16, y, 60, 28, { r: 3, w: 1.6, col: 'var(--c-good)' });
-          s += S.text(x0 + 8 * cw + 46, y + 18.5, f.byte2, { anchor: 'middle', size: 11.5, w: 700, mono: true, col: 'var(--c-good)' });
-        }
-        s += S.text(x0 + 8 * cw + 92, y + 19, f.ex, { size: 11.5, w: 600, mono: true });
-      });
-      const ly = y0 + 6 * rh + 10;
-      legend.forEach(([k, t], i) => {
-        const y = ly + i * 17;
-        s += S.text(10, y, k, { size: 11, w: 700, mono: true, col: 'var(--c-warn)' });
-        s += S.text(60, y, t, { size: 11, w: 500, col: 'var(--c-muted)' });
-      });
-      s += S.text(690, ly, 'dd, ss, rr, aa: register 0–3', { anchor: 'end', size: 11, w: 600, col: 'var(--c-digital)' });
-      s += S.text(690, ly + 17, 'n: constant · a: address', { anchor: 'end', size: 11, w: 600, col: 'var(--c-good)' });
-      s += S.text(690, ly + 34, 'r: branch offset', { anchor: 'end', size: 11, w: 600, col: 'var(--c-good)' });
-      return s + '</svg>';
-    }
-    const cw = 26, x0 = 10, rh = 78, y0 = 30;
-    let s = S.open(360, 546, 'The six instruction formats of EO-8, one below the other');
-    for (let b = 0; b < 8; b++) s += S.text(x0 + b * cw + cw / 2, 18, String(7 - b), { anchor: 'middle', size: 10, w: 600, mono: true, col: 'var(--c-muted)' });
-    s += S.text(x0 + 8 * cw + 10 + 30, 18, '2nd byte', { anchor: 'middle', size: 10, w: 600, col: 'var(--c-muted)' });
-    FORMATS.forEach((f, i) => {
-      const y = y0 + i * rh;
-      s += S.text(x0, y + 12, f.name, { size: 12, w: 700 });
-      s += fields(x0, y + 20, cw, 26, f);
-      if (f.byte2) {
-        s += S.rect(x0 + 8 * cw + 10, y + 20, 60, 26, { r: 3, w: 1.6, col: 'var(--c-good)' });
-        s += S.text(x0 + 8 * cw + 40, y + 37.5, f.byte2, { anchor: 'middle', size: 11, w: 700, mono: true, col: 'var(--c-good)' });
-      }
-      s += S.text(x0, y + 64, f.ex, { size: 11.5, w: 600, mono: true, col: 'var(--c-muted)' });
-    });
-    const ly = y0 + 6 * rh + 4;
-    s += S.text(x0, ly, 'ooo: LD#/MOV ADD ADC SUB CMP AND OR XOR', { size: 10.5, w: 600, col: 'var(--c-warn)' });
-    s += S.text(x0, ly + 16, 'uuu: INC DEC NOT SHL SHR ASR ROL ROR', { size: 10.5, w: 600, col: 'var(--c-warn)' });
-    s += S.text(x0, ly + 32, 'dd ss rr aa: register 0–3 · n, a, r: 2nd byte', { size: 10.5, w: 600, col: 'var(--c-digital)' });
-    return s + '</svg>';
-  }
+  const FIG = EL.cpuFigs; // the figures of this folder (figs.js); the EO-8 facts in them come from the engine
 
   const LOOP_LISTING = [
     '; Count R0 from 0 up to 9 on the LEDs',
@@ -143,6 +65,7 @@
           'A program written for one processor family keeps running when you buy a faster chip of the same family, even though everything inside has changed: more transistors, a different clock, a new pipeline. What stays the same is the [[instruction set architecture]] (ISA) — the list of instructions, their encodings, the registers and the rules a programmer can rely on. The ISA is the contract between software and hardware.\n\n' +
           'In [Building a simple processor](#lesson-simple-processor) you watched EO-8 fetch, decode and execute instructions. This lesson is about the instructions themselves: how they are laid out in bits, how they find their operands, which kinds a processor needs, and how assembly language becomes [[machine code]].',
       },
+      { type: 'figure', svg: FIG.isa(), caption: 'The ISA sits between software and hardware. A program is written against it once; every processor that implements it, however it is built inside, runs that program and gets the same results.' },
       {
         type: 'table',
         head: ['An ISA specifies', 'EO-8'],
@@ -180,7 +103,8 @@
         md:
           'Three-address instructions make programs short but each instruction long: three full memory addresses in every word. An accumulator machine names only one operand: the other is always the accumulator register. A stack machine names none: arithmetic takes its operands from the top of a stack. A [[load/store architecture]] like EO-8 allows memory addresses only in load and store instructions; arithmetic works on registers, which are fast and need only two bits each to name. That keeps most EO-8 instructions to a single byte.',
       },
-      { type: 'figure', svg: formatsSvg(false), svgNarrow: formatsSvg(true), caption: 'The six formats of EO-8. Leading bits (gray) choose the format; the opcode field (amber) gets shorter as the register fields (blue) take more bits — an *expanding opcode*. A second byte (green) holds a constant, an address or a branch offset.' },
+      { type: 'figure', svg: FIG.addressCount(), caption: 'The five programs of the table, byte by byte. From top to bottom the instructions get shorter and more numerous, and the total stays about the same. On EO-8 the register numbers fit inside the opcode byte, so here only the loads and the store need a second byte.' },
+      { type: 'figure', svg: FIG.formats(), caption: 'The six formats of EO-8. Leading bits (gray) choose the format; the opcode field (amber) gets shorter as the register fields (blue) take more bits — an *expanding opcode*. A second byte (green) holds a constant, an address or a branch offset.' },
       {
         type: 'callout',
         kind: 'key',
@@ -198,6 +122,7 @@
           '`1A` = `0001 1010`: starts with `0001`, kk = 10 → PUSH, rr = 10 → **`PUSH R2`**.',
         ],
         answer: '`SUB R1, R3` = B7, `CMP R0, #10` = 70 0A, `2D` = `LD R3, [R1]`, `1A` = `PUSH R2`.',
+        solved: { svg: FIG.encodeSolved(), caption: 'The four bytes split into their fields. The leading bits name the format, and that tells you where the opcode and the register numbers are.' },
       },
       { type: 'text', md: '## Addressing modes' },
       {
@@ -240,6 +165,8 @@
           '**PC-relative**: after fetching both bytes PC = 42, so EA = 42 + 30 = 72 → R1 = M[72] = **44**.',
         ],
         answer: '30, 52, 17, 6E, 9A and 44 — six different operands from the same instruction bits, depending only on the mode.',
+        figure: { svg: FIG.modesGiven(), caption: 'The situation as given: the instruction with its address field, the register and the five memory bytes that the modes can reach.' },
+        solved: { svg: FIG.modesSolved(), caption: 'Where the operand comes from in each mode. The top row of each panel forms the effective address; the bottom row reads the operand from it into R1.' },
       },
       {
         type: 'check',
@@ -268,6 +195,7 @@
         md:
           'A processor makes decisions in two steps. An ALU instruction sets the flags — **Z** if the result is zero, **N** if its top bit is 1, **C** for a carry out (or a borrow in a subtraction: on EO-8, as on x86, C = 1 means a borrow happened, the opposite of the convention in [Datapaths, ALUs and shifters](#lesson-datapath-alu)), **V** for signed [[overflow]] — and a conditional branch then tests one flag. `CMP R0, #10` is a subtraction that only sets the flags: R0 keeps its value.',
       },
+      { type: 'figure', svg: FIG.flagsBranch(LOOP_LISTING), caption: 'A decision in two steps, on the first and the last pass of the loop below. `CMP` subtracts and keeps only the flags; `BNE` looks at Z alone. On the first pass the subtraction also needed a borrow, so C = 1, and the result F7 has its top bit set, so N = 1: `BNE` ignores both.' },
       {
         type: 'table',
         head: ['Branch', 'Taken when', 'After `CMP Ra, Rb` it means'],
@@ -280,6 +208,8 @@
         caption: 'EO-8’s conditional branches. They are PC-relative: the second byte is a signed offset added to the PC.',
       },
       { type: 'code', lang: 'asm', code: LOOP_LISTING, mark: [5, 6], caption: 'A loop that counts to ten. `CMP` sets Z only when R0 reaches 10, so `BNE` jumps back nine times and falls through on the tenth pass. The offset byte of `BNE next` is F9: from address 09 back to 02 is −7.' },
+      { type: 'figure', svg: FIG.loopBytes(LOOP_LISTING), caption: 'The loop in memory. A branch does not store its target but the distance to it, counted from the address after the branch, where the PC already points when the offset is added.' },
+      { type: 'figure', svg: FIG.loopPasses(LOOP_LISTING), caption: 'The ten passes side by side. R0 − 10 is zero only on the tenth pass, so that is the only time Z = 1 and the only time `BNE` lets the program go on to `HLT`.' },
       {
         type: 'callout',
         kind: 'tip',
@@ -298,6 +228,7 @@
       },
       { type: 'sim', id: 'stack-call', params: { program: 'nested' }, caption: 'Watch SP move down on every CALL and PUSH and back up on every POP and RET. Try the recursion program as well.' },
       { type: 'code', lang: 'asm', code: CALL_LISTING, mark: [3, 6, 7, 9, 12], caption: 'The nested-calls program from the animation. `double` saves R1 with PUSH and restores it with POP, so its caller gets R1 back unchanged.' },
+      { type: 'figure', svg: FIG.stackStrip(CALL_LISTING), caption: 'The stack of this program from the start to the first return. Each `CALL` and `PUSH` moves SP one address down and writes there; `POP` and `RET` read at SP and move it back up. Nothing is erased: a byte below SP in the picture is simply free to be overwritten.' },
       {
         type: 'check',
         question: {
@@ -323,6 +254,7 @@
           { title: 'Report errors', md: 'An unknown mnemonic, a label used but never defined, or a constant that does not fit in 8 bits is reported with its line number. EO-8’s assembler in the simulator does exactly this.' },
         ],
       },
+      { type: 'figure', svg: FIG.twoPass(), caption: 'Two passes over a program with a forward reference. When pass 1 reaches `BEQ done` it does not need the address of `done`, only the size of the instruction; by the end of the pass the symbol table has it, and pass 2 can fill in the offset.' },
       { type: 'code', lang: 'asm', code: ASM_LISTING, mark: [2, 4], caption: 'A small program to assemble by hand. It adds 3 + 2 + 1 into R0 and stores the result in `total`.' },
       {
         type: 'example',
@@ -335,6 +267,7 @@
           '`ST R0, total` → **14 09**. `HLT` → **00**. `total: .byte 0` → **00**.',
         ],
         answer: 'Symbol table: again = 02, total = 09. Machine code from address 00: **61 03 91 45 09 FC 14 09 00 00**.',
+        solved: { svg: FIG.assembled(ASM_LISTING), caption: 'The finished listing: each line with the address pass 1 gave it and the bytes pass 2 produced. The branch offset counts back from 06, the address after `BNE`, to `again` at 02.' },
       },
       {
         type: 'text',
