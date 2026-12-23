@@ -683,6 +683,15 @@
     const hint = h('div.mm-hint');
     layer.append(svg, probes.black, probes.red, body, hint);
     stage.appendChild(layer);
+    // The meter can leave the drawing only if nothing between the drawing and the sim's frame would cut it
+    // off there (a scrolling pane of a circuit builder does); the frame itself lets it out (.sim-has-meter).
+    const free = (() => {
+      for (let el = stage; el && el !== wrap; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return false;
+      }
+      return true;
+    })();
 
     /* ---------------------------------------------------------- state */
     function setMode(id, user) {
@@ -767,26 +776,42 @@
         svg.setAttribute('width', W);
         svg.setAttribute('height', H);
       }
-      // the meter: keep it inside the drawing, scaled down if the drawing is smaller than the big meter
+      // The meter can be moved off the drawing, anywhere on the page (see limits). Where it has to stay
+      // on the drawing, the big meter is scaled down to fit a drawing smaller than itself.
       const bw = body.offsetWidth, bh = body.offsetHeight;
-      const sc = st.big ? Math.min(1, (W - 8) / bw, (H - 8) / bh) : 1;
+      const lim = limits(cr);
+      const sc = st.big ? Math.min(1, (lim.r - lim.l - 8) / bw, lim.fit ? (lim.b - lim.t - 8) / bh : 1) : 1;
       body.style.transform = sc < 1 ? 'scale(' + sc.toFixed(3) + ')' : '';
       if (st.bx == null) {
         st.bx = W - bw - 10;
         st.by = 10;
       }
-      st.bx = Math.max(4, Math.min(W - bw * sc - 4, st.bx));
-      st.by = Math.max(4, Math.min(H - bh * sc - 4, st.by));
+      st.bx = Math.max(lim.l + 4, Math.min(lim.r - bw * sc - 4, st.bx));
+      st.by = Math.max(lim.t + 4, Math.min(lim.b - (lim.fit ? bh * sc + 4 : 40), st.by));
       body.style.left = st.bx + 'px';
       body.style.top = st.by + 'px';
       return { W, H };
     }
+    /* How far the meter may go, in the layer's own coordinates (0, 0 is the drawing's corner): {l, t, r, b,
+     * fit}. Normally it is free: sideways anywhere in the window, upward to the top of the page, downward
+     * without limit (it scrolls with the page, and a drag keeps it in view). It stays on the drawing
+     * (fit: true) where a box around the drawing would cut it off, and inside a maximized sim. */
+    function limits(cr) {
+      if (!free) return { l: 0, t: 0, r: lw, b: lh, fit: true };
+      if (wrap.classList.contains('sim-maxed')) {
+        const wr = wrap.getBoundingClientRect();
+        return { l: wr.left - cr.left, t: wr.top - cr.top, r: wr.right - cr.left, b: wr.bottom - cr.top, fit: true };
+      }
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      return { l: -cr.left, t: -cr.top - window.scrollY, r: vw - cr.left, b: Infinity, fit: false };
+    }
     function parkProbes(W, H) {
       const bw = body.offsetWidth, bh = body.offsetHeight;
-      const y = Math.min(H - 8, st.by + bh + 74);
+      const y = Math.max(70, Math.min(H - 8, st.by + bh + 74));
       const k = cv.width / (W || 1);
-      st.black.at = { fx: (Math.max(20, st.bx + bw * 0.3) * k) / cv.width, fy: (y * k) / cv.height };
-      st.red.at = { fx: (Math.min(W - 20, st.bx + bw * 0.75) * k) / cv.width, fy: (y * k) / cv.height };
+      const inX = (x) => Math.max(20, Math.min(W - 20, x));
+      st.black.at = { fx: (inX(st.bx + bw * 0.3) * k) / cv.width, fy: (y * k) / cv.height };
+      st.red.at = { fx: (inX(st.bx + bw * 0.75) * k) / cv.width, fy: (y * k) / cv.height };
     }
     const jackPos = (j) => {
       const lr = layer.getBoundingClientRect(), r = j.getBoundingClientRect();
@@ -982,6 +1007,14 @@
       bodyDrag.moved = true;
       st.bx = bodyDrag.bx + dx;
       st.by = bodyDrag.by + dy;
+      if (free) {
+        // while it is being dragged the meter stays in the window, so that it cannot be dropped out of reach
+        // (below the site's top bar, which would cover it)
+        const cr = cv.getBoundingClientRect();
+        const bar = document.getElementById('topbar');
+        const top = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 4;
+        st.by = Math.max(top - cr.top, Math.min(window.innerHeight - cr.top - 60, st.by));
+      }
       place(false);
     });
     const endBody = (e) => {
@@ -1036,6 +1069,7 @@
       if (dead) return;
       dead = true;
       if (raf) cancelAnimationFrame(raf);
+      wrap.classList.remove('sim-has-meter');
       layer.remove();
       if (opts.onClose) opts.onClose();
     }
@@ -1043,6 +1077,7 @@
     setMode(st.mode, false);
     place(true);
     raf = requestAnimationFrame(frame);
+    wrap.classList.toggle('sim-has-meter', free);
     if (!EL.store.get('meterTip')) {
       EL.store.set('meterTip', 1);
       const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;

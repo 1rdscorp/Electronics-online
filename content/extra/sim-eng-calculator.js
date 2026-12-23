@@ -1609,7 +1609,23 @@
     const drop = () => { grab = null; };
     bar.addEventListener('pointerup', drop);
     bar.addEventListener('pointercancel', drop);
-    el.querySelector('.egc-float-x').addEventListener('click', () => { calc.destroy(); el.remove(); floater = null; });
+    // The window widens to the right when the Menu opens. Once it has been moved it is held by its left
+    // edge, so pull it back in if the wider window would run off the screen.
+    const keepIn = () => {
+      if (!el.style.left) return;
+      const l = parseFloat(el.style.left) || 0, nl = Math.max(0, Math.min(window.innerWidth - el.offsetWidth, l));
+      if (nl !== l) el.style.left = nl + 'px';
+    };
+    const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(keepIn) : null;
+    if (sized) sized.observe(el);
+    window.addEventListener('resize', keepIn);
+    el.querySelector('.egc-float-x').addEventListener('click', () => {
+      if (sized) sized.disconnect();
+      window.removeEventListener('resize', keepIn);
+      calc.destroy();
+      el.remove();
+      floater = null;
+    });
     floater = { el: el, calc: calc };
     return calc;
   }

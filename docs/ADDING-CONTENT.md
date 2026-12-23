@@ -279,7 +279,9 @@ Any question, generated problem or `keys` lesson block can carry `calc`: the cal
 answer. The site then shows how to key it on its own **engineering calculator**
 (`content/extra/sim-eng-calculator.js`), what the screen shows, and, for values with units, the reading
 with its prefix. Values are keyed with their metric prefix: `4.7e3` becomes 4.7 SHIFT k. The box has
-*Play the keys* and *Open the calculator*, which opens the real calculator with the first step typed in.
+*Play the keys* and *Open the calculator*, which opens the real calculator with the first step typed in
+(a window that floats over the page and is dragged by its bar; its *Menu* panel opens at the right of the
+keys, as it does in the embedded calculator wherever the calculator is at least 600 px wide).
 *Settings → Calculator keystrokes* hides the boxes on questions. In lesson quizzes, quick checks and
 practice the learner can open the keys before answering; in tests they appear only in the review.
 The engine is `js/engines/calc.js`.
@@ -556,6 +558,11 @@ It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). 
 * **Big view.** Double-clicking the meter (double-tap, or Enter) enlarges it, with a dial: OFF, DC
   volts, AC volts, ohms, DC amps, AC amps. A *Probes on* list puts both probes on a part without
   dragging.
+* **Moving it.** The meter is dragged by its body, small or enlarged, and can leave the drawing: anywhere
+  in the window sideways and up to the top of the page, so that it need not cover the circuit. It stays
+  with its sim when the page scrolls. The sim's frame gets the class `sim-has-meter` (no clipping) while
+  the meter is out. The meter stays on the drawing only where a box between the drawing and the sim's
+  frame clips its content (`overflow` other than `visible`), and inside a maximized sim it stays in the frame.
 * **Volts** are read between any two points.
 * **Amps** need the meter in series. Dropping a probe on one end of a part opens the circuit there and
   puts the other probe on the part's side. Probes across a part in amps mode give a short-circuit
