@@ -6,6 +6,7 @@
  *   machine:  machineGeo + machine (an oblique 3-D view of a loop turning between two poles, with
  *             a split-ring commutator or slip rings) and endView (the same loop seen end-on)
  *   math:    C (complex numbers for the transformer model)
+ *   figures: svg (string builders for inline SVG); the figure builder K.fig is in figs.js
  */
 (function () {
   'use strict';
@@ -838,7 +839,8 @@
     }
   };
   /* ------------------------------------------------------------ SVG for lesson figures */
-  /** Small string builders for theme-aware inline SVG (colors are CSS variables). */
+  /** Small string builders for theme-aware inline SVG (colors are CSS variables). The older lesson figures use
+   *  these; new figures are drawn with K.fig (figs.js in this folder), which builds on EL.dcFigs. */
   const V = (n) => (String(n).startsWith('var(') || String(n).startsWith('#') || n === 'none' ? n : 'var(--c-' + String(n).replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()) + ')');
   const num = (x) => Math.round(x * 10) / 10;
   K.svg = {

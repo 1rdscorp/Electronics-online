@@ -142,7 +142,7 @@
       {
         type: 'figure',
         svg: FIG.leadWaves(),
-        caption: 'Follow the voltage wave and read off its slope: steepest at the zero crossings, level at the peaks. The current is that slope, so its wave is the same shape moved a quarter-cycle to the left, which on a time axis means earlier.',
+        caption: 'Follow the voltage wave and read off its slope: steepest at the zero crossings, level at the peaks. The current is proportional to that slope, so its wave is the same shape moved a quarter-cycle to the left, which on a time axis means earlier.',
       },
       {
         type: 'callout',

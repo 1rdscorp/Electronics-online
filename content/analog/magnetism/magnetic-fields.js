@@ -274,7 +274,7 @@
     s += S.line(460, 214, 460, 147);
     s += S.circle(460, 125, 22, { col: 'accent', fill: 'simBg', w: 2.5 });
     s += S.t(460, 131, 'V', { col: 'accent', size: 16, weight: 700 });
-    s += S.t(498, 131, 'V_H', { col: 'accent', size: 13 }).replace('V_H', 'V<tspan dy="4" style="font-size:10px">H</tspan>');
+    s += S.t(498, 131, 'V_H', { col: 'accent', size: 13 }).replace('V_H', 'V<tspan dy="4" style="font-size:11.5px">H</tspan>');
     s += S.t(242, 66, 'carriers pushed to this edge', { col: 'analog', size: 12.5, anchor: 'end', weight: 500 });
     s += S.t(250, 240, 'B into the page (⊗)', { col: 'field', size: 13 });
     return s + S.close();
