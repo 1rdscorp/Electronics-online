@@ -131,8 +131,8 @@
     let s = S.open(560, 250, 'A conductor moving across a magnetic field has a voltage induced in it; Fleming’s right-hand rule gives the direction');
     s += S.rect(30, 40, 46, 170, { fill: 'pos', col: 'pos', rx: 4 });
     s += S.rect(284, 40, 46, 170, { fill: 'neg', col: 'neg', rx: 4 });
-    s += S.t(53, 132, 'N', { col: '#ffffff', size: 18, weight: 700 });
-    s += S.t(307, 132, 'S', { col: '#ffffff', size: 18, weight: 700 });
+    s += S.t(53, 132, 'N', { col: 'var(--c-bg)', size: 18, weight: 700 });
+    s += S.t(307, 132, 'S', { col: 'var(--c-bg)', size: 18, weight: 700 });
     [70, 105, 145, 180].forEach((y) => {
       s += S.line(80, y, 280, y, { col: 'field', w: 1.6, dash: '6 4' });
       s += S.head(230, y, 0, 'field', 9);

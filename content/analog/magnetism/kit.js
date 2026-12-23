@@ -905,8 +905,8 @@
       const nL = o.flip;
       return '<rect x="' + num(x) + '" y="' + num(y) + '" width="' + num(half) + '" height="' + num(h) + '" style="fill:' + V(nL ? 'pos' : 'neg') + '"/>' +
         '<rect x="' + num(x + half) + '" y="' + num(y) + '" width="' + num(half) + '" height="' + num(h) + '" style="fill:' + V(nL ? 'neg' : 'pos') + '"/>' +
-        K.svg.t(x + half / 2, y + h / 2 + 5, nL ? 'N' : 'S', { col: '#ffffff', size: 14, weight: 700 }) +
-        K.svg.t(x + half * 1.5, y + h / 2 + 5, nL ? 'S' : 'N', { col: '#ffffff', size: 14, weight: 700 });
+        K.svg.t(x + half / 2, y + h / 2 + 5, nL ? 'N' : 'S', { col: 'var(--c-bg)', size: 14, weight: 700 }) +
+        K.svg.t(x + half * 1.5, y + h / 2 + 5, nL ? 'S' : 'N', { col: 'var(--c-bg)', size: 14, weight: 700 });
     },
     /** resistor zig-zag between two points on a horizontal or vertical line */
     resistor(x1, y1, x2, y2, o) {
