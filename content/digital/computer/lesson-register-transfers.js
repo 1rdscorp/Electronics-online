@@ -384,7 +384,7 @@
     const pulse = (k) => [[0, k === 0 ? 1 : 0]].concat(k === 0 ? [[1 + d, 0]] : [[k + d, 1], [k + 1 + d, 0]]);
     const rows = [
       { label: 'CLK', ev: G.clock(3, { t0: 1 }), color: C.muted },
-      { name: 'S_1S_0', nameColor: C.acc, bus: [[0, 1 + d, '01', ctl], [1 + d, 2 + d, '10', ctl], [2 + d, 3 + d, '00', ctl]] },
+      { label: 'S_1S_0', nameColor: C.acc, bus: [[0, 1 + d, '01', ctl], [1 + d, 2 + d, '10', ctl], [2 + d, 3 + d, '00', ctl]] },
       { label: 'bus', bus: [[0, 1 + d, 'R1 = 25'], [1 + d, 2 + d, 'R2 = 90'], [2 + d, 3 + d, 'R0 = 25']] },
       { label: 'LD_0', ev: pulse(0), color: C.acc },
       { label: 'LD_1', ev: pulse(1), color: C.acc },
