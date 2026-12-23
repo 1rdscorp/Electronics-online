@@ -31,7 +31,7 @@
       '<line x1="' + x + '" y1="' + (y - 4.5) + '" x2="' + (x + 18) + '" y2="' + (y - 4.5) + '" style="stroke:' + col + ';stroke-width:' + w + (dash ? ';stroke-dasharray:4 3' : '') + '"/>' +
       '<text x="' + (x + 24) + '" y="' + y + '" style="font:600 13px var(--font-body);fill:' + col + '">' + s + '</text>';
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="560" role="img" aria-label="A square wave built from odd harmonics">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="560" role="img" aria-label="Two cycles of a fundamental sine wave, its third harmonic at a third of the size and its fifth harmonic at a fifth of the size; their sum already has steep sides and a nearly flat top, close to the ideal square wave drawn dashed">' +
       '<line x1="' + x0 + '" y1="' + mid + '" x2="' + x1 + '" y2="' + mid + '" style="stroke:var(--c-line);stroke-width:1"/>' +
       '<path d="' + path(sq) + '" style="fill:none;stroke:var(--c-muted);stroke-width:1.5;stroke-dasharray:5 4"/>' +
       '<path d="' + path(s1) + '" style="fill:none;stroke:var(--c-accent);stroke-width:1.6;opacity:.75"/>' +

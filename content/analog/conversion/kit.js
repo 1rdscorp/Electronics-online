@@ -189,7 +189,6 @@
    *   b.digi(x, y, levels, dx, h, q)  a digital waveform: one level (0 or 1) every dx, y is the low line
    *   b.treads(P, ys, q)              a staircase on plot P: tread k is centered on x = k (q.x0 shifts the first)
    *   b.vtext(x, y, s, q)             plain text turned to read upward, centered on (x, y): a y-axis title
-   *   b.tag(x, y, s, q)               text on a small background patch, for labels that sit on top of lines
    */
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   K.fig = function (W, H, aria) {
@@ -320,14 +319,6 @@
     b.vtext = (x, y, s, q) => {
       q = q || {};
       b.raw('<text x="' + f1(x) + '" y="' + f1(y) + '" text-anchor="middle" transform="rotate(-90 ' + f1(x) + ' ' + f1(y) + ')" style="font:' + (q.b ? '600 ' : '') + (q.sz || 12) + 'px var(--font-body);fill:' + (q.c || FC.muted) + '">' + String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>');
-    };
-    b.tag = (x, y, s, q) => {
-      q = q || {};
-      const sz = q.sz || 12;
-      const w = q.tw || String(s).replace(/_\{?|\}/g, '').length * sz * 0.56 + 8;
-      const ax = q.a === 'l' ? x - 4 : q.a === 'r' ? x - w + 4 : x - w / 2;
-      b.rect(ax, y - sz * 0.5 - 4, w, sz + 7, { c: 'none', fill: FC.bg, fop: 0.9, r: 4 });
-      b.text(x, y + sz * 0.36, s, q);
     };
     return b;
   };

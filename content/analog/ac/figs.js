@@ -15,7 +15,7 @@
  *   sine-wave:             angleExample, sizes, rmsHeating, periodFrequency, timeExample, scopeExample,
  *                          waveShapes, lineVoltage
  *   capacitors:            chargeLine, homeMade, construction, typesAndSymbols, seriesParallel, seriesExample,
- *                          energyTriangle
+ *                          energyTriangle, ohmmeterTest
  *   rc-time-constant:      chargeStages, slowCharge, discharge, unequalPaths, squareResponse
  *   capacitive-reactance:  sourceAndPart, reactanceChart, leadWaves, rcPhasors, seriesRcExample,
  *                          couplingBypass, couplingExample
@@ -280,7 +280,7 @@
     const sx = 26;
     const sy = 22;
     const cy = sy + 4 * d;
-    b.rect(sx - 8, sy - 8, 10 * d + 16, 8 * d + 16, { fill: X.scopeBg, r: 10 });
+    b.rect(sx - 8, sy - 8, 10 * d + 16, 8 * d + 16, { fill: X.scopeBg, c: C.line, w: 1.5, r: 10 });
     for (let i = 0; i <= 10; i++) b.line(sx + i * d, sy, sx + i * d, sy + 8 * d, { c: i === 5 ? X.scopeText : X.scopeGrid, w: i === 5 ? 1.1 : 1, op: i === 5 ? 0.6 : 1 });
     for (let j = 0; j <= 8; j++) b.line(sx, sy + j * d, sx + 10 * d, sy + j * d, { c: j === 4 ? X.scopeText : X.scopeGrid, w: j === 4 ? 1.1 : 1, op: j === 4 ? 0.6 : 1 });
     for (let k = 1; k < 50; k++) if (k % 5) b.line(sx + k * 8, cy - 3, sx + k * 8, cy + 3, { c: X.scopeText, w: 1, op: 0.6 });
@@ -677,6 +677,37 @@
     b.text(tx, 184, 'to 20 V:  ½ × 2 mC × 20 V = 20 mJ', { a: 'l', sz: 12.5 });
     b.text(tx, 212, 'twice the voltage,', { a: 'l', sz: 12.5, c: C.muted });
     b.text(tx, 229, 'four times the energy', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* What an ohmmeter shows on a good, a shorted, an open and a leaky capacitor (series-resistor meter model). */
+  A.ohmmeterTest = function () {
+    const b = start(748, 232, 'The reading of an ohmmeter against time on four capacitors. Good: the reading starts near zero and climbs until it is off the scale. Shorted: it stays near zero ohms. Open: it is off the scale from the start. Leaky: it climbs and then stops at a finite resistance');
+    const C = b.C;
+    // the meter is a source in series with Rm = 1; the reading is V/i - Rm, plotted as a fraction of the range
+    const reading = (t, tau, leak) => {
+      const i = leak ? 1 / (1 + leak) + (1 - 1 / (1 + leak)) * Math.exp(-t / tau) : Math.exp(-t / tau);
+      return Math.min(1, 0.045 * (1 / i - 1));
+    };
+    const cases = [
+      { t: 'Good', fn: (t) => reading(t, 0.2), n1: 'starts low, then climbs', n2: 'until it is off the scale' },
+      { t: 'Shorted', fn: () => 0.012, n1: 'stays near 0 Ω', n2: 'however long you wait' },
+      { t: 'Open', fn: () => 1, n1: 'off the scale at once,', n2: 'even on a large capacitor' },
+      { t: 'Leaky', fn: (t) => reading(t, 0.15, 10), n1: 'climbs, then stops at', n2: 'a finite resistance' },
+    ];
+    cases.forEach((s, k) => {
+      const x0 = 8 + k * 185;
+      b.panel(x0, 8, 177, 216, s.t);
+      const P = b.plot({ x: x0 + 40, y: 50, w: 120, h: 96, x0: 0, x1: 1, y0: 0, y1: 1.08 });
+      b.guide(P.X(0), P.Y(1), P.X(1), P.Y(1));
+      P.axes();
+      b.text(x0 + 33, P.Y(1) + 4, 'OL', { a: 'r', sz: 12, c: C.muted });
+      b.text(x0 + 33, P.Y(0) + 4, '0 Ω', { a: 'r', sz: 12, c: C.muted });
+      P.curve(s.fn, 0, 1, { w: 2.6, n: 120 });
+      b.text(P.X(0.5), 164, 'time', { sz: 12, c: C.muted });
+      b.text(x0 + 88, 190, s.n1, { sz: 12, c: C.muted });
+      b.text(x0 + 88, 207, s.n2, { sz: 12, c: C.muted });
+    });
     return b.svg();
   };
 
@@ -1145,22 +1176,22 @@
     mini(b, 414, 46, 96, 62, spikes, C.analog, 0.9);
     b.text(462, 126, 'the rail: 5 V with spikes', { sz: 12, c: C.muted });
     const yr = 170;
-    b.wire([[410, yr], [620, yr]]);
+    b.wire([[410, yr], [634, yr]]);
     b.term(410, yr);
     b.text(410, yr - 13, '+5 V', { sz: 13, b: 1 });
     b.dot(540, yr);
     b.cap(540, yr, 540, yr + 70, { c: C.accent, wire: C.ink });
     b.gnd(540, yr + 70);
-    b.rect(620, 138, 96, 104, { fill: C.panel, c: C.ink, w: 2, r: 6 });
-    b.text(668, 186, 'chip', { sz: 14, b: 1 });
-    b.text(668, 203, 'supply pin', { sz: 12, c: C.muted });
-    b.gnd(668, 242);
+    b.rect(634, 138, 90, 104, { fill: C.panel, c: C.ink, w: 2, r: 6 });
+    b.text(679, 186, 'chip', { sz: 14, b: 1 });
+    b.text(679, 203, 'supply pin', { sz: 12, c: C.muted });
+    b.gnd(679, 242);
     b.text(524, yr + 32, '100 nF', { a: 'r', sz: 13, b: 1, c: C.accent });
     b.arrow(556, yr + 14, 556, yr + 56, { c: C.analog, w: 2, head: 8 });
     b.text(566, yr + 32, 'spikes', { a: 'l', sz: 12.5, b: 1, c: C.analog });
     b.text(566, yr + 48, 'to ground', { a: 'l', sz: 12.5, b: 1, c: C.analog });
-    b.arrow(556, yr - 12, 606, yr - 12, { c: C.muted, w: 1.8, head: 8 });
-    b.text(582, yr - 22, 'steady 5 V', { sz: 12.5, c: C.muted });
+    b.arrow(562, yr - 12, 620, yr - 12, { c: C.muted, w: 1.8, head: 8 });
+    b.text(591, yr - 22, 'steady 5 V', { sz: 12.5, c: C.muted });
     return b.svg();
   };
 

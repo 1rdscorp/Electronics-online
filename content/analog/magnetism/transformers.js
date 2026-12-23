@@ -86,9 +86,9 @@
   function couplingSvg() {
     const b = fig(700, 268, 'Two air-cored coils side by side are loosely coupled: only a third of the flux of the first coil passes through the second. Two coils on one closed iron core are tightly coupled: nearly all the flux links both');
     const C = b.C;
-    // coil 1 as two rows of line currents (out of the page along the top, into it along the bottom): its
-    // field lines are traced from that, and those that pass through coil 2 are counted
-    const cy = 128, xl = 44, len = 80, h = 50, x2 = xl + len + 20, len2 = 60, nw = 16, n = 10;
+    // coil 1 as two sheets of current (out of the page along the top, into it along the bottom): its field
+    // lines are traced from that model, and the ones that pass through coil 2 are counted
+    const cy = 140, xl = 74, len = 100, h = 52, x2 = xl + len + 14, len2 = 64, nw = 48, n = 8;
     const field = (x, y) => {
       let bx = 0, by = 0;
       for (let k = 0; k < nw; k++) {
@@ -100,7 +100,7 @@
       return [bx, by];
     };
     const xm = xl + len / 2, x2c = x2 + len2 / 2;
-    const outside = (x, y) => x < 17 || x > 338 || y < 46 || y > 212;
+    const outside = (x, y) => x < 17 || x > 403 || y < 58 || y > 222;
     let linked = 0;
     const lines = [];
     for (let k = 0; k < n; k++) {
@@ -113,26 +113,31 @@
         steps = 0;
         pts = K.traceLine(field, xm, y0, { step: 2.5, maxSteps: 700, dir: -1, stop }).reverse().concat(pts.slice(1));
       }
-      let hit = false;
-      for (let q = 1; q < pts.length; q++) if ((pts[q - 1][0] - x2c) * (pts[q][0] - x2c) <= 0 && Math.abs(pts[q][1] - cy) < h / 2) hit = true;
-      if (hit) linked++;
-      lines.push([pts, hit, y0]);
+      let yc = null;
+      for (let q = 1; q < pts.length; q++) if ((pts[q - 1][0] - x2c) * (pts[q][0] - x2c) <= 0 && Math.abs(pts[q][1] - cy) < h / 2 - 2) yc = pts[q][1];
+      if (yc != null) linked++;
+      lines.push([pts, yc, y0]);
     }
-    b.panel(10, 10, 335, 248, 'Side by side in air: k ≈ ' + (linked / n).toFixed(1));
-    lines.forEach(([pts, hit, y0]) => {
-      b.path(pts.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(''), { c: C.field, w: hit ? 2.6 : 1.5 });
-      b.tri(xm + 4, y0, 0, { s: hit ? 9 : 7 });
-      if (hit) b.tri(x2c + 4, pts.reduce((best, q) => (Math.abs(q[0] - x2c) < Math.abs(best[0] - x2c) && Math.abs(q[1] - cy) < h / 2 ? q : best), [1e9, cy])[1], 0, { s: 9 });
+    b.panel(10, 10, 400, 248, 'Side by side in air: k ≈ ' + String(Math.round((linked / n) * 100) / 100));
+    lines.forEach(([pts, yc, y0]) => {
+      b.path(pts.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(''), { c: C.field, w: yc != null ? 2.6 : 1.4, op: yc != null ? 1 : 0.75 });
+      b.tri(xm + 4, y0, 0, { s: yc != null ? 9 : 7 });
+      if (yc != null) b.tri(x2c + 4, yc, 0, { s: 9 });
     });
-    [[xl, len], [x2, len2]].forEach(([x, w]) => {
-      b.rect(x, cy - h / 2, w, h, { c: C.muted, w: 1.2, r: 3 });
-      b.turns(x + 5, cy - h / 2, w - 10, h, { n: Math.round(w / 13), w: 3, lean: 6, over: 3 });
-    });
-    b.text(xl + len / 2, cy + h / 2 + 20, 'coil 1', { sz: 12.5, b: 1, c: C.copper, halo: true });
-    b.text(x2 + len2 / 2, cy + h / 2 + 20, 'coil 2', { sz: 12.5, b: 1, c: C.copper, halo: true });
-    b.text(177, 244, 'only ' + linked + ' of coil 1’s ' + n + ' flux lines (bold) pass through coil 2', { sz: 12.5, c: C.muted });
-    b.panel(355, 10, 335, 248, 'On one closed iron core: k ≈ 1');
-    const cx0 = 425, cx1 = 620, cy0 = 60, cy1 = 196, t = 32;
+    // the windings in cross-section: coil 1 carries the current (out of the page along the top, into it
+    // along the bottom); coil 2 is only a pick-up
+    for (let k = 0; k < 9; k++) {
+      b.out(xl + (len * (k + 0.5)) / 9, cy - h / 2, 4.6, C.copper);
+      b.into(xl + (len * (k + 0.5)) / 9, cy + h / 2, 4.6, C.copper);
+    }
+    for (let k = 0; k < 6; k++) {
+      [cy - h / 2, cy + h / 2].forEach((y) => b.circle(x2 + (len2 * (k + 0.5)) / 6, y, 4.6, { fill: C.bg, c: C.copper, w: 2 }));
+    }
+    b.text(xl + 2, cy + h / 2 + 22, 'coil 1', { a: 'l', sz: 12.5, b: 1, c: C.copper, halo: true });
+    b.text(x2 + len2 - 2, cy + h / 2 + 22, 'coil 2', { a: 'r', sz: 12.5, b: 1, c: C.copper, halo: true });
+    b.text(210, 247, 'only ' + linked + ' of coil 1’s ' + n + ' flux lines (the bold ones) pass through coil 2', { sz: 12.5, c: C.muted });
+    b.panel(420, 10, 270, 248, 'On one iron core: k ≈ 1');
+    const cx0 = 478, cx1 = 632, cy0 = 62, cy1 = 198, t = 32;
     b.path('M' + cx0 + ',' + cy0 + ' H' + cx1 + ' V' + cy1 + ' H' + cx0 + ' Z M' + (cx0 + t) + ',' + (cy0 + t) + ' V' + (cy1 - t) + ' H' + (cx1 - t) + ' V' + (cy0 + t) + ' Z', { fill: C.metal, fop: 0.5, c: C.ink, w: 1.6 });
     [8, 16, 24].forEach((m) => {
       b.path('M' + (cx0 + m) + ',' + (cy0 + m) + ' H' + (cx1 - m) + ' V' + (cy1 - m) + ' H' + (cx0 + m) + ' Z', { c: C.field, w: 1.8, dash: '6 4' });
@@ -141,11 +146,12 @@
     b.tri((cx0 + cx1) / 2, cy1 - 16, Math.PI, { s: 10 });
     b.turnsV(cx0, cy0 + t + 8, t, cy1 - cy0 - 2 * t - 16, { n: 5, w: 3.4, lean: 6 });
     b.turnsV(cx1 - t, cy0 + t + 8, t, cy1 - cy0 - 2 * t - 16, { n: 5, w: 3.4, lean: 6 });
-    b.text(cx0 - 12, 132, 'coil 1', { a: 'r', sz: 12.5, b: 1, c: C.copper });
-    b.text(cx1 + 12, 132, 'coil 2', { a: 'l', sz: 12.5, b: 1, c: C.copper });
-    b.text(522, 132, 'all the flux', { sz: 12.5, b: 1, c: C.field });
-    b.text(522, 149, 'links both', { sz: 12.5, b: 1, c: C.field });
-    b.text(522, 244, 'the iron path keeps nearly all the flux inside both coils', { sz: 12.5, c: C.muted });
+    b.text(cx0 - 10, 134, 'coil 1', { a: 'r', sz: 12.5, b: 1, c: C.copper });
+    b.text(cx1 + 10, 134, 'coil 2', { a: 'l', sz: 12.5, b: 1, c: C.copper });
+    b.text(555, 127, 'all the flux', { sz: 12.5, b: 1, c: C.field });
+    b.text(555, 144, 'links both', { sz: 12.5, b: 1, c: C.field });
+    b.text(555, 229, 'the iron path keeps nearly', { sz: 12.5, c: C.muted });
+    b.text(555, 247, 'all the flux in both coils', { sz: 12.5, c: C.muted });
     return b.svg();
   }
 
@@ -367,7 +373,7 @@
         md:
           'When a changing current in one coil induces a voltage in another, the two coils have [[mutual inductance]] $M$. Like self-inductance it is measured in henrys: two coils have 1 H of mutual inductance if a current changing at 1 A/s in one induces 1 V in the other. How much of one coil’s flux actually reaches the other is given by the [[coefficient of coupling]] $k$, from 0 (no shared flux) to 1 (all of it).',
       },
-      { type: 'figure', svg: couplingSvg(), caption: 'The coefficient of coupling is the share of one coil’s flux that passes through the other. In air most of the flux closes on itself without reaching the second coil; an iron core carries nearly all of it through both.' },
+      { type: 'figure', svg: couplingSvg(), caption: 'The coefficient of coupling is the share of one coil’s flux that passes through the other. In air (left, both coils cut through the middle) most of coil 1’s flux curls back around its own turns without reaching coil 2; an iron core carries nearly all of it through both.' },
       {
         type: 'formula',
         tex: 'M = k\\sqrt{L_1 L_2}',

@@ -40,7 +40,7 @@
       marks += t(X(n), y1 + 18, n + 'τ', 'var(--c-ink)');
     }
     return (
-      '<svg viewBox="0 0 480 244" width="560" role="img" aria-label="Universal time-constant curves">' +
+      '<svg viewBox="0 0 480 244" width="560" role="img" aria-label="The universal time-constant curves against time in time constants. The rising curve passes 63.2 percent after one time constant, 86.5 after two, 95.0 after three, 98.2 after four and 99.3 after five; the falling curve passes 36.8, 13.5, 5.0, 1.8 and 0.7 percent">' +
       grid +
       '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" style="stroke:var(--c-ink);stroke-width:1.2"/>' +
       '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + y1 + '" style="stroke:var(--c-ink);stroke-width:1.2"/>' +

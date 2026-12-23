@@ -281,6 +281,41 @@
     return b.svg();
   }
 
+  /* The quarter bridge and instrumentation amplifier of the worked example, as given and solved. */
+  function bridgeSvg(solved) {
+    const b = F(760, 292, solved
+      ? 'The quarter bridge of the example with its results. The gauge has risen by 0.441 ohms to 350.441 ohms, the bridge output between its two middle points is 3.15 millivolts, and an instrumentation amplifier with a gain of about 476 turns that into 1.5 volts'
+      : 'A quarter bridge: four arms in a diamond between a 10 volt excitation at the top and ground at the bottom. Three arms are fixed 350 ohm resistors and the fourth, lower right, is a 350 ohm strain gauge with a gauge factor of 2.1 under 600 microstrain. The two middle points go to the inputs of an instrumentation amplifier whose gain has to be chosen for an output of 1.5 volts');
+    const C = b.C;
+    const T = [250, 52], G = [250, 222], A = [160, 137], B = [340, 137];
+    b.term(T[0], T[1] - 16);
+    b.line(T[0], T[1] - 11.5, T[0], T[1]);
+    b.text(T[0] + 12, T[1] - 12, 'V_{ex} = 10 V', { a: 'l', sz: 13.5, b: 1 });
+    b.res(T[0], T[1], A[0], A[1]);
+    b.res(T[0], T[1], B[0], B[1]);
+    b.res(A[0], A[1], G[0], G[1]);
+    b.res(B[0], B[1], G[0], G[1], { c: C.analog });
+    [T, G, A, B].forEach((p) => b.dot(p[0], p[1]));
+    b.gnd(G[0], G[1]);
+    b.text(192, 86, '350 Ω', { a: 'r', sz: 13, b: 1 });
+    b.text(308, 86, '350 Ω', { a: 'l', sz: 13, b: 1 });
+    b.text(192, 196, '350 Ω', { a: 'r', sz: 13, b: 1 });
+    b.text(324, 190, 'gauge, GF = 2.1', { a: 'l', sz: 13, b: 1, c: C.analog });
+    b.text(324, 207, solved ? '350 + 0.441 = 350.441 Ω' : '350 Ω, stretched by 600 µε', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(A[0] - 10, A[1] - 10, 'A', { a: 'r', sz: 13, b: 1 });
+    b.text(B[0] + 10, B[1] - 10, 'B', { a: 'l', sz: 13, b: 1 });
+    b.text(250, A[1] + 4.5, solved ? 'V_{BA} = 3.15 mV' : 'V_{BA} = ?', { sz: 13, b: 1, c: C.accent });
+    const oa = b.opamp(566, A[1] + 21.6, { h: 80, plusTop: true, label: 'in-amp' });
+    b.wire([B, oa.non]);
+    b.wire([A, [120, A[1]], [120, 268], [540, 268], [540, oa.inv[1]], oa.inv]);
+    b.line(oa.out[0], oa.out[1], 672, oa.out[1]);
+    b.term(676.5, oa.out[1]);
+    b.text(606, oa.out[1] - 50, solved ? 'gain ≈ 476' : 'gain = ?', { sz: 13.5, b: 1, c: C.accent });
+    b.text(688, oa.out[1] + 5, '1.5 V', { a: 'l', sz: 13.5, b: 1, c: solved ? C.accent : C.ink });
+    if (!solved) b.text(688, oa.out[1] + 22, 'wanted', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
   /* A Venturi tube with its two pressure taps, and the square law between flow and pressure difference. */
   function venturiSvg() {
     const b = F(760, 282, 'Cross-section of a Venturi tube: a pipe that narrows to a throat and widens again. The fluid moves slowly in the wide part, where the pressure p1 is higher, and fast in the throat, where the pressure p2 is lower. Two small taps lead from the wide part and from the throat to a differential pressure sensor. A plot of the pressure difference against the flow is a parabola: twice the flow gives four times the pressure difference');
@@ -669,7 +704,9 @@
           '$V_{out} \\approx 10 \\times 2.1 \\times 0.0006 / 4 = 3.15$ mV.',
           'Gain: $1.5\\text{ V} / 3.15\\text{ mV} \\approx 476$ — an instrumentation amplifier set to about 500.',
         ],
-        answer: 'ΔR = 0.44 Ω, bridge output ≈ **3.15 mV**, gain ≈ 480–500.' },
+        answer: 'ΔR = 0.44 Ω, bridge output ≈ **3.15 mV**, gain ≈ 480–500.',
+        figure: { svg: bridgeSvg(false), caption: 'The quarter bridge as given: one gauge, three fixed resistors, and an instrumentation amplifier across the two middle points.' },
+        solved: { svg: bridgeSvg(true), caption: 'Less than half an ohm of change unbalances the bridge by 3.15 mV; the amplifier has to multiply that by about 476 to give 1.5 V.' } },
       { type: 'sim', id: 'strain-bridge', caption: 'Bend the beam and read the bridge. Switch from quarter to half to full and watch the output double; then raise the temperature change and compare.' },
       { type: 'check', question: { type: 'mcq', q: 'Why does a half bridge with one gauge on top of a beam and one underneath ignore a temperature change?', choices: ['Both gauges change by the same amount, and in adjacent arms equal changes cancel', 'The bridge excitation drops when it gets warm', 'The instrumentation amplifier filters out slow changes', 'Strain gauges do not change with temperature'], answer: 0,
         explain: 'Bending stretches one and squeezes the other, so their changes are opposite and the bridge output adds them. Warming changes both the same way; in adjacent arms the divider ratio stays the same, so the output does not move.' } },

@@ -39,8 +39,8 @@
   function gatedSvg() {
     const W = 740, H = 268;
     let s = '';
-    s += F.title(180, 26, 'Gated SR latch') + F.title(560, 26, 'Gated D latch');
-    s += F.divider(366, 14, 366, H - 14);
+    s += F.title(180, 26, 'Gated SR latch') + F.title(546, 26, 'Gated D latch');
+    s += F.divider(362, 14, 362, H - 14);
     const draw = (x0, d) => {
       const a1 = S.gate('and', x0 + 150, 90, { h: 38 });
       const a2 = S.gate('and', x0 + 150, 176, { h: 38 });
@@ -68,9 +68,9 @@
       s += a1.svg + a2.svg + b.svg;
     };
     draw(10, false);
-    draw(390, true);
+    draw(374, true);
     s += F.note(180, 236, 'EN = 0: both AND gates give 0,') + F.note(180, 253, 'so the latch sees S = R = 0 and holds');
-    s += F.t(560, 236, 'R is always the complement of S:', { size: 12.5, anchor: 'middle', color: C.acc }) + F.t(560, 253, 'the forbidden input cannot happen', { size: 12.5, anchor: 'middle', color: C.acc });
+    s += F.t(546, 236, 'R is always the complement of S:', { size: 12.5, anchor: 'middle', color: C.acc }) + F.t(546, 253, 'the forbidden input cannot happen', { size: 12.5, anchor: 'middle', color: C.acc });
     return F.fig(W, H, 'Left: a gated SR latch. S and R each pass through an AND gate that is also fed by the enable EN before they reach the SR latch. Right: a gated D latch. The single input D goes to the S side directly and through an inverter to the R side.', s);
   }
 

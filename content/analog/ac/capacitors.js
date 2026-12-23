@@ -28,7 +28,7 @@
       minus += t(pB + 20, y + 5, '−', 'var(--c-electron)', 'middle', 15);
     }
     return (
-      '<svg viewBox="0 0 480 240" width="560" role="img" aria-label="Parallel-plate capacitor cross-section">' +
+      '<svg viewBox="0 0 480 240" width="560" role="img" aria-label="Cross-section of a parallel-plate capacitor: plate A with positive charge, plate B with negative charge, and between them a dielectric whose molecules are polarized; the plate area A and the spacing d are marked">' +
       '<rect x="' + (pA + 14) + '" y="54" width="' + (pB - pA - 16) + '" height="122" style="fill:var(--c-oxide);opacity:.18"/>' +
       dip +
       '<rect x="' + pA + '" y="50" width="12" height="130" rx="2" style="fill:var(--c-metal);stroke:var(--c-line)"/>' +
@@ -135,7 +135,7 @@
         },
       },
       { type: 'text', md: '## What sets the capacitance' },
-      { type: 'figure', svg: platesSvg(), caption: 'Three things decide how much charge the plates can hold per volt.' },
+      { type: 'figure', svg: platesSvg(), caption: 'Three things decide how much charge the plates can hold per volt: the area of the plates, the spacing between them, and the material that fills the gap.' },
       {
         type: 'text',
         md:
@@ -309,6 +309,11 @@
           '- **Leaky** — the dielectric lets a little current through, so the capacitor cannot hold a charge.\n' +
           '- **Dried-out electrolytic** — common in old equipment: the capacitance drops and its internal resistance (ESR) rises. A bulging top is a giveaway.\n\n' +
           'A capacitance meter (many multimeters have one) gives the value directly. On the resistance range, a good capacitor first reads low while the meter’s small current charges it, then the reading climbs toward infinity. A reading that stays low means a short; one that never moves on a large capacitor means it is open.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.ohmmeterTest(),
+        caption: 'What the resistance range shows over the first seconds. OL is the meter’s over-range display: more resistance than it can measure. Only the good capacitor both starts low and ends off the scale.',
       },
       {
         type: 'check',

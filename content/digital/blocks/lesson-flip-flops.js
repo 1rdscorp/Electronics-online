@@ -140,13 +140,13 @@
 
   /* Setup time, hold time and clock-to-Q delay around one rising edge. */
   function setupHoldSvg() {
-    const W = 700, H = 300;
+    const W = 700, H = 288;
     let s = '';
     const te = 5, tsu = 1.7, th = 0.8, tcq = 1.2;
     const rows = [
       { name: 'CLK', ev: [[0, 0], [te, 1]], color: CLKCOL, h: 56 },
       { name: 'D', ev: [[0, 0], [2.3, 1], [7.4, 0]], color: C.good, h: 78 },
-      { name: 'Q', ev: [[0, 0], [te + tcq, 1]], color: C.dig, width: 2.8, h: 84 },
+      { name: 'Q', ev: [[0, 0], [te + tcq, 1]], color: C.dig, width: 2.8, h: 74 },
     ];
     const tm = F.timing(110, 40, rows, { sw: 56, T: 9.4, slope: 9, amp: 22 });
     const yd = tm.lo(1) + 16; // dimension line under D
@@ -179,9 +179,9 @@
     s += S.wire([[56, 146], [b.clk[0], 146], b.clk]) + S.wire([[a.clk[0], 146], a.clk]) + S.dot(a.clk[0], 146);
     s += F.name(48, 151, 'CLK', { anchor: 'end', color: C.muted });
     s += a.svg + b.svg;
-    s += F.t(129, 30, 't_{cq} = 1 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.acc });
-    s += F.t(324, 30, 't_{logic} = 6 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.ana });
-    s += F.t(519, 30, 't_{su} = 1 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.good });
+    s += F.t(129, 23, 't_{cq} = 1 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.acc });
+    s += F.t(324, 23, 't_{logic} = 6 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.ana });
+    s += F.t(519, 23, 't_{su} = 1 ns', { size: 14.5, weight: 700, anchor: 'middle', color: C.good });
     s += F.note(330, 180, 'both flip-flops see the same clock edge', { size: 12.5 });
     return F.fig(W, H, 'A path between two flip-flops on the same clock. The first flip-flop has a clock-to-Q delay of 1 nanosecond, the adder between them has a worst-case delay of 6 nanoseconds, and the second flip-flop has a setup time of 1 nanosecond.', s);
   }
@@ -222,8 +222,8 @@
     s += F.name(164, tm.mid(2) - 2, 'Q', { anchor: 'end', color: C.ana }) + F.note(164, tm.mid(2) + 15, 'D latch', { size: 12.5, anchor: 'end' });
     s += F.name(164, tm.mid(3) - 2, 'Q', { anchor: 'end', color: C.dig }) + F.note(164, tm.mid(3) + 15, 'D flip-flop', { size: 12.5, anchor: 'end' });
     [1, 2].forEach((i) => (s += '<ellipse cx="' + (tm.X(3.3) + (i === 2 ? 5 : 0)) + '" cy="' + tm.mid(i) + '" rx="17" ry="17" style="fill:none;stroke:' + C.bad + ';stroke-width:1.8"/>'));
-    s += F.note(tm.X(2.9), 254, 'shaded: CLK = 1, the latch is transparent · dashed: the rising edges, where the flip-flop samples D', { size: 12.5 });
-    s += F.t(tm.X(2.9), 273, 'circled: a glitch on D goes straight through the latch and never reaches the flip-flop output', { size: 12.5, anchor: 'middle', color: C.bad });
+    s += F.note(360, 254, 'shaded: CLK = 1, the latch is transparent · dashed: the rising edges, where the flip-flop samples D', { size: 12.5 });
+    s += F.t(360, 273, 'circled: a glitch on D goes straight through the latch and never reaches the flip-flop output', { size: 12.5, anchor: 'middle', color: C.bad });
     return F.fig(W, H, 'Timing diagram of a D latch and a D flip-flop on the same clock and the same data. While the clock is 1 the latch output follows every change of D, including a short glitch. The flip-flop output changes only just after a rising edge, to the value D has at that edge.', s);
   }
 
