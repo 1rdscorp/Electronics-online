@@ -3,58 +3,310 @@
   'use strict';
   const EL = window.EL;
 
-  /* Bridge diagram. mode 'measure': ratio arms, unknown and decade box with a galvanometer;
-     mode 'strain': quarter bridge with a strain gauge and an output voltage. */
-  function bridgeSvg(narrow, mode) {
-    const W = narrow ? 340 : 460;
-    const H = 300;
-    const b = EL.netSvg.start(W, H, mode === 'strain' ? 'Quarter-bridge strain-gauge circuit' : 'Wheatstone bridge with an unknown resistor, ratio arms, a decade box and a galvanometer');
+  const N = EL.netSvg;
+
+  /* The bridge drawn as a diamond. arms: {1, x, 2, 3} each [name, value, color]; q: {hw, hh, xs, vs: [name, value],
+     vsLab: 'left', short: the source is replaced by a short, det: 'G' | 'out' | 'ends', tags: {A, B}} -> geometry */
+  function diamond(b, xc, yt, arms, q) {
     const C = b.C;
-    const xs = narrow ? 30 : 46;
-    const xc = narrow ? 196 : 262;
-    const hw = narrow ? 96 : 128;
-    const yt = 46;
-    const yb = 250;
-    const ym = (yt + yb) / 2;
+    const hw = q.hw || 112;
+    const hh = q.hh || 95;
+    const yb = yt + 2 * hh;
+    const ym = yt + hh;
     const xl = xc - hw;
     const xr = xc + hw;
-    b.wire([[xc, yt], [xc, yt - 18], [xs, yt - 18], [xs, ym - 20]]);
-    b.bat(xs, ym - 20, xs, ym + 20, { plusSide: 1 });
-    b.wire([[xs, ym + 20], [xs, yb + 18], [xc, yb + 18], [xc, yb]]);
-    b.text(xs + 20, ym + 4, 'V_S', { a: 'l', b: 1, sz: 13 });
-    const st = mode === 'strain';
-    b.res(xc, yt, xl, ym, { len: 46 });
-    b.res(xl, ym, xc, yb, { len: 46, c: st ? C.warn : C.analog });
-    b.res(xc, yt, xr, ym, { len: 46 });
-    b.res(xr, ym, xc, yb, { len: 46, c: st ? C.ink : C.accent });
-    const mx1 = (xc + xl) / 2;
-    const my1 = (yt + ym) / 2;
-    const my2 = (ym + yb) / 2;
-    const mx2 = (xc + xr) / 2;
-    b.text(mx1 - 30, my1 - 6, 'R_1', { a: 'r', b: 1, sz: 13 });
-    b.text(mx1 - 30, my1 + 10, st ? '350 Ω' : 'ratio arm', { a: 'r', sz: 11, c: C.muted });
-    b.text(mx1 - 30, my2 + 4, st ? 'gauge' : 'R_x', { a: 'r', b: 1, sz: 13, c: st ? C.warn : C.analog });
-    b.text(mx1 - 30, my2 + 20, st ? '350 Ω + ΔR' : 'unknown', { a: 'r', sz: 11, c: C.muted });
-    b.text(mx2 + 30, my1 - 6, 'R_2', { a: 'l', b: 1, sz: 13 });
-    b.text(mx2 + 30, my1 + 10, st ? '350 Ω' : 'ratio arm', { a: 'l', sz: 11, c: C.muted });
-    b.text(mx2 + 30, my2 + 4, 'R_3', { a: 'l', b: 1, sz: 13, c: st ? C.ink : C.accent });
-    b.text(mx2 + 30, my2 + 20, st ? '350 Ω' : 'decade box', { a: 'l', sz: 11, c: C.muted });
-    if (st) {
-      b.wire([[xl, ym], [xc - 34, ym]]);
-      b.wire([[xc + 34, ym], [xr, ym]]);
-      b.term(xc - 34, ym);
-      b.term(xc + 34, ym);
-      b.text(xc, ym + 5, 'V_{out}', { b: 1, sz: 13, c: C.field });
-      b.text(xc - 34, ym - 12, '+', { b: 1, sz: 13, c: C.pos });
-      b.text(xc + 34, ym - 12, '−', { b: 1, sz: 13, c: C.muted });
+    const xs = q.xs;
+    if (q.short) {
+      b.wire([[xc, yt], [xc, yt - 18], [xs, yt - 18], [xs, yb + 18], [xc, yb + 18], [xc, yb]], { c: C.warn, w: 3.4 });
+      b.lab2(xs + 12, ym, 'short', '0 V', { c: C.warn, vc: C.warn });
     } else {
-      b.wire([[xl, ym], [xr, ym]]);
+      b.wire([[xc, yt], [xc, yt - 18], [xs, yt - 18]]);
+      b.wire([[xs, yb + 18], [xc, yb + 18], [xc, yb]]);
+      b.cell(xs, yt - 18, yb + 18, q.vs[0], q.vs[1], { lab: q.vsLab || 'right' });
+    }
+    const arm = (k, x1, y1, x2, y2, sx, sy) => {
+      const a = arms[k];
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      b.rl(x1, y1, x2, y2, a[0], a[1], { c: a[2], vc: a[3], w: a[2] ? 2.5 : 2.2, len: 48, at: [mx + sx * 18, my + (sy < 0 ? -14 : 8), sx < 0 ? 'r' : 'l'] });
+    };
+    arm(1, xc, yt, xl, ym, -1, -1);
+    arm('x', xl, ym, xc, yb, -1, 1);
+    arm(2, xc, yt, xr, ym, 1, -1);
+    arm(3, xr, ym, xc, yb, 1, 1);
+    if (q.det === 'G') {
+      b.line(xl, ym, xr, ym);
       b.meter(xc, ym, 'G', { r: 15 });
+    } else if (q.det) {
+      b.line(xl, ym, xc - 36, ym);
+      b.line(xc + 36, ym, xr, ym);
+      b.term(xc - 36, ym);
+      b.term(xc + 36, ym);
     }
     [[xc, yt], [xc, yb], [xl, ym], [xr, ym]].forEach(([x, y]) => b.dot(x, y));
-    b.text(xl - 6, ym - 12, 'A', { a: 'r', b: 1, sz: 13, c: C.field });
-    b.text(xr + 6, ym - 12, 'B', { a: 'l', b: 1, sz: 13, c: C.field });
-    return b.svg(narrow ? null : 480);
+    if (q.tags) {
+      const wa = b.tw(q.tags.A, 12.5, 1) + 16;
+      const wb = b.tw(q.tags.B, 12.5, 1) + 16;
+      b.tag(xl - wa / 2 - 8, ym, q.tags.A);
+      b.tag(xr + wb / 2 + 8, ym, q.tags.B);
+    } else if (q.det === 'ends') {
+      b.text(xc - 36, ym - 13, 'A', { b: 1, sz: 15, c: C.field });
+      b.text(xc + 36, ym - 13, 'B', { b: 1, sz: 15, c: C.field });
+    } else {
+      b.text(xl - 5, ym - 12, 'A', { a: 'r', b: 1, sz: 15, c: C.field });
+      b.text(xr + 5, ym - 12, 'B', { a: 'l', b: 1, sz: 15, c: C.field });
+    }
+    return { xc, xl, xr, yt, yb, ym };
+  }
+
+  /* The same bridge drawn as two dividers side by side. arms as above; q: {dxA, dxB, h, vs, det: 'G'} -> geometry */
+  function dividers(b, xs, yT, arms, q) {
+    const C = b.C;
+    const xA = xs + q.dxA;
+    const xB = xA + q.dxB;
+    const yB = yT + q.h;
+    const ym = (yT + yB) / 2;
+    b.wire([[xs, yT], [xB, yT]]);
+    b.wire([[xs, yB], [xB, yB]]);
+    b.cell(xs, yT, yB, '', '', { lab: 'none' });
+    b.text(xs, yT - 12, q.vs, { b: 1, sz: 14.5 });
+    const arm = (k, x, y1, y2, lab) => {
+      const a = arms[k];
+      b.rl(x, y1, x, y2, a[0], a[1], { c: a[2], vc: a[3], w: a[2] ? 2.5 : 2.2, len: 44, lab });
+    };
+    arm(1, xA, yT, ym, 'left');
+    arm('x', xA, ym, yB, 'left');
+    arm(2, xB, yT, ym);
+    arm(3, xB, ym, yB);
+    if (q.det === 'G') {
+      b.line(xA, ym, xB, ym);
+      b.meter((xA + xB) / 2, ym, 'G', { r: 14 });
+    }
+    [[xA, yT], [xA, yB], [xA, ym], [xB, ym]].forEach(([x, y]) => b.dot(x, y));
+    return { xs, xA, xB, yT, yB, ym, xg: (xA + xB) / 2 };
+  }
+
+  const MEASURE = { 1: ['R_1', 'ratio arm'], x: ['R_x', 'unknown', N.C.analog], 2: ['R_2', 'ratio arm'], 3: ['R_3', 'decade box', N.C.accent] };
+
+  /* The measuring bridge as a diamond and as two dividers. */
+  function twoViewsSvg() {
+    const b = N.fig(760, 330, 'A Wheatstone bridge drawn two ways. As a diamond: R1 and Rx on the left, R2 and R3 on the right, a galvanometer between nodes A and B. As two voltage dividers across one source: R1 over Rx with node A in the middle, R2 over R3 with node B in the middle, and the galvanometer joining A and B.');
+    const C = b.C;
+    b.panel(10, 10, 365, 310, 'Drawn as a diamond');
+    b.panel(385, 10, 365, 310, 'The same circuit as two dividers');
+    diamond(b, 215, 76, MEASURE, { xs: 50, vs: ['V_S', ''], det: 'G' });
+    const g = dividers(b, 435, 86, MEASURE, { dxA: 90, dxB: 130, h: 190, vs: 'V_S', det: 'G' });
+    b.text(g.xA + 10, g.ym - 10, 'A', { a: 'l', b: 1, sz: 15, c: C.field });
+    b.text(g.xB - 10, g.ym - 10, 'B', { a: 'r', b: 1, sz: 15, c: C.field });
+    return b.svg();
+  }
+
+  /* A balanced bridge and the same bridge with R3 too small, as dividers with their node voltages. */
+  function balanceSvg() {
+    const b = N.fig(760, 326, 'Two bridges on 10 volts with R1 of 1 kilohm over Rx of 2 kilohms. With R2 of 5 kilohms over R3 of 10 kilohms both nodes sit at 6.67 volts and the galvanometer carries no current. With R3 reduced to 8 kilohms node B falls to 6.15 volts and current flows from A to B.');
+    const C = b.C;
+    const one = (px, title, r3, lines) => {
+      b.panel(px, 10, 365, 306, title);
+      const arms = { 1: ['R_1', '1 kΩ'], x: ['R_x', '2 kΩ', C.analog], 2: ['R_2', '5 kΩ'], 3: ['R_3', r3 + ' kΩ', C.accent] };
+      const g = dividers(b, px + 44, 78, arms, { dxA: 80, dxB: 170, h: 160, vs: '10 V', det: 'G' });
+      const vb = (10 * r3) / (5 + r3);
+      b.tag(g.xA + 42, g.ym - 27, 'A  ' + ((10 * 2) / 3).toFixed(2) + ' V');
+      b.tag(g.xB - 42, g.ym - 27, 'B  ' + vb.toFixed(2) + ' V');
+      if (r3 === 10) b.text(g.xg, g.ym + 32, 'no current', { b: 1, sz: 12.5, c: C.good });
+      else {
+        b.cur(g.xg + 40, g.ym, 'r', '');
+        b.cur(g.xg - 40, g.ym, 'r', '');
+        b.text(g.xg, g.ym + 32, 'current A → B', { b: 1, sz: 12.5, c: C.analog });
+      }
+      b.note(px + 182, 274, lines, { a: 'm', c: C.ink, lh: 18 });
+    };
+    one(10, 'Balanced', 10, ['R_x / R_1 = 2 and R_3 / R_2 = 2: the same ratio,', 'so the same voltage at A and at B']);
+    one(385, 'R_3 too small', 8, ['R_3 / R_2 = 1.6: the right divider gives less,', 'so B sits below A']);
+    return b.svg();
+  }
+
+  /* The first worked example as given: ratio arms, the decade box at balance, the unknown. */
+  function measureSvg() {
+    const b = N.fig(520, 316, 'A balanced bridge: ratio arms R1 of 100 ohms and R2 of 1 kilohm, the decade box R3 at 3,476 ohms, the unknown Rx, and the galvanometer reading zero');
+    const C = b.C;
+    const g = diamond(b, 268, 62, { 1: ['R_1', '100 Ω'], x: ['R_x', '?', C.analog, C.analog], 2: ['R_2', '1 kΩ'], 3: ['R_3', '3,476 Ω', C.accent] }, { hw: 120, xs: 76, vs: ['V_S', ''], det: 'G' });
+    b.text(g.xc, g.ym + 34, 'reads zero', { b: 1, sz: 12.5, c: C.good });
+    return b.svg();
+  }
+
+  /* Output of a bridge of four 1 kΩ arms on 5 V against the change of one arm: exact curve and the straight-line formula. */
+  function sensSvg() {
+    const VS = 5000; // mV
+    const exact = (pc) => (VS * (pc / 100)) / (2 * (2 + pc / 100));
+    const lin = (pc) => (VS * (pc / 100)) / 4;
+    const b = N.fig(760, 350, 'Output voltage of a bridge with four 1 kilohm arms on 5 volts against the change of one arm from minus 20 to plus 20 percent. The exact curve follows the straight line V S times delta R over 4 R closely for small changes and bends away for large ones: at plus 10 percent it gives 119 millivolts where the line gives 125.');
+    const C = b.C;
+    const P = b.plot({ x: 84, y: 44, w: 360, h: 240, x0: -20, x1: 20, y0: -300, y1: 300 });
+    b.box(P.X(-1), 44, P.X(1) - P.X(-1), 240, { r: 0, c: C.accent, fill: C.accent, op: 0.14, w: 0 });
+    const sgn = (v, u) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + (u || '');
+    P.xticks([-20, -10, 0, 10, 20], (v) => sgn(v, ' %'));
+    P.yticks([-300, -200, -100, 0, 100, 200, 300], (v) => sgn(v));
+    P.axes();
+    b.line(P.X(-20), P.Y(0), P.X(20), P.Y(0), { c: C.muted, w: 1.2 });
+    b.line(P.X(0), P.Y(-300), P.X(0), P.Y(300), { c: C.muted, w: 1.2 });
+    P.curve(lin, -20, 20, { c: C.muted, w: 2, dash: '6 5', n: 2 });
+    P.curve(exact, -20, 20, { w: 2.6 });
+    [-10, 10].forEach((pc) => b.dot(P.X(pc), P.Y(exact(pc)), { r: 4.5, c: C.accent }));
+    b.text(444, 324, 'change of one arm, ΔR / R', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(50, 28, 'V_{out} (mV)', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(1) + 8, 62, 'sensors stay in this band', { a: 'l', sz: 12.5, c: C.accent });
+    const x1 = 478;
+    b.text(x1, 62, 'V_S = 5 V, four 1 kΩ arms', { a: 'l', b: 1, sz: 13.5 });
+    b.line(x1, 88, x1 + 30, 88, { c: C.accent, w: 2.6 });
+    b.text(x1 + 40, 92, 'exact output', { a: 'l', sz: 13 });
+    b.line(x1, 112, x1 + 30, 112, { c: C.muted, w: 2, dash: '6 5' });
+    b.text(x1 + 40, 116, 'the line V_S ΔR / 4R', { a: 'l', sz: 13 });
+    const cols = [x1, x1 + 190, x1 + 262];
+    b.text(cols[0], 158, 'one arm rises by', { a: 'l', b: 1, sz: 12.5 });
+    b.text(cols[1], 158, 'exact', { a: 'r', b: 1, sz: 12.5, c: C.accent });
+    b.text(cols[2], 158, 'line', { a: 'r', b: 1, sz: 12.5, c: C.muted });
+    b.line(x1, 167, x1 + 262, 167, { c: C.line, w: 1.2 });
+    const mv = (v) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0)) + ' mV';
+    [0.1, 1, 10, 20].forEach((pc, n) => {
+      const y = 190 + 26 * n;
+      b.text(cols[0], y, pc * 10 + ' Ω  (' + pc + ' %)', { a: 'l', sz: 13 });
+      b.text(cols[1], y, mv(exact(pc)), { a: 'r', sz: 13, c: C.accent });
+      b.text(cols[2], y, mv(lin(pc)), { a: 'r', sz: 13, c: C.muted });
+    });
+    return b.svg();
+  }
+
+  /* A foil strain gauge, and where it sits in a quarter bridge. */
+  function gaugeSvg() {
+    const b = N.fig(760, 330, 'A foil strain gauge: a zig-zag of thin metal foil on a backing with two solder tabs, stretched along its long lines. Beside it a quarter bridge: the gauge of resistance R plus delta R in one arm, three fixed resistors R in the others, and the output voltage taken between nodes A and B.');
+    const C = b.C;
+    b.panel(10, 10, 330, 310, 'A foil strain gauge');
+    b.box(70, 76, 216, 140, { r: 8, c: C.muted, fill: C.panel, w: 1.4 });
+    const xa = 122;
+    const xb = 262;
+    const pts = [[96, 94], [xa, 94]];
+    for (let k = 0; k < 8; k++) {
+      const y = 94 + 15 * k;
+      pts.push(k % 2 ? [xb, y] : [xa, y], k % 2 ? [xa, y] : [xb, y]);
+    }
+    pts.push([96, 199]);
+    b.wire(pts, { c: C.copper, w: 3 });
+    [94, 199].forEach((y) => {
+      b.box(84, y - 9, 22, 18, { r: 3, c: C.copper, fill: C.copper, op: 0.85, w: 1.2 });
+      b.line(84, y, 36, y, { c: C.ink, w: 2 });
+    });
+    b.text(36, 152, 'leads', { a: 'l', sz: 12.5, c: C.muted });
+    b.line(232, 132, 300, 60, { c: C.muted, w: 1.2 });
+    b.text(318, 54, 'foil grid', { a: 'r', sz: 12.5, b: 1 });
+    b.arrow(150, 240, 84, 240, { c: C.analog, head: 9, w: 2.2 });
+    b.arrow(206, 240, 272, 240, { c: C.analog, head: 9, w: 2.2 });
+    b.text(178, 245, 'strain', { b: 1, sz: 13, c: C.analog });
+    b.note(175, 276, ['Stretched along its lines the foil gets', 'longer and thinner: its resistance rises.'], { a: 'm', c: C.ink });
+    b.panel(350, 10, 400, 310, 'One gauge in a bridge: a quarter bridge');
+    const g = diamond(b, 562, 76, { 1: ['R_1', 'R'], x: ['gauge', 'R + ΔR', C.warn], 2: ['R_2', 'R'], 3: ['R_3', 'R'] }, { xs: 396, vs: ['V_S', ''], det: 'out' });
+    b.text(g.xc, g.ym + 5, 'V_{out}', { b: 1, sz: 14, c: C.field });
+    b.text(g.xc - 36, g.ym - 12, '+', { b: 1, sz: 14, c: C.pos });
+    b.text(g.xc + 36, g.ym - 12, '−', { b: 1, sz: 14, c: C.muted });
+    return b.svg();
+  }
+
+  /* The strain-gauge example solved. */
+  function strainSolvedSvg() {
+    const va = (10 * 350.35) / 700.35;
+    const b = N.fig(600, 316, 'The quarter bridge of the example on 10 volts: the gauge at 350.35 ohms lifts node A to 5.0025 volts while node B stays at 5 volts, so the output is 2.499 millivolts');
+    const C = b.C;
+    const g = diamond(b, 300, 62, { 1: ['R_1', '350 Ω'], x: ['gauge', '350.35 Ω', C.warn], 2: ['R_2', '350 Ω'], 3: ['R_3', '350 Ω'] }, { hw: 116, xs: 60, vs: ['V_S', '10 V'], vsLab: 'left', det: 'out', tags: { A: 'A  ' + va.toFixed(4) + ' V', B: 'B  5.0000 V' } });
+    b.text(g.xc, g.ym - 4, 'V_{out}', { b: 1, sz: 13, c: C.field });
+    b.text(g.xc, g.ym + 14, ((va - 5) * 1000).toFixed(3) + ' mV', { b: 1, sz: 12.5, c: C.field });
+    return b.svg();
+  }
+
+  /* What the detector sees with the source shorted: the diamond, and the same four resistors redrawn. vals adds the example's numbers. */
+  function pairs(b, x0, ym, vals) {
+    const C = b.C;
+    const xs = [x0 + 34, x0 + 138, x0 + 166, x0 + 270];
+    const dy = 34;
+    b.term(x0, ym);
+    b.term(xs[3] + 34, ym);
+    b.line(x0 + 4.5, ym, xs[0], ym);
+    b.line(xs[3], ym, xs[3] + 29.5, ym);
+    b.line(xs[1], ym, xs[2], ym, { c: C.warn, w: 3.4 });
+    [[xs[0], xs[1], 'R_1', 'R_x', C.analog], [xs[2], xs[3], 'R_2', 'R_3', C.accent]].forEach(([xa, xb, top, bot, c], k) => {
+      b.wire([[xa, ym - dy], [xa, ym + dy]]);
+      b.wire([[xb, ym - dy], [xb, ym + dy]]);
+      b.rl(xa, ym - dy, xb, ym - dy, top, vals ? vals[2 * k] : '', { c, lab: vals ? 'line' : 'up', len: 46, w: 2.5 });
+      b.rl(xa, ym + dy, xb, ym + dy, bot, vals ? vals[2 * k + 1] : '', { c, lab: 'down', len: 46, w: 2.5 });
+      b.dot(xa, ym);
+      b.dot(xb, ym);
+    });
+    b.text(x0, ym - 13, 'A', { b: 1, sz: 15, c: C.field });
+    b.text(xs[3] + 34, ym - 13, 'B', { b: 1, sz: 15, c: C.field });
+    return xs;
+  }
+  function foldSvg() {
+    const b = N.fig(760, 330, 'The bridge with the detector removed and the source replaced by a short, which joins the top and the bottom corner. Redrawn from terminals A and B: R1 in parallel with Rx, then R2 in parallel with R3, the two pairs in series.');
+    const C = b.C;
+    b.panel(10, 10, 365, 310, 'Detector removed, source shorted');
+    b.panel(385, 10, 365, 310, 'Redrawn from A and B');
+    diamond(b, 222, 76, { 1: ['R_1', '', C.analog], x: ['R_x', '', C.analog], 2: ['R_2', '', C.accent], 3: ['R_3', '', C.accent] }, { xs: 50, short: true, det: 'ends' });
+    const xs = pairs(b, 400, 150);
+    b.text((xs[1] + xs[2]) / 2, 244, 'top and bottom corners,', { sz: 12.5, c: C.warn, b: 1 });
+    b.text((xs[1] + xs[2]) / 2, 261, 'joined by the short', { sz: 12.5, c: C.warn, b: 1 });
+    b.line((xs[1] + xs[2]) / 2, 228, (xs[1] + xs[2]) / 2, 158, { c: C.warn, w: 1.2 });
+    b.text(567, 298, 'R_{TH} = R_1 ∥ R_x + R_2 ∥ R_3', { b: 1, sz: 14, c: C.ink });
+    return b.svg();
+  }
+
+  /* The galvanometer example: as given, or its Thevenin equivalent with the detector reconnected. */
+  function galvoSvg(solved) {
+    const arms = { 1: ['R_1', '1 kΩ'], x: ['R_x', '1.1 kΩ', N.C.analog], 2: ['R_2', '1 kΩ'], 3: ['R_3', '1 kΩ'] };
+    if (!solved) {
+      const b = N.fig(520, 322, 'An unbalanced bridge on 10 volts: R1, R2 and R3 of 1 kilohm, Rx of 1.1 kilohms, and a 100 ohm galvanometer between nodes A and B');
+      const g = diamond(b, 268, 62, arms, { hw: 120, xs: 76, vs: ['V_S', '10 V'], vsLab: 'left', det: 'G' });
+      b.text(g.xc, g.ym + 34, 'R_G = 100 Ω', { b: 1, sz: 12.5, c: b.C.accent });
+      return b.svg();
+    }
+    const va = (10 * 1.1) / 2.1;
+    const vth = va - 5;
+    const rth = (1000 * 1100) / 2100 + 500;
+    const ig = (vth / (rth + 100)) * 1e6;
+    const num = (v) => v.toFixed(1).replace(/^(\d)(\d{3})/, '$1,$2');
+    const b = N.fig(760, 446, 'The bridge Thevenized. With the detector removed, node A is at 5.238 volts and node B at 5 volts: 0.238 volts between them. With the source shorted, 523.8 ohms plus 500 ohms gives 1,023.8 ohms. On that equivalent the 100 ohm galvanometer carries 212 microamps.');
+    const C = b.C;
+    const head = (px, py, w, h, n, title, sub) => {
+      b.panel(px, py, w, h);
+      b.step(px + 24, py + 20, n);
+      b.text(px + 42, py + 25, title, { a: 'l', b: 1, sz: 13.5 });
+      if (sub) b.text(px + 14, py + 50, sub, { a: 'l', sz: 12.5, c: C.muted });
+    };
+    head(10, 10, 365, 250, 1, 'Detector removed: V_{TH}', 'V_A − V_B = ' + va.toFixed(3) + ' V − 5 V = ' + vth.toFixed(3) + ' V');
+    const g = dividers(b, 52, 100, arms, { dxA: 90, dxB: 170, h: 140, vs: '10 V' });
+    b.tag(g.xA + 48, g.ym, 'A  ' + va.toFixed(3) + ' V');
+    b.tag(g.xB - 40, g.ym, 'B  5 V');
+    b.line(g.xA, g.ym, g.xA + 8, g.ym, { c: C.field, w: 1.4 });
+    b.line(g.xB - 12, g.ym, g.xB, g.ym, { c: C.field, w: 1.4 });
+    head(385, 10, 365, 250, 2, 'Source shorted: R_{TH}', '1 kΩ ∥ 1.1 kΩ + 1 kΩ ∥ 1 kΩ = ' + num(rth) + ' Ω');
+    const xs = pairs(b, 414, 148, ['1 kΩ', '1.1 kΩ', '1 kΩ', '1 kΩ']);
+    b.text((xs[0] + xs[1]) / 2, 242, ((1000 * 1100) / 2100).toFixed(1) + ' Ω', { b: 1, sz: 13 });
+    b.text((xs[1] + xs[2]) / 2, 242, '+', { b: 1, sz: 13, c: C.muted });
+    b.text((xs[2] + xs[3]) / 2, 242, '500 Ω', { b: 1, sz: 13 });
+    head(10, 270, 740, 166, 3, 'The detector on the equivalent');
+    const yT = 342;
+    const yB = 398;
+    b.cell(130, yT, yB, 'V_{TH}', vth.toFixed(3) + ' V', { c: C.accent });
+    b.rl(130, yT, 330, yT, 'R_{TH}', num(rth) + ' Ω', { lab: 'line', c: C.accent, w: 2.4 });
+    b.wire([[130, yB], [430, yB], [430, yT + 43]]);
+    b.wire([[330, yT], [430, yT], [430, yT + 13]]);
+    b.meter(430, (yT + yB) / 2, 'G', { r: 15 });
+    b.lab2(454, (yT + yB) / 2, 'R_G', '100 Ω');
+    b.term(330, yT);
+    b.term(330, yB);
+    b.text(330, yT - 13, 'A', { b: 1, sz: 15, c: C.field });
+    b.text(330, yB + 24, 'B', { b: 1, sz: 15, c: C.field });
+    b.cur(380, yT, 'r', 'I_G');
+    b.note(530, 340, ['I_G = ' + vth.toFixed(3) + ' V / (' + num(rth) + ' Ω + 100 Ω)', '= ' + ig.toFixed(0) + ' µA, from A to B'], { c: C.good, b: 1, sz: 13, lh: 20 });
+    b.text(530, 396, 'more than 4 times the 50 µA full scale', { a: 'l', sz: 12.5, c: C.bad, b: 1 });
+    return b.svg();
   }
 
   EL.lesson({
@@ -85,9 +337,8 @@
       { type: 'text', md: '## Two dividers side by side' },
       {
         type: 'figure',
-        svg: bridgeSvg(false, 'measure'),
-        svgNarrow: bridgeSvg(true, 'measure'),
-        caption: 'The bridge used in this lesson. $R_1$ and $R_x$ form a divider whose middle is node A; $R_2$ and $R_3$ form a second divider with middle B. The [[galvanometer]] G compares the two.',
+        svg: twoViewsSvg(),
+        caption: 'The bridge used in this lesson, drawn in the usual diamond shape and again with the same parts stood upright. $R_1$ and $R_x$ form a divider whose middle is node A; $R_2$ and $R_3$ form a second divider with middle B. The [[galvanometer]] G compares the two.',
       },
       {
         type: 'text',
@@ -120,6 +371,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: balanceSvg(),
+        caption: 'Balance is about ratios, not values: the right divider uses five times the resistance of the left one and still gives the same voltage. Make $R_3$ too small and node B sinks below node A, so current flows through the galvanometer from A to B; too large and it flows the other way.',
+      },
+      {
         type: 'callout',
         kind: 'key',
         title: 'Why balance is so powerful',
@@ -136,6 +392,7 @@
           'Check the arithmetic the other way: $R_x R_2$ = 347.6 × 1000 = 347,600, and $R_1 R_3$ = 100 × 3476 = 347,600 ✓.',
         ],
         answer: '$R_x$ = 347.6 Ω',
+        figure: { svg: measureSvg(), caption: 'The bridge at balance, with the decade box reading 3,476 Ω.' },
       },
       {
         type: 'check',
@@ -182,6 +439,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: sensSvg(),
+        caption: 'The output of a bridge of four 1 kΩ arms on 5 V as one arm changes. Close to balance the exact curve and the straight-line formula cannot be told apart; by a 10 % change the formula is already 5 % too high, and the curve bends more for a falling resistance than for a rising one.',
+      },
+      {
         type: 'text',
         md:
           'With 1 kΩ arms and 5 V, a 1 Ω step (0.1 %) gives only 1.25 mV. That is why the detector must be **sensitive** rather than accurate, and why a higher supply voltage helps — up to the point where the current starts to heat the resistors. A galvanometer reading microamperes, or an electronic null detector, makes such small differences visible.',
@@ -211,9 +473,8 @@
       },
       {
         type: 'figure',
-        svg: bridgeSvg(false, 'strain'),
-        svgNarrow: bridgeSvg(true, 'strain'),
-        caption: 'A quarter bridge: one active strain gauge and three fixed resistors of the same nominal value. At zero strain the output is zero.',
+        svg: gaugeSvg(),
+        caption: 'A strain gauge and its place in a quarter bridge: one active gauge and three fixed resistors of the same nominal value $R$. At zero strain all four arms are equal and the output is zero.',
       },
       {
         type: 'example',
@@ -226,6 +487,8 @@
           'A 0.1 % change of resistance gives a few millivolts. In practice an **instrumentation amplifier** raises it to volts for a converter or a display (see [Instrumentation, log and special amplifiers](#lesson-instrumentation-amps)).',
         ],
         answer: 'Gauge 350.35 Ω; $V_{out}$ ≈ 2.50 mV',
+        solved: { svg: strainSolvedSvg(),
+          caption: 'A change of one part in a thousand moves node A by 2.5 mV out of 5 V. Measured from ground it would be lost in the 5 V; measured against node B it is the whole signal.' },
       },
       {
         type: 'sim',
@@ -262,6 +525,11 @@
           'How much current actually flows in the galvanometer of an unbalanced bridge? The detector connects to A and B, so [[Thevenin’s theorem]] (from [Thevenin’s and Norton’s theorems](#lesson-thevenin-norton)) answers directly. With the detector removed, the voltage between A and B is $V_{out}$ — that is $V_{TH}$. With the source shorted, the top and bottom of the bridge are joined, so from A you see $R_1 \\parallel R_x$ and from B you see $R_2 \\parallel R_3$, in series:',
       },
       {
+        type: 'figure',
+        svg: foldSvg(),
+        caption: 'Finding $R_{TH}$. The short that replaces the source ties the top corner to the bottom corner, so $R_1$ and $R_x$ both run from A to that joined node, and $R_2$ and $R_3$ both run from it to B.',
+      },
+      {
         type: 'formula',
         tex: 'V_{TH} = V_A - V_B \\\\ R_{TH} = R_1 \\parallel R_x + R_2 \\parallel R_3 \\\\ I_G = \\frac{V_{TH}}{R_{TH} + R_G}',
         caption: 'Thevenin equivalent of a bridge seen from the detector',
@@ -281,6 +549,9 @@
           'That is more than four times full scale: the needle would hit the stop. This is exactly why the galvanometer shunt stays in until the bridge is close to balance.',
         ],
         answer: '$I_G$ ≈ 212 µA (off scale on a 50 µA meter)',
+        figure: { svg: galvoSvg(false), caption: 'The unbalanced bridge as given: $R_x$ is 10 % above the value that would balance it.' },
+        solved: { svg: galvoSvg(true),
+          caption: 'The three steps of the Thevenin view. The whole bridge shrinks to 0.238 V behind 1,023.8 Ω, and the galvanometer is simply the load on that source.' },
       },
       {
         type: 'check',

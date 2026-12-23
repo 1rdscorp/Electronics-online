@@ -1,7 +1,8 @@
 /* Pack: content/analog/ac2 — AC networks, resonance, filters and the oscilloscope (subcategory 'ac-circuits').
- * Helpers first (kit.js builds on EL.acKit), then sims, lessons, labs, practice and glossary. */
+ * Helpers first (kit.js builds on EL.acKit, figs.js on EL.acFigs), then sims, lessons, labs, practice and glossary. */
 EL.include([
   'kit.js',
+  'figs.js',
   'sim-rl-circuit.js',
   'sim-phasor.js',
   'sim-rlc-resonance.js',

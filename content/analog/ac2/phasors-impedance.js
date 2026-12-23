@@ -1,98 +1,7 @@
 /* AC networks — lesson: Phasors, complex numbers and impedance */
 (function () {
   'use strict';
-  const S = EL.ac2Svg;
-  const C = S.c;
-  const DEG = Math.PI / 180;
-
-  /** A rotating phasor and the sine wave its vertical projection traces. */
-  function rotatingSvg(nw) {
-    const cx = nw ? 72 : 100, cy = 122, r = nw ? 58 : 76;
-    const gx0 = nw ? 150 : 210, gx1 = nw ? 340 : 590; // graph x range for 0…360°
-    const ang = 50;
-    let b = '';
-    b += S.circle(cx, cy, r, C.line, 1.2);
-    b += S.line(cx - r - 10, cy, cx + r + 10, cy, C.line, 1.2) + S.line(cx, cy - r - 10, cx, cy + r + 10, C.line, 1.2);
-    const tx = cx + r * Math.cos(ang * DEG), ty = cy - r * Math.sin(ang * DEG);
-    b += S.arrow(cx, cy, tx, ty, C.accent, 3.2);
-    b += S.path('M' + (cx + 24) + ' ' + cy + ' A24 24 0 0 0 ' + (cx + 24 * Math.cos(ang * DEG)).toFixed(1) + ' ' + (cy - 24 * Math.sin(ang * DEG)).toFixed(1), C.ink, 1.4);
-    b += S.t(cx + 30, cy - 8, 'ωt', C.ink, 'start', 13, 700);
-    b += S.path('M' + (cx + r + 4) + ' ' + (cy - 30) + ' a' + (r + 4) + ' ' + (r + 4) + ' 0 0 0 -14 -30', C.muted, 1.4);
-    b += nw ? S.t(cx, cy - r - 18, 'rotates at ω', C.muted, 'middle', 11.5, 600) : S.t(cx + r - 2, cy - r - 2, 'rotates at ω', C.muted, 'start', 11.5, 600);
-    b += S.t((cx + tx) / 2 - 6, (cy + ty) / 2 - 8, S.sub('V', 'p'), C.accent, 'end', 14);
-    // graph
-    b += S.line(gx0, cy, gx1 + 6, cy, C.line, 1.2);
-    const X = (deg) => gx0 + (deg / 360) * (gx1 - gx0);
-    const pts = [];
-    for (let d = 0; d <= 360; d += 4) pts.push([X(d), cy - r * Math.sin(d * DEG)]);
-    b += S.poly(pts, C.analog, 3);
-    b += S.line(tx, ty, X(ang), ty, C.muted, 1.3, '5 4');
-    b += S.line(X(ang), ty, X(ang), cy, C.muted, 1.3, '5 4');
-    b += S.dot(tx, ty, C.accent, 4.5) + S.dot(X(ang), ty, C.analog, 4.5);
-    b += S.t(X(ang) + 8, (ty + cy) / 2 + 4, 'v', C.analog, 'start', 14, 700);
-    // 90° and 270° sit below the axis; 180° and 360° sit above it, on the side of the zero crossing where the curve is below
-    [90, 270].forEach((d) => (b += S.t(X(d), cy + 16, d + '°', C.muted, 'middle', 11, 500)));
-    b += S.t(X(180) + 5, cy - 6, '180°', C.muted, 'start', 11, 500);
-    b += S.t(X(360) - 5, cy - 6, '360°', C.muted, 'end', 11, 500);
-    b += S.t(nw ? 175 : (gx0 + gx1) / 2, cy + r + 34, 'v = ' + S.sub('V', 'p', ' sin(ωt)') + ' — the height of the arrow tip', C.ink, 'middle', nw ? 11.5 : 13, 600);
-    return S.svg(nw ? 350 : 610, 250, 'A phasor rotating counterclockwise; the height of its tip traces a sine wave', b);
-  }
-
-  /** The complex plane with 3 + j4, and j as a 90° rotation. */
-  function planeSvg(nw) {
-    let b = '';
-    // left: the point 3 + j4
-    const ox = 50, oy = 200, u = 34;
-    b += S.arrow(ox - 20, oy, ox + 6 * u, oy, C.muted, 1.4, 9) + S.arrow(ox, oy + 20, ox, oy - 5.4 * u, C.muted, 1.4, 9);
-    b += S.t(ox + 6 * u + 2, oy + 18, 'real', C.muted, 'end', 12, 600);
-    b += S.t(ox + 8, oy - 5.4 * u + 4, 'j (imaginary)', C.muted, 'start', 12, 600);
-    for (let k = 1; k <= 5; k++) {
-      b += S.line(ox + k * u, oy - 3, ox + k * u, oy + 3, C.muted, 1) + S.t(ox + k * u, oy + 16, String(k), C.muted, 'middle', 10.5, 500);
-      if (k <= 4) b += S.line(ox - 3, oy - k * u, ox + 3, oy - k * u, C.muted, 1) + S.t(ox - 8, oy - k * u + 4, 'j' + k, C.muted, 'end', 10.5, 500);
-    }
-    const px = ox + 3 * u, py = oy - 4 * u;
-    b += S.line(px, py, px, oy, C.field, 1.6, '5 4') + S.line(ox, py, px, py, C.analog, 1.6, '5 4');
-    b += S.arrow(ox, oy, px, py, C.accent, 3.2);
-    b += S.path('M' + (ox + 30) + ' ' + oy + ' A30 30 0 0 0 ' + (ox + 30 * Math.cos(53.13 * DEG)).toFixed(1) + ' ' + (oy - 30 * Math.sin(53.13 * DEG)).toFixed(1), C.ink, 1.4);
-    b += S.t(ox + 36, oy - 12, '53.1°', C.ink, 'start', 12, 700);
-    b += S.dot(px, py, C.accent, 4);
-    b += S.t(px + 8, py - 8, '3 + j4  =  5 ∠ 53.1°', C.accent, 'start', 13.5, 700);
-    b += S.t((ox + px) / 2 - 10, (oy + py) / 2 - 6, 'M = 5', C.accent, 'end', 13, 700);
-    // right (or below): j rotates by 90°
-    const qx = nw ? 160 : 470, qy = nw ? 375 : 140, L = 70;
-    b += S.line(qx - L - 14, qy, qx + L + 14, qy, C.line, 1.2) + S.line(qx, qy - L - 14, qx, qy + L + 14, C.line, 1.2);
-    b += S.arrow(qx, qy, qx + L, qy, C.analog, 3);
-    b += S.arrow(qx, qy, qx, qy - L, C.field, 3);
-    b += S.arrow(qx, qy, qx - L, qy, C.good, 3);
-    b += S.arrow(qx, qy, qx, qy + L, C.warn, 3);
-    b += S.t(qx + L + 4, qy - 8, 'A', C.analog, 'start', 13, 700);
-    b += S.t(qx + 8, qy - L + 6, 'jA', C.field, 'start', 13, 700);
-    b += S.t(qx - L - 4, qy - 8, 'j²A = −A', C.good, 'end', 13, 700);
-    b += S.t(qx + 8, qy + L, 'j³A = −jA', C.warn, 'start', 13, 700);
-    b += S.path('M' + (qx + 36) + ' ' + (qy - 8) + ' A36 36 0 0 0 ' + (qx + 8) + ' ' + (qy - 36), C.ink, 1.4);
-    b += S.t(qx + 34, qy - 32, '×j', C.ink, 'start', 12, 700);
-    b += S.t(qx, qy + L + 34, 'each × j turns a phasor 90° counterclockwise', C.muted, 'middle', 12, 600);
-    return nw ? S.svg(330, 500, 'The complex plane: 3 + j4 has magnitude 5 at 53.1°; multiplying by j rotates a phasor by 90°', b) : S.svg(640, 260, 'The complex plane: 3 + j4 has magnitude 5 at 53.1°; multiplying by j rotates a phasor by 90°', b);
-  }
-
-  /** The power triangle for an inductive load. */
-  function powerSvg() {
-    const ox = 60, oy = 190, w = 240, h = 180;
-    let b = '';
-    b += S.path('M' + ox + ' ' + oy + ' L' + (ox + w) + ' ' + oy + ' L' + (ox + w) + ' ' + (oy - h) + ' Z', 'none', 0, 'var(--c-accent)').replace('fill:var(--c-accent)', 'fill:var(--c-accent);opacity:.08');
-    b += S.arrow(ox, oy, ox + w, oy, C.analog, 3.4);
-    b += S.arrow(ox + w, oy, ox + w, oy - h, C.field, 3.4);
-    b += S.arrow(ox, oy, ox + w, oy - h, C.accent, 3.4);
-    b += S.path('M' + (ox + w - 13) + ' ' + oy + ' v-13 h13', C.muted, 1.2);
-    const a = Math.atan2(h, w);
-    b += S.path('M' + (ox + 46) + ' ' + oy + ' A46 46 0 0 0 ' + (ox + 46 * Math.cos(a)).toFixed(1) + ' ' + (oy - 46 * Math.sin(a)).toFixed(1), C.ink, 1.4);
-    b += S.t(ox + 54, oy - 10, 'θ', C.ink, 'start', 15, 700);
-    b += S.t(ox + w / 2, oy + 24, 'True power P (W)', C.analog, 'middle', 13.5, 700);
-    b += S.t(ox + w + 10, oy - h / 2, 'Reactive', C.field, 'start', 13.5, 700) + S.t(ox + w + 10, oy - h / 2 + 18, 'power Q (VAR)', C.field, 'start', 13.5, 700);
-    b += S.t(ox + w / 2 - 18, oy - h / 2 - 10, 'Apparent power S (VA)', C.accent, 'end', 13.5, 700);
-    b += S.t(ox + w / 2 + 50, oy + 52, 'power factor = cos θ = P / S', C.ink, 'middle', 13.5, 600);
-    return S.svg(440, 255, 'The power triangle: true power P, reactive power Q and apparent power S, with the phase angle θ between P and S', b);
-  }
+  const FIG = EL.ac2Figs;
 
   EL.lesson({
     id: 'phasors-impedance',
@@ -121,7 +30,7 @@
           'Right-angled triangles solved the RL and RC circuits, because there were only two kinds of quantity at 90° to each other. Add a capacitor to a coil and a resistor, or put a series branch inside a parallel one, and the triangles quickly become a tangle. This lesson builds the tool that handles any AC network with the same rules you already use for DC: **complex numbers**.\n\n' +
           'The idea starts with a picture. A sine wave is the shadow of something going around in a circle.',
       },
-      { type: 'figure', svg: rotatingSvg(false), svgNarrow: rotatingSvg(true), caption: 'A [[phasor]] is an arrow of length $V_p$ turning counterclockwise at ω radians per second. The height of its tip at each moment is the instantaneous voltage, so as it turns, the tip traces a sine wave.' },
+      { type: 'figure', svg: FIG.rotating(), caption: 'A [[phasor]] is an arrow of length $V_p$ turning counterclockwise at ω radians per second. The height of its tip at each moment is the instantaneous voltage, so as it turns, the tip traces a sine wave: follow the three numbered positions of the arrow across to the three points of the wave.' },
       {
         type: 'text',
         md:
@@ -140,13 +49,18 @@
         title: 'Phasors add like vectors',
         md: 'Two 5 V waves add to 10 V only if they are in phase. At 90° apart they add to $\\sqrt{5^2 + 5^2} = 7.07$ V; at 180° they cancel. That is why the voltages around a series RL circuit seemed to add up to more than the supply — they are not in phase, so their arithmetic sum means nothing.',
       },
+      {
+        type: 'figure',
+        svg: FIG.addition(),
+        caption: 'The three cases of the box above. On top, phasor B is placed on the tip of phasor A and the sum runs from the start to the end; below, the same two waves and their point-by-point sum (blue). The length of the summed arrow is the peak of the summed wave every time.',
+      },
       { type: 'text', md: '## The j operator' },
       {
         type: 'text',
         md:
           'To calculate with arrows we label the vertical direction with a marker, the [[j operator]]. A number with j in front of it points straight up: $j4$ is an arrow of length 4 at +90°. Multiplying any phasor by j turns it 90° counterclockwise; doing that twice turns it around to point backward, so $j \\times j = j^2 = -1$. (Mathematicians call j the imaginary unit and write i; in electronics i is already the current.)',
       },
-      { type: 'figure', svg: planeSvg(false), svgNarrow: planeSvg(true), caption: 'Left: the point 3 + j4 is 3 units along the real axis and 4 up the j axis — an arrow of length 5 at 53.1°. Right: every multiplication by j turns a phasor a further 90°.' },
+      { type: 'figure', svg: FIG.plane(), caption: 'Left: the point 4 + j3 is 4 units along the real axis and 3 up the j axis — an arrow of length 5 at 36.9°. Right: every multiplication by j turns a phasor a further 90°.' },
       {
         type: 'table',
         head: ['Multiply by', 'Effect on a phasor', 'Where it shows up'],
@@ -184,12 +98,19 @@
           'So $10 \\angle -30° = 8.66 - j5.00$: a phasor pointing below the real axis has a negative j part.',
         ],
         answer: '$5 \\angle 53.1°$ and $8.66 - j5.00$',
+        figure: { svg: FIG.convertExample(false), caption: 'The two phasors of the example. On the left the two parts are known and the length and angle are wanted; on the right it is the other way around.' },
+        solved: { svg: FIG.convertExample(true), caption: 'Both conversions are the same right-angled triangle read in opposite directions. The second arrow points below the real axis, so its j part comes out negative.' },
       },
       {
         type: 'callout',
         kind: 'warning',
         title: 'Check the quadrant',
         md: 'A calculator’s $\\arctan$ only returns angles between −90° and +90°. For $-4 + j3$ it gives $\\arctan(3/-4) = -36.9°$, which points into the wrong quadrant. A sketch shows the arrow up and to the **left**, so the true angle is $180° - 36.9° = 143.1°$. Whenever the real part is negative, add or subtract 180°.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.quadrant(),
+        caption: 'The arctangent only sees the ratio $b/a$, and $3/(-4)$ is the same ratio as $-3/4$. So it answers with the direction of $4 - j3$, exactly opposite the arrow you want. A quick sketch shows which of the two it must be.',
       },
       {
         type: 'keys',
@@ -235,6 +156,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.zPlane(),
+        caption: 'On the complex plane a resistance points along the real axis, an inductive reactance straight up and a capacitive reactance straight down. In a series circuit the arrows are placed tip to tail: the two reactances pull in opposite directions, and whatever is left of them stands on the end of R.',
+      },
+      {
         type: 'formula',
         tex: 'Z_{series} = R + j(X_L - X_C) \\qquad Z_{parallel} = \\frac{Z_1 \\cdot Z_2}{Z_1 + Z_2}',
         caption: 'Series impedances add like resistors; two in parallel combine by product over sum',
@@ -260,6 +186,8 @@
           'The coil alone has **21.2 V** across it — more than twice the supply. $V_L$ and $V_C$ point in opposite directions and mostly cancel; added as complex numbers the three voltages give back exactly $10\\angle 0°$ V.',
         ],
         answer: '$Z = 141.4\\angle 45°$ Ω, $I = 70.7\\angle -45°$ mA, $V_R = 7.07$ V, $V_L = 21.2$ V, $V_C = 14.1$ V',
+        figure: { svg: FIG.rlcExample(false), caption: 'The series circuit of the example, with each part given by its resistance or reactance.' },
+        solved: { svg: FIG.rlcExample(true), caption: 'Both diagrams are drawn to scale. On the left the reactances cancel down to +j100 Ω; on the right the coil and capacitor voltages lie along one line in opposite directions, each larger than the 10 V of the source, which is why a voltmeter across the coil alone reads more than the supply.' },
       },
       {
         type: 'example',
@@ -272,11 +200,18 @@
           'In rectangular form that is $40 + j20$ Ω: the parallel pair behaves, at this frequency, like 40 Ω in series with 20 Ω of inductive reactance.',
         ],
         answer: '$Z = 44.7\\angle 26.6°$ Ω $= 40 + j20$ Ω',
+        figure: { svg: FIG.parallelExample(false), caption: 'The parallel pair of the example.' },
+        solved: { svg: FIG.parallelExample(true), caption: 'Seen from its terminals, the parallel pair cannot be told apart from 40 Ω in series with 20 Ω of inductive reactance, as long as the frequency stays the same.' },
       },
       {
         type: 'text',
         md:
           '### Admittance\n\nFor parallel branches it is often easier to flip every impedance over. The reciprocal of impedance is [[admittance]], $Y = 1/Z$, measured in siemens, and admittances in parallel simply **add** — just as conductances do in DC. A resistor contributes conductance $G = 1/R$; a reactance contributes [[susceptance]] $B = 1/X$ (an inductor’s is $-jB_L$, a capacitor’s $+jB_C$). For the pair above: $Y = 1/50 - j/100 = 0.02 - j0.01$ S $= 22.4\\angle -26.6°$ mS, and $Z = 1/Y = 44.7\\angle 26.6°$ Ω — the same answer by a shorter road.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.admittance(),
+        caption: 'The same parallel pair worked with admittances. The coil’s susceptance points down because its current lags; the two arrows add to Y, and turning Y over gives the impedance, with the sign of the angle reversed.',
       },
       {
         type: 'check',
@@ -297,7 +232,12 @@
           'The instantaneous power is $p = v \\cdot i$. In a resistor v and i always have the same sign, so the power is always positive: energy flows one way and turns into heat. In a pure reactance they are 90° apart, so for half of each cycle p is positive (the coil or capacitor stores energy) and for the other half it is negative (it gives the energy back). Over a cycle the average is zero.\n\n' +
           'A real load does both, and that splits its power into three quantities that form a right-angled triangle.',
       },
-      { type: 'figure', svg: powerSvg(), caption: 'The [[power triangle]] has the same shape as the impedance triangle. True power does the work; reactive power sloshes back and forth; apparent power is what the wiring has to carry.' },
+      {
+        type: 'figure',
+        svg: FIG.powerWaves(),
+        caption: 'Multiply the voltage and the current point by point and you get the power wave (black), at twice the frequency. Green areas are energy taken from the source, red areas energy handed back. The further the current slips behind the voltage, the more is handed back and the lower the average.',
+      },
+      { type: 'figure', svg: FIG.powerTriangle(), caption: 'The [[power triangle]] has the same shape as the impedance triangle. True power does the work; reactive power sloshes back and forth; apparent power is what the wiring has to carry.' },
       {
         type: 'formula',
         tex: 'P = V I \\cos\\theta \\qquad Q = V I \\sin\\theta \\qquad S = V I = \\sqrt{P^2 + Q^2} \\qquad PF = \\frac{P}{S} = \\cos\\theta',
@@ -321,6 +261,8 @@
           'With PF = 1 the supply delivers only the true power: $I = 960/120 = 8.0$ A instead of 10 A. The motor does exactly the same work.',
         ],
         answer: 'S = 1200 VA, P = 960 W, Q = 720 VAR; about 133 µF; the current falls to 8.0 A',
+        figure: { svg: FIG.motorExample(false), caption: 'The motor on the line.' },
+        solved: { svg: FIG.motorExample(true), caption: 'The power triangle to scale. The capacitor’s reactive power points the opposite way to the motor’s and cancels it, so the triangle collapses onto its true-power side: the motor and capacitor still exchange 6 A between themselves, but the line only has to bring 8.0 A.' },
       },
       {
         type: 'text',

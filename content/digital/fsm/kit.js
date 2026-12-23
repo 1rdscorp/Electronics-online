@@ -9,7 +9,8 @@
  *   F.synth(m, o)         codes → flip-flop input and output functions, minimized (D, JK or T)
  *   F.edgeGeom / F.edgeAt geometry of EL.draw.transition (for tokens moving along an arrow)
  *   F.diagram(g, m, L, o) a state diagram on a canvas (EL.draw.state / EL.draw.transition)
- *   F.svg                 SVG helpers for lesson figures: state diagrams, ASM boxes, K-maps, gates
+ *   F.svg                 SVG helpers (older set, used by this folder's sims and by other folders): state diagrams, ASM boxes, K-maps, gates
+ *   F.fig                 builders of the lesson figures (second part of this file)
  */
 (function () {
   'use strict';
@@ -729,5 +730,394 @@
     });
     s += '</g>';
     return s + '</svg>';
+  };
+})();
+
+/* ================================================================ lesson figures (F.fig)
+ * Builders for the lesson figures of this folder. They sit on EL.dlogic.svg (content/digital/logic/common.js),
+ * EL.blocksFigs (content/digital/blocks/figs.js) and EL.optKit.fig (content/digital/optimise/kit.js), so gates,
+ * flip-flops, expressions, maps and timing diagrams look like those of the lessons before this one. Colors are CSS
+ * variables only. Everything returns an SVG fragment (place it with X.at) unless it says "whole <svg>".
+ * (F.svg above is the older helper set; the simulations of this folder and other folders still use it, so it stays.)
+ *   X.G (= EL.dlogic.svg), X.B (= EL.blocksFigs), X.C (color names), X.fig (a whole <svg>), X.at, X.panels,
+ *   X.sig (a signal name or a small expression), X.note, X.title, X.callout,
+ *   X.diagram (state diagram), X.edgesOf (the arrows of a kit machine, labels from the model), X.crossingRing,
+ *   X.asm (ASM chart boxes and flow lines), X.bitsEv / X.wave (waveforms of a kit machine for an input sequence),
+ *   X.timing (timing diagram with numbered clock edges), X.kmap (Karnaugh map of a synthesized function),
+ *   X.table (a small grid of text)
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const F = EL.fsmKit;
+  const G = EL.dlogic.svg;
+  const B = EL.blocksFigs;
+  const O = EL.optKit.fig;
+  const DL = EL.dlogic;
+  const C = B.C;
+  const X = (F.fig = {});
+  const r1 = (v) => Math.round(v * 10) / 10;
+  X.G = G;
+  X.B = B;
+  X.C = C;
+  /** Background of a figure card: text that sits on a line gets a halo of this color. */
+  X.BG = 'var(--c-sim-bg)';
+  X.halo = (col, w) => (col || C.ink) + ';paint-order:stroke;stroke:' + X.BG + ';stroke-width:' + (w || 4) + 'px;stroke-linejoin:round';
+  /** A whole figure: <svg> with a viewBox, its natural width, role="img" and the aria-label. */
+  X.fig = (W, H, label, body) => G.open(Math.ceil(W), Math.ceil(H), label) + body + G.close();
+  /** A fragment moved to (x, y). */
+  X.at = O.at;
+  /** Titled panels side by side, as a whole <svg> (see EL.optKit.fig.panels). */
+  X.panels = O.panels;
+  X.title = B.title;
+  X.note = B.note;
+  X.t = B.t;
+  /**
+   * A signal name or a small expression. (x, y) is the baseline. o: {size (14), anchor, color, plain}
+   *   - a register transfer or a comparison (←, <, >), a name with a subscript of several letters (A_{in}), or
+   *     anything with o.plain: upright, in the body font ("_" still gives a subscript);
+   *   - a Boolean expression (=, +, ·, ⊕) or a name with a one-letter subscript (Q_1): like the formulas of the text,
+   *     two sizes up, so that the subscript stays readable;
+   *   - otherwise a signal name: single letters like the formulas, words upright; "~" puts a bar over it.
+   */
+  X.sig = (x, y, t, o = {}) => {
+    const str = String(t);
+    if (o.plain || /[←<>]/.test(str) || /_\{[A-Za-z]{2,}\}/.test(str)) return G.text(x, y, str, { size: (o.size || 14) + 0.5, weight: o.weight || 700, anchor: o.anchor, color: o.color });
+    if (/[=−+·⊕]/.test(str) || /_/.test(str)) return G.fx(x, y, str, { size: (o.size || 14) + 2, anchor: o.anchor, color: o.color });
+    return B.name(x, y, str, o);
+  };
+  /** A note with a thin leader line to the thing it explains. lines: text or [lines]; (x, y) = baseline of the first line; to = [x, y] of the target.
+   *  o: {anchor ('start'), color, from: [x, y] (start of the leader; default: beside the text), size (12.5)} */
+  X.callout = (x, y, lines, to, o = {}) => {
+    const ls = [].concat(lines);
+    const size = o.size || 12.5;
+    const col = o.color || C.muted;
+    let s = '';
+    ls.forEach((t, i) => (s += G.text(x, y + i * (size + 3.5), t, { size, weight: 600, color: col, anchor: o.anchor || 'start' })));
+    if (to) {
+      const from = o.from || [x + (o.anchor === 'end' ? 5 : o.anchor === 'middle' ? 0 : -5), y - size * 0.34];
+      s += G.line(from[0], from[1], to[0], to[1], { color: col, width: 1.1 });
+      s += '<circle cx="' + r1(to[0]) + '" cy="' + r1(to[1]) + '" r="2.6" style="fill:' + col + '"/>';
+    }
+    return s;
+  };
+
+  /* ---------------------------------------------------------------- state diagrams */
+  /**
+   * State diagram (a fragment). spec: {r (28), head (arrowhead length, 9), states: [{x, y, label, sub (small text under the name), subColor, r,
+   *   initial (true = from the left, or the angle the reset arrow comes from, radians), double (inner ring), tint (color:
+   *   soft fill and outline), color (outline and name), dash, size}],
+   *   edges: [{a, b (indices of the states), label, bend (bow to the left of the direction of travel, as a fraction of
+   *   the length), loop (angle of a self-loop, radians; default up), side (+1 / −1: which side the label sits on),
+   *   off (distance of the label from the line, 12), t (position of the label along the arrow, 0.5), dx, dy (nudge),
+   *   color, labelColor, width, dash, fx}]}
+   * A label with "~" (or an edge with fx: true) is set like the formulas, with bars (~B → B with a bar over it);
+   * other labels are monospace.
+   */
+  X.diagram = function (spec) {
+    const r0 = spec.r || 28;
+    const hd = spec.head || 9;
+    const P = spec.states.map((st) => ({ x: st.x, y: st.y, r: st.r || r0 }));
+    let s = '';
+    let labels = '';
+    (spec.edges || []).forEach((e) => {
+      const a = P[e.a];
+      const b = P[e.b];
+      const col = e.color || C.wire;
+      const st = { color: col, width: e.width || 1.8, dash: e.dash };
+      const lab = (x, y) => {
+        if (e.label == null || e.label === '') return;
+        x += e.dx || 0;
+        y += e.dy || 0;
+        const lc = e.labelColor || e.color || C.ink;
+        const str = String(e.label);
+        if (e.fx || /[~_]/.test(str)) {
+          const w = G.fxW(str, 15) + 6;
+          labels += '<rect x="' + r1(x - w / 2) + '" y="' + r1(y - 12) + '" width="' + r1(w) + '" height="22" rx="4" style="fill:' + X.BG + '"/>' + G.fx(x, y + 5, str, { size: 15, anchor: 'middle', color: lc });
+        } else labels += G.text(x, y + 4.6, str, { size: 13, weight: 700, mono: true, anchor: 'middle', color: X.halo(lc), raw: true });
+      };
+      if (e.a === e.b) {
+        const r = a.r;
+        const ang = e.loop == null ? -Math.PI / 2 : e.loop;
+        const p0 = [a.x + Math.cos(ang - 0.44) * r, a.y + Math.sin(ang - 0.44) * r];
+        const p3 = [a.x + Math.cos(ang + 0.44) * (r + 5), a.y + Math.sin(ang + 0.44) * (r + 5)];
+        const k = r * 2.5;
+        const c1 = [a.x + Math.cos(ang - 0.62) * k, a.y + Math.sin(ang - 0.62) * k];
+        const c2 = [a.x + Math.cos(ang + 0.62) * k, a.y + Math.sin(ang + 0.62) * k];
+        s += G.path('M' + p0.map(r1).join(',') + ' C' + c1.map(r1).join(',') + ' ' + c2.map(r1).join(',') + ' ' + p3.map(r1).join(','), st);
+        const tip = [a.x + Math.cos(ang + 0.44) * r, a.y + Math.sin(ang + 0.44) * r];
+        s += G.head(tip[0], tip[1], Math.atan2(tip[1] - c2[1], tip[0] - c2[0]), { color: col, head: hd });
+        const apex = (2 * r * Math.cos(0.44) + 6 * k * Math.cos(0.62)) / 8 + (e.off == null ? 11 : e.off);
+        lab(a.x + Math.cos(ang) * apex, a.y + Math.sin(ang) * apex);
+        return;
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const Ln = Math.hypot(dx, dy) || 1;
+      const nx = -dy / Ln;
+      const ny = dx / Ln;
+      const bend = e.bend || 0;
+      const cx = (a.x + b.x) / 2 + nx * bend * Ln;
+      const cy = (a.y + b.y) / 2 + ny * bend * Ln;
+      const aa = Math.atan2(cy - a.y, cx - a.x);
+      const ab = Math.atan2(cy - b.y, cx - b.x);
+      const p0 = [a.x + Math.cos(aa) * a.r, a.y + Math.sin(aa) * a.r];
+      const p2 = [b.x + Math.cos(ab) * b.r, b.y + Math.sin(ab) * b.r];
+      const dir = Math.atan2(p2[1] - cy, p2[0] - cx);
+      const end = [p2[0] - Math.cos(dir) * 6, p2[1] - Math.sin(dir) * 6];
+      s += G.path('M' + p0.map(r1).join(',') + (bend ? ' Q' + r1(cx) + ',' + r1(cy) + ' ' : ' L') + end.map(r1).join(','), st);
+      s += G.head(p2[0], p2[1], dir, { color: col, head: hd });
+      const t = e.t == null ? 0.5 : e.t;
+      const mx = (1 - t) * (1 - t) * p0[0] + 2 * t * (1 - t) * cx + t * t * p2[0];
+      const my = (1 - t) * (1 - t) * p0[1] + 2 * t * (1 - t) * cy + t * t * p2[1];
+      const side = e.side || (bend ? Math.sign(bend) : -1);
+      const off = e.off == null ? (e.fx || /[~_]/.test(String(e.label)) ? 15 : 12) : e.off;
+      lab(mx + nx * off * side, my + ny * off * side);
+    });
+    s += labels;
+    spec.states.forEach((p, k) => {
+      const r = P[k].r;
+      const col = p.color || C.ink;
+      s += G.circle(r1(p.x), r1(p.y), r, { fill: C.panel, color: col, width: 2, dash: p.dash });
+      if (p.tint) s += '<circle cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + r + '" style="fill:' + p.tint + ';fill-opacity:.16;stroke:' + p.tint + ';stroke-width:2.4"/>';
+      if (p.double) s += G.circle(r1(p.x), r1(p.y), r - 4.5, { fill: 'none', color: p.tint || col, width: 1.5 });
+      if (p.initial != null && p.initial !== false) {
+        const ang = p.initial === true ? Math.PI : p.initial;
+        s += G.arrow(p.x + Math.cos(ang) * (r + 26), p.y + Math.sin(ang) * (r + 26), p.x + Math.cos(ang) * (r + 2), p.y + Math.sin(ang) * (r + 2), { color: C.ink, width: 2 });
+      }
+      const tc = p.textColor || p.tint || col;
+      if (p.label != null && p.label !== '') s += G.text(p.x, p.y + (p.sub != null ? -1.5 : 5.4), p.label, { anchor: 'middle', size: p.size || 15, weight: 700, color: tc, raw: true });
+      if (p.sub != null) s += G.text(p.x, p.y + 14, p.sub, { anchor: 'middle', size: 12, weight: 600, mono: true, color: p.subColor || C.muted, raw: true });
+    });
+    return s;
+  };
+  /**
+   * The arrows of a kit machine (F.machine / F.detector / F.presets) for X.diagram: one per (from, to) pair, with the
+   * label computed from the model. hints: {'from>to': {bend, loop, side, off, t, dx, dy, color, labelColor, label}}.
+   */
+  X.edgesOf = function (m, hints = {}) {
+    return F.edges(m).map((e) => {
+      let label = e.label;
+      if (m.labels && m.labels[e.key] != null) label = String(label).replace(/([A-Za-z])̄/g, '~$1');
+      return Object.assign({ a: e.from, b: e.to, label, fx: !!m.labels }, hints[e.key] || {});
+    });
+  };
+
+  /**
+   * The crosswalk controller (F.presets.crossing) as a ring of four states (a fragment, about 340 × 290).
+   * o: {codes: [code per state] (written under the names instead of the outputs), plain (true: no input labels and no
+   *     self-loops; the steps that change both code bits are marked)}
+   */
+  X.crossingRing = function (o = {}) {
+    const m = F.presets.crossing();
+    const pos = [[100, 96], [250, 96], [250, 226], [100, 226]];
+    const outs = m.states.map((st) => m.outputs.filter((nm, k) => st.out[k]).join(' '));
+    let edges = X.edgesOf(m, { '0>0': { loop: -Math.PI / 2 }, '2>2': { loop: 0, off: 14 } });
+    if (o.plain) {
+      edges = edges.filter((e) => e.a !== e.b).map((e) => {
+        const two = (o.codes[e.a] ^ o.codes[e.b]) === 3;
+        return { a: e.a, b: e.b, label: two ? 'both bits' : '', off: 46, color: two ? C.bad : C.wire, labelColor: C.bad, width: two ? 2.6 : 1.8 };
+      });
+    }
+    return X.diagram({
+      r: 31,
+      states: m.states.map((st, k) => ({
+        x: pos[k][0], y: pos[k][1], label: st.name, sub: o.codes ? F.bin(o.codes[k], 2) : outs[k], subColor: o.codes ? C.acc : undefined,
+        initial: k === 0 && !o.plain ? Math.PI : undefined, tint: !o.codes && k === 2 ? C.good : undefined,
+      })),
+      edges,
+    });
+  };
+
+  /* ---------------------------------------------------------------- ASM charts */
+  const A = (X.asm = {});
+  /** State box: its top edge is centered at (cx, top). o: {w (120), h (40), name (outside, top left), code (outside, top
+   *  right), lines: [outputs…], color (outline), tint (soft fill), nameColor}. Returns {svg, top, bot, l, r: [x, y], cx, w, h}. */
+  A.state = function (cx, top, o = {}) {
+    const w = o.w || 120;
+    const h = o.h || 40;
+    const x = cx - w / 2;
+    let s = G.rect(x, top, w, h, { rx: 3, fill: C.panel, color: o.color || C.ink, width: o.color ? 2.4 : 2 });
+    if (o.tint) s += '<rect x="' + r1(x) + '" y="' + r1(top) + '" width="' + w + '" height="' + h + '" rx="3" style="fill:' + o.tint + ';fill-opacity:.14;stroke:none"/>';
+    if (o.name) s += G.text(x, top - 7, o.name, { size: 13, weight: 700, color: o.nameColor || C.dig, raw: true });
+    if (o.code) s += G.text(x + w, top - 7, o.code, { size: 12, weight: 600, mono: true, anchor: 'end', color: C.muted, raw: true });
+    const ls = o.lines || [];
+    ls.forEach((ln, k) => (s += X.sig(cx, top + h / 2 + 5 + (k - (ls.length - 1) / 2) * 17, ln, { anchor: 'middle', size: 14, color: o.textColor })));
+    return { svg: s, top: [cx, top], bot: [cx, top + h], l: [x, top + h / 2], r: [x + w, top + h / 2], cx, w, h };
+  };
+  /** Decision box (diamond) centered at (cx, cy). o: {w (96), h (48), color, tint, plain (the condition upright)}. Returns {svg, top, bot, l, r}. */
+  A.dec = function (cx, cy, cond, o = {}) {
+    const w = o.w || 96;
+    const h = o.h || 48;
+    const pts = cx + ',' + r1(cy - h / 2) + ' ' + r1(cx + w / 2) + ',' + cy + ' ' + cx + ',' + r1(cy + h / 2) + ' ' + r1(cx - w / 2) + ',' + cy;
+    let s = '<polygon points="' + pts + '" style="fill:' + C.panel + ';stroke:' + (o.color || C.ink) + ';stroke-width:' + (o.color ? 2.4 : 2) + ';stroke-linejoin:round"/>';
+    if (o.tint) s += '<polygon points="' + pts + '" style="fill:' + o.tint + ';fill-opacity:.14;stroke:none"/>';
+    s += X.sig(cx, cy + 5, cond, { anchor: 'middle', size: 14, color: o.textColor, plain: o.plain });
+    return { svg: s, top: [cx, cy - h / 2], bot: [cx, cy + h / 2], l: [cx - w / 2, cy], r: [cx + w / 2, cy], cx, cy, w, h };
+  };
+  /** Conditional output box (rounded ends) centered at (cx, cy). o: {w (110), h (34), color, tint}. Returns {svg, top, bot, l, r}. */
+  A.cond = function (cx, cy, lines, o = {}) {
+    const ls = [].concat(lines || []);
+    const w = o.w || 110;
+    const h = o.h || (ls.length > 1 ? 46 : 34);
+    let s = G.rect(cx - w / 2, cy - h / 2, w, h, { rx: Math.min(h / 2, 17), fill: C.panel, color: o.color || C.ink, width: o.color ? 2.4 : 2 });
+    if (o.tint) s += '<rect x="' + r1(cx - w / 2) + '" y="' + r1(cy - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + Math.min(h / 2, 17) + '" style="fill:' + o.tint + ';fill-opacity:.14;stroke:none"/>';
+    ls.forEach((ln, k) => (s += X.sig(cx, cy + 5 + (k - (ls.length - 1) / 2) * 18, ln, { anchor: 'middle', size: 14, color: o.textColor })));
+    return { svg: s, top: [cx, cy - h / 2], bot: [cx, cy + h / 2], l: [cx - w / 2, cy], r: [cx + w / 2, cy], cx, cy, w, h };
+  };
+  /** Flow line through the points, ending in an arrowhead (o.head === false: a plain line). o: {color, width, dash} */
+  A.flow = function (pts, o = {}) {
+    const col = o.color || C.ink;
+    const n = pts.length;
+    if (o.head === false) return G.wire(pts, { color: col, width: o.width || 1.8, dash: o.dash });
+    const a = Math.atan2(pts[n - 1][1] - pts[n - 2][1], pts[n - 1][0] - pts[n - 2][0]);
+    const end = [pts[n - 1][0] - Math.cos(a) * 5.5, pts[n - 1][1] - Math.sin(a) * 5.5];
+    return G.wire(pts.slice(0, n - 1).concat([end]), { color: col, width: o.width || 1.8, dash: o.dash }) + G.head(pts[n - 1][0], pts[n - 1][1], a, { color: col, head: 8.5 });
+  };
+  A.line = (pts, o = {}) => A.flow(pts, Object.assign({ head: false }, o));
+  A.dot = (x, y, o = {}) => G.dot(x, y, { r: 3.4, color: o.color || C.ink });
+  /** The 0 or 1 written at an exit of a decision box. */
+  A.exit = (x, y, t, o = {}) => G.text(x, y, t, { size: 13, weight: 700, mono: true, anchor: o.anchor || 'middle', color: o.color || C.muted, raw: true });
+
+  /* ---------------------------------------------------------------- waveforms from a kit machine */
+  /** Events of an input that is one bit per clock cycle: bit i is there from i + dx to i + 1 + dx, so the rising edge
+   *  number i + 1 (at t = i + 1) samples it. → [[t, v]…] */
+  X.bitsEv = (bits, dx = 0.14) => B.slots(bits, { t0: dx });
+  /**
+   * Run a one-input kit machine against an input waveform. xev: [[t, v]…] (the first event sets the starting level);
+   * rising clock edges are at t = 1 … n. The register changes dq after an edge; the output follows the state (Moore) or
+   * the state and the input (Mealy) after the delay dz.
+   * o: {s0 (0), dq (0.07), dz (0.05), T (n + 0.6)}
+   * Returns {st: [[t, state]…], z: [[t, v]…] (the first output), outs: [events of each output], bus(o) (one box per clock cycle with the state name, for X.timing), seq: [state in cycle 0…n], T}.
+   */
+  X.wave = function (m, xev, n, o = {}) {
+    const dq = o.dq == null ? 0.07 : o.dq;
+    const dz = o.dz == null ? 0.05 : o.dz;
+    const T = o.T || n + 0.6;
+    const at = (ev, t) => {
+      let v = ev[0][1];
+      ev.forEach(([tt, vv]) => {
+        if (tt <= t) v = vv;
+      });
+      return v;
+    };
+    let s = o.s0 || 0;
+    const st = [[0, s]];
+    const seq = [s];
+    for (let k = 1; k <= n; k++) {
+      s = m.step(s, at(xev, k - 1e-6)).n;
+      st.push([k + dq, s]);
+      seq.push(s);
+    }
+    const times = Array.from(new Set(st.map((e) => e[0]).concat(xev.map((e) => e[0])))).sort((p, q) => p - q);
+    const outs = m.outputs.map((nm, j) => times.filter((t) => t < T).map((t) => [t === 0 ? 0 : t + dz, m.step(at(st, t), at(xev, t)).o[j]]));
+    const z = outs[0];
+    const bus = (b = {}) =>
+      seq.map((q, k) => {
+        const t0 = k === 0 ? 0 : k + dq;
+        const t1 = Math.min(T, k + 1 + dq);
+        const hot = b.hot ? b.hot(q) : false;
+        return [t0, t1, t1 - t0 < 0.45 ? '' : b.fmt ? b.fmt(q) : m.name(q), { color: hot ? b.hotColor || C.acc : b.color || C.ink, stroke: hot ? b.hotColor || C.acc : undefined, size: b.size }];
+      });
+    return { st, z, outs, bus, seq, T, xev };
+  };
+  /**
+   * Timing diagram with a clock row on top and the rising edges numbered (a fragment). (x, y) = top-left corner of the
+   * waveform area (the edge numbers are written above y; the names to the left of x).
+   * rows as for EL.blocksFigs.timing, without the clock. o: {n (clock edges), sw (px per clock period), T, rh, amp,
+   *   guides (true: a dashed line at every edge), clk ('CLK')}
+   * Returns what EL.blocksFigs.timing returns (row 0 is the clock), with svg including the numbers and guides.
+   */
+  X.timing = function (x, y, rows, o = {}) {
+    const n = o.n;
+    const T = o.T || n + 0.6;
+    const all = [{ name: o.clk || 'CLK', ev: B.clock(n, { p: 1, t0: 1 }).filter((e) => e[0] <= T), color: C.muted, width: 1.8 }].concat(rows);
+    const tm = B.timing(x, y, all, { sw: o.sw || 60, T, rh: o.rh || 36, amp: o.amp || 18, nameSize: o.nameSize });
+    let s = '';
+    for (let k = 1; k <= n; k++) {
+      if (o.guides !== false) s += tm.guide(k, 0, all.length - 1, { color: C.line, dash: '4 4' });
+      s += G.text(tm.X(k), y - 4, String(k), { size: 12, weight: 700, anchor: 'middle', color: C.muted, raw: true });
+    }
+    tm.svg = s + tm.svg;
+    return tm;
+  };
+
+  /* ---------------------------------------------------------------- Karnaugh maps */
+  /** A synthesized function as an expression for S.fx: 'D_1 = Q_0x + Q_1~{Q_0}~x'. */
+  X.fx = (f) => f.tex.replace(/_(\w)/, '_$1') + ' = ' + F.richExpr(f).replace(/~([A-Za-z])(_\{[^}]*\}|_.)?/g, (mm, a, b) => '~{' + a + (b || '') + '}');
+  /**
+   * Karnaugh map of a function of F.synth (or {nv, names, values, terms, tex}) with its groups looped and the
+   * minimal expression above it (a fragment drawn from (0, 0)). The variable names of the axes are set like the formulas
+   * of the text. o: {cs (44), colors, title (false = no expression)}
+   * Returns {svg, W, H}.
+   */
+  X.kmap = function (f, o = {}) {
+    const cs = o.cs || 44;
+    const cols = o.colors || [C.acc, C.good, C.warn, C.ana];
+    const names = f.names.map((nm) => nm.replace(/_\{?(\w+)\}?/, (mm, d) => F.sub(d)));
+    const loops = (f.terms || []).map((p, k) => {
+      const cells = [];
+      for (let x = 0; x < 1 << f.nv; x++) if (DL.covers(p, x)) cells.push(x);
+      return { cells, color: cols[k % cols.length], ins: 5 + (k % 2) * 3 };
+    });
+    const th = o.title === false ? 0 : 32;
+    const nv = f.nv;
+    const rowN = nv === 4 ? 2 : 1;
+    const fxn = (list) => list.join('');
+    const rowName = fxn(f.names.slice(0, rowN));
+    const colName = fxn(f.names.slice(rowN));
+    const rw = G.fxW(rowName, 16);
+    const left = rw + 10 + (rowN === 2 ? 24 : 14);
+    const km = G.kmap(nv, (x) => (f.values[x] === 'X' ? 'X' : String(f.values[x])), { x: left - 8, y: th + 34, cs, loops, axis: false });
+    let s = km.svg;
+    // axes: the variable names set like the formulas of the text, the codes in Gray order
+    const nr = km.h / cs;
+    const nc = km.w / cs;
+    const code = (k, n) => (n === 4 ? F.bin(DL.GRAY[k], 2) : String(k));
+    for (let c = 0; c < nc; c++) s += G.text(km.x0 + c * cs + cs / 2, km.y0 - 7, code(c, nc), { size: 13, mono: true, anchor: 'middle', color: C.muted, raw: true });
+    for (let r = 0; r < nr; r++) s += G.text(km.x0 - 8, km.y0 + r * cs + cs / 2 + 4.5, code(r, nr), { size: 13, mono: true, anchor: 'end', color: C.muted, raw: true });
+    s += G.fx(km.x0 + km.w / 2, km.y0 - 25, colName, { size: 16, anchor: 'middle' });
+    s += G.fx(rw + 4, km.y0 + km.h / 2 + 5.5, rowName, { size: 16, anchor: 'end' });
+    const ex = o.title === false ? '' : X.fx(f);
+    const ew = ex ? G.fxW(ex, 16) : 0;
+    const mapW = km.x0 + km.w + 8;
+    const W = Math.max(mapW, ew + 8);
+    if (ex) s += G.fx(Math.max(ew / 2 + 4, Math.min(km.x0 + km.w / 2, W - ew / 2 - 4)), 20, ex, { size: 16, anchor: 'middle', color: C.ink });
+    return { svg: s, W, H: km.y0 + km.h + 10, km };
+  };
+
+  /* ---------------------------------------------------------------- small tables */
+  /**
+   * A small grid of text (a fragment). (x, y) = top-left corner. o: {cols: [width…], head: [text…], rows: [[cell…]…],
+   *   rh (26), size (13), mono (true: cells monospace), hi: {row: color} (tinted rows), cellColor(r, c) → color}
+   * A cell is a string or {t, color, weight, fx (true: set with S.fx)}. Returns {svg, W, H, cx(c), cy(r), x(c), rowY(r)}.
+   */
+  X.table = function (x, y, o) {
+    const rh = o.rh || 26;
+    const size = o.size || 13;
+    const xs = [x];
+    o.cols.forEach((w) => xs.push(xs[xs.length - 1] + w));
+    const W = xs[xs.length - 1] - x;
+    const hh = o.head ? rh : 0;
+    const H = hh + o.rows.length * rh;
+    const cx = (c) => (xs[c] + xs[c + 1]) / 2;
+    const cy = (r) => y + hh + r * rh + rh / 2;
+    let s = '';
+    Object.keys(o.hi || {}).forEach((r) => (s += B.area(x, y + hh + r * rh, W, rh, o.hi[r], 0.14, 3)));
+    if (o.head) {
+      o.head.forEach((t, c) => (s += X.sig(cx(c), y + rh / 2 + 4.5, t, { size: size, anchor: 'middle', color: C.muted })));
+      s += G.line(x, y + hh, x + W, y + hh, { color: C.ink, width: 1.4 });
+    }
+    o.rows.forEach((row, r) => {
+      if (r) s += G.line(x, y + hh + r * rh, x + W, y + hh + r * rh, { color: C.line, width: 1 });
+      row.forEach((c0, c) => {
+        const k = typeof c0 === 'object' ? c0 : { t: c0 };
+        const col = k.color || (o.cellColor && o.cellColor(r, c)) || C.ink;
+        if (k.fx) s += G.fx(cx(c), cy(r) + 5, k.t, { size: size + 1, anchor: 'middle', color: col });
+        else s += G.text(cx(c), cy(r) + size * 0.36, k.t, { size, weight: k.weight || 600, mono: o.mono !== false && !k.plain, anchor: 'middle', color: col, raw: true });
+      });
+    });
+    (o.vlines || []).forEach((c) => (s += G.line(xs[c], y + 3, xs[c], y + H - 2, { color: C.line, width: 1 })));
+    return { svg: s, W, H, cx, cy, x: (c) => xs[c], rowY: (r) => y + hh + r * rh };
   };
 })();

@@ -69,142 +69,221 @@
     return s + '</svg>';
   }
 
-  /** Moore and Mealy rising-edge detectors. */
-  function edgeDiagramsSvg(narrow) {
-    const moore = (ox, oy) => S.diagram({
-      r: 28, size: 12.5,
-      states: [
-        { x: ox + 60, y: oy, label: 'Low', sub: 'z=0', initial: Math.PI },
-        { x: ox + 180, y: oy, label: 'Rise', sub: 'z=1', col: 'var(--c-digital)', bold: true },
-        { x: ox + 300, y: oy, label: 'High', sub: 'z=0' },
-      ],
-      edges: [
-        { a: 0, b: 0, label: '0', loop: -Math.PI / 2 },
-        { a: 0, b: 1, label: '1', bend: -0.2 },
-        { a: 1, b: 0, label: '0', bend: -0.2 },
-        { a: 1, b: 2, label: '1', labelSide: -1 },
-        { a: 2, b: 2, label: '1', loop: -Math.PI / 2 },
-        { a: 2, b: 0, label: '0', bend: -0.42 },
-      ],
-    }, true);
-    const mealy = (ox, oy) => S.diagram({
-      r: 28, size: 12.5,
-      states: [
-        { x: ox + 60, y: oy, label: 'Low', initial: Math.PI },
-        { x: ox + 190, y: oy, label: 'High' },
-      ],
-      edges: [
-        { a: 0, b: 0, label: '0/0', loop: -Math.PI / 2 },
-        { a: 0, b: 1, label: '1/1', bend: -0.22, labelCol: 'var(--c-digital)' },
-        { a: 1, b: 0, label: '0/0', bend: -0.22 },
-        { a: 1, b: 1, label: '1/0', loop: -Math.PI / 2 },
-      ],
-    }, true);
-    if (!narrow) {
-      let s = S.open(660, 232, 'State diagrams of a rising-edge detector: a Moore machine with three states and a Mealy machine with two');
-      s += S.text(190, 18, 'Moore: output written in the state', { anchor: 'middle', size: 12.5, w: 700, col: 'var(--c-muted)' });
-      s += S.text(535, 18, 'Mealy: output written on the arrow', { anchor: 'middle', size: 12.5, w: 700, col: 'var(--c-muted)' });
-      s += S.line([[392, 10], [392, 222]], { col: 'var(--c-line)', w: 1.2 });
-      s += moore(10, 120) + mealy(420, 120);
-      return s + '</svg>';
-    }
-    let s = S.open(360, 430, 'State diagrams of a rising-edge detector: Moore above, Mealy below');
-    s += S.text(180, 18, 'Moore: output written in the state', { anchor: 'middle', size: 12.5, w: 700, col: 'var(--c-muted)' });
-    s += moore(0, 118);
-    s += S.line([[10, 228], [350, 228]], { col: 'var(--c-line)', w: 1.2 });
-    s += S.text(180, 250, 'Mealy: output written on the arrow', { anchor: 'middle', size: 12.5, w: 700, col: 'var(--c-muted)' });
-    s += mealy(55, 350);
-    return s + '</svg>';
+  /* The figures below are drawn with the kit's lesson-figure builders (F.fig) from the kit's own machines. */
+  const X = F.fig;
+  const G = X.G;
+  const C = X.C;
+  const FB = X.B;
+  const edgeMoore = F.presets.edgeMoore();
+  const edgeMealy = F.presets.edgeMealy();
+
+  /** Five states need three flip-flops: the codes of two and of three flip-flops. */
+  function codesSvg() {
+    const cell = { w: 46, h: 32, size: 15 };
+    let s = '';
+    s += X.title(8, 50, '2 flip-flops', { anchor: 'start' }) + X.note(8, 68, '2² = 4 codes', { anchor: 'start' });
+    const r2 = FB.cells(140, 34, ['00', '01', '10', '11'], Object.assign({ tint: () => C.acc }, cell));
+    s += r2.svg;
+    r2.cx.forEach((x, i) => (s += G.text(x, 84, 'S' + i, { size: 13, weight: 700, anchor: 'middle', color: C.acc })));
+    s += G.text(r2.x1 + 22, 48, 'no code is left for S4:', { size: 13, weight: 700, color: C.bad });
+    s += G.text(r2.x1 + 22, 65, 'one flip-flop too few', { size: 13, weight: 700, color: C.bad });
+    s += X.title(8, 134, '3 flip-flops', { anchor: 'start' }) + X.note(8, 152, '2³ = 8 codes', { anchor: 'start' });
+    const codes = Array.from({ length: 8 }, (_, k) => F.bin(k, 3));
+    const r3 = FB.cells(140, 118, codes, Object.assign({ tint: (i) => (i < 5 ? C.acc : null), fill: () => 'none', dash: (i) => i >= 5, color: (i) => (i < 5 ? null : C.muted) }, cell));
+    s += r3.svg;
+    r3.cx.forEach((x, i) => i < 5 && (s += G.text(x, 168, 'S' + i, { size: 13, weight: 700, anchor: 'middle', color: C.acc })));
+    s += G.bracket(r3.cx[5] - 20, r3.cx[7] + 20, 156, { color: C.muted });
+    s += G.text(r3.cx[6], 178, '3 codes never used', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
+    return X.fig(r3.x1 + 12, 188, 'The codes of two flip-flops (four codes, not enough for five states) and of three flip-flops (eight codes: five used for the states S0 to S4, three unused)', s);
   }
 
-  /** Timing of both detectors for the same input, including a short pulse between two edges. */
-  function timingSvg(narrow) {
-    const short = narrow ? (v) => v[0] : (v) => v;
-    return S.timing({
-      W: narrow ? 360 : 660, x0: narrow ? 66 : 110, P: narrow ? 33 : 62, t1: 8.6, top: 24, rowH: narrow ? 34 : 36, size: narrow ? 11 : 12,
-      label: 'Timing diagram: clock, input x, the Moore state and output, the Mealy state and output',
-      edges: [1, 2, 3, 4, 5, 6, 7, 8],
-      shade: [[2, 3, 'var(--c-good)'], [7, 8, 'var(--c-good)']],
-      marks: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ t: k, y: 13, text: String(k) })),
-      rows: [
-        { name: 'CLK', kind: 'clk', col: 'var(--c-muted)' },
-        { name: 'x', kind: 'bit', ch: [[0, 0], [1.6, 1], [4.4, 0], [5.3, 1], [5.6, 0], [6.7, 1]] },
-        { name: narrow ? 'Moore S' : 'Moore state', kind: 'bus', col: 'var(--c-digital)', fmt: short, ch: [[0, 'Low'], [2.06, 'Rise'], [3.06, 'High'], [5.06, 'Low'], [7.06, 'Rise'], [8.06, 'High']] },
-        { name: 'Moore z', kind: 'bit', col: 'var(--c-good)', nameCol: 'var(--c-good)', ch: [[0, 0], [2.1, 1], [3.1, 0], [7.1, 1], [8.1, 0]] },
-        { name: narrow ? 'Mealy S' : 'Mealy state', kind: 'bus', col: 'var(--c-digital)', fmt: short, ch: [[0, 'Low'], [2.06, 'High'], [5.06, 'Low'], [7.06, 'High']] },
-        { name: 'Mealy z', kind: 'bit', col: 'var(--c-warn)', nameCol: 'var(--c-warn)', ch: [[0, 0], [1.65, 1], [2.1, 0], [5.35, 1], [5.65, 0], [6.75, 1], [7.1, 0]] },
+  /** How to read a state diagram: the parts named. */
+  function anatomySvg(narrow) {
+    // Moore: Low and Rise of the edge detector
+    let a = X.diagram({
+      r: 30,
+      states: [
+        { x: 140, y: 150, label: 'Low', sub: 'z=0', initial: Math.PI },
+        { x: 310, y: 150, label: 'Rise', sub: 'z=1' },
+      ],
+      edges: [
+        { a: 0, b: 0, label: '0' },
+        { a: 0, b: 1, label: '1', bend: -0.2 },
+        { a: 1, b: 0, label: '0', bend: -0.2 },
       ],
     });
+    a += X.callout(6, 30, ['self-loop: stay in', 'this state'], [125, 108], { from: [66, 52] });
+    a += X.callout(150, 30, ['arrow: a transition,', 'taken at a clock edge'], [196, 130], { from: [196, 52] });
+    a += X.callout(290, 52, ['its label: the input value', 'that selects this arrow'], [234, 112], { from: [286, 56] });
+    a += X.callout(352, 132, ['circle: a state', 'and its name'], [341, 146], { from: [348, 134] });
+    a += X.callout(310, 220, ['Moore output: z has this value', 'while the machine is in this state'], [310, 171], { from: [310, 206], anchor: 'middle' });
+    a += X.callout(6, 214, ['reset arrow: the state', 'the machine starts in'], [94, 152], { from: [62, 198] });
+    // Mealy: the arrow Low → High
+    let b = X.diagram({
+      r: 30,
+      states: [
+        { x: 50, y: 150, label: 'Low' },
+        { x: 220, y: 150, label: 'High' },
+      ],
+      edges: [{ a: 0, b: 1, label: '1/1', bend: -0.2 }],
+    });
+    b += X.callout(6, 52, ['input x that', 'selects the arrow'], [126, 103], { from: [84, 74] });
+    b += X.callout(150, 52, ['output z while the', 'machine is still in Low'], [144, 103], { from: [176, 74] });
+    b += X.note(135, 220, 'label on a Mealy arrow: input / output');
+    return X.panels(
+      [{ title: 'Moore machine: output in the state', svg: a, w: 456, h: 240 }, { title: 'Mealy machine: output on the arrow', svg: b, w: 284, h: 240 }],
+      'How to read a state diagram: a circle is a state with its name, an arrow is a transition labeled with the input value that selects it, a self-loop means stay, a short arrow from nowhere marks the reset state; a Moore output is written in the state, a Mealy output after a slash on the arrow',
+      { gap: 12, pad: 4, stack: narrow, valign: 'top' }
+    );
+  }
+
+  /** Moore and Mealy rising-edge detectors, drawn from the kit's machines. */
+  function edgeDiagramsSvg(narrow) {
+    const moore = X.diagram({
+      r: 29,
+      states: [
+        { x: 70, y: 100, label: 'Low', sub: 'z=0', initial: Math.PI },
+        { x: 200, y: 100, label: 'Rise', sub: 'z=1', tint: C.dig, subColor: C.dig },
+        { x: 330, y: 100, label: 'High', sub: 'z=0' },
+      ],
+      edges: X.edgesOf(edgeMoore, { '0>1': { bend: -0.2 }, '1>0': { bend: -0.2 }, '1>2': { side: -1 }, '2>0': { bend: -0.42 } }),
+    });
+    const mealy = X.diagram({
+      r: 29,
+      states: [
+        { x: 60, y: 100, label: 'Low', initial: Math.PI },
+        { x: 210, y: 100, label: 'High' },
+      ],
+      edges: X.edgesOf(edgeMealy, { '0>1': { bend: -0.22, labelColor: C.dig, color: C.dig }, '1>0': { bend: -0.22 } }),
+    });
+    return X.panels(
+      [{ title: 'Moore: output written in the state', svg: moore, w: 380, h: 200 }, { title: 'Mealy: output written on the arrow', svg: mealy, w: 270, h: 200 }],
+      'State diagrams of a rising-edge detector: a Moore machine with three states and a Mealy machine with two',
+      { gap: 36, pad: 4, stack: narrow, valign: 'top' }
+    );
+  }
+
+  /** One row of the state table is the set of arrows that leave one state. */
+  function tableDiagramSvg(narrow) {
+    const dia = X.diagram({
+      r: 29,
+      states: [
+        { x: 70, y: 100, label: 'Low', sub: 'z=0', initial: Math.PI, tint: C.acc, subColor: C.ana },
+        { x: 200, y: 100, label: 'Rise', sub: 'z=1' },
+        { x: 330, y: 100, label: 'High', sub: 'z=0' },
+      ],
+      edges: X.edgesOf(edgeMoore, {
+        '0>0': { color: C.good, width: 2.4 },
+        '0>1': { bend: -0.2, color: C.acc, width: 2.4 },
+        '1>0': { bend: -0.2 }, '1>2': { side: -1 }, '2>0': { bend: -0.42 },
+      }),
+    });
+    const m = edgeMoore;
+    const rows = m.states.map((st, s) => [
+      { t: st.name, plain: true, weight: 700 },
+      { t: m.name(m.step(s, 0).n), plain: true, color: s === 0 ? C.good : undefined, weight: s === 0 ? 700 : 600 },
+      { t: m.name(m.step(s, 1).n), plain: true, color: s === 0 ? C.acc : undefined, weight: s === 0 ? 700 : 600 },
+      { t: String(st.out[0]), color: s === 0 ? C.ana : undefined, weight: s === 0 ? 700 : 600 },
+    ]);
+    const tb = X.table(4, 34, { cols: [76, 70, 70, 44], head: ['State', 'x = 0', 'x = 1', 'z'], rows, rh: 30, size: 13.5, hi: { 0: C.acc }, vlines: [1, 3] });
+    let t = tb.svg + G.text(tb.x(1) + 70, 24, 'next state', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
+    t += X.note(tb.W / 2 + 4, 34 + tb.H + 26, 'the row of Low = the two arrows');
+    t += X.note(tb.W / 2 + 4, 34 + tb.H + 43, 'that leave Low, and its output');
+    return X.panels(
+      [{ title: 'State diagram', svg: dia, w: 380, h: 200 }, { title: 'State table', svg: t, w: 270, h: 200 }],
+      'The Moore edge detector as a state diagram and as a state table: the row of state Low holds the two arrows that leave Low (x = 0 stays in Low, x = 1 goes to Rise) and its output z = 0',
+      { gap: 36, pad: 4, stack: narrow, valign: 'top' }
+    );
+  }
+
+  /** Timing of both detectors for the same input, computed from the two machines; a short pulse lies between two edges. */
+  function timingSvg() {
+    const xev = [[0, 0], [1.6, 1], [4.4, 0], [5.3, 1], [5.6, 0], [6.7, 1]];
+    const n = 8;
+    const T = 8.72;
+    const mo = X.wave(edgeMoore, xev, n, { T });
+    const me = X.wave(edgeMealy, xev, n, { T });
+    const rows = [
+      { name: 'x', ev: xev, color: C.ink },
+      { name: 'Moore state', bus: mo.bus({ hot: (q) => q === 1, hotColor: C.good }) },
+      { name: 'Moore z', ev: mo.z, color: C.good },
+      { name: 'Mealy state', bus: me.bus() },
+      { name: 'Mealy z', ev: me.z, color: C.warn },
+    ];
+    const x0 = 112;
+    const tm = X.timing(x0, 26, rows, { n, sw: 66, T, rh: 38 });
+    let s = '';
+    // the Moore pulses, and where the Mealy output was already 1 one edge earlier
+    s += tm.band(2, 3, { color: C.good, opacity: 0.1 }) + tm.band(7, 8, { color: C.good, opacity: 0.1 });
+    s += tm.svg;
+    s += G.text(tm.X(5.45), tm.hi(5) - 7, 'glitch', { size: 12.5, weight: 700, anchor: 'middle', color: C.bad });
+    s += G.text(tm.X(5.45), tm.hi(1) - 6, 'short spike', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted });
+    // what a circuit on the same clock samples: the Mealy 1 at edge 2, the Moore 1 at edge 3
+    s += G.circle(tm.X(2), tm.hi(5), 4.5, { fill: X.BG, color: C.warn, width: 2 }) + G.circle(tm.X(3), tm.hi(3), 4.5, { fill: X.BG, color: C.good, width: 2 });
+    s += G.text(tm.X(2.3), tm.mid(5) + 1, 'sampled as 1 at edge 2', { size: 12.5, weight: 700, color: C.warn });
+    s += G.text(tm.X(3.3), tm.mid(3) + 1, 'sampled as 1 at edge 3', { size: 12.5, weight: 700, color: C.good });
+    return X.fig(x0 + T * 66 + 10, tm.bottom + 6, 'Timing diagram of the two edge detectors for the same input x: the Moore output is 1 for the whole cycle after edges 2 and 7, the Mealy output is 1 earlier and only until the edge, and a short spike on x between edges 5 and 6 appears on the Mealy output only', s);
   }
 
   /** A clocked circuit to analyze: D0 = Q0 ⊕ x, D1 = Q1 ⊕ Q0·x, z = Q1·Q0·x. */
   function analysisSvg() {
-    let s = S.open(420, 296, 'Circuit with two D flip-flops, two XOR gates and two AND gates');
-    const RX = 30, R0 = 48, R1 = 66, top = 30;
-    s += S.text(RX, 18, 'x', { anchor: 'middle', size: 12.5, w: 700 });
-    s += S.text(R0, 18, 'Q_0', { anchor: 'middle', size: 12, w: 700, col: 'var(--c-digital)' });
-    s += S.text(R1, 18, 'Q_1', { anchor: 'middle', size: 12, w: 700, col: 'var(--c-digital)' });
-    s += S.line([[RX, top], [RX, 250]]);
-    s += S.line([[R0, top], [R0, 276]], { col: 'var(--c-digital)' });
-    s += S.line([[R1, top], [R1, 264]], { col: 'var(--c-digital)' });
-    const tap = (rx, p, col) => S.dot(rx, p[1], { col }) + S.line([[rx, p[1]], p], { col });
-    // z = Q1 Q0 x
-    const g3 = S.gate('AND', 150, 34, 38, 36, { inputs: 3 });
-    s += g3.svg + tap(R1, g3.ins[0], 'var(--c-digital)') + tap(R0, g3.ins[1], 'var(--c-digital)') + tap(RX, g3.ins[2]);
-    s += S.arrow([g3.out, [392, g3.out[1]]]);
-    s += S.text(398, g3.out[1] + 4.5, 'z', { size: 13, w: 700, col: 'var(--c-warn)' });
-    // D0 = Q0 xor x
-    const x0 = S.gate('XOR', 184, 90, 38, 36);
-    s += x0.svg + tap(RX, x0.ins[0]) + tap(R0, x0.ins[1], 'var(--c-digital)');
-    // Q0·x
-    const a1 = S.gate('AND', 112, 160, 36, 32);
-    s += a1.svg + tap(RX, a1.ins[0]) + tap(R0, a1.ins[1], 'var(--c-digital)');
-    // D1 = Q1 xor Q0x
-    const x1 = S.gate('XOR', 184, 186, 38, 36);
-    s += x1.svg;
-    s += S.line([a1.out, [164, a1.out[1]], [164, x1.ins[0][1]], x1.ins[0]]);
-    s += tap(R1, x1.ins[1], 'var(--c-digital)');
+    const RX = 40, R0 = 66, R1 = 92;
+    const QC = C.dig;
+    let s = '';
+    const tap = (rx, p, col) => G.wire([[rx, p[1]], p], { color: col }) + G.dot(rx, p[1], { color: col });
+    // z = Q1·Q0·x
+    const g3 = G.gate('and', 160, 62, { n: 3, h: 46 });
+    s += tap(R1, g3.ins[0], QC) + tap(R0, g3.ins[1], QC) + tap(RX, g3.ins[2]);
+    s += G.wire([g3.out, [506, g3.out[1]]]) + G.head(514, g3.out[1], 0, { color: C.wire, head: 9 });
+    s += X.sig(522, g3.out[1] + 5, 'z', { color: C.warn });
+    // D0 = Q0 ⊕ x
+    const x0 = G.gate('xor', 262, 134);
+    s += tap(RX, x0.ins[0]) + tap(R0, x0.ins[1], QC);
+    // Q0·x, then D1 = Q1 ⊕ Q0·x
+    const a1 = G.gate('and', 160, 226);
+    s += tap(RX, a1.ins[0]) + tap(R0, a1.ins[1], QC);
+    const x1 = G.gate('xor', 262, 250);
+    s += G.wire([a1.out, [228, a1.out[1]], [228, x1.ins[0][1]], x1.ins[0]]);
+    s += tap(R1, x1.ins[1], QC);
     // flip-flops
-    const f0 = S.ff(262, x0.out[1] - 20, 50, 60, ['D'], { name: 'FF0' });
-    const f1 = S.ff(262, x1.out[1] - 20, 50, 60, ['D'], { name: 'FF1' });
-    s += f0.svg + f1.svg;
-    s += S.line([x0.out, f0.ins[0]]) + S.line([x1.out, f1.ins[0]]);
-    s += S.text(240, x0.out[1] - 6, 'D_0', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-muted)' });
-    s += S.text(240, x1.out[1] - 6, 'D_1', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-muted)' });
-    [f0, f1].forEach((f) => {
-      s += S.line([[f.clk[0] - 20, f.clk[1]], f.clk], { w: 1.5 });
-      s += S.text(f.clk[0] - 23, f.clk[1] + 4, 'CLK', { anchor: 'end', size: 10, w: 600, col: 'var(--c-muted)' });
-    });
-    // feedback
-    s += S.line([f0.q, [352, f0.q[1]], [352, 276], [R0, 276]], { col: 'var(--c-digital)' });
-    s += S.line([f1.q, [338, f1.q[1]], [338, 264], [R1, 264]], { col: 'var(--c-digital)' });
-    s += S.text(318, f0.q[1] - 6, 'Q_0', { size: 11.5, w: 700, col: 'var(--c-digital)' });
-    s += S.text(318, f1.q[1] - 6, 'Q_1', { size: 11.5, w: 700, col: 'var(--c-digital)' });
-    return s + '</svg>';
+    const f0 = FB.ff(352, x0.out[1] - 0.26 * 92, { qn: false });
+    const f1 = FB.ff(352, x1.out[1] - 0.26 * 92, { qn: false });
+    s += G.wire([x0.out, f0.in[0]]) + G.wire([x1.out, f1.in[0]]);
+    s += X.sig(322, x0.out[1] - 8, 'D_0', { anchor: 'middle' }) + X.sig(322, x1.out[1] - 8, 'D_1', { anchor: 'middle' });
+    s += G.text(390, f0.y - 7, 'FF0', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted }) + G.text(390, f1.y - 7, 'FF1', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted });
+    // feedback to the rails
+    s += G.wire([f0.q, [484, f0.q[1]], [484, 352], [R0, 352], [R0, 36]], { color: QC });
+    s += G.wire([f1.q, [466, f1.q[1]], [466, 338], [R1, 338], [R1, 36]], { color: QC });
+    s += G.wire([[RX, 36], [RX, a1.ins[0][1]]]);
+    s += X.sig(RX, 26, 'x', { anchor: 'middle' }) + X.sig(R0, 26, 'Q_0', { anchor: 'middle', color: QC }) + X.sig(R1, 26, 'Q_1', { anchor: 'middle', color: QC });
+    s += X.sig(464, f0.q[1] - 8, 'Q_0', { anchor: 'middle', color: QC }) + X.sig(452, f1.q[1] - 8, 'Q_1', { anchor: 'middle', color: QC });
+    s += g3.svg + x0.svg + a1.svg + x1.svg + f0.svg + f1.svg;
+    return X.fig(540, 364, 'Circuit with two D flip-flops FF0 and FF1, two XOR gates and two AND gates: a three-input AND of Q1, Q0 and x gives the output z; an XOR of x and Q0 drives D0; an AND of x and Q0 feeds an XOR with Q1 that drives D1', s);
   }
 
   /** State diagram of the analyzed circuit. */
   function analysisDiagramSvg() {
     const q = Math.PI / 4;
-    return S.diagram({
-      W: 360, H: 290, r: 26, size: 12, label: 'State diagram with four states 00, 01, 10, 11 in a ring',
+    const s = X.diagram({
+      r: 28,
       states: [
-        { x: 95, y: 82, label: '00' },
-        { x: 265, y: 82, label: '01' },
-        { x: 265, y: 212, label: '10' },
-        { x: 95, y: 212, label: '11' },
+        { x: 110, y: 96, label: '00' },
+        { x: 300, y: 96, label: '01' },
+        { x: 300, y: 236, label: '10' },
+        { x: 110, y: 236, label: '11' },
       ],
       edges: [
-        { a: 0, b: 0, label: '0/0', loop: -3 * q },
-        { a: 1, b: 1, label: '0/0', loop: -q },
-        { a: 2, b: 2, label: '0/0', loop: q },
-        { a: 3, b: 3, label: '0/0', loop: 3 * q },
-        { a: 0, b: 1, label: '1/0', labelSide: -1 },
-        { a: 1, b: 2, label: '1/0', labelSide: -1 },
-        { a: 2, b: 3, label: '1/0', labelSide: -1 },
-        { a: 3, b: 0, label: '1/1', labelSide: -1, col: 'var(--c-warn)', labelCol: 'var(--c-warn)' },
+        { a: 0, b: 0, label: '0/0', loop: -3 * q, off: 22 },
+        { a: 1, b: 1, label: '0/0', loop: -q, off: 22 },
+        { a: 2, b: 2, label: '0/0', loop: q, off: 22 },
+        { a: 3, b: 3, label: '0/0', loop: 3 * q, off: 22 },
+        { a: 0, b: 1, label: '1/0' },
+        { a: 1, b: 2, label: '1/0', off: 20 },
+        { a: 2, b: 3, label: '1/0' },
+        { a: 3, b: 0, label: '1/1', off: 20, color: C.warn, labelColor: C.warn, width: 2.4 },
       ],
     });
+    return X.fig(410, 332, 'State diagram with the four states 00, 01, 10, 11 in a ring: with x = 0 each state loops on itself with output 0, with x = 1 the states follow 00, 01, 10, 11 and back to 00, and only the arrow from 11 to 00 has output 1', s);
   }
 
   const B = F.bitAnswers;
@@ -254,6 +333,11 @@
         type: 'text',
         md: 'For example, a machine with 5 states needs $\\lceil \\log_{2} 5 \\rceil = 3$ flip-flops: two give only 4 codes, three give 8 — and 3 of those 8 codes are never used. That is the **minimum**. A designer may also spend more flip-flops to make the logic around them simpler; the extreme is a [[One-hot encoding|one-hot]] code with one flip-flop per state ($n = N$), which you will meet in [ASM charts](#lesson-asm-charts).',
       },
+      {
+        type: 'figure',
+        svg: codesSvg(),
+        caption: 'Five states S0 to S4 do not fit into the four codes of two flip-flops. Three flip-flops give eight codes: five are used and three are left over.',
+      },
       { type: 'text', md: '## Three blocks and a loop' },
       {
         type: 'text',
@@ -299,7 +383,17 @@
       {
         type: 'text',
         md:
-          'A [[State diagram|state diagram]] draws each state as a circle and each possible transition as an arrow, labeled with the input value that causes it. An arrow from a state back to itself means “stay”. A short arrow from nowhere marks the **reset state** the machine starts in.\n\n' +
+          'A [[State diagram|state diagram]] draws each state as a circle and each possible transition as an arrow, labeled with the input value that causes it. An arrow from a state back to itself means “stay”. A short arrow from nowhere marks the **reset state** the machine starts in.',
+      },
+      {
+        type: 'figure',
+        svg: anatomySvg(false),
+        svgNarrow: anatomySvg(true),
+        caption: 'How to read a state diagram, on two states of the edge detector that follows. In a Moore machine the output is written inside the state; in a Mealy machine it follows the input after a slash on the arrow.',
+      },
+      {
+        type: 'text',
+        md:
           'Here is the button edge detector in both forms. The Moore version needs **three** states: *Low* (button not pressed), *Rise* (just pressed — the only state with output 1) and *High* (still held). The Mealy version gets away with **two**, *Low* and *High*, because its output can look at x directly: it gives 1 on the arrow from Low with x = 1. Labels on Mealy arrows read **input / output**.',
       },
       {
@@ -323,6 +417,12 @@
         ],
       },
       {
+        type: 'figure',
+        svg: tableDiagramSvg(false),
+        svgNarrow: tableDiagramSvg(true),
+        caption: 'The same machine twice. One row of the state table is one state with the arrows that leave it: the row of Low says “stay for x = 0” (green loop), “go to Rise for x = 1” (blue arrow) and z = 0.',
+      },
+      {
         type: 'check',
         question: {
           type: 'mcq',
@@ -343,9 +443,8 @@
       },
       {
         type: 'figure',
-        svg: timingSvg(false),
-        svgNarrow: timingSvg(true),
-        caption: 'Edge detectors fed with the same input. Numbers mark rising clock edges; green bands show the Moore pulses. The Mealy pulses come one cycle earlier and are shorter, and the short pulse on x between edges 5 and 6 appears on the Mealy output only.',
+        svg: timingSvg(),
+        caption: 'Edge detectors fed with the same input, with the state written in every clock cycle. Numbers mark rising clock edges; green bands show the Moore pulses. A circuit that samples z sees the Mealy pulse one edge earlier, and the short spike on x between edges 5 and 6 appears on the Mealy output only.',
       },
       {
         type: 'compare',
@@ -401,14 +500,17 @@
         ],
       },
       {
-        type: 'figure',
-        svg: analysisSvg(),
-        caption: 'A circuit to analyze: two D flip-flops, two XOR gates and two AND gates. The rails on the left carry the input x and the fed-back flip-flop outputs. Output z comes from an AND gate that also looks at x.',
-      },
-      {
         type: 'example',
         title: 'What does this circuit do?',
-        problem: 'Analyze the circuit above: find its state table and state diagram and describe its behavior. Is it a Moore or a Mealy machine?',
+        problem: 'Analyze this circuit: find its state table and state diagram and describe its behavior. Is it a Moore or a Mealy machine?',
+        figure: {
+          svg: analysisSvg(),
+          caption: 'The circuit to analyze: two D flip-flops, two XOR gates and two AND gates. The rails on the left carry the input x and the fed-back flip-flop outputs. Output z comes from an AND gate that also looks at x.',
+        },
+        solved: {
+          svg: analysisDiagramSvg(),
+          caption: 'State diagram of the analyzed circuit (labels x / z). With x = 0 every state loops on itself; with x = 1 the states follow the ring 00 → 01 → 10 → 11 → 00. The carry output is 1 only on the arrow that wraps around.',
+        },
         steps: [
           R`Input equations, read from the gates: $D_0 = Q_0 \oplus x$, $D_1 = Q_1 \oplus Q_0x$, and the output $z = Q_1Q_0x$.`,
           R`D flip-flops, so $Q_0^{+} = Q_0 \oplus x$ and $Q_1^{+} = Q_1 \oplus Q_0x$.`,
@@ -429,11 +531,6 @@
           ['10', '10 / 0', '11 / 0'],
           ['11', '11 / 0', '00 / **1**'],
         ],
-      },
-      {
-        type: 'figure',
-        svg: analysisDiagramSvg(),
-        caption: 'State diagram of the analyzed circuit. With x = 0 every state loops on itself; with x = 1 the states follow the ring 00 → 01 → 10 → 11 → 00. The carry output is 1 only on the arrow that wraps around.',
       },
       {
         type: 'reveal',

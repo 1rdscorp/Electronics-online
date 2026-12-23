@@ -1,6 +1,8 @@
-/* Network analysis — tiny builder for theme-aware inline SVG circuit figures (lessons and practice).
- * Exposed as EL.netSvg.start(width, height, ariaLabel) -> builder. Every color is a CSS variable
- * (var(--c-ink) …), so the figures follow the light and dark themes.
+/* Network analysis — builders for theme-aware inline SVG circuit figures (lessons and practice).
+ * Both draw with EL.dcFigs (content/analog/dc/figs.js, which loads first), so the figures of the two folders
+ * look alike: same line weights, label sizes and subscripts. Every color is a CSS variable.
+ *
+ * EL.netSvg.start(width, height, ariaLabel) -> builder (used by the practice sets)
  *   b.wire(points, o)            polyline; o: {c, w, dash}
  *   b.res(x1, y1, x2, y2, o)     zig-zag resistor centered between the two points, with leads; o: {c, len}
  *   b.bat(x1, y1, x2, y2, o)     cell; the long (+) plate faces (x1, y1); o: {c, plus, plusSide: 1 puts the + on the other side}
@@ -13,130 +15,141 @@
  *   b.box(x, y, w, h, o)         rounded rectangle; o: {c, fill, dash, r, w}
  *   b.raw(s)                     raw SVG
  *   b.svg(width)                 the finished <svg> string (width attribute optional)
+ *   … and everything else an EL.dcFigs builder has (flow, loop, panel, plot, fuse, opamp).
+ *
+ * EL.netSvg.fig(width, height, ariaLabel) -> the same builder with the helpers the lesson figures share
+ * (b.svg() then always carries the natural width):
+ *   b.rl(x1, y1, x2, y2, name, value, o)   resistor with its name (bold) and value (muted); o.lab: 'split' (name
+ *                                          above, value below: default for a horizontal part), 'up', 'down', 'line'
+ *                                          (name and value on one line above), 'right' (default for a vertical
+ *                                          part), 'left', or o.at: [x, y, anchor] for a slanted part; o: {c, len, w}
+ *   b.lab2(x, y, name, value, o)           the two-line label alone; o: {a, c, vc}
+ *   b.cell(x, yTop, yBot, name, value, o)  vertical cell with its leads, + on top; o: {lab: 'left'|'right'|'none', rev, c, wt, wb}
+ *   b.isv(x, yTop, yBot, name, value, o)   vertical current source with its leads, arrow up; o: {down, lab, c}
+ *   b.tag(x, y, s, o)                      value in a small rounded tag (a node voltage); o: {c, sz}
+ *   b.cur(x, y, dir, s, o)                 current marker on a wire, dir 'r' 'l' 'u' 'd', with a label; o: {c, at, dx, dy}
+ *   b.cross(x, y, o)                       a cross (an open, a removed part); o: {c, r}
+ *   b.step(x, y, n, o)                     numbered badge for strips of stages
+ *   b.note(x, y, lines, o)                 lines of small text; o: {a, c, sz, b, lh}
+ *   b.tw(s, size, bold)                    estimated width of a label in px
  */
 (function () {
   'use strict';
   const EL = window.EL;
-  const C = {
-    ink: 'var(--c-ink)', muted: 'var(--c-muted)', wire: 'var(--c-wire)', analog: 'var(--c-analog)',
-    accent: 'var(--c-accent)', field: 'var(--c-field)', good: 'var(--c-good)', bad: 'var(--c-bad)',
-    warn: 'var(--c-warn)', grid: 'var(--c-grid)', bg: 'var(--c-sim-bg)', pos: 'var(--c-pos)', digital: 'var(--c-digital)',
-  };
-  const f = (v) => (Math.round(v * 10) / 10).toString();
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const F = EL.dcFigs;
+  const C = F.C;
 
+  /* The practice-set builder: an EL.dcFigs builder whose svg() leaves the width out unless one is given. */
   function start(W, H, aria) {
-    const o = [];
-    const b = { C, W, H };
-    b.raw = (s) => o.push(s);
-    b.wire = (pts, q) => {
-      q = q || {};
-      o.push('<polyline points="' + pts.map((p) => f(p[0]) + ',' + f(p[1])).join(' ') + '" style="fill:none;stroke:' + (q.c || C.ink) + ';stroke-width:' + (q.w || 2) + ';stroke-linejoin:round;stroke-linecap:round' + (q.dash ? ';stroke-dasharray:' + q.dash : '') + '"/>');
-    };
-    b.line = (x1, y1, x2, y2, q) => b.wire([[x1, y1], [x2, y2]], q);
-    b.res = (x1, y1, x2, y2, q) => {
-      q = q || {};
-      const L = Math.hypot(x2 - x1, y2 - y1);
-      const len = Math.min(q.len || 48, L);
-      const ux = (x2 - x1) / L;
-      const uy = (y2 - y1) / L;
-      const nx = -uy;
-      const ny = ux;
-      const s = (L - len) / 2;
-      const pts = [[x1, y1], [x1 + ux * s, y1 + uy * s]];
-      const n = 6;
-      for (let k = 0; k < n; k++) {
-        const t = s + (len * (k + 0.5)) / n;
-        const a = k % 2 ? 7 : -7;
-        pts.push([x1 + ux * t + nx * a, y1 + uy * t + ny * a]);
-      }
-      pts.push([x2 - ux * s, y2 - uy * s], [x2, y2]);
-      b.wire(pts, { c: q.c || C.ink, w: q.w || 2 });
-    };
-    b.bat = (x1, y1, x2, y2, q) => {
-      q = q || {};
-      const L = Math.hypot(x2 - x1, y2 - y1);
-      const ux = (x2 - x1) / L;
-      const uy = (y2 - y1) / L;
-      const nx = -uy;
-      const ny = ux;
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2;
-      const pA = [mx - ux * 5, my - uy * 5];
-      const pB = [mx + ux * 5, my + uy * 5];
-      b.line(x1, y1, pA[0], pA[1], { c: q.c });
-      b.line(pB[0], pB[1], x2, y2, { c: q.c });
-      b.line(pA[0] - nx * 15, pA[1] - ny * 15, pA[0] + nx * 15, pA[1] + ny * 15, { c: q.c || C.ink, w: 2.4 });
-      b.line(pB[0] - nx * 8, pB[1] - ny * 8, pB[0] + nx * 8, pB[1] + ny * 8, { c: q.c || C.ink, w: 4.5 });
-      if (q.plus !== false) {
-        const side = q.plusSide || -1; // -1: right of a downward cell (inside a loop drawn on its left)
-        b.text(pA[0] - ux * 9 + nx * 16 * side, pA[1] - uy * 9 + ny * 16 * side + 4, '+', { sz: 13, b: 1, c: C.pos });
-      }
-    };
-    b.isrc = (x1, y1, x2, y2, q) => {
-      q = q || {};
-      const r = q.r || 14;
-      const L = Math.hypot(x2 - x1, y2 - y1);
-      const ux = (x2 - x1) / L;
-      const uy = (y2 - y1) / L;
-      const mx = (x1 + x2) / 2;
-      const my = (y1 + y2) / 2;
-      b.line(x1, y1, mx - ux * r, my - uy * r, { c: q.c });
-      b.line(mx + ux * r, my + uy * r, x2, y2, { c: q.c });
-      o.push('<circle cx="' + f(mx) + '" cy="' + f(my) + '" r="' + r + '" style="fill:' + C.bg + ';stroke:' + (q.c || C.ink) + ';stroke-width:2"/>');
-      b.arrow(mx - ux * r * 0.6, my - uy * r * 0.6, mx + ux * r * 0.62, my + uy * r * 0.62, { c: q.c || C.ink, head: 6 });
-    };
-    b.meter = (x, y, letter, q) => {
-      q = q || {};
-      const r = q.r || 14;
-      o.push('<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + r + '" style="fill:' + C.bg + ';stroke:' + (q.c || C.accent) + ';stroke-width:2"/>');
-      b.text(x, y + 4.5, letter, { sz: q.sz || 13, b: 1, c: q.c || C.accent });
-    };
-    b.dot = (x, y, q) => o.push('<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + ((q && q.r) || 4) + '" style="fill:' + ((q && q.c) || C.ink) + '"/>');
-    b.term = (x, y, q) => o.push('<circle cx="' + f(x) + '" cy="' + f(y) + '" r="4.5" style="fill:' + C.bg + ';stroke:' + ((q && q.c) || C.ink) + ';stroke-width:2"/>');
-    b.gnd = (x, y, q) => {
-      const c = (q && q.c) || C.ink;
-      b.line(x, y, x, y + 10, { c });
-      b.line(x - 11, y + 10, x + 11, y + 10, { c });
-      b.line(x - 7, y + 15, x + 7, y + 15, { c });
-      b.line(x - 3, y + 20, x + 3, y + 20, { c });
-    };
-    b.text = (x, y, s, q) => {
-      q = q || {};
-      const sz = q.sz || 14;
-      let body = '';
-      let down = false;
-      String(s).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, sub1, sub2) => {
-        if (a) {
-          body += down ? '<tspan dy="-' + f(sz * 0.3) + '">' + esc(a) + '</tspan>' : esc(a);
-          down = false;
-        } else {
-          body += '<tspan dy="' + f(sz * 0.3) + '" style="font-size:' + f(sz * 0.72) + 'px">' + esc(sub1 || sub2) + '</tspan>';
-          down = true;
-        }
-        return m;
-      });
-      const font = (q.b ? '600 ' : '') + (q.it ? 'italic ' : '') + sz + 'px ' + (q.mono ? 'var(--font-mono)' : 'var(--font-body)');
-      o.push('<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + ({ l: 'start', r: 'end', start: 'start', end: 'end' }[q.a] || 'middle') + '" style="font:' + font + ';fill:' + (q.c || C.ink) + '">' + body + '</text>');
-    };
-    b.arrow = (x1, y1, x2, y2, q) => {
-      q = q || {};
-      const c = q.c || C.ink;
-      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
-      const ux = (x2 - x1) / L;
-      const uy = (y2 - y1) / L;
-      const hd = q.head || 8;
-      b.line(x1, y1, x2 - ux * hd * 0.8, y2 - uy * hd * 0.8, { c, w: q.w || 2, dash: q.dash });
-      const p = [[x2, y2], [x2 - ux * hd - uy * hd * 0.55, y2 - uy * hd + ux * hd * 0.55], [x2 - ux * hd + uy * hd * 0.55, y2 - uy * hd - ux * hd * 0.55]];
-      o.push('<polygon points="' + p.map((q2) => f(q2[0]) + ',' + f(q2[1])).join(' ') + '" style="fill:' + c + '"/>');
-    };
-    b.box = (x, y, w, h, q) => {
-      q = q || {};
-      o.push('<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" rx="' + (q.r == null ? 10 : q.r) + '" style="fill:' + (q.fill || 'none') + ';stroke:' + (q.c || C.muted) + ';stroke-width:' + (q.w || 1.5) + (q.dash ? ';stroke-dasharray:' + q.dash : '') + '"/>');
-    };
-    b.svg = (width) => '<svg viewBox="0 0 ' + W + ' ' + H + '"' + (width ? ' width="' + width + '"' : '') + ' role="img" aria-label="' + esc(aria || 'circuit') + '">' + o.join('') + '</svg>';
+    const b = F.start(W, H, aria);
+    const full = b.svg;
+    b.svg = (width) => (width ? full(width) : full().replace(' width="' + W + '"', ''));
     return b;
   }
 
-  EL.netSvg = { start, C };
+  /* The lesson-figure builder. */
+  function fig(W, H, aria) {
+    const b = F.start(W, H, aria);
+    const NAME = 14.5;
+    const VAL = 13;
+    b.tw = (s, sz, bold) => {
+      let w = 0;
+      String(s).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, s1, s2) => {
+        w += a ? a.length * sz * (bold ? 0.6 : 0.55) : (s1 || s2).length * Math.max(sz * 0.78, Math.min(sz, 11.5)) * (bold ? 0.7 : 0.62);
+        return m;
+      });
+      return w;
+    };
+    b.lab2 = (x, y, name, val, q) => {
+      q = q || {};
+      const a = q.a || 'l';
+      if (name && val) {
+        b.text(x, y - 3, name, { a, b: 1, sz: NAME, c: q.c });
+        b.text(x, y + 14, val, { a, sz: VAL, c: q.vc || C.muted });
+      } else if (name) b.text(x, y + 5, name, { a, b: 1, sz: NAME, c: q.c });
+      else if (val) b.text(x, y + 5, val, { a, sz: VAL, c: q.vc || C.muted });
+    };
+    b.rl = (x1, y1, x2, y2, name, val, q) => {
+      q = q || {};
+      b.res(x1, y1, x2, y2, { c: q.c, len: q.len, w: q.w || 2.2, dash: q.dash });
+      const xm = (x1 + x2) / 2;
+      const ym = (y1 + y2) / 2;
+      const hor = Math.abs(y2 - y1) < 0.5;
+      const lab = q.lab || (hor ? 'split' : 'right');
+      const o = { c: q.c, vc: q.vc };
+      if (lab === 'none') return;
+      if (q.at) b.lab2(q.at[0], q.at[1], name, val, Object.assign({ a: q.at[2] || 'l' }, o));
+      else if (lab === 'split') {
+        if (name) b.text(xm, ym - 15, name, { b: 1, sz: NAME, c: q.c });
+        if (val) b.text(xm, ym + 26, val, { sz: VAL, c: q.vc || C.muted });
+      } else if (lab === 'up') b.lab2(xm, ym - (name && val ? 30 : 20), name, val, Object.assign({ a: 'm' }, o));
+      else if (lab === 'down') b.lab2(xm, ym + (name && val ? 30 : 22), name, val, Object.assign({ a: 'm' }, o));
+      else if (lab === 'line') {
+        const wn = b.tw(name, NAME, 1);
+        const tot = wn + 8 + b.tw(val, VAL);
+        b.text(xm - tot / 2, ym - 15, name, { a: 'l', b: 1, sz: NAME, c: q.c });
+        b.text(xm - tot / 2 + wn + 8, ym - 15, val, { a: 'l', sz: VAL, c: q.vc || C.muted });
+      } else if (lab === 'left') b.lab2(xm - 16, ym, name, val, Object.assign({ a: 'r' }, o));
+      else b.lab2(xm + 16, ym, name, val, Object.assign({ a: 'l' }, o));
+    };
+    b.cell = (x, yT, yB, name, val, q) => {
+      q = q || {};
+      const ym = (yT + yB) / 2;
+      const lab = q.lab || 'left';
+      b.line(x, yT, x, ym - 22, { c: q.wt || q.c });
+      b.line(x, ym + 22, x, yB, { c: q.wb || q.c });
+      const plusRight = lab === 'right' ? 1 : -1; // the + goes on the side away from the label
+      if (q.rev) b.bat(x, ym + 22, x, ym - 22, { c: q.c, plusSide: -plusRight });
+      else b.bat(x, ym - 22, x, ym + 22, { c: q.c, plusSide: plusRight });
+      if (lab !== 'none') b.lab2(x + (lab === 'right' ? 22 : -22), ym, name, val, { a: lab === 'right' ? 'l' : 'r', c: q.c });
+    };
+    b.isv = (x, yT, yB, name, val, q) => {
+      q = q || {};
+      const ym = (yT + yB) / 2;
+      const lab = q.lab || 'left';
+      if (q.down) b.isrc(x, yT, x, yB, { c: q.c, r: 15 });
+      else b.isrc(x, yB, x, yT, { c: q.c, r: 15 });
+      if (lab !== 'none') b.lab2(x + (lab === 'right' ? 24 : -24), ym, name, val, { a: lab === 'right' ? 'l' : 'r', c: q.c });
+    };
+    b.tag = (x, y, s, q) => {
+      q = q || {};
+      const sz = q.sz || 12.5;
+      const w = b.tw(s, sz, 1) + 16;
+      b.box(x - w / 2, y - 11, w, 22, { r: 11, c: q.c || C.field, fill: C.bg, w: 1.5 });
+      b.text(x, y + 4.5, s, { b: 1, sz, c: q.c || C.field });
+      return w;
+    };
+    b.cur = (x, y, dir, s, q) => {
+      q = q || {};
+      const d = { r: [1, 0], l: [-1, 0], u: [0, -1], d: [0, 1] }[dir];
+      const c = q.c || C.analog;
+      b.flow(x, y, d[0], d[1], c);
+      if (!s) return;
+      const at = q.at || (d[1] ? 'right' : 'above');
+      const dx = q.dx || 0;
+      const dy = q.dy || 0;
+      if (at === 'above') b.text(x + dx, y - 11 + dy, s, { b: 1, sz: 12.5, c });
+      else if (at === 'below') b.text(x + dx, y + 21 + dy, s, { b: 1, sz: 12.5, c });
+      else if (at === 'left') b.text(x - 12 + dx, y + 4 + dy, s, { a: 'r', b: 1, sz: 12.5, c });
+      else b.text(x + 12 + dx, y + 4 + dy, s, { a: 'l', b: 1, sz: 12.5, c });
+    };
+    b.cross = (x, y, q) => {
+      q = q || {};
+      const r = q.r || 7;
+      b.line(x - r, y - r, x + r, y + r, { c: q.c || C.bad, w: 2.6 });
+      b.line(x - r, y + r, x + r, y - r, { c: q.c || C.bad, w: 2.6 });
+    };
+    b.step = (x, y, n, q) => {
+      q = q || {};
+      b.raw('<circle cx="' + x + '" cy="' + y + '" r="11" style="fill:' + (q.c || C.accent) + '"/>');
+      b.text(x, y + 4.5, String(n), { b: 1, sz: 13, c: C.bg });
+    };
+    b.note = (x, y, lines, q) => {
+      q = q || {};
+      [].concat(lines).forEach((s, k) => b.text(x, y + k * (q.lh || 17), s, { a: q.a || 'l', sz: q.sz || 12.5, c: q.c || C.muted, b: q.b }));
+    };
+    return b;
+  }
+
+  EL.netSvg = { start, fig, C };
 })();

@@ -1,93 +1,7 @@
 /* AC networks — lesson: RLC circuits and resonance */
 (function () {
   'use strict';
-  const S = EL.ac2Svg;
-  const C = S.c;
-  const TAU = Math.PI * 2;
-
-  /** X_L, X_C and |Z| of a series RLC circuit against frequency (log–log). */
-  function crossSvg(nw) {
-    const W = nw ? 340 : 600, H = nw ? 312 : 300;
-    const x0 = 56, x1 = W - (nw ? 18 : 120), y0 = 24, y1 = 250;
-    const L = 0.01, Cc = 100e-9, R = 47;
-    const lf0 = Math.log10(500), lf1 = Math.log10(50000), lz0 = 1, lz1 = 4;
-    const X = (f) => x0 + ((Math.log10(f) - lf0) / (lf1 - lf0)) * (x1 - x0);
-    const Y = (z) => y1 - ((Math.log10(Math.max(10, z)) - lz0) / (lz1 - lz0)) * (y1 - y0);
-    let b = '';
-    // grid
-    [1e3, 1e4].forEach((f) => (b += S.line(X(f), y0, X(f), y1, C.line, 1)));
-    [100, 1000].forEach((z) => (b += S.line(x0, Y(z), x1, Y(z), C.line, 1)));
-    b += S.rect(x0, y0, x1 - x0, y1 - y0, C.line, 'none', 0, 1.2);
-    [[500, '500'], [1e3, '1k'], [1e4, '10k'], [5e4, '50k']].forEach(([f, t]) => (b += S.t(X(f), y1 + 16, t, C.muted, 'middle', 11, 500)));
-    [[10, '10'], [100, '100'], [1000, '1k'], [10000, '10k']].forEach(([z, t]) => (b += S.t(x0 - 6, Y(z) + 4, t, C.muted, 'end', 11, 500)));
-    b += S.t((x0 + x1) / 2, y1 + 34, 'frequency (Hz, log scale)', C.muted, 'middle', 11.5, 600);
-    b += S.t(x0 - 6, y0 - 8, 'Ω', C.muted, 'end', 12, 600);
-    const curve = (fn) => {
-      const pts = [];
-      for (let i = 0; i <= 200; i++) {
-        const f = Math.pow(10, lf0 + ((lf1 - lf0) * i) / 200);
-        pts.push([X(f), Y(fn(f))]);
-      }
-      return pts;
-    };
-    const fr = 1 / (TAU * Math.sqrt(L * Cc));
-    b += S.line(X(fr), y0, X(fr), y1, C.muted, 1.4, '5 4');
-    b += S.poly(curve((f) => TAU * f * L), C.field, 2.6);
-    b += S.poly(curve((f) => 1 / (TAU * f * Cc)), C.good, 2.6);
-    b += S.poly(curve((f) => Math.hypot(R, TAU * f * L - 1 / (TAU * f * Cc))), C.accent, 3.2);
-    b += S.dot(X(fr), Y(R), C.accent, 4.5) + S.dot(X(fr), Y(TAU * fr * L), C.ink, 4);
-    b += S.t(X(fr) + 6, Y(R) + 18, 'Z = R', C.accent, 'start', 12.5, 700);
-    b += S.t(X(fr) - 6, y0 + 14, S.sub('f', 'r'), C.ink, 'end', 13, 700);
-    if (nw) {
-      b += S.t(X(40000), Y(TAU * 40000 * L) + 22, S.sub('X', 'L'), C.field, 'middle', 13);
-      b += S.t(X(700), Y(1 / (TAU * 700 * Cc)) + 22, S.sub('X', 'C'), C.good, 'start', 13);
-      b += S.t(X(1500), Y(Math.hypot(R, TAU * 1500 * L - 1 / (TAU * 1500 * Cc))) - 10, '|Z|', C.accent, 'start', 13, 700);
-    } else {
-      b += S.t(x1 + 8, Y(TAU * 50000 * L) + 4, S.sub('X', 'L', ' = 2πfL'), C.field, 'start', 13);
-      b += S.t(x1 + 8, Y(1 / (TAU * 50000 * Cc)) + 4, S.sub('X', 'C', ' = 1/(2πfC)'), C.good, 'start', 13);
-      b += S.t(X(1500), Y(Math.hypot(R, TAU * 1500 * L - 1 / (TAU * 1500 * Cc))) - 12, '|Z|', C.accent, 'start', 13, 700);
-    }
-    b += nw ? S.t((x0 + x1) / 2, y1 + 52, 'L = 10 mH, C = 100 nF, R = 47 Ω', C.muted, 'middle', 11, 500) : S.t(x1 - 6, y1 - 9, 'L = 10 mH, C = 100 nF, R = 47 Ω', C.muted, 'end', 11, 500);
-    return S.svg(W, H, 'Inductive reactance rises and capacitive reactance falls with frequency; they cross at the resonant frequency, where the series impedance falls to R', b);
-  }
-
-  /** Normalized current of a series resonant circuit for two values of Q. */
-  function qSvg(nw) {
-    const W = nw ? 340 : 560, H = 282;
-    const x0 = 50, x1 = W - 16, y0 = 34, y1 = 234;
-    const X = (r) => x0 + ((r - 0.6) / 0.8) * (x1 - x0);
-    const Y = (v) => y1 - v * (y1 - y0);
-    let b = '';
-    b += S.rect(x0, y0, x1 - x0, y1 - y0, C.line, 'none', 0, 1.2);
-    b += S.line(x0, Y(0.707), x1, Y(0.707), C.warn, 1.4, '6 4');
-    // narrow: the long label would cross the Q = 3 curve, so it becomes a tick label on the axis
-    b += nw ? S.t(x0 - 6, Y(0.707) + 4, '0.707', C.warn, 'end', 11, 600) : S.t(x0 + 4, Y(0.707) - 6, '0.707 (half power)', C.warn, 'start', 11, 600);
-    [0.6, 0.8, 1, 1.2, 1.4].forEach((r) => (b += S.t(X(r), y1 + 16, r === 1 ? S.sub('f', 'r') : r + S.sub('f', 'r'), C.muted, 'middle', 11, 500)));
-    [0, 0.5, 1].forEach((v) => (b += S.t(x0 - 6, Y(v) + 4, String(v), C.muted, 'end', 11, 500)));
-    b += S.t(x0 - 6, y0 - 14, S.sub('I/I', 'max'), C.muted, 'start', 11.5, 600);
-    const curve = (Q) => {
-      const pts = [];
-      for (let i = 0; i <= 240; i++) {
-        const r = 0.6 + (0.8 * i) / 240;
-        pts.push([X(r), Y(1 / Math.sqrt(1 + Q * Q * Math.pow(r - 1 / r, 2)))]);
-      }
-      return pts;
-    };
-    const band = (Q, col, yy) => {
-      const k = Math.sqrt(1 + 1 / (4 * Q * Q));
-      const a = k - 1 / (2 * Q), c = k + 1 / (2 * Q);
-      return S.line(X(a), Y(0.707), X(a), yy, col, 1.2, '3 3') + S.line(X(c), Y(0.707), X(c), yy, col, 1.2, '3 3') + S.arrow(X(1), yy, X(c), yy, col, 1.6, 7) + S.arrow(X(1), yy, X(a), yy, col, 1.6, 7);
-    };
-    b += S.poly(curve(3), C.analog, 2.8);
-    b += S.poly(curve(12), C.accent, 2.8);
-    b += band(3, C.analog, y1 - 14);
-    b += band(12, C.accent, y1 - 38);
-    // legend in the free top-left corner, clear of both curves
-    b += S.t(x0 + 8, Y(0.95), 'Q = 12: narrow', C.accent, 'start', 12, 700);
-    b += S.t(x0 + 8, Y(0.86), 'Q = 3: broad', C.analog, 'start', 12, 700);
-    b += S.t(X(1), y1 - 44, 'BW', C.accent, 'middle', 11, 700) + S.t(X(1), y1 - 20, 'BW', C.analog, 'middle', 11, 700);
-    return S.svg(W, H, 'Resonance curves for Q = 3 and Q = 12: the higher Q gives a narrower bandwidth between the half-power points', b);
-  }
+  const FIG = EL.ac2Figs;
 
   EL.lesson({
     id: 'resonance',
@@ -122,7 +36,7 @@
         md:
           'Put R, L and C in series. From the last lesson, $Z = R + j(X_L - X_C)$. The coil’s reactance rises with frequency and the capacitor’s falls, and since they point in opposite directions ($+j$ and $-j$) they subtract. At low frequencies $X_C$ wins and the circuit is capacitive; at high frequencies $X_L$ wins and it is inductive. At exactly one frequency they are equal, cancel completely, and leave only R.',
       },
-      { type: 'figure', svg: crossSvg(false), svgNarrow: crossSvg(true), caption: 'On log scales $X_L$ and $X_C$ are straight lines. Where they cross the net reactance is zero, and the impedance dips to the resistance alone.' },
+      { type: 'figure', svg: FIG.cross(), caption: 'On log scales $X_L$ and $X_C$ are straight lines. Where they cross the net reactance is zero, and the impedance dips to the resistance alone. On either side the impedance follows whichever reactance is larger.' },
       {
         type: 'formula',
         tex: 'f_r = \\frac{1}{2\\pi\\sqrt{L C}}',
@@ -148,6 +62,8 @@
           '$X_L = 2\\pi \\times 5033 \\times 0.01 = 316$ Ω, and $X_C = 1/(2\\pi \\times 5033 \\times 100 \\times 10^{-9}) = 316$ Ω — equal, as they must be ($\\sqrt{L/C} = \\sqrt{10^5} = 316$ Ω).',
         ],
         answer: '$f_r \\approx 5.03$ kHz, $X_L = X_C \\approx 316$ Ω',
+        figure: { svg: FIG.frExample(false), caption: 'The series circuit of the example. The resistor’s value does not matter for this question.' },
+        solved: { svg: FIG.frExample(true), caption: 'At 5.03 kHz the two reactances are the same size.' },
       },
       {
         type: 'sim',
@@ -166,6 +82,11 @@
           ['Phase angle', 'negative', '0°', 'positive'],
         ],
         caption: 'Series resonance at a glance',
+      },
+      {
+        type: 'figure',
+        svg: FIG.threeCases(),
+        caption: 'The three columns of the table as impedances placed tip to tail, drawn to scale for the circuit of the simulator (10 mH, 100 nF, 47 Ω). The coil’s arrow goes up and the capacitor’s comes back down; what is left over decides which way Z leans. At $f_r$ nothing is left over and Z is the short arrow of the resistor alone.',
       },
       {
         type: 'check',
@@ -195,6 +116,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.magnification(),
+        caption: 'The three voltages of the 47 Ω circuit as the frequency is swept, with 1 V from the source. The resistor never has more than the source voltage, but near resonance the coil and the capacitor each carry several times as much: Q times as much at $f_r$ itself.',
+      },
+      {
         type: 'example',
         title: 'Voltage magnification',
         problem: 'The 10 mH / 100 nF circuit has a total series resistance of 10 Ω and is driven by 1 V rms at resonance. Find the current, Q and the capacitor voltage.',
@@ -204,6 +130,8 @@
           '$V_C = I \\cdot X_C = 0.1 \\times 316 = 31.6$ V — the same as $Q \\cdot V$. The coil also has 31.6 V across it.',
         ],
         answer: 'I = 100 mA, Q = 31.6, $V_C$ = 31.6 V from a 1 V source',
+        figure: { svg: FIG.magExample(false), caption: 'The circuit of the example, driven at its resonant frequency.' },
+        solved: { svg: FIG.magExample(true), caption: 'With only 10 Ω to limit it the current is large, and it develops 31.6 V across each 316 Ω reactance. The two voltages are real and opposite: together they add to nothing, which leaves the source’s 1 V across the resistor.' },
       },
       {
         type: 'callout',
@@ -226,7 +154,7 @@
           ['BW', 'bandwidth in hertz; for Q above about 10, $f_1$ and $f_2$ sit almost symmetrically at $f_r \\mp BW/2$'],
         ],
       },
-      { type: 'figure', svg: qSvg(false), svgNarrow: qSvg(true), caption: 'The same resonant frequency with two different Q values. The dashed line at 0.707 marks the half-power points; the bandwidth is the distance between them. High Q: tall, narrow peak — good [[selectivity]]. Low Q: broad and flat-topped.' },
+      { type: 'figure', svg: FIG.qCurves(), caption: 'The same resonant frequency with two different Q values. The dashed line at 0.707 marks the half-power points; the bandwidth is the distance between them. High Q: tall, narrow peak — good [[selectivity]]. Low Q: broad and flat-topped.' },
       {
         type: 'example',
         title: 'Bandwidth from Q',
@@ -237,6 +165,8 @@
           'Raise R to 47 Ω and Q falls to 6.7: the bandwidth widens to about 750 Hz and the peak current falls to 21 mA.',
         ],
         answer: 'BW ≈ 159 Hz, between about 4.95 kHz and 5.11 kHz',
+        figure: { svg: FIG.bwExample(false), caption: 'The current of the 10 Ω circuit near resonance, on a stretched frequency scale. The bandwidth is the width of the peak at 0.707 of its height.' },
+        solved: { svg: FIG.bwExample(true), caption: 'The half-power points of the 10 Ω circuit are only 159 Hz apart. With 47 Ω (orange) the same coil and capacitor give a peak a fifth as high and nearly five times as wide.' },
       },
       {
         type: 'check',
@@ -256,6 +186,11 @@
           'Real coils have resistance, so a little line current flows to make up the losses. The impedance at resonance is high but finite, and the current circulating around the loop is Q times the current from the source.',
       },
       {
+        type: 'figure',
+        svg: FIG.tank(),
+        caption: 'In a tank the large current stays inside the loop of coil and capacitor, and the source sees a high impedance. Plotted against frequency the impedance has the same shape as the current peak of the series circuit, with the same bandwidth $f_r/Q$.',
+      },
+      {
         type: 'formula',
         tex: 'Z_{max} \\approx Q^2 \\cdot r = \\frac{L}{C \\cdot r} \\qquad I_{circ} \\approx Q \\cdot I_{line}',
         caption: 'Tank circuit at resonance (Q above about 10)',
@@ -270,6 +205,11 @@
         id: 'rlc-resonance',
         params: { mode: 'parallel', rs: 10, R: 47 },
         caption: 'The tank circuit. Now the line current has a **dip** at resonance while the current circulating between L and C is large. The energy bars show the same energy swapping as before.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.energySwap(),
+        caption: 'One cycle of the swap. The energy is all electric when the capacitor voltage is at a peak and all magnetic a quarter cycle later, when the current is at its peak; the steps below describe what happens in between.',
       },
       {
         type: 'steps',
@@ -299,12 +239,19 @@
           'A source of 1 V supplies only 0.1 mA, while about 3.2 mA circulates between L and C.',
         ],
         answer: 'About 10 kΩ',
+        figure: { svg: FIG.tankExample(false), caption: 'The tank of the example, seen from its two terminals.' },
+        solved: { svg: FIG.tankExample(true), caption: 'With 1 V across it the tank draws only 0.1 mA from the source, yet about 3.2 mA goes around the loop: the same parts that looked like 10 Ω in series look like 10 kΩ in parallel.' },
       },
       { type: 'text', md: '## Tuning a radio' },
       {
         type: 'text',
         md:
           'A radio antenna picks up every station at once. A tuned circuit in the receiver responds strongly at its resonant frequency and weakly elsewhere, so turning a variable capacitor (or, in modern sets, changing a varactor diode’s capacitance electronically) moves $f_r$ onto the wanted station. Its Q sets the selectivity: too low and neighboring stations bleed through; too high and the bandwidth becomes narrower than the signal itself.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.selectivity(),
+        caption: 'A tuned circuit set to a station at 1000 kHz, with its neighbors 10 kHz away on either side (the spacing used for AM broadcasting in the Americas). With too little Q the neighbors come through almost as strongly as the wanted station; with too much, the curve is narrower than the station’s own signal and clips its edges.',
       },
       {
         type: 'example',
@@ -317,6 +264,8 @@
           'The ratio is 8.8, which is $(1600/540)^2$: to cover a 3 : 1 frequency range the capacitor must vary about 9 : 1, because f depends on $1/\\sqrt{C}$.',
         ],
         answer: 'From about 41 pF to 362 pF',
+        figure: { svg: FIG.radioExample(false), caption: 'The tuned circuit: a fixed coil and a variable capacitor.' },
+        solved: { svg: FIG.radioExample(true), caption: 'The resonant frequency against capacitance for the 240 µH coil. The curve flattens out at the high-capacitance end, which is why a 9 : 1 range of capacitance is needed for a 3 : 1 range of frequency.' },
       },
       {
         type: 'callout',

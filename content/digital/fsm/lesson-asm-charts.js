@@ -3,290 +3,391 @@
   'use strict';
   const R = String.raw;
   const F = EL.fsmKit;
-  const S = F.svg;
-  const MUT = 'var(--c-muted)';
-  const lab = (x, y, t, anchor = 'middle') => S.text(x, y, t, { anchor, size: 12, w: 700, col: MUT });
-  /** Put a stand-alone SVG string inside another SVG at (x, y), optionally scaled to width w. */
-  function nest(svg, x, y, w) {
-    const m = svg.match(/^<svg viewBox="0 0 ([\d.]+) ([\d.]+)" width="[\d.]+"/);
-    const W = Number(m[1]), H = Number(m[2]);
-    const ww = w || W, hh = (H * ww) / W;
-    return svg.replace(m[0], '<svg x="' + x + '" y="' + y + '" width="' + F.f1(ww) + '" height="' + F.f1(hh) + '" viewBox="0 0 ' + W + ' ' + H + '"');
-  }
+  const X = F.fig;
+  const G = X.G;
+  const C = X.C;
+  const FB = X.B;
+  const A = X.asm;
+  const HALF = Math.PI / 2;
+  const edgeMealy = F.presets.edgeMealy();
 
   /* ------------------------------------------------------------------ figures */
   /** The three kinds of box. */
   function elementsSvg(narrow) {
-    const st = (cx, top) => S.asmState(cx, top, 120, 42, 'Name', ['outputs'], { code: 'code' });
-    const dc = (cx, cy) => S.asmDecision(cx, cy, 110, 52, 'condition');
-    const cd = (cx, cy) => S.asmCond(cx, cy, 120, 36, ['outputs']);
-    const note = (x, y, lines, anchor = 'middle') => lines.map((l, k) => S.text(x, y + k * 15, l, { anchor, size: 11.5, w: 500, col: MUT })).join('');
-    if (!narrow) {
-      let s = S.open(640, 190, 'The three elements of an ASM chart: state box, decision box and conditional output box');
-      const a = st(110, 46), d = dc(320, 67), c = cd(530, 67);
-      s += S.arrow([[110, 14], [110, 46]]) + S.line([[110, 88], [110, 112]]);
-      s += S.arrow([[320, 14], [320, d.top[1]]]) + S.line([d.bot, [320, 112]]) + S.line([d.r, [398, 67]]);
-      s += lab(330, 106, '0', 'start') + lab(386, 60, '1');
-      s += S.arrow([[530, 14], [530, 49]]) + S.line([[530, 85], [530, 112]]);
-      s += a.svg + d.svg + c.svg;
-      s += S.text(110, 136, 'State box', { anchor: 'middle', size: 13, w: 700 }) + note(110, 156, ['one state; Moore outputs', 'that are 1 in this state']);
-      s += S.text(320, 136, 'Decision box', { anchor: 'middle', size: 13, w: 700 }) + note(320, 156, ['tests inputs or status;', 'one exit per result']);
-      s += S.text(530, 136, 'Conditional output box', { anchor: 'middle', size: 13, w: 700 }) + note(530, 156, ['on an exit path: Mealy outputs,', '1 only when this path is taken']);
-      return s + '</svg>';
-    }
-    let s = S.open(340, 330, 'The three elements of an ASM chart, one under the other');
-    const a = st(80, 30), d = dc(80, 152), c = cd(80, 266);
-    s += S.arrow([[80, 6], [80, 30]]) + S.line([[80, 72], [80, 90]]);
-    s += S.arrow([[80, 108], [80, d.top[1]]]) + S.line([d.bot, [80, 196]]);
-    s += S.arrow([[80, 228], [80, 248]]) + S.line([[80, 284], [80, 304]]);
-    s += a.svg + d.svg + c.svg;
-    s += S.text(158, 46, 'State box', { size: 13, w: 700 }) + note(158, 64, ['one state; Moore outputs', 'that are 1 in this state'], 'start');
-    s += S.text(158, 146, 'Decision box', { size: 13, w: 700 }) + note(158, 164, ['tests inputs or status;', 'one exit per result'], 'start');
-    s += S.text(158, 260, 'Conditional output box', { size: 13, w: 700 }) + note(158, 278, ['Mealy outputs, 1 only when', 'this path is taken'], 'start');
-    return s + '</svg>';
+    const cx = 115;
+    const note = (lines) => lines.map((l, k) => X.note(cx, 140 + k * 17, l)).join('');
+    const st = A.state(cx, 44, { w: 130, h: 42, name: 'Name', code: 'code', lines: ['outputs'] });
+    const a = A.flow([[cx, 6], [cx, 44]]) + A.line([st.bot, [cx, 114]]) + st.svg + note(['one state; the Moore outputs', 'that are 1 in this state']);
+    const d = A.dec(cx, 70, 'condition', { w: 140, h: 56 });
+    const b = A.flow([[cx, 6], d.top]) + A.line([d.bot, [cx, 114]]) + A.line([d.r, [cx + 100, 70]]) + A.exit(cx + 12, 112, '1') + A.exit(cx + 86, 62, '0') + d.svg + note(['tests an input or a status', 'signal; one exit per result']);
+    const c0 = A.cond(cx, 70, ['outputs'], { w: 130, h: 36 });
+    const c = A.flow([[cx, 6], c0.top]) + A.line([c0.bot, [cx, 114]]) + c0.svg + note(['on an exit path: Mealy outputs,', '1 only when this path is taken']);
+    return X.panels(
+      [{ title: 'State box', svg: a, w: 230, h: 166 }, { title: 'Decision box', svg: b, w: 230, h: 166 }, { title: 'Conditional output box', svg: c, w: 230, h: 166 }],
+      'The three elements of an ASM chart: the state box, a rectangle with the state name outside it; the decision box, a diamond with one exit per result; and the conditional output box with rounded ends',
+      { gap: 14, pad: 4, stack: narrow, valign: 'top' }
+    );
   }
 
-  /** One ASM block and its timing. */
-  function blockTimingSvg(narrow) {
-    let blk = S.open(270, 260, 'One ASM block');
-    const cx = 110;
-    const st = S.asmState(cx, 46, 110, 36, 'S1', ['M']);
-    const d = S.asmDecision(cx, 122, 84, 44, 'x');
-    const c = S.asmCond(cx, 180, 84, 30, ['C']);
-    blk += S.arrow([[cx, 6], [cx, 46]]) + S.line([[cx, 82], d.top]);
-    blk += S.arrow([d.bot, [cx, 165]]) + S.arrow([[cx, 195], [cx, 236]]) + S.line([d.r, [210, 122]]) + S.arrow([[210, 122], [210, 236]]);
-    blk += lab(cx + 10, 158, '1', 'start') + lab(162, 116, '0');
-    blk += S.text(cx, 252, 'to S2', { anchor: 'middle', size: 12, w: 700 }) + S.text(210, 252, 'to S3', { anchor: 'middle', size: 12, w: 700 });
-    blk += S.rect(20, 16, 222, 204, { r: 10, fill: 'none', col: 'var(--c-accent)', dash: '6 5', w: 1.4 });
-    blk += S.text(236, 31, 'ASM block of S1', { anchor: 'end', size: 11, w: 700, col: 'var(--c-accent)' });
-    blk += st.svg + d.svg + c.svg + '</svg>';
-    const tim = S.timing({
-      W: 390, x0: 64, P: 96, t1: 3.3, top: 24, rowH: 38, size: 12,
-      label: 'Timing of the ASM block: the state lasts one clock cycle',
-      edges: [1, 2, 3],
-      shade: [[1, 2, 'var(--c-accent)']],
-      marks: [{ t: 1.5, y: 14, text: 'one block = one cycle', col: 'var(--c-accent)' }],
-      rows: [
-        { name: 'CLK', kind: 'clk', col: MUT },
-        { name: 'state', kind: 'bus', col: 'var(--c-digital)', ch: [[0, 'S0'], [1.05, 'S1'], [2.05, 'S2'], [3.05, '…']] },
-        { name: 'x', kind: 'bit', ch: [[0, 0], [1.45, 1], [2.55, 0]] },
-        { name: 'M', kind: 'bit', col: 'var(--c-good)', nameCol: 'var(--c-good)', ch: [[0, 0], [1.08, 1], [2.08, 0]] },
-        { name: 'C', kind: 'bit', col: 'var(--c-warn)', nameCol: 'var(--c-warn)', ch: [[0, 0], [1.5, 1], [2.08, 0]] },
-      ],
+  /** One ASM block and its timing (the waveforms come from a small machine with a Moore output M and a conditional output C). */
+  function blockTimingSvg() {
+    const cx = 120;
+    const st = A.state(cx, 52, { w: 110, h: 38, name: 'S1', lines: ['M'], color: C.good });
+    const d = A.dec(cx, 130, 'x', { w: 84, h: 46 });
+    const c = A.cond(cx, 190, ['C'], { w: 84, h: 32, color: C.warn });
+    let blk = G.rect(22, 22, 222, 198, { rx: 10, fill: 'none', color: C.acc, dash: '6 5', width: 1.5 });
+    blk += G.text(238, 39, 'ASM block of S1', { size: 12.5, weight: 700, anchor: 'end', color: C.acc });
+    blk += A.flow([[cx, 4], [cx, 52]]) + A.line([st.bot, d.top]) + A.flow([d.bot, c.top]) + A.flow([c.bot, [cx, 246]]) + A.flow([d.r, [214, 130], [214, 246]]);
+    blk += A.exit(cx + 12, 165, '1') + A.exit(174, 122, '0');
+    blk += G.text(cx, 263, 'to S2', { size: 13, weight: 700, anchor: 'middle' }) + G.text(214, 263, 'to S3', { size: 13, weight: 700, anchor: 'middle' });
+    blk += st.svg + d.svg + c.svg;
+    const m = F.machine({
+      id: 'asm-block', kind: 'mealy', inputs: ['x'], outputs: ['M', 'C'],
+      states: [{ name: 'S0' }, { name: 'S1' }, { name: 'S2' }, { name: 'S3' }],
+      next: (q, i) => (q === 0 ? 1 : q === 1 ? (i ? 2 : 3) : q),
+      out: (q, i) => [q === 1 ? 1 : 0, q === 1 && i ? 1 : 0],
     });
-    if (!narrow) {
-      let s = S.open(670, 260, 'An ASM block and its timing diagram');
-      s += nest(blk, 0, 0) + nest(tim, 275, 20);
-      return s + '</svg>';
-    }
-    let s = S.open(360, 480, 'An ASM block and its timing diagram, one under the other');
-    s += nest(blk, 45, 0) + nest(tim, 0, 268, 360);
-    return s + '</svg>';
+    const xev = [[0, 0], [1.45, 1], [2.55, 0]];
+    const T = 3.42;
+    const w = X.wave(m, xev, 3, { T });
+    const rows = [
+      { name: 'state', bus: w.bus({ hot: (q) => q === 1, hotColor: C.acc }) },
+      { name: 'x', ev: xev, color: C.ink },
+      { name: 'M', ev: w.outs[0], color: C.good },
+      { name: 'C', ev: w.outs[1], color: C.warn },
+    ];
+    const x0 = 336;
+    const tm = X.timing(x0, 64, rows, { n: 3, sw: 100, T, rh: 38 });
+    let s = blk + tm.band(1, 2, { color: C.acc, opacity: 0.1 }) + tm.svg;
+    s += G.text(tm.X(1.5), 38, 'one ASM block = one clock cycle', { size: 13, weight: 700, anchor: 'middle', color: C.acc });
+    return X.fig(x0 + T * 100 + 8, 272, 'One ASM block (state box S1 with output M, a decision box for x and a conditional output box with C) and its timing: S1 lasts one clock cycle, M is 1 for all of it, C is 1 only while x is 1 in that cycle', s);
   }
 
-  /** The rising-edge detector as two ASM charts. */
-  function edgeAsm(kind) {
+  /**
+   * The rising-edge detector as an ASM chart (a fragment, about 300 wide). kind: 'moore' | 'mealy'.
+   * col: {low, stay, go} colors of the block of Low in the Mealy chart (for the figure beside the state diagram).
+   */
+  function edgeAsm(kind, col = {}) {
     const cx = 150;
+    let s = '';
     if (kind === 'moore') {
-      let s = '';
-      const lo = S.asmState(cx, 40, 100, 34, 'Low', []);
-      const d1 = S.asmDecision(cx, 112, 70, 40, 'x');
-      const ri = S.asmState(cx, 164, 100, 34, 'Rise', ['z'], { bold: true, col: 'var(--c-digital)' });
-      const d2 = S.asmDecision(cx, 236, 70, 40, 'x');
-      const hi = S.asmState(cx, 290, 100, 34, 'High', []);
-      const d3 = S.asmDecision(cx, 362, 70, 40, 'x');
-      s += S.arrow([[cx, 20], [cx, 40]]) + S.line([[cx, 74], d1.top]) + S.arrow([d1.bot, [cx, 164]]);
-      s += S.line([[cx, 198], d2.top]) + S.arrow([d2.bot, [cx, 290]]) + S.line([[cx, 324], d3.top]);
-      s += S.line([d1.l, [40, 112]]) + S.line([d2.l, [40, 236]]) + S.line([d3.l, [40, 362], [40, 20], [cx, 20]]);
-      s += S.dot(40, 112) + S.dot(40, 236);
-      s += S.line([d3.r, [256, 362], [256, 270], [cx, 270]]) + S.dot(cx, 270);
-      s += lab(cx + 10, 146, '1', 'start') + lab(100, 105, '0') + lab(cx - 10, 268, '1', 'end') + lab(100, 229, '0') + lab(100, 355, '0') + lab(200, 355, '1');
+      const lo = A.state(cx, 44, { w: 104, h: 36, name: 'Low' });
+      const d1 = A.dec(cx, 118, 'x', { w: 76, h: 44 });
+      const ri = A.state(cx, 168, { w: 104, h: 36, name: 'Rise', lines: ['z'], color: C.dig, tint: C.dig, nameColor: C.dig });
+      const d2 = A.dec(cx, 242, 'x', { w: 76, h: 44 });
+      const hi = A.state(cx, 304, { w: 104, h: 36, name: 'High' });
+      const d3 = A.dec(cx, 378, 'x', { w: 76, h: 44 });
+      s += A.flow([[cx, 14], lo.top]) + A.line([lo.bot, d1.top]) + A.flow([d1.bot, ri.top]) + A.line([ri.bot, d2.top]) + A.flow([d2.bot, hi.top]) + A.line([hi.bot, d3.top]);
+      s += A.line([d1.l, [40, 118]]) + A.line([d2.l, [40, 242]]) + A.line([d3.l, [40, 378], [40, 14], [cx, 14]]) + A.dot(40, 118) + A.dot(40, 242);
+      s += A.line([d3.r, [262, 378], [262, 288], [cx, 288]]) + A.dot(cx, 288);
+      s += A.exit(cx + 12, 152, '1') + A.exit(96, 110, '0') + A.exit(cx + 12, 280, '1') + A.exit(96, 234, '0') + A.exit(96, 370, '0') + A.exit(206, 370, '1');
       return s + lo.svg + d1.svg + ri.svg + d2.svg + hi.svg + d3.svg;
     }
-    let s = '';
-    const lo = S.asmState(cx, 40, 100, 34, 'Low', []);
-    const d1 = S.asmDecision(cx, 112, 70, 40, 'x');
-    const c = S.asmCond(cx, 168, 64, 28, ['z'], { bold: true, col: 'var(--c-digital)' });
-    const hi = S.asmState(cx, 220, 100, 34, 'High', []);
-    const d2 = S.asmDecision(cx, 292, 70, 40, 'x');
-    s += S.arrow([[cx, 20], [cx, 40]]) + S.line([[cx, 74], d1.top]) + S.arrow([d1.bot, [cx, 154]]) + S.arrow([[cx, 182], [cx, 220]]);
-    s += S.line([[cx, 254], d2.top]);
-    s += S.line([d1.l, [40, 112]]) + S.line([d2.l, [40, 292], [40, 20], [cx, 20]]) + S.dot(40, 112);
-    s += S.line([d2.r, [256, 292], [256, 198], [cx, 198]]) + S.dot(cx, 198);
-    s += lab(cx + 10, 146, '1', 'start') + lab(100, 105, '0') + lab(100, 285, '0') + lab(200, 285, '1');
-    return s + lo.svg + d1.svg + c.svg + hi.svg + d2.svg;
+    const stay = col.stay || C.ink, go = col.go || C.ink;
+    const lo = A.state(cx, 44, { w: 104, h: 36, name: 'Low', color: col.low, tint: col.low, nameColor: col.low });
+    const d1 = A.dec(cx, 118, 'x', { w: 76, h: 44 });
+    const cz = A.cond(cx, 176, ['z'], { w: 70, h: 30, color: col.go || C.dig, tint: col.go ? undefined : C.dig });
+    const hi = A.state(cx, 232, { w: 104, h: 36, name: 'High' });
+    const d2 = A.dec(cx, 306, 'x', { w: 76, h: 44 });
+    s += A.line([[24, 4], [cx, 4]]) + A.flow([[cx, 4], lo.top]) + A.line([lo.bot, d1.top]);
+    s += A.flow([d1.bot, cz.top], { color: go, width: col.go ? 2.4 : 1.8 }) + A.flow([cz.bot, hi.top], { color: go, width: col.go ? 2.4 : 1.8 });
+    s += A.line([d1.l, [46, 118], [46, 18], [cx, 18]], { color: stay, width: col.stay ? 2.4 : 1.8 }) + A.dot(cx, 18, { color: stay });
+    s += A.line([hi.bot, d2.top]) + A.line([d2.l, [24, 306], [24, 4]]);
+    s += A.line([d2.r, [262, 306], [262, 216], [cx, 216]]) + A.dot(cx, 216);
+    s += A.exit(cx + 12, 152, '1', { color: col.go }) + A.exit(98, 110, '0', { color: col.stay }) + A.exit(98, 298, '0') + A.exit(206, 298, '1');
+    return s + lo.svg + d1.svg + cz.svg + hi.svg + d2.svg;
   }
+  /** Moore outputs in state boxes against Mealy outputs in conditional boxes. */
   function edgeAsmSvg(narrow) {
-    if (!narrow) {
-      let s = S.open(640, 400, 'The rising-edge detector as ASM charts: Moore version with three state boxes, Mealy version with two state boxes and a conditional output box');
-      s += S.text(160, 12, 'Moore', { anchor: 'middle', size: 13, w: 700, col: MUT }) + S.text(480, 12, 'Mealy', { anchor: 'middle', size: 13, w: 700, col: MUT });
-      s += '<g transform="translate(10,0)">' + edgeAsm('moore') + '</g><g transform="translate(330,0)">' + edgeAsm('mealy') + '</g>';
-      return s + '</svg>';
-    }
-    let s = S.open(310, 730, 'The rising-edge detector as ASM charts, Moore above and Mealy below');
-    s += S.text(155, 12, 'Moore', { anchor: 'middle', size: 13, w: 700, col: MUT });
-    s += edgeAsm('moore');
-    s += S.text(155, 412, 'Mealy', { anchor: 'middle', size: 13, w: 700, col: MUT });
-    s += '<g transform="translate(0,400)">' + edgeAsm('mealy') + '</g>';
-    return s + '</svg>';
+    return X.panels(
+      [{ title: 'Moore: z in the state box Rise', svg: edgeAsm('moore'), w: 300, h: 408 }, { title: 'Mealy: z in a conditional output box', svg: edgeAsm('mealy'), w: 300, h: 408 }],
+      'The rising-edge detector as ASM charts: the Moore version with three state boxes and z written in the box of Rise, the Mealy version with two state boxes and z in a conditional output box on the path from Low to High',
+      { gap: 40, pad: 4, stack: narrow, valign: 'top' }
+    );
+  }
+  /** The Mealy edge detector as a state diagram and as an ASM chart, with the parts of state Low in matching colors. */
+  function diagramChartSvg(narrow) {
+    const col = { low: C.acc, stay: C.ana, go: C.good };
+    let dia = X.diagram({
+      r: 31,
+      states: [{ x: 170, y: 86, label: 'Low', tint: col.low, initial: -HALF }, { x: 170, y: 250, label: 'High' }],
+      edges: X.edgesOf(edgeMealy, {
+        '0>0': { loop: Math.PI, color: col.stay, labelColor: col.stay, width: 2.4, off: 20 },
+        '0>1': { bend: -0.2, color: col.go, labelColor: col.go, width: 2.4, off: 20 },
+        '1>0': { bend: -0.2, off: 20 },
+        '1>1': { loop: Math.PI, off: 20 },
+      }),
+    });
+    dia += X.note(170, 322, 'labels: x / z');
+    return X.panels(
+      [{ title: 'State diagram', svg: dia, w: 320, h: 340 }, { title: 'ASM chart', svg: edgeAsm('mealy', col), w: 300, h: 340 }],
+      'The Mealy edge detector as a state diagram and as an ASM chart: the state Low becomes a state box, its two arrows become the two exits of a decision box for x, and the output z of the arrow to High becomes a conditional output box on that exit',
+      { gap: 40, pad: 4, stack: narrow, valign: 'top' }
+    );
   }
 
-  /** The crosswalk controller of the previous lesson as an ASM chart. */
+  /** The crosswalk controller of the previous lesson as a state diagram (given) and as an ASM chart (the answer). */
+  function crossingDiagramSvg() {
+    let s = X.crossingRing();
+    [['00', 52, 66], ['01', 298, 66], ['11', 298, 268], ['10', 52, 268]].forEach(([t, x, y]) => (s += G.text(x, y, t, { size: 13.5, weight: 700, mono: true, anchor: 'middle', color: C.acc })));
+    return X.fig(360, 300, 'State diagram of the crosswalk controller with its outputs and Gray codes: Go (G, code 00) waits for the button B, Slow (Y, 01) and Clear (R, 10) last one clock period, Walk (R and W, 11) waits for the timer T', s);
+  }
   function crossingAsmSvg() {
-    const cx = 150;
-    let s = S.open(310, 420, 'ASM chart of the crosswalk controller');
-    const go = S.asmState(cx, 40, 110, 34, 'Go', ['G'], { code: '00' });
-    const dB = S.asmDecision(cx, 112, 70, 40, 'B');
-    const sl = S.asmState(cx, 164, 110, 34, 'Slow', ['Y'], { code: '01' });
-    const wk = S.asmState(cx, 236, 110, 34, 'Walk', ['R, W'], { code: '11' });
-    const dT = S.asmDecision(cx, 306, 70, 40, 'T');
-    const cl = S.asmState(cx, 356, 110, 34, 'Clear', ['R'], { code: '10' });
-    s += S.arrow([[cx, 20], [cx, 40]]) + S.line([[cx, 74], dB.top]) + S.arrow([dB.bot, [cx, 164]]) + S.arrow([[cx, 198], [cx, 236]]);
-    s += S.line([[cx, 270], dT.top]) + S.arrow([dT.bot, [cx, 356]]);
-    s += S.line([dB.l, [40, 112]]) + S.dot(40, 112);
-    s += S.line([[cx, 390], [cx, 408], [40, 408], [40, 20], [cx, 20]]);
-    s += S.line([dT.r, [270, 306], [270, 214], [cx, 214]]) + S.dot(cx, 214);
-    s += lab(cx + 10, 146, '1', 'start') + lab(100, 105, '0') + lab(cx + 10, 340, '1', 'start') + lab(200, 299, '0');
-    return s + go.svg + dB.svg + sl.svg + wk.svg + dT.svg + cl.svg + '</svg>';
+    const cx = 160;
+    const go = A.state(cx, 44, { w: 120, h: 36, name: 'Go', code: '00', lines: ['G'] });
+    const dB = A.dec(cx, 120, 'B', { w: 80, h: 46 });
+    const sl = A.state(cx, 172, { w: 120, h: 36, name: 'Slow', code: '01', lines: ['Y'] });
+    const wk = A.state(cx, 252, { w: 120, h: 36, name: 'Walk', code: '11', lines: ['R, W'] });
+    const dT = A.dec(cx, 328, 'T', { w: 80, h: 46 });
+    const cl = A.state(cx, 380, { w: 120, h: 36, name: 'Clear', code: '10', lines: ['R'] });
+    let s = A.flow([[cx, 14], go.top]) + A.line([go.bot, dB.top]) + A.flow([dB.bot, sl.top]) + A.flow([sl.bot, wk.top]) + A.line([wk.bot, dT.top]) + A.flow([dT.bot, cl.top]);
+    s += A.line([dB.l, [44, 120]]) + A.dot(44, 120);
+    s += A.line([cl.bot, [cx, 434], [44, 434], [44, 14], [cx, 14]]);
+    s += A.line([dT.r, [284, 328], [284, 226], [cx, 226]]) + A.dot(cx, 226);
+    s += A.exit(cx + 12, 156, '1') + A.exit(100, 112, '0') + A.exit(cx + 12, 364, '1') + A.exit(220, 320, '0');
+    s += go.svg + dB.svg + sl.svg + wk.svg + dT.svg + cl.svg;
+    return X.fig(320, 446, 'ASM chart of the crosswalk controller: state boxes Go with G, Slow with Y, Walk with R and W, Clear with R, a decision box for B after Go and one for T after Walk', s);
   }
 
   /** ASMD chart of the GCD machine (same layout as the asm-chart-runner simulation). */
   function gcdChartSvg() {
-    const cx = 150, rx = 330;
-    let s = S.open(440, 500, 'ASMD chart of a greatest-common-divisor machine with states Idle, Test and Done');
-    const idle = S.asmState(cx, 40, 124, 40, 'Idle', ['Ready'], { code: '100' });
-    const dS = S.asmDecision(cx, 120, 104, 48, 'Start');
-    const cL = S.asmCond(cx, 180, 168, 40, ['A ← A_{in}', 'B ← B_{in}'], { mono: true });
-    const test = S.asmState(cx, 234, 124, 40, 'Test', [], { code: '010' });
-    const dE = S.asmDecision(cx, 312, 104, 48, 'A = B');
-    const done = S.asmState(rx, 292, 112, 40, 'Done', ['Done'], { code: '001' });
-    const dG = S.asmDecision(cx, 388, 104, 48, 'A > B');
-    const cA = S.asmCond(rx, 388, 116, 34, ['A ← A − B'], { mono: true });
-    const cB = S.asmCond(cx, 456, 116, 34, ['B ← B − A'], { mono: true });
-    s += S.arrow([[cx, 22], [cx, 40]]) + S.line([[cx, 80], dS.top]) + S.arrow([dS.bot, [cx, 160]]) + S.line([[cx, 200], [cx, 214]]);
-    s += S.line([dS.l, [34, 120], [34, 22], [cx, 22]]);
-    s += S.line([[cx, 274], dE.top]) + S.arrow([dE.r, [rx - 56, 312]]) + S.arrow([dE.bot, [cx, 364]]);
-    s += S.arrow([dG.r, [rx - 58, 388]]) + S.line([[rx + 58, 388], [404, 388], [404, 214], [cx, 214]]);
-    s += S.arrow([dG.bot, [cx, 439]]) + S.line([[cx, 473], [cx, 490], [34, 490], [34, 214], [cx, 214]]);
-    s += S.line([[rx + 56, 312], [424, 312], [424, 22], [cx, 22]]);
-    s += S.arrow([[cx, 214], [cx, 234]]) + S.dot(cx, 22) + S.dot(cx, 214);
-    s += lab(cx - 64, 112, '0') + lab(cx + 10, 156, '1', 'start') + lab(cx + 64, 304, '1') + lab(cx + 10, 348, '0', 'start') + lab(cx + 64, 380, '1') + lab(cx + 10, 424, '0', 'start');
-    return s + idle.svg + dS.svg + cL.svg + test.svg + dE.svg + done.svg + dG.svg + cA.svg + cB.svg + '</svg>';
+    const cx = 170, rx = 372;
+    const idle = A.state(cx, 44, { w: 130, h: 40, name: 'Idle', code: '100', lines: ['Ready'] });
+    const dS = A.dec(cx, 128, 'Start', { w: 112, h: 50 });
+    const cL = A.cond(cx, 196, ['A ← A_{in}', 'B ← B_{in}'], { w: 150, h: 52 });
+    const test = A.state(cx, 262, { w: 130, h: 40, name: 'Test', code: '010' });
+    const dE = A.dec(cx, 346, 'A = B', { w: 112, h: 50, plain: true });
+    const done = A.state(rx, 326, { w: 110, h: 40, name: 'Done', code: '001', lines: ['Done'] });
+    const dG = A.dec(cx, 426, 'A > B', { w: 112, h: 50, plain: true });
+    const cA = A.cond(rx, 426, ['A ← A − B'], { w: 130, h: 36 });
+    const cB = A.cond(cx, 498, ['B ← B − A'], { w: 130, h: 36 });
+    let s = A.flow([[cx, 20], idle.top]) + A.line([idle.bot, dS.top]) + A.flow([dS.bot, cL.top]) + A.line([cL.bot, [cx, 242]]);
+    s += A.line([dS.l, [40, 128], [40, 20], [cx, 20]]);
+    s += A.flow([[cx, 242], test.top]) + A.line([test.bot, dE.top]) + A.flow([dE.r, done.l]) + A.flow([dE.bot, dG.top]);
+    s += A.flow([dG.r, cA.l]) + A.line([cA.r, [452, 426], [452, 242], [cx, 242]]);
+    s += A.flow([dG.bot, cB.top]) + A.line([cB.bot, [cx, 532], [40, 532], [40, 242], [cx, 242]]);
+    s += A.line([done.r, [470, 346], [470, 20], [cx, 20]]);
+    s += A.dot(cx, 20) + A.dot(cx, 242);
+    s += A.exit(cx - 68, 120, '0') + A.exit(cx + 12, 166, '1') + A.exit(cx + 68, 338, '1') + A.exit(cx + 12, 388, '0') + A.exit(cx + 68, 418, '1') + A.exit(cx + 12, 468, '0');
+    s += idle.svg + dS.svg + cL.svg + test.svg + dE.svg + done.svg + dG.svg + cA.svg + cB.svg;
+    return X.fig(484, 544, 'ASMD chart of a greatest-common-divisor machine: state Idle with output Ready, where Start loads A and B; state Test, which goes to Done when A equals B and otherwise subtracts the smaller register from the larger; state Done with output Done, which returns to Idle', s);
   }
 
   /** Controller and datapath of the GCD machine. */
-  function datapathSvg(narrow) {
-    // datapath in its own frame (400 × 290)
-    let d = S.open(400, 290, 'Datapath of the GCD machine');
-    const mux = (x, y, top, bot, sel) =>
-      '<polygon points="' + x + ',' + y + ' ' + (x + 24) + ',' + (y + 12) + ' ' + (x + 24) + ',' + (y + 48) + ' ' + x + ',' + (y + 60) + '" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>' +
-      S.text(x + 6, y + 19, top, { size: 9.5, w: 600, col: MUT }) + S.text(x + 6, y + 49, bot, { size: 9.5, w: 600, col: MUT }) +
-      S.line([[x + 12, y + 6], [x + 12, y - 8]], { w: 1.4 }) + S.text(x + 12, y - 12, sel, { anchor: 'middle', size: 10.5, w: 700, col: 'var(--c-accent)' });
-    const box = (x, y, w, h, t, o = {}) => S.rect(x, y, w, h, { r: 5, col: o.col }) + S.text(x + w / 2, y + h / 2 + 4.5, t, { anchor: 'middle', size: 12.5, w: 700, mono: !!o.mono, col: o.tcol });
-    // lane A (y 40..100), lane B (y 180..240)
-    d += mux(64, 40, '1', '0', 'SubA');
-    d += mux(64, 180, '0', '1', 'SubB');
-    d += S.arrow([[10, 85], [64, 85]]) + S.text(10, 78, 'A_{in}', { size: 12, w: 700 });
-    d += S.arrow([[10, 195], [64, 195]]) + S.text(10, 188, 'B_{in}', { size: 12, w: 700 });
-    d += S.arrow([[88, 70], [112, 70]]) + S.arrow([[88, 210], [112, 210]]);
-    d += box(112, 54, 58, 32, 'A', { col: 'var(--c-digital)', tcol: 'var(--c-digital)' }) + box(112, 194, 58, 32, 'B', { col: 'var(--c-digital)', tcol: 'var(--c-digital)' });
-    d += S.text(141, 102, 'load: LoadAB + SubA', { anchor: 'middle', size: 9.5, w: 600, col: 'var(--c-accent)' });
-    d += S.text(141, 242, 'load: LoadAB + SubB', { anchor: 'middle', size: 9.5, w: 600, col: 'var(--c-accent)' });
-    // buses
-    d += S.line([[170, 70], [200, 70]]) + S.line([[200, 30], [200, 268]]) + S.dot(200, 70);
-    d += S.line([[170, 210], [222, 210]]) + S.line([[222, 46], [222, 254]]) + S.dot(222, 210);
-    // function blocks
-    d += box(250, 18, 78, 40, 'A − B', { mono: true }) + box(250, 120, 78, 46, 'compare') + box(250, 232, 78, 40, 'B − A', { mono: true });
-    d += S.arrow([[200, 30], [250, 30]]) + S.arrow([[222, 46], [250, 46]]);
-    d += S.arrow([[200, 133], [250, 133]]) + S.arrow([[222, 153], [250, 153]]) + S.dot(200, 133) + S.dot(222, 153);
-    d += S.arrow([[222, 244], [250, 244]]) + S.arrow([[200, 260], [250, 260]]) + S.dot(222, 244);
-    // feedback of the differences to the multiplexers
-    d += S.line([[328, 38], [346, 38], [346, 8], [40, 8], [40, 55]]) + S.arrow([[40, 55], [64, 55]]);
-    d += S.line([[328, 252], [346, 252], [346, 282], [40, 282], [40, 225]]) + S.arrow([[40, 225], [64, 225]]);
-    // status
-    d += S.arrow([[328, 133], [384, 133]]) + S.arrow([[328, 153], [384, 153]]);
-    d += S.text(358, 128, 'Eq', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-good)' }) + S.text(358, 148, 'Gt', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-good)' });
-    d += '</svg>';
-    const ctrl = (x, y, w, h) => {
-      let c = S.rect(x, y, w, h, { r: 10, col: 'var(--c-accent)' });
-      c += S.text(x + w / 2, y + 26, 'Controller', { anchor: 'middle', size: 14, w: 700 });
-      c += S.text(x + w / 2, y + 44, '(the ASM chart)', { anchor: 'middle', size: 11, w: 500, col: MUT });
-      c += S.text(x + w / 2, y + 70, 'Idle · Test · Done', { anchor: 'middle', size: 11.5, w: 600, col: 'var(--c-digital)' });
-      return c;
-    };
-    if (!narrow) {
-      let s = S.open(680, 326, 'A controller (the ASM chart) driving the datapath of the GCD machine with control signals and reading status signals back');
-      s += ctrl(10, 86, 150, 170);
-      s += S.arrow([[85, 46], [85, 86]]) + S.text(92, 60, 'Start', { size: 12, w: 700 });
-      s += S.arrow([[60, 256], [60, 296]]) + S.arrow([[110, 256], [110, 296]]);
-      s += S.text(56, 314, 'Ready', { anchor: 'middle', size: 12, w: 700 }) + S.text(114, 314, 'Done', { anchor: 'middle', size: 12, w: 700 });
-      const sig = [['LoadAB', 126], ['SubA', 151], ['SubB', 176]];
-      sig.forEach(([n, y]) => { s += S.arrow([[160, y], [262, y]], { col: 'var(--c-accent)' }) + S.text(208, y - 5, n, { anchor: 'middle', size: 11, w: 700, col: 'var(--c-accent)' }); });
-      [['Eq', 211], ['Gt', 236]].forEach(([n, y]) => { s += S.arrow([[262, y], [160, y]], { col: 'var(--c-good)' }) + S.text(208, y - 5, n, { anchor: 'middle', size: 11, w: 700, col: 'var(--c-good)' }); });
-      s += S.rect(262, 22, 412, 298, { r: 10, fill: 'none', col: 'var(--c-line)' });
-      s += S.text(668, 14, 'Datapath', { anchor: 'end', size: 12, w: 700, col: MUT });
-      s += nest(d, 270, 30);
-      return s + '</svg>';
+  function datapathSvg() {
+    const box = (x, y, w, h, t, o = {}) => G.rect(x, y, w, h, { rx: 5, fill: C.panel, color: o.col || C.ink, width: 2 }) + (G.text(x + w / 2, y + h / 2 + (o.big ? 5.4 : 4.8), t, { size: o.big ? 15 : 13.5, weight: 700, anchor: 'middle', color: o.tcol }));
+    const ar = (pts, o = {}) => A.flow(pts, Object.assign({ color: C.wire }, o));
+    // the datapath, in its own coordinates
+    let d = '';
+    const mA = FB.mux(70, 38, { n: 2, w: 34, h: 64, labels: ['1', '0'] });
+    const mB = FB.mux(70, 198, { n: 2, w: 34, h: 64, labels: ['0', '1'] });
+    d += ar([[8, mA.ins[1][1]], mA.ins[1]]) + X.sig(8, mA.ins[1][1] - 8, 'A_{in}');
+    d += ar([[8, mB.ins[0][1]], mB.ins[0]]) + X.sig(8, mB.ins[0][1] - 8, 'B_{in}');
+    d += ar([mA.out, [128, 70]]) + ar([mB.out, [128, 230]]);
+    d += box(128, 52, 66, 36, 'A', { col: C.dig, tcol: C.dig, big: true }) + box(128, 212, 66, 36, 'B', { col: C.dig, tcol: C.dig, big: true });
+    d += G.text(52, 122, 'load: LoadAB or SubA', { size: 12, weight: 600, color: C.acc });
+    d += G.text(52, 282, 'load: LoadAB or SubB', { size: 12, weight: 600, color: C.acc });
+    // select inputs of the multiplexers
+    const tA = mA.top(0.5), tB = mB.top(0.5);
+    d += G.wire([[tA[0], tA[1]], [tA[0], tA[1] - 9]], { color: C.acc, width: 1.6 }) + G.text(tA[0], tA[1] - 14, 'SubA', { size: 12.5, weight: 700, anchor: 'middle', color: C.acc });
+    d += G.wire([[tB[0], tB[1]], [tB[0], tB[1] - 9]], { color: C.acc, width: 1.6 }) + G.text(tB[0], tB[1] - 14, 'SubB', { size: 12.5, weight: 700, anchor: 'middle', color: C.acc });
+    // the two buses that carry A and B to the subtractors and the comparator
+    const xa = 222, xb = 244;
+    d += G.wire([[194, 70], [xa, 70]]) + G.wire([[xa, 28], [xa, 272]]) + G.dot(xa, 70);
+    d += G.wire([[194, 230], [xb, 230]]) + G.wire([[xb, 46], [xb, 254]]) + G.dot(xb, 230);
+    d += box(280, 16, 86, 42, 'A − B') + box(280, 128, 86, 44, 'compare') + box(280, 242, 86, 42, 'B − A');
+    d += ar([[xa, 28], [280, 28]]) + ar([[xb, 46], [280, 46]]);
+    d += ar([[xa, 140], [280, 140]]) + ar([[xb, 160], [280, 160]]) + G.dot(xa, 140) + G.dot(xb, 160);
+    d += ar([[xb, 254], [280, 254]]) + ar([[xa, 272], [280, 272]]);
+    // the differences go back to the multiplexers
+    d += ar([[366, 37], [386, 37], [386, 6], [40, 6], [40, mA.ins[0][1]], mA.ins[0]]);
+    d += ar([[366, 263], [386, 263], [386, 298], [40, 298], [40, mB.ins[1][1]], mB.ins[1]]);
+    d += mA.svg + mB.svg;
+    // status signals leave at the lower left, toward the controller
+    d += G.wire([[366, 140], [404, 140], [404, 318], [-10, 318]], { color: C.good }) + G.wire([[366, 160], [420, 160], [420, 342], [-10, 342]], { color: C.good });
+    d += G.text(372, 133, 'Eq', { size: 12.5, weight: 700, color: C.good }) + G.text(372, 176, 'Gt', { size: 12.5, weight: 700, color: C.good });
+    const ox = 292, oy = 40;
+    let s = '';
+    s += G.rect(ox - 12, oy - 22, 446, 378, { rx: 10, fill: 'none', color: C.line, width: 1.4 });
+    s += G.text(ox + 426, oy - 5, 'Datapath', { size: 13, weight: 700, anchor: 'end', color: C.muted });
+    s += X.at(ox, oy, d);
+    // controller
+    s += G.rect(76, 96, 122, 300, { rx: 10, fill: C.panel, color: C.acc, width: 2.2 });
+    s += G.text(137, 124, 'Controller', { size: 14, weight: 700, anchor: 'middle' }) + G.text(137, 142, '(the ASM chart)', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    ['Idle', 'Test', 'Done'].forEach((t, i) => (s += G.text(137, 250 + i * 19, t, { size: 13, weight: 700, anchor: 'middle', color: C.dig })));
+    s += G.text(137, 228, 'states', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    [['LoadAB', 166], ['SubA', 190], ['SubB', 214]].forEach(([t, y]) => {
+      s += A.flow([[198, y], [ox - 12, y]], { color: C.acc }) + G.text(239, y - 5, t, { size: 12.5, weight: 700, anchor: 'middle', color: C.acc });
+    });
+    [['Eq', oy + 318], ['Gt', oy + 342]].forEach(([t, y]) => {
+      s += A.flow([[ox - 12, y], [198, y]], { color: C.good }) + G.text(239, y - 5, t, { size: 12.5, weight: 700, anchor: 'middle', color: C.good });
+    });
+    s += G.text(239, 146, 'control', { size: 12, weight: 600, anchor: 'middle', color: C.muted }) + G.text(239, oy + 298, 'status', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    s += A.flow([[20, 166], [76, 166]]) + G.text(22, 158, 'Start', { size: 13, weight: 700 });
+    s += A.flow([[76, 300], [20, 300]]) + G.text(22, 292, 'Ready', { size: 13, weight: 700 });
+    s += A.flow([[76, 344], [20, 344]]) + G.text(22, 336, 'Done', { size: 13, weight: 700 });
+    return X.fig(ox + 440, oy + 366, 'A controller (the ASM chart) beside the datapath of the GCD machine: the control signals LoadAB, SubA and SubB go to the datapath, the status signals Eq and Gt come back from its comparator; in the datapath each of the registers A and B has a multiplexer that selects the external input or the difference from a subtractor', s);
+  }
+
+  /** GCD of 12 and 18, cycle by cycle (computed by stepping the chart). */
+  function gcdTimingSvg() {
+    // one entry per clock cycle: the state, the registers during the cycle and the control signals the chart gives
+    const cyc = [];
+    let st = 'Idle', a = null, b = null;
+    const ain = 12, bin = 18;
+    for (let k = 0; k < 6; k++) {
+      const c = { st, a, b, load: 0, subA: 0, subB: 0, done: 0 };
+      if (st === 'Idle') {
+        if (k === 0) { c.load = 1; cyc.push(c); a = ain; b = bin; st = 'Test'; } else cyc.push(c);
+      } else if (st === 'Test') {
+        if (a === b) { cyc.push(c); st = 'Done'; } else if (a > b) { c.subA = 1; cyc.push(c); a -= b; } else { c.subB = 1; cyc.push(c); b -= a; }
+      } else { c.done = 1; cyc.push(c); st = 'Idle'; }
     }
-    let s = S.open(360, 414, 'Controller and datapath of the GCD machine, one under the other');
-    s += ctrl(80, 8, 200, 92);
-    s += S.text(14, 40, 'Start →', { size: 12, w: 700 });
-    s += S.text(300, 36, '→ Ready', { size: 11.5, w: 700 }) + S.text(300, 56, '→ Done', { size: 11.5, w: 700 });
-    [['LoadAB', 110], ['SubA', 160], ['SubB', 210]].forEach(([n, x]) => { s += S.arrow([[x, 100], [x, 142]], { col: 'var(--c-accent)' }) + S.text(x + 4, 124, n, { size: 10.5, w: 700, col: 'var(--c-accent)' }); });
-    [['Eq', 250], ['Gt', 274]].forEach(([n, x]) => { s += S.arrow([[x, 142], [x, 100]], { col: 'var(--c-good)' }) + S.text(x + 3, 124, n, { size: 10.5, w: 700, col: 'var(--c-good)' }); });
-    s += S.rect(4, 142, 352, 268, { r: 10, fill: 'none', col: 'var(--c-line)' });
-    s += nest(d, 8, 150, 344);
-    return s + '</svg>';
+    const n = 5;
+    const T = 5.72;
+    const dq = 0.07;
+    const span = (k) => [k === 0 ? 0 : k + dq, Math.min(T, k + 1 + dq)];
+    const bus = (get, hot) => cyc.map((c, k) => {
+      const [t0, t1] = span(k);
+      const h = hot(c, k);
+      return [t0, t1, get(c), { color: h ? C.acc : C.ink, stroke: h ? C.acc : undefined }];
+    });
+    const val = (v) => (v == null ? '–' : String(v));
+    const sig = (key) => {
+      const ev = [[0, cyc[0][key]]];
+      cyc.forEach((c, k) => k && ev.push([k + dq + 0.05, c[key]]));
+      return ev;
+    };
+    const rows = [
+      { name: 'cycle', bus: cyc.map((c, k) => [k, Math.min(T, k + 1), k < n ? String(k + 1) : '', { color: C.muted, fill: 'none', stroke: 'none' }]), h: 26 },
+      { name: 'state', bus: bus((c) => c.st, () => false) },
+      { name: 'A', bus: bus((c) => val(c.a), (c, k) => k > 0 && c.a !== cyc[k - 1].a) },
+      { name: 'B', bus: bus((c) => val(c.b), (c, k) => k > 0 && c.b !== cyc[k - 1].b) },
+      { name: 'LoadAB', ev: sig('load'), color: C.acc },
+      { name: 'SubB', ev: sig('subB'), color: C.acc },
+      { name: 'SubA', ev: sig('subA'), color: C.acc },
+      { name: 'Done', ev: sig('done'), color: C.good },
+    ];
+    const x0 = 92, sw = 100;
+    const tm = X.timing(x0, 26, rows, { n, sw, T, rh: 34, amp: 16 });
+    return X.fig(x0 + T * sw + 8, tm.bottom + 6, 'Timing diagram of the GCD machine for 12 and 18: cycle 1 in Idle with LoadAB, cycles 2 to 4 in Test with A and B going from 12 and 18 to 12 and 6 and then to 6 and 6, cycle 5 in Done', tm.svg);
+  }
+
+  /** Each element of the chart and its piece of hardware in a one-hot controller. */
+  function elementHardwareSvg(narrow) {
+    const cx = 88;
+    const down = G.arrow(cx, 128, cx, 150, { color: C.acc, width: 2.2 });
+    const note = (lines) => lines.map((l, k) => X.note(cx, 268 + k * 17, l)).join('');
+    const inLab = (p, t, o = {}) => G.wire([[p[0] - 16, p[1]], p]) + FB.name(p[0] - 21, p[1] + 4.6, t, { anchor: 'end', size: 14, color: o.color || C.dig });
+    // state box → D flip-flop
+    const st = A.state(cx, 50, { w: 100, h: 36, name: 'Test' });
+    const ff = FB.ff(58, 162, { w: 60, h: 78, qn: false, clk: false, len: 16 });
+    const p1 = A.flow([[cx, 20], st.top]) + A.line([st.bot, [cx, 110]]) + st.svg + down + ff.svg + G.text(ff.q[0] + 5, ff.q[1] + 4.6, 'Test', { size: 13, weight: 700, color: C.dig }) + note(['one D flip-flop; its Q', 'means “in this state”']);
+    // decision box → two AND gates
+    const dc = A.dec(cx, 70, 'Eq', { w: 80, h: 44 });
+    const g1 = G.gate('and', 78, 178, { h: 34 }), g2 = G.gate('and', 78, 228, { h: 34 });
+    let p2 = A.flow([[cx, 20], dc.top]) + A.line([dc.bot, [cx, 112]]) + A.line([dc.r, [cx + 62, 70]]) + A.exit(cx + 12, 110, '1') + A.exit(cx + 52, 62, '0') + dc.svg + down;
+    p2 += inLab(g1.ins[0], 'path') + inLab(g1.ins[1], 'Eq') + inLab(g2.ins[0], 'path') + inLab(g2.ins[1], '~{Eq}');
+    p2 += G.wire([g1.out, [g1.out[0] + 14, g1.out[1]]]) + G.wire([g2.out, [g2.out[0] + 14, g2.out[1]]]) + g1.svg + g2.svg;
+    p2 += G.text(g1.out[0] + 19, g1.out[1] + 4.6, 'exit 1', { size: 13, weight: 700 }) + G.text(g2.out[0] + 19, g2.out[1] + 4.6, 'exit 0', { size: 13, weight: 700 });
+    p2 += note(['two AND gates: the path', 'with Eq and with its complement']);
+    // paths joining → OR gate
+    const sj = A.state(cx, 76, { w: 100, h: 36, name: 'Test' });
+    const go = G.gate('or', 84, 204, { h: 40 });
+    let p3 = A.line([[cx - 44, 14], [cx - 44, 46], [cx, 46]]) + A.line([[cx + 44, 14], [cx + 44, 46], [cx, 46]]) + A.dot(cx, 46) + A.flow([[cx, 46], sj.top]) + sj.svg + down;
+    p3 += inLab(go.ins[0], 'path 1') + inLab(go.ins[1], 'path 2') + G.wire([go.out, [go.out[0] + 14, go.out[1]]]) + go.svg + FB.name(go.out[0] + 19, go.out[1] + 5, 'D', { size: 14 });
+    p3 += note(['one OR gate in front of', 'that flip-flop’s D input']);
+    // conditional output box → the path signal itself
+    const co = A.cond(cx, 68, ['SubA'], { w: 96, h: 32 });
+    let p4 = A.flow([[cx, 20], co.top]) + A.line([co.bot, [cx, 112]]) + co.svg + down;
+    p4 += G.wire([[40, 196], [136, 196]]) + FB.name(34, 200.6, 'path', { anchor: 'end', size: 14, color: C.dig }) + G.head(144, 196, 0, { color: C.wire, head: 9 });
+    p4 += G.dot(96, 196) + G.wire([[96, 196], [96, 232], [118, 232]]) + G.head(126, 232, 0, { color: C.wire, head: 9 }) + G.text(132, 236.6, 'SubA', { size: 13, weight: 700, color: C.acc });
+    p4 += note(['no gate: the signal of the', 'path that passes through it']);
+    return X.panels(
+      [
+        { title: 'State box', svg: p1, w: 176, h: 292 },
+        { title: 'Decision box', svg: p2, w: 176, h: 292 },
+        { title: 'Paths that join', svg: p3, w: 176, h: 292 },
+        { title: 'Conditional output box', svg: p4, w: 176, h: 292 },
+      ],
+      'Each element of an ASM chart and its hardware in a one-hot controller: a state box becomes a D flip-flop, a decision box two AND gates, paths that join an OR gate, and a conditional output box the signal of its path',
+      { gap: 12, pad: 4, stack: narrow, valign: 'top' }
+    );
   }
 
   /** One-hot controller of the GCD machine. */
-  function oneHotSvg(narrow) {
+  function oneHotSvg() {
     let s = '';
-    const inLab = (p, t) => S.line([[p[0] - 16, p[1]], p], { w: 1.5 }) + S.text(p[0] - 19, p[1] + 4, t, { anchor: 'end', size: 11, w: 700, col: 'var(--c-digital)' });
-    const wire = (a, b) => S.line([a, [F.f1((a[0] + b[0]) / 2), a[1]], [F.f1((a[0] + b[0]) / 2), b[1]], b]);
-    const ffBlock = (x, y, name, rst) => {
-      const f = S.ff(x, y, 54, 58, ['D'], { name: name + ' FF' });
-      let t = f.svg + S.line([[f.clk[0] - 14, f.clk[1]], f.clk], { w: 1.4 });
-      t += S.line([f.q, [f.q[0] + 30, f.q[1]]]) + S.text(f.q[0] + 34, f.q[1] + 4, name, { size: 12, w: 700, col: 'var(--c-digital)' });
-      t += S.text(x + 27, y + 72, 'reset → ' + rst, { anchor: 'middle', size: 10, w: 600, col: MUT });
+    const inLab = (p, t) => G.wire([[p[0] - 18, p[1]], p]) + FB.name(p[0] - 23, p[1] + 4.6, t, { anchor: 'end', size: 14, color: C.dig });
+    const ffBlock = (y, name, rst) => {
+      const f = FB.ff(300, y - 0.26 * 84, { w: 66, h: 84, qn: false, clk: false });
+      let t = f.svg + G.text(f.q[0] + 6, f.q[1] + 4.6, name, { size: 13.5, weight: 700, color: C.dig });
+      t += G.text(333, f.y - 7, name + ' flip-flop', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted });
+      t += G.text(333, f.y + 84 + 15, rst, { size: 12, weight: 600, anchor: 'middle', color: C.muted });
       return { svg: t, f };
     };
+    const join = (a, b) => G.wire([a, [182, a[1]], [182, b[1]], b]);
     // Idle: D = Idle·~Start + Done
-    const a1 = S.gate('AND', 110, 24, 40, 52);
-    const o1 = S.gate('OR', 190, 52, 40, 52);
-    const fI = ffBlock(270, F.f1(o1.out[1] - 58 / 3), 'Idle', '1');
-    s += a1.svg + inLab(a1.ins[0], 'Idle') + inLab(a1.ins[1], '~{Start}');
-    s += S.line([a1.out, [170, a1.out[1]], [170, o1.ins[0][1]], o1.ins[0]]);
-    s += S.line([[150, o1.ins[1][1]], o1.ins[1]]) + S.text(146, o1.ins[1][1] + 4, 'Done', { anchor: 'end', size: 11, w: 700, col: 'var(--c-digital)' });
-    s += o1.svg + wire(o1.out, fI.f.ins[0]) + fI.svg;
+    const a1 = G.gate('and', 120, 42);
+    const o1 = G.gate('or', 204, 64);
+    const fI = ffBlock(64, 'Idle', 'reset sets it to 1');
+    s += inLab(a1.ins[0], 'Idle') + inLab(a1.ins[1], '~{Start}') + join(a1.out, o1.ins[0]);
+    s += G.wire([[102, 88], [190, 88], [190, o1.ins[1][1]], o1.ins[1]]) + FB.name(97, 92.6, 'Done', { anchor: 'end', size: 14, color: C.dig });
+    s += G.wire([o1.out, fI.f.in[0]]) + a1.svg + o1.svg + fI.svg;
     // Test: D = Idle·Start + Test·~Eq
-    const a2 = S.gate('AND', 110, 136, 40, 52);
-    const a3 = S.gate('AND', 110, 200, 40, 52);
-    const o2 = S.gate('OR', 190, 170, 40, 52);
-    const fT = ffBlock(270, F.f1(o2.out[1] - 58 / 3), 'Test', '0');
-    s += a2.svg + inLab(a2.ins[0], 'Idle') + inLab(a2.ins[1], 'Start');
-    s += a3.svg + inLab(a3.ins[0], 'Test') + inLab(a3.ins[1], '~{Eq}');
-    s += S.line([a2.out, [170, a2.out[1]], [170, o2.ins[0][1]], o2.ins[0]]) + S.line([a3.out, [170, a3.out[1]], [170, o2.ins[1][1]], o2.ins[1]]);
-    s += S.dot(160, a2.out[1]) + S.line([[160, a2.out[1]], [160, 130], [186, 130]]) + S.arrow([[186, 130], [200, 130]], { head: 6 }) + S.text(204, 134, 'LoadAB', { size: 11, w: 700, col: 'var(--c-accent)' });
-    s += o2.svg + wire(o2.out, fT.f.ins[0]) + fT.svg;
+    const a2 = G.gate('and', 120, 194);
+    const a3 = G.gate('and', 120, 250);
+    const o2 = G.gate('or', 204, 222);
+    const fT = ffBlock(222, 'Test', 'reset clears it');
+    s += inLab(a2.ins[0], 'Idle') + inLab(a2.ins[1], 'Start') + inLab(a3.ins[0], 'Test') + inLab(a3.ins[1], '~{Eq}');
+    s += join(a2.out, o2.ins[0]) + join(a3.out, o2.ins[1]);
+    s += G.dot(172, a2.out[1]) + G.wire([[172, a2.out[1]], [172, 164], [196, 164]]) + G.head(204, 164, 0, { color: C.wire, head: 9 }) + G.text(210, 168.6, 'LoadAB', { size: 13, weight: 700, color: C.acc });
+    s += G.wire([o2.out, fT.f.in[0]]) + a2.svg + a3.svg + o2.svg + fT.svg;
     // Done: D = Test·Eq
-    const a4 = S.gate('AND', 110, 290, 40, 52);
-    const fD = ffBlock(270, F.f1(a4.out[1] - 58 / 3), 'Done', '0');
-    s += a4.svg + inLab(a4.ins[0], 'Test') + inLab(a4.ins[1], 'Eq');
-    s += wire(a4.out, fD.f.ins[0]) + fD.svg;
-    const circ = s;
-    s = '';
+    const a4 = G.gate('and', 120, 372);
+    const fD = ffBlock(372, 'Done', 'reset clears it');
+    s += inLab(a4.ins[0], 'Test') + inLab(a4.ins[1], 'Eq') + G.wire([a4.out, fD.f.in[0]]) + a4.svg + fD.svg;
     // outputs
-    const a5 = S.gate('AND', 480, 140, 42, 68, { inputs: 3 });
-    const a6 = S.gate('AND', 480, 240, 42, 68, { inputs: 3 });
-    s += S.text(540, 22, 'Outputs', { anchor: 'middle', size: 12, w: 700, col: MUT });
-    s += S.text(470, 52, 'Ready = Idle', { size: 11.5, w: 700, col: 'var(--c-accent)' }) + S.text(470, 72, 'Done = Done', { size: 11.5, w: 700, col: 'var(--c-accent)' });
-    s += S.text(470, 96, 'LoadAB = Idle·Start', { size: 11.5, w: 700, col: 'var(--c-accent)' });
-    s += a5.svg + inLab(a5.ins[0], 'Test') + inLab(a5.ins[1], '~{Eq}') + inLab(a5.ins[2], 'Gt') + S.arrow([a5.out, [560, a5.out[1]]], { head: 6 }) + S.text(564, a5.out[1] + 4, 'SubA', { size: 11.5, w: 700, col: 'var(--c-accent)' });
-    s += a6.svg + inLab(a6.ins[0], 'Test') + inLab(a6.ins[1], '~{Eq}') + inLab(a6.ins[2], '~{Gt}') + S.arrow([a6.out, [560, a6.out[1]]], { head: 6 }) + S.text(564, a6.out[1] + 4, 'SubB', { size: 11.5, w: 700, col: 'var(--c-accent)' });
-    const label = 'One-hot implementation of the GCD controller: three D flip-flops with AND and OR gates';
-    if (!narrow) return S.open(620, 376, label) + circ + s + '</svg>';
-    return S.open(350, 690, label) + '<g transform="translate(-60,0)">' + circ + '</g><g transform="translate(-370,370)">' + s + '</g></svg>';
+    s += G.line(462, 16, 462, 446, { color: C.line, width: 1 });
+    s += X.title(600, 26, 'Outputs');
+    s += G.text(486, 58, 'Ready: the output of the Idle flip-flop', { size: 12.5, weight: 600, color: C.muted });
+    s += G.text(486, 78, 'Done: the output of the Done flip-flop', { size: 12.5, weight: 600, color: C.muted });
+    s += G.text(486, 98, 'LoadAB: tapped from the gate Idle·Start', { size: 12.5, weight: 600, color: C.muted });
+    const a5 = G.gate('and', 556, 222, { n: 3, h: 60 });
+    const a6 = G.gate('and', 556, 346, { n: 3, h: 60 });
+    s += inLab(a5.ins[0], 'Test') + inLab(a5.ins[1], '~{Eq}') + inLab(a5.ins[2], 'Gt') + G.wire([a5.out, [a5.out[0] + 20, a5.out[1]]]) + G.head(a5.out[0] + 28, a5.out[1], 0, { color: C.wire, head: 9 }) + G.text(a5.out[0] + 34, a5.out[1] + 4.6, 'SubA', { size: 13, weight: 700, color: C.acc });
+    s += inLab(a6.ins[0], 'Test') + inLab(a6.ins[1], '~{Eq}') + inLab(a6.ins[2], '~{Gt}') + G.wire([a6.out, [a6.out[0] + 20, a6.out[1]]]) + G.head(a6.out[0] + 28, a6.out[1], 0, { color: C.wire, head: 9 }) + G.text(a6.out[0] + 34, a6.out[1] + 4.6, 'SubB', { size: 13, weight: 700, color: C.acc });
+    s += a5.svg + a6.svg;
+    return X.fig(740, 462, 'One-hot implementation of the GCD controller: three D flip-flops Idle, Test and Done; an AND gate of Idle and NOT Start joined by an OR gate with Done drives the Idle flip-flop; AND gates of Idle with Start and of Test with NOT Eq joined by an OR gate drive the Test flip-flop; an AND gate of Test and Eq drives the Done flip-flop; three-input AND gates give SubA and SubB', s);
+  }
+
+  /** Binary against one-hot codes for the three states of the GCD controller. */
+  function binaryOneHotSvg(narrow) {
+    const names = ['Idle', 'Test', 'Done'];
+    const panel = (hot) => {
+      const codes = names.map((nm, k) => (hot ? F.bin(4 >> k, 3) : F.bin(k, 2)));
+      const heads = hot ? names : ['Q_1', 'Q_0'];
+      const cw = hot ? 46 : 40;
+      const x0 = 62;
+      let s = '';
+      heads.forEach((h, i) => (s += X.sig(x0 + i * cw + cw / 2, 20, h, { anchor: 'middle', size: hot ? 13.5 : 14, color: C.muted })));
+      names.forEach((nm, k) => {
+        const y = 30 + k * 38;
+        s += G.text(x0 - 12, y + 21, nm, { size: 13.5, weight: 700, anchor: 'end' });
+        s += FB.cells(x0, y, codes[k].split(''), { w: cw, h: 32, size: 15, tint: (i, v) => (hot && v === '1' ? C.acc : null) }).svg;
+      });
+      const tx = x0 + heads.length * cw + 18;
+      const lines = hot
+        ? ['3 flip-flops, one per state', '“in Test” is the Q of the', 'Test flip-flop: a wire', '20 states: 20 flip-flops']
+        : ['2 flip-flops', '“in Test” must be decoded', 'from the code: a gate', '20 states: 5 flip-flops'];
+      lines.forEach((t, i) => (s += G.text(tx, 46 + i * 20 + (i === 3 ? 10 : 0), t, { size: 12.5, weight: i === 0 ? 700 : 600, color: i === 0 ? C.ink : C.muted })));
+      return s;
+    };
+    return X.panels(
+      [{ title: 'Binary code', svg: panel(false), w: 328, h: 150 }, { title: 'One-hot code', color: C.acc, svg: panel(true), w: 386, h: 150 }],
+      'The three states of the GCD controller with a binary code (00, 01, 10 in two flip-flops) and with a one-hot code (100, 010, 001 in three flip-flops, one per state)',
+      { gap: 12, pad: 4, stack: narrow, valign: 'top' }
+    );
   }
 
   const VERILOG = `module gcd (
@@ -367,8 +468,7 @@ endmodule`;
       },
       {
         type: 'figure',
-        svg: blockTimingSvg(false),
-        svgNarrow: blockTimingSvg(true),
+        svg: blockTimingSvg(),
         caption: 'One ASM block and its timing. The Moore output M is 1 for the whole cycle spent in S1. The conditional output C follows x during that cycle: it switches on when x rises, before any clock edge. At the edge that ends the block x = 1, so the next state is S2.',
       },
       {
@@ -388,7 +488,17 @@ endmodule`;
           '1. Every state becomes a state box, with its Moore outputs written inside.\n' +
           '2. The arrows leaving a state become a tree of decision boxes that sorts the input combinations into the exits.\n' +
           '3. A Mealy output written on an arrow becomes a conditional output box on that exit path.\n' +
-          '4. Each exit path ends at the state box of the target state.\n\n' +
+          '4. Each exit path ends at the state box of the target state.',
+      },
+      {
+        type: 'figure',
+        svg: diagramChartSvg(false),
+        svgNarrow: diagramChartSvg(true),
+        caption: 'The Mealy edge detector of the first lesson, translated. State Low (blue) becomes a state box. Its two arrows become the exits of one decision box: x = 0 leads back to Low (orange), x = 1 leads to High (green), and the output z of that arrow becomes a conditional output box on the way.',
+      },
+      {
+        type: 'text',
+        md:
           'Here is the rising-edge detector from the first lesson both ways. The Moore chart needs the extra state box *Rise* to hold the output; the Mealy chart puts z in a conditional box on the path Low → High.',
       },
       {
@@ -401,6 +511,14 @@ endmodule`;
         type: 'example',
         title: 'The crosswalk controller as an ASM chart',
         problem: 'Draw the crosswalk controller of the previous lesson (states Go, Slow, Walk, Clear; inputs B and T; outputs G, Y, R, W) as an ASM chart, with the Gray codes chosen there.',
+        figure: {
+          svg: crossingDiagramSvg(),
+          caption: 'The state diagram to translate. The outputs are written in the states, the Gray codes (blue) beside them; “–” marks a transition taken whatever the inputs are.',
+        },
+        solved: {
+          svg: crossingAsmSvg(),
+          caption: 'ASM chart of the crosswalk controller. State boxes carry the Moore outputs; the two decision boxes test the button B and the walk timer T.',
+        },
         steps: [
           'Four state boxes: Go with G, Slow with Y, Walk with R and W, Clear with R. Codes 00, 01, 11, 10 go at the top right.',
           'Go tests only B: one decision box. Exit 0 returns to Go, exit 1 goes to Slow.',
@@ -408,12 +526,7 @@ endmodule`;
           'Walk tests only T: exit 0 returns to Walk, exit 1 goes to Clear.',
           'All outputs belong to states, so there are no conditional output boxes — a Moore machine.',
         ],
-        answer: 'The chart below. Notice how little there is to write: each state tests only the one input it cares about, where the state diagram would need every combination of B and T on every arrow for a complete specification.',
-      },
-      {
-        type: 'figure',
-        svg: crossingAsmSvg(),
-        caption: 'ASM chart of the crosswalk controller. State boxes carry the Moore outputs; the two decision boxes test the button B and the walk timer T.',
+        answer: 'The chart shown with this answer. Notice how little there is to write: each state tests only the one input it cares about, where the state diagram would need every combination of B and T on every arrow for a complete specification.',
       },
       { type: 'text', md: '## ASMD charts: a controller with a datapath' },
       {
@@ -437,9 +550,8 @@ endmodule`;
       },
       {
         type: 'figure',
-        svg: datapathSvg(false),
-        svgNarrow: datapathSvg(true),
-        caption: 'The controller drives the datapath with the control signals LoadAB, SubA and SubB and reads the status signals Eq (A = B) and Gt (A > B). Each register loads either the external input or the difference, chosen by a multiplexer.',
+        svg: datapathSvg(),
+        caption: 'The controller drives the datapath with the control signals LoadAB, SubA and SubB (blue) and reads the status signals Eq (A = B) and Gt (A > B) from the comparator (green). Each register loads either the external input or the difference, chosen by a multiplexer.',
       },
       {
         type: 'sim',
@@ -459,6 +571,10 @@ endmodule`;
           'Cycle 5, **Done**: output Done = 1. At the edge the machine returns to Idle.',
         ],
         answer: 'GCD(12, 18) = 6, found after three cycles in Test (five cycles from Idle to Done).',
+        solved: {
+          svg: gcdTimingSvg(),
+          caption: 'The five cycles as a timing diagram. A control signal is 1 during the cycle in which its path is taken; the register it loads changes only at the clock edge that ends that cycle (new values in blue), so the tests of that cycle still see the old values.',
+        },
       },
       {
         type: 'check',
@@ -482,6 +598,12 @@ endmodule`;
           'So the D input of each flip-flop is the OR of all paths that **enter** its state box:',
       },
       {
+        type: 'figure',
+        svg: elementHardwareSvg(false),
+        svgNarrow: elementHardwareSvg(true),
+        caption: 'Chart element above, its hardware below. “Path” is the signal that is 1 when the machine is on that path of the chart: at a state box it is the flip-flop output, after a decision box it is the output of one of the two AND gates.',
+      },
+      {
         type: 'formula',
         tex: R`D_{Idle} = Idle\cdot\overline{Start} + Done \qquad D_{Test} = Idle\cdot Start + Test\cdot\overline{Eq} \qquad D_{Done} = Test\cdot Eq`,
         caption: 'One-hot next-state equations of the GCD controller, read straight off the chart',
@@ -498,8 +620,7 @@ endmodule`;
       },
       {
         type: 'figure',
-        svg: oneHotSvg(false),
-        svgNarrow: oneHotSvg(true),
+        svg: oneHotSvg(),
         caption: 'The GCD controller built one-hot: one D flip-flop per state box, AND gates for the decision paths, OR gates where paths join. At reset the Idle flip-flop is set and the others are cleared. Signal names at gate inputs stand for wires to the flip-flop outputs and status signals.',
       },
       {
@@ -507,6 +628,12 @@ endmodule`;
         kind: 'book',
         title: 'Why FPGA tools like one-hot',
         md: 'One-hot costs more flip-flops — 3 instead of 2 here, 20 instead of 5 for a 20-state controller — but the logic in front of each flip-flop is small and fast, and adding a state never forces you to redesign the others. An [[FPGA]] has a flip-flop after every small lookup table, so flip-flops are cheap there, and synthesis tools often choose one-hot codes for state machines on their own.',
+      },
+      {
+        type: 'figure',
+        svg: binaryOneHotSvg(false),
+        svgNarrow: binaryOneHotSvg(true),
+        caption: 'The same three states with both codes. One-hot spends a flip-flop on every state and gets each state signal for nothing; a binary code saves flip-flops and pays with decoding logic.',
       },
       {
         type: 'text',

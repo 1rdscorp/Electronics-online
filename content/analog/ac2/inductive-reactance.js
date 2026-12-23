@@ -1,116 +1,7 @@
 /* AC networks — lesson: Inductive reactance and RL circuits */
 (function () {
   'use strict';
-  const S = EL.ac2Svg;
-  const C = S.c;
-
-  /** Current through a coil and the voltage across it: the voltage peaks where the current is steepest. */
-  function leadSvg(nw) {
-    const W = nw ? 360 : 580;
-    const X0 = nw ? 26 : 60;
-    const SX = nw ? 262 : 400;
-    const X = (t) => X0 + t * SX;
-    const Y0 = 146;
-    const A = nw ? 72 : 78;
-    const pts = (fn) => {
-      const out = [];
-      for (let i = 0; i <= 250; i++) {
-        const t = (i / 250) * 1.25;
-        out.push([X(t), Y0 - A * fn(t)]);
-      }
-      return out;
-    };
-    const i = (t) => Math.sin(2 * Math.PI * t);
-    const v = (t) => Math.cos(2 * Math.PI * t);
-    let b = '';
-    b += S.line(X0 - 10, Y0, W - 10, Y0, C.line, 1.2);
-    b += S.line(X0, 50, X0, 245, C.line, 1.2);
-    b += S.t(W - 12, Y0 + 18, 'time', C.muted, 'end', 12, 500);
-    b += S.poly(pts(v), C.field, 3);
-    b += S.poly(pts(i), C.analog, 3);
-    // tangent at the zero crossing of i (t = 0.5, falling) and at its peak (t = 0.25)
-    const tz = 0.5;
-    const sl = (2 * Math.PI * A) / SX; // screen slope of i at its falling zero crossing (y grows downward)
-    const tl = nw ? 24 : 34;
-    b += S.line(X(tz) - tl, Y0 - sl * tl, X(tz) + tl, Y0 + sl * tl, C.ink, 1.6, '5 4');
-    b += S.line(X(0.25) - 44, Y0 - A, X(0.25) + 44, Y0 - A, C.ink, 1.6, '5 4');
-    b += S.dot(X(0.25), Y0 - A, C.analog, 4.5);
-    b += S.dot(X(0.25), Y0, C.field, 4.5);
-    b += S.dot(X(tz), Y0, C.analog, 4.5);
-    b += S.dot(X(tz), Y0 + A, C.field, 4.5);
-    b += S.t(X(0.25), Y0 - A - 14, 'i at its peak: not changing', C.ink, 'middle', 12, 600);
-    b += S.t(X(0.25) - 8, Y0 + 22, S.sub('v', 'L', ' = 0'), C.field, 'end', 13);
-    b += S.t(X(tz), Y0 + A + 24, S.sub('v', 'L', ' at its (negative) peak'), C.field, 'middle', 12.5);
-    b += S.t(X(tz) + (nw ? 28 : 40), Y0 - 34, 'i changing fastest', C.ink, 'start', 12, 600);
-    // the 90° lead bracket: v peaks at t = 1, i peaks a quarter cycle later at t = 1.25
-    b += S.line(X(1), 34, X(1.25), 34, C.muted, 1.4);
-    b += S.line(X(1), 29, X(1), 39, C.muted, 1.4) + S.line(X(1.25), 29, X(1.25), 39, C.muted, 1.4);
-    b += S.t(nw ? X(1.25) : (X(1) + X(1.25)) / 2, 24, '¼ cycle = 90°', C.muted, nw ? 'end' : 'middle', 12, 600);
-    b += S.t(X(1) - 10, Y0 - A - 6, S.sub('v', 'L'), C.field, 'end', 14);
-    b += S.t(X(0.06), Y0 - A * 0.62, 'i', C.analog, 'start', 15, 700);
-    const lx = nw ? 30 : 150;
-    b += S.line(lx, 282, lx + 20, 282, C.analog, 3) + S.t(lx + 26, 286, 'current i', C.ink, 'start', 12, 500);
-    b += S.line(lx + 150, 282, lx + 170, 282, C.field, 3) + S.t(lx + 176, 286, 'coil voltage ' + S.sub('v', 'L'), C.ink, 'start', 12, 500);
-    return S.svg(W, 298, 'Current through an inductor and the voltage across it: the voltage peaks where the current changes fastest, a quarter cycle before the current peaks', b);
-  }
-
-  /** Series RL: voltage triangle and impedance triangle. */
-  function trianglesSvg(narrow) {
-    const tri = (ox, oy, w, h, labA, labB, labC, colA, colB, title) => {
-      let b = '';
-      b += S.path('M' + ox + ' ' + oy + ' L' + (ox + w) + ' ' + oy + ' L' + (ox + w) + ' ' + (oy - h) + ' Z', 'none', 0, 'var(--c-accent)').replace('fill:var(--c-accent)', 'fill:var(--c-accent);opacity:.08');
-      b += S.arrow(ox, oy, ox + w, oy, colA, 3.2);
-      b += S.arrow(ox + w, oy, ox + w, oy - h, colB, 3.2);
-      b += S.arrow(ox, oy, ox + w, oy - h, C.accent, 3.2);
-      b += S.path('M' + (ox + w - 13) + ' ' + oy + ' v-13 h13', C.muted, 1.2);
-      const ang = Math.atan2(h, w);
-      const r = 48;
-      b += S.path('M' + (ox + r) + ' ' + oy + ' A' + r + ' ' + r + ' 0 0 0 ' + (ox + r * Math.cos(ang)).toFixed(1) + ' ' + (oy - r * Math.sin(ang)).toFixed(1), C.ink, 1.4);
-      b += S.t(ox + r + 12, oy - 9, 'θ', C.ink, 'start', 15, 700);
-      b += S.t(ox + w / 2, oy + 22, labA, colA, 'middle', 14);
-      b += S.t(ox + w + 10, oy - h / 2 + 5, labB, colB, 'start', 14);
-      b += S.t(ox + w / 2 - 14, oy - h / 2 - 12, labC, C.accent, 'end', 14);
-      b += S.t(ox + w / 2, oy - h - 22, title, C.muted, 'middle', 12.5, 700);
-      return b;
-    };
-    const one = (dx, dy) =>
-      tri(dx + 30, dy + 190, 175, 157, S.sub('V', 'R', ' = I·R'), S.sub('V', 'L', ' = I·X') + '<tspan dy="4" style="font-size:0.78em">L</tspan>', 'V (source)', C.analog, C.field, 'VOLTAGE TRIANGLE');
-    const two = (dx, dy) =>
-      tri(dx + 30, dy + 190, 175, 157, 'R', S.sub('X', 'L'), 'Z', C.analog, C.field, 'IMPEDANCE TRIANGLE (÷ I)');
-    if (narrow) return S.svg(330, 470, 'Voltage triangle and impedance triangle of a series RL circuit', one(20, 10) + two(20, 245));
-    return S.svg(640, 245, 'Voltage triangle and impedance triangle of a series RL circuit', one(10, 10) + two(330, 10));
-  }
-
-  /** Parallel RL: branch currents and their phasor sum. */
-  function currentsSvg(nw) {
-    let b = '';
-    // circuit
-    b += S.ac(40, 110, 16);
-    b += S.line(40, 40, 40, 94) + S.line(40, 126, 40, 180);
-    b += S.line(40, 40, 200, 40) + S.line(40, 180, 200, 180);
-    b += S.res(120, 40, 120, 180, C.analog);
-    b += S.ind(200, 40, 200, 180, C.field);
-    b += S.dot(120, 40) + S.dot(120, 180);
-    b += S.t(135, 115, 'R', C.analog, 'start', 15, 700);
-    b += S.t(214, 115, 'L', C.field, 'start', 15, 700);
-    b += S.arrow(60, 32, 100, 32, C.accent, 2, 9);
-    b += S.t(80, 24, S.sub('I', 'T'), C.accent, 'middle', 13);
-    b += S.arrow(128, 58, 128, 84, C.analog, 2, 9) + S.t(150, 72, S.sub('I', 'R'), C.analog, 'start', 13);
-    b += S.arrow(208, 58, 208, 84, C.field, 2, 9) + S.t(228, 72, S.sub('I', 'L'), C.field, 'start', 13);
-    // phasors: V reference to the right, IR along it, IL straight down (lagging), IT the diagonal
-    const ox = nw ? 50 : 330, oy = nw ? 250 : 60;
-    b += S.arrow(ox, oy, ox + 200, oy, C.muted, 1.6, 9) + S.t(ox + 200, oy - 10, 'V (reference)', C.muted, 'end', 12, 600);
-    b += S.arrow(ox, oy, ox + 130, oy, C.analog, 3.4);
-    b += S.arrow(ox + 130, oy, ox + 130, oy + 120, C.field, 3.4);
-    b += S.arrow(ox, oy, ox + 130, oy + 120, C.accent, 3.4);
-    b += S.t(ox + 65, oy - 10, S.sub('I', 'R'), C.analog, 'middle', 14);
-    b += S.t(ox + 140, oy + 64, S.sub('I', 'L'), C.field, 'start', 14) + S.t(ox + 140, oy + 82, 'lags V by 90°', C.field, 'start', 12, 500);
-    b += S.t(ox + 48, oy + 92, S.sub('I', 'T'), C.accent, 'end', 14);
-    const ang = Math.atan2(120, 130);
-    b += S.path('M' + (ox + 40) + ' ' + oy + ' A40 40 0 0 1 ' + (ox + 40 * Math.cos(ang)).toFixed(1) + ' ' + (oy + 40 * Math.sin(ang)).toFixed(1), C.ink, 1.4);
-    b += S.t(ox + 50, oy + 24, 'θ', C.ink, 'start', 14, 700);
-    return S.svg(nw ? 320 : 580, nw ? 390 : 200, 'Parallel RL circuit and its current phasors: the resistor current is in phase with the voltage, the coil current lags by 90°, and the total is their phasor sum', b);
-  }
+  const FIG = EL.ac2Figs;
 
   EL.lesson({
     id: 'inductive-reactance',
@@ -141,9 +32,8 @@
       },
       {
         type: 'figure',
-        svg: leadSvg(false),
-        svgNarrow: leadSvg(true),
-        caption: 'Follow the current (orange). Where it crosses zero it is changing fastest, so the coil voltage (purple) is at a peak; where the current is at its peak it is momentarily flat, so the coil voltage is zero. The voltage curve is the current curve shifted a quarter cycle earlier.',
+        svg: FIG.lagWaves(),
+        caption: 'Follow the current (orange). Where it crosses zero it is changing fastest, so the coil voltage (purple) is at a peak; where the current is at its peak it is momentarily flat, so the coil voltage is zero. The voltage curve is the current curve shifted a quarter cycle earlier, and as phasors the voltage arrow stands a quarter turn ahead of the current arrow.',
       },
       {
         type: 'callout',
@@ -183,6 +73,11 @@
         caption: 'Reactance is directly proportional to frequency: each tenfold rise in f multiplies $X_L$ by ten.',
       },
       {
+        type: 'figure',
+        svg: FIG.xlChart(),
+        caption: 'The table as a graph. With both scales stepping in tens, $X_L$ against frequency is a straight line that climbs, and the dots are the rows of the table. A capacitor does the opposite: its reactance falls along the dashed line as the frequency rises.',
+      },
+      {
         type: 'text',
         md:
           'Reactances of coils that are not magnetically coupled combine exactly like resistances: in series they add, $X_{LT} = X_{L1} + X_{L2}$; in parallel the reciprocals add. That works because every one of them has its voltage at +90° to its current, so they all point the same way. (Mixing **different** kinds of opposition — R with $X_L$, or $X_L$ with $X_C$ — is where angles come in.)',
@@ -211,7 +106,7 @@
         params: { mode: 'series' },
         caption: 'A series RL circuit on a 10 V rms source. Raise the frequency and watch $X_L$ grow, the current fall, and the source voltage swing around toward $V_L$. The phasors rotate; their projections are the waveforms.',
       },
-      { type: 'figure', svg: trianglesSvg(false), svgNarrow: trianglesSvg(true), caption: 'Divide every side of the voltage triangle by the common current and you get the impedance triangle. θ is the angle by which the source voltage leads the current.' },
+      { type: 'figure', svg: FIG.rlSeries(), caption: 'The two voltages are drawn tip to tail, the coil voltage a quarter turn ahead of the resistor voltage. Divide every side of the voltage triangle by the common current and you get the impedance triangle. θ is the angle by which the source voltage leads the current.' },
       {
         type: 'formula',
         tex: 'Z = \\sqrt{R^2 + X_L^2} \\qquad \\theta = \\arctan\\frac{X_L}{R} \\qquad V = \\sqrt{V_R^2 + V_L^2}',
@@ -235,6 +130,8 @@
           '$\\theta = \\arctan(628.3/680) = 42.7°$: the supply voltage leads the current by 42.7°.',
         ],
         answer: '$X_L = 628$ Ω, $Z = 926$ Ω, $I = 10.8$ mA, $V_R = 7.34$ V, $V_L = 6.79$ V, θ = 42.7°',
+        figure: { svg: FIG.rlSeriesExample(false), caption: 'The series circuit of the example.' },
+        solved: { svg: FIG.rlSeriesExample(true), caption: 'The results on the circuit and as a triangle drawn to scale. R is a little larger than $X_L$, so the resistor takes the larger share of the voltage and the angle is a little under 45°.' },
       },
       {
         type: 'callout',
@@ -248,7 +145,7 @@
         md:
           'In parallel the **voltage** is shared, so it becomes the reference. The resistor current $I_R = V/R$ is in phase with it; the coil current $I_L = V/X_L$ lags it by 90°. The supply current is their phasor sum. The total current is always less than $I_R + I_L$, and the parallel combination always has a smaller impedance than either branch alone.',
       },
-      { type: 'figure', svg: currentsSvg(false), svgNarrow: currentsSvg(true), caption: 'In a parallel RL circuit the current triangle replaces the voltage triangle. The total current lags the supply voltage by θ.' },
+      { type: 'figure', svg: FIG.rlParallel(), caption: 'In a parallel RL circuit the current triangle replaces the voltage triangle. The coil current points a quarter turn behind the shared voltage, so the triangle hangs downward and the total current lags the supply voltage by θ.' },
       {
         type: 'formula',
         tex: 'I_T = \\sqrt{I_R^2 + I_L^2} \\qquad \\theta = -\\arctan\\frac{I_L}{I_R} \\qquad Z = \\frac{V}{I_T}',
@@ -277,6 +174,8 @@
           '$\\theta = -\\arctan(19.1/12.0) = -57.9°$: the total current lags the supply voltage by 57.9°.',
         ],
         answer: '$I_R = 12.0$ mA, $I_L = 19.1$ mA, $I_T = 22.6$ mA, $Z = 532$ Ω, θ = −57.9°',
+        figure: { svg: FIG.rlParallelExample(false), caption: 'The parallel circuit of the example.' },
+        solved: { svg: FIG.rlParallelExample(true), caption: 'The branch currents on the circuit and as a triangle drawn to scale. The coil branch has the smaller opposition, so it carries the larger current and pulls the total well behind the voltage.' },
       },
       {
         type: 'compare',
@@ -311,6 +210,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.rlCrossover(),
+        caption: 'The series circuit of the worked example, swept in frequency. The resistor and the coil trade places as the frequency rises; at the frequency where $X_L = R$ each has 0.707 of the source voltage across it and the phase angle is 45°.',
+      },
+      {
         type: 'text',
         md:
           'For the 680 Ω and 100 mH example, $\\tau = 147$ µs and this frequency is 1.08 kHz. Well below it the coil hardly matters and the circuit is nearly resistive; well above it the coil takes almost all the voltage. A slow circuit (long τ) changes over at a low frequency, a fast one at a high frequency. This frequency is the **cutoff** of an RL filter — the subject of the lesson on [[low-pass filter|passive filters]].',
@@ -320,6 +224,11 @@
         type: 'text',
         md:
           'A real inductor is wound from copper wire, so it always has some resistance $r_s$ in series with its inductance: a real coil **is** a small series RL circuit. A good coil has a reactance much larger than its resistance. The ratio is the coil’s [[quality factor (Q)|quality factor]], Q:',
+      },
+      {
+        type: 'figure',
+        svg: FIG.realCoil(),
+        caption: 'Inside a real coil the inductance and the winding resistance cannot be separated, but on paper they are a series pair with their own impedance triangle. The taller and thinner the triangle, the higher the Q and the closer the coil comes to an ideal inductor.',
       },
       {
         type: 'formula',
@@ -340,6 +249,8 @@
           'As a series RL circuit, $\\theta = \\arctan(314.2/12) = 87.8°$ — close to, but not quite, the ideal 90°.',
         ],
         answer: 'Q ≈ 26, θ ≈ 87.8°',
+        figure: { svg: FIG.coilQExample(false), caption: 'The coil of the example as a series pair.' },
+        solved: { svg: FIG.coilQExample(true), caption: 'Drawn to scale, the resistance is a sliver beside the reactance: the impedance is almost all reactance and the angle is within about 2° of the ideal 90°.' },
       },
       {
         type: 'text',

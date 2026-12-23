@@ -3,102 +3,313 @@
   'use strict';
   const EL = window.EL;
 
-  /* The two-source example: (a) both sources, (b) V1 alone, (c) V2 alone. */
-  function supSvg(narrow) {
-    const PW = 240;
-    const PH = 214;
-    const W = narrow ? PW + 20 : PW * 3 + 20;
-    const H = narrow ? PH * 3 : PH;
-    const b = EL.netSvg.start(W, H, 'Superposition: the circuit with both sources, with V1 alone and with V2 alone');
+  const N = EL.netSvg;
+
+  /* A source that has been set to zero: a thick wire for a voltage source, a gap for a current source. */
+  function shortAt(b, x, yT, yB, side) {
+    b.line(x, yT, x, yB, { c: b.C.warn, w: 3.4 });
+    b.lab2(x + side * 12, (yT + yB) / 2, 'short', '0 V', { a: side > 0 ? 'l' : 'r', c: b.C.warn, vc: b.C.warn });
+  }
+  function openAt(b, x, yT, yB, side) {
+    const ym = (yT + yB) / 2;
+    b.line(x, yT, x, ym - 17);
+    b.line(x, ym + 17, x, yB);
+    b.term(x, ym - 17, { c: b.C.warn });
+    b.term(x, ym + 17, { c: b.C.warn });
+    b.lab2(x + side * 14, ym, 'open', '0 A', { a: side > 0 ? 'l' : 'r', c: b.C.warn, vc: b.C.warn });
+  }
+
+  /* The first example: V1 with R1 on the left, V2 with R3 on the right, R2 from node A to ground.
+     q: {dx, h, lab, len, v1: false, v2: false (that source is replaced by a short)} -> geometry */
+  function two(b, xL, yT, q) {
+    const xA = xL + q.dx;
+    const xR = xA + q.dx;
+    const yB = yT + q.h;
+    b.wire([[xL, yB], [xR, yB]]);
+    if (q.v1 === false) shortAt(b, xL, yT, yB, -1);
+    else b.cell(xL, yT, yB, 'V_1', '18 V');
+    if (q.v2 === false) shortAt(b, xR, yT, yB, 1);
+    else b.cell(xR, yT, yB, 'V_2', '9 V', { lab: 'right' });
+    b.rl(xL, yT, xA, yT, 'R_1', '2 kΩ', { lab: q.lab, len: q.len || 46 });
+    b.rl(xA, yT, xR, yT, 'R_3', '1 kΩ', { lab: q.lab, len: q.len || 46 });
+    b.rl(xA, yT, xA, yB, 'R_2', '1 kΩ', { len: q.len || 46 });
+    b.dot(xA, yT);
+    b.dot(xA, yB);
+    b.gnd(xA, yB);
+    return { xL, xA, xR, yT, yB, ym: (yT + yB) / 2 };
+  }
+
+  /* The second example: a 10 V source with R1, R2 from node A to ground, and a 2 mA source pushing current into A.
+     q: {dx, dx2, h, v: false (shorted), i: false (opened)} */
+  function mix(b, xL, yT, q) {
+    const xA = xL + q.dx;
+    const xR = xA + q.dx2;
+    const yB = yT + q.h;
+    b.wire([[xL, yB], [xR, yB]]);
+    b.line(xA, yT, xR, yT);
+    if (q.v === false) shortAt(b, xL, yT, yB, -1);
+    else b.cell(xL, yT, yB, 'V_S', '10 V');
+    if (q.i === false) openAt(b, xR, yT, yB, 1);
+    else b.isv(xR, yT, yB, 'I_S', '2 mA', { lab: 'right' });
+    b.rl(xL, yT, xA, yT, 'R_1', '1 kΩ', { lab: q.lab, len: q.len || 46 });
+    b.rl(xA, yT, xA, yB, 'R_2', '4 kΩ', { len: q.len || 46 });
+    b.dot(xA, yT);
+    b.dot(xA, yB);
+    b.gnd(xA, yB);
+    return { xL, xA, xR, yT, yB, ym: (yT + yB) / 2 };
+  }
+
+  /* How each kind of source is set to zero. */
+  function zeroSvg() {
+    const b = N.fig(740, 262, 'Setting a source to zero: an ideal voltage source becomes a short circuit, an ideal current source becomes an open circuit, and a real source leaves its internal resistance in the circuit');
     const C = b.C;
-    const panel = (x0, y0, mode) => {
-      const xL = x0 + 34;
-      const xA = x0 + 120;
-      const xR = x0 + 206;
-      const yT = y0 + 70;
-      const yB = y0 + 162;
-      const ym = (yT + yB) / 2;
-      const titles = { both: '(a) both sources', v1: '(b) V_1 alone, V_2 shorted', v2: '(c) V_2 alone, V_1 shorted' };
-      b.text(x0 + 120, y0 + 18, titles[mode], { b: 1, sz: 13 });
-      b.wire([[xL, yB], [xR, yB]]);
-      const src = (x, on, name, val, side) => {
-        if (on) {
-          b.wire([[x, yT], [x, ym - 18]]);
-          b.bat(x, ym - 18, x, ym + 18, { plusSide: -side });
-          b.wire([[x, ym + 18], [x, yB]]);
-          b.text(x - side * 20, ym - 2, name, { a: side > 0 ? 'r' : 'l', b: 1, sz: 12 });
-          b.text(x - side * 20, ym + 13, val, { a: side > 0 ? 'r' : 'l', sz: 11, c: C.muted });
-        } else {
-          b.wire([[x, yT], [x, yB]], { c: C.warn, w: 3 });
-          b.text(x - side * 8, ym + 4, 'short', { a: side > 0 ? 'r' : 'l', b: 1, sz: 11, c: C.warn });
-        }
-      };
-      src(xL, mode !== 'v2', 'V_1', '18 V', -1);
-      src(xR, mode !== 'v1', 'V_2', '9 V', 1);
-      b.res(xL, yT, xA, yT, { len: 40 });
-      b.res(xA, yT, xR, yT, { len: 40 });
-      b.res(xA, yT, xA, yB, { len: 40 });
-      b.dot(xA, yT);
-      b.dot(xA, yB);
-      b.text((xL + xA) / 2, yT - 13, 'R_1 2 kΩ', { sz: 11, b: 1 });
-      b.text((xA + xR) / 2, yT - 13, 'R_3 1 kΩ', { sz: 11, b: 1 });
-      b.text(xA - 10, ym - 2, 'R_2', { a: 'r', sz: 11, b: 1 });
-      b.text(xA - 10, ym + 12, '1 kΩ', { a: 'r', sz: 11, c: C.muted });
-      b.arrow(xA + 12, ym - 14, xA + 12, ym + 12, { c: C.analog, head: 7 });
-      const res = { both: ['I_2 = 7.2 mA', 'V_A = 7.2 V'], v1: ['I_2′ = 3.6 mA', 'V_A′ = 3.6 V'], v2: ['I_2″ = 3.6 mA', 'V_A″ = 3.6 V'] }[mode];
-      b.text(x0 + 120, yB + 24, res[0] + ',  ' + res[1], { sz: 12, b: 1, c: mode === 'both' ? C.good : C.analog });
-      b.text(xA, yT - 30, 'A', { b: 1, sz: 12, c: C.field });
+    const yT = 96;
+    const yB = 196;
+    const ym = (yT + yB) / 2;
+    const frame = (px, title, sub, was, now) => {
+      b.panel(px, 10, 233, 242, title);
+      b.text(px + 14, 54, sub, { a: 'l', sz: 12.5, c: C.muted });
+      b.arrow(px + 92, ym, px + 142, ym, { c: C.accent, head: 9, w: 2.2 });
+      [px + 58, px + 176].forEach((x) => {
+        b.term(x, yT);
+        b.term(x, yB);
+      });
+      b.text(px + 58, 232, was, { b: 1, sz: 13 });
+      b.text(px + 176, 232, now, { b: 1, sz: 13, c: C.warn });
     };
-    if (!narrow) {
-      panel(10, 0, 'both');
-      panel(10 + PW, 0, 'v1');
-      panel(10 + 2 * PW, 0, 'v2');
-      return b.svg(720);
-    }
-    panel(10, 0, 'both');
-    panel(10, PH, 'v1');
-    panel(10, 2 * PH, 'v2');
+    frame(10, 'Ideal voltage source', 'holds 0 V, still passes current', 'V', 'a short');
+    b.cell(68, yT + 4.5, yB - 4.5, '', '', { lab: 'none' });
+    b.line(186, yT + 4.5, 186, yB - 4.5, { c: C.warn, w: 3.4 });
+    frame(253, 'Ideal current source', 'passes 0 A: no path at all', 'I', 'an open');
+    b.isv(311, yT + 4.5, yB - 4.5, '', '', { lab: 'none' });
+    b.line(429, yT + 4.5, 429, ym - 16, { c: C.warn, w: 2.2 });
+    b.line(429, ym + 16, 429, yB - 4.5, { c: C.warn, w: 2.2 });
+    b.cross(429, ym, { c: C.warn, r: 6 });
+    frame(496, 'Real source', 'only its ideal part goes to zero', 'V and r', 'r stays');
+    b.line(554, yT + 4.5, 554, yT + 8);
+    b.bat(554, yT + 8, 554, yT + 46, { plusSide: 1 });
+    b.rl(554, yT + 46, 554, yB - 4.5, 'r', '', { len: 40, lab: 'left' });
+    b.line(672, yT + 4.5, 672, yT + 46, { c: C.warn, w: 3.4 });
+    b.rl(672, yT + 46, 672, yB - 4.5, 'r', '', { len: 40 });
     return b.svg();
   }
 
-  /* Millman: three branches between a top node and ground. */
-  function millmanSvg() {
-    const W = 420;
-    const H = 230;
-    const b = EL.netSvg.start(W, H, 'Millman’s theorem: three parallel branches, two with sources, between one node and ground');
+  /* The first example as given, with its reference arrows. */
+  function givenSvg() {
+    const b = N.fig(600, 262, 'The two-source example: V1 of 18 volts feeds node A through R1 of 2 kilohms, V2 of 9 volts feeds node A through R3 of 1 kilohm, and R2 of 1 kilohm connects node A to ground. Reference arrows: I1 and I3 toward node A, I2 down through R2.');
     const C = b.C;
-    const yT = 46;
-    const yB = 196;
-    const xs = [70, 210, 340];
-    b.wire([[xs[0], yT], [xs[2], yT]]);
-    b.wire([[xs[0], yB], [xs[2], yB]]);
-    const branch = (x, V, R, k) => {
-      b.res(x, yT, x, yT + 62, { len: 40 });
-      if (V) {
-        b.bat(x, yT + 92, x, yT + 122, { plusSide: 1 });
-        b.wire([[x, yT + 62], [x, yT + 92]]);
-        b.wire([[x, yT + 122], [x, yB]]);
-        b.text(x + 16, yT + 112, V, { a: 'l', b: 1, sz: 12 });
-      } else {
-        b.wire([[x, yT + 62], [x, yB]]);
-      }
-      b.text(x + 14, yT + 30, 'R_' + k, { a: 'l', b: 1, sz: 12 });
-      b.text(x + 14, yT + 45, R, { a: 'l', sz: 11, c: C.muted });
+    const g = two(b, 110, 84, { dx: 190, h: 120 });
+    b.text(g.xA, g.yT - 14, 'A', { b: 1, sz: 15, c: C.field });
+    b.cur(g.xA - 34, g.yT, 'r', 'I_1');
+    b.cur(g.xA + 34, g.yT, 'l', 'I_3');
+    b.cur(g.xA, g.yT + 20, 'd', 'I_2', { at: 'left' });
+    return b.svg();
+  }
+
+  /* The first example solved: each source alone, then the sums. */
+  function solvedSvg() {
+    const b = N.fig(760, 512, 'Superposition on the two-source circuit. With V1 alone: 7.2 milliamps through R1, 3.6 milliamps down R2 and 3.6 milliamps through R3 toward the shorted V2. With V2 alone: 5.4 milliamps through R3, 3.6 milliamps down R2 and 1.8 milliamps through R1 toward the shorted V1. Added with their signs: I1 5.4, I2 7.2 and I3 1.8 milliamps, node A at 7.2 volts.');
+    const C = b.C;
+    const part = (px, title, sub, q, tag, c1, c3, c2) => {
+      b.panel(px, 10, 365, 240, title);
+      b.text(px + 14, 54, sub, { a: 'l', sz: 12.5, c: C.muted });
+      const g = two(b, px + 66, 118, Object.assign({ dx: 120, h: 104, lab: 'line', len: 40 }, q));
+      b.tag(g.xA, g.yT - 40, tag);
+      b.cur(g.xA - 22, g.yT, c1[0], c1[1], { at: 'below', dx: -32 });
+      b.cur(g.xA + 22, g.yT, c3[0], c3[1], { at: 'below', dx: 46 });
+      b.cur(g.xA, g.yB - 18, 'd', c2);
     };
-    branch(xs[0], '12 V', '1 kΩ', 1);
-    branch(xs[1], '6 V', '2 kΩ', 2);
-    branch(xs[2], null, '2 kΩ', 3);
+    part(10, 'V_1 alone, V_2 shorted', '18 V into 2 kΩ + 1 kΩ ∥ 1 kΩ = 2.5 kΩ', { v2: false }, 'V_A′ = 3.6 V', ['r', 'I_1′ = 7.2 mA'], ['r', 'I_3′ = −3.6 mA'], 'I_2′ = 3.6 mA');
+    part(385, 'V_2 alone, V_1 shorted', '9 V into 1 kΩ + 2 kΩ ∥ 1 kΩ = 1.667 kΩ', { v1: false }, 'V_A″ = 3.6 V', ['l', 'I_1″ = −1.8 mA'], ['l', 'I_3″ = 5.4 mA'], 'I_2″ = 3.6 mA');
+    b.panel(10, 260, 740, 242, 'Both sources: add the two results, signs included');
+    const g = two(b, 76, 362, { dx: 124, h: 104, lab: 'line', len: 40 });
+    b.tag(g.xA, g.yT - 40, 'V_A = 7.2 V', { c: C.good });
+    b.cur(g.xA - 22, g.yT, 'r', 'I_1 = 5.4 mA', { at: 'below', dx: -34, c: C.good });
+    b.cur(g.xA + 22, g.yT, 'l', 'I_3 = 1.8 mA', { at: 'below', dx: 44, c: C.good });
+    b.cur(g.xA, g.yB - 18, 'd', 'I_2 = 7.2 mA', { c: C.good });
+    const cols = [452, 528, 616, 704];
+    ['V_1 alone', 'V_2 alone', 'both'].forEach((t, k) => b.text(cols[k + 1], 316, t, { b: 1, sz: 13 }));
+    b.line(436, 326, 740, 326, { c: C.line, w: 1.2 });
+    [['I_1', '7.2 mA', '−1.8 mA', '5.4 mA'], ['I_2', '3.6 mA', '3.6 mA', '7.2 mA'], ['I_3', '−3.6 mA', '5.4 mA', '1.8 mA'], ['V_A', '3.6 V', '3.6 V', '7.2 V']].forEach((r, n) => {
+      const y = 350 + 28 * n;
+      b.text(cols[0], y, r[0], { b: 1, sz: 14 });
+      b.text(cols[1], y, r[1], { sz: 13, c: C.analog });
+      b.text((cols[1] + cols[2]) / 2, y, '+', { sz: 13, c: C.muted });
+      b.text(cols[2], y, r[2], { sz: 13, c: C.analog });
+      b.text((cols[2] + cols[3]) / 2, y, '=', { sz: 13, c: C.muted });
+      b.text(cols[3], y, r[3], { b: 1, sz: 13, c: C.good });
+    });
+    b.note(436, 464, ['A minus sign: that source alone drives the', 'current against its reference arrow.'], { c: C.muted });
+    return b.svg();
+  }
+
+  /* The second example: as given, or one source at a time with the sums. */
+  function mixSvg(solved) {
+    if (!solved) {
+      const b = N.fig(560, 250, 'A 10 volt source feeds node A through R1 of 1 kilohm; R2 of 4 kilohms connects node A to ground; a 2 milliamp current source pushes current from ground into node A');
+      const g = mix(b, 110, 80, { dx: 170, dx2: 140, h: 120 });
+      b.text(g.xA, g.yT - 14, 'A', { b: 1, sz: 15, c: b.C.field });
+      b.cur(g.xA - 34, g.yT, 'r', 'I_{R1}');
+      return b.svg();
+    }
+    const b = N.fig(760, 326, 'The 10 volt source alone, with the current source opened, puts 8 volts on node A and 2 milliamps through R1. The 2 milliamp source alone, with the voltage source shorted, puts 1.6 volts on node A and drives 1.6 milliamps back through R1. Together: 9.6 volts and 0.4 milliamps.');
+    const C = b.C;
+    const part = (px, title, sub, q, tag, c1, c2) => {
+      b.panel(px, 10, 365, 240, title);
+      b.text(px + 14, 54, sub, { a: 'l', sz: 12.5, c: C.muted });
+      const g = mix(b, px + 72, 118, Object.assign({ dx: 124, dx2: 96, h: 104, lab: 'line', len: 40 }, q));
+      b.tag(g.xA, g.yT - 40, tag);
+      b.cur(g.xA - 22, g.yT, c1[0], c1[1], { at: 'below', dx: -34 });
+      b.cur(g.xA, g.yB - 18, 'd', c2);
+      return g;
+    };
+    part(10, '10 V alone, current source opened', 'a plain divider: 10 V × 4 / (1 + 4)', { i: false }, 'V_A′ = 8 V', ['r', 'I_{R1}′ = 2 mA'], '2 mA');
+    const g = part(385, '2 mA alone, voltage source shorted', '2 mA into 1 kΩ ∥ 4 kΩ = 800 Ω', { v: false }, 'V_A″ = 1.6 V', ['l', 'I_{R1}″ = −1.6 mA'], '0.4 mA');
+    b.cur(g.xA + 52, g.yT, 'l', '2 mA', { at: 'below' });
+    b.panel(10, 260, 740, 56);
+    b.text(28, 293, 'Add:', { a: 'l', b: 1, sz: 13.5 });
+    b.text(230, 293, 'V_A = 8 V + 1.6 V = 9.6 V', { b: 1, sz: 13.5, c: C.good });
+    b.text(560, 293, 'I_{R1} = 2 mA + (−1.6 mA) = 0.4 mA', { b: 1, sz: 13.5, c: C.good });
+    return b.svg();
+  }
+
+  /* Power in R2 as the area of a square whose side is the current: the two partial squares do not fill the whole one. */
+  function powerSvg() {
+    const i1 = 3.6;
+    const i2 = 3.6; // mA through R2 from each source; R2 = 1 kΩ, so mA² × kΩ = mW
+    const b = N.fig(740, 330, 'A square with a side of 7.2 milliamps, the total current in R2, divided into four equal parts. Two parts are the powers of each source alone, 12.96 milliwatts each; the other two are cross terms that adding the powers leaves out. The whole square is 51.8 milliwatts.');
+    const C = b.C;
+    const k = 33; // px per mA
+    const x0 = 80;
+    const y0 = 268;
+    const cell = (xa, ya, w, h, c, op, lines) => {
+      b.box(x0 + xa * k, y0 - (ya + h) * k, w * k, h * k, { r: 0, c, fill: c, op, w: 1.8 });
+      b.note(x0 + (xa + w / 2) * k, y0 - (ya + h / 2) * k - (lines.length - 1) * 8.5 + 4, lines, { a: 'm', c, b: 1, sz: 12.5 });
+    };
+    const p = (a, c) => (a * c).toFixed(2) + ' mW';
+    cell(0, 0, i1, i1, C.analog, 0.22, ['V_1 alone', p(i1, i1)]);
+    cell(i1, i1, i2, i2, C.accent, 0.22, ['V_2 alone', p(i2, i2)]);
+    cell(i1, 0, i2, i1, C.muted, 0.08, ['cross term', p(i1, i2)]);
+    cell(0, i1, i1, i2, C.muted, 0.08, ['cross term', p(i1, i2)]);
+    b.box(x0, y0 - (i1 + i2) * k, (i1 + i2) * k, (i1 + i2) * k, { r: 0, c: C.ink, w: 2.2 });
+    b.text(x0 + (i1 * k) / 2, y0 + 20, i1 + ' mA from V_1', { sz: 12.5, c: C.analog, b: 1 });
+    b.text(x0 + (i1 + i2 / 2) * k, y0 + 20, i2 + ' mA from V_2', { sz: 12.5, c: C.accent, b: 1 });
+    b.text(x0 + ((i1 + i2) * k) / 2, y0 + 42, 'current in R_2: ' + (i1 + i2).toFixed(1) + ' mA', { sz: 12.5, b: 1 });
+    b.text(x0 - 12, y0 - ((i1 + i2) * k) / 2 + 4, (i1 + i2).toFixed(1) + ' mA', { a: 'r', sz: 12.5, b: 1 });
+    const x1 = 364;
+    b.text(x1, 62, 'Power in R_2 = I² × 1 kΩ: the area of the square', { a: 'l', b: 1, sz: 13.5 });
+    b.note(x1, 98, ['Adding the two powers counts only the', 'two colored squares:'], { c: C.ink, sz: 13, lh: 18 });
+    b.text(x1, 144, p(i1, i1) + ' + ' + p(i2, i2) + ' = ' + (i1 * i1 + i2 * i2).toFixed(1) + ' mW', { a: 'l', b: 1, sz: 13.5, c: C.bad });
+    b.note(x1, 184, ['The real current fills the whole square,', 'cross terms included:'], { c: C.ink, sz: 13, lh: 18 });
+    b.text(x1, 230, '(' + (i1 + i2).toFixed(1) + ' mA)² × 1 kΩ = ' + ((i1 + i2) * (i1 + i2)).toFixed(1) + ' mW', { a: 'l', b: 1, sz: 13.5, c: C.good });
+    b.text(x1, 272, '(a + b)² = a² + b² + 2ab', { a: 'l', sz: 13, c: C.muted });
+    return b.svg();
+  }
+
+  /* Millman's theorem as three Norton sources added up, in symbols. */
+  function nortonSvg() {
+    const b = N.fig(760, 282, 'Millman’s theorem in three stages: parallel branches with sources; each branch turned into a Norton source, a current V over R in parallel with R; then the currents added into one source and the resistors combined into one, which gives the node voltage');
+    const C = b.C;
+    const yT = 84;
+    const yB = 196;
+    const rails = (xa, xb) => {
+      b.line(xa, yT, xb, yT);
+      b.line(xa, yB, xb, yB);
+    };
+    const under = (x, s, c) => b.text(x, yB + 22, s, { b: 1, sz: 12.5, c });
+    b.panel(10, 10, 230, 262, 'Parallel branches');
+    rails(54, 194);
+    [54, 124, 194].forEach((x, k) => {
+      if (k < 2) {
+        b.rl(x, yT, x, yT + 56, 'R_' + (k + 1), '', { len: 40 });
+        b.cell(x, yT + 56, yB, 'V_' + (k + 1), '', { lab: 'right' });
+      } else b.rl(x, yT, x, yB, 'R_3', '', { len: 44 });
+    });
+    b.dot(124, yT);
+    b.dot(124, yB);
+    b.text(124, yT - 12, 'V_M', { b: 1, sz: 14.5, c: C.field });
+    b.panel(250, 10, 310, 262, 'Each branch as a Norton source');
+    const xs = [288, 344, 410, 466, 522];
+    rails(xs[0], xs[4]);
+    [0, 2].forEach((n, k) => {
+      b.isv(xs[n], yT, yB, '', '', { lab: 'none', c: C.accent });
+      under(xs[n], 'V_' + (k + 1) + '/R_' + (k + 1), C.accent);
+      b.rl(xs[n + 1], yT, xs[n + 1], yB, '', '', { len: 44, lab: 'none' });
+      under(xs[n + 1], 'R_' + (k + 1));
+    });
+    b.rl(xs[4], yT, xs[4], yB, '', '', { len: 44, lab: 'none' });
+    under(xs[4], 'R_3');
+    [1, 2, 3].forEach((n) => {
+      b.dot(xs[n], yT);
+      b.dot(xs[n], yB);
+    });
+    b.text(405, yT - 12, 'V_M', { b: 1, sz: 14.5, c: C.field });
+    b.note(264, 248, 'A branch with no source adds no current.', { c: C.muted });
+    b.panel(570, 10, 180, 262, 'Added up');
+    rails(612, 700);
+    b.isv(612, yT, yB, '', '', { lab: 'none', c: C.accent });
+    b.rl(700, yT, 700, yB, '', '', { len: 44, lab: 'none' });
+    under(612, 'I', C.accent);
+    under(700, 'R');
+    b.text(656, yT - 12, 'V_M = I × R', { b: 1, sz: 14.5, c: C.field });
+    b.note(584, 244, ['I = V_1/R_1 + V_2/R_2', 'R = R_1 ∥ R_2 ∥ R_3'], { c: C.ink });
+    return b.svg();
+  }
+
+  /* The Millman example: three branches between one node and ground; solved, with the weighted-average picture. */
+  function millmanSvg(solved) {
+    const b = N.fig(solved ? 760 : 520, 300, solved
+      ? 'The three branches solved: the common node sits at 7.5 volts; branch 1 delivers 4.5 milliamps, 0.75 milliamps flow into the 6 volt source of branch 2 and 3.75 milliamps flow in the load. Beside it a beam with weights of 1, 0.5 and 0.5 millisiemens at 12, 6 and 0 volts balances at 7.5 volts.'
+      : 'Three parallel branches between one node and ground: 12 volts in series with 1 kilohm, 6 volts in series with 2 kilohms, and a 2 kilohm load');
+    const C = b.C;
+    const px = solved ? 10 : 30;
+    if (solved) b.panel(10, 10, 430, 280, 'The circuit solved');
+    const xs = [px + 64, px + 184, px + 304];
+    const yT = 92;
+    const yB = 244;
+    b.wire([[xs[0], yT], [xs[2] + 50, yT]]);
+    b.wire([[xs[0], yB], [xs[2], yB]]);
+    b.term(xs[2] + 50, yT);
+    const V = ['12 V', '6 V'];
+    const R = ['1 kΩ', '2 kΩ', '2 kΩ'];
+    xs.forEach((x, k) => {
+      if (k < 2) {
+        b.rl(x, yT, x, yT + 66, 'R_' + (k + 1), R[k], { len: 44 });
+        b.line(x, yT + 66, x, yT + 86);
+        b.cell(x, yT + 86, yB, V[k], '', { lab: 'right' });
+      } else b.rl(x, yT, x, yB, 'R_3', R[k], { len: 46 });
+      if (!solved) b.text(x, yT - 14, 'branch ' + (k + 1), { sz: 12.5, c: C.muted });
+    });
     b.dot(xs[1], yT);
+    b.dot(xs[2], yT);
     b.dot(xs[1], yB);
     b.gnd(xs[1], yB);
-    b.text(xs[1], yT - 14, 'V_M = 7.5 V', { b: 1, sz: 13, c: C.field });
-    b.arrow(xs[0] + 34, yT - 10, xs[0] + 70, yT - 10, { c: C.analog, head: 7 });
-    b.text(xs[0] + 34, yT - 18, '4.5 mA', { a: 'l', sz: 11, b: 1, c: C.analog });
-    b.arrow(xs[1] - 20, yT + 16, xs[1] - 20, yT + 46, { c: C.analog, head: 7 });
-    b.text(xs[1] - 28, yT + 36, '0.75 mA', { a: 'r', sz: 11, b: 1, c: C.analog });
-    b.text(xs[2] + 14, yT + 92, '3.75 mA', { a: 'l', sz: 11, b: 1, c: C.analog });
-    b.arrow(xs[2] + 50, yT + 100, xs[2] + 50, yT + 128, { c: C.analog, head: 7 });
-    return b.svg(440);
+    if (!solved) {
+      b.text(xs[2] + 62, yT + 5, 'V_M', { a: 'l', b: 1, sz: 14.5, c: C.field });
+      return b.svg();
+    }
+    b.tag(xs[2] + 50, yT - 26, 'V_M = 7.5 V');
+    b.cur(xs[0], yT + 76, 'u', '4.5 mA');
+    b.cur(xs[1], yT + 76, 'd', '0.75 mA');
+    b.cur(xs[2], yB - 24, 'd', '3.75 mA');
+    // the weighted average: a beam with one weight per branch, sized by its conductance
+    b.panel(450, 10, 300, 280, 'A weighted average');
+    const X = (v) => 492 + (v / 12) * 216;
+    const yBeam = 178;
+    const br = [[12, 1, 'branch 1'], [6, 0.5, 'branch 2'], [0, 0.5, 'branch 3']];
+    const vm = br.reduce((a, r) => a + r[0] * r[1], 0) / br.reduce((a, r) => a + r[1], 0);
+    b.line(X(0) - 16, yBeam, X(12) + 16, yBeam, { c: C.ink, w: 3 });
+    br.forEach(([v, gS, name]) => {
+      const r = 16 * Math.sqrt(gS);
+      b.raw('<circle cx="' + X(v).toFixed(1) + '" cy="' + (yBeam - r - 2).toFixed(1) + '" r="' + r.toFixed(1) + '" style="fill:' + C.analog + ';fill-opacity:0.3;stroke:' + C.analog + ';stroke-width:1.8"/>');
+      b.text(X(v), yBeam - 2 * r - 30, name, { sz: 12.5, c: C.muted });
+      b.text(X(v), yBeam - 2 * r - 12, gS + ' mS', { b: 1, sz: 12.5, c: C.analog });
+      b.text(X(v), yBeam + 20, v + ' V', { sz: 12.5 });
+    });
+    b.raw('<polygon points="' + X(vm).toFixed(1) + ',' + (yBeam + 3) + ' ' + (X(vm) - 12).toFixed(1) + ',' + (yBeam + 26) + ' ' + (X(vm) + 12).toFixed(1) + ',' + (yBeam + 26) + '" style="fill:' + C.field + '"/>');
+    b.text(X(vm), yBeam + 44, 'V_M = ' + vm + ' V', { b: 1, sz: 13, c: C.field });
+    b.note(464, 252, ['pull = conductance × distance from V_M', '= the branch current'], { c: C.ink });
+    return b.svg();
   }
 
   EL.lesson({
@@ -139,6 +350,11 @@
           '- any internal resistance of a real source **stays** in the circuit.',
       },
       {
+        type: 'figure',
+        svg: zeroSvg(),
+        caption: 'Setting a source to zero. A voltage source at 0 V is a plain wire; a current source at 0 A is a break in the circuit; the internal resistance of a real source stays where it is.',
+      },
+      {
         type: 'steps',
         title: 'Superposition, step by step',
         items: [
@@ -148,12 +364,6 @@
           { title: 'Repeat for every source', md: 'One partial circuit per source.' },
           { title: 'Add the partial results', md: 'Add algebraically, signs included. Check the totals with KCL and KVL.' },
         ],
-      },
-      {
-        type: 'figure',
-        svg: supSvg(false),
-        svgNarrow: supSvg(true),
-        caption: 'The worked example. Each source alone drives 3.6 mA down through $R_2$, so together they drive 7.2 mA. The killed source becomes a plain wire.',
       },
       {
         type: 'example',
@@ -168,6 +378,9 @@
           '**Check:** KCL at A: $I_1 + I_3$ = 5.4 + 1.8 = 7.2 mA = $I_2$ ✓. KVL through $R_1$: 18 V − 5.4 mA × 2 kΩ = 7.2 V = $V_A$ ✓.',
         ],
         answer: '$I_1$ = 5.4 mA, $I_2$ = 7.2 mA, $I_3$ = 1.8 mA, $V_A$ = 7.2 V',
+        figure: { svg: givenSvg(), caption: 'The circuit as given, with the three reference arrows. They stay the same in every partial circuit.' },
+        solved: { svg: solvedSvg(),
+          caption: 'The circuit once per source, with the other source replaced by a wire, then the sums. Each source alone drives 3.6 mA down through $R_2$, so together they drive 7.2 mA. In $R_1$ and $R_3$ the two contributions flow in opposite directions and partly cancel.' },
       },
       {
         type: 'sim',
@@ -204,12 +417,20 @@
           '**Check:** $R_1$ drops 10 − 9.6 = 0.4 V, and 0.4 V / 1 kΩ = 0.4 mA ✓. KCL at A: 0.4 mA + 2 mA in, 9.6 V / 4 kΩ = 2.4 mA out ✓.',
         ],
         answer: '$V_A$ = 9.6 V; $I_{R1}$ = 0.4 mA',
+        figure: { svg: mixSvg(false), caption: 'The circuit as given. The current source pushes its 2 mA up into node A.' },
+        solved: { svg: mixSvg(true),
+          caption: 'Opening the current source leaves a plain divider. Shorting the voltage source puts $R_1$ in parallel with $R_2$, and most of the 2 mA goes back through $R_1$, against its reference arrow.' },
       },
       { type: 'text', md: '## When superposition does not apply' },
       {
         type: 'text',
         md:
           '**Power does not superpose.** Power depends on the **square** of the current, $P = I^2 R$, and $(a + b)^2$ is not $a^2 + b^2$. In the first example each source alone heats $R_2$ with $(3.6\\text{ mA})^2 \\times 1\\text{ kΩ}$ = 12.96 mW, so adding powers would give 25.9 mW. The real current is 7.2 mA, and the real power is $(7.2\\text{ mA})^2 \\times 1\\text{ kΩ}$ = **51.8 mW** — twice as much. Always add **currents and voltages first**, then calculate power from the totals.',
+      },
+      {
+        type: 'figure',
+        svg: powerSvg(),
+        caption: 'Why power does not superpose, with the numbers of the first example. The side of the square is the current in $R_2$ and its area is the power. Each source alone accounts for one small square; the two cross terms appear only when both currents flow together.',
       },
       {
         type: 'compare',
@@ -256,8 +477,8 @@
       },
       {
         type: 'figure',
-        svg: millmanSvg(),
-        caption: 'Two sources and a load in parallel. The weaker 6 V branch is pulled up to 7.5 V, so current flows **into** it — it is being charged.',
+        svg: nortonSvg(),
+        caption: 'Where the formula comes from. Turn every branch into its Norton form, add the source currents (the top line of the formula) and combine the parallel resistors (one over the bottom line). The node voltage is their product.',
       },
       {
         type: 'example',
@@ -272,6 +493,9 @@
           'Load: 7.5 V / 2 kΩ = **3.75 mA**. KCL: 4.5 − 0.75 = 3.75 mA ✓.',
         ],
         answer: '$V_M$ = 7.5 V; 4.5 mA from branch 1, 0.75 mA into branch 2, 3.75 mA in the load',
+        figure: { svg: millmanSvg(false), caption: 'Two sources and a load in parallel, all between the node $V_M$ and ground.' },
+        solved: { svg: millmanSvg(true),
+          caption: 'The weaker 6 V branch is pulled up to 7.5 V, so current flows **into** it: it is being charged. On the beam each branch is a weight equal to its conductance, placed at its own source voltage (0 V for the load); the node voltage is the balance point.' },
       },
       {
         type: 'check',

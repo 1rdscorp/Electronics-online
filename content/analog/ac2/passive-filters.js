@@ -1,80 +1,7 @@
 /* AC networks — lesson: Passive filters and decibels */
 (function () {
   'use strict';
-  const S = EL.ac2Svg;
-  const C = S.c;
-
-  /**
-   * Small filter schematics. Each entry: {title, series:[kinds], shunt:[kinds], note}
-   * kinds: 'R', 'C', 'L'. Series parts sit in the top line; shunt parts go from the output node to ground.
-   */
-  function filtersSvg(list, nw, label) {
-    const cw = 160, ch = 164;
-    const cols = nw ? 2 : list.length;
-    const rows = Math.ceil(list.length / cols);
-    const part = (k, x1, y1, x2, y2) => (k === 'R' ? S.res(x1, y1, x2, y2, C.analog) : k === 'L' ? S.ind(x1, y1, x2, y2, C.field) : S.cap(x1, y1, x2, y2, C.good));
-    let b = '';
-    list.forEach((it, n) => {
-      const dx = (n % cols) * cw + 4, dy = Math.floor(n / cols) * ch;
-      const yt = dy + 44, yb = dy + 118, xn = dx + 112;
-      b += S.t(dx + cw / 2 - 4, dy + 16, it.title, C.ink, 'middle', 12.5, 700);
-      b += S.circle(dx + 12, yt, 3.5, C.wire, 1.6, 'var(--c-sim-bg)') + S.circle(dx + 12, yb, 3.5, C.wire, 1.6, 'var(--c-sim-bg)');
-      b += S.circle(dx + 146, yt, 3.5, C.wire, 1.6, 'var(--c-sim-bg)') + S.circle(dx + 146, yb, 3.5, C.wire, 1.6, 'var(--c-sim-bg)');
-      b += S.t(dx + 12, yb + 20, 'in', C.muted, 'middle', 11, 600) + S.t(dx + 146, yb + 20, 'out', C.muted, 'middle', 11, 600);
-      // series chain from x = dx+16 to xn
-      const sx0 = dx + 16, sx1 = xn;
-      const seg = (sx1 - sx0) / it.series.length;
-      it.series.forEach((k, i) => (b += part(k, sx0 + i * seg, yt, sx0 + (i + 1) * seg, yt)));
-      b += S.line(xn, yt, dx + 142, yt);
-      // shunt chain from the node down to ground
-      const hy0 = yt, hy1 = yb;
-      const hs = (hy1 - hy0) / it.shunt.length;
-      it.shunt.forEach((k, i) => (b += part(k, xn, hy0 + i * hs, xn, hy0 + (i + 1) * hs)));
-      b += S.line(dx + 16, yb, dx + 142, yb);
-      b += S.dot(xn, yt) + S.dot(xn, yb);
-      it.series.forEach((k, i) => (b += S.t(sx0 + (i + 0.5) * seg, yt - 14, k, k === 'R' ? C.analog : k === 'L' ? C.field : C.good, 'middle', 12, 700)));
-      it.shunt.forEach((k, i) => (b += S.t(xn + 16, hy0 + (i + 0.5) * hs + 4, k, k === 'R' ? C.analog : k === 'L' ? C.field : C.good, 'start', 12, 700)));
-      if (it.note) b += S.t(dx + cw / 2 - 4, yb + 38, it.note, C.muted, 'middle', 10.5, 600);
-    });
-    return S.svg(cols * cw + 8, rows * ch, label, b);
-  }
-  const FIRST = [
-    { title: 'RC low-pass', series: ['R'], shunt: ['C'], note: 'C shorts high f' },
-    { title: 'RC high-pass', series: ['C'], shunt: ['R'], note: 'C blocks low f' },
-    { title: 'RL low-pass', series: ['L'], shunt: ['R'], note: 'L blocks high f' },
-    { title: 'RL high-pass', series: ['R'], shunt: ['L'], note: 'L shorts low f' },
-  ];
-  const SECOND = [
-    { title: 'Band-pass', series: ['L', 'C'], shunt: ['R'], note: 'LC is a short at f₀' },
-    { title: 'Band-stop (notch)', series: ['R'], shunt: ['L', 'C'], note: 'LC shorts the output at f₀' },
-  ];
-
-  /* T, π and L attenuator pads between a source and a load (drawn once, theme colors). */
-  function padsSvg() {
-    const term = (x, y) => S.circle(x, y, 3.4, S.c.wire, 1.6, 'var(--c-sim-bg)');
-    const yT = 52, yB = 140;
-    const lab = (x, y, a, b, anchor) => S.t(x, y, S.sub(a, b), S.c.ink, anchor || 'middle', 13);
-    let b = '';
-    // (a) T pad
-    b += term(20, yT) + term(20, yB) + term(200, yT) + term(200, yB);
-    b += S.res(24, yT, 104, yT) + S.res(116, yT, 196, yT) + S.line(104, yT, 116, yT) + S.dot(110, yT) + S.res(110, yT, 110, yB) + S.line(24, yB, 196, yB) + S.dot(110, yB);
-    b += lab(64, yT - 16, 'R', '1') + lab(156, yT - 16, 'R', '1') + lab(124, 100, 'R', '2', 'start');
-    b += S.t(110, 178, '(a) T pad', S.c.muted, 'middle', 12.5, 500);
-    // (b) π pad
-    b += term(240, yT) + term(240, yB) + term(420, yT) + term(420, yB);
-    b += S.line(244, yT, 270, yT) + S.res(270, yT, 390, yT) + S.line(390, yT, 416, yT) + S.dot(270, yT) + S.dot(390, yT);
-    b += S.res(270, yT, 270, yB) + S.res(390, yT, 390, yB) + S.line(244, yB, 416, yB) + S.dot(270, yB) + S.dot(390, yB);
-    b += lab(330, yT - 16, 'R', 's') + lab(284, 100, 'R', 'p', 'start') + lab(376, 100, 'R', 'p', 'end');
-    b += S.t(330, 178, '(b) π pad', S.c.muted, 'middle', 12.5, 500);
-    // (c) L pad
-    b += term(460, yT) + term(460, yB) + term(640, yT) + term(640, yB);
-    b += S.res(464, yT, 570, yT) + S.line(570, yT, 636, yT) + S.dot(596, yT) + S.res(596, yT, 596, yB) + S.line(464, yB, 636, yB) + S.dot(596, yB);
-    b += lab(517, yT - 16, 'R', 's') + lab(610, 100, 'R', 'p', 'start');
-    b += S.t(550, 178, '(c) L pad', S.c.muted, 'middle', 12.5, 500);
-    [20, 240, 460].forEach((x) => (b += S.t(x + 2, 32, 'in', S.c.muted, 'start', 11.5, 500)));
-    [200, 420, 640].forEach((x) => (b += S.t(x - 2, 32, 'out', S.c.muted, 'end', 11.5, 500)));
-    return S.svg(660, 190, 'Three resistive attenuator pads. (a) A T pad: two equal series resistors R1 with a shunt resistor R2 from their junction to the common line. (b) A pi pad: a series resistor Rs with equal shunt resistors Rp at each end. (c) An L pad: one series resistor Rs and one shunt resistor Rp across the output', b);
-  }
+  const FIG = EL.ac2Figs;
 
   EL.lesson({
     id: 'passive-filters',
@@ -139,6 +66,11 @@
         caption: 'Worth memorizing: −3 dB is half power (0.707 of the voltage), −6 dB is half the voltage, −20 dB is a tenth of the voltage.',
       },
       {
+        type: 'figure',
+        svg: FIG.dbRuler(),
+        caption: 'The table laid out along a decibel scale. Equal steps along the scale are equal ratios: every 20 dB to the left divides the voltage by ten again, which is how a range from a hundredth to ten times fits on one short line.',
+      },
+      {
         type: 'text',
         md:
           'Decibels describe ratios, but adding a reference turns them into absolute levels. The most common is [[dBm]]: decibels relative to one milliwatt. 0 dBm = 1 mW, +30 dBm = 1 W, −30 dBm = 1 µW. In a 600 Ω audio line 0 dBm is 0.775 V; in a 50 Ω radio system it is 0.224 V.',
@@ -153,6 +85,8 @@
           'Overall: $-20 + 26 = +6$ dB, a voltage gain of 2. Check by multiplying: $0.1 \\times 20 = 2$. ✓',
         ],
         answer: '−20 dB, +26 dB, overall +6 dB',
+        figure: { svg: FIG.chainExample(false), caption: 'The chain of the example: a filter followed by an amplifier.' },
+        solved: { svg: FIG.chainExample(true), caption: 'Each stage has its own number of decibels, and along the chain they simply add.' },
       },
       {
         type: 'check',
@@ -167,7 +101,7 @@
         },
       },
       { type: 'text', md: '## First-order low-pass and high-pass filters' },
-      { type: 'figure', svg: filtersSvg(FIRST, false, 'Four first-order filters: RC and RL low-pass and high-pass'), svgNarrow: filtersSvg(FIRST, true, 'Four first-order filters: RC and RL low-pass and high-pass'), caption: 'The four first-order filters. Each is a voltage divider in which one part’s reactance changes with frequency.' },
+      { type: 'figure', svg: FIG.firstOrder(), caption: 'The four first-order filters. Each is a voltage divider in which one part’s reactance changes with frequency; beside each circuit is its gain against frequency, with the cutoff frequency $f_c$ marked. Two circuits pass the low frequencies and two the high ones.' },
       {
         type: 'text',
         md:
@@ -209,12 +143,19 @@
           '$\\phi = -\\arctan(6.28) = -81°$: the output lags the input by 81°.',
         ],
         answer: '$f_c$ = 1.59 kHz; at 10 kHz the output is 0.157 of the input (−16.1 dB), lagging by 81°',
+        figure: { svg: FIG.lowpassExample(false), caption: 'The low-pass filter of the example.' },
+        solved: { svg: FIG.lowpassExample(true), caption: 'The filter’s gain against frequency. 10 kHz is well above the cutoff, on the sloping part of the curve, where the output is already less than a sixth of the input.' },
       },
       { type: 'text', md: '## Bode plots and roll-off' },
       {
         type: 'text',
         md:
           'A [[Bode plot]] draws the gain in dB and the phase against frequency on a logarithmic axis. On those scales a first-order filter becomes almost two straight lines: flat at 0 dB in the [[passband]], then falling steadily at **20 dB per [[decade]]** — every tenfold step in frequency cuts the output by a further factor of ten. The two lines meet at $f_c$, where the true curve is 3 dB below the corner. That steady slope is the filter’s [[roll-off]].',
+      },
+      {
+        type: 'figure',
+        svg: FIG.bode(),
+        caption: 'The Bode plot of a first-order section. The dashed lines are the straight-line approximation: flat up to $f_c$, then down at 20 dB for every decade. The true low-pass curve (blue) cuts the corner 3 dB below it, and the phase passes through −45° at the same frequency. The high-pass curves (orange) are the mirror image.',
       },
       {
         type: 'table',
@@ -245,13 +186,18 @@
         title: '6 dB per octave, and steeper filters',
         md: 'Twenty decibels per decade is the same slope as about 6 dB per [[octave]] (each doubling of frequency halves the output). One RC or RL section can do no better. Two sections in a row — for example an L in series and a C across the output — give a **second-order** filter that rolls off at 40 dB per decade; three give 60 dB per decade. Steep filters for audio and radio are built this way, or with op-amps (active filters), which you will meet later.',
       },
+      {
+        type: 'figure',
+        svg: FIG.cascade(),
+        caption: 'One RC section against two identical ones connected in a row. The pair falls twice as steeply, 40 dB per decade. Its corner is softer, though: the second section draws current from the first and loads it, so at the cutoff of one section the pair is already 9.5 dB down instead of 6 dB.',
+      },
       { type: 'text', md: '## Band-pass and band-stop filters' },
       {
         type: 'text',
         md:
           'A series LC circuit has almost zero impedance at its resonant frequency and a large impedance either side of it. (The resonance lesson called that frequency $f_r$; as the center of a filter’s band it is usually written $f_0$.) Put it in series with the signal, feeding a resistor, and only frequencies near $f_0$ get through: a **[[band-pass filter]]**. Put it across the output, after a series resistor, and it shorts out frequencies near $f_0$ while the rest pass: a **[[band-stop filter]]**, or notch. The width of the band is set by the resistance, exactly as in resonance: $BW = f_0/Q = R/(2\\pi L)$.',
       },
-      { type: 'figure', svg: filtersSvg(SECOND, false, 'Band-pass and band-stop filters built from a series LC circuit and a resistor'), caption: 'Second-order filters built from a series LC circuit: pass a band, or notch one out.' },
+      { type: 'figure', svg: FIG.secondOrder(), caption: 'Second-order filters built from a series LC circuit: pass a band, or notch one out. The curves are for 100 Ω, 10 mH and 100 nF, the values of the simulator below.' },
       {
         type: 'sim',
         id: 'filter-bode',
@@ -271,6 +217,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.crossover(),
+        caption: 'A loudspeaker crossover is a low-pass and a high-pass filter side by side. The coil keeps the high notes out of the woofer and the capacitor keeps the low notes out of the tweeter; with both cutoffs at the same frequency the two responses cross there, 3 dB down.',
+      },
+      {
         type: 'example',
         title: 'Choosing a coupling capacitor',
         problem: 'A coupling capacitor feeds an amplifier whose input resistance is 10 kΩ. The lowest signal frequency is 20 Hz. What capacitance puts the cutoff at 20 Hz, and what would you fit?',
@@ -279,6 +230,8 @@
           'At 20 Hz itself that would already lose 3 dB, so choose a larger standard value. With 1 µF, $f_c = 15.9$ Hz; with 10 µF, $f_c = 1.6$ Hz — then 20 Hz passes essentially untouched.',
         ],
         answer: 'About 0.8 µF gives $f_c$ = 20 Hz; in practice fit 1 µF or (better) 10 µF',
+        figure: { svg: FIG.couplingExample(false), caption: 'The coupling capacitor and the input resistance it feeds form a high-pass filter.' },
+        solved: { svg: FIG.couplingExample(true), caption: 'The three candidates. A larger capacitor slides the whole curve to the left, away from the signal band: with 10 µF the cutoff is more than a decade below 20 Hz and the bass is untouched.' },
       },
       {
         type: 'callout',
@@ -292,6 +245,11 @@
         md:
           'Every stage in a signal chain has an **[[input impedance]]** — what the previous stage sees when it looks in — and an **[[output impedance]]** — the [Thévenin](#lesson-thevenin-norton) resistance in series with the stage’s own signal. Joining two stages makes a voltage divider: only part of the open-circuit signal arrives.\n\n' +
           'For **voltage** signals (audio, sensors, logic) the rule is *low out, high in*: make the input impedance at least ten times the output impedance driving it, and less than 1 dB is lost. This is called **bridging**. For **power** transfer, and for fast signals on cables (50 Ω in radio and test gear, 75 Ω for video), the impedances are **matched** instead — equal — which delivers the most power and stops reflections, at the cost of half the voltage. A function generator with a 50 Ω output is a classic trap: its display usually assumes a 50 Ω load, so a high-impedance scope input sees twice the amplitude you set.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.loading(),
+        caption: 'Joining two stages puts the output impedance of one in series with the input impedance of the next. With a high input impedance almost all of the signal voltage arrives (bridging); with equal impedances only half of it does, but the most power is transferred (matching).',
       },
       {
         type: 'formula',
@@ -308,7 +266,7 @@
         md:
           'Sometimes a signal must be made *smaller* by an exact amount: to protect an input, to set levels in a mixer, to quieten a tweeter. An **[[attenuator]]** (a *pad*) is a resistor network that does it. The simplest is a divider, the **L pad**. Used in a matched system it can be designed to look like the right impedance from one side only. The symmetrical **T** and **π pads** give the wanted loss *and* keep both the input and the output impedance equal to the system impedance $Z_0$, so they can be dropped into a 50 Ω or 600 Ω line without upsetting anything. With $K$ the voltage ratio ($K = 10^{\\text{dB}/20}$):',
       },
-      { type: 'figure', svg: padsSvg(), caption: 'Attenuator pads. The T and π pads are symmetrical and match $Z_0$ at both ends; the L pad matches at its input only.' },
+      { type: 'figure', svg: FIG.pads(), caption: 'Attenuator pads. The T and π pads are symmetrical and match $Z_0$ at both ends; the L pad matches at its input only.' },
       {
         type: 'formula',
         tex: '\\text{T:}\\ R_1 = Z_0\\frac{K-1}{K+1},\\ R_2 = \\frac{2Z_0K}{K^2-1} \\qquad \\pi\\text{:}\\ R_p = Z_0\\frac{K+1}{K-1},\\ R_s = Z_0\\frac{K^2-1}{2K} \\qquad \\text{L:}\\ R_s = Z_0\\frac{K-1}{K},\\ R_p = \\frac{Z_0}{K-1}',
@@ -329,6 +287,8 @@
           'Check: $96.2 \\parallel 50 = 32.9\\ \\Omega$; add 71.2 to get 104.1 Ω; $96.2 \\parallel 104.1 = 50.0\\ \\Omega$. And the output is $32.9/104.1 = 0.316$ of the input: exactly −10 dB.',
         ],
         answer: '$R_p$ = 96.2 Ω (two of them) and $R_s$ = 71.2 Ω; in practice 100 Ω and 68 Ω come within a fraction of a dB.',
+        figure: { svg: FIG.padExample(false), caption: 'The π pad between a 50 Ω source and a 50 Ω load.' },
+        solved: { svg: FIG.padExample(true), caption: 'With these values the source still sees 50 Ω when it looks into the pad, and the load receives 0.316 of the voltage at the pad’s input.' },
       },
       { type: 'check', question: { type: 'numeric', q: 'A sensor with an output impedance of 2 kΩ drives an amplifier whose input impedance is 20 kΩ. What is the change in level, in dB, compared with the sensor’s open-circuit signal? (A loss is negative.)', answer: -0.8279, unit: 'dB', tolerance: 0.02, calc: '20*log(20e3/(2e3+20e3))', hint: 'Use the divider $Z_{in}/(Z_{out} + Z_{in})$, then $20\\log$.', explain: '$20\\log(20/22) = -0.83$ dB: the ten-to-one bridging rule keeps the loss under 1 dB.' } },
       {
