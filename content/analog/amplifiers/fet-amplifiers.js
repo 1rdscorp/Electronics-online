@@ -267,7 +267,7 @@
     b.text(cx + 66, 185, 'v_{out}', { sz: 13.5 });
     b.text(cx + 14, 148, 'the same', { a: 'l', sz: 12, c: C.muted, b: 0 });
     b.text(cx + 14, 164, 'MOSFET', { a: 'l', sz: 12, c: C.muted, b: 0 });
-    b.text(480, 280, 'A_{v} = ?,  Z_{out} = ?', { sz: 13 });
+    b.text(416, 280, 'A_{v} = ?,  Z_{out} = ?', { sz: 13 });
     return b.svg();
   }
   function mosSolvedSvg() {

@@ -358,10 +358,10 @@
   function scopeFig() {
     const b = F.fig(740, 342, 'The same signal seen two ways. The logic analyzer shows only ones and zeros: two clean pulses and a narrow one between them. The oscilloscope shows the real voltage on a 0 to 4 volt scale with the 0.8 volt and 2.0 volt thresholds: the first pulse overshoots and rings after each edge, the narrow pulse is a runt that reaches only about 1.7 volts, and the last rising edge is slow, spending a long time between the thresholds.');
     const C = b.C;
-    const x0 = 110, w = 590;
+    const x0 = 110, w = 586;
     const X = (t) => x0 + (t / 100) * w;
     // the real voltage: steps with ringing, a runt, a slow edge (each piece is an RC or damped-cosine response)
-    const ring = (t, t0, v0, v1) => v1 + (v0 - v1) * Math.exp(-(t - t0) / 2.2) * Math.cos((2 * Math.PI * (t - t0)) / 3.6);
+    const ring = (t, t0, v0, v1) => v1 + (v0 - v1) * Math.exp(-(t - t0) / 1.3) * Math.cos((2 * Math.PI * (t - t0)) / 3.6);
     const v = (t) => {
       if (t < 8) return 0.2;
       if (t < 34) return ring(t, 8, 0.2, 3.6);
@@ -385,13 +385,13 @@
     b.note(x0 + w, 28, 'sees only 1 or 0 (threshold 1.4 V)', { a: 'r' });
     // scope
     const ys = 104, hs = 200;
-    const Y = (u) => ys + hs - 14 - ((u + 0.6) / 5) * (hs - 20);
+    const Y = (u) => ys + hs - 10 - ((u + 0.8) / 5.4) * (hs - 20);
     b.t(x0 - 14, ys + hs / 2 - 4, 'oscillo-', { a: 'r', b: 2 });
     b.t(x0 - 14, ys + hs / 2 + 13, 'scope', { a: 'r', b: 2 });
     b.rect(x0, ys, w, hs, { r: 8, fill: 'var(--c-scope-bg)', c: C.line, w: 1.4 });
     for (let u = 0; u <= 4; u++) {
       b.line(x0, Y(u), x0 + w, Y(u), { c: 'var(--c-scope-grid)', w: 1 });
-      b.t(x0 + 8, Y(u) - 4, u + ' V', { a: 'l', sz: 11.5, c: 'var(--c-scope-text)', b: 0 });
+      b.t(x0 + w + 7, Y(u) + 4, u + ' V', { a: 'l', sz: 12, c: C.muted });
     }
     for (let t = 10; t < 100; t += 10) b.line(X(t), ys, X(t), ys + hs, { c: 'var(--c-scope-grid)', w: 1 });
     [[2.0, 'V_{IH} 2.0 V'], [0.8, 'V_{IL} 0.8 V']].forEach(([u, lab]) => {
@@ -402,7 +402,7 @@
     for (let t = 0; t <= 100; t += 0.125) sp.push([X(t), Y(v(t))]);
     b.wire(sp, { c: 'var(--c-trace1)', w: 2.2 });
     const tag = (t, u, lab, dy) => b.t(X(t), Y(u) + (dy || 0), lab, { sz: 12, b: 2, c: 'var(--c-trace4)' });
-    tag(21, 4.25, 'ringing');
+    tag(22, 4.05, 'ringing');
     tag(55, 2.5, 'runt pulse');
     tag(88, 0.2, 'slow edge', 4);
     b.note(x0 + w / 2, ys + hs + 24, 'time');
