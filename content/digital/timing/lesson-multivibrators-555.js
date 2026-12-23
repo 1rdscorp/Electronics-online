@@ -197,21 +197,21 @@
     const plain = (r) => (100 * (1 + r)) / (1 + 2 * r);
     const diode = (r) => 100 / (1 + r);
     b += P.curve(plain, { color: C.accent, w: 2.8 }) + P.curve(diode, { color: C.warn, w: 2.8 });
-    const rEx = 6.8 / 2.2, rSim = 10 / 3.3;
-    b += P.dot(rEx, plain(rEx), C.accent) + lab(P.X(rEx) + 6, P.Y(plain(rEx)) - 12, 'the 2 kHz example: 57 %', C.accent, 'start', 12.5);
+    const rEx = 2, rSim = 10 / 3.3;
+    b += P.dot(rEx, plain(rEx), C.accent) + lab(P.X(rEx) + 6, P.Y(plain(rEx)) - 12, 'R_{B} = 2R_{A}: 60 %', C.accent, 'start', 12.5);
     b += P.dot(1, 50, C.warn) + lab(P.X(1.45), P.Y(50) + 17, 'equal resistors: 50 %', C.warn, 'start', 12.5);
     b += P.dot(rSim, diode(rSim), C.warn) + lab(P.X(rSim) - 2, P.Y(diode(rSim)) + 23, '3.3 kΩ, 10 kΩ: 25 %', C.warn, 'end', 12.5);
     b += lab(P.X(9.85), P.Y(76), 'no diode: (R_{A} + R_{B}) / (R_{A} + 2R_{B})', C.accent, 'end') + note(P.X(9.85), P.Y(76) + 17, 'always above 50 %', 'end');
     b += lab(P.X(9.85), P.Y(34), 'diode across R_{B}: R_{A} / (R_{A} + R_{B})', C.warn, 'end') + note(P.X(9.85), P.Y(34) + 17, 'ideal diode; a real one adds a little', 'end');
-    return F.svg(590, 320, 'Plot of the duty cycle of a 555 astable against the ratio R_B over R_A. Without the diode the curve falls from 100 percent toward 50 percent and never reaches it: 57 percent for the 2 kilohertz example. With a diode across R_B the curve passes 50 percent where the resistors are equal and keeps falling: 25 percent for 3.3 and 10 kilohms.', b);
+    return F.svg(590, 320, 'Plot of the duty cycle of a 555 astable against the ratio R_B over R_A. Without the diode the curve falls from 100 percent toward 50 percent and never reaches it: 60 percent where R_B is twice R_A. With a diode across R_B the curve passes 50 percent where the resistors are equal and keeps falling: 25 percent for 3.3 and 10 kilohms.', b);
   }
 
   /** The five-second monostable of the example: circuit and timing. */
-  function monoSvg() {
+  function monoSvg(solved) {
     const rail = 52, xp = 62, xr = 130, xc = 190, cw = 108, cy = 104;
     let b = S.L(xp - 22, rail, xc + 92, rail, { w: 2.2 }) + lab(xp - 22, rail - 8, '+V_{CC}', C.pos, 'start', 12.5);
     // timing resistor and capacitor
-    b += S.res(xr, rail, xr, 136, { color: C.analog }) + lab(xr - 13, 92, 'R', C.analog, 'end') + note(xr - 13, 108, '100 kΩ', 'end');
+    b += S.res(xr, rail, xr, 136, { color: C.analog }) + lab(xr - 13, 92, 'R', C.analog, 'end') + note(xr - 13, 108, solved ? '100 kΩ' : '?', 'end');
     b += S.W([[xr, 136], [xc, 136]]) + S.W([[xr, 136], [xr, 172], [xc, 172]]);
     b += S.cap(xr, 172, xr, 226, { color: C.good }) + S.gnd(xr, 234) + lab(xr - 15, 197, 'C', C.good, 'end') + note(xr - 15, 213, '47 µF', 'end');
     // trigger: pull-up and push button
@@ -229,6 +229,7 @@
     b += S.gnd(xc + 32, cy + 180 + 27);
     b += S.cap(xc + 78, cy + 200, xc + 78, cy + 218, { color: C.good }) + S.gnd(xc + 78, cy + 226) + note(xc + 94, cy + 213, '10 nF', 'start');
     b += S.term(chip.R[0][0] + 3, chip.R[0][1]) + note(chip.R[0][0] + 4, chip.R[0][1] - 12, 'relay');
+    if (!solved) return F.svg(360, 340, 'A 555 monostable to be designed. A timing resistor R of unknown value from the supply and a 47 microfarad capacitor to ground meet at pins 6 and 7; pin 2 has a 10 kilohm pull-up and a push button to ground; pins 4 and 8 go to the supply; pin 3 drives the relay.', b);
     // timing
     const tau = 100e3 * 47e-6, t0 = 1, tw = tau * LN3;
     const pts = [[0, 0], [t0, 0]];
@@ -409,6 +410,10 @@
           'D = 293/515 = **57 %**, or directly (2.2 + 6.8)/(2.2 + 13.6) = 9/15.8 = 0.57.',
         ],
         answer: 'About 293 µs high and 222 µs low: 1.94 kHz at a 57 % duty cycle. Real parts with 5 % tolerance will put the frequency anywhere within roughly ±10 %.',
+        solved: {
+          svg: exampleWaveSvg(),
+          caption: 'The clock from the moment it is switched on. C moves between the two thresholds, slower on the way up (through $R_A + R_B$) than on the way down (through $R_B$). Only the very first high time is longer, because C has to climb all the way from 0 V.',
+        },
       },
       {
         type: 'keys',
@@ -430,9 +435,8 @@
       {
         type: 'text',
         md:
-          R`Two things follow from the formulas. First, the duty cycle is **always above 50 %**, because the capacitor charges through $R_A + R_B$ but discharges through $R_B$ alone. Making $R_B$ much larger than $R_A$ brings it close to 50 %, but never quite there. ($R_A$ cannot be zero: when the discharge transistor turns on it would short the supply to ground.) Second, the very first high time after switch-on is longer than the rest — about $1.1(R_A + R_B)C$ — because the capacitor starts from 0 V instead of from ⅓$V_{CC}$.`,
+          R`Two things follow from the formulas. First, the duty cycle is **always above 50 %**, because the capacitor charges through $R_A + R_B$ but discharges through $R_B$ alone. Making $R_B$ much larger than $R_A$ brings it close to 50 %, but never quite there. ($R_A$ cannot be zero: when the discharge transistor turns on it would short the supply to ground.) Second, the very first high time after switch-on is longer than the rest — about $1.1(R_A + R_B)C$ — because the capacitor starts from 0 V instead of from ⅓$V_{CC}$. The drawing that appears with the answer of the example above shows this long first cycle.`,
       },
-      { type: 'figure', svg: exampleWaveSvg(), caption: 'The 2 kHz clock of the example from the moment it is switched on. The first high time is the long one, because C has to climb all the way from 0 V; after that C only moves between the two thresholds, slower on the way up (through $R_A + R_B$) than on the way down (through $R_B$).' },
       {
         type: 'callout',
         kind: 'tip',
@@ -489,6 +493,7 @@
         type: 'example',
         title: 'A five-second timeout',
         problem: 'A 555 monostable should hold a relay on for about 5 s after a button press. You have a 47 µF capacitor. Choose R and find the pulse width you get with the nearest standard value.',
+        figure: { svg: monoSvg(false), caption: 'The monostable to be designed. Pressing the button takes pin 2 low for a moment; R and C decide how long the output then stays high.' },
         steps: [
           '$R = t_w/(1.1C)$ = 5 s / (1.1 × 47 µF) = 96.7 kΩ (with $\\ln 3$ = 1.0986 instead of 1.1: 96.8 kΩ).',
           'The nearest E12 value is 100 kΩ.',
@@ -496,8 +501,11 @@
           'Large electrolytic capacitors have wide tolerances (often −20 %…+50 %) and some leakage current, which adds to the error. For long, accurate delays, use a smaller film capacitor with a larger resistor, or a counter clocked by a crystal.',
         ],
         answer: 'R = 100 kΩ gives about 5.2 s, give or take the capacitor’s tolerance.',
+        solved: {
+          svg: monoSvg(true),
+          caption: 'The finished timeout. The button only has to start the pulse: C then charges on its own, and the output stays high until $V_C$ reaches ⅔$V_{CC}$, however briefly the button was pressed.',
+        },
       },
-      { type: 'figure', svg: monoSvg(), caption: 'The timeout of the example. The button only has to start the pulse: C then charges on its own, and the output stays high until $V_C$ reaches ⅔$V_{CC}$, however briefly the button was pressed.' },
       {
         type: 'check',
         question: {

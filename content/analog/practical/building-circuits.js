@@ -404,27 +404,31 @@
     return b.svg();
   }
 
-  /** The trace of the worked example as a flat resistor, and the width a current needs. */
-  function traceSvg() {
+  /** The trace of the worked example as a flat resistor: as given, or (solved) with its width, its resistance and the width-against-current curve. */
+  function traceSvg(solved) {
     // IPC-2221 fit: I = k dT^0.44 A^0.725, A in mil², width = A / (1.378 mil per oz), 1 mil = 0.0254 mm
     const width = (I, k, dT) => (Math.pow(I / (k * Math.pow(dT, 0.44)), 1 / 0.725) / 1.378) * 0.0254;
-    const b = K.fig(760, 300, 'Left: a copper trace drawn as a long flat bar, 100 millimeters long, 0.78 millimeters wide and 35 micrometers thick, with a resistance of 63 milliohms. Right: a plot of the trace width needed against current for 1 ounce copper and a 10 degree rise, for an outer layer and for an inner layer, which needs about 2.6 times the width; the example of 2 amperes on an outer layer needs 0.78 millimeters');
+    const b = solved
+      ? K.fig(760, 300, 'Left: a copper trace drawn as a long flat bar, 100 millimeters long, 0.78 millimeters wide and 35 micrometers thick, with a resistance of 63 milliohms. Right: a plot of the trace width needed against current for 1 ounce copper and a 10 degree rise, for an outer layer and for an inner layer, which needs about 2.6 times the width; the example of 2 amperes on an outer layer needs 0.78 millimeters')
+      : K.fig(480, 236, 'A copper trace drawn as a long flat bar, 100 millimeters long and 35 micrometers thick, carrying 2 amperes; its width is to be found');
     const C = b.C;
-    b.panel(10, 10, 300, 280, 'A trace is a flat resistor');
+    const x0 = solved ? 0 : 90;
+    b.panel(x0 + 10, 10, 300, solved ? 280 : 216, 'A trace is a flat resistor');
     // the bar: front face, top face, end face
-    const x1 = 46, x2 = 236, y = 150, t = 12, dx = 40, dy = -30;
+    const x1 = x0 + 46, x2 = x0 + 236, y = 150, t = 12, dx = 40, dy = -30;
     b.poly([[x1, y], [x2, y], [x2 + dx, y + dy], [x1 + dx, y + dy]], { fill: C.copper, c: C.ink, w: 1.4 });
     b.poly([[x1, y], [x2, y], [x2, y + t], [x1, y + t]], { fill: C.copper, fop: 0.7, c: C.ink, w: 1.4 });
     b.poly([[x2, y], [x2 + dx, y + dy], [x2 + dx, y + dy + t], [x2, y + t]], { fill: C.copper, fop: 0.45, c: C.ink, w: 1.4 });
-    b.arrow(126, 106, 176, 106, { c: C.analog, w: 2.2 });
-    b.text(186, 110.5, '2 A', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.arrow(x0 + 126, 106, x0 + 176, 106, { c: C.analog, w: 2.2 });
+    b.text(x0 + 186, 110.5, '2 A', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
     b.arrow(x1, y + 30, x2, y + 30, { c: C.accent, both: 1, w: 1.6 });
     b.text((x1 + x2) / 2, y + 48, 'L = 100 mm', { sz: 12.5, b: 1, c: C.accent });
     b.arrow(x2 + 10, y + t + 12, x2 + dx + 10, y + dy + t + 12, { c: C.accent, both: 1, w: 1.6, head: 6 });
-    b.text(300, y + 62, 'w = 0.78 mm', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
-    b.leader(x1 - 4, y + 6, 36, 100);
-    b.text(26, 78, 't = 35 µm', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
-    b.text(26, 94, '(1 oz copper)', { sz: 12, c: C.muted, a: 'l' });
+    b.text(x0 + 300, y + 62, solved ? 'w = 0.78 mm' : 'width w = ?', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
+    b.leader(x1 - 4, y + 6, x0 + 36, 100);
+    b.text(x0 + 26, 78, 't = 35 µm', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(x0 + 26, 94, '(1 oz copper)', { sz: 12, c: C.muted, a: 'l' });
+    if (!solved) return b.svg();
     b.text(160, 236, 'R = ρL / (wt) = 63 mΩ', { sz: 13.5, b: 1 });
     b.text(160, 256, 'so 2 A drops 0.13 V along it', { sz: 12.5, c: C.muted });
     // the plot
@@ -630,9 +634,10 @@
           'Resistance: $R = \\rho L/(w t)$ = 1.72 × 10⁻⁸ Ω m × 0.1 m / (0.78 mm × 35 µm) = **63 mΩ**, so 2 A drops 0.13 V along it and heats it by 0.25 W.',
         ],
         answer: 'About 0.8 mm wide; 100 mm of it has about 63 mΩ.',
+        figure: { svg: traceSvg(false), caption: 'The trace as a bar of copper. Its length and its thickness are fixed; the current decides how wide it must be.' },
+        solved: { svg: traceSvg(true), caption: 'The trace with its width and resistance, and the curve the width comes from. The width grows faster than the current, and a trace on an inner layer, which sheds heat less easily, needs about 2.6 times the width of one on the outside.' },
       },
       { type: 'keys', calc: '(2/(0.048*10^0.44))^(1/0.725)/1.378*0.0254', unit: 'mm', title: 'On the calculator: the trace width in millimeters', caption: 'The last two steps divide by 1.378 mil per ounce and convert mils to millimeters (× 0.0254).' },
-      { type: 'figure', svg: traceSvg(), caption: 'The trace of the example and the curve it comes from. The width grows faster than the current, and a trace on an inner layer, which sheds heat less easily, needs about 2.6 times the width of one on the outside.' },
       {
         type: 'check',
         question: {

@@ -337,28 +337,32 @@
     return b.svg();
   }
 
-  /** The filter capacitor of the worked example with its bleeder, and its voltage after switch-off. */
-  function bleederSvg() {
+  /** The filter capacitor of the worked example with its bleeder: as given, or (solved) with its voltage after switch-off. */
+  function bleederSvg(solved) {
     const V0 = 170, RC = 100e3 * 470e-6; // 47 s
     const t50 = RC * Math.log(V0 / 50);
-    const b = K.fig(760, 300, 'A 470 microfarad capacitor charged to 170 volts with a 100 kilohm bleeder resistor across it, and a plot of its voltage after switch-off: an exponential fall with a time constant of 47 seconds that reaches 62.5 volts after 47 seconds and 50 volts after 57.5 seconds');
+    const b = solved
+      ? K.fig(760, 300, 'A 470 microfarad capacitor charged to 170 volts with a 100 kilohm bleeder resistor across it, and a plot of its voltage after switch-off: an exponential fall with a time constant of 47 seconds that reaches 62.5 volts after 47 seconds and 50 volts after 57.5 seconds')
+      : K.fig(480, 236, 'A 470 microfarad capacitor charged to 170 volts, with a 100 kilohm bleeder resistor connected across it');
     const C = b.C;
-    b.panel(10, 10, 280, 280, 'After the plug is pulled');
-    b.wire([[110, 86], [210, 86]]);
-    b.wire([[110, 226], [210, 226]]);
-    b.line(110, 86, 110, 150);
-    b.line(110, 162, 110, 226);
-    b.line(94, 150, 126, 150, { w: 2.6 });
-    b.line(94, 162, 126, 162, { w: 2.6 });
-    b.text(136, 146, '+', { sz: 14, b: 1, c: C.pos });
-    b.res(210, 86, 210, 226, { c: C.analog });
-    b.text(84, 152, 'C', { sz: 14, b: 1, a: 'r' });
-    b.text(84, 169, '470 µF', { sz: 12.5, c: C.muted, a: 'r' });
-    b.text(224, 152, 'bleeder R', { sz: 13, b: 1, c: C.analog, a: 'l' });
-    b.text(224, 169, '100 kΩ', { sz: 12.5, c: C.muted, a: 'l' });
-    b.text(160, 72, '170 V at switch-off', { sz: 12.5 });
-    b.arrow(196, 110, 196, 138, { c: C.analog, w: 2 });
-    b.lines(24, 256, ['The charge drains through the bleeder', 'with the time constant RC = 47 s.'], { sz: 12.5, a: 'l', lh: 17 });
+    const x0 = solved ? 0 : 100;
+    b.panel(x0 + 10, 10, 280, solved ? 280 : 216, 'After the plug is pulled');
+    b.wire([[x0 + 110, 86], [x0 + 210, 86]]);
+    b.wire([[x0 + 110, 206], [x0 + 210, 206]]);
+    b.line(x0 + 110, 86, x0 + 110, 140);
+    b.line(x0 + 110, 152, x0 + 110, 206);
+    b.line(x0 + 94, 140, x0 + 126, 140, { w: 2.6 });
+    b.line(x0 + 94, 152, x0 + 126, 152, { w: 2.6 });
+    b.text(x0 + 136, 136, '+', { sz: 14, b: 1, c: C.pos });
+    b.res(x0 + 210, 86, x0 + 210, 206, { c: C.analog });
+    b.text(x0 + 84, 142, 'C', { sz: 14, b: 1, a: 'r' });
+    b.text(x0 + 84, 159, '470 µF', { sz: 12.5, c: C.muted, a: 'r' });
+    b.text(x0 + 224, 142, 'bleeder R', { sz: 13, b: 1, c: C.analog, a: 'l' });
+    b.text(x0 + 224, 159, '100 kΩ', { sz: 12.5, c: C.muted, a: 'l' });
+    b.text(x0 + 160, 72, '170 V at switch-off', { sz: 12.5 });
+    b.arrow(x0 + 196, 104, x0 + 196, 132, { c: C.analog, w: 2 });
+    if (!solved) return b.svg();
+    b.lines(24, 250, ['The charge drains through the bleeder', 'with the time constant RC = 47 s.'], { sz: 12.5, a: 'l', lh: 17 });
     // the plot
     b.panel(300, 10, 450, 280, 'Voltage across the capacitor');
     const P = b.plot({ x: 358, y: 56, w: 364, h: 176, x0: 0, x1: 200, y0: 0, y1: 180 });
@@ -674,9 +678,10 @@
           'Time to reach 50 V: $t = RC\\ln(V_0/v)$ = 47 s × ln(170/50) = 47 × 1.224 = **57.5 s**.',
         ],
         answer: 'About 6.8 J stored, about 0.3 W in the bleeder, and roughly a minute before the voltage falls below 50 V. Always measure before touching: bleeders fail open.',
+        figure: { svg: bleederSvg(false), caption: 'The capacitor and its bleeder at the moment the plug is pulled.' },
+        solved: { svg: bleederSvg(true), caption: 'The voltage falls by the same fraction in every interval: to 37 % after one time constant, and it is still above 50 V for almost a minute after the plug is pulled. If the bleeder has failed open, the curve never starts down.' },
       },
       { type: 'keys', calc: '100e3*470e-6*ln(170/50)', unit: 's', title: 'On the calculator: $t = RC\\ln(V_0/v)$', caption: 'Engineering notation keeps the powers of ten out of the way: 100e3 for 100 kΩ, 470e-6 for 470 µF.' },
-      { type: 'figure', svg: bleederSvg(), caption: 'The capacitor of the example. The voltage falls by the same fraction in every interval: to 37 % after one time constant, and it is still above 50 V for almost a minute after the plug is pulled. If the bleeder has failed open, the curve never starts down.' },
       {
         type: 'callout',
         kind: 'safety',

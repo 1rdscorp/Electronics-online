@@ -161,10 +161,16 @@
   }
 
   // The base-bias example: the circuit, and its two Q-points (β = 100 and β = 300) on the 12 V / 2.2 kΩ load line.
-  function baseBiasSvg() {
+  function baseBiasSvg(solved) {
     const VCC = 12, RB = 470, RC = 2.2;
     const ib = ((VCC - 0.7) / RB) * 1000; // µA
     const isat = VCC / RC;
+    if (!solved) {
+      const g = F(300, 276, 'The base-bias circuit of the example: 470 kilohms from the 12 volt supply to the base, 2.2 kilohms in the collector, emitter grounded');
+      biasCkt(g, 'base', 40, 10, { vcc: '+12 V', rb: '470 kΩ', rc: '2.2 kΩ' }, { xl: 70, xq: 136 });
+      g.text(150, 266, 'β = 100, then β = 300', { sz: 12.5, c: g.C.muted, b: 0 });
+      return g.svg();
+    }
     const b = F(744, 340, 'Left: the base-bias circuit of the example, 470 kilohms from the 12 volt supply to the base and 2.2 kilohms in the collector; the base current is 24 microamps. Right: its load line from 5.45 milliamps to 12 volts. With a gain of 100 the Q-point is at 6.7 volts and 2.4 milliamps, near the middle. With a gain of 300 the transistor would need 7.2 milliamps, more than the circuit allows, so the Q-point is pinned at the saturation end');
     const C = b.C;
     b.panel(4, 4, 232, 332, 'The example circuit');
@@ -224,6 +230,34 @@
     row(128, 2, 'The emitter sits one diode drop lower', 'V_{E} = V_{B} − 0.7 V');
     row(186, 3, 'R_{E} turns that voltage into a current', 'I_{C} ≈ I_{E} = V_{E} / R_{E}');
     b.text(x0 - 10, 258, 'β appears nowhere: four resistors and V_{CC} set the Q-point.', { a: 'l', sz: 13, c: C.good });
+    return b.svg();
+  }
+
+  // The divider-biased stage of the worked example: as given, or with the results of the quick method.
+  function dividerExampleSvg(solved) {
+    const b = F(solved ? 620 : 320, 290, solved
+      ? 'The divider-biased stage of the example with its results: base 2.11 volts, emitter 1.41 volts, collector 7.35 volts, collector current 1.41 milliamps and 5.9 volts from collector to emitter'
+      : 'The divider-biased stage of the example: 47 kilohms and 10 kilohms from the 12 volt supply to ground feed the base, 3.3 kilohms in the collector and 1 kilohm in the emitter');
+    const C = b.C;
+    const n = biasCkt(b, 'divider', 20, 14, { vcc: '+12 V', r1: '47 kΩ', r2: '10 kΩ', rc: '3.3 kΩ', re: '1 kΩ' }, { xl: 90, xq: 160 });
+    if (!solved) {
+      b.text(160, 282, 'β = 150 (at least 100)', { sz: 12.5, c: C.muted, b: 0 });
+      return b.svg();
+    }
+    // rounded at each step, as the worked example does
+    const VB = +r2((12 * 10) / 57), VE = +r2(VB - 0.7), IC = VE / 1, VC = +r2(12 - IC * 3.3);
+    const tag = (x, y, s, a) => b.text(x, y, s, { a, sz: 12.5, c: C.accent, halo: 1 });
+    tag(n.xL - 9, n.b[1] + 4, 'V_{B} = ' + r2(VB) + ' V', 'r');
+    tag(n.cx + 10, n.c[1] + 3, 'V_{C} = ' + r2(VC) + ' V', 'l');
+    tag(n.cx + 10, n.e[1] + 5, 'V_{E} = ' + r2(VE) + ' V', 'l');
+    b.dot(n.cx, n.c[1], { c: C.accent });
+    b.dot(n.cx, n.e[1], { c: C.accent });
+    const x0 = 330;
+    b.lines(x0, 70, ['V_{B} = 12 V × 10 / (47 + 10) = ' + r2(VB) + ' V', 'V_{E} = ' + r2(VB) + ' V − 0.7 V = ' + r2(VE) + ' V'], { a: 'l', sz: 13, c: C.accent, lh: 24 });
+    b.text(x0, 126, 'I_{C} ≈ I_{E} = ' + r2(VE) + ' V / 1 kΩ = ' + r2(IC) + ' mA', { a: 'l', sz: 13, c: C.analog });
+    b.lines(x0, 158, ['V_{C} = 12 V − ' + r2(IC) + ' mA × 3.3 kΩ = ' + r2(VC) + ' V', 'V_{CE} = ' + r2(VC) + ' − ' + r2(VE) + ' = ' + r2(VC - VE, 1) + ' V'], { a: 'l', sz: 13, c: C.accent, lh: 24 });
+    b.text(x0, 222, 'well away from 0.2 V and from 12 V:', { a: 'l', sz: 12.5, c: C.good });
+    b.text(x0, 240, 'the active region', { a: 'l', sz: 12.5, c: C.good });
     return b.svg();
   }
 
@@ -381,13 +415,13 @@
         '## Base bias — simple but fragile\n\n' +
         'The simplest way to provide a base current is one resistor $R_B$ from the supply to the base: [[base bias]]. The base–emitter junction is a forward-biased diode, so about 0.7 V sits across it and the rest across $R_B$:' },
       { type: 'formula', tex: 'I_B = \\frac{V_{CC} - V_{BE}}{R_B} \\qquad I_C = \\beta I_B \\qquad V_{CE} = V_{CC} - I_C R_C', caption: 'Base bias (valid while the transistor is in the active region)', where: [['I_B', 'base current (A)'], ['V_{BE}', 'base–emitter voltage, about 0.7 V for silicon'], ['R_B', 'base resistor (Ω)'], ['\\beta', 'DC current gain $h_{FE}$']] },
-      { type: 'example', title: 'Base bias with two different transistors', problem: 'A base-biased stage has $V_{CC}$ = 12 V, $R_B$ = 470 kΩ and $R_C$ = 2.2 kΩ. Find the Q-point with a transistor whose β is 100, then with one whose β is 300 (both are legal for the same part number).', steps: [
+      { type: 'example', title: 'Base bias with two different transistors', figure: { svg: baseBiasSvg(false), caption: 'The circuit as given.' }, problem: 'A base-biased stage has $V_{CC}$ = 12 V, $R_B$ = 470 kΩ and $R_C$ = 2.2 kΩ. Find the Q-point with a transistor whose β is 100, then with one whose β is 300 (both are legal for the same part number).', steps: [
         '$I_B = (12 - 0.7)/470\\text{ kΩ} = 24.0$ µA — the same for both transistors, because it depends only on $R_B$.',
         'β = 100: $I_C = 100 \\times 24.0$ µA $= 2.40$ mA, so $V_{CE} = 12 - 2.40\\text{ mA} \\times 2.2\\text{ kΩ} = 6.7$ V. A nicely centered Q-point.',
         'β = 300: the formula gives $I_C = 7.21$ mA and $V_{CE} = 12 - 15.9 = -3.9$ V — impossible. A negative answer means the transistor has **saturated**.',
         'In saturation the resistor limits the current: $I_C \\approx I_{C(sat)} = 12/2.2\\text{ kΩ} = 5.45$ mA and $V_{CE}$ ≈ 0.2 V.',
-      ], answer: 'β = 100: $I_C$ = 2.4 mA, $V_{CE}$ = 6.7 V. β = 300: saturated, $I_C$ ≈ 5.45 mA, $V_{CE}$ ≈ 0.2 V. The same circuit behaves completely differently.' },
-      { type: 'figure', svg: baseBiasSvg(), caption: 'The example on its load line. $R_B$ fixes the base current at 24 µA, and each transistor multiplies it by its own β. The β = 300 transistor asks for more current than the collector resistor can pass, so its Q-point is stuck at the saturation end.' },
+      ], answer: 'β = 100: $I_C$ = 2.4 mA, $V_{CE}$ = 6.7 V. β = 300: saturated, $I_C$ ≈ 5.45 mA, $V_{CE}$ ≈ 0.2 V. The same circuit behaves completely differently.',
+        solved: { svg: baseBiasSvg(true), caption: 'The example on its load line. $R_B$ fixes the base current at 24 µA, and each transistor multiplies it by its own β. The β = 300 transistor asks for more current than the collector resistor can pass, so its Q-point is stuck at the saturation end.' } },
       { type: 'text', md:
         'That is the weakness of base bias: $I_C$ is directly proportional to β, and β is one of the least predictable numbers in electronics. It varies 3:1 or more between transistors of the same type, and it rises with temperature. Worse, a hotter transistor conducts more, which heats it further — in a power stage this can run away. Base bias is fine for a switch (where you *want* saturation) but poor for an amplifier.' },
 
@@ -404,13 +438,14 @@
         '**When is the approximation good?** The divider is “stiff” when the current through it is much bigger than the base current. A handy rule: the resistance looking into the base, about $\\beta R_E$, should be at least ten times $R_2$:\n\n' +
         '$$R_2 \\le \\frac{\\beta_{min} R_E}{10}$$\n\n' +
         'If it is not, use the exact method: replace the divider with its Thevenin equivalent, $V_{TH} = V_{CC} R_2/(R_1 + R_2)$ and $R_{TH} = R_1 \\parallel R_2$, and solve the base loop: $I_B = (V_{TH} - V_{BE})/(R_{TH} + (\\beta + 1) R_E)$. See the [[stiff voltage divider]] entry and the [[loading effect]].' },
-      { type: 'example', title: 'Analyze a divider-biased stage', problem: '$V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ = 3.3 kΩ, $R_E$ = 1 kΩ, β = 150 (minimum 100). Find $V_B$, $V_E$, $I_C$, $V_C$ and $V_{CE}$.', steps: [
+      { type: 'example', title: 'Analyze a divider-biased stage', figure: { svg: dividerExampleSvg(false), caption: 'The stage as given.' }, problem: '$V_{CC}$ = 12 V, $R_1$ = 47 kΩ, $R_2$ = 10 kΩ, $R_C$ = 3.3 kΩ, $R_E$ = 1 kΩ, β = 150 (minimum 100). Find $V_B$, $V_E$, $I_C$, $V_C$ and $V_{CE}$.', steps: [
         'Stiffness check: $\\beta_{min} R_E / 10 = 100 \\times 1\\text{ kΩ}/10 = 10$ kΩ, and $R_2$ = 10 kΩ — just stiff enough, so the approximation will be good to within about 10 %.',
         '$V_B = 12 \\times 10/(47 + 10) = 2.11$ V, and $V_E = 2.11 - 0.7 = 1.41$ V.',
         '$I_C \\approx I_E = 1.41\\text{ V} / 1\\text{ kΩ} = 1.41$ mA.',
         '$V_C = 12 - 1.41\\text{ mA} \\times 3.3\\text{ kΩ} = 7.35$ V, and $V_{CE} = V_C - V_E = 7.35 - 1.41 = 5.9$ V.',
         'Exact check: $R_{TH} = 47 \\parallel 10 = 8.25$ kΩ, $I_B = (2.11 - 0.7)/(8.25\\text{ k} + 151 \\times 1\\text{ k}) = 8.8$ µA, $I_C = 150 \\times 8.8$ µA $= 1.32$ mA. The quick method was only 7 % high.',
-      ], answer: '$V_B$ ≈ 2.1 V, $V_E$ ≈ 1.4 V, $I_C$ ≈ 1.3–1.4 mA, $V_C$ ≈ 7.4 V, $V_{CE}$ ≈ 6 V: comfortably in the active region.' },
+      ], answer: '$V_B$ ≈ 2.1 V, $V_E$ ≈ 1.4 V, $I_C$ ≈ 1.3–1.4 mA, $V_C$ ≈ 7.4 V, $V_{CE}$ ≈ 6 V: comfortably in the active region.',
+        solved: { svg: dividerExampleSvg(true), caption: 'The results of the quick method on the circuit. The exact method moves each of them a little: $V_B$ ≈ 2.0 V, $V_E$ ≈ 1.3 V, $V_C$ ≈ 7.6 V.' } },
       { type: 'sim', id: 'load-line', caption: 'Bias explorer. Switch between base bias and voltage-divider bias and move β from 50 to 400. With **Show β spread** on, the shaded band shows where the Q-point lands for β/2 … 2β. Base bias spreads all over the line (even into saturation); divider bias barely moves.' },
       { type: 'check', question: { type: 'numeric', q: 'A divider-biased stage has $V_{CC}$ = 15 V, $R_1$ = 33 kΩ, $R_2$ = 6.8 kΩ, $R_E$ = 680 Ω and $R_C$ = 2.7 kΩ. Using the stiff-divider approximation, what is $V_{CE}$?', answer: 5.74, unit: 'V', tolerance: 0.04, calc: [{ expr: '15*6.8e3/(33e3+6.8e3)', label: '$V_B$' }, { expr: 'Ans-0.7', label: '$V_E$' }, { expr: 'Ans/680', label: '$I_E$' }, { expr: '15-Ans*(2.7e3+680)', label: '$V_{CE}$' }], hint: 'Find $V_B$, then $V_E$, then $I_E$, then use $V_{CE} = V_{CC} - I_C(R_C + R_E)$.', explain: '$V_B = 15 \\times 6.8/39.8 = 2.56$ V, $V_E = 1.86$ V, $I_E = 1.86/680 = 2.74$ mA. $V_{CE} = 15 - 2.74\\text{ mA} \\times 3.38\\text{ kΩ} = 5.74$ V. The divider is stiff enough: $\\beta R_E/10$ = 6.8 kΩ for β = 100.' } },
 

@@ -178,8 +178,8 @@
     b.text(x0 + 183, 226, 'amplifier chip', { sz: 12.5 });
     b.line(x0 + 183, 198, x0 + 183, 213, { c: C.muted, w: 1.2 });
     b.text(x0 + 121, 86, 'metal lid', { sz: 12.5, c: C.muted });
-    b.text(x0 + 36, 126, 'backplate', { sz: 12.5, a: 'l', b: 1 });
-    b.text(x0 + 138, 160, 'membrane', { sz: 12.5, a: 'l', b: 1, c: C.accent });
+    b.text(x0 + 36, 114, 'backplate (dashed)', { sz: 12.5, a: 'l', b: 1 });
+    b.text(x0 + 36, 131, 'membrane', { sz: 12.5, a: 'l', b: 1, c: C.accent });
     b.text(x0 + 121, 280, 'a capacitor etched in silicon', { sz: 12.5, c: C.muted });
     return b.svg();
   }

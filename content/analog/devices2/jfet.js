@@ -60,17 +60,17 @@
     const ym = y + h / 2;
     b.line(x - 8, ym, x - 30, ym);
     b.term(x - 34, ym);
-    b.text(x - 34, ym - 14, 'Source', { sz: 13 });
+    b.text(x - 14, ym - 14, 'Source', { a: 'r', sz: 13 });
     b.line(x + w + 8, ym, x + w + 22, ym);
     b.term(x + w + 26, ym);
-    b.text(x + w + 26, ym - 14, 'Drain', { sz: 13 });
+    b.text(x + w + 14, ym - 14, 'Drain', { a: 'l', sz: 13 });
     const gxm = x + w / 2;
     b.wire([[gxm, y - 30], [gxm, 62]]);
     b.term(gxm, 58);
     b.text(gxm - 12, 62, 'Gate', { a: 'r', sz: 13 });
     b.dot(gxm, 74);
-    b.wire([[gxm, 74], [x + w + 50, 74], [x + w + 50, y + h + 46], [gxm, y + h + 46], [gxm, y + h + 30]], { dash: '5 4', w: 1.6 });
-    b.text(x + w + 44, y + h + 64, 'the two gate regions are joined', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    b.wire([[gxm, 74], [x + w + 62, 74], [x + w + 62, y + h + 46], [gxm, y + h + 46], [gxm, y + h + 30]], { dash: '5 4', w: 1.6 });
+    b.text(x + w + 56, y + h + 64, 'the two gate regions are joined', { a: 'r', sz: 12, c: C.muted, b: 0 });
     b.text(s.gx - 22, y + h + 22, 'depletion', { a: 'r', sz: 12.5, c: C.field });
     b.text(s.gx - 22, y + h + 38, 'regions', { a: 'r', sz: 12.5, c: C.field });
     b.line(s.gx - 18, y + h + 14, s.gx + 4, y + h - 6, { c: C.field, w: 1.3 });
@@ -231,8 +231,8 @@
     // the two spreads, as brackets beside the graph
     const bracket = (x, i1, i2, col) => b.wire([[x - 6, P.Y(i1)], [x, P.Y(i1)], [x, P.Y(i2)], [x - 6, P.Y(i2)]], { c: col, w: 2 });
     bracket(614, sq(A)(VFIX), sq(B)(VFIX), C.muted);
-    b.text(608, P.Y(sq(B)(VFIX)) - 26, 'fixed V_{GS}:', { a: 'l', sz: 12.5, c: C.muted });
-    b.text(608, P.Y(sq(B)(VFIX)) - 9, r2(sq(A)(VFIX)) + ' to ' + r2(sq(B)(VFIX), 1) + ' mA', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(624, P.Y(sq(B)(VFIX)) - 26, 'fixed V_{GS}:', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(624, P.Y(sq(B)(VFIX)) - 9, r2(sq(A)(VFIX)) + ' to ' + r2(sq(B)(VFIX), 1) + ' mA', { a: 'l', sz: 12.5, c: C.muted });
     bracket(632, qa[1], qb[1], C.analog);
     b.text(640, (P.Y(qa[1]) + P.Y(qb[1])) / 2 - 3, 'self-bias:', { a: 'l', sz: 12.5, c: C.analog });
     b.text(640, (P.Y(qa[1]) + P.Y(qb[1])) / 2 + 14, r2(qa[1], 1) + ' to ' + r2(qb[1], 1) + ' mA', { a: 'l', sz: 12.5, c: C.analog });
@@ -240,8 +240,14 @@
   }
 
   // The self-bias example (10 mA, −4 V, 470 Ω, 1.5 kΩ, 15 V): the circuit with its voltages, and both roots on the graph.
-  function selfBiasExampleSvg() {
+  function selfBiasExampleSvg(solved) {
     const D = { IDSS: 10, Voff: -4 }, RS = 0.47, RD = 1.5, VDD = 15;
+    if (!solved) {
+      const g = F(300, 276, 'The self-biased JFET of the example: gate to ground through 1 megohm, 470 ohms in the source lead, 1.5 kilohms in the drain lead, 15 volt supply');
+      jfetCkt(g, 50, 10, { vdd: '+15 V', rd: '1.5 kΩ', rs: '470 Ω', rg: '1 MΩ' });
+      g.text(150, 266, 'I_{DSS} = 10 mA, V_{GS(off)} = −4 V', { sz: 12.5, c: g.C.muted, b: 0 });
+      return g.svg();
+    }
     const q = qpoint(D, RS, 0);
     const a = D.IDSS * (RS / D.Voff) * (RS / D.Voff), bq = (2 * D.IDSS * RS) / D.Voff - 1, c = D.IDSS; // a·x² + bq·x + c = 0 with x = I_D
     const root2 = (-bq + Math.sqrt(bq * bq - 4 * a * c)) / (2 * a);
@@ -279,8 +285,8 @@
     b.text(P.X(-root2 * RS) + 12, P.Y(root2) + 18, r2(root2, 1) + ' mA at −' + r2(root2 * RS, 1) + ' V', { a: 'l', sz: 12.5, c: C.bad, halo: 1 });
     b.text(P.X(-0.4), P.Y(21.6), 'Beyond V_{GS(off)} = −4 V the real JFET', { a: 'r', sz: 12, c: C.muted, b: 0 });
     b.text(P.X(-0.4), P.Y(21.6) + 16, 'is off: only the formula goes on.', { a: 'r', sz: 12, c: C.muted, b: 0 });
-    b.text(P.X(-10.9), P.Y(9.8), 'dashed: the formula', { a: 'l', sz: 12, c: C.muted, b: 0 });
-    b.text(P.X(-10.9), P.Y(9.8) + 16, 'beyond cutoff', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(P.X(-10.9), P.Y(5.4), 'dashed: the formula', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(P.X(-10.9), P.Y(5.4) + 16, 'beyond cutoff', { a: 'l', sz: 12, c: C.muted, b: 0 });
     b.text(P.X(-7), P.Y(6.6), 'bias line, 470 Ω', { a: 'l', sz: 12.5, c: C.analog });
     return b.svg();
   }
@@ -299,7 +305,7 @@
     b.text(120, 292, 'V_{G} = V_{DD} × R_{2} / (R_{1} + R_{2})', { sz: 12.5 });
     b.text(120, 312, 'V_{GS} = V_{G} − I_{D} R_{S}', { sz: 13, c: C.analog });
     const R = { x: 286, y: 60, w: 400, h: 216 };
-    const P = b.axes(R, { x0: -6.4, x1: 4.6, y0: 0, y1: 15, xt: [-6, -4, -2, 2, 4], yt: [], xl: 'V_{GS}, V', yl: 'I_{D}, mA', ylx: 8 });
+    const P = b.axes(R, { x0: -6.4, x1: 4.6, y0: 0, y1: 15, xt: [-6, -4, -2, 2, 4], yt: [], xl: 'V_{GS}, V', yl: 'I_{D}, mA', yla: 'r', ylx: -8 });
     [5, 10, 15].forEach((i) => {
       b.line(P.X(0), P.Y(i), P.X(0) + 4, P.Y(i), { c: C.muted, w: 1.5 });
       b.text(P.X(0) + 8, P.Y(i) + 4, String(i), { a: 'l', sz: 11.5, c: C.muted, b: 0, mono: 1 });
@@ -405,8 +411,8 @@
         '$V_{GS}$ = −1 V: $V_{GS}/V_{GS(off)} = 0.2$, so $I_D = 12 \\times (0.8)^2 = 12 \\times 0.64$ = **7.68 mA**.',
         '$V_{GS}$ = −2.5 V (half of $V_{GS(off)}$): $I_D = 12 \\times (0.5)^2$ = **3 mA** — only a quarter of $I_{DSS}$.',
         '$V_{GS}$ = −4 V: $I_D = 12 \\times (0.2)^2 = 12 \\times 0.04$ = **0.48 mA**.',
-      ], answer: '12 mA, 7.68 mA, 3 mA and 0.48 mA: the curve is steep near 0 V and flattens near cutoff.' },
-      { type: 'figure', svg: curvesSvg(), caption: 'The JFET of the example as two graphs. Left: the square law, with the four answers marked. Right: its drain curves. Each level on the left is the flat part of one curve on the right, and the curve leaves the ohmic region where it meets the dashed pinch-off line.' },
+      ], answer: '12 mA, 7.68 mA, 3 mA and 0.48 mA: the curve is steep near 0 V and flattens near cutoff.',
+        solved: { svg: curvesSvg(), caption: 'The JFET of the example as two graphs. Left: the square law, with the four answers marked. Right: its drain curves. Each level on the left is the flat part of one curve on the right, and the curve leaves the ohmic region where it meets the dashed pinch-off line.' } },
       { type: 'callout', kind: 'warning', title: 'Huge spread between parts', md: '$I_{DSS}$ and $V_{GS(off)}$ vary enormously between JFETs with the same part number — a datasheet may give $I_{DSS}$ from 1 mA to 5 mA and $V_{GS(off)}$ from −0.5 V to −6 V. A design must work for the whole range, which is what the bias circuits below are for. Also, never forward-bias the gate: above about +0.5 V the gate junction conducts and the high input resistance is gone.' },
 
       { type: 'text', md:
@@ -423,14 +429,14 @@
         { title: 'Read the intersection', md: 'Where the line crosses the curve is the Q-point: read off $I_D$ and $V_{GS}$.' },
         { title: 'Find the other voltages', md: '$V_S = I_D R_S$, $V_D = V_{DD} - I_D R_D$, $V_{DS} = V_D - V_S$. Check that $V_{DS}$ is above $V_{GS} - V_{GS(off)}$ so the JFET is in its constant-current region.' },
       ] },
-      { type: 'example', title: 'Self-bias Q-point by algebra', problem: 'A JFET with $I_{DSS}$ = 10 mA and $V_{GS(off)}$ = −4 V is self-biased with $R_S$ = 470 Ω, $R_D$ = 1.5 kΩ and $V_{DD}$ = 15 V. Find $I_D$, $V_{GS}$ and $V_{DS}$.', steps: [
+      { type: 'example', title: 'Self-bias Q-point by algebra', figure: { svg: selfBiasExampleSvg(false), caption: 'The circuit as given.' }, problem: 'A JFET with $I_{DSS}$ = 10 mA and $V_{GS(off)}$ = −4 V is self-biased with $R_S$ = 470 Ω, $R_D$ = 1.5 kΩ and $V_{DD}$ = 15 V. Find $I_D$, $V_{GS}$ and $V_{DS}$.', steps: [
         'Substitute $V_{GS} = -I_D R_S$ into the square law: $I_D = 10\\text{ mA} \\left(1 - \\frac{470\\, I_D}{4}\\right)^2$.',
         'Working in mA (so $R_S$ = 0.47 kΩ): $x = 10(1 - 0.1175x)^2$, which expands to $0.138x^2 - 3.35x + 10 = 0$.',
         'The quadratic formula gives $x$ = 3.49 or 20.8 mA. The second is impossible: it would make $V_{GS} = -20.8\\text{ mA} \\times 470\\ \\Omega = -9.8$ V, far beyond $V_{GS(off)}$ = −4 V, where the JFET is cut off and carries no current at all (it is also more than $I_{DSS}$). Always keep the root that leaves $V_{GS}$ between $V_{GS(off)}$ and 0, which is the smaller one: **$I_D$ = 3.49 mA**.',
         '$V_{GS} = -3.49\\text{ mA} \\times 470\\ \\Omega$ = **−1.64 V**.',
         '$V_{DS} = 15 - 3.49\\text{ mA} \\times (1.5\\text{ kΩ} + 0.47\\text{ kΩ}) = 15 - 6.9$ = **8.1 V** — well above pinch-off ($-1.64 + 4 = 2.4$ V), so the JFET is in the constant-current region.',
-      ], answer: '$I_D$ ≈ 3.5 mA, $V_{GS}$ ≈ −1.64 V, $V_{DS}$ ≈ 8.1 V. Try it in the sim: Self-bias mode, $R_S$ = 470 Ω.' },
-      { type: 'figure', svg: selfBiasExampleSvg(), caption: 'The example, solved by drawing. The bias line meets the real transfer curve only once, at the Q-point. The second root of the quadratic is where the line meets the dashed continuation of the parabola, which the JFET does not follow: beyond $V_{GS(off)}$ it is simply off.' },
+      ], answer: '$I_D$ ≈ 3.5 mA, $V_{GS}$ ≈ −1.64 V, $V_{DS}$ ≈ 8.1 V. Try it in the sim: Self-bias mode, $R_S$ = 470 Ω.',
+        solved: { svg: selfBiasExampleSvg(true), caption: 'The example, solved by drawing. The bias line meets the real transfer curve only once, at the Q-point. The second root of the quadratic is where the line meets the dashed continuation of the parabola, which the JFET does not follow: beyond $V_{GS(off)}$ it is simply off.' } },
       { type: 'text', md:
         '### Voltage-divider bias\n\n' +
         'Add a divider $R_1$–$R_2$ to put a positive voltage $V_G$ on the gate. Now $V_{GS} = V_G - I_D R_S$. The bias line no longer passes through the origin: it crosses the $V_{GS}$ axis at $+V_G$ and has slope $-1/R_S$. With a larger $V_G$ and a larger $R_S$ the line is flatter, so the Q-point moves even less between devices — the same idea as voltage-divider bias for a BJT, where a larger voltage across $R_E$ gives more stability. Because the gate draws no current, $R_1$ and $R_2$ can be hundreds of kilohms or megohms.' },

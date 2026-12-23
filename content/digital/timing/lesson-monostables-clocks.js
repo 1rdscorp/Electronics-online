@@ -73,7 +73,7 @@
       const t = tau * Math.log(1 / (1 - v));
       b += P.vline(t, { from: 0, to: v }) + P.dot(t, v, v === 0.5 ? C.accent : C.warn) + lab(P.X(t) - 9, P.Y(v) - 8, txt, v === 0.5 ? C.accent : C.warn, 'end', 12.5);
     });
-    b += note(P.X(0.985), P.Y(0.25), 'an ordinary CMOS gate', 'end') + note(P.X(0.985), P.Y(0.25) + 16, 'may switch anywhere', 'end') + note(P.X(0.985), P.Y(0.25) + 32, 'in the shaded band', 'end');
+    b += note(P.X(0.985), P.Y(0.215), 'an ordinary CMOS gate', 'end') + note(P.X(0.985), P.Y(0.215) + 16, 'may switch anywhere', 'end') + note(P.X(0.985), P.Y(0.215) + 32, 'in the shaded band', 'end');
     return F.svg(600, 300, 'Plot of the voltage at node X against time for R = 47 kilohms and C = 10 nanofarads, rising toward the supply. It reaches 30 percent of the supply after 0.17 milliseconds, 50 percent after 0.33 milliseconds and 70 percent after 0.57 milliseconds, so the pulse width depends on where in that band the gate switches.', b);
   }
 
@@ -365,8 +365,11 @@
           'Each tacho pulse retriggers the one-shot 2 ms into its 3 ms timing, so Q never falls while the fan runs. One missing pulse lets the timing finish 3 ms after the last one.',
         ],
         answer: 'R = 10 kΩ with C = 1 µF gives about 3 ms; Q falls about 1 ms after the moment the next pulse should have come.',
+        solved: {
+          svg: fanSvg(),
+          caption: 'The alarm at work. Every tach pulse restarts the 3 ms timing before it can run out. When the pulse due at 8 ms does not come, the timing started at 6 ms runs to its end and Q falls at 9 ms.',
+        },
       },
-      { type: 'figure', svg: fanSvg(), caption: 'The alarm of the example. Every tach pulse restarts the 3 ms timing before it can run out. When the pulse due at 8 ms does not come, the timing started at 6 ms runs to its end and Q falls at 9 ms.' },
       {
         type: 'check',
         question: {
@@ -430,7 +433,7 @@
         md:
           R`A thin slice of quartz — the [[Crystal oscillator|crystal]] — vibrates mechanically at a frequency set by its size and cut, and because quartz is piezoelectric the vibration appears as a voltage across its electrodes. Electrically it behaves like a series LC circuit with a quality factor in the tens of thousands, so in an oscillator it pins the frequency to within a few tens of parts per million (ppm). A 20 ppm error is about 1.7 s a day — compared with an RC oscillator that may be several percent out.`,
       },
-      { type: 'figure', svg: accuracySvg(), caption: 'What the tolerance of the oscillator means for a clock that runs on it (the time scale is logarithmic). The crystal is about 250 times better than a ceramic resonator and ten thousand times better than the Schmitt-trigger oscillator of the example above.' },
+      { type: 'figure', svg: accuracySvg(), caption: 'What the tolerance of the oscillator means for a clock that runs on it (the time scale is logarithmic). The crystal is about 250 times better than a ceramic resonator and ten thousand times better than a Schmitt-trigger RC oscillator.' },
       {
         type: 'text',
         md:

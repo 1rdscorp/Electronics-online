@@ -167,13 +167,12 @@
     return b.svg();
   }
 
-  // LED forward curves by material (from the folder's LED models) and the series circuit of the worked example.
-  function ledSvg() {
-    const b = F(744, 318, 'Left: forward current against forward voltage for a silicon diode and for infrared, red and green LEDs. At 20 milliamps they drop about 0.75, 1.3, 2.0 and 3.0 volts: the larger the band gap, the higher the knee. Right: the circuit of the example, a 9 volt battery, a 220 ohm resistor and two green LEDs in series; each LED drops 3.0 volts, the resistor the remaining 3.0 volts, and 13.6 milliamps flow');
+  // LED forward curves by material, from the folder's LED models.
+  function ledCurvesSvg() {
+    const b = F(470, 318, 'Forward current against forward voltage for a silicon diode and for infrared, red and green LEDs. At 20 milliamps they drop about 0.75, 1.3, 2.0 and 3.0 volts: the larger the band gap, the higher the knee');
     const C = b.C;
-    b.panel(4, 4, 420, 310, 'Forward curves: a bigger band gap, a higher knee');
-    b.panel(432, 4, 308, 310, 'The example: two green LEDs from 9 V');
-    const R = { x: 56, y: 76, w: 306, h: 184 };
+    b.panel(4, 4, 462, 310, 'Forward curves: a bigger band gap, a higher knee');
+    const R = { x: 62, y: 76, w: 320, h: 184 };
     const P = b.axes(R, { x0: 0, x1: 3.6, y0: 0, y1: 30, xt: [1, 2, 3], yt: [10, 20, 30], xl: 'forward voltage V_{F}, V', yl: '' });
     b.text(R.x - 8, R.y - 28, 'I_{F},', { a: 'r', sz: 12.5 });
     b.text(R.x - 8, R.y - 13, 'mA', { a: 'r', sz: 12.5 });
@@ -191,27 +190,40 @@
       b.ring(P.X(m.VF), P.Y(20), { c: col, r: 3.6 });
       b.text(P.X(m.VF) - 8, P.Y(20) + 16, r2(m.VF, m.VF === 0.75 ? 2 : 1) + ' V', { a: 'r', sz: 12, c: col, halo: 1 });
     });
-    b.text(R.x + R.w + 4, P.Y(20) + 4, 'at 20 mA', { a: 'l', sz: 12, c: C.muted, b: 0 });
-    b.text(R.x + R.w + 4, R.y - 7, '= E_{g}', { a: 'l', sz: 12, c: C.muted, b: 0 });
-    // the example circuit
-    const xs = 486, xr = 676, yT = 84, yB = 250;
-    b.bat(xs, 144, xs, 190);
-    b.text(xs + 15, 141, '+', { sz: 14, c: C.pos });
-    b.text(xs - 21, 172, '9 V', { a: 'r', sz: 13 });
-    b.wire([[xs, 144], [xs, yT], [540, yT]]);
-    b.res(540, yT, 620, yT);
-    b.wire([[620, yT], [xr, yT], [xr, 100]]);
-    b.dio(xr, 100, xr, 164, { kind: 'led', fill: 'var(--c-glow)', side: 1 });
-    b.dio(xr, 164, xr, 232, { kind: 'led', fill: 'var(--c-glow)', side: 1 });
-    b.wire([[xr, 232], [xr, yB], [xs, yB], [xs, 190]]);
-    b.text(580, yT - 14, '220 Ω', { sz: 13 });
-    b.text(580, yT + 26, '3.0 V', { sz: 13, c: C.accent });
-    b.text(xr + 17, 137, '3.0 V', { a: 'l', sz: 13, c: C.accent });
-    b.text(xr + 17, 203, '3.0 V', { a: 'l', sz: 13, c: C.accent });
-    b.cur(498, yT - 12, 532, yT - 12);
-    b.text(566, 160, 'I = 3.0 V / 220 Ω', { sz: 12.5, c: C.analog });
-    b.text(566, 178, '= 13.6 mA', { sz: 12.5, c: C.analog });
-    b.text(586, 286, '3.0 V + 3.0 V + 3.0 V = 9 V', { sz: 12.5, c: C.muted, b: 0 });
+    b.text(R.x + R.w + 5, P.Y(20) + 4, 'at 20 mA', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(R.x + R.w + 5, R.y - 7, '= E_{g}', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    return b.svg();
+  }
+
+  // The series circuit of the worked example: as given (R to be found), or solved (220 Ω, the three drops, the current).
+  function ledCircuitSvg(solved) {
+    const b = F(430, 250, solved
+      ? 'The solved circuit: a 9 volt battery, a 220 ohm resistor and two green LEDs in series. Each LED drops 3.0 volts, the resistor the remaining 3.0 volts, and 13.6 milliamps flow'
+      : 'The circuit of the example: a 9 volt battery, a series resistor R of unknown value and two green LEDs in series, each dropping 3.0 volts, to run at about 15 milliamps');
+    const C = b.C;
+    const xs = 96, xr = 300, yT = 52, yB = 214;
+    b.bat(xs, 110, xs, 156);
+    b.text(xs + 15, 107, '+', { sz: 14, c: C.pos });
+    b.text(xs - 21, 138, '9 V', { a: 'r', sz: 13 });
+    b.wire([[xs, 110], [xs, yT], [156, yT]]);
+    b.res(156, yT, 236, yT);
+    b.wire([[236, yT], [xr, yT], [xr, 68]]);
+    b.dio(xr, 68, xr, 130, { kind: 'led', fill: 'var(--c-glow)', side: -1 });
+    b.dio(xr, 130, xr, 196, { kind: 'led', fill: 'var(--c-glow)', side: -1 });
+    b.wire([[xr, 196], [xr, yB], [xs, yB], [xs, 156]]);
+    b.text(196, yT - 14, solved ? '220 Ω' : 'R = ?', { sz: 13, c: solved ? C.ink : C.accent });
+    if (solved) b.text(196, yT + 26, 'drops 3.0 V', { sz: 13, c: C.accent });
+    b.text(xr - 17, 104, '3.0 V', { a: 'r', sz: 13, c: C.accent });
+    b.text(xr - 17, 168, '3.0 V', { a: 'r', sz: 13, c: C.accent });
+    b.cur(110, yT - 12, 144, yT - 12);
+    if (solved) {
+      b.text(176, 128, 'I = 3.0 V / 220 Ω', { sz: 12.5, c: C.analog });
+      b.text(176, 146, '= 13.6 mA', { sz: 12.5, c: C.analog });
+      b.text(198, 240, '3.0 V + 3.0 V + 3.0 V = 9 V', { sz: 12.5, c: C.muted, b: 0 });
+    } else {
+      b.text(176, 136, 'about 15 mA', { sz: 12.5, c: C.analog });
+      b.text(198, 240, 'two green LEDs, V_{F} = 3.0 V each', { sz: 12.5, c: C.muted, b: 0 });
+    }
     return b.svg();
   }
 
@@ -489,9 +501,9 @@
         'Worst case 2 (high input, no load): $I_S = \\frac{13.2 - 5.1}{180} = 45$ mA, and all of it flows in the Zener.',
         'Zener power: $P_Z = 5.1 \\times 0.045 = 0.23$ W. A 0.5 W Zener has a comfortable margin; a 0.25 W part would be too close.',
         'Resistor power at high input: $P_R = (13.2 - 5.1)^2 / 180 = 0.36$ W, so use a 0.5 W (or 1 W) resistor, not a 0.25 W one.',
-      ], answer: '$R_S$ = 180 Ω (0.5 W), 0.5 W Zener; worst-case Zener dissipation 0.23 W.' },
+      ], answer: '$R_S$ = 180 Ω (0.5 W), 0.5 W Zener; worst-case Zener dissipation 0.23 W.',
+        solved: { svg: worstCasesSvg(), caption: 'The two worst cases with $R_S$ = 180 Ω. On the left the Zener is closest to dropping out of regulation; on the right it is closest to overheating. A design must pass both.' } },
       { type: 'callout', kind: 'warning', title: 'The Zener runs hottest with no load', md: 'It is tempting to check the Zener only under normal load. But unplug the load and the Zener has to swallow the whole of $I_S$. That — at the highest input voltage — is the case that burns Zeners out.' },
-      { type: 'figure', svg: worstCasesSvg(), caption: 'The two worst cases of the example, with $R_S$ = 180 Ω. On the left the Zener is closest to dropping out of regulation; on the right it is closest to overheating. A design must pass both.' },
       { type: 'check', question: { type: 'numeric', q: 'A 9.1 V Zener is fed from 15 V through 470 Ω and drives a 1 kΩ load. What is the Zener current?', answer: 3.45, unit: 'mA', tolerance: 0.03, calc: [{ expr: '(15-9.1)/470', label: '$I_S$', store: 'A' }, { expr: '9.1/1e3', label: '$I_L$' }, { expr: 'A-Ans', label: '$I_Z = I_S - I_L$' }], hint: 'Find $I_S$ from the voltage across $R_S$, then subtract the load current.', explain: '$I_S = (15 - 9.1)/470 = 12.55$ mA and $I_L = 9.1/1000 = 9.10$ mA, so $I_Z = 12.55 - 9.10 = 3.45$ mA — enough to stay above a typical 1 mA knee.' } },
 
       { type: 'text', md:
@@ -518,13 +530,14 @@
         ['Blue', 'InGaN', '450–470 nm', '3.0–3.4 V'],
         ['White', 'blue InGaN + yellow phosphor', 'broad', '2.9–3.4 V'],
       ], caption: 'LED colors and forward voltages (typical figures; always check the datasheet).' },
-      { type: 'example', title: 'Two LEDs in series from 9 V', problem: 'Two green LEDs ($V_F$ = 3.0 V each) are to run in series from a 9 V battery at about 15 mA. Find the series resistor and its power.', steps: [
+      { type: 'figure', svg: ledCurvesSvg(), caption: 'Every LED curve has the shape of a diode curve, but the knee sits near the band gap in volts. Above the knee the current rises so steeply that the LED cannot set its own current: a series resistor has to.' },
+      { type: 'example', title: 'Two LEDs in series from 9 V', figure: { svg: ledCircuitSvg(false), caption: 'The circuit as given: the resistor takes whatever voltage the two LEDs leave.' }, problem: 'Two green LEDs ($V_F$ = 3.0 V each) are to run in series from a 9 V battery at about 15 mA. Find the series resistor and its power.', steps: [
         'Voltage left for the resistor: $9 - 2 \\times 3.0 = 3.0$ V.',
         '$R = 3.0\\text{ V} / 15\\text{ mA} = 200\\ \\Omega$. The nearest E12 values are 180 Ω and 220 Ω; choose **220 Ω** so the current is a little under the target.',
         'Actual current: $I = 3.0 / 220 = 13.6$ mA — barely dimmer, and kinder to a battery.',
         'Resistor power: $P = 3.0 \\times 0.0136 = 41$ mW, so a 0.25 W resistor is plenty.',
-      ], answer: '220 Ω, about 13.6 mA, 41 mW in the resistor.' },
-      { type: 'figure', svg: ledSvg(), caption: 'Left: every LED curve has the shape of a diode curve, but the knee sits near the band gap in volts, and above it the current rises so steeply that the LED cannot set its own current. Right: the example. The supply voltage is shared between the two LEDs and the resistor, and the resistor’s share sets the current.' },
+      ], answer: '220 Ω, about 13.6 mA, 41 mW in the resistor.',
+        solved: { svg: ledCircuitSvg(true), caption: 'The supply voltage is shared between the two LEDs and the resistor, and the resistor’s share sets the current.' } },
       { type: 'callout', kind: 'warning', title: 'LED rules', md: '* **Always limit the current.** An LED across a battery with no resistor will draw as much current as the battery can give, and fail.\n* **One resistor per parallel branch.** LEDs in parallel never share current evenly (tiny $V_F$ differences make a big current difference): give each its own resistor.\n* **Low reverse voltage.** Most LEDs are only rated for about 5 V in reverse. On AC, add a rectifier diode in series or a diode in inverse parallel.' },
 
       { type: 'text', md:

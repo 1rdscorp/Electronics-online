@@ -25,7 +25,7 @@
     b += note(x0 + 44, 76, 'clock') + S.arrow(x0 + 26, 84, x0 + 88, 84, { color: C.wire });
     b += S.W([[x0 + 166, 84], [x0 + 181, 84], [x0 + 181, 130], [x0 + 199, 130], [x0 + 199, 84], [x0 + 206, 84]], { color: C.accent }) + S.head(x0 + 214, 84, 0, C.accent);
     b += lab(x0 + 190, 149, bcd ? 'wire from Q_{0} to the ÷5 clock input' : 'wire from Q_{3} to the ÷2 clock input', C.accent, 'middle', 12.5);
-    b += S.arrow(x0 + 292, 84, x0 + 340, 84, { color: C.wire }) + lab(x0 + 344, 79, bcd ? 'Q_{3}' : 'Q_{0}', C.digital, 'start') + note(x0 + 344, 96, 'f ÷ 10', 'start');
+    b += S.arrow(x0 + 292, 84, x0 + 328, 84, { color: C.wire }) + lab(x0 + 333, 79, bcd ? 'Q_{3}' : 'Q_{0}', C.digital, 'start') + note(x0 + 333, 96, 'f ÷ 10', 'start');
     const ck = [[0, 0]];
     for (let k = 0; k <= 12; k++) ck.push([k, 1], [k + 0.5, 0]);
     const rows = [{ name: 'clock', kind: 'd', ev: ck, color: C.wire, nameColor: C.ink, h: 20, gap: 12 }];
@@ -46,8 +46,8 @@
     return b;
   }
   function ls90Svg() {
-    const b = panel90(0, true) + S.L(378, 12, 378, 296, { color: C.line, w: 1.2 }) + panel90(382, false);
-    return F.svg(764, 306, 'The two ways of joining the divide-by-2 and divide-by-5 sections of a 74LS90, with their waveforms. Left: the clock drives the divide-by-2 section and its output Q0 clocks the divide-by-5 section; the chip counts 0 to 9 in BCD and Q3 is high for 2 clocks in every 10. Right: the clock drives the divide-by-5 section and its output Q3 clocks the divide-by-2 section; Q0 is a square wave, high for 5 clocks and low for 5.', b);
+    const b = panel90(0, true) + S.L(378, 12, 378, 296, { color: C.line, w: 1.2 }) + panel90(380, false);
+    return F.svg(760, 306, 'The two ways of joining the divide-by-2 and divide-by-5 sections of a 74LS90, with their waveforms. Left: the clock drives the divide-by-2 section and its output Q0 clocks the divide-by-5 section; the chip counts 0 to 9 in BCD and Q3 is high for 2 clocks in every 10. Right: the clock drives the divide-by-5 section and its output Q3 clocks the divide-by-2 section; Q0 is a square wave, high for 5 clocks and low for 5.', b);
   }
 
   /** The 74HC163 as a labeled block: what every pin is for. */
@@ -136,7 +136,7 @@
     if (sync) {
       b += S.W([units.R[0], [xu + 130, cy + 26], [xu + 130, 54], [xt - 34, 54], [xt - 34, cy + 26], [xt - 26, cy + 26]], { color: col }) + S.head(xt - 18, cy + 26, 0, col);
       b += lab(units.L[0][0] - 6, cy + 30.5, '1', C.ink, 'end', 13);
-      b += note(x0 + 24, yk - 8, 'clock', 'start') + S.W([[x0 + 24, yk], [xu - 18, yk], [xu - 18, yc], [xu, yc]]) + S.W([[xt - 18, yk], [xt - 18, yc], [xt, yc]]) + S.dot(xt - 18, yk);
+      b += note(x0 + 10, yk - 8, 'clock', 'start') + S.W([[x0 + 10, yk], [xu - 18, yk], [xu - 18, yc], [xu, yc]]) + S.W([[xt - 18, yk], [xt - 18, yc], [xt, yc]]) + S.dot(xt - 18, yk);
     } else {
       b += S.W([units.R[0], [xu + 130, cy + 26], [xu + 130, 54], [xt - 34, 54], [xt - 34, yc], [xt - 17, yc]], { color: col }) + S.head(xt - 9, yc, 0, col);
       b += note(xu - 60, yk - 8, 'clock', 'start') + S.W([[xu - 60, yk], [xu - 26, yk], [xu - 26, yc], [xu - 9, yc]]);
@@ -159,8 +159,8 @@
     return b;
   }
   function cascadeSvg() {
-    const b = cascadePanel(0, true) + S.L(378, 12, 378, 372, { color: C.line, w: 1.2 }) + cascadePanel(382, false);
-    return F.svg(764, 384, 'Two ways to cascade decade counters, each with the waveforms of the step from 39 to 40. Left, synchronous: one clock goes to both chips and the units chip’s terminal count drives the count enable of the tens chip, so the units go from 9 to 0 and the tens from 3 to 4 on the same clock edge. Right, ripple: the top output Q3 of the units chip is the clock of the tens chip, so the tens digit changes one propagation delay after the units digit.', b);
+    const b = cascadePanel(0, true) + S.L(378, 12, 378, 372, { color: C.line, w: 1.2 }) + cascadePanel(380, false);
+    return F.svg(760, 384, 'Two ways to cascade decade counters, each with the waveforms of the step from 39 to 40. Left, synchronous: one clock goes to both chips and the units chip’s terminal count drives the count enable of the tens chip, so the units go from 9 to 0 and the tens from 3 to 4 on the same clock edge. Right, ripple: the top output Q3 of the units chip is the clock of the tens chip, so the tens digit changes one propagation delay after the units digit.', b);
   }
 
   /** Loop arrow under a strip of cells: from the last cell back to the first. */
@@ -176,12 +176,12 @@
     // left: NAND of Q3, Q1, Q0 → CLR
     let x = 78;
     const c1 = F.chip(x, cy, 110, 150, {
-      name: '74HC163', nameSize: 13, nameY: 82, len: 18,
+      len: 18,
       left: [{ y: 26, label: '~{CLR}', bubble: true }, { y: 124, label: 'CLK', clk: true }],
       right: [{ y: 30, label: 'Q_{0}' }, { y: 60, label: 'Q_{1}' }, { y: 90, label: 'Q_{2}', len: 10 }, { y: 120, label: 'Q_{3}' }],
     });
     const g = F.gate('nand', x + 166, cy + 75, { h: 60, n: 3 });
-    b += c1.svg + note(c1.L[1][0] - 6, cy + 128, 'clock', 'end');
+    b += c1.svg + lab(x + 44, cy + 82, '74HC163', C.ink, 'middle', 13) + note(c1.L[1][0] - 6, cy + 128, 'clock', 'end');
     b += S.W([c1.R[0], [x + 148, cy + 30], [x + 148, g.ins[0][1]], g.ins[0]]) + S.W([c1.R[1], [x + 138, cy + 60], [x + 138, g.ins[1][1]], g.ins[1]]) + S.W([c1.R[3], [x + 148, cy + 120], [x + 148, g.ins[2][1]], g.ins[2]]);
     b += S.W([g.out, [x + 262, cy + 75], [x + 262, 40], [x - 40, 40], [x - 40, cy + 26], c1.L[0]], { color: C.accent }) + g.svg;
     b += lab(x + 262, cy + 98, 'low at 11', C.accent, 'middle', 12.5) + note(x + 262, cy + 114, '(1011)');
@@ -202,7 +202,7 @@
     b += lab(x + 222, cy + 50, 'low at 15', C.accent, 'middle', 12.5);
     const s2 = F.cells(413, 232, ['4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'], { hl: (i) => (i === 11 ? C.accent : i === 0 ? C.analog : null) });
     b += s2.svg + loopBack(s2, 'at 15 the next edge loads 4', C.accent);
-    return F.svg(764, 314, 'The two divide-by-12 circuits of the example. Left: a 3-input NAND gate on Q3, Q1 and Q0 of a 74HC163 drives its clear input, so the counter runs 0 to 11 and the edge after 11 clears it. Right: the terminal count goes through an inverter to the load input and the data inputs are tied to 0100, so the counter runs 4 to 15 and the edge after 15 loads 4 again. Both sequences have 12 states.', b);
+    return F.svg(760, 314, 'The two divide-by-12 circuits of the example. Left: a 3-input NAND gate on Q3, Q1 and Q0 of a 74HC163 drives its clear input, so the counter runs 0 to 11 and the edge after 11 clears it. Right: the terminal count goes through an inverter to the load input and the data inputs are tied to 0100, so the counter runs 4 to 15 and the edge after 15 loads 4 again. Both sequences have 12 states.', b);
   }
 
   /** Divide by 6 with a synchronous clear at 5 and with an asynchronous clear at 6. */
@@ -223,7 +223,7 @@
     let b = T.svg;
     b += note(T.X(4) + 10, T.rows[3].bot + 17, 'state 5 lasts a whole period; the edge after it clears the counter', 'start');
     b += lab(T.X(4.2) + 10, T.rows[6].bot - 3, 'state 6 and the clear pulse last a few nanoseconds', C.bad, 'start', 12.5);
-    return F.svg(700, T.rows[6].bot + 16, 'Timing diagrams of two divide-by-6 counters on the same clock. With a synchronous clear the gate decodes 5: clear is low for the whole of state 5 and the next clock edge takes the counter to 0, so every state lasts one full period. With an asynchronous clear the gate decodes 6: the counter enters 6 after state 5, the clear pulse resets it at once, and state 6 and the clear pulse are only a sliver wide.', b);
+    return F.svg(744, T.rows[6].bot + 16, 'Timing diagrams of two divide-by-6 counters on the same clock. With a synchronous clear the gate decodes 5: clear is low for the whole of state 5 and the next clock edge takes the counter to 0, so every state lasts one full period. With an asynchronous clear the gate decodes 6: the counter enters 6 after state 5, the clear pulse resets it at once, and state 6 and the clear pulse are only a sliver wide.', b);
   }
 
   /** Three sources of 1 Hz, and the divider chain of a clock. */
@@ -412,8 +412,11 @@
           'Either way, TC (or the decoder output) is high for one clock period in every 12, so a 1.2 kHz clock gives a 100 Hz pulse train.',
         ],
         answer: 'Clear version: NAND($Q_3$, $Q_1$, $Q_0$) → $\\overline{\\text{CLR}}$, counting 0–11. Preset version: load 4 at terminal count, counting 4–15.',
+        solved: {
+          svg: divide12Svg(),
+          caption: 'The two circuits and the states each one runs through. The loop under each strip is the one step that is not plain counting.',
+        },
       },
-      { type: 'figure', svg: divide12Svg(), caption: 'The two circuits of the example and the states each one runs through. The loop under each strip is the one step that is not plain counting.' },
       {
         type: 'check',
         question: {

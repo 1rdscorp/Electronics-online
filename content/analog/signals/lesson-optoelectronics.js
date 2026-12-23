@@ -52,34 +52,34 @@
     return b.svg();
   }
 
-  // Three ways to set an LED's current: the series resistor of the example, a constant-current driver, and PWM.
+  // Three ways to set an LED's current: a series resistor, a constant-current driver, and PWM.
   function ledDriveSvg() {
-    const b = F(760, 292, 'Three ways to set LED current. (a) Three white LEDs in series with a 150 ohm resistor on 12 volts: the LEDs drop 9.3 volts, the resistor 2.7 volts, and 18 milliamps flow. (b) The same three LEDs with a constant-current driver that holds 20 milliamps. (c) Pulse-width modulation: the current switches between 0 and 20 milliamps and is on for 25 percent of each period, so the average is 5 milliamps');
+    const b = F(760, 292, 'Three ways to set LED current. (a) LEDs in series with a resistor: the resistor drops whatever part of the supply voltage the LEDs do not, and that voltage divided by the resistance is the current. (b) The same LEDs with a constant-current driver that holds 20 milliamps and lets the voltage across the LEDs settle where they need it. (c) Pulse-width modulation: the current switches between 0 and 20 milliamps and is on for 25 percent of each period, so the average is 5 milliamps');
     const C = b.C;
     b.panel(8, 8, 242, 276, '(a) Series resistor');
     b.panel(258, 8, 244, 276, '(b) Constant-current driver');
     b.panel(510, 8, 242, 276, '(c) PWM dimming');
     // (a)
     let x = 104;
-    b.supply(x, 58, '+12 V');
+    b.supply(x, 58, 'V_S');
     b.res(x, 63, x, 113);
     [113, 145, 177].forEach((y) => b.diode(x, y, x, y + 32, { kind: 'led', fill: C.panel }));
     b.gnd(x, 209);
-    b.text(x + 18, 85, '150 Ω', { sz: 13, a: 'l' });
-    b.text(x + 18, 102, '2.7 V', { sz: 13, a: 'l', b: 1, c: C.analog });
+    b.text(x + 18, 85, 'R', { sz: 13.5, a: 'l' });
+    b.text(x + 18, 102, 'V_S − nV_F', { sz: 13, a: 'l', b: 1, c: C.analog });
     b.wire([[x + 22, 119], [x + 28, 119], [x + 28, 203], [x + 22, 203]], { c: C.accent, w: 1.5 });
-    b.text(x + 36, 158, '9.3 V', { sz: 13, a: 'l', b: 1, c: C.accent });
-    b.text(x + 36, 175, '3 × 3.1 V', { sz: 12.5, a: 'l', c: C.muted });
-    b.text(129, 267, 'I = 2.7 V / 150 Ω = 18 mA', { sz: 13, b: 1, c: C.analog });
+    b.text(x + 36, 158, 'nV_F', { sz: 13, a: 'l', b: 1, c: C.accent });
+    b.text(x + 36, 175, 'n LEDs', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(129, 267, 'I = (V_S − nV_F) / R', { sz: 13, b: 1, c: C.analog });
     // (b)
     x = 354;
-    b.supply(x, 58, '+12 V');
+    b.supply(x, 58, 'V_S');
     [63, 95, 127].forEach((y) => b.diode(x, y, x, y + 32, { kind: 'led', fill: C.panel }));
     b.isrc(x, 159, x, 209, { c: C.analog });
     b.gnd(x, 209);
     b.wire([[x + 22, 69], [x + 28, 69], [x + 28, 153], [x + 22, 153]], { c: C.accent, w: 1.5 });
-    b.text(x + 36, 108, '9.3 V', { sz: 13, a: 'l', b: 1, c: C.accent });
-    b.text(x + 36, 125, 'or whatever', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(x + 36, 108, 'nV_F,', { sz: 13, a: 'l', b: 1, c: C.accent });
+    b.text(x + 36, 125, 'whatever', { sz: 12.5, a: 'l', c: C.muted });
     b.text(x + 36, 141, 'the LEDs need', { sz: 12.5, a: 'l', c: C.muted });
     b.text(x + 24, 189, 'driver', { sz: 13, a: 'l' });
     b.text(380, 267, 'I = 20 mA, held by the driver', { sz: 13, b: 1, c: C.analog });
@@ -97,6 +97,42 @@
     b.text(P.X(0), 222, 'LED current', { sz: 12.5, a: 'l', c: C.analog });
     b.text(631, 250, 'on 25 % of the time', { sz: 12.5, c: C.muted });
     b.text(631, 267, 'average = 5 mA', { sz: 13, b: 1, c: C.accent });
+    return b.svg();
+  }
+
+  // The worked example "Three white LEDs from 12 V": the circuit as given, and (solved) with its voltages, current and power split.
+  function ledStringSvg(solved) {
+    const b = F(solved ? 600 : 330, 250, solved
+      ? 'The solved circuit: a 150 ohm resistor and three white LEDs in series on 12 volts. The resistor drops 2.7 volts and the LEDs 9.3 volts, and 18 milliamps flow. Of the 216 milliwatts taken from the supply, 167 milliwatts, 77 percent, go to the LEDs and 49 milliwatts to the resistor'
+      : 'The circuit of the example: a 12 volt supply, an unknown resistor R and three white LEDs of 3.1 volts each in series, to run at about 20 milliamps');
+    const C = b.C;
+    const x = 96;
+    b.supply(x, 30, '+12 V');
+    b.res(x, 35, x, 91);
+    [91, 125, 159].forEach((y) => b.diode(x, y, x, y + 34, { kind: 'led', fill: C.panel }));
+    b.gnd(x, 193);
+    b.wire([[x + 22, 97], [x + 28, 97], [x + 28, 187], [x + 22, 187]], { c: C.accent, w: 1.5 });
+    if (solved) {
+      b.text(x + 18, 60, '150 Ω', { sz: 13, a: 'l' });
+      b.text(x + 18, 77, '2.7 V', { sz: 13, a: 'l', b: 1, c: C.analog });
+      b.text(x + 36, 139, '9.3 V', { sz: 13, a: 'l', b: 1, c: C.accent });
+      b.text(x + 36, 156, '3 × 3.1 V', { sz: 12.5, a: 'l', c: C.muted });
+      b.text(x + 30, 236, 'I = 2.7 V / 150 Ω = 18 mA', { sz: 13, b: 1, c: C.analog });
+      // where the supply's 216 mW goes
+      const bx = 300, bw = 270, by = 96, share = 9.3 / 12;
+      b.text(bx, by - 14, 'Where the supply’s 216 mW goes', { sz: 13, a: 'l', b: 1 });
+      b.rect(bx, by, bw * share, 26, { fill: C.accent, c: C.accent, w: 1.5, fop: 0.85 });
+      b.rect(bx + bw * share, by, bw * (1 - share), 26, { fill: C.analog, c: C.analog, w: 1.5, fop: 0.85 });
+      b.text(bx, by + 46, 'LEDs: 167 mW, 77 %', { sz: 13, a: 'l', b: 1, c: C.accent });
+      b.text(bx + bw, by + 46, 'resistor: 49 mW', { sz: 13, a: 'r', b: 1, c: C.analog });
+      b.text(bx, by + 76, 'At 13 V the resistor would drop 3.7 V:', { sz: 12.5, a: 'l', c: C.muted });
+      b.text(bx, by + 93, '25 mA, more than a third up', { sz: 12.5, a: 'l', c: C.muted });
+    } else {
+      b.text(x + 18, 68, 'R = ?', { sz: 13.5, a: 'l', b: 1, c: C.accent });
+      b.text(x + 36, 139, '3.1 V each', { sz: 13, a: 'l' });
+      b.text(x + 36, 156, 'white LEDs', { sz: 12.5, a: 'l', c: C.muted });
+      b.text(x + 30, 236, 'wanted: about 20 mA', { sz: 13, c: C.analog, b: 1 });
+    }
     return b.svg();
   }
 
@@ -265,8 +301,10 @@
   }
 
   // The worked example: a 24 V proximity switch read by a 3.3 V microcontroller through an optocoupler.
-  function optoInterfaceSvg() {
-    const b = F(730, 290, 'The circuit of the example. On the left, a 24 volt supply, a proximity switch and a 4.7 kilohm resistor feed the LED of an optocoupler with 4.85 milliamps. On the right, across the isolation gap, the phototransistor pulls a microcontroller input low; a 4.7 kilohm resistor to 3.3 volts pulls it high when the switch is off. The two sides have separate grounds');
+  function optoInterfaceSvg(solved) {
+    const b = F(730, 290, solved
+      ? 'The solved circuit. On the left, a 24 volt supply, a proximity switch and a 4.7 kilohm resistor feed the LED of an optocoupler with 4.85 milliamps. On the right, across the isolation gap, the phototransistor pulls a microcontroller input low; a 4.7 kilohm resistor to 3.3 volts pulls it high when the switch is off. The two sides have separate grounds'
+      : 'The circuit of the example. On the left, a 24 volt supply, a proximity switch and an unknown resistor R1 feed the LED of an optocoupler, which drops 1.2 volts and should carry about 5 milliamps. On the right, across the isolation gap, the phototransistor, with a current transfer ratio of at least 50 percent, must pull a microcontroller input low against an unknown pull-up resistor RL to 3.3 volts. The two sides have separate grounds');
     const C = b.C;
     const y = 112;
     // 24 V side
@@ -275,10 +313,14 @@
     b.text(72, y + 26, 'proximity', { sz: 12.5, c: C.muted });
     b.text(72, y + 42, 'switch (on)', { sz: 12.5, c: C.muted });
     b.res(112, y, 200, y);
-    b.text(156, y - 16, 'R_1 4.7 kΩ', { sz: 13 });
+    b.text(156, y - 16, solved ? 'R_1 4.7 kΩ' : 'R_1 = ?', solved ? { sz: 13 } : { sz: 13.5, b: 1, c: C.accent });
     b.wire([[200, y], [252, y], [252, y + 12]]);
     b.flow(226, y, 1, 0);
-    b.text(160, y + 28, 'I_F = 4.85 mA', { sz: 13, b: 1, c: C.analog });
+    b.text(160, y + 28, solved ? 'I_F = 4.85 mA' : 'I_F ≈ 5 mA', { sz: 13, b: 1, c: C.analog });
+    if (!solved) {
+      b.text(160, y + 64, 'LED: V_F = 1.2 V', { sz: 12.5, c: C.muted });
+      b.text(322, 248, 'CTR at least 50 %', { sz: 12.5, c: C.muted });
+    }
     b.diode(252, y + 12, 252, y + 70, { kind: 'led', side: -1, fill: C.panel });
     b.wire([[252, y + 70], [252, 232], [38, 232]]);
     b.term(34, 232);
@@ -293,18 +335,25 @@
     b.wire([pt.c, [pt.c[0], y], [520, y]]);
     b.supply(520, 44, '+3.3 V');
     b.res(520, 49, 520, y);
-    b.text(504, 78, 'R_L', { sz: 13, a: 'r' });
-    b.text(504, 95, '4.7 kΩ', { sz: 13, a: 'r' });
+    if (solved) {
+      b.text(504, 78, 'R_L', { sz: 13, a: 'r' });
+      b.text(504, 95, '4.7 kΩ', { sz: 13, a: 'r' });
+    } else b.text(504, 86, 'R_L = ?', { sz: 13.5, a: 'r', b: 1, c: C.accent });
     b.dot(520, y);
     b.wire([[520, y], [606, y]], { c: C.accent });
     b.block(606, y - 24, 110, 48, 'MCU input', null, { c: C.accent, tc: C.accent });
     b.wire([pt.e, [pt.e[0], 244]]);
     b.gnd(pt.e[0], 244);
     b.text(pt.e[0] + 18, 262, 'logic ground', { sz: 12.5, a: 'l', c: C.muted });
-    b.text(536, y + 48, 'switch on: about 0.2 V, low', { sz: 12.5, a: 'l', c: C.accent, b: 1 });
-    b.text(536, y + 65, 'switch off: 3.3 V, high', { sz: 12.5, a: 'l', c: C.muted });
-    b.text(536, y + 92, 'I_C: 0.66 mA needed,', { sz: 12.5, a: 'l', c: C.analog });
-    b.text(536, y + 109, 'at least 2.4 mA on offer', { sz: 12.5, a: 'l', c: C.analog });
+    if (solved) {
+      b.text(536, y + 48, 'switch on: about 0.2 V, low', { sz: 12.5, a: 'l', c: C.accent, b: 1 });
+      b.text(536, y + 65, 'switch off: 3.3 V, high', { sz: 12.5, a: 'l', c: C.muted });
+      b.text(536, y + 92, 'I_C: 0.66 mA needed,', { sz: 12.5, a: 'l', c: C.analog });
+      b.text(536, y + 109, 'at least 2.4 mA on offer', { sz: 12.5, a: 'l', c: C.analog });
+    } else {
+      b.text(536, y + 48, 'must go hard low', { sz: 12.5, a: 'l', c: C.accent, b: 1 });
+      b.text(536, y + 65, 'when the switch is on', { sz: 12.5, a: 'l', c: C.accent, b: 1 });
+    }
     return b.svg();
   }
 
@@ -468,12 +517,15 @@
         '* **Series resistor**: $R = (V_S - nV_F)/I_F$ for $n$ LEDs in series. Simple and cheap; the resistor wastes the voltage it drops, and the current changes if the supply does.\n' +
         '* **Constant current**: a transistor or IC current source (or, for power LEDs, a switch-mode driver) holds $I_F$ whatever the supply and $V_F$. This is how lighting LEDs are driven.\n' +
         '* **PWM dimming**: switch the LED fully on and off quickly; the eye sees the average. Brightness follows the duty cycle, so 25 % duty at 20 mA looks like 5 mA. Use a few hundred hertz at least — higher (kilohertz) if a camera may film it — so nobody sees flicker. Logic outputs that drive LEDs and the [[pulse-width modulation|PWM]] itself are covered with gates and microcontrollers.' },
-      { type: 'example', title: 'Three white LEDs from 12 V', problem: 'Three white LEDs ($V_F$ = 3.1 V each) are wired in series and run at about 20 mA from a 12 V supply. Choose the resistor, then find the current with a standard value and how much of the power reaches the LEDs.', steps: [
+      { type: 'figure', svg: ledDriveSvg(), caption: 'Three ways to set an LED’s current. (a) The resistor drops whatever the LEDs do not, so the current moves with the supply. (b) A driver holds the current and lets the voltage settle where the LEDs need it. (c) PWM keeps the current at its full value and changes only the share of the time it flows.' },
+      { type: 'example', title: 'Three white LEDs from 12 V', problem: 'Three white LEDs ($V_F$ = 3.1 V each) are wired in series and run at about 20 mA from a 12 V supply. Choose the resistor, then find the current with a standard value and how much of the power reaches the LEDs.',
+        figure: { svg: ledStringSvg(false), caption: 'The circuit as given: the resistor has to drop whatever the three LEDs leave of the 12 V.' },
+        solved: { svg: ledStringSvg(true), caption: 'The result. The resistor wastes about a quarter of the power, and because only 2.7 V sits across it, a 1 V rise in the supply raises the current by more than a third.' },
+        steps: [
         'The LEDs drop $3 \\times 3.1 = 9.3$ V, leaving $12 - 9.3 = 2.7$ V for the resistor.',
         '$R = 2.7/0.020 = 135\\ \\Omega$. The next E12 value up is **150 Ω**, giving $I_F = 2.7/150 = 18$ mA.',
         'Power: LEDs $9.3 \\times 0.018 = 167$ mW, resistor $2.7 \\times 0.018 = 49$ mW. So $167/216 \\approx$ **77 %** of the power makes light — and if the 12 V supply rises to 13 V, the current jumps by more than a third. A constant-current driver avoids both problems.',
       ] },
-      { type: 'figure', svg: ledDriveSvg(), caption: 'Three ways to set an LED’s current. (a) The example’s resistor: whatever the LEDs do not drop, it does, so the current moves with the supply. (b) A driver holds the current and lets the voltage settle where the LEDs need it. (c) PWM keeps the current at its full value and changes only the share of the time it flows.' },
       { type: 'callout', kind: 'safety', title: 'Bright light and lasers', md: 'A **laser diode** is an LED with mirrored ends that make the light coherent and narrow; even a few milliwatts focused by the eye can burn the retina. Never look into a laser beam or its reflection from a shiny surface, and treat high-power white, blue and ultraviolet LEDs with the same care: do not stare into them at close range.' },
 
       { type: 'text', md:
@@ -551,13 +603,15 @@
         '* **Logic output** (a photodiode, an amplifier and a logic gate): megabits per second for data.\n' +
         '* **Opto-triac** (photo-[[triac]] driver): switches AC; zero-crossing versions only turn on near 0 V to reduce interference. It drives the gate of a bigger triac that carries the load current.\n' +
         '* **Photo-SCR**: the light triggers a [[light-activated SCR]], a thyristor whose gate is replaced by a window — also used on its own to switch very high voltages by light.' },
-      { type: 'example', title: 'Reading a 24 V signal into a 3.3 V microcontroller', problem: 'A 24 V proximity switch must signal a 3.3 V microcontroller through an optocoupler with $V_F$ = 1.2 V and a CTR of at least 50 %. Run the LED at about 5 mA, and choose a pull-up resistor at the transistor so the input is pulled hard low.', steps: [
+      { type: 'example', title: 'Reading a 24 V signal into a 3.3 V microcontroller', problem: 'A 24 V proximity switch must signal a 3.3 V microcontroller through an optocoupler with $V_F$ = 1.2 V and a CTR of at least 50 %. Run the LED at about 5 mA, and choose a pull-up resistor at the transistor so the input is pulled hard low.',
+        figure: { svg: optoInterfaceSvg(false), caption: 'The circuit as given. The 24 V side and the 3.3 V side meet only as light inside the package, and each has its own ground.' },
+        solved: { svg: optoInterfaceSvg(true), caption: 'The result. The pull-up asks for much less collector current than the LED current can provide, so the transistor saturates even with a weak coupler.' },
+        steps: [
         'Input resistor: $R_1 = (24 - 1.2)/0.005 = 4.56$ kΩ → **4.7 kΩ**, giving $I_F = 22.8/4700 = 4.85$ mA. It dissipates $22.8 \\times 4.85\\ \\text{mA} = 0.11$ W: use a 0.25 W part.',
         'Worst-case output current: $I_C = 0.5 \\times 4.85 = 2.4$ mA.',
         'To saturate, $I_C R_L$ must exceed about $3.3 - 0.2 = 3.1$ V: $R_L \\ge 3.1/2.4\\ \\text{mA} = 1.3$ kΩ.',
         'Choose **4.7 kΩ**: then only 0.66 mA is needed, a margin of more than three for CTR spread and aging. The output is low when the switch is on.',
       ] },
-      { type: 'figure', svg: optoInterfaceSvg(), caption: 'The example’s circuit. The 24 V side and the 3.3 V side meet only as light inside the package, and each has its own ground. The pull-up asks for much less collector current than the LED current can provide, so the transistor saturates even with a weak coupler.' },
       { type: 'figure', svg: optoTriacSvg(), caption: 'Switching a 120 V AC load from a microcontroller. The pin lights the LED of an opto-triac; across the isolation barrier the light-triggered diac fires the gate of a power triac. The 180 Ω resistor keeps the gate pulse below 1 A even at the 170 V peak of the line. Nothing on the left is connected to the AC line.' },
       { type: 'callout', kind: 'safety', title: 'The AC line side stays dangerous', md: 'The optocoupler isolates your logic, not you: everything on the triac side is at line voltage, including the heat sink of the triac on many packages. Such circuits must be built on a properly laid-out board with the isolation gap kept clear, in an enclosure, and tested by a competent person. Never work on them while they are connected.' },
 

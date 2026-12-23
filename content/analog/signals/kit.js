@@ -1,10 +1,10 @@
 /* Signals, sound and sensors (Stage 8, W7) — shared helpers for this folder, under EL.signalsKit.
- *   svg.*      theme-aware SVG figure pieces: EL.oa3Kit.svg (which extends EL.dev2Kit.svg) plus a loudspeaker,
- *              a microphone, a photoresistor, a phototransistor, a solar cell, small waveforms and a spectrum
+ *   fig        builder for the lesson figures: EL.dcFigs (content/analog/dc/figs.js) plus the parts this folder
+ *              needs (capacitor, coil, LED and photodiode, phototransistor, triac, loudspeaker, microphone, blocks)
  *   canvas     photons, a sun, panels and value boxes, a log-frequency axis (borrowed read-only from the
  *              ac, ac2, dev2 and semiconductor kits)
  *   models     Fourier coefficients of the standard waves, a single-diode solar-cell model, the speed of sound
- * EL.acKit, EL.ac2Kit, EL.dev2Kit, EL.oa3Kit and EL.semiKit are used read-only.
+ * EL.acKit, EL.ac2Kit, EL.dev2Kit, EL.semiKit and EL.dcFigs are used read-only.
  */
 (function () {
   'use strict';
@@ -105,110 +105,6 @@
 
   /** Width of a label in the drawing font (for layout). */
   K.textW = (g, text, size, T, bold) => SK.textW(g, text, size, T, bold);
-
-  /* ================================================================== SVG */
-  const S = (K.svg = Object.assign({}, EL.oa3Kit.svg));
-  const C = S.c;
-
-  /** Loudspeaker symbol: a small box (the magnet) and a flared cone, leads leaving the box to the left.
-   *  (x, y) is the middle of the box's left side. Returns {svg, a, b} with the two lead ends. */
-  S.speaker = function (x, y, o) {
-    o = o || {};
-    const col = o.color || C.ink;
-    const bw = 14, bh = 24;
-    let svg = S.rect(x, y - bh / 2, bw, bh, { color: col, w: 2, fill: 'var(--c-panel)' });
-    svg += S.path('M' + f1(x + bw) + ' ' + f1(y - bh / 2) + ' L' + f1(x + bw + 20) + ' ' + f1(y - bh / 2 - 16) + ' L' + f1(x + bw + 20) + ' ' + f1(y + bh / 2 + 16) + ' L' + f1(x + bw) + ' ' + f1(y + bh / 2) + ' Z', { color: col, w: 2, fill: 'var(--c-panel)' });
-    if (o.waves) [0, 1].forEach((k) => (svg += S.path('M' + f1(x + bw + 30 + k * 9) + ' ' + f1(y - 12 - k * 5) + ' Q' + f1(x + bw + 38 + k * 10) + ' ' + f1(y) + ' ' + f1(x + bw + 30 + k * 9) + ' ' + f1(y + 12 + k * 5), { color: C.muted, w: 1.6 })));
-    const a = [x - 14, y - 7], b = [x - 14, y + 7];
-    svg += S.L(a[0], a[1], x, a[1], { color: 'var(--c-wire)' }) + S.L(b[0], b[1], x, b[1], { color: 'var(--c-wire)' });
-    return { svg, a, b };
-  };
-
-  /** Microphone symbol: a circle with a bar on its left. (x, y) center. Leads leave downward. */
-  S.mic = function (x, y, r, o) {
-    o = o || {};
-    r = r || 13;
-    let svg = S.circ(x, y, r, { color: o.color || C.ink, fill: 'var(--c-panel)' }) + S.L(x - r, y - r, x - r, y + r, { color: o.color || C.ink, w: 3 });
-    return { svg, a: [x - 5, y + r], b: [x + 5, y + r] };
-  };
-
-  /** Photoresistor (LDR): a resistor in a circle with two light arrows pointing at it. */
-  S.ldr = function (x1, y1, x2, y2, o) {
-    o = o || {};
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    const vert = Math.abs(x2 - x1) < Math.abs(y2 - y1);
-    let svg = S.res(x1, y1, x2, y2, { len: 32, color: o.color });
-    svg += S.circ(mx, my, 24, { color: o.color || C.ink, w: 1.5 });
-    const ax = vert ? mx - 44 : mx - 30, ay = vert ? my - 30 : my - 44;
-    [0, 10].forEach((d) => {
-      const sx = ax + (vert ? 0 : d), sy = ay + (vert ? d : 0);
-      svg += S.arrow(sx, sy, sx + 15, sy + 15, { color: C.warn, w: 1.6, head: 6 });
-    });
-    return svg;
-  };
-
-  /** Phototransistor: an NPN without a base lead, with two light arrows. (x, y) center. Returns {svg, c, e}. */
-  S.phototransistor = function (x, y, r, o) {
-    o = o || {};
-    r = r || 22;
-    const c = o.color || 'var(--c-wire)';
-    const bx = x - r * 0.3, cx = x + r * 0.42;
-    let out = S.circ(x, y, r, { color: 'var(--c-line)', w: 1.5 });
-    out += S.L(bx, y - r * 0.5, bx, y + r * 0.5, { color: C.ink, w: 3.5 });
-    out += S.W([[bx, y - r * 0.22], [cx, y - r * 0.62], [cx, y - r - 8]], { color: c });
-    out += S.W([[bx, y + r * 0.22], [cx, y + r * 0.62], [cx, y + r + 8]], { color: c });
-    const a = Math.atan2(r * 0.4, cx - bx);
-    out += S.head(bx + (cx - bx) * 0.82, y + r * 0.22 + r * 0.4 * 0.82, a, c, 8);
-    [0, 9].forEach((d) => (out += S.arrow(x - r - 22, y - 18 + d, x - r * 0.45, y - 4 + d, { color: o.arrowColor || C.warn, w: 1.6, head: 6 })));
-    return { svg: out, c: [cx, y - r - 8], e: [cx, y + r + 8] };
-  };
-
-  /** Photovoltaic cell on a vertical line (+ at the top): battery plates with incoming light arrows. */
-  S.solar = function (x, yTop, yBot, o) {
-    o = o || {};
-    const m = (yTop + yBot) / 2;
-    let svg = S.L(x, yTop, x, m - 5) + S.L(x, m + 5, x, yBot);
-    svg += S.L(x - 15, m - 5, x + 15, m - 5, { w: 2.6, color: C.ink }) + S.L(x - 8, m + 5, x + 8, m + 5, { w: 4.2, color: C.ink });
-    svg += S.circ(x, m, 24, { color: C.ink, w: 1.5 });
-    [0, 10].forEach((d) => (svg += S.arrow(x - 46, m - 32 + d, x - 24, m - 12 + d, { color: C.warn, w: 1.6, head: 6 })));
-    svg += S.t(x + 14, m - 10, '+', { size: 13, color: C.pos, weight: 700 });
-    if (o.label) svg += S.t(x + 30, m + 5, o.label, { anchor: 'start', size: o.size || 12 });
-    return svg;
-  };
-
-  /** One or two periods of a wave as a polyline: kind 'sine' | 'square' | 'triangle' | 'saw' | 'pulse'. */
-  S.wave = function (x, y, w, a, kind, o) {
-    o = o || {};
-    const per = o.periods || 2, N = 160, duty = o.duty || 0.25;
-    let d = '';
-    for (let i = 0; i <= N; i++) {
-      const t = (i / N) * per;
-      const ph = t - Math.floor(t);
-      let v;
-      if (kind === 'square') v = ph < 0.5 ? 1 : -1;
-      else if (kind === 'triangle') v = ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4;
-      else if (kind === 'saw') v = ph < 0.5 ? 2 * ph : 2 * ph - 2;
-      else if (kind === 'pulse') v = ph < duty ? 1 : -1;
-      else v = Math.sin(TAU * t);
-      d += (i ? 'L' : 'M') + f1(x + (i / N) * w) + ' ' + f1(y - v * a);
-    }
-    return S.path(d, { color: o.color || C.analog, w: o.w || 2.2 });
-  };
-
-  /** Bar spectrum: amps[k] is the height (0…1) of harmonic k+1. Draws axis, bars and labels. */
-  S.spectrum = function (x, y, w, h, amps, o) {
-    o = o || {};
-    const n = amps.length;
-    const step = w / (n + 0.5);
-    let svg = S.L(x, y, x + w, y, { color: C.muted, w: 1.4 });
-    amps.forEach((v, k) => {
-      const bx = x + step * (k + 0.75);
-      if (Math.abs(v) > 0.004) svg += S.rect(bx - step * 0.26, y - Math.abs(v) * h, step * 0.52, Math.abs(v) * h, { fill: o.color || C.analog, color: 'none' });
-      else svg += S.t(bx, y - 4, '·', { size: 13, color: C.muted });
-      if (o.labels !== false && (n <= 12 || (k + 1) % 2 === 1)) svg += S.t(bx, y + 14, String(k + 1), { size: 10.5, color: C.muted, weight: 600 });
-    });
-    return svg;
-  };
 
   /* ================================================================== Fourier series */
   /**

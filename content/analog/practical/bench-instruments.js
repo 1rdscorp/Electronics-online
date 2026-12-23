@@ -484,8 +484,8 @@
           '1 MΩ: 2 × 10⁶/(10⁶ + 50) = **2.00 Vpp**, twice the display.',
         ],
         answer: '1.00, 1.85 and 2.00 Vpp. Either switch the generator to “High Z” when it drives a high-impedance input, or put a 50 Ω terminator at the far end of the cable.',
+        solved: { svg: termSvg(), caption: 'The scope’s 1 MΩ input alone, and the same input with a 50 Ω through-terminator, which gives the generator the load its display assumes.' },
       },
-      { type: 'figure', svg: termSvg(), caption: 'The first and last cases of the example. A 50 Ω through-terminator at the scope’s input gives the generator the load its display assumes.' },
       {
         type: 'text',
         md:
