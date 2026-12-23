@@ -574,7 +574,6 @@
         },
         solved: {
           svg: dJkSvg(false),
-          svgNarrow: dJkSvg(true),
           caption: 'The detector with D flip-flops (Example 2) and with JK flip-flops (this example). The gates are the same; the JK version adds only two connections: K₁ tied to 1 and x to K₀. A name at a gate input stands for a wire from the signal of that name.',
         },
         steps: [
