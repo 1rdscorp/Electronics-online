@@ -562,7 +562,9 @@ value. A slider's `fmt` should show the unit ("4.7 kΩ", "9 V"), as the editor r
 
 **The multimeter bench** (`content/extra/sim-multimeter-bench.js`, sim id `multimeter-bench`, route
 `#multimeter`, a card on `#tools`) is a separate tool for learning the instrument itself: a digital and an
-analog meter drawn on one canvas inside a shadow root, with its own measurement model. It is one
+analog meter drawn on one canvas inside a shadow root, with its own measurement model. The bench has the
+site's colors and starts clear: a part appears beside the meter (and the panel's Display section with it) only
+once it is picked under *On the bench*; the meter is dragged about by its case. It is one
 self-contained file listed in `content/manifest.js` after the Extra Materials pack, and does not use the
 site meter described next. Params and `set()`: `{meter: 'w60' | 'a20', guide, part, dial}`.
 

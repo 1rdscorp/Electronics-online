@@ -1,13 +1,15 @@
 /* Extra Materials — Tool: the multimeter bench (multimeter-bench).
  *
- * Two original instruments, a digital handheld (W-60, 6000 counts) and an analog meter (A-20), in front of
- * nine bench parts drawn as schematic tiles. The learner turns the dial, moves the red lead between jacks,
- * touches the probes to a part and reads the display or the needle; "Explain the parts" turns the drawing
- * into a labeled diagram of the meter. The scroll wheel zooms the drawing; drag its background to move.
+ * Two original instruments, a digital handheld (W-60, 6000 counts) and an analog meter (A-20), on a bench in
+ * the site's own colors. The bench starts clear. Picking one of nine parts under "On the bench" in the panel
+ * lays that part beside the meter as a schematic tile with the probes on it, and the panel then shows the
+ * reading with a note on what it means. The learner turns the dial, moves the red lead between jacks and
+ * reads the display or the needle; "Explain the parts" turns the drawing into a labeled diagram of the
+ * meter. The meter can be dragged about the bench by its case; the scroll wheel zooms the drawing.
  *
  * Everything is drawn on one canvas inside a shadow root, so the tool's styles and ids stay out of the
- * site's (and the site's out of the tool's). The drawing keeps its own dark bench; the control panel beside
- * it uses the site's theme colors and fonts. Readings are simulated.
+ * site's (and the site's out of the tool's). The bench and the control panel beside it use the site's theme
+ * colors and fonts; a part's tile stays dark in every theme. Readings are simulated.
  *
  * Opened from Tools (#multimeter) or as #sim-multimeter-bench. Params / set(): {meter: 'w60' | 'a20',
  * guide: true, part: 'nine' | 'aa' | 'outlet' | 'loop' | 'res' | 'sw' | 'led' | 'cap' | 'tc' | null, dial: n}.
@@ -547,7 +549,7 @@ const W60 = Object.assign({}, SPEC.w60, {
     return [
       { id: 'display', name: 'Display', short: 'Display', at: [-2.5, 6.9], side: 'L', text: 'Shows the reading as up to 6000 counts with its unit, AC or DC, and flags such as AUTO, HOLD and MAX. The bar graph underneath reacts faster than the digits.' },
       key(0, 'L', 'Switches the dial position to its orange alternate function: Hz on V~, AC on mV, mA and A, and °F on °C.'),
-      key(1, 'L', 'Takes the meter out of auto-ranging and steps through the fixed ranges, one press at a time. Keep pressing to come back round to AUTO.'),
+      key(1, 'L', 'Takes the meter out of auto-ranging and steps through the fixed ranges, one press at a time. Keep pressing to come back around to AUTO.'),
       key(2, 'R', 'Starts recording. Each press then shows the highest, lowest or average reading since recording began.'),
       key(3, 'R', 'Freezes the reading on the display, so you can take the probes away and still read it.'),
       key(4, 'R', 'Turns the display backlight on and off.'),
@@ -684,6 +686,10 @@ function makeFlat(cv, A) {
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
   const SILK = 'rgba(236,236,228,.92)', SILK_DIM = 'rgba(236,236,228,.5)', TILE = '#151b23';
+  /* The bench takes the site's colors (A.theme(): bg, ink, muted). A part's card stays a dark tile in every
+     theme, like the scope screens, so that the lamp and the LED can glow on it. */
+  const TH = () => A.theme();
+  const tint = (col, a) => { c.globalAlpha = a; c.fillStyle = col; c.strokeStyle = col; };
   let lcdKey = null, L = null, CW = 0, CH = 0, dpr = 1, hover = null, hits = [], pads = {};
   let plugX = jackX(A.M(), A.S.jack), leadKey = null, leadT0 = -1e9, lastNow = 0, meterId = A.M().id;
   let guideOn = false, guideHot = null, guideHits = [];
@@ -703,16 +709,18 @@ function makeFlat(cv, A) {
     const left = narrow ? 8 : cl(w * 0.04, 18, 64);
     const mx = left + hw * s, my = top + M.boot.h / 2 * s + 4, chan = mx + hw * s + (narrow ? 13 : 28);
     const bx = chan + (narrow ? 15 : 26), bw = Math.max(60, w - bx - (narrow ? 8 : 22));
-    const o = { narrow, s, mx, my, chan, wireY: my + low * s, tiles: [], u: cl(s / 38, 0.62, 1.1) };
+    const o = { narrow, s, mx, my, chan, wireY: my + low * s, u: cl(s / 38, 0.62, 1.1) };
+    /* what moves with the meter when it is dragged, and where the bench mat's grid stays */
+    o.base = { mx, my }; o.hw = hw * s; o.hh = M.boot.h / 2 * s; o.low = low * s; o.pad = narrow ? 13 : 28;
+    /* one card, for the part being probed (drawn only while there is one), and the probe rest under it */
     if (narrow) {
       const th = cl(h * 0.36, 92, 170);
       o.card = { x: bx, y: top + 6, w: bw, h: th }; o.gap = 44;
       o.dock = { x: bx, y: top + 6 + th + 44, w: bw, h: 34 };
     } else {
-      const gx = 12, gy = 44, dockH = 38, tw = Math.min((bw - 2 * gx) / 3, 250), th = cl((h - top - 16 - dockH - 34 - 3 * gy) / 3, 80, 172);
-      const y0 = top + Math.max(0, (h - top - 16 - (3 * th + 3 * gy + dockH + 34)) / 2), x0 = bx + Math.max(0, (bw - (3 * tw + 2 * gx)) / 2) * 0.35;
-      for (let i = 0; i < 9; i++) o.tiles.push({ x: x0 + (i % 3) * (tw + gx), y: y0 + Math.floor(i / 3) * (th + gy), w: tw, h: th });
-      o.dock = { x: x0, y: y0 + 3 * (th + gy), w: Math.min(3 * tw + 2 * gx, 270), h: dockH }; o.gap = gy;
+      const cw = Math.min(bw - 12, 380), th = cl(h * 0.34, 130, 230), x0 = bx + Math.max(0, (bw - cw) / 2) * 0.35;
+      o.card = { x: x0, y: top + 28, w: cw, h: th }; o.gap = 44;
+      o.dock = { x: x0, y: top + 28 + th + 44, w: Math.min(cw, 270), h: 38 };
     }
     return o;
   }
@@ -727,7 +735,17 @@ function makeFlat(cv, A) {
     if (!!A.S.guide !== guideOn) { guideOn = !!A.S.guide; CW = 0; leadKey = null; }
     if (A.M().id !== meterId) { meterId = A.M().id; plugX = jackX(A.M(), A.S.jack); lcdKey = null; CW = 0; }
     if (!w || !h || (w === CW && h === CH && d === dpr)) return false;
-    CW = w; CH = h; dpr = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); L = guideOn ? layoutGuide(w, h) : layout(w, h); view.z = 1; view.x = view.y = 0; return true;
+    CW = w; CH = h; dpr = d; cv.width = Math.round(w * d); cv.height = Math.round(h * d); L = guideOn ? layoutGuide(w, h) : layout(w, h); view.z = 1; view.x = view.y = 0; placeMeter(); return true;
+  }
+  /* The meter can be dragged about the bench by its case. off is how far it sits from its place in the
+     layout, as fractions of the drawing's width and height, so it keeps its place when the window changes.
+     At least part of it always stays in view. The labeled diagram keeps the meter in the middle. */
+  const off = { x: 0, y: 0 };
+  function placeMeter() {
+    if (!L || L.guide) return;
+    const mx = cl(L.base.mx + off.x * CW, L.hw * 0.35, CW - L.hw * 0.35), my = cl(L.base.my + off.y * CH, L.hh * 0.35, CH - L.hh * 0.35);
+    off.x = (mx - L.base.mx) / CW; off.y = (my - L.base.my) / CH;
+    L.mx = mx; L.my = my; L.wireY = my + L.low;
   }
 
   /* ---------- small drawing helpers ---------- */
@@ -821,9 +839,10 @@ function makeFlat(cv, A) {
 
   function drawDock(r, hov) {
     const S = A.S, u = Math.max(L.u, 0.8), cx = r.x + Math.min(r.w / 2, 110), py = r.y + r.h - 12;
-    rr(r.x, r.y, r.w, r.h, 8); c.fillStyle = 'rgba(21,27,35,.55)'; c.fill();
-    c.setLineDash([5, 4]); c.lineWidth = 1; c.strokeStyle = hov && S.part ? 'rgba(236,236,228,.75)' : 'rgba(236,236,228,.3)'; c.stroke(); c.setLineDash([]);
-    text(S.part ? 'PROBE REST  ·  CLICK TO LIFT PROBES' : 'PROBE REST', r.x + 11, r.y + 15, 10.5, SILK_DIM, 'left', 600, r.w - 20);
+    const T = TH();
+    c.save(); rr(r.x, r.y, r.w, r.h, 8); tint(T.ink, 0.05); c.fill();
+    c.setLineDash([5, 4]); c.lineWidth = 1; tint(T.ink, hov && S.part ? 0.75 : 0.35); c.stroke(); c.restore();
+    text(S.part ? 'PROBE REST  ·  CLICK TO LIFT PROBES' : 'PROBE REST', r.x + 11, r.y + 15, 10.5, T.muted, 'left', 600, r.w - 20);
     pad(cx + 22, py, u * 0.8); pad(cx - 22, py, u * 0.8);
     return { A: [cx + 22, py], B: [cx - 22, py], gy: r.y + r.h };
   }
@@ -935,9 +954,12 @@ function makeFlat(cv, A) {
     if (key !== leadKey) { if (leadKey !== null) leadT0 = now; leadKey = key; }
     const k = A.calm ? 1 : ease(cl((now - leadT0) / 520, 0, 1)), pl = 32 * u;
     const ends = { red: S.swap ? tgt.B : tgt.A, blk: S.swap ? tgt.A : tgt.B }, sx = { red: L.mx + plugX * s, blk: L.mx + jackX(A.M(), 'com') * s };
-    const outer = sx.red < sx.blk ? 'red' : 'blk', lw = cl(s * 0.115, 2.6, 4.6);
+    /* down from the plugs, along a channel beside the meter (on the side the target is on, wherever the
+       meter has been moved to), then under the target and up to its pads */
+    const side = (tgt.A[0] + tgt.B[0]) / 2 >= L.mx ? 1 : -1, chan = L.mx + side * (L.hw + L.pad);
+    const outer = (sx.red < sx.blk) === (side > 0) ? 'red' : 'blk', lw = cl(s * 0.115, 2.6, 4.6);
     for (const n of ['blk', 'red']) {
-      const lane = n === outer ? 1 : 0, e = ends[n], y0 = L.wireY + 8 + lane * 8, cxn = L.chan - 4 + lane * 8, gy = tgt.gy + 28 * u - 4 + lane * 8;
+      const lane = n === outer ? 1 : 0, e = ends[n], y0 = L.wireY + 8 + lane * 8, cxn = chan + side * (lane * 8 - 4), gy = tgt.gy + 28 * u - 4 + lane * 8;
       const pts = [[sx[n], L.wireY - 2], [sx[n], y0], [cxn, y0], [cxn, gy], [e[0], gy], [e[0], e[1] + pl - 2]];
       let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) c.arcTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 9); c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); };
@@ -992,9 +1014,10 @@ function makeFlat(cv, A) {
         path(); c.strokeStyle = on ? '#f0602f' : hot ? '#ffffff' : 'rgba(236,236,228,.82)'; c.lineWidth = on ? 2 : 1.25; c.stroke();
         c.beginPath(); c.arc(o.ax, o.ay, on ? 4.2 : 3, 0, 7); c.fillStyle = on ? '#f0602f' : '#f3f0e6'; c.fill(); c.strokeStyle = 'rgba(8,11,14,.75)'; c.lineWidth = 1.2; c.stroke();
         if (on) { c.beginPath(); c.arc(o.ax, o.ay, 9, 0, 7); c.strokeStyle = '#f0602f'; c.lineWidth = 1.6; c.stroke(); }
-        c.textAlign = side === 'L' ? 'right' : 'left'; c.fillStyle = on ? '#ff8155' : hot ? '#ffffff' : 'rgba(236,236,228,.95)';
+        c.textAlign = side === 'L' ? 'right' : 'left'; c.fillStyle = on ? '#e0521f' : TH().ink; c.globalAlpha = on || hot ? 1 : 0.86;
         c.fillText(label, lx, o.ly + 0.5);
         if (on || hot) { c.fillRect(side === 'L' ? lx - tw : lx, o.ly + fs * 0.62, tw, 1.3); }
+        c.globalAlpha = 1;
         guideHits.push({ id: o.it.id, x: side === 'L' ? lx - tw - 6 : lx - 6, y: o.ly - fs * 0.95, w: tw + 12, h: fs * 1.9, ax: o.ax, ay: o.ay });
       }
     }
@@ -1004,21 +1027,24 @@ function makeFlat(cv, A) {
     if (!L) return false;
     const S = A.S, s = L.s;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = '#3b4855'; c.fillRect(0, 0, CW, CH);
+    const T = TH();
+    c.fillStyle = T.bg; c.fillRect(0, 0, CW, CH);
     c.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.x, dpr * view.y);
     const vx0 = -view.x / view.z, vy0 = -view.y / view.z, vx1 = vx0 + CW / view.z, vy1 = vy0 + CH / view.z, hair = 1 / view.z;
     /* bench-mat grid, 1 cm at the meter's scale */
     for (let pass = 0; pass < 2; pass++) {
       const step = pass ? s * 5 : s; if (!pass && s < 13) continue;
-      c.fillStyle = pass ? 'rgba(226,232,238,.11)' : 'rgba(226,232,238,.045)';
-      for (let x = L.mx - Math.ceil((L.mx - vx0) / step) * step; x < vx1; x += step) c.fillRect(x, vy0, hair, vy1 - vy0);
-      for (let y = L.my - Math.ceil((L.my - vy0) / step) * step; y < vy1; y += step) c.fillRect(vx0, y, vx1 - vx0, hair);
+      const gx = L.base ? L.base.mx : L.mx, gy = L.base ? L.base.my : L.my;   /* the mat stays put when the meter is moved */
+      tint(T.ink, pass ? 0.1 : 0.045);
+      for (let x = gx - Math.ceil((gx - vx0) / step) * step; x < vx1; x += step) c.fillRect(x, vy0, hair, vy1 - vy0);
+      for (let y = gy - Math.ceil((gy - vy0) / step) * step; y < vy1; y += step) c.fillRect(vx0, y, vx1 - vx0, hair);
     }
+    c.globalAlpha = 1;
     hits = []; pads = {};
     if (L.guide) { const a0 = drawMeter(now, true); drawGuide(); lastNow = now; return a0; }
     const hovPart = hover && hover.kind === 'part' ? hover.id : null;
-    if (L.narrow) { pads[S.part || '_'] = drawTile(S.part, L.card, !!S.part, hovPart === S.part); if (S.part) hits.push({ kind: 'part', id: S.part, r: L.card }); }
-    else PART_ORDER.forEach((id, i) => { pads[id] = drawTile(id, L.tiles[i], S.part === id, hovPart === id); hits.push({ kind: 'part', id, r: L.tiles[i] }); });
+    /* the bench holds no parts until one is picked in the panel; then that one lies beside the meter */
+    if (S.part) { pads[S.part] = drawTile(S.part, L.card, true, hovPart === S.part); hits.push({ kind: 'part', id: S.part, r: L.card }); }
     pads.dock = drawDock(L.dock, hover && hover.kind === 'dock'); hits.push({ kind: 'dock', r: L.dock });
     const a1 = drawMeter(now), a2 = drawLeads(now);
     lastNow = now;
@@ -1060,7 +1086,10 @@ function makeFlat(cv, A) {
       const w = toWorld(px, py); view.z = Math.abs(z - 1) < 0.03 ? 1 : z; view.x = px - w[0] * view.z; view.y = py - w[1] * view.z; clampView(); return true;
     },
     panBy(dx, dy) { view.x += dx; view.y += dy; clampView(); },
-    resetView() { view.z = 1; view.x = view.y = 0; },
+    /* drag the meter by (dx, dy) CSS pixels on the screen */
+    moveMeter(dx, dy) { if (!L || L.guide || !CW) return; off.x += dx / view.z / CW; off.y += dy / view.z / CH; placeMeter(); leadKey = A.S.part + '|' + A.S.swap; },
+    moved: () => Math.abs(off.x) > 0.002 || Math.abs(off.y) > 0.002,
+    resetView() { view.z = 1; view.x = view.y = 0; off.x = off.y = 0; placeMeter(); },
     zoom: () => view.z,
     toScreen: q => ({ x: q.x * view.z + view.x, y: q.y * view.z + view.y }),
     setHover(h) { const a = h ? h.kind + (h.i ?? '') + (h.j ?? '') + (h.id ?? '') : '', b = hover ? hover.kind + (hover.i ?? '') + (hover.j ?? '') + (hover.id ?? '') : ''; hover = h; return a !== b; },
@@ -1076,7 +1105,7 @@ function makeFlat(cv, A) {
       if (k === 'btn') return { x: X(M.keys[+v].x), y: Y(M.keys[+v].y) };
       if (k === 'jack') return { x: X(jackX(M, v)), y: Y(M.jackY) };
       if (k === 'dock') return { x: L.dock.x + 30, y: L.dock.y + 10 };
-      const r = L.narrow ? L.card : L.tiles[PART_ORDER.indexOf(v)]; return { x: r.x + r.w / 2, y: r.y + r.h * 0.5 };
+      const r = L.card; return { x: r.x + r.w / 2, y: r.y + r.h * 0.5 };
     },
   };
 }
@@ -1086,7 +1115,7 @@ function makeFlat(cv, A) {
   const CSS = `:host {
   /* Palette lifted from the instrument: slate bench, graphite faceplate with bone legends, teal boot, vermilion pointer.
      Layout: full-height drawing stage with a docked control plate, which drops below the stage on phones. */
-  --bench: #1a2027;
+  --bench: var(--c-sim-bg, var(--bg, #1a2027));   /* the bench is the site's own drawing background, in every theme */
   --plate: #212930;
   --plate-hi: #2b343d;
   --bone: #e7e3d8;
@@ -1110,25 +1139,30 @@ button:disabled { cursor: default; opacity: .38; }
 :host-context(.sim-maxed) #app { height: calc(100vh - 110px); }
 
 /* ---------- stage ---------- */
-#stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bench); }
+#stage {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--bench);
+  /* what lies on the bench (buttons, notes, tips) is lettered in the site's ink */
+  --bone: var(--ink, #e7e3d8); --bone-dim: var(--muted, #a3a59f); --rule: var(--line, rgba(231, 227, 216, .15));
+  --chip: var(--bg, #1a2027);
+}
 #flat { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; outline: none; }
 #tip {
   position: absolute; z-index: 3; pointer-events: none; max-width: 260px;
   font: 500 13px/1.3 var(--body); padding: 5px 9px; border-radius: 4px;
-  background: #0f1317; color: var(--bone); border: 1px solid var(--rule);
+  background: var(--chip); color: var(--bone); border: 1px solid var(--rule); box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }
 .viewbar { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
 .viewbar button {
   pointer-events: auto; font: 600 12.5px/1 var(--display); letter-spacing: .09em; text-transform: uppercase;
-  padding: 7px 10px 6px; border-radius: 3px; border: 1px solid var(--rule); background: rgba(26, 32, 39, .8); color: var(--bone);
+  padding: 7px 10px 6px; border-radius: 3px; border: 1px solid var(--rule); background: var(--chip); color: var(--bone);
 }
 .viewbar button:hover:not(:disabled) { border-color: var(--bone-dim); }
 .viewbar button[aria-pressed="false"] { color: var(--bone-dim); }
 .viewbar button.primary { background: var(--signal); border-color: var(--signal); color: #1c0d05; }
 .viewbar button.primary:hover { background: #ff7a4a; border-color: #ff7a4a; }
-.viewbar button.primary[aria-pressed="true"] { background: rgba(26, 32, 39, .8); border-color: var(--signal); color: var(--bone); }
+.viewbar button.primary[aria-pressed="true"] { background: var(--chip); border-color: var(--signal); color: var(--bone); }
 /* the note under the labeled diagram */
-.gcard { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 10px 14px 11px; border-radius: 5px; background: rgba(15, 19, 23, .92); border: 1px solid var(--rule); border-left: 3px solid var(--signal); }
+.gcard { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); padding: 10px 14px 11px; border-radius: 5px; background: var(--chip); border: 1px solid var(--rule); box-shadow: 0 2px 10px rgba(0, 0, 0, .14); border-left: 3px solid var(--signal); }
 .gcard b { display: block; font: 600 16px/1.1 var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--bone); }
 .gcard p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.38; color: var(--bone); min-height: 2.76em; }
 .sec.guide-only { display: none; }
@@ -1252,7 +1286,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
 `;
   const HTML = `<div id="app">
   <div id="stage">
-    <canvas id="flat" aria-label="Front view of the selected multimeter, with nine bench parts drawn as schematic tiles and the test leads wired to the one being probed. Every control here is also in the panel."></canvas>
+    <canvas id="flat" aria-label="Front view of the selected multimeter with its test leads. A part picked under On the bench in the panel is drawn beside it as a schematic tile, with the probes on it. Every control here is also in the panel."></canvas>
     <div id="tip" role="tooltip" hidden></div>
     <div id="guideCard" class="gcard" aria-live="polite" hidden>
       <b id="gcName"></b>
@@ -1262,7 +1296,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
       <button type="button" id="vGuide" class="primary" aria-pressed="false">Explain the parts</button>
       <button type="button" id="vSound" aria-pressed="true">Sound on</button>
       <button type="button" id="vZoom" hidden>Reset zoom</button>
-      <span class="how" id="how">Click the dial, keys, jacks and parts · scroll to zoom, drag the background to move</span>
+      <span class="how" id="how">Click the dial, keys and jacks · drag the meter by its case to move it · scroll to zoom</span>
     </div>
   </div>
 
@@ -1276,12 +1310,17 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
       <div id="meterList" class="parts two" role="group" aria-label="Choose a multimeter"></div>
     </section>
 
+    <section class="sec use" aria-labelledby="h-bench">
+      <h2 id="h-bench"><span>On the bench</span><em>click one to probe it</em></h2>
+      <div id="partList" class="parts"></div>
+    </section>
+
     <section class="sec guide-only" aria-labelledby="h-guide">
       <h2 id="h-guide"><span>Parts explained</span><em id="guideTitle"></em></h2>
       <div id="guideList" class="glist"></div>
     </section>
 
-    <section class="sec use" aria-labelledby="h-read">
+    <section class="sec use" id="secRead" aria-labelledby="h-read" hidden>
       <h2 id="h-read"><span>Display</span></h2>
       <div id="readout" class="readout" aria-live="polite">
         <span id="roFlags" class="flags"></span>
@@ -1312,11 +1351,6 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
         <button type="button" id="bSwap" class="ghost">Swap probes</button>
         <button type="button" id="bLift" class="ghost">Lift probes off</button>
       </div>
-    </section>
-
-    <section class="sec use" aria-labelledby="h-bench">
-      <h2 id="h-bench"><span>On the bench</span><em>click one to probe it</em></h2>
-      <div id="partList" class="parts"></div>
     </section>
 
     <footer class="foot">
@@ -1352,7 +1386,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- state ---------- */
-  const S = { meter: 'w60', guide: false, dial: 2, alt: false, range: -1, hold: false, mm: 0, light: false, jack: 'v', swap: false, part: 'nine', sw: true, sound: true };
+  const S = { meter: 'w60', guide: false, dial: 2, alt: false, range: -1, hold: false, mm: 0, light: false, jack: 'v', swap: false, part: null, sw: true, sound: true };
   let M = METERS[S.meter];                       /* the meter on the bench right now */
   let contact = true, plugged = true, contactAt = 0, pluggedAt = 0, settling = false, needs = true;
   const t0 = performance.now();
@@ -1583,6 +1617,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     }
     for (const j of M.jacks) if (j.id !== 'com') $('jack-' + j.id).setAttribute('aria-pressed', S.jack === j.id ? 'true' : 'false');
     $('bSwap').setAttribute('aria-pressed', S.swap ? 'true' : 'false'); $('bLift').disabled = !S.part;
+    $('secRead').hidden = !S.part;      /* the reading and its explanation show once a part is being probed */
     PART_ORDER.forEach(id => { $('part-' + id).setAttribute('aria-pressed', S.part === id ? 'true' : 'false'); });
     METER_ORDER.forEach(id => { $('meter-' + id).setAttribute('aria-pressed', S.meter === id ? 'true' : 'false'); });
     $('vSound').setAttribute('aria-pressed', S.sound ? 'true' : 'false'); $('vSound').textContent = S.sound ? 'Sound on' : 'Sound off';
@@ -1671,7 +1706,10 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     const p = pos(e);
     if (press && press.id === e.pointerId) {
       if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > 5) press.moved = true;
-      const bg = !press.h || ['face', 'boot', 'screen'].includes(press.h.kind);
+      /* the meter is moved by its case (anywhere on it that is not a control); the empty bench pans a zoomed view */
+      const onCase = !!press.h && ['face', 'boot', 'screen'].includes(press.h.kind);
+      if (press.moved && onCase && !S.guide && e.pointerType !== 'touch') { F.moveMeter(p.x - press.lx, p.y - press.ly); press.lx = p.x; press.ly = p.y; cv.style.cursor = 'grabbing'; needs = true; showZoom(); return; }
+      const bg = !press.h || onCase;
       if (press.moved && bg && e.pointerType !== 'touch' && F.zoom() !== 1) { F.panBy(p.x - press.lx, p.y - press.ly); press.lx = p.x; press.ly = p.y; cv.style.cursor = 'grabbing'; needs = true; return; }
       if (!S.guide && press.moved && press.h && press.h.kind === 'knob') { const fp = F.facePoint(p.x, p.y); if (dialRadius(fp) > 0.45) setDial(nearestPos(M, fp[0], fp[1])); }
       return;
@@ -1680,12 +1718,12 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     if (S.guide) { const id = guideIdFor(F.hit(p.x, p.y)); if (F.setGuideHot(id)) needs = true; cv.style.cursor = id ? 'pointer' : 'default'; return; }
     const h = F.hit(p.x, p.y), t = tipFor(h);
     if (F.setHover(h)) needs = true;
-    cv.style.cursor = t ? 'pointer' : 'default';
+    cv.style.cursor = t ? 'pointer' : h && ['face', 'boot', 'screen'].includes(h.kind) ? 'grab' : 'default';
     if (t) { tipEl.textContent = t; tipEl.hidden = false; tipEl.style.left = clamp(p.x + 16, 8, stage.clientWidth - tipEl.offsetWidth - 8) + 'px'; tipEl.style.top = (p.y + 20) + 'px'; } else tipEl.hidden = true;
   });
   const up = e => { if (press && press.id === e.pointerId) { if (!press.moved && e.type === 'pointerup') { if (S.guide) { const id = guideIdFor(press.h); selectGuide(id === guideSel ? null : id); } else click(press.h, e); } press = null; } };
   /* scroll wheel zooms about the pointer; drag the background to move around once zoomed */
-  const showZoom = () => { const z = F.zoom(); $('vZoom').hidden = z === 1; $('vZoom').textContent = `Reset zoom (${Math.round(z * 100)}%)`; };
+  const showZoom = () => { const z = F.zoom(); $('vZoom').hidden = z === 1 && !F.moved(); $('vZoom').textContent = z === 1 ? 'Reset view' : `Reset view (${Math.round(z * 100)}%)`; };
   cv.addEventListener('wheel', e => {
     e.preventDefault(); const p = pos(e);
     if (F.zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)))) { tipEl.hidden = true; needs = true; showZoom(); }
@@ -1717,7 +1755,16 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   const glowGoal = { lamp: 0, led: 0 }, glow = { lamp: 0, led: 0 };
   const needle = { x: 0, v: 0, goal: 0, vib: 0, shown: 0 };
   let knobA = M.angle(S.dial), leverA = -24, last = performance.now(), lastDigits = 0, lastBar = 0;
-  const F = makeFlat(cv, { S, M: () => M, calm, glow, guideItems: () => guideItems, guideSel: () => guideSel, lcd: () => lcd, lcdKey: () => lcdKey, knob: () => knobA, lever: () => leverA, needle: () => needle.shown });
+  /* the site's colors for the bench, read from the page and looked at again now and then (a theme change) */
+  let theme = { bg: '#1a2027', ink: '#e7e3d8', muted: '#a3a59f' };
+  function readTheme() {
+    const cs = getComputedStyle(host), v = (n, d) => (cs.getPropertyValue(n) || '').trim() || d;
+    const t = { bg: v('--c-sim-bg', v('--bg', '#1a2027')), ink: v('--ink', '#e7e3d8'), muted: v('--muted', '#a3a59f') };
+    if (t.bg !== theme.bg || t.ink !== theme.ink || t.muted !== theme.muted) { theme = t; needs = true; }
+  }
+  readTheme();
+  const themer = setInterval(readTheme, 500);
+  const F = makeFlat(cv, { theme: () => theme, S, M: () => M, calm, glow, guideItems: () => guideItems, guideSel: () => guideSel, lcd: () => lcd, lcdKey: () => lcdKey, knob: () => knobA, lever: () => leverA, needle: () => needle.shown });
   function frame(now) {
     if (!alive) return;
     if (!host.isConnected) return destroy();
@@ -1750,6 +1797,8 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   /* ---------- boot ---------- */
   function start(saved) {
     if (saved && saved.S) for (const k of Object.keys(S)) if (k in saved.S) S[k] = saved.S[k];
+    /* the bench starts clear: a part comes out only when it is picked (or asked for in the params) */
+    if (!(params && typeof params === 'object' && params.part && PARTS[params.part])) S.part = null;
     if (!METERS[S.meter]) S.meter = 'w60';
     M = METERS[S.meter]; if (!M.dial[S.dial]) S.dial = M.start; if (!M.jacks.some(j => j.id === S.jack)) S.jack = 'v';
     contact = !!S.part; knobA = M.angle(S.dial); leverA = S.sw ? -24 : 24;
@@ -1775,7 +1824,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   const saver = setInterval(save, 1500);
   function destroy() {
     if (!alive) return; alive = false;
-    cancelAnimationFrame(raf); clearInterval(saver); save();
+    cancelAnimationFrame(raf); clearInterval(saver); clearInterval(themer); save();
     window.removeEventListener('keydown', onKey);
     setTone(false);
     try { if (AC) AC.close(); } catch (e) { /* ignore */ }
@@ -1804,10 +1853,10 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     description: 'A digital and an analog multimeter to practice on. Turn the dial, put the red lead in the right jack, touch the probes to a battery, an outlet, a resistor, an LED, a capacitor or a thermocouple, and read the display or the needle.',
     howto:
       '**Pick a meter:** the W-60 is a digital handheld with auto-ranging; the A-20 is an analog meter with a needle and one range for each dial position.\n\n' +
-      '**Measure:** click a part on the bench to put the probes on it, then turn the dial (click a legend, drag the knob, or use the dial strip in the panel). On the digital meter, move the red lead to the **mA** or **10 A** jack for current, and back to **VΩ** for everything else. The note under the display says what the reading means, or what is set up wrong.\n\n' +
+      '**Measure:** pick a part under *On the bench* in the panel: it is laid beside the meter with the probes on it, and the panel then shows the reading with a note on what it means. Then turn the dial (click a legend, drag the knob, or use the dial strip in the panel). On the digital meter, move the red lead to the **mA** or **10 A** jack for current, and back to **VΩ** for everything else. The note under the display says what the reading means, or what is set up wrong.\n\n' +
       '**Buttons on the digital meter:** FUNC picks the orange alternate function of a dial position, RANGE steps through manual ranges, MIN MAX keeps the highest, lowest and average, HOLD freezes the display, LIGHT is the backlight.\n\n' +
       '**Explain the parts:** turns the drawing into a labeled diagram. Click a label, or the part itself, to read what it does.\n\n' +
-      '**Zoom:** scroll the mouse wheel over the drawing to zoom in and out, and drag the background to move around. **Reset zoom** puts it back.\n\n' +
+      '**Move and zoom:** drag the meter by its case to put it anywhere on the bench. Scroll the mouse wheel over the drawing to zoom in and out, and drag the empty bench to move around. **Reset view** puts everything back.\n\n' +
       '**Keys:** ← → turn the dial · F R M H L press the buttons · S swaps the probes · 1–9 pick a part · 0 lifts the probes · G explains the parts.\n\n' +
       'The readings are simulated. Check real work with a real meter.',
     defaults: {},
