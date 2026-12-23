@@ -79,7 +79,7 @@
         s += F.note(x0 + 190, yb + 18, 'every state lasts one full clock period');
       } else {
         s += F.t(x0 + 190, yb, 'the counter enters 10, and that clears it', { size: 12.5, weight: 700, anchor: 'middle', color: C.bad });
-        s += F.note(x0 + 190, yb + 18, 'a short pulse on Q_1 (drawn much too long here)'.replace('Q_1', 'Q1'));
+        s += F.note(x0 + 190, yb + 18, 'the circled pulse lasts only nanoseconds (drawn too long)');
       }
     };
     panel(0, false);

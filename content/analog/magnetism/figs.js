@@ -29,7 +29,8 @@
   const EL = window.EL;
   const K = EL.magKit;
   const F = EL.dcFigs;
-  const C = (K.C = Object.assign({}, F.C, {
+  // (K.C is the kit's complex-number helper, so the color table has its own name)
+  const C = (K.figColors = Object.assign({}, F.C, {
     copper: 'var(--c-copper)', metal: 'var(--c-metal)', silicon: 'var(--c-silicon)', glow: 'var(--c-glow)',
     electron: 'var(--c-electron)', hole: 'var(--c-hole)', page: 'var(--c-bg)',
   }));
