@@ -458,7 +458,9 @@
         const span = Math.abs(Y(vo) - Y(vi));
         if (span > 13) b.arrow(xm, Y(vo), xm, Y(vi), { c: col, w: 2, both: true, head: 6 });
         else b.line(xm, Y(vo), xm, Y(vi), { c: col, w: 3, cap: 'butt' });
-        b.t(xm + 8, (Y(vo) + Y(vi)) / 2 + 4.5, name + ' ' + (nm < -0.005 ? '−' : '') + v2(Math.abs(nm)), { sz: 12.5, b: 2, c: col, a: 'l', halo: 1 });
+        // a label taller than the gap between its two lines goes just outside them, on the free side
+        const yt = span >= 16 ? (Y(vo) + Y(vi)) / 2 + 4.5 : up ? Math.max(Y(vo), Y(vi)) + 15 : Math.min(Y(vo), Y(vi)) - 6;
+        b.t(xm + 8, yt, name + ' ' + (nm < -0.005 ? '−' : '') + v2(Math.abs(nm)), { sz: 12.5, b: 2, c: col, a: 'l', halo: 1 });
       };
       margin(d.VOH, r.VIH, 'NM_{H}', true);
       margin(d.VOL, r.VIL, 'NM_{L}', false);
