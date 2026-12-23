@@ -139,6 +139,7 @@ EL.curriculum({
           blurb: 'Safety and grounding, building and soldering circuits, bench instruments, protecting circuits and keeping them cool.',
           topics: [
             { id: 'electrical-safety', title: 'Electrical safety, grounding and ESD', stage: 8 },
+            { id: 'using-a-breadboard', title: 'How to use a breadboard', stage: 9 },
             { id: 'building-circuits', title: 'Building circuits: breadboards, soldering and PCBs', stage: 8 },
             { id: 'bench-instruments', title: 'Bench instruments: supplies, generators and counters', stage: 8 },
             { id: 'protection-transients', title: 'Protecting circuits from transients and faults', stage: 8 },
@@ -287,16 +288,18 @@ EL.curriculum({
       id: 'calculator',
       title: 'Extra Materials',
       kicker: 'Reference tools & calculator skills',
-      blurb: 'Material that supports the whole course: the Ohm’s law wheel, a resistor color code chart and a programmable engineering calculator, and keying electronics calculations into it — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
+      blurb: 'Material that supports the whole course: the Ohm’s law wheel, a resistor color code chart, a programmable engineering calculator, a component gallery and a virtual breadboard, and keying electronics calculations into it — notation and prefixes, memory and formulas, decibels and time constants, complex impedance, simultaneous equations and number bases.',
       subcategories: [
         {
           id: 'reference-tools',
           title: 'Reference Tools',
-          blurb: 'Interactive tools to keep open while you work: the Ohm’s law wheel, the resistor color code chart and a programmable engineering calculator.',
+          blurb: 'Interactive tools to keep open while you work: the Ohm’s law wheel, the resistor color code chart, a programmable engineering calculator, a gallery of electronic components and a virtual breadboard.',
           topics: [
             { id: 'ohms-law-wheel', title: 'The Ohm’s law wheel', stage: 7 },
             { id: 'resistor-colour-chart', title: 'The resistor color code chart', stage: 7 },
             { id: 'eng-calculator', title: 'The engineering calculator', stage: 7 },
+            { id: 'component-gallery', title: 'The component gallery', stage: 9 },
+            { id: 'breadboard-bench', title: 'The breadboard bench', stage: 9 },
           ],
         },
         {

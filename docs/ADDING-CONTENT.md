@@ -50,7 +50,12 @@ content/
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
   extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor color code chart,
-                         the engineering calculator)
+                         the engineering calculator) and the entry for the breadboard bench
+  extra/sim-multimeter-bench.js   Tools: the multimeter bench (#multimeter), one file listed in the manifest
+  extra/components/pack.js        Tools: the component gallery (#components): drawing kit, four parts files
+                         (pictures and texts by category), its page and its Extra Materials entry
+  analog/breadboard/pack.js       How to use a breadboard: board and solver (EL.bb), guided builds, the bench
+                         (#breadboard), the lesson's sims, the lesson with its lab (styles: css/breadboard.css)
   calculator/pack.js     Extra Materials: the calculator lessons (the site's engineering calculator)
   tests/tests.js         test definitions
 tools/

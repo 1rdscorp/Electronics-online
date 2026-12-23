@@ -31,6 +31,7 @@ EL.manifest = [
   'content/analog/conversion/pack.js',
   // Analog, stage 8 (more from the books: practical skills, power, signals and sensors)
   'content/analog/practical/pack.js',
+  'content/analog/breadboard/pack.js',       // How to use a breadboard: lesson, bench (#breadboard), lab
   'content/analog/power/pack.js',
   'content/analog/signals/pack.js',
   // Analog, stage 9 (the analog circuit builder)
@@ -65,6 +66,7 @@ EL.manifest = [
   // site's engineering calculator (stage 7)
   'content/extra/pack.js',
   'content/extra/sim-multimeter-bench.js',   // Tools: the multimeter bench (#multimeter)
+  'content/extra/components/pack.js',        // Tools: the component gallery (#components)
   'content/calculator/pack.js',
 
   // Tests (draw questions from the lessons above)

@@ -460,7 +460,8 @@
   };
 
   /* --------------------------------------------------------------- tools */
-  /** The big workbenches, each with its own route (#circuits, #builder, #cpu, #hdl, #multimeter) and a card on #tools. */
+  /** The big workbenches, each with its own route (#circuits, #builder, #cpu, #hdl, #multimeter) and a card on #tools.
+   *  One with `page` brings its own page (#components: content/extra/components/page.js). */
   const WORKBENCHES = [
     { route: 'circuits', sim: 'analog-builder', icon: 'wave', title: 'Analog circuit builder',
       blurb: 'Place resistors, capacitors, diodes, transistors, op-amps and sources on a grid, wire them up and watch the voltages and currents.',
@@ -477,6 +478,12 @@
     { route: 'multimeter', sim: 'multimeter-bench', icon: 'meter', title: 'Multimeter bench',
       blurb: 'Practice with a digital and an analog multimeter: turn the dial, place the probes on a part and read the display or the needle.',
       points: ['Volts, ohms, amps, continuity, diode, capacitance and temperature', 'Twelve bench parts to probe, from a battery to a transistor', 'Every dial position, button and jack explained on a labeled diagram'] },
+    { route: 'breadboard', sim: 'breadboard-bench', icon: 'board', title: 'Breadboard bench',
+      blurb: 'Build on a virtual breadboard: push in parts and jumpers, switch on the power and measure any hole.',
+      points: ['LEDs, buttons, sensors, a transistor, a 555 and a logic chip', 'See the hidden strips, the voltages and what a mistake does', 'The lesson has seven guided builds and eleven boards to repair'] },
+    { route: 'components', sim: 'component-gallery', page: true, icon: 'part', title: 'Component gallery',
+      blurb: 'See what electronic components look like, and their circuit symbols. Click one to read what it does.',
+      points: ['Resistors to vacuum tubes, sorted into categories', 'One switch between real parts and symbols', 'Where each part is used and how to recognize it'] },
   ];
 
   P.tools = function (view) {
@@ -501,7 +508,7 @@
     }
   };
 
-  WORKBENCHES.forEach((w) => {
+  WORKBENCHES.filter((w) => !w.page).forEach((w) => {
     /* #circuits, #builder, #cpu, #hdl, #multimeter: the workbench as a full page (same as #sim-<id>, filed under Tools). */
     P[w.route] = function (view) {
       P.sim(view, w.sim, { crumb: ['#tools', 'Tools'] });
