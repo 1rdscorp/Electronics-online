@@ -179,7 +179,7 @@
         'A [[series circuit]] is that road. The parts are joined end to end, so there is **exactly one path** for the charge. Whatever current leaves the source flows through every resistor, every wire and back into the source. Measure it with an ammeter anywhere in the loop and you read the same value.' },
       { type: 'callout', kind: 'key', title: 'The one rule that makes series circuits easy', md:
         'In a series circuit the **current is the same** in every part. The voltages are what differ.' },
-      { type: 'sim', id: 'series-parallel-explorer', params: { mode: 'series', n: 3 }, title: 'A series string, live',
+      { type: 'sim', id: 'series-parallel-explorer', params: { mode: 'series', n: 3, resistorShape: 'peaks' }, title: 'A series string, live',
         caption: 'Watch the charges: they move at the same rate through every resistor. Drag the sliders — the bars on the right show how the supply voltage is shared out.' },
 
       { type: 'text', md:

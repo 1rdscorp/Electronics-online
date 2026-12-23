@@ -1139,6 +1139,17 @@
         g.shadowColor = o.glow;
         g.shadowBlur = 14;
       }
+      if (o.shape === 'peaks') {
+        // four sharp peaks above the line and three valleys below it, with rounded corners and ends;
+        // the same length, height and line as the usual zigzag
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(0, 0);
+        for (let k = 0; k < 7; k++) g.lineTo(((k + 0.5) * b) / 7, k % 2 ? 8 : -8);
+        g.lineTo(b, 0);
+        g.stroke();
+        return;
+      }
       g.beginPath();
       g.moveTo(0, 0);
       const n = 6;
