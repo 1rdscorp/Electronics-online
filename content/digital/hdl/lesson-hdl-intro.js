@@ -149,52 +149,144 @@ initial begin
 end`;
 
   /* ------------------------------------------------------------------ figures */
+  const C = S.C;
+
+  /**
+   * The gate network of the voter: three AND gates on the rails a, b, c and a 3-input OR.
+   * o: {rx: [x of the rails a, b, c], ys: [y of the three AND gates], gx, gh (AND back x and height), ox, oh (OR),
+   *     mx (x where p and r turn toward the OR), from: {a, b, c} (y where each rail is fed), ports: true when a
+   *     horizontal wire feeds the rail at that height, names: show p, q, r}
+   * Returns {svg, out: [x, y] of the OR output}.
+   */
+  function voterNet(o) {
+    const rail = { a: o.rx[0], b: o.rx[1], c: o.rx[2] };
+    const pairs = [['a', 'b'], ['a', 'c'], ['b', 'c']];
+    const gates = pairs.map((pr, k) => S.lgate('and', o.gx, o.ys[k], { h: o.gh }));
+    const og = S.lgate('or', o.ox, o.ys[1], { h: o.oh, n: 3 });
+    const taps = { a: [], b: [], c: [] }; // heights at which a horizontal wire meets the rail
+    gates.forEach((G, k) => pairs[k].forEach((nm, i) => taps[nm].push(G.ins[i][1])));
+    let s = '';
+    Object.keys(rail).forEach((nm) => {
+      const all = taps[nm].concat([o.from[nm]]);
+      const lo = Math.min(...all), hi = Math.max(...all);
+      s += S.wire([[rail[nm], lo], [rail[nm], hi]]);
+      const count = {};
+      taps[nm].forEach((y) => (count[y] = (count[y] || 0) + 1));
+      if (o.ports) count[o.from[nm]] = (count[o.from[nm]] || 0) + 1;
+      Object.keys(count).forEach((k) => {
+        const y = +k;
+        if (count[k] + (y > lo ? 1 : 0) + (y < hi ? 1 : 0) >= 3) s += S.dot(rail[nm], y, { r: 3.6, col: C.wire });
+      });
+    });
+    gates.forEach((G, k) => {
+      pairs[k].forEach((nm, i) => (s += S.wire([[rail[nm], G.ins[i][1]], G.ins[i]])));
+      s += k === 1 ? S.wire([G.out, og.ins[1]]) : S.wire([G.out, [o.mx, G.out[1]], [o.mx, og.ins[k][1]], og.ins[k]]);
+      if (o.names) s += S.sig(G.out[0] + 5, G.out[1] - 7, 'pqr'[k], { col: C.acc, size: 13, w: 700 });
+    });
+    gates.forEach((G) => (s += G.svg));
+    return { svg: s + og.svg, out: og.out };
+  }
+
   /** The majority voter as a schematic and as one line of text. */
   function voterSvg(narrow) {
-    const W = narrow ? 340 : 668, Hh = narrow ? 396 : 214;
-    let s = S.open(W, Hh, 'The majority voter drawn as three AND gates and an OR gate, and the same circuit written as one line of VHDL and one line of Verilog');
-    const ox = narrow ? 6 : 4, oy = 8;
-    const X = (x) => ox + x, Y = (y) => oy + y;
-    // input rails
-    const rails = { a: 40, b: 58, c: 76 };
-    Object.keys(rails).forEach((k) => {
-      s += S.text(X(rails[k]), Y(12), k, { anchor: 'middle', size: 13, w: 700, mono: true });
-      s += S.line([[X(rails[k]), Y(18)], [X(rails[k]), Y(178)]], { w: 1.6 });
+    const W = narrow ? 340 : 700, Hh = narrow ? 426 : 232;
+    let s = S.open(W, Hh, 'The majority voter drawn as three AND gates and an OR gate with the inner wires p, q and r, and the same circuit written as one line of VHDL and one line of Verilog');
+    s += S.title(narrow ? 170 : 186, 20, 'As a schematic');
+    const ox = narrow ? 2 : 14;
+    const rx = [ox + 32, ox + 52, ox + 72];
+    'abc'.split('').forEach((nm, k) => (s += S.sig(rx[k], 46, nm, { anchor: 'middle', size: 13.5, w: 700 })));
+    const net = voterNet({ rx, ys: [84, 138, 192], gx: ox + 118, gh: 36, ox: ox + 222, oh: 58, mx: ox + 190, from: { a: 53, b: 53, c: 53 }, names: true });
+    s += net.svg;
+    s += S.wire([net.out, [net.out[0] + 26, net.out[1]]]);
+    s += S.sig(net.out[0] + 33, net.out[1] + 4.5, 'y', { size: 13.5, w: 700 });
+    const px = narrow ? 8 : 372, py = narrow ? 252 : 40, pw = narrow ? 324 : 314;
+    if (!narrow) s += S.title(px + pw / 2, 20, 'As text');
+    const size = narrow ? 12.5 : 13;
+    const l1 = S.listing(px, py, ['y <= (a and b) or (a and c)', '     or (b and c);'], { title: 'VHDL', w: pw, size });
+    const l2 = S.listing(px, py + l1.h + 12, ['assign y = (a & b) | (a & c)', '         | (b & c);'], { title: 'Verilog', w: pw, size });
+    return s + l1.svg + l2.svg + S.close();
+  }
+
+  /** A design as a box: the ports on the outline (entity / module header), the circuit inside (architecture / body). */
+  function boxSvg() {
+    let s = S.open(640, 284, 'The majority voter as a box. The outline with the ports a, b, c and y is the entity in VHDL and the module header in Verilog; the gates inside the box are the architecture in VHDL and the module body in Verilog.');
+    const bx = 200, by = 30, bw = 264, bh = 178;
+    s += S.rect(bx, by, bw, bh, { r: 10, w: 2.2, fill: 'var(--c-sim-bg)' });
+    s += S.tint(bx + 16, by + 30, bw - 32, bh - 44, C.acc, { w: 1.4, dash: '5 4', op: 0.09 });
+    s += S.sig(bx + 16, by + 20, 'majority', { size: 13.5, w: 700 });
+    const net = voterNet({ rx: [bx + 36, bx + 50, bx + 64], ys: [92, 130, 168], gx: bx + 96, gh: 26, ox: bx + 160, oh: 42, mx: bx + 142, from: { a: 85.5, b: 130, c: 174.5 }, ports: true });
+    [['a', 85.5, bx + 36], ['b', 130, bx + 50], ['c', 174.5, bx + 64]].forEach(([nm, y, x]) => {
+      s += S.wire([[bx - 54, y], [x, y]]);
+      s += S.head(bx - 14, y, 0, { col: C.wire, head: 9 });
+      s += S.sig(bx - 62, y + 4.5, nm, { anchor: 'end', size: 13.5, w: 700 });
     });
-    const gates = [
-      { y: 22, ins: ['a', 'b'], out: 'p' },
-      { y: 84, ins: ['a', 'c'], out: 'q' },
-      { y: 146, ins: ['b', 'c'], out: 'r' },
-    ];
-    const outs = [];
-    gates.forEach((gt) => {
-      const gg = S.gate('AND', X(112), Y(gt.y), 52, 36);
-      gt.ins.forEach((nm, k) => {
-        const p = gg.ins[k];
-        s += S.line([[X(rails[nm]), p[1]], p], { w: 1.6 });
-        s += S.dot(X(rails[nm]), p[1], { r: 3 });
+    s += net.svg;
+    s += S.arrow([net.out, [bx + bw + 54, net.out[1]]], { col: C.wire, w: 2, head: 9 });
+    s += S.sig(bx + bw + 62, net.out[1] + 4.5, 'y', { size: 13.5, w: 700 });
+    s += S.note(bx - 34, 66, 'in', { anchor: 'middle' });
+    s += S.note(bx + bw + 30, net.out[1] - 12, 'out', { anchor: 'middle' });
+    // legend
+    const lx = 62;
+    s += S.rect(lx, 228, 24, 15, { r: 4, w: 2.2, fill: 'var(--c-sim-bg)' });
+    s += S.lbl(lx + 34, 240, 'Outside: the ports.', { w: 700 });
+    s += S.note(lx + 168, 240, 'VHDL: the entity. Verilog: the module header.');
+    s += S.tint(lx, 254, 24, 15, C.acc, { w: 1.4, dash: '5 4', r: 4, op: 0.09 });
+    s += S.lbl(lx + 34, 266, 'Inside: what it does.', { w: 700 });
+    s += S.note(lx + 168, 266, 'VHDL: the architecture. Verilog: the rest of the module.');
+    return s + S.close();
+  }
+
+  /** Structural, dataflow and behavioral descriptions of the voter, and the one circuit synthesis makes of all three. */
+  function stylesSvg() {
+    const W = 760;
+    let s = S.open(W, 334, 'Three descriptions of the majority voter. Structural: four instances g1 to g4 wired by p, q and r. Dataflow: the equation y = ab + ac + bc. Behavioral: count the ones among a, b and c, then compare the count with 2. Synthesis turns all three into the same 3-input look-up table, whose output is 1 for the inputs 011, 101, 110 and 111.');
+    const cx = [136, 376, 620];
+    ['Structural', 'Dataflow', 'Behavioral'].forEach((t, k) => (s += S.title(cx[k], 22, t)));
+    ['parts and the wires between them', 'an equation for each output', 'an algorithm: what should happen'].forEach((t, k) => (s += S.note(cx[k], 41, t, { anchor: 'middle' })));
+    s += S.divider(270, 10, 200) + S.divider(482, 10, 200);
+    // structural: four instances
+    const ins = [['a', 'b'], ['a', 'c'], ['b', 'c']];
+    const by = [62, 108, 154];
+    by.forEach((y, k) => {
+      s += S.blk(64, y, 74, 34, 'g' + (k + 1) + ': and2', { mono: true, size: 12.5 });
+      ins[k].forEach((nm, i) => {
+        const yy = y + 9 + i * 16;
+        s += S.wire([[36, yy], [64, yy]]) + S.sig(30, yy + 4.3, nm, { anchor: 'end' });
       });
-      s += gg.svg;
-      outs.push(gg.out);
-      s += S.text(gg.out[0] + 7, gg.out[1] - 5, gt.out, { size: 11.5, w: 700, mono: true, col: 'var(--c-digital)' });
+      s += S.sig(142, y + 11, 'pqr'[k], { col: C.acc, w: 700 });
     });
-    const og = S.gate('OR', X(214), Y(74), 58, 60, { inputs: 3 });
-    s += S.line([outs[0], [X(190), outs[0][1]], [X(190), og.ins[0][1]], og.ins[0]], { w: 1.6 });
-    s += S.line([outs[1], og.ins[1]], { w: 1.6 });
-    s += S.line([outs[2], [X(190), outs[2][1]], [X(190), og.ins[2][1]], og.ins[2]], { w: 1.6 });
-    s += og.svg;
-    s += S.line([og.out, [X(300), og.out[1]]], { w: 1.8 });
-    s += S.text(X(306), og.out[1] + 5, 'y', { size: 13, w: 700, mono: true });
-    // the text
-    const px = narrow ? 8 : 338, py = narrow ? 206 : 14, pw = narrow ? 324 : 322;
-    s += S.rect(px, py, pw, 180, { r: 10, col: 'var(--c-line)', w: 1.2 });
-    s += S.text(px + 14, py + 24, 'VHDL', { size: 11.5, w: 700, col: 'var(--c-muted)' });
-    s += S.mono(px + 14, py + 48, 'y <= (a and b) or (a and c)', { size: 12.5 });
-    s += S.mono(px + 14, py + 68, '     or (b and c);', { size: 12.5 });
-    s += S.text(px + 14, py + 106, 'Verilog', { size: 11.5, w: 700, col: 'var(--c-muted)' });
-    s += S.mono(px + 14, py + 130, 'assign y = (a & b) | (a & c)', { size: 12.5 });
-    s += S.mono(px + 14, py + 150, '         | (b & c);', { size: 12.5 });
-    return s + '</svg>';
+    s += S.blk(172, 100, 66, 50, 'g4: or3', { mono: true, size: 12.5 });
+    s += S.wire([[138, 79], [156, 79], [156, 111], [172, 111]]) + S.wire([[138, 125], [172, 125]]) + S.wire([[138, 171], [156, 171], [156, 139], [172, 139]]);
+    s += S.wire([[238, 125], [252, 125]]) + S.sig(256, 129.3, 'y');
+    // dataflow: the equation
+    s += EL.dlogic.svg.fx(cx[1], 122, 'y = a·b + a·c + b·c', { size: 20, anchor: 'middle' });
+    s += S.note(cx[1], 158, 'no gate is named:', { anchor: 'middle' });
+    s += S.note(cx[1], 175, 'the tools choose them', { anchor: 'middle' });
+    // behavioral: count, then compare
+    'abc'.split('').forEach((nm, k) => {
+      const yy = 108 + k * 17;
+      s += S.wire([[508, yy], [524, yy]]) + S.sig(502, yy + 4.3, nm, { anchor: 'end' });
+    });
+    s += S.blk(524, 98, 104, 54, 'count the 1s', { size: 12.5 });
+    s += S.arrow([[628, 125], [676, 125]], { col: C.wire, w: 2 });
+    s += S.sig(651, 117, 'votes', { anchor: 'middle', col: C.acc, w: 700 });
+    s += S.note(651, 143, '0 … 3', { anchor: 'middle', size: 12 });
+    s += S.blk(676, 98, 50, 54, '≥ 2 ?', { size: 12.5 });
+    s += S.wire([[726, 125], [738, 125]]) + S.sig(742, 129.3, 'y');
+    // synthesis: one look-up table
+    cx.forEach((x) => (s += S.wire([[x, 200], [x, 214]], { col: C.mut, w: 1.6 })));
+    s += S.wire([[cx[0], 214], [cx[2], 214]], { col: C.mut, w: 1.6 });
+    s += S.arrow([[cx[1], 214], [cx[1], 248]], { col: C.mut, w: 1.6 });
+    s += S.lbl(cx[1] + 12, 236, 'synthesis', { w: 700, size: 12.5, col: C.mut });
+    s += S.tint(130, 250, 500, 74, C.acc, {});
+    s += S.lbl(150, 283, 'The same hardware:', { w: 700, col: C.acc });
+    s += S.lbl(150, 302, 'one 3-input look-up table', { size: 12.5 });
+    const yv = [0, 0, 0, 1, 0, 1, 1, 1];
+    const cells = S.bits(396, 284, yv.map(String), { w: 27, h: 26, size: 14, fill: (i, v) => (v === '1' ? 'var(--c-accent)' : 'var(--c-sim-bg)'), color: (i, v) => (v === '1' ? 'var(--c-bg)' : C.mut), stroke: () => C.acc });
+    s += cells.svg;
+    cells.cx.forEach((x, i) => (s += S.sig(x, 276, i.toString(2).padStart(3, '0'), { anchor: 'middle', size: 12, w: 500, col: C.ink })));
+    s += S.sig(386, 276, 'abc', { anchor: 'end' }) + S.sig(386, 302, 'y', { anchor: 'end' });
+    return s + S.close();
   }
 
   /** The design flow: write, simulate, synthesize, place and route, program — with the two loops back. */
@@ -206,45 +298,117 @@ end`;
       ['Place & route', 'fit to the chip'],
       ['Program', 'bitstream / masks'],
     ];
+    const label = 'Design flow: write the HDL, simulate it with a testbench, synthesize it to a netlist, place and route it, then program the device. Bugs found in simulation and failed timing lead back to the text.';
     if (!narrow) {
-      const W = 700, Hh = 204, bw = 118, bh = 62, gap = 22, y = 34;
-      let s = S.open(W, Hh, 'Design flow: write the HDL, simulate it with a testbench, synthesize it to a netlist, place and route it, then program the device. Bugs found in simulation and failed timing lead back to the text.');
-      const xs = steps.map((_, k) => 8 + k * (bw + gap));
+      const W = 744, Hh = 210, bw = 128, bh = 60, gap = 24, y = 34;
+      let s = S.open(W, Hh, label);
+      const xs = steps.map((_, k) => 4 + k * (bw + gap));
       steps.forEach(([t, sub], k) => {
-        const hi = k === 0;
-        s += S.box(xs[k], y, bw, bh, t, sub, { col: hi ? 'var(--c-digital)' : 'var(--c-ink)' });
-        if (k > 0) s += S.arrow([[xs[k - 1] + bw + 2, y + bh / 2], [xs[k] - 2, y + bh / 2]], { w: 1.8 });
-        s += S.text(xs[k] + bw / 2, y - 10, String(k + 1), { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-muted)' });
+        s += S.blk(xs[k], y, bw, bh, t, { sub, col: k === 0 ? C.acc : null, size: 13.5, subSize: 12.5 });
+        if (k > 0) s += S.arrow([[xs[k - 1] + bw + 2, y + bh / 2], [xs[k] - 2, y + bh / 2]], { w: 2 });
+        s += S.lbl(xs[k] + bw / 2, y - 10, String(k + 1), { anchor: 'middle', size: 12.5, w: 700, col: C.mut });
       });
       const wx = xs[0] + bw / 2;
       // simulation loop
       const sx = xs[1] + bw / 2;
-      s += S.arrow([[sx, y + bh + 2], [sx, y + bh + 34], [wx + 12, y + bh + 34], [wx + 12, y + bh + 4]], { w: 1.5, col: 'var(--c-accent)', dash: '5 4' });
-      s += S.text((sx + wx) / 2 + 6, y + bh + 50, 'wrong behavior: fix the text', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-accent)' });
+      s += S.arrow([[sx, y + bh + 2], [sx, y + bh + 34], [wx + 14, y + bh + 34], [wx + 14, y + bh + 4]], { w: 1.8, col: C.acc, dash: '5 4' });
+      s += S.lbl((sx + wx) / 2 + 7, y + bh + 52, 'wrong behavior: fix the text', { anchor: 'middle', size: 12.5, w: 600, col: C.acc });
       // timing loop
       const tx = xs[3] + bw / 2;
-      s += S.arrow([[tx, y + bh + 2], [tx, y + bh + 76], [wx - 12, y + bh + 76], [wx - 12, y + bh + 4]], { w: 1.5, col: 'var(--c-warn)', dash: '5 4' });
-      s += S.text((tx + wx) / 2, y + bh + 92, 'too slow or too big: change the design', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-warn)' });
-      return s + '</svg>';
+      s += S.arrow([[tx, y + bh + 2], [tx, y + bh + 80], [wx - 14, y + bh + 80], [wx - 14, y + bh + 4]], { w: 1.8, col: C.warn, dash: '5 4' });
+      s += S.lbl((tx + wx) / 2, y + bh + 98, 'too slow or too big: change the design', { anchor: 'middle', size: 12.5, w: 600, col: C.warn });
+      return s + S.close();
     }
-    const W = 340, bw = 176, bh = 50, gap = 26, x = 82;
+    const W = 340, bw = 176, bh = 52, gap = 26, x = 82;
     const Hh = 10 + steps.length * (bh + gap);
-    let s = S.open(W, Hh, 'Design flow: write the HDL, simulate it with a testbench, synthesize it to a netlist, place and route it, then program the device. Bugs found in simulation and failed timing lead back to the text.');
+    let s = S.open(W, Hh, label);
     const ys = steps.map((_, k) => 8 + k * (bh + gap));
     steps.forEach(([t, sub], k) => {
-      s += S.box(x, ys[k], bw, bh, t, sub, { col: k === 0 ? 'var(--c-digital)' : 'var(--c-ink)' });
-      if (k > 0) s += S.arrow([[x + bw / 2, ys[k - 1] + bh + 2], [x + bw / 2, ys[k] - 2]], { w: 1.8 });
+      s += S.blk(x, ys[k], bw, bh, t, { sub, col: k === 0 ? C.acc : null });
+      if (k > 0) s += S.arrow([[x + bw / 2, ys[k - 1] + bh + 2], [x + bw / 2, ys[k] - 2]], { w: 2 });
     });
     // simulation loop on the right
     const r1 = x + bw + 30;
-    s += S.arrow([[x + bw + 2, ys[1] + bh / 2], [r1, ys[1] + bh / 2], [r1, ys[0] + bh / 2], [x + bw + 4, ys[0] + bh / 2]], { w: 1.5, col: 'var(--c-accent)', dash: '5 4' });
-    s += '<text x="' + (r1 + 16) + '" y="' + (ys[0] + bh) + '" text-anchor="middle" transform="rotate(90 ' + (r1 + 16) + ' ' + (ys[0] + bh) + ')" style="font:600 11px var(--font-body);fill:var(--c-accent)">fix the text</text>';
+    s += S.arrow([[x + bw + 2, ys[1] + bh / 2], [r1, ys[1] + bh / 2], [r1, ys[0] + bh / 2], [x + bw + 4, ys[0] + bh / 2]], { w: 1.8, col: C.acc, dash: '5 4' });
+    s += '<text x="' + (r1 + 16) + '" y="' + (ys[0] + bh) + '" text-anchor="middle" transform="rotate(90 ' + (r1 + 16) + ' ' + (ys[0] + bh) + ')" style="font:600 12px var(--font-body);fill:var(--c-accent)">fix the text</text>';
     // timing loop on the left
     const l1 = x - 30;
-    s += S.arrow([[x - 2, ys[3] + bh / 2], [l1, ys[3] + bh / 2], [l1, ys[0] + bh / 2], [x - 4, ys[0] + bh / 2]], { w: 1.5, col: 'var(--c-warn)', dash: '5 4' });
+    s += S.arrow([[x - 2, ys[3] + bh / 2], [l1, ys[3] + bh / 2], [l1, ys[0] + bh / 2], [x - 4, ys[0] + bh / 2]], { w: 1.8, col: C.warn, dash: '5 4' });
     const ly = (ys[0] + ys[3]) / 2 + bh / 2;
-    s += '<text x="' + (l1 - 14) + '" y="' + ly + '" text-anchor="middle" transform="rotate(-90 ' + (l1 - 14) + ' ' + ly + ')" style="font:600 11px var(--font-body);fill:var(--c-warn)">too slow or too big: change the design</text>';
-    return s + '</svg>';
+    s += '<text x="' + (l1 - 14) + '" y="' + ly + '" text-anchor="middle" transform="rotate(-90 ' + (l1 - 14) + ' ' + ly + ')" style="font:600 12px var(--font-body);fill:var(--c-warn)">too slow or too big: change the design</text>';
+    return s + S.close();
+  }
+
+  /** A testbench around the design under test: only the design goes on to synthesis. */
+  function benchSvg() {
+    let s = S.open(700, 268, 'A testbench is a frame of simulation-only code around the design under test: a clock generator and a stimulus block drive the design, a checker reads its outputs. Only the design under test goes on to synthesis and into the chip.');
+    s += S.rect(14, 34, 672, 150, { r: 10, w: 1.8, col: C.mut, dash: '6 5', fill: 'none' });
+    s += S.lbl(28, 24, 'Testbench: simulation only', { w: 700, size: 13.5 });
+    s += S.blk(34, 58, 160, 46, 'clock generator', { sub: 'toggles after a delay' });
+    s += S.blk(34, 122, 160, 46, 'stimulus', { sub: 'reset, input values' });
+    s += S.blk(300, 58, 160, 110, 'design under test', { col: C.acc, sub: 'synthesizable code' });
+    s += S.blk(540, 84, 128, 58, 'checker', { sub: 'compares, reports' });
+    s += S.arrow([[194, 81], [298, 81]], { col: C.wire, w: 2 }) + S.sig(246, 73, 'clk', { anchor: 'middle', col: C.clk });
+    s += S.arrow([[194, 145], [298, 145]], { col: C.wire, w: 2 }) + S.sig(246, 137, 'rst, inputs', { anchor: 'middle' });
+    s += S.arrow([[460, 113], [538, 113]], { col: C.wire, w: 2 }) + S.sig(499, 105, 'outputs', { anchor: 'middle' });
+    s += S.arrow([[380, 168], [380, 216]], { col: C.acc, w: 2 });
+    s += S.blk(270, 218, 220, 40, 'synthesis → the chip', { col: C.acc });
+    s += S.note(256, 243, 'stays in the simulator', { anchor: 'end' });
+    s += S.note(504, 243, 'becomes hardware');
+    return s + S.close();
+  }
+
+  /** The waveforms the simulation-only listing produces: a 100 MHz clock and a 20 ns reset pulse. */
+  function stimulusSvg() {
+    const x0 = 96, P = 12.5, t1 = 40;
+    let s = S.open(640, 196, 'Timing diagram from 0 to 40 ns. The clock starts at 0 and toggles every 5 ns, so one period is 10 ns. The reset is 1 from the start and falls to 0 at 20 ns, when the message “reset released” is printed.');
+    const wv = S.waves({ x0, y: 40, P, t1, rowH: 48, amp: 12, edges: [20], rows: [{ name: 'clk', kind: 'clk', rise: 5, period: 10 }, { name: 'rst', kind: 'bit', ch: [[0, 1], [20, 0]] }] });
+    s += wv.svg;
+    const X = wv.X;
+    // one period
+    s += S.arrow([[X(10), 30], [X(5), 30]], { col: C.mut, w: 1.6, head: 7 }) + S.arrow([[X(10), 30], [X(15), 30]], { col: C.mut, w: 1.6, head: 7 });
+    s += S.lbl(X(15) + 10, 34.5, 'one period: 10 ns, so 100 MHz', { size: 12.5, w: 600, col: C.mut });
+    s += S.lbl(X(20) + 10, wv.hi(1) + 6, '“reset released” is printed', { size: 12.5, w: 600, col: C.mut });
+    // time axis
+    const ay = wv.bot + 8;
+    s += S.wire([[X(0), ay], [X(t1), ay]], { col: C.ink, w: 1.6 });
+    for (let t = 0; t <= t1; t += 5) {
+      s += S.wire([[X(t), ay], [X(t), ay + 5]], { col: C.ink, w: 1.6 });
+      s += S.sig(X(t), ay + 21, String(t), { anchor: 'middle', w: 500, size: 12 });
+    }
+    s += S.note(X(t1) + 16, ay + 21, 'ns', { size: 12 });
+    return s + S.close();
+  }
+
+  /** The AND-OR-INVERT circuit of the worked example with its values, before and after a falls. */
+  function aoiSvg() {
+    let s = S.open(720, 196, 'The three statements drawn as an AND gate, an OR gate and an inverter in a chain. With a = 1, b = 1 and c = 0 the wires carry u = 1, t = 1 and y = 0. After a falls to 0 the change ripples along the chain: u becomes 0, then t becomes 0, then y becomes 1.');
+    const panel = (ox, title, v, hot) => {
+      const col = (nm) => (hot.includes(nm) ? C.acc : C.ink);
+      let p = S.title(ox + 175, 22, title);
+      const and = S.lgate('and', ox + 72, 86, { h: 36 });
+      const or = S.lgate('or', ox + 160, 98, { h: 48 });
+      const inv = S.lgate('not', ox + 248, 98, { h: 30 });
+      p += S.wire([[ox + 54, and.ins[0][1]], and.ins[0]], { col: hot.includes('a') ? C.acc : C.wire }) + S.wire([[ox + 54, and.ins[1][1]], and.ins[1]]);
+      p += S.wire([[ox + 54, 136], [ox + 140, 136], [ox + 140, or.ins[1][1]], or.ins[1]]);
+      p += S.wire([and.out, or.ins[0]], { col: hot.includes('u') ? C.acc : C.wire });
+      p += S.wire([or.out, inv.ins[0]], { col: hot.includes('t') ? C.acc : C.wire });
+      p += S.wire([inv.out, [ox + 300, 98]], { col: hot.includes('y') ? C.acc : C.wire });
+      p += and.svg + or.svg + inv.svg;
+      p += S.sig(ox + 48, and.ins[0][1] + 4.5, 'a = ' + v.a, { anchor: 'end', col: col('a'), size: 13 });
+      p += S.sig(ox + 48, and.ins[1][1] + 4.5, 'b = ' + v.b, { anchor: 'end', size: 13 });
+      p += S.sig(ox + 48, 140.5, 'c = ' + v.c, { anchor: 'end', size: 13 });
+      p += S.sig(ox + 136, 62, 'u = ' + v.u, { anchor: 'middle', col: col('u'), size: 13 });
+      p += S.sig(ox + 231, 72, 't = ' + v.t, { anchor: 'middle', col: col('t'), size: 13 });
+      p += S.sig(ox + 306, 102.5, 'y = ' + v.y, { col: col('y'), size: 13, w: 700 });
+      return p;
+    };
+    s += panel(0, 'a = 1, b = 1, c = 0', { a: 1, b: 1, c: 0, u: 1, t: 1, y: 0 }, []);
+    s += S.divider(360, 12, 184);
+    s += panel(370, 'Then a falls to 0', { a: 0, b: 1, c: 0, u: 0, t: 0, y: 1 }, ['a', 'u', 't', 'y']);
+    s += S.note(175, 176, 'settled: nothing changes', { anchor: 'middle' });
+    s += S.lbl(545, 176, 'the change ripples: u, then t, then y', { anchor: 'middle', size: 12.5, w: 600, col: C.acc });
+    return s + S.close();
   }
 
   EL.lesson({
@@ -326,6 +490,11 @@ end`;
           'Every HDL design has two parts: the **outside** — the [[Port|ports]] other circuits connect to — and the **inside**, what the circuit does. In VHDL the outside is the [[Entity|entity]] and the inside is the [[Architecture (VHDL)|architecture]]; in Verilog both live in one [[Module (Verilog)|module]]. Here is the majority voter in both languages; the tabs switch between them, and your choice is remembered across the site.',
       },
       {
+        type: 'figure',
+        svg: boxSvg(),
+        caption: 'A design is a box. Other circuits see only the outline and its ports; the gates inside can be rewritten without touching anything that connects to the box.',
+      },
+      {
         type: 'code',
         caption: 'The majority voter. The highlighted lines are the circuit itself; everything else is the interface.',
         variants: [
@@ -388,6 +557,11 @@ end`;
         ],
       },
       {
+        type: 'figure',
+        svg: stylesSvg(),
+        caption: 'What each style puts on the page, and what synthesis makes of it. The structural text names four parts, the dataflow text one equation, the behavioral text a count and a comparison; all three end as the same table of eight output bits.',
+      },
+      {
         type: 'callout',
         kind: 'key',
         title: 'Same circuit, three texts',
@@ -423,12 +597,22 @@ end`;
           'The part of the language that synthesis accepts is called [[Synthesizable code|synthesizable code]]. Everything you want on the chip must be written in it.',
       },
       {
+        type: 'figure',
+        svg: benchSvg(),
+        caption: 'A testbench wraps the design in simulation-only code: something to make the clock, something to feed the inputs, something to check the outputs. Only the block in the middle is synthesized.',
+      },
+      {
         type: 'code',
         caption: 'Typical simulation-only code: a free-running clock and a reset pulse with fixed delays. A simulator runs it happily; a synthesis tool rejects it or ignores the delays.',
         variants: [
           { lang: 'vhdl', code: SIMONLY_VHDL, mark: [3, 8, 10] },
           { lang: 'verilog', code: SIMONLY_VLOG, mark: [4, 8, 9] },
         ],
+      },
+      {
+        type: 'figure',
+        svg: stimulusSvg(),
+        caption: 'What the listing does in a simulator (clk starts at 0). The delays are the whole description: toggle every 5 ns, hold the reset for 20 ns. No gate can be told to wait 5 ns, which is why none of this can be synthesized.',
       },
       {
         type: 'compare',
@@ -508,6 +692,10 @@ end`;
           R`When $a$ falls to 0, only the AND gate sees the change: $u$ becomes 0. That change reaches the OR gate: $t$ becomes 0. That reaches the inverter: $y$ becomes 1. A simulator does exactly this — it re-evaluates each statement whose inputs changed, as often as needed, in no particular order.`,
         ],
         answer: R`The circuit is $y = \overline{a\,b + c}$. With $a = b = 1$, $c = 0$ the output is $y = 0$; after $a$ falls, the change ripples through u and t and $y$ becomes **1**.`,
+        solved: {
+          svg: aoiSvg(),
+          caption: 'The three lines as the three gates they describe, in the order the signals flow, not the order of the text. On the right, the wires that change after a falls are shown in blue.',
+        },
       },
       {
         type: 'keypoints',

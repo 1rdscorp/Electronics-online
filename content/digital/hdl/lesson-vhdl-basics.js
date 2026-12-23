@@ -220,70 +220,353 @@ endmodule`;
 endmodule`;
 
   /* ------------------------------------------------------------------ figures */
+  const C = S.C;
+
+  /** The multiplexer as a box: the entity is the outline with its ports, the architecture is what sits inside. */
+  function entitySvg() {
+    let s = S.open(660, 316, 'The design mux4x4 as a box. The entity is the outline with the 4-bit input ports a, b, c and d, the 2-bit input sel and the 4-bit output y; the architecture rtl is the 4-to-1 multiplexer inside. One port declaration reads: name sel, mode in, type std_logic_vector(1 downto 0), a 2-bit bus.');
+    const bx = 196, by = 30, bw = 226, bh = 200;
+    s += S.rect(bx, by, bw, bh, { r: 10, w: 2.2, fill: 'var(--c-sim-bg)' });
+    s += S.tint(bx + 14, by + 30, bw - 28, bh - 44, C.acc, { w: 1.4, dash: '5 4', op: 0.09 });
+    s += S.sig(bx + 14, by + 20, 'mux4x4', { size: 13.5, w: 700 });
+    const m = S.sel(bx + 84, by + 42, 84, 112, 4, { labels: ['00', '01', '10', 'others'], k: 10 });
+    'abcd'.split('').forEach((nm, k) => {
+      const y = m.ins[k][1];
+      s += S.wire([[bx - 70, y], m.ins[k]]) + S.head(bx - 12, y, 0, { col: C.wire, head: 9 });
+      s += S.busmark(bx - 42, y, 4);
+      s += S.sig(bx - 78, y + 4.5, nm, { anchor: 'end', size: 13.5, w: 700 });
+    });
+    const ys = by + bh - 28;
+    s += S.wire([[bx - 70, ys], [m.sel[0], ys], m.sel]) + S.head(bx - 12, ys, 0, { col: C.wire, head: 9 });
+    s += S.busmark(bx - 42, ys, 2);
+    s += S.sig(bx - 78, ys + 4.5, 'sel', { anchor: 'end', size: 13.5, w: 700 });
+    s += m.svg;
+    s += S.arrow([m.out, [bx + bw + 62, m.out[1]]], { col: C.wire, w: 2, head: 9 });
+    s += S.busmark(bx + bw + 28, m.out[1], 4);
+    s += S.sig(bx + bw + 70, m.out[1] + 4.5, 'y', { size: 13.5, w: 700 });
+    s += S.sig(bx + bw + 20, by + 22, 'entity mux4x4', { w: 700, size: 13 });
+    s += S.note(bx + bw + 20, by + 40, 'the outline and its ports');
+    s += S.sig(bx + bw + 20, by + bh - 34, 'architecture rtl', { w: 700, size: 13, col: C.acc });
+    s += S.note(bx + bw + 20, by + bh - 16, 'what is inside the box');
+    // one port declaration, piece by piece
+    const line = 'sel : in  std_logic_vector(1 downto 0)';
+    const cw = 13 * 0.6, x0 = 330 - (line.length * cw) / 2;
+    s += S.sig(x0, 262, line, { size: 13, w: 700 });
+    s += S.under(x0, x0 + 3 * cw, 268, 'name', { gap: 18 });
+    s += S.under(x0 + 6 * cw, x0 + 8 * cw, 268, 'mode', { gap: 18 });
+    s += S.under(x0 + 10 * cw, x0 + line.length * cw, 268, 'type: a bus of 2 bits', { gap: 18 });
+    return s + S.close();
+  }
+
+  /** Index direction of a vector: 7 downto 0 against 0 to 7, with the same eight bits. */
+  function vectorSvg() {
+    let s = S.open(680, 262, 'The bits 11001000 in two vectors. In v, declared 7 downto 0, the leftmost bit is v(7) and the slice v(7 downto 4) is the left half, 1100. In w, declared 0 to 7, the leftmost bit is w(0) and the left half is the slice w(0 to 3).');
+    const bits = '11001000'.split('');
+    const row = (y, name, decl, idx, sl, note) => {
+      let r = S.sig(24, y, 'signal ' + name + ' : std_logic_vector(' + decl + ') := "11001000";', { size: 12.5, w: 600 });
+      const c = S.bits(64, y + 30, bits, { w: 34, h: 34, group: 4, fill: (i) => (i === 0 ? 'var(--c-accent)' : C.panel), color: (i) => (i === 0 ? 'var(--c-bg)' : C.ink), stroke: (i) => (i === 0 ? C.acc : C.line) });
+      r += c.svg;
+      c.cx.forEach((x, i) => (r += S.sig(x, y + 24, String(idx[i]), { anchor: 'middle', size: 12, w: i === 0 ? 700 : 500, col: i === 0 ? C.acc : C.mut })));
+      r += S.sig(54, y + 52, name, { anchor: 'end', size: 13.5, w: 700 });
+      r += S.under(c.cx[0] - 15, c.cx[3] + 15, y + 69, sl[0], { mono: true, size: 12, gap: 17 });
+      r += S.under(c.cx[4] - 15, c.cx[7] + 15, y + 69, sl[1], { mono: true, size: 12, gap: 17 });
+      note.forEach((t, k) => (r += S.lbl(372, y + 42 + k * 18, t, { size: 12.5, w: k === 0 ? 700 : 500, col: k === 0 ? C.ink : C.mut })));
+      return r;
+    };
+    s += row(22, 'v', '7 downto 0', [7, 6, 5, 4, 3, 2, 1, 0], ['v(7 downto 4)', 'v(3 downto 0)'], ['downto: the leftmost bit is v(7)', 'The index counts down, as in a binary', 'number. The usual choice for a bus.']);
+    s += row(152, 'w', '0 to 7', [0, 1, 2, 3, 4, 5, 6, 7], ['w(0 to 3)', 'w(4 to 7)'], ['to: the leftmost bit is w(0)', 'The index counts up. Common for', 'arrays such as the words of a memory.']);
+    return s + S.close();
+  }
+
+  /** The nine std_logic values ordered by strength. */
+  function strengthSvg() {
+    let s = S.open(690, 262, 'The std_logic values by strength. Forcing values 0, X and 1 come from a driving output; weak values L, W and H from a resistor; Z means nothing drives. A stronger value wins over a weaker one, and two different values of the same strength give the unknown of that strength: X or W. U, uninitialized, wins over everything, and the don’t-care value resolves like X.');
+    const cell = (x, y, v, col, dash) => S.tint(x, y, 46, 36, col, { op: col === C.bad ? 0.14 : 0.08, dash, w: 2, r: 6 }) + S.sig(x + 23, y + 23.5, "'" + v + "'", { anchor: 'middle', size: 15, w: 700, col: col === C.mut ? C.ink : col });
+    const xs = [196, 256, 316];
+    ['low', 'unknown', 'high'].forEach((t, k) => (s += S.note(xs[k] + 23, 24, t, { anchor: 'middle' })));
+    const tiers = [
+      [36, 'Forcing', 'an output drives the wire', ['0', 'X', '1'], null],
+      [92, 'Weak', 'a resistor pulls the wire', ['L', 'W', 'H'], '5 3'],
+      [148, 'High impedance', 'nothing drives the wire', [null, 'Z', null], '2 4'],
+    ];
+    tiers.forEach(([y, name, sub, vals, dash]) => {
+      s += S.lbl(20, y + 17, name, { w: 700, size: 13.5 }) + S.note(20, y + 34, sub, { size: 12 });
+      vals.forEach((v, k) => { if (v) s += cell(xs[k], y, v, v === 'X' || v === 'W' ? C.bad : v === 'Z' ? C.mut : C.acc, dash); });
+    });
+    s += S.arrow([[392, 184], [392, 38]], { col: C.ink, w: 2, head: 9 });
+    s += S.lbl(404, 100, 'the stronger', { w: 700, size: 12.5 }) + S.lbl(404, 117, 'value wins', { w: 700, size: 12.5 });
+    s += S.divider(498, 20, 190);
+    s += cell(514, 36, 'U', C.warn) + S.lbl(570, 53, 'uninitialized', { w: 700, size: 12.5 }) + S.note(570, 70, 'wins over all', { size: 12 });
+    s += cell(514, 92, '-', C.mut) + S.lbl(570, 109, 'don’t care', { w: 700, size: 12.5 }) + S.note(570, 126, 'resolves like X', { size: 12 });
+    // four pairs of drivers, from the IEEE 1164 table
+    s += S.lbl(20, 222, 'Two drivers:', { w: 700 });
+    [['1', 'Z'], ['0', '1'], ['L', 'H'], ['1', 'L']].forEach(([d1, d2], k) => {
+      const r = H.resolve(d1, d2);
+      const x = 116 + k * 144;
+      s += S.rect(x, 204, 132, 28, { r: 14, w: 1.4, col: C.line });
+      s += S.sig(x + 66, 222.5, "'" + d1 + "' + '" + d2 + "' → '" + r + "'", { anchor: 'middle', size: 12.5, col: r === 'X' || r === 'W' ? C.bad : C.ink });
+    });
+    s += S.note(20, 252, 'Same strength, different values: the unknown of that strength. Otherwise the stronger one.', { size: 12 });
+    return s + S.close();
+  }
+
   /** The numeric_std conversion map: std_logic_vector ⇄ unsigned / signed ⇄ integer. */
   function convSvg(narrow) {
     const label = 'Conversions: std_logic_vector to unsigned or signed by a type cast and back with std_logic_vector(); unsigned or signed to integer with to_integer, and back with to_unsigned or to_signed, which need a width.';
-    const box = (x, y, w, h, t, sub, col) => S.boxMono(x, y, w, h, t, sub, { col: col || 'var(--c-ink)', size: 13 });
-    const lab = (x, y, s, o = {}) => S.mono(x, y, s, Object.assign({ size: 11.5, w: 600, col: 'var(--c-ink)' }, o));
     if (!narrow) {
-      const W = 680, Hh = 232;
-      let s = S.open(W, Hh, label);
-      s += box(8, 16, 132, 196, 'std_logic_vector', 'just bits', 'var(--c-muted)');
-      s += box(296, 16, 104, 72, 'unsigned', '0 … 2ⁿ − 1', 'var(--c-digital)');
-      s += box(296, 140, 104, 72, 'signed', '−2ⁿ⁻¹ … 2ⁿ⁻¹ − 1', 'var(--c-digital)');
-      s += box(560, 16, 112, 196, 'integer', 'a number', 'var(--c-accent)');
-      [[52, 'u', 'unsigned'], [176, 's', 'signed']].forEach(([y, v, ty]) => {
+      let s = S.open(736, 244, label);
+      s += S.blk(8, 16, 152, 208, 'std_logic_vector', { mono: true, sub: 'just bits' });
+      s += S.blk(326, 16, 116, 76, 'unsigned', { mono: true, col: C.acc, sub: '0 … 2ⁿ − 1' });
+      s += S.blk(326, 148, 116, 76, 'signed', { mono: true, col: C.acc, sub: '−2ⁿ⁻¹ … 2ⁿ⁻¹ − 1' });
+      s += S.blk(608, 16, 120, 208, 'integer', { mono: true, sub: 'a number' });
+      [[54, 'u', 'unsigned'], [186, 's', 'signed']].forEach(([y, v, ty]) => {
         // left pair: casts
-        s += S.arrow([[142, y - 8], [294, y - 8]], { w: 1.6 });
-        s += S.arrow([[294, y + 8], [142, y + 8]], { w: 1.6 });
-        s += lab(218, y - 15, ty + '(v)', { anchor: 'middle' });
-        s += lab(218, y + 27, 'std_logic_vector(' + v + ')', { anchor: 'middle' });
+        s += S.arrow([[162, y - 9], [324, y - 9]], { w: 1.8 });
+        s += S.arrow([[324, y + 9], [162, y + 9]], { w: 1.8 });
+        s += S.sig(243, y - 17, ty + '(v)', { anchor: 'middle' });
+        s += S.sig(243, y + 29, 'std_logic_vector(' + v + ')', { anchor: 'middle' });
         // right pair: conversion functions
-        s += S.arrow([[402, y - 8], [558, y - 8]], { w: 1.6, col: 'var(--c-accent)' });
-        s += S.arrow([[558, y + 8], [402, y + 8]], { w: 1.6, col: 'var(--c-accent)' });
-        s += lab(480, y - 15, 'to_integer(' + v + ')', { anchor: 'middle' });
-        s += lab(480, y + 27, 'to_' + ty + '(n, 8)', { anchor: 'middle' });
+        s += S.arrow([[444, y - 9], [606, y - 9]], { w: 1.8, col: C.an });
+        s += S.arrow([[606, y + 9], [444, y + 9]], { w: 1.8, col: C.an });
+        s += S.sig(525, y - 17, 'to_integer(' + v + ')', { anchor: 'middle' });
+        s += S.sig(525, y + 29, 'to_' + ty + '(n, 8)', { anchor: 'middle' });
       });
-      s += S.text(218, 118, 'type casts: same bits', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-muted)' });
-      s += S.text(480, 118, 'functions: need a width', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-accent)' });
-      return s + '</svg>';
+      s += S.note(243, 125, 'type casts: same bits', { anchor: 'middle', w: 600 });
+      s += S.lbl(525, 125, 'functions: need a width', { anchor: 'middle', size: 12.5, w: 600, col: C.an });
+      return s + S.close();
     }
-    const W = 340, Hh = 380;
-    let s = S.open(W, Hh, label);
+    const box = (x, y, w, h, t, sub, col) => S.boxMono(x, y, w, h, t, sub, { col: col || 'var(--c-ink)', size: 13 });
+    const lab = (x, y, t) => S.mono(x, y, t, { size: 11.5, w: 600, col: 'var(--c-ink)' });
+    let s = S.open(340, 380, label);
     s += box(8, 8, 324, 50, 'std_logic_vector', 'just bits', 'var(--c-muted)');
     s += box(8, 162, 150, 56, 'unsigned', '0 … 2ⁿ − 1', 'var(--c-digital)');
     s += box(182, 162, 150, 56, 'signed', '−2ⁿ⁻¹ … 2ⁿ⁻¹ − 1', 'var(--c-digital)');
-    s += box(8, 322, 324, 50, 'integer', 'a number', 'var(--c-accent)');
+    s += box(8, 322, 324, 50, 'integer', 'a number', 'var(--c-analog)');
     [[8, 'u', 'unsigned'], [182, 's', 'signed']].forEach(([x, v, ty]) => {
-      const a = x + 14, b = x + 28;
+      const a = x + 12, b = x + 24;
       s += S.arrow([[a, 60], [a, 160]], { w: 1.6 });
       s += S.arrow([[b, 160], [b, 60]], { w: 1.6 });
-      s += lab(b + 8, 98, '↓ ' + ty + '(v)', { size: 10.5 });
-      s += lab(b + 8, 126, '↑ std_logic_', { size: 10.5 });
-      s += lab(b + 8, 140, '  vector(' + v + ')', { size: 10.5 });
-      s += S.arrow([[a, 220], [a, 320]], { w: 1.6, col: 'var(--c-accent)' });
-      s += S.arrow([[b, 320], [b, 220]], { w: 1.6, col: 'var(--c-accent)' });
-      s += lab(b + 8, 260, '↓ to_integer(' + v + ')', { size: 10.5 });
-      s += lab(b + 8, 288, '↑ to_' + ty + '(n, 8)', { size: 10.5 });
+      s += lab(b + 6, 98, '↓ ' + ty + '(v)');
+      s += lab(b + 6, 126, '↑ std_logic_');
+      s += lab(b + 6, 141, '  vector(' + v + ')');
+      s += S.arrow([[a, 220], [a, 320]], { w: 1.6, col: 'var(--c-analog)' });
+      s += S.arrow([[b, 320], [b, 220]], { w: 1.6, col: 'var(--c-analog)' });
+      s += lab(b + 6, 260, '↓ to_integer(' + v + ')');
+      s += lab(b + 6, 288, '↑ to_' + ty + '(n, 8)');
     });
-    return s + '</svg>';
+    return s + S.close();
   }
 
-  /** Synchronous against asynchronous reset. */
-  function resetSvg(narrow) {
-    const P = narrow ? 44 : 84, x0 = narrow ? 92 : 150;
-    return S.timing({
-      W: x0 + 6 * P + 10, x0, P, t1: 6, top: 14, rowH: narrow ? 34 : 38, size: narrow ? 11 : 12,
-      label: 'Timing diagram: rst goes high between clock edges. The asynchronous register clears at once, the synchronous one at the next rising edge. Both load d again at the first edge after rst has gone low.',
-      edges: [1, 2, 3, 4, 5, 6],
-      shade: [[1.3, 2, 'var(--c-warn)']],
+  /** The 8-bit adder: both operands get a ninth bit, so the sum keeps its carry. Values 240 + 32. */
+  function adderSvg() {
+    const a = 240, b = 32, sum = a + b;
+    const bin = (n) => n.toString(2).padStart(9, '0').split('');
+    let s = S.open(720, 206, 'The addition of the listing with a = 240 and b = 32. Each operand gets a 0 in front, making 9 bits; the 9-bit sum s9 is 1 0001 0000, which is 272. Its top bit s9(8) is the carry out, its low eight bits s9(7 downto 0) are the sum output, 16.');
+    const x0 = 250;
+    const rowAt = (y, vals, top) => S.bits(x0, y, vals, { w: 28, h: 30, size: 15, group: 4, fill: (i) => (i === 0 ? top : C.panel), stroke: (i) => (i === 0 ? (top === 'var(--c-sim-bg)' ? C.acc : C.an) : C.line), color: (i) => (i === 0 ? (top === 'var(--c-sim-bg)' ? C.acc : 'var(--c-bg)') : C.ink) });
+    const r1 = rowAt(34, bin(a), 'var(--c-sim-bg)'), r2 = rowAt(72, bin(b), 'var(--c-sim-bg)'), r3 = rowAt(120, bin(sum), 'var(--c-analog)');
+    s += r1.svg + r2.svg + r3.svg;
+    r1.cx.forEach((x, i) => (s += S.sig(x, 26, String(8 - i), { anchor: 'middle', size: 12, w: 500, col: C.mut })));
+    s += S.sig(24, 54, "'0' & unsigned(a)") + S.sig(24, 92, "'0' & unsigned(b)") + S.sig(24, 140, 's9', { w: 700 });
+    s += S.lbl(x0 - 12, 93, '+', { anchor: 'end', size: 17, w: 600 });
+    s += S.wire([[x0 - 30, 111], [r1.x1, 111]], { col: C.ink, w: 1.6 });
+    [[a, 54], [b, 92], [sum, 140]].forEach(([n, y]) => (s += S.sig(r1.x1 + 48, y, String(n), { anchor: 'end', size: 13.5, w: 700 })));
+    s += S.note(r1.x1 + 58, 54, 'the extra 0', { col: C.acc, w: 600 }) + S.note(r1.x1 + 58, 71, 'in front', { col: C.acc, w: 600 });
+    s += S.note(r1.x1 + 58, 140, '9 bits: no carry lost');
+    s += S.under(r3.cx[0] - 13, r3.cx[0] + 13, 156, 'cout <= s9(8)', { mono: true, size: 12.5, anchor: 'end', dx: 13, col: C.an, gap: 18 });
+    s += S.under(r3.cx[1] - 13, r3.cx[8] + 13, 156, 'sum <= s9(7 downto 0)', { mono: true, size: 12.5, gap: 18 });
+    return s + S.close();
+  }
+
+  /** with … select (one multiplexer) against when … else (a priority chain). */
+  function selectSvg() {
+    let s = S.open(740, 262, 'Left: with sel select is one 4-to-1 multiplexer; sel picks a for 00, b for 01, c for 10 and d otherwise. Right: when … else is a chain of three 2-to-1 multiplexers. The one nearest the output passes a when sel = "00"; otherwise the next passes b when sel = "01"; otherwise the last passes c when sel = "10", else d.');
+    s += S.title(150, 22, 'with … select: one multiplexer');
+    const m = S.sel(118, 48, 84, 132, 4, { labels: ['00', '01', '10', 'others'], k: 10 });
+    'abcd'.split('').forEach((nm, k) => (s += S.wire([[74, m.ins[k][1]], m.ins[k]]) + S.sig(66, m.ins[k][1] + 4.5, nm, { anchor: 'end', size: 13, w: 700 })));
+    s += S.wire([[m.sel[0], 206], m.sel]) + S.sig(m.sel[0], 222, 'sel', { anchor: 'middle', size: 13, w: 700 });
+    s += m.svg;
+    s += S.arrow([m.out, [246, m.out[1]]], { col: C.wire, w: 2 }) + S.sig(254, m.out[1] + 4.5, 'y', { size: 13, w: 700 });
+    s += S.note(150, 248, 'every value of sel has its own input', { anchor: 'middle' });
+    s += S.divider(300, 12, 250);
+    s += S.title(520, 22, 'when … else: the first true condition wins');
+    const stage = (x, y, cond, top, col) => {
+      const q = S.sel(x, y, 46, 68, 2, { labels: ['1', '0'], selTop: true, col });
+      let r = S.wire([[x - 30, q.ins[0][1]], q.ins[0]]) + S.sig(x - 37, q.ins[0][1] + 4.5, top, { anchor: 'end', size: 13, w: 700 });
+      r += S.wire([[q.sel[0], y - 12], q.sel]) + S.sig(q.sel[0], y - 18, cond, { anchor: 'middle', size: 12.5 });
+      return { svg: r + q.svg, q };
+    };
+    const m1 = stage(374, 136, 'sel = "10"', 'c'), m2 = stage(492, 104, 'sel = "01"', 'b'), m3 = stage(610, 72, 'sel = "00"', 'a', C.acc);
+    s += S.wire([[344, m1.q.ins[1][1]], m1.q.ins[1]]) + S.sig(337, m1.q.ins[1][1] + 4.5, 'd', { anchor: 'end', size: 13, w: 700 });
+    s += S.wire([m1.q.out, [448, m1.q.out[1]], [448, m2.q.ins[1][1]], m2.q.ins[1]]);
+    s += S.wire([m2.q.out, [566, m2.q.out[1]], [566, m3.q.ins[1][1]], m3.q.ins[1]]);
+    s += m1.svg + m2.svg + m3.svg;
+    s += S.arrow([m3.q.out, [690, m3.q.out[1]]], { col: C.wire, w: 2 }) + S.sig(698, m3.q.out[1] + 4.5, 'y', { size: 13, w: 700 });
+    s += S.lbl(633, 160, 'tested first', { anchor: 'middle', size: 12.5, w: 700, col: C.acc });
+    s += S.note(397, 224, 'tested last', { anchor: 'middle' });
+    s += S.note(560, 248, 'a later condition counts only if every earlier one is false', { anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /** Concurrent statements as pieces of hardware, and a process: woken by its sensitivity list, sequential inside. */
+  function processSvg() {
+    let s = S.open(740, 348, 'An architecture with three concurrent statements, each a piece of hardware that is always active: an AND gate, a multiplexer, and a process. The process is shown enlarged: it wakes when a, b or s changes, runs its statements in order from top to bottom, where a later assignment to y3 replaces an earlier one, then suspends, and only then y3 takes its new value.');
+    s += S.title(370, 22, 'Concurrent statements: three pieces of hardware, all active at the same time');
+    const chip = (cx, t) => { const w = t.length * 7.5 + 20; return S.listing(cx - w / 2, 34, [t], { pad: 8, w }).svg; };
+    // 1: an AND gate
+    s += chip(118, 'y1 <= a and b;');
+    const g = S.lgate('and', 100, 104, { h: 34 });
+    ['a', 'b'].forEach((nm, k) => (s += S.wire([[78, g.ins[k][1]], g.ins[k]]) + S.sig(71, g.ins[k][1] + 4.5, nm, { anchor: 'end' })));
+    s += g.svg + S.wire([g.out, [162, 104]]) + S.sig(168, 108.5, 'y1');
+    // 2: a multiplexer
+    s += chip(370, "y2 <= b when s = '1' else a;");
+    const m = S.sel(352, 78, 38, 52, 2, { labels: ['1', '0'] });
+    ['b', 'a'].forEach((nm, k) => (s += S.wire([[330, m.ins[k][1]], m.ins[k]]) + S.sig(323, m.ins[k][1] + 4.5, nm, { anchor: 'end' })));
+    s += S.wire([[m.sel[0], 142], m.sel]) + S.sig(m.sel[0] + 7, 144, 's');
+    s += m.svg + S.wire([m.out, [412, m.out[1]]]) + S.sig(418, m.out[1] + 4.5, 'y2');
+    // 3: a process
+    s += chip(622, 'process (a, b, s) …');
+    s += S.blk(580, 80, 84, 48, 'process', { col: C.acc });
+    ['a', 'b', 's'].forEach((nm, k) => (s += S.wire([[558, 90 + k * 14], [580, 90 + k * 14]]) + S.sig(551, 94.5 + k * 14, nm, { anchor: 'end' })));
+    s += S.wire([[664, 104], [686, 104]]) + S.sig(692, 108.5, 'y3');
+    s += S.divider(244, 34, 148) + S.divider(496, 34, 148);
+    // the process enlarged
+    const L = S.listing(516, 166, ['process (a, b, s)', 'begin', '  y3 <= a;', "  if s = '1' then", '    y3 <= b;', '  end if;', 'end process;'], { w: 204, hi: { 0: C.clk, 2: C.acc, 3: C.acc, 4: C.acc, 5: C.acc, 6: C.mut } });
+    s += S.wire([[580, 128], [516, 166]], { col: C.acc, w: 1.2, dash: '4 4' }) + S.wire([[664, 128], [720, 166]], { col: C.acc, w: 1.2, dash: '4 4' });
+    s += L.svg;
+    const note = (i0, i1, col, t1, t2) => {
+      const ya = L.mid(i0), yb = L.mid(i1), ym = (ya + yb) / 2;
+      let r = i0 === i1 ? S.wire([[492, ym], [510, ym]], { col, w: 1.6 }) : '<path d="M510,' + (ya - 6) + ' H502 V' + (yb + 6) + ' H510" style="fill:none;stroke:' + col + ';stroke-width:1.6;stroke-linejoin:round"/>' + S.wire([[492, ym], [502, ym]], { col, w: 1.6 });
+      r += S.lbl(484, ym + (t2 ? -4.5 : 4.5), t1, { anchor: 'end', size: 12.5, w: 700, col });
+      if (t2) r += S.note(484, ym + 13, t2, { anchor: 'end' });
+      return r;
+    };
+    s += note(0, 0, C.clk, '1. Wakes when a signal in the sensitivity list changes', 'here a, b or s');
+    s += note(2, 5, C.acc, '2. Runs its statements in order, top to bottom', 'a later assignment to y3 replaces an earlier one');
+    s += note(6, 6, C.ink, '3. Suspends until the next change', 'only now does y3 take its new value');
+    return s + S.close();
+  }
+
+  /** Two assignments in a clocked process, with signals and with variables: hardware and values (a = 3, b = 7). */
+  function swapSvg() {
+    let s = S.open(740, 336, 'Left, signals: a <= b and b <= a describe two flip-flops wired crosswise; starting from a = 3 and b = 7 the two values swap at every rising clock edge. Right, variables: after a := b the line b := a reads the new a, so b keeps 7 and a becomes a copy of it at the first edge.');
+    const panel = (ox, sig) => {
+      let p = S.title(ox + 180, 22, sig ? 'Signals: both lines read the old values' : 'Variables: the second line reads the new a');
+      p += S.listing(ox + 16, 54, sig ? ['a <= b;', 'b <= a;'] : ['a := b;', 'b := a;'], { pad: 9, w: 96 }).svg;
+      const col = sig ? C.acc : C.an;
+      if (sig) {
+        const fa = S.dff(ox + 168, 50, 56, 62, { inside: 'a', col }), fb = S.dff(ox + 264, 50, 56, 62, { inside: 'b', col });
+        p += S.wire([fa.q, fb.d]);
+        p += S.wire([fb.q, [ox + 338, fb.q[1]], [ox + 338, 38], [ox + 150, 38], [ox + 150, fa.d[1]], fa.d]);
+        p += S.wire([[ox + 140, 128], [ox + 250, 128], [ox + 250, fb.clk[1]], fb.clk], { col: C.clk }) + S.wire([[ox + 154, 128], [ox + 154, fa.clk[1]], fa.clk], { col: C.clk });
+        p += S.dot(ox + 154, 128, { col: C.clk, r: 3.4 });
+        p += fa.svg + fb.svg;
+      } else {
+        const fb = S.dff(ox + 180, 50, 56, 62, { inside: 'b', col });
+        p += S.wire([fb.q, [ox + 256, fb.q[1]], [ox + 256, 38], [ox + 162, 38], [ox + 162, fb.d[1]], fb.d]);
+        p += S.wire([[ox + 256, fb.q[1]], [ox + 290, fb.q[1]]]) + S.dot(ox + 256, fb.q[1], { col: C.wire, r: 3.6 });
+        p += S.sig(ox + 297, fb.q[1] + 4.5, 'a', { size: 13.5, w: 700 });
+        p += S.note(ox + 297, fb.q[1] + 24, 'a copy', { size: 12 }) + S.note(ox + 297, fb.q[1] + 40, 'of b', { size: 12 });
+        p += S.wire([[ox + 140, 128], [ox + 166, 128], [ox + 166, fb.clk[1]], fb.clk], { col: C.clk });
+        p += fb.svg;
+      }
+      p += S.sig(ox + 134, 132.5, 'clk', { anchor: 'end', col: C.clk });
+      const wv = S.waves({
+        x0: ox + 70, y: 156, P: 62, t1: 4.5, rowH: 38, amp: 10, edges: [1, 2, 3, 4],
+        rows: [
+          { name: 'clk', kind: 'clk' },
+          { name: 'a', kind: 'bus', col, ch: sig ? [[0, '3'], [1, '7'], [2, '3'], [3, '7'], [4, '3']] : [[0, '3'], [1, '7']] },
+          { name: 'b', kind: 'bus', col, ch: sig ? [[0, '7'], [1, '3'], [2, '7'], [3, '3'], [4, '7']] : [[0, '7']] },
+        ],
+      });
+      p += wv.svg;
+      (sig ? ['The two values swap at every rising edge;', 'both change together, one delta cycle after it.'] : ['b reloads its own value, so it never changes;', 'a becomes a copy of b at the first edge.'])
+        .forEach((t, k) => (p += S.note(ox + 180, 294 + k * 17, t, { anchor: 'middle' })));
+      return p;
+    };
+    return s + panel(0, true) + S.divider(370, 12, 324) + panel(380, false) + S.close();
+  }
+
+  /** Two of the classic mistakes: a process that misses a signal in its sensitivity list, and two drivers on one signal. */
+  function mistakesSvg() {
+    let s = S.open(740, 250, 'Left: timing of the process with only a in its sensitivity list. When b falls while a is 1, the hardware output falls at once, but the simulated y stays 1 until a changes. Right: an AND gate and an OR gate both drive y; with a = 1, b = 0 and c = 0 the AND gate drives 0 and the OR gate drives 1, so y resolves to X.');
+    s += S.title(222, 22, 'Sensitivity list without b: process (a)');
+    const wv = S.waves({
+      x0: 156, y: 34, P: 36, t1: 7.6, rowH: 40, amp: 10, shade: [[3, 5, C.bad, 2, 3]],
       rows: [
-        { name: 'clk', kind: 'clk' },
-        { name: 'rst', kind: 'bit', ch: [[0, 0], [1.3, 1], [2.6, 0]] },
-        { name: narrow ? 'q sync' : 'q (sync)', kind: 'bus', ch: [[0, 'A5'], [2, '00'], [3, 'A5']], col: 'var(--c-digital)' },
-        { name: narrow ? 'q async' : 'q (async)', kind: 'bus', ch: [[0, 'A5'], [1.3, '00'], [3, 'A5']], col: 'var(--c-accent)' },
+        { name: 'a', kind: 'bit', ch: [[0, 0], [1, 1], [5, 0], [7, 1]] },
+        { name: 'b', kind: 'bit', ch: [[0, 1], [3, 0], [6, 1]] },
+        { name: 'y in simulation', body: true, kind: 'bit', col: C.bad, ch: [[0, 0], [1, 1], [5, 0], [7, 1]] },
+        { name: 'y in hardware', body: true, kind: 'bit', col: C.good, ch: [[0, 0], [1, 1], [3, 0], [7, 1]] },
       ],
     });
+    s += wv.svg;
+    s += S.lbl(222, 216, 'b falls, but the process sleeps:', { anchor: 'middle', size: 12.5, w: 600, col: C.bad });
+    s += S.lbl(222, 233, 'the simulated y is stale until a changes', { anchor: 'middle', size: 12.5, w: 600, col: C.bad });
+    s += S.divider(446, 12, 238);
+    s += S.title(594, 22, 'Two drivers on y');
+    const g1 = S.lgate('and', 528, 82, { h: 36 }), g2 = S.lgate('or', 528, 156, { h: 36 });
+    [[g1, ['a = 1', 'b = 0']], [g2, ['a = 1', 'c = 0']]].forEach(([G, names]) => names.forEach((nm, k) => (s += S.wire([[512, G.ins[k][1]], G.ins[k]]) + S.sig(506, G.ins[k][1] + 4.5, nm, { anchor: 'end' }))));
+    s += S.wire([g1.out, [612, 82], [612, 119]], { col: C.bad }) + S.wire([g2.out, [612, 156], [612, 119]], { col: C.bad });
+    s += S.wire([[612, 119], [660, 119]], { col: C.bad }) + S.dot(612, 119, { col: C.bad, r: 3.8 });
+    s += g1.svg + g2.svg;
+    s += S.sig(586, 74, '0', { anchor: 'middle', w: 700 }) + S.sig(586, 174, '1', { anchor: 'middle', w: 700 });
+    s += S.sig(666, 123.5, "y = 'X'", { w: 700, col: C.bad });
+    s += S.lbl(594, 216, '0 against 1 on one wire:', { anchor: 'middle', size: 12.5, w: 600, col: C.bad });
+    s += S.lbl(594, 233, 'y resolves to X, and no FPGA can build it', { anchor: 'middle', size: 12.5, w: 600, col: C.bad });
+    return s + S.close();
+  }
+
+  /** The traced up/down counter: clk and up as given; count filled in only in the solved drawing. */
+  function counterSvg(solved) {
+    const vals = [0, 1, 2, 1, 0, 15, 0];
+    let s = S.open(700, 176, solved
+      ? 'Timing diagram of the 4-bit up/down counter. With up = 1, 1, 0, 0, 0, 1 at the six rising clock edges, count goes 0, 1, 2, 1, 0, 15, 0: it wraps from 0 to 15 at edge 5 and from 15 to 0 at edge 6.'
+      : 'Timing diagram of the 4-bit up/down counter as given: count starts at 0, and up is 1, 1, 0, 0, 0, 1 at the six rising clock edges. The values of count after each edge are to be found.');
+    const wv = S.waves({
+      x0: 104, y: 30, P: 84, t1: 6.8, rowH: 44, amp: 11, edges: [1, 2, 3, 4, 5, 6],
+      rows: [
+        { name: 'clk', kind: 'clk' },
+        { name: 'up', kind: 'bit', ch: [[0, 1], [2.5, 0], [5.5, 1]] },
+        { name: 'count', kind: 'bus', col: C.acc, cols: { 15: C.an, '?': C.mut }, size: 13, ch: vals.map((v, k) => [k, solved || k === 0 ? String(v) : '?']) },
+      ],
+    });
+    s += wv.svg;
+    for (let k = 1; k <= 6; k++) s += S.lbl(wv.X(k), 20, 'edge ' + k, { anchor: 'middle', size: 12, w: 600, col: C.mut });
+    return s + S.close();
+  }
+
+  /** The byte 11001000 of the worked example: the bits as given, or with their place values and the 9-bit sum. */
+  function byteSvg(solved) {
+    const bits = '11001000'.split('');
+    const x0 = 210;
+    let s = S.open(680, solved ? 232 : 82, solved
+      ? 'The byte 11001000 with its place values. As unsigned the 1 bits count 128 + 64 + 8 = 200. As signed the top bit counts −128, giving −128 + 64 + 8 = −56. Adding 100 to 200 gives 300, which is 1 0010 1100 in nine bits; the eight bits that are kept, 0010 1100, are 44.'
+      : 'The signal v as given: eight bits 1 1 0 0 1 0 0 0, numbered from v(7) on the left to v(0) on the right.');
+    const c = S.bits(x0, 30, bits, { w: 34, h: 34, group: 4 });
+    s += c.svg;
+    c.cx.forEach((x, i) => (s += S.sig(x, 22, 'v(' + (7 - i) + ')', { anchor: 'middle', size: 12, w: 500, col: C.mut })));
+    s += S.sig(x0 - 14, 52, 'v', { anchor: 'end', size: 13.5, w: 700 });
+    if (!solved) return s + S.close();
+    const row = (y, name, top, total) => {
+      let r = S.lbl(x0 - 14, y, name, { anchor: 'end', size: 12.5, w: 600 });
+      c.cx.forEach((x, i) => {
+        const wgt = i === 0 ? top : 1 << (7 - i);
+        r += S.sig(x, y, String(wgt).replace('-', '−'), { anchor: 'middle', size: 12.5, w: bits[i] === '1' ? 700 : 500, col: bits[i] === '1' ? (i === 0 && top < 0 ? C.an : C.ink) : C.mut });
+      });
+      return r + S.sig(c.x1 + 14, y, total, { size: 12.5, w: 700 });
+    };
+    s += row(88, 'as unsigned', 128, '= 128 + 64 + 8 = 200');
+    s += row(112, 'as signed', -128, '= −128 + 64 + 8 = −56');
+    s += S.wire([[24, 128], [656, 128]], { col: C.line, w: 1.2 });
+    const sum = (300).toString(2).padStart(9, '0').split('');
+    const c2 = S.bits(x0, 146, sum.slice(1), { w: 34, h: 34, group: 4, fill: () => 'var(--c-accent)', stroke: () => C.acc, color: () => 'var(--c-bg)' });
+    s += S.bits(x0 - 42, 146, [sum[0]], { w: 34, h: 34, fill: () => 'none', stroke: () => C.bad, color: () => C.bad, dash: () => true }).svg + c2.svg;
+    s += S.sig(x0 - 54, 168, 'unsigned(v) + 100', { anchor: 'end', size: 12.5 });
+    s += S.sig(c.x1 + 14, 168, '200 + 100 = 300', { size: 12.5, w: 700 });
+    s += S.under(x0 - 42, x0 - 8, 186, 'the ninth bit, 256, is lost', { anchor: 'end', dx: 17, col: C.bad, gap: 18 });
+    s += S.under(c2.cx[0] - 17, c2.cx[7] + 17, 186, 'kept: 32 + 8 + 4 = 44', { col: C.acc, gap: 18 });
+    return s + S.close();
   }
 
   EL.lesson({
@@ -332,6 +615,11 @@ endmodule`;
           'VHDL ignores capital letters (`SEL` and `sel` are the same name), comments run from `--` to the end of the line, and every statement ends with a semicolon.',
       },
       {
+        type: 'figure',
+        svg: entitySvg(),
+        caption: 'The listing as hardware. The entity is everything another design can see: six ports, each with a name, a mode and a type. The architecture is the multiplexer behind them. The slashes mark buses and give their widths.',
+      },
+      {
         type: 'table',
         caption: 'Port modes',
         head: ['Mode', 'Direction', 'Use it for'],
@@ -341,6 +629,15 @@ endmodule`;
           ['**inout**', 'both ways', 'bidirectional pins with a tri-state driver (a data bus to a memory chip)'],
           ['**buffer**', 'out, readable inside', 'rarely used; an inner signal plus `out` does the same job'],
         ],
+      },
+      {
+        type: 'text',
+        md: 'The range of a vector gives every bit its index. With `7 downto 0` the leftmost bit of a literal is bit 7; the other direction, `0 to 7`, numbers the same bits from the left. A slice such as `v(7 downto 4)` picks a run of neighboring bits and must run in the direction of the declaration.',
+      },
+      {
+        type: 'figure',
+        svg: vectorSvg(),
+        caption: 'The same eight bits in both directions. Only the numbering differs: the leftmost bit (blue) is v(7) in one vector and w(0) in the other. numeric_std always treats the leftmost bit as the most significant, so stay with downto for anything that is a number.',
       },
       { type: 'text', md: '## std_logic: nine values for one wire' },
       {
@@ -361,6 +658,11 @@ endmodule`;
           ["`'W'`", 'weak unknown', 'a pull-up against a pull-down'],
           ["`'-'`", 'don’t care', 'in comparisons and truth tables, to let synthesis choose'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: strengthSvg(),
+        caption: 'The nine values sorted by strength. Read a clash of two drivers off the rows: the higher row wins, and two different values in the same row give the unknown in its middle column.',
       },
       {
         type: 'text',
@@ -410,6 +712,11 @@ endmodule`;
         mark: [3, 17, 18, 19],
       },
       {
+        type: 'figure',
+        svg: adderSvg(),
+        caption: 'The three highlighted lines with a = 240 and b = 32. Without the extra bit in front, the addition would be done in 8 bits and the 1 on the left would have nowhere to go.',
+      },
+      {
         type: 'callout',
         kind: 'warning',
         title: 'Use numeric_std, not std_logic_arith',
@@ -426,6 +733,14 @@ endmodule`;
           '$44 = 32 + 8 + 4$ = `"00101100"`. The carry is lost unless you widen first, as the adder above does.',
         ],
         answer: 'unsigned: **200**; signed: **−56**; `unsigned(v) + 100` = `"00101100"` (44), because the sum wraps around modulo 256.',
+        figure: {
+          svg: byteSvg(false),
+          caption: 'The eight bits of v. The leftmost, v(7), is the most significant.',
+        },
+        solved: {
+          svg: byteSvg(true),
+          caption: 'The same bits with their place values. Only the weight of the top bit differs between unsigned and signed. The sum needs a ninth bit, which an 8-bit result does not have.',
+        },
       },
       { type: 'text', md: '## Concurrent statements' },
       {
@@ -442,12 +757,22 @@ endmodule`;
         code: WHEN_VHDL,
         mark: [3, 4, 5, 6],
       },
+      {
+        type: 'figure',
+        svg: selectSvg(),
+        caption: 'What the two forms mean as hardware. A selected assignment is one multiplexer. A conditional assignment is a chain: the first condition sits nearest the output and overrides everything behind it. Here the conditions exclude one another, so synthesis can flatten the chain into the multiplexer on the left.',
+      },
       { type: 'text', md: '## Processes' },
       {
         type: 'text',
         md:
           'A [[Process|process]] lets you write logic as a little algorithm with `if`, `case` and variables. Inside it the statements are [[Sequential statement|sequential]]: they are read from top to bottom. The process as a whole is still one concurrent statement — one block of hardware next to all the others.\n\n' +
           'A process wakes up when a signal in its [[Sensitivity list|sensitivity list]] changes, runs to its end and goes to sleep again. For combinational logic every signal the process reads must be in the list; VHDL-2008 lets you write `process (all)` and never forget one.',
+      },
+      {
+        type: 'figure',
+        svg: processSvg(),
+        caption: 'A process among other concurrent statements, and the same process enlarged. From outside it is one more block that is always there. Inside, the order of the lines matters: y3 first gets a, then b if s is 1. That is the multiplexer of the second statement, written as an algorithm.',
       },
       {
         type: 'code',
@@ -483,9 +808,9 @@ endmodule`;
       },
       {
         type: 'figure',
-        svg: resetSvg(false),
-        svgNarrow: resetSvg(true),
-        caption: 'Reset pulse between two clock edges, with en = 1 and d = A5. The asynchronous register clears at once (shaded); the synchronous one waits for the next rising edge. Both load A5 again at the first edge after rst falls.',
+        svg: H.fig.reset(false),
+        svgNarrow: H.fig.reset(true),
+        caption: 'Reset pulse between two clock edges, with en = 1 and d = A5. The asynchronous register clears at once (the shaded time is what it gains); the synchronous one waits for the next rising edge, edge 2. Both load A5 again at edge 3, the first edge after rst falls.',
       },
       {
         type: 'text',
@@ -517,6 +842,11 @@ endmodule`;
         caption: 'Because signals update together after the process, these two lines swap a and b on every clock edge — the same as two registers wired crosswise. With variables the second line would see the new a, and both would end up equal.',
         code: SWAP_VHDL,
         mark: [6, 7],
+      },
+      {
+        type: 'figure',
+        svg: swapSvg(),
+        caption: 'The same two lines with signals and with variables, starting from a = 3 and b = 7. With signals each flip-flop loads the other one’s old value. With variables the second line reads the value the first line has just written, and the swap is gone.',
       },
       {
         type: 'check',
@@ -553,6 +883,11 @@ endmodule`;
         mark: [3, 4, 5],
       },
       {
+        type: 'figure',
+        svg: H.fig.instance('vhdl'),
+        caption: 'The instance as a part on the parent’s schematic. Each line of the port map is one wire: the port name is on the box, the parent’s signal on the wire. The generic map makes this copy 8 bits wide, so count and level are 8-bit buses.',
+      },
+      {
         type: 'reveal',
         title: 'Component instantiation: the older style',
         md: 'Before VHDL-93 you had to declare a **component** — a copy of the entity’s interface — in the parent before you could instantiate it. You will see this style in older code and in many textbooks; it does the same thing:\n\n```vhdl\n' + COMP_VHDL + '\n```',
@@ -583,6 +918,11 @@ endmodule`;
         mark: [2, 3],
       },
       {
+        type: 'figure',
+        svg: mistakesSvg(),
+        caption: 'The two listings as pictures. Left: between the fall of b and the next change of a, the simulation shows a y that the real AND gate never has. Right: two outputs tied together; whenever they disagree the wire is neither 0 nor 1.',
+      },
+      {
         type: 'sim',
         id: 'code-to-hardware',
         params: { snippet: 'if', lang: 'vhdl' },
@@ -599,6 +939,14 @@ endmodule`;
           'Edge 6, up = 1: 15 + 1 wraps around to **0**.',
         ],
         answer: 'count = 1, 2, 1, 0, **15**, 0.',
+        figure: {
+          svg: counterSvg(false),
+          caption: 'The inputs as a timing diagram. The counter looks at up only at the rising edges, the dashed lines.',
+        },
+        solved: {
+          svg: counterSvg(true),
+          caption: 'The trace filled in. At edge 5 the count steps down from 0 and wraps around to 15; at edge 6 it steps up from 15 and wraps around to 0.',
+        },
       },
       {
         type: 'reveal',
