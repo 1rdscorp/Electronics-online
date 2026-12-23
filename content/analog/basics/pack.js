@@ -4,7 +4,6 @@ EL.include([
   'kit.js',
   'figs.js',
   'sim-electron-drift.js',
-  'sim-color-code.js',
   'sim-dc-bench.js',
   'sim-ohm-explorer.js',
   'sim-prefix-ladder.js',

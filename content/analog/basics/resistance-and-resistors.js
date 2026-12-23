@@ -469,8 +469,8 @@
       {
         type: 'sim',
         id: 'resistor-color-code',
-        title: 'Color-code calculator',
-        caption: 'Click a band, then a color chip. Or type a value such as `4k7` and press **Show bands**. Use **Hide value** and **Random** to practice reading codes.',
+        title: 'Resistor color code chart',
+        caption: 'Pick one color in each column of the chart, or click a band on the drawing to step its color, and read the value. Or type a value such as `4k7` and press **Set bands**. The buttons at the top switch between 3, 4, 5 and 6 bands.',
       },
       {
         type: 'text',

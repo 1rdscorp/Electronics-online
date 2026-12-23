@@ -534,8 +534,14 @@ gates and `led` stay as they are. Your sim needs no code for this:
 **Changing a part's value by double-clicking.** In either drawing mode the learner can double-click (or
 double-tap) a resistor, a capacitor, an inductor, a power source, an AC source or a current source. It opens
 the part's value: a slider over the values the diagram offers, a box to type one ("4.7k", "100n", "9") and,
-for a short list, the values as buttons. In real mode a resistor opens a color-code picker instead (four band
-rows, or a typed value such as "4k7"). *Apply* moves the sim's own
+for a short list, the values as buttons. In real mode a resistor opens the simple form of the resistor
+color code chart from Extra Materials instead: the drawing, the value, one column of colors for each band
+and a box for a typed value such as "4k7" (a value that needs three digits switches it to five bands).
+The chart tool builds both forms: `EL.resistorChart.mount(root, {simple, value, onChange})` in
+`content/extra/sim-resistor-colour-chart.js`; the same tool is registered a second time as
+`resistor-color-code`, where the first color-code calculator was (Electricity Fundamentals), with
+`aliasOf: 'resistor-colour-chart'`. A sim with `aliasOf` is listed under its own category on the Simulators
+page but left out of the Tools page, the search and the home page's count. *Apply* moves the sim's own
 control, so the sim redraws and its readouts update as if the learner had moved it. The pointer turns into a
 hand over a part that can be changed; the first such diagram a learner meets shows a one-time tip. The editor
 (`js/engines/parts.js`, `EL.partEditor`) works this out from what your sim draws and the controls it makes:

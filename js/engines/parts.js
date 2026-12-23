@@ -287,170 +287,69 @@
   }
   const ctlHtml = (c) => (/\$/.test(c.label) ? EL.inline(c.label) : U.esc(c.label));
 
-  /* --------------------------------------------------------- color code */
-  const NAMES = ['Black', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet', 'Gray', 'White'];
-  const TOLS = [['brown', 'Brown', '±1 %'], ['red', 'Red', '±2 %'], ['gold', 'Gold', '±5 %'], ['silver', 'Silver', '±10 %']];
-  const tolColor = (k) => (k === 'gold' ? D.bandColors.gold : k === 'silver' ? D.bandColors.silver : D.bandColors.digits[k === 'brown' ? 1 : 2]);
-  const multName = (e) => (e === -1 ? 'Gold' : e === -2 ? 'Silver' : NAMES[e]);
-  const multColor = (e) => (e === -1 ? D.bandColors.gold : e === -2 ? D.bandColors.silver : D.bandColors.digits[e]);
-  const multText = (e) => '×' + (e === -1 ? '0.1' : e === -2 ? '0.01' : e <= 3 ? String(Math.pow(10, e)) : '10' + U.sup(e));
-  const bandValue = (b) => (b[0] * 10 + b[1]) * Math.pow(10, b[2]);
-
-  /** A row of color swatches that works like a radio group (arrow keys move the choice). */
-  function swatches(label, items, value, onPick) {
-    const row = h('div.pe-swatches', { role: 'radiogroup', 'aria-label': label });
-    const btns = items.map((it) => {
-      const b = h('button.pe-sw', { type: 'button', role: 'radio', title: it.title, 'aria-label': it.title, 'data-v': String(it.v) });
-      b.style.setProperty('--sw', it.color);
-      if (it.light) b.classList.add('pe-sw-light');
-      b.addEventListener('click', () => {
-        set(it.v);
-        onPick(it.v);
-      });
-      row.appendChild(b);
-      return b;
-    });
-    function set(v) {
-      btns.forEach((b, k) => {
-        const on = String(items[k].v) === String(v);
-        b.setAttribute('aria-checked', String(on));
-        b.tabIndex = on ? 0 : -1;
-      });
-    }
-    row.addEventListener('keydown', (e) => {
-      const k = btns.indexOf(document.activeElement);
-      if (k < 0) return;
-      const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-      if (!step) return;
-      e.preventDefault();
-      const j = (k + step + btns.length) % btns.length;
-      btns[j].focus();
-      btns[j].click();
-    });
-    set(value);
-    row.set = set;
-    return row;
-  }
-
+  /* ------------------------------------------- a real resistor: the color code */
+  /* The simple form of the resistor color code chart from Extra Materials (EL.resistorChart,
+   * content/extra/sim-resistor-colour-chart.js): the drawing, the value and one column of colors for each
+   * band. Apply sets the sim's control to the value the bands show, or to the nearest value it offers. */
   function resistorDialog(r) {
+    const RC = EL.resistorChart;
+    if (!RC) return valueDialog(r);
     const unit = 'Ω';
     const ctl = r.ctl;
     const pr = ctl ? probe(ctl, unit) : null;
     const known = r.value;
-    const start = isFinite(known) ? known : ctl ? ctl.cur : 1000;
-    let bands = D.resistorBands(start) || [1, 0, 3];
-    if (bands[0] === 0) bands = [1, 0, bands[2]];
-    let tol = 'gold';
+    const start = isFinite(known) && known > 0 ? known : ctl && ctl.cur > 0 ? ctl.cur : 1000;
     const name = r.name;
+    let target = null, chart = null;
 
-    const body = h('div.pe');
+    const body = h('div.pe.pe-rc');
     if (name) body.appendChild(h('p.pe-part', { html: 'Resistor <b>' + nameHtml(name) + '</b> in this diagram' }));
-    const cv = h('canvas.pe-preview', { 'aria-hidden': 'true' });
-    const valueEl = h('p.pe-value', { 'aria-live': 'polite' });
-    const readEl = h('p.pe-read');
-    body.append(cv, valueEl, readEl);
-
-    const rows = [];
-    const addRow = (title, row) => {
-      body.appendChild(h('div.pe-band', h('span.pe-band-label', title), row));
-      rows.push(row);
-      return row;
-    };
-    const digitItems = (from) => NAMES.slice(from).map((n, k) => ({ v: k + from, color: D.bandColors.digits[k + from], title: n + ', ' + (k + from), light: k + from === 9 }));
-    const b1 = addRow('1st band: first digit', swatches('First band', digitItems(1), bands[0], (v) => { bands[0] = v; update(); }));
-    const b2 = addRow('2nd band: second digit', swatches('Second band', digitItems(0), bands[1], (v) => { bands[1] = v; update(); }));
-    const multItems = NAMES.map((n, k) => ({ v: k, color: D.bandColors.digits[k], title: n + ', ' + multText(k), light: k === 9 }))
-      .concat([{ v: -1, color: D.bandColors.gold, title: 'Gold, ×0.1' }, { v: -2, color: D.bandColors.silver, title: 'Silver, ×0.01', light: true }]);
-    const b3 = addRow('3rd band: multiplier', swatches('Multiplier band', multItems, bands[2], (v) => { bands[2] = v; update(); }));
-    const b4 = addRow('4th band: tolerance', swatches('Tolerance band', TOLS.map(([k, n, p]) => ({ v: k, color: tolColor(k), title: n + ', ' + p, light: k === 'silver' })), tol, (v) => { tol = v; update(); }));
-
-    const typed = h('input.pe-input', { type: 'text', inputmode: 'decimal', placeholder: 'e.g. 4.7k, 220, 1M', 'aria-label': 'Type a resistance' });
-    const typedNote = h('span.pe-note');
-    body.appendChild(h('label.pe-type', h('span', 'Or type a value'), typed, typedNote));
-    typed.addEventListener('change', () => {
-      const t = typed.value.trim();
-      let v = /^\d+[RkKM]\d+$/.test(t) ? parse(t, unit) : U.parseNum(t, unit);
-      if (!isFinite(v)) v = parse(t, unit);
-      const bd = isFinite(v) && v > 0 ? D.resistorBands(v) : null;
-      if (!bd || bd[0] === 0) {
-        typedNote.textContent = 'Not a resistance the color code can show.';
-        return;
-      }
-      setBands(bd);
-      typedNote.textContent = close(bandValue(bd), v) ? '' : 'Rounded to two significant figures: ' + U.fmt(bandValue(bd), unit) + '.';
-    });
-
+    const holder = h('div.pe-chart');
     const ctlBox = h('div.pe-ctl');
-    body.appendChild(ctlBox);
-    let target = null;
+    body.append(holder, ctlBox);
+    let willEl = null;
     if (ctl && pr && pr.vals.length) {
-      const lo = pr.vals[0].v, hi = pr.vals[pr.vals.length - 1].v;
-      ctlBox.appendChild(h('p', { html: 'Changes <b>' + ctlHtml(ctl) + '</b> in this diagram (' + U.esc(U.fmt(lo, unit)) + ' to ' + U.esc(U.fmt(hi, unit)) + ').' }));
-      const willEl = h('p.pe-will');
+      ctlBox.appendChild(h('p', { html: 'Changes <b>' + ctlHtml(ctl) + '</b> in this diagram (' + U.esc(U.fmt(pr.vals[0].v, unit)) + ' to ' + U.esc(U.fmt(pr.vals[pr.vals.length - 1].v, unit)) + ').' }));
+      willEl = h('p', { 'aria-live': 'polite' });
       ctlBox.appendChild(willEl);
       if (pr.vals.length <= 30) {
         const chips = h('div.pe-chips', { role: 'group', 'aria-label': 'Values this diagram offers' });
         pr.vals.forEach((e) => {
-          const bd = D.resistorBands(e.v);
-          if (!bd || bd[0] === 0) return;
-          chips.appendChild(h('button.chip', { type: 'button', onclick: () => setBands(bd) }, U.fmt(e.v, unit)));
+          if (!(e.v > 0)) return;
+          chips.appendChild(h('button.chip', { type: 'button', onclick: () => chart && chart.set({ value: e.v }) }, U.fmt(e.v, unit)));
         });
         if (chips.children.length) ctlBox.append(h('p.pe-chips-label', 'Values it offers:'), chips);
       }
-      ctlBox.willEl = willEl;
     } else {
       ctlBox.appendChild(h('p.pe-fixed', 'This resistor has a fixed value in this diagram, so it can’t be changed here. You can still use the bands to practice the color code.'));
     }
-
-    function setBands(bd) {
-      bands = bd.slice();
-      b1.set(bands[0]);
-      b2.set(bands[1]);
-      b3.set(bands[2]);
-      update();
-    }
-    function draw() {
-      const W = Math.max(200, cv.clientWidth || 440), H = 96;
-      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      const g = cv.getContext('2d');
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, W, H);
-      const k = Math.min(3.2, W / 120);
-      const b = (W / k) * 0.94;
-      g.translate((W - b * k) / 2, H / 2);
-      g.scale(k, k);
-      D.paintResistor(g, b, { bands, tolColor: tolColor(tol) });
-    }
-    function update() {
-      const v = bandValue(bands);
-      const tolText = TOLS.find((t) => t[0] === tol)[2];
-      valueEl.textContent = U.fmt(v, unit) + '  ' + tolText;
-      readEl.textContent = NAMES[bands[0]] + ' ' + bands[0] + ', ' + NAMES[bands[1]] + ' ' + bands[1] + ', ' + multName(bands[2]) + ' ' + multText(bands[2]) + ', ' + TOLS.find((t) => t[0] === tol)[1] + ' ' + tolText;
-      if (ctlBox.willEl) {
-        target = nearest(pr.vals, v, true);
-        const exact = target && close(target.v, v);
-        ctlBox.willEl.innerHTML = exact
-          ? 'Apply sets it to <b>' + U.esc(U.fmt(target.v, unit)) + '</b>.'
-          : 'It doesn’t offer ' + U.esc(U.fmt(v, unit)) + ': Apply sets the nearest value it has, <b>' + U.esc(U.fmt(target.v, unit)) + '</b>.';
-      }
-      draw();
+    function update(st) {
+      if (!willEl) return;
+      const v = st.ohms;
+      target = nearest(pr.vals, v, true);
+      const exact = target && close(target.v, v);
+      willEl.innerHTML = exact
+        ? 'Apply sets it to <b>' + U.esc(U.fmt(target.v, unit)) + '</b>.'
+        : 'It doesn’t offer ' + U.esc(U.fmt(v, unit)) + ': Apply sets the nearest value it has, <b>' + U.esc(U.fmt(target.v, unit)) + '</b>.';
     }
 
     const m = EL.ui.modal({
       title: 'Resistor color code',
       body,
-      onClose: () => (P.open.busy = false),
-      actions: ctl
+      onClose: () => {
+        P.open.busy = false;
+        if (chart) chart.destroy();
+      },
+      actions: willEl
         ? [{ label: 'Cancel' }, { label: 'Apply', kind: 'primary', onClick: () => { if (target) moveTo(ctl, target); } }]
         : [{ label: 'Close', kind: 'primary' }],
     });
-    m.box.classList.add('pe-modal');
-    requestAnimationFrame(update);
+    m.box.classList.add('pe-modal', 'pe-wide');
+    // built once the dialog is in the page, so the chart lays itself out at the dialog's width
+    chart = RC.mount(holder, { simple: true, value: start, onChange: update });
     // start on the bands (the modal would focus the text box, which opens a phone's keyboard)
     setTimeout(() => {
-      const f = body.querySelector('.pe-sw[aria-checked=true]');
+      const f = body.querySelector('.rc-cell input:checked');
       if (f) f.focus();
     }, 60);
     return m;

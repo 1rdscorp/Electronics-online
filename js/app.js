@@ -252,7 +252,7 @@
     });
     Object.values(R.sims).forEach((m) => {
       const s = score(m.title, 9) + score(m.description, 2);
-      if (s && !m.hidden) out.push({ kind: m.kind === 'tool' ? 'Tool' : 'Simulator', title: m.title, href: 'sim-' + m.id, s, sub: m.description });
+      if (s && !m.hidden && !m.aliasOf) out.push({ kind: m.kind === 'tool' ? 'Tool' : 'Simulator', title: m.title, href: 'sim-' + m.id, s, sub: m.description });
     });
     Object.values(R.exercises).forEach((x) => {
       const s = score(x.title, 8);

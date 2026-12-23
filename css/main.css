@@ -488,18 +488,9 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 /* real components: parts that can be double-clicked, and their editor (js/engines/parts.js) */
 .sim-canvas.el-part-hot { cursor: pointer !important; }
 .pe-modal { width: min(560px, 100%); }
+.pe-modal.pe-wide { width: min(960px, 100%); }
+.pe-chart { margin: 4px 0 0; }
 .pe-part { margin: 0 0 6px; color: var(--ink-2); font-size: .92rem; }
-.pe-preview { display: block; width: 100%; height: 96px; border-radius: 12px; background: var(--c-sim-bg, var(--panel)); border: 1px solid var(--line); }
-.pe-value { margin: 10px 0 0; font: 700 1.35rem var(--font-head); text-align: center; white-space: pre; }
-.pe-read { margin: 2px 0 10px; text-align: center; font-size: .85rem; color: var(--muted); }
-.pe-band { margin: 8px 0; }
-.pe-band-label { display: block; font-size: .8rem; font-weight: 600; color: var(--ink-2); margin-bottom: 4px; }
-.pe-swatches { display: flex; flex-wrap: wrap; gap: 5px; }
-.pe-sw { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(0, 0, 0, .35); background: var(--sw); cursor: pointer; padding: 0; position: relative; }
-.pe-sw-light { border-color: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
-.pe-sw[aria-checked=true] { outline: 3px solid var(--accent); outline-offset: 2px; }
-.pe-sw[aria-checked=true]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #000; }
-.pe-sw:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pe-type { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; margin: 14px 0 4px; font-size: .88rem; font-weight: 600; color: var(--ink-2); }
 .pe-input { font: 500 .95rem var(--font-mono, monospace); padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 0; }
 .pe-note { grid-column: 1 / -1; font-weight: 400; font-size: .82rem; color: var(--warn); }
@@ -518,9 +509,6 @@ p.pe-ctl { margin: 12px 0 0; }
 .pe-src-value { font: 700 1.6rem var(--font-head); }
 .pe-src-row { display: flex; align-items: center; gap: 8px; }
 .pe-step { font: 700 1.2rem var(--font-body); width: 38px; height: 38px; flex: none; }
-@media (max-width: 420px) { .pe-sw { width: 27px; height: 27px; } }
-:root[data-theme=dark] .pe-sw { border-color: rgba(255, 255, 255, .4); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sepia]) .pe-sw { border-color: rgba(255, 255, 255, .4); } }
 /* the multimeter a learner brings to a circuit (js/engines/meter.js) */
 .sim-meter-btn { display: inline-flex; align-items: center; gap: 5px; flex: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); font: 500 .8rem var(--font-body); padding: 0 10px 0 7px; min-height: 34px; border-radius: 9px; cursor: pointer; }
 .sim-meter-btn[hidden] { display: none; }

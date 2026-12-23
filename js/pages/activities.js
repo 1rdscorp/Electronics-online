@@ -491,7 +491,7 @@
         h('span.tool-open', 'Open', h('span', { html: EL.icon('chevron') })))));
     view.appendChild(grid);
     const big = new Set(WORKBENCHES.map((w) => w.sim));
-    const rest = Object.values(R.sims).filter((s) => !s.hidden && s.kind === 'tool' && !big.has(s.id));
+    const rest = Object.values(R.sims).filter((s) => !s.hidden && !s.aliasOf && s.kind === 'tool' && !big.has(s.id));
     if (rest.length) {
       view.appendChild(h('h2.tool-more', 'Calculators and explorers'));
       groupBy(rest, view, (s) =>

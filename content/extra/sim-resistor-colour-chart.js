@@ -215,32 +215,26 @@
     return { mode: raw.mode, bands: out };
   }
 
-  EL.sim('resistor-colour-chart', {
-    title: 'Resistor color code chart',
-    kind: 'tool',
-    category: 'calculator',
-    subcategory: 'reference-tools',
-    description: 'A color code calculator for 3-, 4-, 5- and 6-band resistors, with the whole color chart to pick from. Read the value, tolerance range, E-series, RKM code and temperature coefficient, or type a value to see its bands.',
-    howto:
-      '**How many bands:** choose 3, 4, 5 or 6 bands at the top. Three bands are two digits and a multiplier with no tolerance band (±20 %); four add a tolerance band; five have three digits; six add a temperature-coefficient band.\n\n' +
-      '**Bands → value:** pick one color in each column of the chart, or click a band on the drawing to step it to the next color (Shift-click steps back). ' +
-      'With the keyboard, Tab to a band and press Enter or the arrow keys. Every chip shows what its color stands for, and hovering over a band names its color.\n\n' +
-      '**Value → bands:** type a value such as `4.7k`, `4k7`, `330`, `1M` or `2R2` and press **Set bands**. ' +
-      'If the value needs three digits, the chart switches to 5 bands; a value that no band code can show is rounded to the nearest one, and the message says so.\n\n' +
-      '**Details:** *Range* is the lowest and highest resistance within tolerance; *Series* says which standard E-series has the value (a value in none of them usually means a misread band, and the nearest standard values are listed); ' +
-      '*RKM code* is the printed code used on circuit diagrams and small parts, such as 4K7J; *Tempco* (6 bands) is how much the resistance drifts with temperature, in parts per million per kelvin.\n\n' +
-      'The tool remembers your last resistor in this browser.',
-    defaults: {},
-    create(root) {
+  /**
+   * Build the chart in `root`. opts (all optional):
+   *   simple    the short form used in a dialog: the drawing, the value, the color columns and the value
+   *             box; no band-count switch, details, notes or Copy button, and nothing is remembered
+   *   value     ohms to start from (simple form; otherwise the last resistor kept in this browser)
+   *   onChange  called with state() after every change, and once when built
+   * Returns { state(), set(patch), destroy() }.
+   */
+  function mount(root, opts) {
+      opts = opts || {};
+      const simple = !!opts.simple;
       const id = 'rc' + ++count + '-';
-      const state = load() || { mode: DEFAULTS.mode, bands: Object.assign({}, DEFAULTS.bands) };
+      const state = (simple ? startFrom(opts.value) : load()) || { mode: DEFAULTS.mode, bands: Object.assign({}, DEFAULTS.bands) };
       const host = document.createElement('div');
       host.className = 'rc-host';
       host.innerHTML =
-        '<div class="rc">' +
-        '<div class="rc-top"><p class="rc-lede">Set the bands, read the value.</p>' +
+        '<div class="rc' + (simple ? ' simple' : '') + '">' +
+        (simple ? '' : '<div class="rc-top"><p class="rc-lede">Set the bands, read the value.</p>' +
         '<fieldset class="rc-mode"><legend class="rc-vh">Number of bands</legend>' +
-        MODES.map((m) => `<label><input type="radio" name="${id}mode" value="${m}"><span>${m} bands</span></label>`).join('') + '</fieldset></div>' +
+        MODES.map((m) => `<label><input type="radio" name="${id}mode" value="${m}"><span>${m} bands</span></label>`).join('') + '</fieldset></div>') +
         '<div class="rc-bench">' +
         '<section class="rc-panel rc-stage" aria-label="Resistor and value">' +
         '<div class="rc-stage-cap"><span class="rc-bodystyle"></span><span>Click a band to step its color</span></div>' +
@@ -253,24 +247,24 @@
         `<rect x="110" y="52" width="420" height="116" fill="url(#${id}shade)" pointer-events="none"/></g>` +
         `<path class="rc-outline" d="${BODY}"/><g class="rc-bandui"></g></svg>` +
         '<div class="rc-value-row"><div class="rc-value"><span class="rc-valnum"></span><span class="rc-unit"></span></div>' +
-        '<div class="rc-tol"></div><button type="button" class="rc-btn ghost" data-act="copy">Copy value</button></div>' +
+        '<div class="rc-tol"></div>' + (simple ? '' : '<button type="button" class="rc-btn ghost" data-act="copy">Copy value</button>') + '</div>' +
         '<p class="rc-vh rc-live" aria-live="polite"></p></section>' +
         '<section class="rc-panel rc-chart-panel" aria-label="Band colors">' +
         '<div class="rc-panel-head"><div class="rc-h" role="heading" aria-level="3">Band colors</div><p class="rc-hint">Pick one color in each column.</p></div>' +
         '<div class="rc-chart"></div></section>' +
-        '<section class="rc-panel rc-details" aria-label="Details"><dl>' +
+        '<section class="rc-panel rc-details" aria-label="' + (simple ? 'Set a value' : 'Details') + '">' + (simple ? '' : '<dl>' +
         '<dt>Reading</dt><dd data-out="reading"></dd><dt>Range</dt><dd data-out="range"></dd>' +
         '<dt>Series</dt><dd data-out="series"></dd><dt>RKM code</dt><dd data-out="code"></dd>' +
-        '<dt data-row="tc" hidden>Tempco</dt><dd data-row="tc" data-out="tc" hidden></dd><dt>Bands</dt><dd data-out="bands"></dd></dl>' +
+        '<dt data-row="tc" hidden>Tempco</dt><dd data-row="tc" data-out="tc" hidden></dd><dt>Bands</dt><dd data-out="bands"></dd></dl>') +
         `<form class="rc-setval" novalidate><label for="${id}value">Set the bands from a value</label>` +
         `<div class="rc-row"><input type="text" id="${id}value" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="4.7k, 330, 1M, 2R2">` +
         '<button type="submit" class="rc-btn">Set bands</button></div><p class="rc-msg" aria-live="polite"></p></form></section>' +
         '</div>' +
-        '<div class="rc-notes">' +
+        (simple ? '' : '<div class="rc-notes">' +
         '<p><b>Which end first?</b> Start from the end where the bands sit closer together. The tolerance band stands apart from the rest (on a 6-band part it is followed by the temperature-coefficient band), and the first band is never black, gold or silver. If the value comes out as <i>Not standard</i>, try reading from the other end.</p>' +
         '<p><b>Tolerance colors</b> follow IEC 60062:2016, where gray is ±0.01 %. Many older charts and parts use gray for ±0.05 %, so check the datasheet on precision parts. A resistor with only three bands has no tolerance band and is ±20 %.</p>' +
         '<p><b>One black band</b> on its own marks a zero-ohm link: a jumper in a resistor body, used where a machine places every part. It has no value bands to read.</p>' +
-        '</div></div>';
+        '</div>') + '</div>';
       root.appendChild(host);
       const $ = (sel) => host.querySelector(sel);
       const chart = $('.rc-chart'), bandFills = $('.rc-bandfills'), bandUi = $('.rc-bandui');
@@ -372,12 +366,17 @@
           const radio = chart.querySelector(`input[data-key="${key}"][value="${c.id}"]`);
           if (radio) radio.checked = true;
         }
-        host.querySelector(`input[name="${id}mode"][value="${state.mode}"]`).checked = true;
+        const modeBtn = host.querySelector(`input[name="${id}mode"][value="${state.mode}"]`);
+        if (modeBtn) modeBtn.checked = true;
         const unit = r.value.prefix + 'Ω';
         $('.rc-valnum').textContent = r.value.num;
         $('.rc-unit').textContent = unit;
         $('.rc-tol').textContent = '±' + r.tol.tol + ' %' + (state.mode === 3 ? ' (no tolerance band)' : '');
         $('.rc-live').textContent = r.value.num + ' ' + unit + ', plus or minus ' + r.tol.tol + ' percent' + (r.tc != null ? ', ' + r.tc + ' parts per million per kelvin' : '');
+        if (simple) {
+          if (opts.onChange) opts.onChange(snapshot());
+          return;
+        }
         if (r.tc != null) $('[data-out="tc"]').textContent = r.tc + ' ppm/K: up to ' + (r.tc / 10000) + ' % change for each °C';
         $('[data-out="reading"]').textContent = r.sig + ' × ' + ohms(1, r.exp) + ' = ' + r.value.num + ' ' + unit;
         $('[data-out="range"]').textContent = r.low + ' to ' + r.high;
@@ -399,6 +398,12 @@
         }
         $('[data-out="series"]').replaceChildren(pill, note);
         EL.store.set(STORE, { mode: state.mode, bands: Object.assign({}, state.bands) });
+        if (opts.onChange) opts.onChange(snapshot());
+      }
+      function snapshot() {
+        const r = compute(state.mode, state.bands);
+        return { mode: state.mode, bands: Object.assign({}, state.bands), ohms: scaled(r.sig, r.exp), tolerance: Number(r.tol.tol), series: r.series,
+          min: scaled(r.sig * (10000 - r.tol.e4), r.exp - 4), max: scaled(r.sig * (10000 + r.tol.e4), r.exp - 4), tempco: r.tc };
       }
       function rebuild() {
         buildChart();
@@ -486,7 +491,7 @@
         e.preventDefault();
         setFromInput($('.rc-setval input').value);
       });
-      $('[data-act="copy"]').addEventListener('click', () => {
+      if (!simple) $('[data-act="copy"]').addEventListener('click', () => {
         const r = compute(state.mode, state.bands);
         const names = keysFor(state.mode).map((k) => BY_ID[state.bands[k]].name.toLowerCase()).join(', ');
         EL.ui.copy(r.value.num + ' ' + r.value.prefix + 'Ω ±' + r.tol.tol + ' %' + (r.tc != null ? ', ' + r.tc + ' ppm/K' : '') + ' (' + names + ')');
@@ -495,11 +500,7 @@
       rebuild();
 
       return {
-        state: () => {
-          const r = compute(state.mode, state.bands);
-          return { mode: state.mode, bands: Object.assign({}, state.bands), ohms: scaled(r.sig, r.exp), tolerance: Number(r.tol.tol), series: r.series,
-            min: scaled(r.sig * (10000 - r.tol.e4), r.exp - 4), max: scaled(r.sig * (10000 + r.tol.e4), r.exp - 4), tempco: r.tc };
-        },
+        state: snapshot,
         set(patch) {
           if (!patch) return;
           if (patch.mode != null) setMode(Number(patch.mode));
@@ -517,6 +518,51 @@
         },
         destroy() { host.remove(); },
       };
+  }
+
+  /** Bands for a value in ohms: four bands where two digits say it exactly, else five, else the nearest four. */
+  function startFrom(v) {
+    if (!(v > 0) || !isFinite(v)) return null;
+    const two = toBands(v, 2), three = toBands(v, 3);
+    const pick = two.inRange && two.exact ? [two, 4] : three.inRange && three.exact && three.exp >= 0 ? [three, 5] : two.inRange ? [two, 4] : null;
+    if (!pick) return null;
+    const bands = Object.assign({}, DEFAULTS.bands, bandsFrom(pick[0].sig, pick[0].exp, pick[1]));
+    if (pick[1] === 5) bands.tol = 'brown';
+    return { mode: pick[1], bands };
+  }
+
+  /* for other parts of the site: the real-parts resistor dialog shows the simple form (js/engines/parts.js) */
+  EL.resistorChart = { mount, parseValue };
+
+  const DEF = {
+    title: 'Resistor color code chart',
+    kind: 'tool',
+    category: 'calculator',
+    subcategory: 'reference-tools',
+    description: 'A color code calculator for 3-, 4-, 5- and 6-band resistors, with the whole color chart to pick from. Read the value, tolerance range, E-series, RKM code and temperature coefficient, or type a value to see its bands.',
+    howto:
+      '**How many bands:** choose 3, 4, 5 or 6 bands at the top. Three bands are two digits and a multiplier with no tolerance band (±20 %); four add a tolerance band; five have three digits; six add a temperature-coefficient band.\n\n' +
+      '**Bands → value:** pick one color in each column of the chart, or click a band on the drawing to step it to the next color (Shift-click steps back). ' +
+      'With the keyboard, Tab to a band and press Enter or the arrow keys. Every chip shows what its color stands for, and hovering over a band names its color.\n\n' +
+      '**Value → bands:** type a value such as `4.7k`, `4k7`, `330`, `1M` or `2R2` and press **Set bands**. ' +
+      'If the value needs three digits, the chart switches to 5 bands; a value that no band code can show is rounded to the nearest one, and the message says so.\n\n' +
+      '**Details:** *Range* is the lowest and highest resistance within tolerance; *Series* says which standard E-series has the value (a value in none of them usually means a misread band, and the nearest standard values are listed); ' +
+      '*RKM code* is the printed code used on circuit diagrams and small parts, such as 4K7J; *Tempco* (6 bands) is how much the resistance drifts with temperature, in parts per million per kelvin.\n\n' +
+      'The tool remembers your last resistor in this browser.',
+    defaults: {},
+    // params: {value: ohms or text, mode: 3…6} (the older calculator's {bands: 4 | 5, value} also works)
+    create(root, params) {
+      const api = mount(root, {});
+      const p = params || {};
+      const mode = p.mode != null ? p.mode : p.bands === 4 || p.bands === 5 ? p.bands : null;
+      if (mode != null) api.set({ mode });
+      if (p.value != null) api.set({ value: p.value });
+      return api;
     },
-  });
+  };
+  EL.sim('resistor-colour-chart', DEF);
+  /* The same tool where the first color-code calculator was (Electricity Fundamentals), under that
+   * calculator's id, so its lesson, links and bookmarks open the chart. aliasOf keeps it out of flat lists
+   * (the Tools page, the search, the count on the home page), which would show the tool twice. */
+  EL.sim('resistor-color-code', Object.assign({}, DEF, { category: 'analog', subcategory: 'basics', aliasOf: 'resistor-colour-chart' }));
 })();

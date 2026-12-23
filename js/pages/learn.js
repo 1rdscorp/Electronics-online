@@ -46,7 +46,7 @@
     const lessons = Object.values(R.lessons);
     const stats = h('section.stat-row',
       stat(lessons.length, 'lessons'),
-      stat(Object.values(R.sims).filter((s) => !s.hidden).length, 'animations & tools'),
+      stat(Object.values(R.sims).filter((s) => !s.hidden && !s.aliasOf).length, 'animations & tools'),
       stat(Object.keys(R.labs).length, 'guided labs'),
       stat(Object.keys(R.exercises).length, 'practice generators'),
       stat(Object.keys(R.tests).length, 'tests'),

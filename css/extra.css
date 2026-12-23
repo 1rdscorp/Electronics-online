@@ -202,6 +202,21 @@
 .rc-msg { min-height: 1.3em; font-size: .88rem; color: var(--muted); }
 .rc-msg.err { color: var(--warn); }
 
+/* the simple form (the real-parts resistor dialog): tighter, with no details */
+.rc.simple { gap: 10px; padding: 0; }
+.rc.simple .rc-bench { gap: 10px; }
+.rc.simple .rc-stage { padding: 10px 14px 10px; }
+.rc.simple .rc-resistor { max-height: 200px; }
+.rc.simple .rc-value { font-size: 2.3rem; }
+.rc.simple .rc-chart-panel { padding: 10px 14px 12px; }
+.rc.simple .rc-panel-head { margin-bottom: 8px; }
+.rc.simple .rc-chart { gap: 5px 8px; }
+.rc.simple .rc-chip, .rc.simple .rc-empty { height: 27px; }
+.rc.simple .rc-details { padding: 10px 14px 10px; }
+.rc.simple .rc-setval { border-top: 0; padding-top: 0; }
+.rc.simple .rc-msg { min-height: 0; }
+.rc.simple .rc-msg:empty { display: none; }
+
 .rc-notes { display: grid; gap: 8px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); border-top: 1px solid var(--line); padding-top: 12px; color: var(--muted); font-size: .88rem; }
 .rc-notes p { max-width: 62ch; }
 .rc-notes b { color: var(--ink); font-weight: 700; }
