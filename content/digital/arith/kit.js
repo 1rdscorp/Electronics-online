@@ -10,6 +10,7 @@
  *   A.FMT, A.decode, A.encode, A.exact …   IEEE 754 half / single helpers (round to nearest, ties to even)
  *   A.fixed(...)            fixed-point quantization (round or truncate, wrap or saturate)
  *   A.bitRow(...)           draw a row of bit cells with weights (clickable), A.hitBit(...)
+ *   A.fig                   helpers for the lesson figures (inline SVG), built on EL.dlogic.svg
  */
 (function () {
   'use strict';
@@ -744,5 +745,153 @@
   /** Small status pill on a canvas. */
   A.pill = function (g, text, x, y, color, o = {}) {
     return EL.blocksKit.tag(g, text, x, y, color, o);
+  };
+
+  /* ===================================================================== lesson figures (inline SVG)
+   * A.fig: what the figures of the two lessons share, on top of EL.dlogic.svg (content/digital/logic/common.js),
+   * so that gates, bit cells and labels look like those of the logic lessons. Colors are CSS variables only.
+   *   F.COL                      colors by meaning (carry, generate, propagate, sign / exponent / fraction field)
+   *   F.title / F.note           panel title, secondary text
+   *   F.gate(type, x, y, dir)    a gate symbol pointing right, left, down or up
+   *   F.block(x, y, w, h, lines) a named block of a block diagram
+   *   F.mux(x, y, w, h, dir)     multiplexer (trapezoid) whose output side is the short one
+   *   F.cell(x, y, w, h, text)   one cell with text (subscripts allowed)
+ *   F.rich(x, y, text)         a line of text with subscripts and exponents; F.pow(x, y, base, exp)
+   *   F.plot(o)                  axes of a plot; returns the coordinate functions
+   *   F.numline(o)               a number line with ticks; returns its coordinate function
+   *   F.hopV(x, y1, y2, yc)      a vertical wire that hops over a horizontal one at yc */
+  const S = EL.dlogic.svg;
+  const F = (A.fig = {});
+  F.S = S;
+  F.COL = {
+    carry: 'var(--c-warn)', gen: 'var(--c-good)', prop: 'var(--c-accent)', dig: 'var(--c-digital)',
+    sign: 'var(--c-bad)', exp: 'var(--c-warn)', frac: 'var(--c-digital)', muted: 'var(--c-muted)', ink: 'var(--c-ink)',
+  };
+  const r1 = (v) => Math.round(v * 10) / 10;
+  F.title = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 14, weight: 700 }, o));
+  F.note = (x, y, t, o = {}) => S.text(x, y, t, Object.assign({ size: 12.5, weight: 500, color: S.MUTED }, o));
+
+  /**
+   * A gate symbol of EL.dlogic.svg turned to point right ('r'), down ('d'), left ('l') or up ('u').
+   * (x, y) is the middle of the input side. o as for S.gate. Returns {svg, ins (sorted top to bottom, or left to
+   * right), out, len (from the input side to the output)}.
+   */
+  F.gate = function (type, x, y, dir, o = {}) {
+    const G = S.gate(type, x, y, o);
+    const rot = { r: 0, d: 90, l: 180, u: -90 }[dir || 'r'];
+    const tr = (p) => (rot === 0 ? p : rot === 90 ? [x - (p[1] - y), y + (p[0] - x)] : rot === 180 ? [2 * x - p[0], 2 * y - p[1]] : [x + (p[1] - y), y - (p[0] - x)]);
+    const ins = G.ins.map(tr).sort((a, b) => (rot === 0 || rot === 180 ? a[1] - b[1] : a[0] - b[0]));
+    return { svg: rot ? '<g transform="rotate(' + rot + ' ' + r1(x) + ' ' + r1(y) + ')">' + G.svg + '</g>' : G.svg, ins, out: tr(G.out), len: G.out[0] - x };
+  };
+
+  /**
+   * One line of text with subscripts and exponents: "_x" or "_{xx}" lowers, "^x" or "^{xx}" raises
+   * (1.01_2 × 2^{−3}). o as for S.text.
+   */
+  F.rich = function (x, y, t, o = {}) {
+    const size = o.size || 13;
+    const str = String(t);
+    const re = /([_^])\{([^}]*)\}|([_^])([A-Za-z0-9])/g;
+    let body = '', last = 0, m;
+    while ((m = re.exec(str))) {
+      const d = r1(size * ((m[1] || m[3]) === '_' ? 0.24 : -0.36));
+      body += S.esc(str.slice(last, m.index)) + '<tspan dy="' + d + '" style="font-size:' + r1(size * 0.8) + 'px">' + S.esc(m[2] != null ? m[2] : m[4]) + '</tspan><tspan dy="' + -d + '">&#8203;</tspan>';
+      last = m.index + m[0].length;
+    }
+    body += S.esc(str.slice(last));
+    return '<text x="' + r1(x) + '" y="' + r1(y) + '"' + (o.anchor && o.anchor !== 'start' ? ' text-anchor="' + o.anchor + '"' : '') +
+      ' style="font:' + (o.weight || 600) + ' ' + size + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || S.INK) + '">' + body + '</text>';
+  };
+  /** base with a raised exponent: F.pow(x, y, '2', '−3', {after: ' = 0.125'}). o as for S.text. */
+  F.pow = (x, y, base, exp, o = {}) => F.rich(x, y, base + '^{' + exp + '}' + (o.after || ''), o);
+
+  /** A block of a block diagram: outline in o.color, the lines of text centered. o: {color, size, weight, tcolor, sub (size of the lines after the first), fill} */
+  F.block = function (x, y, w, h, lines, o = {}) {
+    const L = [].concat(lines);
+    const size = o.size || 13.5;
+    const sub = o.sub || 12;
+    const lh = size + 5;
+    let s = S.rect(x, y, w, h, { color: o.color || F.COL.dig, width: o.width || 2, fill: o.fill, rx: 7 });
+    const y0 = y + h / 2 - ((L.length - 1) * lh) / 2 + size * 0.35;
+    L.forEach((t, i) => {
+      s += S.text(x + w / 2, y0 + i * lh, t, { size: i ? sub : size, weight: i ? 500 : 700, anchor: 'middle', color: i ? o.scolor || S.MUTED : o.tcolor || o.color || F.COL.dig });
+    });
+    return s;
+  };
+
+  /**
+   * Multiplexer: a trapezoid whose long side takes the data inputs and whose short side is the output.
+   * dir: 'd' (inputs on top, (x, y) = top-left corner of the long side) or 'l' (inputs on the right, (x, y) = top of the
+   * short left side's bounding box). w, h: bounding box. Returns the outline only.
+   */
+  F.mux = function (x, y, w, h, dir, o = {}) {
+    const k = o.slant == null ? 12 : o.slant;
+    const d = dir === 'l'
+      ? 'M' + r1(x + w) + ',' + r1(y) + ' V' + r1(y + h) + ' L' + r1(x) + ',' + r1(y + h - k) + ' V' + r1(y + k) + ' Z'
+      : 'M' + r1(x) + ',' + r1(y) + ' H' + r1(x + w) + ' L' + r1(x + w - k) + ',' + r1(y + h) + ' H' + r1(x + k) + ' Z';
+    return S.path(d, { fill: S.PANEL, color: o.color || S.INK, width: 2 });
+  };
+
+  /** One cell with centered text (S.text syntax, so a_3b_0 gets subscripts). o: {fill, stroke, color, size, weight, mono, dash, fillOpacity} */
+  F.cell = function (x, y, w, h, t, o = {}) {
+    const size = o.size || 13;
+    return S.rect(x, y, w, h, { fill: o.fill || S.PANEL, color: o.stroke || 'var(--c-line)', width: o.sw || 1.4, rx: 5, dash: o.dash, fillOpacity: o.fillOpacity }) +
+      (t === '' || t == null ? '' : S.text(x + w / 2, y + h / 2 + size * 0.36, t, { size, weight: o.weight || 600, anchor: 'middle', color: o.color, mono: o.mono, raw: o.raw }));
+  };
+
+  /** A vertical wire from y1 down to y2 that hops over a horizontal wire at yc (a half circle to the right). */
+  F.hopV = function (x, y1, y2, yc, o = {}) {
+    const r = 5;
+    return S.path('M' + r1(x) + ',' + r1(y1) + ' V' + r1(yc - r) + ' A' + r + ',' + r + ' 0 0 1 ' + r1(x) + ',' + r1(yc + r) + ' V' + r1(y2), { color: o.color || S.WIRE, width: o.width || 2 });
+  };
+
+  /**
+   * Axes of a plot. o: {x, y, w, h (the plot area), xmin, xmax, ymin, ymax, xticks, yticks ([v] or [[v, 'label']]),
+   *   xlabel, ylabel, grid (true), zeroX / zeroY (draw the axis through 0 instead of at the edge)}
+   * Returns {svg, X(v), Y(v), line(points, {color, width, dash}), dot(vx, vy, {color, r, open})}.
+   */
+  F.plot = function (o) {
+    const X = (v) => o.x + ((v - o.xmin) / (o.xmax - o.xmin)) * o.w;
+    const Y = (v) => o.y + o.h - ((v - o.ymin) / (o.ymax - o.ymin)) * o.h;
+    const tk = (t) => (Array.isArray(t) ? t : [t, A.minus(String(t))]);
+    let s = '';
+    const ax = o.zeroY ? Y(0) : o.y + o.h; // height of the x axis
+    const ay = o.zeroX ? X(0) : o.x; // x of the y axis
+    (o.xticks || []).map(tk).forEach(([v, lab]) => {
+      if (o.grid !== false && Math.abs(X(v) - ay) > 0.5) s += S.line(X(v), o.y, X(v), o.y + o.h, { color: 'var(--c-grid)', width: 1 });
+      s += S.line(X(v), ax, X(v), ax + 5, { color: S.MUTED, width: 1.4 });
+      s += S.text(X(v), o.y + o.h + 19, lab, { size: 12.5, weight: 600, anchor: 'middle', color: S.MUTED, raw: true });
+    });
+    (o.yticks || []).map(tk).forEach(([v, lab]) => {
+      if (o.grid !== false && Math.abs(Y(v) - ax) > 0.5) s += S.line(o.x, Y(v), o.x + o.w, Y(v), { color: 'var(--c-grid)', width: 1 });
+      s += S.line(ay - 5, Y(v), ay, Y(v), { color: S.MUTED, width: 1.4 });
+      s += S.text(o.x - 9, Y(v) + 4.4, lab, { size: 12.5, weight: 600, anchor: 'end', color: S.MUTED, raw: true });
+    });
+    s += S.line(o.x, ax, o.x + o.w, ax, { color: S.INK, width: 1.6 }) + S.line(ay, o.y, ay, o.y + o.h, { color: S.INK, width: 1.6 });
+    if (o.xlabel) s += S.text(o.x + o.w / 2, o.y + o.h + 40, o.xlabel, { size: 13, weight: 600, anchor: 'middle' });
+    if (o.ylabel) s += '<g transform="rotate(-90 ' + r1(o.x - (o.ylabelDx || 44)) + ' ' + r1(o.y + o.h / 2) + ')">' + S.text(o.x - (o.ylabelDx || 44), o.y + o.h / 2 + 4, o.ylabel, { size: 13, weight: 600, anchor: 'middle' }) + '</g>';
+    const line = (pts, st = {}) => S.path('M' + pts.map((p) => r1(X(p[0])) + ',' + r1(Y(p[1]))).join(' L'), { color: st.color || F.COL.dig, width: st.width || 2.4, dash: st.dash });
+    const dot = (vx, vy, st = {}) => S.circle(X(vx), Y(vy), st.r || 4, { fill: st.open ? 'var(--c-bg)' : st.color || F.COL.dig, color: st.color || F.COL.dig, width: 2 });
+    return { svg: s, X, Y, line, dot };
+  };
+
+  /**
+   * A number line from v0 (at x0) to v1 (at x1) at height y.
+   * o: {x0, x1, y, v0, v1, ticks: [{v, label, len (7), color, size, weight, width, dy (label offset)}], arrows (heads at both ends),
+   *     ext (how far the line runs past v0 and v1, 0), color}
+   * Returns {svg, X(v)}.
+   */
+  F.numline = function (o) {
+    const X = (v) => o.x0 + ((v - o.v0) / (o.v1 - o.v0)) * (o.x1 - o.x0);
+    const ext = o.ext || 0;
+    let s = o.arrows
+      ? S.arrow(o.x0 - ext, o.y, o.x1 + ext, o.y, { both: true, color: o.color || S.INK, width: 1.8 })
+      : S.line(o.x0 - ext, o.y, o.x1 + ext, o.y, { color: o.color || S.INK, width: 1.8 });
+    (o.ticks || []).forEach((t) => {
+      const len = t.len == null ? 7 : t.len;
+      s += S.line(X(t.v), o.y - len, X(t.v), o.y + len, { color: t.color || S.INK, width: t.width || 1.6, cap: 'butt' });
+      if (t.label != null) s += S.text(X(t.v), o.y + len + (t.dy == null ? 16 : t.dy), t.label, { size: t.size || 12.5, weight: t.weight || 600, anchor: 'middle', mono: !!t.mono, color: t.lcolor || t.color || S.INK, raw: true });
+    });
+    return { svg: s, X };
   };
 })();

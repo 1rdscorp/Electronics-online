@@ -2,148 +2,422 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const SV = EL.regKit.svg;
-  const SUBS = '₀₁₂₃₄₅₆₇₈₉';
-  const sub = (n) => String(n).split('').map((d) => SUBS[d] || d).join('');
+  const A = EL.arithKit;
+  const F = A.fig;
+  const S = F.S;
+  const C = F.COL;
+  const bitOf = (v, i) => Math.floor(v / 2 ** i) % 2;
 
-  /* Figure: a 4-bit carry-lookahead adder in three layers (g/p cells, lookahead logic, sum XORs). */
-  function claSvg(narrow) {
-    const W = narrow ? 372 : 600, H = 300;
-    const left = narrow ? 30 : 112, right = narrow ? 34 : 56;
-    const colW = (W - left - right) / 4;
-    const cx = (i) => left + (3 - i) * colW + colW / 2; // bit 3 on the left
-    const yCell = 40, hCell = 40, yLA = 118, hLA = 50, yX = 214, hX = 34;
-    let s = SV.open(W, H, 'A four-bit carry-lookahead adder: generate and propagate cells, one lookahead block that makes all carries, and XOR gates for the sums');
-    for (let i = 0; i < 4; i++) {
-      const x = cx(i);
-      s += SV.text(x, 16, 'a' + sub(i) + ' b' + sub(i), { anchor: 'middle', size: 12, mono: true });
-      s += SV.arrow(x, 22, x, yCell, { col: 'var(--c-ink)', w: 1.6, head: 6 });
-      s += SV.rect(x - colW * 0.36, yCell, colW * 0.72, hCell, { col: 'var(--c-digital)' });
-      s += SV.text(x, yCell + 25, 'g, p', { anchor: 'middle', size: 13, col: 'var(--c-digital)', w: 700 });
-      // g and p into the lookahead block
-      s += SV.arrow(x - 10, yCell + hCell, x - 10, yLA, { col: 'var(--c-good)', w: 1.8, head: 6 });
-      s += SV.arrow(x + 10, yCell + hCell, x + 10, yLA, { col: 'var(--c-accent)', w: 1.8, head: 6 });
-      s += SV.text(x - 13, yCell + hCell + 20, 'g' + sub(i), { anchor: 'end', size: 11.5, col: 'var(--c-good)', w: 700 });
-      s += SV.text(x + 13, yCell + hCell + 20, 'p' + sub(i), { size: 11.5, col: 'var(--c-accent)', w: 700 });
-      // sum XOR
-      s += SV.rect(x - 20, yX, 40, hX, { col: 'var(--c-ink)' });
-      s += SV.text(x, yX + 23, '⊕', { anchor: 'middle', size: 18, w: 700 });
-      s += SV.text(x - 24, yX + 14, 'p' + sub(i), { anchor: 'end', size: 11, col: 'var(--c-accent)' });
-      if (i > 0) {
-        s += SV.arrow(x, yLA + hLA, x, yX, { col: 'var(--c-warn)', w: 2, head: 6 });
-        s += SV.text(x + 5, yLA + hLA + 26, 'c' + sub(i), { size: 11.5, col: 'var(--c-warn)', w: 700 });
-      } else s += SV.text(x + 24, yX + 14, 'c₀', { size: 11, col: 'var(--c-warn)' });
-      s += SV.arrow(x, yX + hX, x, yX + hX + 22, { col: 'var(--c-ink)', w: 1.6, head: 6 });
-      s += SV.text(x, H - 4, 's' + sub(i), { anchor: 'middle', size: 12.5, w: 700 });
+  /* Figure: a 4-bit ripple-carry adder at gate level adding 1111 + 0001, with the path of the carry marked.
+   * The times are read from the unit-delay model of the kit (the one the carry-race simulation uses). */
+  function rippleSvg() {
+    const W = 760, H = 308, n = 4, a = 15, b = 1;
+    const Rn = A.adders.ripple(n).run(A.addIn(0, 0, n), A.addIn(a, b, n));
+    const tau = (name) => Rn.last(name) + ' τ';
+    const h = 34, colW = 165, x0 = 50;
+    const yG = 78, yc = 177, Yc = yc + h / 4, yo = yc - h / 4; // top gates, carry AND, incoming carry line, carry OR
+    let s = S.open(W, H, 'A four-bit ripple-carry adder drawn with its gates, adding 1111 and 0001. Each column has an AND gate and an XOR gate on its two input bits, an AND gate and an OR gate that make its carry-out, and an XOR gate that makes its sum bit. The carry made in column 0 passes the AND gate and the OR gate of every higher column in turn and reaches the carry output after 8 gate delays.');
+    const hot = { color: C.carry, width: 3.2 };
+    for (let i = 0; i < n; i++) {
+      const R = x0 + (n - i) * colW; // right edge of column i (bit 3 is on the left)
+      const xa = R - 108.5, xb = R - 26.5, xg = R - 100, xp = R - 35, xs = R - 26.5, xt = R - 18;
+      const gA = F.gate('and', xg, yG, 'd', { h, color: i === 0 ? C.carry : undefined });
+      const gX = F.gate('xor', xp, yG, 'd', { h });
+      const cA = F.gate('and', R - 50, yc, 'l', { h, color: i > 0 ? C.carry : undefined });
+      const cO = F.gate('or', R - 112, yo, 'l', { h, color: C.carry });
+      const sX = F.gate('xor', xs, 220, 'd', { h });
+      // the two input bits, each to the AND and to the XOR
+      s += S.text(xa, 19, 'a_' + i + ' = ' + bitOf(a, i), { size: 13, weight: 600, anchor: 'middle' });
+      s += S.text(xb, 19, 'b_' + i + ' = ' + bitOf(b, i), { size: 13, weight: 600, anchor: 'middle' });
+      s += S.wire([[xa, 27], gA.ins[0]]) + S.wire([[xa, 39], [gX.ins[0][0], 39]]) + F.hopV(gX.ins[0][0], 39, gX.ins[0][1], 53) + S.dot(xa, 39);
+      s += S.wire([[xb, 27], gX.ins[1]]) + S.wire([[xb, 53], [gA.ins[1][0], 53], gA.ins[1]]) + S.dot(xb, 53);
+      // g to the OR gate
+      s += S.wire([gA.out, [xg, cO.ins[0][1]], cO.ins[0]], i === 0 ? hot : {});
+      s += S.text(xg - 7, 139, 'g_' + i, { size: 13, weight: 700, anchor: 'end', color: C.gen });
+      // p to the carry AND gate and to the sum XOR gate (it hops over the carry line)
+      s += S.wire([gX.out, [xp, cA.ins[0][1]]]) + S.wire([[xp, cA.ins[0][1]], cA.ins[0]]) + F.hopV(xp, cA.ins[0][1], sX.ins[0][1], Yc) + S.dot(xp, cA.ins[0][1]);
+      s += S.text(xp - 7, 139, 'p_' + i, { size: 13, weight: 700, anchor: 'end', color: C.prop });
+      // the carry into the column: from the column on the right (or the carry input) to the AND gate and the sum XOR
+      if (i === 0) {
+        s += S.wire([[R + 38, Yc], cA.ins[1]]);
+        s += S.text(R + 40, Yc - 9, 'c_0 = 0', { size: 13, weight: 600, anchor: 'end' });
+      } else s += S.wire([[R + 14, yo], [R + 7, yo], [R + 7, Yc], cA.ins[1]], hot);
+      s += S.wire([[xt, Yc], sX.ins[1]]) + S.dot(xt, Yc, i ? { color: C.carry } : {});
+      // AND to OR, and the carry out of the column
+      s += S.wire([cA.out, cO.ins[1]], i ? hot : {});
+      if (i === n - 1) s += S.arrow(cO.out[0], yo, 16, yo, { color: C.carry, width: 3.2, head: 10 });
+      s += S.text(R - 163, 144, 'c_' + (i + 1) + (i === n - 1 ? ' = 1' : ''), { size: 13, weight: 700, anchor: 'middle', color: C.carry });
+      s += F.note(R - 163, 159, tau('c' + (i + 1)), { anchor: 'middle', weight: 600 });
+      // the sum bit
+      s += S.wire([sX.out, [xs, 270]]);
+      s += S.text(xs, 287, 's_' + i + ' = ' + Rn.at('s' + i, 99), { size: 13, weight: 600, anchor: 'middle' });
+      if (Rn.last('s' + i)) s += F.note(xs, 302, tau('s' + i), { anchor: 'middle', weight: 600 });
+      s += gA.svg + gX.svg + cA.svg + cO.svg + sX.svg;
     }
-    // lookahead block
-    const x0 = left + 6, x1 = W - right - 6;
-    s += SV.rect(x0, yLA, x1 - x0, hLA, { col: 'var(--c-warn)', fill: 'var(--c-panel)' });
-    s += SV.text((x0 + x1) / 2, yLA + 30, narrow ? 'lookahead logic (AND-OR)' : 'carry-lookahead logic: two levels, AND then OR', { anchor: 'middle', size: narrow ? 11.5 : 12.5, col: 'var(--c-warn)', w: 700 });
-    // c0 in, c4 out
-    s += SV.arrow(W - 4, yLA + 25, x1, yLA + 25, { col: 'var(--c-warn)', w: 1.8, head: 6 });
-    s += SV.text(W - 4, yLA + 16, 'c₀', { anchor: 'end', size: 11.5, col: 'var(--c-warn)', w: 700 });
-    s += SV.arrow(x0, yLA + 25, x0 - (narrow ? 30 : 26), yLA + 25, { col: 'var(--c-warn)', w: 1.8, head: 6 });
-    if (!narrow) {
-      s += SV.text(x0 - 30, yLA + 29, 'c₄', { anchor: 'end', size: 12, col: 'var(--c-warn)', w: 700 });
-      // timeline
-      s += SV.text(8, yCell + 25, 'after 1 τ', { size: 12, col: 'var(--c-muted)', w: 700 });
-      s += SV.text(8, yLA + hLA + 30, 'after 3 τ', { size: 12, col: 'var(--c-muted)', w: 700 });
-      s += SV.text(8, yX + 22, 'after 4 τ', { size: 12, col: 'var(--c-muted)', w: 700 });
-    } else s += SV.text(4, yLA + 44, 'c₄', { size: 11.5, col: 'var(--c-warn)', w: 700 });
-    return s + '</svg>';
+    return s + S.close();
   }
 
-  /* Figure: 16-bit adder with two levels of lookahead. */
-  function twoLevelSvg(narrow) {
-    const W = narrow ? 372 : 600, H = 250;
-    const left = narrow ? 30 : 60, right = narrow ? 34 : 60;
-    const colW = (W - left - right) / 4;
-    const bx = (j) => left + (3 - j) * colW + 5;
-    const bw = colW - 10;
-    const yB = 36, hB = 62, yU = 162, hU = 44;
-    let s = SV.open(W, H, 'A 16-bit adder made of four 4-bit lookahead blocks; each block reports a block generate and a block propagate to a second-level lookahead unit, which returns the carries into the blocks');
+  /* Figure: an addition read column by column. Every column is tagged generate, propagate or kill; an arrow runs
+   * from each column that makes a carry, through the columns that pass it on, to the column where it ends.
+   * o: {label} */
+  function chainSvg(a, b, n, o = {}) {
+    const pitch = 68, cw = 34, xL = 96;
+    const xC = (i) => xL + 56 + (n - 1 - i) * pitch + pitch / 2;
+    const xO = xL + 28; // the place of the carry out
+    const W = Math.max(480, xL + 56 + n * pitch + 60), H = 312;
+    const g = [], p = [], c = [0], sum = [];
+    for (let i = 0; i < n; i++) {
+      g.push(bitOf(a, i) & bitOf(b, i));
+      p.push(bitOf(a, i) ^ bitOf(b, i));
+      c.push(g[i] | (p[i] & c[i]));
+      sum.push(p[i] ^ c[i]);
+    }
+    let s = S.open(W, H, o.label);
+    const rowLab = (y, t, fx) => (fx ? S.fx(xL - 6, y, t, { size: 14, anchor: 'end' }) : S.text(xL - 6, y, t, { size: 13, weight: 600, anchor: 'end', color: S.MUTED }));
+    s += rowLab(22, 'bit') + rowLab(53, 'A', true) + rowLab(91, 'B', true) + rowLab(134, 'g_i = a_i·b_i', true) + rowLab(166, 'p_i = a_i⊕b_i', true);
+    s += rowLab(198, 'the column') + rowLab(231, 'a carry runs') + rowLab(261, 'carry in c_i') + rowLab(289, 's_i = p_i⊕c_i', true);
+    for (let i = 0; i < n; i++) {
+      const x = xC(i);
+      const av = bitOf(a, i), bv = bitOf(b, i);
+      s += S.text(x, 22, String(i), { size: 12.5, anchor: 'middle', color: S.MUTED });
+      s += F.cell(x - cw / 2, 32, cw, 32, String(av), { size: 17, weight: 700, mono: true, color: av ? S.INK : S.MUTED });
+      s += F.cell(x - cw / 2, 70, cw, 32, String(bv), { size: 17, weight: 700, mono: true, color: bv ? S.INK : S.MUTED });
+      s += F.cell(x - 14, 116, 28, 26, String(g[i]), { size: 15, weight: 700, mono: true, color: g[i] ? C.gen : S.MUTED, stroke: g[i] ? C.gen : undefined });
+      s += F.cell(x - 14, 148, 28, 26, String(p[i]), { size: 15, weight: 700, mono: true, color: p[i] ? C.prop : S.MUTED, stroke: p[i] ? C.prop : undefined });
+      s += S.text(x, 198, g[i] ? 'generate' : p[i] ? 'propagate' : 'kill', { size: 12, weight: 700, anchor: 'middle', color: g[i] ? C.gen : p[i] ? C.prop : S.MUTED });
+      s += S.text(x, 257, String(c[i]), { size: 15, weight: 700, mono: true, anchor: 'middle', color: c[i] ? C.carry : S.MUTED });
+      s += F.cell(x - cw / 2, 268, cw, 32, String(sum[i]), { size: 17, weight: 700, mono: true });
+      // a carry made here: follow it to the column where it ends
+      if (g[i]) {
+        let k = i + 1;
+        while (k < n && p[k]) k++;
+        s += S.circle(x - 7, 227, 4.2, { fill: C.carry, color: C.carry, width: 1 });
+        s += S.arrow(x - 7, 227, (k < n ? xC(k) : xO) + 7, 227, { color: C.carry, width: 2.6, head: 10 });
+      }
+    }
+    // carry out, shown as the extra bit in front of the sum
+    s += S.text(xO, 257, String(c[n]), { size: 15, weight: 700, mono: true, anchor: 'middle', color: c[n] ? C.carry : S.MUTED });
+    s += F.cell(xO - cw / 2, 268, cw, 32, String(c[n]), { size: 17, weight: 700, mono: true, dash: '4 3', color: c[n] ? S.INK : S.MUTED });
+    s += F.note(xO, 198, 'carry out', { size: 12, weight: 700, anchor: 'middle' });
+    const xr = xC(0) + cw / 2 + 10;
+    s += F.note(xr, 53, '= ' + a) + F.note(xr, 91, '= ' + b) + F.note(xr, 289, '= ' + (a + b));
+    return s + S.close();
+  }
+
+  /* Figure: a 4-bit carry-lookahead adder in three layers (g/p cells, lookahead logic, sum XORs). */
+  function claSvg() {
+    const W = 760, H = 342;
+    const left = 128, colW = 142;
+    const cx = (i) => left + (3 - i) * colW + colW / 2; // bit 3 on the left
+    const yCell = 42, hCell = 50, yLA = 138, hLA = 54, yX = 244;
+    let s = S.open(W, H, 'A four-bit carry-lookahead adder in three layers. A generate and propagate cell for each bit, ready after 1 gate delay; one block of AND-OR logic that makes all four carries from the g and p signals and the carry-in, ready after 3 gate delays; and an XOR gate for each sum bit, ready after 4 gate delays.');
+    const x0 = left + 6, x1 = left + 4 * colW - 6;
+    for (let i = 0; i < 4; i++) {
+      const x = cx(i);
+      s += S.text(x, 18, 'a_' + i + '  b_' + i, { size: 13.5, weight: 600, anchor: 'middle' });
+      s += S.arrow(x, 25, x, yCell, { width: 1.8 });
+      s += S.rect(x - 52, yCell, 104, hCell, { color: C.dig, width: 2, rx: 7 });
+      s += S.fx(x, yCell + 21, 'g_' + i + ' = a_' + i + '·b_' + i, { size: 14.5, anchor: 'middle', color: C.gen });
+      s += S.fx(x, yCell + 41, 'p_' + i + ' = a_' + i + '⊕b_' + i, { size: 14.5, anchor: 'middle', color: C.prop });
+      // g and p into the lookahead block
+      s += S.arrow(x - 14, yCell + hCell, x - 14, yLA, { color: C.gen, width: 2 });
+      s += S.arrow(x + 14, yCell + hCell, x + 14, yLA, { color: C.prop, width: 2 });
+      s += S.text(x - 21, yCell + hCell + 26, 'g_' + i, { size: 13, weight: 700, anchor: 'end', color: C.gen });
+      s += S.text(x + 21, yCell + hCell + 26, 'p_' + i, { size: 13, weight: 700, color: C.prop });
+      // sum XOR: p from the cell above (drawn as a stub), the carry from the lookahead logic
+      const G = F.gate('xor', x, yX, 'd', { h: 36 });
+      s += S.wire([[G.ins[0][0], yX - 22], G.ins[0]], { color: C.prop });
+      s += S.text(G.ins[0][0] - 6, yX - 12, 'p_' + i, { size: 13, weight: 700, anchor: 'end', color: C.prop });
+      if (i > 0) {
+        s += S.wire([[G.ins[1][0], yLA + hLA], G.ins[1]], { color: C.carry, width: 2.4 });
+        s += S.text(G.ins[1][0] + 7, yLA + hLA + 22, 'c_' + i, { size: 13, weight: 700, color: C.carry });
+      }
+      s += S.arrow(x, G.out[1], x, G.out[1] + 24, { width: 1.8 });
+      s += S.text(x, H - 8, 's_' + i, { size: 14, weight: 700, anchor: 'middle' });
+      s += G.svg;
+      if (i === 0) {
+        // the carry-in goes to the lookahead logic and to the XOR gate of bit 0
+        const xb = x1 + 34;
+        s += S.arrow(W - 10, yLA + hLA / 2, x1, yLA + hLA / 2, { color: C.carry, width: 2.2 });
+        s += S.wire([[xb, yLA + hLA / 2], [xb, yX - 22], [G.ins[1][0], yX - 22], G.ins[1]], { color: C.carry, width: 2.2 }) + S.dot(xb, yLA + hLA / 2, { color: C.carry });
+        s += S.text(W - 10, yLA + hLA / 2 - 9, 'c_0', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+      }
+    }
+    // lookahead block
+    s += S.rect(x0, yLA, x1 - x0, hLA, { color: C.carry, width: 2, rx: 7 });
+    s += S.text((x0 + x1) / 2, yLA + 24, 'carry-lookahead logic', { size: 14, weight: 700, anchor: 'middle', color: C.carry });
+    s += F.note((x0 + x1) / 2, yLA + 43, 'every carry straight from g, p and c_0, in two gate levels: AND, then OR', { anchor: 'middle', size: 13 });
+    s += S.arrow(x0, yLA + hLA / 2, x0 - 30, yLA + hLA / 2, { color: C.carry, width: 2.2 });
+    s += S.text(x0 - 36, yLA + hLA / 2 + 4.5, 'c_4', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+    // when each layer is ready
+    [[yCell + 22, 'after 1 τ', 'g and p'], [yLA + hLA + 30, 'after 3 τ', 'all carries'], [yX + 18, 'after 4 τ', 'all sum bits']].forEach(([y, t, what]) => {
+      s += S.text(12, y, t, { size: 13.5, weight: 700 }) + F.note(12, y + 17, what);
+    });
+    return s + S.close();
+  }
+
+  /* Figure: the carry c3 of the lookahead logic as two levels of gates, one AND gate per sentence of the text. */
+  function c3Svg() {
+    const W = 760, H = 292;
+    let s = S.open(W, H, 'The carry c3 as two-level logic: c3 = g2 + p2 g1 + p2 p1 g0 + p2 p1 p0 c0. Three AND gates with two, three and four inputs and the signal g2 feed one four-input OR gate.');
+    const xg = 408, xo = 590;
+    const rows = [
+      { y: 52, ins: ['g_2'], say: 'column 2 generates a carry' },
+      { y: 104, ins: ['p_2', 'g_1'], h: 36, say: 'column 1 generates, column 2 passes it on' },
+      { y: 166, ins: ['p_2', 'p_1', 'g_0'], h: 48, say: 'column 0 generates, columns 1 and 2 pass it on' },
+      { y: 238, ins: ['p_2', 'p_1', 'p_0', 'c_0'], h: 60, say: 'the carry-in is passed on by columns 0, 1 and 2' },
+    ];
+    const O = F.gate('or', xo, 145, 'r', { h: 68, n: 4 });
+    const bend = [562, 544, 544, 562];
+    s += S.text(xg + 26, 22, 'level 1: AND', { size: 13, weight: 700, anchor: 'middle', color: S.MUTED });
+    s += S.text(xo + 34, 22, 'level 2: OR', { size: 13, weight: 700, anchor: 'middle', color: S.MUTED });
+    rows.forEach((r, k) => {
+      s += F.note(322, r.y + 4.5, r.say, { anchor: 'end' });
+      let out;
+      if (r.ins.length === 1) {
+        s += S.fx(xg - 30, r.y + 5, r.ins[0], { size: 15, anchor: 'end', color: C.gen });
+        out = [xg - 24, r.y];
+      } else {
+        const G = S.gateIO('and', xg, r.y, { h: r.h, n: r.ins.length, ins: r.ins, lead: 24, out: null, size: 15 });
+        s += G.svg;
+        out = G.out;
+      }
+      s += S.wire([out, [bend[k], r.y], [bend[k], O.ins[k][1]], O.ins[k]]);
+    });
+    s += O.svg + S.wire([O.out, [O.out[0] + 28, 145]]);
+    s += S.fx(O.out[0] + 36, 150, 'c_3', { size: 17, color: C.carry });
+    s += F.note(O.out[0] + 36, 172, 'after 3 τ');
+    s += F.note(xg - 30, 22, 'inputs: ready after 1 τ', { anchor: 'end' });
+    return s + S.close();
+  }
+
+  /* Figure: 16-bit adder with two levels of lookahead, and when its signals are ready (times from the kit's model). */
+  function twoLevelSvg() {
+    const W = 760, H = 356;
+    const left = 70, colW = 157.5, bw = 145.5;
+    const bx = (j) => left + (3 - j) * colW + 6;
+    const yB = 44, hB = 62, yU = 178, hU = 48;
+    let s = S.open(W, H, 'A 16-bit adder made of four 4-bit lookahead blocks. Each block sends a block generate G and a block propagate P down to a second-level lookahead unit, which returns the carries c4, c8 and c12 into the blocks and makes c16. A time line below shows g and p ready after 1 gate delay, G and P after 3, the block carries after 5, the carries inside the blocks after 7 and the sum bits after 8.');
     for (let j = 0; j < 4; j++) {
       const x = bx(j);
-      const hi = 4 * j + 3, lo = 4 * j;
-      s += SV.text(x + bw / 2, 16, narrow ? 'bits ' + hi + '–' + lo : 'a, b bits ' + hi + '–' + lo, { anchor: 'middle', size: 11, col: 'var(--c-muted)', w: 600 });
-      s += SV.arrow(x + bw / 2, 21, x + bw / 2, yB, { w: 1.5, head: 5 });
-      s += SV.rect(x, yB, bw, hB, { col: 'var(--c-digital)' });
-      s += SV.text(x + bw / 2, yB + 24, narrow ? 'CLA' : '4-bit CLA', { anchor: 'middle', size: 12.5, col: 'var(--c-digital)', w: 700 });
-      s += SV.text(x + bw / 2, yB + 44, 'block ' + j, { anchor: 'middle', size: 11, col: 'var(--c-muted)' });
-      // G and P down
-      const gx = x + bw * 0.3, px = x + bw * 0.55, cx = x + bw * 0.85;
-      s += SV.arrow(gx, yB + hB, gx, yU, { col: 'var(--c-good)', w: 1.8, head: 5 });
-      s += SV.arrow(px, yB + hB, px, yU, { col: 'var(--c-accent)', w: 1.8, head: 5 });
-      s += SV.text(gx - 3, yB + hB + 18, 'G' + sub(j), { anchor: 'end', size: 11, col: 'var(--c-good)', w: 700 });
-      s += SV.text(px + 3, yB + hB + 18, 'P' + sub(j), { size: 11, col: 'var(--c-accent)', w: 700 });
-      // carry into the block (from the unit), except block 0 which gets c0
+      s += F.note(x + bw / 2, 18, 'a, b bits ' + (4 * j + 3) + '–' + 4 * j, { anchor: 'middle', weight: 600 });
+      s += S.arrow(x + bw / 2, 25, x + bw / 2, yB, { width: 1.8 });
+      s += F.block(x, yB, bw, hB, ['4-bit CLA', 'block ' + j], { color: C.dig });
+      const gx = x + bw * 0.24, px = x + bw * 0.5, cx = x + bw * 0.8;
+      s += S.arrow(gx, yB + hB, gx, yU, { color: C.gen, width: 2 });
+      s += S.arrow(px, yB + hB, px, yU, { color: C.prop, width: 2 });
+      s += S.text(gx - 6, yB + hB + 26, 'G_' + j, { size: 13, weight: 700, anchor: 'end', color: C.gen });
+      s += S.text(px + 6, yB + hB + 26, 'P_' + j, { size: 13, weight: 700, color: C.prop });
       if (j > 0) {
-        s += SV.arrow(cx, yU, cx, yB + hB, { col: 'var(--c-warn)', w: 2, head: 5 });
-        s += SV.text(cx + 3, yB + hB + 40, 'c' + sub(4 * j), { size: 11, col: 'var(--c-warn)', w: 700 });
+        s += S.arrow(cx, yU, cx, yB + hB, { color: C.carry, width: 2.4 });
+        s += S.text(cx + 6, yB + hB + 52, 'c_' + (4 * j > 9 ? '{' + 4 * j + '}' : 4 * j), { size: 13, weight: 700, color: C.carry });
       }
     }
     // c0 into block 0 and into the unit
-    const c0x = W - right + 22;
-    s += SV.line([[c0x, yU + hU / 2], [c0x, yB + hB / 2], [bx(0) + bw, yB + hB / 2]], { col: 'var(--c-warn)', w: 1.8 });
-    s += SV.arrow(c0x, yU + hU / 2, W - right - 4, yU + hU / 2, { col: 'var(--c-warn)', w: 1.8, head: 5 });
-    s += SV.text(c0x + 4, yU + hU / 2 + 22, 'c₀', { anchor: 'middle', size: 11.5, col: 'var(--c-warn)', w: 700 });
-    s += SV.line([[c0x, yU + hU / 2], [c0x, yU + hU / 2 + 8]], { col: 'var(--c-warn)', w: 1.8 });
-    // the unit
-    const ux0 = left + 5, ux1 = W - right - 4;
-    s += SV.rect(ux0, yU, ux1 - ux0, hU, { col: 'var(--c-warn)' });
-    s += SV.text((ux0 + ux1) / 2, yU + 27, narrow ? 'second-level lookahead' : 'second-level lookahead unit (the same AND-OR logic)', { anchor: 'middle', size: narrow ? 11.5 : 12.5, col: 'var(--c-warn)', w: 700 });
-    s += SV.arrow(ux0, yU + hU / 2, ux0 - (narrow ? 20 : 34), yU + hU / 2, { col: 'var(--c-warn)', w: 1.8, head: 5 });
-    s += SV.text(ux0 - (narrow ? 22 : 36), yU + hU / 2 - 8, 'c₁₆', { size: 11.5, col: 'var(--c-warn)', w: 700 });
-    s += SV.text(W / 2, H - 8, 'Inside each block, the carries are found from that block’s carry-in.', { anchor: 'middle', size: 11, col: 'var(--c-muted)' });
-    return s + '</svg>';
+    const ux0 = left + 6, ux1 = left + 4 * colW - 6;
+    const cb = ux1 + 24;
+    s += S.wire([[W - 6, 132], [cb, 132]], { color: C.carry, width: 2.2 }) + S.wire([[cb, yB + hB / 2], [cb, yU + hU / 2]], { color: C.carry, width: 2.2 }) + S.dot(cb, 132, { color: C.carry });
+    s += S.arrow(cb, yB + hB / 2, ux1, yB + hB / 2, { color: C.carry, width: 2.2 }) + S.arrow(cb, yU + hU / 2, ux1, yU + hU / 2, { color: C.carry, width: 2.2 });
+    s += S.text(W - 6, 123, 'c_0', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+    // the second-level unit
+    s += S.rect(ux0, yU, ux1 - ux0, hU, { color: C.carry, width: 2, rx: 7 });
+    s += S.text((ux0 + ux1) / 2, yU + 21, 'second-level lookahead unit', { size: 14, weight: 700, anchor: 'middle', color: C.carry });
+    s += F.note((ux0 + ux1) / 2, yU + 39, 'the same AND-OR logic as inside a block, working on G and P instead of g and p', { anchor: 'middle' });
+    s += S.arrow(ux0, yU + hU / 2, 22, yU + hU / 2, { color: C.carry, width: 2.2 });
+    s += S.text(46, yU + hU / 2 - 9, 'c_{16}', { size: 13, weight: 700, anchor: 'middle', color: C.carry });
+    // time line, measured on the kit's 16-bit lookahead tree in its worst case
+    const N = A.adders.cla(16, 'tree');
+    const Rn = N.run(A.addIn(0, 0, 16), A.addIn(65535, 1, 16));
+    const T = { gp: Rn.last('g0'), GP: Rn.last('GL1.0'), cb: Rn.last('c16'), ci: Rn.last('c15'), s: Rn.last('s15') };
+    const yT = 300, tx0 = 150, tx1 = 690;
+    const NL = F.numline({ x0: tx0, x1: tx1, y: yT, v0: 0, v1: 8, ticks: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => ({ v, len: 5, color: S.MUTED })) });
+    s += NL.svg + S.text(tx0 - 14, yT + 4.5, 'time', { size: 13, weight: 700, anchor: 'end' });
+    const mark = (t, txt, col, up) => {
+      s += S.circle(NL.X(t), yT, 4.5, { fill: col, color: col, width: 1 });
+      s += S.text(NL.X(t), up ? yT - 30 : yT + 22, t + ' τ', { size: 13, weight: 700, anchor: 'middle' });
+      s += S.text(NL.X(t), up ? yT - 14 : yT + 39, txt, { size: 12.5, weight: 600, anchor: 'middle', color: col });
+    };
+    mark(T.gp, 'g, p', C.dig, false);
+    mark(T.GP, 'G_j, P_j', C.gen, true);
+    mark(T.cb, 'c_4, c_8, c_{12}, c_{16}', C.carry, false);
+    mark(T.ci, 'carries inside the blocks', C.carry, true);
+    mark(T.s, 'sum bits', S.INK, false);
+    return s + S.close();
+  }
+
+  /* Figure: worst-case delay against word length for the three adders of the table (values of the kit's gate model). */
+  function delaySvg() {
+    const W = 760, H = 392;
+    let s = S.open(W, H, 'Worst-case delay in gate delays against the number of bits, from 4 to 64. Ripple carry is a straight line that reaches 128 gate delays at 64 bits; lookahead blocks with rippling carries reach 34; the lookahead tree stays almost flat and reaches 12.');
+    const ns = [4, 8, 16, 32, 64];
+    const P = F.plot({ x: 98, y: 22, w: 430, h: 300, xmin: 0, xmax: 68, ymin: 0, ymax: 136, xticks: ns, yticks: [0, 16, 32, 48, 64, 80, 96, 112, 128], xlabel: 'number of bits n', ylabel: 'worst-case delay in gate delays τ' });
+    s += P.svg;
+    const all = [];
+    for (let k = 4; k <= 64; k += 4) all.push(k);
+    const ser = [
+      { f: A.delay.ripple, at: all, col: S.INK, name: 'ripple carry', rule: '2 τ per bit' },
+      { f: A.delay.block, at: all, col: 'var(--c-analog)', name: 'CLA blocks, rippling carry', rule: '2 τ per block' },
+      { f: A.delay.tree, at: ns, col: C.prop, name: 'lookahead tree', rule: 'about 4 τ per level' },
+    ];
+    ser.forEach((q) => {
+      s += P.line(q.at.map((k) => [k, q.f(k)]), { color: q.col, width: 2.6 });
+      ns.forEach((k) => (s += P.dot(k, q.f(k), { color: q.col, r: 4 })));
+      const ye = P.Y(q.f(64));
+      s += S.text(P.X(64) + 14, ye - 2, q.name, { size: 13, weight: 700, color: q.col });
+      s += F.note(P.X(64) + 14, ye + 15, q.f(64) + ' τ at 64 bits (' + q.rule + ')');
+    });
+    return s + S.close();
   }
 
   /* Figure: 8-bit carry-select adder. */
-  function carrySelectSvg(narrow) {
-    const W = narrow ? 372 : 560, H = 272;
-    let s = SV.open(W, H, 'An eight-bit carry-select adder: the upper four bits are added twice, once assuming a carry-in of 0 and once assuming 1, and a multiplexer picks one result when the real carry from the lower four bits arrives');
-    const ax = narrow ? 26 : 44, aw = narrow ? 150 : 200, ah = 40;
-    const lx = narrow ? 230 : 340, lw = narrow ? 112 : 170;
-    const y0 = 40, y1 = 100;
-    const dig = 'var(--c-digital)', warn = 'var(--c-warn)';
-    // inputs of the upper part feed both adders
-    s += SV.text(ax + aw / 2, 14, 'a, b bits 7–4', { anchor: 'middle', size: 11, col: 'var(--c-muted)', w: 600 });
-    s += SV.arrow(ax + aw / 2, 20, ax + aw / 2, y0, { w: 1.5, head: 5 });
-    s += SV.line([[ax + aw / 2, 27], [ax - 14, 27], [ax - 14, y1 + ah / 2]], { w: 1.5 });
-    s += SV.arrow(ax - 14, y1 + ah / 2, ax, y1 + ah / 2, { w: 1.5, head: 5 });
-    s += SV.dot(ax + aw / 2, 27, { r: 3 });
-    s += SV.rect(ax, y0, aw, ah, { col: dig });
-    s += SV.text(ax + aw / 2, y0 + 25, narrow ? 'add, carry-in 0' : 'add bits 7–4, carry-in 0', { anchor: 'middle', size: 12, col: dig, w: 700 });
-    s += SV.rect(ax, y1, aw, ah, { col: dig });
-    s += SV.text(ax + aw / 2, y1 + 25, narrow ? 'add, carry-in 1' : 'add bits 7–4, carry-in 1', { anchor: 'middle', size: 12, col: dig, w: 700 });
+  function carrySelectSvg() {
+    const W = 760, H = 332;
+    let s = S.open(W, H, 'An eight-bit carry-select adder. The upper four bits are added twice, once with a carry-in of 0 and once with a carry-in of 1; a multiplexer picks one of the two results when the real carry c4 arrives from the adder of the lower four bits.');
+    const ax = 74, aw = 250, ah = 46, y0 = 48, y1 = 124;
+    const lx = 506, lw = 196;
+    const xm = ax + aw / 2;
+    // the upper four bits feed both adders
+    s += F.note(xm, 18, 'a, b bits 7–4', { anchor: 'middle', weight: 600 });
+    s += S.arrow(xm, 25, xm, y0, { width: 1.8 });
+    s += S.wire([[xm, 34], [ax - 24, 34], [ax - 24, y1 + ah / 2]], { width: 1.8, color: S.INK }) + S.arrow(ax - 24, y1 + ah / 2, ax, y1 + ah / 2, { width: 1.8 }) + S.dot(xm, 34, { color: S.INK, r: 3.2 });
+    s += F.block(ax, y0, aw, ah, ['add bits 7–4, carry-in 0'], { color: C.dig });
+    s += F.block(ax, y1, aw, ah, ['add bits 7–4, carry-in 1'], { color: C.dig });
+    s += F.note(xm, y0 + ah + 19, 'both results are ready after 8 τ', { anchor: 'middle' });
     // multiplexer
-    const my = 172, mh = 32, mx0 = ax + 8, mx1 = ax + aw - 8;
-    const xa = ax + aw * 0.3, xb = ax + aw * 0.7;
-    s += SV.line([[ax + aw, y0 + ah / 2], [ax + aw + 16, y0 + ah / 2], [ax + aw + 16, my - 14], [xb, my - 14]], { col: dig, w: 1.8 });
-    s += SV.arrow(xb, my - 14, xb, my, { col: dig, w: 1.8, head: 5 });
-    s += SV.arrow(xa, y1 + ah, xa, my, { col: dig, w: 1.8, head: 5 });
-    s += '<path d="M' + mx0 + ' ' + my + ' H' + mx1 + ' L' + (mx1 - 14) + ' ' + (my + mh) + ' H' + (mx0 + 14) + ' Z" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>';
-    s += SV.text((mx0 + mx1) / 2, my + 21, 'MUX', { anchor: 'middle', size: 11.5, col: 'var(--c-muted)', w: 700 });
-    s += SV.text(xa - 5, my - 6, '1', { anchor: 'end', size: 11, col: 'var(--c-muted)', w: 700 });
-    s += SV.text(xb - 5, my - 6, '0', { anchor: 'end', size: 11, col: 'var(--c-muted)', w: 700 });
-    s += SV.arrow((mx0 + mx1) / 2, my + mh, (mx0 + mx1) / 2, 240, { w: 1.6, head: 6 });
-    s += SV.text((mx0 + mx1) / 2, 260, 'c₈ and s₇…s₄', { anchor: 'middle', size: 12, w: 700 });
-    // lower adder
-    s += SV.text(lx + lw / 2, 14, 'a, b bits 3–0', { anchor: 'middle', size: 11, col: 'var(--c-muted)', w: 600 });
-    s += SV.arrow(lx + lw / 2, 20, lx + lw / 2, y0, { w: 1.5, head: 5 });
-    s += SV.rect(lx, y0, lw, ah, { col: dig });
-    s += SV.text(lx + lw / 2, y0 + 25, narrow ? 'add bits 3–0' : 'add bits 3–0', { anchor: 'middle', size: 12, col: dig, w: 700 });
-    s += SV.arrow(lx + lw / 2, y0 + ah, lx + lw / 2, 240, { w: 1.6, head: 6 });
-    s += SV.text(lx + lw / 2, 260, 's₃…s₀', { anchor: 'middle', size: 12, w: 700 });
-    s += SV.arrow(W - 2, y0 + ah / 2 + 8, lx + lw, y0 + ah / 2 + 8, { col: warn, w: 1.6, head: 5 });
-    s += SV.text(W - 4, y0 + ah / 2 + 26, 'c₀', { anchor: 'end', size: 11.5, col: warn, w: 700 });
-    // the real carry c4 selects
-    s += SV.line([[lx, y0 + ah / 2], [lx - 20, y0 + ah / 2], [lx - 20, my + mh / 2]], { col: warn, w: 2 });
-    s += SV.arrow(lx - 20, my + mh / 2, mx1 - 7, my + mh / 2, { col: warn, w: 2, head: 6 });
-    s += SV.text(lx - 24, y0 + ah / 2 - 6, 'c₄', { anchor: 'end', size: 12, col: warn, w: 700 });
-    s += SV.text(lx - 24, my + mh / 2 - 7, 'select', { anchor: 'end', size: 11, col: warn });
-    return s + '</svg>';
+    const my = 208, mh = 42, mx0 = ax + 34, mx1 = ax + aw - 34;
+    const xi1 = ax + aw * 0.34, xi0 = ax + aw * 0.66;
+    s += S.wire([[ax + aw, y0 + ah / 2], [ax + aw + 20, y0 + ah / 2], [ax + aw + 20, my - 18], [xi0, my - 18]], { color: C.dig });
+    s += S.arrow(xi0, my - 18, xi0, my, { color: C.dig, width: 2 });
+    s += S.arrow(xi1, y1 + ah, xi1, my, { color: C.dig, width: 2 });
+    s += F.mux(mx0, my, mx1 - mx0, mh, 'd');
+    s += S.text(xm, my + 33, 'MUX', { size: 13, weight: 700, anchor: 'middle', color: S.MUTED });
+    s += S.text(xi1, my + 15, '1', { size: 12.5, weight: 700, anchor: 'middle', mono: true, color: S.MUTED });
+    s += S.text(xi0, my + 15, '0', { size: 12.5, weight: 700, anchor: 'middle', mono: true, color: S.MUTED });
+    s += S.arrow(xm, my + mh, xm, 278, { width: 1.8 });
+    s += S.text(xm, 297, 'c_8 and s_7 … s_4', { size: 14, weight: 700, anchor: 'middle' });
+    s += F.note(xm, 315, 'final after 8 + 2 = 10 τ', { anchor: 'middle' });
+    // the lower four bits
+    s += F.note(lx + lw / 2, 18, 'a, b bits 3–0', { anchor: 'middle', weight: 600 });
+    s += S.arrow(lx + lw / 2, 25, lx + lw / 2, y0, { width: 1.8 });
+    s += F.block(lx, y0, lw, ah, ['add bits 3–0'], { color: C.dig });
+    s += S.arrow(lx + lw / 2, y0 + ah, lx + lw / 2, 278, { width: 1.8 });
+    s += S.text(lx + lw / 2, 297, 's_3 … s_0', { size: 14, weight: 700, anchor: 'middle' });
+    s += S.arrow(W - 8, y0 + ah / 2, lx + lw, y0 + ah / 2, { color: C.carry, width: 2.2 });
+    s += S.text(W - 8, y0 + ah / 2 - 9, 'c_0', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+    // the real carry c4 only has to switch the multiplexer
+    const xs = lx - 44;
+    s += S.wire([[lx, y0 + ah / 2], [xs, y0 + ah / 2], [xs, my + mh / 2]], { color: C.carry, width: 2.6 });
+    s += S.arrow(xs, my + mh / 2, mx1 - 5, my + mh / 2, { color: C.carry, width: 2.6 });
+    s += S.text(xs + 22, y0 + ah / 2 - 9, 'c_4', { size: 13, weight: 700, anchor: 'middle', color: C.carry });
+    s += F.note(xs + 10, y0 + ah + 40, 'the real carry,') + F.note(xs + 10, y0 + ah + 57, 'ready after 8 τ');
+    s += S.text(xs - 10, my + mh / 2 - 9, 'select', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+    return s + S.close();
+  }
+
+  /* Figure: three blocks of a carry-skip adder; the carry made in block 0 skips block 1, whose columns all propagate. */
+  function carrySkipSvg() {
+    const W = 760, H = 300;
+    const colW = 236, x0 = 26;
+    const yBox = 46, hBox = 60, yT = 238; // adder boxes, the bypass track
+    let s = S.open(W, H, 'Three four-bit blocks of a carry-skip adder. Each block is a ripple-carry adder with a multiplexer at its carry output, controlled by the block propagate P. In block 1 every column propagates, so P1 is 1 and the multiplexer passes the carry that enters the block straight to the next block, without waiting for the ripple inside.');
+    const P = [0, 1, 0];
+    const hot = { color: C.carry, width: 3.2 };
+    for (let j = 0; j < 3; j++) {
+      const R = x0 + (3 - j) * colW; // right edge of block j
+      const bx = R - 206, bw = 160;
+      const xm = R - 186, xco = R - 150, xr = R - 22;
+      const skip = P[j] === 1;
+      s += F.note(bx + bw / 2, 20, 'a, b bits ' + (4 * j + 3) + '–' + 4 * j, { anchor: 'middle', weight: 600 });
+      s += S.arrow(bx + bw / 2, 27, bx + bw / 2, yBox, { width: 1.8 });
+      s += F.block(bx, yBox, bw, hBox, ['4-bit ripple adder', skip ? 'every column propagates' : 'block ' + j], { color: C.dig });
+      // carry into the block: up the riser into the adder, and along the bypass to the multiplexer
+      const cin = j === 0 ? [[W - 4, yT], [xr, yT]] : [[R + 6, yT - 15], [R, yT - 15], [R, yT], [xr, yT]];
+      s += S.wire(cin, j === 0 ? { width: 2.2 } : hot);
+      s += S.wire([[xr, yT], [xr, yBox + hBox / 2]], j === 2 ? hot : { width: 2.2 }) + S.arrow(xr, yBox + hBox / 2, bx + bw, yBox + hBox / 2, j === 2 ? { color: C.carry, width: 3.2, head: 10 } : { width: 2.2, color: S.WIRE });
+      s += S.wire([[xr, yT], [xm + 13, yT]], skip ? hot : { width: 2.2 }) + S.dot(xr, yT, j ? { color: C.carry } : {});
+      // the block's own carry out, from the ripple inside
+      s += S.wire([[xco, yBox + hBox], [xco, yT - 30], [xm + 13, yT - 30]], j === 0 ? hot : { width: 2.2 });
+      s += F.note(xco + 8, yBox + hBox + 20, 'carry out of') + F.note(xco + 8, yBox + hBox + 36, 'the ripple');
+      // multiplexer, switched by the block propagate
+      s += F.mux(xm - 13, yT - 44, 26, 58, 'l');
+      s += S.text(xm + 4, yT - 25.5, '0', { size: 12, weight: 700, anchor: 'middle', mono: true, color: S.MUTED }) + S.text(xm + 4, yT + 4.5, '1', { size: 12, weight: 700, anchor: 'middle', mono: true, color: S.MUTED });
+      s += S.wire([[xm, yBox + hBox], [xm, yT - 38]], { color: skip ? C.prop : S.WIRE, width: skip ? 2.8 : 2 });
+      s += S.text(xm - 8, yBox + hBox + 28, 'P_' + j + ' = ' + P[j], { size: 13, weight: 700, anchor: 'end', color: skip ? C.prop : S.MUTED });
+      // out of the multiplexer
+      if (j === 2) {
+        s += S.arrow(xm - 13, yT - 15, 8, yT - 15, { width: 2.2, color: S.WIRE });
+        s += S.text(10, yT - 24, 'c_{12}', { size: 13, weight: 700, color: C.carry });
+      } else {
+        s += S.wire([[xm - 13, yT - 15], [R - colW + 6, yT - 15]], hot);
+        s += S.text(R - colW + 4, yT + 18, 'c_' + 4 * (j + 1), { size: 13, weight: 700, anchor: 'middle', color: C.carry });
+      }
+      s += S.text(bx + bw / 2, yT + 44, ['the carry is made here and ripples out', 'skipped: the carry takes the bypass', 'the carry ripples in until it is used up'][j], { size: 12.5, weight: 600, anchor: 'middle', color: skip ? C.prop : S.MUTED });
+    }
+    s += S.text(W - 6, yT - 9, 'c_0', { size: 13, weight: 700, anchor: 'end', color: C.carry });
+    return s + S.close();
+  }
+
+  /* Figure: the sixteen partial-product bits of a 4 × 4 multiplication in their columns. */
+  function partialSvg() {
+    const W = 760, H = 330;
+    const pitch = 62, cw = 56, ch = 30, xR = 716; // right edge of the weight-1 column
+    const X = (k) => xR - (k + 1) * pitch + (pitch - cw) / 2; // left edge of the cell of weight 2^k
+    let s = S.open(W, H, 'The partial products of a four-bit by four-bit multiplication. Four rows of four bits, each bit the AND of one bit of A and one bit of B; the row of b j is shifted j places to the left. Adding the eight columns gives the product bits p7 to p0.');
+    for (let k = 0; k < 8; k++) s += F.pow(X(k) + cw / 2, 21, '2', String(k), { size: 13.5, anchor: 'middle', color: S.MUTED });
+    s += F.note(X(7) - 12, 20, 'weight', { anchor: 'end', weight: 600 });
+    for (let i = 0; i < 4; i++) {
+      s += F.cell(X(i), 30, cw, ch, 'a_' + i, { size: 14, weight: 700 });
+      s += F.cell(X(i), 66, cw, ch, 'b_' + i, { size: 14, weight: 700, color: C.prop });
+    }
+    s += S.text(X(3) - 12, 51, 'A', { size: 14, weight: 700, anchor: 'end' }) + S.text(X(3) - 12, 87, '× B', { size: 14, weight: 700, anchor: 'end', color: C.prop, raw: true });
+    s += S.line(X(7), 104, xR - 3, 104, { width: 1.8 });
+    for (let j = 0; j < 4; j++) {
+      const y = 114 + j * 38;
+      for (let i = 0; i < 4; i++) s += F.cell(X(i + j), y, cw, ch, 'a_' + i + 'b_' + j, { size: 13, fill: 'none', stroke: j === 1 && i === 2 ? C.carry : undefined, sw: j === 1 && i === 2 ? 2.4 : 1.4 });
+      s += S.text(X(3 + j) - 12, y + 20, 'b_' + j + '·A' + (j ? ', shifted ' + j : ''), { size: 13, weight: 600, anchor: 'end', color: C.prop });
+    }
+    s += S.line(X(7), 270, xR - 3, 270, { width: 1.8 });
+    for (let k = 0; k < 8; k++) s += F.cell(X(k), 280, cw, ch, 'p_' + k, { size: 14, weight: 700 });
+    s += F.note(X(7) - 12, 300, 'add the columns', { anchor: 'end', weight: 600 });
+    // one cell as a gate
+    const G = S.gateIO('and', 78, 128, { h: 36, ins: ['a_2', 'b_1'], out: null, outLead: 0, size: 15 });
+    s += G.svg + S.wire([G.out, [G.out[0] + 22, 128]]) + S.fx(G.out[0] + 28, 133, 'a_2·b_1', { size: 15, color: C.carry });
+    s += S.text(20, 92, 'every cell is one AND gate', { size: 13, weight: 700, color: C.carry });
+    return s + S.close();
+  }
+
+  /* Solved drawing: the registers of the shift-and-add multiplier at the start of every cycle (11 × 5). */
+  function traceSvg() {
+    const W = 760, H = 250;
+    const Aval = 11, Bval = 5, n = 4;
+    let s = S.open(W, H, 'The registers Q, M and P of a four-bit shift-and-add multiplier for 11 times 5 at the start of each of its four cycles and when it is done. Q shifts right and M shifts left every cycle; P takes P plus M in the cycles where the lowest bit of Q is 1, and ends at 55.');
+    const cw = 20, ch = 26;
+    const xQ = 96, xM = 206, xP = 430, xAct = 646;
+    const bits = (v, w) => v.toString(2).padStart(w, '0').split('');
+    s += S.text(xQ + 2 * cw, 22, 'Q (multiplier)', { size: 13, weight: 700, anchor: 'middle' });
+    s += S.text(xM + 4 * cw + 3, 22, 'M (multiplicand)', { size: 13, weight: 700, anchor: 'middle' });
+    s += S.text(xP + 4 * cw + 3, 22, 'P (product)', { size: 13, weight: 700, anchor: 'middle' });
+    s += S.text(xAct, 22, 'in this cycle', { size: 13, weight: 700, color: S.MUTED });
+    let Q = Bval, M = Aval, P = 0;
+    for (let k = 0; k <= n; k++) {
+      const y = 34 + k * 42;
+      const q0 = Q & 1;
+      const done = k === n;
+      s += S.text(16, y + 18, done ? 'done' : 'cycle ' + (k + 1), { size: 13, weight: 700, color: done ? C.gen : S.INK });
+      const cq = S.cells(xQ, y, bits(Q, 4), { w: cw, h: ch, size: 14, stroke: (i) => (!done && i === 3 ? C.carry : null), color: (i, v) => (!done && i === 3 ? C.carry : v === '1' ? S.INK : S.MUTED) });
+      s += cq.svg;
+      const cm = S.cells(xM, y, bits(M, 8), { w: cw, h: ch, size: 14, group: 4, gap: 6, color: (i, v) => (v === '1' ? S.INK : S.MUTED) });
+      s += cm.svg + F.note(cm.x1 + 8, y + 18, '= ' + M, { weight: 600 });
+      const cp = S.cells(xP, y, bits(P, 8), { w: cw, h: ch, size: 14, group: 4, gap: 6, color: (i, v) => (v === '1' ? (done ? C.gen : S.INK) : S.MUTED), stroke: () => (done ? C.gen : null) });
+      s += cp.svg + S.text(cp.x1 + 8, y + 18, '= ' + P, { size: 12.5, weight: 700, color: done ? C.gen : S.MUTED });
+      if (!done) {
+        s += S.text(xAct, y + 18, 'Q_0 = ' + q0 + ': ' + (q0 ? 'P + M → P' : 'P stays'), { size: 13, weight: 600, color: q0 ? C.carry : S.MUTED });
+        if (q0) P += M;
+        M *= 2;
+        Q >>= 1;
+      }
+    }
+    return s + S.close();
   }
 
   EL.lesson({
@@ -184,6 +458,11 @@
           R`The worst case is a carry created in bit 0 that must travel all the way to the top, for example $0111\dots1 + 0000\dots1$. The [[Critical path|critical path]] is then about $2n$ gate delays for $n$ bits (one more if a carry-in $c_0$ must also be counted). Double the width and you double the wait: 32 τ for 16 bits, 128 τ for 64 bits.`,
       },
       {
+        type: 'figure',
+        svg: rippleSvg(),
+        caption: R`A 4-bit ripple-carry adder with its gates, adding $1111 + 0001$. Follow the highlighted path: the carry made in column 0 has to pass an AND gate and an OR gate in every column, so $c_4$ is final only after eight gates, 8 τ. The times show when each carry and each sum bit settles: every sum bit waits for the carry from its right.`,
+      },
+      {
         type: 'sim',
         id: 'carry-race',
         params: { n: 16, mode: 'tree' },
@@ -215,6 +494,11 @@
         where: [['g_i', 'generate: 1 when both input bits are 1'], ['p_i', 'propagate: 1 when exactly one input bit is 1'], ['c_i', 'carry into column i'], ['s_i', 'sum bit of column i']],
       },
       {
+        type: 'figure',
+        svg: chainSvg(101, 75, 8, { label: 'The addition of 0110 0101 and 0100 1011 read column by column. Columns 0 and 6 generate a carry, columns 1, 2, 3 and 5 propagate, columns 4 and 7 kill. The carry made in column 0 runs through columns 1, 2 and 3 and ends in column 4; the carry made in column 6 ends in column 7. The sum is 1011 0000 with no carry out.' }),
+        caption: R`An 8-bit addition read column by column. A carry starts in every column that generates (the dots), runs left through the columns that propagate and ends in the first column that does not. Column 5 propagates too, but nothing arrives there to pass on. Every $c_i$, and with it every sum bit, can be read off the $g$ and $p$ rows alone.`,
+      },
+      {
         type: 'callout',
         kind: 'note',
         title: 'Propagate with OR',
@@ -239,9 +523,13 @@
       },
       {
         type: 'figure',
-        svg: claSvg(false),
-        svgNarrow: claSvg(true),
-        caption: 'A 4-bit carry-lookahead adder. Each bit has a small generate/propagate cell; one block of AND-OR logic computes $c_1 \\dots c_4$ from all the $g$ and $p$ signals and $c_0$; an XOR gate per bit forms $s_i = p_i \\oplus c_i$.',
+        svg: c3Svg(),
+        caption: R`The equation for $c_3$ as gates: one AND gate for each way a carry can reach column 3, and one OR gate that collects them. No gate waits for another carry, so $c_3$ is ready two gate delays after $g$ and $p$. Note how the gates grow: $c_4$ needs a 5-input AND and a 5-input OR.`,
+      },
+      {
+        type: 'figure',
+        svg: claSvg(),
+        caption: R`A 4-bit carry-lookahead adder. Each bit has a small generate/propagate cell; one block of AND-OR logic computes $c_1 \dots c_4$ from all the $g$ and $p$ signals and $c_0$; an XOR gate per bit forms $s_i = p_i \oplus c_i$. Signals only ever move downward: nothing in the lookahead block waits for a neighbor.`,
       },
       {
         type: 'sim',
@@ -270,6 +558,10 @@
           R`Result: $c_4\,s_3 s_2 s_1 s_0 = 1\,0100_2 = 20$ ✓ (13 + 7 = 20). All carries were found in parallel, without waiting for each other.`,
         ],
         answer: 'g = 0101 and p = 1010 (bit 3 first); carries c₁ … c₄ are all 1; the sum is 0100 with carry-out 1, i.e. 10100₂ = 20.',
+        solved: {
+          svg: chainSvg(13, 7, 4, { label: 'The addition of 1101 and 0111 column by column: columns 0 and 2 generate, columns 1 and 3 propagate. The carry made in column 0 runs through column 1 into column 2; the carry made in column 2 runs through column 3 and leaves as the carry out. The sum is 0100 with carry out 1.' }),
+          caption: R`The example column by column. Two carries are made, in columns 0 and 2; each is passed on by the propagating column to its left, so all four carries are 1.`,
+        },
       },
       { type: 'text', md: '## The price: gates and fan-in' },
       {
@@ -299,9 +591,8 @@
       },
       {
         type: 'figure',
-        svg: twoLevelSvg(false),
-        svgNarrow: twoLevelSvg(true),
-        caption: R`A 16-bit adder with two levels of lookahead. Each block sends its block generate $G_j$ and propagate $P_j$ down; the second-level unit returns the carries $c_4$, $c_8$, $c_{12}$ into the blocks and produces $c_{16}$.`,
+        svg: twoLevelSvg(),
+        caption: R`A 16-bit adder with two levels of lookahead. Each block sends its block generate $G_j$ and propagate $P_j$ down; the second-level unit returns the carries $c_4$, $c_8$, $c_{12}$ into the blocks and produces $c_{16}$. The time line shows the trip down and back up: the last sum bit is final after 8 τ, where a 16-bit ripple-carry adder needs 32 τ.`,
       },
       {
         type: 'table',
@@ -314,6 +605,11 @@
           ['32', '64', '18', '11', '160 / 208 / 241'],
           ['64', '128', '34', '12', '320 / 416 / 486'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: delaySvg(),
+        caption: 'The delays of the table against the number of bits. Both rippling designs are straight lines, one four times less steep than the other; the lookahead tree gains only a few gate delays each time the width is multiplied by four.',
       },
       {
         type: 'text',
@@ -339,9 +635,13 @@
       },
       {
         type: 'figure',
-        svg: carrySelectSvg(false),
-        svgNarrow: carrySelectSvg(true),
-        caption: 'An 8-bit carry-select adder. Both possible results for bits 7–4 are ready early; the carry $c_4$ from the lower four bits only drives the select input of the multiplexer.',
+        svg: carrySelectSvg(),
+        caption: 'An 8-bit carry-select adder made of 4-bit ripple sections. Both possible results for bits 7–4 are ready at the same time as $c_4$; the carry then only has to switch the multiplexer, so the whole sum is final after about 10 τ instead of the 16 τ of an 8-bit ripple-carry adder.',
+      },
+      {
+        type: 'figure',
+        svg: carrySkipSvg(),
+        caption: R`Three blocks of a carry-skip adder. The block propagate $P$ switches a multiplexer at each carry output. In block 1 every column propagates ($P_1 = 1$), so the carry that arrives as $c_4$ goes straight on as $c_8$ along the bypass instead of rippling through four columns.`,
       },
       {
         type: 'reveal',
@@ -366,6 +666,11 @@
           '10001111    = 143\n' +
           '```\n\n' +
           R`Two facts follow. An $n$-bit multiplier gives $n$ partial products, and each bit of a partial product is just $a_i\,b_j$ — an **AND gate**. And the product of two $n$-bit numbers needs up to $2n$ bits ($15 \times 15 = 225$ needs 8 bits).`,
+      },
+      {
+        type: 'figure',
+        svg: partialSvg(),
+        caption: R`The same long multiplication with letters instead of numbers. Four rows of four AND gates form the 16 partial-product bits; row $j$ is shifted $j$ places to the left, so the bits to be added line up in eight columns, one for each product bit.`,
       },
       {
         type: 'formula',
@@ -419,6 +724,10 @@
           R`Cycle 4: $Q_0 = 0$ → $P$ stays 55. After 4 cycles the control unit stops: $P = 0011\,0111_2 = 55$ ✓ (11 × 5).`,
         ],
         answer: 'P goes 11, 11, 55, 55; the product 55 = 00110111₂ is ready after 4 clock cycles.',
+        solved: {
+          svg: traceSvg(),
+          caption: R`The three registers at the start of each cycle. $Q$ moves right one place per cycle, so its lowest bit $Q_0$ (outlined) is each multiplier bit in turn; $M$ moves left, doubling. $P$ takes in $M$ only in the cycles where $Q_0 = 1$: $11 + 44 = 55$.`,
+        },
       },
       {
         type: 'compare',

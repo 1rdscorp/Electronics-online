@@ -2,71 +2,408 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const SV = EL.regKit.svg;
+  const A = EL.arithKit;
+  const F = A.fig;
+  const S = F.S;
+  const C = F.COL;
+  const mn = A.minus;
 
-  /* Figure: field layout of IEEE 754 single and half precision, with −6.5 as the example. */
-  function layoutSvg(narrow) {
-    const W = narrow ? 372 : 620, H = narrow ? 214 : 226;
-    const pad = narrow ? 6 : 14;
-    let s = SV.open(W, H, 'Bit fields of IEEE 754 single precision (1 sign bit, 8 exponent bits, 23 fraction bits) and half precision (1, 5 and 10 bits), filled in for minus 6.5');
-    const cols = { s: 'var(--c-bad)', e: 'var(--c-warn)', f: 'var(--c-digital)' };
-    const row = (y, bits, eb, title) => {
-      const cw = (W - 2 * pad) / bits;
-      const fb = bits - 1 - eb;
-      // −6.5 = −1.101₂ × 2², exponent field 2 + bias
-      const bias = 2 ** (eb - 1) - 1;
-      const E = (2 + bias).toString(2).padStart(eb, '0');
-      const f = '101'.padEnd(fb, '0');
-      const str = '1' + E + f;
-      s += SV.text(pad, y - 26, title, { size: 12.5, w: 700 });
-      const fields = [['s', 0, 1, 'sign'], ['e', 1, eb, narrow ? 'E (' + eb + ')' : 'exponent E (' + eb + ' bits)'], ['f', 1 + eb, fb, narrow ? 'fraction f (' + fb + ' bits)' : 'fraction f (' + fb + ' bits)']];
-      fields.forEach(([k, i0, n, lab]) => {
-        const x = pad + i0 * cw;
-        s += SV.rect(x, y, n * cw, 28, { col: cols[k], r: 4, fill: 'var(--c-panel)' });
-        for (let i = 1; i < n; i++) s += SV.line([[x + i * cw, y + 4], [x + i * cw, y + 24]], { col: cols[k], w: 0.6 });
-        if (!(narrow && k === 's')) s += SV.text(x + (n * cw) / 2, y - 7, lab, { anchor: 'middle', size: 11, col: cols[k], w: 700 });
-        else s += SV.text(x, y - 7, 's', { size: 11, col: cols[k], w: 700 });
-      });
-      if (cw >= 10) for (let i = 0; i < bits; i++) s += SV.text(pad + i * cw + cw / 2, y + 18.5, str[i], { anchor: 'middle', size: cw >= 16 ? 11.5 : 9, mono: true, col: str[i] === '1' ? 'var(--c-ink)' : 'var(--c-muted)', w: str[i] === '1' ? 700 : 500 });
-      s += SV.text(pad, y + 44, 'bit ' + (bits - 1), { size: 10, col: 'var(--c-muted)' });
-      s += SV.text(W - pad, y + 44, 'bit 0', { anchor: 'end', size: 10, col: 'var(--c-muted)' });
-    };
-    row(44, 32, 8, narrow ? 'Single precision, 32 bits: −6.5' : 'Single precision (32 bits), holding −6.5 = −1.101₂ × 2²  →  hex C0D00000');
-    row(144, 16, 5, narrow ? 'Half precision, 16 bits: −6.5' : 'Half precision (16 bits), holding −6.5  →  hex C680');
-    return s + '</svg>';
+  /* Figure: the place values of 101.011₂ on both sides of the binary point. */
+  function placeSvg() {
+    const W = 640, H = 208;
+    let s = S.open(W, H, 'The binary number 101.011 with the weight of each digit: 4, 2 and 1 to the left of the binary point, one half, one quarter and one eighth to the right. The digits that are 1 add up to 4 + 1 + 0.25 + 0.125 = 5.375.');
+    const bits = [1, 0, 1, 0, 1, 1], exps = [2, 1, 0, -1, -2, -3];
+    const cw = 60, ch = 44, y = 58;
+    const X = (k) => 142 + k * 64 + (k > 2 ? 50 : 0);
+    s += F.note(X(0) - 14, 27, 'weight', { anchor: 'end', weight: 600 }) + F.note(X(0) - 14, 46, 'in decimal', { anchor: 'end', weight: 600 });
+    const terms = [];
+    bits.forEach((b, k) => {
+      const cx = X(k) + cw / 2, wgt = 2 ** exps[k];
+      s += F.pow(cx, 28, '2', mn(String(exps[k])), { size: 14, anchor: 'middle', color: S.MUTED });
+      s += S.text(cx, 46, String(wgt), { size: 12.5, weight: 600, anchor: 'middle', color: S.MUTED, raw: true });
+      s += F.cell(X(k), y, cw, ch, String(b), { size: 24, weight: 700, mono: true, color: b ? S.INK : S.MUTED, stroke: b ? C.dig : undefined, sw: b ? 2 : 1.4 });
+      if (b) {
+        s += S.arrow(cx, y + ch + 4, cx, y + ch + 26, { color: C.dig, width: 1.8 });
+        s += S.text(cx, y + ch + 44, String(wgt), { size: 14, weight: 700, anchor: 'middle', color: C.dig, raw: true });
+        terms.push(String(wgt));
+      }
+    });
+    // the binary point
+    const xp = X(2) + cw + 27;
+    s += S.circle(xp, y + ch - 5, 4.5, { fill: 'var(--c-analog)', color: 'var(--c-analog)', width: 1 });
+    s += S.line(xp, 52, xp, y + ch - 13, { color: 'var(--c-analog)', width: 1.6 });
+    s += S.text(xp, 28, 'binary', { size: 12.5, weight: 700, anchor: 'middle', color: 'var(--c-analog)' }) + S.text(xp, 44, 'point', { size: 12.5, weight: 700, anchor: 'middle', color: 'var(--c-analog)' });
+    s += S.text(W / 2, H - 14, '101.011_2 = ' + terms.join(' + ') + ' = 5.375', { size: 15, weight: 700, anchor: 'middle' });
+    return s + S.close();
   }
 
-  /* Figure: a toy float with 3 fraction bits on a linear number line — the spacing doubles in every binade. */
-  function spacingSvg(narrow) {
-    const W = narrow ? 372 : 620, H = narrow ? 164 : 150;
-    const x0 = narrow ? 14 : 24, x1 = W - (narrow ? 14 : 24);
-    const X = (v) => x0 + (v / 8) * (x1 - x0);
-    const y = 62;
-    let s = SV.open(W, H, 'The values of a toy floating-point format with three fraction bits on a number line from 0 to 8: the gap between neighboring values doubles at 1, 2 and 4');
-    s += SV.line([[x0, y], [x1, y]], { col: 'var(--c-ink)', w: 1.6 });
-    const vals = [];
-    for (let k = 0; k < 8; k++) vals.push({ v: k / 16, sub: true });
-    for (let e = -1; e <= 2; e++) for (let f = 0; f < 8; f++) vals.push({ v: (1 + f / 8) * 2 ** e, sub: false });
-    vals.push({ v: 8, sub: false });
-    vals.forEach(({ v, sub }) => {
-      s += SV.line([[X(v), y - 9], [X(v), y + 9]], { col: sub ? 'var(--c-warn)' : 'var(--c-digital)', w: 1.3 });
-    });
-    [0, 1, 2, 4, 8].forEach((v) => (s += SV.text(X(v), y + 26, String(v), { anchor: 'middle', size: 12, mono: true, w: 700 })));
-    const brace = (a, b, txt) => {
-      s += SV.line([[X(a) + 1, y - 16], [X(a) + 1, y - 20], [X(b) - 1, y - 20], [X(b) - 1, y - 16]], { col: 'var(--c-accent)', w: 1.3 });
-      s += SV.text((X(a) + X(b)) / 2, y - 26, txt, { anchor: 'middle', size: narrow ? 10.5 : 11.5, col: 'var(--c-accent)', w: 700 });
-    };
-    brace(1, 2, narrow ? '1/8' : 'step 1/8');
-    brace(2, 4, 'step 1/4');
-    brace(4, 8, 'step 1/2');
-    s += SV.text(X(0.5), y + 44, narrow ? 'subnormals + small values: step 1/16' : 'near zero: subnormals (amber) and small normals, step 1/16', { size: 11, col: 'var(--c-warn)', w: 600 });
-    if (narrow) {
-      s += SV.text(W / 2, H - 24, 'Eight values in every binade [2ᵉ, 2ᵉ⁺¹):', { anchor: 'middle', size: 11, col: 'var(--c-muted)' });
-      s += SV.text(W / 2, H - 8, 'the gap doubles each time the exponent goes up.', { anchor: 'middle', size: 11, col: 'var(--c-muted)' });
-    } else {
-      s += SV.text(W / 2, H - 8, 'Eight values in every binade [2ᵉ, 2ᵉ⁺¹): the gap doubles each time the exponent goes up.', { anchor: 'middle', size: 11.5, col: 'var(--c-muted)' });
+  /* Solved drawing: repeated doubling of 0.6875 (ends) and of 0.1 (the fraction 0.2 comes back, so it never ends). */
+  function doublingSvg() {
+    const W = 760, H = 306;
+    let s = S.open(W, H, 'Repeated doubling. Left: 0.6875 gives the bits 1, 0, 1, 1 and then nothing is left. Right: 0.1 gives 0.2, 0.4, 0.8, 0.6 and then 0.2 again, a loop that produces the bits 0, 0, 1, 1 forever.');
+    // left: 0.6875 step by step
+    s += F.title(20, 24, '0.6875: nothing is left after four steps');
+    let f = 0.6875;
+    const bitsL = [];
+    for (let k = 0; k < 4; k++) {
+      const y = 44 + k * 40;
+      const d = f * 2, b = Math.floor(d), rest = d - b;
+      s += S.text(86, y + 19, String(f), { size: 14, weight: 600, anchor: 'end', mono: true, raw: true });
+      s += F.note(94, y + 19, '× 2 =', { size: 13 });
+      s += F.cell(140, y, 26, 28, String(b), { size: 16, weight: 700, mono: true, color: C.dig, stroke: C.dig, sw: 2 });
+      s += S.text(170, y + 19, rest ? String(rest).slice(1) : '.0', { size: 14, weight: 600, mono: true, raw: true });
+      s += F.note(228, y + 19, rest ? 'keep ' + rest : 'stop', { size: 13, weight: rest ? 500 : 700 });
+      bitsL.push(b);
+      f = rest;
     }
-    return s + '</svg>';
+    s += S.text(20, 232, 'Read the boxed digits downward:', { size: 13, weight: 600, color: S.MUTED });
+    s += S.text(20, 256, '0.6875 = 0.' + bitsL.join('') + '_2', { size: 15, weight: 700, mono: true });
+    s += S.line(372, 14, 372, H - 14, { color: 'var(--c-line)', width: 1.2 });
+    // right: 0.1 runs into a loop
+    s += F.title(396, 24, '0.1: the fraction 0.2 comes back');
+    const nodes = { '0.1': [430, 84], '0.2': [540, 84], '0.4': [690, 84], '0.8': [690, 176], '0.6': [540, 176] };
+    const nw = 54, nh = 30;
+    const hops = [['0.1', '0.2'], ['0.2', '0.4'], ['0.4', '0.8'], ['0.8', '0.6'], ['0.6', '0.2']];
+    hops.forEach(([a, b]) => {
+      const p = nodes[a], q = nodes[b];
+      const bit = Math.floor(Number(a) * 2 + 1e-9);
+      const col = bit ? 'var(--c-analog)' : C.dig;
+      const horiz = p[1] === q[1], dir = horiz ? Math.sign(q[0] - p[0]) : Math.sign(q[1] - p[1]);
+      if (horiz) s += S.arrow(p[0] + dir * (nw / 2 + 3), p[1], q[0] - dir * (nw / 2 + 3), q[1], { color: col, width: 2 });
+      else s += S.arrow(p[0], p[1] + dir * (nh / 2 + 3), q[0], q[1] - dir * (nh / 2 + 3), { color: col, width: 2 });
+      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      const lab = 'bit ' + bit;
+      if (horiz) s += S.text(mx, my + (p[1] < 130 ? -9 : 20), lab, { size: 13, weight: 700, anchor: 'middle', color: col });
+      else s += S.text(mx + (dir > 0 ? 9 : -9), my + 4.5, lab, { size: 13, weight: 700, anchor: dir > 0 ? 'start' : 'end', color: col });
+    });
+    Object.keys(nodes).forEach((k) => {
+      const [x, y] = nodes[k];
+      s += F.cell(x - nw / 2, y - nh / 2, nw, nh, k, { size: 14, weight: 700, mono: true, stroke: k === '0.2' ? 'var(--c-analog)' : undefined, sw: k === '0.2' ? 2.2 : 1.4 });
+    });
+    s += F.note(396, 126, 'start') + S.arrow(430, 116, 430, 102, { color: S.MUTED, width: 1.6, head: 7 });
+    s += F.note(615, 134, '0.8 × 2 = 1.6', { anchor: 'middle', size: 12 }) + F.note(615, 150, '0.6 × 2 = 1.2', { anchor: 'middle', size: 12 });
+    // the bits that come out
+    const grp = ['0', '0011', '0011', '0011'];
+    let x = 470;
+    s += S.text(396, 256, '0.1 = 0.', { size: 15, weight: 700, mono: true, raw: true });
+    grp.forEach((g, k) => {
+      const w = g.length * 9.1;
+      s += S.text(x, 256, g, { size: 15, weight: 700, mono: true, raw: true, color: k ? 'var(--c-analog)' : S.INK });
+      if (k) s += S.bracket(x, x + w, 262, { color: 'var(--c-analog)', depth: 5 });
+      x += w + 9;
+    });
+    s += S.text(x, 256, '…_2', { size: 15, weight: 700, mono: true });
+    s += F.note(396, 232, 'One trip around the loop gives 0011, again and again:', { size: 13, weight: 600 });
+    s += F.note(396, 288, 'the loop never stops, so no finite number of bits is exact');
+    return s + S.close();
+  }
+
+  /* Figure: the bits of a Q4.4 word with their weights, read as weights and as a scaled integer. */
+  function qformatSvg() {
+    const W = 720, H = 256;
+    const bits = [1, 0, 1, 0, 0, 1, 0, 0], m = 4, n = 4;
+    const u = parseInt(bits.join(''), 2), q = u - 256, val = A.fixedValue(u, m, n, true);
+    let s = S.open(W, H, 'An 8-bit word read as Q4.4: four integer bits, of which the first is the sign bit with weight minus 8, then the binary point, then four fraction bits with weights one half down to one sixteenth. The pattern 1010.0100 is minus 8 plus 2 plus 0.25, which is minus 5.75; as an integer it is minus 92, and minus 92 divided by 16 is also minus 5.75.');
+    const cw = 52, ch = 44, y = 62, x0 = 182;
+    const X = (k) => x0 + k * cw + (k >= m ? 28 : 0);
+    s += F.note(x0 - 14, 30, 'weight', { anchor: 'end', weight: 600 }) + F.note(x0 - 14, 50, 'in decimal', { anchor: 'end', weight: 600 });
+    const terms = [];
+    bits.forEach((b, k) => {
+      const e = m - 1 - k, wgt = (k === 0 ? -1 : 1) * 2 ** e;
+      const col = k === 0 ? C.sign : S.MUTED;
+      s += F.pow(X(k) + cw / 2, 31, (k === 0 ? '−' : '') + '2', mn(String(e)), { size: 14, anchor: 'middle', color: col });
+      s += S.text(X(k) + cw / 2, 50, mn(String(wgt)), { size: 12, weight: 600, anchor: 'middle', color: col, raw: true });
+      s += F.cell(X(k), y, cw, ch, String(b), { size: 22, weight: 700, mono: true, color: b ? S.INK : S.MUTED, stroke: k === 0 ? C.sign : b ? C.dig : undefined, sw: b || k === 0 ? 2 : 1.4 });
+      if (b) terms.push(mn(String(wgt)));
+    });
+    const xp = X(m - 1) + cw + 14;
+    s += S.circle(xp, y + ch - 5, 4.5, { fill: 'var(--c-analog)', color: 'var(--c-analog)', width: 1 });
+    s += S.bracket(X(0), X(m - 1) + cw, y + ch + 8, {}) + S.bracket(X(m), X(m + n - 1) + cw, y + ch + 8, {});
+    const xi = X(0) + (m * cw) / 2, xf = X(m) + (n * cw) / 2;
+    s += S.text(xi, y + ch + 32, 'm = 4 integer bits', { size: 13, weight: 700, anchor: 'middle' }) + F.note(xi, y + ch + 49, 'the first one is the sign bit', { anchor: 'middle', color: C.sign });
+    s += S.text(xf, y + ch + 32, 'n = 4 fraction bits', { size: 13, weight: 700, anchor: 'middle' });
+    s += F.pow(xf, y + ch + 49, 'resolution 2', '−4', { size: 12.5, weight: 500, anchor: 'middle', color: S.MUTED, after: ' = ' + 2 ** -n });
+    s += S.text(xp, y + ch + 32, 'point', { size: 12, weight: 700, anchor: 'middle', color: 'var(--c-analog)' });
+    // the two readings
+    s += F.note(x0 - 14, 206, 'as weights', { anchor: 'end', weight: 600 });
+    s += S.text(x0, 206, terms.join(' + ').replace(/\+ −/g, '− ') + ' = ' + mn(String(val)), { size: 14.5, weight: 700, raw: true });
+    s += F.note(x0 - 14, 234, 'as an integer', { anchor: 'end', weight: 600 });
+    s += F.pow(x0, 234, 'q = ' + mn(String(q)) + ',  x = q × 2', '−4', { size: 14.5, weight: 700, after: ' = ' + mn(String(q)) + ' / 16 = ' + mn(String(val)) });
+    return s + S.close();
+  }
+
+  /* Figure: every value of Q4.4 on a number line drawn to scale, with the stretch from 2 to 3 enlarged. */
+  function rangeSvg() {
+    const W = 760, H = 250;
+    const m = 4, n = 4, lo = -(2 ** (m - 1)), hi = 2 ** (m - 1) - 2 ** -n, d = 2 ** -n;
+    let s = S.open(W, H, 'All 256 values of the Q4.4 format on a number line from minus 8 to 8, drawn to scale. The smallest is minus 8 and the largest is 7.9375, one step below 8. An enlarged piece from 2 to 3 shows sixteen equal steps of 0.0625.');
+    const y = 84, ticks = [];
+    for (let k = 0; k < 256; k++) ticks.push({ v: lo + k * d, len: 5, color: C.dig, width: 1 });
+    for (let v = -8; v <= 8; v++) ticks.push({ v, len: 10, width: 1.6, label: v % 2 === 0 ? mn(String(v)) : null, dy: 15 });
+    const NL = F.numline({ x0: 44, x1: 716, y, v0: -8, v1: 8, ticks });
+    s += NL.svg;
+    s += S.circle(NL.X(lo), y, 5, { fill: C.dig, color: C.dig, width: 1 }) + S.circle(NL.X(hi), y, 5, { fill: C.dig, color: C.dig, width: 1 });
+    s += S.text(44, 26, 'smallest value: −8', { size: 13.5, weight: 700 }) + S.text(44, 45, '1000.0000', { size: 13, weight: 600, mono: true, color: S.MUTED, raw: true });
+    s += S.text(716, 26, 'largest value: ' + hi, { size: 13.5, weight: 700, anchor: 'end' }) + S.text(716, 45, '0111.1111, one step below 8', { size: 13, weight: 600, mono: true, color: S.MUTED, anchor: 'end', raw: true });
+    s += S.line(44, 52, 44, y - 12, { color: S.MUTED, width: 1.4 }) + S.line(NL.X(hi), 52, NL.X(hi), y - 12, { color: S.MUTED, width: 1.4 });
+    // the enlarged piece
+    const yz = 196, a = 2, b = 3;
+    const zt = [];
+    for (let k = 0; k <= 16; k++) zt.push({ v: a + k * d, len: k % 4 === 0 ? 9 : 6, color: k % 4 === 0 ? S.INK : C.dig, label: k % 4 === 0 ? String(a + k * d) : null });
+    const Z = F.numline({ x0: 150, x1: 610, y: yz, v0: a, v1: b, ticks: zt });
+    s += S.rect(NL.X(a), y - 13, NL.X(b) - NL.X(a), 26, { fill: 'none', color: 'var(--c-analog)', width: 2, rx: 3 });
+    s += S.line(NL.X(a), y + 13, 150, yz - 12, { color: 'var(--c-analog)', width: 1.2, dash: '5 4' }) + S.line(NL.X(b), y + 13, 610, yz - 12, { color: 'var(--c-analog)', width: 1.2, dash: '5 4' });
+    s += Z.svg;
+    const xa = Z.X(2.5), xb = Z.X(2.5625);
+    s += S.bracket(xa, xb, yz - 13, { up: true, color: 'var(--c-analog)', depth: 6, width: 2 });
+    s += F.pow((xa + xb) / 2, yz - 27, 'one step: Δ = 2', '−4', { size: 13, weight: 700, anchor: 'middle', color: 'var(--c-analog)', after: ' = ' + d });
+    s += F.note(626, yz - 6, '16 values') + F.note(626, yz + 11, 'in every unit');
+    return s + S.close();
+  }
+
+  /* Solved drawing: 2.7 and −2.7 between their neighbors in Q4.4, rounded to nearest and truncated. */
+  function roundSvg() {
+    const W = 760, H = 232;
+    let s = S.open(W, H, 'Two enlarged pieces of the Q4.4 number line. On the left, 2.7 lies between 2.6875 and 2.75: rounding to nearest and truncating both give 2.6875. On the right, minus 2.7 lies between minus 2.75 and minus 2.6875: rounding to nearest gives minus 2.6875, truncating gives minus 2.75, the value below.');
+    const bin = (q) => (q & 255).toString(2).padStart(8, '0').replace(/^(....)/, '$1.');
+    const panel = (x0, x, qs) => {
+      const y = 120, d = 1 / 16;
+      const near = A.fixed(x, 4, 4, true, 'nearest').q, tr = A.fixed(x, 4, 4, true, 'trunc').q;
+      const NL = F.numline({ x0: x0 + 30, x1: x0 + 330, y, v0: qs[0] * d, v1: qs[3] * d, ext: 26, arrows: true, ticks: qs.map((q) => ({ v: q * d, len: 9, width: q === near || q === tr ? 2.6 : 1.6, color: q === near ? C.gen : q === tr ? 'var(--c-analog)' : S.INK, lcolor: S.INK, label: mn(String(q * d)) })) });
+      s += F.title(x0 + 4, 24, 'Storing ' + mn(String(x)) + ':  ' + mn(String(x)) + ' × 16 = ' + mn(String(x * 16)));
+      s += NL.svg;
+      qs.forEach((q) => {
+        s += F.note(NL.X(q * d), y + 44, 'q = ' + mn(String(q)), { anchor: 'middle', size: 12.5 });
+        if (q === near || q === tr) s += S.text(NL.X(q * d), y + 63, bin(q), { size: 12.5, weight: 700, anchor: 'middle', mono: true, raw: true, color: q === near ? C.gen : 'var(--c-analog)' });
+      });
+      const xt = NL.X(x);
+      s += S.path('M' + xt + ',' + (y - 7) + ' l6,-10 h-12 Z', { fill: C.carry, color: C.carry, width: 1 });
+      s += S.text(xt, y - 23, mn(String(x)), { size: 13.5, weight: 700, anchor: 'middle', color: C.carry });
+      const row = (yy, q, col, lab) => {
+        const xq = NL.X(q * d), right = xq > xt;
+        s += S.arrow(xt, yy, xq, yy, { color: col, width: 2.2, head: 8 });
+        s += S.text(right ? xq + 8 : xt + 8, yy + 4.5, lab, { size: 12.5, weight: 700, color: col });
+      };
+      row(y - 46, near, C.gen, 'round to nearest');
+      row(y - 64, tr, 'var(--c-analog)', tr === near ? 'truncate: the same' : 'truncate: down, to ' + mn(String(tr * d)));
+    };
+    panel(10, 2.7, [42, 43, 44, 45]);
+    s += S.line(380, 14, 380, H - 12, { color: 'var(--c-line)', width: 1.2 });
+    panel(390, -2.7, [-45, -44, -43, -42]);
+    return s + S.close();
+  }
+
+  /* Figure: stored result against true result for wrap-around and for saturation in Q4.4 (computed with A.fixed). */
+  function overflowSvg() {
+    const W = 760, H = 336;
+    let s = S.open(W, H, 'Two plots of the stored result against the true result of a Q4.4 calculation. With wrap-around the line jumps from the top of the range to the bottom when the true result passes 8, so 7 + 2 = 9 is stored as minus 7. With saturation the line goes flat at the ends of the range, so 9 is stored as 7.9375.');
+    const draw = (x0, ovf, title, note, labY) => {
+      const P = F.plot({ x: x0, y: 54, w: 270, h: 216, xmin: -16, xmax: 16, ymin: -10, ymax: 10, zeroX: true, zeroY: true, xticks: [-16, -8, 0, 8, 16], yticks: [-8, 0, 8], xlabel: 'true result', ylabel: x0 < 200 ? 'stored result' : null, ylabelDx: 40 });
+      s += F.title(x0 + 135, 22, title, { anchor: 'middle' }) + F.note(x0 + 135, 40, note, { anchor: 'middle' });
+      s += S.rect(P.X(-8), P.Y(10), P.X(8) - P.X(-8), P.Y(-10) - P.Y(10), { fill: C.gen, color: 'none', width: 0, rx: 0, fillOpacity: 0.09 });
+      s += P.svg;
+      s += P.line([[-10, -10], [10, 10]], { color: S.MUTED, width: 1.4, dash: '5 4' });
+      // the stored value for every true value, cut into pieces where it jumps
+      let seg = [];
+      for (let k = -256; k <= 255; k++) {
+        const v = A.fixed(k / 16, 4, 4, true, 'nearest', ovf).value;
+        if (seg.length && Math.abs(v - seg[seg.length - 1][1]) > 1) {
+          s += P.line(seg, { color: C.dig, width: 2.8 });
+          seg = [];
+        }
+        seg.push([k / 16, v]);
+      }
+      s += P.line(seg, { color: C.dig, width: 2.8 });
+      const out = A.fixed(9, 4, 4, true, 'nearest', ovf).value;
+      const col = ovf === 'wrap' ? C.sign : 'var(--c-analog)';
+      s += S.line(P.X(9), P.Y(9), P.X(9), P.Y(out), { color: col, width: 1.6, dash: '4 3' });
+      s += P.dot(9, 9, { color: S.MUTED, r: 3.5, open: true }) + P.dot(9, out, { color: col, r: 4.5 });
+      if (ovf === 'wrap') s += S.text(P.X(9) + 9, P.Y(out) + labY, '7 + 2 → ' + mn(String(out)), { size: 13, weight: 700, color: col });
+      else s += S.text(P.X(16), P.Y(out) + labY, '7 + 2 →', { size: 13, weight: 700, color: col, anchor: 'end' }) + S.text(P.X(16), P.Y(out) + labY + 17, String(out), { size: 13, weight: 700, color: col, anchor: 'end' });
+      s += F.note(P.X(0) + 6, P.Y(10) + 12, 'fits', { color: C.gen, weight: 700 });
+    };
+    draw(76, 'wrap', 'Wrap-around', 'past the end of the range the result jumps to the other end', 20);
+    draw(452, 'sat', 'Saturation', 'past the end of the range the result stays at the end', 24);
+    return s + S.close();
+  }
+
+  /**
+   * One IEEE 754 pattern as a row of bit cells in three colored fields.
+   * o: {x, y, cw (21.5), names (field names above), hex (hex digit under every four bits), bitNums}
+   * Returns {svg, mid: {s, e, f} (center x of each field), x1}.
+   */
+  function ieeeRow(u, Fm, o) {
+    const cw = o.cw || 21.5, ch = 28, gap = 6;
+    const str = Math.round(u).toString(2).padStart(Fm.bits, '0');
+    const fieldOf = (i) => (i === 0 ? 's' : i <= Fm.eb ? 'e' : 'f');
+    const col = { s: C.sign, e: C.exp, f: C.frac };
+    const X = (i) => o.x + i * cw + (i >= 1 ? gap : 0) + (i > Fm.eb ? gap : 0);
+    let s = '';
+    for (let i = 0; i < Fm.bits; i++) {
+      const k = fieldOf(i);
+      s += S.rect(X(i), o.y, cw, ch, { fill: col[k], fillOpacity: 0.13, color: col[k], width: 1.3, rx: 3 });
+      s += S.text(X(i) + cw / 2, o.y + 19, str[i], { size: 14, weight: str[i] === '1' ? 700 : 500, mono: true, anchor: 'middle', raw: true, color: str[i] === '1' ? S.INK : S.MUTED });
+    }
+    const mid = { s: X(0) + cw / 2, e: (X(1) + X(Fm.eb) + cw) / 2, f: (X(Fm.eb + 1) + X(Fm.bits - 1) + cw) / 2 };
+    if (o.names !== false) {
+      s += S.text(mid.s, o.y - 8, 's', { size: 13, weight: 700, anchor: 'middle', color: col.s });
+      s += S.text(mid.e, o.y - 8, (Fm.eb < 8 ? 'E, ' : 'exponent field E, ') + Fm.eb + ' bits', { size: 12.5, weight: 700, anchor: 'middle', color: col.e });
+      s += S.text(mid.f, o.y - 8, 'fraction f, ' + Fm.fb + ' bits', { size: 12.5, weight: 700, anchor: 'middle', color: col.f });
+    }
+    if (o.hex) {
+      for (let g = 0; g < Fm.bits / 4; g++) {
+        const xa = X(4 * g) + 2, xb = X(4 * g + 3) + cw - 2;
+        s += S.bracket(xa, xb, o.y + ch + 5, { depth: 5 });
+        s += S.text((xa + xb) / 2, o.y + ch + 28, parseInt(str.slice(4 * g, 4 * g + 4), 2).toString(16).toUpperCase(), { size: 15, weight: 700, mono: true, anchor: 'middle', raw: true });
+      }
+    }
+    return { svg: s, mid, x1: X(Fm.bits - 1) + cw, X };
+  }
+  const grp4 = (b) => b.replace(/\B(?=(\d{4})+(?!\d))/g, ' ');
+
+  /* Figure: field layout of IEEE 754 single and half precision, filled in for 5.375 = 101.011₂. */
+  function layoutSvg() {
+    const W = 760, H = 318;
+    const x = 5.375;
+    let s = S.open(W, H, 'The bit fields of IEEE 754 single precision, 1 sign bit, 8 exponent bits and 23 fraction bits, and of half precision, 1, 5 and 10 bits, both holding 5.375, which is 1.01011 in binary times 2 to the power 2. The sign bit is 0, the exponent field holds 2 plus the bias, and the fraction field holds 01011 followed by zeros.');
+    const row = (y, Fm, title) => {
+      const u = A.encode(x, Fm), d = A.decode(u, Fm);
+      const Eb = d.E.toString(2).padStart(Fm.eb, '0');
+      s += S.text(30, y - 34, title, { size: 14, weight: 700 });
+      const Rw = ieeeRow(u, Fm, { x: 30, y });
+      s += Rw.svg;
+      s += F.note(30, y + 46, 'sign s = ' + d.s + ': positive', { color: C.sign, weight: 600 });
+      s += S.text(Fm.bits === 32 ? 236 : 176, y + 46, 'E = ' + grp4(Eb) + '_2 = ' + d.E + ' = ' + d.e + ' + ' + Fm.bias, { size: 12.5, weight: 600, color: C.exp });
+      return { Rw, u };
+    };
+    s += F.rich(30, 24, '5.375 = 101.011_2 = 1.01011_2 × 2^2', { size: 15, weight: 700 });
+    s += F.note(730, 24, 'sign +, exponent e = 2, significand 1.01011', { anchor: 'end' });
+    const a = row(88, A.FMT.single, 'Single precision: 32 bits, bias 127');
+    s += S.text(a.Rw.x1, 134, 'f = 01011 and 18 zeros: the bits after “1.”', { size: 12.5, weight: 600, anchor: 'end', color: C.frac });
+    s += F.note(a.Rw.x1, 54, 'hex ' + A.hex(a.u, 32), { anchor: 'end', weight: 700, mono: true });
+    const b = row(218, A.FMT.half, 'Half precision: 16 bits, bias 15');
+    s += S.text(b.Rw.x1 + 22, 237, 'f = 01011 00000', { size: 12.5, weight: 600, color: C.frac });
+    s += F.note(b.Rw.x1 + 22, 184, 'hex ' + A.hex(b.u, 16), { weight: 700, mono: true });
+    s += F.note(30, H - 12, 'The leading 1 of the significand is not stored: it is the hidden bit.', { weight: 600 });
+    return s + S.close();
+  }
+
+  /* Solved drawing: the two patterns of the example with their hex digits. */
+  function encodeSvg() {
+    const W = 760, H = 322;
+    const Fm = A.FMT.single;
+    let s = S.open(W, H, 'Two single-precision patterns bit by bit with their hex digits. Minus 6.5: sign 1, exponent field 1000 0001, fraction 101 followed by zeros, hex C0D00000. Hex 3E200000: sign 0, exponent field 0111 1100, which is 124, fraction 01 followed by zeros, the value 1.25 times 2 to the power minus 3, which is 0.15625.');
+    const u1 = A.encode(-6.5, Fm), u2 = 0x3e200000, d2 = A.decode(u2, Fm);
+    s += F.rich(30, 24, 'Encode −6.5 = −1.101_2 × 2^2', { size: 14, weight: 700 });
+    s += F.note(730, 24, 's = 1,  E = 2 + 127 = 129,  f = 101 then zeros', { weight: 600, anchor: 'end' });
+    s += ieeeRow(u1, Fm, { x: 30, y: 60, hex: true }).svg;
+    s += F.note(30, 136, 'Grouped in fours, the bits read hex ' + A.hex(u1, 32) + '. The hex digits do not line up with the three fields.', {});
+    s += S.line(30, 156, 730, 156, { color: 'var(--c-line)', width: 1.2 });
+    s += S.text(30, 184, 'Decode hex ' + A.hex(u2, 32), { size: 14, weight: 700 });
+    s += ieeeRow(u2, Fm, { x: 30, y: 220, hex: true }).svg;
+    s += F.pow(30, 300, 's = 0,  E = 0111 1100 = ' + d2.E + ',  e = ' + d2.E + ' − 127 = ' + mn(String(d2.e)) + ',  significand 1.01 = 1.25:   x = +1.25 × 2', mn(String(d2.e)), { size: 13, weight: 600, after: ' = ' + d2.value });
+    return s + S.close();
+  }
+
+  /* Figure: the 32 values of the half-precision exponent field as a ruler; the two ends are reserved. */
+  function exponentSvg() {
+    const W = 760, H = 232;
+    const Fm = A.FMT.half, Emax = 2 ** Fm.eb - 1;
+    let s = S.open(W, H, 'The 32 possible values of the exponent field of half precision in a row. The value 0 is reserved for zero and the subnormal numbers, 31 for infinity and NaN. The 30 values in between are the normal numbers: each is one power-of-two range, from 2 to the minus 14 at E = 1, through 1 to 2 at E = 15, up to the range from 32768 to 65504 at E = 30.');
+    const cw = 21, x0 = 44, y = 96, ch = 28;
+    const X = (E) => x0 + E * cw;
+    for (let E = 0; E <= Emax; E++) {
+      const col = E === 0 ? C.exp : E === Emax ? C.sign : C.frac;
+      s += S.rect(X(E), y, cw, ch, { fill: col, fillOpacity: E === Fm.bias ? 0.32 : 0.13, color: col, width: 1.3, rx: 3 });
+      s += S.text(X(E) + cw / 2, y + 18.5, String(E), { size: 11.5, weight: 700, mono: true, anchor: 'middle', raw: true });
+    }
+    s += F.note(x0 - 8, y + 18.5, 'E', { anchor: 'end', weight: 700, size: 14 });
+    // the reserved ends
+    s += S.text(x0, 24, 'E = 0', { size: 13.5, weight: 700, color: C.exp }) + F.note(x0, 42, 'f = 0: ±zero;  f ≠ 0: subnormal') + S.line(X(0) + cw / 2, 50, X(0) + cw / 2, y - 3, { color: C.exp, width: 1.6 });
+    s += S.text(X(Emax) + cw, 24, 'E = 31 (all ones)', { size: 13.5, weight: 700, anchor: 'end', color: C.sign }) + F.note(X(Emax) + cw, 42, 'f = 0: ±∞;  f ≠ 0: NaN', { anchor: 'end' }) + S.line(X(Emax) + cw / 2, 50, X(Emax) + cw / 2, y - 3, { color: C.sign, width: 1.6 });
+    // the normal numbers
+    s += S.bracket(X(1) + 2, X(Emax) - 2, y - 6, { up: true, color: C.frac, depth: 7, width: 1.8 });
+    s += F.pow((X(1) + X(Emax)) / 2, y - 22, 'E = 1 … 30, normal numbers:  ±1.f × 2', 'E − 15', { size: 13.5, weight: 700, anchor: 'middle', color: C.frac });
+    const tick = (E) => S.line(X(E) + cw / 2, y + ch + 3, X(E) + cw / 2, y + ch + 14, { color: S.MUTED, width: 1.4 });
+    s += tick(1) + F.pow(X(1) + 2, y + ch + 30, 'E = 1: from 2', '−14', { size: 12.5, weight: 600 }) + F.note(X(1) + 2, y + ch + 47, '≈ ' + (2 ** -14).toFixed(6));
+    s += tick(Fm.bias) + S.text(X(Fm.bias) + cw / 2, y + ch + 30, 'E = 15 (the bias): e = 0', { size: 12.5, weight: 600, anchor: 'middle' }) + F.note(X(Fm.bias) + cw / 2, y + ch + 47, 'the values from 1 up to 2', { anchor: 'middle' });
+    s += tick(Emax - 1) + S.text(X(Emax), y + ch + 30, 'E = 30: from ' + 2 ** (Emax - 1 - Fm.bias) + ' up to', { size: 12.5, weight: 600, anchor: 'end' }) + F.note(X(Emax), y + ch + 47, 'the largest, ' + A.decode(A.special('max', Fm), Fm).value, { anchor: 'end' });
+    s += S.arrow(X(1) + 2, H - 30, X(Emax) - 2, H - 30, { color: S.MUTED, width: 1.6 });
+    s += F.note((X(1) + X(Emax)) / 2, H - 10, 'one step to the right doubles the values; every cell holds the same number of them, ' + 2 ** Fm.fb, { anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* Figure: a toy float with 3 fraction bits on a linear number line: the spacing doubles in every binade. */
+  function spacingSvg() {
+    const W = 760, H = 196;
+    let s = S.open(W, H, 'The values of a toy floating-point format with three fraction bits on a number line from 0 to 8, drawn to scale. Below 1 the values are one sixteenth apart; the gap doubles to one eighth at 1, one quarter at 2 and one half at 4.');
+    const y = 92, ticks = [];
+    for (let k = 0; k < 8; k++) ticks.push({ v: k / 16, len: 10, color: C.exp, width: 1.8 });
+    for (let e = -1; e <= 2; e++) for (let f = 0; f < 8; f++) ticks.push({ v: (1 + f / 8) * 2 ** e, len: 10, color: C.frac, width: 1.8 });
+    ticks.push({ v: 8, len: 10, color: C.frac, width: 1.8 });
+    const NL = F.numline({ x0: 40, x1: 720, y, v0: 0, v1: 8, ticks });
+    s += NL.svg;
+    [0, 0.5, 1, 2, 4, 8].forEach((v) => (s += S.text(NL.X(v), y + 29, String(v), { size: 13.5, weight: 700, anchor: 'middle', raw: true })));
+    const brace = (a, b, t, sub) => {
+      s += S.bracket(NL.X(a) + 2, NL.X(b) - 2, y - 17, { up: true, color: 'var(--c-analog)', depth: 6, width: 1.8 });
+      s += S.text((NL.X(a) + NL.X(b)) / 2, y - 31, t, { size: 13, weight: 700, anchor: 'middle', color: 'var(--c-analog)' });
+      if (sub) s += F.note((NL.X(a) + NL.X(b)) / 2, y - 48, sub, { anchor: 'middle' });
+    };
+    brace(1, 2, 'step 1/8', '8 values');
+    brace(2, 4, 'step 1/4', '8 values');
+    brace(4, 8, 'step 1/2', '8 values');
+    s += S.bracket(NL.X(0), NL.X(0.5) - 2, y + 40, { color: C.exp, depth: 6, width: 1.8 }) + S.bracket(NL.X(0.5) + 2, NL.X(1) - 2, y + 40, { color: C.frac, depth: 6, width: 1.8 });
+    s += S.text(40, y + 66, 'subnormals', { size: 12.5, weight: 700, color: C.exp }) + S.text(118, y + 66, 'and the first normal values: step 1/16, the smallest there is', { size: 12.5, weight: 600, color: S.MUTED });
+    s += F.note(40, y + 86, 'Without the subnormals there would be a hole between 0 and 0.5.');
+    return s + S.close();
+  }
+
+  /* Solved drawing: 2048 + 1 in half precision: the aligned significands, and the tie on the number line. */
+  function tieSvg() {
+    const W = 760, H = 340;
+    const Fm = A.FMT.half;
+    let s = S.open(W, H, 'Adding 2048 and 1 in half precision. Top: the two significands lined up at the exponent 11; the 1 falls one place beyond the ten fraction bits. Bottom: a number line from 2044 to 2054. Up to 2048 the half-precision values are 1 apart, above it 2 apart. 2049 lies exactly halfway between 2048 and 2050 and is rounded to 2048, whose last fraction bit is 0; 2051 is rounded to 2052.');
+    const cw = 26, ch = 28, x0 = 150;
+    const X = (k) => x0 + k * cw + (k >= 1 ? 16 : 0) + (k >= 11 ? 12 : 0);
+    const rowBits = (y, lab, bits, guard) => {
+      s += S.text(x0 - 12, y + 19, lab, { size: 13.5, weight: 700, anchor: 'end' });
+      bits.forEach((b, k) => {
+        const g = k === 11;
+        s += F.cell(X(k), y, cw, ch, g && !guard ? '' : String(b), { size: 15, weight: 700, mono: true, color: g ? C.carry : b ? S.INK : S.MUTED, stroke: g ? C.carry : undefined, dash: g ? '4 3' : undefined, sw: g ? 1.8 : 1.4, fill: g ? 'none' : undefined });
+      });
+      s += S.circle(X(0) + cw + 8, y + ch - 5, 3, { fill: S.INK, color: S.INK, width: 1 });
+      s += F.pow(X(11) + cw + 10, y + 19, '× 2', '11', { size: 13.5, weight: 600 });
+    };
+    const z = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    s += F.note(X(1), 22, 'the 10 fraction bits that are stored', { weight: 600 }) + S.text(X(11) + cw / 2, 22, 'extra bit', { size: 12.5, weight: 700, anchor: 'middle', color: C.carry });
+    rowBits(30, '2048 =', [1].concat(z, [0]), false);
+    rowBits(64, '1 =', [0].concat(z, [1]), true);
+    s += S.line(x0 - 60, 99, X(11) + cw, 99, { width: 1.8 });
+    rowBits(106, 'sum =', [1].concat(z, [1]), true);
+    s += F.note(X(11) + cw + 52, 60, 'the 1, shifted right') + F.note(X(11) + cw + 52, 77, '11 places, lands here:') + S.text(X(11) + cw + 52, 94, 'half a step', { size: 12.5, weight: 700, color: C.carry });
+    // the number line
+    const y = 236, ticks = [];
+    for (let v = 2044; v <= 2054; v++) {
+      const ok = A.round(v, Fm) === v;
+      if (ok) ticks.push({ v, len: 10, width: 2, color: C.frac, lcolor: S.INK, label: String(v) });
+    }
+    const NL = F.numline({ x0: 70, x1: 690, y, v0: 2044, v1: 2054, ext: 22, arrows: true, ticks });
+    s += NL.svg;
+    s += S.bracket(NL.X(2044), NL.X(2048) - 3, y - 50, { up: true, depth: 6 }) + F.note((NL.X(2044) + NL.X(2048)) / 2, y - 62, 'below 2048: values 1 apart', { anchor: 'middle' });
+    s += S.bracket(NL.X(2048) + 3, NL.X(2054), y - 50, { up: true, depth: 6 }) + F.note((NL.X(2048) + NL.X(2054)) / 2, y - 62, 'from 2048 on: values 2 apart', { anchor: 'middle' });
+    [2048, 2050, 2052, 2054].forEach((v) => {
+      const f = A.decode(A.encode(v, Fm), Fm).f, even = f % 2 === 0;
+      s += S.text(NL.X(v), y + 46, 'f = …' + f.toString(2).padStart(2, '0'), { size: 12.5, weight: 700, anchor: 'middle', mono: true, raw: true, color: even ? C.gen : S.MUTED });
+      s += F.note(NL.X(v), y + 63, even ? 'even' : 'odd', { anchor: 'middle', color: even ? C.gen : S.MUTED, weight: even ? 700 : 500 });
+    });
+    [2049, 2051].forEach((v) => {
+      const to = A.round(v, Fm), xv = NL.X(v), xt = NL.X(to);
+      s += S.path('M' + xv + ',' + (y - 6) + ' l6,-10 h-12 Z', { fill: C.carry, color: C.carry, width: 1 });
+      s += S.text(xv, y - 22, String(v), { size: 13, weight: 700, anchor: 'middle', color: C.carry });
+      s += S.arrow(xv + (to > v ? 16 : -16), y - 26, xt + (to > v ? -14 : 14), y - 26, { color: C.gen, width: 2.2, head: 8 });
+    });
+    s += F.note(70, H - 10, '2049 and 2051 are ties: each lies exactly halfway between two values, and goes to the one whose last bit is 0.', { weight: 600 });
+    return s + S.close();
   }
 
   EL.lesson({
@@ -105,6 +442,11 @@
           R`To convert a decimal fraction to binary, **double it repeatedly**. Each time, the integer part of the result (0 or 1) is the next bit, and you carry on with the fractional part only. The process stops when the fraction becomes 0 — or it never stops.`,
       },
       {
+        type: 'figure',
+        svg: placeSvg(),
+        caption: 'Place values on both sides of the binary point. Going right, every weight is half of the one before, and the point marks where the weights drop below 1.',
+      },
+      {
         type: 'example',
         title: 'Converting 0.6875 and 0.1 to binary',
         problem: 'Convert 0.6875 to binary by repeated doubling, then try the same with 0.1.',
@@ -115,6 +457,10 @@
           R`The fraction 0.2 has come back, so the pattern repeats forever: $0.1 = 0.0\,0011\,0011\,0011\dots_2$. Any finite number of bits only **approximates** 0.1.`,
         ],
         answer: '0.6875 = 0.1011₂ exactly; 0.1 = 0.000110011001100…₂, a repeating binary fraction that never ends.',
+        solved: {
+          svg: doublingSvg(),
+          caption: 'Left: each doubling pushes one bit in front of the point, and after four steps nothing is left. Right: starting from 0.1 the fractions run 0.2, 0.4, 0.8, 0.6 and then 0.2 again. From there on the same four steps repeat, and with them the bits 0011.',
+        },
       },
       {
         type: 'text',
@@ -139,6 +485,11 @@
           R`The **[[Q format]]** names the split. In this course **Qm.n** means $m$ integer bits (including the sign bit, when the number is signed) and $n$ fraction bits, a [[Word|word]] of $m + n$ bits; UQm.n is the unsigned version. Q4.4 is a signed byte with four fraction bits; Q1.15 is a signed 16-bit word holding values from −1 to just under +1, popular for audio. Conventions differ between companies and books — some write that format as just “Q15”, counting only the fraction bits — so always check how a datasheet counts.`,
       },
       {
+        type: 'figure',
+        svg: qformatSvg(),
+        caption: R`A Q4.4 word. The hardware sees the integer $q = -92$; the reader who knows the format puts the binary point after the fourth bit and gets $-5.75$. As in any two’s-complement number, only the first bit has a negative weight.`,
+      },
+      {
         type: 'formula',
         tex: R`x = q \cdot 2^{-n} \quad \Delta = 2^{-n} \quad -2^{m-1} \le x \le 2^{m-1} - 2^{-n} \quad 0 \le x_{u} \le 2^{m} - 2^{-n}`,
         caption: 'Value, resolution and range of a Qm.n number (signed, two’s complement) and of a UQm.n number (unsigned)',
@@ -157,6 +508,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: rangeSvg(),
+        caption: 'Every value of Q4.4, to scale: 256 evenly spaced points from −8 up to one step below +8. The spacing is the same everywhere, which is what “fixed” point means; compare the floating-point number line further down.',
+      },
+      {
         type: 'text',
         md:
           R`To **store** a value, multiply it by $2^n$ and turn the result into an integer. The choice of how is the **[[Rounding|rounding]]** rule. **Truncation** simply drops the extra bits; in two’s complement that always moves the value down (toward −∞), so the error lies between $-\Delta$ and 0 and is biased. **Round to nearest** (add half an LSB, then truncate) keeps the error within $\pm\Delta/2$. Either way the difference between the stored and the true value is a [[Quantization error|quantization error]], the same idea as in an ADC.`,
@@ -172,6 +528,10 @@
           'With truncation instead, 43.2 would become 43 (the same), but −43.2 would become −44, i.e. −2.75: truncation rounds negative values away from zero.',
         ],
         answer: '2.7 → 0010 1011 (2.6875, error −0.0125); −2.7 → 1101 0101 (−2.6875, error +0.0125).',
+        solved: {
+          svg: roundSvg(),
+          caption: 'Both values between their neighbors in Q4.4. Rounding to nearest picks the closer neighbor on either side of zero. Truncation always picks the neighbor on the left: for 2.7 that happens to be the nearer one, for −2.7 it is the farther one, −2.75.',
+        },
       },
       {
         type: 'sim',
@@ -184,6 +544,11 @@
           R`**Arithmetic** in fixed point is integer arithmetic plus bookkeeping. Two numbers in the same format add directly. A product has as many fraction bits as both factors together: Q4.4 × Q4.4 gives a 16-bit Q8.8 result, and to return to Q4.4 the hardware shifts it right by 4 places (rounding as it does so) and checks that it still fits.` +
           '\n\n' +
           R`When a result does not fit, plain two’s-complement hardware **wraps around**: in Q4.4, $7 + 2 = 9$ comes out as $9 - 16 = -7$ — an [[Overflow|overflow]] that turns a large positive value into a negative one. In an audio signal that is a loud click; in a control loop it can drive a motor the wrong way. **[[Saturation arithmetic|Saturating arithmetic]]** clamps the result to the largest or smallest value instead (7.9375 here). It is still wrong, but only a little, which is why signal processors offer saturating instructions.`,
+      },
+      {
+        type: 'figure',
+        svg: overflowSvg(),
+        caption: 'What a Q4.4 calculation stores, plotted against the result it should have had. Inside the range (shaded) both follow the dashed line. Outside it, wrap-around jumps a whole 16 away, to the other end of the range, while saturation stays as close as the format allows.',
       },
       {
         type: 'compare',
@@ -219,9 +584,8 @@
       },
       {
         type: 'figure',
-        svg: layoutSvg(false),
-        svgNarrow: layoutSvg(true),
-        caption: 'The three fields of single and half precision. The exponent field holds $e$ + bias; the fraction field holds only the bits after the hidden 1.',
+        svg: layoutSvg(),
+        caption: 'The three fields of single and half precision, filled in for 5.375 (the binary fraction $101.011_2$ from the start of the lesson). The exponent field holds $e$ + bias; the fraction field holds only the bits after the hidden 1, padded with zeros on the right.',
       },
       {
         type: 'example',
@@ -234,6 +598,10 @@
           R`Value: $+1.25 \times 2^{-3} = 0.15625$.`,
         ],
         answer: '−6.5 is C0D00000 (s = 1, E = 129, f = 101000…); 3E200000 is +1.25 × 2⁻³ = 0.15625.',
+        solved: {
+          svg: encodeSvg(),
+          caption: 'Both patterns bit by bit. A hex digit is four bits, but the fields are 1, 8 and 23 bits wide, so the hex digits straddle the field boundaries: always write out the bits before you split them.',
+        },
       },
       {
         type: 'keys',
@@ -260,6 +628,11 @@
           ['255 (all ones)', '0', 'infinity', '±∞'],
           ['255 (all ones)', '≠ 0', 'NaN', 'not a number'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: exponentSvg(),
+        caption: 'The exponent field as a ruler, drawn for half precision because its 32 values fit on the page. The two end values are reserved; each of the 30 values in between is one power-of-two range of normal numbers. Single precision looks the same with 256 values: 0 and 255 reserved, 1 to 254 normal.',
       },
       {
         type: 'sim',
@@ -295,8 +668,7 @@
       },
       {
         type: 'figure',
-        svg: spacingSvg(false),
-        svgNarrow: spacingSvg(true),
+        svg: spacingSvg(),
         caption: 'A toy floating-point format with only 3 fraction bits, drawn to scale. Every binade holds the same number of values, so they crowd together near zero and thin out as the numbers grow. Real formats look the same, only with millions of values per binade.',
       },
       {
@@ -334,6 +706,10 @@
           'The sum is **2048**: adding 1 changed nothing. 2048 + 3 = 2051 is also a tie and rounds to 2052.',
         ],
         answer: '2048 + 1 = 2048 in half precision: the 1 is lost in the rounding because half-precision numbers near 2048 are 2 apart.',
+        solved: {
+          svg: tieSvg(),
+          caption: 'Top: after alignment the 1 sits one place to the right of the last stored fraction bit, worth exactly half a step. Bottom: from 2048 on, half-precision values are 2 apart, so 2049 and 2051 are ties, and each goes to the neighbor whose last fraction bit is 0.',
+        },
       },
       { type: 'text', md: '## Pitfalls' },
       {
