@@ -9,7 +9,7 @@ module dff_tb;
   // 100 MHz clock: 5 ns low, 5 ns high, rising at 5, 15, 25 ns
   always #5 clk = ~clk;
 
-  // inputs change at 0, 10, 20 ns, between rising edges
+  // inputs change only on multiples of 10 ns, between rising edges
   initial begin
     rst = 1; d = 1;
     #20;

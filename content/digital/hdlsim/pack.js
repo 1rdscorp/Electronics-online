@@ -6,6 +6,7 @@ EL.include([
   'hdl-examples.js',
   'sim-hdl-sim.js',
   'sim-testbench-anatomy.js',
+  'figs.js',
   'lesson-testbenches.js',
   'labs.js',
   'exercises.js',

@@ -17,7 +17,7 @@ begin
   -- 100 MHz clock: 5 ns low, 5 ns high, rising at 5, 15, 25 ns
   clk <= not clk after 5 ns when running else '0';
 
-  -- inputs change at 0, 10, 20 ns, between rising edges
+  -- inputs change only on multiples of 10 ns, between rising edges
   stimulus: process
   begin
     rst <= '1'; d <= '1';

@@ -1,136 +1,27 @@
 /* Digital → HDL & FPGA design — lesson: Simulation and testbenches (id testbenches).
- * Embeds the HDL simulator (hdl-sim) several times and the testbench-anatomy animation. */
+ * Embeds the HDL simulator (hdl-sim) several times and the testbench-anatomy animation.
+ * Figures: EL.hdlsimFigs (figs.js). The listings below were checked against GHDL and Icarus Verilog; figs.js holds
+ * the complete testbenches around them that the figures run, so change a listing and its copy there together. */
 (function () {
   'use strict';
   const R = String.raw;
 
-  /* ------------------------------------------------------------------ small SVG helpers */
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const open = (W, H, label) => '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + esc(label) + '">';
-  const text = (x, y, s, o = {}) =>
-    '<text x="' + x + '" y="' + y + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
-    ' style="font:' + (o.w || 600) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.col || 'var(--c-ink)') + '">' + esc(s) + '</text>';
-  const line = (pts, o = {}) =>
-    '<polyline points="' + pts.map((p) => p[0] + ',' + p[1]).join(' ') + '" style="fill:none;stroke:' + (o.col || 'var(--c-ink)') +
-    ';stroke-width:' + (o.w || 1.8) + ';stroke-linejoin:round' + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';
-  const rect = (x, y, w, h, o = {}) =>
-    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (o.r == null ? 8 : o.r) + '" style="fill:' + (o.fill || 'var(--c-panel)') +
-    ';stroke:' + (o.col || 'var(--c-ink)') + ';stroke-width:' + (o.w || 1.8) + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';
-  const arrow = (pts, o = {}) => {
-    const n = pts.length;
-    const [x1, y1] = pts[n - 1], [x0, y0] = pts[n - 2];
-    const d = Math.atan2(y1 - y0, x1 - x0), hl = 8;
-    const end = [x1 - Math.cos(d) * hl * 0.7, y1 - Math.sin(d) * hl * 0.7];
-    const p1 = [x1 - hl * Math.cos(d - 0.42), y1 - hl * Math.sin(d - 0.42)], p2 = [x1 - hl * Math.cos(d + 0.42), y1 - hl * Math.sin(d + 0.42)];
-    return line(pts.slice(0, n - 1).concat([end]), o) + '<polygon points="' + x1 + ',' + y1 + ' ' + p1.join(',') + ' ' + p2.join(',') + '" style="fill:' + (o.col || 'var(--c-ink)') + '"/>';
+  /* ------------------------------------------------------------------ figures
+   * The drawings are EL.hdlsimFigs (figs.js). Most of them run the HDL simulator on an example or on a listing of
+   * this lesson and draw what comes out, so they are built when the lesson is shown, not while the site loads:
+   * `svg` is a getter. fig() makes a figure block, art() the drawing of a worked example. */
+  const F = EL.hdlsimFigs;
+  const art = (name, caption, narrow) => {
+    const o = { caption };
+    Object.defineProperty(o, 'svg', { enumerable: true, get: () => F[name]() });
+    if (narrow) Object.defineProperty(o, 'svgNarrow', { enumerable: true, get: () => F[name](true) });
+    return o;
   };
-  const box = (x, y, w, h, title, sub, col) =>
-    rect(x, y, w, h, { col: col || 'var(--c-ink)' }) +
-    text(x + w / 2, y + h / 2 - (sub ? 4 : -4), title, { anchor: 'middle', size: 13, w: 700 }) +
-    (sub ? text(x + w / 2, y + h / 2 + 13, sub, { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' }) : '');
-
-  /** The parts of a testbench around the design under test. */
-  function structureSvg(narrow) {
-    const dig = 'var(--c-digital)', acc = 'var(--c-accent)', good = 'var(--c-good)';
-    if (!narrow) {
-      let s = open(700, 270, 'A testbench: a clock generator and a stimulus process drive the design under test; a checker compares its outputs with expected values and a report counts the errors. The testbench itself has no ports.');
-      s += rect(6, 6, 688, 258, { dash: '6 5', fill: 'none', col: 'var(--c-muted)', w: 1.4, r: 14 });
-      s += text(682, 254, 'testbench: no ports, never synthesized', { anchor: 'end', size: 11, w: 600, col: 'var(--c-muted)' });
-      s += box(24, 28, 150, 58, 'Clock generator', 'clk, period T', dig);
-      s += box(24, 128, 150, 66, 'Stimulus', 'reset, then input values', dig);
-      s += box(268, 62, 160, 110, 'DUT', 'design under test', acc);
-      s += box(520, 34, 156, 70, 'Checker', 'expected values', good);
-      s += box(520, 140, 156, 56, 'Report', 'errors = 0 ?', good);
-      s += arrow([[174, 57], [222, 57], [222, 90], [268, 90]]);
-      s += text(196, 50, 'clk', { anchor: 'middle', size: 11.5, mono: true });
-      s += line([[222, 57], [222, 20], [496, 20], [496, 56]]);
-      s += arrow([[496, 56], [520, 56]]);
-      s += arrow([[174, 161], [236, 161], [236, 146], [268, 146]]);
-      s += text(205, 154, 'inputs', { anchor: 'middle', size: 11.5 });
-      s += line([[236, 161], [236, 222], [480, 222], [480, 88]]);
-      s += arrow([[480, 88], [520, 88]]);
-      s += arrow([[428, 116], [470, 116], [470, 72], [520, 72]]);
-      s += text(449, 132, 'outputs', { anchor: 'middle', size: 11.5 });
-      s += arrow([[598, 104], [598, 140]]);
-      s += text(606, 126, 'pass / FAIL', { size: 11, w: 600, col: 'var(--c-muted)' });
-      return s + '</svg>';
-    }
-    let s = open(360, 470, 'A testbench drawn top to bottom: clock generator and stimulus drive the DUT; the checker compares the outputs and the report counts errors.');
-    s += rect(4, 4, 352, 462, { dash: '6 5', fill: 'none', col: 'var(--c-muted)', w: 1.4, r: 14 });
-    s += text(180, 458, 'testbench: no ports', { anchor: 'middle', size: 11, w: 600, col: 'var(--c-muted)' });
-    s += box(18, 20, 150, 56, 'Clock generator', 'clk, period T', dig);
-    s += box(192, 20, 150, 56, 'Stimulus', 'reset, inputs', dig);
-    s += box(90, 130, 180, 86, 'DUT', 'design under test', acc);
-    s += box(90, 280, 180, 66, 'Checker', 'expected values', good);
-    s += box(90, 384, 180, 54, 'Report', 'errors = 0 ?', good);
-    s += arrow([[93, 76], [93, 104], [140, 104], [140, 130]]);
-    s += text(100, 96, 'clk', { size: 11.5, mono: true });
-    s += arrow([[267, 76], [267, 104], [220, 104], [220, 130]]);
-    s += text(274, 96, 'inputs', { size: 11.5 });
-    s += line([[40, 76], [40, 300]]);
-    s += arrow([[40, 300], [90, 300]]);
-    s += line([[330, 76], [330, 326]]);
-    s += arrow([[330, 326], [270, 326]]);
-    s += arrow([[180, 216], [180, 280]]);
-    s += text(188, 252, 'outputs', { size: 11.5 });
-    s += arrow([[180, 346], [180, 384]]);
-    return s + '</svg>';
-  }
-
-  /** One clock period and where things happen in it. */
-  function timingSvg(narrow) {
-    const W = narrow ? 360 : 700, x0 = narrow ? 58 : 90, per = narrow ? 120 : 200, n = narrow ? 2 : 3;
-    const hi = 38, lo = 70;
-    let s = open(W, narrow ? 250 : 230, 'Clock waveform: the DUT samples its inputs at rising edges, the stimulus changes the inputs at falling edges and the checker compares at falling edges, half a period away from every rising edge.');
-    s += text(8, 58, 'clk', { size: 12.5, w: 700, mono: true });
-    let pts = [[x0, lo]];
-    for (let k = 0; k < n; k++) {
-      const a = x0 + k * per;
-      pts.push([a + per / 2, lo], [a + per / 2, hi], [a + per, hi], [a + per, lo]);
-    }
-    s += line(pts, { col: 'var(--c-digital)', w: 2 });
-    for (let k = 0; k < n; k++) {
-      const r = x0 + k * per + per / 2;
-      s += arrow([[r, hi + 20], [r, hi + 6]], { col: 'var(--c-accent)', w: 1.5 });
-    }
-    // inputs row
-    const iy = 112;
-    s += text(8, iy + 4, 'inputs', { size: 12, w: 700 });
-    for (let k = 0; k <= n; k++) {
-      const f = x0 + k * per;
-      if (k < n) {
-        s += '<polygon points="' + [[f, iy], [f + 5, iy - 12], [f + per - 5, iy - 12], [f + per, iy], [f + per - 5, iy + 12], [f + 5, iy + 12]].map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:var(--c-ink);stroke-width:1.5"/>';
-        s += text(f + per / 2, iy + 4, 'vector ' + (k + 1), { anchor: 'middle', size: 11, w: 600 });
-      }
-    }
-    // dashed guides
-    for (let k = 0; k <= n; k++) {
-      const f = x0 + k * per;
-      s += line([[f, 26], [f, iy + 34]], { dash: '3 4', w: 1, col: 'var(--c-muted)' });
-    }
-    const ly = narrow ? 168 : 160;
-    s += line([[x0 + per / 2, 26], [x0 + per / 2, ly - 12]], { dash: '3 4', w: 1, col: 'var(--c-accent)' });
-    // labels
-    if (!narrow) {
-      s += text(x0 + per / 2, ly, 'rising edge: the DUT samples', { anchor: 'middle', size: 11.5, col: 'var(--c-accent)' });
-      s += text(x0 + per, ly + 22, 'falling edge: the checker compares,', { anchor: 'middle', size: 11.5, col: 'var(--c-good)' });
-      s += text(x0 + per, ly + 38, 'then the stimulus applies the next vector', { anchor: 'middle', size: 11.5, col: 'var(--c-good)' });
-      s += arrow([[x0 + per, ly + 6], [x0 + per, iy + 16]], { col: 'var(--c-good)', w: 1.5 });
-      s += line([[x0 + 2 * per, 16], [x0 + 3 * per, 16]], { w: 1.2 });
-      s += arrow([[x0 + 2.5 * per, 16], [x0 + 3 * per, 16]], { w: 1.2 });
-      s += arrow([[x0 + 2.5 * per, 16], [x0 + 2 * per, 16]], { w: 1.2 });
-      s += text(x0 + 2.5 * per, 12, 'period T', { anchor: 'middle', size: 11.5, w: 700 });
-    } else {
-      s += text(x0 + per / 2, ly, 'rising edge: DUT samples', { anchor: 'middle', size: 11, col: 'var(--c-accent)' });
-      s += arrow([[x0 + per, ly + 10], [x0 + per, iy + 16]], { col: 'var(--c-good)', w: 1.5 });
-      s += text(x0 + per, ly + 26, 'falling edge: check,', { anchor: 'middle', size: 11, col: 'var(--c-good)' });
-      s += text(x0 + per, ly + 41, 'then the next vector', { anchor: 'middle', size: 11, col: 'var(--c-good)' });
-      s += arrow([[x0 + 1.5 * per, 16], [x0 + 2 * per, 16]], { w: 1.2 });
-      s += arrow([[x0 + 1.5 * per, 16], [x0 + per, 16]], { w: 1.2 });
-      s += text(x0 + 1.5 * per, 12, 'period T', { anchor: 'middle', size: 11, w: 700 });
-    }
-    return s + '</svg>';
-  }
+  const fig = (name, caption, narrow) => {
+    const o = art(name, caption, narrow);
+    o.type = 'figure';
+    return o;
+  };
 
   /* ------------------------------------------------------------------ code listings */
   const CLK_VHDL = `-- in the testbench architecture
@@ -139,14 +30,14 @@ signal rst_n : std_logic := '0';  -- reset active
 
 -- concurrent statements after begin:
 clk   <= not clk after 5 ns;      -- 10 ns period
-rst_n <= '1' after 25 ns;         -- release reset`;
+rst_n <= '1' after 22 ns;         -- release reset, away from a clock edge`;
   const CLK_VLOG = `\`timescale 1ns/1ps
 // in the testbench module
 reg clk   = 1'b0;     // start known!
 reg rst_n = 1'b0;     // reset active
 
 always #5 clk = ~clk;      // 10 ns period
-initial #25 rst_n = 1'b1;  // release reset`;
+initial #22 rst_n = 1'b1;  // release reset, away from a clock edge`;
   const CHECK_VHDL = `a <= "0010"; b <= "0100";
 wait for 10 ns;                -- let it settle
 assert sum = "0110"
@@ -208,6 +99,7 @@ end`;
           'You have written the HDL for a counter. You could now synthesize it, wait a few minutes for place and route, load the FPGA and watch an LED. If the LED does nothing, what then? You cannot see inside the chip: not the clock, not the reset, not the count. A chip maker is worse off still — a mistake found after manufacture can cost months and millions.\n\n' +
           'So designers **simulate** first. A [[Simulation (HDL)|simulator]] runs the HDL on a computer, as if it were the hardware, and records **every signal at every moment**. A bug that would take a day to find on a board shows up in a [[Waveform viewer|waveform]] in seconds. In professional teams more effort goes into checking designs than into writing them.',
       },
+      fig('flow', 'The same counter tried both ways. On the board its clock, reset and count are sealed inside the chip. The simulator draws all three for every moment of the run: here the first 70 ns of the counter you will meet below.'),
       {
         type: 'text',
         md:
@@ -224,12 +116,7 @@ end`;
           '* the DUT, connected with a port map (VHDL) or named ports (Verilog),\n' +
           '* a **checker** that compares the outputs with expected values and counts the errors.',
       },
-      {
-        type: 'figure',
-        svg: structureSvg(false),
-        svgNarrow: structureSvg(true),
-        caption: 'The parts of a testbench. Only the DUT will ever become hardware; everything else exists only in the simulator.',
-      },
+      fig('structure', 'The parts of a testbench. Only the DUT will ever become hardware; everything else exists only in the simulator. The checker gets the clock and the inputs as well, so that it can work out what the outputs should be.', true),
       {
         type: 'sim',
         id: 'testbench-anatomy',
@@ -243,6 +130,7 @@ end`;
           'A simulator does not compute the circuit continuously. It keeps a list of **events** — “at 15 ns, clk becomes 1”, “at 20 ns, the stimulus wakes up” — sorted by time. It jumps from one event to the next, runs the processes the event wakes, and those schedule new events. Nothing at all is computed between events, so a 1 ms gap costs nothing. This is [[Event-driven simulation|event-driven simulation]].\n\n' +
           'The clock of this list is [[Simulation time|simulation time]]. It has nothing to do with how long the computer takes: a simulation of 1 µs may run for minutes, and one of 1 s for a blink. When several things happen at the **same** simulation time, the simulator orders them in [[Delta cycle|delta cycles]]: a signal assigned now changes one delta later, which is why `count <= count + 1` reads the old count.',
       },
+      fig('events', 'The event list of the D flip-flop testbench that you will run below. Something happens every 5 ns, and the simulator hops from one event to the next. Enlarged: at 25 ns the clock edge and the new q happen at the same simulated time, one delta cycle apart, so a process woken by the edge still reads the old q.'),
       {
         type: 'text',
         md:
@@ -274,7 +162,7 @@ end`;
       },
       {
         type: 'code',
-        caption: 'A 100 MHz clock and an active-low reset that is released after 25 ns. The clock must start at a known value: inverting an unknown value gives an unknown value again, forever.',
+        caption: 'A 100 MHz clock and an active-low reset that is released after 22 ns, between two clock edges. The clock must start at a known value: inverting an unknown value gives an unknown value again, forever.',
         variants: [
           { lang: 'vhdl', code: CLK_VHDL, mark: [2, 6] },
           { lang: 'verilog', code: CLK_VLOG, mark: [3, 6] },
@@ -286,6 +174,7 @@ end`;
         caption: 'Clock period and frequency from a clock generator that toggles every half period',
         where: [[R`t_{\text{half}}`, 'the delay between two toggles (5 ns in the listing)'], ['T', 'clock period, one high and one low phase'], ['f', 'clock frequency']],
       },
+      fig('clock', 'The listing as the simulator runs it. A toggle every 5 ns makes a period of 10 ns, and rst_n stays low for the first 22 ns, long enough for the rising edges at 5 and 15 ns to reset the design. Bottom row: the same clock without its initial value, which the warning below explains.'),
       {
         type: 'callout',
         kind: 'warn',
@@ -297,17 +186,12 @@ end`;
         md:
           'Then **when** should the stimulus change the inputs? Not at the rising edge, when the DUT samples them: in the same time step it is a race which happens first, and a Verilog testbench can then give different results in different simulators. The safe habit is to change inputs half a period away from the active edge — on the falling edge, or a little after the rising edge — and to check outputs at the same safe moments.',
       },
-      {
-        type: 'figure',
-        svg: timingSvg(false),
-        svgNarrow: timingSvg(true),
-        caption: 'One vector per clock period: the DUT samples at the rising edge, the checker compares and the stimulus moves on at the falling edge, as far as possible from any race.',
-      },
+      fig('timing', 'The testbench of the D flip-flop in the simulator below. The flip-flop samples at every rising edge (the blue dots are the values it sees). The testbench looks at q and changes rst or d only at falling edges, 5 ns from the nearest rising edge, as far as possible from any race.', true),
       {
         type: 'sim',
         id: 'hdl-sim',
         params: { example: 'dff', lang: 'vhdl' },
-        caption: 'A D flip-flop with a synchronous reset and its testbench. The inputs change at 0, 10, 20 ns, halfway between the rising edges at 5, 15, 25 ns. Read the code, run it, then break the clock as the warning above describes. Switch to Verilog to see the same testbench in the other language.',
+        caption: 'A D flip-flop with a synchronous reset and its testbench, the one of the figure above. The inputs change only on multiples of 10 ns, halfway between the rising edges at 5, 15, 25 ns. Read the code, run it, then break the clock as the warning above describes. Switch to Verilog to see the same testbench in the other language.',
       },
       { type: 'text', md: '## Reading waveforms' },
       {
@@ -316,6 +200,7 @@ end`;
           'A waveform viewer draws one row per signal against simulation time. Single bits are high and low lines; vectors are drawn as a chain of boxes with the value written inside, a new box at each change. Unknown values — `U` and `X` in VHDL, `x` in Verilog — are drawn in **red**, and high impedance `Z` as a line at **mid-height**. Before reset, red is normal: flip-flops really do start unknown.\n\n' +
           'Put the **cursor** on a moment and read every value there. Choose the **radix** of each vector: binary to see single bits, hexadecimal for wide buses, unsigned or signed decimal for counts and numbers. Faint lines mark the clock edges, so you can count cycles.',
       },
+      fig('reading', 'What the viewer draws, and a piece of the counter’s waveform. The cursor at 118 ns reads count = 10. Change the radix and the same four bits read 1010, A, 10 or −6.'),
       {
         type: 'sim',
         id: 'hdl-sim',
@@ -354,6 +239,7 @@ end`;
           { lang: 'verilog', code: CHECK_VLOG, mark: [3, 4, 6] },
         ],
       },
+      fig('check', 'The check of the listing, run on two adders. All bits equal: no message, and the summary reports 0 errors. One bit wrong: a FAIL line with the time and the numbers, and the error count goes up. (The second adder was given a carry in that is always 1.)'),
       {
         type: 'sim',
         id: 'hdl-sim',
@@ -385,12 +271,14 @@ end`;
         type: 'example',
         title: 'Exhaustive test of a 4-bit adder',
         problem: 'A 4-bit adder has inputs a (4 bits), b (4 bits) and a carry in. The testbench holds each vector for 10 ns. How many vectors does an exhaustive test need, and how much simulated time does it take? What about a 32-bit adder?',
+        figure: art('adder', 'The adder as the testbench sees it. Every input wire has to be tried both ways, in every combination with all the others.'),
         steps: [
           'Input bits: 4 + 4 + 1 = 9, so $2^{9} = 512$ vectors.',
           'Simulated time: 512 × 10 ns = 5120 ns = **5.12 µs** — a fraction of a second of computer time.',
           R`A 32-bit adder has 65 input bits: $2^{65} \approx 3.7\times10^{19}$ vectors. Even at a million vectors per second of computer time that is more than a million years.`,
         ],
         answer: '512 vectors and 5.12 µs of simulated time for 4 bits; out of the question for 32 bits.',
+        solved: art('growth', 'Every extra input bit doubles the test. On a logarithmic scale that is a straight line: the 4-bit adder sits near the bottom, the 32-bit adder beyond a million years of computer time.'),
       },
       {
         type: 'sim',
@@ -413,6 +301,7 @@ end`;
           { lang: 'verilog', code: RAND_VLOG, mark: [1, 4] },
         ],
       },
+      fig('vectors', 'The 256 pairs of a and b of the 4-bit adder (twice that with the carry in), and which of them each kind of test tries. The random panel shows the 200 draws of the Verilog listing: they reach about half of the pairs, some of them several times. A different seed or generator reaches a different set.'),
       {
         type: 'table',
         caption: 'Three ways to choose test vectors',
@@ -455,6 +344,7 @@ end`;
           { title: 'Fix, rerun, recheck', md: 'Change one thing, run the whole testbench again and make sure the summary says 0 errors — not just that the one failure went away.' },
         ],
       },
+      fig('debug', 'The first three steps on a counter with a different bug. A column of FAIL lines has one cause: start at the first line, put the cursor on its time, then step back one clock edge and look at the inputs there. Here en was 0, yet the count moved: this counter never tests en.'),
       {
         type: 'sim',
         id: 'hdl-sim',
