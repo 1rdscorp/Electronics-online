@@ -122,7 +122,7 @@ Book ids: `grob`, `floyd`, `terrell`, `brown`, `hwang`, `mano`, `merrick`, `klei
 | `formula` | `tex`, `caption`, `where: [['V','voltage in volts'], ...]` | A highlighted display formula with a legend |
 | `callout` | `kind` (`tip` `note` `warning` `key` `book` `safety`), `title`, `md` | A colored box |
 | `sim` | `id`, `params`, `caption`, `title` | An animation or interactive (section 6) |
-| `example` | `title`, `problem`, `steps: [md...]`, `answer` | Worked example revealed one step at a time |
+| `example` | `title`, `problem`, `steps: [md...]`, `answer`, optional `figure: {svg, caption}`, `solved: {svg, caption}` | Worked example revealed one step at a time; `figure` is drawn with the problem (the circuit as given), `solved` appears with the answer (the circuit with its results), so it does not give the answer away |
 | `check` | `question: {...}` | One inline quick-check question with instant feedback |
 | `figure` | `svg` (inline SVG string), `caption`, optional `svgNarrow` | A static drawing; `svgNarrow` replaces it on screens under 600 px |
 | `steps` | `title`, `items: [{title, md}]` (an item may also be a plain md string) | A numbered process |
@@ -154,6 +154,8 @@ that spot already is the picture.
   `EL.num2Kit.fig`, `EL.mcuKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg` helpers of the other kits.
   Use the one of your folder, or add helpers to its kit; a kit may build on one that loads before it
   (`content/manifest.js` gives the pack order).
+* A drawing that shows a worked example's results goes in the example's `solved` field, not in a `figure`
+  block after it: a block below the example is on the page before the learner has revealed the steps.
 * Adding or changing `figure` blocks never touches a learner's review cards; adding a `figure` to an existing
   question does (see below).
 

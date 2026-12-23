@@ -5,7 +5,9 @@
  *   {type:'formula', tex, caption, where:[['V','voltage, volts'], ...]}
  *   {type:'callout', kind:'tip'|'note'|'warning'|'key'|'book', title, md}
  *   {type:'sim', id, params, caption}                    animation / interactive (see sim.js)
- *   {type:'example', title, problem, steps:[md], answer}  worked example revealed step by step
+ *   {type:'example', title, problem, steps:[md], answer}  worked example revealed step by step;
+ *       optional figure: {svg, caption} is shown with the problem (the circuit as given), and
+ *       solved: {svg, caption} appears with the answer (the same circuit with its results)
  *   {type:'check', question:{...}}                       inline quick-check question
  *   {type:'figure', svg, caption}                        inline SVG drawing
  *   {type:'steps', title, items:[{title, md} | md]}      numbered process (e.g. how a cap charges)
@@ -60,6 +62,14 @@
     const el = h('div.blk-example');
     el.appendChild(h('div.ex-head', { html: EL.icon('pencil') + '<span>' + EL.inline(b.title || 'Worked example') + '</span>' }));
     el.appendChild(h('div.ex-problem.prose', { html: EL.md(b.problem) }));
+    // a drawing inside the example: {svg, caption}
+    const art = (f, cls) => {
+      const fig = h('figure.blk-figure.ex-figure' + cls);
+      fig.appendChild(h('div.fig-art', { html: b.source === 'custom' ? EL.sanitizeSvg(f.svg) : f.svg || '' }));
+      if (f.caption) fig.appendChild(h('figcaption', { html: EL.inline(f.caption) }));
+      return fig;
+    };
+    if (b.figure && b.figure.svg) el.appendChild(art(b.figure, ''));
     const steps = h('ol.ex-steps');
     (b.steps || []).forEach((s) => {
       const li = h('li.prose', { html: EL.md(s) });
@@ -70,6 +80,16 @@
     const ans = h('div.ex-answer.prose', { html: b.answer ? '<b>Answer:</b> ' + EL.inline(b.answer) : '' });
     ans.hidden = true;
     el.appendChild(ans);
+    // the solved drawing stays hidden until the answer is shown, so that it does not give the answer away
+    const solved = b.solved && b.solved.svg ? art(b.solved, '.ex-solved') : null;
+    if (solved) {
+      solved.hidden = true;
+      el.appendChild(solved);
+    }
+    const reveal = () => {
+      if (b.answer) ans.hidden = false;
+      if (solved) solved.hidden = false;
+    };
     const btns = h('div.ex-btns');
     let shown = 0;
     const total = (b.steps || []).length;
@@ -77,15 +97,15 @@
       if (shown < total) {
         steps.children[shown].hidden = false;
         shown++;
-      } else ans.hidden = false;
+      } else reveal();
       if (shown >= total) {
-        if (!ans.hidden || !b.answer) { next.hidden = true; all.hidden = true; }
+        if (!ans.hidden || (solved ? !solved.hidden : !b.answer)) { next.hidden = true; all.hidden = true; }
         else next.querySelector('span').textContent = 'Show answer';
       } else next.querySelector('span').textContent = 'Next step (' + (shown + 1) + ' of ' + total + ')';
     }, 'small');
     const all = EL.ui.button('Show all', () => {
       Array.from(steps.children).forEach((c) => (c.hidden = false));
-      ans.hidden = false;
+      reveal();
       next.hidden = true;
       all.hidden = true;
     }, 'small ghost');

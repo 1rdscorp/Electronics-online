@@ -437,6 +437,7 @@ a.gloss { color: inherit; text-decoration: underline dotted var(--cat); text-dec
 .ex-head { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--cat); margin-bottom: 6px; }
 .ex-steps { margin: 10px 0; padding-left: 1.4em; }
 .ex-steps li { margin: 8px 0; animation: fadein .3s; }
+.ex-figure { margin: 12px 0 4px; } .ex-figure.ex-solved { animation: fadein .3s; }
 .ex-answer { padding: 10px 14px; background: var(--good-soft); border-radius: 8px; margin: 8px 0; animation: fadein .3s; }
 .ex-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .ex-try { font-size: .82rem; margin: 8px 0 0; }
