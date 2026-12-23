@@ -550,7 +550,7 @@
         head: ['Package', 'Mounting', 'Lead pitch', 'Notes'],
         rows: [
           ['DIP (dual in-line)', 'through-hole', '2.54 mm', 'two rows; fits a breadboard across the channel'],
-          ['TO-92, TO-220', 'through-hole', '2.54 mm', 'small transistors and regulators; TO-220 has a tab for a heat sink'],
+          ['TO-92, TO-220', 'through-hole', '1.27 mm (TO-92, often bent out to 2.54 mm), 2.54 mm (TO-220)', 'small transistors and regulators; TO-220 has a tab for a heat sink'],
           ['SOIC', 'surface', '1.27 mm', 'gull-wing leads on two sides; easy to hand-solder'],
           ['SSOP, TSSOP, MSOP', 'surface', '0.5–0.65 mm', 'shrunk SOIC; needs a fine tip and flux'],
           ['SOT-23', 'surface', '0.95 mm', '3 to 6 leads: small transistors, regulators, logic gates'],
