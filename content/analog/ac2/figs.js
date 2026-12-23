@@ -802,7 +802,7 @@
     b.text(x0 + 78, 121, '50 Ω', { a: 'l', sz: 13.5, b: 1 });
     b.text(x0 + 170, 112, 'X_L =', { a: 'l', sz: 13.5, b: 1 });
     b.text(x0 + 170, 130, '100 Ω', { a: 'l', sz: 13.5, b: 1 });
-    b.text(x0 + 4, 121, 'Z = ?', { a: 'l', sz: 13.5, b: 1, c: solved ? C.bg : C.muted });
+    if (!solved) b.text(x0 + 4, 121, 'Z = ?', { a: 'l', sz: 13.5, b: 1, c: C.muted });
     if (solved) {
       b.text(x0 + 110, 212, 'the parallel pair', { sz: 12.5, c: C.muted });
       b.arrow(270, 116, 304, 116, { c: C.muted, head: 8 });
@@ -1181,7 +1181,7 @@
       const h47 = half(X0 / 47).map((r) => r * FR);
       const y47 = 21.3 * 0.707;
       b.dim(P.X(h47[0]), P.Y(y47), P.X(h47[1]), P.Y(y47), { c: C.analog });
-      b.text(P.X(5300), P.Y(y47) + 17, 'with R = 47 Ω: about 750 Hz', { sz: 13, b: 1, c: C.analog });
+      b.text(P.X(5385), P.Y(y47) + 17, 'with R = 47 Ω: about 750 Hz', { sz: 13, b: 1, c: C.analog });
     }
     b.text(80, 24, 'current', { a: 'l', sz: 12.5, c: C.muted });
     b.text(P.X(5050), 364, 'frequency', { sz: 12.5, c: C.muted });
@@ -1734,7 +1734,7 @@
   G.crossover = function () {
     const b = start(748, 330, 'Left: a two-way loudspeaker crossover. The amplifier feeds the woofer through a 0.42 millihenry coil, a low-pass filter, and the tweeter through a 6.6 microfarad capacitor, a high-pass filter; each loudspeaker is 8 ohms. Right: the gain of the two branches against frequency. The woofer branch is flat at low frequencies and falls above 3 kilohertz, the tweeter branch rises up to 3 kilohertz and is flat above it; they cross at 3 kilohertz, where each is 3 decibels down');
     const C = b.C;
-    b.panel(8, 8, 330, 314, 'One amplifier, two loudspeakers');
+    b.panel(8, 8, 344, 314, 'One amplifier, two loudspeakers');
     const spk = (x, y, c) => {
       b.rect(x - 9, y - 12, 12, 24, { c, w: 2, fill: C.bg });
       b.poly([[x + 3, y - 12], [x + 19, y - 24], [x + 19, y + 24], [x + 3, y + 12]], { c, w: 2, fill: C.bg });
@@ -1761,8 +1761,8 @@
     b.text(296, 214, 'tweeter', { a: 'l', sz: 13, b: 1, c: C.analog });
     b.text(296, 231, '8 Ω', { a: 'l', sz: 12.5, c: C.muted });
     b.text(173, 300, 'f_c = R / (2πL) = 1 / (2πRC) = 3 kHz', { sz: 13, b: 1 });
-    b.panel(346, 8, 394, 314, 'Each gets its own part of the band');
-    const P = b.plot({ x: 410, y: 56, w: 306, h: 200, x0: 100, x1: 20000, y0: -32, y1: 4, log: true });
+    b.panel(360, 8, 380, 314, 'Each gets its own part of the band');
+    const P = b.plot({ x: 424, y: 56, w: 292, h: 200, x0: 100, x1: 20000, y0: -32, y1: 4, log: true });
     P.xticks([100, 300, 1000, 3000, 10000, 20000], (v) => (v === 20000 ? '20 kHz' : v >= 1000 ? v / 1000 + 'k' : String(v)));
     P.yticks([0, -10, -20, -30], (v) => (v ? '−' + -v : '0 dB'));
     P.axes();
@@ -2114,7 +2114,7 @@
       b.text(x0 + 181, 328, n1, { sz: 12.5, b: 1 });
       b.text(x0 + 181, 346, n2, { sz: 12.5, c: C.muted });
     };
-    one(8, 'DC coupling: everything', 'CH1  5 V/div  DC', (x) => -3 + v(x * 0.002) / 5, -3, false, 'the 15 V level, three divisions up', 'the 0.3 V of ripple is a twentieth of a division: invisible');
+    one(8, 'DC coupling: everything', 'CH1  5 V/div  DC', (x) => -3 + v(x * 0.002) / 5, -3, false, 'the 15 V level, three divisions up', 'the 0.3 V of ripple is 0.06 of a division: invisible');
     one(378, 'AC coupling: only what changes', 'CH1  0.1 V/div  AC', (x) => (v(x * 0.002) - mean) / 0.1, 0, true, 'the ripple, three divisions tall', 'a series capacitor has taken the 15 V away');
     return b.svg();
   };
@@ -2155,8 +2155,8 @@
     b.text(606, y + 13, 'amplifier', { a: 'l', sz: 12.5, c: C.muted });
     b.text(211, 66, 'R_1 = 9 MΩ', { sz: 13.5, b: 1, c: C.analog });
     b.text(211, 190, 'C_1: trimmer, about 10 pF', { sz: 13, b: 1, c: C.accent });
-    b.text(424, 160, 'R_2 =', { a: 'r', sz: 13.5, b: 1, c: C.analog });
-    b.text(424, 178, '1 MΩ', { a: 'r', sz: 13.5, b: 1, c: C.analog });
+    b.text(462, 164, 'R_2 =', { a: 'l', sz: 13.5, b: 1, c: C.analog });
+    b.text(462, 182, '1 MΩ', { a: 'l', sz: 13.5, b: 1, c: C.analog });
     b.text(558, 166, 'C_2: input and', { a: 'l', sz: 13, b: 1, c: C.accent });
     b.text(558, 183, 'cable, about', { a: 'l', sz: 13, b: 1, c: C.accent });
     b.text(558, 200, '90 pF', { a: 'l', sz: 13, b: 1, c: C.accent });
@@ -2221,7 +2221,7 @@
     const tx = 404;
     b.text(tx, 52, 'Two channels, one time base', { a: 'l', sz: 13.5, b: 1 });
     b.text(tx, 74, 'time base: 125 µs/div', { a: 'l', sz: 13 });
-    b.text(tx, 94, 'trigger: CH1, rising slope', { a: 'l', sz: 13 });
+    b.text(tx, 94, 'CH1 is the taller wave', { a: 'l', sz: 13 });
     b.text(tx, 132, 'Counted on the screen', { a: 'l', sz: 13.5, b: 1 });
     b.text(tx, 154, 'CH2 crosses zero 1 division', { a: 'l', sz: 13 });
     b.text(tx, 172, 'after CH1 does', { a: 'l', sz: 13 });
