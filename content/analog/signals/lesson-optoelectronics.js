@@ -1,117 +1,409 @@
 /* Lesson: Optoelectronics: light in, light out (Analog → Semiconductor devices, Stage 8). */
 (function () {
   'use strict';
-  const S = EL.signalsKit.svg;
-  const C = S.c;
+  const K = EL.signalsKit;
+  const F = K.fig;
+
+  // Where a filament lamp's power goes: the black-body spectrum at 2500 °C against the visible band, and a red LED's narrow band.
+  function lampSpectrumSvg() {
+    const T = 2773; // 2500 °C in kelvins
+    const planck = (nm) => {
+      const l = nm * 1e-9;
+      return Math.pow(l, -5) / (Math.exp(0.014388 / (l * T)) - 1);
+    };
+    const peakNm = 2.898e6 / T;
+    const pk = planck(peakNm);
+    let vis = 0, tot = 0;
+    for (let nm = 100; nm < 100000; nm += 2) {
+      const p = planck(nm + 1) * 2;
+      tot += p;
+      if (nm >= 380 && nm < 750) vis += p;
+    }
+    const pct = Math.round((100 * vis) / tot);
+    const b = F(700, 318, 'The spectrum of a filament lamp at 2500 degrees Celsius: a broad hump that peaks in the infrared near ' + Math.round(peakNm / 10) * 10 + ' nanometers. Only about ' + pct + ' percent of the radiated power lies in the visible band from 380 to 750 nanometers. A red LED, for comparison, emits a single narrow band about 20 nanometers wide at 630 nanometers');
+    const C = b.C;
+    const P = b.plot({ x: 62, y: 46, w: 600, h: 200, x0: 0, x1: 3000, y0: 0, y1: 1.12 });
+    const area = (a, z, q) => {
+      const pts = [[P.X(a), P.Y(0)]];
+      for (let nm = a; nm <= z; nm += 10) pts.push([P.X(nm), P.Y(planck(nm) / pk)]);
+      pts.push([P.X(z), P.Y(0)]);
+      b.poly(pts, q);
+    };
+    area(750, 3000, { fill: C.analog, c: 'none', w: 0, fop: 0.13 });
+    area(380, 750, { fill: 'var(--c-glow)', c: 'none', w: 0, fop: 0.75 });
+    P.xticks([0, 500, 1000, 1500, 2000, 2500, 3000], null, { grid: false });
+    P.axes();
+    P.curve((nm) => planck(nm) / pk, 150, 3000, { c: C.analog, w: 2.6, n: 200 });
+    // a red LED: Gaussian band, 20 nm wide at half height, drawn to the same peak height
+    P.curve((nm) => Math.exp(-0.5 * Math.pow((nm - 630) / 8.5, 2)), 590, 670, { c: C.accent, w: 2.4, n: 80 });
+    b.line(P.X(380), P.Y(0), P.X(380), P.Y(1.08), { c: C.muted, w: 1.2, dash: '4 4' });
+    b.line(P.X(750), P.Y(0), P.X(750), P.Y(1.08), { c: C.muted, w: 1.2, dash: '4 4' });
+    b.text(P.X(565), 36, 'visible', { sz: 12.5, b: 1 });
+    b.text(P.X(190), 36, 'ultraviolet', { sz: 12.5, c: C.muted });
+    b.text(P.X(1900), 36, 'infrared', { sz: 12.5, b: 1, c: C.analog });
+    b.text(P.X(1800), P.Y(1.02), 'filament at 2500 °C', { sz: 13, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(1800), P.Y(1.02) + 17, (100 - pct) + ' % of its power is infrared (heat),', { sz: 12.5, c: C.muted, a: 'l' });
+    b.text(P.X(1800), P.Y(1.02) + 34, 'only ' + pct + ' % is visible light', { sz: 12.5, c: C.muted, a: 'l' });
+    b.text(P.X(840), P.Y(0.36), 'red LED:', { sz: 13, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(840), P.Y(0.36) + 17, 'one band, 20 nm wide', { sz: 12.5, c: C.accent, a: 'l' });
+    b.arrow(P.X(830), P.Y(0.36) - 4, P.X(652), P.Y(0.36) - 4, { c: C.accent, w: 1.5, head: 7 });
+    b.text(P.X(3000), 292, 'wavelength (nm)', { sz: 12.5, a: 'r' });
+    b.text(62, 292, 'power per nanometer, each curve scaled to its own peak', { sz: 12, a: 'l', c: C.muted });
+    return b.svg();
+  }
+
+  // Three ways to set an LED's current: the series resistor of the example, a constant-current driver, and PWM.
+  function ledDriveSvg() {
+    const b = F(760, 292, 'Three ways to set LED current. (a) Three white LEDs in series with a 150 ohm resistor on 12 volts: the LEDs drop 9.3 volts, the resistor 2.7 volts, and 18 milliamps flow. (b) The same three LEDs with a constant-current driver that holds 20 milliamps. (c) Pulse-width modulation: the current switches between 0 and 20 milliamps and is on for 25 percent of each period, so the average is 5 milliamps');
+    const C = b.C;
+    b.panel(8, 8, 242, 276, '(a) Series resistor');
+    b.panel(258, 8, 244, 276, '(b) Constant-current driver');
+    b.panel(510, 8, 242, 276, '(c) PWM dimming');
+    // (a)
+    let x = 104;
+    b.supply(x, 58, '+12 V');
+    b.res(x, 63, x, 113);
+    [113, 145, 177].forEach((y) => b.diode(x, y, x, y + 32, { kind: 'led', fill: C.panel }));
+    b.gnd(x, 209);
+    b.text(x + 18, 85, '150 Ω', { sz: 13, a: 'l' });
+    b.text(x + 18, 102, '2.7 V', { sz: 13, a: 'l', b: 1, c: C.analog });
+    b.wire([[x + 22, 119], [x + 28, 119], [x + 28, 203], [x + 22, 203]], { c: C.accent, w: 1.5 });
+    b.text(x + 36, 158, '9.3 V', { sz: 13, a: 'l', b: 1, c: C.accent });
+    b.text(x + 36, 175, '3 × 3.1 V', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(129, 267, 'I = 2.7 V / 150 Ω = 18 mA', { sz: 13, b: 1, c: C.analog });
+    // (b)
+    x = 354;
+    b.supply(x, 58, '+12 V');
+    [63, 95, 127].forEach((y) => b.diode(x, y, x, y + 32, { kind: 'led', fill: C.panel }));
+    b.isrc(x, 159, x, 209, { c: C.analog });
+    b.gnd(x, 209);
+    b.wire([[x + 22, 69], [x + 28, 69], [x + 28, 153], [x + 22, 153]], { c: C.accent, w: 1.5 });
+    b.text(x + 36, 108, '9.3 V', { sz: 13, a: 'l', b: 1, c: C.accent });
+    b.text(x + 36, 125, 'or whatever', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(x + 36, 141, 'the LEDs need', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(x + 24, 189, 'driver', { sz: 13, a: 'l' });
+    b.text(380, 267, 'I = 20 mA, held by the driver', { sz: 13, b: 1, c: C.analog });
+    // (c)
+    const P = b.plot({ x: 578, y: 66, w: 156, h: 136, x0: 0, x1: 4, y0: 0, y1: 24 });
+    P.yticks([0, 5, 20], (v) => v + ' mA');
+    P.axes();
+    const pts = [];
+    for (let k = 0; k < 4; k++) pts.push([k, 0], [k, 20], [k + 0.25, 20], [k + 0.25, 0]);
+    pts.push([4, 0]);
+    P.path(pts, { c: C.analog, w: 2.4 });
+    P.path([[0, 5], [4, 5]], { c: C.accent, w: 2, dash: '6 4' });
+    b.dim(P.X(1), 52, P.X(2), 52, 'one period', { dy: -6, sz: 12 });
+    b.text(P.X(4), 222, 'time', { sz: 12.5, a: 'r', c: C.muted });
+    b.text(P.X(0), 222, 'LED current', { sz: 12.5, a: 'l', c: C.analog });
+    b.text(631, 250, 'on 25 % of the time', { sz: 12.5, c: C.muted });
+    b.text(631, 267, 'average = 5 mA', { sz: 13, b: 1, c: C.accent });
+    return b.svg();
+  }
 
   // Three ways to turn light into a voltage: an LDR divider, a photodiode into a transimpedance amplifier,
   // a phototransistor with a collector resistor.
   function detectorsSvg() {
-    let b = '';
-    // (a) LDR divider
-    b += S.rail(70, 30, '+5 V') + S.L(70, 30, 70, 46);
-    b += S.ldr(70, 46, 70, 118);
-    b += S.t(112, 84, 'LDR', { anchor: 'start', size: 12.5 });
-    b += S.res(70, 118, 70, 188) + S.t(88, 158, '10 kΩ', { anchor: 'start', size: 12 });
-    b += S.gnd(70, 200) + S.L(70, 188, 70, 193);
-    b += S.dot(70, 118) + S.L(70, 118, 150, 118) + S.term(150, 118) + S.t(150, 106, 'V_{out}', { size: 12.5 });
-    b += S.t(90, 244, '(a) photoresistor divider', { size: 12, color: C.muted, weight: 500 });
-    // (b) photodiode into a transimpedance amplifier
-    const oa = S.opamp(286, 120, { w: 64, h: 60 });
-    b += oa.svg;
-    const nx = 258;
-    b += S.W([[oa.inM[0], oa.inM[1]], [nx, oa.inM[1]]]) + S.dot(nx, oa.inM[1]);
-    b += S.W([[nx, oa.inM[1]], [nx, 52], [306, 52]]) + S.res(306, 52, 366, 52) + S.t(336, 38, 'R_{f}', { size: 12.5 });
-    b += S.W([[366, 52], [372, 52], [372, oa.out[1]]]) + S.L(oa.out[0], oa.out[1], 396, oa.out[1]) + S.dot(372, oa.out[1]) + S.term(396, oa.out[1]);
-    b += S.t(396, oa.out[1] - 14, 'V_{out}', { size: 12.5 });
-    // anode at −5 V (bottom), cathode at the summing node: reverse-biased, the photocurrent flows down through it
-    b += S.diode(nx, 196, nx, oa.inM[1] + 8, { kind: 'photo', len: 24 }) + S.L(nx, oa.inM[1] + 8, nx, oa.inM[1]);
-    b += S.L(nx, 196, nx, 206) + S.t(nx, 222, '−5 V', { size: 11.5 });
-    b += S.W([[oa.inP[0], oa.inP[1]], [276, oa.inP[1]], [276, 170]]) + S.gnd(276, 177);
-    b += S.arrow(244, 62, 244, 96, { color: C.analog, w: 1.8, head: 7 }) + S.t(238, 84, 'I_{p}', { anchor: 'end', size: 12.5, color: C.analog });
-    b += S.t(324, 244, '(b) photodiode and TIA', { size: 12, color: C.muted, weight: 500 });
-    // (c) phototransistor
-    b += S.rail(530, 30, '+5 V') + S.L(530, 30, 530, 44);
-    b += S.res(530, 44, 530, 102) + S.t(548, 76, 'R_{L}', { anchor: 'start', size: 12.5 });
-    const pt = S.phototransistor(521, 140, 22);
-    b += pt.svg + S.L(530, 102, pt.c[0], pt.c[1]) + S.L(pt.e[0], pt.e[1], pt.e[0], 193) + S.gnd(pt.e[0], 200);
-    b += S.dot(530, 106) + S.L(530, 106, 598, 106) + S.term(598, 106) + S.t(598, 94, 'V_{out}', { size: 12.5 });
-    b += S.t(540, 244, '(c) phototransistor', { size: 12, color: C.muted, weight: 500 });
-    return S.svg(640, 254, b, 'Three light sensors: (a) a photoresistor at the top of a divider with a 10 kilohm resistor to ground, output at the middle; (b) a photodiode from a minus 5 volt supply to the inverting input of an op-amp with feedback resistor Rf, so the output is the photocurrent times Rf; (c) a phototransistor with a load resistor from plus 5 volts, output at the collector');
+    const b = F(760, 300, 'Three light sensors: (a) a photoresistor at the top of a divider with a 10 kilohm resistor to ground, output at the middle; (b) a photodiode from a minus 5 volt supply to the inverting input of an op-amp with feedback resistor Rf, so the output is the photocurrent times Rf; (c) a phototransistor with a load resistor from plus 5 volts, output at the collector');
+    const C = b.C;
+    b.panel(8, 8, 242, 284, '(a) Photoresistor divider');
+    b.panel(258, 8, 244, 284, '(b) Photodiode and op-amp');
+    b.panel(510, 8, 242, 284, '(c) Phototransistor');
+    // (a) LDR on top, 10 kΩ to ground
+    let x = 104;
+    b.supply(x, 58, '+5 V');
+    b.res(x, 63, x, 143, { len: 40 });
+    b.circle(x, 103, 27, { c: C.ink, w: 1.6 });
+    b.light(x - 27, 90, 0.5, { len: 20 });
+    b.text(x + 36, 107, 'LDR', { sz: 13, a: 'l', b: 1 });
+    b.dot(x, 150);
+    b.line(x, 143, x, 150);
+    b.wire([[x, 150], [196, 150]]);
+    b.term(200, 150, { c: C.accent });
+    b.text(200, 137, 'V_{out}', { sz: 13.5, b: 1, c: C.accent });
+    b.res(x, 150, x, 222);
+    b.text(x + 16, 191, '10 kΩ', { sz: 13, a: 'l' });
+    b.gnd(x, 222);
+    b.text(129, 277, 'more light: V_{out} rises', { sz: 13, c: C.muted });
+    // (b) photodiode (reverse-biased from −5 V) into a transimpedance amplifier
+    const oa = b.opamp(362, 150, { h: 84 });
+    const nx = 312;
+    b.wire([oa.inv, [nx, oa.inv[1]]]);
+    b.dot(nx, oa.inv[1]);
+    b.wire([[nx, oa.inv[1]], [nx, 76], [346, 76]]);
+    b.res(346, 76, 426, 76);
+    b.wire([[426, 76], [462, 76], [462, 150]]);
+    b.wire([oa.out, [478, 150]], { c: C.accent });
+    b.dot(462, 150);
+    b.term(482, 150, { c: C.accent });
+    b.text(480, 137, 'V_{out}', { sz: 13.5, b: 1, c: C.accent });
+    b.text(386, 100, 'R_f', { sz: 13.5 });
+    b.arrow(418, 58, 354, 58, { c: C.analog, w: 2 });
+    b.text(386, 50, 'I_p', { sz: 13.5, b: 1, c: C.analog });
+    b.diode(nx, 232, nx, oa.inv[1], { kind: 'photo', side: -1, fill: C.panel });
+    b.supply(nx, 236, '−5 V');
+    b.wire([oa.non, [342, oa.non[1]], [342, 200]]);
+    b.gnd(342, 200);
+    b.text(380, 277, 'V_{out} = I_p R_f', { sz: 13, c: C.muted });
+    // (c) phototransistor with a load resistor
+    x = 616;
+    b.supply(x, 58, '+5 V');
+    b.res(x, 63, x, 133);
+    b.text(x + 16, 102, 'R_L', { sz: 13.5, a: 'l' });
+    const pt = b.npn(x - 9.9, 184, { photo: true });
+    b.line(x, 133, pt.c[0], pt.c[1]);
+    b.dot(x, 140);
+    b.wire([[x, 140], [706, 140]]);
+    b.term(710, 140, { c: C.accent });
+    b.text(708, 127, 'V_{out}', { sz: 13.5, b: 1, c: C.accent });
+    b.gnd(pt.e[0], pt.e[1]);
+    b.text(631, 277, 'more light: V_{out} falls', { sz: 13, c: C.muted });
+    return b.svg();
+  }
+
+  // A photodiode's I–V curves in the dark and in light, with its two ways of working marked.
+  function photodiodeIvSvg() {
+    const b = F(680, 344, 'Current against voltage for a silicon photodiode in the dark and with 20 and 60 microwatts of light. Light shifts the whole diode curve down by the photocurrent, 10 and 30 microamps. With reverse bias (photoconductive mode) the current equals minus the photocurrent whatever the voltage. With no bias (photovoltaic mode) the lit diode produces about 0.3 volts of its own');
+    const C = b.C;
+    const P = b.plot({ x: 70, y: 44, w: 560, h: 240, x0: -2, x1: 0.6, y0: -40, y1: 20 });
+    const I0 = 1e-4, VT = 0.02585; // µA
+    const cur = (v, ip) => I0 * (Math.exp(v / VT) - 1) - ip;
+    b.rect(P.X(-2), P.Y(0), P.X(0) - P.X(-2), P.Y(-40) - P.Y(0), { fill: C.accent, c: 'none', w: 0, fop: 0.07 });
+    b.rect(P.X(0), P.Y(0), P.X(0.6) - P.X(0), P.Y(-40) - P.Y(0), { fill: C.good, c: 'none', w: 0, fop: 0.12 });
+    P.xticks([-2, -1.5, -1, -0.5, 0, 0.5], (v) => String(v).replace('-', '−'), { grid: false });
+    P.yticks([-40, -30, -20, -10, 0, 10, 20], (v) => String(v).replace('-', '−'), { grid: false });
+    P.axes();
+    b.line(P.X(-2), P.Y(0), P.X(0.6), P.Y(0), { c: C.ink, w: 1.2 });
+    b.line(P.X(0), P.Y(-40), P.X(0), P.Y(20), { c: C.ink, w: 1.2 });
+    [[0, C.muted, 2], [10, C.analog, 2.6], [30, C.analog, 2.6]].forEach(([ip, col, w]) => {
+      const pts = [];
+      for (let k = 0; k <= 520; k++) {
+        const v = -2 + (2.6 * k) / 520;
+        const i = cur(v, ip);
+        if (i > 20) { // end the curve exactly on the top edge of the plot
+          const vEnd = VT * Math.log((20 + ip) / I0 + 1);
+          pts.push([vEnd, 20]);
+          break;
+        }
+        pts.push([v, i]);
+      }
+      P.path(pts, { c: col, w });
+      if (ip) b.circle(P.X(VT * Math.log(ip / I0 + 1)), P.Y(0), 4, { c: C.good, fill: C.bg, w: 2 });
+    });
+    b.text(P.X(-1.95), P.Y(0) - 8, 'dark', { sz: 12.5, a: 'l', c: C.muted, b: 1 });
+    b.text(P.X(-1.95), P.Y(-10) - 8, '20 µW of light: I_p = 10 µA', { sz: 12.5, a: 'l', c: C.analog, b: 1 });
+    b.text(P.X(-1.95), P.Y(-30) - 8, '60 µW of light: I_p = 30 µA', { sz: 12.5, a: 'l', c: C.analog, b: 1 });
+    b.text(P.X(-1.0), P.Y(-18), 'photoconductive mode: reverse bias', { sz: 12.5, c: C.accent, b: 1 });
+    b.text(P.X(-1.0), P.Y(-18) + 17, 'the current is −I_p whatever the voltage', { sz: 12.5, c: C.accent });
+    b.text(P.X(0.3), P.Y(-35), 'photovoltaic', { sz: 12.5, c: C.good, b: 1 });
+    b.text(P.X(0.3), P.Y(-35) + 16, 'mode: no bias', { sz: 12.5, c: C.good, b: 1 });
+    b.text(P.X(-0.06), P.Y(11), 'open circuit: about 0.3 V', { sz: 12.5, a: 'r', c: C.good, b: 1 });
+    b.arrow(P.X(-0.04), P.Y(9), P.X(0.275), P.Y(1.5), { c: C.good, w: 1.5, head: 7 });
+    b.text(P.X(0.6), 320, 'diode voltage (V)', { sz: 12.5, a: 'r' });
+    b.text(70, 34, 'diode current (µA)', { sz: 12.5, a: 'l' });
+    return b.svg();
+  }
+
+  // A 36-cell panel with bypass diodes and a blocking diode charging a battery; and where the battery puts the operating point.
+  function solarPanelSvg() {
+    const sol = K.solar({ G: 1000, T: 25, ns: 36, np: 1 });
+    const Vb = 13;
+    const Ib = sol.I(Vb);
+    const r3 = (v) => K.sig(v, 3);
+    const b = F(760, 324, 'Left: a solar panel of 36 cells in three groups of 12, each group with a bypass diode across it, charging a 12 volt battery through a blocking diode. The middle group is shaded, so the current of the other groups goes around it through its bypass diode. Right: the panel’s current–voltage curve. Connected straight to a 13 volt battery it delivers ' + r3(Vb * Number(r3(Ib))) + ' watts; at its maximum power point of ' + r3(sol.Vmp) + ' volts it would deliver ' + r3(sol.Pmp) + ' watts');
+    const C = b.C;
+    b.panel(8, 8, 330, 308, 'A shaded group is bypassed');
+    b.panel(346, 8, 406, 308, 'A battery holds the panel below its best voltage');
+    // the string: three groups of 12 cells, + at the top
+    const x = 96, xd = 196, ys = [76, 128, 180, 232];
+    b.rect(x - 24, ys[1] + 7, 48, 38, { fill: C.muted, c: 'none', w: 0, fop: 0.28, r: 4 });
+    for (let k = 0; k < 3; k++) {
+      b.bat(x, ys[k], x, ys[k + 1], { plus: false });
+      const on = k === 1;
+      b.diode(xd, ys[k + 1], xd, ys[k], { fill: on ? C.good : C.bg, c: on ? C.good : C.ink });
+      b.text((x + xd) / 2 + 2, (ys[k] + ys[k + 1]) / 2 + 4.5, on ? 'shaded' : '12 cells', { sz: 12.5, c: on ? C.muted : C.ink, b: on ? 0 : 1 });
+      if (!on) b.light(x - 22, (ys[k] + ys[k + 1]) / 2 - 6, 0.5, { len: 20 });
+    }
+    ys.forEach((y) => b.line(x, y, xd, y));
+    [ys[1], ys[2]].forEach((y) => { b.dot(x, y); b.dot(xd, y); });
+    b.dot(xd, ys[0]);
+    b.dot(xd, ys[3]);
+    // blocking diode and battery
+    b.diode(xd, ys[0], 286, ys[0], { fill: C.good, c: C.good, s: 10 });
+    b.wire([[286, ys[0]], [300, ys[0]]]);
+    b.bat(300, ys[0], 300, ys[3]);
+    b.line(xd, ys[3], 300, ys[3]);
+    b.text(241, ys[0] - 20, 'blocking diode', { sz: 12.5, c: C.good, b: 1 });
+    b.text(280, 150, '12 V', { sz: 13, a: 'r', b: 1 });
+    b.text(280, 167, 'battery', { sz: 12.5, a: 'r', c: C.muted });
+    b.text(xd, 262, 'bypass diodes', { sz: 12.5, b: 1 });
+    b.text(173, 282, 'the lit groups’ current goes around the shaded one', { sz: 12.5, c: C.analog });
+    b.text(173, 299, 'through its bypass diode (green)', { sz: 12.5, c: C.analog });
+    // the current's path
+    b.flow(146, ys[2], 1, 0);
+    b.flow(146, ys[1], -1, 0);
+    b.flow(146, ys[0], 1, 0);
+    b.flow(250, ys[3], -1, 0);
+    b.flow(146, ys[3], -1, 0);
+    // I–V curve with the battery's operating point and the maximum power point
+    const P = b.plot({ x: 402, y: 62, w: 322, h: 196, x0: 0, x1: 25, y0: 0, y1: 1.6 });
+    b.rect(P.X(0), P.Y(Ib), P.X(Vb) - P.X(0), P.Y(0) - P.Y(Ib), { fill: C.analog, c: 'none', w: 0, fop: 0.16 });
+    P.xticks([0, 5, 10, 15, 20, 25], null, { grid: false });
+    P.yticks([0, 0.5, 1, 1.5], null, { grid: false });
+    P.axes();
+    b.wire([[P.X(0), P.Y(sol.Imp)], [P.X(sol.Vmp), P.Y(sol.Imp)], [P.X(sol.Vmp), P.Y(0)]], { c: C.accent, w: 1.5, dash: '5 4' });
+    P.curve((v) => sol.I(v), 0, sol.Voc, { c: C.ink, w: 2.6, n: 200 });
+    b.line(P.X(Vb), P.Y(0), P.X(Vb), P.Y(Ib), { c: C.analog, w: 2 });
+    b.circle(P.X(Vb), P.Y(Ib), 4.5, { c: C.analog, fill: C.bg, w: 2.4 });
+    b.circle(P.X(sol.Vmp), P.Y(sol.Imp), 4.5, { c: C.accent, fill: C.accent, w: 2 });
+    b.text(P.X(Vb / 2), P.Y(0.62), 'straight to a 13 V battery', { sz: 12.5, c: C.analog, b: 1 });
+    b.text(P.X(Vb / 2), P.Y(0.62) + 17, '13 V × ' + r3(Ib) + ' A = ' + r3(Vb * Number(r3(Ib))) + ' W', { sz: 12.5, c: C.analog });
+    b.text(P.X(25), P.Y(1.5), 'maximum power point', { sz: 12.5, c: C.accent, b: 1, a: 'r' });
+    b.text(P.X(25), P.Y(1.5) + 17, r3(sol.Pmp) + ' W at ' + r3(sol.Vmp) + ' V', { sz: 12.5, c: C.accent, a: 'r' });
+    b.text(P.X(25), 296, 'panel voltage (V)', { sz: 12.5, a: 'r' });
+    b.text(402, 52, 'current (A)', { sz: 12.5, a: 'l' });
+    return b.svg();
+  }
+
+  // The worked example: a 24 V proximity switch read by a 3.3 V microcontroller through an optocoupler.
+  function optoInterfaceSvg() {
+    const b = F(730, 290, 'The circuit of the example. On the left, a 24 volt supply, a proximity switch and a 4.7 kilohm resistor feed the LED of an optocoupler with 4.85 milliamps. On the right, across the isolation gap, the phototransistor pulls a microcontroller input low; a 4.7 kilohm resistor to 3.3 volts pulls it high when the switch is off. The two sides have separate grounds');
+    const C = b.C;
+    const y = 112;
+    // 24 V side
+    b.supply(34, y, '+24 V', { a: 'top' });
+    b.sw(38, y, 112, y);
+    b.text(72, y + 26, 'proximity', { sz: 12.5, c: C.muted });
+    b.text(72, y + 42, 'switch (on)', { sz: 12.5, c: C.muted });
+    b.res(112, y, 200, y);
+    b.text(156, y - 16, 'R_1 4.7 kΩ', { sz: 13 });
+    b.wire([[200, y], [252, y], [252, y + 12]]);
+    b.flow(226, y, 1, 0);
+    b.text(160, y + 28, 'I_F = 4.85 mA', { sz: 13, b: 1, c: C.analog });
+    b.diode(252, y + 12, 252, y + 70, { kind: 'led', side: -1, fill: C.panel });
+    b.wire([[252, y + 70], [252, 232], [38, 232]]);
+    b.term(34, 232);
+    b.text(46, 222, '0 V of the 24 V side', { sz: 12.5, a: 'l', c: C.muted });
+    // the package
+    b.box(214, 92, 216, 116, { c: C.muted, dash: '6 5', r: 10 });
+    b.text(322, 80, 'optocoupler', { sz: 13, b: 1 });
+    b.line(322, 100, 322, 200, { c: C.accent, w: 1.6, dash: '4 4' });
+    b.text(322, 226, 'isolation gap', { sz: 12.5, c: C.accent, b: 1 });
+    // 3.3 V side
+    const pt = b.npn(384, y + 42, { photo: true });
+    b.wire([pt.c, [pt.c[0], y], [520, y]]);
+    b.supply(520, 44, '+3.3 V');
+    b.res(520, 49, 520, y);
+    b.text(504, 78, 'R_L', { sz: 13, a: 'r' });
+    b.text(504, 95, '4.7 kΩ', { sz: 13, a: 'r' });
+    b.dot(520, y);
+    b.wire([[520, y], [606, y]], { c: C.accent });
+    b.block(606, y - 24, 110, 48, 'MCU input', null, { c: C.accent, tc: C.accent });
+    b.wire([pt.e, [pt.e[0], 244]]);
+    b.gnd(pt.e[0], 244);
+    b.text(pt.e[0] + 18, 262, 'logic ground', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(536, y + 48, 'switch on: about 0.2 V, low', { sz: 12.5, a: 'l', c: C.accent, b: 1 });
+    b.text(536, y + 65, 'switch off: 3.3 V, high', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(536, y + 92, 'I_C: 0.66 mA needed,', { sz: 12.5, a: 'l', c: C.analog });
+    b.text(536, y + 109, 'at least 2.4 mA on offer', { sz: 12.5, a: 'l', c: C.analog });
+    return b.svg();
   }
 
   // Opto-triac driving a power triac: the microcontroller side and the AC-line side share no wire.
   function optoTriacSvg() {
-    let b = '';
+    const b = F(740, 286, 'An opto-triac driver: a microcontroller pin drives the infrared LED through 270 ohms. Across the isolation barrier a light-sensitive diac, fed from the AC line side through 180 ohms, triggers the gate of a power triac that switches the load between hot and neutral');
+    const C = b.C;
     // low-voltage side: MCU pin → 270 Ω → LED → ground
-    b += S.t(22, 60, 'MCU pin', { anchor: 'start', size: 12 });
-    b += S.term(48, 74) + S.L(48, 74, 70, 74) + S.res(70, 74, 140, 74) + S.t(105, 60, '270 Ω', { size: 11.5 });
-    b += S.W([[140, 74], [190, 74], [190, 92]]);
-    b += S.diode(190, 92, 190, 134, { kind: 'led', len: 22, arrowColor: 'none' });
-    b += S.W([[190, 134], [190, 192]]) + S.gnd(190, 199);
+    b.supply(30, 104, 'MCU pin', { a: 'top' });
+    b.res(34, 104, 150, 104);
+    b.text(92, 88, '270 Ω', { sz: 13 });
+    b.wire([[150, 104], [186, 104], [186, 112]]);
+    b.diode(186, 112, 186, 168, { kind: 'led', side: -1, fill: C.panel });
+    b.wire([[186, 168], [186, 228]]);
+    b.gnd(186, 228);
     // the package and its isolation barrier
-    b += S.rect(160, 56, 130, 114, { r: 8, color: C.muted, w: 1.4, dash: '5 4' });
-    b += S.t(225, 48, 'opto-triac', { size: 12, weight: 700 });
-    b += S.L(226, 80, 226, 162, { color: C.accent, w: 1.6, dash: '4 4' });
-    b += S.t(226, 72, 'isolation', { size: 10.5, color: C.accent });
-    const dia = S.triac(262, 86, 150, { diac: true });
-    b += dia.svg;
-    [0, 10].forEach((d) => (b += S.arrow(198, 104 + d, 240, 112 + d, { color: C.warn, w: 1.6, head: 6 })));
+    b.box(152, 74, 156, 138, { c: C.muted, dash: '6 5', r: 10 });
+    b.text(230, 62, 'opto-triac driver', { sz: 13, b: 1 });
+    b.line(230, 84, 230, 184, { c: C.accent, w: 1.6, dash: '4 4' });
+    b.text(230, 203, 'isolation', { sz: 12.5, c: C.accent, b: 1 });
+    b.triac(272, 106, 174, { diac: true, fill: C.panel });
     // AC-line side (120 V): hot → load → triac (MT2 at the top) → neutral; the opto-diac feeds the gate from MT2 through 180 Ω
     // (170 V peak / 180 Ω = 0.94 A, inside the 1 A peak rating of common opto-triac drivers)
-    b += S.t(612, 54, 'L (hot)', { anchor: 'end', size: 12, color: C.bad });
-    b += S.t(612, 222, 'N', { anchor: 'end', size: 12 });
-    b += S.W([[620, 62], [620, 40], [430, 40], [430, 75]]);
-    b += S.lamp(430, 88, 13) + S.t(452, 92, 'load', { anchor: 'start', size: 12 });
-    b += S.L(430, 101, 430, 118);
-    const tr = S.triac(430, 118, 186);
-    b += tr.svg + S.t(452, 156, 'triac', { anchor: 'start', size: 12 });
-    b += S.W([[430, 186], [430, 206], [620, 206], [620, 198]]);
-    b += S.W([[262, 86], [262, 74], [336, 74]]) + S.res(336, 74, 396, 74) + S.t(366, 62, '180 Ω', { size: 11.5 });
-    b += S.W([[396, 74], [404, 74], [404, 110], [430, 110]]) + S.dot(430, 110);
-    b += S.W([[262, 150], [262, 186], [tr.gate[0], 186], [tr.gate[0], tr.gate[1]]]);
-    b += S.term(620, 62) + S.term(620, 198);
-    return S.svg(640, 230, b, 'An opto-triac driver: a microcontroller pin drives the infrared LED through 270 ohms. Across the isolation barrier a light-sensitive diac, fed from the AC line side through 180 ohms, triggers the gate of a power triac that switches the load between hot and neutral');
+    b.wire([[696, 56], [486, 56], [486, 80]]);
+    b.lamp(486, 93, 13);
+    b.text(508, 98, 'load', { sz: 13, a: 'l' });
+    b.line(486, 106, 486, 134);
+    const tr = b.triac(486, 134, 204, { fill: C.panel });
+    b.text(512, 174, 'power triac', { sz: 13, a: 'l' });
+    b.wire([[486, 204], [486, 248], [696, 248]]);
+    b.term(700, 56);
+    b.text(706, 42, 'hot, 120 V AC', { sz: 13, a: 'r', c: C.bad, b: 1 });
+    b.term(700, 248);
+    b.text(706, 234, 'neutral', { sz: 13, a: 'r', c: C.muted });
+    b.wire([[272, 106], [272, 92], [330, 92]]);
+    b.res(330, 92, 420, 92);
+    b.text(375, 76, '180 Ω', { sz: 13 });
+    b.wire([[420, 92], [448, 92], [448, 120], [486, 120]]);
+    b.dot(486, 120);
+    b.wire([[272, 174], [272, 228], [tr.gate[0], 228], tr.gate]);
+    b.text(364, 246, 'gate', { sz: 12.5, c: C.muted });
+    b.text(92, 268, 'low-voltage side', { sz: 12.5, c: C.muted });
+    b.text(560, 276, 'AC line side: dangerous', { sz: 12.5, c: C.bad, b: 1 });
+    return b.svg();
   }
 
   // Light trapped in a fiber by total internal reflection; single-mode and multi-mode cross-sections.
   function fibreSvg() {
-    let b = '';
-    const y0 = 50, y1 = 120;
-    b += S.rect(30, y0 - 22, 420, 22, { fill: 'var(--c-panel)', color: C.muted, w: 1.2 });
-    b += S.rect(30, y1, 420, 22, { fill: 'var(--c-panel)', color: C.muted, w: 1.2 });
-    b += S.rect(30, y0, 420, y1 - y0, { fill: 'var(--c-glow)', color: C.muted, w: 1.2, opacity: 0.35 });
-    b += S.t(458, y0 - 7, 'cladding, n₂ = 1.46', { anchor: 'start', size: 11.5, color: C.muted });
-    b += S.t(458, (y0 + y1) / 2 + 4, 'core, n₁ = 1.48', { anchor: 'start', size: 11.5 });
-    b += S.t(458, y1 + 15, 'cladding', { anchor: 'start', size: 11.5, color: C.muted });
-    // a ray zig-zagging along, stopped at x = 440
-    const pts = [[30, 100]];
-    let x = 30, y = 100, up = true;
+    const b = F(700, 330, 'An optical fiber: a ray of light zig-zags along a glass core of refractive index 1.48, reflecting totally at the boundary with the cladding of index 1.46 because it meets it beyond the critical angle. Below, cross-sections: single-mode fiber has a 9 micrometer core, multi-mode a 50 or 62.5 micrometer core, both in 125 micrometer cladding');
+    const C = b.C;
+    const x0 = 30, x1 = 500, y0 = 52, y1 = 128;
+    b.rect(x0, y0 - 24, x1 - x0, 24, { fill: C.panel, c: C.muted, w: 1.4 });
+    b.rect(x0, y1, x1 - x0, 24, { fill: C.panel, c: C.muted, w: 1.4 });
+    b.rect(x0, y0, x1 - x0, y1 - y0, { fill: 'var(--c-glow)', c: 'none', w: 0, fop: 0.32 });
+    b.text(x1 + 12, y0 - 8, 'cladding, n_2 = 1.46', { a: 'l', sz: 13, c: C.muted });
+    b.text(x1 + 12, (y0 + y1) / 2 + 5, 'core, n_1 = 1.48', { a: 'l', sz: 13, b: 1 });
+    b.text(x1 + 12, y1 + 17, 'cladding', { a: 'l', sz: 13, c: C.muted });
+    // a ray zig-zagging along, stopped short of the end
+    const pts = [[x0, 108]];
+    let x = x0, y = 108, up = true;
+    const xe = x1 - 12;
     for (;;) {
       const ny = up ? y0 : y1;
-      const nx = x + Math.abs(ny - y) * 2.2;
-      if (nx > 440) { pts.push([440, y + (ny - y) * (440 - x) / (nx - x)]); break; }
+      const nx = x + Math.abs(ny - y) * 2.3;
+      if (nx > xe) {
+        pts.push([xe, y + ((ny - y) * (xe - x)) / (nx - x)]);
+        break;
+      }
       pts.push([nx, ny]);
-      x = nx; y = ny; up = !up;
+      x = nx;
+      y = ny;
+      up = !up;
     }
-    b += S.W(pts, { color: C.analog, w: 2.4 });
     const pe = pts[pts.length - 1], pb = pts[pts.length - 2];
-    b += S.head(pe[0], pe[1], Math.atan2(pe[1] - pb[1], pe[0] - pb[0]), C.analog, 10);
+    b.wire(pts.slice(0, -1), { c: C.analog, w: 2.6 });
+    b.arrow(pb[0], pb[1], pe[0], pe[1], { c: C.analog, w: 2.6, head: 11 });
     // the angle at the reflection on the lower wall, measured from the normal (drawn up into the core)
     const rx = pts[2][0], ry = pts[2][1];
     const ux = pts[1][0] - rx, uy = pts[1][1] - ry, un = Math.hypot(ux, uy);
-    b += S.L(rx, ry, rx, ry - 44, { color: C.ink, w: 1.2, dash: '3 3' });
-    b += S.t(rx + 6, ry - 30, 'normal', { anchor: 'start', size: 10.5, color: C.muted });
-    b += S.path('M' + rx + ' ' + (ry - 24) + ' A24 24 0 0 0 ' + (rx + (24 * ux) / un).toFixed(1) + ' ' + (ry + (24 * uy) / un).toFixed(1), { color: C.accent, w: 1.6 });
-    b += S.t(rx - 13, ry - 30, 'θ', { size: 12.5, color: C.accent });
-    // cross-sections
-    const cs = (cx, rCore, label, sub) =>
-      S.circ(cx, 210, 34, { color: C.muted, w: 1.4, fill: 'var(--c-panel)' }) + S.circ(cx, 210, rCore, { color: C.analog, w: 1.4, fill: 'var(--c-glow)' }) +
-      S.t(cx, 262, label, { size: 12, weight: 700 }) + S.t(cx, 278, sub, { size: 11, color: C.muted, weight: 500 });
-    b += cs(130, 4, 'single-mode', 'core ≈ 9 µm, laser');
-    b += cs(330, 16, 'multi-mode', 'core 50 or 62.5 µm');
-    b += S.t(230, 214, 'cladding 125 µm', { size: 11, color: C.muted, weight: 500 });
-    return S.svg(600, 290, b, 'An optical fiber: a ray of light zig-zags along a glass core of refractive index 1.48, reflecting totally at the boundary with the cladding of index 1.46 because it meets it beyond the critical angle. Below, cross-sections: single-mode fiber has a 9 micrometer core, multi-mode a 50 or 62.5 micrometer core, both in 125 micrometer cladding');
+    b.line(rx, ry, rx, ry - 62, { c: C.ink, w: 1.4, dash: '4 4' });
+    b.text(rx + 8, ry - 48, 'normal', { a: 'l', sz: 12.5, c: C.muted });
+    b.path('M' + rx + ',' + (ry - 30) + ' A30,30 0 0 0 ' + (rx + (30 * ux) / un).toFixed(1) + ',' + (ry + (30 * uy) / un).toFixed(1), { c: C.accent, w: 2 });
+    b.text(rx - 18, ry - 36, 'θ', { sz: 15, b: 1, c: C.accent });
+    b.text(x0, 176, 'θ is larger than the critical angle, so all of the light is reflected', { a: 'l', sz: 12.5, c: C.accent });
+    // cross-sections, to one scale: 125 µm cladding, 9 µm and 50 µm cores
+    const cs = (cx, rCore, label, sub) => {
+      b.circle(cx, 244, 40, { c: C.muted, w: 1.5, fill: C.panel });
+      b.circle(cx, 244, rCore, { c: C.analog, w: 1.5, fill: 'var(--c-glow)' });
+      b.text(cx, 304, label, { sz: 13, b: 1 });
+      b.text(cx, 321, sub, { sz: 12.5, c: C.muted });
+    };
+    cs(170, 2.9, 'single-mode', 'core about 9 µm, laser light');
+    cs(450, 16, 'multi-mode', 'core 50 or 62.5 µm');
+    b.dim(270, 204, 270, 284, null);
+    b.line(212, 204, 276, 204, { c: C.muted, w: 1, dash: '3 3' });
+    b.line(212, 284, 276, 284, { c: C.muted, w: 1, dash: '3 3' });
+    b.text(280, 240, 'cladding', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(280, 256, '125 µm', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
   EL.lesson({
@@ -169,6 +461,7 @@
         { title: 'Filament lamp', md: '* Light from heat: a broad spectrum, mostly infrared\n* About 10–15 lm/W\n* Works on AC or DC, either polarity\n* Cold resistance about a tenth of hot: big inrush current\n* Life about 1000 hours' },
         { title: 'LED', md: '* Light from recombination: a narrow band of color (white = blue + phosphor)\n* About 100–150 lm/W as a lamp\n* Polarized; must have its current limited\n* Reacts in nanoseconds: easy to dim with PWM or to send data\n* Life tens of thousands of hours if kept cool' },
       ] },
+      { type: 'figure', svg: lampSpectrumSvg(), caption: 'Why a filament lamp wastes power. Its glow is a broad hump that peaks in the infrared, and only the part of it between 380 and 750 nm can be seen. An LED puts all of its light into one narrow band.' },
       { type: 'text', md:
         '### Driving LEDs\n\n' +
         'An LED’s current rises steeply with voltage, and its forward voltage drifts with temperature and from one LED to the next, so you **set its current, not its voltage**. Three ways (the series resistor is covered in [the diode lessons](#lesson-special-diodes)):\n\n' +
@@ -180,6 +473,7 @@
         '$R = 2.7/0.020 = 135\\ \\Omega$. The next E12 value up is **150 Ω**, giving $I_F = 2.7/150 = 18$ mA.',
         'Power: LEDs $9.3 \\times 0.018 = 167$ mW, resistor $2.7 \\times 0.018 = 49$ mW. So $167/216 \\approx$ **77 %** of the power makes light — and if the 12 V supply rises to 13 V, the current jumps by more than a third. A constant-current driver avoids both problems.',
       ] },
+      { type: 'figure', svg: ledDriveSvg(), caption: 'Three ways to set an LED’s current. (a) The example’s resistor: whatever the LEDs do not drop, it does, so the current moves with the supply. (b) A driver holds the current and lets the voltage settle where the LEDs need it. (c) PWM keeps the current at its full value and changes only the share of the time it flows.' },
       { type: 'callout', kind: 'safety', title: 'Bright light and lasers', md: 'A **laser diode** is an LED with mirrored ends that make the light coherent and narrow; even a few milliwatts focused by the eye can burn the retina. Never look into a laser beam or its reflection from a shiny surface, and treat high-power white, blue and ultraviolet LEDs with the same care: do not stare into them at close range.' },
 
       { type: 'text', md:
@@ -189,7 +483,9 @@
         '### Photodiodes\n\n' +
         'A [[photodiode]] is a junction with a window. Each absorbed photon frees an electron–hole pair; the field in the depletion region sweeps them apart and a **photocurrent** flows, proportional to the light power. A silicon photodiode gives roughly 0.5 A per watt of near-infrared light (its *responsivity*). There are two ways to use it:\n\n' +
         '* **Photoconductive** mode: reverse-biased. The wide depletion region has little capacitance, so it is fast (nanoseconds) and very linear. Fiber receivers and remote-control receivers work this way.\n' +
-        '* **Photovoltaic** mode: no bias, like a tiny solar cell. Slower, but with almost no dark current, so it is the quiet choice for precise light meters.\n\n' +
+        '* **Photovoltaic** mode: no bias, like a tiny solar cell. Slower, but with almost no dark current, so it is the quiet choice for precise light meters.' },
+      { type: 'figure', svg: photodiodeIvSvg(), caption: 'Light slides the whole diode curve down by the photocurrent $I_p$. With reverse bias the curve is flat, so the current measures the light and nothing else; with no bias the diode makes a few tenths of a volt of its own, as a solar cell does.' },
+      { type: 'text', md:
         'Either way the current is small, so it is fed into a [[transimpedance amplifier]] — an op-amp with a feedback resistor ([the summing-node idea](#lesson-summing-difference)) — that gives $V_{out} = I_p R_f$ while holding the diode at a fixed voltage, as in (b).\n\n' +
         '### Phototransistors\n\n' +
         'A [[phototransistor]] lets the light fall on a large base–collector junction, which acts as a built-in photodiode. Its photocurrent becomes the base current, and the transistor multiplies it by its gain: a hundred times or more output, from the same light. The cost is **speed**: the large junction capacitance is multiplied too, so a phototransistor takes microseconds to tens of microseconds to switch, and a photo-Darlington ten times longer. A resistor from the supply to the collector turns its current into a voltage that falls as the light rises, as in (c).' },
@@ -224,6 +520,7 @@
       { type: 'text', md:
         'Cells are wired **in series** for voltage and **in parallel** for current, just like batteries. A “12 V” panel has 36 cells in series: about 21 V open-circuit and 17–18 V at its maximum power point, enough to charge a 12 V battery even when hot. Real panels also carry **bypass diodes** across groups of cells so that one shaded cell cannot block the whole string, and a charger needs a **blocking diode** (or a switch) so the battery cannot discharge back through the panel at night.\n\n' +
         'Connect a panel straight to a 12 V battery and the battery fixes the voltage at 12–14 V, below $V_{mp}$: you get nearly $I_{sc}$ but not the maximum power. A **maximum power point tracker** (MPPT) is a switch-mode converter that keeps adjusting its input to sit at the knee, and passes that power to the battery at whatever voltage it needs.' },
+      { type: 'figure', svg: solarPanelSvg(), caption: 'Left: each group of cells has a bypass diode, so the current of the lit groups can go around a shaded one; the blocking diode stops the battery from discharging through the panel at night. Right: a 36-cell panel in full sun. A battery pins it at 13 V, well left of the knee; a tracker would hold it at the knee and deliver about a quarter more power.' },
       { type: 'example', title: 'Reading a panel’s datasheet', problem: 'A panel is rated at $V_{oc}$ = 22.0 V, $I_{sc}$ = 6.0 A, $V_{mp}$ = 18.0 V and $I_{mp}$ = 5.6 A, and measures 0.65 m². Find its maximum power, its fill factor and its efficiency in full sun (1000 W/m²). How much power would two of them in parallel give, and at what voltage?', steps: [
         '$P_{mp} = 18.0 \\times 5.6 =$ **100.8 W**.',
         '$\\text{FF} = 100.8 / (22.0 \\times 6.0) = 100.8/132 =$ **0.76**.',
@@ -260,6 +557,7 @@
         'To saturate, $I_C R_L$ must exceed about $3.3 - 0.2 = 3.1$ V: $R_L \\ge 3.1/2.4\\ \\text{mA} = 1.3$ kΩ.',
         'Choose **4.7 kΩ**: then only 0.66 mA is needed, a margin of more than three for CTR spread and aging. The output is low when the switch is on.',
       ] },
+      { type: 'figure', svg: optoInterfaceSvg(), caption: 'The example’s circuit. The 24 V side and the 3.3 V side meet only as light inside the package, and each has its own ground. The pull-up asks for much less collector current than the LED current can provide, so the transistor saturates even with a weak coupler.' },
       { type: 'figure', svg: optoTriacSvg(), caption: 'Switching a 120 V AC load from a microcontroller. The pin lights the LED of an opto-triac; across the isolation barrier the light-triggered diac fires the gate of a power triac. The 180 Ω resistor keeps the gate pulse below 1 A even at the 170 V peak of the line. Nothing on the left is connected to the AC line.' },
       { type: 'callout', kind: 'safety', title: 'The AC line side stays dangerous', md: 'The optocoupler isolates your logic, not you: everything on the triac side is at line voltage, including the heat sink of the triac on many packages. Such circuits must be built on a properly laid-out board with the isolation gap kept clear, in an enclosure, and tested by a competent person. Never work on them while they are connected.' },
 

@@ -2,124 +2,277 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.timingKit.svg;
-  const C = S.c;
-  const lab = (x, y, s, col, anchor, size) => S.t(x, y, s, { color: col || C.ink, anchor: anchor || 'middle', size: size || 12.5, weight: 700 });
-  const small = (x, y, s, anchor, col) => S.t(x, y, s, { color: col || C.muted, anchor: anchor || 'middle', size: 11, weight: 600 });
-  const PANEL = 'var(--c-panel)';
+  const K = EL.timingKit;
+  const S = K.svg;
+  const F = K.fig;
+  const C = F.c;
+  const lab = F.lab;
+  const note = F.note;
+  const LN2 = Math.log(2);
 
-  /** Inverter body (input at x, output tip of the bubble returned). */
-  function inv(x, y, o = {}) {
-    const w = o.w || 34, h = o.h || 30;
-    let b = S.poly([[x, y - h / 2], [x + w, y], [x, y + h / 2]], { fill: PANEL, color: C.ink, w: 2 });
-    b += S.circ(x + w + 4.5, y, 4.5, { color: C.ink, w: 2 });
-    if (o.schmitt) b += S.path('M' + (x + 6) + ' ' + (y + 5) + ' h7 v-10 h5 M' + (x + 10) + ' ' + (y + 5) + ' h5 v-10 h6', { color: C.ink, w: 1.3 });
-    return { svg: b, out: x + w + 9 };
-  }
-
-  /** Two-input NOR body: inputs at (x, y ± 12), output after the bubble. */
-  function nor(x, y) {
-    const w = 52, h = 40, t = y - h / 2, bt = y + h / 2;
-    let b = S.path('M' + x + ' ' + t + ' Q' + (x + 14) + ' ' + y + ' ' + x + ' ' + bt + ' Q' + (x + w * 0.62) + ' ' + bt + ' ' + (x + w) + ' ' + y + ' Q' + (x + w * 0.62) + ' ' + t + ' ' + x + ' ' + t + ' Z', { color: C.ink, w: 2, fill: PANEL });
-    b += S.circ(x + w + 4.5, y, 4.5, { color: C.ink, w: 2 });
-    return { svg: b, out: x + w + 9, in1: [x + 6, y - 12], in2: [x + 6, y + 12] };
-  }
-
-  /** NOR + inverter one-shot with its waveforms. */
+  /** NOR + inverter one-shot (R = 47 kΩ, C = 10 nF) with its waveforms. */
   function gateMonoSvg() {
-    const W = 560;
+    const yg = 98, rail = 32;
     let b = '';
-    const yg = 92, rail = 26;
+    const g1 = F.gate('nor', 176, yg, { h: 46 });
+    const g2 = F.gate('not', 398, yg, { h: 36 });
     // trigger in
-    b += S.term(24, 80) + small(24, 68, 'trigger', 'start') + S.L(27, 80, 76, 80);
-    const g1 = nor(70, yg);
-    b += g1.svg + small(96, yg + 36, 'gate 1');
-    // gate 1 out → C → node X
-    b += S.L(g1.out, yg, 170, yg) + S.cap(170, yg, 214, yg, { color: C.good }) + lab(192, yg - 22, 'C', C.good);
-    b += S.L(214, yg, 262, yg) + S.dot(240, yg);
-    b += S.res(240, rail, 240, yg, { color: C.analog, len: 34 }) + lab(254, 62, 'R', C.analog, 'start');
-    b += S.L(200, rail, 290, rail, { w: 2.2 }) + small(296, rail + 4, '+V_{DD}', 'start', C.pos);
-    b += small(232, yg + 20, 'X', 'end', C.accent);
-    const g2 = inv(262, yg);
-    b += g2.svg + small(279, yg + 36, 'gate 2');
-    b += S.L(g2.out, yg, 386, yg) + S.term(389, yg) + lab(398, yg + 4, 'Q', C.digital, 'start');
-    // feedback Q → gate 1 input 2
-    b += S.dot(352, yg) + S.W([[352, yg], [352, 150], [50, 150], [50, yg + 12], [76, yg + 12]]);
-    b += small(200, 164, 'Q holds gate 1 low until the timing ends');
-    // waveforms on the right
-    const x0 = 440, x1 = 548, X = (u) => x0 + u * (x1 - x0);
-    const row = (y, name, col, pts) => {
-      let d = 'M' + X(pts[0][0]) + ' ' + (y - pts[0][1] * 18);
-      for (let i = 1; i < pts.length; i++) d += ' L' + X(pts[i][0]) + ' ' + (y - pts[i][1] * 18);
-      return S.path(d, { color: col, w: 2 }) + small(x0 - 6, y - 4, name, 'end', col);
-    };
-    b += row(52, 'trig', C.muted, [[0, 0], [0.12, 0], [0.12, 1], [0.22, 1], [0.22, 0], [1, 0]]);
-    // V_X: jumps to 0 at the trigger and climbs back toward V_DD
-    let d = 'M' + X(0) + ' ' + (112 - 18) + ' L' + X(0.12) + ' ' + (112 - 18) + ' L' + X(0.12) + ' 112';
-    for (let k = 1; k <= 30; k++) {
-      const u = 0.12 + (k / 30) * 0.62;
-      const v = 1 - Math.exp(-(u - 0.12) / 0.32);
-      d += ' L' + X(u).toFixed(1) + ' ' + (112 - v * 18).toFixed(1);
+    b += S.L(113, g1.ins[0][1], g1.ins[0][0], g1.ins[0][1]) + S.term(110, g1.ins[0][1]) + note(110, g1.ins[0][1] - 13, 'trigger');
+    // gate 1 → C → node X → gate 2 → Q
+    const xX = 352;
+    b += S.L(g1.out[0], yg, 262, yg) + S.cap(262, yg, 310, yg, { color: C.good }) + S.L(310, yg, 398, yg);
+    b += lab(286, yg - 20, 'C', C.good) + note(286, yg + 30, '10 nF');
+    b += S.L(xX - 46, rail, xX + 46, rail, { w: 2.2 }) + lab(xX + 54, rail + 4.5, '+V_{DD}', C.pos, 'start', 12.5);
+    b += S.res(xX, rail, xX, yg, { color: C.analog }) + lab(xX + 14, 62, 'R', C.analog, 'start') + note(xX + 28, 62, '47 kΩ', 'start');
+    b += S.dot(xX, yg) + S.dot(xX, rail) + lab(xX - 9, yg + 21, 'X', C.accent, 'end', 14);
+    b += S.L(g2.out[0], yg, 536, yg) + S.term(539, yg) + lab(550, yg + 5, 'Q', C.digital, 'start', 14);
+    // feedback
+    b += S.dot(492, yg) + S.W([[492, yg], [492, 160], [140, 160], [140, g1.ins[1][1]], g1.ins[1]]);
+    b += g1.svg + g2.svg;
+    b += note(200, yg + 44, 'gate 1') + note(414, yg + 40, 'gate 2') + note(316, 180, 'Q holds gate 1 low until the timing ends');
+    // waveforms
+    const tau = 0.47, t0 = 0.1, tw = tau * LN2, te = t0 + tw;
+    const pts = [[0, 1], [t0, 1], [t0, 0]];
+    for (let k = 1; k <= 40; k++) pts.push([t0 + (tw * k) / 40, 1 - Math.exp(-(tw * k) / 40 / tau)]);
+    for (let k = 0; k <= 40; k++) {
+      const t = te + ((1.2 - te) * k) / 40;
+      pts.push([t, 1 + 0.12 * Math.exp(-(t - te) / tau)]);
     }
-    d += ' L' + X(1) + ' ' + (112 - 18);
-    b += S.path(d, { color: C.accent, w: 2 }) + small(x0 - 6, 108, 'V_{X}', 'end', C.accent);
-    b += S.L(x0, 103, x1, 103, { color: C.warn, w: 1, dash: '3 3' }) + small(x1, 116, 'V_{T}', 'end', C.warn);
-    b += row(160, 'Q', C.digital, [[0, 0], [0.12, 0], [0.12, 1], [0.38, 1], [0.38, 0], [1, 0]]);
-    b += S.L(X(0.12), 172, X(0.38), 172, { color: C.ink, w: 1.2 }) + small(X(0.25), 186, 't_{w}');
-    return S.svg(W, 196, b, 'A one-shot made from a NOR gate and an inverter. The trigger drives one NOR input; the NOR output drives capacitor C, whose other end, node X, has resistor R to the supply and feeds the inverter. The inverter output Q goes back to the second NOR input. Small waveforms show a trigger pulse, node X jumping to zero and charging back up past the threshold, and Q high for the time tw.');
+    const T = F.timing({
+      x: 152, y: 192, w: 420, t0: 0, t1: 1.2,
+      rows: [
+        { name: 'trigger', kind: 'd', ev: [[0, 0], [t0, 1], [t0 + 0.06, 0]], color: C.wire, nameColor: C.ink },
+        { name: 'gate 1 output', kind: 'd', ev: [[0, 1], [t0, 0], [te, 1]], color: C.wire, nameColor: C.ink },
+        { name: 'node X', kind: 'a', pts, color: C.accent, h: 80, gap: 20, lo: 0, hi: 1.25, levels: [{ v: 1, label: 'V_{DD}', color: C.muted, right: true }, { v: 0.5, label: 'V_{T} = ½V_{DD}', right: true }] },
+        { name: 'Q', kind: 'd', ev: [[0, 0], [t0, 1], [te, 0]], color: C.digital },
+      ],
+      guides: [{ t: t0, a: 0, b: 3, down: 14 }, { t: te, a: 1, b: 3, down: 14 }],
+    });
+    b += T.svg;
+    b += note(T.X(te) + 8, T.rows[2].Y(1.12) - 5, 'overshoot, caught by the input diodes', 'start');
+    const yd = T.rows[3].bot + 16;
+    b += F.dim(T.X(t0), T.X(te), yd, 't_{w} = 0.69RC = 0.33 ms', { color: C.digital, below: true, tick: 0 });
+    const ya = yd + 34;
+    b += S.L(152, ya, 572, ya, { color: C.muted, w: 1.3 });
+    [0, 0.5, 1].forEach((t) => (b += S.L(T.X(t), ya, T.X(t), ya + 5, { color: C.muted, w: 1.3 }) + note(T.X(t), ya + 19, t ? t + ' ms' : '0')));
+    return F.svg(700, ya + 30, 'A one-shot made from a NOR gate and an inverter, with its waveforms. The trigger drives one NOR input; the NOR output drives a 10 nanofarad capacitor whose other end, node X, has a 47 kilohm resistor to the supply and feeds the inverter; the inverter output Q goes back to the second NOR input. At the trigger the NOR output falls and drags node X to zero; X then charges back up, and when it passes half the supply after 0.33 milliseconds Q falls again. X then overshoots a little above the supply.', b);
+  }
+
+  /** How the pulse width of the gate one-shot moves with the gate threshold. */
+  function thresholdSvg() {
+    const tau = 0.47;
+    const P = F.plot({
+      x: 100, y: 38, w: 460, h: 210, x0: 0, x1: 1, y0: 0, y1: 1.05,
+      yt: [{ v: 0, label: '0 V' }, { v: 0.3, label: '0.3V_{DD}' }, { v: 0.5, label: '0.5V_{DD}' }, { v: 0.7, label: '0.7V_{DD}' }, { v: 1, label: 'V_{DD}' }],
+      xt: [0, 0.2, 0.4, 0.6, 0.8, 1], xlabel: 'time after the trigger (ms)', ylabel: 'voltage at node X', grid: false,
+    });
+    let b = '<rect x="' + P.X(0) + '" y="' + P.Y(0.7) + '" width="460" height="' + (P.Y(0.3) - P.Y(0.7)) + '" style="fill:' + C.warn + ';opacity:0.12"/>';
+    b += P.svg + P.hline(1, { color: C.muted }) + P.hline(0.3) + P.hline(0.7) + P.hline(0.5, { color: C.muted });
+    b += P.curve((t) => 1 - Math.exp(-t / tau), { color: C.accent, w: 2.8 });
+    [[0.3, '0.17 ms'], [0.5, 'typical: 0.33 ms'], [0.7, '0.57 ms']].forEach(([v, txt]) => {
+      const t = tau * Math.log(1 / (1 - v));
+      b += P.vline(t, { from: 0, to: v }) + P.dot(t, v, v === 0.5 ? C.accent : C.warn) + lab(P.X(t) - 9, P.Y(v) - 8, txt, v === 0.5 ? C.accent : C.warn, 'end', 12.5);
+    });
+    b += note(P.X(0.985), P.Y(0.25), 'an ordinary CMOS gate', 'end') + note(P.X(0.985), P.Y(0.25) + 16, 'may switch anywhere', 'end') + note(P.X(0.985), P.Y(0.25) + 32, 'in the shaded band', 'end');
+    return F.svg(600, 300, 'Plot of the voltage at node X against time for R = 47 kilohms and C = 10 nanofarads, rising toward the supply. It reaches 30 percent of the supply after 0.17 milliseconds, 50 percent after 0.33 milliseconds and 70 percent after 0.57 milliseconds, so the pulse width depends on where in that band the gate switches.', b);
+  }
+
+  /** Two one-shots in a row: the first sets the delay, the second the width. */
+  function delaySvg() {
+    let b = '';
+    const yb = 46;
+    b += S.term(92, yb) + note(92, yb - 13, 'event') + S.arrow(95, yb, 168, yb, { color: C.wire });
+    b += F.box(168, yb - 24, 136, 48, 'one-shot 1', 'width t_{w1}') + S.arrow(304, yb, 388, yb, { color: C.wire }) + lab(346, yb - 9, 'Q_{1}', C.analog) + note(346, yb + 19, 'falling edge');
+    b += F.box(388, yb - 24, 136, 48, 'one-shot 2', 'width t_{w2}') + S.L(524, yb, 586, yb) + S.term(589, yb) + lab(589, yb - 12, 'Q_{2}', C.digital);
+    const T = F.timing({
+      x: 150, y: 86, w: 440, t0: 0, t1: 10,
+      rows: [
+        { name: 'event', kind: 'd', ev: [[0, 0], [1, 1], [1.4, 0]], color: C.wire, nameColor: C.ink },
+        { name: 'Q_{1}', kind: 'd', ev: [[0, 0], [1, 1], [5, 0]], color: C.analog },
+        { name: 'Q_{2}', kind: 'd', ev: [[0, 0], [5, 1], [7, 0]], color: C.digital, gap: 40 },
+      ],
+      guides: [{ t: 1, a: 0, b: 1, down: 26 }, { t: 5, a: 1, b: 2, down: 26 }, { t: 7, a: 2, b: 2, down: 26 }],
+    });
+    b += T.svg;
+    b += F.dim(T.X(1), T.X(5), T.rows[1].bot + 14, 'delay = t_{w1}', { color: C.analog, below: true, tick: 0 });
+    b += F.dim(T.X(5), T.X(7), T.rows[2].bot + 14, 'pulse = t_{w2}', { color: C.digital, below: true, tick: 0 });
+    return F.svg(680, T.rows[2].bot + 42, 'Two one-shots in a row and their waveforms. The event triggers one-shot 1, whose output Q1 stays high for the time tw1; the falling edge of Q1 triggers one-shot 2, so the output pulse Q2 starts tw1 after the event and lasts tw2.', b);
+  }
+
+  /** The stalled-fan alarm of the example: tach pulses every 2 ms, a retriggerable one-shot set to 3 ms. */
+  function fanSvg() {
+    const pulses = [0, 2, 4, 6, 10, 12, 14];
+    const ev = [[0, 0]];
+    pulses.forEach((t) => ev.push([t, 1], [t + 0.3, 0]));
+    const pts = [[-1, 0]];
+    pulses.forEach((t, i) => {
+      const next = i < pulses.length - 1 ? pulses[i + 1] : 15;
+      pts.push([t, 0]);
+      if (next - t > 3) pts.push([t + 3, 3], [t + 3, 0]);
+      else pts.push([next, next - t]);
+    });
+    const T = F.timing({
+      x: 150, y: 6, w: 480, t0: -1, t1: 15,
+      rows: [
+        { name: 'tach pulses', kind: 'd', ev, color: C.wire, nameColor: C.ink, gap: 22 },
+        { kind: 'a', pts, color: C.analog, h: 62, gap: 36, lo: 0, hi: 3.3, title: 'time since the last pulse', levels: [{ v: 3, label: 't_{w} = 3 ms', right: true }] },
+        { name: 'Q', kind: 'd', ev: [[0, 0], [0, 1], [9, 0], [10, 1]], color: C.digital, gap: 22 },
+      ],
+      guides: [{ t: 9, a: 1, b: 2, down: 40 }, { t: 8, a: 0, b: 2, down: 40, color: C.bad }, { t: 6, a: 0, b: 2, down: 18 }],
+      shade: [{ t0: 9, t1: 10, a: 2, b: 2, color: C.bad, opacity: 0.16 }],
+    });
+    let b = T.svg;
+    // the missing pulse, as a dashed outline
+    const r0 = T.rows[0];
+    b += S.path('M' + T.X(8) + ' ' + r0.bot + ' V' + r0.top + ' H' + T.X(8.3) + ' V' + r0.bot, { color: C.bad, w: 1.8, dash: '4 3' }) + lab(T.X(8.15), r0.top - 7, 'missing', C.bad, 'middle', 12.5);
+    const y1 = T.rows[2].bot + 14;
+    b += F.dim(T.X(6), T.X(9), y1, '3 ms', { color: C.analog, below: true, tick: 0, labelDx: -18 });
+    b += F.dim(T.X(8), T.X(9), y1 + 24, '', { color: C.bad, tick: 0 }) + lab(T.X(9) + 8, y1 + 28, 'Q falls 1 ms after the pulse was due', C.bad, 'start', 12.5);
+    const ya = y1 + 46;
+    b += S.L(150, ya, 630, ya, { color: C.muted, w: 1.3 });
+    for (let t = 0; t <= 14; t += 2) b += S.L(T.X(t), ya, T.X(t), ya + 5, { color: C.muted, w: 1.3 }) + note(T.X(t), ya + 19, String(t));
+    b += note(640, ya + 19, 'ms', 'start');
+    return F.svg(730, ya + 30, 'Timing of the stalled-fan alarm. Tach pulses arrive every 2 milliseconds and restart a 3 millisecond timer each time, so the timer never runs out and Q stays high. The pulse due at 8 milliseconds is missing: the timer started at 6 milliseconds runs out at 9 milliseconds and Q falls, 1 millisecond after the missing pulse was due. The next pulse at 10 milliseconds takes Q high again.', b);
+  }
+
+  /** Crystal symbol on a horizontal line between x1 and x2. */
+  function xtal(x1, x2, y, o = {}) {
+    const m = (x1 + x2) / 2;
+    return S.L(x1, y, m - 15, y) + S.L(m + 15, y, x2, y) + S.L(m - 15, y - 16, m - 15, y + 16, { w: 2.6, color: C.ink }) + S.L(m + 15, y - 16, m + 15, y + 16, { w: 2.6, color: C.ink }) +
+      S.rect(m - 9, y - 19, 18, 38, { color: C.accent, w: 2.2, fill: C.panel }) + (o.label === false ? '' : lab(m, y + 38, 'crystal', C.accent));
   }
 
   /** Pierce crystal oscillator with an unbuffered inverter and a buffer. */
   function pierceSvg() {
-    const W = 540, y = 100, yx = 178;
-    const xa = 110, xo = 262, xb = 350;
+    const y = 112, yx = 204;
+    const xa = 150, xo = 340, xb = 452;
     let b = '';
-    // amplifier
-    b += S.L(xa, y, 196, y);
-    const u1 = inv(196, y, { w: 40, h: 34 });
-    b += u1.svg + small(216, y + 34, '74HCU04');
-    b += S.L(u1.out, y, xo, y) + S.dot(xo, y);
+    const u1 = F.inv(244, y, { w: 46, h: 40 });
+    b += S.L(xa, y, 244, y) + u1.svg + note(268, y + 38, '74HCU04');
+    b += S.L(u1.out[0], y, xo, y);
     // feedback resistor
-    b += S.W([[xa, y], [xa, 46], [180, 46]]) + S.res(180, 46, 230, 46, { color: C.analog, len: 34 }) + S.W([[230, 46], [xo, 46], [xo, y]]);
-    b += lab(205, 30, 'R_{F} 1 MΩ', C.analog);
+    b += S.W([[xa, y], [xa, 52], [206, 52]]) + S.res(206, 52, 276, 52, { color: C.analog }) + S.W([[276, 52], [xo, 52], [xo, y]]);
+    b += lab(241, 34, 'R_{F} = 1 MΩ', C.analog);
     // series resistor to node B
-    b += S.res(xo, y, xb, y, { color: C.analog, len: 32 }) + lab(306, y - 16, 'R_{S}', C.analog);
-    b += S.dot(xa, y) + S.dot(xb, y);
+    b += S.res(xo, y, xb, y, { color: C.analog }) + lab((xo + xb) / 2, y - 16, 'R_{S}', C.analog);
     // crystal between A and B (lower branch)
-    b += S.W([[xa, y], [xa, yx], [212, yx]]) + S.W([[240, yx], [xb, yx], [xb, y]]);
-    b += S.L(212, yx - 14, 212, yx + 14, { w: 2.4, color: C.ink }) + S.L(240, yx - 14, 240, yx + 14, { w: 2.4, color: C.ink });
-    b += S.rect(217, yx - 16, 18, 32, { color: C.accent, w: 2, fill: PANEL });
-    b += lab(226, yx + 34, 'crystal', C.accent);
+    b += S.L(xa, y, xa, yx) + S.L(xb, y, xb, yx) + xtal(xa, xb, yx);
     // load capacitors
-    b += S.dot(xa, yx) + S.dot(xb, yx);
-    b += S.cap(xa, yx, xa, yx + 44, { color: C.good }) + S.gnd(xa, yx + 54) + lab(xa - 14, yx + 27, 'C_{1}', C.good, 'end');
-    b += S.cap(xb, yx, xb, yx + 44, { color: C.good }) + S.gnd(xb, yx + 54) + lab(xb + 14, yx + 27, 'C_{2}', C.good, 'start');
+    b += S.cap(xa, yx, xa, yx + 50, { color: C.good }) + S.gnd(xa, yx + 58) + lab(xa - 16, yx + 30, 'C_{1}', C.good, 'end');
+    b += S.cap(xb, yx, xb, yx + 50, { color: C.good }) + S.gnd(xb, yx + 58) + lab(xb + 16, yx + 30, 'C_{2}', C.good, 'start');
     // buffer
-    b += S.L(xb, y, 400, y);
-    const u2 = inv(400, y, { schmitt: true });
-    b += u2.svg + small(417, y + 32, 'buffer');
-    b += S.L(u2.out, y, 500, y) + S.term(503, y) + small(503, y - 12, 'clock');
-    b += small(xa - 8, y - 8, 'A', 'end', C.accent) + small(xb + 8, y - 8, 'B', 'start', C.accent);
-    return S.svg(W, 252, b, 'Pierce crystal oscillator: an unbuffered inverter with a 1 megohm resistor from its output back to its input; the output feeds a series resistor RS to node B; the crystal connects node A (the inverter input) to node B; capacitors C1 and C2 go from A and B to ground; node B also drives a Schmitt buffer that delivers the clock.');
+    const u2 = F.inv(512, y, { schmitt: true });
+    b += S.L(xb, y, 512, y) + u2.svg + note(532, y + 36, 'buffer');
+    b += S.L(u2.out[0], y, 614, y) + S.term(617, y) + lab(617, y - 13, 'clock', C.digital);
+    b += S.dot(xa, y) + S.dot(xo, y) + S.dot(xb, y) + S.dot(xa, yx) + S.dot(xb, yx);
+    b += lab(xa - 10, y - 9, 'A', C.accent, 'end', 14) + lab(xb + 8, y - 9, 'B', C.accent, 'start', 14);
+    return F.svg(700, 284, 'Pierce crystal oscillator: an unbuffered inverter with a 1 megohm resistor from its output back to its input; the output feeds a series resistor RS to node B; the crystal connects node A (the inverter input) to node B; capacitors C1 and C2 go from A and B to ground; node B also drives a Schmitt buffer that delivers the clock.', b);
   }
 
-  /** RC + Schmitt power-on reset with the optional diode and a supervisor alternative. */
+  /** The load the crystal sees: C1 and C2 in series, plus the strays. */
+  function loadCapSvg() {
+    let b = lab(176, 22, 'On the board', C.ink, 'middle', 14) + lab(524, 22, 'What the crystal sees', C.ink, 'middle', 14) + S.L(350, 12, 350, 244, { color: C.line, w: 1.2 });
+    // left: as wired
+    const xa = 96, xb = 256, y = 116;
+    b += xtal(xa, xb, y, { label: false });
+    b += S.W([[xa, y], [xa, 66], [164, 66]], { color: C.muted, dash: '5 4' }) + S.cap(164, 66, 188, 66, { color: C.muted }) + S.W([[188, 66], [xb, 66], [xb, y]], { color: C.muted, dash: '5 4' });
+    b += note(176, 47, 'strays ≈ 4 pF');
+    b += S.cap(xa, y, xa, y + 56, { color: C.good }) + S.gnd(xa, y + 64) + lab(xa - 16, y + 28, 'C_{1}', C.good, 'end') + note(xa - 16, y + 44, '27 pF', 'end');
+    b += S.cap(xb, y, xb, y + 56, { color: C.good }) + S.gnd(xb, y + 64) + lab(xb + 16, y + 28, 'C_{2}', C.good, 'start') + note(xb + 16, y + 44, '27 pF', 'start');
+    b += S.dot(xa, y) + S.dot(xb, y);
+    b += note(176, 222, 'the two grounds are one node, so C_{1} and C_{2}') + note(176, 238, 'are in series across the crystal');
+    // right: the same network redrawn
+    const xl = 420, xr = 628;
+    b += xtal(xl, xr, 62, { label: false });
+    b += S.W([[xl, 62], [xl, 172]]) + S.W([[xr, 62], [xr, 172]]);
+    b += S.L(xl, 122, 512, 122, { color: C.muted }) + S.cap(512, 122, 536, 122, { color: C.muted }) + S.L(536, 122, xr, 122, { color: C.muted }) + note(548, 112, 'strays, 4 pF', 'start');
+    b += S.L(xl, 172, 462, 172) + S.cap(462, 172, 486, 172, { color: C.good }) + S.L(486, 172, 562, 172) + S.cap(562, 172, 586, 172, { color: C.good }) + S.L(586, 172, xr, 172);
+    b += lab(474, 201, '27 pF', C.good, 'middle', 12.5) + lab(574, 201, '27 pF', C.good, 'middle', 12.5) + note(524, 201, 'in series');
+    b += S.dot(xl, 122) + S.dot(xr, 122);
+    b += lab(524, 226, 'C_{L} = 13.5 pF + 4 pF = 17.5 pF', C.accent, 'middle', 13.5) + note(524, 243, 'close to the 18 pF the crystal was cut for');
+    return F.svg(700, 254, 'Two drawings of the load on a crystal. On the board, 27 picofarad capacitors C1 and C2 go from each end of the crystal to ground, and about 4 picofarads of stray capacitance lies across it. Redrawn, the two capacitors are in series across the crystal, 13.5 picofarads, in parallel with the 4 picofarads of strays: 17.5 picofarads in all, close to the 18 picofarads the crystal was cut for.', b);
+  }
+
+  /** How far a clock built on each kind of oscillator can be out after one day (logarithmic scale). */
+  function accuracySvg() {
+    const x0 = 286, x1 = 640, top = 52;
+    const day = 86400;
+    const X = (s) => x0 + (Math.log10(s) / Math.log10(day)) * (x1 - x0);
+    const rows = [
+      ['Quartz crystal', '±20 ppm', [20e-6 * day], '1.7 s', C.accent],
+      ['Ceramic resonator', '±0.5 %', [0.005 * day], '7 min', C.good],
+      ['RC oscillator inside a microcontroller', '±1 to 2 %', [0.01 * day, 0.02 * day], '14 to 29 min', C.analog],
+      ['Schmitt-trigger RC oscillator', '±20 %', [0.2 * day], '4.8 h', C.bad],
+    ];
+    const pitch = 46;
+    const yb = top + rows.length * pitch;
+    let b = lab(x0, 24, 'possible error of a clock after one day', C.muted, 'start', 12.5);
+    [[1, '1 s'], [10, '10 s'], [60, '1 min'], [600, '10 min'], [3600, '1 h'], [36000, '10 h']].forEach(([s, t]) => {
+      b += S.L(X(s), top - 8, X(s), yb, { color: C.grid, w: 1.2 }) + S.L(X(s), yb, X(s), yb + 5, { color: C.muted, w: 1.3 }) + note(X(s), yb + 20, t);
+    });
+    b += S.L(x0, yb, x1, yb, { color: C.ink, w: 1.6 });
+    rows.forEach(([name, tol, v, txt, col], i) => {
+      const y = top + i * pitch + pitch / 2 - 6;
+      b += lab(x0 - 16, y - 2, name, C.ink, 'end') + note(x0 - 16, y + 14, tol, 'end');
+      if (v.length > 1) b += S.L(X(v[0]), y, X(v[1]), y, { color: col, w: 5 });
+      v.forEach((s) => (b += '<circle cx="' + X(s).toFixed(1) + '" cy="' + y + '" r="6" style="fill:' + col + ';stroke:' + C.bg + ';stroke-width:1.5"/>'));
+      b += lab(X(v[v.length - 1]) + 12, y + 4.5, txt, col, 'start');
+    });
+    return F.svg(700, yb + 34, 'Chart on a logarithmic time scale of how far a clock can drift in one day. A quartz crystal at 20 parts per million: 1.7 seconds. A ceramic resonator at half a percent: 7 minutes. The RC oscillator inside a microcontroller at 1 to 2 percent: 14 to 29 minutes. A Schmitt-trigger RC oscillator at 20 percent: 4.8 hours.', b);
+  }
+
+  /** A D flip-flop box. Returns {svg, d, clk, q}. */
+  function dff(x, y, name) {
+    const w = 84, h = 92;
+    const c = F.chip(x, y, w, h, { name, nameSize: 13, nameY: 84, len: 0, left: [{ y: 26, label: 'D' }, { y: 66, clk: true }], right: [{ y: 26, label: 'Q' }] });
+    return { svg: c.svg, d: [x, y + 26], clk: [x, y + 66], q: [x + w, y + 26] };
+  }
+
+  /** Two flip-flops and a gate: one pulse, one clock period wide, per press. */
+  function pulserSvg() {
+    let b = '';
+    const f1 = dff(170, 44, 'flip-flop 1'), f2 = dff(340, 44, 'flip-flop 2');
+    const g = F.gate('and', 508, 70, { h: 46, inBubbles: [1] });
+    b += S.term(92, f1.d[1]) + S.L(95, f1.d[1], f1.d[0], f1.d[1]) + lab(92, f1.d[1] - 13, 'button', C.analog) + note(92, f1.d[1] + 22, '(debounced)');
+    b += S.L(f1.q[0], f1.q[1], f2.d[0], f2.d[1]) + lab(282, f1.q[1] + 20, 'Q_{1}', C.digital);
+    b += S.dot(300, 70) + S.W([[300, 70], [300, 22], [478, 22], [478, g.ins[0][1]], g.ins[0]]);
+    b += S.W([f2.q, [456, 70], [456, g.ins[1][1]], g.ins[1]]) + lab(444, 70 + 20, 'Q_{2}', C.digital);
+    b += S.L(g.out[0], 70, 616, 70) + S.term(619, 70) + lab(619, 57, 'pulse', C.good) + note(586, 114, 'Q_{1} AND NOT Q_{2}');
+    b += S.term(92, 164) + lab(92, 151, 'clock') + S.W([[95, 164], [318, 164], [318, f2.clk[1]], f2.clk]) + S.W([[148, 164], [148, f1.clk[1]], f1.clk]) + S.dot(148, 164);
+    b += f1.svg + f2.svg + g.svg;
+    const ck = [[0, 0]];
+    for (let k = 1; k <= 8; k++) ck.push([k, 1], [k + 0.5, 0]);
+    const T = F.timing({
+      x: 150, y: 184, w: 470, t0: 0.5, t1: 9,
+      rows: [
+        { name: 'clock', kind: 'd', ev: ck, color: C.wire, nameColor: C.ink, h: 22, gap: 14 },
+        { name: 'button', kind: 'd', ev: [[0, 0], [2.3, 1], [6.4, 0]], color: C.analog, h: 22, gap: 14 },
+        { name: 'Q_{1}', kind: 'd', ev: [[0, 0], [3, 1], [7, 0]], color: C.digital, h: 22, gap: 14 },
+        { name: 'Q_{2}', kind: 'd', ev: [[0, 0], [4, 1], [8, 0]], color: C.digital, h: 22, gap: 14 },
+        { name: 'pulse', kind: 'd', ev: [[0, 0], [3, 1], [4, 0]], color: C.good, h: 22, gap: 14 },
+      ],
+      guides: [{ t: 3, a: 0, b: 4, down: 12 }, { t: 4, a: 0, b: 4, down: 12 }, { t: 7, a: 0, b: 3 }, { t: 8, a: 0, b: 3 }],
+    });
+    b += T.svg;
+    b += F.dim(T.X(3), T.X(4), T.rows[4].bot + 14, '', { color: C.good, tick: 0 }) + lab(T.X(4) + 10, T.rows[4].bot + 18.5, 'exactly one clock period', C.good, 'start', 12.5);
+    return F.svg(700, T.rows[4].bot + 34, 'A single-pulse generator and its waveforms. The debounced button feeds the D input of flip-flop 1, whose output Q1 feeds flip-flop 2; both are clocked by the system clock. An AND gate with its second input inverted combines Q1 and Q2. After the button goes high, Q1 rises on the next clock edge and Q2 one period later; the pulse output is high only in between, for exactly one clock period. Releasing the button gives no pulse.', b);
+  }
+
+  /** RC + Schmitt power-on reset with the optional diode. */
   function porSvg() {
-    const rail = 26, xr = 80, xc = 80;
-    let b = S.L(40, rail, 330, rail, { w: 2.2 }) + small(40, rail - 9, '+V_{DD}', 'start', C.pos);
-    b += S.res(xr, rail, xr, 96, { color: C.analog, len: 34 }) + lab(xr - 12, 66, 'R', C.analog, 'end');
-    b += S.W([[xr, rail], [126, rail], [126, 44]]) + S.diode(126, 96, 126, 44, { color: C.warn }) + S.W([[126, 96], [126, 112], [xr, 112]]);
-    b += small(140, 66, 'optional', 'start', C.warn) + small(140, 79, 'diode', 'start', C.warn);
-    b += S.L(xr, 96, xr, 112) + S.dot(xr, 112) + S.dot(xr, rail) + S.dot(126, rail);
-    b += S.cap(xc, 112, xc, 162, { color: C.good }) + S.gnd(xc, 172) + lab(xc - 14, 142, 'C', C.good, 'end');
-    b += S.W([[xr, 112], [190, 112]]);
-    const g = inv(190, 112, { schmitt: true });
-    const g2 = inv(254, 112, { schmitt: true, w: 30, h: 26 });
-    b += g.svg + S.L(g.out, 112, 254, 112) + g2.svg + S.L(g2.out, 112, 330, 112) + S.term(333, 112);
-    b += small(240, 146, '74HC14 ×2') + lab(340, 116, 'RESET', C.digital, 'start');
-    b += S.L(340, 101, 384, 101, { color: C.digital, w: 1.4 });
-    b += small(340, 134, 'active low: use one', 'start') + small(340, 147, 'inverter for active high', 'start');
-    return S.svg(480, 190, b, 'Power-on reset: resistor R from the supply charges capacitor C; an optional diode across R, pointing toward the supply, empties C when the supply is switched off; two Schmitt inverters in series square up the capacitor voltage into an active-low RESET signal.');
+    const rail = 36, xr = 116, xd = 178, yn = 146;
+    let b = S.L(66, rail, 420, rail, { w: 2.2 }) + lab(66, rail - 9, '+V_{DD}', C.pos, 'start', 12.5);
+    b += S.res(xr, rail, xr, 122, { color: C.analog }) + lab(xr - 14, 84, 'R', C.analog, 'end', 14);
+    b += S.diode(xd, 122, xd, 56, { color: C.warn }) + S.L(xd, 56, xd, rail, { color: C.warn }) + S.W([[xd, 122], [xd, yn], [xr, yn]], { color: C.warn });
+    b += lab(xd + 18, 82, 'optional', C.warn, 'start', 12.5) + lab(xd + 18, 98, 'diode', C.warn, 'start', 12.5);
+    b += S.L(xr, 122, xr, yn);
+    b += S.cap(xr, yn, xr, yn + 56, { color: C.good }) + S.gnd(xr, yn + 64) + lab(xr - 16, yn + 33, 'C', C.good, 'end', 14);
+    const g1 = F.inv(258, yn, { schmitt: true }), g2 = F.inv(346, yn, { schmitt: true });
+    b += S.L(xr, yn, 258, yn) + g1.svg + S.L(g1.out[0], yn, 346, yn) + g2.svg + S.L(g2.out[0], yn, 452, yn) + S.term(455, yn);
+    b += S.dot(xr, yn) + S.dot(xr, rail) + S.dot(xd, rail) + S.dot(xd, yn);
+    b += note(326, yn + 38, '74HC14 × 2') + lab(466, yn + 5, '~{RESET}', C.digital, 'start', 14);
+    b += note(466, yn + 24, 'active low; with one inverter', 'start') + note(466, yn + 40, 'it is active high', 'start');
+    return F.svg(680, 226, 'Power-on reset: resistor R from the supply charges capacitor C; an optional diode across R, pointing toward the supply, empties C when the supply is switched off; two Schmitt inverters in series square up the capacitor voltage into an active-low RESET signal.', b);
   }
 
   EL.lesson({
@@ -157,7 +310,7 @@
           R`A [[Monostable multivibrator|one-shot]] needs a state it can leave for a while and a timer to bring it back. Two CMOS gates and an RC pair do it. At rest, R holds node X at $V_{DD}$, so gate 2’s output Q is low; with the trigger also low, the NOR’s output is high and the capacitor has $V_{DD}$ on both plates — no voltage across it.` + '\n\n' +
           R`A short high pulse on the trigger drives the NOR output low. A capacitor’s voltage cannot change instantly, so node X is dragged down to 0 V with it, gate 2 sees a low input and Q goes high. Q is fed back to the NOR, so gate 1 now stays low even after the trigger has gone. Meanwhile R charges C and X climbs back toward $V_{DD}$; when it crosses the inverter’s switching threshold $V_T$, Q falls, gate 1 goes high again, and the circuit is back at rest.`,
       },
-      { type: 'figure', svg: gateMonoSvg(), caption: 'A one-shot from a NOR gate and an inverter. The trigger pulls node X to 0 V through C; Q stays high while R charges X back up to the inverter’s threshold.' },
+      { type: 'figure', svg: gateMonoSvg(), caption: 'A one-shot from a NOR gate and an inverter, drawn for R = 47 kΩ and C = 10 nF. The trigger pulls node X to 0 V through C; Q stays high while R charges X back up to the inverter’s threshold.' },
       {
         type: 'formula',
         tex: R`t_w = RC\,\ln\frac{V_{DD}}{V_{DD} - V_T} \;\approx\; 0.69\,RC \quad\text{for } V_T = V_{DD}/2`,
@@ -173,6 +326,7 @@
         md:
           R`The weak point is $V_T$. An ordinary CMOS gate may switch anywhere from about 30 % to 70 % of the supply, and with R = 47 kΩ and C = 10 nF that moves the width from 0.17 ms to 0.57 ms — the typical 0.33 ms is only a guess for the chip in your hand. The circuit also needs time to **recover**: after the pulse, X overshoots above $V_{DD}$ (the input protection diodes catch it) and C must settle before the next trigger gives a full-length pulse. Gate one-shots are fine for rough delays and for stretching glitches; for anything better, use a chip designed for the job.`,
       },
+      { type: 'figure', svg: thresholdSvg(), caption: 'The same charging curve, read at three thresholds. The curve flattens as it climbs, so a gate that switches a little higher gives a pulse that is a lot longer: from 0.17 ms to 0.57 ms with the same R and C.' },
       { type: 'text', md: '## Integrated one-shots: the 74121 and the 74123' },
       {
         type: 'text',
@@ -199,6 +353,7 @@
           ['Activity timeout', 'retriggerable', 'A backlight that stays on until nobody has pressed a key for 10 s'],
         ],
       },
+      { type: 'figure', svg: delaySvg(), caption: 'A delay from two one-shots. The first only measures out the waiting time; its falling edge fires the second, which makes the pulse that is wanted.' },
       {
         type: 'example',
         title: 'A stalled-fan alarm',
@@ -211,6 +366,7 @@
         ],
         answer: 'R = 10 kΩ with C = 1 µF gives about 3 ms; Q falls about 1 ms after the moment the next pulse should have come.',
       },
+      { type: 'figure', svg: fanSvg(), caption: 'The alarm of the example. Every tach pulse restarts the 3 ms timing before it can run out. When the pulse due at 8 ms does not come, the timing started at 6 ms runs to its end and Q falls at 9 ms.' },
       {
         type: 'check',
         question: {
@@ -272,7 +428,12 @@
       {
         type: 'text',
         md:
-          R`A thin slice of quartz — the [[Crystal oscillator|crystal]] — vibrates mechanically at a frequency set by its size and cut, and because quartz is piezoelectric the vibration appears as a voltage across its electrodes. Electrically it behaves like a series LC circuit with a quality factor in the tens of thousands, so in an oscillator it pins the frequency to within a few tens of parts per million (ppm). A 20 ppm error is about 1.7 s a day — compared with an RC oscillator that may be several percent out.` + '\n\n' +
+          R`A thin slice of quartz — the [[Crystal oscillator|crystal]] — vibrates mechanically at a frequency set by its size and cut, and because quartz is piezoelectric the vibration appears as a voltage across its electrodes. Electrically it behaves like a series LC circuit with a quality factor in the tens of thousands, so in an oscillator it pins the frequency to within a few tens of parts per million (ppm). A 20 ppm error is about 1.7 s a day — compared with an RC oscillator that may be several percent out.`,
+      },
+      { type: 'figure', svg: accuracySvg(), caption: 'What the tolerance of the oscillator means for a clock that runs on it (the time scale is logarithmic). The crystal is about 250 times better than a ceramic resonator and ten thousand times better than the Schmitt-trigger oscillator of the example above.' },
+      {
+        type: 'text',
+        md:
           R`Almost every digital clock uses the [[Pierce oscillator]]. An **unbuffered** inverter (a single stage, like the 74HCU04) is biased into its linear region by a large feedback resistor $R_F$ of about 1 MΩ, so it acts as an inverting amplifier. The crystal and the two capacitors $C_1$ and $C_2$ form a π network that adds the other 180° of phase shift at exactly one frequency, the crystal’s. A small series resistor $R_S$ limits the power driven into the crystal, and a second gate — preferably a Schmitt type — squares up the sine-like wave at node B into a clean logic clock.`,
       },
       { type: 'figure', svg: pierceSvg(), caption: 'Pierce crystal oscillator. $R_F$ biases the unbuffered inverter as an amplifier; the crystal with $C_1$ and $C_2$ sets the frequency; the buffer delivers a square clock and keeps the load off the crystal.' },
@@ -294,7 +455,12 @@
       {
         type: 'text',
         md:
-          R`For an 18 pF crystal on a board with about 4 pF of strays, $C_1 = C_2 = 2 × (18 - 4)$ = 28 pF, so 27 pF parts are fitted. The wrong values still oscillate but pull the frequency by some tens of ppm. Microcontrollers contain the inverter and $R_F$, so only the crystal and the two capacitors go on the board, as close to the pins as possible. Cheaper options are a ceramic resonator (about ±0.5 %) or the chip’s internal RC oscillator (often ±1 to 2 %); the luxury option is a complete **oscillator module** in a metal can that delivers a ready-made logic clock. A 32.768 kHz watch crystal divides by $2^{15}$ to give exactly 1 Hz, which is why real-time clocks use it.` + '\n\n' +
+          R`For an 18 pF crystal on a board with about 4 pF of strays, $C_1 = C_2 = 2 × (18 - 4)$ = 28 pF, so 27 pF parts are fitted. The wrong values still oscillate but pull the frequency by some tens of ppm. Microcontrollers contain the inverter and $R_F$, so only the crystal and the two capacitors go on the board, as close to the pins as possible. Cheaper options are a ceramic resonator (about ±0.5 %) or the chip’s internal RC oscillator (often ±1 to 2 %); the luxury option is a complete **oscillator module** in a metal can that delivers a ready-made logic clock. A 32.768 kHz watch crystal divides by $2^{15}$ to give exactly 1 Hz, which is why real-time clocks use it.`,
+      },
+      { type: 'figure', svg: loadCapSvg(), caption: 'Why each capacitor is about twice the load: seen from the crystal, $C_1$ and $C_2$ are in series through ground. With the 27 pF parts fitted the crystal sees 17.5 pF, close enough to its 18 pF.' },
+      {
+        type: 'text',
+        md:
           'One oscillator usually drives many loads. Never hang them on the crystal node itself; feed them from the buffer, and when the fan-out is large or the traces are long use a dedicated **clock buffer**, a chip with one input and several identical, low-skew outputs.',
       },
       { type: 'text', md: '## One pulse per press' },
@@ -305,6 +471,7 @@
           '* **Debounce, then one-shot.** An SR latch or an RC filter with a Schmitt gate cleans up the switch; its edge triggers a non-retriggerable one-shot that gives one pulse of fixed width.\n' +
           '* **Synchronize to the system clock.** Two D flip-flops in a row sample the debounced button on the running clock. Their outputs Q1 and Q2 differ for exactly one clock period after the press, so Q1 AND NOT Q2 is a pulse exactly one clock wide, lined up with the clock — the safest way to feed a synchronous circuit (see [Clock domains](#lesson-clock-domains)).',
       },
+      { type: 'figure', svg: pulserSvg(), caption: 'The synchronizing version. The button may change at any moment and stay down for any time; the output is still one pulse, exactly one clock period long, and releasing the button gives nothing.' },
       { type: 'text', md: '## Power-on reset' },
       {
         type: 'text',

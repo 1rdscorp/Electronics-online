@@ -2,105 +2,373 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.logic2Kit.svg;
+  const S = EL.dlogic.svg;
+  const F = EL.logic2Kit.fig;
+  const C = F.C;
+  const gray = (k) => k ^ (k >> 1);
+  const bitsOf = (v, w) => v.toString(2).padStart(w, '0').split('');
+
+  /* One byte, three agreements: 0100 0001 read as binary, as ASCII and as BCD. */
+  function oneByteFig() {
+    const W = 700;
+    const H = 232;
+    const x0 = 214;
+    const cy = 40;
+    let s = S.open(W, H, 'The byte 0100 0001 read in three ways. As a binary number: 64 + 1 = 65. As ASCII text: 0x41, the letter A. As BCD: the nibbles 0100 and 0001 are the decimal digits 4 and 1.');
+    const r = F.cells(x0, cy, '01000001'.split(''), { w: 36, h: 38, group: 4, gap: 12, tint: (i, v) => (v === '1' ? C.dig : null) });
+    [128, 64, 32, 16, 8, 4, 2, 1].forEach((p, i) => (s += S.text(r.cx[i], cy - 9, String(p), { size: 12, anchor: 'middle', color: C.muted, raw: true })));
+    s += r.svg;
+    const xa = r.cx[0] - 16;
+    const xb = r.cx[7] + 16;
+    const row = (y, label, groups, result) => {
+      s += S.text(x0 - 22, y + 15, label, { size: 13.5, weight: 700, anchor: 'end' });
+      groups.forEach(([x1, x2, t]) => {
+        s += S.bracket(x1, x2, y, { depth: 7 });
+        s += S.text((x1 + x2) / 2, y + 25, t, { size: 13, mono: true, weight: 600, anchor: 'middle', raw: true });
+      });
+      s += S.arrow(xb + 14, y + 10, xb + 44, y + 10, { color: C.acc, width: 2 });
+      s += S.text(xb + 54, y + 15, result, { size: 15, weight: 700, color: C.acc });
+    };
+    row(92, 'read as a binary number', [[xa, xb, '64 + 1']], '65');
+    row(138, 'read as ASCII text', [[xa, xb, '0x41']], 'the letter A');
+    row(184, 'read as BCD', [[xa, r.cx[3] + 16, '4'], [r.cx[4] - 16, xb, '1']], 'the digits 4 1');
+    return s + S.close();
+  }
+
+  /* The +6 correction: every possible digit sum 0 … 19, what the 4-bit adder puts out and what adding 0110 makes of it. */
+  function plus6Fig() {
+    const W = 720;
+    const H = 292;
+    const x0 = 148;
+    const cw = 56;
+    const cx = (k) => x0 + k * cw + cw / 2;
+    let s = S.open(W, H, 'Every digit sum from 0 to 19 and the output of the 4-bit binary adder. Sums 0 to 9 are already valid BCD digits. Sums 10 to 15 give the invalid patterns 1010 to 1111, sums 16 to 19 give a carry out with the patterns 0000 to 0011. Adding 0110 to any of these ten gives a carry of 1 and the correct digit 0 to 9.');
+    const lab = (y, t, o) => S.text(x0 - 12, y, t, Object.assign({ size: 12.5, weight: 600, color: C.muted, anchor: 'end' }, o || {}));
+    const pat = (k, y, c4, z, col, bold) => {
+      s += S.text(cx(k) - 19, y, String(c4), { size: 13, mono: true, weight: bold ? 700 : 500, anchor: 'middle', color: c4 ? col : C.muted, raw: true });
+      s += S.text(cx(k) + 6, y, z, { size: 13, mono: true, weight: bold ? 700 : 600, anchor: 'middle', color: col, raw: true });
+    };
+    // sums 0 … 9
+    s += S.text(x0, 20, 'Sum 0 to 9: the adder output is already the BCD digit', { size: 13.5, weight: 700, color: C.good });
+    s += F.area(x0, 30, 10 * cw, 58, C.good, 0.1);
+    s += lab(53, 'sum of the digits') + lab(78, 'adder: carry, 4 bits');
+    for (let k = 0; k < 10; k++) {
+      s += S.text(cx(k), 54, String(k), { size: 14.5, weight: 700, anchor: 'middle', raw: true });
+      pat(k, 79, 0, k.toString(2).padStart(4, '0'), C.ink);
+    }
+    // sums 10 … 19
+    s += S.text(x0 + 3 * cw, 118, '10 to 15: an invalid pattern', { size: 13.5, weight: 700, anchor: 'middle', color: C.warn });
+    s += S.text(x0 + 8 * cw, 118, '16 to 19: a carry out of the adder', { size: 13.5, weight: 700, anchor: 'middle', color: C.bad });
+    s += F.area(x0, 128, 6 * cw - 2, 58, C.warn, 0.13) + F.area(x0 + 6 * cw + 2, 128, 4 * cw - 2, 58, C.bad, 0.11);
+    s += lab(151, 'sum of the digits') + lab(176, 'adder: carry, 4 bits') + lab(207, 'add 0110', { color: C.acc, weight: 700 }) + lab(240, 'carry and digit', { color: C.acc, weight: 700 });
+    s += F.area(x0, 222, 10 * cw, 56, C.acc, 0.1);
+    for (let k = 0; k < 10; k++) {
+      const sum = 10 + k;
+      s += S.text(cx(k), 152, String(sum), { size: 14.5, weight: 700, anchor: 'middle', raw: true });
+      pat(k, 177, sum >> 4, (sum & 15).toString(2).padStart(4, '0'), sum > 15 ? C.bad : C.warn, true);
+      s += S.arrow(cx(k), 190, cx(k), 218, { color: C.acc, width: 1.8, head: 7 });
+      pat(k, 241, 1, k.toString(2).padStart(4, '0'), C.acc, true);
+      s += S.text(cx(k), 266, String(k), { size: 14.5, weight: 700, anchor: 'middle', color: C.acc, raw: true });
+    }
+    s += lab(265, 'the decimal digit');
+    return s + S.close();
+  }
+
+  /* Self-complementing: 3 and its inverse in the 2421 code and in 8421. */
+  function selfCompFig() {
+    const W = 660;
+    const H = 214;
+    let s = S.open(W, H, 'Inverting every bit of the digit 3. In the 2421 code 0011 becomes 1100, which is 2 + 4 = 6, the nines’ complement of 3. In the 8421 code 0011 becomes 1100, which would be 8 + 4 = 12: not a digit.');
+    const half = (xm, title, weights, sum, ok) => {
+      const x0 = xm - 72;
+      s += F.title(xm, 22, title);
+      weights.forEach((w, i) => (s += S.text(x0 + 18 + i * 36, 48, String(w), { size: 12.5, weight: 600, anchor: 'middle', color: C.muted, raw: true })));
+      s += S.text(x0 - 12, 80, '3', { size: 16, weight: 700, anchor: 'end' });
+      s += F.cells(x0, 56, ['0', '0', '1', '1'], { w: 36, h: 36 }).svg;
+      s += S.arrow(xm, 98, xm, 126, { color: C.acc, width: 2 });
+      s += S.text(xm + 12, 117, 'invert every bit', { size: 12.5, weight: 600, color: C.acc });
+      s += F.cells(x0, 132, ['1', '1', '0', '0'], { w: 36, h: 36, tint: () => (ok ? C.good : C.bad) }).svg;
+      s += S.text(x0 - 12, 156, ok ? '6' : '?', { size: 16, weight: 700, anchor: 'end', color: ok ? C.good : C.bad });
+      s += S.text(xm, 194, sum, { size: 13.5, weight: 700, anchor: 'middle', color: ok ? C.good : C.bad });
+    };
+    half(170, '2421 code: self-complementing', [2, 4, 2, 1], '2 + 4 = 6 = 9 − 3', true);
+    s += F.divider(330, 14, 330, H - 14);
+    half(494, '8421 code (BCD): not', [8, 4, 2, 1], '8 + 4 = 12: not a digit', false);
+    return s + S.close();
+  }
 
   /* Counting 0 … 7 and back to 0 in binary and in Gray code; the bits that change are marked. */
-  function grayFig(nar) {
-    const W = nar ? 340 : 460;
+  function grayFig() {
+    const W = 620;
+    const top = 44;
+    const rh = 31;
     const rows = 9;
-    const top = 50;
-    const rh = 25;
-    const H = top + rows * rh + 12;
-    const cs = nar ? 21 : 23;
-    const col = nar ? { n: 30, b: 46, bc: 128, g: 186, gc: 268 } : { n: 44, b: 74, bc: 168, g: 250, gc: 346 };
-    const gray = (k) => k ^ (k >> 1);
-    let s = S.open(W, H, 'Counting from 0 to 7 and back to 0 in 3-bit binary and in 3-bit Gray code, with the bits that change at each step highlighted');
-    s += S.text(col.n, 22, 'count', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)', weight: 600 });
-    s += S.text(col.b + (3 * cs + 4) / 2, 22, 'binary', { anchor: 'middle', size: 12.5, weight: 700 });
-    s += S.text(col.g + (3 * cs + 4) / 2, 22, 'Gray code', { anchor: 'middle', size: 12.5, weight: 700, color: 'var(--c-accent)' });
-    [col.bc, col.gc].forEach((cx) => {
-      // on a phone the label goes on two lines so it does not run into the column titles
-      if (nar) s += S.text(cx + 10, 15, 'bits', { anchor: 'middle', size: 10, color: 'var(--c-muted)' }) + S.text(cx + 10, 27, 'changed', { anchor: 'middle', size: 10, color: 'var(--c-muted)' });
-      else s += S.text(cx + 10, 22, 'bits changed', { anchor: 'middle', size: 10.5, color: 'var(--c-muted)' });
-    });
+    const H = top + rows * rh + 6;
+    const col = { n: 70, b: 126, bc: 262, g: 356, gc: 492 };
+    let s = S.open(W, H, 'Counting from 0 to 7 and back to 0 in 3-bit binary and in 3-bit Gray code, with the bits that change at each step highlighted. Binary changes 1, 2 or 3 bits per step; Gray code always changes exactly one.');
+    s += F.note(col.n, 24, 'count');
+    s += F.title(col.b + 42, 24, 'binary') + F.title(col.g + 42, 24, 'Gray code', { color: C.acc });
+    s += F.note(col.bc, 24, 'bits changed') + F.note(col.gc, 24, 'bits changed');
     for (let r = 0; r < rows; r++) {
       const k = r % 8;
       const prev = r ? (r - 1) % 8 : null;
       const y = top + r * rh;
-      s += S.text(col.n, y + 4, r === 8 ? '0' : String(k), { anchor: 'middle', size: 12.5, mono: true, weight: 700, color: r === 8 ? 'var(--c-muted)' : 'var(--c-ink)' });
+      s += S.text(col.n, y + 19, String(k), { size: 15, weight: 700, mono: true, anchor: 'middle', color: r === 8 ? C.muted : C.ink, raw: true });
       [['b', k, prev], ['g', gray(k), prev == null ? null : gray(prev)]].forEach(([c, v, pv]) => {
-        let changed = 0;
-        for (let i = 0; i < 3; i++) {
-          const bit = (v >> (2 - i)) & 1;
-          const ch = pv != null && ((pv >> (2 - i)) & 1) !== bit;
-          if (ch) changed++;
-          const x = col[c] + i * (cs + 2);
-          s += S.rect(x, y - cs / 2 - 1, cs, cs, { rx: 4, fill: ch ? 'var(--c-accent)' : 'var(--c-panel)', color: ch ? 'var(--c-accent)' : 'var(--c-line)', width: 1.2 });
-          s += S.text(x + cs / 2, y + 4, String(bit), { anchor: 'middle', size: 12.5, mono: true, weight: 700, color: ch ? 'var(--c-panel)' : 'var(--c-ink)' });
-        }
-        if (pv != null) {
-          const good = changed === 1;
-          s += S.text(col[c + 'c'] + 10, y + 4, String(changed), { anchor: 'middle', size: 12.5, weight: 700, mono: true, color: good ? 'var(--c-good)' : 'var(--c-bad)' });
-        }
+        const bits = bitsOf(v, 3);
+        const was = pv == null ? bits : bitsOf(pv, 3);
+        const changed = bits.filter((b, i) => b !== was[i]).length;
+        s += F.cells(col[c], y, bits, { w: 28, h: 26, size: 15, tint: (i, b) => (b !== was[i] ? C.acc : null), tintOpacity: 0.2 }).svg;
+        if (pv != null) s += S.text(col[c + 'c'], y + 19, String(changed), { size: 15, weight: 700, mono: true, anchor: 'middle', color: changed === 1 ? C.good : C.bad, raw: true });
       });
     }
-    s += S.line(8, top + 7.5 * rh, W - 8, top + 7.5 * rh, { color: 'var(--c-line)', width: 1, dash: '4 4' });
+    s += S.line(40, top + 8 * rh - 2.5, W - 40, top + 8 * rh - 2.5, { color: C.line, width: 1.2, dash: '4 4' });
+    s += F.note(col.gc + 22, top + 8 * rh + 18, 'wraps around', { anchor: 'start', weight: 500 });
     return s + S.close();
   }
 
-  /* Stage 8: a seven-segment digit with its segment names, the digit 4 lit, and the segment byte DP g f e d c b a. */
+  /* Building the reflected Gray code: 1 bit → 2 bits → 3 bits. */
+  function reflectFig() {
+    const W = 720;
+    const H = 286;
+    const rh = 27;
+    const mid = 152;
+    let s = S.open(W, H, 'Building the Gray code by reflection. The 1-bit list 0, 1 is written twice, the second time upside down, with a 0 in front of the first copy and a 1 in front of the second: 00, 01, 11, 10. Doing the same with that list gives the 3-bit code 000, 001, 011, 010, 110, 111, 101, 100.');
+    const list = (xm, n, title) => {
+      const N = 1 << n;
+      const y0 = mid - (N * rh) / 2;
+      const x0 = xm - (n * 24) / 2;
+      s += F.title(xm, 26, title);
+      for (let i = 0; i < N; i++) {
+        s += F.cells(x0, y0 + i * rh + 2, bitsOf(gray(i), n), { w: 24, h: 23, size: 14.5, tint: (k) => (n > 1 && k === 0 ? C.acc : null) }).svg;
+      }
+      if (n > 1) {
+        s += S.line(x0 - 14, mid + 0.5, x0 + n * 24 + 14, mid + 0.5, { color: C.ana, width: 1.6, dash: '5 4' });
+        s += S.text(x0 - 20, mid + 5, 'mirror', { size: 12, weight: 600, anchor: 'end', color: C.ana });
+      }
+      return { x0, x1: x0 + n * 24, y0, y1: y0 + N * rh };
+    };
+    const a = list(96, 1, '1 bit');
+    const b = list(306, 2, '2 bits');
+    const c = list(520, 3, '3 bits');
+    [[a, b], [b, c]].forEach(([p, q]) => {
+      const xa = p.x1 + 22;
+      const xb = q.x0 - 76;
+      const ya = q.y0 + (q.y1 - q.y0) * 0.25;
+      const yb = q.y0 + (q.y1 - q.y0) * 0.75;
+      s += S.arrow(xa, mid - 13, xb, ya, { color: C.muted, width: 1.6 });
+      s += S.arrow(xa, mid + 13, xb, yb, { color: C.muted, width: 1.6 });
+      s += F.note((xa + xb) / 2, Math.min(ya, mid - 13) - 12, 'copy', { weight: 500 }) + F.note((xa + xb) / 2, Math.max(yb, mid + 13) + 22, 'upside down', { weight: 500 });
+    });
+    const xn = c.x1 + 18;
+    s += S.path('M' + xn + ',' + (c.y0 + 5) + ' h7 V' + (mid - 6) + ' h-7', { color: C.muted, width: 1.6 }) + S.path('M' + xn + ',' + (mid + 7) + ' h7 V' + (c.y1 - 4) + ' h-7', { color: C.muted, width: 1.6 });
+    s += S.text(xn + 15, (c.y0 + mid) / 2 - 3, '0 in front of', { size: 12.5, weight: 600, color: C.muted }) + S.text(xn + 15, (c.y0 + mid) / 2 + 13, 'the 2-bit list', { size: 12.5, weight: 600, color: C.muted });
+    s += S.text(xn + 15, (c.y1 + mid) / 2 - 3, '1 in front of the', { size: 12.5, weight: 600, color: C.muted }) + S.text(xn + 15, (c.y1 + mid) / 2 + 13, 'list upside down', { size: 12.5, weight: 600, color: C.muted });
+    return s + S.close();
+  }
+
+  /* Binary → Gray (all XORs side by side) and Gray → binary (a chain), with the values of the worked example. */
+  function grayConvFig() {
+    const W = 730;
+    const H = 252;
+    let s = S.open(W, H, 'Left: binary 1011 to Gray code 1110. The most significant bit is copied; each other Gray bit is the XOR of the binary bit above it and the binary bit to its left. Right: Gray code 1101 to binary 1001. The most significant bit is copied; each other binary bit is the XOR of the Gray bit above it and the binary bit just found to its left, so the result ripples from left to right.');
+    const pitch = 70;
+    const cw = 38;
+    const yT = 58;
+    const yB = 184;
+    const yN = 138;
+    const half = (x0, title, top, bot, topName, botName, chain) => {
+      const cxs = [0, 1, 2, 3].map((j) => x0 + j * pitch + cw / 2);
+      s += F.title(x0 + (3 * pitch + cw) / 2, 22, title);
+      s += S.text(x0 - 14, yT + 24, topName[0], { size: 13, weight: 700, anchor: 'end' }) + S.text(x0 - 14, yB + 24, botName[0], { size: 13, weight: 700, anchor: 'end', color: C.acc });
+      cxs.forEach((cx, j) => {
+        s += S.text(cx, yT - 8, topName[1] + '_' + (3 - j), { size: 14.5, anchor: 'middle', color: C.muted, italic: true });
+        s += S.text(cx, yB + 54, botName[1] + '_' + (3 - j), { size: 14.5, anchor: 'middle', color: C.acc, italic: true });
+        s += F.cells(cx - cw / 2, yT, [top[j]], { w: cw, h: 36 }).svg;
+        s += F.cells(cx - cw / 2, yB, [bot[j]], { w: cw, h: 36, tint: () => C.acc }).svg;
+        if (j === 0) {
+          s += S.arrow(cx, yT + 38, cx, yB - 3, { color: C.wire, width: 2 });
+          s += S.text(cx - 9, yN + 22, 'copy', { size: 12.5, weight: 600, color: C.muted, anchor: 'end' });
+          return;
+        }
+        s += S.wire([[cx, yT + 38], [cx, yN - 9]]);
+        if (chain) {
+          // the binary bit just found, one place to the left, comes in from the side
+          const xs = cxs[j - 1];
+          s += S.wire([[xs, yB - 18], [cx - 26, yB - 18], [cx - 26, yN], [cx - 9, yN]], { color: C.acc, width: 2.2 });
+          s += S.dot(xs, yB - 18, { color: C.acc });
+        } else {
+          s += S.wire([[cxs[j - 1], yT + 50], [cx - 6.6, yN - 6.6]]) + S.dot(cxs[j - 1], yT + 50);
+        }
+        s += F.xorNode(cx, yN);
+        s += S.arrow(cx, yN + 9, cx, yB - 3, { color: C.wire, width: 2 });
+      });
+    };
+    half(64, 'Binary → Gray: all at once', ['1', '0', '1', '1'], ['1', '1', '1', '0'], ['binary', 'b'], ['Gray', 'g'], false);
+    s += F.divider(365, 14, 365, H - 12);
+    half(440, 'Gray → binary: from the left, one after another', ['1', '1', '0', '1'], ['1', '0', '0', '1'], ['Gray', 'g'], ['binary', 'b'], true);
+    return s + S.close();
+  }
+
+  /* ASCII: the 128 codes as a strip with its zones, and three characters as 7-bit patterns. */
+  function asciiFig() {
+    const W = 720;
+    const H = 286;
+    const x0 = 40;
+    const k = 5;
+    let s = S.open(W, H, 'The 128 ASCII codes as a strip: control codes 0x00 to 0x1F, space and punctuation from 0x20, the digits from 0x30, capital letters from 0x41, small letters from 0x61, and DEL at 0x7F. Below, three characters as 7-bit patterns: 7 is 011 0111, whose low nibble 0111 is the value 7; A is 100 0001 and a is 110 0001, which differ only in bit 5.');
+    const zones = [
+      [0, 32, 'control codes', C.muted, 0.16], [32, 48, 'symbols', C.muted, 0.07], [48, 58, '0–9', C.dig, 0.22], [58, 65, '', C.muted, 0.07],
+      [65, 91, 'A–Z', C.good, 0.2], [91, 97, '', C.muted, 0.07], [97, 123, 'a–z', C.ana, 0.2], [123, 127, '', C.muted, 0.07], [127, 128, '', C.muted, 0.3],
+    ];
+    s += S.text(x0, 20, 'The 128 codes', { size: 13.5, weight: 700 });
+    zones.forEach(([a, b, t, col, op]) => {
+      s += F.area(x0 + a * k, 30, (b - a) * k, 34, col, op, 0);
+      if (t) s += S.text(x0 + ((a + b) / 2) * k, 52, t, { size: 13, weight: 700, anchor: 'middle', color: col === C.muted ? C.ink : col, raw: true });
+    });
+    s += S.rect(x0, 30, 128 * k, 34, { fill: 'none', color: C.ink, width: 1.4, rx: 3 });
+    [[0, '0x00', 'start'], [32, '0x20', 'middle'], [48, '0x30', 'middle'], [65, '0x41', 'middle'], [97, '0x61', 'middle'], [127.5, '0x7F (DEL)', 'end']].forEach(([v, t, an]) => {
+      const x = x0 + v * k;
+      if (v && v < 127) s += S.line(x, 30, x, 70, { color: C.ink, width: 1.4 });
+      s += S.text(an === 'end' ? x0 + 128 * k : x, 84, t, { size: 12, mono: true, anchor: an, color: C.muted, raw: true });
+    });
+    // three characters
+    const cx0 = 232;
+    const rows = [['the digit 7', '0x37', 0x37], ['capital A', '0x41', 0x41], ['small a', '0x61', 0x61]];
+    let cells;
+    rows.forEach(([name, hex, v], r) => {
+      const y = 132 + r * 46;
+      s += S.text(cx0 - 78, y + 23, name, { size: 13.5, weight: 700, anchor: 'end' }) + S.text(cx0 - 16, y + 23, hex, { size: 13, mono: true, anchor: 'end', color: C.muted, raw: true });
+      cells = F.cells(cx0, y, bitsOf(v, 7), { w: 34, h: 36, group: 4, gap: 12, tint: (i) => (r === 0 ? (i > 2 ? C.dig : null) : i === 1 ? C.ana : null), tintOpacity: 0.18 });
+      s += cells.svg;
+    });
+    [6, 5, 4, 3, 2, 1, 0].forEach((b, i) => (s += S.text(cells.cx[i], 122, String(b), { size: 12, anchor: 'middle', color: C.muted, raw: true })));
+    s += S.text(cx0 - 16, 122, 'bit', { size: 12, anchor: 'end', color: C.muted });
+    const xr = cells.x1 + 16;
+    s += S.arrow(xr + 26, 150, xr + 2, 150, { color: C.dig, width: 1.8, head: 7 });
+    s += S.text(xr + 32, 146, 'low nibble 0111 = 7:', { size: 12.5, weight: 600, color: C.dig }) + S.text(xr + 32, 162, 'the value of the digit', { size: 12.5, weight: 600, color: C.dig });
+    s += S.path('M' + (xr + 2) + ',184 h9 v64 h-9', { color: C.ana, width: 1.6 });
+    s += S.text(xr + 32, 213, 'only bit 5 differs:', { size: 12.5, weight: 600, color: C.ana }) + S.text(xr + 32, 229, 'small = capital + 32', { size: 12.5, weight: 600, color: C.ana });
+    s += S.line(xr + 11, 216, xr + 26, 216, { color: C.ana, width: 1.6 });
+    return s + S.close();
+  }
+
+  /* UTF-8: the 11 bits of é (U+00E9) dropped into the 2-byte pattern. */
+  function utf8Fig() {
+    const W = 700;
+    const H = 212;
+    const cw = 30;
+    const x0 = 100;
+    const xB2 = x0 + 8 * cw + 30;
+    let s = S.open(W, H, 'The character é, code point U+00E9, in UTF-8. Its 11 bits 000 1110 1001 are split into 5 bits and 6 bits. The first byte is the marker 110 followed by the 5 bits 00011: 1100 0011 = 0xC3. The second byte is the marker 10 followed by the 6 bits 101001: 1010 1001 = 0xA9.');
+    s += S.text(x0 - 14, 62, 'U+00E9', { size: 13.5, weight: 700, anchor: 'end' }) + S.text(x0 - 14, 79, '11 bits', { size: 12, anchor: 'end', color: C.muted });
+    const t1 = F.cells(x0 + 3 * cw, 44, '00011'.split(''), { w: cw, h: 34, size: 16, tint: () => C.acc });
+    const t2 = F.cells(xB2 + 2 * cw, 44, '101001'.split(''), { w: cw, h: 34, size: 16, tint: () => C.acc });
+    s += t1.svg + t2.svg;
+    s += F.note((t1.x0 + t1.x1) / 2, 34, 'upper 5 bits', { weight: 500 }) + F.note((t2.x0 + t2.x1) / 2, 34, 'lower 6 bits', { weight: 500 });
+    s += S.text((t1.x1 + t2.x0) / 2, 67, 'split', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
+    [t1, t2].forEach((t) => (s += S.arrow((t.x0 + t.x1) / 2, 82, (t.x0 + t.x1) / 2, 114, { color: C.acc, width: 2 })));
+    const mk = (x, bits, n) => F.cells(x, 120, bits.split(''), { w: cw, h: 34, size: 16, tint: (i) => (i < n ? null : C.acc), color: () => C.muted });
+    const b1 = mk(x0, '11000011', 3);
+    const b2 = mk(xB2, '10101001', 2);
+    s += b1.svg + b2.svg;
+    s += S.text(x0 - 14, 142, 'bytes', { size: 13.5, weight: 700, anchor: 'end' });
+    s += S.bracket(x0 + 2, x0 + 3 * cw - 2, 160, { depth: 6 }) + S.bracket(xB2 + 2, xB2 + 2 * cw - 2, 160, { depth: 6 });
+    s += S.text(x0 + 1.5 * cw, 182, 'marker 110:', { size: 12, weight: 600, anchor: 'middle', color: C.muted }) + S.text(x0 + 1.5 * cw, 197, 'first of 2 bytes', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    s += S.text(xB2 + cw, 182, 'marker 10:', { size: 12, weight: 600, anchor: 'middle', color: C.muted }) + S.text(xB2 + cw, 197, 'continuation', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    s += S.text(x0 + 5.5 * cw + 8, 190, '1100 0011 = 0xC3', { size: 14, weight: 700, mono: true, anchor: 'middle', raw: true });
+    s += S.text(xB2 + 5 * cw, 190, '1010 1001 = 0xA9', { size: 14, weight: 700, mono: true, anchor: 'middle', raw: true });
+    return s + S.close();
+  }
+
+  /* A seven-segment digit with its segment names, the digit 4 lit, and the segment byte DP g f e d c b a. */
   function segFig() {
-    const W = 470;
-    const H = 206;
-    const L = 62;
-    const T = 11;
+    const W = 600;
+    const H = 232;
+    const L = 68;
+    const T = 12;
     const gap = 2;
+    const seg = (pts, on) => '<polygon points="' + pts.map((q) => q.join(',')).join(' ') + '" style="fill:' + (on ? C.acc : C.panel) + ';stroke:' + (on ? C.acc : C.line) + ';stroke-width:1.4"/>';
     const hseg = (x, y, on) => {
       const a = x + gap;
       const b = x + L - gap;
-      const pts = [[a, y], [a + T / 2, y - T / 2], [b - T / 2, y - T / 2], [b, y], [b - T / 2, y + T / 2], [a + T / 2, y + T / 2]];
-      return '<polygon points="' + pts.map((q) => q.join(',')).join(' ') + '" style="fill:' + (on ? 'var(--c-accent)' : 'var(--c-panel)') + ';stroke:' + (on ? 'var(--c-accent)' : 'var(--c-line)') + ';stroke-width:1.3"/>';
+      return seg([[a, y], [a + T / 2, y - T / 2], [b - T / 2, y - T / 2], [b, y], [b - T / 2, y + T / 2], [a + T / 2, y + T / 2]], on);
     };
     const vseg = (x, y, on) => {
       const a = y + gap;
       const b = y + L - gap;
-      const pts = [[x, a], [x + T / 2, a + T / 2], [x + T / 2, b - T / 2], [x, b], [x - T / 2, b - T / 2], [x - T / 2, a + T / 2]];
-      return '<polygon points="' + pts.map((q) => q.join(',')).join(' ') + '" style="fill:' + (on ? 'var(--c-accent)' : 'var(--c-panel)') + ';stroke:' + (on ? 'var(--c-accent)' : 'var(--c-line)') + ';stroke-width:1.3"/>';
+      return seg([[x, a], [x + T / 2, a + T / 2], [x + T / 2, b - T / 2], [x, b], [x - T / 2, b - T / 2], [x - T / 2, a + T / 2]], on);
     };
     const digit = (X, Y, lit, labels) => {
       const on = (k) => lit.includes(k);
       let d = hseg(X, Y, on('a')) + hseg(X, Y + L, on('g')) + hseg(X, Y + 2 * L, on('d'));
       d += vseg(X, Y, on('f')) + vseg(X + L, Y, on('b')) + vseg(X, Y + L, on('e')) + vseg(X + L, Y + L, on('c'));
-      d += S.circle(X + L + 14, Y + 2 * L + 2, 4.5, { fill: on('p') ? 'var(--c-accent)' : 'var(--c-panel)', color: 'var(--c-line)', width: 1.3 });
+      d += '<circle cx="' + (X + L + 16) + '" cy="' + (Y + 2 * L + 2) + '" r="5" style="fill:' + C.panel + ';stroke:' + C.line + ';stroke-width:1.4"/>';
       if (labels) {
-        const o = { anchor: 'middle', size: 12.5, weight: 700, color: 'var(--c-ink)', mono: true };
-        d += S.text(X + L / 2, Y - 10, 'a', o) + S.text(X + L + 17, Y + L / 2 + 4, 'b', o) + S.text(X + L + 17, Y + 1.5 * L + 4, 'c', o);
-        d += S.text(X + L / 2, Y + 2 * L + 22, 'd', o) + S.text(X - 17, Y + 1.5 * L + 4, 'e', o) + S.text(X - 17, Y + L / 2 + 4, 'f', o);
-        d += S.text(X + L / 2, Y + L - 10, 'g', o) + S.text(X + L + 25, Y + 2 * L + 20, 'DP', Object.assign({}, o, { size: 10.5 }));
+        const o = { anchor: 'middle', size: 14, weight: 700, mono: true, raw: true };
+        d += S.text(X + L / 2, Y - 11, 'a', o) + S.text(X + L + 19, Y + L / 2 + 5, 'b', o) + S.text(X + L + 19, Y + 1.5 * L + 5, 'c', o);
+        d += S.text(X + L / 2, Y + 2 * L + 23, 'd', o) + S.text(X - 19, Y + 1.5 * L + 5, 'e', o) + S.text(X - 19, Y + L / 2 + 5, 'f', o);
+        d += S.text(X + L / 2, Y + L - 11, 'g', o) + S.text(X + L + 34, Y + 2 * L + 7, 'DP', Object.assign({}, o, { size: 12 }));
       }
       return d;
     };
-    let s = S.open(W, H, 'A seven-segment digit with segments a to g and the decimal point labeled, the digit 4 lit (segments b, c, f, g), and the segment byte DP g f e d c b a = 0110 0110 = 0x66');
-    s += digit(40, 34, [], true);
-    s += digit(160, 34, ['b', 'c', 'f', 'g'], false);
-    s += S.text(71, 196, 'segment names', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
-    s += S.text(191, 196, 'digit 4', { anchor: 'middle', size: 11.5, color: 'var(--c-muted)' });
+    let s = S.open(W, H, 'A seven-segment digit with segments a to g and the decimal point labeled, the digit 4 lit (segments b, c, f, g), and the segment byte DP g f e d c b a = 0110 0110 = 0x66; inverted for a common-anode display it is 1001 1001 = 0x99');
+    s += digit(44, 36, [], true);
+    s += digit(204, 36, ['b', 'c', 'f', 'g'], false);
+    s += F.note(78, 222, 'segment names', { weight: 500 }) + F.note(238, 222, 'the digit 4', { weight: 500 });
     // the byte: bit 7 … bit 0 = DP g f e d c b a
     const names = ['DP', 'g', 'f', 'e', 'd', 'c', 'b', 'a'];
-    const bits = [0, 1, 1, 0, 0, 1, 1, 0];
-    const cx = 268;
-    const cw = 24;
-    names.forEach((nm, i) => {
-      const x = cx + i * cw;
-      s += S.text(x + cw / 2, 70, nm, { anchor: 'middle', size: 11.5, weight: 700, mono: true, color: 'var(--c-muted)' });
-      s += S.rect(x, 78, cw, 28, { rx: 3, fill: bits[i] ? 'var(--c-accent)' : 'var(--c-panel)', color: bits[i] ? 'var(--c-accent)' : 'var(--c-line)', width: 1.2 });
-      s += S.text(x + cw / 2, 97, String(bits[i]), { anchor: 'middle', size: 13, weight: 700, mono: true, color: bits[i] ? 'var(--c-panel)' : 'var(--c-ink)' });
+    const bx = 338;
+    const cells = F.cells(bx, 78, '01100110'.split(''), { w: 30, h: 34, size: 16, tint: (i, v) => (v === '1' ? C.acc : null), tintOpacity: 0.2 });
+    names.forEach((nm, i) => (s += S.text(cells.cx[i], 70, nm, { anchor: 'middle', size: 12.5, weight: 700, mono: true, color: C.muted, raw: true })));
+    s += cells.svg;
+    s += S.text(bx, 48, 'bit 7', { size: 12, color: C.muted }) + S.text(bx + 240, 48, 'bit 0', { anchor: 'end', size: 12, color: C.muted });
+    s += S.text(bx + 120, 140, '0110 0110 = 0x66', { anchor: 'middle', size: 14, weight: 700, mono: true, raw: true });
+    s += F.note(bx + 120, 158, 'active-high (common cathode)', { weight: 500, size: 12 });
+    s += S.text(bx + 120, 190, 'inverted: 1001 1001 = 0x99', { anchor: 'middle', size: 13.5, weight: 600, mono: true, raw: true });
+    s += F.note(bx + 120, 208, 'active-low (common anode)', { weight: 500, size: 12 });
+    return s + S.close();
+  }
+
+  /* Hamming (7,4): the three overlapping parity groups and the syndrome of the damaged word from the "dig deeper" example. */
+  function hammingFig() {
+    const W = 720;
+    const H = 318;
+    const x0 = 214;
+    const pitch = 52;
+    const cw = 38;
+    const cx = (p) => x0 + (p - 1) * pitch + cw / 2;
+    const sent = [0, 1, 1, 0, 0, 1, 1];
+    const got = [0, 1, 1, 0, 0, 0, 1];
+    const role = ['p_1', 'p_2', 'd', 'p_4', 'd', 'd', 'd'];
+    let s = S.open(W, H, 'A Hamming (7,4) code word. Positions 1, 2 and 4 hold check bits, positions 3, 5, 6 and 7 hold data. The word 0 1 1 0 0 1 1 is sent; position 6 flips and 0 1 1 0 0 0 1 is received. Check 1 covers positions 1, 3, 5, 7 and passes; check 2 covers 2, 3, 6, 7 and fails; check 4 covers 4, 5, 6, 7 and fails. The failed checks read 1 1 0 = 6, the damaged position.');
+    const lab = (y, t, o) => S.text(x0 - 16, y, t, Object.assign({ size: 13, weight: 700, anchor: 'end' }, o || {}));
+    s += lab(24, 'position', { color: C.muted, weight: 600 });
+    for (let p = 1; p <= 7; p++) {
+      s += S.text(cx(p), 24, String(p), { size: 14.5, weight: 700, anchor: 'middle', raw: true });
+      s += S.text(cx(p), 41, p.toString(2).padStart(3, '0'), { size: 12, mono: true, anchor: 'middle', color: C.muted, raw: true });
+      s += S.text(cx(p), 60, role[p - 1], { size: 14.5, anchor: 'middle', italic: true, color: role[p - 1] === 'd' ? C.ink : C.field });
+      s += F.cells(cx(p) - cw / 2, 68, [String(sent[p - 1])], { w: cw, h: 34, tint: () => (role[p - 1] === 'd' ? null : C.field) }).svg;
+      s += F.cells(cx(p) - cw / 2, 116, [String(got[p - 1])], { w: cw, h: 34, tint: () => (p === 6 ? C.bad : null), tintOpacity: 0.2 }).svg;
+    }
+    s += lab(41, 'in binary', { color: C.muted, weight: 600, size: 12 }) + lab(90, 'sent') + lab(138, 'received');
+    s += S.text(cx(7) + cw / 2 + 14, 138, 'position 6 flipped', { size: 12.5, weight: 600, color: C.bad });
+    // the three checks
+    const groups = [[1, [1, 3, 5, 7]], [2, [2, 3, 6, 7]], [4, [4, 5, 6, 7]]];
+    groups.forEach(([n, ps], r) => {
+      const y = 186 + r * 34;
+      const par = ps.reduce((a, p) => a ^ got[p - 1], 0);
+      const col = par ? C.bad : C.good;
+      s += lab(y + 4.5, 'check ' + n + ': positions ' + ps.join(', '), { weight: 600, size: 12.5 });
+      s += S.line(cx(ps[0]), y, cx(ps[3]), y, { color: col, width: 2 });
+      ps.forEach((p) => {
+        s += S.circle(cx(p), y, 11, { color: col, width: 1.8, fill: C.bg });
+        s += S.text(cx(p), y + 4.6, String(got[p - 1]), { size: 13, weight: 700, mono: true, anchor: 'middle', color: col, raw: true });
+      });
+      s += S.text(cx(7) + cw / 2 + 14, y + 4.5, par ? 'odd: fails → 1' : 'even: passes → 0', { size: 12.5, weight: 700, color: col });
     });
-    s += S.text(cx, 52, 'bit 7', { size: 10.5, color: 'var(--c-muted)' }) + S.text(cx + 8 * cw, 52, 'bit 0', { anchor: 'end', size: 10.5, color: 'var(--c-muted)' });
-    s += S.text(cx + 4 * cw, 132, '0110 0110 = 0x66', { anchor: 'middle', size: 13, weight: 700, mono: true });
-    s += S.text(cx + 4 * cw, 152, 'active-high (common cathode)', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
-    s += S.text(cx + 4 * cw, 176, 'inverted: 1001 1001 = 0x99', { anchor: 'middle', size: 12, weight: 600, mono: true, color: 'var(--c-ink)' });
-    s += S.text(cx + 4 * cw, 194, 'active-low (common anode)', { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
+    s += F.note(x0 - 16, 164, 'count the 1s in each group', { anchor: 'end', weight: 500, size: 12 });
+    s += S.text(W / 2, 302, 'failed checks, read 4 · 2 · 1:  1 1 0 = 6  →  flip position 6 back', { size: 13.5, weight: 700, anchor: 'middle', color: C.acc });
     return s + S.close();
   }
 
@@ -130,6 +398,11 @@
         md:
           'A string of bits means nothing by itself. `0100 0001` is the number 65 if you read it as plain [[Binary|binary]], the letter **A** if a terminal reads it as text, and the decimal digits **4 1** if a pocket calculator reads it as two decimal digits. A **code** is simply an agreement about which bit pattern stands for which symbol.\n\n' +
           'Plain binary is the best agreement for arithmetic, but it is not the best for everything. Seven-segment displays want **decimal digits**. A position sensor wants a code where a reading taken *during* a change is never wildly wrong. A keyboard wants **letters**. A radio link wants to know when a bit was **damaged** on the way. This lesson shows the codes that solve each of these problems — and how little logic they need.',
+      },
+      {
+        type: 'figure',
+        svg: oneByteFig(),
+        caption: 'The same eight bits under three agreements. Nothing in the pattern says which one is meant: the reader has to know the code.',
       },
       { type: 'text', md: '## BCD: one nibble per decimal digit' },
       {
@@ -175,6 +448,11 @@
         md:
           'A BCD adder adds one digit at a time with an ordinary 4-bit binary adder. As long as the digit sum is 9 or less the result is already a valid BCD digit. When it is **10 or more**, the 4-bit result is wrong in one of two ways: it lands on one of the six invalid patterns (10 … 15), or it overflows past 15 and produces a carry out of the 4-bit adder (16 … 19).\n\n' +
           'Both problems have the same cure: **add 6** (`0110`). Adding 6 skips exactly the six unused patterns, so the lower four bits become the correct decimal digit and a carry of 1 goes to the next digit.',
+      },
+      {
+        type: 'figure',
+        svg: plus6Fig(),
+        caption: 'Two decimal digits and a carry add up to at most 19. Sums 0 to 9 come out of the binary adder as valid BCD digits. Sums 10 to 19 come out as an invalid pattern or with a carry; adding 0110 turns every one of them into a carry of 1 and the right digit.',
       },
       {
         type: 'formula',
@@ -230,6 +508,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: selfCompFig(),
+        caption: 'The digit 3 and its bitwise inverse. With the weights 2, 4, 2, 1 (sum 9) the inverse is worth 9 − 3 = 6; with 8, 4, 2, 1 (sum 15) it would be 15 − 3 = 12, which is not a digit.',
+      },
+      {
         type: 'table',
         caption: 'The ten decimal digits in three weighted codes and in excess-3. Self-complementing codes pair 0 with 9, 1 with 8, 2 with 7, 3 with 6 and 4 with 5: each pair is the bitwise inverse of the other.',
         head: ['Digit', '8421 (BCD)', '2421', '5421', 'Excess-3'],
@@ -267,8 +550,7 @@
       },
       {
         type: 'figure',
-        svg: grayFig(false),
-        svgNarrow: grayFig(true),
+        svg: grayFig(),
         caption: 'Counting 0 → 7 → 0 with 3 bits. The highlighted bits are those that change at each step. Binary changes up to 3 bits at once (3 → 4 and 7 → 0); Gray code always changes exactly one.',
       },
       {
@@ -280,6 +562,11 @@
         type: 'text',
         md:
           'The code above is the *reflected* Gray code. You can build it for any number of bits by mirroring: write the $n$-bit list, write it again upside down underneath, then put a 0 in front of the top half and a 1 in front of the bottom half. Fortunately you never have to write out the list — a conversion takes one [[XOR gate|XOR]] per bit.',
+      },
+      {
+        type: 'figure',
+        svg: reflectFig(),
+        caption: 'Reflecting the list and putting a new bit in front (blue) doubles its length. Across the mirror line only the new bit changes, and inside each half the old list already changed one bit at a time.',
       },
       {
         type: 'formula',
@@ -312,6 +599,11 @@
         answer: '1011₂ → Gray 1110; Gray 1101 → 1001₂ (= 9)',
       },
       {
+        type: 'figure',
+        svg: grayConvFig(),
+        caption: 'The two conversions of the example; each ⊕ is one XOR gate. To Gray code every XOR works on two binary bits side by side. Back to binary each XOR needs the binary bit just found (blue wires), so the result ripples from the left.',
+      },
+      {
         type: 'text',
         md:
           'Where else Gray code appears:\n\n' +
@@ -339,6 +631,11 @@
           '* The digits `0` … `9` are `0x30` … `0x39`. The low nibble is the digit itself, so converting a received digit character to its value is just “keep the low four bits”.\n' +
           '* Capital letters start at `A` = `0x41`, small letters at `a` = `0x61`. Upper and lower case differ only in **bit 5** (value 32), so changing case is a single bit flip.\n\n' +
           'Because computers store 8-bit bytes, an ASCII character usually sits in a byte with the top bit 0 — or, in older serial links, with a parity bit in that position (see below).',
+      },
+      {
+        type: 'figure',
+        svg: asciiFig(),
+        caption: 'The layout of ASCII. Digits, capitals and small letters each form one block; a digit character carries its value in the low nibble, and a capital and its small letter differ only in bit 5.',
       },
       {
         type: 'table',
@@ -370,6 +667,11 @@
           ['U+0800 … U+FFFF', '3', '`1110xxxx 10xxxxxx 10xxxxxx`', '€, most Chinese characters'],
           ['U+10000 … U+10FFFF', '4', '`11110xxx 10xxxxxx 10xxxxxx 10xxxxxx`', 'emoji, rare scripts'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: utf8Fig(),
+        caption: 'The 2-byte row of the table at work for é (U+00E9). The gray bits are the fixed markers that tell a receiver where a character starts; the blue bits are the code point itself.',
       },
       {
         type: 'reveal',
@@ -478,6 +780,11 @@
           '* Suppose position 6 flips: the receiver gets `0 1 1 0 0 0 1`.\n' +
           '* Recompute the three checks: group 1 (1, 3, 5, 7) = 0 ⊕ 1 ⊕ 0 ⊕ 1 = 0 ✓; group 2 (2, 3, 6, 7) = 1 ⊕ 1 ⊕ 0 ⊕ 1 = **1** ✗; group 4 (4, 5, 6, 7) = 0 ⊕ 0 ⊕ 0 ⊕ 1 = **1** ✗.\n' +
           '* Reading the failed checks as a binary number $c_4 c_2 c_1$ = 110 = **6** points straight at the damaged position. Flip it back and the data is repaired.',
+      },
+      {
+        type: 'figure',
+        svg: hammingFig(),
+        caption: 'The word of the “dig deeper” example. Every position belongs to its own combination of the three groups, so the pattern of failed checks names the damaged position: here checks 4 and 2 fail and check 1 passes, 110 = 6.',
       },
       {
         type: 'check',

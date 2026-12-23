@@ -1,9 +1,13 @@
 /* Lesson: Zener, LED and special-purpose diodes (Analog → Semiconductor devices, Stage 2). */
 (function () {
   'use strict';
-  const S = EL.dev2Kit.svg;
+  const K = EL.dev2Kit;
+  const SK = EL.semiKit;
+  const S = K.svg;
+  const F = K.fig;
   const MUTED = 'var(--c-muted)';
   const ACC = 'var(--c-analog)';
+  const r2 = (v, d) => v.toFixed(d == null ? 2 : d);
 
   // The diode family: seven symbols with their names and typical jobs.
   function familySvg(narrow) {
@@ -17,18 +21,69 @@
       ['TVS', 'tvs', 'surge clamp'],
     ];
     const cols = narrow ? 3 : 7;
-    const cw = narrow ? 118 : 104, ch = 118;
-    let body = '';
+    const cw = narrow ? 118 : 106, ch = 118;
+    const rows = Math.ceil(items.length / cols);
+    const b = F(cols * cw, rows * ch, 'Schematic symbols of seven kinds of diode: rectifier, Zener, Schottky, LED, photodiode, varactor and TVS, each with its typical use');
     items.forEach(([name, kind, use], i) => {
       const cx = (i % cols) * cw + cw / 2;
       const y0 = Math.floor(i / cols) * ch;
-      body += S.diode(cx - 34, y0 + 46, cx + 34, y0 + 46, { kind, len: 24, fill: kind === 'led' ? 'var(--c-glow)' : undefined });
-      body += S.t(cx, y0 + 84, name, { size: 13.5, weight: 700 });
-      body += S.t(cx, y0 + 102, use, { size: 11.5, color: MUTED, weight: 500 });
+      b.dio(cx - 36, y0 + 48, cx + 36, y0 + 48, { kind, fill: kind === 'led' ? 'var(--c-glow)' : undefined });
+      b.text(cx, y0 + 86, name, { sz: 13.5, b: 2 });
+      b.text(cx, y0 + 104, use, { sz: 11.5, c: b.C.muted, b: 0 });
     });
-    const rows = Math.ceil(items.length / cols);
-    const w = cols * cw, h = rows * ch;
-    return S.svg(w, h, body, 'Schematic symbols of seven kinds of diode: rectifier, Zener, Schottky, LED, photodiode, varactor and TVS, each with its typical use');
+    return b.svg();
+  }
+
+  // The Zener characteristic: the whole curve, and the breakdown region enlarged with the datasheet values on it.
+  // Reverse side from the folder's Zener model (5.1 V at 20 mA, 7 Ω), forward side from the curve tracer's diode.
+  function zenerCurveSvg() {
+    const b = F(744, 352, 'Left: the current–voltage curve of a 5.1 volt Zener diode: it conducts forward like any diode at about 0.7 volts, passes almost no current in reverse up to 5 volts and then breaks down, the current rising steeply. Right: the breakdown region enlarged, with the knee current of 1 milliamp, the test current of 20 milliamps where the voltage is 5.1 volts, the maximum current of 98 milliamps for a half-watt part, and the slope that gives a Zener impedance of 7 ohms');
+    const C = b.C;
+    const Z = K.zener(5.1, { rz: 7 });
+    const mA = (v) => (v >= 0 ? SK.diodeI(SK.DIODES.zener, v) : -Z.I(-v)) * 1000;
+    const vAt = (i) => Z.V0 + Z.a * Math.log(Math.exp((i * Z.rz) / Z.a) - 1); // reverse voltage at reverse current i (A)
+    const IZM = Z.Pmax / Z.Vz;
+    b.panel(4, 4, 356, 344, 'The whole curve');
+    b.panel(368, 4, 372, 344, 'The breakdown region, enlarged');
+    // left: the whole characteristic
+    const R1 = { x: 30, y: 62, w: 306, h: 232 };
+    const X1 = (v) => R1.x + ((v + 7) / 9) * R1.w, Y1 = (i) => R1.y + R1.h - ((i + 110) / 170) * R1.h;
+    b.rect(X1(-5.8), Y1(0) - 4, X1(-4.6) - X1(-5.8), Y1(-104) - Y1(0) + 4, { c: C.accent, w: 1.4, dash: '5 4', r: 4, fill: C.accent, fop: 0.07 });
+    const P1 = b.axes(R1, { x0: -7, x1: 2, y0: -110, y1: 60, xt: [-4, -2], yt: [-100, -50, 50], xl: 'V, volts', yl: 'I, mA', ylx: 8 });
+    b.curve(mA, P1, -7, 2, { n: 500 });
+    b.text(P1.X(-1), P1.Y(52), 'forward:', { a: 'r', sz: 12.5 });
+    b.text(P1.X(-1), P1.Y(52) + 16, 'like any diode,', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    b.text(P1.X(-1), P1.Y(52) + 31, 'about 0.7 V', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    b.text(P1.X(-2.5), P1.Y(0) - 10, 'reverse: almost no current', { sz: 12, c: C.muted, b: 0 });
+    b.text(P1.X(-4.35), P1.Y(-52), 'breakdown', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(P1.X(-4.35), P1.Y(-52) + 16, 'at V_{Z} = 5.1 V:', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(P1.X(-4.35), P1.Y(-52) + 34, 'the current can be', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(P1.X(-4.35), P1.Y(-52) + 49, 'anything, the voltage', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(P1.X(-4.35), P1.Y(-52) + 64, 'hardly moves', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(X1(-5.2), R1.y + R1.h + 26, 'enlarged at right', { sz: 12, c: C.accent, b: 0 });
+    // right: breakdown region, reverse voltage and current counted positive
+    const R2 = { x: 424, y: 62, w: 286, h: 232 };
+    const P2 = b.axes(R2, { x0: 4.6, x1: 5.8, y0: 0, y1: 110, xt: [4.8, 5, 5.2, 5.4, 5.6], yt: [20, 40, 60, 80, 100], fx: (v) => v.toFixed(1), xl: 'reverse voltage, V', yl: 'reverse current, mA' });
+    b.area([[R2.x, P2.Y(Z.Izk * 1000)], [R2.x + R2.w, P2.Y(Z.Izk * 1000)], [R2.x + R2.w, P2.Y(IZM * 1000)], [R2.x, P2.Y(IZM * 1000)]], { c: C.good, op: 0.08 });
+    b.line(R2.x, P2.Y(IZM * 1000), R2.x + R2.w, P2.Y(IZM * 1000), { c: C.bad, w: 1.4, dash: '5 4' });
+    b.curve((v) => Z.I(v) * 1000, P2, 4.6, 5.8, { n: 300 });
+    // slope triangle between 20 mA and 60 mA
+    const va = vAt(0.02), vb = vAt(0.06);
+    b.wire([[P2.X(va), P2.Y(20)], [P2.X(va), P2.Y(60)], [P2.X(vb), P2.Y(60)]], { c: C.accent, w: 1.6, dash: '4 3' });
+    b.text(P2.X(va) - 7, P2.Y(43), 'ΔI = 40 mA', { a: 'r', sz: 12, c: C.accent });
+    b.text(P2.X(vb) - 6, P2.Y(60) - 7, 'ΔV = ' + r2(vb - va) + ' V', { a: 'r', sz: 12, c: C.accent });
+    b.text(P2.X(vb) - 6, P2.Y(60) - 24, 'Z_{Z} = ΔV / ΔI = ' + Math.round((vb - va) / 0.04) + ' Ω', { a: 'r', sz: 12.5, c: C.accent });
+    b.mark(P2.X(va), P2.Y(20));
+    b.text(P2.X(va) + 12, P2.Y(20) + 2, 'V_{Z} = 5.1 V at the test', { a: 'l', sz: 12.5, halo: 1 });
+    b.text(P2.X(va) + 12, P2.Y(20) + 18, 'current I_{ZT} = 20 mA', { a: 'l', sz: 12.5, halo: 1 });
+    b.ring(P2.X(vAt(Z.Izk)), P2.Y(Z.Izk * 1000));
+    b.text(R2.x + 6, P2.Y(0) - 28, 'knee current', { a: 'l', sz: 12, c: C.muted, b: 0, halo: 1 });
+    b.text(R2.x + 6, P2.Y(0) - 12, 'I_{ZK} = 1 mA', { a: 'l', sz: 12, halo: 1 });
+    b.ring(P2.X(vAt(IZM)), P2.Y(IZM * 1000), { c: C.bad });
+    b.text(R2.x + 8, P2.Y(IZM * 1000) - 8, 'I_{ZM} = ' + Math.round(IZM * 1000) + ' mA (0.5 W): the limit', { a: 'l', sz: 12, c: C.bad });
+    b.text(R2.x + 8, P2.Y(87), 'working', { a: 'l', sz: 12.5, c: C.good });
+    b.text(R2.x + 8, P2.Y(87) + 16, 'range', { a: 'l', sz: 12.5, c: C.good });
+    return b.svg();
   }
 
   // Zener shunt regulator with the three currents.
@@ -60,26 +115,316 @@
     return S.svg(P.w, 200, b, 'Zener shunt regulator: input source, series resistor R_S, Zener diode across the output and load resistor R_L, with currents I_S, I_Z and I_L marked');
   }
 
+  // The two worst cases of the worked example (12 V ±10 %, 180 Ω, 5.1 V Zener, 0 to 25 mA load), with every current.
+  function worstCasesSvg() {
+    const b = F(760, 294, 'The regulator of the worked example in its two worst cases. Lowest input, 10.8 volts, with the full 25 milliamp load: 31.7 milliamps flow through the 180 ohm resistor and only 6.7 milliamps are left for the Zener. Highest input, 13.2 volts, with the load removed: all 45 milliamps flow through the Zener, which dissipates 0.23 watts');
+    const C = b.C;
+    const RS = 180, VZ = 5.1;
+    const cell = (ox, title, vin, il, pct) => {
+      const is = (vin - VZ) / RS, iz = is - il;
+      const mA = (i) => (i * 1000).toFixed(i * 1000 >= 9.95 && Math.abs(i * 1000 - Math.round(i * 1000)) < 0.05 ? 0 : 1) + ' mA';
+      b.panel(ox, 4, 372, 286, title);
+      const yT = 84, yB = 196, xs = ox + 44, xz = ox + 214, xl = ox + 326;
+      b.bat(xs, yT + 34, xs, yB - 34);
+      b.wire([[xs, yT + 34], [xs, yT], [ox + 84, yT]]);
+      b.text(xs + 14, yT + 46, '+', { sz: 14, c: C.pos });
+      b.res(ox + 84, yT, ox + 148, yT);
+      b.wire([[ox + 148, yT], [xl, yT]]);
+      b.wire([[xs, yB - 34], [xs, yB], [xl, yB]]);
+      b.text(ox + 116, yT + 24, '180 Ω', { sz: 12.5 });
+      b.text(ox + 116, yT + 40, 'drops ' + r2(vin - VZ, 1) + ' V', { sz: 12, c: C.muted, b: 0 });
+      b.dio(xz, yB, xz, yT, { kind: 'zener' });
+      b.dot(xz, yT);
+      b.dot(xz, yB);
+      b.text(xz - 17, 152, '5.1 V', { a: 'r', sz: 12.5, c: C.accent });
+      b.text(ox + 22, yB + 22, 'V_{in} = ' + vin + ' V  (12 V ' + pct + ')', { a: 'l', sz: 12.5 });
+      // currents
+      b.cur(ox + 158, yT - 12, ox + 198, yT - 12);
+      b.text(ox + 164, yT - 23, 'I_{S} = ' + mA(is), { sz: 13, c: C.analog });
+      b.cur(xz + 18, 118, xz + 18, 164, il ? {} : { w: 3 });
+      b.text(xz + 28, 138, 'I_{Z} =', { a: 'l', sz: 13, c: C.analog });
+      b.text(xz + 28, 155, mA(iz), { a: 'l', sz: 13, c: C.analog });
+      if (il) {
+        b.res(xl, yT, xl, yB);
+        b.text(xl + 13, 144, 'load', { a: 'l', sz: 12.5 });
+        b.cur(ox + 252, yT - 12, ox + 292, yT - 12);
+        b.text(ox + 284, yT - 23, 'I_{L} = ' + mA(il), { sz: 13, c: C.analog });
+      } else {
+        b.term(xl, yT);
+        b.term(xl, yB);
+        b.text(xl, 137, 'load', { sz: 12.5, c: C.muted, b: 0 });
+        b.text(xl, 153, 'removed', { sz: 12.5, c: C.muted, b: 0 });
+        b.text(ox + 284, yT - 23, 'I_{L} = 0', { sz: 13, c: C.muted });
+      }
+      return { is, iz };
+    };
+    const a = cell(4, 'Lowest input, full load', 10.8, 0.025, '− 10 %');
+    b.text(26, 248, 'The Zener gets the least: ' + r2(a.iz * 1000, 1) + ' mA,', { a: 'l', sz: 12.5, c: C.good });
+    b.text(26, 266, 'still above the 5 mA minimum, so it regulates.', { a: 'l', sz: 12.5, c: C.good });
+    const d = cell(384, 'Highest input, no load', 13.2, 0, '+ 10 %');
+    b.text(406, 248, 'The Zener gets it all: P_{Z} = 5.1 V × ' + Math.round(d.iz * 1000) + ' mA = ' + r2(VZ * d.iz) + ' W,', { a: 'l', sz: 12.5, c: C.bad });
+    b.text(406, 266, 'and the resistor P_{R} = 8.1 V × ' + Math.round(d.is * 1000) + ' mA = ' + r2((13.2 - VZ) * d.is) + ' W.', { a: 'l', sz: 12.5, c: C.bad });
+    return b.svg();
+  }
+
+  // LED forward curves by material (from the folder's LED models) and the series circuit of the worked example.
+  function ledSvg() {
+    const b = F(744, 318, 'Left: forward current against forward voltage for a silicon diode and for infrared, red and green LEDs. At 20 milliamps they drop about 0.75, 1.3, 2.0 and 3.0 volts: the larger the band gap, the higher the knee. Right: the circuit of the example, a 9 volt battery, a 220 ohm resistor and two green LEDs in series; each LED drops 3.0 volts, the resistor the remaining 3.0 volts, and 13.6 milliamps flow');
+    const C = b.C;
+    b.panel(4, 4, 420, 310, 'Forward curves: a bigger band gap, a higher knee');
+    b.panel(432, 4, 308, 310, 'The example: two green LEDs from 9 V');
+    const R = { x: 56, y: 76, w: 306, h: 184 };
+    const P = b.axes(R, { x0: 0, x1: 3.6, y0: 0, y1: 30, xt: [1, 2, 3], yt: [10, 20, 30], xl: 'forward voltage V_{F}, V', yl: '' });
+    b.text(R.x - 8, R.y - 28, 'I_{F},', { a: 'r', sz: 12.5 });
+    b.text(R.x - 8, R.y - 13, 'mA', { a: 'r', sz: 12.5 });
+    b.line(R.x, P.Y(20), R.x + R.w, P.Y(20), { c: C.muted, w: 1.2, dash: '4 4' });
+    [['si', 'silicon', C.muted], ['ir', 'infrared', C.ink], ['red', 'red', C.ink], ['green', 'green', C.analog]].forEach(([id, name, col]) => {
+      const m = K.LEDS[id];
+      const mod = K.ledModel(m);
+      const i = (v) => SK.diodeI(mod, v) * 1000;
+      b.curve(i, P, 0, 3.6, { c: col, w: id === 'green' ? 2.8 : 2, n: 400 });
+      // where the curve leaves the top of the frame
+      let lo = 0, hi = 3.6;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (i(mid) < 30) lo = mid; else hi = mid; }
+      b.text(P.X(lo), R.y - 22, name, { sz: 12, c: col });
+      b.text(P.X(lo), R.y - 7, m.Eg + ' eV', { sz: 11.5, c: C.muted, b: 0 });
+      b.ring(P.X(m.VF), P.Y(20), { c: col, r: 3.6 });
+      b.text(P.X(m.VF) - 8, P.Y(20) + 16, r2(m.VF, m.VF === 0.75 ? 2 : 1) + ' V', { a: 'r', sz: 12, c: col, halo: 1 });
+    });
+    b.text(R.x + R.w + 4, P.Y(20) + 4, 'at 20 mA', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(R.x + R.w + 4, R.y - 7, '= E_{g}', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    // the example circuit
+    const xs = 486, xr = 676, yT = 84, yB = 250;
+    b.bat(xs, 144, xs, 190);
+    b.text(xs + 15, 141, '+', { sz: 14, c: C.pos });
+    b.text(xs - 21, 172, '9 V', { a: 'r', sz: 13 });
+    b.wire([[xs, 144], [xs, yT], [540, yT]]);
+    b.res(540, yT, 620, yT);
+    b.wire([[620, yT], [xr, yT], [xr, 100]]);
+    b.dio(xr, 100, xr, 164, { kind: 'led', fill: 'var(--c-glow)', side: 1 });
+    b.dio(xr, 164, xr, 232, { kind: 'led', fill: 'var(--c-glow)', side: 1 });
+    b.wire([[xr, 232], [xr, yB], [xs, yB], [xs, 190]]);
+    b.text(580, yT - 14, '220 Ω', { sz: 13 });
+    b.text(580, yT + 26, '3.0 V', { sz: 13, c: C.accent });
+    b.text(xr + 17, 137, '3.0 V', { a: 'l', sz: 13, c: C.accent });
+    b.text(xr + 17, 203, '3.0 V', { a: 'l', sz: 13, c: C.accent });
+    b.cur(498, yT - 12, 532, yT - 12);
+    b.text(566, 160, 'I = 3.0 V / 220 Ω', { sz: 12.5, c: C.analog });
+    b.text(566, 178, '= 13.6 mA', { sz: 12.5, c: C.analog });
+    b.text(586, 286, '3.0 V + 3.0 V + 3.0 V = 9 V', { sz: 12.5, c: C.muted, b: 0 });
+    return b.svg();
+  }
+
+  // A photodiode in its usual circuit, and its curves in the dark and in the light (Shockley equation minus the photocurrent).
+  function photoSvg() {
+    const b = F(744, 316, 'Left: a photodiode reverse-biased from 5 volts, cathode to the positive side, in series with a resistor; the photocurrent through the resistor gives the output voltage. Right: current against voltage in the dark, in light and in twice the light. In reverse bias the curves are level lines at 0, minus 20 and minus 40 microamps, a current proportional to the light. With no bias the lit diode makes its own voltage of about 0.3 volts: a solar cell');
+    const C = b.C;
+    b.panel(4, 4, 262, 308, 'The usual circuit');
+    b.panel(274, 4, 466, 308, 'More light, more reverse current');
+    // circuit: +5 V, photodiode (cathode up), node, resistor, ground
+    const x = 112;
+    b.rail(x, 60, '+5 V', { dx: 34 });
+    b.dio(x, 150, x, 64, { kind: 'photo', side: -1 });
+    b.wire([[x, 150], [x, 176]]);
+    b.dot(x, 176);
+    b.res(x, 176, x, 236, { len: 40 });
+    b.gnd(x, 236);
+    b.wire([[x, 176], [196, 176]]);
+    b.term(200, 176);
+    b.text(210, 172, 'V_{out}', { a: 'l', sz: 13, c: C.accent });
+    b.text(210, 189, '= I × R', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(x + 16, 211, 'R', { a: 'l', sz: 13 });
+    b.cur(x + 30, 92, x + 30, 132);
+    b.text(x + 40, 109, 'I, set by', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(x + 40, 125, 'the light', { a: 'l', sz: 12.5, c: C.analog });
+    b.text(62, 92, 'light', { sz: 12.5, c: C.warn });
+    b.lines(22, 280, ['Reverse-biased: cathode to +.', 'In the dark only leakage flows.'], { a: 'l', sz: 12, c: C.muted, b: 0, lh: 16 });
+    // curves, in microamps
+    const Is = 1e-4, nVt = SK.VT; // µA
+    const cur = (iph) => (v) => Is * (Math.exp(Math.min(v / nVt, 60)) - 1) - iph;
+    const voc = (iph) => nVt * Math.log(iph / Is + 1);
+    const R = { x: 316, y: 62, w: 392, h: 198 };
+    const X = (v) => R.x + ((v + 4) / 4.6) * R.w, Y = (i) => R.y + R.h - ((i + 50) / 80) * R.h;
+    b.area([[X(-4), Y(0)], [X(0), Y(0)], [X(0), Y(-50)], [X(-4), Y(-50)]], { c: C.accent, op: 0.08 });
+    b.area([[X(0), Y(0)], [X(0.6), Y(0)], [X(0.6), Y(-50)], [X(0), Y(-50)]], { c: C.good, op: 0.1 });
+    const P = b.axes(R, { x0: -4, x1: 0.6, y0: -50, y1: 30, xt: [-4, -3, -2, -1], yt: [20], fx: (v) => v + ' V', yl: 'I, µA', ylx: 8 });
+    [[0, 'dark', C.muted], [20, 'light', C.ink], [40, 'twice the light', C.analog]].forEach(([iph, name, col]) => {
+      b.curve(cur(iph), P, -4, 0.6, { c: col, w: iph === 40 ? 2.8 : 2.2, n: 500 });
+      b.text(X(-3.9), Y(-iph) - 7, name + (iph ? ': −' + iph + ' µA' : ' (a few nA of leakage)'), { a: 'l', sz: 12.5, c: col, halo: 1 });
+    });
+    b.text(X(-2), Y(-50) - 8, 'PHOTODIODE: reverse-biased', { sz: 12, c: C.accent });
+    b.text(X(0.3), Y(-50) + 34, 'SOLAR CELL:', { sz: 12, c: C.good });
+    b.text(X(0.3), Y(-50) + 49, 'no bias, makes ' + r2(voc(40), 1) + ' V', { sz: 12, c: C.good, b: 0 });
+    b.arrow(X(0.3), Y(-50) + 20, X(0.3), Y(-50) + 4, { c: C.good, w: 1.6, head: 6 });
+    return b.svg();
+  }
+
+  // Forward curves of a Schottky and a silicon rectifier (Shockley equation with series resistance), up to 1 A.
+  function schottkySvg() {
+    const b = F(700, 300, 'Forward current against forward voltage for a Schottky rectifier and a silicon PN rectifier. The Schottky diode starts to conduct at about 0.2 volts and drops 0.41 volts at 1 ampere; the silicon diode starts at about 0.6 volts and drops 0.95 volts at 1 ampere, so it wastes more than twice the power');
+    const C = b.C;
+    const VT = SK.VT;
+    const dev = { sch: { Is: 3e-6, n: 1.05, rs: 0.06 }, si: { Is: 1e-9, n: 1.7, rs: 0.04 } };
+    const vf = (d, i) => d.n * VT * Math.log(i / d.Is + 1) + i * d.rs; // V at current i (A)
+    const iAt = (d) => (v) => {
+      let lo = 0, hi = 3;
+      for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (vf(d, mid) < v) lo = mid; else hi = mid; }
+      return lo;
+    };
+    const R = { x: 60, y: 44, w: 360, h: 196 };
+    const P = b.axes(R, { x0: 0, x1: 1.2, y0: 0, y1: 1.2, xt: [0.2, 0.4, 0.6, 0.8, 1], yt: [0.5, 1], fx: (v) => v.toFixed(1), fy: (v) => v.toFixed(1), xl: 'forward voltage V_{F}, V', yl: 'I_{F}, A' });
+    b.line(R.x, P.Y(1), R.x + R.w, P.Y(1), { c: C.muted, w: 1.2, dash: '4 4' });
+    b.curve(iAt(dev.si), P, 0, 1.2, { c: C.ink, w: 2.2, n: 400 });
+    b.curve(iAt(dev.sch), P, 0, 1.2, { c: C.analog, w: 2.8, n: 400 });
+    const vs = vf(dev.sch, 1), vp = vf(dev.si, 1);
+    [[vs, C.analog], [vp, C.ink]].forEach(([v, col]) => {
+      b.line(P.X(v), P.Y(1), P.X(v), P.Y(0), { c: col, w: 1.2, dash: '3 4' });
+      b.ring(P.X(v), P.Y(1), { c: col });
+    });
+    b.text(P.X(0.27), P.Y(0.55), 'Schottky', { a: 'r', sz: 13, c: C.analog });
+    b.text(P.X(vp) + 12, P.Y(0.55), 'silicon PN', { a: 'l', sz: 13 });
+    // what it costs at 1 A
+    b.text(452, 62, 'At 1 A the diode itself wastes', { a: 'l', sz: 13 });
+    b.text(452, 80, 'P = V_{F} × I_{F}:', { a: 'l', sz: 12.5, c: C.muted, b: 0 });
+    const bar = (y, name, v, col) => {
+      b.rect(452, y, v * 170, 22, { fill: col, c: 'none', w: 0, r: 3, fop: 0.85 });
+      b.text(452 + v * 170 + 8, y + 16, r2(v) + ' W', { a: 'l', sz: 13, c: col });
+      b.text(452, y - 7, name + ': ' + r2(v) + ' V × 1 A', { a: 'l', sz: 12.5, c: col });
+    };
+    bar(122, 'Schottky', vs, C.analog);
+    bar(184, 'silicon PN', vp, C.ink);
+    b.lines(452, 244, ['The Schottky also turns off in', 'nanoseconds: it stores no charge.'], { a: 'l', sz: 12.5, c: C.muted, b: 0, lh: 17 });
+    return b.svg();
+  }
+
+  // A varactor: the depletion region as the gap of a capacitor, and C against reverse voltage (abrupt junction).
+  function varactorSvg() {
+    const C0 = 33, PHI = 0.7; // pF at zero bias, built-in potential in volts
+    const cap = (v) => C0 / Math.sqrt(1 + v / PHI);
+    const fres = (v) => 1 / (2 * Math.PI * Math.sqrt(1e-6 * cap(v) * 1e-12)) / 1e6; // MHz with 1 µH
+    const b = F(744, 318, 'Left: the same junction at 1 volt and at 25 volts of reverse bias. The depletion region between the P and N sides is the gap of a capacitor; at 25 volts it is about four times as wide, so the capacitance is about four times smaller. Right: capacitance against reverse voltage, falling from ' + Math.round(cap(1)) + ' picofarads at 1 volt to ' + r2(cap(25), 1) + ' picofarads at 25 volts');
+    const C = b.C;
+    b.panel(4, 4, 318, 310, 'The depletion region is the gap');
+    b.panel(330, 4, 410, 310, 'Capacitance against reverse voltage');
+    const junction = (y, v) => {
+      const wd = 14 * Math.sqrt(1 + v / PHI) / Math.sqrt(1 + 1 / PHI); // gap width, 14 px at 1 V
+      const cx = 163, x0 = 44, x1 = 282, hgt = 62;
+      b.rect(x0, y, cx - wd / 2 - x0, hgt, { fill: C.ptype, c: C.ink, w: 1.2 });
+      b.rect(cx + wd / 2, y, x1 - cx - wd / 2, hgt, { fill: C.ntype, c: C.ink, w: 1.2 });
+      b.rect(cx - wd / 2, y, wd, hgt, { fill: C.bg, c: C.field, w: 1.4, dash: '4 3' });
+      b.text(x0 + 30, y + hgt / 2 + 5, 'P', { sz: 14, c: C.hole, b: 2 });
+      b.text(x1 - 30, y + hgt / 2 + 5, 'N', { sz: 14, c: C.electron, b: 2 });
+      b.line(x0 - 22, y + hgt / 2, x0, y + hgt / 2);
+      b.line(x1, y + hgt / 2, x1 + 22, y + hgt / 2);
+      b.text(x0 - 14, y + hgt / 2 - 8, '−', { sz: 15, c: C.neg });
+      b.text(x1 + 14, y + hgt / 2 - 8, '+', { sz: 14, c: C.pos });
+      b.arrow(cx - wd / 2 - 16, y + hgt + 12, cx - wd / 2, y + hgt + 12, { c: C.field, w: 1.6, head: 6 });
+      b.arrow(cx + wd / 2 + 16, y + hgt + 12, cx + wd / 2, y + hgt + 12, { c: C.field, w: 1.6, head: 6 });
+      b.text(cx, y - 9, 'V_{R} = ' + v + ' V:  C = ' + (cap(v) >= 10 ? Math.round(cap(v)) : r2(cap(v), 1)) + ' pF', { sz: 13 });
+      b.text(cx + wd / 2 + 22, y + hgt + 17, v === 1 ? 'thin gap: large C' : 'wide gap: small C', { a: 'l', sz: 12, c: C.field });
+    };
+    junction(72, 1);
+    junction(194, 25);
+    b.text(163, 296, 'no free carriers in the gap: an insulator', { sz: 12, c: C.muted, b: 0 });
+    const R = { x: 384, y: 62, w: 320, h: 196 };
+    const P = b.axes(R, { x0: 0, x1: 30, y0: 0, y1: 36, xt: [5, 10, 15, 20, 25, 30], yt: [10, 20, 30], xl: 'reverse voltage V_{R}, V', yl: 'C, pF' });
+    b.curve(cap, P, 0, 30, { n: 300 });
+    [1, 25].forEach((v) => {
+      const lab = { a: v === 1 ? 'l' : 'm', halo: 1 };
+      b.mark(P.X(v), P.Y(cap(v)));
+      b.text(P.X(v) + (v === 1 ? 22 : 0), P.Y(cap(v)) - 26, v + ' V: ' + (cap(v) >= 10 ? Math.round(cap(v)) : r2(cap(v), 1)) + ' pF', Object.assign({ sz: 12.5 }, lab));
+      b.text(P.X(v) + (v === 1 ? 22 : 0), P.Y(cap(v)) - 10, 'tunes 1 µH to ' + Math.round(fres(v)) + ' MHz', Object.assign({ sz: 12, c: C.muted, b: 0 }, lab));
+    });
+    b.text(P.X(11), P.Y(31), 'C = C_{0} / √(1 + V_{R} / 0.7 V)', { a: 'l', sz: 12.5, c: C.analog });
+    return b.svg();
+  }
+
+  // Laser diode: light output against current with its threshold. TVS diode: a surge clamped (source 2 Ω, TVS 16.7 V + 0.25 Ω).
+  function laserTvsSvg() {
+    const b = F(744, 318, 'Left: light output of a laser diode against its current. Below the threshold current of 25 milliamps it glows weakly like an LED; above it the output rises steeply, reaching 5 milliwatts at about 41 milliamps. Right: a 60 volt surge on a 12 volt line. Without protection the full spike reaches the circuit; with a TVS diode across the line the voltage is clamped at about 22 volts');
+    const C = b.C;
+    b.panel(4, 4, 330, 310, 'Laser diode: nothing much, then a beam');
+    b.panel(342, 4, 398, 310, 'TVS diode: the surge is clamped');
+    // laser: spontaneous emission below threshold, stimulated above (smooth knee)
+    const ITH = 25, d = 1.2;
+    const pw = (i) => 0.004 * i + 0.3 * d * Math.log(1 + Math.exp((i - ITH) / d));
+    const R = { x: 58, y: 62, w: 250, h: 196 };
+    const P = b.axes(R, { x0: 0, x1: 50, y0: 0, y1: 7, xt: [10, 20, 30, 40, 50], yt: [2, 4, 6], xl: 'current, mA', yl: 'light, mW' });
+    b.area([[P.X(ITH), R.y], [R.x + R.w, R.y], [R.x + R.w, P.Y(0)], [P.X(ITH), P.Y(0)]], { c: C.analog, op: 0.07 });
+    b.line(P.X(ITH), R.y, P.X(ITH), P.Y(0), { c: C.muted, w: 1.4, dash: '5 4' });
+    b.curve(pw, P, 0, 50, { n: 300 });
+    b.text(P.X(ITH) - 7, R.y + 16, 'threshold', { a: 'r', sz: 12.5 });
+    b.text(P.X(ITH) - 7, R.y + 32, '25 mA', { a: 'r', sz: 12.5 });
+    b.text(P.X(12), P.Y(0) - 12, 'LED-like glow', { sz: 12, c: C.muted, b: 0 });
+    b.text(P.X(37), P.Y(1.3), 'laser light', { a: 'l', sz: 12.5, c: C.analog });
+    let i5 = ITH;
+    while (pw(i5) < 5) i5 += 0.05;
+    b.mark(P.X(i5), P.Y(5));
+    b.text(P.X(i5) - 16, P.Y(5) - 4, '5 mW', { a: 'r', sz: 12.5, halo: 1 });
+    b.text(P.X(i5) - 16, P.Y(5) + 12, 'at ' + Math.round(i5) + ' mA', { a: 'r', sz: 12, c: C.muted, b: 0, halo: 1 });
+    // TVS: circuit strip
+    const y0 = 62, xa = 372, xn = 530, xb = 600;
+    b.term(xa, y0);
+    b.wire([[xa + 5, y0], [404, y0]]);
+    b.res(404, y0, 460, y0, { len: 40 });
+    b.wire([[460, y0], [xb, y0]]);
+    b.dot(xn, y0);
+    b.dio(xn, y0 + 2, xn, y0 + 56, { kind: 'tvs' });
+    b.gnd(xn, y0 + 54);
+    b.rect(xb, y0 - 17, 112, 34, { fill: C.panel, c: C.ink, w: 1.6, r: 6 });
+    b.text(xb + 56, y0 + 5, 'the circuit', { sz: 12.5 });
+    b.text(xa - 4, y0 - 12, '12 V line', { a: 'l', sz: 12.5 });
+    b.text(xn - 20, y0 + 36, 'TVS', { a: 'r', sz: 12.5, c: C.analog });
+    b.text(432, y0 + 27, 'line resistance', { sz: 12, c: C.muted, b: 0 });
+    // waveform: 8/20 µs style surge
+    const VL = 12, VBR = 16.7, RS = 2, RD = 0.25;
+    const sh = (t) => (t <= 0 ? 0 : Math.exp(-t / 22) - Math.exp(-t / 5));
+    let pk = 0;
+    for (let t = 0; t < 60; t += 0.1) pk = Math.max(pk, sh(t));
+    const vin = (t) => VL + (48 * sh(t - 10)) / pk;
+    const vout = (t) => { const v = vin(t); return v > VBR ? (v * RD + VBR * RS) / (RS + RD) : v; };
+    const R2 = { x: 392, y: 150, w: 316, h: 112 };
+    const P2 = b.axes(R2, { x0: 0, x1: 100, y0: 0, y1: 70, xt: [20, 40, 60, 80, 100], yt: [20, 40, 60], xl: 'time, µs', yl: 'V' });
+    b.curve(vin, P2, 0, 100, { c: C.muted, w: 1.8, dash: '6 4', n: 400 });
+    b.curve(vout, P2, 0, 100, { n: 400 });
+    let vmax = 0;
+    for (let t = 0; t < 100; t += 0.1) vmax = Math.max(vmax, vout(t));
+    b.text(P2.X(28), P2.Y(54), 'without the TVS: 60 V', { a: 'l', sz: 12.5, c: C.muted, halo: 1 });
+    b.text(P2.X(30), P2.Y(5), 'with the TVS: clamped at ' + Math.round(vmax) + ' V', { a: 'l', sz: 12.5, c: C.analog, halo: 1 });
+    return b.svg();
+  }
+
   // Optocoupler: LED and phototransistor in one package, separated by an insulating gap.
   function optoSvg() {
-    let b = '';
-    b += S.rect(96, 26, 232, 168, { r: 10, color: 'var(--c-line)', w: 2, fill: 'var(--c-panel)' });
-    b += S.L(212, 34, 212, 186, { color: 'var(--c-warn)', w: 2, dash: '6 5' });
-    b += S.t(212, 214, 'isolation barrier', { size: 12, color: 'var(--c-warn)' });
-    // LED (anode top)
-    b += S.diode(150, 62, 150, 158, { kind: 'led', fill: 'var(--c-glow)', arrowColor: 'var(--c-warn)' });
-    b += S.W([[150, 62], [150, 50], [70, 50]]) + S.W([[150, 158], [150, 170], [70, 170]]);
-    b += S.t(64, 54, '1', { size: 12, anchor: 'end', color: MUTED }) + S.t(64, 174, '2', { size: 12, anchor: 'end', color: MUTED });
-    // light rays across the gap
-    [92, 110, 128].forEach((y) => { b += S.arrow(176, y, 232, y, { color: 'var(--c-warn)', w: 1.6, head: 7 }); });
-    // phototransistor (no base lead used)
-    const q = S.npn(272, 110, 24);
-    b += q.svg;
-    b += S.W([[q.c[0], q.c[1]], [q.c[0], 50], [356, 50]]) + S.W([[q.e[0], q.e[1]], [q.e[0], 170], [356, 170]]);
-    b += S.t(362, 54, '5  C', { size: 12, anchor: 'start', color: MUTED }) + S.t(362, 174, '4  E', { size: 12, anchor: 'start', color: MUTED });
-    b += S.t(12, 104, 'input', { size: 12.5, anchor: 'start' }) + S.t(12, 121, '(logic side)', { size: 11, anchor: 'start', color: MUTED, weight: 500 });
-    b += S.t(408, 104, 'output', { size: 12.5, anchor: 'end' }) + S.t(408, 121, '(other circuit)', { size: 11, anchor: 'end', color: MUTED, weight: 500 });
-    return S.svg(410, 224, b, 'Optocoupler: an LED on the input side shines across an insulating gap onto a phototransistor on the output side');
+    const b = F(520, 240, 'Optocoupler: an LED on the input side shines across an insulating gap onto a phototransistor on the output side');
+    const C = b.C;
+    b.rect(146, 28, 228, 172, { r: 10, c: C.line, w: 2, fill: C.panel });
+    b.line(260, 36, 260, 192, { c: C.warn, w: 2, dash: '6 5' });
+    b.text(260, 222, 'isolation barrier: no electrical connection', { sz: 12.5, c: C.warn });
+    // LED (anode at the top)
+    b.dio(196, 70, 196, 158, { fill: 'var(--c-glow)' });
+    b.text(182, 119, 'LED', { a: 'r', sz: 12.5 });
+    b.wire([[196, 70], [196, 54], [112, 54]]);
+    b.wire([[196, 158], [196, 174], [112, 174]]);
+    b.term(108, 54);
+    b.term(108, 174);
+    b.text(96, 59, '1', { a: 'r', sz: 13 });
+    b.text(96, 179, '2', { a: 'r', sz: 13 });
+    [96, 114, 132].forEach((y) => b.arrow(218, y, 284, y, { c: C.warn, w: 1.8, head: 7 }));
+    // phototransistor
+    const q = b.bjt(322, 114, { s: 24, lead: 0 });
+    b.wire([q.c, [q.c[0], 54], [408, 54]]);
+    b.wire([q.e, [q.e[0], 174], [408, 174]]);
+    b.term(412, 54);
+    b.term(412, 174);
+    b.text(424, 59, '5  collector', { a: 'l', sz: 13 });
+    b.text(424, 179, '4  emitter', { a: 'l', sz: 13 });
+    b.text(326, 192, 'phototransistor', { sz: 12.5 });
+    b.text(54, 110, 'input', { sz: 13 });
+    b.text(54, 127, '(logic side)', { sz: 12, c: C.muted, b: 0 });
+    b.text(466, 110, 'output', { sz: 13 });
+    b.text(466, 127, '(other circuit)', { sz: 12, c: C.muted, b: 0 });
+    return b.svg();
   }
 
   EL.lesson({
@@ -119,6 +464,7 @@
         ['Zener impedance', '$Z_Z$', 'Small-signal slope of the breakdown region; the smaller, the stiffer the voltage'],
         ['Power rating', '$P_{Z(max)}$', 'Common ratings are 0.5 W, 1 W and 5 W (derated at high temperature)'],
       ], caption: 'Zener diode ratings you will see on a datasheet.' },
+      { type: 'figure', svg: zenerCurveSvg(), caption: 'Where the datasheet values sit on the curve of a 5.1 V, 0.5 W Zener. Between the knee current and the maximum current the voltage changes by only a few tenths of a volt; the slope of that line is the Zener impedance.' },
       { type: 'reveal', title: 'Dig deeper: two ways to break down', md:
         'Below about 5 V the junction is so heavily doped that the depletion region is extremely thin and the electric field across it is enormous. Electrons can **tunnel** straight through from the valence band of the P side to the conduction band of the N side: the true *Zener effect*. Its breakdown voltage falls slightly as the diode warms up.\n\n' +
         'Above about 6 V the depletion region is wider and breakdown is by **avalanche**: carriers accelerated by the field knock more electrons free, which knock out more, and so on. Avalanche voltage rises with temperature.\n\n' +
@@ -145,6 +491,7 @@
         'Resistor power at high input: $P_R = (13.2 - 5.1)^2 / 180 = 0.36$ W, so use a 0.5 W (or 1 W) resistor, not a 0.25 W one.',
       ], answer: '$R_S$ = 180 Ω (0.5 W), 0.5 W Zener; worst-case Zener dissipation 0.23 W.' },
       { type: 'callout', kind: 'warning', title: 'The Zener runs hottest with no load', md: 'It is tempting to check the Zener only under normal load. But unplug the load and the Zener has to swallow the whole of $I_S$. That — at the highest input voltage — is the case that burns Zeners out.' },
+      { type: 'figure', svg: worstCasesSvg(), caption: 'The two worst cases of the example, with $R_S$ = 180 Ω. On the left the Zener is closest to dropping out of regulation; on the right it is closest to overheating. A design must pass both.' },
       { type: 'check', question: { type: 'numeric', q: 'A 9.1 V Zener is fed from 15 V through 470 Ω and drives a 1 kΩ load. What is the Zener current?', answer: 3.45, unit: 'mA', tolerance: 0.03, calc: [{ expr: '(15-9.1)/470', label: '$I_S$', store: 'A' }, { expr: '9.1/1e3', label: '$I_L$' }, { expr: 'A-Ans', label: '$I_Z = I_S - I_L$' }], hint: 'Find $I_S$ from the voltage across $R_S$, then subtract the load current.', explain: '$I_S = (15 - 9.1)/470 = 12.55$ mA and $I_L = 9.1/1000 = 9.10$ mA, so $I_Z = 12.55 - 9.10 = 3.45$ mA — enough to stay above a typical 1 mA knee.' } },
 
       { type: 'text', md:
@@ -177,11 +524,14 @@
         'Actual current: $I = 3.0 / 220 = 13.6$ mA — barely dimmer, and kinder to a battery.',
         'Resistor power: $P = 3.0 \\times 0.0136 = 41$ mW, so a 0.25 W resistor is plenty.',
       ], answer: '220 Ω, about 13.6 mA, 41 mW in the resistor.' },
+      { type: 'figure', svg: ledSvg(), caption: 'Left: every LED curve has the shape of a diode curve, but the knee sits near the band gap in volts, and above it the current rises so steeply that the LED cannot set its own current. Right: the example. The supply voltage is shared between the two LEDs and the resistor, and the resistor’s share sets the current.' },
       { type: 'callout', kind: 'warning', title: 'LED rules', md: '* **Always limit the current.** An LED across a battery with no resistor will draw as much current as the battery can give, and fail.\n* **One resistor per parallel branch.** LEDs in parallel never share current evenly (tiny $V_F$ differences make a big current difference): give each its own resistor.\n* **Low reverse voltage.** Most LEDs are only rated for about 5 V in reverse. On AC, add a rectifier diode in series or a diode in inverse parallel.' },
 
       { type: 'text', md:
         '## Light in: photodiodes and optocouplers\n\n' +
-        'Run the LED idea backward. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fiber receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.\n\n' +
+        'Run the LED idea backward. A [[photodiode]] is a junction with a window, normally **reverse-biased**. Light absorbed in the depletion region creates electron–hole pairs, and the field there sweeps them apart at once: a reverse current flows that is proportional to the light falling on it. In the dark only a tiny *dark current* (the reverse [[leakage current]]) remains. Photodiodes are fast and linear, which is why they are used in light meters, optical fiber receivers and remote-control receivers. With no bias at all the same junction makes its own voltage: that is a solar cell.' },
+      { type: 'figure', svg: photoSvg(), caption: 'Light shifts the whole diode curve downward by the photocurrent. With reverse bias the diode works on the level part of the curve, so the current depends on the light and hardly at all on the voltage: double the light, double the current.' },
+      { type: 'text', md:
         'Put an LED and a light sensor (usually a phototransistor) face to face inside one sealed package and you have an [[optocoupler]]. A signal goes across as light, but there is no electrical connection: the two sides can be thousands of volts apart. Optocouplers let a microcontroller switch a line-powered circuit safely, carry feedback across the isolation barrier in switch-mode power supplies, and break ground loops.\n\n' +
         '[Optoelectronics](#lesson-optoelectronics) takes light further: photon energies and LED colors, photoresistors and phototransistors, solar cells, the current transfer ratio of optocouplers, and optical fiber.' },
       { type: 'figure', svg: optoSvg(), caption: 'An optocoupler. The input current lights the LED; the light turns on the phototransistor. The output current is a fraction of the input current (the *current transfer ratio*, often 50–200 %), but nothing conducts across the barrier.' },
@@ -192,6 +542,7 @@
         '* **Low forward drop**, about 0.2–0.45 V instead of 0.7 V — less power wasted in a rectifier carrying amps.\n' +
         '* **Very fast switching**, nanoseconds or less, so it works in switch-mode power supplies at hundreds of kilohertz.\n\n' +
         'The price is a larger reverse leakage current and lower reverse voltage ratings (typically under 100 V). You will find Schottkys at the output of switching supplies, as reverse-polarity protection, and as bypass diodes in solar panels.' },
+      { type: 'figure', svg: schottkySvg(), caption: 'A Schottky diode conducts at about half the voltage of a silicon PN diode, so at the same current it wastes less than half the power as heat.' },
       { type: 'compare', items: [
         { title: 'Silicon PN rectifier (e.g. 1N4007)', md: '* $V_F$ ≈ 0.7–1.0 V\n* Slow to turn off (stored charge)\n* Very low leakage\n* Reverse ratings up to 1000 V and more\n* Best for: 60 Hz (or 50 Hz) power-line rectifiers' },
         { title: 'Schottky (e.g. 1N5819)', md: '* $V_F$ ≈ 0.2–0.45 V\n* Practically no turn-off delay\n* Higher leakage, rises fast with temperature\n* Reverse ratings usually 20–100 V\n* Best for: switching supplies, low-voltage power paths' },
@@ -207,10 +558,12 @@
         '## Varactors: a capacitor you tune with a voltage\n\n' +
         'The [[depletion region]] of a reverse-biased junction is an insulating layer between two conducting regions — a capacitor. Increase the reverse voltage and the depletion region widens, so the “plates” move apart and the capacitance **falls**. A [[varactor]] (varicap) diode is made to exaggerate this: a few picofarads to a few tens of picofarads, varying by a factor of 3–10 over its voltage range.\n\n' +
         'Put a varactor in an LC tuned circuit and the resonant frequency $f = 1/(2\\pi\\sqrt{LC})$ follows a control voltage. That is how radios and TVs tune electronically, and how voltage-controlled oscillators in phase-locked loops are steered. A varactor must always stay reverse-biased.' },
+      { type: 'figure', svg: varactorSvg(), caption: 'More reverse voltage widens the depletion region, which is the gap between the “plates”, so the capacitance falls: steeply at first, then more and more slowly. In a tuned circuit with a 1 µH coil this diode would cover about 35 MHz to 68 MHz.' },
       { type: 'text', md:
         '## Laser diodes and TVS diodes\n\n' +
         '**Laser diodes** are LEDs with polished, mirror-like ends that form an optical cavity. Above a *threshold current*, photons trigger the release of more identical photons (stimulated emission) and the light comes out as a narrow, single-color, coherent beam. They read optical discs, drive fiber-optic links and sit in laser pointers and barcode scanners. They need tight current control: a little too much current destroys the facet.\n\n' +
         'A **[[TVS diode]]** (transient voltage suppressor) is an avalanche diode built with a large junction to absorb a big surge for a very short time — hundreds of watts to kilowatts for microseconds to milliseconds. It sits across a supply input or data line and does nothing until a spike (static discharge, a lightning-induced surge, an [[inductive kick]]) pushes the voltage past its breakdown, then clamps it. Bidirectional TVS diodes protect lines that swing both ways.' },
+      { type: 'figure', svg: laserTvsSvg(), caption: 'Left: a laser diode gives almost no light until the current passes its threshold, then the output climbs steeply, which is why its current must be held so precisely. Right: a TVS diode does nothing at the normal 12 V, conducts the moment a surge passes its breakdown voltage, and holds the line near 22 V while the spike lasts.' },
       { type: 'callout', kind: 'safety', title: 'Light can hurt', md: 'Never look into a laser diode, even a “low power” one: the beam is focused by your eye onto a tiny spot of the retina. Treat bright white, blue and ultraviolet LEDs with the same respect — do not stare into them at close range.' },
       { type: 'table', head: ['Diode', 'Operated in', 'Key property', 'Typical use'], rows: [
         ['Zener', 'reverse breakdown', 'nearly constant $V_Z$', 'voltage reference, simple regulator'],

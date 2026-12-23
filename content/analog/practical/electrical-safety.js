@@ -1,145 +1,425 @@
 /* Lesson: Electrical safety, grounding and ESD (analog / practical). */
 (function () {
   'use strict';
-  const S = EL.practicalKit.svg;
-  const INK = 'var(--c-ink)', MUTED = 'var(--c-muted)', BAD = 'var(--c-bad)', GOOD = 'var(--c-good)';
+  const K = EL.practicalKit;
 
-  /* Insulated wires in US colors. Each is an ink-colored outline with the insulation color inside, so the black,
-   * white, red and green wires all read on the light, dark and sepia pages. */
-  const INSUL = { hot: '#1c1c1e', hot2: '#d23b3b', neutral: '#ffffff', ground: '#22a356' };
-  const wire = (pts, kind) => S.W(pts, { color: INK, w: 5.6 }) + S.W(pts, { color: INSUL[kind], w: 3.2 });
+  /* ------------------------------------------------------------------ figures (EL.practicalKit.fig) */
 
-  /** US split-phase service: utility transformer → main panel → hot, neutral and ground → an appliance with a metal case, and a fault path. */
-  function wiringSvg() {
-    let b = '';
-    // utility transformer: a 240 V secondary with a grounded center tap
-    b += S.rect(14, 40, 122, 176, { r: 10, color: 'var(--c-line)', fill: 'var(--c-panel)' });
-    b += S.t(75, 30, 'utility transformer', { size: 12, color: MUTED });
-    let d = 'M100 62';
-    for (let k = 0; k < 6; k++) d += ' a10 10 0 0 0 0 20';
-    b += S.path(d, { color: 'var(--c-copper)', w: 2.6 });
-    b += S.t(56, 96, '120 V', { size: 11.5, color: MUTED }) + S.t(56, 156, '120 V', { size: 11.5, color: MUTED });
-    b += S.t(30, 126, '240 V', { size: 11.5, color: MUTED, anchor: 'start' });
-    // main service panel
-    b += S.rect(186, 40, 128, 196, { r: 10, color: 'var(--c-line)', fill: 'var(--c-panel)' });
-    b += S.t(250, 30, 'main service panel', { size: 12, color: MUTED });
-    // ground rod at the panel and the ground at the transformer
-    b += S.L(160, 122, 160, 142, { color: GOOD }) + S.earth(160, 152, { stem: 10, color: GOOD });
-    b += S.L(216, 214, 216, 246, { color: GOOD }) + S.earth(216, 256, { stem: 10, color: GOOD });
-    b += S.t(232, 266, 'ground rod', { size: 11, color: MUTED, anchor: 'start' });
-    // the conductors
-    b += wire([[100, 182], [206, 182]], 'hot2');
-    b += S.head(214, 182, 0, INK, 9);
-    b += S.t(220, 178, 'to 240 V', { size: 10.5, color: MUTED, anchor: 'start' }) + S.t(220, 191, 'breakers', { size: 10.5, color: MUTED, anchor: 'start' });
-    b += wire([[100, 122], [560, 122]], 'neutral');
-    b += wire([[216, 214], [560, 214], [560, 204]], 'ground');
-    b += wire([[284, 128], [284, 208]], 'ground');
-    b += wire([[100, 62], [480, 62]], 'hot');
-    // breaker, neutral bar and ground bar
-    b += S.rect(208, 51, 58, 22, { r: 4, color: INK, w: 1.8, fill: 'var(--c-panel)' }) + S.t(237, 66.5, '15 A', { size: 11.5 });
-    b += S.t(237, 88, 'breaker', { size: 10.5, color: MUTED });
-    b += S.rect(266, 115, 36, 14, { r: 2, color: INK, w: 1.6, fill: 'var(--c-metal)' });
-    b += S.rect(200, 207, 102, 14, { r: 2, color: INK, w: 1.6, fill: 'var(--c-metal)' });
-    b += S.t(196, 112, 'neutral bar', { size: 10.5, color: MUTED, anchor: 'start' });
-    b += S.t(226, 234, 'ground bar', { size: 10.5, color: MUTED, anchor: 'start' });
-    b += S.t(278, 160, 'bond', { size: 10.5, color: MUTED, anchor: 'end' });
-    // conductor names
-    b += S.t(326, 50, 'hot (black), 120 V', { size: 11.5, color: INK, anchor: 'start' });
-    b += S.t(326, 110, 'neutral (white), near 0 V', { size: 11.5, color: INK, anchor: 'start' });
-    b += S.t(326, 234, 'ground (green or bare): no current unless there is a fault', { size: 11.5, color: GOOD, anchor: 'start' });
-    b += S.t(142, 176, 'second hot', { size: 10.5, color: MUTED }) + S.t(142, 198, '(red)', { size: 10.5, color: MUTED });
-    // appliance with a metal case
-    b += S.rect(480, 30, 190, 174, { r: 12, color: 'var(--c-metal)', w: 5, fill: 'none' });
-    b += S.t(575, 22, 'metal case', { size: 12, color: MUTED });
-    b += wire([[480, 62], [610, 62]], 'hot');
-    b += S.L(610, 62, 610, 72) + S.res(610, 72, 610, 112, { len: 34 }) + S.L(610, 112, 610, 122);
-    b += wire([[560, 122], [610, 122]], 'neutral');
-    b += S.t(626, 96, 'heater', { size: 12, color: INK, anchor: 'start' });
-    b += S.dot(560, 204, 4.5, GOOD);
-    // a fault: the hot wire touches the case
-    b += S.path('M530 64 L530 150 L483 166', { color: BAD, w: 2.6, dash: '6 4' });
-    b += S.t(536, 150, '✕ fault', { size: 12, color: BAD, anchor: 'start' });
-    b += S.path('M548 198 L548 206 L292 206 L292 132 L112 132', { color: BAD, w: 2, dash: '3 4' });
-    b += S.t(350, 290, 'fault current: case → ground wire → bond in the panel → neutral → transformer. It is large, so the breaker trips fast.', { size: 12, color: BAD });
-    return S.svg(700, 304, b, 'A US split-phase service: a utility transformer with a grounded center tap, the main panel with its breaker, neutral bar, ground bar and bond, and hot, neutral and ground wires to an appliance with a metal case, with the path of a fault current');
+  /** US split-phase service: the transformer's center-tapped secondary, the panel, and a 120 V and a 240 V branch circuit. */
+  function serviceSvg() {
+    const b = K.fig(760, 362, 'A US split-phase service: a utility transformer whose 240 volt secondary has a grounded center tap, the main service panel with its breakers, neutral bar, ground bar, bond and ground rod, a 120 volt appliance fed from one hot leg and the neutral, and a 240 volt appliance fed from both hot legs; the green ground wire joins both metal cases to the ground bar');
+    const C = b.C;
+    const yA2 = 58, yA = 98, yN = 180, yG = 220, yB = 264;
+    // the utility transformer
+    b.rect(14, 44, 132, 264, { r: 10, fill: C.panel, c: C.line, w: 1.6 });
+    b.text(80, 34, 'utility transformer', { sz: 13, b: 1 });
+    b.coil(40, 124, 236, { n: 4, side: 1 });
+    b.line(60, 84, 60, 276, { w: 2.2 });
+    b.line(68, 84, 68, 276, { w: 2.2 });
+    b.coil(98, yA, yB, { n: 8, side: -1 });
+    b.text(80, 298, 'fed from the power line', { sz: 12, c: C.muted });
+    // the panel
+    b.rect(272, 44, 190, 264, { r: 10, fill: C.panel, c: C.line, w: 1.6 });
+    b.text(367, 34, 'main service panel', { sz: 13, b: 1 });
+    // ground: the green wire from the ground bar to both cases, the bond and the two earth connections
+    b.cable([[440, yG], [650, yG]], 'ground');
+    b.cable([[540, yG], [540, 198]], 'ground');
+    b.cable([[416, 187], [416, 213]], 'ground');
+    b.line(165, yN, 165, yN + 4, { c: C.good });
+    b.gnd(165, yN + 2, { c: C.good });
+    b.gnd(432, 226, { c: C.good });
+    // the three service conductors and the branch circuits
+    b.cable([[98, yB], [690, yB], [690, 244]], 'hot2');
+    b.cable([[98, yN], [572, yN]], 'neutral');
+    b.cable([[98, yA], [572, yA]], 'hot');
+    b.cable([[298, yA], [298, yA2], [690, yA2], [690, 124]], 'hot');
+    b.dot(298, yA, { r: 4.5 });
+    // loads in metal cases
+    b.rect(520, 80, 82, 118, { r: 10, c: C.metal, w: 5 });
+    b.res(572, yA, 572, yN, { len: 44 });
+    b.rect(650, 124, 80, 120, { r: 10, c: C.metal, w: 5 });
+    b.res(690, 124, 690, 244, { len: 44 });
+    b.text(470, 78, '120 V load', { sz: 12.5, b: 1, a: 'l' });
+    b.text(682, 78, '240 V load', { sz: 12.5, b: 1, a: 'r' });
+    b.dot(540, 198, { r: 4.5, c: C.good });
+    b.dot(650, yG, { r: 4.5, c: C.good });
+    // breakers, neutral bar and ground bar
+    const brk = (y, s) => {
+      b.rect(326, y - 11, 54, 22, { r: 4, fill: C.bg, c: C.ink, w: 1.8 });
+      b.text(353, y + 4.5, s, { sz: 12.5, b: 1 });
+    };
+    brk(yA2, '30 A');
+    brk(yA, '15 A');
+    brk(yB, '30 A');
+    b.text(353, 126, 'breakers', { sz: 12, c: C.muted });
+    b.rect(392, yN - 7, 48, 14, { r: 2, fill: C.metal, c: C.ink, w: 1.6 });
+    b.rect(392, yG - 7, 48, 14, { r: 2, fill: C.metal, c: C.ink, w: 1.6 });
+    b.text(416, yN - 14, 'neutral bar', { sz: 12, c: C.muted });
+    b.text(386, yG + 4, 'ground bar', { sz: 12, c: C.muted, a: 'r' });
+    b.text(408, 204, 'bond', { sz: 12, c: C.muted, a: 'r' });
+    b.text(416, 250, 'ground rod', { sz: 12, c: C.muted, a: 'r' });
+    // the voltages between the conductors
+    b.arrow(204, yA + 6, 204, yN - 6, { c: C.accent, both: 1, w: 1.8 });
+    b.arrow(204, yN + 6, 204, yB - 6, { c: C.accent, both: 1, w: 1.8 });
+    b.arrow(226, yA + 6, 226, yB - 6, { c: C.accent, both: 1, w: 1.8 });
+    b.text(198, 143, '120 V', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
+    b.text(198, 240, '120 V', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
+    b.text(233, 143, '240 V', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    // legend
+    const yL = 340;
+    b.cable([[24, yL], [52, yL]], 'hot');
+    b.cable([[56, yL], [84, yL]], 'hot2');
+    b.text(92, yL + 4.5, 'hot: black, second leg red', { sz: 12.5, a: 'l' });
+    b.cable([[270, yL], [300, yL]], 'neutral');
+    b.text(308, yL + 4.5, 'neutral: white', { sz: 12.5, a: 'l' });
+    b.cable([[420, yL], [450, yL]], 'ground');
+    b.text(458, yL + 4.5, 'ground: green or bare, to every metal case', { sz: 12.5, a: 'l' });
+    return b.svg();
+  }
+
+  /** A hot-to-case fault with the ground wire intact and with it missing. */
+  function faultSvg() {
+    const b = K.fig(760, 346, 'Two drawings of a fault in which the hot wire touches the metal case of an appliance. With the ground wire intact a large fault current returns on the ground wire and the breaker trips. With the ground wire broken the case sits at 120 volts and a person touching it carries the current to ground, far too little to trip the breaker');
+    const C = b.C;
+    const draw = (x0, intact) => {
+      b.panel(x0, 10, 366, 326, intact ? 'Ground wire intact' : 'Ground wire broken or missing', { c: intact ? C.good : C.bad });
+      b.text(x0 + 14, 52, 'The hot wire touches the metal case.', { sz: 12.5, c: C.muted, a: 'l' });
+      const X = (v) => x0 + v;
+      // the ground wire and the bond
+      if (intact) b.cable([[X(240), 208], [X(240), 238], [X(46), 238]], 'ground');
+      else {
+        b.cable([[X(240), 208], [X(240), 238], [X(176), 238]], 'ground');
+        b.cable([[X(140), 238], [X(46), 238]], 'ground');
+        b.xmark(X(158), 238, 7);
+      }
+      b.line(X(46), 182, X(46), 238);
+      b.dot(X(46), 238, { r: 4.5 });
+      b.gnd(X(46), 238);
+      // source, breaker, hot and neutral
+      b.cable([[X(46), 158], [X(46), 182], [X(262), 182]], 'neutral');
+      b.cable([[X(46), 130], [X(46), 106], [X(262), 106]], 'hot');
+      b.acsrc(X(46), 144);
+      b.text(X(68), 162, '120 V', { sz: 12.5, a: 'l' });
+      b.rect(X(84), 95, 50, 22, { r: 4, fill: C.bg, c: C.ink, w: 1.8 });
+      b.text(X(109), 110.5, '15 A', { sz: 12.5, b: 1 });
+      b.text(X(142), 136, intact ? 'breaker trips' : 'breaker stays closed', { sz: 12.5, b: 1, c: intact ? C.good : C.bad });
+      b.text(X(56), 212, 'bond at the panel', { sz: 12, c: C.muted, a: 'l' });
+      // the appliance
+      b.rect(X(214), 84, 88, 124, { r: 10, c: C.metal, w: 5 });
+      b.res(X(262), 106, X(262), 182, { len: 44 });
+      b.bolt(X(234), 104, X(234), 86, C.bad);
+      b.text(X(206), 97, 'fault', { sz: 12.5, b: 1, c: C.bad, a: 'r' });
+      b.text(X(258), 76, 'metal case', { sz: 12, c: C.muted });
+      b.text(X(250), 229, intact ? 'near 0 V' : 'at 120 V', { sz: 12.5, b: 1, c: intact ? C.good : C.bad, a: 'l' });
+      // the person on a grounded floor
+      b.floor(X(306), X(358), 264);
+      b.person(X(336), 263, { h: 118, hand: [X(305), 168] });
+      if (intact) {
+        // fault current: out on the hot wire, back on the ground wire
+        b.arrow(X(146), 97, X(176), 97, { c: C.bad, w: 2.2 });
+        b.arrow(X(214), 229, X(184), 229, { c: C.bad, w: 2.2 });
+        b.arrow(X(36), 228, X(36), 196, { c: C.bad, w: 2.2 });
+        b.lines(X(14), 296, ['A large fault current returns on the ground wire and trips', 'the breaker. The case is held near ground potential.'], { sz: 12.5, a: 'l', lh: 17 });
+      } else {
+        b.wire([[X(336), 268], [X(336), 284], [X(46), 284], [X(46), 266]], { c: C.bad, w: 2, dash: '5 4' });
+        b.arrow(X(46), 270, X(46), 260, { c: C.bad, w: 2, head: 7 });
+        b.arrow(X(146), 97, X(176), 97, { c: C.bad, w: 2.2 });
+        b.text(X(190), 277, 'back through the floor and the earth', { sz: 12, c: C.bad });
+        b.lines(X(14), 304, ['The person completes the circuit. The current is far too small', 'to trip a 15 A breaker; only a GFCI would open the circuit.'], { sz: 12.5, a: 'l', lh: 17 });
+      }
+    };
+    draw(10, true);
+    draw(384, false);
+    return b.svg();
   }
 
   /** A US 120 V grounded outlet (NEMA 5-15), a three-prong plug and a polarized two-prong plug. */
   function outletSvg() {
-    let b = '';
-    const PLASTIC = '#f1ece0', EDGE = '#8d8776', HOLE = '#2b2925', BRASS = '#c9a24a';
-    // the receptacle face
-    b += S.rect(40, 40, 120, 150, { r: 22, color: EDGE, w: 2, fill: PLASTIC });
-    b += S.rect(72, 72, 9, 40, { r: 1.5, fill: HOLE });
-    b += S.rect(120, 78, 9, 30, { r: 1.5, fill: HOLE });
-    b += S.path('M90 158 L90 146 a10 10 0 0 1 20 0 L110 158 Z', { fill: HOLE, color: HOLE, w: 1 });
-    b += S.t(100, 26, 'outlet (receptacle)', { size: 12.5 });
-    b += S.L(72, 92, 22, 92, { color: MUTED, w: 1.2 }) + S.L(129, 92, 178, 92, { color: MUTED, w: 1.2 }) + S.L(110, 152, 178, 152, { color: MUTED, w: 1.2 });
-    b += S.t(22, 210, 'neutral: the longer slot', { size: 11.5, anchor: 'start' }) + S.t(22, 225, 'white wire, silver screw', { size: 10.5, weight: 500, color: MUTED, anchor: 'start' });
-    b += S.L(22, 92, 22, 198, { color: MUTED, w: 1.2 });
-    b += S.t(184, 88, 'hot: the shorter slot', { size: 11.5, anchor: 'start' }) + S.t(184, 103, 'black wire, brass screw', { size: 10.5, weight: 500, color: MUTED, anchor: 'start' });
-    b += S.t(184, 148, 'ground: the round hole', { size: 11.5, color: GOOD, anchor: 'start' }) + S.t(184, 163, 'green or bare wire, green screw', { size: 10.5, weight: 500, color: MUTED, anchor: 'start' });
-    // three-prong plug, seen from the prong end (a mirror image of the outlet)
-    const px = 440;
-    b += S.rect(px - 46, 52, 92, 110, { r: 26, color: EDGE, w: 2, fill: '#3a3d44' });
-    b += S.rect(px - 26, 78, 8, 28, { r: 1, fill: BRASS, color: '#7d6325', w: 1 });
-    b += S.rect(px + 18, 78, 8, 28, { r: 1, fill: BRASS, color: '#7d6325', w: 1 });
-    b += '<circle cx="' + px + '" cy="134" r="8" style="fill:' + BRASS + ';stroke:#7d6325;stroke-width:1"/>';
-    b += S.t(px, 26, 'three-prong plug', { size: 12.5 });
-    b += S.t(px, 184, 'the round pin grounds', { size: 11, weight: 500, color: MUTED }) + S.t(px, 198, 'the metal case', { size: 11, weight: 500, color: MUTED });
-    // polarized two-prong plug
-    const qx = 600;
-    b += S.rect(qx - 42, 62, 84, 84, { r: 22, color: EDGE, w: 2, fill: '#3a3d44' });
-    b += S.rect(qx - 26, 88, 8, 26, { r: 1, fill: BRASS, color: '#7d6325', w: 1 });
-    b += S.rect(qx + 18, 82, 8, 38, { r: 1, fill: BRASS, color: '#7d6325', w: 1 });
-    b += S.t(qx, 26, 'polarized plug', { size: 12.5 });
-    b += S.t(qx, 184, 'the wide blade is neutral:', { size: 11, weight: 500, color: MUTED }) + S.t(qx, 198, 'it fits only one way', { size: 11, weight: 500, color: MUTED });
-    return S.svg(700, 236, b, 'A US 120 volt grounded outlet with its longer neutral slot, shorter hot slot and round ground hole, beside a three-prong grounded plug and a polarized two-prong plug seen from the prong end');
+    const b = K.fig(760, 262, 'A US 120 volt grounded outlet seen from the front, with its longer neutral slot on the left, its shorter hot slot on the right and the round ground hole below, beside a three-prong grounded plug and a polarized two-prong plug seen from the prong end');
+    const C = b.C;
+    b.panel(10, 10, 410, 242, 'Grounded outlet, seen from the front');
+    b.rect(146, 56, 108, 172, { r: 26, fill: C.panel, c: C.ink, w: 2 });
+    b.rect(171, 92, 10, 46, { r: 1.5, fill: C.ink });
+    b.rect(219, 99, 10, 32, { r: 1.5, fill: C.ink });
+    b.shape('M189 196 L189 182 a11 11 0 0 1 22 0 L211 196 Z', { fill: C.ink, c: C.ink, w: 1 });
+    b.leader(171, 115, 134, 115);
+    b.text(128, 104, 'neutral', { sz: 13.5, b: 1, a: 'r' });
+    b.lines(128, 121, ['the longer slot', 'white wire,', 'silver screw'], { sz: 12, c: C.muted, a: 'r', lh: 16 });
+    b.leader(229, 115, 268, 115);
+    b.text(274, 104, 'hot', { sz: 13.5, b: 1, c: C.bad, a: 'l' });
+    b.lines(274, 121, ['the shorter slot', 'black wire, brass screw'], { sz: 12, c: C.muted, a: 'l', lh: 16 });
+    b.leader(211, 186, 268, 186);
+    b.text(274, 175, 'ground', { sz: 13.5, b: 1, c: C.good, a: 'l' });
+    b.lines(274, 192, ['the round hole', 'green or bare wire,', 'green screw'], { sz: 12, c: C.muted, a: 'l', lh: 16 });
+    const plug = (x0, title, polarized) => {
+      b.panel(x0, 10, 158, 242, title);
+      const cx = x0 + 79;
+      b.text(x0 + 14, 50, 'from the prong end', { sz: 12, c: C.muted, a: 'l' });
+      b.rect(cx - 46, 92, 92, polarized ? 84 : 100, { r: 24, fill: C.panel, c: C.ink, w: 2 });
+      // from the prong end the plug is the mirror image of the outlet: hot on the left, neutral on the right
+      b.rect(cx - 27, polarized ? 122 : 112, 9, 26, { r: 1, fill: C.copper, c: C.ink, w: 1.2 });
+      b.rect(cx + 18, polarized ? 116 : 112, 9, polarized ? 38 : 26, { r: 1, fill: C.copper, c: C.ink, w: 1.2 });
+      b.text(cx - 23, 84, 'hot', { sz: 12.5, b: 1, c: C.bad });
+      b.text(cx + 24, 84, 'neutral', { sz: 12.5, b: 1 });
+      if (!polarized) {
+        b.circle(cx, 166, 8.5, { fill: C.copper, c: C.ink, w: 1.2 });
+        b.text(cx, 212, 'round pin: ground,', { sz: 12, c: C.good, b: 1 });
+        b.text(cx, 228, 'to the metal case', { sz: 12, c: C.muted });
+      } else {
+        b.text(cx, 204, 'the wide blade is neutral,', { sz: 12, c: C.muted });
+        b.text(cx, 220, 'so it fits only one way', { sz: 12, c: C.muted });
+      }
+    };
+    plug(428, 'Three-prong plug', false);
+    plug(594, 'Polarized plug', true);
+    return b.svg();
   }
 
-  /** Isolation transformer: one secondary lead touched, no return path through ground. */
+  /** A grounded tool beside a double-insulated one. */
+  function doubleInsSvg() {
+    const b = K.fig(760, 264, 'Two tools in cross-section. The grounded tool has one layer of insulation around its live parts and a metal case joined to the ground wire of a three-prong plug. The double-insulated tool has two separate layers of insulation, no ground wire and a two-prong plug, and carries the double-insulation mark, a square inside a square');
+    const C = b.C;
+    const draw = (x0, dbl) => {
+      b.panel(x0, 10, 366, 244, dbl ? 'Double-insulated: two-prong plug' : 'Grounded: three-prong plug');
+      const X = (v) => x0 + v;
+      // cord
+      if (!dbl) b.cable([[X(40), 176], [X(160), 176]], 'ground');
+      b.cable([[X(40), 138], [X(214), 138]], 'neutral');
+      b.cable([[X(40), 112], [X(214), 112]], 'hot');
+      b.rect(X(16), 96, 26, dbl ? 58 : 96, { r: 6, fill: C.panel, c: C.ink, w: 1.8 });
+      b.text(X(29), 88, 'plug', { sz: 12, c: C.muted });
+      // case, insulation and live parts
+      b.rect(X(160), 66, 180, 126, { r: 12, c: dbl ? C.accent : C.metal, w: 5, fill: 'none' });
+      b.rect(X(198), 88, 104, 78, { r: 8, c: C.accent, w: 4, fill: C.bg });
+      b.rect(X(214), 102, 72, 50, { r: 4, fill: C.panel, c: C.ink, w: 1.6 });
+      b.text(X(250), 123, 'live', { sz: 12.5, b: 1 });
+      b.text(X(250), 139, 'parts', { sz: 12.5, b: 1 });
+      if (!dbl) {
+        b.dot(X(160), 176, { r: 4.5, c: C.good });
+        b.text(X(250), 53, 'metal case, joined to the ground wire', { sz: 12, c: C.muted });
+        b.leader(X(120), 76, X(196), 96);
+        b.text(X(118), 72, 'insulation', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
+        b.lines(X(14), 218, ['If the insulation fails, the grounded case carries the fault', 'current and the breaker trips.'], { sz: 12.5, a: 'l', lh: 17 });
+      } else {
+        b.text(X(250), 53, 'second layer: an insulating case', { sz: 12.5, b: 1, c: C.accent });
+        b.leader(X(120), 76, X(196), 96);
+        b.text(X(118), 72, 'first layer', { sz: 12.5, b: 1, c: C.accent, a: 'r' });
+        // the double-insulation mark
+        b.rect(X(60), 162, 26, 26, { c: C.ink, w: 2 });
+        b.rect(X(67), 169, 12, 12, { c: C.ink, w: 2 });
+        b.text(X(96), 179.5, 'the mark', { sz: 12, c: C.muted, a: 'l' });
+        b.lines(X(14), 218, ['Two separate layers: no single failure can make an exposed', 'part hot, so no ground wire is needed.'], { sz: 12.5, a: 'l', lh: 17 });
+      }
+    };
+    draw(10, false);
+    draw(384, true);
+    return b.svg();
+  }
+
+  /** One touch on a hot wire from a wall outlet, and on one lead of an isolation transformer. */
   function isolationSvg() {
-    let b = '';
-    b += S.t(92, 24, '120 V line', { size: 12, color: MUTED });
-    b += S.L(40, 50, 150, 50, { color: 'var(--c-wire)' }) + S.L(40, 170, 150, 170);
-    b += S.t(92, 44, 'hot', { size: 12, color: BAD }) + S.t(92, 164, 'neutral', { size: 12, color: MUTED });
-    b += S.L(40, 170, 40, 200) + S.earth(40, 212, { stem: 12 });
-    // the two windings
-    let p = 'M150 60', q = 'M230 60';
-    for (let k = 0; k < 5; k++) { p += ' a10 10 0 0 1 0 20'; q += ' a10 10 0 0 0 0 20'; }
-    b += S.L(150, 50, 150, 60) + S.path(p, { color: 'var(--c-copper)', w: 2.4 }) + S.L(150, 160, 150, 170);
-    b += S.L(230, 50, 230, 60) + S.path(q, { color: 'var(--c-copper)', w: 2.4 }) + S.L(230, 160, 230, 170);
-    b += S.L(184, 54, 184, 166, { color: INK, w: 2 }) + S.L(196, 54, 196, 166, { color: INK, w: 2 });
-    b += S.t(190, 196, '1 : 1', { size: 12, color: MUTED });
-    b += S.L(230, 50, 380, 50) + S.L(230, 170, 380, 170);
-    b += S.t(318, 24, 'isolated secondary: not tied to ground', { size: 12, color: MUTED });
-    b += S.rect(380, 30, 110, 160, { r: 10, color: 'var(--c-line)', fill: 'var(--c-panel)' });
-    b += S.t(435, 114, 'equipment', { size: 12.5 });
-    // person touching one lead, feet on a grounded floor
-    b += S.circ(330, 92, 10, { color: MUTED, fill: 'var(--c-panel)' });
-    b += S.L(330, 102, 330, 150, { color: MUTED, w: 6 }) + S.L(330, 112, 318, 50, { color: MUTED, w: 5 }) + S.L(330, 150, 320, 200, { color: MUTED, w: 5 }) + S.L(330, 150, 340, 200, { color: MUTED, w: 5 });
-    b += S.dot(318, 50, 4, BAD);
-    b += S.L(300, 206, 360, 206, { color: MUTED }) + S.earth(330, 218, { stem: 12 });
-    b += S.path('M342 196 Q300 236 52 214', { color: GOOD, w: 1.8, dash: '4 4' });
-    b += S.t(204, 248, '✕ no path back to the secondary through ground: almost no current', { size: 12, color: GOOD });
-    return S.svg(510, 262, b, 'An isolation transformer: touching one secondary lead while standing on a grounded floor gives no return path');
+    const b = K.fig(760, 322, 'Two drawings of a person standing on a grounded floor. Touching the hot wire of a wall outlet completes a circuit through the body and the ground back to the grounded neutral. Touching one output lead of an isolation transformer finds no return path, because the secondary is not connected to ground; touching both leads still puts the full 120 volts across the body');
+    const C = b.C;
+    // ---- from a wall outlet
+    b.panel(10, 10, 300, 302, 'From a wall outlet', { c: C.bad });
+    b.raw('<g transform="translate(0 -24)">');
+    b.wire([[52, 136], [52, 120], [196, 120]]);
+    b.wire([[52, 164], [52, 200], [196, 200]]);
+    b.acsrc(52, 150);
+    b.text(74, 154.5, '120 V', { sz: 12.5, a: 'l' });
+    b.text(124, 112, 'hot', { sz: 12.5, b: 1, c: C.bad });
+    b.text(124, 192, 'neutral', { sz: 12.5, b: 1 });
+    b.term(196, 200);
+    b.line(52, 200, 52, 232);
+    b.dot(52, 200);
+    b.gnd(52, 232);
+    b.text(66, 248, 'grounded', { sz: 12, c: C.muted, a: 'l' });
+    b.floor(214, 290, 264);
+    b.person(252, 263, { h: 124, hand: [201, 122] });
+    b.dot(196, 120, { c: C.bad, r: 5 });
+    b.wire([[252, 268], [252, 288], [52, 288], [52, 262]], { c: C.bad, w: 2, dash: '5 4' });
+    b.arrow(52, 268, 52, 257, { c: C.bad, w: 2, head: 7 });
+    b.text(152, 281, 'through the ground', { sz: 12, c: C.bad });
+    b.lines(24, 310, ['The body completes a circuit from hot,', 'through the ground, to the grounded neutral.'], { sz: 12.5, a: 'l', lh: 17 });
+    b.raw('</g>');
+    // ---- from an isolation transformer
+    const x0 = 320;
+    b.panel(x0, 10, 430, 302, 'From an isolation transformer: one lead touched', { c: C.good });
+    b.raw('<g transform="translate(0 -24)">');
+    b.wire([[x0 + 40, 136], [x0 + 40, 120], [x0 + 128, 120], [x0 + 128, 125]]);
+    b.wire([[x0 + 40, 164], [x0 + 40, 200], [x0 + 128, 200], [x0 + 128, 195]]);
+    b.acsrc(x0 + 40, 150);
+    b.text(x0 + 62, 154.5, '120 V', { sz: 12.5, a: 'l' });
+    b.text(x0 + 86, 112, 'hot', { sz: 12.5, b: 1, c: C.bad });
+    b.text(x0 + 86, 192, 'neutral', { sz: 12.5, b: 1 });
+    b.line(x0 + 40, 200, x0 + 40, 232);
+    b.dot(x0 + 40, 200);
+    b.gnd(x0 + 40, 232);
+    b.coil(x0 + 128, 125, 195, { n: 4, side: 1 });
+    b.line(x0 + 148, 116, x0 + 148, 204, { w: 2.2 });
+    b.line(x0 + 156, 116, x0 + 156, 204, { w: 2.2 });
+    b.coil(x0 + 176, 125, 195, { n: 4, side: -1 });
+    b.text(x0 + 152, 224, '1 : 1', { sz: 12.5, c: C.muted });
+    b.wire([[x0 + 176, 125], [x0 + 176, 120], [x0 + 296, 120]]);
+    b.wire([[x0 + 176, 195], [x0 + 176, 200], [x0 + 296, 200]]);
+    b.term(x0 + 296, 200);
+    b.text(x0 + 236, 112, 'not grounded', { sz: 12.5, b: 1, c: C.good });
+    b.text(x0 + 236, 164.5, '120 V', { sz: 12.5 });
+    b.floor(x0 + 314, x0 + 410, 264);
+    b.person(x0 + 352, 263, { h: 124, hand: [x0 + 301, 122] });
+    b.dot(x0 + 296, 120, { c: C.good, r: 5 });
+    b.line(x0 + 394, 264, x0 + 394, 276);
+    b.gnd(x0 + 394, 274);
+    b.wire([[x0 + 352, 268], [x0 + 352, 300], [x0 + 236, 300], [x0 + 236, 222]], { c: C.good, w: 2, dash: '5 4' });
+    b.xmark(x0 + 236, 214, 6, C.good);
+    b.lines(x0 + 224, 254, ['no path from the ground', 'back to the secondary:', 'almost no current'], { sz: 12.5, b: 1, c: C.good, a: 'r', lh: 16 });
+    b.text(x0 + 14, 324, 'Touch both leads and the full 120 V is across you, as from an outlet.', { sz: 12.5, b: 1, c: C.bad, a: 'l' });
+    b.raw('</g>');
+    return b.svg();
   }
 
   /** The ground symbols. */
   function groundSvg() {
-    let b = '';
-    const items = [
-      [70, 'earth ground', S.earth],
-      [210, 'safety (equipment) ground', S.pe],
-      [350, 'chassis ground', S.chassis],
-      [490, 'signal ground', S.signal],
-    ];
-    items.forEach(([x, name, fn]) => {
-      b += S.L(x, 24, x, 48, { color: 'var(--c-wire)' });
-      b += fn(x, 58, { stem: 10 });
-      b += S.t(x, 104, name, { size: 12.5 });
+    const b = K.fig(720, 142, 'Symbols for earth ground, safety or equipment ground, chassis ground and signal ground');
+    const C = b.C;
+    [
+      [90, 'earth ground', 'a connection to the soil', b.gnd],
+      [270, 'safety (equipment) ground', 'bonds exposed metal parts', b.pe],
+      [450, 'chassis ground', 'the metal frame or case', b.chassis],
+      [630, 'signal ground', 'the circuit’s 0 V reference', b.sgnd],
+    ].forEach(([x, name, sub, fn]) => {
+      b.line(x, 14, x, 34);
+      fn(x, 34);
+      b.text(x, 104, name, { sz: 13.5, b: 1 });
+      b.text(x, 123, sub, { sz: 12, c: C.muted });
     });
-    return S.svg(560, 116, b, 'Symbols for earth ground, safety or equipment ground, chassis ground and signal ground');
+    return b.svg();
+  }
+
+  /** A ground loop: two grounded instruments joined by a shielded cable. */
+  function groundLoopSvg() {
+    const b = K.fig(720, 312, 'A ground loop: two instruments are joined by the shield of a signal cable, and each is also joined to the building ground wiring through the ground wire of its power cord. The shield, the two cases and the ground wires form a closed loop; a stray 60 hertz magnetic field through the loop drives a current around it, which appears in the signal as hum');
+    const C = b.C;
+    const yC = 94, yW = 250;
+    // the loop area and the field through it
+    b.rect(150, yC, 420, yW - yC, { fill: C.field, fop: 0.07 });
+    [[250, 146], [360, 200], [470, 146]].forEach(([x, y]) => {
+      b.circle(x, y, 9, { c: C.field, w: 1.8 });
+      b.line(x - 6, y - 6, x + 6, y + 6, { c: C.field, w: 1.8 });
+      b.line(x - 6, y + 6, x + 6, y - 6, { c: C.field, w: 1.8 });
+    });
+    b.text(360, 150, 'stray 60 Hz magnetic field', { sz: 12.5, b: 1, c: C.field });
+    b.text(360, 166, 'through the loop', { sz: 12.5, b: 1, c: C.field });
+    // ground wires of the two power cords and the building wiring
+    b.cable([[150, 114], [150, yW], [570, yW], [570, 114]], 'ground');
+    b.line(360, yW, 360, yW + 6, { c: C.good });
+    b.gnd(360, yW + 4, { c: C.good });
+    // the shielded signal cable
+    b.rect(232, yC - 8, 256, 16, { r: 8, fill: C.bg, c: C.ink, w: 2 });
+    b.line(232, yC, 488, yC, { c: C.accent, w: 2.4 });
+    b.text(360, 58, 'shielded signal cable:', { sz: 12.5 });
+    b.text(360, 74, 'the shield joins the two cases', { sz: 12.5 });
+    // instruments
+    b.block(68, 42, 164, 72, 'instrument A', 'grounded metal case');
+    b.block(488, 42, 164, 72, 'instrument B', 'grounded metal case');
+    // the current around the loop
+    b.arrow(338, 114, 382, 114, { c: C.analog, w: 2.2 });
+    b.arrow(560, 162, 560, 200, { c: C.analog, w: 2.2 });
+    b.arrow(382, 240, 338, 240, { c: C.analog, w: 2.2 });
+    b.arrow(160, 200, 160, 162, { c: C.analog, w: 2.2 });
+    b.text(360, 232, 'loop current', { sz: 12.5, b: 1, c: C.analog });
+    b.text(138, 184, 'ground wire of', { sz: 12, c: C.muted, a: 'r' });
+    b.text(138, 200, 'the power cord', { sz: 12, c: C.muted, a: 'r' });
+    b.text(582, 184, 'ground wire of', { sz: 12, c: C.muted, a: 'l' });
+    b.text(582, 200, 'the power cord', { sz: 12, c: C.muted, a: 'l' });
+    b.text(376, 278, 'building ground wiring', { sz: 12, c: C.muted, a: 'l' });
+    b.text(360, 302, 'The current in the shield adds a few millivolts of 60 Hz to the signal: hum.', { sz: 12.5, b: 1 });
+    return b.svg();
+  }
+
+  /** The filter capacitor of the worked example with its bleeder, and its voltage after switch-off. */
+  function bleederSvg() {
+    const V0 = 170, RC = 100e3 * 470e-6; // 47 s
+    const t50 = RC * Math.log(V0 / 50);
+    const b = K.fig(760, 300, 'A 470 microfarad capacitor charged to 170 volts with a 100 kilohm bleeder resistor across it, and a plot of its voltage after switch-off: an exponential fall with a time constant of 47 seconds that reaches 62.5 volts after 47 seconds and 50 volts after 57.5 seconds');
+    const C = b.C;
+    b.panel(10, 10, 280, 280, 'After the plug is pulled');
+    b.wire([[110, 86], [210, 86]]);
+    b.wire([[110, 226], [210, 226]]);
+    b.line(110, 86, 110, 150);
+    b.line(110, 162, 110, 226);
+    b.line(94, 150, 126, 150, { w: 2.6 });
+    b.line(94, 162, 126, 162, { w: 2.6 });
+    b.text(136, 146, '+', { sz: 14, b: 1, c: C.pos });
+    b.res(210, 86, 210, 226, { c: C.analog });
+    b.text(84, 152, 'C', { sz: 14, b: 1, a: 'r' });
+    b.text(84, 169, '470 µF', { sz: 12.5, c: C.muted, a: 'r' });
+    b.text(224, 152, 'bleeder R', { sz: 13, b: 1, c: C.analog, a: 'l' });
+    b.text(224, 169, '100 kΩ', { sz: 12.5, c: C.muted, a: 'l' });
+    b.text(160, 72, '170 V at switch-off', { sz: 12.5 });
+    b.arrow(196, 110, 196, 138, { c: C.analog, w: 2 });
+    b.lines(24, 256, ['The charge drains through the bleeder', 'with the time constant RC = 47 s.'], { sz: 12.5, a: 'l', lh: 17 });
+    // the plot
+    b.panel(300, 10, 450, 280, 'Voltage across the capacitor');
+    const P = b.plot({ x: 358, y: 56, w: 364, h: 176, x0: 0, x1: 200, y0: 0, y1: 180 });
+    b.rect(P.X(0), P.Y(180), P.X(t50) - P.X(0), P.Y(50) - P.Y(180), { fill: C.bad, fop: 0.1 });
+    P.xticks([0, 50, 100, 150, 200]);
+    P.yticks([0, 50, 100, 150]);
+    P.axes();
+    b.line(P.X(0), P.Y(50), P.X(200), P.Y(50), { c: C.bad, w: 1.4, dash: '5 4' });
+    b.text(P.X(200) - 4, P.Y(50) - 6, '50 V', { sz: 12, c: C.bad, a: 'r' });
+    P.curve((t) => V0 * Math.exp(-t / RC), 0, 200);
+    b.line(P.X(RC), P.Y(0), P.X(RC), P.Y(V0 / Math.E), { c: C.muted, w: 1.2, dash: '3 3' });
+    b.dot(P.X(0), P.Y(V0), { c: C.accent, r: 4.5 });
+    b.dot(P.X(RC), P.Y(V0 / Math.E), { c: C.accent, r: 4.5 });
+    b.dot(P.X(t50), P.Y(50), { c: C.bad, r: 4.5 });
+    b.text(P.X(0) + 9, P.Y(V0) + 1, '170 V', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(RC) + 12, P.Y(90), 'after RC = 47 s: 62.5 V', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(t50) + 10, P.Y(50) - 7, 'after 57.5 s: 50 V', { sz: 12.5, b: 1, c: C.bad, a: 'l' });
+    b.text(P.X(t50) / 2 + P.X(0) / 2, P.Y(132), 'above', { sz: 12, c: C.bad });
+    b.text(P.X(t50) / 2 + P.X(0) / 2, P.Y(132) + 15, '50 V', { sz: 12, c: C.bad });
+    b.text(P.X(100), 274, 'time after switch-off (s)', { sz: 12.5, c: C.muted });
+    b.text(318, 50, 'v (V)', { sz: 12.5, c: C.muted, a: 'l' });
+    return b.svg();
+  }
+
+  /** An ESD-safe bench: wrist strap and mat joined to one ground point. */
+  function esdSvg() {
+    const b = K.fig(720, 258, 'A static-safe bench seen from the side: a wrist strap whose cord contains a resistor of about 1 megohm, and a static-dissipative mat carrying a circuit board and a shielding bag, are both connected to one common ground point, which is joined to the ground of the wall outlet');
+    const C = b.C;
+    b.raw('<g transform="translate(0 -52)">');
+    // bench and mat
+    b.rect(246, 170, 450, 14, { r: 3, fill: C.panel, c: C.line, w: 1.6 });
+    b.text(690, 202, 'bench', { sz: 12, c: C.muted, a: 'r' });
+    b.rect(278, 160, 340, 10, { r: 3, fill: C.accent, fop: 0.3, c: C.accent, w: 1.6 });
+    b.text(448, 202, 'static-dissipative mat', { sz: 12.5, b: 1, c: C.accent });
+    // board and shielding bag on the mat
+    b.rect(336, 150, 132, 10, { r: 2, fill: C.good, fop: 0.4, c: C.good, w: 1.4 });
+    b.rect(378, 138, 44, 12, { r: 2, fill: C.ink });
+    b.text(402, 128, 'board, held by its edges', { sz: 12.5 });
+    b.rect(516, 124, 76, 36, { r: 5, fill: C.metal, fop: 0.45, c: C.muted, w: 1.6 });
+    b.rect(538, 140, 32, 10, { r: 2, fill: C.ink, fop: 0.7 });
+    b.text(554, 98, 'shielding bag: parts stay', { sz: 12.5 });
+    b.text(554, 114, 'inside until needed', { sz: 12.5 });
+    // forearm with the wrist strap
+    b.line(52, 112, 262, 112, { c: C.metal, w: 26 });
+    b.line(262, 108, 300, 118, { c: C.metal, w: 16 });
+    b.rect(190, 96, 16, 32, { r: 3, fill: C.accent, c: C.ink, w: 1.4 });
+    b.text(198, 84, 'wrist strap', { sz: 12.5, b: 1, c: C.accent });
+    // cords to the common ground point
+    b.line(198, 128, 198, 140, { c: C.accent });
+    b.res(198, 140, 198, 212, { c: C.accent, len: 44 });
+    b.line(198, 212, 198, 228, { c: C.accent });
+    b.text(182, 172, 'about 1 MΩ', { sz: 12.5, b: 1, a: 'r' });
+    b.text(182, 188, 'in the cord', { sz: 12, c: C.muted, a: 'r' });
+    b.wire([[278, 165], [228, 165], [228, 228]], { c: C.accent });
+    b.text(238, 214, 'mat’s ground cord', { sz: 12, c: C.muted, a: 'l' });
+    b.block(140, 228, 150, 30, 'common ground point', null, { c: C.good });
+    b.line(215, 258, 215, 262, { c: C.good });
+    b.pe(215, 260, { c: C.good });
+    b.text(240, 288, 'the ground of the wall outlet', { sz: 12, c: C.muted, a: 'l' });
+    b.raw('</g>');
+    return b.svg();
   }
 
   EL.lesson({
@@ -258,14 +538,19 @@
         md:
           'Power reaches a US home from a utility transformer on a pole or a concrete pad. Its secondary winding gives 240 V from end to end and has a **center tap**, which is connected to the earth at the transformer. Three wires come into the house: the center tap is the **[[neutral]]**, and each end of the winding is a **[[hot wire|hot]]** leg. ' +
           'From either hot leg to the neutral there is **120 V** RMS at 60 Hz, a peak of about 170 V; between the two hot legs there is **240 V**. This is the **[[split-phase service]]**. Ordinary outlets and lights use one hot leg and the neutral; large appliances such as ranges, dryers and water heaters use both hot legs for 240 V.\n\n' +
-          'At the main service panel the neutral is bonded to a ground rod, so it sits close to the potential of the soil and of everything connected to it. Every hot wire is therefore about 120 V above everything grounded around you: water pipes, faucets, damp concrete floors, the metal cases of grounded appliances. Touch a hot wire and any of those together and you complete a circuit.\n\n' +
+          'At the main service panel the neutral is bonded to a ground rod, so it sits close to the potential of the soil and of everything connected to it. Every hot wire is therefore about 120 V above everything grounded around you: water pipes, faucets, damp concrete floors, the metal cases of grounded appliances. Touch a hot wire and any of those together and you complete a circuit.',
+      },
+      { type: 'figure', svg: serviceSvg(), caption: 'A US split-phase service. Each hot leg is 120 V from the neutral, and the two legs are 240 V apart. The center tap is grounded at the transformer and the neutral is bonded to the ground bar and a ground rod at the panel; the green ground wire carries no current in normal use.' },
+      {
+        type: 'text',
+        md:
           'A third conductor, the **[[equipment ground]]** (the *ground wire*), connects the exposed metal parts of an appliance back to the panel, where it joins the neutral. In normal use it carries no current at all. Its job is to make a fault harmless: if a hot wire touches the metal case, a large current flows down the ground wire instead of through someone touching the case, and the circuit breaker trips.\n\n' +
           '* **Hot** (black; red for the second leg): 120 V to neutral and to ground. Switches, fuses and breakers go in the hot wire.\n' +
           '* **Neutral** (white): close to ground potential, but it carries the whole load current, and a loose connection can leave it far from 0 V. Never treat it as safe.\n' +
           '* **Ground** (green or bare copper): the safety conductor. Never cut it, never break the round ground pin off a plug, and never use a three-to-two-prong adapter to get around a missing ground.\n\n' +
           'Most other countries supply 230 V at 50 Hz and use other names and colors: the hot conductor is called *live* or *line* (brown), the neutral is blue, and the ground is called *earth* (green and yellow).',
       },
-      { type: 'figure', svg: wiringSvg(), caption: 'A US split-phase service. Each hot leg is 120 V from the grounded neutral. A fault from hot to the metal case sends a large current back through the ground wire and the bond in the panel, which trips the breaker quickly.' },
+      { type: 'figure', svg: faultSvg(), caption: 'The same fault with and without the ground wire. With it, the fault current has an easy way back to the panel, large enough to trip the breaker, and the case stays near ground potential. Without it nothing trips, the case stays at 120 V, and the next person to touch it becomes the path.' },
       {
         type: 'text',
         md:
@@ -273,7 +558,7 @@
           'A 1500 W space heater draws 1500 W / 120 V = 12.5 A, most of what a 15 A circuit can supply: plug it straight into the wall, never into a thin extension cord or a crowded power strip.\n\n' +
           'A grounded outlet (*receptacle*) has three openings. With the ground hole at the bottom, the **longer slot on the left is neutral**, the **shorter slot on the right is hot**, and the **round hole is ground**. A three-prong plug brings the ground wire to the appliance’s metal case. A **polarized** two-prong plug has one wide blade, so it fits only one way and the appliance’s switch ends up in the hot wire. Polarized plugs are used on lamps and on **[[double insulation|double-insulated]]** tools, which need no ground.',
       },
-      { type: 'figure', svg: outletSvg(), caption: 'A US 120 V, 15 A grounded outlet, and the two plugs that fit it. The plugs are drawn from the prong end, so they are mirror images of the outlet.' },
+      { type: 'figure', svg: outletSvg(), caption: 'A US 120 V, 15 A grounded outlet, and the two plugs that fit it. The plugs are drawn from the prong end, so they are mirror images of the outlet: hot on the left, neutral on the right.' },
       {
         type: 'check',
         question: {
@@ -298,6 +583,7 @@
         ],
         caption: 'The layers of protection on the power line. Breakers and fuses protect wiring; grounding, GFCIs and double insulation protect people.',
       },
+      { type: 'figure', svg: doubleInsSvg(), caption: 'Two ways to keep an exposed part from becoming hot. A grounded tool relies on its ground wire if the insulation fails; a double-insulated tool, marked with a square inside a square, has a second layer of insulation instead and needs no ground.' },
       {
         type: 'formula',
         tex: 'I_{\\Delta} = I_{hot} - I_N',
@@ -324,7 +610,7 @@
           '* Leakage through the transformer’s own capacitance and through connected equipment slowly erodes the isolation.\n' +
           '* A **variable autotransformer** (variac) is not isolating at all: its output shares a winding with the line.',
       },
-      { type: 'figure', svg: isolationSvg(), caption: 'With an isolation transformer, a single touch on one output lead finds no return path through ground. A touch across both leads is as dangerous as ever.' },
+      { type: 'figure', svg: isolationSvg(), caption: 'A wall outlet’s neutral is grounded, so one touch on the hot wire completes a circuit through the ground. The secondary of an isolation transformer is not connected to ground, so a single touch on one output lead finds no return path. A touch across both leads is as dangerous as ever.' },
       {
         type: 'callout',
         kind: 'safety',
@@ -356,13 +642,14 @@
           '* **[[Signal ground]]**: the 0 V reference from which a circuit’s voltages are measured and to which its currents return. In a battery-powered gadget it has nothing to do with the earth at all.\n\n' +
           'Inside one instrument these may all be joined at a single point; drawing them with their own symbols tells you which connection is for safety, which is for shielding and which is the circuit’s reference.',
       },
-      { type: 'figure', svg: groundSvg(), caption: 'Ground symbols. Many schematics use the earth-ground symbol for any 0 V point; careful ones keep them apart.' },
+      { type: 'figure', svg: groundSvg(), caption: 'The four ground symbols. Many schematics use the earth-ground symbol for any 0 V point; careful ones keep them apart.' },
       {
         type: 'text',
         md:
           '**[[Ground loop|Ground loops]].** Connect two grounded instruments with a shielded cable and the shield, the two power-cord ground wires and the building wiring form a closed loop. Stray magnetic fields induce a current in it, and the ground wires carry small leakage currents that leave their ends a few millivolts apart. Both appear in the signal as **hum** at 60 Hz and its harmonics. ' +
           'The cures are to ground the system at one point, use differential inputs, keep cables together so the loop has little area, or break the loop in the *signal* path with a transformer or an optocoupler. Cutting a safety ground to cure hum trades a nuisance for a hazard.',
       },
+      { type: 'figure', svg: groundLoopSvg(), caption: 'A ground loop. The cable shield and the two ground wires close a loop through the building wiring; any 60 Hz magnetic field passing through it drives a current around it. The safety grounds stay: the cure is to break the loop in the signal path or to shrink its area.' },
       { type: 'text', md: '## Stored energy: capacitors and batteries' },
       {
         type: 'text',
@@ -389,6 +676,7 @@
         answer: 'About 6.8 J stored, about 0.3 W in the bleeder, and roughly a minute before the voltage falls below 50 V. Always measure before touching: bleeders fail open.',
       },
       { type: 'keys', calc: '100e3*470e-6*ln(170/50)', unit: 's', title: 'On the calculator: $t = RC\\ln(V_0/v)$', caption: 'Engineering notation keeps the powers of ten out of the way: 100e3 for 100 kΩ, 470e-6 for 470 µF.' },
+      { type: 'figure', svg: bleederSvg(), caption: 'The capacitor of the example. The voltage falls by the same fraction in every interval: to 37 % after one time constant, and it is still above 50 V for almost a minute after the plug is pulled. If the bleeder has failed open, the curve never starts down.' },
       {
         type: 'callout',
         kind: 'safety',
@@ -418,6 +706,7 @@
           { title: 'Mind CMOS inputs', md: 'Never leave unused CMOS inputs floating; tie them high or low. Do not insert or remove chips with the power on, or apply signals to a chip whose supply is off.' },
         ],
       },
+      { type: 'figure', svg: esdSvg(), caption: 'A static-safe bench. The wrist strap and the mat go to the same ground point, so you, the mat and everything on it stay at one potential; the resistor in the strap’s cord lets charge drain away while keeping any fault current through you tiny.' },
       { type: 'text', md: '## The safe bench' },
       {
         type: 'steps',

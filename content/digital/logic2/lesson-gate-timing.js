@@ -2,100 +2,308 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.logic2Kit.svg;
+  const S = EL.dlogic.svg;
+  const F = EL.logic2Kit.fig;
+  const C = F.C;
+  const HOT = C.bad; // the critical path
 
-  /* Input and output of an inverter with t_PHL, t_PLH and the rise time marked. kx squeezes time for narrow screens. */
-  function delayFig(nar) {
-    const kx = nar ? 0.64 : 1;
-    const W = Math.round(560 * kx) + (nar ? 20 : 0);
-    const H = 236;
-    const X = (x) => Math.round((x * kx + (nar ? 12 : 0)) * 10) / 10;
-    let s = S.open(W, H, 'Input and output waveforms of an inverter with the high-to-low and low-to-high propagation delays measured between the 50 percent points, and the rise time measured between 10 and 90 percent');
-    const inHi = 36;
-    const inLo = 78;
-    const oHi = 124;
-    const oLo = 176;
-    // input: rises at 90..96, falls at 330..336
-    s += S.poly([[X(70), inLo], [X(90), inLo], [X(96), inHi], [X(330), inHi], [X(336), inLo], [X(540), inLo]], { color: 'var(--c-accent)', width: 2.2 });
-    // output: RC-shaped fall from 108, rise from 345
-    const pts = [[X(70), oHi], [X(108), oHi]];
-    for (let x = 108; x <= 300; x += 4) pts.push([X(x), oHi + (oLo - oHi) * (1 - Math.exp(-(x - 108) / 28))]);
-    pts.push([X(345), oLo]);
-    for (let x = 345; x <= 540; x += 4) pts.push([X(x), oLo - (oLo - oHi) * (1 - Math.exp(-(x - 345) / 40))]);
-    s += S.poly(pts, { color: 'var(--c-ink)', width: 2.2 });
-    s += S.text(X(64), (inHi + inLo) / 2 + 4, nar ? 'in' : 'input A', { anchor: 'end', size: 12, weight: 700, color: 'var(--c-accent)' });
-    s += S.text(X(64), (oHi + oLo) / 2 + 4, nar ? 'out' : 'output Y', { anchor: 'end', size: 12, weight: 700 });
-    // 50 % lines
+  /* Input and output of an inverter: both propagation delays (50 % to 50 %) and the fall and rise time of the output. */
+  function delayFig() {
+    const W = 720;
+    const H = 326;
+    const xL = 100;
+    const xR = 700;
+    const inHi = 44;
+    const inLo = 100;
+    const oHi = 150;
+    const oLo = 250;
+    const sw = oLo - oHi;
+    const t1 = 150; // the output starts to fall
+    const tau1 = 40;
+    const t2 = 424; // the output starts to rise
+    const tau2 = 60;
+    let s = S.open(W, H, 'Input and output voltage of an inverter against time. The input rises, and a little later the output falls: t PHL is the time from the 50 percent point of the input edge to the 50 percent point of the output edge. Later the input falls and the output rises more slowly: t PLH is measured the same way and is longer. The fall time of the output is measured from 90 to 10 percent of its swing, the rise time from 10 to 90 percent.');
     const in50 = (inHi + inLo) / 2;
     const o50 = (oHi + oLo) / 2;
-    s += S.line(X(76), in50, X(540), in50, { color: 'var(--c-muted)', width: 1, dash: '3 4' });
-    s += S.line(X(76), o50, X(540), o50, { color: 'var(--c-muted)', width: 1, dash: '3 4' });
-    s += S.text(X(540), in50 - 5, '50 %', { size: 10, color: 'var(--c-muted)', anchor: 'end' });
-    s += S.text(X(540), o50 - 5, '50 %', { size: 10, color: 'var(--c-muted)', anchor: 'end' });
-    // crossings
-    const tIn1 = 93;
-    const tOut1 = 108 + 28 * Math.LN2;
-    const tIn2 = 333;
-    const tOut2 = 345 + 40 * Math.LN2;
-    [[tIn1, tOut1, 't<tspan dy="3" style="font-size:9px">PHL</tspan>'], [tIn2, tOut2, 't<tspan dy="3" style="font-size:9px">PLH</tspan>']].forEach(([a, b, lab]) => {
-      s += S.line(X(a), in50, X(a), o50 + 30, { color: 'var(--c-warn)', width: 1.2, dash: '3 3' });
-      s += S.line(X(b), o50 - 6, X(b), o50 + 30, { color: 'var(--c-warn)', width: 1.2, dash: '3 3' });
-      s += S.arrow(X(a), o50 + 26, X(b), o50 + 26, { color: 'var(--c-warn)', width: 1.6, both: true, head: 6 });
-      s += S.text((X(a) + X(b)) / 2, o50 + 44, lab, { anchor: 'middle', size: 12.5, weight: 700, color: 'var(--c-warn)' });
+    const y90 = oLo - 0.9 * sw;
+    const y10 = oLo - 0.1 * sw;
+    const lvl = (y, t) => S.line(xL, y, xR, y, { color: C.muted, width: 1, dash: '3 4' }) + S.text(xL - 8, y + 4.2, t, { size: 12, anchor: 'end', color: C.muted, raw: true });
+    s += lvl(in50, '50 %') + lvl(y90, '90 %') + lvl(o50, '50 %') + lvl(y10, '10 %');
+    s += S.text(xR, inLo - 10, 'input A', { size: 13.5, weight: 700, anchor: 'end' }) + S.text(xR, oHi - 12, 'output Y', { size: 13.5, weight: 700, anchor: 'end', color: C.dig });
+    // input: straight ramps; output: the exponential edges of an RC load
+    s += S.wire([[xL, inLo], [130, inLo], [142, inHi], [400, inHi], [412, inLo], [xR, inLo]], { width: 2.4 });
+    const pts = [[xL, oHi], [t1, oHi]];
+    for (let x = t1; x < t2; x += 3) pts.push([x, oHi + sw * (1 - Math.exp(-(x - t1) / tau1))]);
+    for (let x = t2; x <= xR; x += 3) pts.push([x, oLo - sw * (1 - Math.exp(-(x - t2) / tau2))]);
+    s += S.wire(pts, { color: C.dig, width: 2.6 });
+    // propagation delays, 50 % to 50 %
+    const yD = 126;
+    [[136, t1 + tau1 * Math.LN2, 't_{PHL}'], [406, t2 + tau2 * Math.LN2, 't_{PLH}']].forEach(([a, b, lab]) => {
+      s += S.line(a, in50, a, yD + 6, { color: C.ana, width: 1.4, dash: '3 3' }) + S.line(b, o50, b, yD - 6, { color: C.ana, width: 1.4, dash: '3 3' });
+      s += '<circle cx="' + a + '" cy="' + in50 + '" r="3.6" style="fill:' + C.ana + '"/><circle cx="' + b.toFixed(1) + '" cy="' + o50 + '" r="3.6" style="fill:' + C.ana + '"/>';
+      s += F.dim(a, b, yD, lab, { color: C.ana, size: 14.5, dx: 2, dy: -1 });
     });
-    // rise time 10 % → 90 %
-    const y10 = oLo - 0.1 * (oLo - oHi);
-    const y90 = oLo - 0.9 * (oLo - oHi);
-    const t10 = 345 + 40 * Math.log(1 / 0.9);
-    const t90 = 345 + 40 * Math.log(10);
-    s += S.line(X(t10 - 6), y10, X(t90 + 34), y10, { color: 'var(--c-good)', width: 1, dash: '2 3' });
-    s += S.line(X(t10 - 6), y90, X(t90 + 34), y90, { color: 'var(--c-good)', width: 1, dash: '2 3' });
-    // labels sit just below their lines, right of the curve, where the trace never goes
-    s += S.text(X(t90) + 4, y90 + 13, '90 %', { size: 10, color: 'var(--c-good)' });
-    s += S.text(X(t90) + 4, y10 + 13, '10 %', { size: 10, color: 'var(--c-good)' });
-    s += S.line(X(t10), y10, X(t10), 214, { color: 'var(--c-good)', width: 1, dash: '2 3' });
-    s += S.line(X(t90), y90, X(t90), 214, { color: 'var(--c-good)', width: 1, dash: '2 3' });
-    s += S.arrow(X(t10), 210, X(t90), 210, { color: 'var(--c-good)', width: 1.6, both: true, head: 6 });
-    s += S.text((X(t10) + X(t90)) / 2, 228, 'rise time t<tspan dy="3" style="font-size:9px">r</tspan>', { anchor: 'middle', size: 12, weight: 700, color: 'var(--c-good)' });
+    // fall and rise time of the output
+    const yE = 282;
+    const edge = (xa, ya, xb, yb, lab) => {
+      s += S.line(xa, ya, xa, yE + 6, { color: C.field, width: 1.4, dash: '3 3' }) + S.line(xb, yb, xb, yE + 6, { color: C.field, width: 1.4, dash: '3 3' });
+      s += F.dim(xa, xb, yE, lab, { color: C.field, size: 14.5, below: true, dy: 3 });
+    };
+    edge(t1 + tau1 * Math.log(1 / 0.9), y90, t1 + tau1 * Math.log(10), y10, 'fall time t_f');
+    edge(t2 + tau2 * Math.log(1 / 0.9), y10, t2 + tau2 * Math.log(10), y90, 'rise time t_r');
+    s += S.arrow(xR - 60, H - 14, xR, H - 14, { color: C.muted, width: 1.4, head: 7 }) + S.text(xR - 66, H - 10, 'time', { size: 12, anchor: 'end', color: C.muted });
     return s + S.close();
   }
 
-  /* A small network with gate delays; the critical path is highlighted. */
-  function pathFig() {
-    const W = 440;
-    const H = 214;
-    const hot = 'var(--c-bad)';
-    let s = S.open(W, H, 'A four-gate circuit: A and B into a NAND, C and D into an XOR, both into a NOR, which feeds a NAND together with E. The path from C or D through the XOR, NOR and NAND is the critical path.');
-    const g1 = S.gate('nand', 74, 52, 38, 34, { label: '' });
-    const g2 = S.gate('xor', 74, 128, 40, 34, { color: hot });
-    const g3 = S.gate('nor', 194, 90, 42, 38, { color: hot });
-    const g4 = S.gate('nand', 312, 114, 38, 36, { color: hot });
-    const inp = (name, pin, col) => {
-      s += S.line(26, pin[1], pin[0], pin[1], { color: col || 'var(--c-ink)', width: col ? 2.4 : 1.6 });
-      s += S.text(20, pin[1] + 4, name, { anchor: 'end', size: 12.5, weight: 700, color: col || 'var(--c-ink)' });
+  /* The four-gate network of the worked example. solved: arrival times at every node and the critical path in red. */
+  function pathFig(solved) {
+    const W = 660;
+    const H = solved ? 266 : 250;
+    const hot = solved ? HOT : null;
+    let s = S.open(W, H, solved
+      ? 'The circuit of the example with the time at which each signal settles. G1 is ready after 1.2 ns and G2 after 2.1 ns; G3 waits for the later of the two and is ready at 3.7 ns; G4 is ready at 4.7 ns. The critical path, in red, runs from C or D through G2, G3 and G4 to F.'
+      : 'A four-gate circuit with the delay of each gate. A and B feed the NAND gate G1 (1.2 ns); C and D feed the XOR gate G2 (2.1 ns); G1 and G2 feed the NOR gate G3 (1.6 ns); G3 and the input E feed the NAND gate G4 (1.0 ns), whose output is F.');
+    const st = (h) => (h && hot ? { color: hot, width: 2.6 } : {});
+    const g1 = S.gateIO('nand', 110, 62, { h: 40, ins: ['A', 'B'], lead: 26, out: null });
+    const g2 = S.gate('xor', 110, 158, { h: 40, color: hot || C.ink });
+    const g3 = S.gate('nor', 290, 110, { h: 44, color: hot || C.ink });
+    const g4 = S.gate('nand', 462, 132, { h: 44, color: hot || C.ink });
+    [['C', 0], ['D', 1]].forEach(([n, k]) => {
+      s += S.wire([[84, g2.ins[k][1]], g2.ins[k]], st(true)) + S.fx(78, g2.ins[k][1] + 5, n, { anchor: 'end', color: hot || C.ink });
+    });
+    s += g1.svg + F.route(g1.out, g3.ins[0], 240) + F.route(g2.out, g3.ins[1], 240, st(true)) + F.route(g3.out, g4.ins[0], 420, st(true));
+    s += S.wire([[84, 226], [420, 226], [420, g4.ins[1][1]], g4.ins[1]]) + S.fx(78, 231, 'E', { anchor: 'end' });
+    s += g2.svg + g3.svg + g4.svg;
+    s += S.wire([g4.out, [g4.out[0] + 34, 132]], st(true)) + S.fx(g4.out[0] + 42, 137, 'F', { color: hot || C.ink });
+    const tag = (x, y, n, d, h) => {
+      s += S.text(x, y, n, { size: 13, weight: 700, anchor: 'end', color: h && hot ? hot : C.ink, raw: true });
+      s += S.text(x + 6, y, d, { size: 13, weight: 600, mono: true, color: h && hot ? hot : C.muted, raw: true });
     };
-    inp('A', g1.ins[0]);
-    inp('B', g1.ins[1]);
-    inp('C', g2.ins[0], hot);
-    inp('D', g2.ins[1], hot);
-    const wire = (a, b, col) => {
-      const xm = (a[0] + b[0]) / 2;
-      s += S.poly([a, [xm, a[1]], [xm, b[1]], b], { color: col || 'var(--c-ink)', width: col ? 2.4 : 1.6 });
+    tag(126, 104, 'G1', '1.2 ns', false);
+    tag(126, 200, 'G2', '2.1 ns', true);
+    tag(308, 154, 'G3', '1.6 ns', true);
+    tag(480, 178, 'G4', '1.0 ns', true);
+    if (solved) {
+      const at = (x, y, t, h) => (s += S.text(x, y, t, { size: 12.5, weight: 700, mono: true, anchor: 'middle', color: h ? HOT : C.muted, raw: true }));
+      at(206, 53, '1.2 ns', false);
+      at(206, 149, '2.1 ns', true);
+      at(388, 101, '3.7 ns', true);
+      at(g4.out[0] + 20, 121, '4.7 ns', true);
+      s += S.text(84, 254, 'G3: the later of 1.2 and 2.1, plus 1.6 = 3.7 ns', { size: 13, weight: 600, color: C.muted, raw: true });
+      s += S.text(420, 254, 'G4: 3.7 + 1.0 = 4.7 ns', { size: 13, weight: 600, color: HOT, raw: true });
+    }
+    return s + S.close();
+  }
+
+  /* Static-1 hazard of the multiplexer Y = S'A + SB on the Karnaugh map, with the Y waveform, and the cure. */
+  function hazardFig() {
+    const W = 720;
+    const H = 318;
+    const ones = [2, 3, 5, 7];
+    let s = S.open(W, H, 'Karnaugh maps of the multiplexer Y, with rows S and columns A B. Left: the two groups, NOT S and A in the top row and S and B in the bottom row, touch in the column A B = 11 but do not overlap. When S falls with A = B = 1 the circuit moves from one group to the other, and because NOT S is late, Y dips to 0 for one inverter delay. Right: the extra group A B covers both cells of that column, and Y stays at 1.');
+    const half = (ox, fixed) => {
+      const loops = [{ cells: [2, 3], color: C.acc }, { cells: [5, 7], color: C.ana }];
+      if (fixed) loops.push({ cells: [3, 7], color: C.good, ins: 2.5 });
+      const k = S.kmap(3, (m) => (ones.includes(m) ? '1' : '0'), { x: ox, y: 26, cs: 48, names: ['S', 'A', 'B'], loops });
+      s += k.svg;
+      s += F.title(k.x0 + k.w / 2, 20, fixed ? 'With the consensus group A·B: no glitch' : 'Two groups that only touch: a hazard', { color: fixed ? C.good : C.ink });
+      // the move 111 → 011
+      const xa = k.cx(7) + 12;
+      s += S.arrow(xa, k.cy(7) - 4, xa, k.cy(3) + 6, { color: HOT, width: 2.2, head: 8 });
+      s += S.text(k.x0 + k.w + 12, k.y0 + k.h / 2 - 4, 'S: 1 → 0', { size: 14, weight: 700, color: HOT }) + S.text(k.x0 + k.w + 12, k.y0 + k.h / 2 + 14, 'A = B = 1', { size: 12.5, weight: 600, color: HOT });
+      s += S.fx(k.x0 + k.w / 2, 198, fixed ? 'Y = ~S·A + S·B + A·B' : 'Y = ~S·A + S·B', { size: 16, anchor: 'middle' });
+      // waveforms: S falls at slot 8, the inverted S follows 3 slots later
+      const x0 = k.x0 - 6;
+      const swd = 10;
+      const n = 22;
+      const rows = [
+        ['S', Array.from({ length: n }, (_, i) => (i < 8 ? 1 : 0)), C.wire],
+        ['~S', Array.from({ length: n }, (_, i) => (i < 11 ? 0 : 1)), C.wire],
+        ['Y', Array.from({ length: n }, (_, i) => (!fixed && i >= 8 && i < 11 ? 0 : 1)), fixed ? C.good : HOT],
+      ];
+      if (!fixed) s += F.area(x0 + 8 * swd, 214, 3 * swd, 92, HOT, 0.12, 2);
+      rows.forEach(([name, v, col], r) => {
+        const yb = 238 + r * 32;
+        s += S.fx(x0 - 10, yb - 4, name, { anchor: 'end', size: 15 }) + S.wave(x0, swd, yb, yb - 18, v, { color: col, width: 2.4 });
+      });
+      s += S.text(x0 + n * swd + 10, 298, fixed ? 'stays at 1' : 'glitch: one', { size: 12.5, weight: 700, color: fixed ? C.good : HOT });
+      if (!fixed) s += S.text(x0 + n * swd + 10, 313, 'inverter delay', { size: 12.5, weight: 700, color: HOT });
     };
-    wire(g1.out, g3.ins[0]);
-    wire(g2.out, g3.ins[1], hot);
-    wire(g3.out, g4.ins[0], hot);
-    const ey = g4.ins[1][1];
-    s += S.poly([[26, 178], [280, 178], [280, ey], g4.ins[1]]);
-    s += S.text(20, 182, 'E', { anchor: 'end', size: 12.5, weight: 700 });
-    s += g1.svg + g2.svg + g3.svg + g4.svg;
-    s += S.line(g4.out[0], g4.out[1], 400, g4.out[1], { color: hot, width: 2.4 });
-    s += S.text(406, g4.out[1] + 4, 'F', { size: 13, weight: 700, color: hot });
-    const tag = (x, y, t, col) => (s += S.text(x, y, t, { anchor: 'middle', size: 11, weight: 700, color: col || 'var(--c-muted)', mono: true }));
-    tag(94, 26, 'G1 1.2 ns');
-    tag(94, 166, 'G2 2.1 ns', hot);
-    tag(214, 60, 'G3 1.6 ns', hot);
-    tag(332, 86, 'G4 1.0 ns', hot);
+    half(18, false);
+    s += F.divider(358, 12, 358, H - 10);
+    half(378, true);
+    return s + S.close();
+  }
+
+  /* A gate driving four inputs and the RC circuit its output transistor sees. */
+  function loadFig() {
+    const W = 720;
+    const H = 246;
+    let s = S.open(W, H, 'Left: one gate output drives the inputs of four other gates, a fan-out of 4. Right: what the output sees. The on-resistance of the pull-up transistor connects the supply to the output node, and three capacitances hang on that node: the output capacitance of the gate itself, the input capacitance of each driven gate, here four of them, and the capacitance of the wire. Together they are the load capacitance C L.');
+    s += F.title(160, 24, 'A gate with a fan-out of 4');
+    const d = S.gateIO('nand', 56, 132, { h: 40, ins: ['', ''], lead: 18, out: null });
+    s += d.svg + S.wire([d.out, [168, 132]]) + S.wire([[168, 60], [168, 204]]);
+    [60, 108, 156, 204].forEach((y) => {
+      const g = S.gate('nand', 226, y + 7, { h: 28 });
+      s += S.wire([[168, y], [g.ins[0][0], y]]) + S.wire([[g.ins[1][0] - 16, g.ins[1][1]], g.ins[1]]) + g.svg + S.wire([g.out, [g.out[0] + 14, y + 7]]);
+      if (y !== 60 && y !== 204) s += S.dot(168, y);
+    });
+    s += S.dot(168, 132);
+    s += F.note(118, 112, 'driver', { weight: 500 }) + F.note(288, 240, 'each input is a small capacitor', { weight: 500, size: 12 });
+    s += S.arrow(330, 132, 372, 132, { color: C.acc, width: 2.4, head: 10 });
+    // RC model
+    const xn = 440;
+    const yn = 120;
+    s += F.title(560, 24, 'What the pull-up transistor has to charge', { color: C.acc });
+    s += S.vdd(xn, 50, { label: false }) + S.text(xn, 43, 'V_{DD}', { size: 14.5, weight: 700, anchor: 'middle', color: C.pos }) + F.res(xn, 50, xn, yn, { len: 42 }) + S.text(xn - 14, 90, 'R_{on}', { size: 14.5, weight: 700, anchor: 'end', color: C.ana });
+    s += S.wire([[xn, yn], [680, yn]]) + S.dot(xn, yn);
+    const caps = [[500, 'C_{out}', 'its own'], [580, '4 · C_{in}', '4 inputs'], [660, 'C_{wire}', 'wiring']];
+    caps.forEach(([x, name, what], i) => {
+      s += F.cap(x, yn, 186) + S.gnd(x, 186) + (i < 2 ? S.dot(x, yn) : '');
+      s += S.text(x - 16, 158, name, { size: 14.5, weight: 700, anchor: 'end', color: C.dig });
+      s += F.note(x - 4, 218, what, { weight: 500, size: 12 });
+    });
+    s += S.text(xn + 12, yn - 9, 'output node', { size: 12, weight: 600, color: C.muted });
+    s += S.text(560, 240, 'C_L = C_{out} + F · C_{in} + C_{wire}', { size: 14.5, weight: 700, anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* Rising output edge of the worked example for fan-out 1 and 4: v = V_DD (1 − e^(−t/RC)). */
+  function fanoutPlotFig() {
+    const W = 660;
+    const H = 318;
+    const Ron = 2e3;
+    const curves = [[1, 0.3 + 1 * 0.5, C.dig], [4, 0.3 + 4 * 0.5, C.ana]]; // fan-out, C_L in pF
+    let s = S.open(W, H, 'Output voltage of the gate of the example after its input switches, as a fraction of the supply voltage, for a fan-out of 1 and of 4. Both curves rise exponentially toward the supply; with a load of 0.8 pF the output reaches 50 percent after 1.1 ns, with 2.3 pF only after 3.2 ns.');
+    const P = F.plot({ x: 96, y: 26, w: 530, h: 216, x0: 0, x1: 12, y0: 0, y1: 1.05 });
+    s += P.xticks([0, 2, 4, 6, 8, 10, 12]) + P.yticks([0, 0.5, 1], (v) => (v === 0 ? '0' : v === 1 ? '100 %' : '50 %')) + P.frame();
+    s += P.xlabel('time after the gate starts to switch (ns)') + P.ylabel('output voltage (% of the supply)', 64);
+    s += S.line(P.X(0), P.Y(0.5), P.X(12), P.Y(0.5), { color: C.muted, width: 1.2, dash: '4 4' });
+    curves.forEach(([fo, cl, col], i) => {
+      const tau = Ron * cl * 1e-12 * 1e9; // ns
+      const t50 = Math.LN2 * tau;
+      s += P.curve((t) => 1 - Math.exp(-t / tau), { color: col, width: 2.6 });
+      s += S.line(P.X(t50), P.Y(0.5), P.X(t50), P.Y(0), { color: col, width: 1.4, dash: '3 3' }) + P.point(t50, 0.5, { color: col });
+      s += S.text(P.X(t50) + 6, P.Y(0) - 8, t50.toFixed(1) + ' ns', { size: 13, weight: 700, mono: true, color: col, raw: true });
+      const tl = i ? 7.2 : 3.4;
+      const yl = 1 - Math.exp(-tl / tau);
+      s += S.text(P.X(tl) + (i ? 6 : 8), P.Y(yl) + (i ? 24 : 20), 'F = ' + fo + ':  C_L = ' + cl.toFixed(1) + ' pF', { size: 14.5, weight: 700, color: col });
+    });
+    s += S.text(P.X(12) - 4, P.Y(0.5) - 7, '50 %: where t_{PLH} is read', { size: 14.5, weight: 600, anchor: 'end', color: C.muted });
+    return s + S.close();
+  }
+
+  /* DC fan-out of standard TTL: the currents in the low and in the high state. */
+  function ttlFanoutFig() {
+    const W = 720;
+    const H = 268;
+    let s = S.open(W, H, 'DC loading of a standard TTL output that drives ten inputs. Left, output low: each input sends 1.6 mA out of its pin, and the driver has to sink the sum, 16 mA, to ground. Right, output high: each input takes 40 microamperes, and the driver has to source the sum, 0.4 mA.');
+    const half = (ox, low) => {
+      const col = C.ana;
+      s += F.title(ox + 170, 24, low ? 'Output low: the driver sinks 10 × 1.6 mA' : 'Output high: the driver sources 10 × 40 µA', { color: low ? C.ink : C.ink });
+      const d = S.gateIO('nand', ox + 40, 134, { h: 40, ins: ['', ''], lead: 16, out: null });
+      const xt = ox + 176;
+      s += d.svg + S.wire([d.out, [xt, 134]]) + S.wire([[xt, 70], [xt, 198]]);
+      [70, 134, 198].forEach((y, i) => {
+        const g = S.gate('nand', ox + 262, y + 7, { h: 28 });
+        s += S.wire([[xt, y], [g.ins[0][0], y]]) + S.wire([[g.ins[1][0] - 14, g.ins[1][1]], g.ins[1]]) + g.svg + S.wire([g.out, [g.out[0] + 12, y + 7]]);
+        const xa = ox + 218;
+        s += S.head(xa + (low ? -7 : 7), y, low ? Math.PI : 0, { color: col, head: 11 });
+        s += S.text(xa, y - 9, low ? '1.6 mA' : '40 µA', { size: 12.5, weight: 700, anchor: 'middle', color: col, raw: true });
+        if (i === 1) s += S.dot(xt, y);
+      });
+      const xm = ox + 132;
+      s += S.head(xm + (low ? -8 : 8), 134, low ? Math.PI : 0, { color: col, head: 13 });
+      s += S.text(xm, 122, low ? '16 mA' : '0.4 mA', { size: 14, weight: 700, anchor: 'middle', color: col, raw: true });
+      s += S.text(xm, 160, low ? 'I_{OL}' : 'I_{OH}', { size: 14.5, weight: 700, anchor: 'middle', color: col });
+      s += S.text(ox + 208, 244, '… ten inputs in all', { size: 12.5, weight: 600, color: C.muted });
+      s += S.text(ox + 24, 244, low ? 'output at 0.4 V or less' : 'output at 2.4 V or more', { size: 12.5, weight: 600, color: C.muted });
+    };
+    half(14, true);
+    s += F.divider(360, 14, 360, H - 14);
+    half(376, false);
+    return s + S.close();
+  }
+
+  /* A 5 V output driving a 3.3 V input: the upper protection diode conducts into the 3.3 V rail. */
+  function clampFig() {
+    const W = 700;
+    const H = 262;
+    const y = 150;
+    let s = S.open(W, H, 'A 5 V CMOS output wired to the input pin of a 3.3 V chip. Inside the chip a protection diode connects the pin to the 3.3 V supply rail and another connects ground to the pin. When the output is high, near 5 V, the upper diode conducts and current flows from the 5 V output through the pin into the 3.3 V rail.');
+    s += F.box(20, 60, 170, 170, { fill: 'none', color: C.line, dash: '5 4', rx: 10 }) + F.note(105, 82, '5 V chip', { color: C.ink });
+    const g = S.gate('buf', 96, y, { h: 34 });
+    s += S.wire([[60, y], g.ins[0]]) + g.svg;
+    s += F.box(330, 26, 350, 216, { fill: 'none', color: C.line, dash: '5 4', rx: 10 }) + F.note(606, 232, '3.3 V chip', { color: C.ink });
+    const xp = 330;
+    const xd = 410;
+    const yr = 64;
+    // the pin and the two protection diodes
+    s += S.wire([[xd, y], [520, y]]) + F.diode(xd, yr, y) + F.diode(xd, y, 214) + S.gnd(xd, 214);
+    const b = S.gate('buf', 520, y, { h: 30 });
+    s += b.svg + S.wire([b.out, [b.out[0] + 26, y]]) + F.note(b.out[0] + 64, y + 4.5, 'to the logic', { weight: 500, size: 12 });
+    s += S.line(370, yr, 640, yr, { color: C.pos, width: 2.6 }) + S.text(646, yr - 8, '3.3 V supply rail', { size: 13, weight: 700, anchor: 'end', color: C.pos });
+    // the current path
+    s += S.wire([g.out, [xd, y], [xd, y - 26]], { color: HOT, width: 3 }) + S.wire([[xd, y - 62], [xd, yr], [468, yr]], { color: HOT, width: 3 });
+    s += S.head(250, y, 0, { color: HOT, head: 12 }) + S.head(xd, y - 68, -Math.PI / 2, { color: HOT, head: 12 }) + S.head(474, yr, 0, { color: HOT, head: 12 });
+    s += '<rect x="' + (xp - 5) + '" y="' + (y - 7) + '" width="10" height="14" rx="2" style="fill:' + C.ink + '"/>' + S.dot(xd, y, { color: HOT });
+    s += S.text(232, y - 12, 'high ≈ 5 V', { size: 13.5, weight: 700, anchor: 'middle', color: HOT });
+    s += S.text(xp, y + 28, 'input pin', { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+    s += S.text(xd + 20, 106, 'protection diode: conducts when the', { size: 12.5, weight: 600, color: HOT }) + S.text(xd + 20, 122, 'pin is about 0.5 V above the rail', { size: 12.5, weight: 600, color: HOT });
+    s += S.text(xd + 20, 190, 'second diode: for inputs below ground', { size: 12, weight: 500, color: C.muted });
+    return s + S.close();
+  }
+
+  /* Dynamic power of the example against the supply voltage: P = α C V² f. */
+  function powerFig() {
+    const W = 620;
+    const H = 312;
+    const k = 0.15 * 400e-12 * 100e6 * 1e3; // mW per V²
+    const pw = (v) => k * v * v;
+    let s = S.open(W, H, 'Dynamic power of the logic block of the example against its supply voltage: a parabola, because the power grows with the square of the voltage. At 3.3 V the block uses 65.3 mW, at 1.2 V only 8.6 mW, about 7.6 times less.');
+    const P = F.plot({ x: 78, y: 24, w: 500, h: 220, x0: 0, x1: 3.6, y0: 0, y1: 80 });
+    s += P.xticks([0, 0.6, 1.2, 1.8, 2.4, 3, 3.6], (v) => v.toFixed(1)) + P.yticks([0, 20, 40, 60, 80]) + P.frame();
+    s += P.xlabel('supply voltage (V)') + P.ylabel('dynamic power (mW)');
+    s += P.curve(pw, { color: C.acc, width: 2.8 });
+    [[3.3, C.ana], [1.2, C.good]].forEach(([v, col]) => {
+      s += S.wire([[P.X(v), P.Y(0)], [P.X(v), P.Y(pw(v))], [P.X(0), P.Y(pw(v))]], { color: col, width: 1.4, dash: '3 3' }) + P.point(v, pw(v), { color: col });
+      s += S.text(P.X(v) - 10, P.Y(pw(v)) - 9, v.toFixed(1) + ' V: ' + pw(v).toFixed(1) + ' mW', { size: 13.5, weight: 700, anchor: 'end', color: col, raw: true });
+    });
+    s += S.text(P.X(0.25), P.Y(50), 'P = α · C · V_{DD}² · f', { size: 15, weight: 700, color: C.acc });
+    s += S.text(P.X(0.25), P.Y(42), 'α = 0.15, C = 400 pF, f = 100 MHz', { size: 12.5, weight: 600, color: C.muted, raw: true });
+    return s + S.close();
+  }
+
+  /* Delay against power per gate on logarithmic axes, with lines of equal speed–power product. */
+  function speedPowerFig() {
+    const W = 680;
+    const H = 372;
+    let s = S.open(W, H, 'Power per gate against propagation delay for the families of the table, on logarithmic axes. Diagonal lines join points with the same speed-power product: 1, 10 and 100 pJ. Standard TTL sits on the 100 pJ line, 74S a little below it, 74LS near 20 pJ and 74ALS near 5 pJ. A 74HC gate is at about 8 pJ at 1 MHz and climbs straight up to about 80 pJ at 10 MHz.');
+    const o = { x: 84, y: 24, w: 520, h: 280, x0: 1, x1: 30, y0: 0.3, y1: 50, xlog: true, ylog: true };
+    const P = F.plot(o);
+    s += P.xticks([1, 2, 3, 5, 10, 20, 30]) + P.yticks([0.3, 1, 3, 10, 30]) + P.frame();
+    s += P.xlabel('propagation delay (ns)') + P.ylabel('power per gate (mW)');
+    [1, 10, 100].forEach((e) => {
+      const ta = Math.max(o.x0, e / o.y1);
+      const tb = Math.min(o.x1, e / o.y0);
+      s += S.line(P.X(ta), P.Y(e / ta), P.X(tb), P.Y(e / tb), { color: C.muted, width: 1.4, dash: '6 4' });
+      const tl = e === 1 ? 1.25 : e === 10 ? 1.25 : 26;
+      s += S.text(P.X(tl) + 8, P.Y(e / tl) - 4, e + ' pJ', { size: 12.5, weight: 700, color: C.muted, raw: true });
+    });
+    const pt = (t, p, name, dx, dy, an, col) => {
+      s += P.point(t, p, { color: col || C.ana, r: 5.5 });
+      s += S.text(P.X(t) + dx, P.Y(p) + dy, name, { size: 13, weight: 700, anchor: an || 'start', color: col || C.ana, raw: true });
+    };
+    pt(10, 10, '74', 10, -6);
+    pt(3, 19, '74S', 10, -6);
+    pt(9.5, 2, '74LS', 10, 4);
+    pt(4, 1.2, '74ALS', -10, 4, 'end');
+    const hc = (f) => 37e-12 * 25 * f * 1e3; // (C_pd + C_L) V² f in mW
+    s += S.arrow(P.X(9), P.Y(hc(1e6)) - 8, P.X(9), P.Y(hc(1e7)) + 9, { color: C.dig, width: 2, head: 8 });
+    pt(9, hc(1e6), '74HC at 1 MHz', -10, 5, 'end', C.dig);
+    pt(9, hc(1e7), '74HC at 10 MHz', -10, 5, 'end', C.dig);
+    s += S.arrow(P.X(21), P.Y(27), P.X(15.5), P.Y(16), { color: C.good, width: 2, head: 8 });
+    s += S.text(P.X(30) - 6, P.Y(42), 'this way: faster, less power,', { size: 12.5, weight: 700, anchor: 'end', color: C.good }) + S.text(P.X(30) - 6, P.Y(42) + 16, 'less energy per switching event', { size: 12.5, weight: 700, anchor: 'end', color: C.good });
     return s + S.close();
   }
 
@@ -142,9 +350,8 @@
       },
       {
         type: 'figure',
-        svg: delayFig(false),
-        svgNarrow: delayFig(true),
-        caption: 'An inverter. Both delays are measured between 50 % points; here $t_{PLH}$ is longer than $t_{PHL}$ because the pull-up transistor is weaker. The rise time is measured between 10 % and 90 % of the output swing.',
+        svg: delayFig(),
+        caption: 'An inverter. Both delays run from the 50 % point of the input edge to the 50 % point of the output edge; here $t_{PLH}$ is longer than $t_{PHL}$ because the pull-up transistor is weaker. The fall and rise times belong to the output edge alone, between its 10 % and 90 % levels.',
       },
       {
         type: 'formula',
@@ -177,8 +384,8 @@
       },
       {
         type: 'figure',
-        svg: pathFig(),
-        caption: 'Each gate is labeled with its worst-case delay. The red path, from C or D through G2, G3 and G4, is the critical path.',
+        svg: pathFig(false),
+        caption: 'A small network; each gate is labeled with its worst-case delay. There are three kinds of path to F: from A or B, from C or D, and from E. The example finds the slowest.',
       },
       {
         type: 'example',
@@ -192,6 +399,11 @@
           'New inputs at most every 4.7 ns: $f_{max} = 1 / 4.7\\text{ ns} \\approx 213\\text{ MHz}$. (In a clocked system the flip-flop delays and setup time are added to this — see [Setup, hold and metastability](#lesson-sequential-timing).)',
         ],
         answer: 'Critical path C/D → G2 → G3 → G4 = 4.7 ns; about 213 MHz.',
+      },
+      {
+        type: 'figure',
+        svg: pathFig(true),
+        caption: 'The same circuit with the time at which every signal has settled. A gate can only be ready one gate delay after its latest input, so G3 waits for G2, not for G1. The red path is the critical path.',
       },
       {
         type: 'check',
@@ -213,6 +425,11 @@
           'The cure comes from the [[Karnaugh map]]. The two product terms are adjacent groups that touch without overlapping; the glitch happens exactly when the input moves from one group to the other. Adding the **consensus term** $AB$ — a redundant group that covers the boundary — holds $Y$ at 1 during the change: $Y = \\overline{S}A + SB + AB$.',
       },
       {
+        type: 'figure',
+        svg: hazardFig(),
+        caption: 'The hazard on the Karnaugh map. With A = B = 1, a falling S steps from the bottom group to the top one; while the inverted S is still on its way neither group is active and Y dips. The consensus group A·B spans both cells of the step and holds Y at 1.',
+      },
+      {
         type: 'sim',
         id: 'propagation-delay',
         params: { scene: 'glitch' },
@@ -229,6 +446,11 @@
         type: 'text',
         md:
           'Each input a gate drives is a small capacitor — a few femtofarads inside a chip, a few picofarads for a logic IC including its pin and board trace. The output transistors charge this **load capacitance** through their on-resistance, so the delay grows roughly in proportion to it. Connect a gate to four inputs instead of one, and its edges become several times slower. That is why **[[Fan-out|fan-out]]** — the number of inputs an output drives — appears in every timing calculation.',
+      },
+      {
+        type: 'figure',
+        svg: loadFig(),
+        caption: 'Every input connected to an output adds its capacitance to the load. When the output goes high, the pull-up transistor charges all of it through its on-resistance: an RC circuit, whose time constant grows with the fan-out.',
       },
       {
         type: 'formula',
@@ -252,6 +474,11 @@
           'Four loads make this gate almost three times slower — and every gate in a path with high fan-out adds its slowdown.',
         ],
         answer: 'About 1.1 ns at fan-out 1 and 3.2 ns at fan-out 4.',
+      },
+      {
+        type: 'figure',
+        svg: fanoutPlotFig(),
+        caption: 'The rising output of the example, drawn from $v = V_{DD}\\,(1 - e^{-t/R_{on}C_L})$. The curve crosses 50 % after $0.69\\,R_{on}C_L$: almost three times later with four loads than with one, and the whole edge is slower too.',
       },
       {
         type: 'check',
@@ -282,6 +509,11 @@
       {
         type: 'text',
         md: 'With standard TTL figures, $I_{OL} = 16\\text{ mA}$ and $I_{IL} = 1.6\\text{ mA}$ give 10 loads, and $I_{OH} = 0.4\\text{ mA}$ with $I_{IH} = 40\\text{ µA}$ also gives 10: a fan-out of **10**. CMOS inputs draw almost no DC current (well under 1 µA), so their DC fan-out runs into the thousands; for CMOS the real limit is the speed lost to capacitance. Large fan-outs such as clock or reset nets are therefore driven through **buffer trees**: one gate drives a few buffers, each of which drives a few more.',
+      },
+      {
+        type: 'figure',
+        svg: ttlFanoutFig(),
+        caption: 'Why a standard TTL output drives ten inputs. In the low state the current comes out of the inputs and the driver must sink all of it; in the high state the driver supplies a much smaller current to each input. Both limits happen to give 10.',
       },
       { type: 'text', md: '## Noise margins between logic families' },
       {
@@ -327,6 +559,11 @@
         md: 'The opposite direction can be destructive. A 5 V CMOS output swings almost to 5 V, but a 3.3 V input is usually rated for at most its supply plus about 0.3–0.5 V. Above that, current flows through the input protection diode into the 3.3 V supply; it can damage the input or even lift the whole 3.3 V rail. Use a **[[Level shifter|level shifter]]**, a resistor divider (for slow signals), or a part whose datasheet explicitly says its inputs are 5 V tolerant.',
       },
       {
+        type: 'figure',
+        svg: clampFig(),
+        caption: 'What happens inside the 3.3 V chip. Its input pin is tied to its own supply rail through a protection diode, so a 5 V high level pushes current through that diode into the 3.3 V rail.',
+      },
+      {
         type: 'check',
         question: {
           type: 'mcq',
@@ -368,6 +605,11 @@
           'The ratio is $(3.3 / 1.2)^2 \\approx 7.6$: lowering the supply is the most effective way to save power — which is why chip core voltages have fallen from 5 V to around 1 V.',
         ],
         answer: '65 mW at 3.3 V, 8.6 mW at 1.2 V.',
+      },
+      {
+        type: 'figure',
+        svg: powerFig(),
+        caption: 'The example as a curve. Capacitance, activity and frequency only scale the parabola; the supply voltage moves you along it, and the lower part of the curve is very flat.',
       },
       {
         type: 'text',
@@ -416,6 +658,11 @@
           ['74HC at 1 MHz', '9 ns', 'about 0.9 mW', 'about 8 pJ'],
           ['74HC at 10 MHz', '9 ns', 'about 9 mW', 'about 80 pJ'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: speedPowerFig(),
+        caption: 'The table as a map. Each dashed line joins gates with the same speed–power product, so progress means moving toward the lower left, across the lines. The TTL families stay where they are; the 74HC point climbs straight up as the switching frequency rises.',
       },
       {
         type: 'text',

@@ -2,82 +2,309 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.logic2Kit.svg;
+  const S = EL.dlogic.svg;
+  const F = EL.logic2Kit.fig;
+  const C = F.C;
+  const HOT = C.bad; // the longest path of a drawing
+
+  /** A NAND or NOR used as an inverter: both inputs tied to one wire that starts at (x - 30, y). Returns {svg, in, out}. */
+  function tied(type, x, y, h) {
+    const g = S.gate(type, x, y, { h: h || 34 });
+    const xj = x - 13;
+    let s = S.wire([[x - 30, y], [xj, y]]) + S.wire([g.ins[0], [xj, g.ins[0][1]], [xj, g.ins[1][1]], g.ins[1]]) + S.dot(xj, y) + g.svg;
+    return { svg: s, in: [x - 30, y], out: g.out, w: g.w };
+  }
+
+  /* NOT, AND and OR built from NAND gates only, and NOT, OR and AND from NOR gates only. */
+  function fromNandNorFig() {
+    const W = 740;
+    const H = 318;
+    let s = S.open(W, H, 'Top row, NAND gates only: a NAND with its inputs tied is an inverter; a NAND followed by a NAND inverter is an AND; two NAND inverters followed by a NAND make an OR. Bottom row, NOR gates only: a NOR with its inputs tied is an inverter; a NOR followed by a NOR inverter is an OR; two NOR inverters followed by a NOR make an AND.');
+    const row = (y, type, names) => {
+      const big = type.toUpperCase();
+      // NOT
+      s += F.title(94, y - 52, names[0] + ' = 1 ' + big);
+      const n = tied(type, 72, y, 36);
+      s += S.fx(n.in[0] - 6, y + 5, 'A', { anchor: 'end' }) + n.svg + S.wire([n.out, [n.out[0] + 22, y]]) + S.fx(n.out[0] + 28, y + 5, '~A');
+      // gate + inverter
+      s += F.title(306, y - 52, names[1] + ' = 2 ' + big + 's');
+      const g = S.gateIO(type, 222, y, { h: 36, ins: ['A', 'B'], lead: 20, out: null });
+      const v = tied(type, g.out[0] + 60, y, 36);
+      s += g.svg + S.wire([g.out, v.in]) + v.svg + S.wire([v.out, [v.out[0] + 22, y]]) + S.fx(v.out[0] + 28, y + 5, type === 'nand' ? 'A·B' : 'A + B');
+      s += S.fx((g.out[0] + v.in[0]) / 2 + 2, y - 9, type === 'nand' ? '~{A·B}' : '~{A + B}', { size: 13, anchor: 'middle', color: C.muted });
+      // two inverters + gate
+      s += F.title(588, y - 52, names[2] + ' = 3 ' + big + 's');
+      const a = tied(type, 506, y - 25, 30);
+      const b = tied(type, 506, y + 25, 30);
+      const o = S.gateIO(type, 606, y, { h: 40, ins: [null, null], outLead: 22, out: type === 'nand' ? 'A + B' : 'A·B' });
+      s += S.fx(a.in[0] - 6, y - 20, 'A', { anchor: 'end' }) + S.fx(b.in[0] - 6, y + 30, 'B', { anchor: 'end' });
+      s += a.svg + b.svg + F.route(a.out, o.ins[0], 582) + F.route(b.out, o.ins[1], 582) + o.svg;
+      s += S.fx(a.out[0] + 6, y - 32, '~A', { size: 13, color: C.muted }) + S.fx(b.out[0] + 6, y + 44, '~B', { size: 13, color: C.muted });
+    };
+    s += S.text(14, 26, 'NAND gates only', { size: 13.5, weight: 700, color: C.acc });
+    row(102, 'nand', ['NOT', 'AND', 'OR']);
+    s += F.divider(14, 164, W - 14, 164);
+    s += S.text(14, 188, 'NOR gates only', { size: 13.5, weight: 700, color: C.acc });
+    row(262, 'nor', ['NOT', 'OR', 'AND']);
+    return s + S.close();
+  }
+
+  /* The two facts behind bubble pushing. */
+  function rulesFig() {
+    const W = 720;
+    const H = 232;
+    let s = S.open(W, H, 'The two facts behind bubble pushing. First, De Morgan: a NAND gate is the same as an OR gate with a bubble on each input, and a NOR gate is the same as an AND gate with a bubble on each input. Second: a bubble at each end of one wire cancels, so an AND gate with an output bubble driving a bubbled input equals the same two gates without the bubbles.');
+    s += F.title(190, 24, '1. A bubble moves through a gate and changes its shape');
+    const pair = (y, left, right) => {
+      const gl = S.gateIO(left, 62, y, { h: 38, ins: ['A', 'B'], lead: 22, outLead: 22, bubbleColor: C.acc });
+      const gr = S.gateIO(right, 252, y, { h: 38, ins: ['A', 'B'], lead: 22, outLead: 22, inBubbles: true, bubbleColor: C.acc });
+      s += gl.svg + gr.svg + S.text(180, y + 8, '=', { size: 24, weight: 600, anchor: 'middle', color: C.acc });
+    };
+    pair(82, 'nand', 'or');
+    pair(166, 'nor', 'and');
+    s += F.note(90, 124, 'NAND', { weight: 500 }) + F.note(284, 124, 'OR, inputs inverted', { weight: 500 });
+    s += F.note(90, 208, 'NOR', { weight: 500 }) + F.note(284, 208, 'AND, inputs inverted', { weight: 500 });
+    s += F.divider(392, 14, 392, H - 14);
+    s += F.title(556, 24, '2. Two bubbles on one wire cancel');
+    const chain = (y, bub) => {
+      const a = S.gateIO(bub ? 'nand' : 'and', 444, y, { h: 34, ins: ['', ''], lead: 16, out: null, bubbleColor: C.acc });
+      const b = S.gateIO('or', 584, y + 9, { h: 36, ins: [null, ''], lead: 16, outLead: 20, inBubbles: bub ? [0] : null, bubbleColor: C.acc });
+      s += a.svg + S.wire([a.out, b.ins[0]], bub ? { color: C.acc, width: 2.4 } : {}) + b.svg;
+    };
+    chain(78, true);
+    s += S.text(556, 132, '=', { size: 24, weight: 600, anchor: 'middle', color: C.acc });
+    chain(172, false);
+    return s + S.close();
+  }
 
   /* F = AB + CD in three steps: AND–OR, bubble pairs added, NAND–NAND. */
-  function bubbleFig(nar) {
-    const PW = 206;
-    const PH = 158;
-    const W = nar ? PW + 20 : 3 * PW + 20;
-    const H = nar ? 3 * PH + 10 : PH + 10;
-    let s = S.open(W, H, 'Converting the AND-OR circuit for F = AB + CD into a NAND-NAND circuit by adding pairs of inversion bubbles');
-    const titles = ['① AND–OR', '② add a bubble pair', '③ read as NAND–NAND'];
+  function bubbleFig() {
+    const PW = 244;
+    const W = 3 * PW + 8;
+    const H = 232;
+    let s = S.open(W, H, 'Converting the AND-OR circuit for F = AB + CD into a NAND-NAND circuit. Step 1: two AND gates feed an OR gate. Step 2: a bubble is added at each AND output and at the matching OR input; each pair cancels. Step 3: every gate is now read as a NAND: three NAND gates in two levels.');
+    const titles = ['1. AND–OR', '2. Add a bubble pair to each wire', '3. Read every gate as a NAND'];
     for (let p = 0; p < 3; p++) {
-      const ox = nar ? 10 : 10 + p * PW;
-      const oy = nar ? 5 + p * PH : 5;
-      const X = (x) => ox + x;
-      const Y = (y) => oy + y;
-      s += S.rect(X(2), Y(2), PW - 10, PH - 8, { fill: 'none', color: 'var(--c-line)', dash: '4 4' });
-      s += S.text(X(12), Y(20), titles[p], { size: 12, weight: 700, color: p === 2 ? 'var(--c-accent)' : 'var(--c-ink)' });
-      const g1 = S.gate(p === 0 ? 'and' : 'nand', X(46), Y(58), 34, 30);
-      const g2 = S.gate(p === 0 ? 'and' : 'nand', X(46), Y(116), 34, 30);
-      const g3 = p === 0 ? S.gate('or', X(124), Y(87), 38, 38) : p === 1 ? S.gate('or', X(124), Y(87), 38, 38, { inBubbles: [0, 1] }) : S.gate('nand', X(124), Y(87), 34, 38);
-      // inputs
-      [['A', 0, g1], ['B', 1, g1], ['C', 0, g2], ['D', 1, g2]].forEach(([n, i, gg]) => {
-        const [x, y] = gg.ins[i];
-        s += S.line(X(20), y, x, y);
-        s += S.text(X(16), y + 4, n, { anchor: 'end', size: 12, weight: 700 });
-      });
-      // inner wires
-      [[g1, 0], [g2, 1]].forEach(([gg, i]) => {
-        const [x1, y1] = gg.out;
-        const [x2, y2] = g3.ins[i];
-        const xm = (x1 + x2) / 2 + 2;
-        s += S.poly([[x1, y1], [xm, y1], [xm, y2], [x2, y2]], { color: p === 1 ? 'var(--c-accent)' : 'var(--c-ink)' });
-      });
-      s += g1.svg + g2.svg + g3.svg;
-      s += S.line(g3.out[0], g3.out[1], X(PW - 22), g3.out[1]);
-      s += S.text(X(PW - 18), g3.out[1] + 4, 'F', { size: 12.5, weight: 700 });
-      if (p === 1) s += S.text(X(PW / 2 - 4), Y(PH - 14), 'each pair cancels', { anchor: 'middle', size: 10.5, color: 'var(--c-accent)', weight: 600 });
-      if (p === 2) s += S.text(X(PW / 2 - 4), Y(PH - 14), '3 NAND gates, 2 levels', { anchor: 'middle', size: 10.5, color: 'var(--c-muted)', weight: 600 });
+      const ox = 4 + p * PW;
+      const t1 = p === 0 ? 'and' : 'nand';
+      const o1 = { h: 36, lead: 18, out: null, bubbleColor: p === 1 ? C.acc : null };
+      s += F.title(ox + PW / 2, 24, titles[p], { color: p === 2 ? C.acc : C.ink });
+      const g1 = S.gateIO(t1, ox + 52, 82, Object.assign({ ins: ['A', 'B'] }, o1));
+      const g2 = S.gateIO(t1, ox + 52, 148, Object.assign({ ins: ['C', 'D'] }, o1));
+      const g3 = S.gateIO(p === 2 ? 'nand' : 'or', ox + 148, 115, { h: 42, ins: [null, null], out: 'F', outLead: 18, inBubbles: p === 1 ? true : null, bubbleColor: p === 1 ? C.acc : null });
+      const wo = p === 1 ? { color: C.acc, width: 2.4 } : {};
+      s += g1.svg + g2.svg + F.route(g1.out, g3.ins[0], ox + 124, wo) + F.route(g2.out, g3.ins[1], ox + 124, wo) + g3.svg;
+      if (p === 0) s += S.fx(ox + PW / 2, 212, 'F = A·B + C·D', { size: 16, anchor: 'middle' });
+      if (p === 1) s += F.note(ox + PW / 2, 210, 'each pair cancels: F is unchanged', { color: C.acc });
+      if (p === 2) s += F.note(ox + PW / 2, 210, '3 NAND gates, still 2 levels');
+      if (p) s += F.divider(ox, 14, ox, H - 14);
     }
     return s + S.close();
   }
 
-  /* An 8-bit even-parity generator as a tree of XOR gates. */
-  function treeFig() {
-    const W = 430;
-    const H = 268;
-    let s = S.open(W, H, 'Eight data bits feed four XOR gates, their outputs two XOR gates and those one final XOR gate that produces the even parity bit');
-    const iy = (i) => 30 + i * 28;
-    const lvx = [74, 184, 294];
-    const ys = [[0, 1, 2, 3].map((j) => (iy(2 * j) + iy(2 * j + 1)) / 2)];
+  /* Worked example F = A·B' + B·C + D: the single literal D meets an unpaired bubble. */
+  function singleLiteralFig() {
+    const W = 740;
+    const H = 262;
+    let s = S.open(W, H, 'The worked example F = A NOT B + B C + D. Left: after adding bubble pairs, the two AND gates have become NANDs and the OR gate has a bubble on each of its three inputs, but D goes straight into the OR gate, so the bubble on that input has no partner and the circuit would compute NOT D there. Right: the fix. The third input of the output NAND is fed with NOT D, which gives a NAND-NAND circuit of three gates.');
+    const half = (ox, fixed) => {
+      const g1 = S.gateIO('nand', ox + 78, 70, { h: 36, ins: ['A', '~B'], lead: 20, out: null, bubbleColor: fixed ? null : C.acc });
+      const g2 = S.gateIO('nand', ox + 78, 132, { h: 36, ins: ['B', 'C'], lead: 20, out: null, bubbleColor: fixed ? null : C.acc });
+      const g3 = S.gateIO(fixed ? 'nand' : 'or', ox + 214, 118, { h: 66, n: 3, ins: [null, null, null], out: 'F', outLead: 22, inBubbles: fixed ? null : true, bubbleColor: fixed ? null : C.acc });
+      s += g1.svg + g2.svg + F.route(g1.out, g3.ins[0], ox + 186) + F.route(g2.out, g3.ins[1], ox + 170);
+      const col = fixed ? C.good : C.bad;
+      s += S.wire([[ox + 58, 190], [ox + 186, 190], [ox + 186, g3.ins[2][1]], g3.ins[2]], { color: col, width: 2.4 });
+      s += S.fx(ox + 52, 195, fixed ? '~D' : 'D', { anchor: 'end', color: col });
+      s += g3.svg;
+      if (!fixed) s += S.circle(g3.ins[2][0] + 7.3, g3.ins[2][1], 12, { color: C.bad, width: 2, fill: 'none' });
+      return g3;
+    };
+    s += F.title(180, 24, 'Bubble pairs added: one bubble has no partner');
+    half(10, false);
+    s += S.text(232, 196, 'this bubble inverts D,', { size: 12.5, weight: 600, color: C.bad }) + S.text(232, 212, 'and nothing cancels it', { size: 12.5, weight: 600, color: C.bad });
+    s += F.divider(370, 14, 370, H - 14);
+    s += F.title(555, 24, 'Fixed: that input gets the complement of D', { color: C.acc });
+    half(384, true);
+    s += S.fx(555, 246, 'F = A·~B + B·C + D', { size: 16, anchor: 'middle' });
+    s += F.note(650, 204, '3 NAND gates, 2 levels');
+    return s + S.close();
+  }
+
+  /* Worked example F = (A + B)(B' + C'): OR–AND and the same circuit as NOR–NOR. */
+  function norNorFig() {
+    const W = 700;
+    const H = 222;
+    let s = S.open(W, H, 'The worked example F = (A + B)(NOT B + NOT C). Left: as an OR-AND circuit, two OR gates feed an AND gate. Right: with a bubble pair on each inner wire it is a NOR-NOR circuit, two NOR gates feeding a NOR gate.');
+    const half = (ox, nor, title) => {
+      const t = nor ? 'nor' : 'or';
+      const g1 = S.gateIO(t, ox + 66, 78, { h: 36, ins: ['A', 'B'], lead: 20, out: null });
+      const g2 = S.gateIO(t, ox + 66, 144, { h: 36, ins: ['~B', '~C'], lead: 20, out: null });
+      const g3 = S.gateIO(nor ? 'nor' : 'and', ox + 176, 111, { h: 42, ins: [null, null], out: 'F', outLead: 22 });
+      s += F.title(ox + 140, 24, title, { color: nor ? C.acc : C.ink });
+      s += g1.svg + g2.svg + F.route(g1.out, g3.ins[0], ox + 150) + F.route(g2.out, g3.ins[1], ox + 150) + g3.svg;
+    };
+    half(20, false, 'OR–AND: one OR per sum');
+    s += S.arrow(322, 111, 378, 111, { color: C.acc, width: 2.4, head: 10 });
+    s += F.note(350, 96, 'bubble', { color: C.acc }) + F.note(350, 134, 'pairs', { color: C.acc });
+    half(398, true, 'NOR–NOR: 3 NOR gates, 2 levels');
+    s += S.fx(W / 2, 206, 'F = (A + B)·(~B + ~C)', { size: 16, anchor: 'middle' });
+    return s + S.close();
+  }
+
+  /* XOR as a sum of products and from four NAND gates. */
+  function xorFig() {
+    const W = 740;
+    const H = 252;
+    let s = S.open(W, H, 'Two ways to build an XOR. Left, the sum of products: an AND of A and NOT B and an AND of NOT A and B feed an OR gate; with the two inverters that is five gates. Right, four NAND gates: G1 is the NAND of A and B; G2 is the NAND of A and G1; G3 is the NAND of G1 and B; G4, the NAND of G2 and G3, is A XOR B.');
+    // sum of products
+    s += F.title(166, 24, 'Sum of products: 2 ANDs, 1 OR, 2 inverters');
+    const a1 = S.gateIO('and', 72, 86, { h: 36, ins: ['A', '~B'], lead: 20, out: null });
+    const a2 = S.gateIO('and', 72, 160, { h: 36, ins: ['~A', 'B'], lead: 20, out: null });
+    const o = S.gateIO('or', 178, 123, { h: 44, ins: [null, null], out: 'A ⊕ B', outLead: 20 });
+    s += a1.svg + a2.svg + F.route(a1.out, o.ins[0], 152) + F.route(a2.out, o.ins[1], 152) + o.svg;
+    s += S.fx(a1.out[0] + 4, 72, 'A·~B', { size: 13, color: C.muted }) + S.fx(a2.out[0] + 4, 184, '~A·B', { size: 13, color: C.muted });
+    s += F.note(166, 226, 'plus one inverter each for A and B', { weight: 500 });
+    s += F.divider(332, 14, 332, H - 14);
+    // four NANDs
+    const ox = 340;
+    s += F.title(ox + 190, 24, 'Four NAND gates', { color: C.acc });
+    const g1 = S.gate('nand', ox + 84, 123, { h: 36 });
+    const g2 = S.gate('nand', ox + 180, 80, { h: 36 });
+    const g3 = S.gate('nand', ox + 180, 166, { h: 36 });
+    const g4 = S.gateIO('nand', ox + 264, 123, { h: 36, ins: [null, null], out: 'A ⊕ B', outLead: 18 });
+    const yA = g2.ins[0][1];
+    const yB = g3.ins[1][1];
+    s += S.fx(ox + 30, yA + 5, 'A', { anchor: 'end' }) + S.fx(ox + 30, yB + 5, 'B', { anchor: 'end' });
+    s += S.wire([[ox + 36, yA], g2.ins[0]]) + S.wire([[ox + 36, yB], g3.ins[1]]);
+    s += S.wire([[ox + 62, yA], [ox + 62, g1.ins[0][1]], g1.ins[0]]) + S.dot(ox + 62, yA);
+    s += S.wire([[ox + 62, yB], [ox + 62, g1.ins[1][1]], g1.ins[1]]) + S.dot(ox + 62, yB);
+    const xj = ox + 154;
+    s += S.wire([g1.out, [xj, 123]]) + S.wire([g2.ins[1], [xj, g2.ins[1][1]], [xj, g3.ins[0][1]], g3.ins[0]]) + S.dot(xj, 123);
+    s += F.route(g2.out, g4.ins[0], ox + 244) + F.route(g3.out, g4.ins[1], ox + 244);
+    s += g1.svg + g2.svg + g3.svg + g4.svg;
+    [[g1, 'G1', ox + 84, 123], [g2, 'G2', ox + 180, 80], [g3, 'G3', ox + 180, 166], [g4, 'G4', ox + 264, 123]].forEach(([g, n, x, y]) => (s += S.text(x + 17, y + 4.5, n, { size: 12, weight: 700, anchor: 'middle', color: C.muted, raw: true })));
+    s += S.fx(g1.out[0] - 18, 158, '~{A·B}', { size: 13, anchor: 'middle', color: C.muted });
+    s += F.note(ox + 190, 226, 'G1 is shared by G2 and G3', { weight: 500 });
+    return s + S.close();
+  }
+
+  /* Adder/subtractor with the values of the worked example: A = 0110, B = 0010, SUB = 1. */
+  function addSubFig() {
+    const W = 700;
+    const H = 372;
+    const bx = 452;
+    const A = [0, 1, 1, 0];
+    const B = [0, 0, 1, 0];
+    const Sum = [0, 1, 0, 0];
+    let s = S.open(W, H, 'An adder that subtracts, with the values of the example. A = 0110 goes straight to the 4-bit adder. Each bit of B = 0010 passes through an XOR gate whose other input is SUB = 1, so the adder receives 1101. SUB is also the carry-in. The adder outputs 0100 with a carry out of 1 that is ignored: 6 − 2 = 4.');
+    s += F.box(bx, 26, 120, 300, { rx: 8 });
+    s += S.text(bx + 60, 172, '4-bit', { size: 14, weight: 700, anchor: 'middle' }) + S.text(bx + 60, 190, 'adder', { size: 14, weight: 700, anchor: 'middle' });
+    const pin = (x, y, t, end) => S.text(x, y + 5, t, { size: 14.5, anchor: end ? 'end' : 'start', color: C.muted });
+    const val = (x, y, v, col) => S.text(x, y - 7, String(v), { size: 15, weight: 700, mono: true, anchor: 'middle', color: col || C.ink, raw: true });
+    // A straight in
+    A.forEach((a, i) => {
+      const y = 50 + i * 26;
+      s += S.wire([[250, y], [bx, y]]) + S.text(242, y + 5, 'A_' + (3 - i) + ' = ' + a, { size: 14.5, weight: 600, anchor: 'end' }) + pin(bx + 8, y, 'A_' + (3 - i));
+    });
+    // B through XORs
+    const xBus = 196;
+    B.forEach((b, i) => {
+      const y = 168 + i * 36;
+      const g = S.gate('xor', 300, y, { h: 28, color: C.acc });
+      s += S.wire([[272, g.ins[0][1]], g.ins[0]]) + S.text(266, g.ins[0][1] + 4, 'B_' + (3 - i) + ' = ' + b, { size: 14.5, weight: 600, anchor: 'end' });
+      s += S.wire([[xBus, g.ins[1][1]], g.ins[1]], { color: C.ana }) + S.dot(xBus, g.ins[1][1], { color: C.ana });
+      s += g.svg + S.wire([g.out, [bx, y]]) + val(400, y, b ^ 1, C.acc) + pin(bx + 8, y, 'B_' + (3 - i));
+    });
+    // SUB: the XOR control line and the carry-in
+    const ySub = 310;
+    s += S.wire([[150, ySub], [bx, ySub]], { color: C.ana }) + S.wire([[xBus, 168 + 7], [xBus, ySub]], { color: C.ana }) + S.dot(xBus, ySub, { color: C.ana });
+    s += S.text(142, ySub + 5, 'SUB = 1', { size: 14.5, weight: 700, anchor: 'end', color: C.ana }) + pin(bx + 8, ySub, 'C_{in}');
+    s += val(400, ySub, 1, C.ana);
+    s += F.note(400, 146, 'B inverted', { color: C.acc });
+    // outputs
+    Sum.forEach((v, i) => {
+      const y = 80 + i * 36;
+      s += S.wire([[bx + 120, y], [bx + 150, y]]) + pin(bx + 112, y, 'S_' + (3 - i), true) + S.text(bx + 158, y + 5, 'S_' + (3 - i) + ' = ' + v, { size: 14.5, weight: 700 });
+    });
+    s += S.wire([[bx + 120, 270], [bx + 150, 270]]) + pin(bx + 112, 270, 'C_{out}', true) + S.text(bx + 158, 266, 'C_{out} = 1', { size: 14.5, weight: 600, color: C.muted }) + S.text(bx + 158, 283, 'ignored', { size: 12.5, weight: 600, color: C.muted });
+    s += S.text(W / 2, 358, '0110 + 1101 + 1 = 1 0100   →   0100 = 4 = 6 − 2', { size: 14, weight: 700, mono: true, anchor: 'middle', raw: true });
+    return s + S.close();
+  }
+
+  /* An 8-bit even-parity generator as a chain and as a tree of XOR gates; the longest path of each is marked. */
+  function parityFig() {
+    const W = 750;
+    const H = 300;
+    const h = 26;
+    let s = S.open(W, H, 'Two 8-bit parity generators, each made of seven XOR gates. Left, a chain: each gate combines the result so far with the next data bit, so the longest path, from d7 or d6 to P, passes through all seven gates. Right, a tree: four gates combine the bits in pairs, two gates combine those results and one gate combines these, so the longest path passes through only three gates.');
+    const dlab = (x, y, i, hot) => S.text(x, y + 5, 'd_' + i, { size: 14.5, weight: 600, anchor: 'end', italic: true, color: hot ? HOT : C.ink });
+    // chain
+    s += F.title(180, 24, 'Chain: 7 gate delays');
+    let prev = null;
+    for (let k = 0; k < 7; k++) {
+      const x = 62 + k * 46;
+      const y = 62 + k * 31;
+      const g = S.gate('xor', x, y, { h, color: HOT });
+      if (k === 0) s += S.wire([[36, y - 13], [x - 12, y - 13], [x - 12, g.ins[0][1]], g.ins[0]], { color: HOT, width: 2.4 }) + dlab(30, y - 13, 7, true);
+      else s += S.wire([prev, [x - 11, prev[1]], [x - 11, g.ins[0][1]], g.ins[0]], { color: HOT, width: 2.4 });
+      if (k === 0) s += S.wire([[36, y + 13], [x - 12, y + 13], [x - 12, g.ins[1][1]], g.ins[1]]) + dlab(30, y + 13, 6);
+      else s += S.wire([[36, g.ins[1][1]], g.ins[1]]) + dlab(30, g.ins[1][1], 6 - k);
+      s += g.svg;
+      prev = g.out;
+    }
+    s += S.wire([prev, [prev[0] + 20, prev[1]]], { color: HOT, width: 2.4 }) + S.text(prev[0] + 26, prev[1] + 5, 'P', { size: 15, weight: 700, color: HOT });
+    s += F.divider(410, 14, 410, H - 14);
+    // tree
+    const ox = 430;
+    s += F.title(ox + 150, 24, 'Tree: 3 gate delays', { color: C.acc });
+    const lvx = [ox + 50, ox + 136, ox + 222];
+    const ys = [[0, 1, 2, 3].map((j) => 66 + j * 56)];
     ys.push([0, 1].map((j) => (ys[0][2 * j] + ys[0][2 * j + 1]) / 2));
     ys.push([(ys[1][0] + ys[1][1]) / 2]);
-    const gates = ys.map((col, L) => col.map((y) => S.gate('xor', lvx[L], y, 40, 32)));
-    // inputs
+    const gates = ys.map((colY, L) => colY.map((y, j) => S.gate('xor', lvx[L], y, { h, color: j === 0 ? HOT : C.ink })));
     for (let i = 0; i < 8; i++) {
-      const gg = gates[0][i >> 1];
-      const [x, y] = gg.ins[i & 1];
-      s += S.poly([[34, iy(i)], [x - 12, iy(i)], [x - 12, y], [x, y]]);
-      s += S.text(28, iy(i) + 4, 'd<tspan dy="3" style="font-size:9px">' + (7 - i) + '</tspan>', { anchor: 'end', size: 12, weight: 700, mono: true });
+      const p = gates[0][i >> 1].ins[i & 1];
+      const hot = i === 0;
+      const yl = p[1] + (i & 1 ? 6.5 : -6.5);
+      s += S.wire([[ox + 28, yl], [lvx[0] - 12, yl], [lvx[0] - 12, p[1]], p], hot ? { color: HOT, width: 2.4 } : {}) + dlab(ox + 22, yl, 7 - i, hot);
     }
-    // between levels
     for (let L = 1; L < 3; L++) {
-      gates[L].forEach((gg, j) => {
-        [0, 1].forEach((k) => {
-          const src = gates[L - 1][2 * j + k].out;
-          const dst = gg.ins[k];
-          const xm = (src[0] + dst[0]) / 2;
-          s += S.poly([src, [xm, src[1]], [xm, dst[1]], dst]);
-        });
-      });
+      gates[L].forEach((g, j) => [0, 1].forEach((q) => {
+        const hot = j === 0 && q === 0;
+        s += F.route(gates[L - 1][2 * j + q].out, g.ins[q], lvx[L] - 22, hot ? { color: HOT, width: 2.4 } : {});
+      }));
     }
-    gates.forEach((col) => col.forEach((gg) => (s += gg.svg)));
-    const o = gates[2][0].out;
-    s += S.line(o[0], o[1], 372, o[1]);
-    s += S.text(378, o[1] + 4, 'P', { size: 13, weight: 700 });
-    ['level 1', 'level 2', 'level 3'].forEach((t, L) => (s += S.text(lvx[L] + 16, 258, t, { anchor: 'middle', size: 11, color: 'var(--c-muted)', weight: 600 })));
+    gates.forEach((colG) => colG.forEach((g) => (s += g.svg)));
+    const out = gates[2][0].out;
+    s += S.wire([out, [out[0] + 20, out[1]]], { color: HOT, width: 2.4 }) + S.text(out[0] + 26, out[1] + 5, 'P', { size: 15, weight: 700, color: HOT });
+    ['level 1', 'level 2', 'level 3'].forEach((t, L) => (s += F.note(lvx[L] + 15, 282, t, { weight: 500 })));
+    s += F.note(180, 282, 'red: the longest path', { color: HOT });
+    return s + S.close();
+  }
+
+  /* 4-bit equality comparator (XOR + NOR) with a = 1011 and b = 1001. */
+  function comparatorFig() {
+    const W = 640;
+    const H = 300;
+    const a = [1, 0, 1, 1];
+    const b = [1, 0, 0, 1];
+    let s = S.open(W, H, 'A 4-bit equality comparator with a = 1011 and b = 1001. Four XOR gates compare the bit pairs: the outputs are 0, 0, 1, 0, because only bit 1 differs. A 4-input NOR gate combines them: one input is 1, so E = 0, the numbers are not equal.');
+    const nor = S.gateIO('nor', 410, 146, { h: 76, n: 4, ins: [null, null, null, null], out: null, outLead: 26 });
+    for (let i = 0; i < 4; i++) {
+      const y = 50 + i * 64;
+      const diff = a[i] !== b[i];
+      const col = diff ? C.bad : C.ink;
+      const g = S.gate('xor', 196, y, { h: 34, color: col });
+      [[a, 'a', 0], [b, 'b', 1]].forEach(([w, n, k]) => {
+        s += S.wire([[164, g.ins[k][1]], g.ins[k]]) + S.text(156, g.ins[k][1] + 5, n + '_' + (3 - i) + ' = ' + w[i], { size: 14.5, weight: 600, anchor: 'end' });
+      });
+      const xv = i === 0 || i === 3 ? 380 : 362;
+      s += F.route(g.out, nor.ins[i], xv, diff ? { color: C.bad, width: 2.4 } : {});
+      s += g.svg + S.text(g.out[0] + 16, y - 8, String(a[i] ^ b[i]), { size: 15, weight: 700, mono: true, anchor: 'middle', color: col, raw: true });
+    }
+    s += nor.svg + S.text(nor.out[0] + 8, 151, 'E = 0', { size: 15, weight: 700, color: C.bad });
+    s += F.note(214, 288, 'XOR: 1 where the bits differ', { weight: 500 }) + F.note(452, 288, 'NOR: 1 only if no input is 1', { weight: 500 });
+    s += S.text(nor.out[0] + 8, 172, 'not equal', { size: 12.5, weight: 600, color: C.bad });
     return s + S.close();
   }
 
@@ -141,6 +368,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: fromNandNorFig(),
+        caption: 'The three basic gates from one kind of gate. Tying the inputs together makes an inverter; an inverter after the gate undoes its bubble; inverters in front of it swap AND and OR. The two rows are mirror images: what costs two NANDs costs three NORs, and the other way around.',
+      },
+      {
         type: 'sim',
         id: 'nand-builder',
         params: { mode: 'NAND', target: 'OR' },
@@ -164,6 +396,11 @@
           'A [[Sum of products|sum of products]] is naturally an AND–OR circuit: one AND gate per product, one OR gate collecting them. To turn it into NANDs you do not need algebra, only two facts about the little inversion circles (“bubbles”) on gate symbols. This technique is called **[[Bubble pushing|bubble pushing]]**.',
       },
       {
+        type: 'figure',
+        svg: rulesFig(),
+        caption: 'Everything in bubble pushing follows from these two pictures. A bubble can be moved from the output of a gate to all of its inputs if the shape is swapped between AND and OR, and two bubbles facing each other on a wire can be added or removed freely.',
+      },
+      {
         type: 'steps',
         title: 'Bubble-pushing rules',
         items: [
@@ -176,8 +413,7 @@
       },
       {
         type: 'figure',
-        svg: bubbleFig(false),
-        svgNarrow: bubbleFig(true),
+        svg: bubbleFig(),
         caption: 'F = AB + CD. Adding a bubble at both ends of each inner wire changes nothing; reading the result gives three NAND gates in the same two levels.',
       },
       {
@@ -199,6 +435,11 @@
         answer: '(a) 3 NAND gates; (b) 5 NAND gates.',
       },
       {
+        type: 'figure',
+        svg: singleLiteralFig(),
+        caption: 'The example as a drawing. D has no AND gate, so the bubble on its OR input (circled) has no partner. Feeding that input with the complement of D restores the function; if only D itself is available, that costs one more NAND used as an inverter.',
+      },
+      {
         type: 'example',
         title: 'NOR–NOR from a product of sums',
         problem: R`Draw $F = (A + B)(\overline{B} + \overline{C})$ with NOR gates only (complements available).`,
@@ -207,6 +448,11 @@
           R`A NOR of these two gives $F = \overline{G_1 + G_2} = \overline{G_1}\cdot\overline{G_2} = (A + B)(\overline{B} + \overline{C})$ ✓.`,
         ],
         answer: '3 NOR gates in two levels.',
+      },
+      {
+        type: 'figure',
+        svg: norNorFig(),
+        caption: 'The dual conversion for the example. The OR gates gain output bubbles and become NORs; the AND gate, with a bubble on each input, is a NOR as well.',
       },
       {
         type: 'check',
@@ -258,6 +504,11 @@
         md: 'From the sum of products above, an XOR needs two ANDs, two inverters and an OR — or four NANDs. In CMOS a straightforward static XOR takes 12 transistors (designs with transmission gates manage with fewer), against 4 for a NAND, and it is slower. Large XOR trees therefore deserve some care with timing.',
       },
       {
+        type: 'figure',
+        svg: xorFig(),
+        caption: 'The sum of products needs five gates once the inverters are counted. The four-NAND circuit saves one by sharing G1: when A = B = 1, G1 is 0 and forces both G2 and G3 to 1, so the output is 0; in every other case G1 is 1 and G2, G3 simply pass on the inverted inputs.',
+      },
+      {
         type: 'text',
         md:
           '### XOR as a controlled inverter\n\n' +
@@ -275,6 +526,11 @@
         answer: '0100 (= 4)',
       },
       {
+        type: 'figure',
+        svg: addSubFig(),
+        caption: 'The example in hardware. The one signal SUB does both jobs of two’s-complement subtraction: it makes the XOR gates invert B, and as the carry-in it adds the 1. With SUB = 0 the XORs pass B unchanged and the circuit adds.',
+      },
+      {
         type: 'text',
         md:
           '### Parity generators and checkers\n\n' +
@@ -283,8 +539,8 @@
       },
       {
         type: 'figure',
-        svg: treeFig(),
-        caption: 'An 8-bit parity generator: 7 XOR gates arranged as a tree have a delay of only 3 gate delays; the same 7 gates in a chain would take 7.',
+        svg: parityFig(),
+        caption: 'Two 8-bit parity generators built from the same seven XOR gates. In the chain the first bits pass through all seven gates; in the tree no bit passes through more than three.',
       },
       {
         type: 'check',
@@ -321,6 +577,11 @@
       {
         type: 'text',
         md: 'For $a = 1011$ and $b = 1001$ the bitwise XORs are 0, 0, 1, 0 — one difference, so the NOR outputs $E = 0$. Deciding which number is *larger* needs more logic; that is the job of the magnitude comparators in [Magnitude comparators and code converters](#lesson-comparators-digital).',
+      },
+      {
+        type: 'figure',
+        svg: comparatorFig(),
+        caption: 'The XOR-and-NOR comparator with a = 1011 and b = 1001. Only the gate for bit 1 sees two different bits; its 1 is enough to pull the NOR output E to 0.',
       },
       {
         type: 'check',

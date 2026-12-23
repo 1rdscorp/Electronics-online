@@ -2,70 +2,288 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const S = EL.timingKit.svg;
-  const C = S.c;
-  const lab = (x, y, s, col, anchor, size) => S.t(x, y, s, { color: col || C.ink, anchor: anchor || 'middle', size: size || 12, weight: 700 });
-  const small = (x, y, s, anchor, col) => S.t(x, y, s, { color: col || C.muted, anchor: anchor || 'middle', size: 10.5, weight: 600 });
-  const PANEL = 'var(--c-panel)';
-  const box = (x, y, w, h, t1, t2, col) =>
-    S.rect(x, y, w, h, { r: 7, color: col || C.ink, w: 1.8, fill: PANEL }) + lab(x + w / 2, y + (t2 ? h / 2 - 3 : h / 2 + 4), t1, col || C.ink) + (t2 ? small(x + w / 2, y + h / 2 + 12, t2) : '');
+  const K = EL.timingKit;
+  const S = K.svg;
+  const F = K.fig;
+  const C = F.c;
+  const lab = F.lab;
+  const note = F.note;
+
+  /** A clock for the timing diagrams: high for the first half of each period, starting at t = 1. */
+  function clockEv(n) {
+    const ev = [[0, 0]];
+    for (let k = 1; k <= n; k++) ev.push([k, 1], [k + 0.5, 0]);
+    return ev;
+  }
+
+  /** One way of joining the two sections of a 74LS90, with the waveforms it gives. */
+  function panel90(x0, bcd) {
+    let b = lab(x0 + 185, 22, bcd ? 'Counting in BCD: ÷2 first, then ÷5' : 'A square wave: ÷5 first, then ÷2', C.ink, 'middle', 14);
+    b += S.rect(x0 + 72, 38, 236, 76, { r: 9, color: C.line, w: 1.6, fill: 'none', dash: '6 4' }) + note(x0 + 190, 55, '74LS90');
+    const bx = (x, t, sub) => F.box(x, 64, 78, 40, t, sub);
+    b += bx(x0 + 88, bcd ? '÷2' : '÷5', bcd ? 'Q_{0}' : 'Q_{3} Q_{2} Q_{1}') + bx(x0 + 214, bcd ? '÷5' : '÷2', bcd ? 'Q_{3} Q_{2} Q_{1}' : 'Q_{0}');
+    b += note(x0 + 44, 76, 'clock') + S.arrow(x0 + 26, 84, x0 + 88, 84, { color: C.wire });
+    b += S.W([[x0 + 166, 84], [x0 + 181, 84], [x0 + 181, 130], [x0 + 199, 130], [x0 + 199, 84], [x0 + 206, 84]], { color: C.accent }) + S.head(x0 + 214, 84, 0, C.accent);
+    b += lab(x0 + 190, 149, bcd ? 'wire from Q_{0} to the ÷5 clock input' : 'wire from Q_{3} to the ÷2 clock input', C.accent, 'middle', 12.5);
+    b += S.arrow(x0 + 292, 84, x0 + 340, 84, { color: C.wire }) + lab(x0 + 344, 79, bcd ? 'Q_{3}' : 'Q_{0}', C.digital, 'start') + note(x0 + 344, 96, 'f ÷ 10', 'start');
+    const ck = [[0, 0]];
+    for (let k = 0; k <= 12; k++) ck.push([k, 1], [k + 0.5, 0]);
+    const rows = [{ name: 'clock', kind: 'd', ev: ck, color: C.wire, nameColor: C.ink, h: 20, gap: 12 }];
+    if (bcd) {
+      const vals = [];
+      for (let k = 0; k <= 12; k++) vals.push([k ? k - 0.5 : 0, String(k % 10), k % 10 >= 8 ? C.digital : null]);
+      rows.push({ name: 'count', kind: 'bus', vals, h: 22, gap: 14, size: 12 });
+      rows.push({ name: 'Q_{3}', kind: 'd', ev: [[0, 0], [7.5, 1], [9.5, 0]], color: C.digital, h: 20, gap: 14 });
+    } else {
+      rows.push({ name: 'Q_{3}', kind: 'd', ev: [[0, 0], [1.5, 1], [2.5, 0], [6.5, 1], [7.5, 0], [11.5, 1], [12.5, 0]], color: C.wire, nameColor: C.ink, h: 20, gap: 16 });
+      rows.push({ name: 'Q_{0}', kind: 'd', ev: [[0, 0], [2.5, 1], [7.5, 0]], color: C.digital, h: 20, gap: 14 });
+    }
+    const T = F.timing({ x: x0 + 70, y: 160, w: 280, t0: -0.5, t1: 12.5, rows, guides: bcd ? [{ t: 7.5, a: 1, b: 2, down: 12 }, { t: 9.5, a: 1, b: 2, down: 12 }] : [{ t: 2.5, a: 1, b: 2, down: 12 }, { t: 7.5, a: 1, b: 2, down: 12 }] });
+    b += T.svg;
+    const yd = T.rows[2].bot + 14;
+    if (bcd) b += F.dim(T.X(7.5), T.X(9.5), yd, '', { color: C.digital, tick: 0 }) + lab(T.X(7.5) - 8, yd + 4.5, 'high for 2 clocks in 10', C.digital, 'end', 12.5);
+    else b += F.dim(T.X(2.5), T.X(7.5), yd, '5 clocks high', { color: C.digital, below: true, tick: 0 }) + F.dim(T.X(7.5), T.X(12.5), yd, '5 clocks low', { color: C.muted, below: true, tick: 0 });
+    return b;
+  }
+  function ls90Svg() {
+    const b = panel90(0, true) + S.L(378, 12, 378, 296, { color: C.line, w: 1.2 }) + panel90(382, false);
+    return F.svg(764, 306, 'The two ways of joining the divide-by-2 and divide-by-5 sections of a 74LS90, with their waveforms. Left: the clock drives the divide-by-2 section and its output Q0 clocks the divide-by-5 section; the chip counts 0 to 9 in BCD and Q3 is high for 2 clocks in every 10. Right: the clock drives the divide-by-5 section and its output Q3 clocks the divide-by-2 section; Q0 is a square wave, high for 5 clocks and low for 5.', b);
+  }
+
+  /** The 74HC163 as a labeled block: what every pin is for. */
+  function pinsSvg() {
+    const x = 262, y = 30, w = 170, h = 300;
+    const chip = F.chip(x, y, w, h, {
+      len: 26, pinSize: 13,
+      left: [
+        { y: 32, label: '~{CLR}', n: 1, bubble: true }, { y: 68, label: '~{LOAD}', n: 9, bubble: true },
+        { y: 112, label: 'D_{0}', n: 3 }, { y: 138, label: 'D_{1}', n: 4 }, { y: 164, label: 'D_{2}', n: 5 }, { y: 190, label: 'D_{3}', n: 6 },
+        { y: 228, label: 'CEP', n: 7 }, { y: 254, label: 'CET', n: 10 }, { y: 280, label: 'CLK', n: 2, clk: true },
+      ],
+      right: [{ y: 112, label: 'Q_{0}', n: 14 }, { y: 138, label: 'Q_{1}', n: 13 }, { y: 164, label: 'Q_{2}', n: 12 }, { y: 190, label: 'Q_{3}', n: 11 }, { y: 254, label: 'TC', n: 15 }],
+    });
+    let b = chip.svg + lab(x + 112, y + 44, '74HC163', C.ink, 'middle', 16) + note(x + 112, y + 62, 'binary counter') + note(x + 112, y + 78, '16 pins');
+    const xl = x - 36, xr = x + w + 36;
+    b += lab(xl, y + 30, 'clear: low sets the count to 0', C.accent, 'end') + note(xl, y + 46, 'on the ’163, at the next clock edge', 'end');
+    b += lab(xl, y + 73, 'load: low copies D into the counter', C.accent, 'end') + note(xl, y + 89, 'at the next clock edge', 'end');
+    b += S.path('M' + (xl + 4) + ' ' + (y + 104) + ' h-6 V' + (y + 198) + ' h6', { color: C.muted, w: 1.5 });
+    b += lab(xl - 8, y + 149, 'the preset value', C.accent, 'end') + note(xl - 8, y + 165, 'D_{0} is the 1s bit', 'end');
+    b += S.path('M' + (xl + 4) + ' ' + (y + 220) + ' h-6 V' + (y + 262) + ' h6', { color: C.muted, w: 1.5 });
+    b += lab(xl - 8, y + 238, 'count enables: both high to count', C.accent, 'end') + note(xl - 8, y + 254, 'CET also gates TC', 'end');
+    b += lab(xl, y + 284.5, 'clock: acts on the rising edge', C.accent, 'end');
+    b += S.path('M' + (xr - 4) + ' ' + (y + 104) + ' h6 V' + (y + 198) + ' h-6', { color: C.muted, w: 1.5 });
+    b += lab(xr + 8, y + 149, 'the count', C.accent, 'start') + note(xr + 8, y + 165, 'Q_{0} is the 1s bit, Q_{3} the 8s bit', 'start');
+    b += lab(xr, y + 252, 'terminal count: high at 15', C.accent, 'start') + note(xr, y + 268, 'while CET is high', 'start');
+    return F.svg(700, 348, 'The 74HC163 drawn as a block with its pin numbers. Inputs on the left: clear (pin 1, active low), load (pin 9, active low), data inputs D0 to D3 (pins 3 to 6), the count enables CEP (pin 7) and CET (pin 10), and the clock (pin 2). Outputs on the right: Q0 to Q3 (pins 14 down to 11) and the terminal count TC (pin 15).', b);
+  }
+
+  /** A 74HC163 through clear, count, hold, load and rollover, with the count written in. */
+  function sequenceSvg() {
+    const acts = ['count', 'clear', 'count', 'count', 'hold', 'hold', 'load', 'count', 'count', 'count', 'count'];
+    const col = { count: C.muted, clear: C.warn, hold: C.field, load: C.analog };
+    const T = F.timing({
+      x: 132, y: 30, w: 560, t0: 0.5, t1: 12,
+      rows: [
+        { name: 'CLK', kind: 'd', ev: clockEv(11), color: C.wire, nameColor: C.ink, h: 22, gap: 8 },
+        { name: '~{CLR}', kind: 'd', ev: [[0, 1], [1.35, 0], [2.35, 1]], color: C.warn, h: 22 },
+        { name: 'CEP · CET', kind: 'd', ev: [[0, 1], [4.35, 0], [6.35, 1]], color: C.field, h: 22 },
+        { name: '~{LOAD}', kind: 'd', ev: [[0, 1], [6.35, 0], [7.35, 1]], color: C.analog, h: 22 },
+        { name: 'D_{3}–D_{0}', kind: 'bus', vals: [[0, '1101  (13)']], color: C.analog, nameColor: C.analog, h: 22 },
+        { name: 'count', kind: 'bus', h: 26, gap: 20, vals: [[0, '5'], [1, '6'], [2, '0', C.warn], [3, '1'], [4, '2'], [5, '2', C.field], [7, '13', C.analog], [8, '14'], [9, '15', C.digital], [10, '0'], [11, '1']] },
+        { name: 'TC', kind: 'd', ev: [[0, 0], [9, 1], [10, 0]], color: C.digital, h: 22 },
+      ],
+      guides: acts.map((a, i) => ({ t: i + 1, a: 0, b: 6, color: C.line, dash: false, up: 2, down: 2 })),
+    });
+    let b = T.svg;
+    acts.forEach((a, i) => (b += F.t(T.X(i + 1), 26, a, { size: 12, weight: 700, color: col[a] })));
+    b += note(132 - 12, 26, 'this edge will', 'end');
+    return F.svg(712, T.rows[6].bot + 14, 'Timing diagram of a 74HC163 over eleven clock edges, with the count written in. It counts from 5 to 6; with clear low the next edge sets it to 0; it counts 1, 2; with the enables low it holds 2 for two edges; with load low the next edge copies 13 from the data inputs; it counts 14, 15, where TC goes high, then rolls over to 0 and counts on.', b);
+  }
+
+  /** A 74HC191 counting up, then down: where TC and the ripple clock appear. */
+  function upDownSvg() {
+    const T = F.timing({
+      x: 132, y: 28, w: 500, t0: 0.5, t1: 10,
+      rows: [
+        { name: 'CLK', kind: 'd', ev: clockEv(9), color: C.wire, nameColor: C.ink, h: 22, gap: 8 },
+        { name: '~{U}/D', kind: 'd', ev: [[0, 0], [4.4, 1]], color: C.analog, h: 22 },
+        { name: 'count', kind: 'bus', h: 26, gap: 18, vals: [[0, '13'], [1, '14'], [2, '15', C.digital], [3, '0'], [4, '1'], [5, '0', C.digital], [6, '15'], [7, '14'], [8, '13'], [9, '12']] },
+        { name: 'TC', kind: 'd', ev: [[0, 0], [2, 1], [3, 0], [5, 1], [6, 0]], color: C.digital, h: 22 },
+        { name: '~{RC}', kind: 'd', ev: [[0, 1], [2.5, 0], [3, 1], [5.5, 0], [6, 1]], color: C.digital, h: 22 },
+      ],
+      guides: [{ t: 4.4, a: 0, b: 4, color: C.analog, up: 22 }],
+    });
+    let b = T.svg;
+    b += lab(T.X(2.45), 20, 'counting up', C.analog) + lab(T.X(7.2), 20, 'counting down', C.analog);
+    b += note(T.X(3) + 8, T.rows[3].top + 9, 'at 15', 'start', C.digital) + note(T.X(6) + 8, T.rows[3].top + 9, 'at 0', 'start', C.digital);
+    b += note(T.X(6) + 8, T.rows[4].bot - 3, 'low while TC is high and the clock is low', 'start');
+    return F.svg(700, T.rows[4].bot + 14, 'Timing diagram of a 74HC191 up/down counter. With the direction input low it counts up 13, 14, 15, 0, 1 and the terminal count TC is high during 15. With the direction input high it counts down 0, 15, 14, 13, 12 and TC is high during 0. The ripple-clock output goes low during the second half of each of those two states.', b);
+  }
+
+  /** One of the two ways to cascade decade counters, with the rollover from 39 to 40. */
+  function cascadePanel(x0, sync) {
+    const col = sync ? C.good : C.warn;
+    let b = lab(x0 + 185, 22, sync ? 'Synchronous cascade' : 'Ripple cascade', col, 'middle', 14);
+    b += note(x0 + 185, 40, sync ? 'one clock to both chips; the units TC enables the tens' : 'the units Q_{3} is the clock of the tens (falling-edge chips)');
+    const cy = 72, xt = x0 + 70, xu = x0 + 232;
+    const pins = sync
+      ? { left: [{ y: 26, label: 'CET' }, { y: 82, clk: true, label: 'CLK', len: 0 }], right: [{ y: 26, label: 'TC' }] }
+      : { left: [{ y: 82, clk: true, bubble: true, label: 'CP', len: 0 }], right: [{ y: 26, label: 'Q_{3}' }] };
+    const mk = (x, name, last) => F.chip(x, cy, 100, 100, Object.assign({ name, nameSize: 14, nameY: 48, sub: 'decade', len: 18 }, pins, last ? { right: [{ y: 26, label: sync ? 'TC' : 'Q_{3}', len: 0 }] } : {}));
+    const tens = mk(xt, 'tens', true), units = mk(xu, 'units', false);
+    b += tens.svg + units.svg;
+    const yc = cy + 82, yk = cy + 124;
+    if (sync) {
+      b += S.W([units.R[0], [xu + 130, cy + 26], [xu + 130, 54], [xt - 34, 54], [xt - 34, cy + 26], [xt - 26, cy + 26]], { color: col }) + S.head(xt - 18, cy + 26, 0, col);
+      b += lab(units.L[0][0] - 6, cy + 30.5, '1', C.ink, 'end', 13);
+      b += note(x0 + 24, yk - 8, 'clock', 'start') + S.W([[x0 + 24, yk], [xu - 18, yk], [xu - 18, yc], [xu, yc]]) + S.W([[xt - 18, yk], [xt - 18, yc], [xt, yc]]) + S.dot(xt - 18, yk);
+    } else {
+      b += S.W([units.R[0], [xu + 130, cy + 26], [xu + 130, 54], [xt - 34, 54], [xt - 34, yc], [xt - 17, yc]], { color: col }) + S.head(xt - 9, yc, 0, col);
+      b += note(xu - 60, yk - 8, 'clock', 'start') + S.W([[xu - 60, yk], [xu - 26, yk], [xu - 26, yc], [xu - 9, yc]]);
+    }
+    const d = sync ? 0 : 0.5; // the falling-edge chips change half a period later
+    const T = F.timing({
+      x: x0 + 96, y: 204, w: 250, t0: 0.5, t1: 5.6,
+      rows: [
+        { name: 'clock', kind: 'd', ev: clockEv(5), color: C.wire, nameColor: C.ink, h: 20, gap: 12 },
+        { name: 'units', kind: 'bus', h: 22, gap: 14, vals: [[0, '7'], [1 + d, '8'], [2 + d, '9', col], [3 + d, '0'], [4 + d, '1'], [5 + d, sync ? '2' : null]] },
+        { name: sync ? 'units TC' : 'units Q_{3}', kind: 'd', ev: sync ? [[0, 0], [2, 1], [3, 0]] : [[0, 0], [1.5, 1], [3.5, 0]], color: col, h: 20, gap: 14 },
+        { name: 'tens', kind: 'bus', h: 22, gap: 14, vals: [[0, '3'], [sync ? 3 : 3.82, '4', C.digital]] },
+      ],
+      guides: sync ? [{ t: 3, a: 0, b: 3, color: col, down: 10 }] : [{ t: 3.5, a: 0, b: 3, color: col, down: 10 }, { t: 3.82, a: 2, b: 3, color: C.bad, down: 10 }],
+    });
+    b += T.svg;
+    const yn = T.rows[3].bot + 24;
+    if (sync) b += lab(T.X(3), yn, 'both digits change on the same edge', col, 'middle', 12.5);
+    else b += lab(T.X(3.66), yn, 'the tens digit follows one delay later', C.bad, 'middle', 12.5);
+    return b;
+  }
+  function cascadeSvg() {
+    const b = cascadePanel(0, true) + S.L(378, 12, 378, 372, { color: C.line, w: 1.2 }) + cascadePanel(382, false);
+    return F.svg(764, 384, 'Two ways to cascade decade counters, each with the waveforms of the step from 39 to 40. Left, synchronous: one clock goes to both chips and the units chip’s terminal count drives the count enable of the tens chip, so the units go from 9 to 0 and the tens from 3 to 4 on the same clock edge. Right, ripple: the top output Q3 of the units chip is the clock of the tens chip, so the tens digit changes one propagation delay after the units digit.', b);
+  }
+
+  /** Loop arrow under a strip of cells: from the last cell back to the first. */
+  function loopBack(cells, label, col) {
+    const y = cells.y + cells.h, xa = cells.cx[cells.cx.length - 1], xb = cells.cx[0];
+    return S.W([[xa, y + 3], [xa, y + 16], [xb, y + 16], [xb, y + 9]], { color: col }) + S.head(xb, y + 2, -Math.PI / 2, col) + lab((xa + xb) / 2, y + 35, label, col, 'middle', 12.5);
+  }
+
+  /** The divide-by-12 example: one 74HC163 with a synchronous clear, and with a preset. */
+  function divide12Svg() {
+    let b = lab(188, 22, 'Synchronous clear: decode 11', C.ink, 'middle', 14) + lab(574, 22, 'Preset: load 4 at the terminal count', C.ink, 'middle', 14) + S.L(378, 12, 378, 306, { color: C.line, w: 1.2 });
+    const cy = 60;
+    // left: NAND of Q3, Q1, Q0 → CLR
+    let x = 78;
+    const c1 = F.chip(x, cy, 110, 150, {
+      name: '74HC163', nameSize: 13, nameY: 82, len: 18,
+      left: [{ y: 26, label: '~{CLR}', bubble: true }, { y: 124, label: 'CLK', clk: true }],
+      right: [{ y: 30, label: 'Q_{0}' }, { y: 60, label: 'Q_{1}' }, { y: 90, label: 'Q_{2}', len: 10 }, { y: 120, label: 'Q_{3}' }],
+    });
+    const g = F.gate('nand', x + 166, cy + 75, { h: 60, n: 3 });
+    b += c1.svg + note(c1.L[1][0] - 6, cy + 128, 'clock', 'end');
+    b += S.W([c1.R[0], [x + 148, cy + 30], [x + 148, g.ins[0][1]], g.ins[0]]) + S.W([c1.R[1], [x + 138, cy + 60], [x + 138, g.ins[1][1]], g.ins[1]]) + S.W([c1.R[3], [x + 148, cy + 120], [x + 148, g.ins[2][1]], g.ins[2]]);
+    b += S.W([g.out, [x + 262, cy + 75], [x + 262, 40], [x - 40, 40], [x - 40, cy + 26], c1.L[0]], { color: C.accent }) + g.svg;
+    b += lab(x + 262, cy + 98, 'low at 11', C.accent, 'middle', 12.5) + note(x + 262, cy + 114, '(1011)');
+    const s1 = F.cells(27, 232, ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'], { hl: (i) => (i === 11 ? C.accent : null) });
+    b += s1.svg + loopBack(s1, 'at 11 the next edge clears the counter', C.accent);
+    // right: TC → inverter → LOAD, data inputs tied to 0100
+    x = 470;
+    const c2 = F.chip(x, cy, 110, 150, {
+      len: 18,
+      left: [{ y: 26, label: '~{LOAD}', bubble: true }, { y: 58, label: 'D_{3}' }, { y: 80, label: 'D_{2}' }, { y: 102, label: 'D_{1}' }, { y: 124, label: 'D_{0}' }],
+      right: [{ y: 26, label: 'TC' }],
+    });
+    b += c2.svg + lab(x + 70, cy + 100, '74HC163', C.ink, 'middle', 13);
+    ['0', '1', '0', '0'].forEach((v, i) => (b += F.t(x - 26, cy + 58 + i * 22 + 4.5, v, { size: 13, weight: 700, mono: true, color: v === '1' ? C.analog : C.ink, anchor: 'end' })));
+    b += S.path('M' + (x - 40) + ' ' + (cy + 50) + ' h-6 V' + (cy + 132) + ' h6', { color: C.muted, w: 1.5 }) + lab(x - 52, cy + 89, 'preset', C.analog, 'end', 12.5) + lab(x - 52, cy + 105, '4', C.analog, 'end', 12.5);
+    const iv = F.inv(x + 150, cy + 26);
+    b += S.L(c2.R[0][0], cy + 26, x + 150, cy + 26) + iv.svg + S.W([iv.out, [x + 222, cy + 26], [x + 222, 40], [x - 40, 40], [x - 40, cy + 26], c2.L[0]], { color: C.accent });
+    b += lab(x + 222, cy + 50, 'low at 15', C.accent, 'middle', 12.5);
+    const s2 = F.cells(413, 232, ['4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'], { hl: (i) => (i === 11 ? C.accent : i === 0 ? C.analog : null) });
+    b += s2.svg + loopBack(s2, 'at 15 the next edge loads 4', C.accent);
+    return F.svg(764, 314, 'The two divide-by-12 circuits of the example. Left: a 3-input NAND gate on Q3, Q1 and Q0 of a 74HC163 drives its clear input, so the counter runs 0 to 11 and the edge after 11 clears it. Right: the terminal count goes through an inverter to the load input and the data inputs are tied to 0100, so the counter runs 4 to 15 and the edge after 15 loads 4 again. Both sequences have 12 states.', b);
+  }
+
+  /** Divide by 6 with a synchronous clear at 5 and with an asynchronous clear at 6. */
+  function clearGlitchSvg() {
+    const T = F.timing({
+      x: 132, y: 6, w: 540, t0: 0.5, t1: 9.6,
+      rows: [
+        { name: 'clock', kind: 'd', ev: clockEv(9), color: C.wire, nameColor: C.ink, h: 22, gap: 12 },
+        { kind: 'gap', gap: 34, title: 'Synchronous clear (’163): the gate decodes 5', titleColor: C.good },
+        { name: 'count', kind: 'bus', h: 26, gap: 4, vals: [[0, '2'], [1, '3'], [2, '4'], [3, '5', C.good], [4, '0'], [5, '1'], [6, '2'], [7, '3'], [8, '4'], [9, '5', C.good]] },
+        { name: '~{CLR}', kind: 'd', ev: [[0, 1], [3, 0], [4, 1], [9, 0]], color: C.good, h: 22 },
+        { kind: 'gap', gap: 52, title: 'Asynchronous clear (’161): the gate decodes 6', titleColor: C.bad },
+        { name: 'count', kind: 'bus', h: 26, gap: 4, vals: [[0, '2'], [1, '3'], [2, '4'], [3, '5'], [4, '6', C.bad], [4.18, '0'], [5, '1'], [6, '2'], [7, '3'], [8, '4'], [9, '5']] },
+        { name: '~{CLR}', kind: 'd', ev: [[0, 1], [4.05, 0], [4.2, 1]], color: C.bad, h: 22 },
+      ],
+      guides: [{ t: 4, a: 0, b: 0, color: C.muted, down: 4 }, { t: 4, a: 2, b: 3, color: C.muted, up: 4, down: 4 }, { t: 4, a: 5, b: 6, color: C.muted, up: 4, down: 4 }],
+    });
+    let b = T.svg;
+    b += note(T.X(4) + 10, T.rows[3].bot + 17, 'state 5 lasts a whole period; the edge after it clears the counter', 'start');
+    b += lab(T.X(4.2) + 10, T.rows[6].bot - 3, 'state 6 and the clear pulse last a few nanoseconds', C.bad, 'start', 12.5);
+    return F.svg(700, T.rows[6].bot + 16, 'Timing diagrams of two divide-by-6 counters on the same clock. With a synchronous clear the gate decodes 5: clear is low for the whole of state 5 and the next clock edge takes the counter to 0, so every state lasts one full period. With an asynchronous clear the gate decodes 6: the counter enters 6 after state 5, the clear pulse resets it at once, and state 6 and the clear pulse are only a sliver wide.', b);
+  }
+
+  /** Three sources of 1 Hz, and the divider chain of a clock. */
+  function chainSvg() {
+    let b = lab(24, 22, 'Three ways to get 1 Hz', C.ink, 'start', 14);
+    const row = (y, src, f, stages) => {
+      let s = F.box(24, y, 140, 42, src, f, { color: C.accent });
+      let x = 164;
+      stages.forEach(([w, t, sub, out]) => {
+        s += S.arrow(x, y + 21, x + 44, y + 21, { color: C.wire });
+        if (out) s += note(x + 22, y + 13, out);
+        s += F.box(x + 44, y, w, 42, t, sub);
+        x += 44 + w;
+      });
+      s += S.arrow(x, y + 21, 640, y + 21, { color: C.wire }) + lab(650, y + 26, '1 Hz', C.good, 'start', 14);
+      return s;
+    };
+    b += row(36, 'watch crystal', '32.768 kHz', [[160, '÷ 16,384', '74HC4060'], [130, '÷ 2', 'one flip-flop', '2 Hz']]);
+    b += row(90, 'crystal', '1 MHz', [[334, '÷ 1,000,000', 'six decade counters']]);
+    b += row(144, 'power line', '60 Hz', [[160, '÷ 10', 'decade counter'], [130, '÷ 6', 'counts 0 to 5', '6 Hz']]);
+    // the clock chain
+    const y2 = 240;
+    b += S.L(24, 204, 716, 204, { color: C.line, w: 1.2 }) + lab(24, 226, 'From 1 Hz to a clock', C.ink, 'start', 14);
+    b += lab(24, y2 + 27, '1 Hz', C.good, 'start', 14) + S.arrow(60, y2 + 22, 82, y2 + 22, { color: C.wire });
+    const st = [['÷ 10', 'seconds 0–9', 'every 10 s'], ['÷ 6', 'tens 0–5', 'every minute'], ['÷ 10', 'minutes 0–9', 'every 10 min'], ['÷ 6', 'tens 0–5', 'every hour'], ['÷ 24', 'hours 0–23', null]];
+    st.forEach(([t, sub, out], i) => {
+      const x = 82 + i * 130;
+      b += F.box(x, y2, 96, 44, t, sub, { color: i < 2 ? C.digital : i < 4 ? C.analog : C.field });
+      if (out) b += S.arrow(x + 96, y2 + 22, x + 130, y2 + 22, { color: C.wire }) + S.L(x + 113, y2 + 26, x + 113, y2 + 52, { color: C.muted, w: 1.1, dash: '3 3' }) + note(x + 113, y2 + 67, out);
+    });
+    return F.svg(740, y2 + 78, 'Block diagram in two parts. Top, three ways to get 1 hertz: a 32.768 kilohertz watch crystal divided by 16,384 in a 74HC4060 and then by 2; a 1 megahertz crystal divided by one million in six decade counters; the 60 hertz power line divided by 10 and then by 6. Bottom, the divider chain of a clock: 1 hertz divided by 10 and 6 for the seconds, giving one pulse a minute, by 10 and 6 again for the minutes, giving one pulse an hour, and by 24 for the hours.', b);
+  }
 
   /** Block diagram of a gated frequency counter. */
   function freqCounterSvg() {
-    const y1 = 62, h = 44;
+    const y1 = 46, h = 48, yc = y1 + h / 2;
     let b = '';
-    b += S.term(18, y1 + h / 2) + small(10, y1 + h / 2 - 16, 'input', 'start');
-    b += S.arrow(21, y1 + h / 2, 44, y1 + h / 2, { color: C.wire });
-    b += box(44, y1, 74, h, 'shaper', 'Schmitt');
-    b += S.arrow(118, y1 + h / 2, 150, y1 + h / 2, { color: C.wire });
-    // AND gate (gate)
-    const gx = 150, gy = y1 + 2, gh = 40;
-    b += S.path('M' + gx + ' ' + gy + ' h20 a20 20 0 0 1 0 ' + gh + ' h-20 Z', { color: C.ink, w: 2, fill: PANEL });
-    b += small(gx + 18, gy - 8, 'gate', 'middle', C.accent);
-    b += S.arrow(190, y1 + h / 2, 214, y1 + h / 2, { color: C.wire });
-    b += box(214, y1, 120, h, 'decade counters', '6 digits, cascaded', C.digital);
-    b += S.arrow(334, y1 + h / 2, 358, y1 + h / 2, { color: C.wire });
-    b += box(358, y1, 80, h, 'latches', 'hold the result');
-    b += S.arrow(438, y1 + h / 2, 462, y1 + h / 2, { color: C.wire });
-    b += box(462, y1, 112, h, 'display', 'decoders + digits', C.bad);
+    b += S.term(26, yc) + note(26, yc - 13, 'input') + S.arrow(29, yc, 62, yc, { color: C.wire });
+    b += F.box(62, y1, 96, h, 'shaper', 'Schmitt');
+    const g = F.gate('and', 196, yc, { h: 44 });
+    b += S.L(158, g.ins[0][1], g.ins[0][0], g.ins[0][1]) + g.svg + lab(196 + g.w / 2, yc - 30, 'gate', C.warn);
+    b += S.arrow(g.out[0], yc, 276, yc, { color: C.wire });
+    b += F.box(276, y1, 150, h, 'decade counters', '6 digits, cascaded', { color: C.digital });
+    b += S.arrow(426, yc, 456, yc, { color: C.wire });
+    b += F.box(456, y1, 116, h, 'latches', 'hold the result');
+    b += S.arrow(572, yc, 602, yc, { color: C.wire });
+    b += F.box(602, y1, 122, h, 'display', 'decoders, digits');
     // timebase row
-    const y2 = 168;
-    b += box(18, y2, 104, h, 'crystal 10 MHz', 'oscillator', C.accent);
-    b += S.arrow(122, y2 + h / 2, 146, y2 + h / 2, { color: C.wire });
-    b += box(146, y2, 96, h, '÷ 10⁷', 'decade dividers', C.accent);
-    b += S.arrow(242, y2 + h / 2, 266, y2 + h / 2, { color: C.wire });
-    b += box(266, y2, 112, h, 'control', 'gate · latch · clear', C.warn);
+    const y2 = 178, ym = y2 + h / 2;
+    b += F.box(26, y2, 132, h, 'crystal oscillator', '10 MHz', { color: C.accent });
+    b += S.arrow(158, ym, 190, ym, { color: C.wire });
+    b += F.box(190, y2, 124, h, '÷ 10⁷', 'decade dividers', { color: C.accent });
+    b += S.arrow(314, ym, 346, ym, { color: C.wire });
+    b += F.box(346, y2, 160, h, 'control', 'gate, latch, clear', { color: C.warn });
     // control lines
-    b += S.W([[280, y2], [280, 140], [160, 140]], { color: C.warn }) + S.arrow(160, 140, 160, y1 + gh + 4, { color: C.warn });
-    b += small(220, 134, 'open for exactly 1 s', 'middle', C.warn);
-    b += S.W([[340, y2], [340, 150], [300, 150]], { color: C.warn }) + S.arrow(300, 150, 300, y1 + h + 2, { color: C.warn });
-    b += small(306, 132, 'clear', 'start', C.warn);
-    b += S.L(378, y2 + h / 2, 398, y2 + h / 2, { color: C.warn }) + S.arrow(398, y2 + h / 2, 398, y1 + h + 2, { color: C.warn });
-    b += small(404, 146, 'latch', 'start', C.warn);
-    return S.svg(590, 226, b, 'Block diagram of a frequency counter. The input passes through a Schmitt shaper and an AND gate into six cascaded decade counters, then latches and the display. A 10 megahertz crystal divided by ten million gives a 1 second timebase; a control block opens the gate for exactly one second, then latches the count and clears the counters.');
-  }
-
-  /** Two ways to cascade: synchronous (common clock, TC → CET) and ripple (TC or Q3 → next clock). */
-  function cascadeSvg() {
-    let b = '';
-    const chipB = (x, y, t) => S.rect(x, y, 96, 70, { r: 6, color: C.ink, w: 1.8, fill: PANEL }) + lab(x + 48, y + 32, t) + small(x + 48, y + 50, 'decade');
-    // synchronous (left)
-    b += lab(150, 16, 'Synchronous cascade', C.good);
-    b += chipB(40, 56, 'tens') + chipB(170, 56, 'units');
-    b += S.W([[266, 72], [284, 72], [284, 40], [24, 40], [24, 72]], { color: C.good }) + S.arrow(24, 72, 40, 72, { color: C.good });
-    b += small(150, 35, 'units TC → tens CET', 'middle', C.good);
-    b += S.L(10, 156, 290, 156) + small(10, 172, 'one clock to both chips', 'start');
-    b += S.arrow(56, 156, 56, 128) + S.arrow(186, 156, 186, 128);
-    b += small(150, 196, 'all outputs change together, t_{pd} after the edge', 'middle');
-    // ripple (right)
-    const o = 330;
-    b += lab(o + 150, 16, 'Ripple cascade', C.warn);
-    b += chipB(o + 40, 56, 'tens') + chipB(o + 170, 56, 'units');
-    b += S.W([[o + 266, 72], [o + 284, 72], [o + 284, 40], [o + 26, 40], [o + 26, 108]], { color: C.warn }) + S.arrow(o + 26, 108, o + 40, 108, { color: C.warn });
-    b += small(o + 150, 35, 'units Q3 (or TC) → tens clock', 'middle', C.warn);
-    b += S.L(o + 186, 156, o + 300, 156) + S.arrow(o + 186, 156, o + 186, 128) + small(o + 300, 172, 'clock to units only', 'end');
-    b += small(o + 150, 196, 'tens changes after units has: delays add up', 'middle');
-    return S.svg(650, 206, b, 'Two ways to cascade decade counters. Left, synchronous: one clock goes to both chips and the units chip’s terminal count enables the tens chip, so all outputs change together. Right, ripple: the units chip’s top output clocks the tens chip, so the tens digit changes only after the units digit has, and the delays add up.');
+    b += S.W([[362, y2], [362, 142], [176, 142], [176, g.ins[1][1]], [g.ins[1][0] - 9, g.ins[1][1]]], { color: C.warn }) + S.head(g.ins[1][0], g.ins[1][1], 0, C.warn);
+    b += lab(270, 135, 'open for exactly 1 s', C.warn, 'middle', 12.5);
+    b += S.arrow(400, y2, 400, y1 + h + 2, { color: C.warn }) + lab(408, 150, 'clear', C.warn, 'start', 12.5);
+    b += S.W([[506, ym], [532, ym], [532, y1 + h + 9]], { color: C.warn }) + S.head(532, y1 + h + 2, -Math.PI / 2, C.warn) + lab(540, 150, 'latch', C.warn, 'start', 12.5);
+    return F.svg(748, 244, 'Block diagram of a frequency counter. The input passes through a Schmitt shaper and an AND gate into six cascaded decade counters, then latches and the display. A 10 megahertz crystal divided by ten million gives a 1 second timebase; a control block opens the gate for exactly one second, then latches the count and clears the counters.', b);
   }
 
   EL.lesson({
@@ -106,12 +324,14 @@
           R`* **74LS92**: a ÷2 and a ÷6 section, giving ÷12.` + '\n\n' +
           'They have gated **asynchronous** reset inputs (both reset pins high clears the counter at once; the ’90 also has a set-to-9 pair), but no parallel load. CMOS families offer dual versions (74HC390 decade, 74HC393 binary) and long single chains such as the 12-stage 74HC4040 and the 14-stage 74HC4060, which also contains an oscillator — a crystal and a 4060 make a complete timebase. Ripple counters are simple and frugal, but their outputs settle one after another, which matters as soon as you decode them. It also limits the speed when the whole count is read: the last of $n$ flip-flops settles $n \\cdot t_{pd}$ after the clock edge, so the count is only valid in time for the next edge if $f_{max} = 1/(n \\cdot t_{pd})$ or less. Four stages of 15 ns each need 60 ns, which allows about 16.7 MHz; twelve stages need 180 ns and allow only about 5.6 MHz.',
       },
+      { type: 'figure', svg: ls90Svg(), caption: 'The two ways of wiring a ’90 as a divide-by-10. Both give one output cycle for every ten clocks; only the order of the two sections differs, and with it the shape of the output. (These chips count on the falling edge of the clock.)' },
       { type: 'text', md: '## Synchronous counters: the ’160 to ’163 family' },
       {
         type: 'text',
         md:
           R`In a [[Synchronous counter|synchronous counter]] all four flip-flops share one clock and change together. The 74HC160–163 are four versions of the same 16-pin chip: decade or 4-bit binary, with an asynchronous or a synchronous clear. All four have a **synchronous parallel load**: with $\overline{\text{LOAD}}$ low, the next clock edge copies the data inputs $D_0$–$D_3$ into the counter, which makes them [[Presettable counter|presettable counters]].`,
       },
+      { type: 'figure', svg: pinsSvg(), caption: 'The 74HC163 as a block. Every control input except the clock is listed in the function table below; the bars over CLR and LOAD mean that they act when they are low.' },
       {
         type: 'table',
         caption: 'The 74HC160–163 family',
@@ -140,19 +360,21 @@
         md:
           R`The terminal count output is $TC = CET \cdot (\text{count} = 9 \text{ or } 15)$: high during the last state, but only if the chip is enabled. Datasheets also call it the [[Ripple-carry output|ripple-carry output]] (RCO), and many of them name the two enables ENP and ENT instead of CEP and CET: same pins, same behavior. Why two enables? **CEP** is a plain enable; **CET** also gates TC, so a chain of chips can pass “everyone below me is at their last state” from one to the next.`,
       },
+      { type: 'figure', svg: sequenceSvg(), caption: 'A 74HC163 through every row of the table. Read each clock edge with the control levels just before it: nothing happens between edges, not even the clear, and TC is high for exactly one period, during 15.' },
       { type: 'text', md: '## Counting both ways' },
       {
         type: 'text',
         md:
           R`Up/down counters add a direction. The **74HC190/191** (decade/binary) have one clock, a $\overline{\text{U}}$/D direction input and an active-low count enable; their TC goes high at 9 or 15 when counting up and at 0 when counting down, and a ripple-clock output $\overline{\text{RC}}$ pulses low during that state, while the clock is low, for cascading. Their parallel load $\overline{\text{PL}}$ is **asynchronous**: it loads at once, without a clock. The **74HC192/193** have two clocks instead, one for up and one for down, an asynchronous master reset (active-high) and load (active-low), and separate carry and borrow outputs ($\overline{\text{TC}}_U$, $\overline{\text{TC}}_D$) that plug straight into the next chip’s clocks. Typical jobs: tracking the position of a shaft from an encoder, or counting people in and out of a room.`,
       },
+      { type: 'figure', svg: upDownSvg(), caption: 'A 74HC191 turning around. TC marks the last state before a rollover in the direction of travel: 15 on the way up, 0 on the way down. The ripple clock is the same signal cut down to the second half of the period.' },
       { type: 'text', md: '## Cascading for more digits' },
-      { type: 'figure', svg: cascadeSvg(), caption: 'Synchronous cascading (left) keeps one clock and passes the terminal count into the next chip’s enable; ripple cascading (right) clocks each chip from the one before.' },
+      { type: 'figure', svg: cascadeSvg(), caption: 'The step from 39 to 40 in a synchronous cascade (left) and a ripple cascade (right). On the left the tens chip is enabled while the units show 9 and steps on the same clock edge; on the right it is clocked by the units chip and steps a delay later (drawn much longer than it really is).' },
       {
         type: 'text',
         md:
           R`In a **synchronous cascade** every chip gets the same clock. The first chip’s CEP and CET are the count enable for the whole chain; each chip’s TC drives the next chip’s CET, and the later chips’ CEP pins go to the same enable (or to logic 1). The tens chip is therefore enabled exactly while the units chip shows 9, so it advances on the very edge that takes the units from 9 to 0. All outputs change together, $t_{pd}$ after the edge. The only cost is that TC must ripple through the CET chain within one clock period — a few nanoseconds per chip.` + '\n\n' +
-          'In a **ripple cascade** the next chip is clocked by the previous one’s TC (or its top output). It needs no enable logic, but the tens digit changes only after the units digit has, so the delays add up just as they do inside a ripple counter.',
+          R`In a **ripple cascade** the next chip is clocked by the previous one. On falling-edge chips such as the ’90 and ’390 the top output $Q_3$ does it directly, because it falls exactly when the count rolls over from 9 to 0; on rising-edge chips the inverted TC does the same job. It needs no enable logic, but the tens digit changes only after the units digit has, so the delays add up just as they do inside a ripple counter.`,
       },
       {
         type: 'sim',
@@ -169,6 +391,7 @@
           R`2. **Preset load**. Let the counter run to its terminal count and use TC (inverted) to drive $\overline{\text{LOAD}}$; the next edge loads a preset P instead of rolling over to 0. The counter then runs from P up to its top state; the formula below gives the P that makes this N states. The outputs do not start at 0, which does not matter for a frequency divider.` + '\n' +
           R`3. **Asynchronous clear** (’160, ’161, ripple counters). A gate decodes N **itself** and clears the counter at once. The counter really does enter state N, for the few nanoseconds the gate and the clear take: a spike on the outputs, and a risk that the clear pulse is too short to reset every flip-flop reliably. It works, and the old books use it everywhere, but avoid it in new designs.`,
       },
+      { type: 'figure', svg: clearGlitchSvg(), caption: 'Methods 1 and 3 dividing by 6. Both go 0 to 5 and start again, but the asynchronous version has to reach 6 before anything happens, and the sliver of 6 appears on the outputs every cycle.' },
       {
         type: 'formula',
         tex: R`P = M - N`,
@@ -190,6 +413,7 @@
         ],
         answer: 'Clear version: NAND($Q_3$, $Q_1$, $Q_0$) → $\\overline{\\text{CLR}}$, counting 0–11. Preset version: load 4 at terminal count, counting 4–15.',
       },
+      { type: 'figure', svg: divide12Svg(), caption: 'The two circuits of the example and the states each one runs through. The loop under each strip is the one step that is not plain counting.' },
       {
         type: 'check',
         question: {
@@ -251,6 +475,7 @@
           { title: 'Minutes and hours', md: 'Repeat the ÷10, ÷6 pair for minutes. Hours need ÷24 (decode 23, clear) or a 1–12 sequence (load 01 at the end of 12), and each digit drives a seven-segment display through a decoder — see [Displays](#lesson-displays) for multiplexing them.' },
         ],
       },
+      { type: 'figure', svg: chainSvg(), caption: 'The whole clock as a chain of dividers. Whichever source is used, everything after it only ever divides by 10, 6 or 24, and each stage hands the next one pulse per rollover.' },
       {
         type: 'text',
         md:

@@ -195,6 +195,152 @@
   /** Wrap figure markup. */
   S.svg = (w, h, body, label, width) => '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + (width || w) + '" role="img" aria-label="' + label + '">' + body + '</svg>';
 
+  /* ====================================================== lesson figures (builder)
+   * K.fig(width, height, ariaLabel) -> builder b. It is EL.semiKit.fig, so the figures of this folder look like
+   * those of the semiconductor lessons (b.wire, line, path, rect, circle, poly, text, arrow, dot, term, gnd, res,
+   * bat, cap, coil, sw, bjt, nmos, meter, axes, curve, raw, svg: see content/analog/semiconductors/kit.js), plus
+   * the parts and plot marks this folder needs:
+   *   b.panel(x, y, w, h, title, o)      quiet frame with a title, for side-by-side drawings; o.c title color
+   *   b.dio(x1, y1, x2, y2, o)           diode, anode at (x1,y1); o: {kind: zener|schottky|led|photo|varactor|tvs,
+   *                                      fill, c, lead, s, side (1 or −1: which side the light arrows go), glow}
+   *   b.scr(x1, y1, x2, y2, o) -> {g}    SCR, anode at (x1,y1); the gate leaves the cathode end on side o.side
+   *   b.triac(x1, y1, x2, y2, o) -> {g}  triac, MT2 at (x1,y1) and MT1 at (x2,y2); o.diac: a diac (no gate)
+   *   b.jfet(x, y, o) -> {g, d, s}       n-channel JFET (o.p: p-channel); gate lead to the left, at source height
+   *   b.lamp(x, y, o), b.ac(x, y, o)     lamp and AC source; o: {r, c, glow}
+   *   b.rail(x, y, label, o)             supply terminal with its label above (o.below: under it); o.c
+   *   b.cur(x1, y1, x2, y2, o)           current arrow, analog color
+   *   b.mark(x, y, o), b.ring(x, y, o)   filled / open point on a plot; o: {c, r}
+   *   b.area(points, o)                  filled region; o: {c, op}
+   *   b.lines(x, y, [text, …], o)        several lines of text; o as for b.text plus lh (line height)
+   * "Side" is measured along the normal of the part: for a part drawn left to right it is +1 below, −1 above;
+   * for a part drawn top to bottom it is +1 on the left, −1 on the right.
+   */
+  K.fig = (W, H, aria) => {
+    const b = SK.fig(W, H, aria);
+    const C = b.C;
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux };
+    };
+    // point at distance t along the part and a to its side
+    const at = (g, x1, y1) => (t, a) => [x1 + g.ux * t + g.nx * a, y1 + g.uy * t + g.ny * a];
+    b.panel = (x, y, w, h, title, q) => {
+      b.rect(x, y, w, h, { c: C.line, w: 1.2, r: 10 });
+      if (title) b.text(x + 14, y + 23, title, { a: 'l', sz: 13.5, c: (q && q.c) || C.ink });
+    };
+    b.dio = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10, c = q.c || C.ink, k = q.kind || '';
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      const fill = q.fill || C.bg;
+      const body = k === 'tvs' ? s * 3.2 : k === 'varactor' ? s * 1.8 + 7 : s * 1.8;
+      const t0 = Math.max(0, (g.L - body) / 2);
+      const e = t0 + (k === 'tvs' ? body / 2 : s * 1.8); // where the cathode bar is
+      b.line(x1, y1, P(t0, 0)[0], P(t0, 0)[1], { c: q.lead });
+      b.line(P(t0 + body, 0)[0], P(t0 + body, 0)[1], x2, y2, { c: q.lead });
+      if (k === 'tvs') {
+        // two junctions back to back: it breaks down in both directions
+        b.poly([P(t0, s), P(t0, -s), P(e, 0)], { fill, c, w: 2 });
+        b.poly([P(t0 + body, s), P(t0 + body, -s), P(e, 0)], { fill, c, w: 2 });
+        b.wire([P(e - 5, s + 3), P(e, s), P(e, -s), P(e + 5, -s - 3)], { c, w: 2.6 });
+        return;
+      }
+      b.poly([P(t0, s), P(t0, -s), P(e, 0)], { fill, c, w: 2 });
+      if (k === 'zener') b.wire([P(e - 5, s), P(e, s), P(e, -s), P(e + 5, -s)], { c, w: 2.6 });
+      else if (k === 'schottky') b.wire([P(e - 5, s - 4), P(e - 5, s), P(e, s), P(e, -s), P(e + 5, -s), P(e + 5, -s + 4)], { c, w: 2.4 });
+      else b.wire([P(e, s), P(e, -s)], { c, w: 2.8 });
+      if (k === 'varactor') b.wire([P(e + 7, s), P(e + 7, -s)], { c, w: 2.8 }); // the second plate: a capacitor
+      if (k === 'led' || k === 'photo') {
+        const sd = q.side || -1;
+        const col = q.glow || C.warn;
+        [-7, 4].forEach((dt) => {
+          const near = P(t0 + s * 0.9 + dt, sd * (s + 4));
+          const far = [near[0] + (g.nx * sd * 0.8 + g.ux * 0.6) * 15, near[1] + (g.ny * sd * 0.8 + g.uy * 0.6) * 15];
+          if (k === 'led') b.arrow(near[0], near[1], far[0], far[1], { c: col, w: 1.8, head: 6.5 });
+          else b.arrow(far[0], far[1], near[0], near[1], { c: col, w: 1.8, head: 6.5 });
+        });
+      }
+    };
+    b.scr = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10, sd = q.side || 1;
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      b.dio(x1, y1, x2, y2, q);
+      const e = Math.max(0, (g.L - s * 1.8) / 2) + s * 1.8;
+      const gp = P(e + 12, sd * (s + 8 + (q.glen == null ? 12 : q.glen)));
+      b.wire([P(e, sd * 5), P(e + 12, sd * (s + 8)), gp], { c: q.c || C.ink });
+      return { g: gp };
+    };
+    b.triac = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.ink, fill = q.fill || C.bg;
+      const w = 14, h = 20, sd = q.side || 1;
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      const t0 = Math.max(0, (g.L - h) / 2);
+      b.line(x1, y1, P(t0, 0)[0], P(t0, 0)[1], { c: q.lead });
+      b.line(P(t0 + h, 0)[0], P(t0 + h, 0)[1], x2, y2, { c: q.lead });
+      b.poly([P(t0, -w - 1), P(t0, -1), P(t0 + h, -w / 2 - 1)], { fill, c, w: 2 });
+      b.poly([P(t0 + h, 1), P(t0 + h, w + 1), P(t0, w / 2 + 1)], { fill, c, w: 2 });
+      b.wire([P(t0, -w - 4), P(t0, w + 4)], { c, w: 2.6 });
+      b.wire([P(t0 + h, -w - 4), P(t0 + h, w + 4)], { c, w: 2.6 });
+      if (q.diac) return { g: null };
+      const gp = P(t0 + h + 13, sd * (w + 6 + (q.glen == null ? 10 : q.glen)));
+      b.wire([P(t0 + h, sd * w * 0.55), P(t0 + h + 13, sd * (w + 6)), gp], { c });
+      return { g: gp };
+    };
+    b.jfet = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22, c = q.c || C.ink, ld = q.lead == null ? 12 : q.lead;
+      const bx = x - s * 0.15, cx = x + s * 0.45, dy = s * 0.4;
+      b.circle(x, y, s, { fill: C.bg, c: C.line, w: 1.5 });
+      b.line(bx, y - s * 0.62, bx, y + s * 0.62, { c, w: 4, cap: 'butt' });
+      b.wire([[bx, y - dy], [cx, y - dy], [cx, y - s - ld]], { c });
+      b.wire([[bx, y + dy], [cx, y + dy], [cx, y + s + ld]], { c });
+      const gx = x - s - ld;
+      if (q.p) {
+        // arrow pointing away from the channel
+        b.line(bx, y + dy, gx, y + dy, { c });
+        b.arrow(bx - 2, y + dy, bx - 15, y + dy, { c, w: 2.2, head: 9 });
+      } else {
+        b.line(gx, y + dy, bx - 8, y + dy, { c });
+        b.arrow(bx - 16, y + dy, bx - 1, y + dy, { c, w: 2.2, head: 9 });
+      }
+      return { g: [gx, y + dy], d: [cx, y - s - ld], s: [cx, y + s + ld] };
+    };
+    b.lamp = (x, y, q) => {
+      q = q || {};
+      const r = q.r || 13, c = q.c || C.ink;
+      if (q.glow) b.circle(x, y, r + 7, { fill: 'var(--c-glow)', c: 'none', w: 0, fop: 0.35 });
+      b.circle(x, y, r, { fill: q.glow ? 'var(--c-glow)' : C.bg, c, w: 2 });
+      b.line(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, { c, w: 1.6 });
+      b.line(x + r * 0.7, y - r * 0.7, x - r * 0.7, y + r * 0.7, { c, w: 1.6 });
+    };
+    b.ac = (x, y, q) => {
+      q = q || {};
+      const r = q.r || 15, c = q.c || C.ink;
+      b.circle(x, y, r, { fill: C.bg, c, w: 2 });
+      b.path('M' + f1(x - r * 0.55) + ',' + f1(y) + ' q' + f1(r * 0.275) + ',' + f1(-r * 0.6) + ' ' + f1(r * 0.55) + ',0 q' + f1(r * 0.275) + ',' + f1(r * 0.6) + ' ' + f1(r * 0.55) + ',0', { c, w: 1.8 });
+    };
+    b.rail = (x, y, label, q) => {
+      q = q || {};
+      b.term(x, y);
+      if (label) b.text(x + (q.dx || 0), q.below ? y + 21 : y - 11, label, { sz: q.sz || 13, c: q.c || C.pos, a: q.a });
+    };
+    b.cur = (x1, y1, x2, y2, q) => b.arrow(x1, y1, x2, y2, Object.assign({ c: C.analog, w: 2, head: 8 }, q || {}));
+    b.mark = (x, y, q) => b.circle(x, y, (q && q.r) || 5, { fill: (q && q.c) || C.analog, c: C.bg, w: 1.5 });
+    b.ring = (x, y, q) => b.circle(x, y, (q && q.r) || 4, { fill: C.bg, c: (q && q.c) || C.analog, w: 2 });
+    b.area = (pts, q) => b.poly(pts, { fill: (q && q.c) || C.accent, c: 'none', w: 0, fop: q && q.op != null ? q.op : 0.1 });
+    b.lines = (x, y, list, q) => {
+      const lh = (q && q.lh) || 16;
+      list.forEach((s, i) => b.text(x, y + i * lh, s, q));
+    };
+    return b;
+  };
+
   /* =============================================================== canvas */
   /** Instrument box with an LCD reading. */
   K.meterBox = (g, x, y, w, h, title, text, col, T) => {

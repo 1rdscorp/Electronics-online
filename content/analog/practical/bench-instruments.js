@@ -1,69 +1,366 @@
 /* Lesson: Bench instruments: supplies, generators and counters (analog / practical). */
 (function () {
   'use strict';
-  const S = EL.practicalKit.svg;
-  const MUTED = 'var(--c-muted)', ACC = 'var(--c-accent)', AN = 'var(--c-analog)', DG = 'var(--c-digital)';
+  const K = EL.practicalKit;
 
-  /** CV/CC boundary on the V–I plane with three load lines. */
+  /* ------------------------------------------------------------------ figures (EL.practicalKit.fig) */
+
+  /** The output characteristic of a supply set to 12 V and 0.5 A, with three load lines. */
   function cvccSvg() {
-    let b = '';
-    const x0 = 60, y0 = 230, W = 300, H = 190;
-    const X = (i) => x0 + (i / 1) * W, Y = (v) => y0 - (v / 16) * H;
-    b += S.L(x0, y0, x0 + W + 14, y0, { color: MUTED, w: 1.4 }) + S.L(x0, y0, x0, y0 - H - 14, { color: MUTED, w: 1.4 });
-    b += S.t(x0 + W + 8, y0 + 20, 'I', { size: 13, color: MUTED }) + S.t(x0 - 14, y0 - H - 8, 'V', { size: 13, color: MUTED });
-    // boundary: 12 V, 0.5 A
-    b += S.L(X(0), Y(12), X(0.5), Y(12), { color: 'var(--c-good)', w: 3.4 });
-    b += S.L(X(0.5), Y(12), X(0.5), Y(0), { color: 'var(--c-bad)', w: 3.4 });
-    b += S.t(X(0.25), Y(12) - 10, 'CV: V = V_{set}', { size: 12, color: 'var(--c-good)' });
-    b += S.t(X(0.5) + 8, Y(5), 'CC: I = I_{lim}', { size: 12, color: 'var(--c-bad)', anchor: 'start' });
-    b += S.t(X(0) - 6, Y(12) + 4, '12 V', { size: 11, color: MUTED, anchor: 'end' });
-    b += S.t(X(0.5), y0 + 18, '0.5 A', { size: 11, color: MUTED });
-    // load lines: 100 Ω, 24 Ω (crossover), 10 Ω
-    [[100, 'R_L = 100 Ω', ACC], [24, 'R_c = 24 Ω', MUTED], [10, 'R_L = 10 Ω', AN]].forEach(([R, s, col], k) => {
+    const Vset = 12, Ilim = 0.5, Rc = Vset / Ilim;
+    const b = K.fig(720, 330, 'The output of a bench supply set to 12 volts with a 0.5 ampere limit, plotted as voltage against current: a horizontal constant-voltage line at 12 volts out to 0.5 amperes, then a vertical constant-current line down to zero. Load lines for 100 ohms, for the 24 ohm crossover and for 10 ohms meet it at 12 volts and 0.12 amperes, at the corner, and at 5 volts and 0.5 amperes');
+    const C = b.C;
+    const P = b.plot({ x: 62, y: 34, w: 390, h: 236, x0: 0, x1: 1, y0: 0, y1: 16 });
+    b.poly([[P.X(0), P.Y(0)], [P.X(0), P.Y(Vset)], [P.X(Ilim), P.Y(Vset)]], { fill: C.good, fop: 0.12 });
+    b.poly([[P.X(0), P.Y(0)], [P.X(Ilim), P.Y(Vset)], [P.X(Ilim), P.Y(0)]], { fill: C.bad, fop: 0.1 });
+    P.xticks([0, 0.2, 0.4, 0.6, 0.8, 1]);
+    P.yticks([0, 4, 8, 12, 16]);
+    P.axes();
+    // load lines V = I R
+    const load = (R, col, dash) => {
       const iEnd = Math.min(1, 16 / R);
-      b += S.L(X(0), Y(0), X(iEnd), Y(iEnd * R), { color: col, w: 1.8, dash: k === 1 ? '5 4' : null });
-      const i = Math.min(12 / R, 0.5);
-      b += S.dot(X(i), Y(i * R), 5, col);
-      b += S.t(X(iEnd) + 4, Y(iEnd * R) + (k === 2 ? 2 : -4), s, { size: 11.5, color: col, anchor: 'start' });
+      P.path([[0, 0], [iEnd, iEnd * R]], { c: col, w: 2, dash });
+      return [iEnd, iEnd * R];
+    };
+    const e1 = load(100, C.accent);
+    const e2 = load(Rc, C.muted, '6 4');
+    const e3 = load(10, C.analog);
+    // the supply's characteristic
+    P.path([[0, Vset], [Ilim, Vset]], { c: C.good, w: 3.6 });
+    P.path([[Ilim, Vset], [Ilim, 0]], { c: C.bad, w: 3.6 });
+    const op = (R) => {
+      const s = K.supply(Vset, Ilim, R);
+      return [s.I, s.V];
+    };
+    const p1 = op(100), p3 = op(10);
+    b.dot(P.X(p1[0]), P.Y(p1[1]), { c: C.accent, r: 5 });
+    b.dot(P.X(Ilim), P.Y(Vset), { c: C.muted, r: 5 });
+    b.dot(P.X(p3[0]), P.Y(p3[1]), { c: C.analog, r: 5 });
+    b.text(P.X(e1[0]) + 8, P.Y(e1[1]) + 12, 'R_L = 100 Ω', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(e2[0]) + 8, P.Y(e2[1]) + 12, 'R_c = 24 Ω', { sz: 12.5, b: 1, c: C.muted, a: 'l' });
+    b.text(P.X(e3[0]) - 4, P.Y(e3[1]) - 9, 'R_L = 10 Ω', { sz: 12.5, b: 1, c: C.analog, a: 'r' });
+    b.text(P.X(0.2), P.Y(12) - 9, '12 V, 0.12 A', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(Ilim) + 12, P.Y(p3[1]) + 18, '5 V, 0.5 A', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(0.31), P.Y(Vset) + 18, 'CV', { sz: 14, b: 1, c: C.good });
+    b.text(P.X(Ilim) - 9, P.Y(8) + 4, 'CC', { sz: 14, b: 1, c: C.bad, a: 'r' });
+    b.text(P.X(0.5), 312, 'output current I (A)', { sz: 12.5, c: C.muted });
+    b.text(20, 24, 'output voltage V (V)', { sz: 12.5, c: C.muted, a: 'l' });
+    // key
+    const kx = 486;
+    b.line(kx, 66, kx + 26, 66, { c: C.good, w: 3.6 });
+    b.text(kx + 34, 70.5, 'Constant voltage (CV)', { sz: 13, b: 1, c: C.good, a: 'l' });
+    b.text(kx, 92, 'V = V_{set} = 12 V; the load', { sz: 12.5, a: 'l' });
+    b.text(kx, 109, 'takes the current it wants', { sz: 12.5, a: 'l' });
+    b.line(kx, 144, kx + 26, 144, { c: C.bad, w: 3.6 });
+    b.text(kx + 34, 148.5, 'Constant current (CC)', { sz: 13, b: 1, c: C.bad, a: 'l' });
+    b.text(kx, 170, 'I = I_{lim} = 0.5 A; the voltage', { sz: 12.5, a: 'l' });
+    b.text(kx, 187, 'falls to I_{lim}R_L', { sz: 12.5, a: 'l' });
+    b.line(kx, 222, kx + 26, 222, { c: C.muted, w: 2, dash: '6 4' });
+    b.text(kx + 34, 226.5, 'Crossover', { sz: 13, b: 1, c: C.muted, a: 'l' });
+    b.text(kx, 248, 'R_c = V_{set} / I_{lim} = 24 Ω', { sz: 12.5, a: 'l' });
+    b.text(kx, 265, 'steeper load lines end on CV,', { sz: 12.5, a: 'l' });
+    b.text(kx, 282, 'flatter ones on CC', { sz: 12.5, a: 'l' });
+    return b.svg();
+  }
+
+  /** Two floating outputs in series, in series with the middle as common, and in parallel. */
+  function dualSvg() {
+    const b = K.fig(760, 282, 'Two floating supply outputs of 15 volts connected three ways. In series, plus of one to minus of the other, they give 30 volts. In series with the middle connection taken as common they give plus 15 and minus 15 volt rails. In parallel, plus to plus and minus to minus, they give 15 volts at up to 6 amperes');
+    const C = b.C;
+    const out = (x, y, n, sub) => {
+      b.rect(x, y, 84, 46, { r: 8, fill: C.panel, c: C.line, w: 1.6 });
+      b.text(x + 42, y + 20, 'output ' + n, { sz: 12.5, b: 1 });
+      b.text(x + 42, y + 36, sub, { sz: 12, c: C.muted });
+      b.circle(x + 42, y, 5, { fill: C.pos, c: C.ink, w: 1.2 });
+      b.circle(x + 42, y + 46, 5, { fill: C.ink, c: C.ink, w: 1.2 });
+      b.text(x + 56, y - 5, '+', { sz: 14, b: 1, c: C.pos });
+      b.text(x + 56, y + 60, '−', { sz: 14, b: 1 });
+    };
+    const series = (x0, rails) => {
+      b.panel(x0, 10, 240, 262, rails ? 'Series, middle as common' : 'Series');
+      const x = x0 + 76;
+      b.wire([[x, 70], [x, 56], [x0 + 166, 56]]);
+      b.line(x, 116, x, 150);
+      b.wire([[x, 196], [x, 210], [x0 + 166, 210]]);
+      out(x0 + 34, 70, 1, '15 V');
+      out(x0 + 34, 150, 2, '15 V');
+      b.term(x0 + 166, 56);
+      b.term(x0 + 166, 210);
+      if (rails) {
+        b.line(x, 133, x0 + 166, 133);
+        b.dot(x, 133);
+        b.term(x0 + 166, 133);
+        b.text(x0 + 176, 60.5, '+15 V', { sz: 13, b: 1, c: C.pos, a: 'l' });
+        b.text(x0 + 176, 137.5, '0 V', { sz: 13, b: 1, a: 'l' });
+        b.text(x0 + 176, 153, 'common', { sz: 12, c: C.muted, a: 'l' });
+        b.text(x0 + 176, 214.5, '−15 V', { sz: 13, b: 1, c: C.neg, a: 'l' });
+        b.text(x0 + 120, 244, '± rails for an op-amp', { sz: 12.5, b: 1 });
+        b.text(x0 + 120, 261, 'tracking: one knob sets both', { sz: 12, c: C.muted });
+      } else {
+        b.arrow(x0 + 166, 66, x0 + 166, 200, { c: C.accent, both: 1, w: 1.8 });
+        b.text(x0 + 176, 137.5, '30 V', { sz: 13, b: 1, c: C.accent, a: 'l' });
+        b.text(x0 + 120, 244, 'the voltages add', { sz: 12.5, b: 1 });
+        b.text(x0 + 120, 261, '15 V + 15 V = 30 V', { sz: 12, c: C.muted });
+      }
+    };
+    series(10, false);
+    series(260, true);
+    const x0 = 510;
+    b.panel(x0, 10, 240, 262, 'Parallel');
+    b.wire([[x0 + 60, 110], [x0 + 60, 84], [x0 + 196, 84]]);
+    b.line(x0 + 152, 84, x0 + 152, 110);
+    b.wire([[x0 + 60, 156], [x0 + 60, 182], [x0 + 196, 182]]);
+    b.line(x0 + 152, 182, x0 + 152, 156);
+    b.dot(x0 + 152, 84);
+    b.dot(x0 + 152, 182);
+    out(x0 + 18, 110, 1, '15 V, 3 A');
+    out(x0 + 110, 110, 2, '15 V, 3 A');
+    b.term(x0 + 196, 84);
+    b.term(x0 + 196, 182);
+    b.arrow(x0 + 196, 94, x0 + 196, 172, { c: C.accent, both: 1, w: 1.8 });
+    b.text(x0 + 204, 137.5, '15 V', { sz: 13, b: 1, c: C.accent, a: 'l' });
+    b.text(x0 + 120, 244, 'the currents add', { sz: 12.5, b: 1 });
+    b.text(x0 + 120, 261, '3 A + 3 A = 6 A at 15 V', { sz: 12, c: C.muted });
+    return b.svg();
+  }
+
+  /** The grounds a generator and a scope already share, and where the scope's ground clip may go. */
+  function groundsSvg() {
+    const b = K.fig(760, 364, 'A function generator and an oscilloscope, each joined to the building ground wiring through its power cord, so the shell of the generator output and the ground clip of the scope probe are already connected. The generator drives a divider of R1 and R2; the probe tip is on the node X between them and the ground clip on the circuit ground. Clipping the ground lead to node X instead would short X to ground through the instruments and bypass R2');
+    const C = b.C;
+    const g = { c: C.good, w: 2.6 };
+    // the ground path: shell, case, cord, building wiring, cord, case, clip
+    b.wire([[30, 76], [18, 76], [18, 322], [742, 322], [742, 76], [730, 76]], g);
+    b.line(380, 322, 380, 326, { c: C.good });
+    b.gnd(380, 324, { c: C.good });
+    b.wire([[90, 112], [90, 252], [270, 252]], g);
+    b.wire([[670, 112], [670, 252], [470, 252]], g);
+    // the circuit under test
+    b.line(270, 252, 470, 252, { w: 2.4 });
+    b.wire([[130, 112], [130, 152], [300, 152]], { c: C.accent, w: 2.2 });
+    b.res(300, 152, 400, 152, { len: 44 });
+    b.res(400, 152, 400, 252, { len: 44 });
+    b.wire([[630, 112], [630, 152], [412, 152]], { c: C.analog, w: 2.2 });
+    b.dot(400, 152, { r: 4.5 });
+    b.text(350, 136, 'R_1', { sz: 13, b: 1 });
+    b.text(400, 138, 'X', { sz: 13, b: 1 });
+    b.text(384, 208, 'R_2', { sz: 13, b: 1, a: 'r' });
+    b.text(330, 271, 'circuit ground', { sz: 12.5, c: C.muted });
+    // the wrong place for the clip
+    b.wire([[670, 186], [436, 186], [410, 160]], { c: C.bad, w: 2, dash: '5 4' });
+    b.xmark(640, 186, 6);
+    b.text(424, 210, 'clipped to X instead: X is shorted to', { sz: 12.5, b: 1, c: C.bad, a: 'l' });
+    b.text(424, 227, 'ground and R_2 is bypassed', { sz: 12.5, b: 1, c: C.bad, a: 'l' });
+    b.check(480, 272, 6);
+    b.text(492, 276.5, 'ground clip on circuit ground', { sz: 12.5, b: 1, c: C.good, a: 'l' });
+    // instruments
+    b.block(30, 40, 170, 72, 'function generator', '50 Ω output');
+    b.block(560, 40, 170, 72, 'oscilloscope', 'channel 1');
+    b.text(138, 136, 'signal', { sz: 12.5, c: C.accent, b: 1, a: 'l' });
+    b.text(82, 136, 'BNC', { sz: 12.5, c: C.good, b: 1, a: 'r' });
+    b.text(82, 152, 'shell', { sz: 12.5, c: C.good, b: 1, a: 'r' });
+    b.text(622, 136, 'probe tip', { sz: 12.5, c: C.analog, b: 1, a: 'r' });
+    b.text(678, 136, 'ground', { sz: 12.5, c: C.good, b: 1, a: 'l' });
+    b.text(678, 152, 'clip', { sz: 12.5, c: C.good, b: 1, a: 'l' });
+    b.text(30, 310, 'ground wire of the power cord', { sz: 12, c: C.muted, a: 'l' });
+    b.text(730, 310, 'ground wire of the power cord', { sz: 12, c: C.muted, a: 'r' });
+    b.text(400, 346, 'building ground wiring: shell and clip are already joined', { sz: 12.5, b: 1, c: C.good, a: 'l' });
+    return b.svg();
+  }
+
+  /** The generator's waveforms, and what amplitude, offset, period and duty cycle mean. */
+  function waveSvg() {
+    const b = K.fig(760, 344, 'The five standard waveforms of a function generator, sine, square, triangle, ramp and pulse, above two annotated plots: a sine wave of 2 volts peak to peak with a DC offset of plus 1 volt and a period of 1 millisecond, and a pulse wave that is high for 0.25 milliseconds of each 1 millisecond period, a duty cycle of 25 percent');
+    const C = b.C;
+    const frac = (t) => t - Math.floor(t);
+    const shapes = [
+      ['sine', (t) => Math.sin(2 * Math.PI * t)],
+      ['square', (t) => (frac(t) < 0.5 ? 1 : -1)],
+      ['triangle', (t) => (frac(t + 0.25) < 0.5 ? 4 * frac(t + 0.25) - 1 : 3 - 4 * frac(t + 0.25))],
+      ['ramp', (t) => 2 * frac(t) - 1],
+      ['pulse', (t) => (frac(t) < 0.2 ? 1 : -1)],
+    ];
+    shapes.forEach(([name, fn], k) => {
+      const x0 = 10 + k * 150;
+      b.panel(x0, 10, 140, 104, name);
+      const pts = [];
+      const n = 240;
+      for (let i = 0; i <= n; i++) {
+        const t = (2 * i) / n;
+        const v = fn(Math.min(t, 1.9999));
+        // vertical edges: add the corner so that steps are drawn square
+        if (i > 0) {
+          const vp = fn(Math.min((2 * (i - 1)) / n, 1.9999));
+          if (Math.abs(v - vp) > 1) pts.push([x0 + 16 + (108 * i) / n, 74 - 20 * vp]);
+        }
+        pts.push([x0 + 16 + (108 * i) / n, 74 - 20 * v]);
+      }
+      b.line(x0 + 16, 74, x0 + 124, 74, { c: C.grid, w: 1.2 });
+      b.wire(pts, { c: C.accent, w: 2.2 });
     });
-    return S.svg(520, 262, b, 'The CV/CC boundary of a supply set to 12 V and 0.5 A, with load lines for 100 Ω (CV), the 24 Ω crossover and 10 Ω (CC)');
+    // ---- amplitude, offset and period on a sine
+    b.panel(10, 124, 366, 210, 'Amplitude, offset and period');
+    let P = b.plot({ x: 66, y: 172, w: 232, h: 116, x0: 0, x1: 2, y0: -0.5, y1: 2.5 });
+    P.xticks([0, 0.5, 1, 1.5, 2]);
+    P.yticks([0, 1, 2], (v) => v + ' V');
+    P.axes();
+    b.line(P.X(0), P.Y(0), P.X(2), P.Y(0), { c: C.ink, w: 1.2 });
+    b.line(P.X(0), P.Y(1), P.X(2) + 60, P.Y(1), { c: C.analog, w: 1.6, dash: '5 4' });
+    P.curve((t) => 1 + Math.sin(2 * Math.PI * t), 0, 2);
+    b.arrow(P.X(0.25), P.Y(2) - 7, P.X(1.25), P.Y(2) - 7, { c: C.ink, both: 1, w: 1.6, head: 7 });
+    b.text(P.X(0.75), P.Y(2) - 15, 'period T = 1/f = 1 ms', { sz: 12.5, b: 1 });
+    b.arrow(P.X(2) + 14, P.Y(0), P.X(2) + 14, P.Y(2), { c: C.accent, both: 1, w: 1.6, head: 7 });
+    b.text(P.X(2) + 22, P.Y(1.5) + 4, '2 Vpp', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+    b.text(P.X(2) + 22, P.Y(1) + 17, 'offset', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(2) + 22, P.Y(1) + 33, '+1 V', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(1), 324, 'time (ms)', { sz: 12.5, c: C.muted });
+    // ---- duty cycle on a pulse
+    b.panel(384, 124, 366, 210, 'Duty cycle of a pulse');
+    P = b.plot({ x: 440, y: 172, w: 232, h: 116, x0: 0, x1: 2, y0: -0.5, y1: 2.5 });
+    P.xticks([0, 0.5, 1, 1.5, 2]);
+    P.yticks([0, 2], (v) => v + ' V');
+    P.axes();
+    b.line(P.X(0), P.Y(0), P.X(2), P.Y(0), { c: C.ink, w: 1.2 });
+    P.path([[0, 0], [0, 2], [0.25, 2], [0.25, 0], [1, 0], [1, 2], [1.25, 2], [1.25, 0], [2, 0]]);
+    b.arrow(P.X(0), P.Y(2) - 9, P.X(0.25), P.Y(2) - 9, { c: C.analog, both: 1, w: 1.6, head: 5 });
+    b.text(P.X(0.32), P.Y(2) - 5, 'high for 0.25 ms', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.arrow(P.X(0), P.Y(1), P.X(1), P.Y(1), { c: C.ink, both: 1, w: 1.6, head: 7 });
+    b.text(P.X(0.62), P.Y(1) - 6, 'T = 1 ms', { sz: 12.5, b: 1 });
+    b.text(P.X(2) + 12, P.Y(1.5) + 4, 'duty', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(2) + 12, P.Y(1.5) + 20, 'cycle', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(2) + 12, P.Y(1.5) + 36, '25 %', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    b.text(P.X(1), 324, 'time (ms)', { sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
-  /** Direct digital synthesis block diagram. */
+  /** A generator set to 1 Vpp into a scope, without and with a 50 Ω through-terminator. */
+  function termSvg() {
+    const b = K.fig(760, 250, 'A function generator set to 1 volt peak to peak, an EMF of 2 volts peak to peak behind 50 ohms, connected by coaxial cable to the 1 megohm input of a scope. Without a terminator the scope shows 2.00 volts peak to peak. With a 50 ohm through-terminator at the scope input the EMF divides equally and the scope shows 1.00 volt peak to peak, as displayed');
+    const C = b.C;
+    const draw = (x0, term) => {
+      b.panel(x0, 10, 366, 230, term ? 'With a 50 Ω terminator at the scope' : 'Straight into the scope');
+      const X = (v) => x0 + v;
+      b.box(X(14), 58, 128, 112, { dash: '6 4', c: C.muted, r: 8 });
+      b.text(X(78), 188, 'generator, set to 1 Vpp', { sz: 12, c: C.muted });
+      b.wire([[X(40), 102], [X(40), 84], [X(62), 84]]);
+      b.res(X(62), 84, X(126), 84, { len: 40 });
+      b.wire([[X(126), 84], [X(280), 84]]);
+      b.wire([[X(40), 130], [X(40), 150], [X(280), 150]]);
+      b.acsrc(X(40), 116);
+      b.text(X(60), 114, 'EMF', { sz: 12.5, b: 1, a: 'l' });
+      b.text(X(60), 130, '2 Vpp', { sz: 12.5, c: C.muted, a: 'l' });
+      b.text(X(94), 70, '50 Ω', { sz: 12.5, b: 1 });
+      // coax
+      b.rect(X(150), 76, 70, 16, { r: 8, fill: C.bg, c: C.muted, w: 1.6 });
+      b.line(X(150), 84, X(220), 84, { w: 2 });
+      b.text(X(185), 68, 'coax', { sz: 12, c: C.muted });
+      if (term) {
+        b.res(X(250), 84, X(250), 150, { len: 40, c: C.analog });
+        b.dot(X(250), 84);
+        b.dot(X(250), 150);
+        b.text(X(240), 114, '50 Ω', { sz: 12.5, b: 1, c: C.analog, a: 'r' });
+        b.text(X(240), 130, 'terminator', { sz: 12, c: C.analog, a: 'r' });
+      }
+      b.block(X(280), 62, 72, 110, 'scope', '1 MΩ');
+      b.text(X(316), 149, 'reads', { sz: 12, c: C.muted });
+      b.text(X(316), 165, term ? '1.00 Vpp' : '2.00 Vpp', { sz: 12.5, b: 1, c: term ? C.good : C.bad });
+      b.text(X(183), 214, term ? 'The EMF divides equally between the two 50 Ω: 1.00 Vpp.' : 'Almost no current flows, so all of the EMF arrives: 2.00 Vpp.', { sz: 12.5 });
+      b.text(X(183), 230, term ? 'The display is right.' : 'Twice what the display says.', { sz: 12.5, b: 1, c: term ? C.good : C.bad });
+    };
+    draw(10, false);
+    draw(384, true);
+    return b.svg();
+  }
+
+  /** Direct digital synthesis: the block diagram, and a 4-bit accumulator stepped with M = 1 and M = 2. */
   function ddsSvg() {
-    let b = '';
-    const box = (x, w, t1, t2, col) => S.box(x, 40, w, 58, t1, { sub: t2, color: col || 'var(--c-line)', size: 12.5 });
-    b += box(10, 92, 'clock', 'f_clk');
-    b += box(140, 128, 'phase', 'accumulator, N bits', DG);
-    b += box(306, 104, 'sine', 'look-up table', DG);
-    b += box(448, 76, 'DAC', '', AN);
-    b += box(562, 104, 'low-pass', 'filter', AN);
-    b += S.arrow(102, 69, 138, 69) + S.arrow(268, 69, 304, 69) + S.arrow(410, 69, 446, 69) + S.arrow(524, 69, 560, 69) + S.arrow(666, 69, 700, 69);
-    b += S.arrow(204, 140, 204, 100, { color: DG });
-    b += S.t(204, 156, 'tuning word M added every clock', { size: 11.5, color: MUTED });
-    // a staircase sine and a smooth one
-    let d = '', e = '';
-    for (let k = 0; k <= 24; k++) {
-      const x = 452 + k * 3, y = 136 - 14 * Math.sin((k / 24) * Math.PI * 2);
-      d += (k ? ' L' + x + ' ' + y.toFixed(1) + ' L' + (x + 3) + ' ' + y.toFixed(1) : 'M' + x + ' ' + y.toFixed(1));
-    }
-    for (let k = 0; k <= 48; k++) e += (k ? ' L' : 'M') + (570 + k * 1.6).toFixed(1) + ' ' + (136 - 14 * Math.sin((k / 48) * Math.PI * 2)).toFixed(1);
-    b += S.path(d, { color: AN, w: 1.6 }) + S.path(e, { color: AN, w: 2 });
-    b += S.t(710, 74, 'out', { size: 12, anchor: 'start' });
-    return S.svg(740, 170, b, 'Direct digital synthesis: a clock steps a phase accumulator, whose value addresses a sine table; a DAC and a low-pass filter make the output');
+    const N = 4, FULL = 1 << N, TICKS = 32;
+    const b = K.fig(760, 392, 'Direct digital synthesis. A clock steps a phase accumulator, which adds the tuning word M on every tick; the accumulator value addresses a sine table, and a DAC and a low-pass filter make the output. Below, a 4-bit accumulator counting 0 to 15: with M equal to 1 it wraps around once every 16 clock ticks, with M equal to 2 once every 8, and the DAC output is a staircase sine wave of twice the frequency');
+    const C = b.C;
+    // ---- block diagram
+    b.block(14, 30, 92, 56, 'clock', 'f_{clk}');
+    b.block(146, 30, 150, 56, 'phase accumulator', 'N bits', { c: C.digital });
+    b.block(336, 30, 118, 56, 'sine table', 'look-up', { c: C.digital });
+    b.block(494, 30, 70, 56, 'DAC', null, { c: C.analog });
+    b.block(604, 30, 100, 56, 'low-pass', 'filter', { c: C.analog });
+    [[106, 144], [296, 334], [454, 492], [564, 602], [704, 738]].forEach(([x1, x2]) => b.arrow(x1, 58, x2, 58));
+    b.text(744, 50, 'out', { sz: 12.5, b: 1, a: 'r' });
+    b.arrow(221, 122, 221, 88, { c: C.digital });
+    b.text(221, 138, 'tuning word M, added on every clock tick', { sz: 12.5, b: 1, c: C.digital });
+    b.text(395, 104, 'phase → sine value', { sz: 12, c: C.muted });
+    b.text(529, 104, 'steps', { sz: 12, c: C.muted });
+    b.text(654, 104, 'smooth sine', { sz: 12, c: C.muted });
+    // ---- the accumulator and the DAC output for two tuning words
+    const stair = (M, fn) => {
+      const pts = [];
+      for (let k = 0; k < TICKS; k++) {
+        const v = fn((M * k) % FULL);
+        pts.push([k, v], [k + 1, v]);
+      }
+      return pts;
+    };
+    const key = (x, y) => {
+      b.line(x, y - 4, x + 22, y - 4, { c: C.accent, w: 2.4 });
+      b.text(x + 28, y, 'M = 1', { sz: 12.5, b: 1, c: C.accent, a: 'l' });
+      b.line(x + 78, y - 4, x + 100, y - 4, { c: C.analog, w: 2.4 });
+      b.text(x + 106, y, 'M = 2', { sz: 12.5, b: 1, c: C.analog, a: 'l' });
+    };
+    b.panel(10, 156, 366, 226, 'Accumulator value, N = 4 bits');
+    let P = b.plot({ x: 56, y: 204, w: 300, h: 128, x0: 0, x1: TICKS, y0: 0, y1: FULL });
+    P.xticks([0, 8, 16, 24, 32]);
+    P.yticks([0, 8, 16]);
+    P.axes();
+    P.path(stair(2, (v) => v), { c: C.analog, w: 2 });
+    P.path(stair(1, (v) => v), { c: C.accent, w: 2.2 });
+    key(226, 183);
+    b.text(P.X(16), 368, 'clock ticks', { sz: 12.5, c: C.muted });
+    b.panel(384, 156, 366, 226, 'DAC output, before the filter');
+    P = b.plot({ x: 430, y: 204, w: 300, h: 128, x0: 0, x1: TICKS, y0: -1.25, y1: 1.25 });
+    P.xticks([0, 8, 16, 24, 32]);
+    P.yticks([-1, 0, 1], (v) => (v < 0 ? '−1' : String(v)));
+    P.axes();
+    b.line(P.X(0), P.Y(0), P.X(TICKS), P.Y(0), { c: C.ink, w: 1.2 });
+    const sine = (v) => Math.sin((2 * Math.PI * v) / FULL);
+    P.path(stair(2, sine), { c: C.analog, w: 2 });
+    P.path(stair(1, sine), { c: C.accent, w: 2.2 });
+    b.text(P.X(16), 368, 'clock ticks', { sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
-  /** Counter block diagram. */
+  /** A conventional frequency counter, with the signal at each stage. */
   function counterSvg() {
-    let b = '';
-    b += S.box(10, 30, 120, 52, 'input', { sub: 'amplifier + Schmitt' });
-    b += S.box(190, 30, 92, 52, 'main gate', { color: 'var(--c-bad)' });
-    b += S.box(340, 30, 120, 52, 'decade counter', { sub: 'and display', color: DG });
-    b += S.box(10, 126, 120, 52, 'timebase', { sub: '10 MHz crystal' });
-    b += S.box(190, 126, 92, 52, 'divider', { sub: 'gate time' });
-    b += S.arrow(130, 56, 188, 56) + S.arrow(282, 56, 338, 56) + S.arrow(130, 152, 188, 152) + S.arrow(236, 126, 236, 84, { color: 'var(--c-bad)' });
-    b += S.t(296, 110, 'opens for T_{gate}', { size: 11.5, color: 'var(--c-bad)', anchor: 'start' });
-    return S.svg(480, 196, b, 'A conventional frequency counter: the input pulses pass the main gate for a time set by dividing the crystal timebase, and are counted');
+    const b = K.fig(760, 286, 'Block diagram of a conventional frequency counter. The input signal is amplified and squared up by a Schmitt trigger, passes the main gate while the gate is open, and the pulses that get through are counted and displayed. A 10 megahertz crystal timebase is divided down to open the gate for an exact gate time');
+    const C = b.C;
+    const yS = 76;
+    b.arrow(16, yS, 88, yS);
+    b.block(90, 48, 150, 56, 'input amplifier', 'and Schmitt trigger');
+    b.arrow(240, yS, 318, yS);
+    b.block(320, 48, 100, 56, 'main gate', null, { c: C.bad });
+    b.arrow(420, yS, 508, yS);
+    b.block(510, 48, 150, 56, 'decade counter', 'and display', { c: C.digital });
+    // the signal at each stage
+    const sine = [], sq = [], burst = [];
+    for (let k = 0; k <= 60; k++) sine.push([20 + k, 46 - 9 * Math.sin((k / 60) * 6 * Math.PI)]);
+    for (let k = 0; k < 4; k++) sq.push([248 + k * 16, 52], [248 + k * 16, 36], [256 + k * 16, 36], [256 + k * 16, 52], [264 + k * 16, 52]);
+    burst.push([428, 52], [440, 52]);
+    for (let k = 0; k < 3; k++) burst.push([440 + k * 16, 52], [440 + k * 16, 36], [448 + k * 16, 36], [448 + k * 16, 52], [456 + k * 16, 52]);
+    burst.push([500, 52]);
+    b.wire(sine, { c: C.analog, w: 1.8 });
+    b.wire(sq, { c: C.analog, w: 1.8 });
+    b.wire(burst, { c: C.analog, w: 1.8 });
+    b.text(50, 100, 'input', { sz: 12.5, b: 1 });
+    b.text(585, 124, 'count N, shown as N / T_{gate}', { sz: 12.5, b: 1, c: C.digital });
+    // timebase, divider and the gate signal
+    b.block(90, 186, 150, 56, 'timebase', '10 MHz crystal');
+    b.arrow(240, 214, 298, 214);
+    b.block(300, 186, 140, 56, 'divider', 'sets the gate time');
+    b.arrow(370, 186, 370, 106, { c: C.bad });
+    b.wire([[384, 164], [396, 164], [396, 146], [470, 146], [470, 164], [482, 164]], { c: C.bad, w: 1.8 });
+    b.arrow(398, 136, 468, 136, { c: C.bad, both: 1, w: 1.4, head: 6 });
+    b.text(433, 128, 'T_{gate}', { sz: 12.5, b: 1, c: C.bad });
+    b.text(492, 160, 'gate open', { sz: 12.5, b: 1, c: C.bad, a: 'l' });
+    b.text(380, 270, 'With a 1 s gate, the count is the frequency in hertz.', { sz: 12.5 });
+    return b.svg();
   }
 
   EL.lesson({
@@ -108,7 +405,7 @@
         caption: 'The crossover resistance divides the two modes. Above it the supply is a voltage source; below it, a current source.',
         where: [['R_c', 'crossover resistance'], ['V_{set}', 'the voltage setting'], ['I_{lim}', 'the current limit'], ['R_L', 'the load resistance']],
       },
-      { type: 'figure', svg: cvccSvg(), caption: 'On the V–I plane the supply’s output is an L-shaped boundary. The load line $V = IR_L$ meets it on the CV part for large loads and on the CC part for small ones.' },
+      { type: 'figure', svg: cvccSvg(), caption: 'On the V–I plane the supply’s output is an L-shaped boundary, here for 12 V and 0.5 A. The load line $V = IR_L$ meets it on the CV part for loads above the crossover resistance and on the CC part for loads below it.' },
       { type: 'sim', id: 'bench-supply', caption: 'Turn the load down past the crossover and watch the operating point slide down the CC side. Short the output to set the limit.' },
       {
         type: 'example',
@@ -148,6 +445,7 @@
           '* **Parallel**: both outputs joined, set to the same voltage, add their currents.\n' +
           '* **Tracking**: the second output follows the first, so one knob sets +15 V and −15 V together.',
       },
+      { type: 'figure', svg: dualSvg(), caption: 'Two floating 15 V, 3 A outputs combined three ways. Which terminal is called 0 V is your choice: nothing is grounded until you link a terminal to the green ground post.' },
       {
         type: 'callout',
         kind: 'safety',
@@ -159,6 +457,7 @@
           '* **Never** remove or defeat an instrument’s ground connection (the third prong of its plug) to “float” it. To measure between two points that are not at ground, use two scope channels and subtract them (A − B) or a differential probe.\n' +
           '* The low-voltage circuits of this course are powered from the bench supply. Circuits connected to the 120 V power line are not bench exercises: see [electrical safety](#lesson-electrical-safety).',
       },
+      { type: 'figure', svg: groundsSvg(), caption: 'Follow the green path: the generator’s shell and the scope’s ground clip are joined through the two power cords before anything touches the circuit. The clip therefore belongs on the circuit’s ground. Clipped to node X, it would tie X to ground and take $R_2$ out of the circuit.' },
       { type: 'text', md: '## The function generator' },
       {
         type: 'text',
@@ -166,6 +465,7 @@
           'A **[[function generator]]** makes test signals: sine, square, triangle, ramp and pulse waves, set by frequency, amplitude (usually peak to peak), **DC offset** and, for squares and pulses, **duty cycle**. Most can also **sweep** the frequency over a range, which shows a filter’s frequency response on a scope in one go, and modulate or burst the output. A separate sync or TTL output gives a clean square wave at the same frequency to trigger a scope.\n\n' +
           'Its output has a source resistance of **50 Ω**, matched to 50 Ω coaxial cable. And here is the catch that trips up everyone once: the display normally assumes the output drives a **50 Ω load**. Into a matched load, half the internal EMF is lost in the 50 Ω, so to show 1 Vpp at the load the generator makes 2 Vpp inside. Connect it instead to a scope’s 1 MΩ input and you see **2 Vpp**.',
       },
+      { type: 'figure', svg: waveSvg(), caption: 'The standard waveforms, and the settings that shape them. Amplitude is measured from the lowest point to the highest, the offset moves the whole wave up or down, and the duty cycle is the fraction of each period a pulse spends high.' },
       {
         type: 'formula',
         tex: 'V_{load} = V_{emf}\\,\\frac{R_L}{R_L + 50\\ \\Omega} \\qquad V_{emf} = 2\\,V_{display}\\ \\ \\text{(display set for a 50 Ω load)}',
@@ -185,13 +485,14 @@
         ],
         answer: '1.00, 1.85 and 2.00 Vpp. Either switch the generator to “High Z” when it drives a high-impedance input, or put a 50 Ω terminator at the far end of the cable.',
       },
+      { type: 'figure', svg: termSvg(), caption: 'The first and last cases of the example. A 50 Ω through-terminator at the scope’s input gives the generator the load its display assumes.' },
       {
         type: 'text',
         md:
           '**Inside a modern generator: [[direct digital synthesis]].** Instead of an analog oscillator, a DDS generator keeps a number, the **phase**, in an $N$-bit register. On every tick of a fast, crystal-controlled clock it adds a **tuning word** $M$ to the phase. The top bits of the phase address a table of sine values, and a [DAC](#lesson-dac) and a low-pass filter turn the stream of samples into a smooth sine. ' +
           'A bigger $M$ steps around the table faster, so the frequency is set digitally, with crystal accuracy, and changes instantly without a glitch. Load other tables and the same machine is an arbitrary-waveform generator.',
       },
-      { type: 'figure', svg: ddsSvg(), caption: 'Direct digital synthesis. The phase accumulator overflows $M f_{clk}/2^N$ times a second, and each overflow is one cycle of the output.' },
+      { type: 'figure', svg: ddsSvg(), caption: 'Direct digital synthesis. The phase accumulator overflows $M f_{clk}/2^N$ times a second, and each overflow is one cycle of the output. In the small example below it, doubling $M$ makes the accumulator wrap twice as often, so the output frequency doubles.' },
       {
         type: 'formula',
         tex: 'f_{out} = \\frac{M\\,f_{clk}}{2^N} \\qquad \\Delta f = \\frac{f_{clk}}{2^N}',
@@ -208,7 +509,7 @@
         md:
           'A **[[frequency counter]]** measures frequency by counting. Its input stage amplifies the signal and squares it up with a Schmitt trigger. A crystal **[[counter timebase|timebase]]**, often 10 MHz, is divided down to open a **main gate** for an exact **[[gate time]]** $T_{gate}$. The pulses that pass the gate are counted, and the count divided by the gate time is the frequency.',
       },
-      { type: 'figure', svg: counterSvg(), caption: 'A conventional counter. A gate time of 1 s counts hertz directly; 0.1 s counts tens of hertz.' },
+      { type: 'figure', svg: counterSvg(), caption: 'A conventional counter. Only the pulses that arrive while the gate is open reach the counter. A gate time of 1 s counts hertz directly; 0.1 s counts tens of hertz.' },
       {
         type: 'text',
         md:

@@ -1,111 +1,258 @@
 /* Lesson: Sensors for motion, distance and the environment (Analog → Conversion, Stage 8). */
 (function () {
   'use strict';
-  const S = EL.signalsKit.svg;
-  const C = S.c;
+  const K = EL.signalsKit;
+  const F = K.fig;
+  const minus = (v) => String(v).replace('-', '−');
 
-  // Two-point calibration: the ideal line, a real sensor with offset and gain errors, and the two reference points.
+  // Two-point calibration: the sensor's line against the ideal one, and the error (reading − true) magnified.
   function calibrationSvg() {
-    let b = '';
-    const x0 = 64, y0 = 214, w = 300, h = 180;
-    const X = (v) => x0 + (v / 100) * w, Y = (v) => y0 - (v / 110) * h;
-    for (let v = 0; v <= 100; v += 25) {
-      b += S.L(X(v), y0, X(v), y0 + 4, { color: C.muted, w: 1.2 }) + S.t(X(v), y0 + 18, String(v), { size: 11, color: C.muted, weight: 500 });
-      b += S.L(x0 - 4, Y(v), x0, Y(v), { color: C.muted, w: 1.2 }) + S.t(x0 - 8, Y(v) + 4, String(v), { anchor: 'end', size: 11, color: C.muted, weight: 500 });
-    }
-    b += S.L(x0, y0, x0 + w + 10, y0, { color: C.ink, w: 1.4 }) + S.L(x0, y0, x0, y0 - h - 10, { color: C.ink, w: 1.4 });
-    b += S.t(x0 + w / 2, y0 + 36, 'true value (°C)', { size: 11.5 });
-    b += S.t(x0 - 46, y0 - h - 14, 'sensor reading', { anchor: 'start', size: 11.5 });
-    // ideal and actual lines: reading = 0.969 × true + 1.2
-    b += S.L(X(0), Y(0), X(100), Y(100), { color: C.muted, w: 1.6, dash: '6 5' });
-    b += S.t(X(70), Y(70) + 16, 'ideal', { anchor: 'start', size: 11, color: C.muted, weight: 500 });
-    b += S.L(X(0), Y(1.2), X(100), Y(98.1), { color: C.analog, w: 2.4 });
-    b += S.t(X(62), Y(61.3) - 12, 'this sensor', { anchor: 'end', size: 11.5, color: C.analog });
-    [[0, 1.2, 'ice water: reads 1.2'], [100, 98.1, 'boiling water: reads 98.1']].forEach(([t, r, lab], i) => {
-      b += S.circ(X(t), Y(r), 5, { color: C.accent, w: 2, fill: 'var(--c-sim-bg)' });
-      // the lower label sits under the line, clear of it, just above the axis
-      b += S.t(X(t) + (i ? -10 : 40), i ? Y(r) - 12 : y0 - 7, lab, { anchor: i ? 'end' : 'start', size: 11, color: C.accent });
+    const read = (t) => 1.2 + 0.969 * t; // reads 1.2 in ice water and 98.1 in boiling water
+    const b = F(760, 318, 'Left: a graph of sensor reading against true temperature. This sensor reads 1.2 in ice water and 98.1 in boiling water, so its line lies very close to the ideal line of slope one. Right: the error, reading minus true value, magnified: plus 1.2 degrees at 0 degrees, the offset, falling steadily to minus 1.9 degrees at 100 degrees because the slope is 0.969 instead of 1. After the correction, true equals reading minus 1.2, divided by 0.969, the error is zero everywhere');
+    const C = b.C;
+    b.panel(8, 8, 368, 302, 'Reading against true value');
+    b.panel(384, 8, 368, 302, 'The error, magnified');
+    const P = b.plot({ x: 66, y: 60, w: 286, h: 186, x0: 0, x1: 100, y0: 0, y1: 108 });
+    P.xticks([0, 25, 50, 75, 100]);
+    P.yticks([0, 25, 50, 75, 100]);
+    P.axes();
+    P.path([[0, 0], [100, 100]], { c: C.muted, w: 1.8, dash: '6 4' });
+    P.path([[0, read(0)], [100, read(100)]], { c: C.analog, w: 2.6 });
+    [[0, 'ice water: reads 1.2'], [100, 'boiling water: reads 98.1']].forEach(([t, lab], i) => {
+      b.circle(P.X(t), P.Y(read(t)), 5, { c: C.accent, w: 2.2, fill: C.bg });
+      b.text(i ? P.X(95) : P.X(15), i ? P.Y(103) : P.Y(5), lab, { a: i ? 'r' : 'l', sz: 12.5, b: 1, c: C.accent });
     });
-    // panel on the right: the two errors
-    const px = 400;
-    b += S.t(px, 60, 'offset error', { anchor: 'start', size: 12.5, weight: 700 });
-    b += S.t(px, 78, 'the reading at zero: +1.2', { anchor: 'start', size: 11.5, color: C.muted, weight: 500 });
-    b += S.t(px, 112, 'gain (slope) error', { anchor: 'start', size: 12.5, weight: 700 });
-    b += S.t(px, 130, 'slope 96.9/100 = 0.969', { anchor: 'start', size: 11.5, color: C.muted, weight: 500 });
-    b += S.t(px, 164, 'correction', { anchor: 'start', size: 12.5, weight: 700 });
-    b += S.t(px, 182, 'true = (reading − 1.2) / 0.969', { anchor: 'start', size: 11.5, color: C.accent, weight: 600 });
-    return S.svg(620, 262, b, 'A graph of sensor reading against true temperature. The ideal line passes through the origin with slope one. This sensor reads 1.2 in ice water and 98.1 in boiling water: an offset error of 1.2 and a slope of 0.969. The correction is true value equals reading minus 1.2, divided by 0.969');
+    b.text(P.X(52), P.Y(70), 'this sensor', { sz: 12.5, a: 'r', b: 1, c: C.analog });
+    b.text(P.X(60), P.Y(46), 'ideal (dashed)', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(P.X(100), 284, 'true temperature (°C)', { sz: 12.5, a: 'r' });
+    b.text(66, 50, 'sensor reading (°C)', { sz: 12.5, a: 'l' });
+    const Q = b.plot({ x: 446, y: 60, w: 286, h: 186, x0: 0, x1: 100, y0: -3, y1: 3 });
+    Q.xticks([0, 25, 50, 75, 100]);
+    Q.yticks([-2, -1, 0, 1, 2], (v) => (v > 0 ? '+' + v : minus(v)));
+    Q.axes();
+    Q.path([[0, 0], [100, 0]], { c: C.accent, w: 2.6 });
+    Q.path([[0, read(0)], [100, read(100) - 100]], { c: C.analog, w: 2.6 });
+    b.circle(Q.X(0), Q.Y(read(0)), 5, { c: C.accent, w: 2.2, fill: C.bg });
+    b.circle(Q.X(100), Q.Y(read(100) - 100), 5, { c: C.accent, w: 2.2, fill: C.bg });
+    b.text(Q.X(4), Q.Y(2.1), 'offset: +1.2 at zero', { sz: 12.5, a: 'l', b: 1, c: C.analog });
+    b.text(Q.X(4), Q.Y(-2.3), 'gain error: the slope is 0.969, not 1', { sz: 12.5, a: 'l', b: 1, c: C.analog });
+    b.text(Q.X(97), Q.Y(0) - 9, 'after the correction', { sz: 12.5, a: 'r', b: 1, c: C.accent });
+    b.text(446, 50, 'reading − true value (°C)', { sz: 12.5, a: 'l' });
+    b.text(Q.X(100), 284, 'true = (reading − 1.2) / 0.969', { sz: 13, a: 'r', b: 1, c: C.accent });
+    return b.svg();
+  }
+
+  // Infrared triangulation: the reflected spot lands on a different part of the detector for a near and a far target.
+  function triangulationSvg() {
+    const b = F(760, 306, 'An infrared triangulation sensor. An LED sends a beam straight out; a lens beside it, a short distance below, images the bright spot on the target onto a position-sensitive detector. For a near target the image falls far from the center of the detector, for a target twice as far away it falls half as far from the center. Right: the output voltage of a typical sensor falls as one over the distance, from 2.4 volts at 10 centimeters to 0.3 volts at 80 centimeters');
+    const C = b.C;
+    b.panel(8, 8, 470, 290, 'The spot’s image moves as the target moves');
+    b.panel(486, 8, 266, 290, 'Output against distance');
+    const xl = 124, xd = 72, yb = 96, yl = 196; // lens plane, detector plane, beam height, lens height
+    const f = xl - xd, base = yl - yb;
+    b.rect(46, 60, 78, 196, { fill: C.panel, c: C.ink, w: 1.8, r: 6 });
+    // emitter and beam
+    b.diode(60, yb, 104, yb, { fill: 'var(--c-glow)' });
+    b.text(82, 80, 'IR LED', { sz: 12.5, c: C.muted });
+    const xn = 274, xf = 424;
+    b.line(xl, yb, xn, yb, { c: C.warn, w: 2.4 });
+    b.line(xn, yb, xf, yb, { c: C.warn, w: 2, dash: '6 5' });
+    // lens and detector
+    b.path('M' + xl + ',' + (yl - 22) + ' Q' + (xl + 12) + ',' + yl + ' ' + xl + ',' + (yl + 22) + ' Q' + (xl - 12) + ',' + yl + ' ' + xl + ',' + (yl - 22) + ' Z', { c: C.ink, w: 1.8, fill: C.bg });
+    b.line(xd, yl - 14, xd, yl + 56, { c: C.ink, w: 5, cap: 'butt' });
+    b.text(138, yl + 30, 'lens', { sz: 12.5, a: 'l', c: C.muted });
+    b.text(85, 276, 'detector', { sz: 12.5, c: C.muted });
+    b.line(xd - 8, yl, xd + 8, yl, { c: C.muted, w: 1.4 });
+    // targets and the rays from their spots through the middle of the lens
+    [[xn, C.analog, 'near target'], [xf, C.accent, 'twice as far']].forEach(([xt, col, lab]) => {
+      const off = (f * base) / (xt - xl);
+      b.rect(xt, yb - 34, 9, 68, { fill: col, c: 'none', w: 0, fop: 0.75, r: 2 });
+      b.wire([[xt, yb], [xl, yl], [xd, yl + off]], { c: col, w: 2 });
+      b.circle(xd, yl + off, 4.5, { c: col, fill: col, w: 1 });
+      b.text(xt + 4, yb - 44, lab, { sz: 12.5, b: 1, c: col });
+    });
+    b.dim(30, yb, 30, yl, null, { c: C.muted });
+    b.text(22, (yb + yl) / 2 + 4.5, 'b', { sz: 13.5, b: 1, it: 1, c: C.muted });
+    b.text(300, 250, 'image offset = f × b / d', { sz: 13, b: 1 });
+    b.text(300, 268, 'twice the distance d, half the offset', { sz: 12.5, c: C.muted });
+    b.text(300, 285, '(f: lens to detector; b: LED to lens)', { sz: 12.5, c: C.muted });
+    // output of a typical sensor: about 24 V·cm / d
+    const P = b.plot({ x: 540, y: 60, w: 190, h: 176, x0: 0, x1: 90, y0: 0, y1: 2.8 });
+    P.xticks([10, 20, 40, 80], (v) => (v === 80 ? '80 cm' : String(v)));
+    P.yticks([0, 1, 2], (v) => v + ' V');
+    P.axes();
+    P.curve((d) => 24 / d, 10, 80, { c: C.analog, w: 2.6 });
+    [10, 20, 40, 80].forEach((d) => b.circle(P.X(d), P.Y(24 / d), 4, { c: C.analog, fill: C.bg, w: 2 }));
+    b.text(P.X(26), P.Y(2.2), 'falls as', { sz: 12.5, a: 'l', c: C.analog, b: 1 });
+    b.text(P.X(26), P.Y(2.2) + 17, '1 / distance', { sz: 12.5, a: 'l', c: C.analog, b: 1 });
+    b.text(P.X(90), 276, 'distance to the target', { sz: 12.5, a: 'r' });
+    return b.svg();
   }
 
   // PIR: a Fresnel lens divides the view into zones seen alternately by the two opposed elements.
   function pirSvg() {
-    let b = '';
-    const sx = 70, sy = 120;
+    const b = F(760, 306, 'A passive infrared sensor: two opposed pyroelectric elements behind a Fresnel lens, which divides the view into a fan of zones seen alternately by the plus and the minus element. A person walking across the zones heats the elements in turn, giving an alternating output; a person sitting still gives no output at all');
+    const C = b.C;
+    b.panel(8, 8, 494, 290, 'A lens splits the view into zones');
+    b.panel(510, 8, 242, 290, 'The element’s output');
+    const sx = 92, sy = 156;
     // fan of zones
-    const zones = 7, a0 = -0.62, a1 = 0.62, R = 330;
+    const zones = 7, a0 = -0.33, a1 = 0.33, R = 392;
     for (let k = 0; k < zones; k++) {
-      const aa = a0 + ((a1 - a0) * k) / zones + 0.02, ab = a0 + ((a1 - a0) * (k + 1)) / zones - 0.02;
-      const col = k % 2 ? 'var(--c-neg)' : 'var(--c-pos)';
-      const d = 'M' + (sx + 20) + ' ' + sy + ' L' + (sx + 20 + R * Math.cos(aa)).toFixed(1) + ' ' + (sy + R * Math.sin(aa)).toFixed(1) + ' L' + (sx + 20 + R * Math.cos(ab)).toFixed(1) + ' ' + (sy + R * Math.sin(ab)).toFixed(1) + ' Z';
-      b += '<path d="' + d + '" style="fill:' + col + ';opacity:0.13;stroke:' + col + ';stroke-width:1"/>';
+      const aa = a0 + ((a1 - a0) * k) / zones + 0.012, ab = a0 + ((a1 - a0) * (k + 1)) / zones - 0.012;
+      const col = k % 2 ? C.neg : C.pos;
+      b.poly([[sx, sy], [sx + R * Math.cos(aa), sy + R * Math.sin(aa)], [sx + R * Math.cos(ab), sy + R * Math.sin(ab)]], { fill: col, c: col, w: 1, fop: 0.16, op: 0.9 });
+      const am = (aa + ab) / 2;
+      b.text(sx + (R - 22) * Math.cos(am), sy + (R - 22) * Math.sin(am) + 5, k % 2 ? '−' : '+', { sz: 14, b: 1, c: col });
     }
-    // sensor body and dome lens
-    b += S.rect(sx - 46, sy - 26, 46, 52, { r: 5, color: C.ink, fill: 'var(--c-panel)', w: 1.8 });
-    b += S.path('M' + sx + ' ' + (sy - 22) + ' A24 24 0 0 1 ' + sx + ' ' + (sy + 22), { color: C.ink, w: 1.8, fill: 'var(--c-panel)' });
-    b += S.rect(sx - 30, sy - 12, 8, 10, { fill: 'var(--c-pos)', color: 'none' }) + S.rect(sx - 30, sy + 2, 8, 10, { fill: 'var(--c-neg)', color: 'none' });
-    b += S.t(sx - 50, sy + 46, 'two opposed elements', { anchor: 'start', size: 11, color: C.muted, weight: 500 });
-    b += S.t(sx - 50, sy + 60, 'behind a Fresnel lens', { anchor: 'start', size: 11, color: C.muted, weight: 500 });
+    // sensor body, its two elements and the dome lens
+    b.rect(sx - 62, sy - 28, 48, 56, { r: 5, c: C.ink, fill: C.panel, w: 1.8 });
+    b.path('M' + (sx - 14) + ',' + (sy - 24) + ' A26,26 0 0 1 ' + (sx - 14) + ',' + (sy + 24), { c: C.ink, w: 1.8, fill: C.panel });
+    b.rect(sx - 46, sy - 14, 10, 12, { fill: C.pos, c: 'none', w: 0 });
+    b.rect(sx - 46, sy + 2, 10, 12, { fill: C.neg, c: 'none', w: 0 });
+    b.text(22, 222, 'two opposed elements', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(22, 239, 'behind a Fresnel lens', { a: 'l', sz: 12.5, c: C.muted });
     // a walking person
-    const px = 330, py = 92;
-    b += S.circ(px, py - 22, 7, { color: C.ink, w: 2, fill: 'var(--c-sim-bg)' });
-    b += S.W([[px, py - 15], [px, py + 12]], { color: C.ink }) + S.W([[px - 10, py - 2], [px, py - 8], [px + 10, py]], { color: C.ink }) + S.W([[px - 9, py + 30], [px, py + 12], [px + 8, py + 30]], { color: C.ink });
-    b += S.arrow(px - 4, py + 46, px - 4, py + 86, { color: C.accent, w: 2, head: 8 });
-    b += S.t(px + 8, py + 72, 'walks across the zones', { anchor: 'start', size: 11, color: C.accent });
-    // output: alternating pulses
-    const ox = 470, oy = 120;
-    b += S.L(ox, oy, ox + 150, oy, { color: C.muted, w: 1, dash: '3 4' });
-    let d = '';
-    for (let i = 0; i <= 150; i++) {
-      const t = i / 150;
-      const v = Math.sin(t * Math.PI * 5) * Math.exp(-Math.pow((t - 0.5) / 0.3, 2));
-      d += (i ? 'L' : 'M') + (ox + i) + ' ' + (oy - v * 34).toFixed(1);
-    }
-    b += S.path(d, { color: C.analog, w: 2.2 });
-    b += S.t(ox + 75, oy - 50, 'element output', { size: 11.5 });
-    b += S.t(ox + 75, oy + 60, 'warm body crossing zones:', { size: 11, color: C.muted, weight: 500 });
-    b += S.t(ox + 75, oy + 74, '+ and − in turn', { size: 11, color: C.muted, weight: 500 });
-    return S.svg(640, 230, b, 'A passive infrared sensor: two opposed pyroelectric elements behind a Fresnel lens, which divides the view into a fan of zones seen alternately by the plus and the minus element. A person walking across the zones heats the elements in turn, giving an alternating output, while a uniform change affects both equally and cancels');
+    const px = 336, py = 112;
+    b.circle(px, py - 24, 8, { c: C.ink, w: 2.2, fill: C.bg });
+    b.wire([[px, py - 16], [px, py + 14]], { c: C.ink, w: 2.2 });
+    b.wire([[px - 11, py - 2], [px, py - 8], [px + 11, py]], { c: C.ink, w: 2.2 });
+    b.wire([[px - 10, py + 34], [px, py + 14], [px + 9, py + 34]], { c: C.ink, w: 2.2 });
+    b.arrow(px, py + 44, px, py + 100, { c: C.accent, w: 2.2 });
+    b.text(252, 272, 'walking across the zones', { sz: 12.5, b: 1, c: C.accent });
+    // output: alternating while the person crosses the zones; nothing while they sit still
+    const ox = 530, ow = 204;
+    [{ y: 96, t: 'walking: + and − in turn', on: 1 }, { y: 220, t: 'sitting still: nothing', on: 0 }].forEach((r) => {
+      b.line(ox, r.y, ox + ow, r.y, { c: C.muted, w: 1.2, dash: '3 4' });
+      const pts = [];
+      for (let i = 0; i <= 204; i++) {
+        const t = i / 204;
+        const v = r.on ? Math.sin(t * Math.PI * 5) * Math.exp(-Math.pow((t - 0.5) / 0.3, 2)) : 0;
+        pts.push([ox + i, r.y - v * 38]);
+      }
+      b.trace(pts, { c: C.analog, w: 2.6 });
+      b.text(ox, r.y + 60, r.t, { sz: 12.5, a: 'l', b: 1, c: r.on ? C.analog : C.muted });
+    });
+    return b.svg();
+  }
+
+  // Pressure sensors: one silicon diaphragm, three things to compare the pressure with.
+  function pressureSvg() {
+    const b = F(760, 300, 'Cross-sections of three silicon pressure sensors. In each, the measured pressure presses on a thin diaphragm that carries piezoresistors. Absolute: the space under the diaphragm is a sealed vacuum. Gauge: the space under the diaphragm is open to the surrounding air. Differential: a second pressure is led to the underside through its own port, so the diaphragm bends with the difference');
+    const C = b.C;
+    [
+      { t: 'Absolute', n1: 'against a sealed vacuum', n2: 'barometers, altimeters', under: 'vacuum' },
+      { t: 'Gauge', n1: 'against the air outside', n2: 'tire pressure, water depth', under: 'air', port: 'atmosphere' },
+      { t: 'Differential', n1: 'one pressure against another', n2: 'air flow through a filter', under: '', port: 'P_2' },
+    ].forEach((c, i) => {
+      const x0 = 8 + i * 251, xm = x0 + 121;
+      b.panel(x0, 8, 242, 284, c.t);
+      // silicon frame and base
+      b.rect(x0 + 46, 116, 26, 84, { fill: 'var(--c-silicon)', c: C.ink, w: 1.5 });
+      b.rect(x0 + 170, 116, 26, 84, { fill: 'var(--c-silicon)', c: C.ink, w: 1.5 });
+      if (c.port) {
+        b.rect(x0 + 46, 200, 60, 14, { fill: 'var(--c-metal)', c: C.ink, w: 1.5, fop: 0.6 });
+        b.rect(x0 + 136, 200, 60, 14, { fill: 'var(--c-metal)', c: C.ink, w: 1.5, fop: 0.6 });
+        b.arrow(xm, 244, xm, 206, { c: i === 2 ? C.accent : C.muted, w: 2, head: 8 });
+        b.text(xm + 12, 238, c.port, { sz: 13, a: 'l', b: i === 2 ? 1 : 0, c: i === 2 ? C.accent : C.muted });
+      } else {
+        b.rect(x0 + 46, 200, 150, 14, { fill: 'var(--c-metal)', c: C.ink, w: 1.5, fop: 0.6 });
+      }
+      if (c.under) b.text(xm, 180, c.under, { sz: 12.5, c: C.muted });
+      // the diaphragm, bent by the pressure above it, with its piezoresistors
+      b.path('M' + (x0 + 46) + ',116 L' + (x0 + 72) + ',116 Q' + xm + ',142 ' + (x0 + 170) + ',116 L' + (x0 + 196) + ',116', { c: C.ink, w: 3.2 });
+      [x0 + 80, xm - 5, x0 + 152].forEach((x, k) => b.rect(x, k === 1 ? 124 : 114.5, 10, 5, { fill: C.bad, c: 'none', w: 0 }));
+      [-28, 0, 28].forEach((dx) => b.arrow(xm + dx, 62, xm + dx, 102, { c: C.analog, w: 2, head: 8 }));
+      b.text(xm + 50, 82, i === 2 ? 'P_1' : 'P', { sz: 14, a: 'l', b: 1, c: C.analog });
+      b.text(xm, 266, c.n1, { sz: 12.5, b: 1 });
+      b.text(xm, 283, c.n2, { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
   }
 
   // Smoke detectors: ionization chamber and photoelectric (light-scattering) chamber.
   function smokeSvg() {
-    let b = '';
-    // (a) ionization
-    const ax = 40, ay = 40;
-    b += S.rect(ax, ay, 230, 130, { r: 8, color: C.muted, w: 1.4, dash: '5 4' });
-    b += S.L(ax + 40, ay + 30, ax + 40, ay + 104, { color: C.ink, w: 4 }) + S.L(ax + 190, ay + 30, ax + 190, ay + 104, { color: C.ink, w: 4 });
-    b += S.t(ax + 40, ay + 22, '+', { size: 14, color: C.pos, weight: 700 }) + S.t(ax + 190, ay + 22, '−', { size: 14, color: C.neg, weight: 700 });
-    b += S.rect(ax + 48, ay + 58, 14, 18, { r: 2, color: C.warn, w: 1.6, fill: 'var(--c-panel)' });
-    b += S.t(ax + 48, ay + 92, 'source', { anchor: 'start', size: 10, color: C.warn, weight: 500 });
-    [[ax + 92, ay + 46, '+'], [ax + 128, ay + 70, '−'], [ax + 104, ay + 96, '+'], [ax + 150, ay + 44, '−'], [ax + 160, ay + 90, '+'], [ax + 80, ay + 72, '−']].forEach(([x, y, s]) => (b += S.circ(x, y, 6.5, { color: s === '+' ? C.pos : C.neg, w: 1.4, fill: 'var(--c-sim-bg)' }) + S.t(x, y + 4, s, { size: 10.5, color: s === '+' ? C.pos : C.neg, weight: 700 })));
-    [[ax + 120, ay + 54], [ax + 142, ay + 104]].forEach(([x, y]) => (b += S.circ(x, y, 8, { color: C.muted, w: 0, fill: 'var(--c-muted)' })));
-    b += S.t(ax + 115, ay + 154, 'smoke sticks to ions: current falls', { size: 11, color: C.muted, weight: 500 });
-    b += S.t(ax + 115, ay - 10, '(a) ionization chamber', { size: 12, weight: 700 });
-    // (b) photoelectric: LED beam straight across, photodiode off-axis; smoke scatters light onto it
-    const bx = 350, by = 40;
-    b += S.rect(bx, by, 250, 130, { r: 8, color: C.muted, w: 1.4, fill: 'var(--c-panel)' });
-    b += S.diode(bx + 6, by + 50, bx + 40, by + 50, { kind: 'led', len: 20 });
-    b += S.t(bx + 22, by + 78, 'IR LED', { size: 10.5, color: C.muted, weight: 500 });
-    b += S.L(bx + 44, by + 50, bx + 236, by + 50, { color: C.warn, w: 3, dash: '2 0' });
-    b += S.rect(bx + 236, by + 40, 10, 20, { fill: 'var(--c-ink)', color: 'none' });
-    b += S.t(bx + 228, by + 32, 'light trap', { anchor: 'end', size: 10.5, color: C.muted, weight: 500 });
-    b += S.diode(bx + 150, by + 122, bx + 150, by + 98, { kind: 'photo', len: 20 });
-    b += S.t(bx + 168, by + 116, 'photodiode', { anchor: 'start', size: 10.5, color: C.muted, weight: 500 });
-    [[bx + 120, by + 52], [bx + 160, by + 48]].forEach(([x, y]) => (b += S.circ(x, y, 7, { color: C.muted, w: 0, fill: 'var(--c-muted)' })));
-    b += S.arrow(bx + 124, by + 58, bx + 144, by + 92, { color: C.warn, w: 1.8, head: 7 }) + S.arrow(bx + 158, by + 56, bx + 152, by + 90, { color: C.warn, w: 1.8, head: 7 });
-    b += S.t(bx + 125, by + 154, 'smoke scatters light onto the photodiode', { size: 11, color: C.muted, weight: 500 });
-    b += S.t(bx + 125, by - 10, '(b) photoelectric chamber', { size: 12, weight: 700 });
-    return S.svg(640, 204, b, 'Two smoke detectors. (a) An ionization chamber: a tiny radioactive source ionizes the air between two plates so a small current flows; smoke particles attach to the ions and the current falls. (b) A photoelectric chamber: an infrared LED shines across a dark chamber into a light trap, and a photodiode off to the side sees nothing until smoke particles scatter light onto it');
+    const b = F(760, 300, 'Two smoke detectors. (a) An ionization chamber: a tiny radioactive source ionizes the air between two plates so a small current flows; smoke particles attach to the ions and the current falls. (b) A photoelectric chamber: an infrared LED shines across a dark chamber into a light trap, and a photodiode off to the side sees nothing until smoke particles scatter light onto it');
+    const C = b.C;
+    b.panel(8, 8, 368, 284, '(a) Ionization: smoke lowers the current');
+    b.panel(384, 8, 368, 284, '(b) Photoelectric: smoke scatters light');
+    // (a) two plates, a source, ions drifting, smoke particles catching them
+    const ax = 8;
+    b.line(ax + 70, 70, ax + 70, 190, { c: C.ink, w: 5, cap: 'butt' });
+    b.line(ax + 298, 70, ax + 298, 190, { c: C.ink, w: 5, cap: 'butt' });
+    b.text(ax + 70, 60, '+', { sz: 16, b: 1, c: C.pos });
+    b.text(ax + 298, 60, '−', { sz: 16, b: 1, c: C.neg });
+    b.rect(ax + 76, 118, 14, 24, { r: 2, c: C.warn, w: 2, fill: C.panel });
+    b.text(ax + 98, 108, 'source', { a: 'l', sz: 12.5, c: C.warn, b: 1 });
+    [[130, 84, '+'], [170, 126, '−'], [150, 168, '+'], [212, 80, '−'], [250, 160, '+'], [118, 150, '−'], [264, 108, '+']].forEach(([x, y, s]) => {
+      const col = s === '+' ? C.pos : C.neg;
+      b.circle(ax + x, y, 8, { c: col, w: 1.6, fill: C.bg });
+      b.text(ax + x, y + 4.5, s, { sz: 12.5, b: 1, c: col });
+    });
+    [[196, 140], [228, 178]].forEach(([x, y]) => b.circle(ax + x, y, 10, { c: 'none', w: 0, fill: C.muted }));
+    b.text(ax + 214, 208, 'smoke', { sz: 12.5, c: C.muted, b: 1 });
+    b.wire([[ax + 70, 190], [ax + 70, 240], [ax + 166, 240]]);
+    b.wire([[ax + 202, 240], [ax + 298, 240], [ax + 298, 190]]);
+    b.meter(ax + 184, 240, 'A', { r: 17 });
+    b.text(ax + 184, 278, 'ions carry a tiny current; smoke soaks them up', { sz: 12.5, c: C.muted });
+    // (b) LED beam straight across into a light trap, photodiode off-axis; smoke scatters light onto it
+    const bx = 384;
+    b.rect(bx + 30, 56, 308, 190, { r: 10, c: C.ink, w: 1.8, fill: C.panel });
+    b.diode(bx + 40, 96, bx + 84, 96, { fill: 'var(--c-glow)' });
+    b.text(bx + 62, 124, 'IR LED', { sz: 12.5, c: C.muted });
+    b.line(bx + 84, 96, bx + 314, 96, { c: C.warn, w: 3 });
+    b.rect(bx + 314, 82, 12, 28, { fill: C.ink, c: 'none', w: 0 });
+    b.text(bx + 306, 78, 'light trap', { a: 'r', sz: 12.5, c: C.muted });
+    b.diode(bx + 206, 232, bx + 206, 190, { fill: C.bg });
+    b.text(bx + 224, 222, 'photodiode', { a: 'l', sz: 12.5, c: C.muted });
+    [[170, 98], [226, 94]].forEach(([x, y]) => b.circle(bx + x, y, 10, { c: 'none', w: 0, fill: C.muted }));
+    b.text(bx + 198, 78, 'smoke', { sz: 12.5, c: C.muted, b: 1 });
+    b.arrow(bx + 174, 108, bx + 200, 184, { c: C.warn, w: 2, head: 8 });
+    b.arrow(bx + 224, 104, bx + 211, 184, { c: C.warn, w: 2, head: 8 });
+    b.text(bx + 184, 278, 'no smoke: dark; smoke: light reaches the photodiode', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  // GPS in two dimensions: ranges from three satellites meet at the receiver only if its clock is right.
+  function gpsSvg() {
+    const b = F(760, 322, 'Finding a position from satellite ranges, drawn flat and not to scale. Left: each range, the signal’s travel time multiplied by the speed of light, puts the receiver somewhere on an arc around that satellite, and the three arcs cross at one point. Right: if the receiver’s clock is wrong, every range is too long by the same amount and the arcs no longer meet at a point; the receiver shifts its clock until they do, which takes one more satellite');
+    const C = b.C;
+    [0, 1].forEach((i) => {
+      const x0 = 8 + i * 376;
+      b.panel(x0, 8, 368, 306, i ? 'Clock wrong: the arcs miss' : 'Clock right: the arcs meet');
+      const R = [x0 + 184, 226];
+      const sats = [[x0 + 62, 86], [x0 + 184, 58], [x0 + 306, 86]];
+      b.line(x0 + 30, 258, x0 + 338, 258, { c: C.muted, w: 1.6 });
+      sats.forEach((s) => {
+        const d = Math.hypot(R[0] - s[0], R[1] - s[1]) + (i ? 15 : 0);
+        const th = Math.atan2(R[1] - s[1], R[0] - s[0]);
+        b.line(s[0], s[1], R[0], R[1], { c: C.muted, w: 1.2, dash: '3 5' });
+        const pts = [];
+        for (let k = -20; k <= 20; k++) {
+          const a = th + (k / 20) * 0.34;
+          pts.push([s[0] + d * Math.cos(a), s[1] + d * Math.sin(a)]);
+        }
+        const vis = pts.filter((p) => p[1] < 256 && p[0] > x0 + 14 && p[0] < x0 + 354);
+        b.trace(vis, { c: i ? C.bad : C.accent, w: 2.2 });
+        // the satellite: a body with two solar panels
+        b.rect(s[0] - 7, s[1] - 7, 14, 14, { fill: C.panel, c: C.ink, w: 1.8, r: 2 });
+        b.rect(s[0] - 25, s[1] - 4, 15, 8, { fill: C.accent, c: 'none', w: 0, fop: 0.6 });
+        b.rect(s[0] + 10, s[1] - 4, 15, 8, { fill: C.accent, c: 'none', w: 0, fop: 0.6 });
+      });
+      b.circle(R[0], R[1], 5, { c: C.ink, fill: C.ink, w: 1 });
+      b.text(x0 + 250, 214, 'receiver', { sz: 12.5, b: 1, a: 'l' });
+      b.line(x0 + 246, 212, R[0] + 8, R[1] - 3, { c: C.ink, w: 1.2 });
+      if (!i) {
+        b.text(x0 + 96, 172, 'range =', { sz: 12.5, a: 'r', c: C.muted });
+        b.text(x0 + 96, 189, 'c × travel time', { sz: 12.5, a: 'r', c: C.muted });
+      } else {
+        b.text(x0 + 100, 172, 'every range', { sz: 12.5, a: 'r', c: C.bad });
+        b.text(x0 + 100, 189, 'too long', { sz: 12.5, a: 'r', c: C.bad });
+      }
+      b.text(x0 + 184, 280, i ? 'a 1 µs clock error moves each arc 300 m;' : 'each arc: all the places at that', { sz: 12.5, c: C.muted });
+      b.text(x0 + 184, 297, i ? 'a fourth satellite lets the receiver find it' : 'range from one satellite', { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
   }
 
   EL.lesson({
@@ -136,7 +283,7 @@
       { type: 'text', md:
         '## Calibration\n\n' +
         'No sensor matches its datasheet exactly. Most errors of a *linear* sensor come in two kinds: an **offset** (it reads something when it should read zero) and a **gain error** (its slope is slightly wrong, so the error grows with the reading). [[calibration|Calibration]] measures both against known references and corrects them. It improves **accuracy** — how close the reading is to the truth; it cannot improve **resolution** or **precision** (the smallest step and the scatter between repeated readings), which the [multimeter lesson](#lesson-multimeters) explains.' },
-      { type: 'figure', svg: calibrationSvg(), caption: 'Two-point calibration. Readings at two known points fix the sensor’s real line; inverting it turns any later reading into the true value.' },
+      { type: 'figure', svg: calibrationSvg(), caption: 'Two-point calibration. Readings at two known points fix the sensor’s real line (left). Its error is too small to see there, so the right-hand graph plots the error alone: an offset where it starts and a gain error in its slope. Inverting the line removes both.' },
       { type: 'formula', tex: 'x = x_1 + (x_2 - x_1)\\,\\frac{r - r_1}{r_2 - r_1}', where: [
         ['x', 'corrected (true) value'],
         ['r', 'raw reading from the sensor'],
@@ -175,6 +322,7 @@
       { type: 'text', md:
         '### Light\n\n' +
         'Light is a million times faster, so timing it needs nanoseconds: it covers 30 cm per nanosecond, or 6.7 ns per meter there and back. **Infrared triangulation** sensors avoid the timing: an IR LED projects a spot, and a lens images the spot onto a position-sensitive detector a short distance away. As the target moves, the angle — and the spot’s position on the detector — changes. Their output voltage falls roughly as 1/distance over perhaps 10–80 cm, so it needs linearizing. **Optical time-of-flight** chips do time the light, with very fast single-photon detectors, and measure to a few meters with millimeter resolution; the same principle, scanned, is lidar.' },
+      { type: 'figure', svg: triangulationSvg(), caption: 'Triangulation. The lens sits a little to one side of the LED, so it sees the bright spot at an angle that depends on the distance, and the spot’s image slides along the detector. The output of a typical sensor (right) therefore follows 1/distance, not distance, and must be linearized.' },
 
       { type: 'text', md:
         '## Touch and presence\n\n' +
@@ -227,6 +375,7 @@
         '* **Absolute**: against a vacuum sealed behind the diaphragm — barometers and altimeters. Near sea level the air pressure falls by about 12 Pa per meter of height, so a good barometer chip can tell one stair from the next.\n' +
         '* **Gauge**: against the surrounding atmosphere — tire pressure, water depth.\n' +
         '* **Differential**: between two ports — air flow across a filter or an orifice.' },
+      { type: 'figure', svg: pressureSvg(), caption: 'The same diaphragm in all three; what differs is what is on its other side. The pressure bends the diaphragm (the thin top of the chip), and the piezoresistors diffused into it (red) change value with the strain.' },
 
       { type: 'text', md:
         '## The environment: humidity, gas and smoke\n\n' +
@@ -239,6 +388,7 @@
       { type: 'text', md:
         '## Position: GPS\n\n' +
         'A **GPS** receiver is a time-of-flight sensor on a planetary scale. Each satellite, about 20,000 km up, broadcasts its position and the exact time from its atomic clock. The receiver measures when each signal arrives; multiplied by the speed of light, the delays give distances to the satellites, and four satellites fix the receiver’s three coordinates *and* the error of its own cheap clock. A timing error of 1 µs would be 300 m, so the whole system lives on nanoseconds. A simple module gives a position to within a few meters and talks to a microcontroller over a serial port, sending lines of text (NMEA sentences) once a second. It needs a view of the sky, and from cold may take half a minute or more to get its first fix. Other systems (Galileo, GLONASS, BeiDou) work the same way, and modern receivers use them all.' },
+      { type: 'figure', svg: gpsSvg(), caption: 'The idea in two dimensions (not to scale). Each travel time gives a range, and each range an arc of possible positions; the arcs cross at the receiver. A wrong receiver clock stretches every range equally, so the arcs miss; the receiver finds the clock correction that makes them meet, which costs one extra satellite.' },
       { type: 'keypoints', items: [
         'Two-point calibration corrects offset and gain: $x = x_1 + (x_2 - x_1)(r - r_1)/(r_2 - r_1)$. It improves accuracy, not resolution or precision.',
         'Ultrasonic rangers time a 40 kHz echo: $d = ct/2$, with $c \\approx 331.3 + 0.606T$ m/s. Optical sensors use triangulation or nanosecond timing.',

@@ -359,4 +359,199 @@
   /* ================================================================== sound */
   /** Speed of sound in dry air (m/s), the usual straight-line approximation. */
   K.soundSpeed = (Tc) => 331.3 + 0.606 * Tc;
+
+  /* ================================================================== lesson figures */
+  /**
+   * K.fig(width, height, ariaLabel) -> the builder of EL.dcFigs (content/analog/dc/figs.js: wire, line, res, bat,
+   * isrc, acsrc, dot, term, gnd, opamp, text, arrow, flow, box, panel, plot, raw, svg) with the parts this folder
+   * needs, so that its figures look like those of the DC, semiconductor and logic lessons. One unit is one pixel
+   * at the natural width; every color is a CSS variable.
+   *   b.path(d, q), b.rect(x, y, w, h, q), b.circle(x, y, r, q), b.poly(points, q)
+   *                                   q: {c stroke ('none' for none), w, fill, dash, op, fop, r (corner)}
+   *   b.trace(points, q)              a curve through [x, y] points (accent, 2.4 px unless q says otherwise)
+   *   b.cap, b.coil, b.diode          two-terminal parts between two points; b.diode runs anode -> cathode,
+   *                                   q.kind 'led' | 'photo' | 'zener', q.side ±1 puts the light arrows on that side
+   *   b.npn(x, y, q)                  NPN, returns {b, c, e}; q.photo: no base lead, light arriving from the left
+   *   b.triac(x, yTop, yBot, q)       triac (q.diac: no gate), returns {gate}
+   *   b.speaker(x, y, q), b.mic(x, y, q), b.lamp(x, y, r)
+   *   b.sw(x1, y1, x2, y2, q)         switch (q.open)
+   *   b.supply(x, y, label, q)        open supply terminal with its label (q.a: 'l' | 'r' | 'top')
+   *   b.block(x, y, w, h, title, sub, q)   a stage of a block diagram
+   *   b.light(x, y, ang, q)           two parallel light arrows ending near (x, y), traveling along ang (radians)
+   *   b.dim(x1, y1, x2, y2, label, q) a dimension line with arrowheads at both ends and a label
+   *   b.bars(x, yBase, step, heights, q)   spectrum lines: heights in pixels, one every step
+   */
+  K.fig = function (W, H, aria) {
+    const b = EL.dcFigs.start(W, H, aria);
+    const FC = b.C;
+    const style = (q, dflt) =>
+      'fill:' + (q.fill || 'none') + ';stroke:' + (q.c || dflt || FC.ink) + ';stroke-width:' + (q.w == null ? 2 : q.w) +
+      ';stroke-linejoin:round;stroke-linecap:' + (q.cap || 'round') + (q.dash ? ';stroke-dasharray:' + q.dash : '') +
+      (q.op != null ? ';opacity:' + q.op : '') + (q.fop != null ? ';fill-opacity:' + q.fop : '');
+    const pt = (p) => f1(p[0]) + ',' + f1(p[1]);
+    b.path = (d, q) => b.raw('<path d="' + d + '" style="' + style(q || {}) + '"/>');
+    b.rect = (x, y, w, h, q) => {
+      q = q || {};
+      b.raw('<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" rx="' + (q.r || 0) + '" style="' + style(q) + '"/>');
+    };
+    b.circle = (x, y, r, q) => b.raw('<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r) + '" style="' + style(q || {}) + '"/>');
+    b.poly = (pts, q) => b.path('M' + pts.map(pt).join('L') + 'Z', q);
+    b.trace = (pts, q) => b.path('M' + pts.map(pt).join('L'), Object.assign({ c: FC.accent, w: 2.4 }, q || {}));
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+    };
+    // leads from both ends up to a part of length len in the middle; returns the part's two ends
+    const leads = (x1, y1, x2, y2, len, c) => {
+      const g = geo(x1, y1, x2, y2);
+      const s = Math.max(0, (g.L - len) / 2);
+      const A = [x1 + g.ux * s, y1 + g.uy * s];
+      const B = [x2 - g.ux * s, y2 - g.uy * s];
+      if (s > 0) {
+        b.line(x1, y1, A[0], A[1], { c });
+        b.line(B[0], B[1], x2, y2, { c });
+      }
+      return { g, A, B };
+    };
+    b.cap = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const { g, A, B } = leads(x1, y1, x2, y2, 8, q.lead);
+      const c = q.c || FC.ink;
+      b.line(A[0] - g.nx * 12, A[1] - g.ny * 12, A[0] + g.nx * 12, A[1] + g.ny * 12, { c, w: 2.6 });
+      b.line(B[0] - g.nx * 12, B[1] - g.ny * 12, B[0] + g.nx * 12, B[1] + g.ny * 12, { c, w: 2.6 });
+    };
+    b.coil = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const n = q.n || 4, r = q.r || 6.5;
+      const { g, A } = leads(x1, y1, x2, y2, n * 2 * r, q.lead);
+      let d = 'M' + pt(A);
+      for (let k = 1; k <= n; k++) d += 'A' + r + ',' + r + ' 0 0 ' + (q.flip ? 0 : 1) + ' ' + f1(A[0] + g.ux * 2 * r * k) + ',' + f1(A[1] + g.uy * 2 * r * k);
+      b.path(d, { c: q.c || FC.ink });
+    };
+    b.light = (x, y, ang, q) => {
+      q = q || {};
+      const len = q.len || 20, gap = q.gap || 9, c = q.c || FC.warn;
+      const ux = Math.cos(ang), uy = Math.sin(ang);
+      [-gap / 2, gap / 2].forEach((t) => {
+        const ex = x - uy * t, ey = y + ux * t;
+        b.arrow(ex - ux * len, ey - uy * len, ex, ey, { c, w: 1.8, head: 6.5 });
+      });
+    };
+    b.diode = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10;
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, s * 1.8, q.lead);
+      b.poly([[A[0] + g.nx * s, A[1] + g.ny * s], [A[0] - g.nx * s, A[1] - g.ny * s], B], { fill: q.fill || FC.bg, c, w: 2 });
+      const e1 = [B[0] + g.nx * s, B[1] + g.ny * s];
+      const e2 = [B[0] - g.nx * s, B[1] - g.ny * s];
+      if (q.kind === 'zener') b.wire([[e1[0] - g.ux * 5, e1[1] - g.uy * 5], e1, e2, [e2[0] + g.ux * 5, e2[1] + g.uy * 5]], { c, w: 2.6 });
+      else b.wire([e1, e2], { c, w: 2.8 });
+      if (q.kind === 'led' || q.kind === 'photo') {
+        const sd = q.side || 1;
+        // unit direction pointing away from the body, a little along the diode
+        const ex = g.nx * sd * 0.8 + g.ux * 0.6, ey = g.ny * sd * 0.8 + g.uy * 0.6;
+        const a = Math.atan2(ey, ex);
+        const px = g.mx + g.nx * sd * (s + 5), py = g.my + g.ny * sd * (s + 5);
+        if (q.kind === 'led') b.light(px + ex * 17, py + ey * 17, a, { len: 15, gap: 10, c: q.glow });
+        else b.light(px, py, a + Math.PI, { len: 15, gap: 10, c: q.glow });
+      }
+    };
+    b.npn = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22;
+      const c = q.c || FC.ink;
+      const bx = x - s * 0.3, cx = x + s * 0.45, ld = q.lead == null ? 12 : q.lead;
+      b.circle(x, y, s, { fill: FC.bg, c: FC.line, w: 1.5 });
+      if (!q.photo) b.line(x - s - ld, y, bx, y, { c });
+      b.line(bx, y - s * 0.55, bx, y + s * 0.55, { c, w: 4, cap: 'butt' });
+      b.wire([[bx, y - s * 0.2], [cx, y - s * 0.68], [cx, y - s - ld]], { c });
+      b.line(cx, y + s * 0.68, cx, y + s + ld, { c });
+      b.arrow(bx, y + s * 0.2, cx, y + s * 0.68, { c, w: 2, head: 9 });
+      if (q.photo) b.light(x - s - 3, y - 4, 0.42, { len: 19, gap: 10 });
+      return { b: [x - s - ld, y], c: [cx, y - s - ld], e: [cx, y + s + ld] };
+    };
+    b.triac = (x, yTop, yBot, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const my = (yTop + yBot) / 2;
+      const s = 10, w = 14;
+      b.line(x, yTop, x, my - s, { c });
+      b.line(x, my + s, x, yBot, { c });
+      b.line(x - w - 4, my - s, x + w + 4, my - s, { c, w: 2.4 });
+      b.line(x - w - 4, my + s, x + w + 4, my + s, { c, w: 2.4 });
+      // the left triangle points down, the right one up
+      b.poly([[x - w - 2, my - s], [x - 1, my - s], [x - w / 2 - 1.5, my + s]], { fill: q.fill || FC.bg, c, w: 1.8 });
+      b.poly([[x + 1, my + s], [x + w + 2, my + s], [x + w / 2 + 1.5, my - s]], { fill: q.fill || FC.bg, c, w: 1.8 });
+      if (q.diac) return { gate: null };
+      const gate = [x - 30, my + s + 16];
+      b.wire([[x - 9, my + s], [x - 18, my + s + 16], gate], { c });
+      return { gate };
+    };
+    /** Loudspeaker facing right; (x, y) is the middle of the magnet box's left side. Returns its terminals {a, b}. */
+    b.speaker = (x, y, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const k = q.k || 1;
+      const bw = 14 * k, bh = 26 * k, fl = 20 * k, sp = 16 * k;
+      b.rect(x, y - bh / 2, bw, bh, { c, fill: FC.panel });
+      b.poly([[x + bw, y - bh / 2], [x + bw + fl, y - bh / 2 - sp], [x + bw + fl, y + bh / 2 + sp], [x + bw, y + bh / 2]], { c, fill: FC.panel });
+      if (q.waves) [0, 1, 2].slice(0, q.waves).forEach((i) => b.path('M' + f1(x + bw + fl + 9 + i * 9) + ',' + f1(y - 12 - i * 5) + ' Q' + f1(x + bw + fl + 17 + i * 10) + ',' + f1(y) + ' ' + f1(x + bw + fl + 9 + i * 9) + ',' + f1(y + 12 + i * 5), { c: q.wc || FC.muted, w: 1.8 }));
+      return { a: [x, y - 7 * k], b: [x, y + 7 * k] };
+    };
+    /** Microphone symbol: a circle with a bar (the diaphragm) on its left. */
+    b.mic = (x, y, q) => {
+      q = q || {};
+      const r = q.r || 14, c = q.c || FC.ink;
+      b.circle(x, y, r, { c, fill: FC.panel });
+      b.line(x - r, y - r, x - r, y + r, { c, w: 3.2 });
+    };
+    b.lamp = (x, y, r, q) => {
+      r = r || 13;
+      const c = (q && q.c) || FC.ink;
+      b.circle(x, y, r, { c, fill: FC.bg });
+      b.line(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, { c, w: 1.6 });
+      b.line(x + r * 0.7, y - r * 0.7, x - r * 0.7, y + r * 0.7, { c, w: 1.6 });
+    };
+    b.supply = (x, y, label, q) => {
+      q = q || {};
+      b.term(x, y, { c: q.c });
+      if (q.a === 'l') b.text(x - 10, y + 4.5, label, { sz: q.sz || 13, a: 'r', c: q.tc || FC.muted });
+      else if (q.a === 'top') b.text(x, y - 11, label, { sz: q.sz || 13, c: q.tc || FC.muted });
+      else b.text(x + 10, y + 4.5, label, { sz: q.sz || 13, a: 'l', c: q.tc || FC.muted });
+    };
+    b.block = (x, y, w, h, title, sub, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { r: 8, c: q.c || FC.ink, fill: FC.panel, w: 1.8 });
+      b.text(x + w / 2, y + h / 2 + (sub ? -3 : 5), title, { sz: q.sz || 13.5, b: 1, c: q.tc || FC.ink });
+      if (sub) b.text(x + w / 2, y + h / 2 + 15, sub, { sz: 12, c: FC.muted });
+    };
+    b.sw = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, 30, q.lead);
+      const a = q.open ? -0.5 : 0;
+      const ex = g.ux * Math.cos(a) - g.uy * Math.sin(a), ey = g.ux * Math.sin(a) + g.uy * Math.cos(a);
+      b.line(A[0], A[1], A[0] + ex * 30, A[1] + ey * 30, { c, w: 2.4 });
+      b.circle(A[0], A[1], 3.2, { fill: FC.bg, c, w: 1.8 });
+      b.circle(B[0], B[1], 3.2, { fill: FC.bg, c, w: 1.8 });
+    };
+    b.dim = (x1, y1, x2, y2, label, q) => {
+      q = q || {};
+      const c = q.c || FC.muted;
+      b.arrow(x1, y1, x2, y2, { c, w: 1.5, head: 7, both: true });
+      if (label) b.text((x1 + x2) / 2 + (q.dx || 0), (y1 + y2) / 2 + (q.dy == null ? -7 : q.dy), label, { sz: q.sz || 12.5, c: q.tc || c, a: q.a, b: q.b });
+    };
+    b.bars = (x, y, step, hs, q) => {
+      q = q || {};
+      const bw = q.bw || Math.min(12, step * 0.5);
+      hs.forEach((h, k) => {
+        const bx = x + step * (k + (q.first == null ? 1 : q.first));
+        if (Math.abs(h) > 0.6) b.rect(bx - bw / 2, y - h, bw, h, { fill: (q.colors && q.colors[k]) || q.c || FC.accent, c: 'none', w: 0 });
+        else if (q.zero !== false) b.circle(bx, y - 3.5, 2.6, { c: FC.muted, w: 1.4, fill: FC.bg });
+      });
+    };
+    return b;
+  };
 })();

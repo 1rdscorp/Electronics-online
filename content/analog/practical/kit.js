@@ -6,7 +6,9 @@
  *   supply      a bench supply with a voltage setting and a current limit driving a resistive load (CV / CC)
  *   counter     what a conventional (gated) and a reciprocal frequency counter display for one gate
  *   fgen        the amplitude a 50 Ω function generator delivers into a load
- * EL.acKit, EL.b2Kit and EL.dev2Kit are used read-only (they load before this pack).
+ *   fig         builder for the lesson figures: EL.dcFigs plus ground symbols, insulated wires in US colors,
+ *               windings, labeled boxes and a standing figure, so that the three lessons' drawings share one look
+ * EL.acKit, EL.b2Kit, EL.dev2Kit and EL.dcFigs are used read-only (they load before this pack).
  */
 (function () {
   'use strict';
@@ -63,6 +65,139 @@
     S.rect(x, y, w, h, { r: o.r == null ? 8 : o.r, fill: o.fill || 'var(--c-panel)', color: o.color || 'var(--c-line)', w: o.w || 1.6, dash: o.dash }) +
     (label ? S.t(x + w / 2, y + h / 2 + (o.sub ? -2 : 4.5), label, { size: o.size || 13, color: o.textColor }) : '') +
     (o.sub ? S.t(x + w / 2, y + h / 2 + 14, o.sub, { size: (o.size || 13) - 2.5, weight: 500, color: 'var(--c-muted)' }) : '');
+
+  /* ================================================================== lesson figures */
+  /* Insulated wires in US colors. Each is drawn as an ink outline with the insulation color inside, so the black,
+   * white, red and green wires all read on the light, dark and sepia pages (these four are the real colors of the
+   * insulation, which is what the drawings teach; everything else in a figure is a theme variable). */
+  const INSUL = { hot: '#1c1c1e', hot2: '#d23b3b', neutral: '#ffffff', ground: '#22a356' };
+  /**
+   * K.fig(W, H, ariaLabel): the builder of the DC-circuits figures (EL.dcFigs: wire, line, res, bat, acsrc, meter,
+   * dot, term, gnd, text, arrow, flow, loop, box, panel, plot, raw, svg) plus the pieces this folder's drawings share:
+   *   b.shape(d, o)                 SVG path; o: {c, fill, w, dash, op, fop}
+   *   b.rect(x, y, w, h, o)         rectangle; o: {c, fill, w, r, dash, op, fop}
+   *   b.circle(x, y, r, o), b.poly(points, o)
+   *   b.plain(x, y, s, o)           text with no subscript handling (for names such as LED_ON); o as b.text
+   *   b.lines(x, y, [s…], o)        several lines of text; o.lh is the line height
+   *   b.leader(x1, y1, x2, y2)      thin line from a label to the thing it names
+   *   b.pe / b.chassis / b.sgnd(x, y, o)   safety-ground, chassis-ground and signal-ground symbols hanging below (x, y)
+   *                                 (earth ground is b.gnd)
+   *   b.cable(points, kind)         insulated wire: kind is hot | hot2 | neutral | ground
+   *   b.coil(x, y1, y2, o)          vertical winding; o: {n, side: 1 bulges right / −1 left, c}
+   *   b.block(x, y, w, h, title, sub, o)   filled, labeled box; o: {c, fill, sz, tc}
+   *   b.person(x, yFeet, o)         standing figure; o: {h, hand: [x, y], hand2: [x, y], c}
+   *   b.floor(x1, x2, y)            a floor line with hatching below
+   *   b.xmark(x, y, s, c), b.check(x, y, s, c), b.bolt(x1, y1, x2, y2, c)   cross, check mark, zig-zag fault
+   */
+  K.fig = function (W, H, aria) {
+    const b = EL.dcFigs.start(W, H, aria);
+    const C = (b.C = Object.assign({}, b.C, { metal: 'var(--c-metal)', copper: 'var(--c-copper)', oxide: 'var(--c-oxide)', silicon: 'var(--c-silicon)', glow: 'var(--c-glow)' }));
+    const f = (v) => (Math.round(v * 10) / 10).toString();
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sty = (q, dFill, dStroke) =>
+      'fill:' + (q.fill || dFill) + ';stroke:' + (q.c || dStroke) + ';stroke-width:' + (q.w == null ? 2 : q.w) + ';stroke-linejoin:round;stroke-linecap:round' +
+      (q.dash ? ';stroke-dasharray:' + q.dash : '') + (q.op != null ? ';opacity:' + q.op : '') + (q.fop != null ? ';fill-opacity:' + q.fop : '');
+    b.shape = (d, q) => b.raw('<path d="' + d + '" style="' + sty(q || {}, 'none', C.ink) + '"/>');
+    b.rect = (x, y, w, h, q) => b.raw('<rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(w) + '" height="' + f(h) + '" rx="' + ((q && q.r) || 0) + '" style="' + sty(q || {}, 'none', 'none') + '"/>');
+    b.circle = (x, y, r, q) => b.raw('<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(r) + '" style="' + sty(q || {}, 'none', C.ink) + '"/>');
+    b.poly = (pts, q) => b.raw('<polygon points="' + pts.map((p) => f(p[0]) + ',' + f(p[1])).join(' ') + '" style="' + sty(q || {}, C.ink, 'none') + '"/>');
+    b.plain = (x, y, s, q) => {
+      q = q || {};
+      const font = (q.it ? 'italic ' : '') + (q.b ? '600 ' : '') + (q.sz || 14) + 'px ' + (q.mono ? 'var(--font-mono)' : 'var(--font-body)');
+      b.raw('<text x="' + f(x) + '" y="' + f(y) + '" text-anchor="' + ({ l: 'start', r: 'end' }[q.a] || 'middle') + '" style="font:' + font + ';fill:' + (q.c || C.ink) + '">' + esc(s) + '</text>');
+    };
+    b.lines = (x, y, arr, q) => {
+      q = q || {};
+      const lh = q.lh || (q.sz || 14) + 4;
+      arr.forEach((s, k) => b.text(x, y + k * lh, s, q));
+    };
+    b.leader = (x1, y1, x2, y2, q) => b.line(x1, y1, x2, y2, { c: (q && q.c) || C.muted, w: 1.2 });
+    /* ground symbols: the stem starts at (x, y) and the symbol hangs below it */
+    b.pe = (x, y, q) => {
+      const c = (q && q.c) || C.ink;
+      b.line(x, y, x, y + 8, { c });
+      b.circle(x, y + 23, 15, { c, w: 1.8 });
+      b.line(x, y + 8, x, y + 18, { c });
+      b.line(x - 10, y + 18, x + 10, y + 18, { c });
+      b.line(x - 6.5, y + 23.5, x + 6.5, y + 23.5, { c });
+      b.line(x - 3, y + 29, x + 3, y + 29, { c });
+    };
+    b.chassis = (x, y, q) => {
+      const c = (q && q.c) || C.ink;
+      b.line(x, y, x, y + 10, { c });
+      b.line(x - 13, y + 10, x + 13, y + 10, { c });
+      [-13, 0, 13].forEach((dx) => b.line(x + dx, y + 10, x + dx - 7, y + 20, { c }));
+    };
+    b.sgnd = (x, y, q) => {
+      const c = (q && q.c) || C.ink;
+      b.line(x, y, x, y + 10, { c });
+      b.poly([[x - 11, y + 10], [x + 11, y + 10], [x, y + 22]], { fill: 'none', c, w: 2 });
+    };
+    b.cable = (pts, kind, q) => {
+      b.wire(pts, { c: C.ink, w: (q && q.w) || 6 });
+      b.wire(pts, { c: INSUL[kind] || INSUL.hot, w: ((q && q.w) || 6) - 2.6 });
+    };
+    b.coil = (x, y1, y2, q) => {
+      q = q || {};
+      const n = q.n || 4;
+      const r = (y2 - y1) / (2 * n);
+      let d = 'M' + f(x) + ' ' + f(y1);
+      for (let k = 0; k < n; k++) d += ' a' + f(r) + ' ' + f(r) + ' 0 0 ' + ((q.side || 1) > 0 ? 1 : 0) + ' 0 ' + f(2 * r);
+      b.shape(d, { c: q.c || C.copper, w: q.w || 2.6 });
+    };
+    b.block = (x, y, w, h, title, sub, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { r: 8, fill: q.fill || C.panel, c: q.c || C.line, w: q.w || 1.6 });
+      const sz = q.sz || 13;
+      if (title) b.text(x + w / 2, y + h / 2 + (sub ? -3 : 4.5), title, { sz, b: 1, c: q.tc });
+      if (sub) b.text(x + w / 2, y + h / 2 + 13, sub, { sz: 12, c: C.muted });
+    };
+    b.person = (x, yFeet, q) => {
+      q = q || {};
+      const h = q.h || 132;
+      const c = q.c || C.metal;
+      const top = yFeet - h;
+      const tTop = top + 25;
+      const tBot = yFeet - h * 0.44;
+      const limb = (x1, y1, x2, y2, w) => b.line(x1, y1, x2, y2, { c, w });
+      limb(x - 7, tBot - 6, x - 9, yFeet - 5, 10);
+      limb(x + 7, tBot - 6, x + 9, yFeet - 5, 10);
+      const arm = (side, hand) => {
+        const sx = x + side * 12;
+        const sy = tTop + 8;
+        const t = hand || [x + side * 19, tTop + 52];
+        limb(sx, sy, t[0], t[1], 7.5);
+      };
+      const side = q.hand && q.hand[0] < x ? -1 : 1;
+      arm(side, q.hand);
+      arm(-side, q.hand2);
+      b.rect(x - 15, tTop, 30, tBot - tTop, { r: 10, fill: c });
+      b.circle(x, top + 11, 11, { fill: c, c: 'none', w: 0 });
+    };
+    b.floor = (x1, x2, y) => {
+      b.line(x1, y, x2, y, { c: C.muted, w: 2 });
+      for (let x = x1 + 6; x <= x2; x += 10) b.line(x, y + 2, x - 6, y + 9, { c: C.muted, w: 1.2 });
+    };
+    b.xmark = (x, y, s, c) => {
+      s = s || 6;
+      b.line(x - s, y - s, x + s, y + s, { c: c || C.bad, w: 2.6 });
+      b.line(x - s, y + s, x + s, y - s, { c: c || C.bad, w: 2.6 });
+    };
+    b.check = (x, y, s, c) => {
+      s = s || 6;
+      b.wire([[x - s, y], [x - s * 0.3, y + s * 0.75], [x + s, y - s * 0.8]], { c: c || C.good, w: 2.6 });
+    };
+    b.bolt = (x1, y1, x2, y2, c) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const nx = -(y2 - y1) / L;
+      const ny = (x2 - x1) / L;
+      const pts = [[x1, y1]];
+      for (let k = 1; k < 4; k++) pts.push([x1 + ((x2 - x1) * k) / 4 + nx * (k % 2 ? 5 : -5), y1 + ((y2 - y1) * k) / 4 + ny * (k % 2 ? 5 : -5)]);
+      pts.push([x2, y2]);
+      b.wire(pts, { c: c || C.bad, w: 2.4 });
+    };
+    return b;
+  };
 
   /* ================================================================== the body as a resistance */
   /*
