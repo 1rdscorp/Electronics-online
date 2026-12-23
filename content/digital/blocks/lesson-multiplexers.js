@@ -3,46 +3,182 @@
   'use strict';
   const R = String.raw;
 
-  /* An 8-to-1 multiplexer built as a tree: two 4:1 muxes and a 2:1 mux. */
+  const F = EL.blocksFigs;
+  const S = F.S;
+  const C = F.C;
+
+  /* A 2-to-1 multiplexer three ways, with S = 1: a changeover switch, the symbol, and the AND-OR gates. */
+  function mux2Svg() {
+    const W = 720, H = 250;
+    let s = '';
+    s += F.title(120, 26, 'As a switch') + F.title(360, 26, 'As a symbol') + F.title(604, 26, 'As gates');
+    s += F.divider(240, 14, 240, H - 14) + F.divider(486, 14, 486, H - 14);
+    // 1. the switch: S = 1 puts the wiper on the D1 contact
+    s += S.wire([[62, 90], [98, 90]]) + S.wire([[62, 150], [98, 150]], { color: C.acc, width: 2.6 });
+    s += F.name(54, 95, 'D_0', { anchor: 'end' }) + F.name(54, 155, 'D_1', { anchor: 'end', color: C.acc });
+    s += S.line(170, 120, 102, 91, { color: C.muted, width: 1.6, dash: '4 4' });
+    s += S.line(170, 120, 103, 149, { color: C.acc, width: 3.2 });
+    s += S.wire([[170, 120], [204, 120]], { color: C.acc, width: 2.6 });
+    s += S.circle(98, 90, 4.2, { fill: C.bg, width: 1.8 }) + S.circle(98, 150, 4.2, { fill: C.bg, width: 1.8, color: C.acc }) + S.circle(170, 120, 4.2, { fill: C.bg, width: 1.8, color: C.acc });
+    s += F.name(212, 125, 'Y', { color: C.acc });
+    s += S.line(136, 137, 136, 180, { color: C.ana, width: 1.6, dash: '3 4' });
+    s += F.name(136, 198, 'S = 1', { anchor: 'middle', color: C.ana });
+    s += F.note(120, 232, 'the select line moves the switch');
+    // 2. the symbol
+    const m = F.mux(330, 70, { n: 2, w: 52, h: 100 });
+    s += S.wire([[296, m.ins[0][1]], m.ins[0]]) + S.wire([[296, m.ins[1][1]], m.ins[1]], { color: C.acc, width: 2.6 });
+    s += F.name(288, m.ins[0][1] + 5, 'D_0', { anchor: 'end' }) + F.name(288, m.ins[1][1] + 5, 'D_1', { anchor: 'end', color: C.acc });
+    s += m.svg;
+    s += S.line(m.ins[1][0] + 18, m.ins[1][1], m.out[0] - 3, m.out[1], { color: C.acc, width: 2.4 });
+    s += S.wire([m.out, [416, m.out[1]]], { color: C.acc, width: 2.6 }) + F.name(424, m.out[1] + 5, 'Y', { color: C.acc });
+    const sp = m.sel(0.5);
+    s += S.wire([sp, [sp[0], 184]], { color: C.ana }) + F.name(sp[0], 202, 'S = 1', { anchor: 'middle', color: C.ana });
+    s += F.note(363, 232, 'the numbers name the inputs');
+    // 3. the gates: Y = ~S·D0 + S·D1
+    const g1 = S.gate('and', 584, 88, { h: 36 });
+    const g2 = S.gate('and', 584, 152, { h: 36, color: C.acc });
+    const go = S.gate('or', 648, 120, { h: 40 });
+    const inv = S.gate('not', 544, g1.ins[1][1], { h: 20 });
+    s += S.wire([[524, g1.ins[0][1]], g1.ins[0]]) + F.name(516, g1.ins[0][1] + 5, 'D_0', { anchor: 'end' });
+    s += S.wire([[524, g2.ins[1][1]], g2.ins[1]], { color: C.acc, width: 2.6 }) + F.name(516, g2.ins[1][1] + 5, 'D_1', { anchor: 'end', color: C.acc });
+    s += S.wire([[534, 196], [534, g1.ins[1][1]], inv.ins[0]], { color: C.ana }) + S.wire([[534, g2.ins[0][1]], g2.ins[0]], { color: C.ana }) + S.dot(534, g2.ins[0][1], { color: C.ana });
+    s += S.wire([inv.out, g1.ins[1]], { color: C.ana });
+    s += F.name(534, 214, 'S = 1', { anchor: 'middle', color: C.ana });
+    s += F.route(g1.out, go.ins[0], 634) + F.route(g2.out, go.ins[1], 634, { color: C.acc, width: 2.6 });
+    s += S.wire([go.out, [702, 120]], { color: C.acc, width: 2.6 }) + F.name(706, 125, 'Y', { color: C.acc });
+    s += g1.svg + g2.svg + go.svg + inv.svg;
+    s += F.note(g1.x + 17, g1.y - 24, 'closed') + F.t(g2.x + 17, g2.y + 36, 'open', { size: 12.5, anchor: 'middle', color: C.acc });
+    s += S.fx(604, 236, 'Y = ~S·D_0 + S·D_1', { size: 15, anchor: 'middle' });
+    return F.fig(W, H, 'A 2-to-1 multiplexer drawn three ways with the select line S at 1: as a changeover switch resting on the D1 contact, as the trapezoid symbol, and as two AND gates, an inverter and an OR gate in which the AND gate of D1 is open.', s);
+  }
+
+  /* An 8-to-1 multiplexer built as a tree: two 4:1 muxes and a 2:1 mux, with the select code 110 (input 6). */
   function muxTreeSvg() {
-    const W = 560, H = 270;
-    const txt = (x, y, s, o = '', col = 'var(--c-ink)', size = 12.5, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const line = (pts, col = 'var(--c-muted)', wd = 1.8) =>
-      '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round"/>';
-    const trap = (x, y, w, h, label, col) =>
-      '<polygon points="' + [[x, y], [x + w, y + h * 0.2], [x + w, y + h * 0.8], [x, y + h]].map((p) => p.join(',')).join(' ') +
-      '" style="fill:var(--c-panel);stroke:' + col + ';stroke-width:2"/>' + txt(x + w / 2, y + h / 2 + 4, label, 'text-anchor="middle"', col, 12.5, 700);
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="An 8-to-1 multiplexer built from two 4-to-1 multiplexers and one 2-to-1 multiplexer">';
-    const A = { x: 120, y: 16, w: 70, h: 104 }, B = { x: 120, y: 140, w: 70, h: 104 }, C = { x: 330, y: 70, w: 64, h: 120 };
+    const W = 720, H = 346;
+    let s = '';
+    const A = F.mux(190, 18, { n: 4, w: 60, h: 124 });
+    const B = F.mux(190, 180, { n: 4, w: 60, h: 124 });
+    const M = F.mux(420, 106, { n: 2, w: 54, h: 110, color: C.acc });
     [A, B].forEach((m, k) => {
-      for (let i = 0; i < 4; i++) {
-        const y = m.y + 16 + i * 24;
-        s += line([[70, y], [m.x, y]]);
-        s += txt(62, y + 4, 'D' + '₀₁₂₃₄₅₆₇'[k * 4 + i], 'text-anchor="end"', 'var(--c-ink)', 12);
-      }
-      s += trap(m.x, m.y, m.w, m.h, '4 : 1', 'var(--c-digital)');
+      m.ins.forEach((p, i) => {
+        const n = k * 4 + i;
+        const hot = n === 6;
+        s += S.wire([[146, p[1]], p], hot ? { color: C.acc, width: 2.6 } : {});
+        s += F.name(138, p[1] + 5, 'D_' + n, { anchor: 'end', color: hot ? C.acc : n === 2 ? C.ink : C.muted });
+      });
     });
-    // outputs of the first level into the 2:1 mux
-    const yA = A.y + A.h / 2, yB = B.y + B.h / 2;
-    const c0 = C.y + C.h * 0.33, c1 = C.y + C.h * 0.67;
-    s += line([[A.x + A.w, yA], [270, yA], [270, c0], [C.x, c0]], 'var(--c-digital)', 2);
-    s += line([[B.x + B.w, yB], [290, yB], [290, c1], [C.x, c1]], 'var(--c-digital)', 2);
-    s += txt(214, yA - 7, 'Y<tspan dy="3" style="font-size:9px">a</tspan>', '', 'var(--c-muted)', 11.5);
-    s += txt(214, yB - 7, 'Y<tspan dy="3" style="font-size:9px">b</tspan>', '', 'var(--c-muted)', 11.5);
-    s += txt(C.x + 6, c0 + 4, '0', '', 'var(--c-muted)', 10.5);
-    s += txt(C.x + 6, c1 + 4, '1', '', 'var(--c-muted)', 10.5);
-    s += trap(C.x, C.y, C.w, C.h, '2 : 1', 'var(--c-accent)');
-    s += line([[C.x + C.w, C.y + C.h / 2], [470, C.y + C.h / 2]], 'var(--c-good)', 2.4);
-    s += txt(478, C.y + C.h / 2 + 5, 'Y', '', 'var(--c-good)', 15, 700);
-    // select lines
-    s += line([[A.x + A.w / 2, A.y + A.h - 10], [A.x + A.w / 2, 130], [40, 130]], 'var(--c-warn)', 1.6);
-    s += line([[B.x + B.w / 2, B.y + B.h - 10], [B.x + B.w / 2, 258], [40, 258]], 'var(--c-warn)', 1.6);
-    s += txt(36, 134, 'S₁S₀', 'text-anchor="end"', 'var(--c-warn)', 11.5);
-    s += txt(36, 262, 'S₁S₀', 'text-anchor="end"', 'var(--c-warn)', 11.5);
-    s += line([[C.x + C.w / 2, C.y + C.h - 8], [C.x + C.w / 2, 236], [420, 236]], 'var(--c-warn)', 1.6);
-    s += txt(426, 240, 'S₂ (MSB)', '', 'var(--c-warn)', 11.5);
-    return s + '</svg>';
+    // the outputs of the first level into the 2:1 mux
+    s += F.route(A.out, M.ins[0], 330) + F.route(B.out, M.ins[1], 356, { color: C.acc, width: 2.6 });
+    s += A.svg + B.svg + M.svg;
+    // which input each mux passes
+    s += S.line(A.ins[2][0] + 20, A.ins[2][1], A.out[0] - 3, A.out[1], { color: C.ink, width: 2 });
+    s += S.line(B.ins[2][0] + 20, B.ins[2][1], B.out[0] - 3, B.out[1], { color: C.acc, width: 2.4 });
+    s += S.line(M.ins[1][0] + 18, M.ins[1][1], M.out[0] - 3, M.out[1], { color: C.acc, width: 2.4 });
+    s += S.fx(262, A.out[1] - 10, 'Y_a = D_2', { size: 15 }) + S.fx(262, B.out[1] + 23, 'Y_b = D_6', { size: 15, color: C.acc });
+    s += S.wire([M.out, [540, M.out[1]]], { color: C.acc, width: 2.6 }) + S.fx(548, M.out[1] + 5, 'Y = D_6', { size: 15, color: C.acc });
+    s += F.note(220, 12, '4-to-1', { size: 12 }) + F.note(220, 174, '4-to-1', { size: 12 }) + F.t(447, 98, '2-to-1', { size: 12, anchor: 'middle', color: C.acc });
+    // select lines: the low bits go to both first-level muxes, the high bit to the last one
+    const sa = A.sel(0.5), sb = B.sel(0.5), sm = M.sel(0.5);
+    s += S.wire([sa, [sa[0], 160], [84, 160]], { color: C.ana }) + S.wire([sb, [sb[0], 322], [84, 322], [84, 160]], { color: C.ana });
+    s += S.dot(84, 240, { color: C.ana }) + S.wire([[84, 240], [72, 240]], { color: C.ana });
+    s += S.fx(66, 236, 'S_1S_0', { size: 15, anchor: 'end', color: C.ana }) + F.t(66, 256, '= 10', { size: 13, weight: 700, anchor: 'end', color: C.ana });
+    s += S.wire([sm, [sm[0], 262]], { color: C.ana });
+    s += S.fx(sm[0] - 8, 282, 'S_2', { size: 15, anchor: 'end', color: C.ana }) + F.t(sm[0] - 4, 282, '= 1  (the top bit)', { size: 13, weight: 700, color: C.ana });
+    s += F.note(548, 56, 'the low bits pick one', { anchor: 'start' }) + F.note(548, 73, 'input in each group', { anchor: 'start' });
+    s += F.note(548, 236, 'the top bit picks', { anchor: 'start' }) + F.note(548, 253, 'the group', { anchor: 'start' });
+    return F.fig(W, H, 'An 8-to-1 multiplexer built from two 4-to-1 multiplexers and one 2-to-1 multiplexer. With the select code 110 both 4-to-1 multiplexers pass their input number 2, D2 and D6, and the 2-to-1 multiplexer passes the lower one, so Y equals D6.', s);
+  }
+
+  /* The worked example F = Σm(0, 3, 4, 5) on a 4-to-1 mux: the truth table in pairs and the wiring that follows. */
+  function muxFunctionSvg() {
+    const W = 620, H = 352;
+    let s = '';
+    const Fv = [1, 0, 0, 1, 1, 1, 0, 0];
+    const y0 = 62, rh = 28;
+    const pairText = ['F = ~C', 'F = C', 'F = 1', 'F = 0'];
+    s += F.title(118, 24, 'Truth table, rows in pairs') + F.title(456, 24, 'One multiplexer, one inverter');
+    s += S.fx(110, 50, 'A', { size: 15, anchor: 'middle' }) + S.fx(136, 50, 'B', { size: 15, anchor: 'middle' }) + S.fx(162, 50, 'C', { size: 15, anchor: 'middle' }) + S.fx(204, 50, 'F', { size: 15, anchor: 'middle' });
+    s += F.note(64, 49, 'row', { size: 12 });
+    s += S.line(40, 57, 224, 57, { color: C.muted, width: 1.2 });
+    const m = F.mux(430, y0 - 10, { n: 4, w: 64, h: 4 * 2 * rh + 38, padB: 28, labels: false });
+    for (let k = 0; k < 4; k++) {
+      const yt = y0 + k * 2 * rh;
+      if (k % 2 === 0) s += F.area(40, yt + 2, 184, 2 * rh - 4, C.muted, 0.1);
+      for (let r = 2 * k; r < 2 * k + 2; r++) {
+        const yy = y0 + r * rh + rh / 2 + 5;
+        s += S.text(64, yy, String(r), { size: 13, mono: true, anchor: 'middle', color: C.muted, raw: true });
+        [r >> 2 & 1, r >> 1 & 1, r & 1].forEach((b, j) => (s += S.text(110 + j * 26, yy, String(b), { size: 15, weight: j === 2 ? 700 : 500, mono: true, anchor: 'middle', color: j === 2 ? C.ana : C.ink, raw: true })));
+        s += S.text(204, yy, String(Fv[r]), { size: 15, weight: 700, mono: true, anchor: 'middle', color: Fv[r] ? C.acc : C.muted, raw: true });
+      }
+      const yc = yt + rh;
+      s += S.path('M230,' + (yt + 6) + ' H236 V' + (yt + 2 * rh - 6) + ' H230', { color: C.muted, width: 1.6 });
+      s += S.fx(246, yc + 5, pairText[k], { size: 15, color: C.acc });
+      s += S.arrow(306, yc, 330, yc, { color: C.muted, width: 1.6, head: 7 });
+    }
+    // wiring of the data inputs
+    const [d0, d1, d2, d3] = m.ins;
+    const inv = S.gate('not', 362, d0[1], { h: 22 });
+    s += S.wire([[346, 320], [346, d0[1]], inv.ins[0]], { color: C.ana }) + S.wire([inv.out, d0], { color: C.ana }) + S.wire([[346, d1[1]], d1], { color: C.ana }) + S.dot(346, d1[1], { color: C.ana });
+    s += S.fx(346, 340, 'C', { size: 15, anchor: 'middle', color: C.ana });
+    s += S.fx(408, d0[1] - 8, '~C', { size: 15, anchor: 'middle', color: C.ana });
+    s += S.wire([[392, d2[1]], d2]) + S.wire([[392, d3[1]], d3]);
+    s += F.val(380, d2[1] + 5, '1', { color: C.ink, size: 15 }) + F.val(380, d3[1] + 5, '0', { color: C.ink, size: 15 });
+    s += F.note(372, d2[1] + 24, 'supply', { size: 12 }) + F.note(372, d3[1] + 24, 'ground', { size: 12 });
+    s += m.svg + inv.svg;
+    m.ins.forEach((p, i) => (s += F.name(p[0] + 7, p[1] + 5, 'D_' + i)));
+    const s1 = m.sel(0.3), s0 = m.sel(0.7);
+    s += S.wire([s1, [s1[0], 322]]) + S.wire([s0, [s0[0], 322]]);
+    s += S.fx(s1[0], 340, 'A', { size: 15, anchor: 'middle' }) + S.fx(s0[0], 340, 'B', { size: 15, anchor: 'middle' });
+    s += F.name(s1[0] - 1, s1[1] - 7, 'S_1', { anchor: 'middle', color: C.muted }) + F.name(s0[0] + 3, s0[1] - 7, 'S_0', { anchor: 'middle', color: C.muted });
+    s += S.wire([m.out, [548, m.out[1]]], { color: C.acc, width: 2.6 }) + S.fx(556, m.out[1] + 5, 'F', { size: 16, color: C.acc });
+    return F.fig(W, H, 'The truth table of F with its eight rows grouped in four pairs that share A and B. In the pairs F equals not C, C, 1 and 0, and these four signals are wired to the data inputs D0 to D3 of a 4-to-1 multiplexer whose select lines are A and B.', s);
+  }
+
+  /* Two routing jobs: a bus made with a multiplexer, and one line shared in turns by a mux and a demux. */
+  function routingSvg() {
+    const W = 740, H = 300;
+    let s = '';
+    s += F.title(170, 26, 'A bus: one source at a time') + F.title(556, 26, 'One line shared in turns');
+    s += F.divider(350, 14, 350, H - 14);
+    // left: four registers, a mux, an adder
+    const m = F.mux(136, 52, { n: 4, w: 54, h: 188, labels: false });
+    m.ins.forEach((p, i) => {
+      const hot = i === 1;
+      s += F.box(22, p[1] - 15, 64, 30, { color: hot ? C.acc : C.ink, rx: 5 });
+      s += S.text(54, p[1] + 5, 'R' + i, { size: 13.5, weight: 700, anchor: 'middle', color: hot ? C.acc : C.ink, raw: true });
+      s += S.wire([[86, p[1]], p], { color: hot ? C.acc : C.wire, width: 3 });
+    });
+    s += m.svg;
+    s += S.line(m.ins[1][0] + 8, m.ins[1][1], m.out[0] - 3, m.out[1], { color: C.acc, width: 2.4 });
+    s += F.box(240, 110, 76, 72, { rx: 5 }) + F.title(278, 151, 'adder');
+    s += S.wire([m.out, [240, m.out[1]]], { color: C.acc, width: 3 });
+    s += S.wire([[278, 86], [278, 110]], { width: 3 }) + F.note(278, 62, 'the other', { size: 12 }) + F.note(278, 78, 'operand', { size: 12 });
+    s += S.arrow(316, 146, 340, 146, { color: C.wire, width: 3, head: 9 });
+    const sp = m.sel(0.5);
+    s += S.wire([sp, [sp[0], 256]], { color: C.ana });
+    s += F.t(sp[0], 274, 'select = 01', { size: 13, weight: 700, anchor: 'middle', color: C.ana }) + F.note(sp[0], 291, 'from the control logic', { size: 12 });
+    // right: mux, one line, demux, both stepped by the same counter
+    const a = F.mux(418, 62, { n: 4, w: 50, h: 150, labels: false });
+    const b = F.mux(646, 62, { n: 4, w: 50, h: 150, labels: false, flip: true });
+    const names = ['A', 'B', 'C', 'D'];
+    a.ins.forEach((p, i) => {
+      const hot = i === 2;
+      s += S.wire([[392, p[1]], p], hot ? { color: C.acc, width: 2.6 } : {}) + F.name(384, p[1] + 5, names[i], { anchor: 'end', color: hot ? C.acc : C.ink });
+    });
+    b.ins.forEach((p, i) => {
+      const hot = i === 2;
+      s += S.wire([p, [722, p[1]]], hot ? { color: C.acc, width: 2.6 } : {}) + F.name(728, p[1] + 5, names[i], { color: hot ? C.acc : C.ink });
+    });
+    s += a.svg + b.svg;
+    s += S.line(a.ins[2][0] + 6, a.ins[2][1], a.out[0] - 3, a.out[1], { color: C.acc, width: 2.4 }) + S.line(b.out[0] + 3, b.out[1], b.ins[2][0] - 6, b.ins[2][1], { color: C.acc, width: 2.4 });
+    s += S.wire([a.out, b.out], { color: C.acc, width: 2.6 });
+    s += F.t(557, a.out[1] - 9, 'one line', { size: 12.5, anchor: 'middle', color: C.acc });
+    s += F.note(443, 54, 'mux', { size: 12 }) + F.note(671, 54, 'demux', { size: 12 });
+    s += F.box(512, 236, 90, 34, { rx: 5 }) + F.title(557, 258, 'counter', { size: 13 });
+    const sa = a.sel(0.5), sb = b.sel(0.5);
+    s += S.wire([sa, [sa[0], 253], [512, 253]], { color: C.ana }) + S.wire([sb, [sb[0], 253], [602, 253]], { color: C.ana });
+    s += F.t(557, 289, 'both select lines: 10', { size: 12.5, weight: 700, anchor: 'middle', color: C.ana });
+    return F.fig(W, H, 'Left: four registers R0 to R3 feed a multiplexer in front of an adder input; with select 01 only R1 reaches the adder. Right: a multiplexer and a demultiplexer joined by one line and stepped by the same counter; with select 10 source C is connected to destination C.', s);
   }
 
   EL.lesson({
@@ -101,6 +237,11 @@
         head: ['S', 'Y'],
         rows: [['0', '$D_0$'], ['1', '$D_1$']],
       },
+      {
+        type: 'figure',
+        svg: mux2Svg(),
+        caption: 'The same 2-to-1 multiplexer three ways, with S = 1. As gates, S opens the AND gate of $D_1$ and its complement closes the AND gate of $D_0$, so only $D_1$ reaches the OR gate.',
+      },
       { type: 'text', md: '## The 4-to-1 multiplexer, gate by gate' },
       {
         type: 'text',
@@ -154,7 +295,7 @@
       {
         type: 'figure',
         svg: muxTreeSvg(),
-        caption: 'An 8-to-1 multiplexer as a tree. Select code S₂S₁S₀ = 110 (6): both first-level muxes pick their input number 2 (D₂ and D₆); S₂ = 1 then chooses the lower one, so Y = D₆.',
+        caption: 'An 8-to-1 multiplexer as a tree, with the select code $S_2S_1S_0 = 110$ (6). Both first-level muxes pass their input number 2 ($D_2$ and $D_6$); $S_2 = 1$ then chooses the lower one, so $Y = D_6$.',
       },
       {
         type: 'check',
@@ -188,6 +329,10 @@
           'Check one row: $A B C = 0 1 1$ (row 3) selects $D_1 = C = 1$ ✓. Row 7 ($111$) selects $D_3 = 0$ ✓.',
         ],
         answer: R`$S_1 = A$, $S_0 = B$, $D_0 = \overline{C}$, $D_1 = C$, $D_2 = 1$, $D_3 = 0$. One mux and one inverter replace a whole sum-of-products circuit.`,
+        solved: {
+          svg: muxFunctionSvg(),
+          caption: 'Each pair of rows shares one select code, so it decides one data input: compare the F column of the pair with the C column beside it.',
+        },
       },
       {
         type: 'table',
@@ -225,7 +370,16 @@
       {
         type: 'text',
         md:
-          'Inside a processor, several registers must be able to send their contents to the same adder input. Wiring every register to the adder directly would short their outputs together, so a multiplexer sits in front of the adder and the control logic sets its select lines — this is a **bus** built from multiplexers. A mux and a demux can also share one wire between several sources and destinations by taking turns (*time-division multiplexing*), which is where the name comes from.\n\n' +
+          'Inside a processor, several registers must be able to send their contents to the same adder input. Wiring every register to the adder directly would short their outputs together, so a multiplexer sits in front of the adder and the control logic sets its select lines — this is a **bus** built from multiplexers. A mux and a demux can also share one wire between several sources and destinations by taking turns (*time-division multiplexing*), which is where the name comes from.',
+      },
+      {
+        type: 'figure',
+        svg: routingSvg(),
+        caption: 'Two routing jobs. Left: the select lines decide which register the adder sees. Right: a counter steps a multiplexer and a demultiplexer together, so four connections take turns on one line.',
+      },
+      {
+        type: 'text',
+        md:
           'In an [[FPGA]] multiplexers are everywhere: the look-up tables are multiplexers whose data inputs are loaded from configuration memory, and the programmable routing between blocks is made of multiplexers too. In a hardware description language you rarely draw the gates — you describe the selection and the synthesis tool builds the mux:',
       },
       {

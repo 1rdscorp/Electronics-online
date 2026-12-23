@@ -778,6 +778,43 @@
     return hs;
   }
 
+  /**
+   * The major loop and the initial magnetization curve of one of the materials above, from the same model as
+   * the sim, for the lesson figure: {initial: [[H, B]…], loop: [[H, B]…] (rising branch, then falling), Br, Hc, m}.
+   */
+  K.bhMajorLoop = function (key, n) {
+    const m = MATERIALS[key] || MATERIALS.soft;
+    const hs = makeHysterons(m, 600);
+    n = n || 80;
+    const mean = () => {
+      let s = 0;
+      for (const h of hs) s += h.s;
+      return s / hs.length;
+    };
+    const at = (H) => {
+      for (const h of hs) {
+        if (H >= h.a) h.s = 1;
+        else if (H <= h.b) h.s = -1;
+      }
+      return [H, m.Bs * (m.fIrr * mean() + (1 - m.fIrr) * Math.tanh(H / m.aRev)) + MU0 * H];
+    };
+    const initial = [];
+    for (let k = 0; k <= n / 2; k++) initial.push(at((m.Hmax * k * 2) / n));
+    const loop = [];
+    at(-m.Hmax * 1.05);
+    for (let k = 0; k <= n; k++) loop.push(at(-m.Hmax + (2 * m.Hmax * k) / n));
+    for (let k = 0; k <= n; k++) loop.push(at(m.Hmax - (2 * m.Hmax * k) / n));
+    let Br = 0;
+    let Hc = 0;
+    for (let k = n + 2; k < loop.length; k++) {
+      const [h0, b0] = loop[k - 1];
+      const [h1, b1] = loop[k];
+      if (h0 >= 0 && h1 < 0) Br = b0 + ((b1 - b0) * (0 - h0)) / (h1 - h0);
+      if (b0 >= 0 && b1 < 0) Hc = -(h0 + ((h1 - h0) * (0 - b0)) / (b1 - b0));
+    }
+    return { initial, loop, Br, Hc, m };
+  };
+
   EL.sim('bh-hysteresis', {
     title: 'The B–H loop: saturation, retentivity and coercivity',
     kind: 'animation',

@@ -3,31 +3,214 @@
   'use strict';
   const S = EL.magKit.svg;
 
-  /** Flux through an area: the lines that pass through the frame. */
+  const fig = EL.magKit.fig;
+
+  /** Cutting a magnet never separates its poles: every piece is a complete magnet. */
+  function cutMagnetSvg() {
+    const b = fig(610, 232, 'A bar magnet cut in half gives two complete magnets, each with its own north and south pole; cut again and there are four complete magnets');
+    const C = b.C;
+    const h = 34;
+    b.magnet(60, 22, 320, h, { sz: 16 });
+    b.line(220, 10, 220, 68, { c: C.bad, w: 2, dash: '5 4' });
+    [[60, 150], [230, 150]].forEach(([x, w]) => b.magnet(x, 98, w, h, { sz: 15 }));
+    [60, 135, 230, 305].forEach((x) => b.magnet(x, 174, 65, h, { sz: 14 }));
+    [[135, 86], [305, 86], [92, 162], [168, 162], [262, 162], [338, 162]].forEach(([x, y]) => b.arrow(x, y - 20, x, y, { c: C.muted, w: 1.6, head: 7 }));
+    const tx = 408;
+    b.text(tx, 36, 'One magnet', { a: 'l', b: 1, sz: 13.5 });
+    b.text(tx, 54, 'cut at the dashed line', { a: 'l', sz: 12.5, c: C.bad });
+    b.text(tx, 112, 'Two complete magnets', { a: 'l', b: 1, sz: 13.5 });
+    b.text(tx, 130, 'new poles appear at the cut', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(tx, 188, 'Four complete magnets', { a: 'l', b: 1, sz: 13.5 });
+    b.text(tx, 206, 'never a pole on its own', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** The same flux through two areas: flux density is how crowded the lines are. */
   function fluxSvg() {
-    let s = S.open(520, 230, 'Field lines passing through an area A: the flux is the total field through the area');
-    const ys = [38, 62, 86, 110, 134, 158, 182, 206];
-    ys.forEach((y) => {
-      const inside = y > 66 && y < 176;
-      s += S.line(20, y, 500, y, { col: 'field', w: inside ? 2.4 : 1.4, dash: inside ? '' : '5 5' });
-      s += S.head(inside ? 420 : 440, y, 0, inside ? 'field' : 'muted', 9);
+    const b = fig(690, 266, 'The same flux of 400 microwebers passes through an area of 8 square centimeters, giving 0.5 tesla, and through an area of 4 square centimeters, giving 1 tesla: the lines are twice as crowded');
+    const C = b.C;
+    const draw = (px, title, ys, top, bot, extra, formula, hs) => {
+      b.panel(px, 10, 330, 246, title);
+      extra.forEach((y) => {
+        b.fline([[px + 22, y], [px + 308, y]], { c: C.muted, w: 1.4, dash: '5 5', at: [0.88], s: 8 });
+      });
+      ys.forEach((y, k) => b.fline([[px + 22, y], [px + 308, y]], { w: 2, at: [k % 2 ? 0.8 : 0.9], s: hs }));
+      // the area, seen slightly from the side
+      const fx = px + 132;
+      b.poly([[fx, top], [fx + 44, top + 20], [fx + 44, bot + 20], [fx, bot]], { c: C.accent, w: 2.4, fill: C.accent, fop: 0.14 });
+      b.text(px + 165, 240, formula, { b: 1, sz: 13.5 });
+    };
+    const wide = [];
+    for (let k = 0; k < 8; k++) wide.push(82 + k * 12);
+    const tight = [];
+    for (let k = 0; k < 8; k++) tight.push(104 + k * 6);
+    draw(10, 'Flux Φ = 400 µWb through 8 cm²', wide, 66, 174, [50, 210], 'B = Φ / A = 400 µWb / 8 cm² = 0.5 T', 9);
+    b.text(318, 70, 'outside A: not counted', { a: 'r', sz: 12, c: C.muted });
+    b.text(84, 196, 'area A = 8 cm²', { c: C.accent, b: 1, sz: 13 });
+    draw(350, 'The same 400 µWb through 4 cm²', tight, 95, 149, [], 'B = Φ / A = 400 µWb / 4 cm² = 1 T', 7);
+    b.text(504, 194, 'area A = 4 cm²', { c: C.accent, b: 1, sz: 13 });
+    b.text(515, 76, 'same eight lines, twice as crowded', { sz: 12.5, c: C.field, b: 1 });
+    return b.svg();
+  }
+
+  /** The pole face of the first worked example: its size and the flux that leaves it. */
+  function poleFaceSvg() {
+    const b = fig(520, 196, 'A magnet whose flat pole face measures 2 centimeters by 3 centimeters; 180 microwebers of flux leave the face');
+    const C = b.C;
+    // the magnet body: front side, top and the pole face on its right-hand end
+    b.poly([[40, 78], [220, 78], [220, 158], [40, 158]], { c: C.ink, w: 1.6, fill: C.pos, fop: 0.85 });
+    b.poly([[40, 78], [100, 38], [280, 38], [220, 78]], { c: C.ink, w: 1.6, fill: C.pos, fop: 0.6 });
+    b.poly([[220, 78], [280, 38], [280, 118], [220, 158]], { c: C.accent, w: 2.4, fill: C.accent, fop: 0.22 });
+    b.text(130, 125, 'N', { sz: 20, b: 2, c: C.page });
+    [[232, 86], [250, 74], [268, 62], [232, 126], [250, 114], [268, 102]].forEach(([x, y]) => b.fline([[x, y], [x + 150, y]], { at: [0.7], w: 2 }));
+    b.dim(294, 38, 294, 118);
+    b.text(302, 30, '2 cm', { a: 'l', c: C.accent, b: 1, sz: 13 });
+    b.dim(216, 170, 276, 130);
+    b.text(262, 172, '3 cm', { a: 'l', c: C.accent, b: 1, sz: 13 });
+    b.text(450, 150, 'Φ = 180 µWb', { c: C.field, b: 1, sz: 13.5 });
+    b.text(450, 170, 'leaves the face', { c: C.field, sz: 12.5 });
+    b.text(130, 182, 'pole face A = 2 cm × 3 cm', { c: C.accent, b: 1, sz: 13 });
+    return b.svg();
+  }
+
+  /** Magnetic domains: random, lined up by an outside field, and what that does to a nail. */
+  function domainsSvg() {
+    const b = fig(710, 236, 'Magnetic domains in iron: with no outside field they point in all directions and cancel; an outside field swings them into line so that their fields add; a magnet lines up the domains of a nail, which makes the near end an opposite pole, and then attracts it');
+    const C = b.C;
+    const block = (px, angles) => {
+      const x0 = px + 26, y0 = 50, cw = 43, ch = 34;
+      b.rect(x0, y0, cw * 4, ch * 3, { fill: C.metal, fop: 0.22, c: C.ink, w: 1.6, r: 3 });
+      for (let i = 1; i < 4; i++) b.line(x0 + i * cw, y0, x0 + i * cw, y0 + ch * 3, { c: C.muted, w: 1 });
+      for (let j = 1; j < 3; j++) b.line(x0, y0 + j * ch, x0 + cw * 4, y0 + j * ch, { c: C.muted, w: 1 });
+      angles.forEach((deg, k) => {
+        const cx = x0 + ((k % 4) + 0.5) * cw, cy = y0 + (Math.floor(k / 4) + 0.5) * ch;
+        const a = (deg * Math.PI) / 180;
+        b.arrow(cx - Math.cos(a) * 13, cy + Math.sin(a) * 13, cx + Math.cos(a) * 13, cy - Math.sin(a) * 13, { c: C.accent, w: 2.2, head: 7 });
+      });
+    };
+    b.panel(10, 10, 224, 216, 'Iron, no outside field');
+    block(10, [20, 200, 110, 290, 250, 70, 160, 340, 300, 120, 45, 225]);
+    b.text(122, 190, 'domains point every way:', { sz: 12.5, c: C.muted });
+    b.text(122, 208, 'their fields cancel', { sz: 12.5, c: C.muted });
+    b.panel(243, 10, 224, 216, 'In an outside field');
+    block(243, [0, 6, -5, 0, 4, 0, -6, 3, 0, -4, 5, 0]);
+    b.arrow(275, 168, 365, 168, { c: C.field, w: 2.4, head: 9 });
+    b.text(373, 172, 'outside field', { a: 'l', sz: 12.5, c: C.field, b: 1 });
+    b.text(355, 190, 'domains swing into line:', { sz: 12.5, c: C.muted });
+    b.text(355, 208, 'their fields add to it', { sz: 12.5, c: C.muted });
+    b.panel(476, 10, 224, 216, 'A magnet and a nail');
+    b.magnet(490, 84, 76, 30, { sz: 14 });
+    // the nail: point toward the magnet, head at the far end
+    b.poly([[584, 99], [598, 93], [676, 93], [676, 105], [598, 105]], { fill: C.metal, fop: 0.45, c: C.ink, w: 1.6 });
+    b.rect(676, 87, 6, 24, { fill: C.metal, fop: 0.45, c: C.ink, w: 1.6, r: 1 });
+    [606, 630, 654].forEach((x) => b.arrow(x, 99, x + 17, 99, { c: C.accent, w: 2, head: 6 }));
+    b.text(592, 80, 'S', { sz: 14, b: 2, c: C.neg });
+    b.text(676, 80, 'N', { sz: 14, b: 2, c: C.pos });
+    b.arrow(650, 132, 596, 132, { c: C.warn, w: 3, head: 10 });
+    b.text(623, 152, 'pulled in', { sz: 12.5, c: C.warn, b: 1 });
+    b.text(588, 190, 'the near end becomes an', { sz: 12.5, c: C.muted });
+    b.text(588, 208, 'opposite pole: attraction', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** The Earth as a magnet: dipole field lines computed from r = L sin²θ around the tilted magnetic axis. */
+  function earthSvg() {
+    const b = fig(660, 330, 'The Earth’s magnetic field: it is like the field of a bar magnet inside the Earth, tilted about 11 degrees from the rotation axis, with its south pole in the north; field lines leave the southern hemisphere, are level near the equator and plunge steeply into the ground near the poles');
+    const C = b.C;
+    const cx = 330, cy = 172, R = 68;
+    const t = (11 * Math.PI) / 180;
+    const a = [Math.sin(t), -Math.cos(t)]; // unit vector along the magnetic axis, toward the northern end
+    const p = [Math.cos(t), Math.sin(t)];
+    const P = (r, th, s) => [cx + r * (Math.cos(th) * a[0] + s * Math.sin(th) * p[0]), cy + r * (Math.cos(th) * a[1] + s * Math.sin(th) * p[1])];
+    // field direction of a dipole whose moment points along −a (its north pole is in the south)
+    const Bdir = (x, y) => {
+      const rx = x - cx, ry = y - cy;
+      const r = Math.hypot(rx, ry);
+      const ux = rx / r, uy = ry / r;
+      const md = -(a[0] * ux + a[1] * uy);
+      const bx = 3 * md * ux + a[0], by = 3 * md * uy + a[1];
+      const m = Math.hypot(bx, by);
+      return [bx / m, by / m];
+    };
+    [1.5, 2.1, 3].forEach((k) => {
+      const L = k * R;
+      const th0 = Math.asin(Math.sqrt(R / L));
+      [-1, 1].forEach((s) => {
+        const pts = [];
+        for (let i = 0; i <= 60; i++) pts.push(P(L * Math.pow(Math.sin(Math.PI - th0 - ((Math.PI - 2 * th0) * i) / 60), 2), Math.PI - th0 - ((Math.PI - 2 * th0) * i) / 60, s));
+        b.fline(pts, { at: [0.5], w: 1.8 });
+      });
     });
-    // the area, seen slightly from the side
-    s += S.path('M236 60 L284 84 L284 190 L236 166 Z', { fill: 'none', col: 'accent', w: 2.5 });
-    s += '<path d="M236 60 L284 84 L284 190 L236 166 Z" style="fill:var(--c-accent);opacity:.14"/>';
-    s += S.t(260, 222, 'area A', { col: 'accent', size: 14 });
-    s += S.t(118, 24, 'lines outside A are not counted', { col: 'muted', size: 12.5, weight: 500 });
-    s += S.t(400, 24, 'flux Φ = all the field through A', { col: 'field', size: 13 });
-    s += S.t(130, 222, 'B = Φ / A', { col: 'ink', size: 15, weight: 700 });
-    s += S.t(400, 222, 'B: how crowded the lines are', { col: 'muted', size: 12.5, weight: 500 });
-    return s + S.close();
+    // along the axis: out of the south, into the north
+    b.fline([P(R, Math.PI, 1), P(R * 1.55, Math.PI, 1)], { at: [0.66], w: 1.8 });
+    b.fline([P(R * 1.55, 0, 1), P(R, 0, 1)], { at: [0.5], w: 1.8 });
+    b.circle(cx, cy, R, { fill: C.panel, c: C.ink, w: 2 });
+    b.line(cx, cy - R - 34, cx, cy + R + 34, { c: C.muted, w: 1.4, dash: '6 4' });
+    b.line(cx - R, cy, cx + R, cy, { c: C.muted, w: 1, dash: '3 4' });
+    b.magnet(cx - 38, cy - 10, 76, 20, { n: 'l', rot: -79, sz: 13 });
+    // compass needles just above the surface: the red end follows the field
+    const needle = (th, s) => {
+      const q = P(R + 18, th, s);
+      const d = Bdir(q[0], q[1]);
+      b.circle(q[0], q[1], 14, { fill: C.bg, c: C.muted, w: 1.4 });
+      b.line(q[0] - d[0] * 11, q[1] - d[1] * 11, q[0], q[1], { c: C.muted, w: 3 });
+      b.arrow(q[0], q[1], q[0] + d[0] * 12, q[1] + d[1] * 12, { c: C.pos, w: 3, head: 7 });
+      return q;
+    };
+    const q1 = needle(Math.PI / 2, -1);
+    const q2 = needle((36 * Math.PI) / 180, 1);
+    b.text(q1[0] - 20, q1[1] + 4, 'level', { a: 'r', sz: 13, b: 1, halo: true });
+    b.text(q2[0] + 14, q2[1] - 14, 'steep', { a: 'l', sz: 13, b: 1, halo: true });
+    b.text(cx - 10, 28, 'geographic North Pole', { a: 'r', b: 1, sz: 13 });
+    b.text(cx - 10, 45, '(on the rotation axis)', { a: 'r', sz: 12, c: C.muted });
+    const mp = P(R, 0, 1);
+    b.text(mp[0] + 60, 28, 'magnetic pole in the north:', { a: 'l', sz: 12.5, c: C.neg, b: 1 });
+    b.text(mp[0] + 60, 45, 'a magnetic south pole', { a: 'l', sz: 12.5, c: C.neg, b: 1 });
+    b.leader(mp[0] + 56, 40, P(R * 1.6, 0, 1)[0] + 5, P(R * 1.6, 0, 1)[1] + 2);
+    b.text(cx + R + 8, cy + 4, 'equator', { a: 'l', sz: 12, c: C.muted, halo: true });
+    b.text(cx, 322, 'A compass needle’s red, north-seeking end follows the field: about 50 µT at the surface', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** The linear Hall sensor of the worked example: output against flux density, V = 2.5 V + 5 mV/mT × B. */
+  function hallLineSvg(solved) {
+    const b = fig(560, 286, solved
+      ? 'Output of the linear Hall sensor against flux density: the line through 2.5 volts with a slope of 5 millivolts per millitesla reaches the reading of 2.85 volts at 70 millitesla'
+      : 'Output of a linear Hall sensor against flux density: a straight line through 2.5 volts at zero field with a slope of 5 millivolts per millitesla; the reading of 2.85 volts is marked');
+    const C = b.C;
+    const VQ = 2.5, S = 0.005;
+    const v = (B) => VQ + S * B;
+    const P = b.plot({ x: 76, y: 34, w: 440, h: 190, x0: -200, x1: 200, y0: 1.5, y1: 3.5 });
+    P.xticks([-200, -100, 0, 100, 200], (x) => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x));
+    P.yticks([1.5, 2, 2.5, 3, 3.5], (y) => y.toFixed(1));
+    P.axes();
+    b.text(76, 22, 'V_{out} (V)', { a: 'l', b: 1, sz: 13 });
+    b.text(296, 272, 'flux density B through the sensor (mT)', { b: 1, sz: 13 });
+    P.curve(v, -200, 200, { n: 2, w: 2.6 });
+    b.circle(P.X(0), P.Y(VQ), 4.5, { fill: C.accent, c: 'none', w: 0 });
+    b.text(P.X(-8), P.Y(VQ) - 9, 'V_Q = 2.5 V', { a: 'r', sz: 12.5, c: C.accent, b: 1, halo: true });
+    b.text(P.X(-194), P.Y(3.3), 'slope S = 5 mV per mT', { a: 'l', sz: 12.5, c: C.accent, b: 1, halo: true });
+    if (!solved) {
+      b.line(P.X(-200), P.Y(2.85), P.X(200), P.Y(2.85), { c: C.analog, w: 1.8, dash: '6 4' });
+      b.text(P.X(-194), P.Y(2.85) - 8, 'reading: 2.85 V', { a: 'l', sz: 12.5, c: C.analog, b: 1, halo: true });
+      b.text(P.X(194), P.Y(2.85) + 18, 'B = ?', { a: 'r', sz: 13, c: C.analog, b: 1, halo: true });
+    } else {
+      b.line(P.X(-200), P.Y(VQ), P.X(0), P.Y(VQ), { c: C.accent, w: 1.4, dash: '3 4' });
+      b.wire([[P.X(-200), P.Y(2.85)], [P.X(70), P.Y(2.85)], [P.X(70), P.Y(1.5)]], { c: C.analog, w: 1.8, dash: '6 4' });
+      b.arrow(P.X(-176), P.Y(2.5), P.X(-176), P.Y(2.85), { c: C.analog, both: true, w: 1.6, head: 6 });
+      b.text(P.X(-168), P.Y(2.675) + 4, '350 mV', { a: 'l', sz: 12.5, c: C.analog, b: 1, halo: true });
+      b.text(P.X(-194), P.Y(2.85) - 8, 'reading: 2.85 V', { a: 'l', sz: 12.5, c: C.analog, b: 1, halo: true });
+      b.circle(P.X(70), P.Y(2.85), 5, { fill: C.analog, c: 'none', w: 0 });
+      b.text(P.X(78), P.Y(1.5) - 9, 'B = 70 mT', { a: 'l', sz: 12.5, c: C.analog, b: 1, halo: true });
+    }
+    return b.svg();
   }
 
   /** A soft-iron ring gives the field an easy path around the space inside it. */
   function shieldSvg() {
     const cx = 260;
     const cy = 125;
-    let s = S.open(520, 250, 'A high-permeability ring diverts the field lines around the space inside it');
+    let s = S.open(520, 268, 'A high-permeability ring diverts the field lines around the space inside it');
     s += S.circle(cx, cy, 61, { col: 'metal', w: 18 });
     s += S.circle(cx, cy, 52, { col: 'line', w: 1 });
     s += S.circle(cx, cy, 70, { col: 'line', w: 1 });
@@ -63,7 +246,7 @@
     });
     s += S.t(cx, cy - 4, 'almost no', { col: 'good', size: 13 });
     s += S.t(cx, cy + 13, 'field inside', { col: 'good', size: 13 });
-    s += S.t(cx, 244, 'soft-iron or mu-metal ring', { col: 'ink', size: 13.5 });
+    s += S.t(cx, 262, 'soft-iron or mu-metal ring', { col: 'ink', size: 13.5 });
     s += S.t(70, 14, 'field from outside', { col: 'field', size: 12.5 });
     return s + S.close();
   }
@@ -144,6 +327,7 @@
         title: 'Poles always come in pairs',
         md: 'The ends of a magnet, where the field is concentrated, are its [[magnetic pole|poles]]. **Like poles repel, unlike poles attract.** Break a bar magnet in half and you do not get a lone north and a lone south: you get two complete, smaller magnets, each with both poles. Nobody has ever found an isolated magnetic pole.',
       },
+      { type: 'figure', svg: cutMagnetSvg(), caption: 'Cutting a magnet does not separate its poles. A new pair of poles appears at every cut, so each piece is a whole magnet, however small you make it.' },
       {
         type: 'check',
         question: {
@@ -167,7 +351,7 @@
           '**[[Magnetic flux]]** $\\Phi$ (the Greek letter phi) is the *total amount* of field passing through a surface — think of it as how many field lines go through. Its unit is the [[weber]] (Wb). A weber is a lot of flux; electronic devices deal in milliwebers and microwebers.\n\n' +
           '**[[Flux density]]** $B$ is how *concentrated* the flux is: the flux through each square meter of area at right angles to the field. Its unit is the [[tesla]] (T), one weber per square meter. Flux density is what a compass needle, a Hall sensor or a moving wire actually responds to — it is what people usually mean by “the strength of the field”.',
       },
-      { type: 'figure', svg: fluxSvg(), caption: 'Flux is the total field through an area; flux density is the flux per unit area.' },
+      { type: 'figure', svg: fluxSvg(), caption: 'The same flux through two areas. Flux counts the lines that pass through the area; flux density is how crowded they are. Halve the area and the same flux gives twice the flux density.' },
       {
         type: 'formula',
         tex: 'B = \\frac{\\Phi}{A} \\qquad \\Phi = B \\cdot A',
@@ -182,6 +366,7 @@
         type: 'example',
         title: 'Flux density at a pole face',
         problem: 'The flat pole face of a magnet measures 2 cm × 3 cm and 180 µWb of flux leaves it. What is the flux density at the face?',
+        figure: { svg: poleFaceSvg(), caption: 'The area that counts is the pole face, at right angles to the flux that leaves it.' },
         steps: [
           'Convert the area to square meters: $A = 0.02 \\times 0.03 = 6 \\times 10^{-4}$ m².',
           '$B = \\Phi / A = 180 \\times 10^{-6} / 6 \\times 10^{-4}$.',
@@ -245,6 +430,7 @@
           'Put a piece of iron in a magnetic field and the field lines crowd into it: iron carries flux hundreds or thousands of times more easily than air. That ability is called [[permeability]], $\\mu$. The permeability of empty space (and, very nearly, of air) is $\\mu_0 = 4\\pi \\times 10^{-7}$ H/m. It is usually more convenient to compare a material with that: its [[relative permeability]] $\\mu_r = \\mu/\\mu_0$ has no unit, and is 1 for air.\n\n' +
           'Iron is so permeable because it is made of tiny regions called **domains**, each already a little magnet. Normally the domains point every which way and cancel out. An outside field swings them into line, and their fields add to it. That is also why a magnet attracts an unmagnetized nail: the magnet magnetizes the nail first (the near end becomes an opposite pole), then attracts it.',
       },
+      { type: 'figure', svg: domainsSvg(), caption: 'Each domain is a small magnet. Left alone they cancel; an outside field lines them up and their fields add to it, which is why iron carries so much flux. The nail on the right is attracted only after the magnet has lined up its domains.' },
       {
         type: 'table',
         head: ['Type', 'Relative permeability', 'Behavior', 'Examples'],
@@ -297,6 +483,7 @@
           'The Earth behaves as if it had a huge bar magnet inside it, roughly lined up with its axis. That is what a compass responds to. The end of a compass needle that points north is called its north pole — short for *north-seeking* pole. Since unlike poles attract, the magnetic pole up near the geographic North Pole must actually be a magnetic **south** pole.\n\n' +
           'The Earth’s field is weak — about 50 µT — and it does not run exactly north–south: the angle between magnetic and true north (the *declination*) depends on where you are and drifts slowly over the years. The field also dips into the ground at an angle that is steep near the poles and almost horizontal near the equator. Phone compass chips measure all three components of this field with tiny magnetic sensors.',
       },
+      { type: 'figure', svg: earthSvg(), caption: 'The Earth’s field is that of a tilted bar magnet with its south pole in the north. Follow the two compass needles: level at the equator, plunging into the ground near the pole.' },
       { type: 'text', md: '## Hall-effect sensors' },
       {
         type: 'text',
@@ -325,6 +512,8 @@
         type: 'example',
         title: 'Reading a Hall sensor',
         problem: 'A linear Hall sensor on a 5 V supply has a quiescent output of 2.5 V and a sensitivity of 5 mV/mT. With a magnet nearby its output reads 2.85 V. What flux density does it see?',
+        figure: { svg: hallLineSvg(false), caption: 'The sensor’s output against flux density: a straight line through the no-field output, rising 5 mV for every millitesla.' },
+        solved: { svg: hallLineSvg(true), caption: 'The reading is 350 mV above the no-field output; at 5 mV per millitesla the line reaches it at 70 mT.' },
         steps: [
           'The change from the no-field output is $2.85 - 2.5 = 0.35$ V = 350 mV.',
           '$B = 350 \\text{ mV} / 5 \\text{ mV/mT} = 70$ mT.',

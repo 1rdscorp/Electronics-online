@@ -2,6 +2,7 @@
 EL.include([
   // shared helpers, then animations / interactives, so lessons and labs can use them
   'kit.js',
+  'figs.js',
   'sim-electron-drift.js',
   'sim-color-code.js',
   'sim-dc-bench.js',

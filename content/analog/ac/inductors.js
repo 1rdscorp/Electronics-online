@@ -1,6 +1,7 @@
 /* AC & Reactive Circuits — lesson: Inductors and inductance */
 (function () {
   'use strict';
+  const FIG = EL.acFigs;
 
   EL.lesson({
     id: 'inductors',
@@ -52,6 +53,11 @@
           { title: 'Switch opens', md: 'The current is suddenly forced toward zero. The collapsing field induces a large voltage that tries to keep the current going — enough to spark across the switch contacts.' },
         ],
       },
+      {
+        type: 'figure',
+        svg: FIG.lenzPolarity(),
+        caption: 'Lenz’s law as you would measure it at the coil’s terminals. While the current rises, the coil’s voltage opposes it, as a resistor’s would. While the current falls, the polarity flips: the coil now acts as a source and tries to keep the current going.',
+      },
       { type: 'text', md: '## Inductance and the henry' },
       {
         type: 'text',
@@ -72,6 +78,8 @@
         type: 'example',
         title: 'Induced voltage',
         problem: 'The current in a 200 mH coil rises steadily from 0 to 300 mA in 15 ms. What voltage is induced?',
+        figure: { svg: FIG.inducedExample(false), caption: 'The current against time: a steady climb for 15 ms, then level.' },
+        solved: { svg: FIG.inducedExample(true), caption: 'The voltage follows the slope of the current, not its size: 4 V all the while the current climbs at 20 A/s, and nothing once it stops changing, even though 300 mA is still flowing.' },
         steps: [
           'Rate of change: $\\Delta i/\\Delta t = 0.3 / 0.015 = 20$ A/s.',
           '$v_L = L\\,\\Delta i/\\Delta t = 0.2 \\times 20 = 4$ V.',
@@ -98,6 +106,11 @@
           '- **Core material.** Iron or ferrite concentrates the field hundreds or thousands of times better than air. The catch: magnetic cores **saturate** — above a certain current they can take no more field and the inductance collapses.',
       },
       {
+        type: 'figure',
+        svg: FIG.coilFactors(),
+        caption: 'The four things that set a coil’s inductance. Turns count twice over, which is why they appear squared in the formula below.',
+      },
+      {
         type: 'formula',
         tex: 'L = \\frac{\\mu\\,N^2 A}{l}',
         caption: 'Inductance of a long, straight coil (a solenoid)',
@@ -112,6 +125,7 @@
         type: 'example',
         title: 'An air-cored coil',
         problem: 'A coil of 100 turns is wound in a single layer on a plastic tube 1 cm in diameter. The winding is 2 cm long. Estimate its inductance.',
+        figure: { svg: FIG.airCoil(), caption: 'The coil of the example (only some of its 100 turns are drawn). The formula needs the area of the tube’s cross-section and the length of the winding.' },
         steps: [
           'Area: $A = \\pi r^2 = \\pi \\times 0.005^2 = 7.85 \\times 10^{-5}$ m². Length: $l = 0.02$ m. Plastic and air are not magnetic, so $\\mu = 4\\pi \\times 10^{-7}$ H/m.',
           '$L = \\frac{\\mu N^2 A}{l} = \\frac{4\\pi \\times 10^{-7} \\times 100^2 \\times 7.85 \\times 10^{-5}}{0.02} = 4.93 \\times 10^{-5}$ H, about 49 µH.',
@@ -132,6 +146,11 @@
         ],
         caption: 'Common inductor types',
       },
+      {
+        type: 'figure',
+        svg: FIG.inductorTypes(),
+        caption: 'Four of the types in the table, and how a circuit diagram shows the core: nothing beside the coil for air, solid lines for iron, dashed lines for ferrite.',
+      },
       { type: 'text', md: '## Inductors in series and in parallel' },
       {
         type: 'text',
@@ -148,6 +167,11 @@
         md:
           'A 10 mH and a 40 mH inductor give $10 + 40 = 50$ mH in series and $\\frac{10 \\times 40}{10 + 40} = 8$ mH in parallel. When two coils do share some of their field, the total comes out larger or smaller than these figures, depending on which way around each winding is connected. That sharing is called mutual inductance, and the [transformer](#lesson-transformers) is built on it.',
       },
+      {
+        type: 'figure',
+        svg: FIG.seriesParallelL(),
+        caption: 'The 10 mH and 40 mH inductors of the text, connected both ways. The rules are the ones for resistors, and the opposite of the ones for capacitors.',
+      },
       { type: 'text', md: '## Energy in the magnetic field' },
       {
         type: 'text',
@@ -163,6 +187,11 @@
           ['L', 'inductance (H)'],
           ['I', 'current through the coil (A)'],
         ],
+      },
+      {
+        type: 'figure',
+        svg: FIG.energyParabola(),
+        caption: 'The stored energy grows with the square of the current. Whatever is stored has to go somewhere when the current is interrupted, which is why a large coil carrying a large current is hard to switch off.',
       },
       { type: 'text', md: '## The L/R time constant' },
       {
@@ -184,6 +213,8 @@
         type: 'example',
         title: 'Switching on an RL circuit',
         problem: 'A 0.5 H coil and 25 Ω of total resistance are connected to 10 V. Find τ, the final current, the current after one time constant and after 100 ms, and the energy stored at the end.',
+        figure: { svg: FIG.rlExample(false), caption: 'The circuit: the 25 Ω stands for all the resistance in the loop, the coil’s own wire included.' },
+        solved: { svg: FIG.rlExample(true), caption: 'The current climbs along the universal curve toward $V/R$: 63 % after one time constant, and within 1 % after five.' },
         steps: [
           '$\\tau = L/R = 0.5/25 = 0.02$ s = 20 ms.',
           'Final current: $I = V/R = 10/25 = 0.4$ A.',
@@ -221,6 +252,11 @@
         title: 'Always fit a flyback diode',
         md: 'Put a diode across every relay coil, solenoid or motor winding driven from DC, connected so it is reverse-biased in normal operation (cathode to the positive side). When the switch opens, the coil’s current simply carries on around through the diode and dies away gently, and the voltage is clamped to under a volt above the supply. This [[flyback diode]] costs a few cents and saves a lot of dead transistors.',
       },
+      {
+        type: 'figure',
+        svg: FIG.kick(),
+        caption: 'Left: with no other path, the collapsing field drives the coil’s lower end far above the supply until the switch arcs. Middle and right: a diode across the coil, cathode to the positive side, does nothing while the switch is closed and gives the current a path the moment it opens.',
+      },
       { type: 'text', md: '## Inductors and AC: inductive reactance' },
       {
         type: 'text',
@@ -249,6 +285,8 @@
         type: 'example',
         title: 'Reactance of a choke',
         problem: 'A 30 mH inductor is connected to a 5 V rms, 2 kHz source. Find $X_L$ and the current.',
+        figure: { svg: FIG.sourceAndPart('L', false), caption: 'The circuit: the source and the inductor alone.' },
+        solved: { svg: FIG.sourceAndPart('L', true), caption: 'Ohm’s law with the reactance in place of a resistance gives the current.' },
         steps: [
           '$X_L = 2\\pi f L = 2\\pi \\times 2000 \\times 0.03 = 377$ Ω.',
           '$I = V/X_L = 5/377 = 13.3$ mA rms.',

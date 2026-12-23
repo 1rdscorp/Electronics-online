@@ -3,48 +3,216 @@
   'use strict';
   const R = String.raw;
 
-  /* A 4-bit adder–subtractor: XOR gates on B, SUB as carry-in. */
-  function addSubSvg() {
-    const W = 600, H = 250;
-    const txt = (x, y, s, o = '', col = 'var(--c-ink)', size = 12, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const line = (pts, col = 'var(--c-ink)', wd = 1.7) =>
-      '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round"/>';
-    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="3.2" style="fill:' + col + '"/>';
-    // XOR gate pointing down, centered at (cx, cy): drawn pointing right, then rotated
-    const xor = (cx, cy) =>
-      '<g transform="translate(' + cx + ',' + cy + ') rotate(90)">' +
-      '<path d="M-19,-14 q 9,14 0,28" style="fill:none;stroke:var(--c-ink);stroke-width:1.6"/>' +
-      '<path d="M-15,-14 q 9,14 0,28 q 22,-2 30,-14 q -8,-12 -30,-14 z" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.6"/></g>';
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="A four-bit adder-subtractor: each B bit passes through an XOR gate controlled by SUB, and SUB is also the carry into the first full adder">';
-    const fx = (i) => 436 - i * 128; // full adder x (bit 0 on the right)
-    const subY = 50, faY = 136, faH = 56, fw = 84;
-    // SUB line first so that the gates are drawn on top of it
-    s += line([[fx(3) + 67, subY], [572, subY], [572, faY + 34], [fx(0) + fw, faY + 34]], 'var(--c-warn)', 1.8);
-    s += txt(568, subY - 8, 'SUB', 'text-anchor="end"', 'var(--c-warn)', 12, 700);
-    s += txt(566, faY + 28, 'C₀', 'text-anchor="end"', 'var(--c-warn)', 11.5);
-    for (let i = 0; i < 4; i++) {
-      const x = fx(i), cx = x + 60, cy = 84;
-      s += line([[x + 18, 24], [x + 18, faY]]); // A_i
-      s += txt(x + 18, 16, 'A' + '₀₁₂₃'[i], 'text-anchor="middle"');
-      s += line([[cx - 7, 24], [cx - 7, cy - 13]]); // B_i into the XOR
-      s += txt(cx - 7, 16, 'B' + '₀₁₂₃'[i], 'text-anchor="middle"');
-      s += line([[cx + 7, subY], [cx + 7, cy - 13]], 'var(--c-warn)', 1.6); // SUB tap
-      s += dot(cx + 7, subY, 'var(--c-warn)');
-      s += line([[cx, cy + 15], [cx, faY]], 'var(--c-digital)', 1.8); // B_i ⊕ SUB
-      s += xor(cx, cy);
-      s += '<rect x="' + x + '" y="' + faY + '" width="' + fw + '" height="' + faH + '" rx="7" style="fill:var(--c-panel);stroke:var(--c-digital);stroke-width:2"/>';
-      s += txt(x + fw / 2, faY + faH / 2 + 5, 'FA', 'text-anchor="middle"', 'var(--c-digital)', 14, 700);
-      s += line([[x + fw / 2, faY + faH], [x + fw / 2, 222]], 'var(--c-good)', 2);
-      s += txt(x + fw / 2, 238, 'S' + '₀₁₂₃'[i], 'text-anchor="middle"', 'var(--c-good)', 12.5, 700);
-      if (i < 3) {
-        s += line([[x, faY + 34], [fx(i + 1) + fw, faY + 34]], 'var(--c-accent)', 2);
-        s += txt((x + fx(i + 1) + fw) / 2, faY + 27, 'C' + '₀₁₂₃₄'[i + 1], 'text-anchor="middle"', 'var(--c-accent)', 11.5);
+  const F = EL.blocksFigs;
+  const S = F.S;
+  const C = F.C;
+
+  /* One sum written out on paper: rows of digit cells with the carries above. Returns {svg, cx, y: {…}}.
+   * rows: [{vals, label, color}], carries: [text or '' per column], o: {x, y, w} */
+  function paperSum(x, y, carries, rows, o = {}) {
+    const w = o.w || 34;
+    let s = '';
+    const n = rows[0].vals.length;
+    const cx = [];
+    for (let i = 0; i < n; i++) cx.push(x + i * w + w / 2);
+    carries.forEach((c, i) => {
+      if (c !== '') s += S.text(cx[i], y + 14, c, { size: 14, weight: 700, mono: true, anchor: 'middle', color: C.ana, raw: true });
+    });
+    let yy = y + 24;
+    const ys = [];
+    rows.forEach((r, k) => {
+      if (r.rule) {
+        s += S.line(x - 26, yy + 2, x + n * w + 4, yy + 2, { color: C.ink, width: 1.8 });
+        yy += 8;
+      }
+      const c = F.cells(x, yy, r.vals, { w, h: 32, size: 17, tint: r.tint });
+      s += c.svg;
+      if (r.sign) s += S.text(x - 14, yy + 22, r.sign, { size: 17, weight: 700, mono: true, anchor: 'middle', raw: true });
+      if (r.label) s += S.text(x + n * w + 14, yy + 21, r.label, { size: 13, weight: 600, color: r.color || C.muted });
+      ys.push(yy);
+      yy += 36;
+    });
+    return { svg: s, cx, ys, bottom: yy, w };
+  }
+
+  /* Adding on paper in decimal and in binary; one binary column is the job of a full adder. */
+  function paperSvg() {
+    const W = 700, H = 262;
+    let s = '';
+    s += F.title(150, 26, 'Decimal: carry when a column passes 9') + F.title(500, 26, 'Binary: carry when a column passes 1');
+    s += F.divider(310, 14, 310, H - 14);
+    const d = paperSum(96, 44, ['1', ''], [{ vals: ['4', '7'] }, { vals: ['3', '8'], sign: '+' }, { vals: ['8', '5'], rule: true }]);
+    s += d.svg;
+    s += F.t(180, 58, 'carry', { size: 12.5, color: C.ana });
+    s += F.note(150, 222, '7 + 8 = 15: write 5, carry 1');
+    s += F.note(150, 240, '1 + 4 + 3 = 8');
+    const hot = (i) => (i === 1 ? C.acc : null);
+    const b = paperSum(392, 44, ['1', '1', '', ''], [
+      { vals: ['0', '1', '1', '0'], label: '6', tint: hot },
+      { vals: ['0', '1', '1', '1'], sign: '+', label: '7', tint: hot },
+      { vals: ['1', '1', '0', '1'], rule: true, label: '13', tint: hot },
+    ]);
+    s += S.rect(b.cx[1] - 20, 46, 40, b.bottom - 46, { fill: 'none', color: C.acc, width: 1.8, rx: 8, dash: '5 4' });
+    s += b.svg;
+    s += F.t(b.cx[3] + 34, 58, 'carries', { size: 12.5, color: C.ana });
+    s += F.t(500, 222, 'marked column: 1 + 1 + carry 1 = 11', { size: 12.5, anchor: 'middle', color: C.acc });
+    s += F.note(500, 240, 'sum bit 1, carry 1 to the next column: a full adder');
+    return F.fig(W, H, 'Two sums written out on paper with their carries. Decimal: 47 plus 38 equals 85, with a carry of 1 from the units into the tens. Binary: 0110 plus 0111 equals 1101, 6 plus 7 equals 13; in the marked column 1 plus 1 plus a carry of 1 gives the sum bit 1 and a carry of 1.', s);
+  }
+
+  /* The half adder as two gates and as a block. */
+  function halfAdderSvg() {
+    const W = 640, H = 196;
+    let s = '';
+    s += F.title(190, 26, 'As gates') + F.title(500, 26, 'As a block');
+    s += F.divider(380, 14, 380, H - 14);
+    const gx = S.gate('xor', 196, 76, { h: 40 });
+    const ga = S.gate('and', 196, 146, { h: 40 });
+    s += S.wire([[84, gx.ins[0][1]], gx.ins[0]]) + S.wire([[84, gx.ins[1][1]], gx.ins[1]]);
+    s += S.wire([[118, gx.ins[0][1]], [118, ga.ins[0][1]], ga.ins[0]]) + S.wire([[142, gx.ins[1][1]], [142, ga.ins[1][1]], ga.ins[1]]);
+    s += S.dot(118, gx.ins[0][1]) + S.dot(142, gx.ins[1][1]);
+    s += F.name(76, gx.ins[0][1] + 5, 'A', { anchor: 'end' }) + F.name(76, gx.ins[1][1] + 5, 'B', { anchor: 'end' });
+    s += gx.svg + ga.svg;
+    s += S.wire([gx.out, [266, gx.out[1]]], { color: C.acc, width: 2.6 }) + S.wire([ga.out, [266, ga.out[1]]], { color: C.ana, width: 2.6 });
+    s += S.fx(274, gx.out[1] + 5, 'S = A ⊕ B', { size: 15, color: C.acc }) + S.fx(274, ga.out[1] + 5, 'C = A·B', { size: 15, color: C.ana });
+    const b = F.block(456, 60, 88, 96, {
+      title: 'HA', titleSize: 16,
+      left: [{ n: 'A', at: 0.3, lab: 'A' }, { n: 'B', at: 0.7, lab: 'B' }],
+      right: [{ n: 'S', at: 0.3, lab: 'S', color: C.acc, labColor: C.acc }, { n: 'C', at: 0.7, lab: 'C', color: C.ana, labColor: C.ana }],
+    });
+    s += b.svg;
+    s += F.note(500, 180, 'sum and carry of two bits');
+    return F.fig(W, H, 'A half adder. As gates: A and B go to an XOR gate that gives the sum S and to an AND gate that gives the carry C. As a block: a box named HA with inputs A and B and outputs S and C.', s);
+  }
+
+  /* A row of four full adders. o: {sub (XOR gates on B and a SUB line), A, B (bit strings, most significant bit first),
+   * c0, solved (show the carries and the sum), label} */
+  function chainSvg(o) {
+    const sub = !!o.sub;
+    const W = 730, H = sub ? 322 : 232;
+    const fy = sub ? 168 : 78, fw = 96, fh = 72, pitch = 152;
+    const fx = (i) => 562 - i * pitch;
+    const bit = (str, i) => +str[3 - i];
+    const A = o.A, B = o.B;
+    const c = [o.c0 || 0];
+    const sum = [];
+    const bx = [];
+    if (A) {
+      for (let i = 0; i < 4; i++) {
+        bx[i] = sub && o.c0 ? 1 - bit(B, i) : bit(B, i);
+        const t = bit(A, i) + bx[i] + c[i];
+        sum[i] = t & 1;
+        c[i + 1] = t >> 1;
       }
     }
-    s += line([[fx(3), faY + 34], [14, faY + 34]], 'var(--c-accent)', 2);
-    s += txt(16, faY + 27, 'C₄', '', 'var(--c-accent)', 11.5, 700);
-    return s + '</svg>';
+    let s = '';
+    const yc = fy + fh / 2;
+    const subY = 58;
+    for (let i = 0; i < 4; i++) {
+      const x = fx(i);
+      const xa = x + fw * 0.27, xb = x + fw * 0.73;
+      // carry out to the left
+      const xl = i < 3 ? fx(i + 1) + fw : 46;
+      s += S.wire([[x, yc], [xl, yc]], { color: C.ana, width: 2.4 });
+      if (i < 3) s += S.head((x + xl) / 2 - 4, yc, Math.PI, { color: C.ana, head: 8 });
+      s += F.name((x + xl) / 2, yc - 9, 'C_' + (i + 1), { anchor: 'middle', color: C.ana });
+      if (A && o.solved) s += F.val((x + xl) / 2, yc + 20, String(c[i + 1]), { color: C.ana });
+      else if (A) s += F.val((x + xl) / 2, yc + 20, '?', { color: C.muted });
+      // A_i
+      const ya = sub ? 104 : 30;
+      s += S.wire([[xa, ya + 8], [xa, fy]]) + F.name(xa, ya, 'A_' + i, { anchor: 'middle' });
+      if (A) s += F.val(xa - 13, sub ? fy - 12 : fy - 14, String(bit(A, i)), { color: C.ink });
+      // B_i, through an XOR gate in the adder-subtractor
+      s += F.name(xb - (sub ? 8 : 0), 30, 'B_' + i, { anchor: 'middle' });
+      if (sub) {
+        const g = F.gateDown('xor', xb, 84, { h: 32 });
+        const gl = g.ins.reduce((u, v) => (u[0] < v[0] ? u : v));
+        const gr = g.ins.reduce((u, v) => (u[0] > v[0] ? u : v));
+        s += S.wire([[gl[0], 38], gl]) + S.wire([[gr[0], subY], gr], { color: C.warn }) + S.dot(gr[0], subY, { color: C.warn });
+        s += S.wire([g.out, [xb, fy]], { color: C.acc, width: 2.4 }) + g.svg;
+        if (A) {
+          s += F.val(gl[0] - 13, 50, String(bit(B, i)), { color: C.ink });
+          s += F.val(xb + 13, fy - 12, String(bx[i]), { color: C.acc });
+        }
+      } else {
+        s += S.wire([[xb, 38], [xb, fy]]);
+        if (A) s += F.val(xb + 13, fy - 14, String(bit(B, i)), { color: C.ink });
+      }
+      s += F.box(x, fy, fw, fh, { rx: 6 });
+      s += S.text(x + fw / 2, yc + 6, 'FA', { size: 16, weight: 700, anchor: 'middle', raw: true });
+      // S_i
+      s += S.wire([[x + fw / 2, fy + fh], [x + fw / 2, fy + fh + 24]], { color: C.acc, width: 2.4 });
+      s += F.name(x + fw / 2 - (A ? 14 : 0), fy + fh + 44, 'S_' + i, { anchor: 'middle', color: C.acc });
+      if (A) s += F.val(x + fw / 2 + 12, fy + fh + 44, o.solved ? String(sum[i]) : '?', { color: o.solved ? C.acc : C.muted, size: 15 });
+    }
+    // the carry in on the right
+    const xr = fx(0) + fw;
+    if (sub) {
+      s += S.wire([[fx(3) + fw * 0.73 + 8, subY], [706, subY], [706, yc], [xr, yc]], { color: C.warn });
+      s += F.t(706, subY - 9, 'SUB' + (A ? ' = ' + (o.c0 ? 1 : 0) : ''), { size: 13, weight: 700, anchor: 'end', color: C.warn });
+      s += F.name(xr + 26, yc - 9, 'C_0', { anchor: 'middle', color: C.warn });
+      if (A) s += F.val(xr + 26, yc + 20, String(c[0]), { color: C.warn });
+    } else {
+      s += S.wire([[xr, yc], [xr + 46, yc]], { color: C.ana, width: 2.4 });
+      s += F.name(xr + 28, yc - 9, 'C_0', { anchor: 'middle', color: C.ana });
+      if (A) s += F.val(xr + 28, yc + 20, String(c[0]), { color: C.ana });
+    }
+    s += F.note(fx(3) + fw / 2, H - 8, 'most significant bit', { size: 12 }) + F.note(fx(0) + fw / 2, H - 8, 'least significant bit', { size: 12 });
+    return F.fig(W, H, o.label, s);
+  }
+
+  /* Two additions with the same adder: the carry-out C4 for unsigned numbers, the overflow V for signed ones. */
+  function overflowSvg() {
+    const W = 720, H = 312;
+    let s = '';
+    const panel = (x0, title, a, b, lines) => {
+      const bits = (v) => v.toString(2).padStart(4, '0').split('');
+      const c = [0];
+      for (let i = 0; i < 4; i++) c[i + 1] = ((a >> i & 1) + (b >> i & 1) + c[i]) >> 1;
+      const sum = (a + b) & 15;
+      const x = x0 + 150;
+      s += F.title(x0 + 180, 24, title);
+      // the sign column
+      s += F.area(x - 2, 84, 38, 118, C.acc, 0.1);
+      const p = paperSum(x, 60, [String(c[3]), String(c[2]), String(c[1]), ''], [{ vals: bits(a) }, { vals: bits(b), sign: '+' }, { vals: bits(sum), rule: true }]);
+      s += p.svg;
+      // C4 leaves the sign column on the left
+      s += S.text(p.cx[0] - 34, 74, String(c[4]), { size: 14, weight: 700, mono: true, anchor: 'middle', color: C.ana, raw: true });
+      s += S.rect(p.cx[0] - 48, 59, 66, 21, { fill: 'none', color: C.ana, width: 1.6, rx: 6 });
+      s += F.name(p.cx[0] - 58, 75, 'C_4', { anchor: 'end', color: C.ana }) + F.name(p.cx[0], 52, 'C_3', { anchor: 'middle', color: C.ana });
+      s += F.note(p.cx[0], 216, 'sign', { size: 12 });
+      const v = c[4] ^ c[3];
+      s += S.fx(x0 + 180, 246, 'V = C_4 ⊕ C_3 = ' + c[4] + ' ⊕ ' + c[3] + ' = ' + v, { size: 15, anchor: 'middle', color: C.ana });
+      lines.forEach(([t, ok], i) => (s += F.t(x0 + 180, 272 + i * 19, t, { size: 12.5, weight: 700, anchor: 'middle', color: ok ? C.good : C.bad })));
+    };
+    panel(0, '1011 + 0110', 11, 6, [['unsigned: 11 + 6 = 17 does not fit (carry-out 1)', false], ['signed: −5 + 6 = +1 is right (V = 0)', true]]);
+    panel(360, '0111 + 0101', 7, 5, [['unsigned: 7 + 5 = 12 is right (carry-out 0)', true], ['signed: 7 + 5 reads as −4 (V = 1)', false]]);
+    s += F.divider(360, 14, 360, H - 14);
+    return F.fig(W, H, 'Two 4-bit additions written out with their carries. 1011 plus 0110 gives 0001 with the carries C4 and C3 both 1, so V is 0: wrong as an unsigned sum, right as a signed one. 0111 plus 0101 gives 1100 with C4 equal to 0 and C3 equal to 1, so V is 1: right as an unsigned sum, wrong as a signed one.', s);
+  }
+
+  /* The lookahead carry C2 as a two-level AND-OR circuit. */
+  function lookaheadSvg() {
+    const W = 660, H = 262;
+    let s = '';
+    const a1 = S.gate('and', 200, 106, { h: 40 });
+    const a2 = S.gate('and', 200, 182, { n: 3, h: 64 });
+    const go = S.gate('or', 332, 112, { n: 3, h: 56 });
+    const yg = 48;
+    const lab = (y, t) => F.name(146, y + 5, t, { anchor: 'end' });
+    s += S.wire([[154, yg], [302, yg], [302, go.ins[0][1]], go.ins[0]]) + lab(yg, 'G_1');
+    s += S.wire([[154, a1.ins[0][1]], a1.ins[0]]) + lab(a1.ins[0][1], 'P_1') + S.wire([[154, a1.ins[1][1]], a1.ins[1]]) + lab(a1.ins[1][1], 'G_0');
+    a2.ins.forEach((p, i) => (s += S.wire([[154, p[1]], p]) + lab(p[1], ['P_1', 'P_0', 'C_0'][i])));
+    s += F.route(a1.out, go.ins[1], 280) + S.wire([a2.out, [302, a2.out[1]], [302, go.ins[2][1]], go.ins[2]]);
+    s += a1.svg + a2.svg + go.svg;
+    s += S.wire([go.out, [412, go.out[1]]], { color: C.acc, width: 2.6 }) + S.fx(420, go.out[1] + 5, 'C_2', { size: 16, color: C.acc });
+    const tx = 474;
+    s += F.t(tx, 52, 'column 1 makes a carry', { size: 12.5 });
+    s += F.t(tx, 102, 'or column 0 makes one and', { size: 12.5 }) + F.t(tx, 118, 'column 1 passes it on', { size: 12.5 });
+    s += F.t(tx, 178, 'or the carry-in passes', { size: 12.5 }) + F.t(tx, 194, 'through both columns', { size: 12.5 });
+    s += S.line(462, 40, 462, 58, { color: C.muted, width: 1.6 }) + S.line(462, 90, 462, 124, { color: C.muted, width: 1.6 }) + S.line(462, 166, 462, 200, { color: C.muted, width: 1.6 });
+    s += S.fx(300, 248, 'C_2 = G_1 + P_1·G_0 + P_1·P_0·C_0', { size: 15, anchor: 'middle' });
+    return F.fig(W, H, 'The carry C2 of a lookahead adder as two levels of gates: an OR gate fed by G1, by an AND gate of P1 and G0, and by an AND gate of P1, P0 and C0. No input of the circuit is another carry.', s);
   }
 
   EL.lesson({
@@ -77,7 +245,16 @@
       {
         type: 'text',
         md:
-          'Adding in [[Binary|binary]] works exactly like adding on paper in decimal, only with two digits. Line the numbers up, add each column from the right, and whenever a column overflows, write down the low digit and **carry** a 1 into the next column. In binary a column overflows very easily: $1 + 1 = 10_2$ — sum 0, carry 1.\n\n' +
+          'Adding in [[Binary|binary]] works exactly like adding on paper in decimal, only with two digits. Line the numbers up, add each column from the right, and whenever a column overflows, write down the low digit and **carry** a 1 into the next column. In binary a column overflows very easily: $1 + 1 = 10_2$ — sum 0, carry 1.',
+      },
+      {
+        type: 'figure',
+        svg: paperSvg(),
+        caption: 'The same method in both number systems. In binary every column adds at most two bits and a carry, and gives one sum bit and one carry: that single column is the circuit to build.',
+      },
+      {
+        type: 'text',
+        md:
           'So a hardware adder needs a small circuit for **one column**, repeated once per bit. Each copy adds two bits plus the [[Carry|carry]] that arrives from the column on its right, and passes its own carry to the left. This lesson builds that column circuit from gates and then chains it.',
       },
       { type: 'text', md: '## The half adder' },
@@ -95,6 +272,11 @@
         type: 'formula',
         tex: R`S = A \oplus B \quad\quad C = A\,B`,
         caption: 'Half adder: one XOR gate and one AND gate',
+      },
+      {
+        type: 'figure',
+        svg: halfAdderSvg(),
+        caption: 'The half adder as its two gates and as the block that later drawings use.',
       },
       { type: 'text', md: '## The full adder' },
       {
@@ -155,6 +337,10 @@
         type: 'example',
         title: 'Adding two 4-bit numbers',
         problem: 'Add $A = 1011_2$ (11) and $B = 0110_2$ (6) with a 4-bit ripple-carry adder ($C_0 = 0$). Give every carry and the result.',
+        figure: {
+          svg: chainSvg({ A: '1011', B: '0110', c0: 0, label: 'Four full adders in a row, the least significant bit on the right. The inputs are A = 1011 and B = 0110 and the first carry-in is 0; the carries between the stages and the four sum bits are still unknown.' }),
+          caption: 'The adder with the two numbers applied. Each carry-out feeds the next stage on its left.',
+        },
         steps: [
           'Column 0: $1 + 0 + C_0(0) = 1$ → $S_0 = 1$, $C_1 = 0$.',
           'Column 1: $1 + 1 + 0 = 2 = 10_2$ → $S_1 = 0$, $C_2 = 1$.',
@@ -163,6 +349,10 @@
           'The four sum bits are $S_3S_2S_1S_0 = 0001$ and the carry-out is $C_4 = 1$. Together: $1\\,0001_2 = 17$ ✓ (11 + 6 = 17).',
         ],
         answer: 'Sum bits 0001 with carry-out 1, i.e. the 5-bit result 10001₂ = 17. With only 4 bits available, the carry-out says the unsigned result did not fit.',
+        solved: {
+          svg: chainSvg({ A: '1011', B: '0110', c0: 0, solved: true, label: 'The same four full adders with the results: the carries C1 to C4 are 0, 1, 1 and 1 and the sum bits S3 to S0 are 0001.' }),
+          caption: 'Work from right to left: each stage needs the carry of the stage before it. The carries are 0, 1, 1, 1 and the sum bits 0001.',
+        },
       },
       {
         type: 'text',
@@ -198,7 +388,7 @@
       },
       {
         type: 'figure',
-        svg: addSubSvg(),
+        svg: chainSvg({ sub: true, label: 'A four-bit adder-subtractor: each B bit passes through an XOR gate controlled by the SUB line, and SUB is also the carry into the rightmost full adder.' }),
         caption: 'A 4-bit adder-subtractor. The SUB line both inverts B (through the XOR gates) and supplies the +1 as the carry into the rightmost full adder.',
       },
       {
@@ -212,6 +402,10 @@
           'For subtraction of unsigned numbers, $C_4 = 1$ means **no borrow** was needed ($A \\ge B$). If $A < B$, $C_4$ would be 0 and the result would be the negative difference in two’s complement.',
         ],
         answer: '0101 − 0011 = 0010 (2), with C₄ = 1 meaning “no borrow”.',
+        solved: {
+          svg: chainSvg({ sub: true, A: '0101', B: '0011', c0: 1, solved: true, label: 'The adder-subtractor computing 0101 minus 0011 with SUB at 1: the XOR gates turn B into 1100, the first carry-in is 1, the carries C1 to C4 are 1, 0, 1 and 1 and the sum bits are 0010.' }),
+          caption: 'SUB = 1 turns B = 0011 into 1100 (blue, below the XOR gates) and puts a 1 on $C_0$. The sum bits read 0010 and $C_4 = 1$.',
+        },
       },
       { type: 'text', md: '## Overflow' },
       {
@@ -224,6 +418,11 @@
         type: 'formula',
         tex: R`V = C_n \oplus C_{n-1}`,
         caption: R`Signed overflow flag: one XOR gate on the last two carries (for 4 bits, $V = C_4 \oplus C_3$)`,
+      },
+      {
+        type: 'figure',
+        svg: overflowSvg(),
+        caption: 'One adder, two flags. Compare the carry into the sign column ($C_3$) with the carry out of it ($C_4$): when they differ, the signed result is wrong, whatever the carry-out says about the unsigned one.',
       },
       {
         type: 'compare',
@@ -246,7 +445,16 @@
         type: 'text',
         md:
           R`The ripple adder is slow because each carry waits for the previous one. **Carry lookahead** computes the carries directly from the inputs instead. For each column define a *generate* signal $G_i = A_i B_i$ (this column makes a carry by itself) and a *propagate* signal $P_i = A_i \oplus B_i$ (this column passes an incoming carry on). Then $C_{i+1} = G_i + P_i\,C_i$, and substituting repeatedly removes the chain:` + '\n\n' +
-          R`$$C_2 = G_1 + P_1 G_0 + P_1 P_0 C_0$$` + '\n\n' +
+          R`$$C_2 = G_1 + P_1 G_0 + P_1 P_0 C_0$$`,
+      },
+      {
+        type: 'figure',
+        svg: lookaheadSvg(),
+        caption: 'The carry $C_2$ built directly: two levels of gates, and none of its inputs is another carry. Each AND gate is one way for a carry to arrive at column 2.',
+      },
+      {
+        type: 'text',
+        md:
           'Every carry becomes a two-level AND-OR expression of the inputs, so all carries are ready after a few gate delays no matter how wide the adder is — at the cost of many more, and wider, gates. Real adders mix the two ideas (lookahead inside blocks of 4 or 8 bits, rippling or lookahead between blocks). FPGAs take another route: they contain dedicated, very fast **carry-chain** wiring next to their look-up tables, so a plain ripple adder described in an [[HDL]] is already quick.\n\n' +
           'On a circuit board the usual 4-bit adder chip, the 74HC283, already has lookahead for its four bits built in; wider adders chain several chips from $C_4$ to the next $C_0$, so the carry still ripples from chip to chip. [Carry-lookahead adders and multipliers](#lesson-fast-adders) works the lookahead equations out in full and compares the delays.',
       },

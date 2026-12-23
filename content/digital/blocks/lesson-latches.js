@@ -3,88 +3,171 @@
   'use strict';
   const R = String.raw;
 
-  /* Two inverters in a ring. */
+  const F = EL.blocksFigs;
+  const S = F.S;
+  const C = F.C;
+  const lvl = (v) => (v ? C.high : C.low);
+
+  /* Two inverters in a ring, in each of their two stable states. */
   function ringSvg() {
-    const W = 520, H = 150;
-    const txt = (x, y, s, o = '', col = 'var(--c-ink)', size = 12.5, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const line = (pts, col, wd = 2.4) =>
-      '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round"/>';
-    const inv = (x, y, dir) => {
-      // dir 1 → pointing right, −1 → pointing left
-      const p = dir > 0 ? [[x, y - 16], [x, y + 16], [x + 32, y]] : [[x + 32, y - 16], [x + 32, y + 16], [x, y]];
-      const bx = dir > 0 ? x + 37 : x - 5;
-      return '<polygon points="' + p.map((q) => q.join(',')).join(' ') + '" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>' +
-        '<circle cx="' + bx + '" cy="' + y + '" r="4.5" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>';
+    const W = 720, H = 212;
+    let s = '';
+    const ring = (x0, q) => {
+      const top = S.gate('not', x0 + 150, 76, { h: 34 });
+      const bot = F.gateLeft('not', x0 + 196, 150, { h: 34 });
+      const hi = { color: lvl(q), width: 2.6 }, lo = { color: lvl(!q), width: 2.6 };
+      // left node carries Q, right node carries its complement
+      s += S.wire([bot.out, [x0 + 92, 150], [x0 + 92, 76], top.ins[0]], hi);
+      s += S.wire([top.out, [x0 + 254, 76], [x0 + 254, 150], bot.ins[0]], lo);
+      s += S.wire([[x0 + 92, 113], [x0 + 62, 113]], hi) + S.dot(x0 + 92, 113, { color: lvl(q) });
+      s += S.wire([[x0 + 254, 113], [x0 + 284, 113]], lo) + S.dot(x0 + 254, 113, { color: lvl(!q) });
+      s += top.svg + bot.svg;
+      s += S.fx(x0 + 54, 118, 'Q = ' + (q ? 1 : 0), { size: 16, anchor: 'end', color: q ? C.high : C.ink });
+      s += S.fx(x0 + 292, 118, '~Q = ' + (q ? 0 : 1), { size: 16, color: q ? C.ink : C.high });
+      s += F.val(x0 + 122, 68, String(q ? 1 : 0), { color: q ? C.high : C.muted }) + F.val(x0 + 226, 68, String(q ? 0 : 1), { color: q ? C.muted : C.high });
+      s += F.val(x0 + 226, 172, String(q ? 0 : 1), { color: q ? C.muted : C.high }) + F.val(x0 + 122, 172, String(q ? 1 : 0), { color: q ? C.high : C.muted });
     };
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Two inverters connected in a ring hold one bit">';
-    // ring: top inverter right-pointing, bottom left-pointing
-    s += line([[140, 40], [200, 40]], 'var(--c-high)');
-    s += line([[241, 40], [330, 40], [330, 110], [273, 110]], 'var(--c-low)');
-    s += line([[236, 110], [140, 110], [140, 40]], 'var(--c-high)');
-    s += inv(200, 40, 1);
-    s += inv(241, 110, -1);
-    s += '<circle cx="330" cy="40" r="3.5" style="fill:var(--c-low)"/>';
-    s += line([[330, 40], [380, 40]], 'var(--c-low)');
-    s += '<circle cx="140" cy="75" r="3.5" style="fill:var(--c-high)"/>';
-    s += line([[140, 75], [90, 75]], 'var(--c-high)');
-    s += txt(84, 79, 'Q = 1', 'text-anchor="end"', 'var(--c-high)', 13, 700);
-    s += txt(388, 44, 'Q̄ = 0', '', 'var(--c-low)', 13, 700);
-    s += txt(260, 140, 'each inverter’s output keeps the other’s input where it is', 'text-anchor="middle"', 'var(--c-muted)', 11.5, 500);
-    return s + '</svg>';
+    s += F.title(178, 26, 'Holding a 1') + F.title(538, 26, 'Holding a 0');
+    s += F.divider(360, 14, 360, 184);
+    ring(6, 1);
+    ring(366, 0);
+    s += F.note(360, 204, 'each inverter’s output keeps the other inverter’s input where it is', { size: 12.5 });
+    return F.fig(W, H, 'Two inverters connected in a ring, drawn in both stable states: with Q at 1 and its complement at 0, and with Q at 0 and its complement at 1. In each state every inverter outputs exactly what keeps the other one in place.', s);
+  }
+
+  /* An enable in front of the SR latch: the gated SR latch and the gated D latch. */
+  function gatedSvg() {
+    const W = 740, H = 268;
+    let s = '';
+    s += F.title(180, 26, 'Gated SR latch') + F.title(560, 26, 'Gated D latch');
+    s += F.divider(366, 14, 366, H - 14);
+    const draw = (x0, d) => {
+      const a1 = S.gate('and', x0 + 150, 90, { h: 38 });
+      const a2 = S.gate('and', x0 + 150, 176, { h: 38 });
+      const b = F.block(x0 + 232, 66, 84, 134, {
+        title: ['SR', 'latch'], titleX: x0 + 268,
+        left: [{ n: 'S', at: 24 / 134, len: 0 }, { n: 'R', at: 110 / 134, len: 0 }],
+        right: [{ n: 'Q', at: 24 / 134, lab: 'Q' }, { n: '~Q', at: 110 / 134, lab: '~Q' }],
+      });
+      const xi = x0 + 46;
+      const yen = 133;
+      // enable to both AND gates
+      s += S.wire([[xi, yen], [x0 + 118, yen], [x0 + 118, a1.ins[1][1]], a1.ins[1]], { color: C.ana }) + S.wire([[x0 + 118, yen], [x0 + 118, a2.ins[0][1]], a2.ins[0]], { color: C.ana }) + S.dot(x0 + 118, yen, { color: C.ana });
+      s += F.name(xi - 8, yen + 5, 'EN', { anchor: 'end', color: C.ana });
+      if (d) {
+        const inv = S.gate('not', x0 + 88, a2.ins[1][1], { h: 22 });
+        s += S.wire([[xi, a1.ins[0][1]], a1.ins[0]]) + F.name(xi - 8, a1.ins[0][1] + 5, 'D', { anchor: 'end' });
+        s += S.wire([[x0 + 72, a1.ins[0][1]], [x0 + 72, inv.y], inv.ins[0]], { color: C.acc }) + S.dot(x0 + 72, a1.ins[0][1], { color: C.acc });
+        s += S.wire([inv.out, a2.ins[1]], { color: C.acc }) + inv.svg;
+        s += S.fx(x0 + 134, inv.y + 22, '~D', { size: 15, anchor: 'middle', color: C.acc });
+      } else {
+        s += S.wire([[xi, a1.ins[0][1]], a1.ins[0]]) + F.name(xi - 8, a1.ins[0][1] + 5, 'S', { anchor: 'end' });
+        s += S.wire([[xi, a2.ins[1][1]], a2.ins[1]]) + F.name(xi - 8, a2.ins[1][1] + 5, 'R', { anchor: 'end' });
+      }
+      s += S.wire([a1.out, [x0 + 232, a1.out[1]]]) + S.wire([a2.out, [x0 + 232, a2.out[1]]]);
+      s += a1.svg + a2.svg + b.svg;
+    };
+    draw(10, false);
+    draw(390, true);
+    s += F.note(180, 236, 'EN = 0: both AND gates give 0,') + F.note(180, 253, 'so the latch sees S = R = 0 and holds');
+    s += F.t(560, 236, 'R is always the complement of S:', { size: 12.5, anchor: 'middle', color: C.acc }) + F.t(560, 253, 'the forbidden input cannot happen', { size: 12.5, anchor: 'middle', color: C.acc });
+    return F.fig(W, H, 'Left: a gated SR latch. S and R each pass through an AND gate that is also fed by the enable EN before they reach the SR latch. Right: a gated D latch. The single input D goes to the S side directly and through an inverter to the R side.', s);
+  }
+
+  /* The worked example: S, R and Q of a NOR latch over six steps. */
+  function norSequenceSvg() {
+    const W = 680, H = 232;
+    let s = '';
+    const steps = [[1, 0], [0, 0], [0, 1], [0, 0], [1, 0], [0, 0]];
+    const act = ['set', 'hold', 'reset', 'hold', 'set', 'hold'];
+    const q = [1, 1, 0, 0, 1, 1];
+    const t0 = 0.6, T = 6.6, d = 0.07;
+    const evS = [[0, 0]], evR = [[0, 0]], evQ = [[0, 0]];
+    steps.forEach(([sv, rv], i) => {
+      evS.push([t0 + i, sv]);
+      evR.push([t0 + i, rv]);
+      evQ.push([t0 + i + d, q[i]]);
+    });
+    const rows = [
+      { name: '', bus: act.map((a, i) => [t0 + i, t0 + i + 1, a, { mono: false, size: 12.5, fill: a === 'hold' ? C.panel : a === 'set' ? C.good : C.ana, opacity: a === 'hold' ? 1 : 0.16, color: a === 'hold' ? C.muted : a === 'set' ? C.good : C.ana }]), h: 34 },
+      { name: 'S', ev: evS, color: C.good },
+      { name: 'R', ev: evR, color: C.ana },
+      { name: 'Q', ev: evQ, color: C.dig, width: 2.8, h: 44 },
+      { name: '', bus: q.map((v, i) => [t0 + i, t0 + i + 1, String(v), { fill: 'none', stroke: 'none', color: C.dig, size: 15 }]), h: 26 },
+    ];
+    const tm = F.timing(84, 40, rows, { sw: 86, T });
+    for (let i = 0; i <= 6; i++) s += tm.guide(t0 + i, 0, 4, { color: C.line, dash: '3 4' });
+    s += tm.svg;
+    for (let i = 0; i < 6; i++) s += F.note(tm.X(t0 + i + 0.5), 30, 'step ' + (i + 1), { size: 12 });
+    s += F.note(tm.X(t0 / 2), 30, 'start', { size: 12 });
+    s += F.note(72, tm.mid(4) + 4.5, 'Q after', { size: 12, anchor: 'end' });
+    return F.fig(W, H, 'Timing diagram of the example. S is 1 in steps 1 and 5, R is 1 in step 3. Q starts at 0, rises in step 1, stays at 1 through the hold of step 2, falls in step 3, stays at 0 in step 4, rises again in step 5 and stays at 1 in step 6.', s);
+  }
+
+  /* The worked example: EN, D and Q of a gated D latch over five time slots. */
+  function dLatchSlotsSvg() {
+    const W = 640, H = 232;
+    let s = '';
+    const en = [0, 1, 1, 0, 0], dd = [1, 1, 0, 1, 0], q = [0, 1, 0, 0, 0];
+    const d = 0.07;
+    const evQ = [[0, 0], [1 + d, 1], [2 + d, 0]];
+    const rows = [
+      { name: '', bus: [[0, 1, 'hold', { mono: false, size: 12.5, color: C.muted }], [1, 3, 'transparent: Q follows D', { mono: false, size: 12.5, fill: C.acc, opacity: 0.14, color: C.acc }], [3, 5, 'hold: D is ignored', { mono: false, size: 12.5, color: C.muted }]], h: 34 },
+      { name: 'EN', ev: F.slots(en), color: C.ana },
+      { name: 'D', ev: F.slots(dd), color: C.ink },
+      { name: 'Q', ev: evQ, color: C.dig, width: 2.8, h: 44 },
+      { name: '', bus: q.map((v, i) => [i, i + 1, String(v), { fill: 'none', stroke: 'none', color: C.dig, size: 15 }]), h: 26 },
+    ];
+    const tm = F.timing(104, 40, rows, { sw: 100, T: 5 });
+    s += tm.band(1, 3, { i0: 1, i1: 3, color: C.acc, opacity: 0.08 });
+    for (let i = 0; i <= 5; i++) s += tm.guide(i, 0, 4, { color: C.line, dash: '3 4' });
+    s += tm.svg;
+    for (let i = 0; i < 5; i++) s += F.note(tm.X(i + 0.5), 30, 'slot ' + (i + 1), { size: 12 });
+    s += F.note(92, tm.mid(4) + 4.5, 'Q at the end', { size: 12, anchor: 'end' });
+    return F.fig(W, H, 'Timing diagram of the example. EN is 1 in slots 2 and 3 only. D is 1, 1, 0, 1, 0. Q starts at 0, follows D to 1 in slot 2 and back to 0 in slot 3, and stays at 0 in slots 4 and 5 although D goes to 1 in slot 4.', s);
   }
 
   /* A changeover switch debounced by a NAND SR latch, and the waveforms of one throw of the lever. */
   function debounceSvg() {
-    const W = 560, H = 326;
-    const INK = 'var(--c-ink)', MUT = 'var(--c-muted)', HI = 'var(--c-high)', LO = 'var(--c-low)';
-    const txt = (x, y, s, o = '', col = INK, size = 12, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    const line = (pts, col = INK, wd = 2.2, dash = '') =>
-      '<polyline points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:none;stroke:' + col + ';stroke-width:' + wd + ';stroke-linejoin:round;stroke-linecap:round' + (dash ? ';stroke-dasharray:' + dash : '') + '"/>';
-    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="3.4" style="fill:' + col + '"/>';
-    const ring = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="4" style="fill:var(--c-bg);stroke:var(--c-ink);stroke-width:1.8"/>';
-    // zigzag resistor on a vertical wire from (x, y1) down to (x, y2)
-    const res = (x, y1, y2) => {
-      const a = y1 + (y2 - y1 - 30) / 2;
-      const pts = [[x, y1], [x, a]];
-      for (let i = 0; i < 6; i++) pts.push([x + (i % 2 ? -6 : 6), a + 2.5 + i * 5]);
-      pts.push([x, a + 30], [x, y2]);
-      return line(pts, INK, 1.8);
-    };
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="A changeover switch whose moving contact is grounded. Its two fixed contacts go to the active-low S and R inputs of a NAND SR latch, each with a pull-up resistor. Below, the waveforms of one throw: the S input bounces several times, the output Q rises once.">';
-    // the switch: moving contact to ground, resting on the upper (S) contact
-    s += line([[96, 100], [60, 100], [60, 150]], INK, 1.8);
-    s += line([[48, 150], [72, 150]], INK, 1.8) + line([[52, 155], [68, 155]], INK, 1.8) + line([[56, 160], [64, 160]], INK, 1.8);
-    s += line([[96, 100], [160, 150]], MUT, 1.6, '4 4');
-    s += line([[96, 100], [160, 50]], INK, 3);
-    s += txt(112, 188, 'changeover switch', 'text-anchor="middle"', MUT, 11, 500);
+    const W = 720, H = 408;
+    let s = '';
+    // the switch: the moving contact is grounded and rests on the upper (S) contact
+    s += S.wire([[112, 108], [76, 108], [76, 150]]) + F.gnd(76, 150);
+    s += S.line(112, 108, 186, 160, { color: C.muted, width: 1.8, dash: '4 4' });
+    s += S.line(112, 108, 186, 58, { color: C.ink, width: 3.4 });
+    s += F.note(128, 196, 'changeover switch');
     // the two lines with their pull-ups from a common supply terminal
-    s += line([[168, 46], [360, 46]], LO) + line([[168, 154], [360, 154]], HI);
-    s += res(262, 46, 100) + res(262, 100, 154);
-    s += line([[262, 100], [286, 100]], INK, 1.8);
-    s += dot(262, 46, LO) + dot(262, 154, HI) + dot(262, 100, INK);
-    s += ring(96, 100) + ring(164, 46) + ring(164, 154) + ring(290, 100);
-    s += txt(299, 104, '+V', '', INK, 12, 700);
-    s += txt(274, 78, '10 kΩ', '', MUT, 10.5, 500) + txt(274, 132, '10 kΩ', '', MUT, 10.5, 500);
-    s += txt(214, 38, 'S̄ = 0', 'text-anchor="middle"', LO, 12.5, 700) + txt(214, 146, 'R̄ = 1', 'text-anchor="middle"', HI, 12.5, 700);
+    const yS = 56, yR = 160, xr = 300;
+    s += S.wire([[194, yS], [432, yS]], { color: C.low, width: 2.6 }) + S.wire([[194, yR], [432, yR]], { color: C.high, width: 2.6 });
+    s += F.res(xr, yS, xr, 108) + F.res(xr, 108, xr, yR) + S.wire([[xr, 108], [326, 108]]);
+    s += S.dot(xr, yS, { color: C.low }) + S.dot(xr, yR, { color: C.high }) + S.dot(xr, 108);
+    [[112, 108], [190, yS], [190, yR], [330, 108]].forEach(([x, y]) => (s += S.circle(x, y, 4.2, { fill: C.bg, width: 1.8 })));
+    s += F.t(340, 113, '+5 V', { size: 13, weight: 700, color: C.pos });
+    s += F.note(xr + 14, 86, '10 kΩ', { anchor: 'start' }) + F.note(xr + 14, 140, '10 kΩ', { anchor: 'start' });
+    s += S.fx(244, yS - 10, '~S = 0', { size: 15, anchor: 'middle' }) + S.fx(244, yR - 10, '~R = 1', { size: 15, anchor: 'middle', color: C.high });
     // the latch
-    s += '<rect x="360" y="26" width="120" height="148" rx="8" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:1.8"/>';
-    s += txt(372, 51, 'S̄', '', INK, 13, 700) + txt(372, 159, 'R̄', '', INK, 13, 700);
-    s += txt(468, 51, 'Q', 'text-anchor="end"', INK, 13, 700) + txt(468, 159, 'Q̄', 'text-anchor="end"', INK, 13, 700);
-    s += txt(420, 97, 'NAND', 'text-anchor="middle"', MUT, 12, 700) + txt(420, 113, 'SR latch', 'text-anchor="middle"', MUT, 12, 700);
-    s += line([[480, 46], [512, 46]], HI) + line([[480, 154], [512, 154]], LO);
-    s += txt(518, 51, 'Q = 1', '', HI, 12.5, 700) + txt(518, 159, 'Q̄ = 0', '', LO, 12.5, 700);
+    const b = F.block(432, 30, 128, 156, {
+      title: ['NAND', 'SR latch'],
+      left: [{ n: '~S', at: 26 / 156, len: 0 }, { n: '~R', at: 130 / 156, len: 0 }],
+      right: [{ n: 'Q', at: 26 / 156, len: 34, color: C.high, w: 2.6 }, { n: '~Q', at: 130 / 156, len: 34, color: C.low, w: 2.6 }],
+    });
+    s += b.svg;
+    s += S.fx(b.R[0][0] + 8, b.R[0][1] + 5, 'Q = 1', { size: 15, color: C.high }) + S.fx(b.R[1][0] + 8, b.R[1][1] + 5, '~Q = 0', { size: 15 });
     // one throw of the lever from the R side to the S side
-    s += txt(166, 218, 'lever leaves the R̄ contact', 'text-anchor="end"', MUT, 11, 500);
-    s += txt(254, 218, 'lands on the S̄ contact and bounces', '', MUT, 11, 500);
-    s += line([[170, 224], [170, 306]], MUT, 1, '3 4') + line([[250, 224], [250, 306]], MUT, 1, '3 4');
-    s += txt(52, 244, 'R̄', 'text-anchor="end"', 'var(--c-analog)', 12.5, 700) + txt(52, 272, 'S̄', 'text-anchor="end"', 'var(--c-good)', 12.5, 700) + txt(52, 300, 'Q', 'text-anchor="end"', 'var(--c-digital)', 12.5, 700);
-    s += line([[70, 246], [170, 246], [170, 232], [530, 232]], 'var(--c-analog)', 2);
-    s += line([[70, 260], [250, 260], [250, 274], [260, 274], [260, 260], [268, 260], [268, 274], [275, 274], [275, 260], [281, 260], [281, 274], [530, 274]], 'var(--c-good)', 2);
-    s += line([[70, 302], [253, 302], [253, 288], [530, 288]], 'var(--c-digital)', 2);
-    s += txt(210, 321, 'hold', 'text-anchor="middle"', MUT, 11, 500) + txt(254, 321, 'set, hold, set, hold, set: Q changes only once', '', MUT, 11, 500);
-    return s + '</svg>';
+    const bounce = [[0, 1], [4, 0], [4.35, 1], [4.7, 0], [5, 1], [5.25, 0]];
+    const rows = [
+      { name: '~R', ev: [[0, 0], [2, 1]], color: C.ana },
+      { name: '~S', ev: bounce, color: C.good },
+      { name: 'Q', ev: [[0, 0], [4.1, 1]], color: C.dig, width: 2.8 },
+      { name: '', bus: [[0, 2, 'reset', { mono: false, size: 12.5, color: C.muted }], [2, 4, 'hold', { mono: false, size: 12.5, color: C.muted }], [4, 10, 'set, hold, set, hold, set: Q changes only once', { mono: false, size: 12.5, fill: C.acc, opacity: 0.14, color: C.acc }]], h: 34 },
+    ];
+    const tm = F.timing(110, 262, rows, { sw: 56, T: 10 });
+    s += tm.guide(2, 0, 3, { dy0: -14 }) + tm.guide(4, 0, 3, { dy0: -14 });
+    s += tm.svg;
+    s += F.note(tm.X(2) - 6, 252, 'the lever leaves the R contact', { anchor: 'end' }) + F.note(tm.X(4) + 6, 252, 'it lands on the S contact and bounces', { anchor: 'start' });
+    s += F.note(98, tm.mid(3) + 4.5, 'the latch sees', { size: 12, anchor: 'end' });
+    s += F.divider(30, 218, W - 30, 218);
+    return F.fig(W, H, 'A changeover switch whose moving contact is grounded. Its two fixed contacts go to the active-low S and R inputs of a NAND SR latch, each with a 10 kilohm pull-up resistor to +5 V. Below, the waveforms of one throw: the R input rises when the lever leaves its contact, the S input bounces several times after the lever lands, and the output Q rises once.', s);
   }
 
   EL.lesson({
@@ -129,7 +212,7 @@
       {
         type: 'figure',
         svg: ringSvg(),
-        caption: 'Two inverters in a ring: a bistable element. It holds Q = 1 here; Q = 0 would be equally stable. But there is no input to choose the state.',
+        caption: 'Two inverters in a ring: a bistable element. Both states are equally stable, and the ring stays in the one it is in. But there is no input to choose the state.',
       },
       {
         type: 'text',
@@ -174,6 +257,10 @@
           '(1, 0): set → $Q = 1$; (0, 0): hold → $Q = 1$.',
         ],
         answer: 'Q = 1, 1, 0, 0, 1, 1. Only the set and reset steps change the output; the hold steps keep the last value.',
+        solved: {
+          svg: norSequenceSvg(),
+          caption: 'The six steps as waveforms. Q moves only where S or R is 1; in every hold step it keeps the level it had.',
+        },
       },
       {
         type: 'check',
@@ -216,6 +303,11 @@
           'The forbidden state is still there, though. The **gated D latch** removes it with a simple trick: it has just **one** data input $D$, connected to S, while R receives $\\overline{D}$. Now S and R can never both be 1. While $EN = 1$: if $D = 1$ the latch is set, if $D = 0$ it is reset — so $Q$ simply **follows D**. While $EN = 0$ it holds the last value.',
       },
       {
+        type: 'figure',
+        svg: gatedSvg(),
+        caption: 'The enable is one AND gate in front of each input of the SR latch. In the D latch an inverter makes R the complement of S, so the forbidden input can never be applied.',
+      },
+      {
         type: 'table',
         caption: 'Gated D latch',
         head: ['EN', 'D', '$Q^{+}$', 'Behavior'],
@@ -250,6 +342,10 @@
           'Slot 5: EN = 0 → hold, $Q = 0$.',
         ],
         answer: 'Q = 0, 1, 0, 0, 0. The latch stored the value D had when EN fell, which was 0.',
+        solved: {
+          svg: dLatchSlotsSvg(),
+          caption: 'Q copies D only inside the band where EN = 1. The pulse of D in slot 4 comes while the latch is closed and leaves no trace.',
+        },
       },
       {
         type: 'check',

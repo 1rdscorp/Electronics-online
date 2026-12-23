@@ -2,38 +2,7 @@
 (function () {
   'use strict';
 
-  /* Impedance triangle for a series RC circuit. */
-  function triangleSvg() {
-    const t = (x, y, s, col, anchor, size, w) =>
-      '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || 'middle') + '" style="font:' + (w || 600) + ' ' + (size || 14) + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    /** "X" with subscript "C", followed by the rest of the text on the normal baseline. */
-    const xc = (rest) => 'X<tspan dy="4" style="font-size:11px">C</tspan><tspan dy="-4">' + (rest || '​') + '</tspan>';
-    const O = [40, 42];
-    const A = [290, 42];
-    const B = [290, 182];
-    const ang = Math.atan2(B[1] - O[1], B[0] - O[0]);
-    const rA = 62;
-    const arc = 'M' + (O[0] + rA) + ' ' + O[1] + ' A' + rA + ' ' + rA + ' 0 0 1 ' + (O[0] + rA * Math.cos(ang)).toFixed(1) + ' ' + (O[1] + rA * Math.sin(ang)).toFixed(1);
-    return (
-      '<svg viewBox="0 0 440 288" width="500" role="img" aria-label="Impedance triangle of a series RC circuit">' +
-      '<path d="M' + O + ' L' + A + ' L' + B + ' Z" style="fill:var(--c-accent);opacity:.08"/>' +
-      '<line x1="' + O[0] + '" y1="' + O[1] + '" x2="' + A[0] + '" y2="' + A[1] + '" style="stroke:var(--c-analog);stroke-width:4"/>' +
-      '<line x1="' + A[0] + '" y1="' + A[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" style="stroke:var(--c-field);stroke-width:4"/>' +
-      '<line x1="' + O[0] + '" y1="' + O[1] + '" x2="' + B[0] + '" y2="' + B[1] + '" style="stroke:var(--c-accent);stroke-width:4"/>' +
-      '<path d="M' + (A[0] - 16) + ' ' + A[1] + ' v16 h16" style="fill:none;stroke:var(--c-muted);stroke-width:1.4"/>' +
-      '<path d="' + arc + '" style="fill:none;stroke:var(--c-ink);stroke-width:1.4"/>' +
-      t(O[0] + 82, O[1] + 26, 'θ', 'var(--c-ink)', 'middle', 16) +
-      t((O[0] + A[0]) / 2, O[1] - 12, 'R  (resistance)', 'var(--c-analog)', 'middle', 15) +
-      t(A[0] + 12, (A[1] + B[1]) / 2 - 2, xc(), 'var(--c-field)', 'start', 16) +
-      t(A[0] + 12, (A[1] + B[1]) / 2 + 17, '(reactance)', 'var(--c-field)', 'start', 13.5) +
-      t((O[0] + B[0]) / 2 - 16, (O[1] + B[1]) / 2 + 26, 'Z  (impedance)', 'var(--c-accent)', 'end', 15) +
-      '<line x1="20" y1="212" x2="420" y2="212" style="stroke:var(--c-line);stroke-width:1"/>' +
-      t(40, 240, 'Z = √(R² + ' + xc('²)'), 'var(--c-ink)', 'start', 15) +
-      t(250, 240, 'tan θ = ' + xc(' / R'), 'var(--c-ink)', 'start', 15) +
-      t(40, 268, 'θ is the angle by which the current leads the source voltage', 'var(--c-muted)', 'start', 13, 500) +
-      '</svg>'
-    );
-  }
+  const FIG = EL.acFigs;
 
   EL.lesson({
     id: 'capacitive-reactance',
@@ -112,9 +81,16 @@
         caption: '$X_C$ is inversely proportional to frequency: ten times the frequency, one tenth of the reactance.',
       },
       {
+        type: 'figure',
+        svg: FIG.reactanceChart(),
+        caption: 'The table as a graph. With both scales stepping in tens, $X_C$ against frequency is a straight line, and the dots are the rows of the table. A capacitor a hundred times larger gives the same line a hundred times lower.',
+      },
+      {
         type: 'example',
         title: 'Current through a capacitor',
         problem: 'A 0.47 µF capacitor is connected to a 12 V rms, 400 Hz source. Find its reactance and the current.',
+        figure: { svg: FIG.sourceAndPart('C', false), caption: 'The circuit: nothing but the source and the capacitor.' },
+        solved: { svg: FIG.sourceAndPart('C', true), caption: 'With the reactance in ohms, the current follows from Ohm’s law. It flows back and forth in the wires as the capacitor charges one way and then the other.' },
         steps: [
           '$X_C = \\frac{1}{2\\pi f C} = \\frac{1}{2\\pi \\times 400 \\times 0.47 \\times 10^{-6}} = \\frac{1}{1.181 \\times 10^{-3}} = 847$ Ω.',
           '$I = V/X_C = 12/847 = 14.2$ mA rms.',
@@ -164,6 +140,11 @@
           'The current wave therefore reaches each peak a quarter-cycle *before* the voltage does: in a capacitor, **current leads voltage by 90°**. That makes sense physically — current has to flow onto the plates first before the voltage can build up.',
       },
       {
+        type: 'figure',
+        svg: FIG.leadWaves(),
+        caption: 'Follow the voltage wave and read off its slope: steepest at the zero crossings, level at the peaks. The current is that slope, so its wave is the same shape moved a quarter-cycle to the left, which on a time axis means earlier.',
+      },
+      {
         type: 'callout',
         kind: 'tip',
         title: 'ELI the ICE man',
@@ -181,7 +162,11 @@
           'Put a resistor in series with the capacitor. The same current flows through both, but the resistor’s voltage is **in phase** with that current while the capacitor’s voltage **lags** it by 90°. Their peaks happen at different moments, so the two voltages cannot simply be added: they combine at right angles, like the sides of a right-angled triangle.\n\n' +
           'The same is true of the oppositions. The total opposition of the circuit is its [[impedance]] $Z$, found with Pythagoras.',
       },
-      { type: 'figure', svg: triangleSvg(), caption: 'The impedance triangle: $R$ and $X_C$ at right angles, Z along the hypotenuse.' },
+      {
+        type: 'figure',
+        svg: FIG.rcPhasors(),
+        caption: 'Left: the two voltages as arrows, added tip to tail. $V_C$ points a quarter-turn behind the current, so the total $V_S$ is the diagonal, not the sum of the lengths. Right: divide every side by the current and the same triangle gives the oppositions, with the impedance $Z$ along the diagonal.',
+      },
       {
         type: 'formula',
         tex: 'Z = \\sqrt{R^2 + X_C^2} \\quad\\quad \\theta = \\text{tan}^{-1}\\frac{X_C}{R} \\quad\\quad I = \\frac{V}{Z}',
@@ -195,6 +180,8 @@
         type: 'example',
         title: 'A series RC circuit',
         problem: 'A 1.5 kΩ resistor and a 0.1 µF capacitor are in series across a 10 V rms, 1 kHz source. Find $X_C$, $Z$, the current, both component voltages and the phase angle.',
+        figure: { svg: FIG.seriesRcExample(false), caption: 'The series circuit of the example.' },
+        solved: { svg: FIG.seriesRcExample(true), caption: 'The results on the circuit and as a triangle drawn to scale. $R$ and $X_C$ are nearly equal here, so the triangle is close to 45° and each component has about 70 % of the source voltage across it.' },
         steps: [
           '$X_C = \\frac{1}{2\\pi \\times 1000 \\times 0.1 \\times 10^{-6}} = 1592$ Ω.',
           '$Z = \\sqrt{1500^2 + 1592^2} = \\sqrt{4.78 \\times 10^6} = 2187$ Ω.',
@@ -226,9 +213,16 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.couplingBypass(),
+        caption: 'The same property used two ways. In series, the capacitor lets the signal through and keeps the DC level back. From the rail to ground, it gives fast changes a low-reactance path away from the chip and leaves the steady voltage alone.',
+      },
+      {
         type: 'example',
         title: 'Sizing an audio coupling capacitor',
         problem: 'An amplifier input has a resistance of 10 kΩ. Choose a coupling capacitor whose reactance is no more than a tenth of that at 20 Hz, the bottom of the audio range.',
+        figure: { svg: FIG.couplingExample(false), caption: 'The capacitor sits in series between the signal and the amplifier’s input resistance.' },
+        solved: { svg: FIG.couplingExample(true), caption: 'With 10 µF the reactance at 20 Hz is under a tenth of the 10 kΩ it feeds, and it only gets smaller as the frequency rises.' },
         steps: [
           'Target: $X_C \\le 1$ kΩ at 20 Hz.',
           '$C \\ge \\frac{1}{2\\pi \\times 20 \\times 1000} = 7.96 \\times 10^{-6}$ F.',

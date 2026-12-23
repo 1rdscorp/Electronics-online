@@ -1,131 +1,296 @@
 /* Magnetism & Electromagnetism — lesson: Relays, motors and generators */
 (function () {
   'use strict';
-  const S = EL.magKit.svg;
+  const K = EL.magKit;
+  const fig = K.fig;
 
-  /** The motor effect: a current-carrying conductor in a field. */
+  /** The motor effect: field lines of the uniform field plus the conductor's own circular field, traced from the sum. */
   function forceSvg() {
-    let s = S.open(560, 250, 'A current-carrying conductor in a magnetic field: its own field strengthens the main field on one side and weakens it on the other, so it is pushed toward the weak side');
-    s += S.rect(24, 40, 44, 170, { fill: 'pos', col: 'pos', rx: 4 });
-    s += S.rect(272, 40, 44, 170, { fill: 'neg', col: 'neg', rx: 4 });
-    s += S.t(46, 132, 'N', { col: '#ffffff', size: 18, weight: 700 });
-    s += S.t(294, 132, 'S', { col: '#ffffff', size: 18, weight: 700 });
-    const cx = 170;
-    const cy = 136;
-    // weakened field above: lines spread and bow upward
-    [[64, -6], [96, -14]].forEach(([y, b]) => {
-      s += S.path('M72 ' + y + ' Q' + cx + ' ' + (y + b) + ' 268 ' + y, { col: 'field', w: 1.6 });
-      s += S.head(240, y + b * 0.35, 0.05, 'field', 8);
-    });
-    // strengthened field below: lines crowded and wrapped under the conductor
-    [[118, 42], [132, 36], [150, 30], [172, 22], [196, 10]].forEach(([y, b]) => {
-      s += S.path('M72 ' + y + ' Q' + cx + ' ' + (y + b) + ' 268 ' + y, { col: 'field', w: 1.8 });
-      s += S.head(248, y + b * 0.22, -0.08, 'field', 8);
-    });
-    s += S.dot(cx, cy - 10, 13, 'analog');
-    s += S.arrow(cx, cy - 30, cx, cy - 92, { col: 'warn', w: 3.5, head: 13 });
-    s += S.t(cx + 14, cy - 70, 'F', { col: 'warn', size: 17, weight: 700, anchor: 'start' });
-    s += S.t(cx, 26, 'weaker field above', { col: 'muted', size: 12.5, weight: 500 });
-    s += S.t(cx, 232, 'stronger field below', { col: 'muted', size: 12.5, weight: 500 });
-    s += S.t(cx, 248, 'current out of the page ⊙', { col: 'analog', size: 12.5 });
-    s += S.t(445, 60, 'Left hand (motors):', { col: 'ink', size: 14, weight: 700 });
-    s += S.t(445, 88, 'first finger → field', { col: 'field', size: 13.5 });
-    s += S.t(445, 112, 'second finger → current', { col: 'analog', size: 13.5 });
-    s += S.t(445, 136, 'thumb → force (motion)', { col: 'warn', size: 13.5 });
-    s += S.t(445, 176, 'F = B · I · l', { col: 'ink', size: 17, weight: 700 });
-    s += S.t(445, 198, '(current at right angles', { col: 'muted', size: 12, weight: 500 });
-    s += S.t(445, 214, 'to the field)', { col: 'muted', size: 12, weight: 500 });
-    return s + S.close();
+    const b = fig(700, 290, 'A conductor carrying current out of the page between a north and a south pole: its own field weakens the main field above it and strengthens it below, so the lines crowd underneath and the conductor is pushed upward');
+    const C = b.C;
+    const cx = 200, cy = 150, k = 24;
+    b.pole(30, 46, 46, 196, 'N', { sz: 18 });
+    b.pole(324, 46, 46, 196, 'S', { sz: 18 });
+    // screen coordinates (y down): main field to the right, the wire's field counterclockwise around it
+    const field = (x, y) => {
+      const dx = x - cx, dy = y - cy;
+      const r2 = dx * dx + dy * dy;
+      return [1 + (k * dy) / r2, (-k * dx) / r2];
+    };
+    for (let i = 0; i < 10; i++) {
+      const pts = K.traceLine(field, 78, 59 + i * 19.2, { step: 3, maxSteps: 300, stop: (x) => x >= 322 });
+      b.fline(pts, { at: [0.86], w: 1.8, s: 8 });
+    }
+    b.out(cx, cy, 13);
+    b.arrow(cx, cy - 20, cx, cy - 86, { c: C.warn, w: 3.6, head: 13 });
+    b.text(cx + 12, cy - 62, 'F', { a: 'l', sz: 17, b: 2, c: C.warn, halo: true });
+    b.text(cx, 32, 'weaker field above', { sz: 12.5, c: C.muted });
+    b.text(cx, 262, 'stronger field below', { sz: 12.5, c: C.muted });
+    b.text(cx, 280, 'current out of the page', { sz: 12.5, c: C.analog, b: 1 });
+    const tx = 540;
+    b.text(tx, 74, 'Left hand (motors)', { sz: 14, b: 2 });
+    b.text(tx, 104, 'first finger: field', { sz: 13.5, b: 1, c: C.field });
+    b.text(tx, 128, 'second finger: current', { sz: 13.5, b: 1, c: C.analog });
+    b.text(tx, 152, 'thumb: force (motion)', { sz: 13.5, b: 1, c: C.warn });
+    b.text(tx, 196, 'F = B · I · l', { sz: 17, b: 2 });
+    b.text(tx, 220, '(current at right angles', { sz: 12.5, c: C.muted });
+    b.text(tx, 237, 'to the field)', { sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
-  /** Transistor relay driver with a flyback diode. */
+  /** Transistor relay driver with a flyback diode: coil energized, and the moment after switch-off. */
   function driverSvg() {
-    let s = S.open(560, 260, 'A relay driven by an NPN transistor from a logic output, with a flyback diode across the coil; the contacts switch a separate load circuit');
-    s += S.line(110, 26, 250, 26);
-    s += S.t(116, 18, '+12 V', { col: 'pos', size: 13, anchor: 'start' });
-    // coil
-    s += S.line(200, 26, 200, 52);
-    s += S.coil(200, 52, 200, 112, 4, { side: 1, col: 'copper', w: 3 });
-    s += S.line(200, 112, 200, 140);
-    s += S.t(232, 78, 'relay coil', { col: 'copper', size: 12.5, anchor: 'start' });
-    s += S.t(232, 94, '12 V, 400 Ω', { col: 'muted', size: 12, anchor: 'start', weight: 500 });
-    // flyback diode (cathode up, to +12 V)
-    s += S.line(200, 40, 140, 40);
-    s += S.line(140, 40, 140, 68);
-    s += S.path('M128 96 L152 96 L140 72 Z', { col: 'wire', w: 2.2, fill: 'none' });
-    s += S.line(128, 70, 152, 70, { w: 2.6 });
-    s += S.line(140, 96, 140, 124);
-    s += S.line(140, 124, 200, 124);
-    s += '<circle cx="200" cy="40" r="3" style="fill:var(--c-wire)"/><circle cx="200" cy="124" r="3" style="fill:var(--c-wire)"/>';
-    s += S.t(120, 80, 'D1', { col: 'ink', size: 13, anchor: 'end' });
-    s += S.t(120, 96, 'flyback', { col: 'muted', size: 12, anchor: 'end', weight: 500 });
-    // NPN transistor
-    s += S.line(184, 150, 184, 192, { w: 3 });
-    s += S.line(184, 160, 200, 146);
-    s += S.line(200, 146, 200, 140);
-    s += S.line(184, 182, 200, 196);
-    s += S.head(199, 195, Math.atan2(14, 16), 'wire', 8);
-    s += S.line(200, 196, 200, 222);
-    s += S.line(188, 222, 212, 222);
-    s += S.line(193, 228, 207, 228);
-    s += S.line(198, 234, 202, 234);
-    s += S.t(214, 176, 'Q1 (NPN)', { col: 'ink', size: 12.5, anchor: 'start' });
-    // base resistor and input
-    s += S.line(184, 171, 160, 171);
-    s += S.resistor(84, 171, 160, 171, { len: 40 });
-    s += S.line(40, 171, 84, 171);
-    s += S.circle(40, 171, 4, { fill: 'simBg' });
-    s += S.t(122, 194, '1 kΩ', { col: 'muted', size: 12, weight: 500 });
-    s += S.t(40, 200, 'logic', { col: 'ink', size: 12.5 });
-    s += S.t(40, 215, 'output', { col: 'ink', size: 12.5 });
-    // contacts
-    s += S.circle(372, 130, 4, { fill: 'simBg' });
-    s += S.circle(458, 98, 4, { fill: 'simBg' });
-    s += S.circle(458, 150, 4, { fill: 'simBg' });
-    s += S.line(372, 130, 452, 147, { w: 2.6 });
-    s += S.t(362, 135, 'COM', { col: 'ink', size: 12.5, anchor: 'end' });
-    s += S.t(470, 103, 'NO', { col: 'ink', size: 12.5, anchor: 'start' });
-    s += S.t(470, 155, 'NC', { col: 'ink', size: 12.5, anchor: 'start' });
-    s += S.path('M214 104 H412 V136', { col: 'muted', w: 1.5, dash: '5 4' }); // mechanical link: coil to armature
-    s += S.t(420, 200, 'contacts switch the load:', { col: 'muted', size: 12, weight: 500 });
-    s += S.t(420, 216, 'a separate circuit', { col: 'muted', size: 12, weight: 500 });
-    return s + S.close();
+    const b = fig(720, 330, 'A 12 volt, 400 ohm relay coil switched by an NPN transistor with a flyback diode across the coil. With the transistor on, 30 milliamperes flow through the coil and transistor and the diode is reverse-biased. Just after the transistor switches off, the coil current circulates through the diode and dies away, holding the collector one diode drop above the supply');
+    const C = b.C;
+    const draw = (px, title, on, notes) => {
+      b.panel(px, 10, 345, 310, title);
+      const xc = px + 196, xd = px + 132, yr = 62, yn = 156;
+      b.line(px + 96, yr, px + 250, yr);
+      b.text(px + 96, yr - 9, '+12 V', { a: 'l', sz: 13, b: 1, c: C.pos });
+      b.coil(xc, yr, xc, yn, { n: 4, r: 8 });
+      b.wire([[xc, yn], [xd, yn]]);
+      b.diode(xd, yn, xd, yr);
+      b.dot(xd, yr);
+      b.dot(xc, yr);
+      b.dot(xc, yn);
+      b.text(xd - 16, 104, 'D1', { a: 'r', sz: 13, b: 1 });
+      b.text(xc + 18, 88, 'relay coil', { a: 'l', sz: 12.5, b: 1, c: C.copper });
+      b.text(xc + 18, 105, '400 Ω', { a: 'l', sz: 12.5, c: C.muted });
+      const q = b.npn(xc - 9.9, 206);
+      b.line(xc, yn, q.c[0], q.c[1]);
+      b.gnd(q.e[0], q.e[1]);
+      b.text(xc + 22, 211, 'Q1', { a: 'l', sz: 13, b: 1 });
+      b.res(px + 64, 206, q.b[0], 206, { len: 40 });
+      b.term(px + 64, 206);
+      b.text((px + 64 + q.b[0]) / 2, 191, '1 kΩ', { sz: 12.5, c: C.muted });
+      b.text(px + 60, 228, on ? 'logic HIGH' : 'logic LOW', { sz: 12.5, b: 1, c: on ? C.good : C.muted });
+      b.text(px + 60, 245, on ? '5 V' : '0 V', { sz: 12.5, b: 1, c: on ? C.good : C.muted });
+      // contacts, moved by the coil
+      const kx = px + 276, ky = 206;
+      b.path('M' + (xc + 12) + ',124 H' + (kx + 22) + ' V' + (ky - (on ? 14 : -3)), { c: C.muted, w: 1.4, dash: '5 4' });
+      b.line(kx, ky, kx + 44, ky + (on ? -19 : 19), { c: C.accent, w: 2.6 });
+      b.term(kx, ky, { c: C.accent });
+      b.term(kx + 46, ky - 20, { c: C.accent });
+      b.term(kx + 46, ky + 20, { c: C.accent });
+      b.text(kx - 2, ky + 24, 'COM', { sz: 12, b: 1, c: C.accent });
+      b.text(kx + 46, ky - 31, 'NO', { sz: 12, b: 1, c: C.accent });
+      b.text(kx + 46, ky + 41, 'NC', { sz: 12, b: 1, c: C.accent });
+      if (on) {
+        b.flow(xc, yr + 9, 0, 1);
+        b.flow(xc, yn + 10, 0, 1);
+        b.flow(q.e[0], q.e[1] - 6, 0, 1);
+        b.text(xc + 14, yn + 14, '30 mA', { a: 'l', sz: 13, b: 1, c: C.analog, halo: true });
+        b.text(xd - 16, 121, 'no current', { a: 'r', sz: 12, c: C.muted });
+      } else {
+        b.loop((xc + xd) / 2, (yr + yn) / 2, 17, { c: C.analog, from: -150, sweep: 290, w: 2.2 });
+        b.flow(xc, yn - 9, 0, 1);
+        b.flow(xd, yr + 12, 0, -1);
+        b.text(xd - 16, 121, 'coil current', { a: 'r', sz: 12, b: 1, c: C.analog });
+        b.text(xd - 16, 137, 'dying away', { a: 'r', sz: 12, b: 1, c: C.analog });
+        b.text(xc + 14, yn + 14, 'about 12.7 V', { a: 'l', sz: 12.5, b: 1, c: C.good, halo: true });
+        b.text(xc + 22, 228, '(off)', { a: 'l', sz: 12.5, c: C.muted });
+      }
+      b.text(px + 172, 286, notes[0], { sz: 12.5, c: C.muted });
+      b.text(px + 172, 304, notes[1], { sz: 12.5, c: C.muted });
+    };
+    draw(10, 'Transistor on: coil energized', true, ['coil current flows through Q1 to ground;', 'D1 is reverse-biased and does nothing']);
+    draw(365, 'Transistor just switched off', false, ['the coil keeps its current going around D1,', 'so the collector rises only one diode drop']);
+    return b.svg();
   }
 
-  /** Cross-section of a moving-coil loudspeaker (upper half mirrored). */
+  /** The motor of the back-emf example as a circuit: supply, armature resistance and the back-emf it generates. */
+  function motorCircuitSvg() {
+    const b = fig(600, 236, 'A DC motor as a circuit: a 12 volt supply drives current through the 1.5 ohm armature resistance against the back-emf generated by the turning rotor, 10.5 volts at full speed and zero at standstill');
+    const C = b.C;
+    b.box(150, 38, 426, 168, { c: C.muted, dash: '6 5', w: 1.4 });
+    b.text(166, 196, 'the motor', { a: 'l', sz: 12.5, c: C.muted, b: 1 });
+    b.wire([[76, 100], [76, 78], [200, 78]]);
+    b.res(200, 78, 290, 78);
+    b.wire([[290, 78], [360, 78], [360, 100]]);
+    b.bat(360, 100, 360, 150, { plusSide: -1 });
+    b.wire([[360, 150], [360, 176], [76, 176], [76, 150]]);
+    b.bat(76, 100, 76, 150, { plusSide: 1 });
+    b.text(52, 122, 'V =', { a: 'r', sz: 13, b: 1 });
+    b.text(52, 140, '12 V', { a: 'r', sz: 13, b: 1 });
+    b.text(245, 60, 'R_a = 1.5 Ω', { sz: 13, b: 1 });
+    b.flow(124, 78, 1, 0);
+    b.text(124, 100, 'I = ?', { sz: 13, b: 1, c: C.analog });
+    b.text(384, 108, 'back-emf E_b', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(384, 130, 'running: 10.5 V', { a: 'l', sz: 12.5 });
+    b.text(384, 148, 'at standstill: 0 V', { a: 'l', sz: 12.5 });
+    b.text(384, 170, 'it opposes the supply', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Back-emf against armature current for the example's motor: E_b = V − I·R_a. */
+  function motorLineSvg() {
+    const V = 12, Ra = 1.5;
+    const Eb = (I) => V - I * Ra;
+    const b = fig(600, 300, 'Back-emf against armature current for the 12 volt motor with 1.5 ohms of armature resistance: a straight line from 12 volts at no current to zero at 8 amperes, the starting current; at full speed, with 10.5 volts of back-emf, the current is 1 ampere');
+    const C = b.C;
+    const g = { x: 76, y: 38, w: 480, h: 196, x0: 0, x1: 9, y0: 0, y1: 14 };
+    const P = b.plot(g);
+    P.xticks([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    P.yticks([0, 2, 4, 6, 8, 10, 12, 14]);
+    P.axes();
+    b.text(g.x, 24, 'back-emf E_b (V): in step with the speed', { a: 'l', b: 1, sz: 13 });
+    b.text(g.x + g.w / 2, 280, 'armature current I (A): in step with the torque', { b: 1, sz: 13 });
+    P.curve(Eb, 0, V / Ra, { n: 2, w: 2.6 });
+    b.wire([[P.X(0), P.Y(10.5)], [P.X(1), P.Y(10.5)], [P.X(1), P.Y(0)]], { c: C.analog, w: 1.6, dash: '5 4' });
+    b.circle(P.X(1), P.Y(10.5), 5, { fill: C.analog, c: 'none', w: 0 });
+    b.text(P.X(1) + 12, P.Y(10.5) + 1, 'running: E_b = 10.5 V, I = (12 − 10.5) / 1.5 = 1 A', { a: 'l', sz: 12.5, b: 1, c: C.analog, halo: true });
+    b.circle(P.X(8), P.Y(0), 5, { fill: C.bad, c: 'none', w: 0 });
+    b.text(P.X(8.95), P.Y(5.6), 'starting or stalled:', { a: 'r', sz: 12.5, b: 1, c: C.bad, halo: true });
+    b.text(P.X(8.95), P.Y(5.6) + 17, 'E_b = 0, I = 12 / 1.5 = 8 A', { a: 'r', sz: 12.5, b: 1, c: C.bad, halo: true });
+    b.leader(P.X(8), P.Y(0) - 7, P.X(8), P.Y(5.6) + 23);
+    b.arrow(P.X(5.2), P.Y(Eb(5.2)) - 20, P.X(2.8), P.Y(Eb(2.8)) - 20, { c: C.muted, w: 1.8, head: 8 });
+    b.text(P.X(4) + 14, P.Y(Eb(4)) - 34, 'speeding up', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** One loop with slip rings, with a commutator, and several loops with a commutator: the output waveforms. */
+  function outputsSvg() {
+    const b = fig(700, 226, 'Generator outputs over two revolutions: slip rings give a sine wave that alternates; a commutator with one coil gives pulses that are all one way; a commutator with four coils gives nearly steady DC');
+    const C = b.C;
+    const draw = (px, title, fn, note, ghost) => {
+      b.panel(px, 10, 220, 206, title);
+      const g = { x: px + 30, y: 54, w: 170, h: 100, x0: 0, x1: 720, y0: -1.25, y1: 1.25 };
+      const P = b.plot(g);
+      P.xticks([0, 360, 720], (v) => v + '°', { zero: true });
+      b.line(g.x, P.Y(0), g.x + g.w, P.Y(0), { c: C.ink, w: 1.6 });
+      b.line(g.x, g.y, g.x, g.y + g.h, { c: C.ink, w: 1.6 });
+      if (ghost) for (let k = 0; k < 4; k++) P.curve((x) => Math.abs(Math.sin((x * Math.PI) / 180 + (k * Math.PI) / 4)), 0, 720, { n: 240, w: 1.2, c: C.line });
+      P.curve(fn, 0, 720, { n: 360, w: 2.6 });
+      b.text(px + 110, 200, note, { sz: 12.5, c: C.muted });
+    };
+    const rad = (x) => (x * Math.PI) / 180;
+    draw(10, 'Slip rings', (x) => Math.sin(rad(x)), 'reverses every half-turn: AC');
+    draw(240, 'Commutator, one coil', (x) => Math.abs(Math.sin(rad(x))), 'one way, but pulsating');
+    draw(470, 'Commutator, four coils', (x) => Math.max.apply(null, [0, 1, 2, 3].map((k) => Math.abs(Math.sin(rad(x) + (k * Math.PI) / 4)))), 'the peaks overlap: smooth DC', true);
+    return b.svg();
+  }
+
+  /** A simplified four-coil stepper: one coil after another pulls the rotor a quarter-turn. */
+  function stepperSvg() {
+    const b = fig(700, 250, 'A simplified stepper motor with four stator coils and a magnet rotor, shown for four pulses in a row: each pulse energizes the next coil and the north end of the rotor swings a quarter turn to face it');
+    const C = b.C;
+    const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (let i = 0; i < 4; i++) {
+      const cx = 96 + i * 169, cy = 112;
+      b.circle(cx, cy, 68, { c: C.metal, w: 8, op: 0.55 });
+      dirs.forEach(([dx, dy], kk) => {
+        const on = kk === i;
+        const w = dx ? 22 : 28, h = dx ? 28 : 22;
+        b.rect(cx + dx * 50 - w / 2, cy + dy * 50 - h / 2, w, h, { fill: on ? C.accent : C.panel, c: on ? C.accent : C.ink, w: 1.6, r: 3 });
+        b.text(cx + dx * 50, cy + dy * 50 + 4.5, String(kk + 1), { sz: 12.5, b: 2, c: on ? C.page : C.muted });
+      });
+      b.magnet(cx - 27, cy - 9, 54, 18, { rot: [-90, 0, 90, 180][i], sz: 12.5 });
+      b.circle(cx, cy, 2.5, { fill: C.page, c: 'none', w: 0 });
+      b.text(cx, 204, 'pulse ' + (i + 1) + ': coil ' + (i + 1) + ' on', { sz: 12.5, b: 1, c: C.accent });
+      if (i < 3) b.arrow(cx + 76, cy, cx + 93, cy, { c: C.muted, w: 1.8, head: 7 });
+    }
+    b.text(350, 236, 'the energized coil attracts the rotor’s north end: one pulse, one step (here a quarter-turn)', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Cross-section of a moving-coil loudspeaker. */
   function speakerSvg() {
-    let s = S.open(520, 240, 'Cross-section of a moving-coil loudspeaker: a voice coil sits in the gap of a magnet and drives the cone');
-    // magnet assembly
-    s += S.rect(40, 50, 20, 140, { fill: 'metal', col: 'line' });
-    s += S.rect(60, 108, 96, 24, { fill: 'metal', col: 'line' });
-    s += S.rect(60, 50, 48, 36, { fill: 'pos', col: 'line', op: 0.85 });
-    s += S.rect(60, 154, 48, 36, { fill: 'pos', col: 'line', op: 0.85 });
-    s += S.rect(108, 50, 40, 46, { fill: 'metal', col: 'line' });
-    s += S.rect(108, 144, 40, 46, { fill: 'metal', col: 'line' });
-    // field across the gaps, either side of the coil
-    [116, 140].forEach((x) => {
-      s += S.arrow(x, 96, x, 107, { col: 'field', w: 1.5, head: 5 });
-      s += S.arrow(x, 144, x, 133, { col: 'field', w: 1.5, head: 5 });
+    const b = fig(660, 320, 'Cross-section of a moving-coil loudspeaker: a ring magnet between an iron back plate and top plate sends flux across a narrow ring-shaped gap around the center pole; the voice coil sits in the gap on a former fixed to the cone, and the force on its current pushes the cone in and out');
+    const C = b.C;
+    const iron = { fill: C.metal, fop: 0.5, c: C.ink, w: 1.4 };
+    const mir = (y) => 320 - y;
+    b.rect(70, 66, 22, 188, iron); // back plate
+    b.rect(92, 144, 122, 32, iron); // center pole
+    [66, 202].forEach((y) => b.magnet(92, y, 68, 52, { sz: 15 }));
+    [66, 190].forEach((y) => b.rect(160, y, 54, 64, iron)); // top plate
+    // flux: out of the magnet's north face, through the top plate, across the gap, back along the pole
+    [1, -1].forEach((sgn) => {
+      const Y = (y) => (sgn > 0 ? y : mir(y));
+      b.fline([[104, Y(77)], [202, Y(77)], [202, Y(149)], [81, Y(149)], [81, Y(77)], [104, Y(77)]], { w: 1.6, dash: '5 4', at: [0.13, 0.36, 0.6, 0.86], s: 8 });
     });
-    // voice coil and former
-    s += S.dot(128, 102, 5, 'analog');
-    s += S.cross(128, 138, 5, 'analog');
-    s += S.line(134, 102, 176, 102, { col: 'copper', w: 2 });
-    s += S.line(134, 138, 176, 138, { col: 'copper', w: 2 });
-    // cone, dust cap and surround
-    s += S.path('M176 102 L330 28', { col: 'ink', w: 2.5 });
-    s += S.path('M176 138 L330 212', { col: 'ink', w: 2.5 });
-    s += S.path('M176 102 Q196 120 176 138', { col: 'ink', w: 2 });
-    s += S.path('M330 28 q10 -10 18 2', { col: 'muted', w: 2.5 });
-    s += S.path('M330 212 q10 10 18 -2', { col: 'muted', w: 2.5 });
-    s += S.arrow(200, 120, 250, 120, { col: 'warn', w: 3, head: 11 });
-    s += S.t(262, 125, 'F = B·I·l pushes the cone', { col: 'warn', size: 13, anchor: 'start' });
-    s += S.t(84, 72, 'magnet', { col: '#ffffff', size: 11.5 });
-    s += S.t(108, 224, 'iron pole pieces', { col: 'muted', size: 12, weight: 500 });
-    s += S.t(128, 32, 'voice coil in the gap', { col: 'analog', size: 12.5 });
-    s += S.line(128, 38, 128, 95, { col: 'analog', w: 1, dash: '3 3' });
-    s += S.t(300, 86, 'cone', { col: 'ink', size: 13 });
-    return s + S.close();
+    // voice coil in the gap, on its former
+    [168, 179, 190].forEach((x) => {
+      b.out(x, 137, 4.6);
+      b.into(x, 183, 4.6);
+    });
+    b.line(162, 137, 262, 137, { c: C.copper, w: 2 });
+    b.line(162, 183, 262, 183, { c: C.copper, w: 2 });
+    [168, 179, 190].forEach((x) => {
+      b.out(x, 137, 4.6);
+      b.into(x, 183, 4.6);
+    });
+    // cone, dust cap, surround, spider and frame
+    b.line(262, 137, 470, 46, { w: 2.6 });
+    b.line(262, 183, 470, 274, { w: 2.6 });
+    b.path('M262,137 Q292,160 262,183', { w: 2 });
+    b.path('M470,46 q11,-13 22,0', { c: C.ink, w: 2.2 });
+    b.path('M470,274 q11,13 22,0', { c: C.ink, w: 2.2 });
+    [1, -1].forEach((sgn) => {
+      const Y = (y) => (sgn > 0 ? y : mir(y));
+      b.line(214, Y(70), 492, Y(46), { c: C.muted, w: 2 });
+      b.path('M248,' + Y(137) + ' q-7,' + -9 * sgn + ' 0,' + -18 * sgn + ' q7,' + -9 * sgn + ' 0,' + -18 * sgn + ' q-7,' + -9 * sgn + ' 0,' + -18 * sgn + ' q7,' + -8 * sgn + ' 0,' + -15 * sgn, { c: C.muted, w: 1.8 });
+    });
+    b.arrow(306, 160, 372, 160, { c: C.warn, w: 3.4, head: 12 });
+    b.text(382, 157, 'force F = B · I · l', { a: 'l', sz: 13, b: 1, c: C.warn });
+    b.text(382, 175, 'moves the cone in and out', { a: 'l', sz: 12.5, c: C.warn });
+    // labels
+    b.text(126, 36, 'ring magnet', { sz: 12.5, b: 1 });
+    b.leader(126, 42, 126, 64);
+    b.text(204, 36, 'top plate', { sz: 12.5, b: 1 });
+    b.leader(200, 42, 190, 64);
+    b.text(81, 284, 'back plate', { sz: 12.5, b: 1 });
+    b.leader(81, 272, 81, 256);
+    b.text(150, 164.5, 'center pole', { sz: 12, b: 1 });
+    b.text(126, 135, 'flux', { sz: 12, b: 1, c: C.field });
+    b.text(232, 300, 'voice coil in the gap, on its former', { sz: 12.5, b: 1, c: C.analog });
+    b.leader(228, 288, 226, 186);
+    b.text(258, 104, 'spider', { a: 'l', sz: 12, c: C.muted });
+    b.text(336, 42, 'frame', { sz: 12, c: C.muted });
+    b.text(420, 118, 'cone', { sz: 13, b: 1 });
+    b.text(500, 34, 'flexible surround', { a: 'l', sz: 12, c: C.muted });
+    return b.svg();
+  }
+
+  /** An H-bridge driving a motor forward and in reverse. */
+  function hbridgeSvg() {
+    const b = fig(700, 296, 'An H-bridge: four switches around a motor. With the top-left and bottom-right switches closed the current flows through the motor from left to right; with the top-right and bottom-left switches closed it flows from right to left and the motor runs backward');
+    const C = b.C;
+    const draw = (px, title, fwd, note) => {
+      b.panel(px, 10, 335, 276, title);
+      const xl = px + 96, xr = px + 240, yt = 62, yb = 232, ym = 147;
+      b.line(xl, yt, xr, yt);
+      b.line(xl, yb, xr, yb);
+      b.text(xl - 10, yt + 4, '+12 V', { a: 'r', sz: 13, b: 1, c: C.pos });
+      b.gnd((xl + xr) / 2, yb);
+      const sw = (x, y1, y2, name, closed, left) => {
+        b.sw(x, y1, x, y2, { open: !closed, c: closed ? C.accent : C.ink, side: left ? 1 : -1 });
+        b.text(x + (left ? -14 : 14), (y1 + y2) / 2 + 2, name, { a: left ? 'r' : 'l', sz: 13, b: 1, c: closed ? C.accent : C.ink });
+        b.text(x + (left ? -14 : 14), (y1 + y2) / 2 + 19, closed ? 'closed' : 'open', { a: left ? 'r' : 'l', sz: 12, c: closed ? C.accent : C.muted });
+      };
+      sw(xl, yt, ym, 'S1', fwd, true);
+      sw(xl, ym, yb, 'S3', !fwd, true);
+      sw(xr, yt, ym, 'S2', !fwd, false);
+      sw(xr, ym, yb, 'S4', fwd, false);
+      const mx = (xl + xr) / 2;
+      b.line(xl, ym, mx - 20, ym);
+      b.line(mx + 20, ym, xr, ym);
+      b.dot(xl, ym);
+      b.dot(xr, ym);
+      b.circle(mx, ym, 20, { fill: C.bg, c: C.ink, w: 2 });
+      b.text(mx, ym + 5, 'M', { sz: 15, b: 2 });
+      const d = fwd ? 1 : -1;
+      b.flow(mx - 44, ym, d, 0);
+      b.flow(mx + 44, ym, d, 0);
+      b.flow(fwd ? xl : xr, yt + 12, 0, 1);
+      b.flow(fwd ? xr : xl, yb - 12, 0, 1);
+      b.text(mx - 32, ym + 22, fwd ? '+' : '−', { sz: 15, b: 2, c: fwd ? C.pos : C.neg });
+      b.text(mx + 32, ym + 22, fwd ? '−' : '+', { sz: 15, b: 2, c: fwd ? C.neg : C.pos });
+      b.loop(mx, ym, 30, { c: C.accent, from: fwd ? -150 : -30, sweep: 120, ccw: !fwd, w: 2.2 });
+      b.text(px + 167, 270, note, { sz: 12.5, c: C.muted });
+    };
+    draw(10, 'Forward: S1 and S4 closed', true, 'current through the motor from left to right');
+    draw(355, 'Reverse: S2 and S3 closed', false, 'current from right to left: the motor turns the other way');
+    return b.svg();
   }
 
   EL.lesson({
@@ -222,7 +387,7 @@
         ],
         answer: '16.7 mA, 0.4 W',
       },
-      { type: 'figure', svg: driverSvg(), caption: 'A typical relay driver. The transistor switches the coil; the diode gives the coil current somewhere to go when the transistor turns off.' },
+      { type: 'figure', svg: driverSvg(), caption: 'A typical relay driver, on and just after switch-off. The transistor switches the 30 mA coil current; the diode gives that current somewhere to go when the transistor turns off, so the collector never sees more than about 12.7 V.' },
       {
         type: 'callout',
         kind: 'warning',
@@ -290,6 +455,8 @@
         type: 'example',
         title: 'Back-emf limits the current',
         problem: 'A 12 V motor has an armature resistance of 1.5 Ω. Running at full speed it generates a back-emf of 10.5 V. Find the running current and the current at the moment of starting.',
+        figure: { svg: motorCircuitSvg(), caption: 'The motor as a circuit: only the difference between the supply and the back-emf is left to drive current through the armature resistance.' },
+        solved: { svg: motorLineSvg(), caption: 'The motor’s whole range on one line. It starts at the right with no back-emf and 8 A, and as it speeds up it climbs the line to the left until the current is just enough for the load, here 1 A.' },
         steps: [
           'Running: $I = (V - E_b)/R_a = (12 - 10.5)/1.5 = 1$ A.',
           'Starting: the motor is not yet turning, so $E_b = 0$ and $I = 12/1.5 = 8$ A.',
@@ -326,6 +493,7 @@
           },
         ],
       },
+      { type: 'figure', svg: outputsSvg(), caption: 'The same turning coil with three ways of collecting its output, over two revolutions. The commutator turns the negative half-cycles over; more coils, each with its own pair of segments, fill in the gaps.' },
       { type: 'text', md: '## Stepper motors and loudspeakers' },
       {
         type: 'text',
@@ -333,7 +501,8 @@
           'A [[stepper motor]] has no commutator. Its rotor is a toothed magnet, and the controller energizes its stator coils one after another; each pulse pulls the rotor around by one step — commonly 1.8°, 200 steps per turn. Counting pulses gives a known position without any sensor, which is why steppers drive 3D printers, plotters and camera lenses. **Brushless DC motors** (computer fans, drones) are similar: electronics switch the coils in turn, often timed by Hall-effect sensors that detect the rotor’s magnets.\n\n' +
           'A **moving-coil loudspeaker** is a linear motor. A light coil sits in the narrow gap of a permanent magnet; the audio current in the coil makes a force $F = B I l$ that pushes the cone in and out in step with the signal. Run backward, the same construction is a dynamic microphone; [Audio electronics](#lesson-audio-electronics) takes both further.',
       },
-      { type: 'figure', svg: speakerSvg(), caption: 'A loudspeaker: the voice coil sits in the radial field of the magnet’s gap and drives the cone.' },
+      { type: 'figure', svg: stepperSvg(), caption: 'The idea of a stepper, with only four coils. Each pulse switches on the next coil and the rotor snaps around to face it; a real stepper’s toothed rotor and stator make each step 1.8° instead of 90°.' },
+      { type: 'figure', svg: speakerSvg(), caption: 'A loudspeaker in cross-section. The magnet’s flux crosses the narrow gap around the center pole, the voice coil sits in that gap, and the force on its current drives the cone.' },
       { type: 'text', md: '## From relay to motor driver' },
       {
         type: 'text',
@@ -344,6 +513,7 @@
           '* **Position.** A hobby [[RC servo]] holds an angle set by the width of a control pulse; a stepper needs a driver that sequences its coils.\n\n' +
           'Each of these is built up, with simulators, in [Driving motors: H-bridges, PWM, servos and steppers](#lesson-motor-drivers).',
       },
+      { type: 'figure', svg: hbridgeSvg(), caption: 'An H-bridge. Closing one diagonal pair of switches sends the current through the motor one way; closing the other pair reverses it. The two switches on the same side must never close together: that would short the supply.' },
       {
         type: 'check',
         question: {

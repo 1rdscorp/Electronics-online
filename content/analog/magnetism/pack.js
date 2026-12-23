@@ -5,6 +5,7 @@ EL.include([
   'sims-induction.js',
   'sims-machines.js',
   'sim-transformer.js',
+  'figs.js',          // SVG figure builder for the lessons (before them)
   'magnetic-fields.js',
   'electromagnetism.js',
   'electromagnetic-induction.js',

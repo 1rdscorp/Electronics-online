@@ -1,6 +1,7 @@
 /* AC & Reactive Circuits — lesson: The RC time constant */
 (function () {
   'use strict';
+  const FIG = EL.acFigs;
 
   /* Universal time-constant curves (charge and discharge) with the landmark percentages. */
   function universalSvg() {
@@ -95,6 +96,11 @@
           'The rate of charging is always proportional to **how far there is still to go**. That rule produces an exponential curve: in every equal slice of time, the remaining gap shrinks by the same fraction. A full capacitor passes no current at all — to DC it is an **open circuit**.',
       },
       {
+        type: 'figure',
+        svg: FIG.chargeStages(),
+        caption: 'The same circuit at three moments. The supply voltage is always shared between the resistor and the capacitor: as the capacitor’s share grows, the resistor’s share shrinks, and the current shrinks with it.',
+      },
+      {
         type: 'formula',
         tex: '\\tau = R\\,C',
         caption: 'The time constant of a resistor–capacitor circuit',
@@ -183,6 +189,8 @@
         type: 'example',
         title: 'A slow charge',
         problem: 'A 47 µF capacitor charges from 12 V through 22 kΩ. Find (a) τ, (b) $v_C$ and the current 2 s after switch-on, (c) the time at which $v_C$ reaches 9 V.',
+        figure: { svg: FIG.slowCharge(false), caption: 'The charging circuit of the example.' },
+        solved: { svg: FIG.slowCharge(true), caption: 'The three answers on the charging curve. 9 V and 10.26 V both lie between the 63 % reached after one time constant and the 86 % reached after two.' },
         steps: [
           '(a) $\\tau = {R}{C} = 22,000 \\times 47 \\times 10^{-6} = 1.034$ s.',
           '(b) $t/\\tau = 2/1.034 = 1.934$, and $e^{-1.934} = 0.1446$. So $v_C = 12(1 - 0.1446) = 10.26$ V.',
@@ -206,6 +214,8 @@
         type: 'example',
         title: 'Discharge',
         problem: 'A 100 µF capacitor charged to 50 V is discharged through 10 kΩ. What is its voltage after 3 s, and how long until it is down to 10 V?',
+        figure: { svg: FIG.discharge(false), caption: 'The discharge circuit: when the switch closes, the charged capacitor is the only source.' },
+        solved: { svg: FIG.discharge(true), caption: 'The discharge curve. Every second, one time constant, the voltage falls to 37 % of what it was a second before.' },
         steps: [
           '$\\tau = 10,000 \\times 100 \\times 10^{-6} = 1$ s, so 3 s is exactly 3τ.',
           '$v_C = 50\\,e^{-3} = 50 \\times 0.0498 = 2.49$ V — 5 % of the start, as the table says.',
@@ -218,6 +228,11 @@
         kind: 'tip',
         title: 'Which R? Which C?',
         md: 'τ uses the resistance **the capacitor sees** while it charges or discharges. If it charges through 10 kΩ but discharges through 1 kΩ, the two time constants are different — that is how many timer and flasher circuits get unequal on and off times.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.unequalPaths(),
+        caption: 'One capacitor, two paths. Charging through 10 kΩ takes about 50 ms; discharging through 1 kΩ is over in about 5 ms. Each curve is the universal one, stretched to its own time constant.',
       },
       { type: 'text', md: '## RC circuits and square waves' },
       {
@@ -237,6 +252,11 @@
             md: 'The capacitor hardly has time to change before the input reverses.\n\n- $v_C$ is a small triangle wave sitting at the *average* of the input — an **integrator**.\n- $v_R$ looks almost like the input square wave with its average removed: the signal passes, the DC level is blocked. This is how a **coupling capacitor** works.',
           },
         ],
+      },
+      {
+        type: 'figure',
+        svg: FIG.squareResponse(),
+        caption: 'The same square wave into two RC circuits, after the first few cycles have settled. At every instant $v_C$ and $v_R$ add up to the input, so whatever the capacitor does not take appears across the resistor.',
       },
       {
         type: 'sim',

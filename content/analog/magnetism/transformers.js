@@ -42,26 +42,292 @@
     return s + S.close();
   }
 
-  /** Matching a loudspeaker to an amplifier with a transformer. */
+  const K = EL.magKit;
+  const fig = K.fig;
+
+  /**
+   * Source, transformer and load (or open secondary terminals) around a transformer symbol centered on (x, y).
+   * o: {np, ns: humps; vp, vs, tp, ts, ip, is: labels (omit to leave out); load: label of the load resistor, or
+   * false for open terminals; vsC, ipC: colors of the secondary voltage and primary current labels}
+   */
+  function circuit(b, x, y, o) {
+    const C = b.C;
+    const t = b.xfmr(x, y, { np: o.np, ns: o.ns, lead: 30, dots: o.dots });
+    const xs = x - 122, xl = x + 122;
+    b.wire([t.p1, [xs, t.p1[1]], [xs, y - 14]]);
+    b.wire([[xs, y + 14], [xs, t.p2[1]], t.p2]);
+    b.acsrc(xs, y);
+    if (o.vp) b.text(xs - 22, y + 4.5, o.vp, { a: 'r', sz: 13, b: 1 });
+    if (o.load === false) {
+      b.term(t.s1[0], t.s1[1]);
+      b.term(t.s2[0], t.s2[1]);
+      if (o.vs) b.text(t.s1[0] + 14, y + 4.5, o.vs, { a: 'l', sz: 13, b: 1, c: o.vsC || C.ink });
+    } else {
+      b.wire([t.s1, [xl, t.s1[1]]]);
+      b.wire([t.s2, [xl, t.s2[1]]]);
+      b.res(xl, t.s1[1], xl, t.s2[1], { len: Math.min(40, t.hs * 2 - 6) });
+      if (o.load) b.text(xl + 16, y - 6, o.load, { a: 'l', sz: 12.5, c: C.muted });
+      if (o.vs) b.text(xl + 16, y + (o.load ? 13 : 4.5), o.vs, { a: 'l', sz: 13, b: 1, c: o.vsC || C.ink });
+    }
+    if (o.tp) b.text(x - 8, t.bot + 22, o.tp, { a: 'r', sz: 12.5, c: C.copper, b: 1 });
+    if (o.ts) b.text(x + 8, t.bot + 22, o.ts, { a: 'l', sz: 12.5, c: C.copper, b: 1 });
+    if (o.ip) {
+      b.flow(x - 84, t.p1[1], 1, 0);
+      b.text(x - 84, t.p1[1] - 12, o.ip, { sz: 12.5, b: 1, c: o.ipC || C.analog });
+    }
+    if (o.is) {
+      b.flow(x + 86, t.s1[1], 1, 0);
+      b.text(x + 86, t.s1[1] - 12, o.is, { sz: 12.5, b: 1, c: C.analog });
+    }
+    return t;
+  }
+
+  /** Loosely and tightly coupled coils: how much of the flux of one links the other. */
+  function couplingSvg() {
+    const b = fig(700, 268, 'Two air-cored coils side by side are loosely coupled: only a third of the flux of the first coil passes through the second. Two coils on one closed iron core are tightly coupled: nearly all the flux links both');
+    const C = b.C;
+    // coil 1 as two rows of line currents (out of the page along the top, into it along the bottom): its
+    // field lines are traced from that, and those that pass through coil 2 are counted
+    const cy = 128, xl = 44, len = 80, h = 50, x2 = xl + len + 20, len2 = 60, nw = 16, n = 10;
+    const field = (x, y) => {
+      let bx = 0, by = 0;
+      for (let k = 0; k < nw; k++) {
+        const dx = x - (xl + (len * (k + 0.5)) / nw);
+        const d1 = y - (cy - h / 2), d2 = y - (cy + h / 2);
+        bx += d1 / (dx * dx + d1 * d1 + 1) - d2 / (dx * dx + d2 * d2 + 1);
+        by += -dx / (dx * dx + d1 * d1 + 1) + dx / (dx * dx + d2 * d2 + 1);
+      }
+      return [bx, by];
+    };
+    const xm = xl + len / 2, x2c = x2 + len2 / 2;
+    const outside = (x, y) => x < 17 || x > 338 || y < 46 || y > 212;
+    let linked = 0;
+    const lines = [];
+    for (let k = 0; k < n; k++) {
+      const y0 = cy - h / 2 + (h * (k + 0.5)) / n;
+      let steps = 0;
+      const stop = (x, y) => outside(x, y) || (++steps > 30 && Math.hypot(x - xm, y - y0) < 2.6);
+      let pts = K.traceLine(field, xm, y0, { step: 2.5, maxSteps: 700, stop });
+      const end = pts[pts.length - 1];
+      if (outside(end[0], end[1])) {
+        steps = 0;
+        pts = K.traceLine(field, xm, y0, { step: 2.5, maxSteps: 700, dir: -1, stop }).reverse().concat(pts.slice(1));
+      }
+      let hit = false;
+      for (let q = 1; q < pts.length; q++) if ((pts[q - 1][0] - x2c) * (pts[q][0] - x2c) <= 0 && Math.abs(pts[q][1] - cy) < h / 2) hit = true;
+      if (hit) linked++;
+      lines.push([pts, hit, y0]);
+    }
+    b.panel(10, 10, 335, 248, 'Side by side in air: k ≈ ' + (linked / n).toFixed(1));
+    lines.forEach(([pts, hit, y0]) => {
+      b.path(pts.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(''), { c: C.field, w: hit ? 2.6 : 1.5 });
+      b.tri(xm + 4, y0, 0, { s: hit ? 9 : 7 });
+      if (hit) b.tri(x2c + 4, pts.reduce((best, q) => (Math.abs(q[0] - x2c) < Math.abs(best[0] - x2c) && Math.abs(q[1] - cy) < h / 2 ? q : best), [1e9, cy])[1], 0, { s: 9 });
+    });
+    [[xl, len], [x2, len2]].forEach(([x, w]) => {
+      b.rect(x, cy - h / 2, w, h, { c: C.muted, w: 1.2, r: 3 });
+      b.turns(x + 5, cy - h / 2, w - 10, h, { n: Math.round(w / 13), w: 3, lean: 6, over: 3 });
+    });
+    b.text(xl + len / 2, cy + h / 2 + 20, 'coil 1', { sz: 12.5, b: 1, c: C.copper, halo: true });
+    b.text(x2 + len2 / 2, cy + h / 2 + 20, 'coil 2', { sz: 12.5, b: 1, c: C.copper, halo: true });
+    b.text(177, 244, 'only ' + linked + ' of coil 1’s ' + n + ' flux lines (bold) pass through coil 2', { sz: 12.5, c: C.muted });
+    b.panel(355, 10, 335, 248, 'On one closed iron core: k ≈ 1');
+    const cx0 = 425, cx1 = 620, cy0 = 60, cy1 = 196, t = 32;
+    b.path('M' + cx0 + ',' + cy0 + ' H' + cx1 + ' V' + cy1 + ' H' + cx0 + ' Z M' + (cx0 + t) + ',' + (cy0 + t) + ' V' + (cy1 - t) + ' H' + (cx1 - t) + ' V' + (cy0 + t) + ' Z', { fill: C.metal, fop: 0.5, c: C.ink, w: 1.6 });
+    [8, 16, 24].forEach((m) => {
+      b.path('M' + (cx0 + m) + ',' + (cy0 + m) + ' H' + (cx1 - m) + ' V' + (cy1 - m) + ' H' + (cx0 + m) + ' Z', { c: C.field, w: 1.8, dash: '6 4' });
+    });
+    b.tri((cx0 + cx1) / 2, cy0 + 16, 0, { s: 10 });
+    b.tri((cx0 + cx1) / 2, cy1 - 16, Math.PI, { s: 10 });
+    b.turnsV(cx0, cy0 + t + 8, t, cy1 - cy0 - 2 * t - 16, { n: 5, w: 3.4, lean: 6 });
+    b.turnsV(cx1 - t, cy0 + t + 8, t, cy1 - cy0 - 2 * t - 16, { n: 5, w: 3.4, lean: 6 });
+    b.text(cx0 - 12, 132, 'coil 1', { a: 'r', sz: 12.5, b: 1, c: C.copper });
+    b.text(cx1 + 12, 132, 'coil 2', { a: 'l', sz: 12.5, b: 1, c: C.copper });
+    b.text(522, 132, 'all the flux', { sz: 12.5, b: 1, c: C.field });
+    b.text(522, 149, 'links both', { sz: 12.5, b: 1, c: C.field });
+    b.text(522, 244, 'the iron path keeps nearly all the flux inside both coils', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Step-down and step-up: the same volts per turn on both windings. */
+  function turnsSvg() {
+    const b = fig(700, 290, 'Two transformers with 600 turns on a 120 volt primary, so 0.2 volts on every turn: a 60-turn secondary gives 12 volts, a step-down; a 1200-turn secondary gives 240 volts, a step-up');
+    const C = b.C;
+    b.panel(10, 10, 335, 270, 'Step-down, 10 : 1');
+    circuit(b, 212, 126, { np: 7, ns: 3, vp: '120 V', vs: '12 V', vsC: C.accent, tp: '600 turns', ts: '60 turns', load: false });
+    b.text(177, 240, '120 V across 600 turns: 0.2 V on every turn', { sz: 12.5, c: C.muted });
+    b.text(177, 260, '60 turns × 0.2 V = 12 V', { sz: 13, b: 1, c: C.accent });
+    b.panel(355, 10, 335, 270, 'Step-up, 1 : 2');
+    circuit(b, 557, 126, { np: 4, ns: 8, vp: '120 V', vs: '240 V', vsC: C.accent, tp: '600 turns', ts: '1200 turns', load: false });
+    b.text(522, 240, 'the same 0.2 V on every turn', { sz: 12.5, c: C.muted });
+    b.text(522, 260, '1200 turns × 0.2 V = 240 V', { sz: 13, b: 1, c: C.accent });
+    return b.svg();
+  }
+
+  /** The worked example "Secondary voltage". */
+  function secondarySvg(solved) {
+    const b = fig(520, solved ? 222 : 200, solved
+      ? 'The power transformer of the example: 1000 turns on the 120 volt primary and 200 turns on the secondary give 24 volts, a 5 to 1 step-down'
+      : 'A power transformer with 1000 turns on its 120 volt primary and 200 turns on its secondary; the secondary voltage is to be found');
+    const C = b.C;
+    circuit(b, 250, 96, { np: 7, ns: 3, vp: '120 V', vs: solved ? 'V_s = 24 V' : 'V_s = ?', vsC: C.accent, tp: '1000 turns', ts: '200 turns', load: false });
+    if (solved) b.text(260, 208, 'a fifth of the turns: a fifth of the voltage (5 : 1)', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** The worked example "Primary current". */
+  function currentSvg(solved) {
+    const b = fig(580, solved ? 236 : 208, solved
+      ? 'The 120 volt to 12 volt transformer delivering 2 amperes: the primary draws 0.2 amperes, so 24 watts go in and 24 watts come out'
+      : 'A 120 volt to 12 volt transformer supplying 2 amperes to a load; the primary current is to be found');
+    const C = b.C;
+    circuit(b, 284, 104, { np: 7, ns: 3, vp: '120 V', vs: '12 V', load: 'load', ip: solved ? 'I_p = 0.2 A' : 'I_p = ?', ipC: C.accent, is: 'I_s = 2 A' });
+    if (solved) {
+      b.text(196, 216, 'in: 120 V × 0.2 A = 24 W', { sz: 13, b: 1, c: C.accent });
+      b.text(396, 216, 'out: 12 V × 2 A = 24 W', { sz: 13, b: 1 });
+    }
+    return b.svg();
+  }
+
+  /** Matching a loudspeaker to an amplifier: the circuit, and what the amplifier sees. */
   function matchSvg() {
-    let s = S.open(580, 200, 'An output transformer makes an 8 ohm loudspeaker look like 800 ohms to the amplifier');
-    s += S.rect(20, 50, 130, 90, { fill: 'panel', col: 'line', rx: 8, w: 1.5 });
-    s += S.t(85, 84, 'amplifier', { size: 14 });
-    s += S.t(85, 104, 'wants an', { size: 12.5, col: 'muted', weight: 500 });
-    s += S.t(85, 120, '800 Ω load', { size: 12.5, col: 'muted', weight: 500 });
-    s += S.line(150, 70, 230, 70) + S.line(150, 120, 230, 120);
-    s += wind(230, 60, 130, 7, -1);
-    s += core(254, 52, 138);
-    s += wind(284, 78, 112, 2, 1);
-    s += S.line(284, 78, 380, 78) + S.line(284, 112, 380, 112);
-    // loudspeaker symbol
-    s += S.rect(380, 72, 14, 46, { fill: 'panel', col: 'ink', w: 2 });
-    s += S.path('M394 72 L420 50 L420 140 L394 118', { col: 'ink', w: 2, fill: 'none' });
-    s += S.t(450, 100, '8 Ω', { size: 14, anchor: 'start' });
-    s += S.t(257, 30, 'Np : Ns = 10 : 1', { size: 13.5, col: 'accent' });
-    s += S.t(190, 170, 'looking in: 8 Ω × 10² = 800 Ω', { size: 13.5 });
-    s += S.t(190, 188, '(matched)', { size: 12, col: 'good', weight: 500 });
-    return s + S.close();
+    const b = fig(700, 262, 'An output transformer with a 10 to 1 turns ratio between an amplifier and an 8 ohm loudspeaker: the amplifier supplies 80 volts at 0.1 amperes, the loudspeaker gets 8 volts at 1 ampere, so the amplifier sees 800 ohms');
+    const C = b.C;
+    b.panel(10, 10, 410, 242, 'The circuit: N_p : N_s = 10 : 1');
+    const t = b.xfmr(214, 126, { np: 7, ns: 3, lead: 30 });
+    b.box(34, 86, 96, 80, { c: C.ink, fill: C.panel, r: 8 });
+    b.text(82, 122, 'amplifier', { sz: 13, b: 1 });
+    b.text(82, 140, 'output', { sz: 12.5, c: C.muted });
+    b.wire([t.p1, [112, t.p1[1]], [112, 86]]);
+    b.wire([t.p2, [112, t.p2[1]], [112, 166]]);
+    b.flow(150, t.p1[1], 1, 0);
+    b.text(150, t.p1[1] - 12, '0.1 A', { sz: 12.5, b: 1, c: C.analog });
+    b.text(150, 131, '80 V', { sz: 13, b: 1 });
+    // loudspeaker
+    const lx = 336;
+    b.wire([t.s1, [lx, t.s1[1]]]);
+    b.wire([t.s2, [lx, t.s2[1]]]);
+    b.rect(lx, 102, 14, 48, { fill: C.panel, c: C.ink, w: 2 });
+    b.path('M' + (lx + 14) + ',102 L' + (lx + 40) + ',80 V172 L' + (lx + 14) + ',150', { c: C.ink, w: 2 });
+    b.flow(302, t.s1[1], 1, 0);
+    b.text(302, t.s1[1] - 12, '1 A', { sz: 12.5, b: 1, c: C.analog });
+    b.text(296, 131, '8 V', { sz: 13, b: 1 });
+    b.text(lx + 20, 196, '8 Ω', { sz: 13, b: 1 });
+    b.text(214, 232, 'voltage ÷ 10, current × 10', { sz: 12.5, c: C.muted });
+    b.panel(430, 10, 260, 242, 'What the amplifier sees');
+    b.box(452, 86, 96, 80, { c: C.ink, fill: C.panel, r: 8 });
+    b.text(500, 122, 'amplifier', { sz: 13, b: 1 });
+    b.text(500, 140, 'output', { sz: 12.5, c: C.muted });
+    b.wire([[530, 86], [530, 70], [620, 70], [620, 96]]);
+    b.wire([[530, 166], [530, 182], [620, 182], [620, 156]]);
+    b.res(620, 96, 620, 156, { c: C.accent });
+    b.text(636, 131, '800 Ω', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(560, 212, '80 V / 0.1 A = 800 Ω', { sz: 12.5, b: 1 });
+    b.text(560, 232, '= 10² × 8 Ω', { sz: 12.5, b: 1, c: C.accent });
+    return b.svg();
+  }
+
+  /** Power flow of the efficiency example, band widths to scale (2 px per watt). */
+  function lossesSvg(solved) {
+    const b = fig(620, 250, solved
+      ? 'Power flow through the transformer: 52 watts enter, 1.5 watts are lost in the core and 2.5 watts in the windings, and 48 watts reach the load: an efficiency of 92.3 percent'
+      : 'Power flow through a transformer: an unknown input power enters, 1.5 watts are lost in the core and 2.5 watts in the windings, and 48 watts reach the load');
+    const C = b.C;
+    const y0 = 46;
+    b.poly([[36, y0], [500, y0], [500, y0 - 12], [546, y0 + 48], [500, y0 + 108], [500, y0 + 96], [312, y0 + 96], [306, y0 + 101], [262, y0 + 101], [256, y0 + 104], [36, y0 + 104]], { fill: C.analog, fop: 0.22, c: C.analog, w: 1.6 });
+    b.box(206, y0 - 14, 150, 132, { c: C.ink, w: 1.6, r: 10 });
+    b.text(281, y0 + 53, 'transformer', { sz: 13, b: 1 });
+    b.text(120, y0 + 46, 'from the supply', { sz: 12.5, c: C.muted });
+    b.text(120, y0 + 66, solved ? 'P_{in} = 52 W' : 'P_{in} = ?', { sz: 14, b: 1, c: solved ? C.accent : C.ink });
+    b.text(436, y0 + 46, 'to the load', { sz: 12.5, c: C.muted });
+    b.text(436, y0 + 66, 'P_{out} = 48 W', { sz: 14, b: 1 });
+    b.arrow(258, y0 + 103, 222, y0 + 160, { c: C.bad, w: 3, head: 9 });
+    b.arrow(308, y0 + 99, 344, y0 + 160, { c: C.bad, w: 5, head: 11 });
+    b.text(226, y0 + 180, 'core loss 1.5 W', { a: 'r', sz: 12.5, b: 1, c: C.bad });
+    b.text(340, y0 + 180, 'copper loss 2.5 W', { a: 'l', sz: 12.5, b: 1, c: C.bad });
+    if (solved) b.text(520, y0 + 150, 'η = 48 / 52 = 92.3 %', { sz: 13.5, b: 1, c: C.accent });
+    return b.svg();
+  }
+
+  /** What the dots mean, and the two antiphase halves of a center-tapped secondary. */
+  function dotsSvg() {
+    const b = fig(700, 296, 'The dot convention and the center tap: the dotted ends of the two windings go positive at the same moment, so the voltages measured at the dots are in phase; the two ends of a center-tapped secondary, measured from the tap, give equal voltages in antiphase');
+    const C = b.C;
+    const sine = (g, amp, ph, c) => {
+      const P = b.plot(g);
+      b.line(g.x, P.Y(0), g.x + g.w, P.Y(0), { c: C.ink, w: 1.4 });
+      P.curve((x) => amp * Math.sin((x * Math.PI) / 180 + ph), 0, 720, { n: 160, w: 2.4, c });
+      return P;
+    };
+    b.panel(10, 10, 335, 276, 'Dots mark ends of the same polarity');
+    const t = b.xfmr(104, 144, { np: 6, ns: 4, lead: 26, dots: true });
+    [t.p1, t.p2, t.s1, t.s2].forEach((q) => b.term(q[0], q[1]));
+    b.text(98, t.bot + 22, 'primary', { a: 'r', sz: 12, c: C.muted });
+    b.text(110, t.bot + 22, 'secondary', { a: 'l', sz: 12, c: C.muted });
+    const g1 = { x: 204, y: 70, w: 122, h: 58, x0: 0, x1: 720, y0: -1.3, y1: 1.3 };
+    const g2 = { x: 204, y: 160, w: 122, h: 58, x0: 0, x1: 720, y0: -1.3, y1: 1.3 };
+    const P1 = sine(g1, 1, 0, C.accent);
+    sine(g2, 0.62, 0, C.analog);
+    [90, 450].forEach((x) => b.line(P1.X(x), g1.y, P1.X(x), g2.y + g2.h, { c: C.muted, w: 1.2, dash: '4 4' }));
+    b.text(204, 62, 'primary, at its dot', { a: 'l', sz: 12, b: 1, c: C.accent, halo: true });
+    b.text(204, 152, 'secondary, at its dot', { a: 'l', sz: 12, b: 1, c: C.analog, halo: true });
+    b.text(177, 254, 'both dotted ends peak positive together;', { sz: 12.5, c: C.muted });
+    b.text(177, 272, 'swap one winding’s leads and the output inverts', { sz: 12.5, c: C.muted });
+    b.panel(355, 10, 335, 276, 'Center tap: two halves in antiphase');
+    const u = b.xfmr(445, 144, { np: 6, ns: 6, lead: 26 });
+    b.term(u.p1[0], u.p1[1]);
+    b.term(u.p2[0], u.p2[1]);
+    b.term(u.s1[0], u.s1[1]);
+    b.term(u.s2[0], u.s2[1]);
+    b.line(u.ct[0], u.ct[1], u.s1[0], u.ct[1], { c: C.ink });
+    b.term(u.s1[0], u.ct[1]);
+    b.text(u.s1[0] + 10, u.s1[1] + 4, 'A', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(u.s1[0] + 10, u.ct[1] + 4, 'CT', { a: 'l', sz: 12.5, b: 1 });
+    b.text(u.s2[0] + 10, u.s2[1] + 4, 'B', { a: 'l', sz: 13, b: 1, c: C.analog });
+    const g3 = { x: 556, y: 78, w: 116, h: 132, x0: 0, x1: 720, y0: -1.3, y1: 1.3 };
+    sine(g3, 1, 0, C.accent);
+    sine(g3, 1, Math.PI, C.analog);
+    b.text(g3.x + 22, g3.y + 8, 'A', { sz: 12.5, b: 1, c: C.accent });
+    b.text(g3.x + 22, g3.y + g3.h - 2, 'B', { sz: 12.5, b: 1, c: C.analog });
+    b.text(g3.x + g3.w / 2, 62, 'measured from CT', { sz: 12, c: C.muted });
+    b.text(522, 254, 'a 24 V center-tapped secondary gives 12 V – 0 – 12 V:', { sz: 12.5, c: C.muted });
+    b.text(522, 272, 'when A is positive, B is equally negative', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Separate windings isolate; an autotransformer's single winding does not. */
+  function autoSvg() {
+    const b = fig(700, 280, 'An isolation transformer has two separate windings, so its 120 volt output has no electrical connection to the power line. An autotransformer has one winding with a tap: 90 volts are taken from three quarters of the winding, and the output shares a wire with the power line, so there is no isolation');
+    const C = b.C;
+    b.panel(10, 10, 335, 260, 'Isolation transformer, 1 : 1');
+    const t = circuit(b, 190, 124, { np: 5, ns: 5, vp: '120 V', vs: '120 V', load: false });
+    b.gnd(68, t.p2[1]);
+    b.dot(68, t.p2[1]);
+    b.line(190, 60, 190, 196, { c: C.good, w: 1.6, dash: '5 4' });
+    b.text(190, 216, 'no electrical connection', { sz: 12.5, b: 1, c: C.good });
+    b.text(177, 240, 'the output floats: neither terminal', { sz: 12.5, c: C.muted });
+    b.text(177, 258, 'has a path to the grounded power line', { sz: 12.5, c: C.muted });
+    b.panel(355, 10, 335, 260, 'Autotransformer');
+    const wx = 520, y1 = 68, y2 = 196, yt = y1 + (y2 - y1) / 4;
+    b.coil(wx, y1, wx, y2, { n: 8, r: 8 });
+    b.wire([[wx, y1], [424, y1], [424, 118]]);
+    b.acsrc(424, 132);
+    b.text(402, 136.5, '120 V', { a: 'r', sz: 13, b: 1 });
+    // the shared wire: supply return, bottom of the winding and one output terminal
+    b.wire([[424, 146], [424, y2], [620, y2]], { c: C.bad, w: 2.6 });
+    b.dot(wx, y2, { c: C.bad });
+    b.gnd(424, y2, { c: C.bad });
+    b.arrow(566, yt, wx + 12, yt, { c: C.accent, w: 2, head: 8 });
+    b.wire([[566, yt], [620, yt]], { c: C.accent });
+    b.term(620, yt, { c: C.accent });
+    b.term(620, y2, { c: C.bad });
+    b.text(634, (yt + y2) / 2 + 4.5, '90 V', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(572, yt - 10, 'tap', { sz: 12.5, b: 1, c: C.accent });
+    b.text(wx - 16, (yt + y2) / 2 + 4, '¾ of', { a: 'r', sz: 12, c: C.muted });
+    b.text(wx - 16, (yt + y2) / 2 + 20, 'the turns', { a: 'r', sz: 12, c: C.muted });
+    b.text(522, 240, 'input and output share a wire:', { sz: 12.5, b: 1, c: C.bad });
+    b.text(522, 258, 'the output is tied to the power line', { sz: 12.5, b: 1, c: C.bad });
+    return b.svg();
   }
 
   EL.lesson({
@@ -101,6 +367,7 @@
         md:
           'When a changing current in one coil induces a voltage in another, the two coils have [[mutual inductance]] $M$. Like self-inductance it is measured in henrys: two coils have 1 H of mutual inductance if a current changing at 1 A/s in one induces 1 V in the other. How much of one coil’s flux actually reaches the other is given by the [[coefficient of coupling]] $k$, from 0 (no shared flux) to 1 (all of it).',
       },
+      { type: 'figure', svg: couplingSvg(), caption: 'The coefficient of coupling is the share of one coil’s flux that passes through the other. In air most of the flux closes on itself without reaching the second coil; an iron core carries nearly all of it through both.' },
       {
         type: 'formula',
         tex: 'M = k\\sqrt{L_1 L_2}',
@@ -124,6 +391,7 @@
         md:
           'In a well-made transformer practically all the flux links both windings, so **every turn of either winding has the same voltage induced in it**. The winding voltages are therefore in proportion to their numbers of turns. Fewer turns on the secondary give a lower voltage — a **step-down** transformer; more turns give a higher voltage — **step-up**.',
       },
+      { type: 'figure', svg: turnsSvg(), caption: 'The same primary with two different secondaries. The primary sets the volts per turn; the secondary voltage is simply that figure times its own number of turns.' },
       {
         type: 'formula',
         tex: '\\frac{V_s}{V_p} = \\frac{N_s}{N_p} \\qquad V_s = V_p \\cdot \\frac{N_s}{N_p}',
@@ -143,6 +411,8 @@
         type: 'example',
         title: 'Secondary voltage',
         problem: 'A power transformer has 1000 turns on its 120 V primary and 200 turns on its secondary. What is the secondary voltage?',
+        figure: { svg: secondarySvg(false), caption: 'The transformer of the example, with nothing connected to its secondary.' },
+        solved: { svg: secondarySvg(true), caption: 'One fifth of the turns gives one fifth of the voltage.' },
         steps: ['$V_s = V_p \\cdot N_s/N_p = 120 \\times 200 / 1000$.', '$V_s = 24$ V. The turns ratio is 1000 : 200, or 5 : 1, step-down. Set the simulation above to 200 secondary turns and V2 reads the same.'],
         answer: '24 V',
       },
@@ -174,6 +444,8 @@
         type: 'example',
         title: 'Primary current',
         problem: 'A 120 V to 12 V transformer supplies 2 A to a load. Ignoring losses, what current does the primary draw, and what power is transferred?',
+        figure: { svg: currentSvg(false), caption: 'The load sets the secondary current; the primary current follows from it.' },
+        solved: { svg: currentSvg(true), caption: 'The voltage steps down ten times, so the current steps up ten times, and the power is the same on both sides.' },
         steps: [
           'Power out: $P = V_s I_s = 12 \\times 2 = 24$ W.',
           'Power in is the same: $I_p = 24 / 120 = 0.2$ A.',
@@ -205,7 +477,7 @@
           ['Z_L', 'load impedance connected to the secondary (Ω)'],
         ],
       },
-      { type: 'figure', svg: matchSvg(), caption: 'Impedance matching: a 10 : 1 transformer makes an 8 Ω speaker look like 800 Ω.' },
+      { type: 'figure', svg: matchSvg(), caption: 'Impedance matching with a 10 : 1 transformer. The amplifier supplies ten times the loudspeaker’s voltage at a tenth of its current, so the 8 Ω speaker looks to it like 800 Ω: the turns ratio squared.' },
       {
         type: 'example',
         title: 'Matching a loudspeaker',
@@ -251,6 +523,8 @@
         type: 'example',
         title: 'Efficiency',
         problem: 'A transformer delivers 48 W to its load. Its core loss is 1.5 W and its copper loss at this load is 2.5 W. What is its efficiency, and what power does it draw?',
+        figure: { svg: lossesSvg(false), caption: 'Where the power goes, with the widths drawn to scale: the two losses are thin slivers beside the power that reaches the load.' },
+        solved: { svg: lossesSvg(true), caption: 'The input has to supply the load and both losses: 52 W in for 48 W out.' },
         steps: ['$P_{in} = 48 + 1.5 + 2.5 = 52$ W.', '$\\eta = 48/52 \\times 100 = 92.3$ %.'],
         answer: '92.3 %; 52 W',
       },
@@ -280,6 +554,8 @@
           '- **Autotransformer** — a single winding with a tap. Part of the winding is shared by input and output, so it is smaller and cheaper, and an adjustable version (a variac) gives a variable AC supply — but it provides **no isolation**.\n' +
           '- **Cores**: laminated silicon steel at line frequency (60 Hz); ferrite in switch-mode supplies at tens or hundreds of kilohertz, where a much smaller transformer can pass the same power; air cores for radio frequencies.',
       },
+      { type: 'figure', svg: dotsSvg(), caption: 'Left: the dots tell you which ends of the windings rise and fall together. Right: measured from its center tap, the two ends of the secondary give equal voltages that are always opposite, which is what a full-wave rectifier or a split supply needs.' },
+      { type: 'figure', svg: autoSvg(), caption: 'Why only separate windings isolate. The isolation transformer’s output has no wire in common with the power line; the autotransformer’s output (here 90 V from three quarters of the turns) shares one, so its output is live with respect to ground.' },
       {
         type: 'callout',
         kind: 'safety',

@@ -1,6 +1,7 @@
 /* AC & Reactive Circuits — lesson: Alternating current and the sine wave */
 (function () {
   'use strict';
+  const FIG = EL.acFigs;
 
   /* A square wave approximated by its first three odd harmonics (drawn once, uses theme colors). */
   function harmonicsSvg() {
@@ -121,6 +122,8 @@
         type: 'example',
         title: 'Reading the wave at a given angle',
         problem: 'A generator’s output has a peak value of 40 V. What is the instantaneous voltage at θ = 30°, 135° and 250°?',
+        figure: { svg: FIG.angleExample(false), caption: 'One cycle of the 40 V wave, with the three angles marked.' },
+        solved: { svg: FIG.angleExample(true), caption: 'The three readings on the wave. 30° and 135° are in the positive half-cycle; 250° is past 180°, so the value there is negative.' },
         steps: [
           'Use $v = V_p \\text{sin}\\,\\theta$ with $V_p = 40$ V.',
           '$\\theta = 30°$: $\\text{sin}\\, 30° = 0.5$, so $v = 40 \\times 0.5 = 20$ V.',
@@ -140,6 +143,11 @@
           '- **[[Average value]]** — over a whole cycle the positive and negative halves cancel, so the average is zero. Over *one half-cycle* it is $0.637\\,V_p$, which is useful for rectifier circuits.',
       },
       {
+        type: 'figure',
+        svg: FIG.sizes(),
+        caption: 'The four measures on one cycle. The rms level sits a little above the half-cycle average, and both are well below the peak. The shaded rectangle has the same area as the half-cycle above it: that is what “average” means here.',
+      },
+      {
         type: 'formula',
         tex: 'V_{rms} = \\frac{V_p}{\\sqrt{2}} \\approx 0.707\\,V_p \\quad\\quad V_p = \\sqrt{2}\\,V_{rms} \\approx 1.414\\,V_{rms}',
         caption: 'RMS and peak values of a sine wave (the same factors apply to currents)',
@@ -154,6 +162,11 @@
         md:
           'Heating in a resistor depends on $v^2/R$, not on $v$. So square the wave at every instant — the result is always positive — take its **mean** over a cycle, then the square **root** to get back to volts.\n\n' +
           'The average of $\\text{sin}^2\\,\\theta$ over a cycle is exactly one half, so the mean of $v^2$ is $V_p^2/2$ and its root is $V_p/\\sqrt{2}$. The 0.707 factor belongs to the *sine* shape: a square wave of the same peak has an rms value equal to its peak.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.rmsHeating(),
+        caption: 'Left: squaring the wave folds the negative half-cycle upward, and the squared wave swings evenly around half its peak. Right: what the rms value promises. A 170 V peak sine wave and a steady 120 V heat the same resistor equally.',
       },
       {
         type: 'table',
@@ -203,6 +216,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.periodFrequency(),
+        caption: 'The same 50 ms of two waves. Doubling the frequency packs twice as many cycles into the time, so each cycle takes half as long.',
+      },
+      {
         type: 'formula',
         tex: '\\omega = 2\\pi f \\quad\\quad v = V_p \\text{sin}(\\omega t)',
         caption: 'Angular frequency, and the sine wave written against time',
@@ -215,6 +233,8 @@
         type: 'example',
         title: 'From a time to a voltage',
         problem: 'The 120 V line voltage at a US outlet is a 60 Hz sine wave with a peak of 170 V. Take $t = 0$ where it passes through zero, going positive. What is the voltage 2 ms later?',
+        figure: { svg: FIG.timeExample(false), caption: 'One cycle of the line voltage against time. The question asks for the height of the wave at the dashed line.' },
+        solved: { svg: FIG.timeExample(true), caption: '2 ms is 43.2° into the cycle: not quite half of the time to the first peak, yet the wave has already reached 116 V of its 170 V. A sine wave climbs fastest near zero.' },
         steps: [
           'Period: $T = 1/f = 1/60 = 16.67$ ms.',
           '2 ms is $2/16.67$ of a cycle, so the angle is $\\theta = 360° \\times 2/16.67 = 43.2°$.',
@@ -237,6 +257,8 @@
         type: 'example',
         title: 'Reading a sine wave off an oscilloscope',
         problem: 'On an oscilloscope set to **0.5 ms/div** and **2 V/div**, one cycle of a sine wave spans 4 horizontal divisions, and the wave reaches 3.2 divisions above and below the center line. Find $T$, $f$, $V_p$, $V_{pp}$ and $V_{rms}$.',
+        figure: { svg: FIG.scopeExample(false), caption: 'The screen. Each square of the grid is one division; the small marks on the center lines are fifths of a division.' },
+        solved: { svg: FIG.scopeExample(true), caption: 'Count divisions between two matching points for the period, and from the center line to a peak for the peak value; then multiply by the settings.' },
         steps: [
           'Period: $T = 4 \\text{ div} \\times 0.5 \\text{ ms/div} = 2$ ms.',
           'Frequency: $f = 1/T = 1/0.002 = 500$ Hz.',
@@ -281,7 +303,16 @@
       {
         type: 'text',
         md:
-          'Electronics is full of other repeating shapes: **square waves** (clocks, switching circuits), **rectangular pulses**, **triangle** waves and **sawtooth** ramps (timebases and sweeps). They still have a period, frequency and peak-to-peak value, but the 0.707 and 0.637 factors apply only to sines.\n\n' +
+          'Electronics is full of other repeating shapes: **square waves** (clocks, switching circuits), **rectangular pulses**, **triangle** waves and **sawtooth** ramps (timebases and sweeps). They still have a period, frequency and peak-to-peak value, but the 0.707 and 0.637 factors apply only to sines.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.waveShapes(),
+        caption: 'Four common shapes, each with one period $T$ marked. A square wave spends all its time at the peak, so its rms value is the peak itself; a triangle spends most of its time well below the peak, so its rms value is lower than a sine wave’s.',
+      },
+      {
+        type: 'text',
+        md:
           'Any repeating wave can be built by adding sine waves: a **fundamental** at the wave’s own frequency plus [[harmonic|harmonics]] at whole-number multiples of it. A square wave contains only the odd harmonics (3f, 5f, 7f, …), each smaller than the last. The sharper the corners, the more high harmonics are needed — which is why fast digital edges can cause radio interference. [Harmonics and Fourier series](#lesson-fourier-harmonics) shows how big each harmonic is, how they add up to the wave, and what filters and rectifiers do to them.',
       },
       { type: 'figure', svg: harmonicsSvg(), caption: 'Adding just the 3rd and 5th harmonics to a sine wave already starts to square it off.' },
@@ -290,6 +321,11 @@
         type: 'text',
         md:
           'Power plants use huge three-phase generators, so the voltage at a wall outlet is a sine wave. In North America it is nominally **120 V rms at 60 Hz**: a peak of about 170 V, 340 V peak to peak, and a period of 16.7 ms. Large appliances such as dryers and ranges use 240 V. Most of the rest of the world uses about 230 V rms at 50 Hz. AC is used for distribution because transformers can step it up to very high voltages for efficient transmission and back down for use — something they cannot do with DC.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.lineVoltage(),
+        caption: 'The voltage at a US outlet. The “120 V” on the label is the rms value; the wave itself swings 340 V from bottom to top, 60 times each second.',
       },
       {
         type: 'callout',

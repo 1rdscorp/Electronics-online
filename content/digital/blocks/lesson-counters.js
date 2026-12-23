@@ -3,52 +3,171 @@
   'use strict';
   const R = String.raw;
 
-  /* Ripple delays: CLK and Q0..Q3 for the 7 → 8 step, each stage one t_cq later. */
-  function rippleSvg() {
-    const W = 560, H = 196;
-    const x0 = 70, unit = 70; // one t_cq = 70 px
-    const rows = [
-      ['CLK', [[0, 0], [0.4, 1]]],
-      ['Q₀', [[0, 1], [1.4, 0]]],
-      ['Q₁', [[0, 1], [2.4, 0]]],
-      ['Q₂', [[0, 1], [3.4, 0]]],
-      ['Q₃', [[0, 0], [4.4, 1]]],
-    ];
-    const txt = (x, y, s, o = '', col = 'var(--c-ink)', size = 12, w = 600) =>
-      '<text x="' + x + '" y="' + y + '" ' + o + ' style="font:' + w + ' ' + size + 'px var(--font-body);fill:' + col + '">' + s + '</text>';
-    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="Timing of a ripple counter going from 7 to 8: each output changes one flip-flop delay after the previous one">';
-    const rh = 30;
-    for (let k = 1; k <= 4; k++) {
-      const xx = x0 + (0.4 + k) * unit;
-      s += '<line x1="' + xx + '" y1="8" x2="' + xx + '" y2="' + (rows.length * rh + 8) + '" style="stroke:var(--c-grid);stroke-width:1;stroke-dasharray:3 3"/>';
+  const F = EL.blocksFigs;
+  const S = F.S;
+  const C = F.C;
+
+  /* Counting from 0 to 15 bit by bit: every bit that has just flipped is marked. */
+  function countGridSvg() {
+    const W = 740, H = 236;
+    let s = '';
+    const x0 = 86, cw = 32, y0 = 44, rh = 34;
+    for (let n = 0; n < 16; n++) s += S.text(x0 + n * cw + cw / 2, 32, String(n), { size: 13, weight: 600, mono: true, anchor: 'middle', color: C.muted, raw: true });
+    s += F.note(x0 - 12, 32, 'count', { size: 12.5, anchor: 'end' });
+    const every = ['flips at every step', 'at every 2nd step', 'at every 4th step', 'at every 8th step'];
+    for (let k = 3; k >= 0; k--) {
+      const y = y0 + (3 - k) * rh;
+      const vals = [];
+      for (let n = 0; n < 16; n++) vals.push(String(n >> k & 1));
+      const flipped = (i) => i > 0 && vals[i] !== vals[i - 1];
+      s += F.cells(x0, y, vals, { w: cw, h: 28, size: 15, tint: (i) => (flipped(i) ? C.acc : null) }).svg;
+      s += F.name(x0 - 12, y + 19, 'Q_' + k, { anchor: 'end' });
+      s += F.note(x0 + 16 * cw + 10, y + 18.5, every[k], { size: 12.5, anchor: 'start' });
     }
-    rows.forEach(([name, ev], r) => {
-      const top = 10 + r * rh + 4, bot = 10 + (r + 1) * rh - 6;
-      let d = '';
-      let x = x0;
-      ev.forEach(([t, v], i) => {
-        const xx = x0 + t * unit;
-        const y = v ? top : bot;
-        if (i === 0) d += 'M' + x + ' ' + y;
-        else d += ' L' + xx + ' ' + (ev[i - 1][1] ? top : bot) + ' L' + xx + ' ' + y;
-        x = xx;
-      });
-      d += ' L' + (x0 + 6.6 * unit) + ' ' + (ev[ev.length - 1][1] ? top : bot);
-      const col = r === 0 ? 'var(--c-muted)' : 'var(--c-digital)';
-      s += '<path d="' + d + '" style="fill:none;stroke:' + col + ';stroke-width:2"/>';
-      s += txt(x0 - 12, (top + bot) / 2 + 4, name, 'text-anchor="end"', col, 12.5, 700);
-    });
-    // count values along the bottom
-    const vals = [[0, '7'], [1.4, '6'], [2.4, '4'], [3.4, '0'], [4.4, '8']];
-    const yb = 10 + rows.length * rh + 22;
-    vals.forEach(([t, v], i) => {
-      const xa = x0 + t * unit, xb = i + 1 < vals.length ? x0 + vals[i + 1][0] * unit : x0 + 6.6 * unit;
-      s += '<rect x="' + (xa + 2) + '" y="' + (yb - 13) + '" width="' + (xb - xa - 4) + '" height="20" rx="5" style="fill:' + (i === 0 || i === 4 ? 'var(--c-panel)' : 'var(--c-warn)') + ';opacity:' + (i === 0 || i === 4 ? 1 : 0.25) + ';stroke:var(--c-line)"/>';
-      s += txt((xa + xb) / 2, yb + 1, v, 'text-anchor="middle"', 'var(--c-ink)', 12, 700);
-    });
-    s += txt(x0 - 12, yb + 1, 'count', 'text-anchor="end"', 'var(--c-muted)', 11.5);
-    s += txt(x0 + 0.9 * unit, 8 + 2, '← t<tspan baseline-shift="sub" style="font-size:8px">cq</tspan> →', 'text-anchor="middle"', 'var(--c-muted)', 10.5, 500);
-    return s + '</svg>';
+    s += F.t(x0 + 8 * cw, y0 + 4 * rh + 20, 'blue: the bit has just flipped. It flips exactly where the bit below it falls from 1 to 0.', { size: 12.5, anchor: 'middle', color: C.acc });
+    s += F.note(x0 + 8 * cw, y0 + 4 * rh + 38, 'from 7 to 8 three bits fall in a row, so all four bits flip');
+    return F.fig(W, H, 'The binary numbers 0 to 15 written as four rows of bits, Q3 on top and Q0 at the bottom, with every bit marked that differs from the column before. Q0 flips at every step, Q1 at every second step, Q2 at every fourth and Q3 at every eighth, each time exactly where the bit below falls from 1 to 0.', s);
+  }
+
+  /* Ripple delays: the clock and the outputs of a ripple counter for its longest ripple, each stage one t_cq later.
+   * o: {n (stages), from, to (count labels), rh, sw, unit (text of one delay, e.g. '10 ns'), label} */
+  function rippleSvg(o) {
+    const n = o.n;
+    const sw = o.sw, rh = o.rh;
+    const W = o.W, H = 144 + (n + 1) * rh;
+    let s = '';
+    const T = n + 2.6;
+    const rows = [{ name: 'CLK', ev: [[0, 0], [1, 1]], color: C.ink }];
+    for (let k = 0; k < n; k++) rows.push({ name: 'Q_' + k, ev: k === n - 1 ? [[0, 0], [k + 2, 1]] : [[0, 1], [k + 2, 0]], color: C.dig, width: 2.6 });
+    const steps = o.steps; // count shown after each delay
+    rows.push({ name: '', h: 40, bus: steps.map((v, i) => [i === 0 ? 0 : i + 1, i === steps.length - 1 ? T : i + 2, v, i === 0 || i === steps.length - 1 ? {} : { fill: C.warn, opacity: 0.2, stroke: C.warn, color: C.warn }]) });
+    const tm = F.timing(o.x || 96, 56, rows.map((r) => Object.assign({ h: r.h || rh, amp: o.amp || 18 }, r)), { sw, T });
+    for (let k = 1; k <= n + 1; k++) s += tm.guide(k, 0, n + 1, { color: k === 1 || k === n + 1 ? C.acc : C.line, dash: k === 1 || k === n + 1 ? '4 4' : '3 4' });
+    s += tm.svg + tm.edge(0, 1);
+    s += F.note((o.x || 96) - 12, tm.mid(n + 1) + 4.5, 'count', { size: 12.5, anchor: 'end' });
+    // one delay, and the whole ripple
+    if (o.times) o.times.forEach((t, i) => (s += F.note(tm.X(i + 1), 46, t, { size: 12 })));
+    else s += F.dim(tm.X(1), tm.X(2), 40, 't_{cq}', { color: C.ana, size: 14 });
+    const yb = tm.bottom + 16;
+    s += F.dim(tm.X(1), tm.X(n + 1), yb, o.total, { color: C.acc, below: true, dy: 3 });
+    return F.fig(W, H, o.label, s);
+  }
+
+  /* A mod-10 counter around its wrap: asynchronous clear at 10 against synchronous reset at 9. */
+  function modTenSvg() {
+    const W = 740, H = 268;
+    let s = '';
+    s += F.title(190, 26, 'Asynchronous clear at 10') + F.title(560, 26, 'Synchronous reset at 9');
+    s += F.divider(372, 14, 372, H - 14);
+    const panel = (x0, sync) => {
+      const g = 0.4; // how long the state 10 lasts, drawn much too long
+      const rows = [
+        { name: 'CLK', ev: F.clock(3, { t0: 1 }), color: C.ink },
+        { name: 'Q_3', ev: sync ? [[0, 1], [2.06, 0]] : [[0, 1], [2.06 + g, 0]], color: C.dig, width: 2.6 },
+        { name: 'Q_1', ev: sync ? [[0, 0]] : [[0, 0], [2.06, 1], [2.06 + g, 0]], color: C.dig, width: 2.6 },
+        { name: '', h: 40, bus: sync ? [[0, 1.06, '8'], [1.06, 2.06, '9'], [2.06, 3.06, '0'], [3.06, 3.8, '1']] : [[0, 1.06, '8'], [1.06, 2.06, '9'], [2.06, 2.06 + g, '10', { fill: C.bad, opacity: 0.16, stroke: C.bad, color: C.bad, size: 12.5 }], [2.06 + g, 3.06, '0'], [3.06, 3.8, '1']] },
+      ];
+      const tm = F.timing(x0 + 76, 50, rows, { sw: 72, T: 3.8 });
+      for (let k = 1; k <= 3; k++) s += tm.guide(k, 0, 3, { color: k === 2 ? C.acc : C.line, dash: k === 2 ? '4 4' : '3 4' });
+      s += tm.svg;
+      for (let k = 1; k <= 3; k++) s += tm.edge(0, k);
+      s += F.note(x0 + 64, tm.mid(3) + 4.5, 'count', { size: 12.5, anchor: 'end' });
+      if (!sync) s += '<ellipse cx="' + tm.X(2.06 + g / 2) + '" cy="' + tm.mid(2) + '" rx="24" ry="17" style="fill:none;stroke:' + C.bad + ';stroke-width:1.8"/>';
+      const yb = tm.bottom + 22;
+      if (sync) {
+        s += F.t(x0 + 190, yb, 'at 9 the detector says: load 0 at the next edge', { size: 12.5, weight: 700, anchor: 'middle', color: C.good });
+        s += F.note(x0 + 190, yb + 18, 'every state lasts one full clock period');
+      } else {
+        s += F.t(x0 + 190, yb, 'the counter enters 10, and that clears it', { size: 12.5, weight: 700, anchor: 'middle', color: C.bad });
+        s += F.note(x0 + 190, yb + 18, 'a short pulse on Q_1 (drawn much too long here)'.replace('Q_1', 'Q1'));
+      }
+    };
+    panel(0, false);
+    panel(370, true);
+    return F.fig(W, H, 'Two mod-10 counters going from 8 through 9 back to 0. With an asynchronous clear the counter briefly enters the state 10, which shows as a short pulse on Q1 before all flip-flops are cleared. With a synchronous reset the count goes from 9 straight to 0 at the next clock edge and Q1 stays at 0.', s);
+  }
+
+  /* The worked example: the state diagram of the mod-6 counter with its two unused states. */
+  function modSixSvg() {
+    const W = 680, H = 300;
+    let s = '';
+    const cx = 170, cy = 152, R = 100, r = 25;
+    const pos = (k) => [cx + R * Math.sin((k * Math.PI) / 3), cy - R * Math.cos((k * Math.PI) / 3)];
+    for (let k = 0; k < 6; k++) {
+      const wrap = k === 5;
+      const a = F.arc(pos(k), pos((k + 1) % 6), r, r, { bend: 9, color: wrap ? C.acc : C.ink, width: wrap ? 2.6 : 1.8 });
+      s += a.svg;
+    }
+    for (let k = 0; k < 6; k++) {
+      const p = pos(k);
+      s += F.state(p[0], p[1], String(k), { r, sub: k.toString(2).padStart(3, '0'), color: k === 5 ? C.acc : C.ink, subColor: k === 5 ? C.acc : C.muted });
+    }
+    s += F.t(cx, cy - 3, 'counts', { size: 12.5, anchor: 'middle', color: C.muted }) + F.t(cx, cy + 14, '+1', { size: 13, weight: 700, anchor: 'middle', color: C.muted });
+    // the two states that are never reached
+    s += F.state(372, 104, '6', { r, sub: '110', dash: '5 4', color: C.muted }) + F.state(372, 200, '7', { r, sub: '111', dash: '5 4', color: C.muted });
+    s += F.note(372, 256, 'never reached', { size: 12.5 });
+    const tx = 446;
+    s += F.t(tx, 70, '3 flip-flops: 8 states, 6 used', { size: 13, weight: 700 });
+    s += F.t(tx, 112, 'in state 5 the detector', { size: 13, weight: 700, color: C.acc }) + S.fx(tx, 138, 'Q_2·Q_0 = 1', { size: 16, color: C.acc });
+    s += F.t(tx, 164, 'and the next edge loads 000', { size: 13, weight: 700, color: C.acc });
+    s += F.note(tx, 206, 'no other used state has both', { anchor: 'start' }) + F.note(tx, 223, 'bits at 1, so two', { anchor: 'start' }) + F.note(tx, 240, 'inputs are enough', { anchor: 'start' });
+    return F.fig(W, H, 'State diagram of the mod-6 counter: six states 0 to 5 in a ring with their codes 000 to 101, each leading to the next; from state 5 the highlighted arrow returns to state 0. The states 6 and 7 are drawn dashed: they are never reached.', s);
+  }
+
+  /* Two decade counters cascaded into a 00 to 99 counter, shown at 49. */
+  function cascadeSvg() {
+    const W = 700, H = 292;
+    let s = '';
+    const digit = (x, title, on, bits, val) => {
+      const d = F.seg7(x + 50, 16, { w: 34, h: 58, t: 7, on });
+      s += d.svg;
+      s += F.box(x, 96, 134, 38, { rx: 5 }) + S.text(x + 67, 120, 'BCD to 7-segment', { size: 12.5, weight: 700, anchor: 'middle' });
+      s += S.wire([[x + 67, 96], [x + 67, 80]], { width: 3.2 });
+      s += S.wire([[x + 67, 162], [x + 67, 134]], { width: 3.2, color: C.acc });
+      s += S.text(x + 78, 153, bits, { size: 13, weight: 700, mono: true, color: C.acc, raw: true });
+      s += F.box(x, 162, 134, 64, { rx: 5 });
+      s += S.text(x + 67, 190, 'decade counter', { size: 12.5, weight: 700, anchor: 'middle' }) + F.note(x + 67, 208, title, { size: 12.5 });
+      s += F.note(x + 100, 50, 'shows ' + val, { size: 12.5, anchor: 'start' });
+      // clock pin on the bottom edge
+      s += S.path('M' + (x + 60) + ',226 l7,-9 l7,9', { width: 1.6 });
+      s += S.wire([[x + 67, 226], [x + 67, 256]], { color: C.ink });
+    };
+    digit(150, 'tens', 'bcfg', '0100', 4);
+    digit(430, 'units', 'abcdfg', '1001', 9);
+    // one clock for both
+    s += S.wire([[80, 256], [497, 256]], { color: C.ink }) + S.dot(217, 256, { color: C.ink });
+    s += F.name(72, 261, 'CLK', { anchor: 'end', color: C.muted });
+    // terminal count of the units enables the tens
+    s += S.wire([[430, 194], [284, 194]], { color: C.ana, width: 2.6 }) + S.head(292, 194, Math.PI, { color: C.ana, head: 9 });
+    s += F.name(424, 184, 'TC', { anchor: 'end', color: C.ana }) + F.name(290, 184, 'EN', { color: C.ana });
+    s += F.t(357, 214, '= 1 at 9', { size: 12.5, weight: 700, anchor: 'middle', color: C.ana });
+    s += F.note(350, 284, 'the units read 9, so the next clock edge steps both digits: 49 becomes 50', { size: 12.5 });
+    return F.fig(W, H, 'Two decade counters on one clock, each driving a BCD to seven-segment decoder and a display digit. The terminal-count output TC of the units counter goes to the enable input EN of the tens counter. The displays show 49: the units counter reads 1001, so TC is 1 and the next clock edge will step both digits.', s);
+  }
+
+  /* Sixteen clock periods of a 4-bit counter: each output has half the frequency of the one before. */
+  function divideSvg() {
+    const W = 740, H = 298;
+    let s = '';
+    const T = 17;
+    const rows = [{ name: 'CLK', ev: F.clock(16, { t0: 1 }), color: C.ink, width: 1.8 }];
+    for (let k = 0; k < 4; k++) {
+      const ev = [[0, 0]];
+      for (let t = 1; t <= 16; t++) if ((t >> k & 1) !== ((t - 1) >> k & 1)) ev.push([t, t >> k & 1]);
+      rows.push({ name: 'Q_' + k, ev, color: C.dig, width: 2.6 });
+    }
+    const bus = [];
+    for (let t = 0; t <= 16; t++) bus.push([t === 0 ? 0 : t, t + 1, String(t % 16), { size: 12.5 }]);
+    rows.push({ name: '', bus, h: 36 });
+    const tm = F.timing(84, 20, rows, { sw: 35, T, rh: 34, amp: 17 });
+    s += tm.guide(1, 0, 5, { color: C.line, dash: '3 4' }) + tm.guide(17, 0, 5, { color: C.line, dash: '3 4' });
+    s += tm.svg;
+    s += F.note(72, tm.mid(5) + 4.5, 'count', { size: 12.5, anchor: 'end' });
+    ['f', 'f / 2', 'f / 4', 'f / 8', 'f / 16'].forEach((t, i) => (s += F.t(tm.X(T) + 10, tm.mid(i) + 4.5, t, { size: 13, weight: 700, color: i ? C.acc : C.muted })));
+    const yb = tm.bottom + 14;
+    s += F.dim(tm.X(1), tm.X(3), yb, '', { color: C.ana }) + F.t(tm.X(3) + 8, yb + 4.5, 'one cycle of Q_0: 2 clock periods', { size: 13.5, weight: 700, color: C.ana });
+    s += F.dim(tm.X(1), tm.X(17), yb + 24, 'one cycle of Q_3: 16 clock periods', { color: C.acc, below: true, size: 13.5, dy: 3 });
+    return F.fig(W, H, 'Timing diagram of a 4-bit binary counter over sixteen clock periods, with the count 0 to 15 written below. Q0 completes a cycle every 2 clock periods, Q1 every 4, Q2 every 8 and Q3 every 16, so their frequencies are the clock frequency divided by 2, 4, 8 and 16.', s);
   }
 
   EL.lesson({
@@ -81,7 +200,16 @@
       {
         type: 'text',
         md:
-          'Write the binary numbers 0 to 15 in a column and look at each bit separately. The lowest bit flips on **every** step. The next bit flips every **second** step — exactly when the bit below it falls from 1 to 0. The bit after that flips every fourth step, again when the bit below it falls. Counting in binary is nothing but a chain of bits, each toggling when its lower neighbor goes from 1 to 0.\n\n' +
+          'Write the binary numbers 0 to 15 in a column and look at each bit separately. The lowest bit flips on **every** step. The next bit flips every **second** step — exactly when the bit below it falls from 1 to 0. The bit after that flips every fourth step, again when the bit below it falls. Counting in binary is nothing but a chain of bits, each toggling when its lower neighbor goes from 1 to 0.',
+      },
+      {
+        type: 'figure',
+        svg: countGridSvg(),
+        caption: 'Counting from 0 to 15, one row per bit. Follow any row: its blue cells sit exactly where the row below it goes from 1 to 0.',
+      },
+      {
+        type: 'text',
+        md:
           'A T flip-flop with $T = 1$ toggles on every clock edge, so a chain of them **is** a [[Counter|counter]]. Counters count events, measure time, divide frequencies and step through sequences; together with registers they are the most common sequential circuits.',
       },
       { type: 'text', md: '## The ripple counter' },
@@ -103,8 +231,8 @@
       },
       {
         type: 'figure',
-        svg: rippleSvg(),
-        caption: 'A 4-bit ripple counter going from 7 to 8. Each output changes one flip-flop delay after the previous one, so the counter briefly reads 6, 4 and 0 (orange) before it settles at 8.',
+        svg: rippleSvg({ n: 4, W: 700, sw: 84, rh: 34, steps: ['7', '6', '4', '0', '8'], total: 'the whole ripple: 4 flip-flop delays', label: 'Timing of a 4-bit ripple counter going from 7 to 8. After the clock edge Q0 falls one flip-flop delay later, Q1 one delay after that, then Q2, and finally Q3 rises, four delays after the edge. In between the count reads 6, 4 and 0.' }),
+        caption: 'A 4-bit ripple counter going from 7 to 8. Each output changes one flip-flop delay $t_{cq}$ after the previous one, so the counter briefly reads 6, 4 and 0 (orange) before it settles at 8.',
       },
       {
         type: 'example',
@@ -117,6 +245,10 @@
           'The first flip-flop alone could toggle much faster — the ripple counter still *counts* correctly at higher frequencies, but its outputs are never all valid at the same time.',
         ],
         answer: '80 ns worst-case settling time, so at most 12.5 MHz if the count must be read every period.',
+        solved: {
+          svg: rippleSvg({ n: 8, W: 720, sw: 56, rh: 25, amp: 13, x: 96, steps: ['127', '126', '124', '120', '112', '96', '64', '0', '128'], times: ['0', '10', '20', '30', '40', '50', '60', '70', '80 ns'], total: '8 × 10 ns = 80 ns until the count is right', label: 'Timing of the 8-bit ripple counter going from 127 to 128. The outputs Q0 to Q6 fall one after the other, 10 nanoseconds apart, and Q7 rises 80 nanoseconds after the clock edge. In between the count reads 126, 124, 120, 112, 96, 64 and 0.' }),
+          caption: 'The longest ripple of the 8-bit counter, 127 to 128: eight stages, 10 ns each. Only after 80 ns do all eight outputs agree with the new count.',
+        },
       },
       { type: 'text', md: '## The synchronous counter' },
       {
@@ -168,6 +300,11 @@
           R`* **Synchronous reset.** Detect $N - 1$ and make every flip-flop load 0 at the **next** clock edge. Every state lasts a full clock period and nothing ever glitches. This is the method to use in synchronous designs.`,
       },
       {
+        type: 'figure',
+        svg: modTenSvg(),
+        caption: 'The wrap of a mod-10 counter, both ways. With the asynchronous clear the state 10 really occurs for a moment and $Q_1$ shows a short pulse; with the synchronous reset the count goes from 9 straight to 0.',
+      },
+      {
         type: 'sim',
         id: 'counter-sim',
         params: { mode: 'ripple', dir: 'up', modN: 10 },
@@ -177,6 +314,11 @@
         type: 'text',
         md:
           'The **BCD** (decade) counter is the mod-10 counter 0000 … 1001. Each decade counter produces a **carry** (or *terminal count*) signal while it reads 9; connecting that signal to the count enable of a second decade counter makes a two-digit decimal counter (00 to 99), and so on. Each digit can drive a BCD-to-seven-segment decoder directly.',
+      },
+      {
+        type: 'figure',
+        svg: cascadeSvg(),
+        caption: 'A two-digit decimal counter. Both decade counters see every clock edge, but the tens counter is enabled only while the units counter reads 9, so it steps once in ten edges.',
       },
       {
         type: 'example',
@@ -189,6 +331,10 @@
           'Use the detector as a synchronous reset: when it is 1, the next clock edge loads 000 instead of counting to 6.',
         ],
         answer: '3 flip-flops; synchronous reset when Q₂Q₀ = 1 (count 5), giving the sequence 0–5.',
+        solved: {
+          svg: modSixSvg(),
+          caption: 'The count sequence as a state diagram. The blue arrow is the synchronous reset: it replaces the step from 5 to 6.',
+        },
       },
       {
         type: 'check',
@@ -212,6 +358,11 @@
         type: 'formula',
         tex: R`f_{Q_k} = \frac{f_{clk}}{2^{k+1}}`,
         caption: R`Frequency at output $Q_k$ of a binary counter ($k = 0$ for the first stage)`,
+      },
+      {
+        type: 'figure',
+        svg: divideSvg(),
+        caption: 'One full pass of a 4-bit counter. Each output is a square wave with half the frequency of the one above it: the counter is a chain of divide-by-2 stages.',
       },
       {
         type: 'example',

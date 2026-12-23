@@ -1,5 +1,5 @@
 /* Data conversion & measurement — helpers shared by the sims and lessons of this area.
- * Exposed as EL.convKit. Builds on EL.acKit (panels, tags, colors) and EL.ac2Svg (SVG figure pieces).
+ * Exposed as EL.convKit. Builds on EL.acKit (panels, tags, colors) and, for the lesson figures, on EL.dcFigs.
  * Everything that draws reads EL.theme() at draw time, so light and dark both work.
  */
 (function () {
@@ -170,45 +170,165 @@
     return (lo + hi) / 2;
   };
 
-  /* ---------------------------------------------------------------- SVG figure pieces */
-  const S = EL.ac2Svg;
+  /* ---------------------------------------------------------------- lesson figures */
+  /**
+   * K.fig(width, height, ariaLabel) -> the builder of EL.dcFigs (content/analog/dc/figs.js: wire, line, res, bat,
+   * isrc, acsrc, meter, dot, term, gnd, opamp, text, arrow, flow, box, panel, plot, raw, svg) with the parts this
+   * folder needs, so that its figures look like those of the DC, semiconductor and logic lessons. One unit is one
+   * pixel at the natural width; every color is a CSS variable.
+   *   b.path(d, q), b.rect(x, y, w, h, q), b.circle(x, y, r, q), b.poly(points, q)
+   *                                   q: {c stroke ('none' for none), w, fill, dash, op, fop, r (corner)}
+   *   b.trace(points, q)              a curve through [x, y] points (accent, 2.4 px unless q says otherwise)
+   *   b.cap(x1, y1, x2, y2, q)        capacitor between two points
+   *   b.diode(x1, y1, x2, y2, q)      diode, anode -> cathode; q.photo adds two light arrows on side q.side (±1)
+   *   b.spdt(common, c0, c1, pos, q)  changeover switch: blade from the common to contact c0 (pos 0) or c1 (pos 1)
+   *   b.sw(x1, y1, x2, y2, q)         on/off switch between two points (q.open)
+   *   b.block(x, y, w, h, title, sub, q)   a stage of a block diagram (q.c border color)
+   *   b.dim(x1, y1, x2, y2, label, q) a dimension line with arrowheads at both ends and a label
+   *   b.cells(x, y, texts, q)         a row of boxes (bits): q {w, h, gap, on: [index...], c, sz}; returns centers
+   *   b.digi(x, y, levels, dx, h, q)  a digital waveform: one level (0 or 1) every dx, y is the low line
+   *   b.treads(P, ys, q)              a staircase on plot P: tread k is centered on x = k (q.x0 shifts the first)
+   *   b.vtext(x, y, s, q)             plain text turned to read upward, centered on (x, y): a y-axis title
+   *   b.tag(x, y, s, q)               text on a small background patch, for labels that sit on top of lines
+   */
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
-  const X = (K.svg = {});
-  X.c = S.c;
-  /** Op-amp triangle with − on top (unless flip); (x, y) = middle of the left edge. Returns pins. */
-  X.opamp = (x, y, w, h, flip) => {
-    w = w || 64;
-    h = h || 60;
-    const yM = flip ? y + h / 4 : y - h / 4, yP = flip ? y - h / 4 : y + h / 4;
-    const s = '<path d="M' + f1(x) + ' ' + f1(y - h / 2) + ' L' + f1(x + w) + ' ' + f1(y) + ' L' + f1(x) + ' ' + f1(y + h / 2) + ' Z" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:2;stroke-linejoin:round"/>' +
-      S.t(x + 10, yM + 5, '−', 'var(--c-neg)', 'middle', 16, 700) + S.t(x + 10, yP + 5, '+', 'var(--c-pos)', 'middle', 15, 700);
-    return { svg: s, inM: [x, yM], inP: [x, yP], out: [x + w, y] };
+  K.fig = function (W, H, aria) {
+    const b = EL.dcFigs.start(W, H, aria);
+    const FC = b.C;
+    const style = (q, dflt) =>
+      'fill:' + (q.fill || 'none') + ';stroke:' + (q.c || dflt || FC.ink) + ';stroke-width:' + (q.w == null ? 2 : q.w) +
+      ';stroke-linejoin:round;stroke-linecap:' + (q.cap || 'round') + (q.dash ? ';stroke-dasharray:' + q.dash : '') +
+      (q.op != null ? ';opacity:' + q.op : '') + (q.fop != null ? ';fill-opacity:' + q.fop : '');
+    const pt = (p) => f1(p[0]) + ',' + f1(p[1]);
+    b.path = (d, q) => b.raw('<path d="' + d + '" style="' + style(q || {}) + '"/>');
+    b.rect = (x, y, w, h, q) => {
+      q = q || {};
+      b.raw('<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" rx="' + (q.r || 0) + '" style="' + style(q) + '"/>');
+    };
+    b.circle = (x, y, r, q) => b.raw('<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r) + '" style="' + style(q || {}) + '"/>');
+    b.poly = (pts, q) => b.path('M' + pts.map(pt).join('L') + 'Z', q);
+    b.trace = (pts, q) => b.path('M' + pts.map(pt).join('L'), Object.assign({ c: FC.accent, w: 2.4 }, q || {}));
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+    };
+    // leads from both ends up to a part of length len in the middle; returns the part's two ends
+    const leads = (x1, y1, x2, y2, len, c) => {
+      const g = geo(x1, y1, x2, y2);
+      const s = Math.max(0, (g.L - len) / 2);
+      const A = [x1 + g.ux * s, y1 + g.uy * s];
+      const B = [x2 - g.ux * s, y2 - g.uy * s];
+      if (s > 0) {
+        b.line(x1, y1, A[0], A[1], { c });
+        b.line(B[0], B[1], x2, y2, { c });
+      }
+      return { g, A, B };
+    };
+    b.cap = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const { g, A, B } = leads(x1, y1, x2, y2, 8, q.lead);
+      const c = q.c || FC.ink;
+      b.line(A[0] - g.nx * 12, A[1] - g.ny * 12, A[0] + g.nx * 12, A[1] + g.ny * 12, { c, w: 2.6 });
+      b.line(B[0] - g.nx * 12, B[1] - g.ny * 12, B[0] + g.nx * 12, B[1] + g.ny * 12, { c, w: 2.6 });
+    };
+    b.diode = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10;
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, s * 1.8, q.lead);
+      b.poly([[A[0] + g.nx * s, A[1] + g.ny * s], [A[0] - g.nx * s, A[1] - g.ny * s], B], { fill: q.fill || FC.bg, c, w: 2 });
+      b.wire([[B[0] + g.nx * s, B[1] + g.ny * s], [B[0] - g.nx * s, B[1] - g.ny * s]], { c, w: 2.8 });
+      if (q.photo) {
+        const sd = q.side || 1;
+        // two light arrows arriving at the body from the chosen side
+        [-5, 6].forEach((t) => {
+          const ex = g.mx + g.ux * t + g.nx * sd * (s + 4), ey = g.my + g.uy * t + g.ny * sd * (s + 4);
+          b.arrow(ex + g.nx * sd * 20 - g.ux * 9, ey + g.ny * sd * 20 - g.uy * 9, ex, ey, { c: q.glow || FC.warn, w: 1.8, head: 6.5 });
+        });
+      }
+    };
+    b.spdt = (cm, c0, c1, pos, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const tg = pos ? c1 : c0;
+      b.line(cm[0], cm[1], cm[0] + (tg[0] - cm[0]) * 0.9, cm[1] + (tg[1] - cm[1]) * 0.9, { c: q.blade || c, w: 2.6 });
+      [cm, c0, c1].forEach((p) => b.circle(p[0], p[1], 3.2, { c, w: 1.8, fill: FC.bg }));
+    };
+    b.sw = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || FC.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, q.len || 30, q.lead);
+      if (q.open) b.line(A[0], A[1], B[0] - g.ux * 4 + g.nx * -12, B[1] - g.uy * 4 + g.ny * -12, { c, w: 2.6 });
+      else b.line(A[0], A[1], B[0], B[1], { c, w: 2.6 });
+      b.circle(A[0], A[1], 3.2, { c, w: 1.8, fill: FC.bg });
+      b.circle(B[0], B[1], 3.2, { c, w: 1.8, fill: FC.bg });
+    };
+    b.block = (x, y, w, h, title, sub, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { c: q.c || FC.ink, fill: q.fill || FC.panel, r: 8, w: q.w || 2 });
+      const lines = String(title).split('\n');
+      const subs = sub ? String(sub).split('\n') : [];
+      const lh = 16, total = lines.length * lh + subs.length * 15;
+      let ty = y + h / 2 - total / 2 + 12;
+      lines.forEach((ln) => {
+        b.text(x + w / 2, ty, ln, { sz: q.sz || 13.5, b: 1, c: q.tc || FC.ink });
+        ty += lh;
+      });
+      subs.forEach((ln) => {
+        b.text(x + w / 2, ty, ln, { sz: 12, c: FC.muted });
+        ty += 15;
+      });
+    };
+    b.dim = (x1, y1, x2, y2, label, q) => {
+      q = q || {};
+      const c = q.c || FC.muted;
+      b.arrow(x1, y1, x2, y2, { c, w: q.w || 1.4, head: q.head || 6, both: true });
+      if (label == null) return;
+      const g = geo(x1, y1, x2, y2);
+      const off = q.off == null ? 9 : q.off;
+      if (Math.abs(g.ux) > Math.abs(g.uy)) b.text(g.mx, g.my - off + (off < 0 ? 9 : 0), label, { sz: q.sz || 12, c: q.tc || c, b: q.b });
+      else b.text(g.mx + off, g.my + 4, label, { sz: q.sz || 12, c: q.tc || c, a: off < 0 ? 'r' : 'l', b: q.b });
+    };
+    b.cells = (x, y, texts, q) => {
+      q = q || {};
+      const w = q.w || 34, h = q.h || 32, gap = q.gap == null ? 4 : q.gap;
+      const on = q.on || [];
+      return texts.map((t, i) => {
+        const bx = x + i * (w + gap);
+        const hi = on.indexOf(i) >= 0;
+        b.rect(bx, y, w, h, { c: hi ? q.c || FC.accent : FC.muted, w: hi ? 2 : 1.4, fill: hi ? q.c || FC.accent : FC.panel, fop: hi ? 0.16 : 1, r: 5 });
+        b.text(bx + w / 2, y + h / 2 + (q.sz || 15) * 0.36, t, { sz: q.sz || 15, b: 1, mono: q.mono !== false, c: hi ? q.c || FC.accent : q.off || FC.muted });
+        return [bx + w / 2, y + h / 2];
+      });
+    };
+    b.digi = (x, y, levels, dx, h, q) => {
+      let d = 'M' + f1(x) + ',' + f1(y - (levels[0] ? h : 0));
+      levels.forEach((v, i) => {
+        const yy = y - (v ? h : 0);
+        d += 'L' + f1(x + i * dx) + ',' + f1(yy) + 'L' + f1(x + (i + 1) * dx) + ',' + f1(yy);
+      });
+      b.path(d, Object.assign({ c: FC.accent, w: 2.2, cap: 'butt' }, q || {}));
+    };
+    b.treads = (P, ys, q) => {
+      q = q || {};
+      const x0 = q.x0 || 0;
+      const pts = [];
+      ys.forEach((v, k) => pts.push([P.X(x0 + k - 0.5), P.Y(v)], [P.X(x0 + k + 0.5), P.Y(v)]));
+      b.trace(pts, q);
+    };
+    b.vtext = (x, y, s, q) => {
+      q = q || {};
+      b.raw('<text x="' + f1(x) + '" y="' + f1(y) + '" text-anchor="middle" transform="rotate(-90 ' + f1(x) + ' ' + f1(y) + ')" style="font:' + (q.b ? '600 ' : '') + (q.sz || 12) + 'px var(--font-body);fill:' + (q.c || FC.muted) + '">' + String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>');
+    };
+    b.tag = (x, y, s, q) => {
+      q = q || {};
+      const sz = q.sz || 12;
+      const w = q.tw || String(s).replace(/_\{?|\}/g, '').length * sz * 0.56 + 8;
+      const ax = q.a === 'l' ? x - 4 : q.a === 'r' ? x - w + 4 : x - w / 2;
+      b.rect(ax, y - sz * 0.5 - 4, w, sz + 7, { c: 'none', fill: FC.bg, fop: 0.9, r: 4 });
+      b.text(x, y + sz * 0.36, s, q);
+    };
+    return b;
   };
-  /** Ground symbol whose lead starts at (x, y). */
-  X.ground = (x, y) => S.line(x, y, x, y + 8) + S.line(x - 10, y + 8, x + 10, y + 8) + S.line(x - 6, y + 12.5, x + 6, y + 12.5) + S.line(x - 2.5, y + 17, x + 2.5, y + 17);
-  /** A labeled block for block diagrams; text may contain '\n'. */
-  X.block = (x, y, w, h, text, col, fill) => {
-    const lines = String(text).split('\n');
-    let s = S.rect(x, y, w, h, col || 'var(--c-ink)', fill || 'var(--c-panel)', 7, 1.6);
-    lines.forEach((ln, i) => (s += S.t(x + w / 2, y + h / 2 + 4.5 + (i - (lines.length - 1) / 2) * 15, ln, 'var(--c-ink)', 'middle', 12.5, 600)));
-    return s;
-  };
-  /** Terminal (open circle). */
-  X.term = (x, y) => S.circle(x, y, 3.5, 'var(--c-wire)', 1.6, 'var(--c-sim-bg)');
-  /** Little square wave / staircase / sine glyphs for block-diagram wires. */
-  X.sine = (x, y, w, a, col) => {
-    const pts = [];
-    for (let i = 0; i <= 24; i++) pts.push([x + (i / 24) * w, y - Math.sin((i / 24) * Math.PI * 2) * a]);
-    return S.poly(pts, col || 'var(--c-analog)', 1.8);
-  };
-  X.stairs = (x, y, w, a, col) => {
-    let d = 'M' + f1(x) + ' ' + f1(y);
-    const n = 6;
-    for (let i = 0; i < n; i++) {
-      const v = Math.round(Math.sin(((i + 0.5) / n) * Math.PI * 2) * 2) / 2;
-      d += ' L' + f1(x + (i / n) * w) + ' ' + f1(y - v * a) + ' L' + f1(x + ((i + 1) / n) * w) + ' ' + f1(y - v * a);
-    }
-    return S.path(d, col || 'var(--c-digital)', 1.8);
-  };
-  X.bits = (x, y, txt, col) => S.t(x, y, txt, col || 'var(--c-digital)', 'middle', 12, 700).replace('font:700 12px var(--font-body)', 'font:700 12px var(--font-mono)');
 })();

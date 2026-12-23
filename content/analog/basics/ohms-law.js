@@ -2,20 +2,161 @@
 (function () {
   'use strict';
 
-  /* The "Ohm’s law triangle" memory aid. */
+  const F = EL.basicsFigs;
+
+  const oneR = F.oneR;
+
+  /* The two rules of thumb before the formula: twice the voltage, twice the resistance. */
+  function pushSvg() {
+    const b = F.start(720, 232, 'Three circuits of a battery and a resistor. 6 volts across 3 ohms drives 2 amperes. Twice the voltage, 12 volts across 3 ohms, drives 4 amperes. Twice the resistance, 6 volts across 6 ohms, drives 1 ampere');
+    const C = b.C;
+    [['To start with', '6 V', '3 Ω', '2 A', '', null, null], ['Twice the voltage', '12 V', '3 Ω', '4 A', 'the current doubles', C.accent, null], ['Twice the resistance', '6 V', '6 Ω', '1 A', 'the current halves', null, C.accent]].forEach(([title, v, r, i, note, vc, rc], k) => {
+      const x0 = 10 + k * 237;
+      b.panel(x0, 10, 226, 212, title);
+      oneR(b, x0 + 72, 72, { v, r, i, vc, rc });
+      if (note) b.text(x0 + 113, 204, note, { b: 1, sz: 13, c: C.analog });
+    });
+    return b.svg();
+  }
+
+  /* The "Ohm’s law triangle" memory aid: the triangle, and the three ways of covering one letter. */
   function triangleSvg() {
-    const t = (x, y, s, c, it, sz) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + (sz || 30) + '"' + (it ? ' font-style="italic"' : '') + ' font-weight="700" fill="' + c + '" font-family="system-ui,sans-serif">' + s + '</text>';
-    const small = (x, y, s) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="13" fill="var(--c-muted)" font-family="system-ui,sans-serif">' + s + '</text>';
-    return '<svg viewBox="0 0 520 190" width="100%" style="max-width:560px" role="img" aria-label="Ohm’s law triangle with V on top and I and R at the bottom">' +
-      '<path d="M120 14 L222 176 L18 176 Z" fill="none" stroke="var(--c-accent)" stroke-width="2.5" stroke-linejoin="round"/>' +
-      '<line x1="62" y1="110" x2="178" y2="110" stroke="var(--c-accent)" stroke-width="2"/>' +
-      '<line x1="120" y1="110" x2="120" y2="176" stroke="var(--c-accent)" stroke-width="2"/>' +
-      t(120, 92, 'V', 'var(--c-analog)', true) + t(86, 156, 'I', 'var(--c-ink)', true) + t(154, 156, 'R', 'var(--c-ink)', true) +
-      small(355, 40, 'Cover the quantity you want:') +
-      t(300, 86, 'I = V / R', 'var(--c-ink)', false, 18) + small(300, 104, 'cover I: V over R') +
-      t(420, 86, 'R = V / I', 'var(--c-ink)', false, 18) + small(420, 104, 'cover R: V over I') +
-      t(360, 148, 'V = I × R', 'var(--c-ink)', false, 18) + small(360, 166, 'cover V: I beside R') +
-      '</svg>';
+    const b = F.start(720, 226, 'The Ohm’s law triangle: V in the top part, I and R side by side in the bottom part. Covering V leaves I beside R: V equals I times R. Covering I leaves V over R: I equals V divided by R. Covering R leaves V over I: R equals V divided by I');
+    const C = b.C;
+    const tri = (cx, yTop, h, hw, sz, cover) => {
+      const yb = yTop + h, ymid = yTop + h * 0.56, hm = hw * 0.56;
+      const cells = {
+        V: [[cx, yTop], [cx + hm, ymid], [cx - hm, ymid]],
+        I: [[cx - hm, ymid], [cx, ymid], [cx, yb], [cx - hw, yb]],
+        R: [[cx, ymid], [cx + hm, ymid], [cx + hw, yb], [cx, yb]],
+      };
+      if (cover) b.path('M' + cells[cover].map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L') + 'Z', { fill: C.line, c: 'none' });
+      b.path('M' + cx + ',' + yTop + ' L' + (cx + hw) + ',' + yb + ' L' + (cx - hw) + ',' + yb + 'Z', { c: C.ink, w: 2.2 });
+      b.line(cx - hm, ymid, cx + hm, ymid, { w: 2 });
+      b.line(cx, ymid, cx, yb, { w: 2 });
+      const col = { V: C.accent, I: C.analog, R: C.ink };
+      const at = { V: [cx, ymid - h * 0.1], I: [cx - hw * 0.36, yb - h * 0.11], R: [cx + hw * 0.36, yb - h * 0.11] };
+      ['V', 'I', 'R'].forEach((q) => b.text(at[q][0], at[q][1], q, { b: 1, it: 1, sz, c: q === cover ? C.muted : col[q] }));
+    };
+    tri(118, 26, 164, 98, 30, null);
+    b.text(118, 214, 'V on top, I and R below', { sz: 12.5, c: C.muted });
+    [['V', 'V = I × R', 'I beside R: multiply'], ['I', 'I = V / R', 'V over R: divide'], ['R', 'R = V / I', 'V over I: divide']].forEach(([q, formula, how], k) => {
+      const cx = 326 + k * 148;
+      b.text(cx, 34, 'cover ' + q, { sz: 13, c: C.muted });
+      tri(cx, 46, 96, 58, 18, q);
+      b.text(cx, 176, formula, { b: 1, sz: 17 });
+      b.text(cx, 198, how, { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  }
+
+  /* V–I graphs computed from the formulas: two resistors (straight lines of slope 1/R) and the bench's 12 V lamp
+   * (I = 0.25 A × (V / 12 V)^0.6, the same rule as the lamp of the DC bench) against a 48 Ω resistor. */
+  function viSvg() {
+    const b = F.start(720, 318, 'Left: current against voltage for a 1 kilohm and a 2 kilohm resistor, two straight lines through the origin; on the 1 kilohm line 4 more volts give 4 more milliamperes, a slope of 1 milliampere per volt, and the 2 kilohm line is half as steep. Right: the curve of a 12 volt lamp bends over; it meets the straight line of a 48 ohm resistor at 12 volts and 250 milliamperes, but at 3 volts the lamp carries 109 milliamperes, a resistance of only 28 ohms');
+    const C = b.C;
+    b.panel(10, 10, 345, 298, 'Resistors: straight lines');
+    let P = b.plot({ x: 70, y: 70, w: 262, h: 182, x0: 0, x1: 10, y0: 0, y1: 10 });
+    P.xticks([0, 2, 4, 6, 8, 10], (v) => v + ' V');
+    P.yticks([0, 2, 4, 6, 8, 10], (v) => v + ' mA');
+    P.axes();
+    P.curve((v) => v / 2, 0, 10, { c: C.field, w: 2.4, n: 2 });
+    P.curve((v) => v / 1, 0, 10, { c: C.accent, w: 2.6, n: 2 });
+    // slope triangle on the 1 kΩ line, between 4 V and 8 V
+    P.path([[4, 4], [8, 4], [8, 8]], { c: C.analog, w: 1.8, dash: '5 4' });
+    b.text(P.X(6.45), P.Y(4) - 7, 'ΔV = 4 V', { sz: 12.5, b: 1, c: C.analog });
+    b.text(P.X(8) + 6, P.Y(7.7) + 4, 'ΔI =', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(P.X(8) + 6, P.Y(7.7) + 20, '4 mA', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(P.X(4.6), P.Y(8.3), '1 kΩ', { b: 1, sz: 14, c: C.accent });
+    b.text(P.X(4.6), P.Y(8.3) + 17, '1 mA per volt', { sz: 12.5, c: C.muted });
+    b.text(P.X(7.4), P.Y(1.3), '2 kΩ: half the slope', { b: 1, sz: 13, c: C.field });
+    b.text(201, 296, 'voltage across the resistor', { sz: 12.5, c: C.muted });
+    b.text(70, 58, 'current', { sz: 12.5, c: C.muted });
+    b.panel(365, 10, 345, 298, 'A lamp: the line bends over');
+    P = b.plot({ x: 425, y: 70, w: 262, h: 182, x0: 0, x1: 12, y0: 0, y1: 300 });
+    P.xticks([0, 3, 6, 9, 12], (v) => v + ' V');
+    P.yticks([0, 100, 200, 300], (v) => v + ' mA');
+    P.axes();
+    const lamp = (v) => 250 * Math.pow(v / 12, 0.6);
+    P.curve((v) => (v / 48) * 1000, 0, 12, { c: C.muted, w: 1.8, dash: '6 4', n: 2 });
+    P.curve(lamp, 0, 12, { c: C.accent, w: 2.6, n: 200 });
+    [3, 12].forEach((v) => b.dot(P.X(v), P.Y(lamp(v)), { c: C.accent, r: 4.5 }));
+    b.text(P.X(0.5), P.Y(232), '3 V, ' + Math.round(lamp(3)) + ' mA:', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(0.5), P.Y(232) + 17, 'R = ' + Math.round(3 / (lamp(3) / 1000)) + ' Ω', { a: 'l', b: 1, sz: 13, c: C.accent });
+    b.line(P.X(1.6), P.Y(232) + 24, P.X(2.9), P.Y(lamp(3)) - 6, { c: C.muted, w: 1.2 });
+    b.text(P.X(12) - 8, P.Y(250) - 26, '12 V, 250 mA:', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(P.X(12) - 8, P.Y(250) - 10, 'R = 48 Ω', { a: 'r', b: 1, sz: 13, c: C.accent });
+    b.text(P.X(8.4), P.Y(92), '48 Ω resistor', { sz: 12.5, c: C.muted });
+    b.text(P.X(7.4), P.Y(212), 'lamp', { b: 1, sz: 14, c: C.accent });
+    b.text(556, 296, 'voltage across the part', { sz: 12.5, c: C.muted });
+    b.text(425, 58, 'current', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /* The worked example: the circuit as given, and its three parts solved. */
+  function exGivenSvg() {
+    const b = F.start(420, 176, 'A 9 volt battery connected across a 1.8 kilohm resistor; the current is to be found');
+    const C = b.C;
+    oneR(b, 130, 44, { v: '9 V', r: '1.8 kΩ', i: 'I = ?', ic: C.accent, w: 120 });
+    return b.svg();
+  }
+  function exSolvedSvg() {
+    const b = F.start(720, 232, 'The example solved in three circuits. (a) 9 volts across 1.8 kilohms: 5 milliamperes. (b) 9 volts and 2 milliamperes: the resistance is 4.5 kilohms. (c) 7.5 volts across 4.5 kilohms: 1.67 milliamperes');
+    const C = b.C;
+    [['(a) find the current', '9 V', '1.8 kΩ', '5 mA', '9 V ÷ 1.8 kΩ', 'i'], ['(b) find the resistance', '9 V', '4.5 kΩ', '2 mA', '9 V ÷ 2 mA', 'r'], ['(c) the battery sags', '7.5 V', '4.5 kΩ', '1.67 mA', '7.5 V ÷ 4.5 kΩ', 'i']].forEach(([title, v, r, i, how, found], k) => {
+      const x0 = 10 + k * 237;
+      b.panel(x0, 10, 226, 212, title);
+      oneR(b, x0 + 68, 72, { v, r, i, w: 92, ic: found === 'i' ? C.accent : C.analog, rc: found === 'r' ? C.accent : null });
+      b.text(x0 + 113, 204, how + ' = ' + (found === 'i' ? i : r), { sz: 13, b: 1, c: C.accent });
+    });
+    return b.svg();
+  }
+
+  /* The two faults: a working circuit, the same circuit with a break, and with a wire across the load. */
+  function faultsSvg() {
+    const b = F.start(720, 262, 'Three versions of a 9 volt battery and a 1 kilohm resistor. Working: 9 milliamperes flow. Open: a break in the wire stops the current everywhere, and the full 9 volts appear across the break. Short: a wire across the resistor carries a very large current, and the voltage across the resistor falls to almost zero');
+    const C = b.C;
+    // working
+    b.panel(10, 10, 226, 242, 'Working');
+    oneR(b, 78, 72, { v: '9 V', r: '1 kΩ', i: '9 mA' });
+    b.text(123, 206, '9 V across the resistor', { sz: 12.5, c: C.muted });
+    b.text(123, 224, 'I = 9 V ÷ 1 kΩ = 9 mA', { b: 1, sz: 13 });
+    // open
+    b.panel(247, 10, 226, 242, 'Open: a break in the path');
+    let xL = 315, xR = 419, yT = 72, yB = 172, ym = 122;
+    b.wire([[xL, ym - 22], [xL, yT], [352, yT]]);
+    b.wire([[382, yT], [xR, yT]]);
+    b.wire([[xR, yB], [xL, yB], [xL, ym + 22]]);
+    b.res(xR, yT, xR, yB, { len: 48 });
+    b.bat(xL, ym - 22, xL, ym + 22);
+    b.text(xL - 22, ym + 5, '9 V', { a: 'r', b: 1, sz: 14.5 });
+    b.text(xR + 16, ym + 5, '0 V', { a: 'l', b: 1, sz: 14.5, c: C.muted });
+    [352, 382].forEach((x) => b.line(x, yT - 6, x, yT + 6, { c: C.bad, w: 2.4 }));
+    b.text(367, yT - 14, '9 V', { b: 1, sz: 14, c: C.accent });
+    b.text(367, yT + 24, 'break', { sz: 12.5, c: C.bad, b: 1 });
+    b.text(360, 206, 'no current anywhere; the full', { sz: 12.5, c: C.muted });
+    b.text(360, 224, '9 V appears across the break', { b: 1, sz: 13 });
+    // short
+    b.panel(484, 10, 226, 242, 'Short: a wire across the load');
+    xL = 532;
+    xR = 652;
+    const xS = 598;
+    b.wire([[xL, ym - 22], [xL, yT], [xR, yT]]);
+    b.wire([[xR, yB], [xL, yB], [xL, ym + 22]]);
+    b.res(xR, yT, xR, yB, { len: 48, c: C.muted });
+    b.bat(xL, ym - 22, xL, ym + 22);
+    b.text(xL - 22, ym + 5, '9 V', { a: 'r', b: 1, sz: 14.5 });
+    b.line(xS, yT, xS, yB, { c: C.bad, w: 3 });
+    b.dot(xS, yT, { c: C.bad });
+    b.dot(xS, yB, { c: C.bad });
+    b.flow(565, yT, 1, 0);
+    b.flow(xS, ym + 26, 0, 1);
+    b.flow(565, yB, -1, 0);
+    b.text(xS - 10, ym - 4, 'short', { a: 'r', b: 1, sz: 12.5, c: C.bad });
+    b.text(xR + 13, ym + 5, '≈ 0 V', { a: 'l', b: 1, sz: 13, c: C.muted });
+    b.text(597, 206, 'almost no resistance in the loop:', { sz: 12.5, c: C.muted });
+    b.text(597, 224, 'a very large current', { b: 1, sz: 13 });
+    return b.svg();
   }
 
   EL.lesson({
@@ -48,6 +189,7 @@
           '* **Double the push, double the flow.** With the same resistor, twice the voltage drives twice the current.\n' +
           '* **Double the opposition, half the flow.** With the same voltage, twice the resistance lets only half the current through.',
       },
+      { type: 'figure', svg: pushSvg(), caption: 'The same battery-and-resistor circuit three times. Only one thing changes in each step, and the current follows: in proportion to the voltage, and in inverse proportion to the resistance.' },
       {
         type: 'formula',
         tex: 'I = \\frac{V}{R}',
@@ -65,7 +207,7 @@
           '* $V = I \\times R$ — the voltage across a resistor carrying a known current (often called the **voltage drop** across it).\n' +
           '* $R = V / I$ — the resistance that lets a given voltage drive a given current.',
       },
-      { type: 'figure', svg: triangleSvg(), caption: 'A memory aid: cover the quantity you want; the other two show how to combine them.' },
+      { type: 'figure', svg: triangleSvg(), caption: 'A memory aid: cover the quantity you want; the other two show how to combine them. Side by side means multiply, one above the other means divide.' },
       {
         type: 'sim',
         id: 'ohm-explorer',
@@ -98,6 +240,7 @@
           'A lamp filament heats up as the current rises, so its resistance grows and its V–I graph **bends over**. Diodes and transistors are even less linear. ' +
           'Ohm’s law still tells you the resistance *at that moment* ($R = V/I$), but that resistance is not constant. Try the **12 V lamp** load on the DC bench below to see it.',
       },
+      { type: 'figure', svg: viSvg(), caption: 'Left: for a resistor, equal steps of voltage always give equal steps of current, so the line is straight and its slope is 1/R. Right: the bench’s 12 V lamp against a 48 Ω resistor. The two agree only at 12 V; at lower voltages the cooler filament has less resistance and takes more current than the resistor would.' },
       {
         type: 'text',
         md:
@@ -125,6 +268,8 @@
           '(c) $I = V / R$ = 7.5 V / 4.5 kΩ ≈ **1.67 mA** — the current falls in proportion to the voltage.',
         ],
         answer: '5 mA; 4.5 kΩ; about 1.67 mA.',
+        figure: { svg: exGivenSvg(), caption: 'The circuit of part (a): the whole battery voltage is across the one resistor.' },
+        solved: { svg: exSolvedSvg(), caption: 'The same loop three times. The quantity found in each part is in blue; the other two are the ones you divide.' },
       },
       {
         type: 'keys',
@@ -185,6 +330,7 @@
           },
         ],
       },
+      { type: 'figure', svg: faultsSvg(), caption: 'An open stops the current and takes the whole source voltage across itself. A short does the opposite: it carries a huge current with almost no voltage across it, and the load it bypasses gets nothing.' },
       {
         type: 'callout',
         kind: 'tip',

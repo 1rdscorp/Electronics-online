@@ -1,6 +1,7 @@
 /* AC & Reactive Circuits — lesson: Capacitors and capacitance */
 (function () {
   'use strict';
+  const FIG = EL.acFigs;
 
   /* Cross-section of a parallel-plate capacitor with the three factors that set C. */
   function platesSvg() {
@@ -118,6 +119,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: FIG.chargeLine(),
+        caption: 'Charge against voltage is a straight line through zero, and the capacitance is its slope. At every voltage the 22 µF capacitor holds 2.2 times the charge of the 10 µF one.',
+      },
+      {
         type: 'check',
         question: {
           type: 'numeric',
@@ -152,6 +158,7 @@
         type: 'example',
         title: 'A home-made capacitor',
         problem: 'Two metal sheets of 10 cm × 10 cm are separated by a 0.1 mm plastic film with $\\varepsilon_r = 3$. Find the capacitance, and the charge stored at 50 V.',
+        figure: { svg: FIG.homeMade(), caption: 'The two sheets and the film between them. The area in the formula is the area where the sheets face each other; the spacing is the thickness of the film.' },
         steps: [
           'Area: $A = 0.1 \\times 0.1 = 0.01$ m². Spacing: $d = 0.1$ mm $= 1 \\times 10^{-4}$ m.',
           '$C = \\frac{\\varepsilon_r \\varepsilon_0 A}{d} = \\frac{3 \\times 8.85 \\times 10^{-12} \\times 0.01}{1 \\times 10^{-4}} = 2.66 \\times 10^{-9}$ F.',
@@ -172,6 +179,11 @@
         md:
           'A thinner dielectric gives more capacitance, but it can only stand a certain field before it breaks down and sparks through. Every capacitor therefore has a [[working voltage]] (often printed as “WV” or just “V”). Stay comfortably below it — a punctured dielectric usually means a short-circuited capacitor.',
       },
+      {
+        type: 'figure',
+        svg: FIG.construction(),
+        caption: 'Three ways to pack a large plate area and a thin dielectric into a small part. Film capacitors roll the plates up, ceramic chips stack them, and an electrolytic grows its dielectric as an oxide film directly on the foil.',
+      },
       { type: 'text', md: '## Types of capacitor' },
       {
         type: 'table',
@@ -186,6 +198,11 @@
           ['Variable (tuning, trimmer)', 'a few pF – 500 pF', 'Radio tuning, adjustment', 'Changes the plate overlap or spacing'],
         ],
         caption: 'Common capacitor families (values are typical, not limits)',
+      },
+      {
+        type: 'figure',
+        svg: FIG.typesAndSymbols(),
+        caption: 'How the common types look and how they are marked, with the three symbols used in circuit diagrams. On a polarized capacitor, find out which lead is marked before you fit it: an aluminum electrolytic marks its negative side, a tantalum its positive.',
       },
       {
         type: 'callout',
@@ -204,6 +221,11 @@
           'A letter after the code gives the tolerance, for example J = ±5 %, K = ±10 %, M = ±20 %. Writing “4n7” means 4.7 nF — the letter replaces the decimal point so it can’t be lost when printed small.',
       },
       { type: 'text', md: '## Capacitors in parallel and in series' },
+      {
+        type: 'figure',
+        svg: FIG.seriesParallel(),
+        caption: 'The same two capacitors connected both ways. In parallel they behave like one capacitor with bigger plates; in series like one with a wider gap, which is why the total is smaller than either of them.',
+      },
       {
         type: 'compare',
         items: [
@@ -230,6 +252,8 @@
         type: 'example',
         title: 'Two capacitors in series',
         problem: 'A 10 µF and a 40 µF capacitor are connected in series across 100 V. Find the total capacitance, the charge, and the voltage across each.',
+        figure: { svg: FIG.seriesExample(false), caption: 'The circuit: the two capacitors share the 100 V between them.' },
+        solved: { svg: FIG.seriesExample(true), caption: 'The same charge sits on both capacitors, so the smaller one needs the larger voltage to hold it: 80 V against 20 V.' },
         steps: [
           '$C_T = \\frac{10 \\times 40}{10 + 40} = \\frac{400}{50} = 8$ µF — less than the smaller one, as expected.',
           'Charge (the same on both): $Q = C_T V = 8 \\times 10^{-6} \\times 100 = 800$ µC.',
@@ -243,6 +267,11 @@
         type: 'text',
         md:
           'Charging a capacitor takes work: the first bit of charge moves against no opposing voltage, the last bit against the full voltage $V$. On average the charge is moved through $V/2$, so the energy stored is $\\frac{1}{2}{Q}{V}$. Substituting $Q = {C}{V}$ gives the usual form below. Notice the square: doubling the voltage stores **four times** the energy.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.energyTriangle(),
+        caption: 'The energy is the area of the triangle under the line, half of charge times voltage. Charging to twice the voltage doubles both sides of the triangle, so the area, and the energy, is four times as large.',
       },
       {
         type: 'formula',

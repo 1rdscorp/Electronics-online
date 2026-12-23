@@ -2,6 +2,129 @@
 (function () {
   'use strict';
   const S = EL.magKit.svg;
+  const fig = EL.magKit.fig;
+
+  /** The worked example "A magnet into a coil": the flux ramps (given) or the voltage pulses (solved). */
+  function faradaySvg(solved) {
+    const b = fig(580, 262, solved
+      ? 'Induced voltage against time for the two pushes: 10 volts for 50 milliseconds, or 50 volts for 10 milliseconds; both pulses have the same area'
+      : 'Flux through the 250-turn coil against time: it rises from 0 to 2 milliwebers in 50 milliseconds for the slow push and in 10 milliseconds for the fast push');
+    const C = b.C;
+    const g = { x: 74, y: 36, w: 470, h: 170, x0: 0, x1: 60, y0: 0, y1: solved ? 60 : 2.4 };
+    const P = b.plot(g);
+    P.xticks([0, 10, 20, 30, 40, 50, 60]);
+    P.yticks(solved ? [0, 10, 20, 30, 40, 50] : [0, 1, 2]);
+    P.axes();
+    b.text(g.x + g.w / 2, 248, 'time (ms)', { b: 1, sz: 13 });
+    if (!solved) {
+      b.text(g.x, 24, 'flux Φ through the coil (mWb)', { a: 'l', b: 1, sz: 13 });
+      P.path([[0, 0], [50, 2], [60, 2]], { c: C.accent, w: 2.6 });
+      P.path([[0, 0], [10, 2], [60, 2]], { c: C.analog, w: 2.6 });
+      b.text(P.X(11.5), P.Y(1.25), 'fast push:', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+      b.text(P.X(11.5), P.Y(1.25) + 17, '2 mWb in 10 ms', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+      b.text(P.X(33), P.Y(0.82), 'slow push:', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+      b.text(P.X(33), P.Y(0.82) + 17, '2 mWb in 50 ms', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+      b.text(P.X(59), P.Y(2) - 9, 'ΔΦ = 2 mWb either way', { a: 'r', sz: 12.5, c: C.muted });
+    } else {
+      b.text(g.x, 24, 'induced voltage e (V)', { a: 'l', b: 1, sz: 13 });
+      const pulse = (t, v, c) => {
+        b.rect(P.X(0), P.Y(v), P.X(t) - P.X(0), P.Y(0) - P.Y(v), { fill: c, fop: 0.14, c: 'none', w: 0 });
+        P.path([[0, 0], [0, v], [t, v], [t, 0], [60, 0]], { c, w: 2.6 });
+      };
+      pulse(50, 10, C.accent);
+      pulse(10, 50, C.analog);
+      b.text(P.X(11.5), P.Y(44), '250 × 2 mWb / 10 ms = 50 V', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+      b.text(P.X(11.5), P.Y(14), '250 × 2 mWb / 50 ms = 10 V', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+      b.text(P.X(59), P.Y(30), 'same area under both pulses:', { a: 'r', sz: 12.5, c: C.muted });
+      b.text(P.X(59), P.Y(30) + 17, 'N · ΔΦ = 0.5 V·s', { a: 'r', sz: 12.5, c: C.muted });
+    }
+    return b.svg();
+  }
+
+  /** Lenz's law: the pole the coil makes to oppose an approaching and a leaving north pole. */
+  function lenzSvg() {
+    const b = fig(700, 280, 'Lenz’s law: when a north pole approaches a coil the induced current makes the near end of the coil a north pole, which repels the magnet; when the north pole is pulled away the current reverses and the near end becomes a south pole, which attracts the magnet; the meter needle swings opposite ways');
+    const C = b.C;
+    const draw = (px, title, coming, lines) => {
+      b.panel(px, 10, 335, 260, title);
+      const my = 113;
+      b.magnet(px + 22, my - 17, 92, 34, { sz: 15 });
+      if (coming) b.arrow(px + 34, 78, px + 102, 78, { c: C.accent, w: 2.6, head: 10 });
+      else b.arrow(px + 102, 78, px + 34, 78, { c: C.accent, w: 2.6, head: 10 });
+      b.text(px + 68, 66, coming ? 'pushed in' : 'pulled out', { sz: 12.5, b: 1, c: C.accent });
+      // the coil, seen from the side: the arrows show the current in the front of each turn
+      const x0 = px + 184, w = 116, y0 = my - 31, h = 62;
+      b.rect(x0, y0, w, h, { fill: C.bg, c: C.muted, w: 1.2, r: 4 });
+      b.turns(x0 + 8, y0, w - 16, h, { n: 5, w: 3.4, lean: 10, c: C.copper });
+      for (let k = 0; k < 5; k++) {
+        const tx = x0 + 8 + ((w - 16) * (k + 0.5)) / 5;
+        b.tri(tx + (coming ? 1.2 : -1.2), my + (coming ? -6 : 6), coming ? Math.atan2(-(h + 8), 10) : Math.atan2(h + 8, -10), { c: C.analog, s: 13 });
+      }
+      b.text(x0 - 2, y0 - 10, coming ? 'N' : 'S', { sz: 15, b: 2, c: coming ? C.pos : C.neg });
+      b.text(x0 + w + 2, y0 - 10, coming ? 'S' : 'N', { sz: 15, b: 2, c: coming ? C.neg : C.pos });
+      b.text(x0 + w / 2, y0 - 12, 'induced poles', { sz: 12, c: C.muted });
+      // the force on the magnet
+      if (coming) b.arrow(x0 - 8, my, px + 122, my, { c: C.warn, w: 3, head: 10 });
+      else b.arrow(px + 122, my, x0 - 8, my, { c: C.warn, w: 3, head: 10 });
+      b.text((px + 114 + x0) / 2, my + 22, coming ? 'repels' : 'attracts', { sz: 12.5, b: 1, c: C.warn });
+      // meter
+      const mx = x0 + w / 2, mY = 192;
+      b.wire([[x0 + 8, y0 + h + 4], [x0 + 8, mY], [mx - 18, mY]]);
+      b.wire([[x0 + w - 8, y0 + h + 4], [x0 + w - 8, mY], [mx + 18, mY]]);
+      b.circle(mx, mY, 18, { fill: C.bg, c: C.accent, w: 2 });
+      b.line(mx, mY - 18, mx, mY - 13, { c: C.accent, w: 1.6 });
+      const a = (coming ? 1 : -1) * 0.75;
+      b.arrow(mx, mY + 9, mx + Math.sin(a) * 22, mY + 9 - Math.cos(a) * 22, { c: C.analog, w: 2.2, head: 7 });
+      b.text(px + 96, mY - 2, 'induced current', { sz: 12.5, b: 1, c: C.analog });
+      b.text(px + 96, mY + 15, coming ? 'one way' : 'the other way', { sz: 12.5, b: 1, c: C.analog });
+      b.text(px + 167, 238, lines[0], { sz: 12.5, c: C.muted });
+      b.text(px + 167, 256, lines[1], { sz: 12.5, c: C.muted });
+    };
+    draw(10, 'North pole approaching', true, ['the coil makes a north pole facing the magnet', 'and pushes back against its approach']);
+    draw(355, 'North pole leaving', false, ['the current reverses: a south pole now faces', 'the magnet and tries to hold it back']);
+    return b.svg();
+  }
+
+  /** One turn of a two-pole and of a four-pole machine: cycles per revolution. */
+  function polesSvg() {
+    const b = fig(700, 300, 'A two-pole rotor gives one cycle of voltage per revolution and must turn at 3600 revolutions per minute for 60 hertz; a four-pole rotor gives two cycles per revolution and needs only 1800 revolutions per minute');
+    const C = b.C;
+    const draw = (px, title, poles, lines) => {
+      b.panel(px, 10, 335, 280, title);
+      const cx = px + 86, cy = 124, r = 42;
+      // stator ring with one coil side at the top, rotor inside
+      b.circle(cx, cy, r + 17, { c: C.metal, w: 12, op: 0.55 });
+      b.circle(cx, cy, r + 23, { c: C.ink, w: 1.4 });
+      b.circle(cx, cy, r + 11, { c: C.ink, w: 1.4 });
+      b.rect(cx - 9, cy - r - 23, 18, 12, { fill: C.copper, c: C.ink, w: 1.2, r: 2 });
+      for (let k = 0; k < poles; k++) {
+        const a0 = -Math.PI / 2 - Math.PI / poles + (k * 2 * Math.PI) / poles;
+        const a1 = a0 + (2 * Math.PI) / poles;
+        const am = (a0 + a1) / 2;
+        const north = k % 2 === 0;
+        b.path('M' + cx + ',' + cy + ' L' + (cx + r * Math.cos(a0)).toFixed(1) + ',' + (cy + r * Math.sin(a0)).toFixed(1) + ' A' + r + ',' + r + ' 0 0 1 ' + (cx + r * Math.cos(a1)).toFixed(1) + ',' + (cy + r * Math.sin(a1)).toFixed(1) + ' Z', { fill: north ? C.pos : C.neg, c: C.bg, w: 2 });
+        b.text(cx + r * 0.58 * Math.cos(am), cy + r * 0.58 * Math.sin(am) + 5, north ? 'N' : 'S', { sz: 14, b: 2, c: C.page });
+      }
+      b.circle(cx, cy, 5, { fill: C.bg, c: C.ink, w: 1.6 });
+      b.loop(cx, cy, r + 34, { c: C.accent, from: 150, sweep: 60, w: 2.2 });
+      b.text(cx, cy - r - 30, 'stator coil', { sz: 12, c: C.copper, b: 1 });
+      b.text(cx, cy + r + 46, 'rotor turns once', { sz: 12.5, c: C.accent, b: 1 });
+      // voltage in the coil over that one revolution
+      const g = { x: px + 196, y: 62, w: 118, h: 116, x0: 0, x1: 360, y0: -1.25, y1: 1.25 };
+      const P = b.plot(g);
+      P.xticks([0, 180, 360], (v) => v + '°', { grid: true });
+      b.line(g.x, P.Y(0), g.x + g.w, P.Y(0), { c: C.ink, w: 1.6 });
+      b.line(g.x, g.y, g.x, g.y + g.h, { c: C.ink, w: 1.6 });
+      P.curve((x) => Math.sin(((x * Math.PI) / 180) * (poles / 2)), 0, 360, { n: 120, w: 2.6 });
+      b.text(g.x + g.w / 2, 52, 'coil voltage', { sz: 12.5, b: 1 });
+      b.text(g.x + g.w / 2, 212, 'rotor angle', { sz: 12.5, c: C.muted });
+      b.text(px + 167, 250, lines[0], { sz: 13, b: 1 });
+      b.text(px + 167, 270, lines[1], { sz: 12.5, c: C.muted });
+    };
+    draw(10, 'Two poles', 2, ['one revolution = 1 cycle', '60 Hz needs 60 turns a second: 3600 rpm']);
+    draw(355, 'Four poles', 4, ['one revolution = 2 cycles', '60 Hz needs 30 turns a second: 1800 rpm']);
+    return b.svg();
+  }
 
   /** A conductor moving up across a field: the generator rule. */
   function cuttingSvg() {
@@ -127,6 +250,8 @@
         type: 'example',
         title: 'A magnet into a coil',
         problem: 'Pushing a magnet into a 250-turn coil raises the flux through it from 0 to 2 mWb in 50 ms. What average voltage is induced? What if the same push takes only 10 ms?',
+        figure: { svg: faradaySvg(false), caption: 'The flux through the coil for the two pushes. Both end at the same 2 mWb; only the time taken differs.' },
+        solved: { svg: faradaySvg(true), caption: 'The voltage is the slope of the flux graph times the number of turns. The quick push gives five times the voltage for a fifth of the time.' },
         steps: [
           '$\\Delta\\Phi / \\Delta t = 2 \\times 10^{-3} / 0.05 = 0.04$ Wb/s.',
           '$e = N\\,\\Delta\\Phi/\\Delta t = 250 \\times 0.04 = 10$ V.',
@@ -158,6 +283,7 @@
           'The direction of the induced voltage is fixed by [[Lenz’s law]]: **the induced current always flows so as to oppose the change that produced it.**\n\n' +
           'Push a north pole toward a coil and the induced current turns the coil into an electromagnet with a **north** pole facing the magnet, pushing back against it. Pull the magnet away and the current reverses, making the near end a **south** pole that tries to hold the magnet back. Either way you have to do work to move the magnet — and that work is where the electrical energy comes from. (That is why some formulas write $e = -N\\,\\Delta\\Phi/\\Delta t$: the minus sign is Lenz’s law.)',
       },
+      { type: 'figure', svg: lenzSvg(), caption: 'Lenz’s law for a north pole. Coming or going, the pole that the induced current gives the near end of the coil works against the motion, and the current (the arrows on the turns, and the meter) reverses between the two.' },
       {
         type: 'callout',
         kind: 'key',
@@ -257,6 +383,7 @@
         md:
           'One turn of a two-pole machine gives one cycle. A machine with more poles gives one cycle for each **pair** of poles it passes, so it needs to turn more slowly for the same frequency:',
       },
+      { type: 'figure', svg: polesSvg(), caption: 'Each north–south pair that sweeps past the coil gives one cycle. Four poles give two cycles per revolution, so the machine can turn at half the speed for the same frequency.' },
       {
         type: 'formula',
         tex: 'f = \\frac{p \\cdot n}{120}',
