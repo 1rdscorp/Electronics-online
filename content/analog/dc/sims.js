@@ -159,8 +159,6 @@
       const c = rcanvas(ctx, { wideMin: 360, narrowMin: 440, maxHeight: 480 });
       const g = c.g;
       let mode = params.mode === 'parallel' ? 'parallel' : 'series';
-      // params.resistorShape: 'peaks' draws the resistor symbols with four sharp peaks (D.resistor's shape)
-      const zig = params.resistorShape === 'peaks' ? 'peaks' : undefined;
       let n = clamp(Math.round(params.n || 3), 2, 4);
       let Vs = params.Vs == null ? 12 : params.Vs;
       const R = [0, 1, 2, 3].map((k) => (params.R && params.R[k]) || [1000, 2200, 3300, 4700][k]);
@@ -312,7 +310,7 @@
         knock(g, cx, cy, vert ? 24 : 62, vert ? 62 : 24, T);
         const isFault = sol.fk === k;
         // every resistor is drawn in the direction its current flows: v and i are its drop and current
-        D.resistor(g, x1, y1, x2, y2, { shape: zig, color: isFault ? T.bad : col, len: 54, ohms: isFault && sol.ft === 's' ? 0 : isFault && sol.ft === 'o' ? Infinity : R[k], v: sol.V[k], i: sol.I[k] });
+        D.resistor(g, x1, y1, x2, y2, { color: isFault ? T.bad : col, len: 54, ohms: isFault && sol.ft === 's' ? 0 : isFault && sol.ft === 'o' ? Infinity : R[k], v: sol.V[k], i: sol.I[k] });
         // a lying part says OPEN or SHORT in its name label (drawSeries); a standing one gets a tag beside it
         if (isFault && sol.ft === 'o') {
           knock(g, cx, cy, vert ? 26 : 9, vert ? 9 : 26, T);
@@ -828,13 +826,8 @@
               g.strokeStyle = col;
               g.lineWidth = 2.5;
               g.lineJoin = 'round';
-              g.beginPath();
-              g.moveTo(0, 0);
-              for (let i = 0; i < 6; i++) {
-                g.lineTo(((i + 0.25) * potLen) / 6, i % 2 ? 8 : -8);
-                g.lineTo(((i + 0.75) * potLen) / 6, i % 2 ? -8 : 8);
-              }
-              g.lineTo(potLen, 0);
+              g.lineCap = 'round';
+              D.zigzag(g, potLen, 8);
               g.stroke();
             }
             g.restore();

@@ -1122,6 +1122,16 @@
    * o: {ohms, bands: [d1, d2, power], tolColor}. */
   D.paintResistor = (g, b, o) => RP.resistor(g, b, o || {}, T());
 
+  /** The resistor symbol's line, from (0, 0) along +x to (b, 0): four sharp peaks above the line and three
+   *  valleys below it, `amp` high. It only makes the path: set the line (round joins and ends) and stroke.
+   *  Every resistor drawn on a canvas uses it, so that they all look alike. */
+  D.zigzag = function (g, b, amp = 8, x0 = 0) {
+    g.beginPath();
+    g.moveTo(x0, 0);
+    for (let k = 0; k < 7; k++) g.lineTo(x0 + ((k + 0.5) * b) / 7, k % 2 ? amp : -amp);
+    g.lineTo(x0 + b, 0);
+  };
+
   D.resistor = function (g, x1, y1, x2, y2, o = {}) {
     const t = T();
     const R = real(g);
@@ -1139,25 +1149,8 @@
         g.shadowColor = o.glow;
         g.shadowBlur = 14;
       }
-      if (o.shape === 'peaks') {
-        // four sharp peaks above the line and three valleys below it, with rounded corners and ends;
-        // the same length, height and line as the usual zigzag
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(0, 0);
-        for (let k = 0; k < 7; k++) g.lineTo(((k + 0.5) * b) / 7, k % 2 ? 8 : -8);
-        g.lineTo(b, 0);
-        g.stroke();
-        return;
-      }
-      g.beginPath();
-      g.moveTo(0, 0);
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        g.lineTo(((i + 0.25) * b) / n, i % 2 ? 8 : -8);
-        g.lineTo(((i + 0.75) * b) / n, i % 2 ? -8 : 8);
-      }
-      g.lineTo(b, 0);
+      g.lineCap = 'round';
+      D.zigzag(g, b, 8);
       g.stroke();
     }, o, 0, R ? REAL_GROW : 0);
     mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10 * m.k, o, { edit: true, pic: R });
@@ -1518,14 +1511,8 @@
       g.strokeStyle = o.color || t.wire;
       g.lineWidth = o.width || 2.5;
       g.lineJoin = 'round';
-      g.beginPath();
-      g.moveTo(0, 0);
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        g.lineTo(((i + 0.25) * b) / n, i % 2 ? 8 : -8);
-        g.lineTo(((i + 0.75) * b) / n, i % 2 ? -8 : 8);
-      }
-      g.lineTo(b, 0);
+      g.lineCap = 'round';
+      D.zigzag(g, b, 8);
       g.stroke();
     }, o);
     const ux = Math.cos(m.ang), uy = Math.sin(m.ang), nx = -uy * side, ny = ux * side;

@@ -491,20 +491,19 @@
   /** A zigzag drawn straight on the canvas (a thermal resistance): the multimeter does not see it. */
   K.zig = (g, x1, y1, x2, y2, col, o = {}) => {
     const L = Math.hypot(x2 - x1, y2 - y1), a = Math.atan2(y2 - y1, x2 - x1);
-    const b = Math.min(o.len || 46, L), lead = (L - b) / 2, n = 6, amp = o.amp || 7;
+    const b = Math.min(o.len || 46, L), lead = (L - b) / 2, amp = o.amp || 7;
     g.save();
     g.translate(x1, y1);
     g.rotate(a);
     g.strokeStyle = col;
     g.lineWidth = o.width || 2.4;
     g.lineJoin = 'round';
+    g.lineCap = 'round';
+    // the site's resistor symbol (four peaks, three valleys), with its two leads
     g.beginPath();
     g.moveTo(0, 0);
     g.lineTo(lead, 0);
-    for (let i = 0; i < n; i++) {
-      g.lineTo(lead + ((i + 0.25) * b) / n, i % 2 ? amp : -amp);
-      g.lineTo(lead + ((i + 0.75) * b) / n, i % 2 ? -amp : amp);
-    }
+    for (let k = 0; k < 7; k++) g.lineTo(lead + ((k + 0.5) * b) / 7, k % 2 ? amp : -amp);
     g.lineTo(lead + b, 0);
     g.lineTo(L, 0);
     g.stroke();

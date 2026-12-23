@@ -287,10 +287,10 @@
     const nx = -uy, ny = ux;
     const a = (L - b) / 2;
     const pts = [[x1, y1], [x1 + ux * a, y1 + uy * a]];
-    const n = 6;
-    for (let k = 1; k < n * 2; k += 2) {
-      const s = a + (b * k) / (n * 2);
-      const side = (k >> 1) % 2 ? -1 : 1;
+    // the site's resistor symbol: four peaks on one side of the line, three valleys on the other
+    for (let k = 0; k < 7; k++) {
+      const s = a + (b * (k + 0.5)) / 7;
+      const side = k % 2 ? 1 : -1;
       pts.push([x1 + ux * s + nx * 4.5 * side, y1 + uy * s + ny * 4.5 * side]);
     }
     pts.push([x1 + ux * (a + b), y1 + uy * (a + b)], [x2, y2]);

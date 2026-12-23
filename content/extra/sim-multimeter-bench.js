@@ -846,7 +846,7 @@ function makeFlat(cv, A) {
 
     if (id === 'res') {
       legs(Lh); c.beginPath(); c.moveTo(cx - Lh, yS);
-      for (let i = 0; i < 6; i++) c.lineTo(cx - Lh + (i + 0.5) * Lh / 3, yS + (i % 2 ? 7 : -7) * u);
+      for (let i = 0; i < 7; i++) c.lineTo(cx - Lh + (i + 0.5) * 2 * Lh / 7, yS + (i % 2 ? 7 : -7) * u);   /* four peaks, three valleys */
       c.lineTo(cx + Lh, yS); c.stroke();
     } else if (id === 'aa' || id === 'nine') { legs(battery(cx, yS, u, id === 'aa' ? 1 : 2)); }
     else if (id === 'outlet') {

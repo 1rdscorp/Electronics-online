@@ -491,8 +491,8 @@ Rules of thumb:
 
 Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, `wire`, `dot`, `flow` (moving charges along a
 path), `arrow` (`D.arrow(g, x1, y1, x2, y2, {color, width, head, dash})`: four numbers, not two points),
-`resistor` (`shape: 'peaks'` draws the symbol with four sharp peaks and rounded corners, same size; the
-series string sim of the Series circuits lesson asks for it with its param `resistorShape: 'peaks'`),
+`resistor` (its symbol is four sharp peaks above the line and three valleys below, with rounded corners;
+`D.zigzag(g, b, amp)` makes that path for a sim that draws a resistor of its own, so all look alike),
 `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `pot` (a potentiometer: `D.pot(g, x1, y1, x2, y2, {pos, side, ohms, label})`, `pos` 0…1 from the first
 terminal; returns the part with `wiper`, the end of its wiper lead; not editable by double-click,
