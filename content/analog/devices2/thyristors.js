@@ -172,8 +172,7 @@
     b.text(98, s.g[1] + 29, 'trigger', { sz: 12, c: C.accent });
     b.text(98, s.g[1] + 43, 'at α', { sz: 12, c: C.accent });
     b.wire([s.g, [98, s.g[1]], [98, s.g[1] + 14]], { c: C.accent });
-    b.text(xs + 22, 166, '120 V', { a: 'l', sz: 12.5 });
-    b.text(xs + 22, 182, '60 Hz', { a: 'l', sz: 12.5 });
+    b.text((xs + xr) / 2, yT - 10, '120 V, 60 Hz', { sz: 12.5 });
     b.text(xr + 14, 100, 'A', { a: 'l', sz: 12.5 });
     b.text(xr + 14, 158, 'K', { a: 'l', sz: 12.5 });
     b.lines(104, 306, ['α: the firing angle, counted', 'from the zero crossing.', 'Conduction angle = 180° − α'], { sz: 12, c: C.muted, b: 0, lh: 17 });
@@ -194,8 +193,8 @@
         for (let d = al; d <= 180; d += 2) seg.push([X(o + d), Y(VM * Math.sin(d * DEG))]);
         b.area(seg.concat([[X(o + 180), yc]]), { c: C.analog, op: 0.22 });
         b.wire(seg, { c: C.analog, w: 2.6 });
-        b.line(X(o + al), yc + 5, X(o + al), yc + amp + 4, { c: C.accent, w: 1.4, dash: '3 3' });
-        b.text(X(o + al), yc + amp + 17, 'fired', { sz: 12, c: C.accent, b: 0 });
+        b.line(X(o + al), yc + 3, X(o + al), yc + 20, { c: C.accent, w: 1.6 });
+        if (!o) b.text(X(al) + (al > 90 ? -6 : 6), yc + 17, 'fired at ' + al + '°', { a: al > 90 ? 'r' : 'l', sz: 12, c: C.accent });
       });
       b.line(x0, Y(avg), x0 + w, Y(avg), { c: C.good, w: 1.6, dash: '7 4' });
       b.text(x0 - 6, Y(VM) + 4, '170 V', { a: 'r', sz: 11.5, c: C.muted, b: 0, mono: 1 });
@@ -207,7 +206,9 @@
       b.text(X(d), 358, r2(d / 21.6, d % 360 ? 1 : d === 0 ? 0 : 1) + (d === 720 ? ' ms' : ''), { sz: 11.5, c: C.muted, b: 0, mono: 1 });
     });
     b.line(x0, 338, x0 + w, 338, { c: C.muted, w: 1.3 });
-    b.text(x0 + w / 2, 378, 'dashed: the line voltage      orange: what the load gets      green: its average', { sz: 12, c: C.muted, b: 0 });
+    b.text(x0, 378, 'dashed: the line voltage', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(x0 + 170, 378, 'orange: what the load gets', { a: 'l', sz: 12, c: C.analog, b: 0 });
+    b.text(x0 + w, 378, 'green: its average', { a: 'r', sz: 12, c: C.good, b: 0 });
     return b.svg();
   }
 
@@ -348,7 +349,9 @@
         if (k === 1) b.text(X(d), yc + amp + 22, d + '°', { sz: 11.5, c: C.muted, b: 0, mono: 1 });
       });
     });
-    b.text(x0 + w / 2, 372, 'dashed: line voltage      blue: capacitor voltage      orange: lamp voltage', { sz: 12, c: C.muted, b: 0 });
+    b.text(x0, 372, 'dashed: line voltage', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(x0 + 142, 372, 'blue: capacitor voltage', { a: 'l', sz: 12, c: C.accent, b: 0 });
+    b.text(x0 + w, 372, 'orange: lamp voltage', { a: 'r', sz: 12, c: C.analog, b: 0 });
     return b.svg();
   }
 
