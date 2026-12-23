@@ -1,121 +1,7 @@
 /* Op-amp circuits III — lesson: Active filters */
 (function () {
   'use strict';
-  const S = EL.oa3Kit.svg;
-  const C = S.c;
-  const lab = (x, y, s, col, anchor, size) => S.t(x, y, s, { color: col || C.ink, anchor: anchor || 'middle', size: size || 12.5, weight: 700 });
-  const small = (x, y, s, anchor) => S.t(x, y, s, { color: C.muted, anchor: anchor || 'middle', size: 11, weight: 600 });
-  const part = (k, x1, y1, x2, y2) => (k === 'R' ? S.res(x1, y1, x2, y2, { color: C.analog, len: 34 }) : S.cap(x1, y1, x2, y2, { color: C.good }));
-  const pcol = (k) => (k === 'R' ? C.analog : C.good);
-
-  /** First-order active low-pass or high-pass: RC section, then a non-inverting amplifier. (dx, dy) offset; 240 × 160. */
-  function firstOrder(dx, dy, hp) {
-    const yA = dy + 56;
-    const op = S.opamp(dx + 122, yA + 15, { flip: true });
-    let b = lab(dx + 120, dy + 16, hp ? 'High-pass' : 'Low-pass', C.ink, 'middle', 13);
-    b += S.term(dx + 12, yA) + small(dx + 12, yA + 22, 'in');
-    b += part(hp ? 'C' : 'R', dx + 15, yA, dx + 82, yA) + lab(dx + 48, yA - 14, hp ? 'C' : 'R', pcol(hp ? 'C' : 'R'));
-    b += part(hp ? 'R' : 'C', dx + 82, yA, dx + 82, dy + 132) + lab(dx + 70, yA + 48, hp ? 'R' : 'C', pcol(hp ? 'R' : 'C'), 'end');
-    b += S.gnd(dx + 82, dy + 139) + S.dot(dx + 82, yA);
-    b += S.L(dx + 82, yA, dx + 122, yA);
-    b += op.svg;
-    // gain network: Rf from − input node to the output, Ri from that node to ground
-    const yF = dy + 104, xm = dx + 110, xo = dx + 200;
-    b += S.W([op.inM, [xm, op.inM[1]], [xm, yF]]);
-    b += S.res(xm, yF, xo, yF, { color: C.analog, len: 34 }) + lab(dx + 155, yF + 20, 'R_{f}', C.analog);
-    b += S.res(xm, yF, xm, dy + 146, { color: C.analog, len: 26 }) + lab(xm + 10, dy + 134, 'R_{i}', C.analog, 'start');
-    b += S.gnd(xm, dy + 153) + S.dot(xm, yF);
-    b += S.W([op.out, [xo, op.out[1]], [xo, yF]]) + S.dot(xo, op.out[1]);
-    b += S.L(xo, op.out[1], dx + 222, op.out[1]) + S.term(dx + 225, op.out[1]) + small(dx + 225, op.out[1] - 12, 'out');
-    return b;
-  }
-  function firstOrderSvg(nw) {
-    const label = 'First-order active low-pass and high-pass filters: an RC section followed by a non-inverting amplifier';
-    if (nw) return S.svg(240, 340, firstOrder(0, 0, false) + firstOrder(0, 172, true), label);
-    return S.svg(500, 170, firstOrder(0, 0, false) + firstOrder(258, 0, true), label);
-  }
-
-  /** Unity-gain Sallen-Key low-pass (series R, R) or high-pass (series C, C). 280 × 190. */
-  function sallenKey(dx, dy, hp) {
-    const s1 = hp ? 'C' : 'R', sh = hp ? 'R' : 'C';
-    const y = dy + 100, yTop = dy + 44, yFb = dy + 178;
-    const xA = dx + 84, xB = dx + 150, xo = dx + 250;
-    const op = S.opamp(dx + 170, y + 15, { flip: true });
-    let b = lab(dx + 140, dy + 16, hp ? 'Sallen-Key high-pass (unity gain)' : 'Sallen-Key low-pass (unity gain)', C.ink, 'middle', 13);
-    b += S.term(dx + 12, y) + small(dx + 12, y + 22, 'in');
-    b += part(s1, dx + 15, y, xA, y) + lab(dx + 50, y - 14, s1 + '_{1}', pcol(s1));
-    b += part(s1, xA, y, xB, y) + lab(dx + 117, y - 14, s1 + '_{2}', pcol(s1));
-    b += S.L(xB, y, dx + 170, y);
-    // feedback part from node A to the output, over the top
-    b += S.L(xA, y, xA, yTop) + part(sh, xA, yTop, xo, yTop) + lab((xA + xo) / 2, yTop - 15, sh + '_{1}', pcol(sh));
-    b += S.L(xo, yTop, xo, op.out[1]);
-    // shunt part from node B to ground
-    b += part(sh, xB, y, xB, dy + 152) + S.gnd(xB, dy + 159) + lab(xB - 12, dy + 130, sh + '_{2}', pcol(sh), 'end');
-    b += S.dot(xA, y) + S.dot(xB, y);
-    b += op.svg;
-    // follower: output straight back to the − input
-    b += S.W([op.inM, [dx + 164, op.inM[1]], [dx + 164, yFb], [xo, yFb], [xo, op.out[1]]]);
-    b += S.L(op.out[0], op.out[1], dx + 268, op.out[1]) + S.dot(xo, op.out[1]) + S.term(dx + 271, op.out[1]) + small(dx + 271, op.out[1] - 12, 'out');
-    return b;
-  }
-  function sallenKeySvg(nw) {
-    const label = 'Unity-gain Sallen-Key second-order low-pass and high-pass filters';
-    if (nw) return S.svg(284, 400, sallenKey(0, 0, false) + sallenKey(0, 204, true), label);
-    return S.svg(590, 196, sallenKey(0, 0, false) + sallenKey(304, 0, true), label);
-  }
-
-  /** Multiple-feedback band-pass filter. */
-  function mfbSvg() {
-    const y = 84, xA = 84, xM = 158, xo = 262;
-    const op = S.opamp(170, y + 31, {});
-    let b = S.term(12, y) + small(12, y + 22, 'in');
-    b += S.res(15, y, xA, y, { color: C.analog, len: 34 }) + lab(48, y - 14, 'R_{1}', C.analog);
-    b += S.res(xA, y, xA, 158, { color: C.analog, len: 30 }) + S.gnd(xA, 165) + lab(xA - 12, 128, 'R_{2}', C.analog, 'end');
-    b += S.cap(xA, y, xM - 6, y, { color: C.good }) + lab(118, y - 16, 'C_{2}', C.good);
-    b += S.W([[xM - 6, y], [xM, y], [xM, op.inM[1]], op.inM]);
-    b += S.W([[xA, y], [xA, 30]]) + S.cap(xA, 30, xo, 30, { color: C.good }) + lab(173, 16, 'C_{1}', C.good) + S.L(xo, 30, xo, op.out[1]);
-    b += S.W([[xM, y], [xM, 58]]) + S.res(xM, 58, xo, 58, { color: C.analog, len: 34 }) + lab(210, 76, 'R_{3}', C.analog);
-    b += S.W([op.inP, [162, op.inP[1]], [162, op.inP[1] + 14]]) + S.gnd(162, op.inP[1] + 21);
-    b += S.L(op.out[0], op.out[1], 282, op.out[1]) + S.term(285, op.out[1]) + small(285, op.out[1] - 12, 'out');
-    b += S.dot(xA, y) + S.dot(xM, y) + S.dot(xM, 58) + S.dot(xo, 58) + S.dot(xo, op.out[1]);
-    b += op.svg;
-    return S.svg(300, 180, b, 'Multiple-feedback band-pass filter: R1 in, R2 to ground, C1 and C2 from the junction, R3 feedback');
-  }
-
-  /** Twin-T notch followed by a voltage follower. */
-  function twinTSvg() {
-    const yT = 40, yB = 122, xL = 30, xR = 200;
-    let b = S.term(12, 82) + small(12, 104, 'in') + S.L(15, 82, xL, 82);
-    b += S.L(xL, yT, xL, yB) + S.L(xR, yT, xR, yB) + S.dot(xL, 82);
-    b += S.res(xL, yT, 115, yT, { color: C.analog, len: 34 }) + S.res(115, yT, xR, yT, { color: C.analog, len: 34 });
-    b += lab(72, yT - 13, 'R', C.analog) + lab(158, yT - 13, 'R', C.analog);
-    b += S.cap(115, yT, 115, 70, { color: C.good }) + S.gnd(115, 77) + lab(133, 60, '2C', C.good, 'start');
-    b += S.cap(xL, yB, 115, yB, { color: C.good }) + S.cap(115, yB, xR, yB, { color: C.good });
-    b += lab(72, yB - 15, 'C', C.good) + lab(158, yB - 15, 'C', C.good);
-    b += S.res(115, yB, 115, 162, { color: C.analog, len: 24 }) + S.gnd(115, 169) + lab(126, 146, 'R/2', C.analog, 'start');
-    b += S.dot(115, yT) + S.dot(115, yB);
-    const op = S.opamp(236, 97, { flip: true, w: 56, h: 54 });
-    b += S.W([[xR, 82], [236, 82]]) + S.dot(xR, 82);
-    b += S.W([op.inM, [228, op.inM[1]], [228, 140], [302, 140], [302, op.out[1]]]);
-    b += op.svg + S.L(op.out[0], op.out[1], 318, op.out[1]) + S.dot(302, op.out[1]) + S.term(321, op.out[1]) + small(321, op.out[1] - 12, 'out');
-    return S.svg(336, 182, b, 'Twin-T notch network: two R and 2C to ground in one T, two C and R/2 to ground in the other, followed by a voltage follower');
-  }
-
-  /** Two second-order stages in cascade (block diagram). */
-  function cascadeSvg(nw) {
-    const label = 'A fourth-order Butterworth low-pass filter built from two second-order stages with different Q';
-    if (nw) {
-      let b = S.term(20, 16) + small(40, 20, 'in', 'start') + S.arrow(20, 22, 20, 38, { head: 7 });
-      b += S.block(10, 42, 220, 50, 'Stage 1: Q = 0.54', 'f_{0} = f_{c}', C.analog) + S.arrow(120, 94, 120, 112, { head: 7 });
-      b += S.block(10, 114, 220, 50, 'Stage 2: Q = 1.31', 'f_{0} = f_{c}', C.analog) + S.arrow(120, 166, 120, 184, { head: 7 }) + small(112, 188, 'out', 'end') + small(130, 188, '−80 dB/decade', 'start');
-      return S.svg(240, 196, b, label);
-    }
-    let b = S.term(12, 46) + small(12, 70, 'in') + S.arrow(16, 46, 60, 46, { head: 7 });
-    b += S.block(62, 18, 170, 56, 'Stage 1: Q = 0.54', 'second order, f_{0} = f_{c}', C.analog) + S.arrow(234, 46, 278, 46, { head: 7 });
-    b += S.block(280, 18, 170, 56, 'Stage 2: Q = 1.31', 'second order, f_{0} = f_{c}', C.analog) + S.arrow(452, 46, 492, 46, { head: 7 });
-    b += small(498, 42, 'out', 'start') + small(498, 58, '−80 dB/decade', 'start');
-    return S.svg(590, 82, b, label);
-  }
+  const F = EL.oa3Figs; // the figures: figs-filters.js
 
   EL.lesson({
     id: 'active-filters',
@@ -145,6 +31,7 @@
           'In [Passive filters and decibels](#lesson-passive-filters) a resistor and a capacitor made a frequency-dependent voltage divider. That works, but it has three weaknesses. The output sags as soon as you connect a load, because the load becomes part of the divider. The output can never be bigger than the input. And to get a steep, sharp filter from passive parts you need inductors — heavy, expensive, and at audio frequencies enormous.\n\n' +
           'Put an [[operational amplifier|op-amp]] after (or around) the RC network and all three problems go away. That is an [[active filter]]: resistors and capacitors decide the frequencies, the op-amp provides isolation, gain and — with feedback — the sharp corner that used to need a coil.',
       },
+      { type: 'figure', svg: F.filterTypes(), caption: 'The four jobs a filter can do, as gain against frequency. The edge of a passband is the **cutoff frequency**, where the gain is 3 dB below its passband value. Beyond it the gain falls by 20 dB per decade for every pole of the filter. This lesson builds all four from resistors, capacitors and op-amps.' },
       {
         type: 'compare',
         items: [
@@ -152,6 +39,7 @@
           { title: 'Active RC filter', md: 'The op-amp’s high input resistance does not load the network, and its near-zero output resistance drives any load. The gain can be set above 1, stages chain together without interacting, and feedback gives high Q without inductors. Limits: it needs a supply, and the op-amp’s bandwidth and [[slew rate]] cap the usable frequency.' },
         ],
       },
+      { type: 'figure', svg: F.loading(), caption: 'Hang a 10 kΩ load on a passive RC filter and it becomes part of the divider: the whole response drops by 6 dB and the corner moves from 1 kHz to 2 kHz. With a follower between the filter and the load, the load cannot change anything.' },
       {
         type: 'callout',
         kind: 'key',
@@ -164,7 +52,7 @@
         md:
           'The simplest active filter is a passive RC section followed by a non-inverting amplifier. The RC section sets the shape exactly as before; the amplifier buffers it (so a load cannot change the corner) and adds gain. One capacitor means one [[pole]]: the response falls at 20 dB per [[decade]] beyond the [[cutoff frequency]], no faster than the passive version.',
       },
-      { type: 'figure', svg: firstOrderSvg(false), svgNarrow: firstOrderSvg(true), caption: 'First-order active filters. The RC section sets $f_c$; the non-inverting amplifier isolates it and sets the passband gain. Swap R and C to turn low-pass into high-pass.' },
+      { type: 'figure', svg: F.firstOrder(), caption: 'First-order active filters. The RC section (blue) sets $f_c$; the non-inverting amplifier isolates it and sets the passband gain. Swap R and C to turn low-pass into high-pass.' },
       {
         type: 'formula',
         tex: 'f_c = \\frac{1}{2\\pi RC} \\qquad A_v = 1 + \\frac{R_f}{R_i}',
@@ -183,7 +71,8 @@
           'To roll off faster you need a second reactive part. Two RC sections in a row would give 40 dB per decade, but their corner is soft and droopy (even with a buffer between them the response is already 6 dB down at the corner; without one the second section loads the first and it is 9.5 dB down). The [[Sallen-Key filter]] fixes that with a clever piece of [[positive feedback]]: one of the two capacitors (or resistors, in the high-pass version) is returned not to ground but to the op-amp output.\n\n' +
           'Near the cutoff frequency the output, which follows the input, pushes the middle node up through that feedback part and props up the response just where it would otherwise sag. How much it props it up is measured by the stage’s [[quality factor|Q]]. A low Q gives a gentle, rounded corner; a high Q gives a peak.',
       },
-      { type: 'figure', svg: sallenKeySvg(false), svgNarrow: sallenKeySvg(true), caption: 'Unity-gain Sallen-Key stages. The op-amp is a voltage follower; the part numbered 1 is returned to the output and the part numbered 2 goes to ground. The high-pass is the low-pass with every R and C swapped.' },
+      { type: 'figure', svg: F.orders(), caption: 'Left: one pole falls 20 dB per decade, two poles 40 dB per decade. Right: the corner of four circuits. Two RC sections in a row are already 6 dB down at $f_c$ (9.5 dB without a buffer between them). The Sallen-Key stage holds the response up to −3 dB at $f_c$, as sharp a corner as two poles can give without a peak.' },
+      { type: 'figure', svg: F.sallenKey(), caption: 'Unity-gain Sallen-Key stages. The op-amp is a voltage follower; the part numbered 1 (blue) is returned to the output and the part numbered 2 goes to ground. The high-pass is the low-pass with every R and C swapped.' },
       {
         type: 'formula',
         tex: 'f_c = \\frac{1}{2\\pi\\sqrt{R_1 R_2 C_1 C_2}} \\qquad Q_{LP} = \\frac{1}{2}\\sqrt{\\frac{C_1}{C_2}} \\qquad Q_{HP} = \\frac{1}{2}\\sqrt{\\frac{R_2}{R_1}}',
@@ -200,10 +89,13 @@
         md:
           'So a unity-gain low-pass stage with equal resistors needs $C_1 = 2C_2$ for $Q = 0.707$, and the high-pass version with equal capacitors needs $R_2 = 2R_1$. Engineers sometimes quote the **damping factor** instead, which is simply $1/Q$: a Butterworth stage has a damping factor of 1.414.',
       },
+      { type: 'figure', svg: F.qFamily(), caption: 'What Q does to a second-order low-pass stage. At the natural frequency $f_0$ the gain is simply Q, so a low Q rounds the corner off and a high Q lifts it into a peak. Q = 0.707 is the highest value with no peak at all.' },
       {
         type: 'example',
         title: 'Designing a 1 kHz Sallen-Key low-pass filter',
         problem: 'Design a unity-gain Sallen-Key low-pass filter with a Butterworth response and a 1 kHz cutoff, using two 10 kΩ resistors. Then choose standard capacitors and find what you actually get.',
+        figure: { svg: F.sallenKeyGiven(), caption: 'The stage to design: the resistors are given, the two capacitors are not.' },
+        solved: { svg: F.sallenKeySolved(), caption: 'With standard capacitors the corner lands 7 % high and the response (solid) is 3 dB down at 1.12 kHz instead of 1 kHz: close enough to the ideal curve (dashed) for most jobs.' },
         steps: [
           'Butterworth means $Q = 0.707$, so $\\frac{1}{2}\\sqrt{C_1/C_2} = 0.707$, which gives $C_1 = 2C_2$.',
           'With $C_1 = 2C_2$: $\\sqrt{C_1C_2} = \\sqrt{2}\\,C_2$, so $f_c = 1/(2\\pi R\\sqrt{2}\\,C_2)$.',
@@ -252,6 +144,7 @@
         ],
         caption: 'All three roll off at the same final slope for a given order. What differs is how they get there. Audio and general-purpose filters usually use Butterworth; Bessel suits pulses and data; Chebyshev buys sharpness at the cost of ripple.',
       },
+      { type: 'figure', svg: F.responses(), caption: 'The three second-order responses, drawn for the same −3 dB frequency. Left: the Chebyshev stage rises 1 dB before the corner and then falls fastest; the Bessel stage starts to droop earliest. Right: the price is paid in the step response, where the Chebyshev stage overshoots by 15 % and rings while the Bessel stage hardly overshoots at all.' },
       {
         type: 'formula',
         tex: '\\text{roll-off} = 20n \\text{ dB/decade} = 6n \\text{ dB/octave}',
@@ -265,7 +158,7 @@
         md:
           'For a steeper [[roll-off]] you cascade stages: two second-order stages make a fourth-order filter (−80 dB per decade), a second-order and a first-order stage make a third-order filter (−60 dB per decade). Because each op-amp output is a near-perfect voltage source, the stages do not load each other and the overall gain is simply the product of the stage gains — or the sum of their decibels.',
       },
-      { type: 'figure', svg: cascadeSvg(false), svgNarrow: cascadeSvg(true), caption: 'A fourth-order Butterworth filter. The two stages share the same corner frequency but **not** the same Q: one is under-damped, the other over-damped, and together they make a flat response.' },
+      { type: 'figure', svg: F.cascade(), caption: 'A fourth-order Butterworth filter. The two stages share the same corner frequency but **not** the same Q. At $f_c$ the first is 5.3 dB down and the second is 2.3 dB up, and the two add to exactly −3 dB with a flat passband. Two identical Butterworth stages (dashed) would be 6 dB down there.' },
       {
         type: 'callout',
         kind: 'warning',
@@ -290,7 +183,8 @@
           '* **Wide band:** cascade a high-pass filter (lower corner $f_{c1}$) and a low-pass filter (upper corner $f_{c2}$). The center is the geometric mean $f_0 = \\sqrt{f_{c1}f_{c2}}$, and the [[bandwidth]] is roughly $f_{c2} - f_{c1}$. This suits a speech band of 300 Hz to 3.4 kHz.\n' +
           '* **Narrow band:** use a single second-order band-pass stage whose Q sets the sharpness, with $BW = f_0/Q$. The usual circuit is the [[multiple-feedback filter]] (MFB): an inverting op-amp with two feedback paths, one through a capacitor and one through a resistor.',
       },
-      { type: 'figure', svg: mfbSvg(), caption: 'Multiple-feedback band-pass filter. $C_1$ and $R_3$ are the two feedback paths; with $C_1 = C_2 = C$ the design equations below give $R_1$, $R_2$ and $R_3$.' },
+      { type: 'figure', svg: F.bandpass(), caption: 'Left: the speech band, made by a 300 Hz high-pass followed by a 3.4 kHz low-pass. Right: single band-pass stages centered on 1 kHz. Raising Q from 2 to 10 narrows the band from 500 Hz to 100 Hz without moving its center.' },
+      { type: 'figure', svg: F.mfb(), caption: 'Multiple-feedback band-pass filter. $C_1$ and $R_3$ are the two feedback paths; with $C_1 = C_2 = C$ the design equations below give $R_1$, $R_2$ and $R_3$.' },
       {
         type: 'formula',
         tex: 'R_3 = \\frac{Q}{\\pi f_0 C} \\qquad R_1 = \\frac{R_3}{2A_0} \\qquad R_2 = \\frac{Q}{2\\pi f_0 C\\,(2Q^2 - A_0)} \\qquad BW = \\frac{f_0}{Q}',
@@ -306,6 +200,8 @@
         type: 'example',
         title: 'A 1 kHz band-pass filter with Q = 5',
         problem: 'Design an MFB band-pass filter centered on 1 kHz with Q = 5 and a gain of 1 at the center, using two 10 nF capacitors. What is its bandwidth?',
+        figure: { svg: F.mfbGiven(), caption: 'The capacitors are chosen first; the three resistors follow from $f_0$, Q and the gain.' },
+        solved: { svg: F.mfbSolved(), caption: 'The finished filter and its response. The band is 200 Hz wide but not quite symmetrical: 95 Hz below 1 kHz and 105 Hz above. Note how small $R_2$ is beside the other two: it is what makes a Q of 5 possible with a gain of only 1.' },
         steps: [
           '$R_3 = Q/(\\pi f_0 C) = 5/(\\pi \\times 1000 \\times 10^{-8}) = 159$ kΩ.',
           '$R_1 = R_3/(2A_0) = 159/2 = 79.6$ kΩ.',
@@ -327,11 +223,14 @@
           'A [[band-stop filter|band-reject filter]] does the opposite: it removes a narrow band and passes everything else. Its best-known job is killing power-line **hum** (60 Hz in North America, 50 Hz in most other countries), picked up by long cables, sensors and guitar pickups, without disturbing the signal on either side.\n\n' +
           'One way is to subtract a band-pass output from the input: at $f_0$ the two cancel, elsewhere the band-pass output is small and the input passes through. Another is the passive [[twin-T network|twin-T]] network: a high-pass T (two capacitors, a resistor to ground) and a low-pass T (two resistors, a capacitor to ground) in parallel. At $f_0 = 1/(2\\pi RC)$ their outputs are equal and opposite and cancel. On its own the twin-T has a broad notch (Q of only 1/4), so it is usually combined with an op-amp; feeding back part of the output to the network’s ground point sharpens the notch a great deal.',
       },
-      { type: 'figure', svg: twinTSvg(), caption: 'A twin-T notch network with a follower to buffer it. The two T networks cancel at $f_0 = 1/(2\\pi RC)$; real notches reach 40 to 60 dB, limited by how well the parts match.' },
+      { type: 'figure', svg: F.twinT(), caption: 'A twin-T notch network with a follower to buffer it. The two T networks cancel at $f_0 = 1/(2\\pi RC)$; real notches reach 40 to 60 dB, limited by how well the parts match.' },
+      { type: 'figure', svg: F.notch(), caption: 'A 60 Hz notch, computed. The plain twin-T removes the hum but also takes more than 3 dB off everything between 14 Hz and 254 Hz. Feeding most of the output back to the foot of the network leaves the depth alone and narrows the notch to a few hertz either side of 60 Hz.' },
       {
         type: 'example',
         title: 'A 60 Hz hum notch',
         problem: 'A twin-T notch is to remove 60 Hz power-line hum. Using 100 nF capacitors (and 200 nF for the 2C position), what resistor values are needed? What would you change where the line frequency is 50 Hz?',
+        figure: { svg: F.twinTGiven(), caption: 'The capacitors are fixed; the two resistor values set the notch frequency.' },
+        solved: { svg: F.twinTSolved(), caption: 'The notch with its values. Only the resistors change with the line frequency.' },
         steps: [
           '$R = 1/(2\\pi f_0 C) = 1/(2\\pi \\times 60 \\times 100 \\times 10^{-9}) = 26.5$ kΩ, and $R/2 = 13.3$ kΩ.',
           '26.5 kΩ is not a standard value. Use 1 % parts close to these (26.7 kΩ and 13.3 kΩ, which put the notch at 59.6 Hz) or trim one resistor. The plain twin-T notch is broad, so a fraction of a hertz does not matter; its depth depends on how well the parts match.',

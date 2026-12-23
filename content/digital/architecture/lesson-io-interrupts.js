@@ -5,378 +5,555 @@
   'use strict';
   const R = String.raw;
   const A = EL.archKit;
-  const S = A.svg;
-  const INK = 'var(--c-ink)';
-  const MUT = 'var(--c-muted)';
-  const ACC = 'var(--c-accent)';
-  const GOOD = 'var(--c-good)';
-  const BAD = 'var(--c-bad)';
-  const WARN = 'var(--c-warn)';
-  const ANA = 'var(--c-analog)';
-  const FIELD = 'var(--c-field)';
-  const PANEL = 'var(--c-panel)';
-
-  const box = (x, y, w, h, title, sub, o = {}) => {
-    let s = S.rect(x, y, w, h, { fill: o.fill || PANEL, fillOpacity: o.fillOpacity, color: o.color || INK, width: o.width || 1.5, rx: o.rx == null ? 6 : o.rx });
-    const cy = y + h / 2 + (sub ? -3 : 4);
-    if (title) s += S.text(x + w / 2, cy, title, { anchor: 'middle', size: o.size || 12.5, weight: 700, color: o.titleColor || INK });
-    if (sub) s += S.text(x + w / 2, cy + 15, sub, { anchor: 'middle', size: o.subSize || 10, color: MUT, mono: !!o.mono });
-    return s;
-  };
 
   /* ---------- CPU, bus and an I/O interface with its registers */
-  function interfaceFig(nar) {
-    const label = 'A processor connected through address, data and control lines to an I/O interface. The interface contains an address decoder that recognizes the addresses FF00 to FF03, and a data register at FF00, a status register at FF01 and a control register at FF02. On the other side it connects to a keyboard. The interface can raise an interrupt request line back to the processor.';
-    if (!nar) {
-      const W = 680, H = 262;
-      let s = S.open(W, H, label);
-      s += box(20, 50, 100, 150, 'CPU', null, { size: 16 });
-      const lines = [[78, 'address (16 bits)'], [126, 'data (8 bits)'], [174, 'control: RD, WR']];
-      lines.forEach(([y, t], i) => {
-        if (i === 1) s += S.line(120, y, 296, y, { width: 2.4 }) + S.poly([[300, y], [292, y - 5], [292, y + 5]], { fill: INK, color: INK }) + S.poly([[120, y], [128, y - 5], [128, y + 5]], { fill: INK, color: INK });
-        else s += S.arrow(120, y, 300, y, { width: i === 0 ? 2.4 : 1.6, head: 8 });
-        s += S.text(132, y - 7, t, { size: 10.5, color: MUT });
-      });
-      // the interface
-      s += S.rect(300, 34, 236, 188, { fill: ACC, fillOpacity: 0.05, color: ACC, width: 1.6, rx: 9 });
-      s += S.text(418, 24, 'I/O interface (keyboard port)', { anchor: 'middle', size: 11.5, weight: 700, color: ACC });
-      s += box(316, 52, 204, 40, 'address decoder', 'FF00–FF03 selects this port', { size: 11.5, subSize: 9.5 });
-      const regs = [['data', 'FF00'], ['status', 'FF01'], ['control', 'FF02']];
-      regs.forEach(([n, a], i) => (s += box(316 + i * 70, 112, 64, 46, n, a, { size: 11, subSize: 9.5, mono: true })));
-      s += S.arrow(418, 92, 418, 111, { width: 1.3, head: 6, color: MUT });
-      s += S.text(424, 105, 'select', { size: 9.5, color: MUT });
-      s += S.text(418, 182, 'reading data clears “ready”', { anchor: 'middle', size: 9.5, color: MUT });
-      s += S.text(418, 196, 'in the status register', { anchor: 'middle', size: 9.5, color: MUT });
-      // the device
-      s += box(584, 88, 82, 78, 'keyboard', null, { size: 12 });
-      s += S.arrow(584, 114, 537, 114, { width: 1.6, head: 7 });
-      s += S.text(560, 107, 'code', { anchor: 'middle', size: 9.5, color: MUT });
-      s += S.arrow(584, 146, 537, 146, { width: 1.6, head: 7 });
-      s += S.text(560, 139, 'strobe', { anchor: 'middle', size: 9.5, color: MUT });
-      // interrupt request back to the CPU
-      s += S.path('M418,222 L418,244 L70,244', { color: BAD, width: 1.8 });
-      s += S.arrow(70, 244, 70, 201, { color: BAD, width: 1.8, head: 7 });
-      s += S.text(244, 238, 'IRQ: interrupt request', { anchor: 'middle', size: 10.5, weight: 700, color: BAD });
-      return s + S.close();
-    }
-    const W = 340, H = 356;
-    let s = S.open(W, H, label);
-    s += box(14, 10, 280, 40, 'CPU', null, { size: 14 });
-    const xs = [[70, 'address'], [150, 'data'], [222, 'control']];
-    xs.forEach(([x, t], i) => {
-      s += S.arrow(x, 50, x, 96, { width: i === 2 ? 1.5 : 2.2, head: 7 });
-      if (i === 1) s += S.poly([[x, 50], [x - 5, 58], [x + 5, 58]], { fill: INK, color: INK });
-      s += S.text(x + 6, 76, t, { size: 9.5, color: MUT });
-    });
-    s += S.rect(14, 96, 280, 176, { fill: ACC, fillOpacity: 0.05, color: ACC, width: 1.5, rx: 8 });
-    s += S.text(24, 112, 'I/O interface (keyboard port)', { size: 10.5, weight: 700, color: ACC });
-    s += box(28, 120, 252, 38, 'address decoder', 'FF00–FF03 selects this port', { size: 11, subSize: 9 });
-    [['data', 'FF00'], ['status', 'FF01'], ['control', 'FF02']].forEach(([n, a], i) => (s += box(28 + i * 86, 172, 80, 44, n, a, { size: 10.5, subSize: 9, mono: true })));
-    s += S.text(154, 236, 'reading data clears “ready”', { anchor: 'middle', size: 9, color: MUT });
-    s += S.text(154, 249, 'in the status register', { anchor: 'middle', size: 9, color: MUT });
-    s += box(74, 306, 160, 40, 'keyboard', null, { size: 12 });
-    s += S.arrow(120, 306, 120, 273, { width: 1.5, head: 6 });
-    s += S.text(114, 294, 'code', { anchor: 'end', size: 9, color: MUT });
-    s += S.arrow(190, 306, 190, 273, { width: 1.5, head: 6 });
-    s += S.text(196, 294, 'strobe', { size: 9, color: MUT });
-    s += S.path('M294,200 L318,200 L318,30', { color: BAD, width: 1.7 });
-    s += S.arrow(318, 30, 295, 30, { color: BAD, width: 1.7, head: 6 });
-    s += S.text(326, 130, 'IRQ', { size: 10, weight: 700, color: BAD, anchor: 'middle' });
-    return s + S.close();
+  function interfaceFig() {
+    const W = 760, H = 292;
+    const b = A.fig(W, H, 'A processor connected through address, data and control lines to an I/O interface. The interface contains an address decoder that recognizes the addresses FF00 to FF03, and a data register at FF00, a status register at FF01 and a control register at FF02. On the other side it connects to a keyboard. The interface can raise an interrupt request line back to the processor.');
+    const C = b.C;
+    b.block(20, 60, 110, 164, 'CPU', null, { sz: 17 });
+    b.busline([[130, 92], [330, 92]], { head: 'end', n: 16, at: 0.72 });
+    b.text(142, 82, 'address', { a: 'l', sz: 12.5, c: C.digital });
+    b.busline([[130, 144], [330, 144]], { head: 'both', n: 8, at: 0.72 });
+    b.text(146, 134, 'data', { a: 'l', sz: 12.5, c: C.digital });
+    b.arrow(130, 196, 330, 196, { w: 2.2, head: 9 });
+    b.text(142, 187, 'control: RD, WR', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    // the interface
+    b.tint(330, 40, 262, 208, C.accent, { fop: 0.05, r: 10 });
+    b.text(461, 30, 'I/O interface (keyboard port)', { sz: 13, c: C.accent });
+    b.block(346, 56, 230, 50, 'address decoder', 'FF00–FF03 select this port', { w: 1.6 });
+    [['data', 'FF00'], ['status', 'FF01'], ['control', 'FF02']].forEach(([n, a], k) => b.block(346 + k * 78, 132, 74, 52, n, a, { w: 1.6, sz: 12.5, submono: 1 }));
+    b.arrow(461, 106, 461, 131, { w: 1.6, head: 7, c: C.muted });
+    b.text(468, 123, 'select', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.lines(461, 208, ['reading the data register clears', '“ready” in the status register'], { sz: 12, b: 0, c: C.muted, lh: 16 });
+    // the device
+    b.block(642, 100, 104, 88, 'keyboard', null, { sz: 13.5 });
+    b.arrow(642, 126, 593, 126, { w: 2, head: 8 });
+    b.text(617, 118, 'code', { sz: 12, b: 0, c: C.muted });
+    b.arrow(642, 162, 593, 162, { w: 2, head: 8 });
+    b.text(617, 154, 'strobe', { sz: 12, b: 0, c: C.muted });
+    // interrupt request back to the CPU
+    b.wire([[461, 248], [461, 274], [75, 274], [75, 236]], { c: C.bad, w: 2.2 });
+    b.arrow(75, 240, 75, 225, { c: C.bad, w: 2.2, head: 9 });
+    b.text(268, 266, 'IRQ: interrupt request', { sz: 12.5, c: C.bad });
+    return b.svg();
   }
 
-  /* ---------- source-initiated handshake */
-  function handshakeFig(nar) {
-    const label = 'Timing of a source-initiated handshake. 1: the source puts data on the bus and raises DATA VALID. 2: the destination takes the data and raises DATA ACCEPTED. 3: the source drops DATA VALID and may remove the data. 4: the destination drops DATA ACCEPTED, ready for the next transfer.';
-    const W = nar ? 340 : 680, H = 214;
-    const x0 = nar ? 104 : 190, x1 = W - 12;
-    const X = (t) => x0 + ((x1 - x0) * t) / 100; // time 0..100
-    const lab = nar ? [['DATA', '(bus)'], ['DATA VALID', '(source)'], ['ACCEPTED', '(destination)']] : [['DATA', 'bus, from the source'], ['DATA VALID', 'from the source'], ['DATA ACCEPTED', 'from the destination']];
-    const rows = [52, 112, 168];
-    const hi = (y) => y - 14, lo = (y) => y + 14;
-    let s = S.open(W, H, label);
-    rows.forEach((y, i) => {
-      s += S.text(8, y - 1, lab[i][0], { size: nar ? 10.5 : 12, weight: 700 });
-      s += S.text(8, y + 13, lab[i][1], { size: nar ? 9 : 10, color: MUT });
+  /* ---------- memory-mapped against isolated I/O on address maps (not to scale) */
+  function mapFig() {
+    const W = 740, H = 326;
+    const b = A.fig(W, H, 'Two address maps. Memory-mapped I/O: one 16-bit address space from 0000 to FFFF; memory takes most of it and the keyboard port claims FF00 to FF03, with data at FF00, status at FF01 and control at FF02; an ordinary LOAD reads it. Isolated I/O: a memory address space from 0000 to FFFF that is all memory, and a separate, small I/O address space for the ports; a control line IO/M says which space an address belongs to, and the ports are reached with IN and OUT instructions.');
+    const C = b.C;
+    const region = (x, y, w, h, text, c, q) => {
+      b.rect(x, y, w, h, { fill: c, fop: (q && q.fop) || 0.12, c, w: 1.8, r: 0 });
+      if (text) b.text(x + w / 2, y + h / 2 + 4.5, text, { sz: 12.5, b: (q && q.b) || 0 });
+    };
+    const adr = (x, y, t) => b.text(x - 8, y + 4, t, { a: 'r', sz: 12, mono: 1, b: 0, c: C.muted });
+    // memory-mapped
+    b.panel(8, 8, 356, 310, 'Memory-mapped I/O', { sub: 'one address space; LOAD and STORE reach the ports' });
+    region(70, 66, 120, 34, 'other ports', C.muted, { fop: 0.08 });
+    region(70, 100, 120, 40, 'keyboard port', C.accent, { fop: 0.2, b: 2 });
+    region(70, 140, 120, 120, 'memory', C.good);
+    b.text(130, 220, '(RAM, ROM)', { sz: 12, b: 0, c: C.muted });
+    adr(70, 66, 'FFFF');
+    adr(70, 100, 'FF04');
+    adr(70, 140, 'FF00');
+    adr(70, 260, '0000');
+    b.wire([[190, 104], [204, 104], [204, 136], [190, 136]], { c: C.accent, w: 1.6 });
+    b.line(204, 120, 216, 120, { c: C.accent, w: 1.6 });
+    [['FF00', 'data'], ['FF01', 'status'], ['FF02', 'control']].forEach(([a, n], k) => {
+      b.text(222, 104 + k * 18, a, { a: 'l', sz: 12.5, mono: 1, c: C.accent });
+      b.text(262, 104 + k * 18, n, { a: 'l', sz: 12.5, b: 0 });
     });
-    // data bus: invalid - valid - invalid
-    const d0 = 8, d1 = 14, d2 = 72, d3 = 78;
-    const yb = rows[0];
-    s += S.path('M' + X(0) + ',' + hi(yb) + ' L' + X(d0) + ',' + hi(yb) + ' L' + X(d1) + ',' + lo(yb) + ' L' + X(d2) + ',' + lo(yb) + ' L' + X(d3) + ',' + hi(yb) + ' L' + X(100) + ',' + hi(yb), { color: ACC, width: 1.8 });
-    s += S.path('M' + X(0) + ',' + lo(yb) + ' L' + X(d0) + ',' + lo(yb) + ' L' + X(d1) + ',' + hi(yb) + ' L' + X(d2) + ',' + hi(yb) + ' L' + X(d3) + ',' + lo(yb) + ' L' + X(100) + ',' + lo(yb), { color: ACC, width: 1.8 });
-    s += S.text((X(d1) + X(d2)) / 2, yb + 4, 'data valid', { anchor: 'middle', size: nar ? 9.5 : 11, weight: 700, color: ACC });
-    s += S.text((X(0) + X(d0)) / 2 + 2, yb + 4, '?', { anchor: 'middle', size: 10, color: MUT });
-    s += S.text((X(d3) + X(100)) / 2, yb + 4, '?', { anchor: 'middle', size: 10, color: MUT });
-    // the two control lines
-    const wave = (y, up, down, col) => 'M' + X(0) + ',' + lo(y) + ' L' + X(up) + ',' + lo(y) + ' L' + X(up) + ',' + hi(y) + ' L' + X(down) + ',' + hi(y) + ' L' + X(down) + ',' + lo(y) + ' L' + X(100) + ',' + lo(y);
-    const vUp = 20, aUp = 34, vDn = 66, aDn = 84;
-    s += S.path(wave(rows[1], vUp, vDn), { color: GOOD, width: 2 });
-    s += S.path(wave(rows[2], aUp, aDn), { color: ANA, width: 2 });
-    // cause-and-effect arrows
-    const ar = (xa, ya, xb, yb2) => S.arrow(xa, ya, xb, yb2, { color: MUT, width: 1.2, head: 6, dash: '4 3' });
-    s += ar(X(vUp) + 3, rows[1] - 2, X(aUp) - 3, rows[2] - 4);
-    s += ar(X(aUp) + 3, rows[2] - 8, X(vDn) - 3, rows[1] + 4);
-    s += ar(X(vDn) + 3, rows[1] + 6, X(aDn) - 3, rows[2] - 2);
-    // event numbers
-    const num = (x, y, n) => S.circle(x, y, 9, { fill: PANEL, color: INK, width: 1.3 }) + S.text(x, y + 4, String(n), { anchor: 'middle', size: 10.5, weight: 700 });
-    s += num(X(vUp), hi(rows[1]) - 13, 1);
-    s += num(X(aUp), lo(rows[2]) + 14, 2);
-    s += num(X(vDn), hi(rows[1]) - 13, 3);
-    s += num(X(aDn), lo(rows[2]) + 14, 4);
-    return s + S.close();
+    b.rect(204, 222, 150, 38, { fill: C.panel, c: C.line, w: 1.2, r: 5 });
+    b.text(279, 238, 'LOAD R2, [0xFF00]', { sz: 12.5, mono: 1 });
+    b.text(279, 254, 'reads the keyboard', { sz: 11.5, b: 0, c: C.muted });
+    b.text(22, 300, 'The port claims 4 of the 65,536 addresses.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    // isolated
+    b.panel(376, 8, 356, 310, 'Isolated I/O', { sub: 'two address spaces; IN and OUT reach the ports' });
+    region(432, 66, 110, 194, 'memory', C.good);
+    b.text(487, 182, '(all of it)', { sz: 12, b: 0, c: C.muted });
+    adr(432, 66, 'FFFF');
+    adr(432, 260, '0000');
+    b.text(487, 278, 'memory space', { sz: 12, b: 0, c: C.muted });
+    region(610, 150, 104, 34, 'other ports', C.muted, { fop: 0.08 });
+    region(610, 184, 104, 40, 'keyboard port', C.accent, { fop: 0.2, b: 2 });
+    region(610, 224, 104, 36, 'other ports', C.muted, { fop: 0.08 });
+    adr(610, 150, 'FF');
+    adr(610, 260, '00');
+    b.text(662, 278, 'I/O space', { sz: 12, b: 0, c: C.muted });
+    // the line that tells the two spaces apart
+    b.text(628, 80, 'IO/', { a: 'r', sz: 13, mono: 1, b: 2, c: C.bad });
+    b.bar(628, 80, 'M', { a: 'l', sz: 13, b: 2, c: C.bad });
+    b.text(576, 97, '0: memory', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(576, 113, '1: I/O port', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.arrow(596, 118, 546, 140, { c: C.bad, w: 1.6, head: 7 });
+    b.arrow(640, 120, 656, 147, { c: C.bad, w: 1.6, head: 7 });
+    b.text(390, 300, 'The same address can mean a memory word or a port.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- the address decoder of the keyboard port */
+  function decoderFig() {
+    const W = 740, H = 296;
+    const b = A.fig(W, H, 'Address decoding for the keyboard port at FF00 to FF03. The sixteen address bits are 1111 1111 0000 00 followed by two bits that can be anything. The upper fourteen bits, A15 to A2, go to a 14-input AND gate with six inverted inputs; its output enables a 2-to-4 decoder. The lower two bits, A1 and A0, are the select inputs of that decoder: 00 selects the data register at FF00, 01 the status register at FF01, 10 the control register at FF02, and 11, address FF03, is not used.');
+    const C = b.C;
+    const bits = '11111111000000xx'.split('');
+    const cs = b.cells(24, 58, bits, {
+      w: 30, h: 34, group: 4, gap: 10, size: 15,
+      fill: (k) => (k < 14 ? 'var(--c-panel)' : 'none'),
+      stroke: (k) => (k < 14 ? C.accent : C.good),
+      color: (k) => (k < 14 ? C.ink : C.good),
+    });
+    bits.forEach((v, k) => b.text(cs.cx[k], 50, 'A_{' + (15 - k) + '}', { sz: 15.2, mono: 1, b: 0, c: C.muted }));
+    ['F', 'F', '0', '0 to 3'].forEach((t, k) => b.text((cs.cx[4 * k] + cs.cx[4 * k + 3]) / 2, 24, t, { sz: 13, mono: 1, b: 2 }));
+    b.text(cs.cx[15] + 28, 24, 'hex', { a: 'l', sz: 12, b: 0, c: C.muted });
+    // upper 14 bits -> AND
+    const xa = (cs.cx[0] + cs.cx[13]) / 2, xs = (cs.cx[14] + cs.cx[15]) / 2;
+    b.wire([[cs.cx[0] - 15, 96], [cs.cx[0] - 15, 106], [cs.cx[13] + 15, 106], [cs.cx[13] + 15, 96]], { c: C.accent, w: 1.6 });
+    b.busline([[xa, 106], [xa, 156]], { c: C.accent, n: 14, head: 'end' });
+    b.block(xa - 126, 156, 176, 52, '14-input AND', 'the six 0 bits are inverted', { c: C.ink });
+    b.arrow(xa + 50, 182, 410, 182, { w: 2.2, head: 9 });
+    b.text((xa + 50 + 410) / 2, 173, 'port selected', { sz: 12, b: 0, c: C.muted });
+    // lower 2 bits -> 2-to-4 decoder
+    b.wire([[cs.cx[14] - 15, 96], [cs.cx[14] - 15, 106], [cs.cx[15] + 15, 106], [cs.cx[15] + 15, 96]], { c: C.good, w: 1.6 });
+    b.busline([[xs, 106], [xs, 146]], { c: C.good, n: 2, head: 'end' });
+    b.rect(410, 146, 124, 132, { fill: C.panel, c: C.ink, w: 1.8, r: 6 });
+    b.text(454, 206, '2-to-4', { sz: 13, b: 2 });
+    b.text(454, 223, 'decoder', { sz: 13, b: 2 });
+    b.text(418, 186, 'EN', { a: 'l', sz: 12, mono: 1, c: C.muted });
+    [['00', 'data register', 'FF00'], ['01', 'status register', 'FF01'], ['10', 'control register', 'FF02'], ['11', 'not used', 'FF03']].forEach(([code, name, a], k) => {
+      const y = 166 + k * 31, off = k === 3;
+      b.text(526, y + 4.5, code, { a: 'r', sz: 12.5, mono: 1, c: C.good });
+      b.arrow(534, y, 580, y, { w: 2, head: 8, c: off ? C.muted : C.ink, dash: off ? '4 3' : undefined });
+      b.text(588, y + 4.5, a, { a: 'l', sz: 12.5, mono: 1, c: off ? C.muted : C.ink });
+      b.text(628, y + 4.5, name, { a: 'l', sz: 12.5, b: 0, c: off ? C.muted : C.ink });
+    });
+    b.text(24, 248, 'The upper 14 bits decide whether this port is meant;', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    b.text(24, 266, 'the lower 2 pick one of its registers.', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- strobe and source-initiated handshake */
+  function handshakeFig() {
+    const W = 760, H = 254;
+    const b = A.fig(W, H, 'Two timing diagrams. Strobe: the source puts data on the bus and pulses the strobe line while the data is valid; nothing comes back. Handshake: 1, the source puts data on the bus and raises DATA VALID. 2, the destination takes the data and raises DATA ACCEPTED. 3, the source drops DATA VALID and may remove the data. 4, the destination drops DATA ACCEPTED, ready for the next transfer.');
+    const C = b.C;
+    const name = (x, y, t, sub) => {
+      b.text(x, y + (sub ? -2 : 4.5), t, { a: 'l', sz: 12.5, b: 2 });
+      if (sub) b.text(x, y + 13, sub, { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    };
+    // strobe
+    b.panel(8, 8, 232, 238, 'Strobe: one way');
+    const Xs = (t) => 96 + t * 1.32;
+    name(22, 72, 'DATA');
+    b.zline(Xs(0), Xs(14), 72);
+    b.busv(Xs(14), Xs(86), 72, 'valid', { c: C.accent, tc: C.accent });
+    b.zline(Xs(86), Xs(100), 72);
+    name(22, 124, 'STROBE');
+    b.steps(Xs, 137, 111, [[0, 0], [34, 1], [62, 0]], 100, { c: C.good, w: 2.4 });
+    b.lines(22, 172, ['The source pulses the strobe', 'while the data is valid. It never', 'learns whether the data was', 'really taken.'], { a: 'l', sz: 12, b: 0, c: C.muted, lh: 16 });
+    // handshake
+    b.panel(252, 8, 500, 238, 'Handshake: every step is answered');
+    const X = (t) => 404 + t * 3.3;
+    const rows = [72, 130, 192];
+    name(266, rows[0], 'DATA', 'bus, from the source');
+    name(266, rows[1], 'DATA VALID', 'from the source');
+    name(266, rows[2], 'DATA ACCEPTED', 'from the destination');
+    b.zline(X(0), X(10), rows[0]);
+    b.busv(X(10), X(72), rows[0], 'data valid', { c: C.accent, tc: C.accent });
+    b.zline(X(72), X(100), rows[0]);
+    const vUp = 18, aUp = 36, vDn = 62, aDn = 82;
+    b.steps(X, rows[1] + 13, rows[1] - 13, [[0, 0], [vUp, 1], [vDn, 0]], 100, { c: C.good, w: 2.4 });
+    b.steps(X, rows[2] + 13, rows[2] - 13, [[0, 0], [aUp, 1], [aDn, 0]], 100, { c: C.analog, w: 2.4 });
+    // which edge causes which
+    const cause = (x1, y1, x2, y2) => b.arrow(x1, y1, x2, y2, { c: C.muted, w: 1.5, head: 7, dash: '4 3' });
+    cause(X(vUp) + 4, rows[1] - 2, X(aUp) - 4, rows[2] - 4);
+    cause(X(aUp) + 4, rows[2] - 9, X(vDn) - 4, rows[1] + 5);
+    cause(X(vDn) + 4, rows[1] + 8, X(aDn) - 4, rows[2] - 2);
+    b.num(X(vUp), rows[1] - 28, 1);
+    b.num(X(aUp), rows[2] + 30, 2);
+    b.num(X(vDn), rows[1] - 28, 3);
+    b.num(X(aDn), rows[2] + 30, 4);
+    return b.svg();
   }
 
   /* ---------- one UART frame: the letter K (0x4B) */
-  function uartFig(nar) {
-    const label = 'One asynchronous serial frame carrying the letter K, hex 4B. The idle line is 1. A start bit of 0 begins the frame, then the eight data bits follow least significant first: 1, 1, 0, 1, 0, 0, 1, 0. A stop bit of 1 ends it. The receiver samples each bit in its middle.';
+  function uartFig() {
     const bits = [0, 1, 1, 0, 1, 0, 0, 1, 0, 1]; // start, D0..D7, stop
-    const names = nar ? ['', '0', '1', '2', '3', '4', '5', '6', '7', ''] : ['start', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'stop'];
-    const W = nar ? 340 : 680, H = nar ? 158 : 150;
-    const cw = nar ? 26 : 46, idle = nar ? 22 : 44, x0 = nar ? 8 : 14;
-    const xa = x0 + idle; // start of the frame
-    const yH = nar ? 52 : 44, yL = nar ? 86 : 80;
-    let s = S.open(W, H, label);
-    let d = 'M' + x0 + ',' + yH + ' L' + xa + ',' + yH;
+    const names = ['start', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'stop'];
+    const W = 760, H = 176, x0 = 20, idle = 36, cw = 52, xa = x0 + idle, yH = 58, yL = 98;
+    const b = A.fig(W, H, 'One asynchronous serial frame carrying the letter K, hex 4B. The idle line is 1. A start bit of 0 begins the frame, then the eight data bits follow least significant first: 1, 1, 0, 1, 0, 0, 1, 0. A stop bit of 1 ends it. The receiver samples each bit in its middle.');
+    const C = b.C;
+    const xe = xa + 10 * cw;
+    b.rect(xa, yH - 9, cw, yL - yH + 18, { fill: C.bad, fop: 0.1, c: 'none', w: 0 });
+    b.rect(xa + 9 * cw, yH - 9, cw, yL - yH + 18, { fill: C.good, fop: 0.1, c: 'none', w: 0 });
+    for (let k = 0; k <= 10; k++) b.line(xa + k * cw, yH - 9, xa + k * cw, yL + 9, { c: C.muted, w: 1, dash: '2 3', cap: 'butt' });
+    const pts = [[x0, yH], [xa, yH]];
     let prev = 1;
-    bits.forEach((b, i) => {
-      const x = xa + i * cw;
-      if (b !== prev) d += ' L' + x + ',' + (b ? yH : yL);
-      d += ' L' + (x + cw) + ',' + (b ? yH : yL);
-      prev = b;
+    bits.forEach((v, k) => {
+      const x = xa + k * cw, y = v ? yH : yL;
+      if (v !== prev) pts.push([x, y]);
+      pts.push([x + cw, y]);
+      prev = v;
     });
-    d += ' L' + (xa + 10 * cw + idle) + ',' + yH;
-    for (let i = 0; i <= 10; i++) s += S.line(xa + i * cw, yH - 8, xa + i * cw, yL + 8, { color: MUT, width: 0.8, dash: '2 3' });
-    s += '<rect x="' + xa + '" y="' + (yH - 8) + '" width="' + cw + '" height="' + (yL - yH + 16) + '" style="fill:' + BAD + ';fill-opacity:.08;stroke:none"/>';
-    s += '<rect x="' + (xa + 9 * cw) + '" y="' + (yH - 8) + '" width="' + cw + '" height="' + (yL - yH + 16) + '" style="fill:' + GOOD + ';fill-opacity:.08;stroke:none"/>';
-    s += S.path(d, { color: ACC, width: 2.2 });
-    bits.forEach((b, i) => {
-      const cx = xa + (i + 0.5) * cw;
-      s += S.text(cx, yH - 14, String(b), { anchor: 'middle', size: nar ? 10 : 11.5, weight: 700, mono: true, color: i === 0 ? BAD : i === 9 ? GOOD : INK });
-      s += S.circle(cx, b ? yH : yL, 2.6, { fill: WARN, color: WARN, width: 1 });
-      s += S.text(cx, yL + 22, names[i], { anchor: 'middle', size: nar ? 9 : 10.5, color: i === 0 ? BAD : i === 9 ? GOOD : MUT, weight: i === 0 || i === 9 ? 700 : 500 });
+    pts.push([xe + idle, yH]);
+    b.wire(pts, { c: C.accent, w: 2.6 });
+    bits.forEach((v, k) => {
+      const cx = xa + (k + 0.5) * cw, col = k === 0 ? C.bad : k === 9 ? C.good : C.ink;
+      b.text(cx, yH - 16, String(v), { sz: 14, b: 2, mono: 1, c: col });
+      b.dot(cx, v ? yH : yL, { r: 3.6, c: C.warn });
+      b.text(cx, yL + 27, names[k], { sz: 12.5, b: k === 0 || k === 9 ? 2 : 0, c: k === 0 ? C.bad : k === 9 ? C.good : C.muted });
     });
-    s += S.text(x0 + idle / 2, yH - 14, 'idle', { anchor: 'middle', size: nar ? 9 : 10, color: MUT });
-    s += S.text(xa + 10 * cw + idle / 2, yH - 14, 'idle', { anchor: 'middle', size: nar ? 9 : 10, color: MUT });
-    if (nar) {
-      s += S.text(xa + cw / 2, yL + 36, 'start', { anchor: 'middle', size: 9, weight: 700, color: BAD });
-      s += S.text(xa + 9.5 * cw, yL + 36, 'stop', { anchor: 'middle', size: 9, weight: 700, color: GOOD });
-      s += S.text(xa + 5 * cw, yL + 36, 'data bits D0 … D7', { anchor: 'middle', size: 9, color: MUT });
-      s += S.text(8, H - 12, 'K = 0x4B = 0100 1011, sent LSB first', { size: 10, color: INK });
-    } else {
-      s += S.text(xa + 10 * cw + idle + 12, (yH + yL) / 2 - 4, 'K = 0x4B', { size: 11, weight: 700 });
-      s += S.text(xa + 10 * cw + idle + 12, (yH + yL) / 2 + 12, '= 0100 1011', { size: 10.5, mono: true });
-      s += S.arrow(xa + 1 * cw, H - 14, xa + 2 * cw, H - 14, { color: MUT, width: 1, head: 5 });
-      s += S.arrow(xa + 2 * cw, H - 14, xa + 1 * cw, H - 14, { color: MUT, width: 1, head: 5 });
-      s += S.text(xa + 2 * cw + 8, H - 10, 'one bit time = 1 / bit rate; dots: where the receiver samples', { size: 10, color: MUT });
+    b.text(x0 + idle / 2, yH - 16, 'idle', { sz: 12, b: 0, c: C.muted });
+    b.text(xe + idle / 2, yH - 16, 'idle', { sz: 12, b: 0, c: C.muted });
+    b.text(xe + idle + 14, 68, 'K = 0x4B', { a: 'l', sz: 13.5, b: 2 });
+    b.text(xe + idle + 14, 86, '= 0100 1011', { a: 'l', sz: 12.5, mono: 1 });
+    b.text(xe + idle + 14, 103, 'sent LSB first', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.dim(xa + cw, xa + 2 * cw, 152, '', {});
+    b.text(xa + 2 * cw + 12, 156, 'one bit time = 1 / bit rate. Dots: where the receiver samples each bit.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- DMA: the blocks on the buses */
+  function dmaFig() {
+    const W = 760, H = 324, yA = 270, yD = 298;
+    const b = A.fig(W, H, 'Direct memory access. CPU, memory, a DMA controller and an I/O device share the address and data buses. The DMA controller holds an address register, a word count register and a control register. It asks the CPU for the bus with BR (bus request); the CPU answers BG (bus grant) and lets go of the bus. The device asks the controller for a transfer with DREQ and is told to drive or take the data with DACK.');
+    const C = b.C;
+    b.line(20, yA, 742, yA, { c: C.ink, w: 3.4, cap: 'butt' });
+    b.line(20, yD, 742, yD, { c: C.digital, w: 3.4, cap: 'butt' });
+    b.text(150, yA - 8, 'address bus', { sz: 12, b: 0, c: C.muted });
+    b.text(150, yD + 18, 'data bus', { sz: 12, b: 0, c: C.digital });
+    const drop = (x, y) => {
+      b.line(x, y, x, yD, { c: C.wire, w: 1.8 });
+      b.dot(x, yA, { r: 4, c: C.ink });
+      b.dot(x, yD, { r: 4, c: C.digital });
+    };
+    b.rect(20, 84, 132, 120, { fill: C.panel, c: C.ink, w: 1.8, r: 6 });
+    b.text(86, 122, 'CPU', { sz: 17, b: 2 });
+    b.lines(86, 150, ['its bus drivers float', 'during a DMA cycle'], { sz: 11.5, b: 0, c: C.muted, lh: 15 });
+    drop(86, 204);
+    b.block(190, 84, 122, 120, 'memory', null, { sz: 14 });
+    drop(251, 204);
+    b.tint(352, 62, 216, 152, C.accent, { fop: 0.05, r: 10 });
+    b.text(460, 84, 'DMA controller', { sz: 13.5, b: 2, c: C.accent });
+    [['address register', '+1 per word'], ['word count', '−1 per word'], ['control', 'direction, mode']].forEach(([n, t], k) => {
+      b.rect(364, 96 + k * 37, 192, 31, { fill: C.panel, c: C.ink, w: 1.4, r: 4 });
+      b.text(372, 116 + k * 37, n, { a: 'l', sz: 12.5 });
+      b.text(548, 116 + k * 37, t, { a: 'r', sz: 11.5, b: 0, c: C.muted });
+    });
+    drop(460, 214);
+    b.block(632, 100, 110, 86, 'I/O device', 'disk, network', { sz: 13 });
+    drop(687, 186);
+    b.arrow(632, 126, 569, 126, { c: C.warn, w: 2, head: 8 });
+    b.text(601, 118, 'DREQ', { sz: 12, b: 2, c: C.warn });
+    b.arrow(569, 162, 632, 162, { c: C.warn, w: 2, head: 8 });
+    b.text(601, 154, 'DACK', { sz: 12, b: 2, c: C.warn });
+    // bus request and bus grant
+    b.wire([[520, 62], [520, 24], [60, 24], [60, 72]], { c: C.bad, w: 2.2 });
+    b.arrow(60, 70, 60, 84, { c: C.bad, w: 2.2, head: 9 });
+    b.text(240, 16, 'BR: bus request (DMA → CPU)', { sz: 12.5, c: C.bad });
+    b.wire([[112, 84], [112, 46], [400, 46], [400, 52]], { c: C.good, w: 2.2 });
+    b.arrow(400, 48, 400, 62, { c: C.good, w: 2.2, head: 9 });
+    b.text(256, 40, 'BG: bus grant (CPU → DMA)', { sz: 12.5, c: C.good });
+    return b.svg();
+  }
+
+  /* ---------- DMA: handing the buses over for one word (cycle stealing) */
+  function dmaTimeFig() {
+    const W = 740, H = 282;
+    const b = A.fig(W, H, 'Timing of one cycle-stealing DMA transfer. 1: the device has a byte and raises DREQ. 2: the DMA controller raises BR to ask for the buses. 3: the CPU finishes its bus cycle, lets its bus drivers float and raises BG. 4: the DMA controller drives the address and raises DACK; the device puts the byte on the data bus and the memory stores it. 5: the controller drops BR, the CPU drops BG and uses the buses again.');
+    const C = b.C;
+    const X = (t) => 172 + t * 5.5;
+    const rows = { DREQ: 44, BR: 88, BG: 132, BUS: 178, DACK: 236 };
+    const name = (y, t, sub) => {
+      b.text(14, y - 1, t, { a: 'l', sz: 13, b: 2, mono: t !== 'buses' });
+      b.text(14, y + 14, sub, { a: 'l', sz: 11.5, b: 0, c: C.muted });
+    };
+    name(rows.DREQ, 'DREQ', 'device → DMA');
+    name(rows.BR, 'BR', 'DMA → CPU');
+    name(rows.BG, 'BG', 'CPU → DMA');
+    name(rows.BUS, 'buses', 'driven by');
+    name(rows.DACK, 'DACK', 'DMA → device');
+    const t1 = 8, t2 = 16, t3 = 34, t4 = 40, t5 = 64, t6 = 70;
+    [t1, t2, t3, t4, t5].forEach((t) => b.line(X(t), 26, X(t), 254, { c: C.grid, w: 1.4 }));
+    const sig = (y, pts, c) => b.steps(X, y + 12, y - 12, pts, 100, { c, w: 2.4 });
+    sig(rows.DREQ, [[0, 0], [t1, 1], [t4 + 6, 0]], C.warn);
+    sig(rows.BR, [[0, 0], [t2, 1], [t5, 0]], C.bad);
+    sig(rows.BG, [[0, 0], [t3, 1], [t6, 0]], C.good);
+    sig(rows.DACK, [[0, 0], [t4, 1], [t5 - 4, 0]], C.warn);
+    b.busv(X(0), X(t3 - 2), rows.BUS, 'CPU finishes its bus cycle', { c: C.ink, sz: 12 });
+    b.zline(X(t3 - 2), X(t3 + 3), rows.BUS);
+    b.busv(X(t3 + 3), X(t5), rows.BUS, 'DMA: one word copied', { c: C.accent, tc: C.accent, fill: C.accent, fop: 0.1, sz: 12 });
+    b.zline(X(t5), X(t6), rows.BUS);
+    b.busv(X(t6), X(100), rows.BUS, 'CPU continues', { c: C.ink, sz: 12 });
+    b.num(X(t1), rows.DREQ - 24, 1);
+    b.num(X(t2), rows.BR - 24, 2);
+    b.num(X(t3), rows.BG - 24, 3);
+    b.num(X(t4), rows.DACK - 24, 4);
+    b.num(X(t5), rows.BR - 24, 5);
+    b.text(X(100), 272, 'time →', { a: 'r', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- the serial-port example: as given, then the processor's time to scale */
+  const U = { baud: 115200, bits: 10, f: 16e6, c1: 250, n: 16, cN: 400 };
+  function uartGivenFig() {
+    const W = 720, H = 196, x0 = 24, fw = 42;
+    const b = A.fig(W, H, 'A continuous stream of characters, each 10 bits long at 115,200 bits per second. In case b every character raises an interrupt that costs 250 cycles. In case c a 16-byte buffer collects 16 characters and then raises one interrupt that costs 400 cycles.');
+    const C = b.C;
+    const row = (y, title, ticks) => {
+      b.text(x0, y - 10, title, { a: 'l', sz: 13, b: 2 });
+      for (let k = 0; k < U.n; k++) b.rect(x0 + k * fw + 1, y, fw - 2, 26, { fill: C.accent, fop: 0.1, c: C.accent, w: 1.4, r: 3 });
+      ticks.forEach((k) => {
+        const x = x0 + (k + 1) * fw;
+        b.poly([[x, y + 30], [x - 6, y + 42], [x + 6, y + 42]], { fill: C.bad, c: 'none', w: 0 });
+      });
+    };
+    const all = [];
+    for (let k = 0; k < U.n; k++) all.push(k);
+    row(40, '(b) every character interrupts: 250 cycles each', all);
+    b.text(x0 + fw / 2, 58, 'char', { sz: 11.5, b: 0, c: C.accent });
+    b.text(x0 + fw * 1.5, 58, 'char', { sz: 11.5, b: 0, c: C.accent });
+    b.text(x0 + fw * 2.5, 58, '…', { sz: 12, b: 0, c: C.accent });
+    row(124, '(c) a 16-byte FIFO interrupts once per 16 characters: 400 cycles', [U.n - 1]);
+    b.poly([[x0 + 6, 178], [x0, 190], [x0 + 12, 190]], { fill: C.bad, c: 'none', w: 0 });
+    b.text(x0 + 20, 190, 'interrupt', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.rect(x0 + 100, 177, 22, 14, { fill: C.accent, fop: 0.1, c: C.accent, w: 1.4, r: 3 });
+    b.text(x0 + 130, 190, 'one character: start bit + 8 data bits + stop bit = 10 bits at 115,200 bit/s', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+  function uartSolvedFig() {
+    const per = U.f / (U.baud / U.bits); // CPU cycles per character
+    const total = per * U.n;
+    const W = 720, H = 226, x0 = 24, k = 672 / total;
+    const pct = (v) => (Math.round(v * 1000) / 10) + ' %';
+    const b = A.fig(W, H, 'The processor’s time over 16 characters, 22,222 clock cycles, to scale. With one interrupt per character, 250 of every 1389 cycles go into interrupts: 18 percent. With one interrupt per 16 characters, 400 of 22,222 cycles: 1.8 percent.');
+    const C = b.C;
+    b.text(x0, 22, '(b) one interrupt per character: ' + U.c1 + ' of every ' + Math.round(per) + ' cycles = ' + pct(U.c1 / per), { a: 'l', sz: 13, b: 2 });
+    for (let i = 0; i < U.n; i++) {
+      const x = x0 + i * per * k;
+      b.rect(x, 34, (per - U.c1) * k, 30, { fill: C.good, fop: 0.14, c: C.good, w: 1.2, r: 0 });
+      b.rect(x + (per - U.c1) * k, 34, U.c1 * k, 30, { fill: C.bad, fop: 0.55, c: C.bad, w: 1.2, r: 0 });
     }
-    return s + S.close();
+    b.dim(x0, x0 + per * k, 78, '', {});
+    b.text(x0 + per * k + 10, 82, 'one character: 86.8 µs = ' + Math.round(per) + ' cycles at 16 MHz', { a: 'l', sz: 12.5, b: 0 });
+    b.text(x0, 124, '(c) one interrupt per ' + U.n + ' characters: ' + U.cN + ' of ' + Math.round(total).toLocaleString('en-US') + ' cycles = ' + pct(U.cN / total), { a: 'l', sz: 13, b: 2 });
+    b.rect(x0, 136, (total - U.cN) * k, 30, { fill: C.good, fop: 0.14, c: C.good, w: 1.2, r: 0 });
+    b.rect(x0 + (total - U.cN) * k, 136, U.cN * k, 30, { fill: C.bad, fop: 0.55, c: C.bad, w: 1.2, r: 0 });
+    b.dim(x0, x0 + total * k, 180, '16 characters = ' + Math.round(total).toLocaleString('en-US') + ' cycles', { below: true, sz: 12.5, c: C.ink });
+    b.rect(x0, 206, 22, 14, { fill: C.bad, fop: 0.55, c: C.bad, w: 1.2, r: 0 });
+    b.text(x0 + 30, 218, 'interrupt: entry + service routine + return', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.rect(x0 + 310, 206, 22, 14, { fill: C.good, fop: 0.14, c: C.good, w: 1.2, r: 0 });
+    b.text(x0 + 340, 218, 'free for the program', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   /* ---------- an interrupt: main program, ISR and the stack */
   const MAIN = [['0100', 'LOAD R1, [R4]'], ['0101', 'ADD  R2, R2, R1'], ['0102', 'ADD  R4, R4, #1'], ['0103', 'SUB  R3, R3, #1'], ['0104', 'BNE  loop']];
   const ISR = [['0200', 'PUSH R1'], ['0201', 'LOAD R1, [0xFF00]'], ['0202', 'STORE R1, [R5]'], ['0203', 'ADD  R5, R5, #1'], ['0204', 'POP  R1'], ['0205', 'RETI']];
-  const STACK = [['1000', '(old top)', MUT], ['0FFF', '0102  return address', BAD], ['0FFE', 'flags (I = 1)', BAD], ['0FFD', 'R1  (PUSH in the ISR)', ANA]];
-  function isrFig(nar) {
-    const label = 'The main program at 0100 to 0104 is interrupted while it executes the ADD at 0101. After that instruction the hardware pushes the return address 0102 and the flags onto the stack at 0FFF and 0FFE, clears I and jumps through vector 1 to the service routine at 0200. The routine saves R1 at 0FFD, reads the key, stores it, restores R1 and returns with RETI, which pops the flags and the return address 0102.';
-    const listing = (x, y, w, title, rows, hot, o) => {
-      const lh = o.lh;
-      let s = S.text(x, y - 8, title, { size: o.ts, weight: 700, color: MUT });
-      s += S.rect(x, y, w, rows.length * lh + 8, { fill: PANEL, color: INK, width: 1.2, rx: 6 });
-      rows.forEach(([a, t], i) => {
-        const yy = y + 4 + i * lh;
-        if (hot[a]) s += S.rect(x + 3, yy, w - 6, lh, { fill: hot[a], fillOpacity: 0.14, color: hot[a], width: 1.2, rx: 3 });
-        s += S.text(x + 8, yy + lh / 2 + 4, a, { size: o.fs, mono: true, color: MUT });
-        s += S.text(x + o.code, yy + lh / 2 + 4, t, { size: o.fs, mono: true, weight: 600 });
+  function isrFig() {
+    const W = 760, H = 336, lh = 27;
+    const b = A.fig(W, H, 'The main program at 0100 to 0104 is interrupted while it executes the ADD at 0101. After that instruction the hardware pushes the return address 0102 and the flags onto the stack at 0FFF and 0FFE, clears I and jumps through vector 1 to the service routine at 0200. The routine saves R1 at 0FFD, reads the key, stores it, restores R1 and returns with RETI, which pops the flags and the return address 0102.');
+    const C = b.C;
+    const listing = (x, y, w, title, rows, hot) => {
+      b.text(x, y - 9, title, { a: 'l', sz: 12.5, c: C.muted });
+      b.rect(x, y, w, rows.length * lh + 8, { fill: C.panel, c: C.ink, w: 1.6, r: 6 });
+      rows.forEach(([a, t], k) => {
+        const yy = y + 4 + k * lh;
+        if (hot[a]) b.tint(x + 4, yy + 1, w - 8, lh - 2, hot[a], { fop: 0.16, w: 1.6, r: 4 });
+        b.text(x + 12, yy + lh / 2 + 4.5, a, { a: 'l', sz: 12.5, mono: 1, b: 0, c: C.muted });
+        b.text(x + 58, yy + lh / 2 + 4.5, t.replace(/\s+/, ' '), { a: 'l', sz: 12.5, mono: 1 });
       });
-      return s;
     };
-    if (!nar) {
-      const W = 680, H = 300, lh = 24, o = { lh, fs: 11.5, ts: 11, code: 50 };
-      let s = S.open(W, H, label);
-      s += listing(20, 46, 196, 'main program', MAIN, { '0101': WARN, '0102': GOOD }, o);
-      s += listing(272, 46, 210, 'interrupt service routine', ISR, { '0200': ACC, '0205': GOOD }, o);
-      // stack
-      s += S.text(530, 38, 'stack (grows down)', { size: 11, weight: 700, color: MUT });
-      STACK.forEach(([a, t, col], i) => {
-        const y = 46 + i * 30;
-        s += S.text(530, y + 19, a, { size: 10.5, mono: true, color: MUT });
-        s += S.rect(566, y, 104, 28, { fill: i ? col : PANEL, fillOpacity: i ? 0.12 : 1, color: i ? col : MUT, width: 1.2, rx: 3, dash: i ? null : '3 3' });
-        const parts = t.split('  ');
-        s += S.text(618, y + (parts.length > 1 ? 12 : 18), parts[0], { anchor: 'middle', size: 10, weight: 700, mono: i === 1 });
-        if (parts[1]) s += S.text(618, y + 23, parts[1], { anchor: 'middle', size: 8.5, color: MUT });
-      });
-      s += S.text(566, 186, 'SP: 1000 before,', { size: 10, color: MUT });
-      s += S.text(566, 200, '0FFE when the ISR', { size: 10, color: MUT });
-      s += S.text(566, 214, 'starts, 0FFD after', { size: 10, color: MUT });
-      s += S.text(566, 228, 'PUSH R1', { size: 10, color: MUT });
-      // IRQ marker and the entry arrow
-      const yI = 50 + lh * 1.5, yR = 50 + lh * 2.5, yS = 50 + lh * 0.5, yE = 50 + lh * 5.5;
-      s += S.text(20, 220, 'IRQ rises while ADD at 0101 runs:', { size: 10.5, weight: 700, color: WARN });
-      s += S.text(20, 235, 'the CPU first finishes it.', { size: 10.5, color: WARN });
-      s += S.arrowPath([[216, yI], [244, yI], [244, yS], [271, yS]], { color: BAD, width: 1.8, head: 7 });
-      s += S.arrowPath([[482, yE], [500, yE], [500, 262], [244, 262], [244, yR + 4], [217, yR + 4]], { color: GOOD, width: 1.8, head: 7 });
-      s += S.text(272, 218, 'entry (hardware): push 0102, push flags,', { size: 10.5, color: BAD, weight: 600 });
-      s += S.text(272, 233, 'I ← 0, PC ← M[0001] = 0200', { size: 10.5, color: BAD, weight: 600 });
-      s += S.text(254, 280, 'RETI: pop flags (I = 1 again), pop PC = 0102', { size: 10.5, color: GOOD, weight: 600 });
-      return s + S.close();
-    }
-    const W = 340, H = 520, lh = 21, o = { lh, fs: 10.5, ts: 10.5, code: 44 };
-    let s = S.open(W, H, label);
-    s += listing(10, 24, 230, 'main program', MAIN, { '0101': WARN, '0102': GOOD }, o);
-    s += S.text(10, 152, 'IRQ rises while ADD at 0101 runs; after it:', { size: 9.5, weight: 700, color: WARN });
-    s += S.text(10, 168, 'entry: push 0102, push flags, I ← 0,', { size: 9.5, color: BAD, weight: 600 });
-    s += S.text(10, 181, 'PC ← M[0001] = 0200', { size: 9.5, color: BAD, weight: 600 });
-    s += listing(10, 212, 230, 'interrupt service routine', ISR, { '0200': ACC, '0205': GOOD }, o);
-    s += S.text(10, 360, 'RETI: pop flags, pop PC = 0102', { size: 9.5, color: GOOD, weight: 600 });
-    s += S.arrowPath([[240, 28 + lh * 1.5], [262, 28 + lh * 1.5], [262, 216 + lh * 0.5], [241, 216 + lh * 0.5]], { color: BAD, width: 1.6, head: 6 });
-    s += S.arrowPath([[240, 216 + lh * 5.5], [300, 216 + lh * 5.5], [300, 28 + lh * 2.5], [241, 28 + lh * 2.5]], { color: GOOD, width: 1.6, head: 6 });
-    s += S.text(10, 392, 'stack (grows down)', { size: 10.5, weight: 700, color: MUT });
-    STACK.forEach(([a, t, col], i) => {
-      const y = 400 + i * 27;
-      s += S.text(10, y + 17, a, { size: 10, mono: true, color: MUT });
-      s += S.rect(48, y, 200, 25, { fill: i ? col : PANEL, fillOpacity: i ? 0.12 : 1, color: i ? col : MUT, width: 1.2, rx: 3, dash: i ? null : '3 3' });
-      s += S.text(56, y + 17, t.replace('  ', ' · '), { size: 9.5, weight: 600 });
+    listing(20, 50, 210, 'main program', MAIN, { '0101': C.warn, '0102': C.good });
+    listing(292, 50, 232, 'interrupt service routine', ISR, { '0200': C.accent, '0205': C.good });
+    // the stack
+    b.text(566, 41, 'stack (grows down)', { a: 'l', sz: 12.5, c: C.muted });
+    [['1000', '(old top)', C.muted], ['0FFF', 'return address 0102', C.bad], ['0FFE', 'flags (I = 1)', C.bad], ['0FFD', 'R1, pushed by the ISR', C.analog]].forEach(([a, t, col], k) => {
+      const y = 50 + k * 34;
+      b.text(566, y + 20, a, { a: 'l', sz: 12.5, mono: 1, b: 0, c: C.muted });
+      if (k) b.tint(608, y, 138, 30, col, { fop: 0.13, w: 1.6, r: 4 });
+      else b.rect(608, y, 138, 30, { c: C.muted, w: 1.4, r: 4, dash: '4 3' });
+      b.text(677, y + 19.5, t, { sz: 12, b: k ? 1 : 0, c: k ? C.ink : C.muted });
     });
-    s += S.text(10, 518, 'SP: 1000 → 0FFE at ISR start → 0FFD after PUSH R1', { size: 9.5, color: MUT });
-    return s + S.close();
+    b.lines(566, 210, ['SP = 1000 before the interrupt,', '0FFE when the ISR starts,', '0FFD after PUSH R1'], { a: 'l', sz: 12, b: 0, c: C.muted, lh: 16 });
+    // request, entry and return
+    const yI = 54 + lh * 1.5, yR = 54 + lh * 2.5, yS = 54 + lh * 0.5, yE = 54 + lh * 5.5;
+    b.lines(20, 218, ['IRQ rises while the ADD at 0101', 'runs: the CPU finishes it first.'], { a: 'l', sz: 12.5, c: C.warn, lh: 17 });
+    b.route([[230, yI], [266, yI], [266, yS], [292, yS]], { c: C.bad, w: 2.2, head: 9 });
+    b.route([[524, yE], [544, yE], [544, 300], [250, 300], [250, yR], [230, yR]], { c: C.good, w: 2.2, head: 9 });
+    b.lines(292, 246, ['entry (hardware): push 0102,', 'push the flags, I ← 0,', 'PC ← M[0001] = 0200'], { a: 'l', sz: 12.5, c: C.bad, lh: 17 });
+    b.text(262, 322, 'RETI: pop the flags (I = 1 again), pop PC = 0102', { a: 'l', sz: 12.5, c: C.good });
+    return b.svg();
   }
 
-  /* ---------- daisy chain */
-  const CHAIN = [['Disk', 3], ['Network', 2], ['Keyboard', 1], ['Printer', 0]];
-  function daisyFig(nar) {
-    const label = 'Daisy-chain priority. All interface request lines are wired together onto one INT line to the CPU. The CPU answers with INTACK, which enters the disk interface at PI. Each interface passes it on through PO to the next one only if it is not requesting itself. The first requesting interface keeps the acknowledge and puts its vector on the data bus. The disk is nearest the CPU and has the highest priority, the printer the lowest.';
-    if (!nar) {
-      const W = 680, H = 236;
-      let s = S.open(W, H, label);
-      s += box(16, 70, 80, 100, 'CPU', null, { size: 15 });
-      const X = (i) => 150 + i * 132, w = 108, y = 84, h = 72;
-      s += S.line(56, 34, X(3) + w / 2, 34, { color: BAD, width: 1.8 });
-      s += S.arrow(56, 34, 56, 69, { color: BAD, width: 1.8, head: 7 });
-      s += S.text(330, 26, 'INT: wired-OR of all requests', { anchor: 'middle', size: 10.5, weight: 700, color: BAD });
-      s += S.line(56, 206, X(3) + w / 2, 206, { color: ACC, width: 2.4 });
-      s += S.arrow(56, 206, 56, 171, { color: ACC, width: 2, head: 7 });
-      s += S.text(330, 226, 'data bus: the vector of the device that kept INTACK', { anchor: 'middle', size: 10.5, color: ACC, weight: 600 });
-      s += S.arrow(96, 120, X(0) - 1, 120, { color: GOOD, width: 1.8, head: 7 });
-      s += S.text(100, 112, 'INTACK', { size: 9.5, weight: 700, color: GOOD });
-      CHAIN.forEach(([n, v], i) => {
-        const x = X(i);
-        s += S.rect(x, y, w, h, { fill: PANEL, color: INK, width: 1.5, rx: 6 });
-        s += S.text(x + w / 2, y + 18, n, { anchor: 'middle', size: 12, weight: 700 });
-        s += S.text(x + w / 2, y + 33, 'vector ' + v, { anchor: 'middle', size: 9.5, mono: true, color: MUT });
-        s += S.text(x + 5, y + 54, 'PI', { size: 9.5, weight: 700, color: GOOD });
-        s += S.text(x + w - 5, y + 54, 'PO', { size: 9.5, weight: 700, color: GOOD, anchor: 'end' });
-        s += S.text(x + w / 2, y + 66, 'PO = PI · ¬REQ', { anchor: 'middle', size: 8.5, mono: true, color: MUT });
-        s += S.line(x + w / 2, y, x + w / 2, 34, { color: BAD, width: 1.4 });
-        s += S.circle(x + w / 2, 34, 2.6, { fill: BAD, color: BAD });
-        s += S.line(x + w / 2, y + h, x + w / 2, 206, { color: ACC, width: 1.4 });
-        s += S.circle(x + w / 2, 206, 2.6, { fill: ACC, color: ACC });
-        if (i < 3) s += S.arrow(x + w, 120, X(i + 1) - 1, 120, { color: GOOD, width: 1.6, head: 6 });
-      });
-      s += S.text(X(0) + 4, y - 7, 'highest', { size: 9.5, color: MUT });
-      s += S.text(X(3) + 4, y - 7, 'lowest', { size: 9.5, color: MUT });
-      return s + S.close();
-    }
-    const W = 340, H = 400;
-    let s = S.open(W, H, label);
-    s += box(70, 8, 200, 42, 'CPU', null, { size: 14 });
-    const Y = (i) => 82 + i * 78, x = 70, w = 200, h = 54;
-    s += S.arrow(170, 50, 170, Y(0) - 1, { color: GOOD, width: 1.7, head: 6 });
-    s += S.text(176, 70, 'INTACK', { size: 9.5, weight: 700, color: GOOD });
-    s += S.line(30, Y(3) + h / 2, 30, 29, { color: BAD, width: 1.7 });
-    s += S.arrow(30, 29, 69, 29, { color: BAD, width: 1.7, head: 6 });
-    s += S.text(20, 64, 'INT', { size: 9.5, weight: 700, color: BAD, anchor: 'middle' });
-    s += S.line(310, Y(3) + h / 2, 310, 29, { color: ACC, width: 2.2 });
-    s += S.arrow(310, 29, 271, 29, { color: ACC, width: 1.8, head: 6 });
-    s += S.text(318, 64, 'data', { size: 9.5, weight: 700, color: ACC, anchor: 'middle' });
-    CHAIN.forEach(([n, v], i) => {
-      const y = Y(i);
-      s += S.rect(x, y, w, h, { fill: PANEL, color: INK, width: 1.4, rx: 6 });
-      s += S.text(x + 10, y + 20, n, { size: 11.5, weight: 700 });
-      s += S.text(x + w - 10, y + 20, 'vector ' + v, { size: 9.5, mono: true, color: MUT, anchor: 'end' });
-      s += S.text(x + 10, y + 42, 'PI ↓   PO = PI · ¬REQ', { size: 9, mono: true, color: MUT });
-      s += S.line(x, y + h / 2, 30, y + h / 2, { color: BAD, width: 1.3 });
-      s += S.circle(30, y + h / 2, 2.4, { fill: BAD, color: BAD });
-      s += S.line(x + w, y + h / 2, 310, y + h / 2, { color: ACC, width: 1.3 });
-      s += S.circle(310, y + h / 2, 2.4, { fill: ACC, color: ACC });
-      if (i < 3) s += S.arrow(170, y + h, 170, Y(i + 1) - 1, { color: GOOD, width: 1.5, head: 6 });
+  /* ---------- vectored against non-vectored interrupts */
+  function vectorFig() {
+    const W = 740, H = 252;
+    const b = A.fig(W, H, 'Vectored and non-vectored interrupts. Vectored: during the acknowledge the keyboard interface gives its vector number 1; the processor reads entry 1 of the vector table at address 0001, which holds 0200, the start of the keyboard service routine, and jumps there. Non-vectored: every request leads to one fixed address, where a common routine reads the status register of each device in turn until it finds the one that asked.');
+    const C = b.C;
+    b.panel(8, 8, 424, 236, 'Vectored: the device says who it is');
+    b.block(22, 92, 100, 56, 'keyboard', 'interface', { w: 1.6 });
+    b.arrow(122, 120, 190, 120, { c: C.accent, w: 2.2, head: 9 });
+    b.text(156, 104, 'vector', { sz: 12, c: C.accent });
+    b.text(156, 140, 'number 1', { sz: 12, c: C.accent });
+    b.text(190, 52, 'vector table', { a: 'l', sz: 12.5, c: C.muted });
+    [['0000', 'printer ISR'], ['0001', '0200'], ['0002', 'network ISR'], ['0003', 'disk ISR']].forEach(([a, v], k) => {
+      const y = 60 + k * 30, hot = k === 1;
+      b.rect(190, y, 142, 30, { fill: hot ? C.accent : C.panel, fop: hot ? 0.16 : 1, c: hot ? C.accent : C.ink, w: hot ? 2 : 1.4, r: 0 });
+      b.text(198, y + 20, a, { a: 'l', sz: 12.5, mono: 1, b: 0, c: C.muted });
+      b.text(244, y + 20, hot ? v : '→ ' + v, { a: 'l', sz: hot ? 13 : 12, mono: hot, b: hot ? 2 : 0, c: hot ? C.ink : C.muted });
     });
-    s += S.text(170, H - 6, 'first in the chain = highest priority', { size: 9.5, color: MUT, anchor: 'middle' });
-    return s + S.close();
+    b.arrow(332, 105, 358, 105, { c: C.accent, w: 2.2, head: 9 });
+    b.block(358, 80, 62, 50, 'ISR', '0200', { w: 1.6, c: C.accent, tc: C.ink, submono: 1 });
+    b.text(22, 206, 'PC ← M[0001] = 0200: straight to the routine of the', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(22, 222, 'device that asked.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.panel(444, 8, 288, 236, 'Non-vectored: one fixed address');
+    b.rect(458, 50, 260, 138, { fill: C.panel, c: C.ink, w: 1.6, r: 6 });
+    b.text(470, 72, 'common routine: who asked?', { a: 'l', sz: 12.5, b: 2 });
+    [['disk status?', 'not ready', false], ['network status?', 'not ready', false], ['keyboard status?', 'ready: serve it', true]].forEach(([n, r, ok], k) => {
+      const y = 84 + k * 32;
+      b.rect(470, y, 236, 26, { fill: ok ? C.good : 'none', fop: 0.14, c: ok ? C.good : C.line, w: ok ? 1.8 : 1.2, r: 4 });
+      b.text(478, y + 18, n, { a: 'l', sz: 12, b: 0 });
+      b.text(698, y + 18, r, { a: 'r', sz: 12, c: ok ? C.good : C.muted, b: ok ? 2 : 0 });
+    });
+    b.text(458, 206, 'The routine has to poll the devices; the', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(458, 222, 'order of the checks is the priority.', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
-  /* ---------- DMA */
-  function dmaFig(nar) {
-    const label = 'Direct memory access. CPU, memory, a DMA controller and an I/O device share the address and data buses. The DMA controller holds an address register, a word count register and a control register. It asks the CPU for the bus with BR (bus request); the CPU answers BG (bus grant) and lets go of the bus. The device asks the controller for a transfer with DREQ and is told to drive or take the data with DACK.';
-    if (!nar) {
-      const W = 680, H = 286;
-      let s = S.open(W, H, label);
-      const yA = 236, yD = 262;
-      s += S.line(20, yA, 664, yA, { color: INK, width: 2.4 });
-      s += S.line(20, yD, 664, yD, { color: ACC, width: 2.4 });
-      s += S.text(150, yA - 6, 'address bus', { size: 10, color: MUT });
-      s += S.text(150, yD + 16, 'data bus', { size: 10, color: ACC });
-      const drop = (x, y) => S.line(x, y, x, yD, { color: MUT, width: 1.3 }) + S.circle(x, yA, 2.6, { fill: INK, color: INK }) + S.circle(x, yD, 2.6, { fill: ACC, color: ACC });
-      s += box(20, 70, 120, 110, 'CPU', 'drivers float while', { size: 15, subSize: 9.5 });
-      s += S.text(80, 151, 'the DMA owns the bus', { anchor: 'middle', size: 9.5, color: MUT });
-      s += drop(80, 180);
-      s += box(176, 70, 120, 110, 'memory', null, { size: 13 });
-      s += drop(236, 180);
-      s += S.rect(340, 56, 190, 140, { fill: ACC, fillOpacity: 0.05, color: ACC, width: 1.6, rx: 8 });
-      s += S.text(435, 76, 'DMA controller', { anchor: 'middle', size: 12.5, weight: 700, color: ACC });
-      [['address register', '+1 per word'], ['word count', '−1 per word'], ['control', 'direction, mode']].forEach(([a, b], i) => {
-        s += S.rect(354, 86 + i * 34, 162, 28, { fill: PANEL, color: INK, width: 1.1, rx: 3 });
-        s += S.text(362, 104 + i * 34, a, { size: 10.5, weight: 700 });
-        s += S.text(508, 104 + i * 34, b, { size: 9, color: MUT, anchor: 'end' });
-      });
-      s += drop(435, 196);
-      s += box(576, 90, 88, 80, 'I/O device', 'disk, network', { size: 11.5, subSize: 9 });
-      s += drop(620, 170);
-      s += S.arrow(576, 116, 531, 116, { color: WARN, width: 1.6, head: 6 });
-      s += S.text(553, 109, 'DREQ', { size: 9, weight: 700, color: WARN, anchor: 'middle' });
-      s += S.arrow(531, 146, 576, 146, { color: WARN, width: 1.6, head: 6 });
-      s += S.text(553, 139, 'DACK', { size: 9, weight: 700, color: WARN, anchor: 'middle' });
-      // bus request / grant
-      s += S.path('M400,56 L400,22 L60,22', { color: BAD, width: 1.7 });
-      s += S.arrow(60, 22, 60, 69, { color: BAD, width: 1.7, head: 7 });
-      s += S.text(230, 16, 'BR: bus request (DMA → CPU)', { anchor: 'middle', size: 10.5, weight: 700, color: BAD });
-      s += S.path('M110,70 L110,42 L470,42', { color: GOOD, width: 1.7 });
-      s += S.arrow(470, 42, 470, 55, { color: GOOD, width: 1.7, head: 7 });
-      s += S.text(300, 37, 'BG: bus grant (CPU → DMA)', { anchor: 'middle', size: 10.5, weight: 700, color: GOOD });
-      return s + S.close();
+  /* ---------- the latency example: the three parts as given, then the sums */
+  const LAT = { off: 40, ins: 12, entry: 5, f: 20e6 };
+  function latencyFig(solved) {
+    const W = 720, H = solved ? 236 : 150, x0 = 30, k = 10.6;
+    const b = A.fig(W, H, solved
+      ? 'The worst-case latency to scale: 40 cycles with interrupts disabled, then the 12-cycle longest instruction, then 5 cycles of entry, 57 cycles in all, 2.85 microseconds at 20 megahertz. Without the disabled section only the instruction and the entry remain: 17 cycles, 0.85 microseconds.'
+      : 'The worst case as a time line: the request arrives just after interrupts were disabled. They stay off for up to 40 cycles, then the longest instruction of 12 cycles has to finish, then the entry sequence takes 5 cycles, and only then does the service routine start.');
+    const C = b.C;
+    const ns = 1e9 / LAT.f;
+    const bar = (y, withOff) => {
+      let x = x0 + (withOff ? 0 : LAT.off * k);
+      if (withOff) {
+        b.seg(x, y, LAT.off * k, 34, C.warn, 'interrupts disabled: ' + LAT.off + ' cycles', { fop: 0.16 });
+        x += LAT.off * k;
+      }
+      b.seg(x, y, LAT.ins * k, 34, C.muted, 'instruction: ' + LAT.ins, { fop: 0.12 });
+      x += LAT.ins * k;
+      b.seg(x, y, LAT.entry * k, 34, C.bad, 'entry: ' + LAT.entry, { fop: 0.22, sz: 12 });
+      x += LAT.entry * k;
+      b.seg(x, y, 44, 34, C.accent, 'ISR', { fop: 0.16, b: 2 });
+      return x;
+    };
+    const irq = (x, y) => {
+      b.arrow(x, y - 26, x, y - 2, { c: C.bad, w: 2.2, head: 9 });
+      b.text(x + 8, y - 14, 'IRQ', { a: 'l', sz: 12.5, b: 2, c: C.bad });
+    };
+    if (!solved) {
+      b.text(x0 + 46, 22, 'arrives at the worst moment: interrupts have just been disabled', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+      irq(x0, 62);
+      bar(62, true);
+      b.text(x0, 120, 'critical section', { a: 'l', sz: 12, b: 0, c: C.muted });
+      b.text(x0 + LAT.off * k, 120, 'the longest instruction has to finish', { a: 'l', sz: 12, b: 0, c: C.muted });
+      b.text(x0, 140, 'How long from IRQ to the first instruction of the ISR?', { a: 'l', sz: 12.5, c: C.accent });
+      return b.svg();
     }
-    const W = 340, H = 392;
-    let s = S.open(W, H, label);
-    const xA = 16, xD = 30;
-    s += S.line(xA, 14, xA, 372, { color: INK, width: 2.2 });
-    s += S.line(xD, 14, xD, 372, { color: ACC, width: 2.2 });
-    s += S.text(6, 388, 'address', { size: 9, color: MUT });
-    s += S.text(52, 388, '/ data buses', { size: 9, color: ACC });
-    const tap = (y, x) => S.line(xA, y, x, y, { color: MUT, width: 1.2 }) + S.circle(xA, y, 2.4, { fill: INK, color: INK }) + S.circle(xD, y, 2.4, { fill: ACC, color: ACC });
-    s += box(56, 14, 200, 46, 'CPU', null, { size: 13.5 });
-    s += tap(37, 56);
-    s += box(56, 76, 200, 40, 'memory', null, { size: 12 });
-    s += tap(96, 56);
-    s += S.rect(56, 134, 200, 140, { fill: ACC, fillOpacity: 0.05, color: ACC, width: 1.5, rx: 8 });
-    s += S.text(66, 152, 'DMA controller', { size: 11.5, weight: 700, color: ACC });
-    [['address register', '+1'], ['word count', '−1'], ['control', 'mode']].forEach(([a, b], i) => {
-      s += S.rect(66, 162 + i * 34, 180, 28, { fill: PANEL, color: INK, width: 1.1, rx: 3 });
-      s += S.text(74, 180 + i * 34, a, { size: 10, weight: 700 });
-      s += S.text(238, 180 + i * 34, b, { size: 9, color: MUT, anchor: 'end' });
+    const tot = LAT.off + LAT.ins + LAT.entry, tot2 = LAT.ins + LAT.entry;
+    b.text(x0 + 46, 22, 'With the critical section', { a: 'l', sz: 13, b: 2 });
+    irq(x0, 44);
+    const xe = bar(44, true);
+    b.dim(x0, xe, 92, LAT.off + ' + ' + LAT.ins + ' + ' + LAT.entry + ' = ' + tot + ' cycles × ' + ns + ' ns = ' + (tot * ns) / 1000 + ' µs', { below: true, sz: 12.5, c: C.ink, b: 1 });
+    b.text(x0 + LAT.off * k + 46, 146, 'Interrupts never disabled', { a: 'l', sz: 13, b: 2 });
+    irq(x0 + LAT.off * k, 168);
+    bar(168, false);
+    b.dim(x0 + LAT.off * k, xe, 216, LAT.ins + ' + ' + LAT.entry + ' = ' + tot2 + ' cycles = ' + (tot2 * ns) / 1000 + ' µs', { below: true, sz: 12.5, c: C.ink, b: 1 });
+    return b.svg();
+  }
+
+  /* ---------- daisy chain: the network card and the printer are requesting */
+  const CHAIN = [['Disk', 3, 0], ['Network', 2, 1], ['Keyboard', 1, 0], ['Printer', 0, 1]]; // name, vector, request
+  function daisyFig() {
+    const W = 760, H = 276;
+    const b = A.fig(W, H, 'Daisy-chain priority with the network card and the printer requesting. All request lines are wired together onto one INT line to the CPU. The CPU answers with INTACK, which enters the disk interface at PI. The disk is not requesting and passes it on: its PO is 1. The network card is requesting, keeps the acknowledge, sets its PO to 0 and puts its vector 2 on the data bus. The keyboard and the printer see PI equal to 0; the printer has to wait. The disk is nearest the CPU and has the highest priority, the printer the lowest.');
+    const C = b.C;
+    const X = (k) => 160 + k * 150, w = 122, y = 92, h = 92, yInt = 44, yBus = 232;
+    b.block(16, 84, 88, 108, 'CPU', null, { sz: 17 });
+    b.line(60, yInt, X(3) + w / 2, yInt, { c: C.bad, w: 2.2 });
+    b.arrow(60, yInt, 60, 84, { c: C.bad, w: 2.2, head: 9 });
+    b.text(72, 33, 'INT = 1: wired-OR of all requests', { a: 'l', sz: 12.5, c: C.bad });
+    b.text(W - 14, 33, 'every interface: PO = PI AND NOT REQ', { a: 'r', sz: 12, b: 0, c: C.muted });
+    b.line(60, yBus, X(3) + w / 2, yBus, { c: C.digital, w: 3.4 });
+    b.arrow(60, yBus, 60, 192, { c: C.digital, w: 2.6, head: 10 });
+    b.text(72, 256, 'data bus: vector 2, from the first requesting interface in the chain', { a: 'l', sz: 12.5, c: C.digital });
+    b.arrow(104, 138, X(0), 138, { c: C.good, w: 2.4, head: 9 });
+    b.text(131, 129, 'INTACK', { sz: 12, b: 2, c: C.good });
+    let pi = 1;
+    CHAIN.forEach(([n, v, req], k) => {
+      const x = X(k), po = pi && !req ? 1 : 0, win = pi && req;
+      b.rect(x, y, w, h, { fill: win ? C.accent : C.panel, fop: win ? 0.12 : 1, c: win ? C.accent : C.ink, w: win ? 2.4 : 1.8, r: 6 });
+      b.text(x + w / 2, y + 20, n, { sz: 13.5, b: 2 });
+      b.text(x + w / 2, y + 37, 'vector ' + v, { sz: 12, mono: 1, b: 0, c: C.muted });
+      b.text(x + w / 2, y + 57, 'REQ = ' + req, { sz: 12.5, mono: 1, b: 2, c: req ? C.bad : C.muted });
+      b.text(x + 7, y + 81, 'PI=' + pi, { a: 'l', sz: 12, mono: 1, c: pi ? C.good : C.muted });
+      b.text(x + w - 7, y + 81, 'PO=' + po, { a: 'r', sz: 12, mono: 1, c: po ? C.good : C.muted });
+      b.line(x + w / 2, y, x + w / 2, yInt, { c: req ? C.bad : C.muted, w: req ? 2.2 : 1.4 });
+      b.dot(x + w / 2, yInt, { r: 3.6, c: C.bad });
+      b.line(x + w / 2, y + h, x + w / 2, yBus, { c: win ? C.digital : C.muted, w: win ? 3 : 1.4 });
+      b.dot(x + w / 2, yBus, { r: 3.6, c: C.digital });
+      if (k < 3) b.arrow(x + w, 138, X(k + 1), 138, { c: po ? C.good : C.muted, w: po ? 2.4 : 1.6, head: 8, dash: po ? undefined : '4 3' });
+      if (win) b.text(x + w / 2, y + h + 18, 'keeps INTACK', { sz: 12, c: C.accent, halo: 1 });
+      else if (req) b.text(x + w / 2, y + h + 18, 'waits', { sz: 12, c: C.bad, halo: 1 });
+      pi = po;
     });
-    s += tap(204, 56);
-    s += box(56, 318, 200, 44, 'I/O device', null, { size: 12 });
-    s += tap(340, 56);
-    s += S.arrow(120, 317, 120, 275, { color: WARN, width: 1.5, head: 6 });
-    s += S.text(114, 302, 'DREQ', { size: 9, weight: 700, color: WARN, anchor: 'end' });
-    s += S.arrow(190, 275, 190, 317, { color: WARN, width: 1.5, head: 6 });
-    s += S.text(196, 302, 'DACK', { size: 9, weight: 700, color: WARN });
-    s += S.path('M256,170 L318,170 L318,28', { color: BAD, width: 1.6 });
-    s += S.arrow(318, 28, 257, 28, { color: BAD, width: 1.6, head: 6 });
-    s += S.text(326, 110, 'BR', { size: 9.5, weight: 700, color: BAD, anchor: 'middle' });
-    s += S.path('M257,48 L292,48 L292,150', { color: GOOD, width: 1.6 });
-    s += S.arrow(292, 150, 257, 150, { color: GOOD, width: 1.6, head: 6 });
-    s += S.text(284, 110, 'BG', { size: 9.5, weight: 700, color: GOOD, anchor: 'end' });
-    return s + S.close();
+    b.text(X(0) + 3, y - 8, 'highest', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.text(X(3) + 3, y - 8, 'lowest', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- parallel priority: mask register and priority encoder, same requests */
+  function priorityFig() {
+    const W = 740, H = 300;
+    const b = A.fig(W, H, 'Parallel priority with the network card and the printer requesting. Each of the four request lines is ANDed with its bit of the mask register, here all ones. The four results go to the inputs I3 (disk, highest) to I0 (printer) of a priority encoder. The highest active input is I2, so the encoder outputs A1 A0 equal to 1 0, vector 2, and its valid output V is 1. V is ANDed with the global enable IEN, which is 1, to give INT equal to 1.');
+    const C = b.C;
+    const val = (x, y, v, q) => b.text(x, y, String(v), Object.assign({ sz: 12.5, mono: 1, b: 2, c: v ? C.bad : C.muted }, q));
+    b.text(14, 30, 'request', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(168, 30, 'mask register', { sz: 12.5, c: C.muted });
+    b.rect(330, 44, 110, 216, { fill: C.panel, c: C.ink, w: 1.8, r: 6 });
+    b.text(394, 158, 'priority', { sz: 13, b: 2 });
+    b.text(394, 175, 'encoder', { sz: 13, b: 2 });
+    CHAIN.forEach(([n, v, req], k) => {
+      const y = 76 + k * 50;
+      b.text(14, y + 4.5, n, { a: 'l', sz: 13, b: 2 });
+      const g = b.gate('and', 228, y + 8, { h: 34 });
+      b.wire([[86, y], [g.ins[0][0], g.ins[0][1]]], { c: req ? C.bad : C.wire, w: req ? 2.4 : 1.8 });
+      val(104, y - 7, req);
+      b.rect(154, y + 4, 28, 26, { fill: C.panel, c: C.ink, w: 1.6, r: 3 });
+      b.text(168, y + 22, '1', { sz: 13, mono: 1, b: 2 });
+      b.wire([[182, g.ins[1][1]], [g.ins[1][0], g.ins[1][1]]], { c: C.wire, w: 1.8 });
+      b.wire([[g.out[0], g.out[1]], [330, g.out[1]]], { c: req ? C.bad : C.wire, w: req ? 2.4 : 1.8 });
+      val(300, g.out[1] - 7, req);
+      b.text(338, g.out[1] + 5, 'I_{' + v + '}', { a: 'l', sz: 15.2, mono: 1, c: v === 2 ? C.accent : C.muted });
+    });
+    b.text(14, 284, 'The disk, on the top input, has the highest priority.', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    // outputs: the vector number and the valid bit
+    [['A_{1}', 1, 84], ['A_{0}', 0, 122]].forEach(([nm, v, y]) => {
+      b.text(432, y + 5, nm, { a: 'r', sz: 15.2, mono: 1, c: C.muted });
+      b.arrow(440, y, 620, y, { c: C.accent, w: 2.2, head: 9 });
+      val(470, y - 7, v, { c: C.accent });
+    });
+    b.text(628, 100, 'vector number', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(628, 117, '10 = 2: network', { a: 'l', sz: 12.5, mono: 1, c: C.accent });
+    b.text(432, 214.5, 'V', { a: 'r', sz: 12.5, mono: 1, c: C.muted });
+    const gi = b.gate('and', 548, 219, { h: 36 });
+    b.wire([[440, 210], [gi.ins[0][0], gi.ins[0][1]]], { c: C.bad, w: 2.4 });
+    val(470, 203, 1);
+    b.wire([[500, 252], [500, gi.ins[1][1]], [gi.ins[1][0], gi.ins[1][1]]], { c: C.bad, w: 2.4 });
+    b.text(500, 270, 'IEN = 1', { sz: 12.5, mono: 1, b: 2, c: C.bad });
+    b.text(500, 286, 'global enable', { sz: 12, b: 0, c: C.muted });
+    b.arrow(gi.out[0], gi.out[1], 650, gi.out[1], { c: C.bad, w: 2.4, head: 9 });
+    b.text(658, gi.out[1] - 3, 'INT = 1', { a: 'l', sz: 12.5, mono: 1, b: 2, c: C.bad });
+    b.text(658, gi.out[1] + 13, 'to the CPU', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
   }
 
   EL.lesson({
@@ -420,7 +597,7 @@
           '* converts signal levels and timing between the bus and the device, and buffers data so that neither side has to wait for the other.\n\n' +
           'Each interface register the processor can address is an **[[I/O port]]**. The keyboard interface used throughout this lesson has its data register at `0xFF00`, its status register at `0xFF01` (bit 0 = a key is ready) and its control register at `0xFF02`.',
       },
-      { type: 'figure', svg: interfaceFig(false), svgNarrow: interfaceFig(true), caption: 'An I/O interface between the processor’s bus and a keyboard. The processor only ever sees the three registers; the interface deals with the device.' },
+      { type: 'figure', svg: interfaceFig(), caption: 'An I/O interface between the processor’s bus and a keyboard. The processor only ever sees the three registers; the interface deals with the device.' },
       {
         type: 'compare',
         items: [
@@ -434,10 +611,12 @@
           },
         ],
       },
+      { type: 'figure', svg: mapFig(), caption: 'The same keyboard port in both schemes (maps not to scale). Memory-mapped, it takes four addresses away from memory; isolated, it lives in a second, much smaller address space and a control line says which space is meant.' },
       {
         type: 'text',
         md: 'An interface’s address decoder compares the upper address bits with a fixed pattern. For the keyboard port at `0xFF00`–`0xFF03` it needs $A_{15} \\dots A_2$ = 1111 1111 0000 00 — fourteen bits, the job of one wide AND gate — and passes $A_1A_0$ to a 2-to-4 decoder (see [Decoders and encoders](#lesson-decoders-encoders)) that picks the register; `0xFF03` is unused. A decoder that ignores some address bits answers to several addresses (*partial decoding*): fewer gates, but address space wasted.',
       },
+      { type: 'figure', svg: decoderFig(), caption: 'The decoder of the keyboard port. Fourteen address bits have to match one fixed pattern before the port answers at all; the last two only choose among its registers.' },
       {
         type: 'check',
         question: {
@@ -460,14 +639,14 @@
           '4. The destination drops DATA ACCEPTED. Both lines are 0 again and the next transfer can start.\n\n' +
           'Every edge is caused by the edge before it, so the transfer runs exactly as fast as the slower of the two allows — and if one side never answers, a timeout detects the fault.',
       },
-      { type: 'figure', svg: handshakeFig(false), svgNarrow: handshakeFig(true), caption: 'A source-initiated handshake. The dashed arrows show which edge causes which: 1 → 2 → 3 → 4.' },
+      { type: 'figure', svg: handshakeFig(), caption: 'A strobe transfer and a source-initiated handshake. In the handshake the dashed arrows show which edge causes which: 1 → 2 → 3 → 4.' },
       {
         type: 'text',
         md:
           'Many devices sit on a serial line rather than a parallel bus. Inside their interface a shift register converts between the two, as in [Registers and shift registers](#lesson-shift-registers) (the [serial link](#sim-serial-link) sim shows a byte crossing a single wire). A synchronous link such as SPI sends a clock along with the data. An asynchronous link — the **UART** (universal asynchronous receiver/transmitter) behind most “serial ports” — sends none.\n\n' +
           'The line rests at 1. A character begins with a **start bit** (0), whose falling edge tells the receiver to start timing. Then come the data bits, least significant first, an optional parity bit and one or two **stop bits** (1). The receiver times each bit with its own clock, usually 16 times faster than the bit rate, and samples it near the middle. Because the start bit resynchronizes it for every character, the two clocks only have to agree to within a few percent.',
       },
-      { type: 'figure', svg: uartFig(false), svgNarrow: uartFig(true), caption: 'One frame with 8 data bits, no parity and one stop bit: 10 bit times for each character.' },
+      { type: 'figure', svg: uartFig(), caption: 'One frame with 8 data bits, no parity and one stop bit: 10 bit times for each character.' },
       {
         type: 'formula',
         tex: R`t_{bit} = \frac{1}{f_{baud}} \quad r_{char} = \frac{f_{baud}}{n_{frame}}`,
@@ -499,7 +678,8 @@
           '### Direct memory access\n\n' +
           'Fast devices that move whole blocks — disks, network cards, audio, displays — would need an interrupt every few microseconds. A **[[DMA|DMA controller]]** does the copying instead. The processor writes three things into it: the memory start address, the number of words and the direction, and goes back to work. For each word the controller asks for the bus with **BR** (bus request). The processor finishes its current bus cycle, switches its bus drivers to high impedance ([[Tri-state buffer|tri-state]]) and answers **BG** (bus grant). The controller puts its address on the bus, tells the device to drive (or take) the data and the memory to write (or read) it, then adds one to the address and subtracts one from the count. When the count reaches zero it raises a single interrupt: block done.',
       },
-      { type: 'figure', svg: dmaFig(false), svgNarrow: dmaFig(true), caption: 'A DMA controller shares the buses with the processor. BR/BG hand the bus over; DREQ/DACK pace the device.' },
+      { type: 'figure', svg: dmaFig(), caption: 'A DMA controller shares the buses with the processor. BR/BG hand the bus over; DREQ/DACK pace the device.' },
+      { type: 'figure', svg: dmaTimeFig(), caption: 'One word by cycle stealing. (1) The device has a byte. (2) The controller asks for the buses. (3) The processor finishes its bus cycle, lets its drivers float and grants them. (4) The controller drives the address and the byte goes from the device straight into memory. (5) The controller gives the buses back.' },
       {
         type: 'text',
         md:
@@ -527,12 +707,14 @@
         type: 'example',
         title: 'A serial port at full speed',
         problem: 'A UART receives a continuous stream at **115,200 bit/s**, 8N1 (10 bits per character). The processor runs at **16 MHz**. (a) How often does a character arrive? (b) What share of the CPU does it cost if every character interrupts and each interrupt costs **250 cycles**? (c) The UART gets a 16-byte receive buffer (FIFO) and interrupts once per 16 characters; that interrupt costs **400 cycles**. What share now?',
+        figure: { svg: uartGivenFig(), caption: 'Sixteen characters of the stream in both cases, with the moments at which the UART interrupts.' },
         steps: [
           R`$r_{char} = 115,200 / 10 = 11,520$ characters per second, one every $1 / 11,520 = 86.8$ µs, which is $86.8 \text{ µs} \times 16 \text{ MHz} \approx 1389$ cycles.`,
           R`(b) $U = 11,520 \times 250 / (16 \times 10^6) = 0.18$: **18 %** of the processor. Polling instead would tie up 100 %, because the CPU could never leave the loop for more than 86.8 µs.`,
           R`(c) $r = 11,520 / 16 = 720$ interrupts per second: $U = 720 \times 400 / (16 \times 10^6) = 0.018$, only **1.8 %**. A small buffer saves most of the entry and return overhead.`,
         ],
         answer: '86.8 µs per character; 18 % of the CPU with one interrupt per character; 1.8 % with a 16-byte FIFO.',
+        solved: { svg: uartSolvedFig(), caption: 'The processor’s time over the same 16 characters, to scale. Sixteen entries and returns cost ten times as much as one slightly longer interrupt.' },
       },
       {
         type: 'check',
@@ -558,7 +740,7 @@
           '6. The ISR saves every register it is going to change, services the device (reading the data register usually clears the request), restores the registers and ends with **RETI**.\n' +
           '7. RETI pops the flags (I is 1 again) and the return address. The interrupted program continues as if nothing had happened.',
       },
-      { type: 'figure', svg: isrFig(false), svgNarrow: isrFig(true), caption: 'One interrupt, with the same program, addresses and stack as the sim below: the [[stack pointer]] starts at 1000, the hardware pushes the return address and the flags, and the ISR pushes R1.' },
+      { type: 'figure', svg: isrFig(), caption: 'One interrupt, with the same program, addresses and stack as the sim below: the [[stack pointer]] starts at 1000, the hardware pushes the return address and the flags, and the ISR pushes R1.' },
       {
         type: 'code',
         lang: 'asm',
@@ -582,6 +764,7 @@
           'With **vectored** interrupts each device identifies itself, so the processor jumps straight to the right routine. A **non-vectored** design always jumps to one fixed address, and the software there has to find out who asked (see polling below).\n\n' +
           'The global enable flag (set and cleared by instructions such as EI and DI) switches all **maskable** interrupts on and off — a program disables them for a few instructions while it updates data that an ISR also uses. A **non-maskable interrupt** (NMI) cannot be switched off. It is kept for emergencies such as a failing power supply or a watchdog timer that has run out.',
       },
+      { type: 'figure', svg: vectorFig(), caption: 'With vectors, the number the device supplies selects an entry of the vector table, and that entry is the address of its routine. Without them, one routine has to ask the devices one after the other.' },
       {
         type: 'table',
         head: ['Kind', 'Caused by', 'Examples'],
@@ -614,12 +797,14 @@
         type: 'example',
         title: 'How quickly will the routine start?',
         problem: 'A processor runs at **20 MHz**. Its longest instruction takes **12 cycles**, and the interrupt entry takes **5 cycles**. The main program sometimes disables interrupts for up to **40 cycles** while it updates a counter that the ISR also uses. What is the worst-case latency? What would it be without the disabled section?',
+        figure: { svg: latencyFig(false), caption: 'The worst case: three delays in a row between the request and the service routine.' },
         steps: [
           R`$t_{lat,max} = 40 + 12 + 5 = 57$ cycles.`,
           R`At 20 MHz one cycle is 50 ns: $57 \times 50 \text{ ns} = 2.85$ µs.`,
           R`Without the critical section: $12 + 5 = 17$ cycles = 0.85 µs. Keeping interrupts disabled only as long as really necessary matters more than the instruction lengths.`,
         ],
         answer: '57 cycles = 2.85 µs; 17 cycles = 0.85 µs without the disabled section.',
+        solved: { svg: latencyFig(true), caption: 'Both cases to one scale: the critical section is by far the largest part of the wait.' },
       },
       {
         type: 'check',
@@ -638,11 +823,12 @@
           '**Polling in software.** All devices share one IRQ line and one routine. The routine reads the status register of each device in turn; the order of the checks is the priority. Cheap — but with many devices the last one in the list waits for all the checks before it.\n\n' +
           '**[[Daisy chain]].** The request lines are wired together onto one INT line, and the processor’s acknowledge, **INTACK**, is passed from interface to interface in order of priority. An interface that is not requesting passes it on (priority out = priority in AND NOT request); the first one that is requesting keeps it and puts its vector on the data bus. The device nearest the processor always wins. The scheme is simple and easy to extend, but the priority is fixed by the wiring and the acknowledge has to ripple through every interface.',
       },
-      { type: 'figure', svg: daisyFig(false), svgNarrow: daisyFig(true), caption: 'A daisy chain of four interfaces. If the network card and the printer both request, INTACK passes the disk, stops at the network card, and vector 2 goes onto the data bus.' },
+      { type: 'figure', svg: daisyFig(), caption: 'A daisy chain of four interfaces, with the network card and the printer both requesting: INTACK passes the disk (PO = 1), stops at the network card (PO = 0), and vector 2 goes onto the data bus. The printer is served at the next acknowledge.' },
       {
         type: 'text',
         md: '**Parallel priority.** Each request is ANDed with its bit in a mask register, and a [[Priority encoder|priority encoder]] — the circuit from [Decoders and encoders](#lesson-decoders-encoders) — picks the highest active input. Its output bits form the vector number; its valid output V, ANDed with the global enable, drives INT. All requests are compared at once, and software can decide which devices may interrupt just by writing the mask.',
       },
+      { type: 'figure', svg: priorityFig(), caption: 'The same two requests with a mask register and a priority encoder: the network card on input I₂ beats the printer on I₀, so the vector is 10. Clear the network card’s mask bit and the printer wins; clear IEN and INT stays 0 whatever the devices do.' },
       {
         type: 'sim',
         id: 'priority-interrupt',

@@ -5,201 +5,8 @@
   'use strict';
   const R = String.raw;
   const A = EL.archKit;
-  const S = A.svg;
-  const ST = A.svgStage;
-  const MUT = 'var(--c-muted)';
-  const ACC = 'var(--c-accent)';
-  const DIG = 'var(--c-digital)';
-  const GOOD = 'var(--c-good)';
-  const PANEL = 'var(--c-panel)';
-
-  const diag = (src, opt, label, nar) => A.pipelineSvg(A.pipeline(A.asm(src), opt), { narrow: nar, label });
-
-  /* ---------- the five-stage pipeline with its pipeline registers */
-  function datapathFig(nar) {
-    const label = 'A five-stage pipeline: fetch (instruction memory), decode and register read (register file), execute (ALU), memory access (data memory) and write back. Pipeline registers IF/ID, ID/EX, EX/MEM and MEM/WB sit between the stages and are all loaded by the same clock edge. The write-back stage sends its result back to the register file.';
-    const stages = [
-      { st: 'IF', sub: 'fetch', hw: ['instruction', 'memory'], hwN: 'instruction memory' },
-      { st: 'ID', sub: 'decode', hw: ['register file', '(read ports)'], hwN: 'register file' },
-      { st: 'EX', sub: 'execute', hw: ['ALU'], hwN: 'ALU' },
-      { st: 'MEM', sub: 'memory', hw: ['data', 'memory'], hwN: 'data memory' },
-      { st: 'WB', sub: 'write back', hw: ['register file', '(write port)'], hwN: 'register file' },
-    ];
-    const regs = ['IF/ID', 'ID/EX', 'EX/MEM', 'MEM/WB'];
-    if (!nar) {
-      const W = 680, H = 250, y0 = 70, h = 120, w = 100;
-      let s = S.open(W, H, label);
-      const X = (i) => 20 + i * 134;
-      stages.forEach((g, i) => {
-        const x = X(i), col = ST[g.st];
-        s += S.rect(x, y0, w, h, { fill: col, fillOpacity: 0.1, color: col, width: 1.8, rx: 8 });
-        s += S.text(x + w / 2, y0 + 20, g.st, { anchor: 'middle', size: 14, weight: 700, color: col });
-        s += S.text(x + w / 2, y0 + 37, g.sub, { anchor: 'middle', size: 10.5, color: MUT });
-        s += S.rect(x + 10, y0 + 50, w - 20, 54, { fill: PANEL, color: 'var(--c-ink)', width: 1.2, rx: 4 });
-        g.hw.forEach((t, k) => (s += S.text(x + w / 2, y0 + 50 + 54 / 2 + 4 + (k - (g.hw.length - 1) / 2) * 15, t, { anchor: 'middle', size: g.hw.length > 1 ? 10.5 : 13, weight: g.hw.length > 1 ? 500 : 700 })));
-        if (i < 4) {
-          const rx = x + w + 8;
-          s += S.rect(rx, 60, 18, 140, { fill: PANEL, color: 'var(--c-ink)', width: 1.6, rx: 2 });
-          s += S.poly([[rx + 3, 200], [rx + 9, 191], [rx + 15, 200]], { color: 'var(--c-ink)', width: 1.1 });
-          s += S.text(rx + 9, 52, regs[i], { anchor: 'middle', size: 10.5, weight: 700, mono: true });
-          s += S.arrow(x + w, y0 + h / 2, rx - 1, y0 + h / 2, { width: 1.6, head: 7 });
-          s += S.arrow(rx + 18, y0 + h / 2, X(i + 1) - 1, y0 + h / 2, { width: 1.6, head: 7 });
-          s += S.line(rx + 9, 200, rx + 9, 222, { color: MUT, width: 1.2 });
-        }
-      });
-      s += S.line(X(0) + w + 17, 222, X(3) + w + 17, 222, { color: MUT, width: 1.2 });
-      s += S.text(X(0) + w + 8, 238, 'one clock loads all pipeline registers together', { size: 10.5, color: MUT });
-      // write-back path
-      const xw = X(4) + w / 2, xr = X(1) + 82;
-      s += S.path('M' + xw + ',' + y0 + ' L' + xw + ',22 L' + xr + ',22', { color: ST.WB, width: 1.8, dash: '5 3' });
-      s += S.arrow(xr, 22, xr, y0 + 49, { color: ST.WB, width: 1.8, head: 7 });
-      s += S.text((xw + xr) / 2, 16, 'result written back to the register file', { anchor: 'middle', size: 10.5, color: ST.WB, weight: 700 });
-      return s + S.close();
-    }
-    const W = 340, h = 50, gap = 30, x = 14, w = 230;
-    const Y = (i) => 14 + i * (h + gap);
-    const H = Y(4) + h + 16;
-    let s = S.open(W, H, label);
-    stages.forEach((g, i) => {
-      const y = Y(i), col = ST[g.st];
-      s += S.rect(x, y, w, h, { fill: col, fillOpacity: 0.1, color: col, width: 1.8, rx: 7 });
-      s += S.text(x + 10, y + 21, g.st, { size: 13.5, weight: 700, color: col });
-      s += S.text(x + 10, y + 39, g.sub, { size: 10, color: MUT });
-      s += S.text(x + w - 10, y + 30, g.hwN, { anchor: 'end', size: 11.5, weight: 700 });
-      if (i < 4) {
-        const ry = y + h + 8;
-        s += S.rect(x, ry, w, 14, { fill: PANEL, color: 'var(--c-ink)', width: 1.4, rx: 2 });
-        s += S.text(x + w / 2, ry + 11, regs[i] + ' register', { anchor: 'middle', size: 9.5, weight: 700, mono: true });
-        s += S.line(x + w, ry + 7, 262, ry + 7, { color: MUT, width: 1.1 });
-      }
-    });
-    s += S.line(262, Y(0) + h + 15, 262, Y(3) + h + 15, { color: MUT, width: 1.1 });
-    s += S.text(256, Y(0) + h - 2, 'clock', { size: 9.5, color: MUT });
-    // write back: from WB up to ID along the right edge
-    const yw = Y(4) + h / 2, yr = Y(1) + h / 2;
-    s += S.path('M' + (x + w) + ',' + yw + ' L300,' + yw + ' L300,' + yr, { color: ST.WB, width: 1.8, dash: '5 3' });
-    s += S.arrow(300, yr, x + w + 2, yr, { color: ST.WB, width: 1.8, head: 7 });
-    s += S.text(306, (yw + yr) / 2 - 6, 'write', { size: 10, weight: 700, color: ST.WB });
-    s += S.text(306, (yw + yr) / 2 + 8, 'back', { size: 10, weight: 700, color: ST.WB });
-    return s + S.close();
-  }
-
-  /* ---------- forwarding paths in front of the ALU */
-  function forwardFig(nar) {
-    const p = nar
-      ? { W: 360, H: 262, idex: 14, mx: 74, mw: 22, a0: 120, a1: 162, exmem: 192, d0: 220, d1: 272, memwb: 292, out: 352, fx: 62, fm: 52, sz: 9.5 }
-      : { W: 620, H: 262, idex: 30, mx: 122, mw: 30, a0: 200, a1: 260, exmem: 320, d0: 370, d1: 450, memwb: 480, out: 600, fx: 104, fm: 90, sz: 10.5 };
-    const label = 'Forwarding (bypassing): multiplexers in front of the two ALU inputs choose between the register value from the ID/EX register, the ALU result waiting in the EX/MEM register, and the value in the MEM/WB register. A forwarding unit compares register numbers and sets the multiplexers.';
-    let s = S.open(p.W, p.H, label);
-    const reg = (x, name) => {
-      s += S.rect(x, 52, 16, 168, { fill: PANEL, color: 'var(--c-ink)', width: 1.6, rx: 2 });
-      s += S.text(x + 8, 46, name, { anchor: 'middle', size: p.sz, weight: 700, mono: true });
-    };
-    reg(p.idex, 'ID/EX');
-    reg(p.exmem, 'EX/MEM');
-    reg(p.memwb, 'MEM/WB');
-    // muxes (3 inputs each)
-    const mux = (yt) => {
-      s += S.poly([[p.mx, yt], [p.mx + p.mw, yt + 10], [p.mx + p.mw, yt + 50], [p.mx, yt + 60]], { fill: PANEL, color: 'var(--c-ink)', width: 1.4 });
-    };
-    mux(62);
-    mux(152);
-    // register operands into input 0
-    s += S.arrow(p.idex + 16, 74, p.mx - 1, 74, { width: 1.5, head: 6 });
-    s += S.arrow(p.idex + 16, 164, p.mx - 1, 164, { width: 1.5, head: 6 });
-    s += S.text(p.idex + 21, 68, 'A', { size: 10, color: MUT, weight: 700 });
-    s += S.text(p.idex + 21, 158, 'B', { size: 10, color: MUT, weight: 700 });
-    // ALU
-    const ym = 125;
-    s += S.poly([[p.a0, 66], [p.a1, 100], [p.a1, 150], [p.a0, 184], [p.a0, 138], [p.a0 + 12, ym], [p.a0, 112]], { fill: PANEL, color: ST.EX, width: 1.8 });
-    s += S.text((p.a0 + p.a1) / 2 + 6, ym + 5, 'ALU', { anchor: 'middle', size: nar ? 11 : 13, weight: 700, color: ST.EX });
-    s += S.arrowPath([[p.mx + p.mw, 92], [p.a0 - 1, 92]], { width: 1.5, head: 6 });
-    s += S.arrowPath([[p.mx + p.mw, 182], [(p.mx + p.mw + p.a0) / 2, 182], [(p.mx + p.mw + p.a0) / 2, 160], [p.a0 - 1, 160]], { width: 1.5, head: 6 });
-    s += S.arrow(p.a1, ym, p.exmem - 1, ym, { width: 1.6, head: 6 });
-    // data memory and the path to MEM/WB
-    s += S.rect(p.d0, 100, p.d1 - p.d0, 50, { fill: PANEL, color: ST.MEM, width: 1.6, rx: 4 });
-    s += S.text((p.d0 + p.d1) / 2, 121, 'data', { anchor: 'middle', size: p.sz, weight: 700 });
-    s += S.text((p.d0 + p.d1) / 2, 136, nar ? 'mem.' : 'memory', { anchor: 'middle', size: p.sz, weight: 700 });
-    s += S.arrow(p.exmem + 16, ym, p.d0 - 1, ym, { width: 1.5, head: 6 });
-    s += S.arrow(p.d1, ym, p.memwb - 1, ym, { width: 1.5, head: 6 });
-    s += S.arrowPath([[p.exmem + 16, 192], [p.memwb - 1, 192]], { width: 1.2, head: 6, color: MUT });
-    s += S.arrow(p.memwb + 16, 160, p.out, 160, { width: 1.6, head: 7, color: ST.WB });
-    s += S.text(p.out, 152, nar ? 'to WB' : 'to the register file', { anchor: 'end', size: p.sz, color: ST.WB, weight: 700 });
-    // forwarding paths
-    const tapX = p.exmem + 16 + (nar ? 8 : 14);
-    s += S.path('M' + tapX + ',' + ym + ' L' + tapX + ',232 L' + p.fx + ',232 L' + p.fx + ',92', { color: ACC, width: 2 });
-    s += S.circle(tapX, ym, 2.8, { fill: ACC, color: ACC });
-    s += S.arrow(p.fx, 92, p.mx - 1, 92, { color: ACC, width: 2, head: 6 });
-    s += S.arrow(p.fx, 182 - 0, p.mx - 1, 182 - 0, { color: ACC, width: 2, head: 6 });
-    const tapM = p.memwb + 16 + (nar ? 10 : 18);
-    s += S.path('M' + tapM + ',160 L' + tapM + ',248 L' + p.fm + ',248 L' + p.fm + ',108', { color: GOOD, width: 2 });
-    s += S.circle(tapM, 160, 2.8, { fill: GOOD, color: GOOD });
-    s += S.arrow(p.fm, 108, p.mx - 1, 108, { color: GOOD, width: 2, head: 6 });
-    s += S.arrow(p.fm, 198, p.mx - 1, 198, { color: GOOD, width: 2, head: 6 });
-    s += S.text(p.fx + 8, 227, nar ? 'from EX/MEM' : 'forward from EX/MEM (previous result)', { size: p.sz, weight: 700, color: ACC });
-    s += S.text(p.fx + 8, 243, nar ? 'from MEM/WB' : 'forward from MEM/WB (load data)', { size: p.sz, weight: 700, color: GOOD });
-    // forwarding unit
-    s += S.rect(p.mx - 6, 8, nar ? 104 : 226, 24, { fill: PANEL, color: ACC, width: 1.4, rx: 4 });
-    s += S.text(p.mx + 4, 24, nar ? 'forwarding unit' : 'forwarding unit (compares registers)', { size: p.sz, weight: 700, color: ACC });
-    s += S.line(p.mx + 10, 32, p.mx + 10, 64, { color: ACC, width: 1.2, dash: '3 3' });
-    s += S.path('M' + (p.mx + p.mw + 6) + ',32 L' + (p.mx + p.mw + 6) + ',140 L' + (p.mx + 10) + ',140 L' + (p.mx + 10) + ',154', { color: ACC, width: 1.2, dash: '3 3' });
-    return s + S.close();
-  }
-
-  /* ---------- two-bit saturating counter */
-  function predictorFig(nar) {
-    const label = 'Two-bit branch predictor: four states 11 strongly taken, 10 weakly taken, 01 weakly not taken and 00 strongly not taken. A taken branch (T) moves one state toward strongly taken, a not-taken branch (N) one state toward strongly not taken. States 11 and 10 predict taken.';
-    const st = [
-      ['11', 'strongly taken', true],
-      ['10', 'weakly taken', true],
-      ['01', 'weakly not taken', false],
-      ['00', 'strongly not taken', false],
-    ];
-    const r = 34, d = 8, along = Math.sqrt(r * r - d * d);
-    const W = nar ? 340 : 660, H = nar ? 300 : 178;
-    const P = nar ? [[86, 92], [254, 92], [254, 220], [86, 220]] : [[90, 92], [250, 92], [410, 92], [570, 92]];
-    let s = S.open(W, H, label);
-    st.forEach(([code, name, tk], i) => {
-      const [x, y] = P[i];
-      s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + (tk ? 'var(--c-good);fill-opacity:0.14' : PANEL) + ';stroke:' + (tk ? GOOD : 'var(--c-ink)') + ';stroke-width:1.8"/>';
-      s += S.text(x, y + 2, code, { anchor: 'middle', size: 15, weight: 700, mono: true });
-      s += S.text(x, y + 17, tk ? 'predict T' : 'predict N', { anchor: 'middle', size: 9.5, color: tk ? GOOD : MUT, weight: 700 });
-      const ny = nar ? (i < 2 ? y - r - 10 : y + r + 18) : y + r + 20;
-      s += S.text(x, ny, name, { anchor: 'middle', size: 10.5, color: MUT });
-    });
-    // parallel arrow pair between two circle centers: N goes from a to b, T from b to a
-    const pair = (a, b) => {
-      const [x1, y1] = P[a], [x2, y2] = P[b];
-      const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
-      // N on the left of the direction a→b, T on the right
-      const n1 = [x1 + ux * along - nx * d, y1 + uy * along - ny * d], n2 = [x2 - ux * along - nx * d, y2 - uy * along - ny * d];
-      const t1 = [x2 - ux * along + nx * d, y2 - uy * along + ny * d], t2 = [x1 + ux * along + nx * d, y1 + uy * along + ny * d];
-      s += S.arrow(n1[0], n1[1], n2[0], n2[1], { color: 'var(--c-bad)', width: 1.6, head: 7 });
-      s += S.arrow(t1[0], t1[1], t2[0], t2[1], { color: GOOD, width: 1.6, head: 7 });
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      s += S.text(mx - nx * 20, my - ny * 20 + 4, 'N', { anchor: 'middle', size: 11, weight: 700, color: 'var(--c-bad)' });
-      s += S.text(mx + nx * 20, my + ny * 20 + 4, 'T', { anchor: 'middle', size: 11, weight: 700, color: GOOD });
-    };
-    pair(0, 1);
-    pair(1, 2);
-    pair(2, 3);
-    // self loops: T on 11, N on 00 (on the outer left side)
-    const loop = (i, txt, col) => {
-      const [x, y] = P[i];
-      s += S.path('M' + (x - r + 4) + ',' + (y - 16) + ' C' + (x - r - 34) + ',' + (y - 34) + ' ' + (x - r - 34) + ',' + (y + 34) + ' ' + (x - r + 2) + ',' + (y + 14), { color: col, width: 1.6 });
-      s += S.arrow(x - r - 4, y + 22, x - r + 1, y + 15, { color: col, width: 1.6, head: 7 });
-      s += S.text(x - r - 34, y + 4, txt, { anchor: 'middle', size: 11, weight: 700, color: col });
-    };
-    loop(0, 'T', GOOD);
-    if (nar) loop(3, 'N', 'var(--c-bad)');
-    else {
-      const [x, y] = P[3];
-      s += S.path('M' + (x + r - 4) + ',' + (y - 16) + ' C' + (x + r + 34) + ',' + (y - 34) + ' ' + (x + r + 34) + ',' + (y + 34) + ' ' + (x + r - 2) + ',' + (y + 14), { color: 'var(--c-bad)', width: 1.6 });
-      s += S.arrow(x + r + 4, y + 22, x + r - 1, y + 15, { color: 'var(--c-bad)', width: 1.6, head: 7 });
-      s += S.text(x + r + 34, y + 4, 'N', { anchor: 'middle', size: 11, weight: 700, color: 'var(--c-bad)' });
-    }
-    return s + S.close();
-  }
+  const ST = A.STAGE_C;
+  const STAGES = A.STAGES;
 
   // the programs used in the figures (checked in the scratch scripts against the same model)
   const P_IDEAL = ['ADD R1, R2, R3', 'SUB R4, R5, R6', 'AND R7, R2, R5', 'OR R3, R5, R6', 'ADD R6, R2, #4'];
@@ -208,6 +15,347 @@
   const P_LU = ['LOAD R1, [R2]', 'ADD R3, R1, R4', 'OR R5, R6, R7'];
   const P_BR = ['SUB R3, R3, #1', 'BNE R3, R0, skip', 'ADD R1, R1, R2', 'OR R4, R1, R5', 'AND R6, R1, R2', 'skip: STORE R1, [R7]', 'ADD R7, R7, #1'];
   A.LESSON_PIPE = { P_IDEAL, P_STRUCT, P_RAW, P_LU, P_BR }; // for the verification scripts
+
+  const diag = (src, opt, o) => A.pipeFig(A.pipeline(A.asm(src), opt), o);
+
+  /* ---------- the sandwich shop: one cook against four cooks in a row, minute by minute */
+  function shopFig() {
+    const jobs = [['slice', ST.IF], ['fill', ST.ID], ['toast', ST.EX], ['wrap', ST.MEM]];
+    const W = 720, H = 408, x0 = 112, cw = 54, T = 9, rh = 28;
+    const b = A.fig(W, H, 'Two time charts of a sandwich shop, minute by minute, with the four jobs slice, fill, toast and wrap of one minute each. One cook who does all four jobs finishes order 1 after 4 minutes and order 2 after 8 minutes. Four cooks in a row, one job each, start a new order every minute: order 1 is done after 4 minutes, order 2 after 5, order 3 after 6, and so on, so that six orders are finished after 9 minutes.');
+    const C = b.C;
+    const X = (t) => x0 + t * cw;
+    const chart = (y, title, sub, starts) => {
+      b.text(14, y, title, { a: 'l', sz: 13.5, b: 2 });
+      b.text(W - 14, y, sub, { a: 'r', sz: 12.5, b: 0, c: C.muted });
+      const y0 = y + 30, y1 = y0 + starts.length * rh;
+      b.text(14, y + 22, 'minute', { a: 'l', sz: 12, b: 0, c: C.muted });
+      for (let t = 0; t <= T; t++) {
+        b.line(X(t), y0 - 3, X(t), y1 + 2, { c: C.grid, w: 1.2 });
+        b.text(X(t), y + 22, String(t), { sz: 12, mono: 1, b: 0, c: C.muted });
+      }
+      starts.forEach((t0, i) => {
+        const yy = y0 + i * rh;
+        b.text(14, yy + rh / 2 + 4.5, 'order ' + (i + 1), { a: 'l', sz: 12.5, b: 1 });
+        jobs.forEach(([name, col], k) => {
+          if (t0 + k >= T) return;
+          b.rect(X(t0 + k) + 2, yy + 2, cw - 4, rh - 4, { fill: col, fop: 0.16, c: col, w: 1.6, r: 5 });
+          b.text(X(t0 + k) + cw / 2, yy + rh / 2 + 4.5, name, { sz: 12.5, b: 1 });
+        });
+        if (t0 + 4 <= T) b.text(X(t0 + 4) + 8, yy + rh / 2 + 4.5, 'done at ' + (t0 + 4) + ' min', { a: 'l', sz: 12, b: 1, c: C.good });
+      });
+      return y1;
+    };
+    const ya = chart(22, 'One cook does all four jobs', 'a sandwich every 4 minutes', [0, 4, 8]);
+    const yb = chart(ya + 36, 'Four cooks in a row, one job each', 'after the first one, a sandwich every minute', [0, 1, 2, 3, 4, 5]);
+    b.text(14, yb + 28, 'After 9 minutes: 2 sandwiches from the single cook, 6 from the row of four. Each one still took 4 minutes.', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- the five-stage pipeline with its pipeline registers */
+  function datapathFig() {
+    const stages = [
+      { st: 'IF', sub: 'fetch', hw: ['instruction', 'memory'] },
+      { st: 'ID', sub: 'decode', hw: ['register file', '(read ports)'] },
+      { st: 'EX', sub: 'execute', hw: ['ALU'] },
+      { st: 'MEM', sub: 'memory', hw: ['data', 'memory'] },
+      { st: 'WB', sub: 'write back', hw: ['register file', '(write port)'] },
+    ];
+    const regs = ['IF/ID', 'ID/EX', 'EX/MEM', 'MEM/WB'];
+    const W = 740, H = 282, y0 = 76, h = 132, w = 108;
+    const b = A.fig(W, H, 'A five-stage pipeline: fetch (instruction memory), decode and register read (register file), execute (ALU), memory access (data memory) and write back. Pipeline registers IF/ID, ID/EX, EX/MEM and MEM/WB sit between the stages and are all loaded by the same clock edge. The write-back stage sends its result back to the register file.');
+    const C = b.C;
+    const X = (i) => 14 + i * 148;
+    const ym = y0 + h / 2 + 22;
+    stages.forEach((g, i) => {
+      const x = X(i);
+      b.stage(x, y0, w, h, g.st, g.sub);
+      b.rect(x + 7, y0 + 56, w - 14, 64, { fill: C.panel, c: C.ink, w: 1.6, r: 5 });
+      if (g.hw.length === 1) b.text(x + w / 2, y0 + 93, g.hw[0], { sz: 14, b: 2 });
+      else b.lines(x + w / 2, y0 + 84, g.hw, { sz: 12.5, b: 0, lh: 17 });
+      if (i < 4) {
+        const rx = x + w + 10;
+        b.preg(rx, y0 - 8, h + 16, regs[i]);
+        b.arrow(x + w, ym, rx, ym, { w: 2, head: 7 });
+        b.arrow(rx + 20, ym, X(i + 1), ym, { w: 2, head: 7 });
+        b.line(rx + 10, y0 + h + 8, rx + 10, 240, { c: C.muted, w: 1.6 });
+      }
+    });
+    b.line(X(0) + w + 20, 240, X(3) + w + 20, 240, { c: C.muted, w: 1.6 });
+    b.text(X(0) + w + 20, 262, 'one clock edge loads all four pipeline registers', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    // write-back path
+    const xw = X(4) + w / 2, xr = X(1) + w - 15;
+    b.wire([[xw, y0], [xw, 26], [xr, 26], [xr, y0 + 48]], { c: ST.WB, w: 2.2, dash: '6 4' });
+    b.arrow(xr, y0 + 46, xr, y0 + 56, { c: ST.WB, w: 2.2, head: 8 });
+    b.text((xw + xr) / 2, 18, 'result written back to the register file', { sz: 12.5, c: ST.WB });
+    return b.svg();
+  }
+
+  /* ---------- the worked example: stage delays as given, then the two clock periods to one scale */
+  const DELAYS = [200, 150, 250, 300, 100], T_REG = 50;
+  function clockGivenFig() {
+    const W = 660, H = 138, x0 = 22, k = 0.6;
+    const b = A.fig(W, H, 'The logic of one instruction as five bars to scale: IF 200 picoseconds, ID 150, EX 250, MEM 300 and WB 100 picoseconds. Each pipeline register adds 50 picoseconds.');
+    const C = b.C;
+    b.text(x0, 20, 'the logic delay of each stage, to scale', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    let x = x0;
+    DELAYS.forEach((d, i) => {
+      const w = d * k, c = ST[STAGES[i]];
+      b.tint(x + 1, 32, w - 2, 46, c, { fop: 0.16 });
+      b.text(x + w / 2, 51, STAGES[i], { sz: 13.5, b: 2 });
+      b.text(x + w / 2, 69, d + ' ps', { sz: 12, b: 0, mono: 1 });
+      x += w;
+    });
+    b.preg(x0, 96, 30, null, { w: T_REG * k });
+    b.text(x0 + T_REG * k + 10, 116, 'one pipeline register: 50 ps (clock-to-Q delay + setup time)', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    return b.svg();
+  }
+  function clockSolvedFig() {
+    const W = 744, H = 306, x0 = 22, k = 0.4, bh = 36;
+    const tMax = Math.max(...DELAYS), tClk = tMax + T_REG, t1 = DELAYS.reduce((a, v) => a + v, 0) + T_REG;
+    const b = A.fig(W, H, 'The two clock periods to one time scale. Without pipelining one period holds all five stages and one register: 1050 picoseconds. Pipelined, each stage gets its own period of 350 picoseconds, the 300 picosecond memory stage plus a 50 picosecond register; the faster stages are idle for the rest of their period. One instruction now takes 5 times 350, that is 1750 picoseconds, but a new one starts every 350 picoseconds.');
+    const C = b.C;
+    const reg = (x, y) => b.rect(x + 1, y, T_REG * k - 2, bh, { fill: C.panel, c: C.ink, w: 1.8, r: 2 });
+    b.text(x0, 22, 'Without pipelining: all five stages and one register in one clock period', { a: 'l', sz: 13, b: 2 });
+    let x = x0;
+    DELAYS.forEach((d, i) => {
+      b.seg(x + 1, 34, d * k - 2, bh, ST[STAGES[i]], STAGES[i], { fop: 0.16, b: 2 });
+      x += d * k;
+    });
+    reg(x, 34);
+    b.dim(x0, x0 + t1 * k, 86, '', { c: C.ink });
+    b.text(x0 + (t1 * k) / 2, 108, 'T_{1} = 200 + 150 + 250 + 300 + 100 + 50 = ' + t1 + ' ps', { sz: 15.2, b: 0 });
+    b.text(x0, 146, 'Pipelined: every stage gets one clock period, as long as the slowest stage plus a register', { a: 'l', sz: 13, b: 2 });
+    DELAYS.forEach((d, i) => {
+      const xs = x0 + i * tClk * k, w = d * k;
+      b.seg(xs + 1, 158, w - 2, bh, ST[STAGES[i]], STAGES[i], { fop: 0.16, b: 2 });
+      reg(xs + w, 158);
+      const xi = xs + w + T_REG * k, wi = (tClk - d - T_REG) * k;
+      if (wi > 2) {
+        b.hat(xi + 1, 158, wi - 2, bh, C.muted, { op: 0.5 });
+        b.rect(xi + 1, 158, wi - 2, bh, { c: C.muted, w: 1.2, r: 3, dash: '4 3' });
+      }
+      b.line(xs, 152, xs, 202, { c: C.muted, w: 1.4 });
+    });
+    b.line(x0 + 5 * tClk * k, 152, x0 + 5 * tClk * k, 202, { c: C.muted, w: 1.4 });
+    b.dim(x0 + 3 * tClk * k, x0 + 4 * tClk * k, 210, '', { c: C.ink });
+    b.text(x0 + 3.5 * tClk * k, 232, 'T_{clk} = 300 + 50 = ' + tClk + ' ps', { sz: 15.2, b: 0 });
+    b.dim(x0, x0 + 5 * tClk * k, 250, 'latency of one instruction: 5 × ' + tClk + ' = ' + 5 * tClk + ' ps', { below: true, sz: 13, c: C.ink, tx: x0 + 1.5 * tClk * k });
+    // legend
+    b.hat(x0, 282, 26, 16, C.muted, { op: 0.5 });
+    b.rect(x0, 282, 26, 16, { c: C.muted, w: 1.2, r: 3, dash: '4 3' });
+    b.text(x0 + 34, 295, 'idle: a faster stage waits for the clock', { a: 'l', sz: 12, b: 0, c: C.muted });
+    b.rect(x0 + 300, 282, 14, 16, { fill: C.panel, c: C.ink, w: 1.8, r: 2 });
+    b.text(x0 + 322, 295, 'pipeline register, 50 ps', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- forwarding paths in front of the ALU */
+  function forwardFig() {
+    const W = 720, H = 292;
+    const b = A.fig(W, H, 'Forwarding (bypassing): multiplexers in front of the two ALU inputs choose between the register value from the ID/EX register, the ALU result waiting in the EX/MEM register, and the value in the MEM/WB register. A forwarding unit compares register numbers and sets the multiplexers.');
+    const C = b.C;
+    const ym = 144, yw = 168;
+    b.preg(40, 60, 172, 'ID/EX');
+    b.preg(372, 60, 172, 'EX/MEM');
+    b.preg(556, 60, 172, 'MEM/WB');
+    const mA = b.mux(150, 77, 60), mB = b.mux(150, 151, 60);
+    const alu = b.alu(240, 84, 120);
+    // register operands into input 0 of each multiplexer
+    [[mA, 'A'], [mB, 'B']].forEach(([m, name]) => {
+      const p = m.in(0, 3);
+      b.arrow(60, p[1], p[0], p[1], { w: 2, head: 7 });
+      b.text(68, p[1] - 7, name, { a: 'l', sz: 12.5, c: C.muted });
+    });
+    b.arrow(180, alu.a[1], alu.a[0], alu.a[1], { w: 2, head: 7 });
+    b.arrow(180, alu.b[1], alu.b[0], alu.b[1], { w: 2, head: 7 });
+    b.arrow(alu.out[0], ym, 372, ym, { w: 2, head: 7 });
+    // data memory and the way on to MEM/WB
+    b.rect(432, 114, 88, 60, { fill: C.panel, c: ST.MEM, w: 2.2, r: 5 });
+    b.lines(476, 141, ['data', 'memory'], { sz: 12.5, lh: 16 });
+    b.arrow(392, ym, 432, ym, { w: 2, head: 7 });
+    b.arrow(520, ym, 556, ym, { w: 2, head: 7 });
+    b.arrow(392, 206, 556, 206, { w: 1.6, head: 7, c: C.muted });
+    b.arrow(576, yw, 706, yw, { w: 2.2, head: 8, c: ST.WB });
+    b.text(706, yw - 9, 'to the register file', { a: 'r', sz: 12.5, c: ST.WB });
+    // the two forwarding paths
+    const path = (xt, yt, yb, xl, k, col) => {
+      b.wire([[xt, yt], [xt, yb], [xl, yb], [xl, mA.in(k, 3)[1]]], { c: col, w: 2.4 });
+      b.dot(xt, yt, { r: 3.6, c: col });
+      b.arrow(xl, mA.in(k, 3)[1], 150, mA.in(k, 3)[1], { c: col, w: 2.4, head: 7 });
+      b.arrow(xl, mB.in(k, 3)[1], 150, mB.in(k, 3)[1], { c: col, w: 2.4, head: 7 });
+    };
+    path(408, ym, 250, 128, 1, C.accent);
+    path(596, yw, 272, 110, 2, C.good);
+    b.text(136, 244, 'forward from EX/MEM', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(118, 288, 'forward from MEM/WB', { a: 'l', sz: 12.5, c: C.good });
+    // forwarding unit and its control lines to the multiplexers
+    b.rect(140, 8, 300, 26, { fill: C.panel, c: C.accent, w: 1.8, r: 5 });
+    b.text(290, 26, 'forwarding unit: compares register numbers', { sz: 12.5, c: C.accent });
+    b.line(165, 34, 165, 79, { c: C.accent, w: 1.6, dash: '4 3', cap: 'butt' });
+    b.wire([[198, 34], [198, 140], [165, 140], [165, 153]], { c: C.accent, w: 1.6, dash: '4 3' });
+    return b.svg();
+  }
+
+  /* ---------- two-bit saturating counter */
+  function predictorFig() {
+    const st = [['11', 'strongly taken', true], ['10', 'weakly taken', true], ['01', 'weakly not taken', false], ['00', 'strongly not taken', false]];
+    const W = 720, H = 180, r = 38, d = 9, y = 84, along = Math.sqrt(r * r - d * d);
+    const P = [110, 277, 443, 610];
+    const b = A.fig(W, H, 'Two-bit branch predictor: four states 11 strongly taken, 10 weakly taken, 01 weakly not taken and 00 strongly not taken. A taken branch (T) moves one state toward strongly taken, a not-taken branch (N) one state toward strongly not taken. States 11 and 10 predict taken.');
+    const C = b.C;
+    st.forEach(([code, name, tk], i) => {
+      const x = P[i];
+      b.circle(x, y, r, { fill: tk ? C.good : C.panel, fop: tk ? 0.14 : 1, c: tk ? C.good : C.ink, w: 2.2 });
+      b.text(x, y + 1, code, { sz: 17, b: 2, mono: 1 });
+      b.text(x, y + 19, tk ? 'predict T' : 'predict N', { sz: 11.5, c: tk ? C.good : C.muted });
+      b.text(x, y + r + 24, name, { sz: 12.5, b: 0, c: C.muted });
+    });
+    for (let i = 0; i < 3; i++) {
+      const x1 = P[i] + along, x2 = P[i + 1] - along, mx = (P[i] + P[i + 1]) / 2;
+      b.arrow(x1, y - d, x2, y - d, { c: C.bad, w: 2, head: 8 });
+      b.arrow(x2, y + d, x1, y + d, { c: C.good, w: 2, head: 8 });
+      b.text(mx, y - d - 8, 'N', { sz: 13, b: 2, c: C.bad });
+      b.text(mx, y + d + 18, 'T', { sz: 13, b: 2, c: C.good });
+    }
+    // self loops: T on 11 (left), N on 00 (right)
+    const loop = (x, sg, txt, col) => {
+      b.path('M' + (x + sg * (r - 4)) + ',' + (y - 16) + ' C' + (x + sg * (r + 36)) + ',' + (y - 36) + ' ' + (x + sg * (r + 36)) + ',' + (y + 36) + ' ' + (x + sg * (r - 1)) + ',' + (y + 15), { c: col, w: 2 });
+      b.arrow(x + sg * (r + 5), y + 23, x + sg * (r - 1), y + 15, { c: col, w: 2, head: 8 });
+      b.text(x + sg * (r + 38), y + 5, txt, { sz: 13, b: 2, c: col });
+    };
+    loop(P[0], -1, 'T', C.good);
+    loop(P[3], 1, 'N', C.bad);
+    return b.svg();
+  }
+
+  /* ---------- the loop branch under a 1-bit and a 2-bit predictor (two runs of a 10-iteration loop, steady state) */
+  function loopFig() {
+    const runs = 2, n = 10;
+    const out = [];
+    for (let k = 0; k < runs * n; k++) out.push(k % n !== n - 1); // taken nine times, then not taken
+    // 1-bit: predicts the last outcome; it enters with "not taken" from the previous exit of the loop
+    let last = false;
+    const one = out.map((tk) => {
+      const p = last;
+      last = tk;
+      return p;
+    });
+    // 2-bit: counter 0..3, predicts taken for 2 and 3; it enters in 10 (weakly taken) after the previous exit
+    let cnt = 2;
+    const two = out.map((tk) => {
+      const p = cnt >= 2;
+      cnt = Math.max(0, Math.min(3, cnt + (tk ? 1 : -1)));
+      return p;
+    });
+    const miss = (pred) => pred.filter((p, k) => p !== out[k]).length;
+    const W = 720, H = 216, x0 = 150, cw = 27.5, rh = 34;
+    const b = A.fig(W, H, 'The branch at the bottom of a 10-iteration loop over two runs of the loop: taken nine times, then not taken. A 1-bit predictor is wrong twice per run, at the exit and at the first iteration of the next run: ' + (runs * n - miss(one)) + ' of ' + runs * n + ' right. A 2-bit counter is wrong only at each exit: ' + (runs * n - miss(two)) + ' of ' + runs * n + ' right.');
+    const C = b.C;
+    const X = (k) => x0 + k * cw + (k >= n ? 12 : 0);
+    for (let q = 0; q < runs; q++) {
+      b.dim(X(q * n) + 1, X(q * n + n - 1) + cw - 1, 26, 'run ' + (q + 1) + ' of the loop: iterations 1 to 10', { sz: 12.5 });
+    }
+    const row = (y, title, sub, vals, ref) => {
+      b.text(14, y + 15, title, { a: 'l', sz: 13, b: 2 });
+      b.text(14, y + 31, sub, { a: 'l', sz: 12, b: 0, c: C.muted });
+      vals.forEach((v, k) => {
+        const wrong = ref && v !== ref[k];
+        const col = ref ? (wrong ? C.bad : C.muted) : v ? C.good : C.bad;
+        b.rect(X(k) + 1.5, y + 3, cw - 3, rh - 6, { fill: wrong || !ref ? col : 'none', fop: wrong ? 0.22 : 0.14, c: col, w: wrong ? 2.2 : 1.4, r: 4 });
+        b.text(X(k) + cw / 2, y + rh / 2 + 4.5, v ? 'T' : 'N', { sz: 13, b: wrong || !ref ? 2 : 0, mono: 1, c: wrong ? C.bad : ref ? C.muted : C.ink });
+      });
+    };
+    row(40, 'branch outcome', 'T = taken, N = not', out, null);
+    row(40 + rh + 14, '1-bit predicts', runs * n - miss(one) + ' of ' + runs * n + ' right', one, out);
+    row(40 + 2 * (rh + 14), '2-bit predicts', runs * n - miss(two) + ' of ' + runs * n + ' right', two, out);
+    b.rect(14, 192, 22, 16, { fill: C.bad, fop: 0.22, c: C.bad, w: 2.2, r: 4 });
+    b.text(44, 205, 'wrong prediction: the pipeline flushes and loses 2 cycles', { a: 'l', sz: 12, b: 0, c: C.muted });
+    return b.svg();
+  }
+
+  /* ---------- the CPI example: the instruction mix as given, then the cycles and the time per instruction */
+  function cpiGivenFig() {
+    const W = 680, H = 172, x0 = 40, k = 6, y = 58, h = 38;
+    const b = A.fig(W, H, 'Out of every 100 instructions, 25 are loads, of which 10 are followed at once by an instruction that uses the loaded value; 15 are branches, of which 9 are taken; the other 60 are neither. A load-use pair costs 1 stall cycle, a taken branch 2 cycles.');
+    const C = b.C;
+    b.text(x0, 20, 'out of every 100 instructions', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    const segs = [[10, C.warn, 0.3], [15, C.warn, 0.1], [9, C.bad, 0.3], [6, C.bad, 0.08], [60, C.muted, 0.06]];
+    let x = x0;
+    const at = [];
+    segs.forEach(([n, c, fop]) => {
+      b.seg(x + 1, y, n * k - 2, h, c, String(n), { fop, b: 2, sz: 13.5 });
+      at.push(x + (n * k) / 2);
+      x += n * k;
+    });
+    b.dim(x0 + 1, x0 + 25 * k - 1, 46, '25 loads', { sz: 12.5, c: C.warn, b: 1 });
+    b.dim(x0 + 25 * k + 1, x0 + 40 * k - 1, 46, '15 branches', { sz: 12.5, c: C.bad, b: 1 });
+    b.text(at[4], 42, '60 other instructions', { sz: 12.5, b: 0, c: C.muted });
+    b.wire([[at[0], y + h + 3], [at[0], 128]], { c: C.warn, w: 1.6 });
+    b.text(at[0] - 12, 144, '10 loads are followed at once by a user of the value: 1 stall each', { a: 'l', sz: 12.5, c: C.warn });
+    b.wire([[at[2], y + h + 3], [at[2], 106], [at[2] + 14, 106]], { c: C.bad, w: 1.6 });
+    b.text(at[2] + 20, 110, '9 branches are taken: 2 cycles lost each', { a: 'l', sz: 12.5, c: C.bad });
+    return b.svg();
+  }
+  function cpiSolvedFig() {
+    const W = 720, H = 268, x0 = 24;
+    const lu = 0.25 * 0.4 * 1, br = 0.15 * 0.6 * 2, cpi = 1 + lu + br, tClk = 350, t1 = 1050;
+    const f2 = (v) => v.toFixed(2);
+    const b = A.fig(W, H, 'Cycles per instruction as a bar: 1.00 for the ideal pipeline plus 0.10 for load-use stalls plus 0.18 for taken branches gives 1.28. Time per instruction: 1050 picoseconds without a pipeline, 350 for the ideal pipeline and 448 picoseconds for this program, a speedup of about 2.34.');
+    const C = b.C;
+    const k = 380;
+    b.text(x0, 22, 'Cycles per instruction', { a: 'l', sz: 13, b: 2 });
+    b.seg(x0, 46, k, 36, C.muted, 'ideal pipeline: 1.00', { fop: 0.08, sz: 13 });
+    b.seg(x0 + k + 1, 46, lu * k - 1, 36, C.warn, f2(lu), { fop: 0.3, sz: 12, mono: 1 });
+    b.seg(x0 + k + lu * k + 1, 46, br * k - 1, 36, C.bad, f2(br), { fop: 0.3, sz: 12, mono: 1 });
+    b.text(x0 + cpi * k + 12, 70, '= ' + f2(cpi), { a: 'l', sz: 15, b: 2, mono: 1 });
+    b.text(x0 + k + (lu * k) / 2, 38, 'load-use stalls', { a: 'r', sz: 12.5, c: C.warn });
+    b.text(x0 + k + lu * k + 6, 38, 'taken branches', { a: 'l', sz: 12.5, c: C.bad });
+    b.text(x0 + k + 2, 100, '0.25 × 0.40 × 1', { a: 'r', sz: 12, b: 0, mono: 1, c: C.warn });
+    b.text(x0 + k + lu * k + 6, 100, '0.15 × 0.60 × 2', { a: 'l', sz: 12, b: 0, mono: 1, c: C.bad });
+    b.text(x0, 140, 'Time per instruction', { a: 'l', sz: 13, b: 2 });
+    const xb = 196, kt = 0.42;
+    const bars = [['no pipeline', t1, C.muted, t1 + ' ps'], ['ideal pipeline, CPI 1', tClk, C.good, tClk + ' ps'], ['this program, CPI ' + f2(cpi), cpi * tClk, C.accent, f2(cpi) + ' × ' + tClk + ' = ' + Math.round(cpi * tClk) + ' ps']];
+    bars.forEach(([name, t, c, txt], i) => {
+      const y = 154 + i * 36;
+      b.text(xb - 10, y + 19, name, { a: 'r', sz: 12.5, b: 0 });
+      b.seg(xb, y + 2, t * kt, 26, c, '', { fop: i === 2 ? 0.3 : 0.14 });
+      b.text(xb + t * kt + 10, y + 19.5, txt, { a: 'l', sz: 12.5, mono: 1, b: i === 2 ? 2 : 1, c: i === 2 ? C.accent : C.ink });
+    });
+    b.text(xb + cpi * tClk * kt + 10, 154 + 2 * 36 + 38, 'speedup ' + t1 + ' / ' + Math.round(cpi * tClk) + ' ≈ ' + f2(t1 / (cpi * tClk)), { a: 'l', sz: 12.5, c: C.accent });
+    return b.svg();
+  }
+
+  /* ---------- fixed-length against variable-length instructions in the fetch stage */
+  function lengthFig() {
+    const W = 720, H = 262, x0 = 24, bw = 42, nB = 16, h = 38;
+    const b = A.fig(W, H, 'Sixteen bytes of program memory, two ways. With fixed-length instructions of 4 bytes each, the instructions LOAD, ADD, STORE and the next one start at byte 0, 4, 8 and 12: the next address is always PC plus 4. With variable-length instructions of 3, 6, 1, 2 and 4 bytes, the start of each instruction is known only after the length of the one before it has been decoded.');
+    const C = b.C;
+    const grid = (y) => {
+      for (let i = 0; i <= nB; i++) b.line(x0 + i * bw, y + h, x0 + i * bw, y + h + (i % 4 ? 5 : 9), { c: C.muted, w: 1.3 });
+    };
+    const starts = (y, list) => list.forEach(([n, t, c]) => b.text(x0 + n * bw + (n ? 0 : 1), y + h + 26, t, { a: n ? undefined : 'l', sz: 12.5, mono: 1, b: 1, c }));
+    // fixed length
+    b.text(x0, 22, 'Fixed length (RISC): every instruction is 4 bytes', { a: 'l', sz: 13, b: 2 });
+    ['LOAD R3, [R1]', 'ADD R3, R3, R2', 'STORE R3, [R1]', 'next …'].forEach((t, i) => b.seg(x0 + i * 4 * bw + 1.5, 34, 4 * bw - 3, h, C.good, t, { fop: 0.12, mono: 1, sz: 12.5 }));
+    grid(34);
+    starts(34, [[0, 'PC', C.good], [4, 'PC + 4', C.good], [8, 'PC + 8', C.good], [12, 'PC + 12', C.good]]);
+    b.text(x0, 34 + h + 48, 'every start is known in advance: the fetch stage simply adds 4', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    // variable length
+    const y2 = 162;
+    b.text(x0, y2 - 12, 'Variable length (CISC): 1 to 15 bytes per instruction', { a: 'l', sz: 13, b: 2 });
+    let at = 0;
+    const q = [[0, 'PC', C.warn]];
+    [3, 6, 1, 2, 4].forEach((n) => {
+      b.seg(x0 + at * bw + 1.5, y2, n * bw - 3, h, C.warn, n === 1 ? '1' : n + ' bytes', { fop: 0.14, sz: 12.5 });
+      at += n;
+      if (at < nB) q.push([at, '?', C.bad]);
+    });
+    grid(y2);
+    starts(y2, q);
+    b.text(x0, y2 + h + 48, '?  the next start is known only after the length of this instruction has been decoded', { a: 'l', sz: 12.5, b: 0, c: C.muted });
+    return b.svg();
+  }
 
   EL.lesson({
     id: 'pipelining',
@@ -242,6 +390,7 @@
           '* One sandwich still takes as long as before (its **latency**); what grows is how many leave per minute (the **throughput**).\n' +
           '* Trouble starts when two stations need the same toaster at once, when an order needs something the previous order has not finished, or when nobody knows the next order until a customer decides. These are the three kinds of **hazard**.',
       },
+      { type: 'figure', svg: shopFig(), caption: 'The same four jobs, minute by minute. The row of cooks does not make any one sandwich faster; it overlaps them, so that after the first four minutes one is finished every minute.' },
       { type: 'text', md: '## Five stages and the pipeline registers' },
       {
         type: 'text',
@@ -255,7 +404,7 @@
           '| **WB** — write back | write the result into the destination register | register file (write port) |\n\n' +
           'To let five instructions be in five stages at once, each stage hands its results to the next through a **[[Pipeline register|pipeline register]]**: an ordinary edge-triggered register that holds everything the next stage needs — operand values, the destination register number, the control bits. All pipeline registers load on the same clock edge, so on every edge each instruction moves one stage to the right.',
       },
-      { type: 'figure', svg: datapathFig(false), svgNarrow: datapathFig(true), caption: 'The five stages separated by pipeline registers (named after the stages on each side). The write-back stage returns its result to the register file used by decode.' },
+      { type: 'figure', svg: datapathFig(), caption: 'The five stages separated by pipeline registers (named after the stages on each side). The write-back stage returns its result to the register file used by decode.' },
       {
         type: 'callout',
         kind: 'note',
@@ -298,6 +447,7 @@
         type: 'example',
         title: 'A five-stage pipeline with unequal stages',
         problem: 'The five stages of a processor take **200, 150, 250, 300 and 100 ps**. Each pipeline register adds **50 ps**. Find the clock period and frequency with and without pipelining, the latency of one instruction, the time for 100 instructions and the speedup.',
+        figure: { svg: clockGivenFig(), caption: 'The five stage delays and the register overhead, drawn to one time scale.' },
         steps: [
           R`Without pipelining: $T_1 = 200 + 150 + 250 + 300 + 100 + 50 = 1050$ ps (952 MHz).`,
           R`Pipelined: $T_{clk} = \max(\dots) + t_{reg} = 300 + 50 = 350$ ps, so $f = 1/350\text{ ps} \approx 2.86$ GHz.`,
@@ -306,6 +456,7 @@
           R`Speedup $S = 105 / 36.4 \approx 2.88$. For very long programs it approaches $1050 / 350 = 3.0$, well short of 5, because the 300 ps stage forces the other four to wait.`,
         ],
         answer: 'T = 350 ps (2.86 GHz) instead of 1050 ps; latency 1750 ps; 100 instructions take 36.4 ns instead of 105 ns: a speedup of 2.88 (limit 3.0).',
+        solved: { svg: clockSolvedFig(), caption: 'Both designs to one time scale. The pipelined clock is set by the slowest stage, so the four faster stages sit idle for part of every period — one instruction takes longer, but a new one starts every 350 ps instead of every 1050 ps.' },
       },
       {
         type: 'sim',
@@ -331,9 +482,11 @@
       },
       {
         type: 'figure',
-        svg: diag(P_IDEAL, { forwarding: true }, 'Space-time diagram of five independent instructions: each starts one cycle after the previous one and moves through IF, ID, EX, MEM and WB; the last finishes in cycle 9.', false),
-        svgNarrow: diag(P_IDEAL, { forwarding: true }, 'Space-time diagram of five independent instructions finishing in cycle 9.', true),
-        caption: 'Five independent instructions. From cycle 5 on, all five stages are busy and one instruction completes every cycle.',
+        svg: diag(P_IDEAL, { forwarding: true }, {
+          label: 'Space-time diagram of five independent instructions: each starts one cycle after the previous one and moves through IF, ID, EX, MEM and WB; the last finishes in cycle 9. In cycle 5 all five stages are busy.',
+          band: { cycle: 5, text: 'cycle 5: all five stages are busy' },
+        }),
+        caption: 'Five independent instructions. Read the outlined column from top to bottom: in cycle 5 the first instruction writes back while the fifth is fetched. From then on one instruction completes every cycle.',
       },
       {
         type: 'text',
@@ -347,8 +500,11 @@
       },
       {
         type: 'figure',
-        svg: diag(P_STRUCT, { forwarding: true, unified: true }, 'With one shared memory, the fourth instruction cannot be fetched in cycle 4 because the load uses the memory in its MEM stage; its fetch waits until cycle 5 and all following instructions slip by one cycle: 10 cycles instead of 9.', false),
-        svgNarrow: diag(P_STRUCT, { forwarding: true, unified: true }, 'Shared memory: the fourth fetch waits one cycle for the load; 10 cycles instead of 9.', true),
+        svg: diag(P_STRUCT, { forwarding: true, unified: true }, {
+          label: 'With one shared memory, the fourth instruction cannot be fetched in cycle 4 because the load uses the memory in its MEM stage; its fetch waits until cycle 5 and all following instructions slip by one cycle: 10 cycles instead of 9.',
+          rings: [{ row: 0, cycle: 4 }, { row: 3, cycle: 4 }],
+          note: 'Red outlines: in cycle 4 the LOAD (in MEM) and the fetch of OR both need the one memory.',
+        }),
         caption: 'One memory for instructions and data: in cycle 4 the LOAD reads data memory, so OR cannot be fetched (dashed cell) and arrives one cycle late — 10 cycles instead of 9.',
       },
       {
@@ -370,19 +526,44 @@
       {
         type: 'text',
         md:
-          'ADD only writes R1 in its WB stage (cycle 5), but SUB reads its registers in ID in cycle 3. Without help, the pipeline must hold SUB in ID until it can read the new value. A common register-file design writes in the first half of a cycle and reads in the second half, so SUB can read R1 in cycle 5 — two **stall** cycles. AND, right behind, is held too and then reads the new R1 without further delay. The four instructions take **10 cycles** instead of 8.\n\n' +
+          'ADD only writes R1 in its WB stage (cycle 5), but SUB reads its registers in ID in cycle 3. Without help, the pipeline must hold SUB in ID until it can read the new value. A common register-file design writes in the first half of a cycle and reads in the second half, so SUB can read R1 in cycle 5 — two **stall** cycles. AND, right behind, is held too and then reads the new R1 without further delay. The four instructions take **10 cycles** instead of 8.',
+      },
+      {
+        type: 'figure',
+        svg: diag(P_RAW, { forwarding: false }, {
+          label: 'The four instructions without forwarding. ADD writes R1 in its WB stage in cycle 5. SUB is held in ID in cycles 4 and 5 and AND is held in IF; SUB reads R1 in the second half of cycle 5 and executes in cycle 6. The last instruction finishes in cycle 10 instead of cycle 8.',
+          rings: [{ row: 0, cycle: 5, c: 'var(--c-good)' }, { row: 1, cycle: 5, c: 'var(--c-good)' }],
+          note: 'Green outlines: ADD writes R1 in the first half of cycle 5; SUB, still in ID, reads it in the second half.',
+        }),
+        caption: 'Without forwarding: SUB waits in ID for two extra cycles (hatched) until ADD has written R1, and everything behind it waits too — 10 cycles instead of 8.',
+      },
+      {
+        type: 'text',
+        md:
           '**[[Forwarding]]** (bypassing) avoids most of this wait. ADD’s result already exists at the **end of its EX stage** — it is sitting in the EX/MEM pipeline register long before WB. Multiplexers in front of the ALU take the operand from there (or from MEM/WB, one cycle later) instead of the stale value read from the register file. A small **forwarding unit** compares the source register numbers of the instruction in EX with the destination numbers in EX/MEM and MEM/WB to set the multiplexers. With forwarding, the example runs with no stall at all: 8 cycles.',
       },
-      { type: 'figure', svg: forwardFig(false), svgNarrow: forwardFig(true), caption: 'Forwarding paths: the ALU inputs can come from the register file (via ID/EX), from the result waiting in EX/MEM, or from MEM/WB.' },
+      { type: 'figure', svg: forwardFig(), caption: 'Forwarding paths: each ALU input can come from the register file (via ID/EX), from the result of the previous instruction waiting in EX/MEM, or from MEM/WB, which holds the result of the instruction before that or the data of a load.' },
+      {
+        type: 'figure',
+        svg: diag(P_RAW, { forwarding: true }, {
+          label: 'The same four instructions with forwarding and no stall. At the start of cycle 4 the result of ADD is forwarded from the EX/MEM register into the EX stage of SUB; at the start of cycle 5 it is forwarded from the MEM/WB register into the EX stage of AND. The last instruction finishes in cycle 8.',
+          forward: true,
+          cell: 54,
+        }),
+        caption: 'The same program with forwarding: R1 goes from EX/MEM straight into SUB’s EX stage in cycle 4 and from MEM/WB into AND’s in cycle 5, before ADD has written it back. No stall: 8 cycles.',
+      },
       {
         type: 'text',
         md: '**The load-use hazard.** Forwarding cannot travel back in time. A load’s data only arrives at the **end of MEM**, but the very next instruction wants it at the **start of its EX** — in the same cycle. One bubble is unavoidable (two without forwarding):',
       },
       {
         type: 'figure',
-        svg: diag(P_LU, { forwarding: true }, 'Load-use hazard with forwarding: ADD needs R1 from the load. It is held in ID for one extra cycle (hatched), a bubble enters EX, and R1 is forwarded from MEM/WB when ADD executes in cycle 5. The three instructions take 8 cycles instead of 7.', false),
-        svgNarrow: diag(P_LU, { forwarding: true }, 'Load-use hazard: one stall cycle even with forwarding; 8 cycles instead of 7.', true),
-        caption: 'LOAD then an instruction that uses its result: ADD waits one cycle in ID (hatched) even with forwarding; the loaded value is forwarded from MEM/WB into EX in cycle 5.',
+        svg: diag(P_LU, { forwarding: true }, {
+          label: 'Load-use hazard with forwarding: ADD needs R1 from the load. It is held in ID for one extra cycle (hatched), a bubble enters EX, and R1 is forwarded from MEM/WB when ADD executes in cycle 5. The three instructions take 8 cycles instead of 7.',
+          forward: true,
+          cell: 54,
+        }),
+        caption: 'LOAD, then an instruction that uses its result: the data leaves the memory only at the end of cycle 4, so ADD waits one cycle in ID (hatched) even with forwarding; the loaded value is forwarded from MEM/WB into EX in cycle 5.',
       },
       {
         type: 'table',
@@ -433,8 +614,18 @@
       },
       {
         type: 'figure',
-        svg: diag(P_BR, { forwarding: true, branch: 'nt', taken: true }, 'Predict not taken, branch taken: ADD and OR after the branch are fetched in cycles 3 and 4 and flushed when BNE resolves at the end of cycle 4; STORE at the target is fetched in cycle 5. Two cycles are lost.', false),
-        svgNarrow: diag(P_BR, { forwarding: true, branch: 'nt', taken: true }, 'Predict not taken, branch taken: two flushed instructions, two cycles lost.', true),
+        svg: diag(P_BR, { forwarding: true, branch: 'stall', taken: true }, {
+          label: 'Stalling on a branch that is taken: after BNE is fetched in cycle 2, no instruction is fetched in cycles 3 and 4. BNE is resolved at the end of cycle 4 and STORE at the target is fetched in cycle 5. Two cycles are lost.',
+          edge: { after: 4, text: 'BNE is resolved at the end of cycle 4' },
+        }),
+        caption: 'Stall: nothing is fetched while the branch is on its way to the end of EX (dashed cells), then fetching goes on at the right place — here at `skip`. Two cycles lost on every branch.',
+      },
+      {
+        type: 'figure',
+        svg: diag(P_BR, { forwarding: true, branch: 'nt', taken: true }, {
+          label: 'Predict not taken, branch taken: ADD and OR after the branch are fetched in cycles 3 and 4 and flushed when BNE resolves at the end of cycle 4; STORE at the target is fetched in cycle 5. Two cycles are lost.',
+          edge: { after: 4, text: 'BNE is resolved at the end of cycle 4' },
+        }),
         caption: 'Predict not taken, and the branch is taken: the two instructions fetched behind BNE are flushed (✕) when it resolves at the end of EX, and fetching restarts at `skip` — a 2-cycle penalty.',
       },
       {
@@ -443,7 +634,8 @@
           'Better hardware shrinks the penalty: resolving the branch in ID (with a comparator next to the register file) cuts it to 1 cycle. Older RISC designs (MIPS, SPARC) used a **delayed branch** instead: the instruction right after the branch always executes, and the compiler puts something useful into that *delay slot*.\n\n' +
           '**[[Branch prediction|Dynamic branch prediction]]** learns from history. A **1-bit** predictor remembers the last outcome of each branch. A **2-bit saturating counter** needs two wrong guesses in a row to change its mind, which suits loops: the branch at the bottom of a 10-iteration loop is taken 9 times and then falls through once. A 1-bit predictor misses twice per run of the loop (at the exit, and again at the first iteration of the next run, because it remembered “not taken”); the 2-bit counter only misses at the exit — 90 % instead of 80 % correct.',
       },
-      { type: 'figure', svg: predictorFig(false), svgNarrow: predictorFig(true), caption: 'A two-bit saturating counter per branch. Taken (T) moves it toward 11, not taken (N) toward 00; the upper two states predict taken.' },
+      { type: 'figure', svg: predictorFig(), caption: 'A two-bit saturating counter per branch. Taken (T) moves it toward 11, not taken (N) toward 00; the upper two states predict taken.' },
+      { type: 'figure', svg: loopFig(), caption: 'The loop branch over two runs of the loop. The 1-bit predictor is wrong at the exit and again at the first iteration of the next run; the 2-bit counter only slips from 11 to 10 at the exit and still predicts taken when the loop starts again.' },
       {
         type: 'sim',
         id: 'pipeline-diagram',
@@ -466,6 +658,7 @@
         type: 'example',
         title: 'Real CPI of the five-stage pipeline',
         problem: 'In a program, 25 % of the instructions are loads and 40 % of those are followed immediately by an instruction that uses the loaded value. 15 % are branches, 60 % of which are taken. The pipeline has forwarding, predicts *not taken* and loses 2 cycles on a taken branch. The clock period is 350 ps (the first worked example). Find the CPI, the average time per instruction and the speedup over the 1050 ps unpipelined design.',
+        figure: { svg: cpiGivenFig(), caption: 'The instruction mix as counts out of 100 instructions. Only the two darker groups cost extra cycles.' },
         steps: [
           R`Load-use stalls: $0.25 \times 0.40 \times 1 = 0.10$ cycles per instruction.`,
           R`Branch penalty: only taken branches pay (they are the mispredicted ones): $0.15 \times 0.60 \times 2 = 0.18$ cycles per instruction.`,
@@ -473,6 +666,7 @@
           R`Time per instruction: $1.28 \times 350 = 448$ ps. Speedup: $1050 / 448 \approx 2.34$ — less than the ideal 3.0, mostly because of branches.`,
         ],
         answer: 'CPI = 1.28, 448 ps per instruction, a speedup of about 2.34.',
+        solved: { svg: cpiSolvedFig(), caption: 'The stalls add 0.28 cycle to every instruction on average, most of it from branches, and the time per instruction grows from the ideal 350 ps to 448 ps.' },
       },
       { type: 'text', md: '## RISC and CISC' },
       {
@@ -499,6 +693,7 @@
         mark: [2],
         caption: 'Adding a register to a word in memory. The CISC instruction is shorter to write but reads memory, uses the ALU and writes memory — three different stages’ worth of work in one instruction.',
       },
+      { type: 'figure', svg: lengthFig(), caption: 'What the fetch stage sees. With a fixed length the address of the next instruction is known at once, so a new instruction can be fetched every cycle; with variable lengths each instruction has to be partly decoded before the next one can even be found.' },
       {
         type: 'table',
         head: ['Feature', 'Why it helps a pipeline'],

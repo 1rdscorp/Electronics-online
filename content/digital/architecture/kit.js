@@ -6,7 +6,9 @@
  *     LRU, FIFO or random replacement; write-back or write-through, with or without write-allocate)
  *   - A.VM: a paged virtual memory with a page table, a TLB and LRU page replacement
  *   - A.ioSchedule: cycle-by-cycle CPU activity for polling, interrupt-driven I/O and DMA
- *   - formatting, canvas and SVG helpers (theme-aware)
+ *   - formatting and canvas helpers (theme-aware)
+ *   - A.fig: the inline-SVG builder of the lesson figures (EL.memKit.fig plus pipeline, bus and time-bar parts)
+ *     and A.pipeFig: a space-time diagram drawn from the result of A.pipeline
  * The models are pure functions/classes so that the verification scripts can run them outside the page.
  */
 (function () {
@@ -770,95 +772,193 @@
     return k * k * (3 - 2 * k);
   };
 
-  /* ================================================================ SVG helpers for figures */
-  // Colors are CSS variables, so figures follow the light and dark themes.
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const SV = (A.svg = {});
-  SV.esc = esc;
-  SV.open = (W, H, label) => '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" role="img" aria-label="' + esc(label) + '">';
-  SV.close = () => '</svg>';
-  SV.text = (x, y, t, o = {}) =>
-    '<text x="' + x + '" y="' + y + '"' + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
-    ' style="font:' + (o.italic ? 'italic ' : '') + (o.weight || 500) + ' ' + (o.size || 12) + 'px ' + (o.mono ? 'var(--font-mono)' : 'var(--font-body)') + ';fill:' + (o.color || 'var(--c-ink)') + '">' + (o.raw ? t : esc(t)) + '</text>';
-  SV.rect = (x, y, w, h, o = {}) =>
-    '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (o.rx == null ? 5 : o.rx) + '" style="fill:' + (o.fill || 'none') + (o.fillOpacity != null ? ';fill-opacity:' + o.fillOpacity : '') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width == null ? 1.4 : o.width) + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';
-  SV.line = (x1, y1, x2, y2, o = {}) =>
-    '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" style="stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.5) + (o.dash ? ';stroke-dasharray:' + o.dash : '') + ';stroke-linecap:round"/>';
-  SV.path = (d, o = {}) =>
-    '<path d="' + d + '" style="fill:' + (o.fill || 'none') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.5) + (o.dash ? ';stroke-dasharray:' + o.dash : '') + ';stroke-linejoin:round;stroke-linecap:round"/>';
-  SV.circle = (x, y, r, o = {}) =>
-    '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="fill:' + (o.fill || 'none') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.4) + '"/>';
-  SV.poly = (pts, o = {}) =>
-    '<polygon points="' + pts.map((p) => p.join(',')).join(' ') + '" style="fill:' + (o.fill || 'none') + (o.fillOpacity != null ? ';fill-opacity:' + o.fillOpacity : '') + ';stroke:' + (o.color || 'var(--c-ink)') + ';stroke-width:' + (o.width || 1.4) + '"/>';
-  /** Arrow from (x1, y1) to (x2, y2). */
-  SV.arrow = (x1, y1, x2, y2, o = {}) => {
-    const hd = o.head || 8;
-    const a = Math.atan2(y2 - y1, x2 - x1);
-    const bx = x2 - Math.cos(a) * hd * 0.85, by = y2 - Math.sin(a) * hd * 0.85;
-    const p1 = [x2 - hd * Math.cos(a - 0.42), y2 - hd * Math.sin(a - 0.42)];
-    const p2 = [x2 - hd * Math.cos(a + 0.42), y2 - hd * Math.sin(a + 0.42)];
-    const col = o.color || 'var(--c-ink)';
-    return SV.line(x1, y1, bx, by, { color: col, width: o.width || 1.6, dash: o.dash }) + SV.poly([[x2, y2], p1, p2], { fill: col, color: col, width: 1 });
+  /* ================================================================ lesson figures
+   * A.fig(width, height, ariaLabel) -> builder b: the inline-SVG builder of the memory lessons (EL.memKit.fig,
+   * itself EL.semiKit.fig: wire, line, path, rect, circle, poly, text with _{sub} and ^{sup}, arrow, dot, axes,
+   * curve, panel, block, bar, busline, gate, cells, steps, busv, dim, num, raw, svg …) plus the parts the
+   * architecture figures share, so that all figures of the folder have one look. Colors are CSS variables only.
+   *   b.S                                   color of each pipeline stage (b.S.IF … b.S.WB), as in the sims
+   *   b.tint(x, y, w, h, c, o)              box filled with a tint of its border color; o: {fop, w, r, dash}
+   *   b.lines(x, y, [text…], o)             several lines of text; o as b.text plus {lh}
+   *   b.route(points, o)                    polyline that ends in an arrowhead; o: {c, w, head, dash}
+   *   b.hat(x, y, w, h, c, o)               diagonal hatching inside a rectangle; o: {step, w, op}
+   *   b.stage(x, y, w, h, st, sub)          a pipeline stage box in its color with its name (and a second line)
+   *   b.preg(x, y, h, name, o) -> {in, out, clk}   pipeline register: a tall bar with a clock wedge, name on top
+   *   b.mux(x, y, h, o) -> {out, in(k, n)}  multiplexer (a trapezoid that narrows to the right); o: {w}
+   *   b.alu(x, y, h, o) -> {a, b, out}      ALU outline, inputs on the left
+   *   b.seg(x, y, w, h, c, text, o)         one segment of a time bar; o: {fop, tc, sz, hat, mono}
+   *   b.tag(x, y, text, c, o)               small filled label (white-on-color), centered at (x, y)
+   */
+  const STAGE_C = (A.STAGE_C = {
+    IF: 'var(--c-digital)', ID: 'var(--c-field)', EX: 'var(--c-analog)', MEM: 'var(--c-good)',
+    WB: 'color-mix(in srgb, var(--c-good) 60%, var(--c-digital))',
+  });
+  A.fig = function (W, H, aria) {
+    const b = EL.memKit.fig(W, H, aria);
+    const C = b.C;
+    b.S = STAGE_C;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    b.tint = (x, y, w, h, c, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { fill: c, fop: q.fop == null ? 0.14 : q.fop, c: q.line || c, w: q.w == null ? 1.8 : q.w, r: q.r == null ? 5 : q.r, dash: q.dash });
+    };
+    b.lines = (x, y, arr, q) => {
+      q = q || {};
+      const lh = q.lh || Math.round((q.sz || 13) * 1.32);
+      arr.forEach((t, i) => b.text(x, y + i * lh, t, q));
+    };
+    b.route = (pts, q) => {
+      q = q || {};
+      const n = pts.length;
+      if (n > 2) b.wire(pts.slice(0, n - 1), { c: q.c || C.ink, w: q.w || 2, dash: q.dash });
+      b.arrow(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], q);
+    };
+    b.hat = (x, y, w, h, c, q) => {
+      q = q || {};
+      let d = '';
+      for (let k = -h + 3; k < w; k += q.step || 6) {
+        const t0 = Math.max(0, -k), t1 = Math.min(h, w - k);
+        if (t1 - t0 < 1) continue;
+        d += 'M' + r1(x + k + t0) + ',' + r1(y + h - t0) + 'L' + r1(x + k + t1) + ',' + r1(y + h - t1);
+      }
+      b.path(d, { c: c || C.muted, w: q.w || 1.3, op: q.op == null ? 0.7 : q.op, cap: 'butt' });
+    };
+    b.stage = (x, y, w, h, st, sub) => {
+      const c = STAGE_C[st];
+      b.tint(x, y, w, h, c, { fop: 0.1, w: 2.2, r: 9 });
+      b.text(x + w / 2, y + 23, st, { sz: 15.5, b: 2, c });
+      if (sub) b.text(x + w / 2, y + 41, sub, { sz: 12.5, b: 0, c: C.muted });
+    };
+    b.preg = (x, y, h, name, q) => {
+      q = q || {};
+      const w = q.w || 20;
+      b.rect(x, y, w, h, { fill: C.panel, c: C.ink, w: 2.2, r: 2 });
+      b.wire([[x + 3.5, y + h], [x + w / 2, y + h - 10], [x + w - 3.5, y + h]], { c: C.ink, w: 1.6 });
+      if (name) b.text(x + w / 2, y - 9, name, { sz: q.sz || 12.5, b: 2, mono: 1 });
+      return { in: [x, y + h / 2], out: [x + w, y + h / 2], clk: [x + w / 2, y + h] };
+    };
+    b.mux = (x, y, h, q) => {
+      q = q || {};
+      const w = q.w || 30;
+      b.poly([[x, y], [x + w, y + h * 0.18], [x + w, y + h * 0.82], [x, y + h]], { fill: C.panel, c: q.c || C.ink, w: 2 });
+      return { out: [x + w, y + h / 2], in: (k, n) => [x, y + (h * (k + 0.75)) / (n + 0.5)] };
+    };
+    b.alu = (x, y, h, q) => {
+      q = q || {};
+      const w = q.w || 64, c = q.c || STAGE_C.EX;
+      b.poly([[x, y], [x + w, y + h * 0.28], [x + w, y + h * 0.72], [x, y + h], [x, y + h * 0.62], [x + 13, y + h / 2], [x, y + h * 0.38]], { fill: C.panel, c, w: 2.2 });
+      b.text(x + w / 2 + 7, y + h / 2 + 5, 'ALU', { sz: 14, b: 2, c });
+      return { a: [x, y + h * 0.19], b: [x, y + h * 0.81], out: [x + w, y + h / 2] };
+    };
+    b.seg = (x, y, w, h, c, text, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { fill: c, fop: q.fop == null ? 0.2 : q.fop, c: q.line || c, w: q.w == null ? 1.6 : q.w, r: q.r == null ? 3 : q.r, dash: q.dash });
+      if (q.hat) b.hat(x, y, w, h, c, { op: 0.55 });
+      if (text) b.text(x + w / 2, y + h / 2 + (q.sz || 12.5) * 0.36, text, { sz: q.sz || 12.5, c: q.tc || C.ink, b: q.b == null ? 1 : q.b, mono: q.mono });
+    };
+    b.tag = (x, y, text, c, q) => {
+      q = q || {};
+      const sz = q.sz || 12;
+      const w = q.w || String(text).length * sz * 0.6 + 12;
+      b.rect(x - w / 2, y - sz * 0.75, w, sz * 1.5, { fill: c, c: 'none', w: 0, r: 4 });
+      b.text(x, y + sz * 0.36, text, { sz, b: 2, c: C.page, mono: q.mono });
+    };
+    return b;
   };
-  /** Polyline arrow through points. */
-  SV.arrowPath = (pts, o = {}) => {
-    let s = '';
-    for (let i = 0; i < pts.length - 2; i++) s += SV.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o);
-    const n = pts.length;
-    return s + SV.arrow(pts[n - 2][0], pts[n - 2][1], pts[n - 1][0], pts[n - 1][1], o);
-  };
-  /** Hatch pattern definition (use fill:url(#id)). */
-  SV.hatchDef = (id, color) =>
-    '<defs><pattern id="' + id + '" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:' + color + ';stroke-width:1.6;stroke-opacity:.6"/></pattern></defs>';
-  const SVG_STAGE = { IF: 'var(--c-digital)', ID: 'var(--c-field)', EX: 'var(--c-analog)', MEM: 'var(--c-good)', WB: '#14a396' };
-  A.svgStage = SVG_STAGE;
 
   /**
-   * Space-time (pipeline) diagram as SVG, drawn from the result of A.pipeline.
-   * o: {cell, labelW, title, narrow (single-letter stage names), maxCycles, showCount}
+   * Space-time (pipeline) diagram as an SVG string, drawn from the result of A.pipeline: one row per instruction,
+   * one column per clock cycle. A cell holds the stage name; a hatched cell is a cycle in which the instruction
+   * is held in the same stage (a stall), a dashed empty cell a fetch that has to wait, ✕ a flushed instruction.
+   * o: {label (aria), cell (46), labelW, forward (draw the forwarding paths the model used),
+   *     rings: [{row, cycle, c}] (outline cells), edge: {after (cycle), text, c} (dashed line at the end of a cycle),
+   *     band: {cycle, text, c} (outline one whole column), note (a line of text under the legend),
+   *     minW, padBottom, after(b, geo) (extra drawing; geo: {X(cycle), Y(row), cw, ch, W, H, bottom})}
    */
-  A.pipelineSvg = function (res, o = {}) {
-    const nar = !!o.narrow;
-    const cw = o.cell || (nar ? 19 : 34);
-    const ch = nar ? 20 : 24;
-    const lw = o.labelW || (nar ? 92 : 150);
-    const N = res.total;
-    const rows = res.rows;
-    const top = 28;
-    const W = lw + N * cw + 10;
-    const H = top + rows.length * ch + 16;
-    const id = 'ph' + Math.random().toString(36).slice(2, 7);
-    let s = SV.open(W, H, o.label || 'Pipeline diagram: one row per instruction, one column per clock cycle');
-    s += SV.hatchDef(id, 'var(--c-muted)');
-    for (let c = 1; c <= N; c++) s += SV.text(lw + (c - 0.5) * cw, top - 10, String(c), { anchor: 'middle', size: nar ? 9.5 : 10.5, color: 'var(--c-muted)', mono: true });
-    s += SV.text(4, top - 10, 'cycle →', { size: nar ? 9.5 : 10.5, color: 'var(--c-muted)' });
-    const short = { IF: 'F', ID: 'D', EX: 'X', MEM: 'M', WB: 'W' };
+  A.pipeFig = function (res, o = {}) {
+    const cw = o.cell || 46, ch = 30, top = 36;
+    const rows = res.rows, N = res.total;
+    const txt = (r) => (r.ins.label ? r.ins.label + ': ' : '') + r.ins.text;
+    const lw = o.labelW || Math.max(132, Math.max(...rows.map((r) => txt(r).length)) * 7.6 + 22);
+    const fwd = [];
+    if (o.forward) res.snaps.forEach((sn) => sn && sn.ev.forEach((e) => e.type === 'forward' && fwd.push(Object.assign({ t: sn.t }, e))));
+    const has = { stall: false, wait: false, flush: false };
+    rows.forEach((r) => Object.keys(r.cells).forEach((k) => (has[r.cells[k].kind] = true)));
+    const legend = [];
+    if (has.stall) legend.push(['stall', 'held in the same stage (stall)']);
+    if (has.wait) legend.push(['wait', 'fetch has to wait']);
+    if (has.flush) legend.push(['flush', 'flushed']);
+    if (fwd.some((e) => e.from === 'EX/MEM')) legend.push(['fx', 'forwarded from EX/MEM']);
+    if (fwd.some((e) => e.from === 'MEM/WB')) legend.push(['fm', 'forwarded from MEM/WB']);
+    const bottom = top + rows.length * ch;
+    const W = Math.max(lw + N * cw + 12, o.minW || 0);
+    const H = bottom + (legend.length ? 34 : 8) + (o.note ? 22 : 0) + (o.edge || o.band ? 20 : 0) + (o.padBottom || 0);
+    const b = A.fig(W, H, o.label || 'Pipeline diagram: one row per instruction, one column per clock cycle');
+    const C = b.C;
+    const X = (c) => lw + (c - 1) * cw, Y = (i) => top + i * ch;
+    b.text(8, top - 13, 'clock cycle', { a: 'l', sz: 12, b: 0, c: C.muted });
+    for (let c = 1; c <= N; c++) b.text(X(c) + cw / 2, top - 13, String(c), { sz: 12.5, mono: 1, b: 0, c: C.muted });
+    const swatch = (kind, x, y, w, h, col, name) => {
+      if (kind === 'stall') {
+        b.hat(x, y, w, h, col, { op: 0.5 });
+        b.rect(x, y, w, h, { c: col, w: 1.4, r: 5, dash: '4 3' });
+        if (name) b.text(x + w / 2, y + h / 2 + 4.5, name, { sz: 12.5, b: 1, halo: 1 });
+      } else if (kind === 'wait') b.rect(x, y, w, h, { c: C.muted, w: 1.4, r: 5, dash: '3 3' });
+      else if (kind === 'flush') {
+        b.rect(x, y, w, h, { c: C.bad, w: 1.6, r: 5 });
+        b.text(x + w / 2, y + h / 2 + 4.5, '✕', { sz: 13, b: 2, c: C.bad });
+      }
+    };
     rows.forEach((r, i) => {
-      const y = top + i * ch;
-      const txt = nar ? A.shortText(r.ins) : r.ins.text;
-      s += SV.text(4, y + ch / 2 + 4, txt, { size: nar ? 9.5 : 11.5, mono: true, color: r.flushed ? 'var(--c-muted)' : 'var(--c-ink)' });
+      const y = Y(i);
+      b.text(8, y + ch / 2 + 4.5, txt(r), { a: 'l', sz: 12.5, mono: 1, b: r.flushed ? 0 : 1, c: r.flushed ? C.muted : C.ink });
       Object.keys(r.cells).forEach((ck) => {
         const c = Number(ck);
         if (c > N) return;
         const cell = r.cells[c];
-        const x = lw + (c - 1) * cw + 1.5;
-        const yy = y + 2;
-        const w = cw - 3, h = ch - 4;
+        const x = X(c) + 2.5, yy = y + 2, w = cw - 5, h = ch - 4;
         if (cell.kind === 'run') {
-          const col = SVG_STAGE[cell.stage];
-          s += SV.rect(x, yy, w, h, { fill: col, fillOpacity: 0.18, color: col, width: 1.3, rx: 4 });
-          s += SV.text(x + w / 2, yy + h / 2 + 4, nar ? short[cell.stage] : cell.stage, { anchor: 'middle', size: nar ? 9.5 : 10.5, weight: 700, color: 'var(--c-ink)' });
-        } else if (cell.kind === 'stall') {
-          const col = SVG_STAGE[cell.stage];
-          s += '<rect x="' + x + '" y="' + yy + '" width="' + w + '" height="' + h + '" rx="4" style="fill:url(#' + id + ');stroke:' + col + ';stroke-width:1;stroke-dasharray:3 2"/>';
-        } else if (cell.kind === 'wait') {
-          s += SV.rect(x, yy, w, h, { color: 'var(--c-muted)', width: 1, dash: '2 3', rx: 4 });
-        } else if (cell.kind === 'flush') {
-          s += SV.rect(x, yy, w, h, { color: 'var(--c-bad)', width: 1.2, rx: 4 });
-          s += SV.text(x + w / 2, yy + h / 2 + 4, '✕', { anchor: 'middle', size: 11, weight: 700, color: 'var(--c-bad)' });
-        }
+          const col = STAGE_C[cell.stage];
+          b.rect(x, yy, w, h, { fill: col, fop: 0.16, c: col, w: 1.6, r: 5 });
+          b.text(x + w / 2, yy + h / 2 + 4.5, cell.stage, { sz: 12.5, b: 2 });
+        } else swatch(cell.kind, x, yy, w, h, STAGE_C[cell.stage], cell.stage);
       });
     });
-    return s + SV.close();
+    (o.rings || []).forEach((q) => b.rect(X(q.cycle) + 0.5, Y(q.row), cw - 1, ch, { c: q.c || C.bad, w: 2.4, r: 7 }));
+    if (o.band) {
+      const q = o.band;
+      b.rect(X(q.cycle) - 1, top - 3, cw + 2, bottom - top + 6, { c: q.c || C.accent, w: 2, r: 8, dash: '6 4' });
+      b.text(X(q.cycle) + cw / 2, bottom + 20, q.text, { sz: 12.5, c: q.c || C.accent, a: q.a });
+    }
+    if (o.edge) {
+      const q = o.edge, x = X(q.after + 1);
+      b.line(x, top - 4, x, bottom + 6, { c: q.c || C.bad, w: 2, dash: '6 4', cap: 'butt' });
+      b.text(x, bottom + 20, q.text, { sz: 12.5, c: q.c || C.bad, a: q.a });
+    }
+    // forwarding: from the pipeline register behind the producer into the EX cell of the user, along the column edge
+    fwd.forEach((e) => {
+      const x = X(e.t), y1 = Y(e.src) + ch / 2, y2 = Y(e.dst) + ch / 2;
+      const col = e.from === 'EX/MEM' ? C.accent : C.good;
+      b.wire([[x - 3, y1], [x, y1], [x, y2]], { c: col, w: 2.4 });
+      b.arrow(x - 1, y2, x + 9, y2, { c: col, w: 2.4, head: 8 });
+      b.dot(x - 3, y1, { r: 3.4, c: col });
+    });
+    const yExtra = bottom + (o.edge || o.band ? 20 : 0);
+    if (legend.length) {
+      let x = 8;
+      const y = yExtra + 12;
+      legend.forEach(([kind, t]) => {
+        if (kind === 'fx' || kind === 'fm') {
+          const col = kind === 'fx' ? C.accent : C.good;
+          b.dot(x + 3, y + 8, { r: 3.4, c: col });
+          b.arrow(x + 3, y + 8, x + 26, y + 8, { c: col, w: 2.4, head: 8 });
+        } else swatch(kind, x, y, 26, 17, kind === 'stall' ? STAGE_C.ID : C.muted);
+        b.text(x + 33, y + 13, t, { a: 'l', sz: 12, b: 0, c: C.muted });
+        x += 33 + t.length * 6.3 + 22;
+      });
+    }
+    if (o.note) b.text(8, yExtra + (legend.length ? 34 : 8) + 13, o.note, { a: 'l', sz: 12, b: 0, c: C.muted });
+    if (o.after) o.after(b, { X, Y, cw, ch, W, H, bottom, top, lw });
+    return b.svg();
   };
 })();

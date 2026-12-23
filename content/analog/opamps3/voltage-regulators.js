@@ -1,157 +1,7 @@
 /* Op-amp circuits III — lesson: Voltage regulators and power-supply circuits */
 (function () {
   'use strict';
-  const S = EL.oa3Kit.svg;
-  const C = S.c;
-  const lab = (x, y, s, col, anchor, size) => S.t(x, y, s, { color: col || C.ink, anchor: anchor || 'middle', size: size || 12.5, weight: 700 });
-  const small = (x, y, s, anchor) => S.t(x, y, s, { color: C.muted, anchor: anchor || 'middle', size: 11, weight: 600 });
-  const R = (x1, y1, x2, y2, len) => S.res(x1, y1, x2, y2, { color: C.analog, len: len || 34 });
-  const Cp = (x1, y1, x2, y2) => S.cap(x1, y1, x2, y2, { color: C.good });
-  /** NPN mirrored left-right about its center (base on the right). */
-  function npnMirror(x, y) {
-    const q = S.npn(x, y);
-    const m = (p) => [2 * x - p[0], p[1]];
-    return { svg: '<g transform="translate(' + 2 * x + ' 0) scale(-1 1)">' + q.svg + '</g>', b: m(q.b), c: m(q.c), e: m(q.e) };
-  }
-
-  /** The four parts of a feedback regulator. */
-  function blockSvg() {
-    let b = S.block(140, 20, 120, 44, 'control element', 'pass transistor', C.analog);
-    b += S.block(300, 84, 104, 44, 'sampling', 'R_{2}, R_{3}', C.field);
-    b += S.block(160, 100, 104, 44, 'error amp', 'op-amp', C.accent);
-    b += S.block(16, 100, 104, 44, 'reference', 'Zener, V_{REF}', C.warn);
-    b += S.arrow(16, 42, 138, 42, { head: 8 }) + small(18, 32, 'V_{in} (unregulated)', 'start');
-    b += S.arrow(260, 42, 410, 42, { head: 8 }) + small(408, 32, 'V_{out}', 'end');
-    b += S.dot(352, 42) + S.arrow(352, 42, 352, 82, { head: 7 });
-    b += S.arrow(300, 122, 266, 122, { head: 7 }) + S.arrow(120, 122, 158, 122, { head: 7 });
-    b += S.arrow(212, 100, 212, 66, { head: 7 });
-    b += small(284, 114, 'V_{FB}') + small(139, 114, 'V_{REF}');
-    return S.svg(420, 152, b, 'Block diagram of a series regulator: reference and sampled output feed an error amplifier that drives the pass transistor between input and output');
-  }
-
-  /** Op-amp series regulator. */
-  function seriesSvg() {
-    const op = S.opamp(130, 156, { flip: true });
-    const q = S.npn(240, 82);
-    let b = op.svg + q.svg;
-    b += S.term(14, 40) + lab(14, 26, 'V_{in}', C.ink, 'start') + S.W([[17, 40], [q.c[0], 40], q.c]);
-    b += R(60, 40, 60, 141) + lab(72, 96, 'R_{Z}', C.analog, 'start');
-    b += S.diode(60, 206, 60, 141, { kind: 'zener', color: C.warn }) + S.gnd(60, 213) + lab(46, 178, 'D_{Z}', C.warn, 'end') + small(74, 186, 'V_{Z}', 'start');
-    b += S.W([[60, 141], op.inP]);
-    b += S.W([op.out, [202, op.out[1]], [202, 82], q.b]);
-    b += S.W([q.e, [q.e[0], 128], [384, 128]]) + S.term(387, 128) + lab(390, 114, 'V_{out}', C.ink, 'end');
-    b += R(330, 128, 330, 200) + R(330, 200, 330, 252) + S.gnd(330, 259);
-    b += lab(342, 168, 'R_{2}', C.analog, 'start') + lab(342, 230, 'R_{3}', C.analog, 'start');
-    b += S.W([[330, 200], [116, 200], [116, op.inM[1]], op.inM]) + small(236, 194, 'V_{FB}');
-    b += lab(272, 76, 'Q_{1}', C.ink, 'start') + small(272, 93, 'pass transistor', 'start') + small(156, 116, 'error amplifier');
-    b += S.dot(60, 40) + S.dot(60, 141) + S.dot(330, 128) + S.dot(330, 200);
-    return S.svg(400, 274, b, 'Op-amp series regulator: Zener reference on the plus input, output divider R2 and R3 on the minus input, op-amp output driving the base of pass transistor Q1');
-  }
-
-  /** Op-amp shunt regulator. */
-  function shuntSvg() {
-    const op = S.opamp(130, 100, {});
-    const q = S.npn(240, 100);
-    let b = op.svg + q.svg;
-    b += S.term(14, 40) + lab(14, 26, 'V_{in}', C.ink, 'start') + S.L(17, 40, 22, 40) + R(22, 40, 80, 40) + lab(51, 26, 'R_{S}', C.analog);
-    b += S.L(80, 40, 342, 40) + S.term(345, 40) + lab(352, 26, 'V_{out}', C.ink, 'end');
-    b += R(96, 40, 96, 85, 30) + lab(106, 66, 'R_{Z}', C.analog, 'start');
-    b += S.diode(96, 140, 96, 85, { kind: 'zener', color: C.warn }) + S.gnd(96, 147) + lab(84, 118, 'D_{Z}', C.warn, 'end');
-    b += S.W([[96, 85], op.inM]) + S.W([op.out, q.b]);
-    b += S.L(q.c[0], 40, q.c[0], q.c[1]) + S.L(q.e[0], q.e[1], q.e[0], 140) + S.gnd(q.e[0], 147);
-    b += R(300, 40, 300, 120) + R(300, 120, 300, 176) + S.gnd(300, 183);
-    b += lab(310, 84, 'R_{2}', C.analog, 'start') + lab(310, 152, 'R_{3}', C.analog, 'start');
-    b += S.W([[300, 120], [276, 120], [276, 164], [116, 164], [116, op.inP[1]], op.inP]);
-    b += lab(266, 94, 'Q_{1}', C.ink, 'start') + small(162, 150, 'error amp');
-    b += S.dot(96, 40) + S.dot(96, 85) + S.dot(q.c[0], 40) + S.dot(300, 40) + S.dot(300, 120);
-    return S.svg(360, 196, b, 'Op-amp shunt regulator: series resistor RS, transistor Q1 from the output to ground, driven by an op-amp that compares the divided output with a Zener reference');
-  }
-
-  /** Current limiting with a sense resistor and a second transistor. */
-  function limitSvg() {
-    const q1 = S.npn(230, 80);
-    const q2 = npnMirror(170, 148);
-    let b = q1.svg + q2.svg;
-    b += S.term(18, 30) + lab(18, 18, 'V_{in}', C.ink, 'start') + S.W([[21, 30], [q1.c[0], 30], q1.c]);
-    b += S.arrow(24, 80, 110, 80, { head: 8, color: C.accent }) + S.L(104, 80, q1.b[0], 80) + small(24, 70, 'from error amp', 'start');
-    b += S.W([q2.c, [q2.c[0], 80]]) + S.dot(q2.c[0], 80);
-    b += S.L(q1.e[0], q1.e[1], q1.e[0], 118) + R(q1.e[0], 118, q1.e[0], 178, 30) + lab(252, 152, 'R_{SC}', C.analog, 'start');
-    b += S.W([q2.b, [214, 148], [214, 118], [q1.e[0], 118]]) + S.dot(q1.e[0], 118);
-    b += S.W([q2.e, [q1.e[0], 178]]) + S.dot(q1.e[0], 178) + S.L(q1.e[0], 178, 318, 178) + S.term(321, 178) + lab(324, 164, 'V_{out}', C.ink, 'end');
-    b += S.arrow(258, 178, 296, 178, { head: 8, color: C.accent }) + small(270, 194, 'I_{L}');
-    b += lab(262, 76, 'Q_{1}', C.ink, 'start') + lab(140, 152, 'Q_{2}', C.ink, 'end');
-    b += small(178, 212, 'Q_{2} turns on when I_{L}R_{SC} ≈ 0.6–0.7 V');
-    return S.svg(336, 222, b, 'Current limiting: sense resistor RSC in series with the output; transistor Q2 across it steals base current from pass transistor Q1 when the drop reaches about 0.7 V');
-  }
-
-  /** SCR crowbar. */
-  function crowbarSvg() {
-    let b = S.term(14, 42) + lab(14, 28, 'V_{in}', C.ink, 'start') + S.L(17, 42, 34, 42);
-    b += S.rect(34, 35, 36, 14, { r: 3, color: C.ink, fill: 'var(--c-panel)', w: 1.8 }) + S.L(34, 42, 70, 42, { w: 1.4 }) + small(52, 26, 'fuse');
-    b += S.L(70, 42, 100, 42) + S.block(100, 20, 96, 44, 'regulator', '', C.analog);
-    b += S.L(148, 64, 148, 170) + S.dot(148, 170);
-    b += S.L(196, 42, 350, 42) + S.term(353, 42) + lab(358, 28, 'V_{out}', C.ink, 'end');
-    b += S.L(17, 170, 350, 170) + S.term(14, 170) + S.term(353, 170) + small(352, 188, '0 V', 'end');
-    b += S.diode(236, 124, 236, 42, { kind: 'zener', color: C.warn }) + lab(222, 88, 'D_{Z}', C.warn, 'end');
-    b += R(236, 124, 236, 170, 28) + lab(224, 152, 'R_{G}', C.analog, 'end');
-    const s = S.scr(300, 42, 300, 170, { color: C.bad });
-    b += s.svg + S.W([[236, 124], s.gate]) + lab(314, 110, 'SCR', C.bad, 'start');
-    b += S.dot(236, 42) + S.dot(236, 124) + S.dot(236, 170) + S.dot(300, 42) + S.dot(300, 170);
-    return S.svg(364, 196, b, 'Crowbar: a Zener diode and gate resistor fire an SCR across the output if the output voltage rises too high, shorting it and blowing the input fuse');
-  }
-
-  /** LM317 adjustable regulator. */
-  function lm317Svg() {
-    let b = S.term(14, 52) + lab(14, 38, 'V_{in}', C.ink, 'start') + S.L(17, 52, 110, 52);
-    b += Cp(56, 52, 56, 108) + S.gnd(56, 115) + lab(40, 88, 'C_{in}', C.good, 'end') + S.dot(56, 52);
-    b += S.block(110, 30, 100, 44, 'LM317', '', C.analog);
-    b += S.t(116, 46, 'IN', { anchor: 'start', size: 9.5, weight: 700, color: C.muted }) + S.t(204, 46, 'OUT', { anchor: 'end', size: 9.5, weight: 700, color: C.muted }) + S.t(160, 70, 'ADJ', { size: 9.5, weight: 700, color: C.muted });
-    b += S.L(210, 52, 336, 52) + S.term(339, 52) + lab(346, 38, 'V_{out}', C.ink, 'end');
-    b += R(264, 52, 264, 122, 30) + R(264, 122, 264, 178, 30) + S.gnd(264, 185);
-    b += S.W([[160, 74], [160, 122], [264, 122]]);
-    b += lab(276, 90, 'R_{1}', C.analog, 'start') + lab(276, 154, 'R_{2}', C.analog, 'start') + small(252, 96, '1.25 V', 'end');
-    b += Cp(316, 52, 316, 108) + S.gnd(316, 115) + lab(330, 88, 'C_{out}', C.good, 'start');
-    b += S.dot(264, 52) + S.dot(264, 122) + S.dot(316, 52);
-    return S.svg(372, 198, b, 'LM317 adjustable regulator: R1 from output to the adjust pin, R2 from the adjust pin to ground, with input and output capacitors');
-  }
-
-  /** Buck, boost and inverting converters. */
-  function convertersSvg(narrow) {
-    const cell = (ox, oy, topo) => {
-      const y1 = oy + 40, y2 = oy + 120;
-      let b = S.dc(ox + 22, y1, y2) + small(ox + 36, oy + 86, 'V_{in}', 'start');
-      const titles = { buck: 'Buck (step-down)', boost: 'Boost (step-up)', inv: 'Inverting (buck-boost)' };
-      const eqs = { buck: 'V_{out} = D·V_{in}', boost: 'V_{out} = V_{in}/(1 − D)', inv: 'V_{out} = −V_{in}·D/(1 − D)' };
-      b += lab(ox + 118, oy + 14, titles[topo]);
-      b += S.L(ox + 22, y2, ox + 206, y2);
-      if (topo === 'buck') {
-        b += S.L(ox + 22, y1, ox + 30, y1) + S.sw(ox + 30, y1, ox + 76, y1) + S.L(ox + 76, y1, ox + 92, y1) + small(ox + 53, oy + 58, 'S');
-        b += S.ind(ox + 92, y1, ox + 150, y1) + lab(ox + 121, oy + 28, 'L', C.field);
-        b += S.diode(ox + 92, y2, ox + 92, y1, { color: C.warn }) + lab(ox + 80, oy + 86, 'D', C.warn, 'end');
-        b += S.dot(ox + 92, y1) + S.dot(ox + 92, y2);
-      } else if (topo === 'boost') {
-        b += S.L(ox + 22, y1, ox + 30, y1) + S.ind(ox + 30, y1, ox + 88, y1) + S.L(ox + 88, y1, ox + 96, y1) + lab(ox + 59, oy + 28, 'L', C.field);
-        b += S.sw(ox + 96, y1, ox + 96, y2) + small(ox + 110, oy + 86, 'S', 'start');
-        b += S.diode(ox + 96, y1, ox + 150, y1, { color: C.warn }) + lab(ox + 123, oy + 28, 'D', C.warn);
-        b += S.dot(ox + 96, y1) + S.dot(ox + 96, y2);
-      } else {
-        b += S.L(ox + 22, y1, ox + 30, y1) + S.sw(ox + 30, y1, ox + 76, y1) + S.L(ox + 76, y1, ox + 92, y1) + small(ox + 53, oy + 58, 'S');
-        b += S.ind(ox + 92, y1, ox + 92, y2) + lab(ox + 104, oy + 86, 'L', C.field, 'start');
-        b += S.diode(ox + 150, y1, ox + 92, y1, { color: C.warn }) + lab(ox + 121, oy + 28, 'D', C.warn);
-        b += S.dot(ox + 92, y1) + S.dot(ox + 92, y2);
-      }
-      b += S.L(ox + 150, y1, ox + 206, y1) + Cp(ox + 164, y1, ox + 164, y2) + lab(ox + 152, oy + 86, 'C', C.good, 'end');
-      b += R(ox + 206, y1, ox + 206, y2, 30) + lab(ox + 216, oy + 86, 'R_{L}', C.analog, 'start');
-      b += S.dot(ox + 164, y1) + S.dot(ox + 164, y2);
-      const top = topo === 'inv' ? '−' : '+', bot = topo === 'inv' ? '+' : '−';
-      b += S.t(ox + 196, oy + 56, top, { size: 13, weight: 700, color: topo === 'inv' ? C.neg : C.pos }) + S.t(ox + 196, oy + 114, bot, { size: 13, weight: 700, color: topo === 'inv' ? C.pos : C.neg });
-      b += S.t(ox + 118, oy + 144, eqs[topo], { size: 12, weight: 700, color: C.accent });
-      return b;
-    };
-    const topos = ['buck', 'boost', 'inv'];
-    if (narrow) return S.svg(244, 462, topos.map((t, i) => cell(2, i * 154, t)).join(''), 'Buck, boost and inverting switching converters, each made of a switch, an inductor, a diode and a capacitor');
-    return S.svg(746, 154, topos.map((t, i) => cell(i * 254, 0, t)).join(''), 'Buck, boost and inverting switching converters, each made of a switch, an inductor, a diode and a capacitor');
-  }
+  const F = EL.oa3Figs; // the figures: figs-regulators.js
 
   EL.lesson({
     id: 'voltage-regulators',
@@ -180,7 +30,7 @@
           'The [rectifier and capacitor supply](#lesson-rectifiers) turns AC line voltage into DC, but not into a *steady* DC. Load it harder and the output sags; the line voltage rises by 10 % and so does the output; and on top of the DC sits a sawtooth of [[ripple]] at twice the line frequency (120 Hz on the 60 Hz line). A digital circuit that wants 5.00 V, or an amplifier that should not hum, needs something better.\n\n' +
           'A [[voltage regulator]] is that something. It is a feedback loop whose only job is to hold one number — the output voltage — constant whatever the input and the load do. Everything in this lesson is a variation on that loop.',
       },
-      { type: 'figure', svg: blockSvg(), caption: 'Every feedback regulator has the same four parts. The sampling circuit measures the output, the error amplifier compares it with a stable reference, and the control element is driven until the two agree.' },
+      { type: 'figure', svg: F.regBlocks(), caption: 'Every feedback regulator has the same four parts. The sampling circuit measures the output, the error amplifier compares it with a stable reference, and the control element is driven until the two agree.' },
       { type: 'text', md: '## How good is a regulator?' },
       {
         type: 'text',
@@ -198,10 +48,12 @@
           ['V_{FL}', 'output voltage at full rated load (V)'],
         ],
       },
+      { type: 'figure', svg: F.lineLoad(), caption: 'The two tests. Left: change the input and watch the output; below the dropout point the regulator cannot regulate at all. Right: change the load from nothing to the rated maximum. Both slopes are drawn far steeper than those of a real regulator, whose output moves by millivolts.' },
       {
         type: 'example',
         title: 'Measuring a 12 V regulator',
         problem: 'A 12 V regulator is tested on the bench. Raising its input from 16 V to 20 V moves the output from 12.012 V to 12.030 V. With the input fixed, the output is 12.05 V with no load and 11.98 V at its full load of 1 A. Find the line and load regulation.',
+        solved: { svg: F.lineLoadSolved(), caption: 'The same two tests with the measured values, on scales fine enough to show them: the whole height of the left plot is 40 mV.' },
         steps: [
           'Line: $\\Delta V_{out}$ = 12.030 − 12.012 = 0.018 V for $\\Delta V_{in}$ = 4 V, so line regulation = 0.018/4 × 100 % = **0.45 %**.',
           'Load: (12.05 − 11.98)/11.98 × 100 % = 0.07/11.98 × 100 % = **0.58 %**.',
@@ -228,7 +80,7 @@
           'In a [[series regulator]] a transistor sits *in series* between the input and the load, like a valve whose opening is adjusted continuously. That transistor is the [[pass transistor]]; it is wired as an [[emitter follower]], so its emitter — the output — sits about 0.7 V below whatever voltage the op-amp puts on its base.\n\n' +
           'The op-amp is the [[error amplifier]]. Its + input gets the Zener reference $V_Z$; its − input gets a fraction of the output from the divider $R_2$, $R_3$. Negative feedback runs around the loop op-amp → pass transistor → divider → − input, so by the [golden rules](#lesson-op-amp-basics) the op-amp drives the base to whatever voltage makes the divider output equal $V_Z$. The circuit is simply a non-inverting amplifier with a gain of $1 + R_2/R_3$, amplifying a DC reference, with a power transistor inside the loop to supply the current.',
       },
-      { type: 'figure', svg: seriesSvg(), caption: 'Op-amp series regulator. The op-amp compares $V_{FB}$ with $V_Z$ and drives the base of $Q_1$ until they are equal. The 0.7 V base–emitter drop of $Q_1$ is inside the loop, so it does not appear in the output.' },
+      { type: 'figure', svg: F.seriesReg(), caption: 'Op-amp series regulator. The op-amp compares $V_{FB}$ with $V_Z$ and drives the base of $Q_1$ until they are equal. The 0.7 V base–emitter drop of $Q_1$ is inside the loop, so it does not appear in the output.' },
       {
         type: 'formula',
         tex: 'V_{out} = V_Z\\left(1 + \\frac{R_2}{R_3}\\right) \\qquad P_{Q1} = (V_{in} - V_{out})\\,I_L',
@@ -254,6 +106,8 @@
         type: 'example',
         title: 'Setting a 12 V output',
         problem: 'A series regulator uses a 5.1 V Zener reference and $R_3$ = 10 kΩ. Choose $R_2$ for an output close to 12 V. With an 18 V input and a 0.8 A load, how much power does the pass transistor dissipate?',
+        figure: { svg: F.seriesGiven(), caption: 'The regulator of the example with what is known.' },
+        solved: { svg: F.seriesSolved(), caption: 'With the standard 13 kΩ the output settles at 11.73 V. Everything between the 18 V input and that output is dropped across $Q_1$, at the full load current.' },
         steps: [
           'Rearrange: $R_2 = R_3(V_{out}/V_Z - 1) = 10\\text{ k}\\Omega \\times (12/5.1 - 1) = 13.5$ kΩ.',
           'The nearest E24 value is 13 kΩ: $V_{out} = 5.1 \\times (1 + 13/10) = 11.73$ V. For exactly 12 V, make part of $R_2$ a trimmer (for example 12 kΩ fixed plus a 2 kΩ trimmer).',
@@ -285,6 +139,7 @@
           '### Headroom and dropout\n\n' +
           'The pass transistor can only *drop* voltage, never add it, and the op-amp driving its base cannot swing right up to its own supply. So the input must stay a couple of volts above the output — including at the bottom of every ripple trough. The smallest input-to-output difference at which a regulator still regulates is its [[dropout voltage]]. Below it the pass transistor is fully on, the loop has lost control, and the input ripple passes straight to the output. Regulators made for small headroom, using a PNP or MOSFET pass device, are called [[low-dropout regulator|low-dropout regulators]] (LDOs) and need only a few hundred millivolts.',
       },
+      { type: 'figure', svg: F.dropout(), caption: 'Left: a standard 5 V regulator needs about 7 V before it regulates; a low-dropout type manages with 5.3 V. Right: a standard regulator fed from a rectifier whose ripple troughs dip below 7 V. In every trough the output follows the input down, 2 V below it, and the ripple the regulator was meant to remove appears at the output.' },
       {
         type: 'reveal',
         title: 'Why is the line regulation of this simple circuit only about 1 %?',
@@ -296,7 +151,7 @@
         md:
           'A [[shunt regulator]] turns the idea around. A resistor $R_S$ sits in series and the control transistor goes *in parallel* with the load. The error amplifier makes the transistor draw whatever current is needed so that the drop across $R_S$ leaves exactly the right output: if the output tries to rise, the transistor conducts harder and pulls it back down. It is the Zener regulator again, with an op-amp and a transistor making the “Zener” far stiffer.',
       },
-      { type: 'figure', svg: shuntSvg(), caption: 'Op-amp shunt regulator. Here the divider goes to the + input: when the output rises, $Q_1$ must conduct *more*. The output is again $V_Z(1 + R_2/R_3)$.' },
+      { type: 'figure', svg: F.shuntReg(), caption: 'Op-amp shunt regulator. Here the divider goes to the + input: when the output rises, $Q_1$ must conduct *more*. The output is again $V_Z(1 + R_2/R_3)$.' },
       {
         type: 'compare',
         items: [
@@ -311,7 +166,7 @@
           'Short the output of the plain series regulator and the loop does its best to keep the voltage up: it drives the pass transistor as hard as it can. The transistor now has the full input voltage across it *and* a large current through it, and it dies within seconds. Three classic additions prevent that and protect the load as well.\n\n' +
           '**Constant current limiting.** A small [[current-sense resistor]] $R_{SC}$ goes in series with the output, and a second transistor $Q_2$ watches the voltage across it. When $I_L R_{SC}$ reaches about 0.6–0.7 V, $Q_2$ turns on and steals base current from $Q_1$, so the output current cannot rise further: the regulator becomes a constant-current source and the output voltage falls instead.',
       },
-      { type: 'figure', svg: limitSvg(), caption: 'Current limiting. Below the limit $Q_2$ is off and does nothing. At the limit it diverts the error amplifier’s drive away from the base of $Q_1$.' },
+      { type: 'figure', svg: F.currentLimit(), caption: 'Current limiting. Below the limit $Q_2$ is off and does nothing. At the limit it diverts the error amplifier’s drive away from the base of $Q_1$, and the output voltage falls instead of the current rising (orange line). Foldback limiting, explained below, also cuts the current back as the output collapses (blue line).' },
       {
         type: 'formula',
         tex: 'I_{L(max)} \\approx \\frac{V_{BE}}{R_{SC}} \\approx \\frac{0.7\\text{ V}}{R_{SC}}',
@@ -329,13 +184,14 @@
           '**[[Foldback current limiting]].** Add a divider so that $Q_2$’s base also depends on the output voltage. At full output the limit is high; as an overload drags the output down, the limit “folds back” to a much smaller short-circuit current. The pass transistor survives a dead short indefinitely, and the load gets less energy dumped into its fault. Foldback designs use a larger sense resistor: in the simulator, switching to **foldback** selects 2.2 Ω, which still allows about 1 A at 12 V but only about 0.3 A into a short — compare the heat in $Q_1$ (about 6 W instead of 16 W).\n\n' +
           '**[[Crowbar circuit|Crowbar]].** Current limiting protects the regulator from the load. A crowbar protects the load from the regulator: if the pass transistor fails short-circuit, the full unregulated input appears at the output and can destroy every chip on a 5 V rail. A crowbar watches the output and, if it rises above a threshold, fires an [[SCR]] that short-circuits the output — like dropping a steel bar across the rails. The large current then blows the input fuse.',
       },
-      { type: 'figure', svg: crowbarSvg(), caption: 'SCR crowbar. Normally the Zener does not conduct and the SCR is off. If $V_{out}$ exceeds $V_Z$ plus the gate trigger voltage, current through $R_G$ fires the SCR, which latches on until the fuse blows. See [Thyristors](#lesson-thyristors) for how an SCR latches.' },
+      { type: 'figure', svg: F.crowbar(), caption: 'SCR crowbar. Normally the Zener does not conduct and the SCR is off. If $V_{out}$ exceeds $V_Z$ plus the gate trigger voltage, current through $R_G$ fires the SCR, which latches on until the fuse blows. See [Thyristors](#lesson-thyristors) for how an SCR latches.' },
       { type: 'text', md: '## Three-terminal regulators' },
       {
         type: 'text',
         md:
           'You rarely build a series regulator from parts today. A [[three-terminal regulator]] puts the reference, error amplifier, pass transistor, current limiting and thermal shutdown (it turns itself off if the chip gets too hot) into one package with three pins: input, output and ground. The **78xx** series gives fixed positive outputs (7805 = +5 V, 7812 = +12 V); the **79xx** series gives the matching negative outputs (7912 = −12 V). They want about 2 V of headroom and a small capacitor close to each pin (typically about 0.33 µF on the input and 0.1 µF on the output) to keep the internal loop stable.',
       },
+      { type: 'figure', svg: F.threeTerminal(), caption: 'Left: a complete 5 V supply is one chip and two small capacitors. Right: the three families do **not** share a pin-out, and the metal tab is connected to the middle pin, so check the datasheet before wiring and before bolting two regulators to one heat sink.' },
       {
         type: 'table',
         head: ['Part', 'Output', 'Typical use', 'Minimum input (about)'],
@@ -353,7 +209,7 @@
         md:
           'The **LM317** is the [[adjustable regulator]]. Its internal loop holds exactly 1.25 V between the OUT and ADJ pins. Put $R_1$ across those pins and a fixed current of 1.25 V / $R_1$ flows down through $R_1$ and $R_2$ to ground, so the output sits at the 1.25 V across $R_1$ plus the drop across $R_2$.',
       },
-      { type: 'figure', svg: lm317Svg(), caption: 'LM317. The chip regulates the 1.25 V across $R_1$; $R_2$ multiplies it up. $R_1$ = 240 Ω is the usual choice: the 5 mA it draws covers the chip’s typical minimum load current. (The worst-case figure is 10 mA; use 120 Ω if nothing else loads the output.)' },
+      { type: 'figure', svg: F.lm317(), caption: 'LM317. The chip regulates the 1.25 V across $R_1$; $R_2$ multiplies it up. $R_1$ = 240 Ω is the usual choice: the 5 mA it draws covers the chip’s typical minimum load current. (The worst-case figure is 10 mA; use 120 Ω if nothing else loads the output.)' },
       {
         type: 'formula',
         tex: 'V_{out} = 1.25\\text{ V}\\left(1 + \\frac{R_2}{R_1}\\right) \\qquad R_2 = R_1\\left(\\frac{V_{out}}{1.25\\text{ V}} - 1\\right)',
@@ -367,6 +223,8 @@
         type: 'example',
         title: 'A 9 V rail and its heat',
         problem: 'Choose $R_2$ for a 9 V output from an LM317 with $R_1$ = 240 Ω. Then: a 7805 runs from 12 V and supplies 0.5 A. How much heat does it make, and how hot does its junction get on a heat sink? Take $\\theta_{JC}$ = 5 °C/W, 0.5 °C/W for the insulating pad and a 10 °C/W heat sink, in 25 °C air.',
+        figure: { svg: F.lm317Given(), caption: 'The two parts of the problem. The heat of the 7805 has to pass through three thermal resistances in series on its way to the air.' },
+        solved: { svg: F.lm317Solved(), caption: 'Thermal resistances add like resistors in series, and each one raises the temperature by the heat flow times its value: 35 °C across the heat sink, 1.75 °C across the pad and 17.5 °C from case to junction.' },
         steps: [
           '$R_2 = 240 \\times (9/1.25 - 1) = 240 \\times 6.2 = 1488$ Ω. Use 1.5 kΩ: $V_{out} = 1.25 \\times (1 + 1500/240) = 9.06$ V. (The 50 µA from the ADJ pin adds about 75 mV through $R_2$.)',
           '7805: $P = (V_{in} - V_{out})I_L = (12 - 5) \\times 0.5 = 3.5$ W. It also delivers 2.5 W to the load, so the efficiency is only 5/12 ≈ 42 %.',
@@ -387,7 +245,8 @@
         md:
           'A linear regulator throws away $(V_{in} - V_{out})I_L$ as heat — 58 % of the input power when it makes 5 V from 12 V. A [[switching regulator]] avoids that by never letting its transistor sit half-on. The transistor is either fully on (large current, almost no voltage across it) or fully off (voltage across it, no current); in both states it dissipates almost nothing. An inductor and capacitor then smooth the chopped waveform into DC, and the output is set by the [[duty cycle]] $D = t_{on}/T$ — the fraction of each period for which the switch is closed. A control loop compares the output with a reference, just like the error amplifier of a linear regulator, and adjusts $D$ (this is [[pulse-width modulation]]).',
       },
-      { type: 'figure', svg: convertersSvg(false), svgNarrow: convertersSvg(true), caption: 'The three basic converters use the same four parts arranged differently. In each, the inductor stores energy while the switch is on and the diode gives its current somewhere to go when the switch opens.' },
+      { type: 'figure', svg: F.efficiency(), caption: 'Why switching regulators exist. A linear regulator making 5 V can never be more efficient than 5 V divided by its input voltage, and everything else becomes heat: 3.5 W at 12 V in and 0.5 A. A switching regulator loses only a few tenths of a watt whatever the input.' },
+      { type: 'figure', svg: F.converters(), caption: 'The three basic converters use the same four parts arranged differently. In each, the inductor stores energy while the switch is on and the diode gives its current somewhere to go when the switch opens.' },
       {
         type: 'text',
         md:
@@ -395,6 +254,7 @@
           '* **[[Boost converter]] (step-up).** With the switch on, the inductor is connected straight across the input and stores energy. When the switch opens, the inductor’s voltage adds to the input and pushes current through the diode into the capacitor, so $V_{out} = V_{in}/(1 - D)$ — always more than $V_{in}$.\n' +
           '* **[[Inverting converter]] (buck-boost).** The inductor charges from the input, then dumps its energy through the diode *upward* out of the capacitor, so the output is negative: $V_{out} = -V_{in}\\,D/(1 - D)$, smaller or larger in size than $V_{in}$ depending on whether $D$ is below or above 0.5.',
       },
+      { type: 'figure', svg: F.buck(), caption: 'The buck converter in its two states. While the switch is closed the inductor has $V_{in} - V_{out}$ across it and its current rises; while it is open the diode takes over, the inductor has $-V_{out}$ across it and its current falls. The inductor current never stops, so the load sees a steady current and the average of the chopped voltage.' },
       {
         type: 'formula',
         tex: '\\text{buck: } V_{out} = D\\,V_{in} \\qquad \\text{boost: } V_{out} = \\frac{V_{in}}{1 - D} \\qquad \\text{inverting: } V_{out} = -\\frac{D}{1 - D}\\,V_{in}',
@@ -419,6 +279,8 @@
         type: 'example',
         title: 'Duty cycles for three converters',
         problem: 'Find the ideal duty cycle for (a) a buck converter making 5 V from 12 V, (b) a boost converter making 12 V from a 5 V USB supply, (c) an inverting converter making −5 V from 12 V. For (a), with $f$ = 100 kHz, $L$ = 100 µH and $C$ = 100 µF, estimate the ripple.',
+        figure: { svg: F.buckGiven(), caption: 'Three converters, three duty cycles to find.' },
+        solved: { svg: F.buckSolved(), caption: 'The buck converter of part (a). The switch node sits at 12 V for 4.17 µs of every 10 µs, which averages 5 V, and the inductor current swings 0.29 A peak to peak around the load current.' },
         steps: [
           '(a) $D = V_{out}/V_{in} = 5/12 = 0.417$, i.e. 41.7 %.',
           '(b) $1 - D = V_{in}/V_{out} = 5/12$, so $D = 0.583$ (58.3 %).',
@@ -498,6 +360,7 @@
           '* **Protection.** On overload most switchers cut out and retry (“hiccup”). A load with a large input capacitance can look like a short at switch-on, so datasheets give a maximum capacitive load.\n' +
           '* **Connector.** The usual barrel plug is 5.5 mm across with a 2.1 mm or 2.5 mm hole. Most are center-positive, but not all, so check the polarity symbol on the label first. A 2.5 mm plug on a 2.1 mm pin fits loosely and makes intermittent contact. [Protecting circuits from transients and faults](#lesson-protection-transients) shows how to survive a reversed plug.',
       },
+      { type: 'figure', svg: F.barrelPlug(), caption: 'The polarity symbol shows which contact of the barrel plug is positive: the dot in the middle is the center pin, the arc around it is the sleeve. Most adapters are center-positive (left), but check before you plug in. The plug itself is usually 5.5 mm across; its hole is 2.1 mm or 2.5 mm, and the two look almost the same.' },
       {
         type: 'text',
         md:

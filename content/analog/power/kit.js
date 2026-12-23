@@ -131,6 +131,316 @@
     return S.path(d, { color: o.color || 'var(--c-bad)', w: o.w || 2 }) + S.head(x2, y2, a, o.color || 'var(--c-bad)', 8);
   };
 
+  /* ====================================================== lesson figures (builder)
+   * K.fig(width, height, ariaLabel) -> builder b. It is EL.dev2Kit.fig (itself EL.semiKit.fig: wire, line, path,
+   * rect, circle, poly, text, arrow, dot, term, gnd, res, bat, cap, coil, sw, bjt, axes, curve, raw, svg, plus
+   * panel, dio, scr, triac, lamp, ac, rail, cur, mark, ring, area, lines), so the figures of this folder look
+   * like those of the semiconductor lessons, with the parts and plots that power electronics needs:
+   *   b.fuse(x1, y1, x2, y2, o)          fuse; o.blown draws it open
+   *   b.therm(x1, y1, x2, y2, o)         thermistor: a resistor crossed by a slash with a flat foot
+   *   b.mov(x1, y1, x2, y2, o)           varistor: a box crossed by a slash with a flat foot
+   *   b.gdt(x1, y1, x2, y2, o)           gas discharge tube
+   *   b.motor(x, y, o)                   motor: a circle with M; o: {r, c}
+   *   b.isrc(x1, y1, x2, y2, o)          current source, the arrow points toward (x2, y2); b.vsrc: + at (x1, y1)
+   *   b.mos(x, y, o) -> {g, d, s}        enhancement MOSFET, gate lead to the left; N-channel: drain at the top;
+   *                                      o: {p (P-channel: source at the top), body (draw the body diode), rot
+   *                                      (degrees, clockwise), flip (swap top and bottom), s (scale), lead, c}
+   *   b.igbt(x, y, o) -> {g, c, e}       IGBT; o: {diode (the antiparallel diode beside it), rot, flip, s, lead}
+   *   b.pnp(x, y, o) -> {b, e, c}        PNP transistor with its emitter at the top (o.flip: at the bottom)
+   *   b.ujt(x, y, o) -> {e, b1, b2}      unijunction transistor, B2 at the top
+   *   b.put(x1, y1, x2, y2, o) -> {g}    programmable UJT: a diode whose gate leaves the anode end
+   *   b.block(x, y, w, h, lines, o)      a box with centered lines of text (a load, an IC, a stage)
+   *   b.heat(x1, y1, x2, y2, o)          wavy heat-flow arrow
+   *   b.route(points, o)                 a current path: dashed polyline with arrowheads; o: {c, at: [fractions]}
+   *   b.tri(x, y, ux, uy, o)             arrowhead at (x, y) pointing along the unit vector (ux, uy)
+   *   b.plot(g) -> P                     plot area; g: {x, y, w, h, x0, x1, y0, y1, logx, logy}. P.X, P.Y map
+   *                                      values to pixels; P.frame({xt, yt, fx, fy, xl, yl, grid, zero}) draws
+   *                                      the grid, axes, ticks and axis names; P.curve(fn, a, b, o) samples a
+   *                                      function (log-spaced on a log axis) and clips it to the frame;
+   *                                      P.path(points, o), P.area(points, o), P.mark, P.ring, P.hline, P.vline
+   *                                      and P.text take values, not pixels
+   */
+  K.fig = (W, H, aria) => {
+    const b = K2.fig(W, H, aria);
+    const C = b.C;
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux };
+    };
+    const at = (g, x1, y1) => (t, a) => [x1 + g.ux * t + g.nx * a, y1 + g.uy * t + g.ny * a];
+    // leads up to a body of length len in the middle; returns the body's start and a point function
+    const body = (x1, y1, x2, y2, len, lead) => {
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      const l = Math.min(len, g.L);
+      const t0 = (g.L - l) / 2;
+      b.line(x1, y1, P(t0, 0)[0], P(t0, 0)[1], { c: lead });
+      b.line(P(t0 + l, 0)[0], P(t0 + l, 0)[1], x2, y2, { c: lead });
+      return { g, P, t0, l };
+    };
+    b.tri = (x, y, ux, uy, q) => {
+      const s = (q && q.s) || 9, c = (q && q.c) || C.ink;
+      b.poly([[x, y], [x - ux * s - uy * s * 0.5, y - uy * s + ux * s * 0.5], [x - ux * s + uy * s * 0.5, y - uy * s - ux * s * 0.5]], { fill: c, c: 'none', w: 0 });
+    };
+    b.fuse = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.ink;
+      const { P, t0, l } = body(x1, y1, x2, y2, q.len || 32, q.lead);
+      b.poly([P(t0, -6.5), P(t0 + l, -6.5), P(t0 + l, 6.5), P(t0, 6.5)], { fill: C.bg, c, w: 2 });
+      if (q.blown) {
+        b.wire([P(t0, 0), P(t0 + l * 0.34, 0)], { c, w: 1.6 });
+        b.wire([P(t0 + l * 0.66, 0), P(t0 + l, 0)], { c, w: 1.6 });
+      } else b.wire([P(t0, 0), P(t0 + l, 0)], { c, w: 1.6 });
+    };
+    const slash = (P, t0, l, c) => b.wire([P(t0 + l * 0.08, 13), P(t0 + l * 0.3, 13), P(t0 + l * 0.86, -13)], { c, w: 1.7 });
+    b.therm = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.ink;
+      const g = geo(x1, y1, x2, y2);
+      const l = Math.min(q.len || 40, g.L);
+      b.res(x1, y1, x2, y2, { c, len: l, lead: q.lead });
+      slash(at(g, x1, y1), (g.L - l) / 2, l, c);
+    };
+    b.mov = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.ink;
+      const { P, t0, l } = body(x1, y1, x2, y2, q.len || 34, q.lead);
+      b.poly([P(t0, -7), P(t0 + l, -7), P(t0 + l, 7), P(t0, 7)], { fill: C.bg, c, w: 2 });
+      slash(P, t0, l, c);
+    };
+    b.gdt = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.ink, r = q.r || 14;
+      const { g, P, t0 } = body(x1, y1, x2, y2, 8, q.lead);
+      const m = P(g.L / 2, 0);
+      b.circle(m[0], m[1], r, { fill: C.bg, c, w: 2 });
+      b.wire([P(t0 - r + 4, 0), P(t0, 0)], { c: q.lead || C.wire });
+      b.wire([P(t0 + 8, 0), P(t0 + 4 + r, 0)], { c: q.lead || C.wire });
+      b.wire([P(t0, -7), P(t0, 7)], { c, w: 2.6 });
+      b.wire([P(t0 + 8, -7), P(t0 + 8, 7)], { c, w: 2.6 });
+      const d = P(t0 + 4 + r * 0.5, r * 0.55);
+      b.dot(d[0], d[1], { r: 2, c });
+    };
+    b.motor = (x, y, q) => {
+      q = q || {};
+      const r = q.r || 18;
+      b.circle(x, y, r, { fill: C.bg, c: q.c || C.ink, w: 2.2 });
+      b.text(x, y + r * 0.3, 'M', { sz: Math.max(12, r * 0.85), b: 2, c: q.c || C.ink });
+    };
+    b.isrc = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const r = q.r || 15, c = q.c || C.ink;
+      const g = geo(x1, y1, x2, y2);
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      b.line(x1, y1, mx - g.ux * r, my - g.uy * r, { c: q.lead });
+      b.line(mx + g.ux * r, my + g.uy * r, x2, y2, { c: q.lead });
+      b.circle(mx, my, r, { fill: C.bg, c, w: 2 });
+      b.arrow(mx - g.ux * r * 0.62, my - g.uy * r * 0.62, mx + g.ux * r * 0.66, my + g.uy * r * 0.66, { c, head: 7 });
+    };
+    b.vsrc = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const r = q.r || 16, c = q.c || C.ink;
+      const g = geo(x1, y1, x2, y2);
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      b.line(x1, y1, mx - g.ux * r, my - g.uy * r, { c: q.lead });
+      b.line(mx + g.ux * r, my + g.uy * r, x2, y2, { c: q.lead });
+      b.circle(mx, my, r, { fill: C.bg, c, w: 2 });
+      b.text(mx - g.ux * r * 0.45, my - g.uy * r * 0.45 + 4.5, '+', { sz: 13, c: C.pos });
+      b.text(mx + g.ux * r * 0.45, my + g.uy * r * 0.45 + 4.5, '−', { sz: 13, c: C.neg });
+    };
+    // a symbol drawn in its own coordinates (gate to the left, pins to the right), then turned and scaled
+    const local = (x, y, q) => {
+      const s = q.s || 1, rot = ((q.rot || 0) * Math.PI) / 180, cs = Math.cos(rot), sn = Math.sin(rot), fl = q.flip ? -1 : 1;
+      const G = (lx, ly) => [x + (lx * cs - ly * fl * sn) * s, y + (lx * sn + ly * fl * cs) * s];
+      const ln = (pts, o) => b.wire(pts.map((p) => G(p[0], p[1])), o);
+      const hd = (tip, from, o) => {
+        const a = G(tip[0], tip[1]), f = G(from[0], from[1]);
+        const L = Math.hypot(a[0] - f[0], a[1] - f[1]) || 1;
+        b.tri(a[0], a[1], (a[0] - f[0]) / L, (a[1] - f[1]) / L, o);
+      };
+      return { G, ln, hd, s };
+    };
+    b.mos = (x, y, q) => {
+      q = q || {};
+      const c = q.c || C.ink, ld = q.lead == null ? 14 : q.lead, src = q.p ? -1 : 1;
+      const { G, ln, hd, s } = local(x, y, q);
+      ln([[-8, -14], [-8, 14]], { c, w: 2.6 });
+      ln([[-8 - ld, 0], [-8, 0]]);
+      [[-19, -9], [-5, 5], [9, 19]].forEach((sg) => ln([[0, sg[0]], [0, sg[1]]], { c, w: 3.6, cap: 'butt' }));
+      ln([[0, -14], [20, -14], [20, -34]], { c });
+      ln([[0, 14], [20, 14], [20, 34]], { c });
+      ln([[q.p ? 0 : 9, 0], [20, 0], [20, src * 14]], { c });
+      if (q.p) hd([13, 0], [2, 0], { c, s: 9 * s });
+      else hd([1, 0], [12, 0], { c, s: 9 * s });
+      const d = G(20, src * 14);
+      b.dot(d[0], d[1], { r: 2.8, c });
+      if (q.body) {
+        ln([[20, -25], [38, -25]], { c: q.bodyC || c, w: 1.7 });
+        ln([[20, 25], [38, 25]], { c: q.bodyC || c, w: 1.7 });
+        const a = G(38, 25), k = G(38, -25);
+        b.dio(a[0], a[1], k[0], k[1], { s: 6.5 * s, c: q.bodyC || c, lead: q.bodyC || c });
+      }
+      const top = G(20, -34), bot = G(20, 34);
+      return { g: G(-8 - ld, 0), top, bot, d: q.p ? bot : top, s: q.p ? top : bot };
+    };
+    b.igbt = (x, y, q) => {
+      q = q || {};
+      const c = q.c || C.ink, ld = q.lead == null ? 14 : q.lead;
+      const { G, ln, hd, s } = local(x, y, q);
+      const o = G(5, 0);
+      b.circle(o[0], o[1], 25 * s, { fill: C.bg, c: C.line, w: 1.5 });
+      ln([[-8, -12], [-8, 12]], { c, w: 2.6 });
+      ln([[-8 - ld, 0], [-8, 0]]);
+      ln([[0, -15], [0, 15]], { c, w: 4, cap: 'butt' });
+      ln([[0, -6], [18, -17], [18, -34]], { c });
+      ln([[0, 6], [18, 17]], { c });
+      ln([[18, 17], [18, 34]], { c });
+      hd([18, 17], [0, 6], { c, s: 9 * s });
+      if (q.diode) {
+        ln([[18, -29], [40, -29]], { c, w: 1.7 });
+        ln([[18, 29], [40, 29]], { c, w: 1.7 });
+        const a = G(40, 29), k = G(40, -29);
+        b.dio(a[0], a[1], k[0], k[1], { s: 6.5 * s, c, lead: c });
+      }
+      return { g: G(-8 - ld, 0), c: G(18, -34), e: G(18, 34) };
+    };
+    b.pnp = (x, y, q) => {
+      q = q || {};
+      const c = q.c || C.ink, ld = q.lead == null ? 12 : q.lead;
+      const { G, ln, hd, s } = local(x, y, q);
+      b.circle(x, y, 22 * s, { fill: C.bg, c: C.line, w: 1.5 });
+      ln([[-22 - ld, 0], [-7, 0]]);
+      ln([[-7, -12], [-7, 12]], { c, w: 4, cap: 'butt' });
+      ln([[-7, -5], [10, -15]], { c });
+      ln([[10, -15], [10, -22 - ld]]);
+      hd([-3.5, -7], [10, -15], { c, s: 9 * s });
+      ln([[-7, 5], [10, 15]], { c });
+      ln([[10, 15], [10, 22 + ld]]);
+      return { b: G(-22 - ld, 0), e: G(10, -22 - ld), c: G(10, 22 + ld) };
+    };
+    b.ujt = (x, y, q) => {
+      q = q || {};
+      const c = q.c || C.ink, ld = q.lead == null ? 14 : q.lead;
+      const { G, ln, hd, s } = local(x, y, q);
+      const o = G(3, 0);
+      b.circle(o[0], o[1], 25 * s, { fill: C.bg, c: C.line, w: 1.5 });
+      ln([[0, -15], [0, 15]], { c, w: 4, cap: 'butt' });
+      ln([[0, -8], [18, -8], [18, -34]], { c });
+      ln([[0, 8], [18, 8], [18, 34]], { c });
+      // the emitter slants toward B1, the way its current goes
+      ln([[-22 - ld, -12], [-18, -12], [-1, 1]], { c });
+      hd([-1, 1], [-18, -12], { c, s: 9 * s });
+      return { e: G(-22 - ld, -12), b2: G(18, -34), b1: G(18, 34) };
+    };
+    b.put = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10, sd = q.side || 1;
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      b.dio(x1, y1, x2, y2, q);
+      const t0 = Math.max(0, (g.L - s * 1.8) / 2);
+      const gp = P(t0 - 12, sd * (s + 8 + (q.glen == null ? 12 : q.glen)));
+      b.wire([P(t0, sd * 5), P(t0 - 12, sd * (s + 8)), gp], { c: q.c || C.ink });
+      return { g: gp };
+    };
+    b.block = (x, y, w, h, lines, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { fill: q.fill || C.panel, c: q.c || C.ink, w: q.w || 2, r: q.r == null ? 6 : q.r, dash: q.dash });
+      const list = [].concat(lines || []);
+      const lh = q.lh || 15;
+      list.forEach((s, i) => b.text(x + w / 2, y + h / 2 + 4.5 - ((list.length - 1) * lh) / 2 + i * lh, s, { sz: q.sz || 12.5, c: i && !q.same ? C.muted : q.tc || C.ink, b: i && !q.same ? 0 : 1 }));
+    };
+    b.heat = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const c = q.c || C.bad;
+      const g = geo(x1, y1, x2, y2);
+      const P = at(g, x1, y1);
+      const n = Math.max(2, Math.round(g.L / 16));
+      const pts = [[x1, y1]];
+      for (let i = 1; i <= n * 6; i++) {
+        const t = (i / (n * 6)) * (g.L - 9);
+        pts.push(P(t, Math.sin((i / 6) * TAU) * 4));
+      }
+      b.wire(pts, { c, w: q.w || 2 });
+      b.tri(x2, y2, g.ux, g.uy, { c, s: 9 });
+    };
+    b.route = (pts, q) => {
+      q = q || {};
+      const c = q.c || C.analog;
+      b.wire(pts, { c, w: q.w || 2.2, dash: q.dash === false ? null : q.dash || '6 4' });
+      const seg = [];
+      let tot = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        seg.push(L);
+        tot += L;
+      }
+      (q.at || [1]).forEach((fr) => {
+        let d = fr * tot, i = 0;
+        while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
+        const L = seg[i] || 1, ux = (pts[i + 1][0] - pts[i][0]) / L, uy = (pts[i + 1][1] - pts[i][1]) / L;
+        b.tri(pts[i][0] + ux * d + ux * 4, pts[i][1] + uy * d + uy * 4, ux, uy, { c, s: q.head || 9 });
+      });
+    };
+    b.plot = (g) => {
+      const lg = (v) => Math.log(v) / Math.LN10;
+      const fr = (v, a, z, log) => (log ? (lg(v) - lg(a)) / (lg(z) - lg(a)) : (v - a) / (z - a));
+      const X = (v) => g.x + fr(v, g.x0, g.x1, g.logx) * g.w;
+      const Y = (v) => g.y + g.h - fr(v, g.y0, g.y1, g.logy) * g.h;
+      const P = { X, Y, g };
+      const num = (v, f) => (f ? f(v) : String(v)).replace('-', '−');
+      P.frame = (q) => {
+        q = q || {};
+        const ya = q.zero ? Y(0) : g.y + g.h;
+        if (q.grid !== false) {
+          (q.xg || q.xt || []).forEach((v) => b.line(X(v), g.y, X(v), g.y + g.h, { c: C.grid, w: 1 }));
+          (q.yg || q.yt || []).forEach((v) => b.line(g.x, Y(v), g.x + g.w, Y(v), { c: C.grid, w: 1 }));
+        }
+        b.line(g.x, ya, g.x + g.w, ya, { c: C.muted, w: 1.5 });
+        b.line(g.x, g.y, g.x, g.y + g.h, { c: C.muted, w: 1.5 });
+        (q.xt || []).forEach((v) => {
+          b.line(X(v), g.y + g.h, X(v), g.y + g.h + 4, { c: C.muted, w: 1.5 });
+          b.text(X(v), g.y + g.h + 17, num(v, q.fx), { sz: 11.5, c: C.muted, mono: 1, b: 0 });
+        });
+        (q.yt || []).forEach((v) => {
+          b.line(g.x - 4, Y(v), g.x, Y(v), { c: C.muted, w: 1.5 });
+          b.text(g.x - 7, Y(v) + 4, num(v, q.fy), { sz: 11.5, c: C.muted, mono: 1, b: 0, a: 'r' });
+        });
+        if (q.xl) b.text(q.xla === 'r' ? g.x + g.w : g.x + g.w / 2, g.y + g.h + (q.xt && q.xt.length ? 35 : 18), q.xl, { sz: 12.5, a: q.xla });
+        if (q.yl) b.text(g.x + (q.ylx == null ? -4 : q.ylx), g.y - 12, q.yl, { sz: 12.5, a: 'l', c: q.ylc });
+      };
+      P.path = (pts, q) => {
+        const lo = g.y - 0.5, hi = g.y + g.h + 0.5;
+        let d = '', pen = false;
+        pts.forEach((p) => {
+          const yy = Y(p[1]);
+          if (!(yy >= lo && yy <= hi)) { pen = false; return; }
+          d += (pen ? 'L' : 'M') + f1(X(p[0])) + ',' + Math.round(yy * 100) / 100;
+          pen = true;
+        });
+        if (d) b.path(d, Object.assign({ c: C.analog, w: 2.5 }, q || {}));
+      };
+      P.curve = (fn, a, z, q) => {
+        const n = (q && q.n) || 200;
+        const pts = [];
+        for (let k = 0; k <= n; k++) {
+          const v = g.logx ? a * Math.pow(z / a, k / n) : a + ((z - a) * k) / n;
+          pts.push([v, fn(v)]);
+        }
+        P.path(pts, q);
+      };
+      P.area = (pts, q) => b.area(pts.map((p) => [X(p[0]), Y(p[1])]), q);
+      P.mark = (x, y, q) => b.mark(X(x), Y(y), q);
+      P.ring = (x, y, q) => b.ring(X(x), Y(y), q);
+      P.hline = (y, q) => b.line((q && q.from != null ? X(q.from) : g.x), Y(y), (q && q.to != null ? X(q.to) : g.x + g.w), Y(y), Object.assign({ c: C.muted, w: 1.3, dash: '4 4' }, q || {}));
+      P.vline = (x, q) => b.line(X(x), (q && q.from != null ? Y(q.from) : g.y + g.h), X(x), (q && q.to != null ? Y(q.to) : g.y), Object.assign({ c: C.muted, w: 1.3, dash: '4 4' }, q || {}));
+      P.text = (x, y, s, q) => b.text(X(x) + ((q && q.dx) || 0), Y(y) + ((q && q.dy) || 0), s, q);
+      return P;
+    };
+    return b;
+  };
+
   /* =============================================================== canvas */
   K.rgba = SK.rgba;
   K.mix = SK.mix;

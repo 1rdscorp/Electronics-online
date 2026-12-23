@@ -9,8 +9,8 @@
  *   X.sq                         the integer-square-root processor: datapath, ASM charts, hardwired
  *                                equations and two microprogram formats
  * Canvas helpers: X.reg, X.mux, X.aluShape, X.tri, X.token, X.wire, X.arrow, X.slash, X.cwStrip
- * SVG helpers for lesson figures: X.svg (built on EL.fsmKit.svg, used read-only)
- * Uses EL.draw, EL.blocksKit and EL.fsmKit read-only.
+ * Lesson figures (inline SVG): X.fig, built on EL.regKit.fig (and so on EL.blocksFigs and EL.dlogic.svg)
+ * Uses EL.draw, EL.blocksKit and EL.regKit read-only.
  */
 (function () {
   'use strict';
@@ -657,76 +657,204 @@
     return s;
   };
 
-  /* ================================================================ SVG helpers */
-  const S = EL.fsmKit.svg;
-  const SV = (X.svg = {});
-  const f1 = (v) => Math.round(v * 10) / 10;
-  SV.S = S;
-  /** Register box with a name inside (or above) and an optional clock triangle at the bottom-left. */
-  SV.reg = function (x, y, w, h, name, o = {}) {
-    let s = S.rect(x, y, w, h, { r: 5, col: o.col || 'var(--c-ink)', fill: o.fill });
-    s += S.text(x + w / 2, y + h / 2 + 4.5 + (o.sub ? -6 : 0), name, { anchor: 'middle', size: o.size || 13, w: 700, col: o.textCol || 'var(--c-ink)' });
-    if (o.sub) s += S.text(x + w / 2, y + h / 2 + 12, o.sub, { anchor: 'middle', size: 10.5, w: 500, col: 'var(--c-muted)', mono: !!o.subMono });
-    if (o.clk) s += S.line([[x, y + h - 14], [x + 8, y + h - 8], [x, y + h - 2]], { w: 1.4 });
+  /* ================================================================ lesson figures (X.fig)
+   * X.fig: every builder of EL.regKit.fig (and so of EL.blocksFigs and EL.dlogic.svg: text, signal names, gates,
+   * bit cells, blocks with pins, flip-flops, multiplexers, timing diagrams, state circles) plus what the three
+   * lessons of this folder share, so that their figures look like those of the register and counter lessons.
+   *   FG.wire / FG.arrow (a wire through points, with an arrow head), FG.hop (a wire that hops over another),
+   *   FG.reg (register box with name and contents), FG.muxV (multiplexer with its inputs on top or below),
+   *   FG.alu (the ALU shape), FG.tri (tri-state buffer), FG.ctl (name of a signal), FG.timing (timing diagram with
+   *   upright row names), FG.word (a control
+   *   word or microinstruction as bit cells grouped by field), FG.asmState, FG.asmDecision, FG.asmCond (ASM chart).
+   * Colors by meaning: data in the wire color, control signals in the accent color, status signals in orange.
+   * Colors are CSS variables only: the figures follow the light, dark and sepia themes. */
+  const BF = EL.regKit.fig;
+  const S = BF.S;
+  const C = BF.C;
+  const FG = (X.fig = Object.assign({}, BF));
+  const r1 = (v) => Math.round(v * 10) / 10;
+
+  /** A wire through the points pts. o: {color, width, dash, opacity, arrow (head at the last point), head (8)} */
+  FG.wire = (pts, o = {}) => {
+    const col = o.color || C.wire;
+    const st = { color: col, width: o.width || 2, dash: o.dash, opacity: o.opacity };
+    if (!o.arrow) return S.wire(pts, st);
+    const n = pts.length;
+    const a = Math.atan2(pts[n - 1][1] - pts[n - 2][1], pts[n - 1][0] - pts[n - 2][0]);
+    const hd = o.head || 8;
+    const end = [pts[n - 1][0] - Math.cos(a) * hd * 0.7, pts[n - 1][1] - Math.sin(a) * hd * 0.7];
+    return S.wire(pts.slice(0, n - 1).concat([end]), st) + S.head(pts[n - 1][0], pts[n - 1][1], a, { color: col, head: hd });
+  };
+  FG.arrow = (pts, o = {}) => FG.wire(pts, Object.assign({ arrow: true }, o));
+  /** A horizontal wire from (x1, y) to (x2, y) that hops over a vertical wire at xc. o: {color, width, arrow} */
+  FG.hop = (x1, x2, y, xc, o = {}) => {
+    const col = o.color || C.wire;
+    const d = x2 > x1 ? 1 : -1;
+    const hd = o.head || 8;
+    const xe = o.arrow ? x2 - d * hd * 0.7 : x2;
+    let s = S.path('M' + r1(x1) + ',' + r1(y) + ' H' + r1(xc - d * 6) + ' A6,6 0 0 ' + (d > 0 ? 1 : 0) + ' ' + r1(xc + d * 6) + ',' + r1(y) + ' H' + r1(xe), { color: col, width: o.width || 2 });
+    if (o.arrow) s += S.head(x2, y, d > 0 ? 0 : Math.PI, { color: col, head: hd });
     return s;
   };
-  /** Multiplexer trapezoid: dir 'down' (inputs on top) or 'right' (inputs on the left). Returns {svg, ins, out, side}. */
-  SV.mux = function (x, y, w, h, n, o = {}) {
-    const dir = o.dir || 'down';
-    const k = o.slope == null ? 0.22 : o.slope;
-    let pts, ins = [], out, side;
-    if (dir === 'down') {
-      const d = w * k;
-      pts = [[x, y], [x + w, y], [x + w - d, y + h], [x + d, y + h]];
-      for (let i = 0; i < n; i++) ins.push([f1(x + (w * (i + 0.5)) / n), y]);
-      out = [x + w / 2, y + h];
-      side = [f1(x + w - d / 2), y + h / 2];
-    } else if (dir === 'up') {
-      const d = w * k;
-      pts = [[x + d, y], [x + w - d, y], [x + w, y + h], [x, y + h]];
-      for (let i = 0; i < n; i++) ins.push([f1(x + (w * (i + 0.5)) / n), y + h]);
-      out = [x + w / 2, y];
-      side = [f1(x + w - d / 2), y + h / 2];
-    } else {
-      const d = h * k;
-      pts = [[x, y], [x + w, y + d], [x + w, y + h - d], [x, y + h]];
-      for (let i = 0; i < n; i++) ins.push([x, f1(y + (h * (i + 0.5)) / n)]);
-      out = [x + w, y + h / 2];
-      side = [x + w / 2, f1(y + h - d / 2)];
+
+  /**
+   * A register: a box with its name and, optionally, its contents. (x, y) = top-left corner.
+   * o: {val (contents, monospace, under the name), valColor, sub (muted text under the name), color (outline), tint
+   *     (soft fill), size (name, 14), clk (clock triangle on the bottom edge at this fraction of the width; true = 0.22),
+   *     pins: [{at (fraction of the width along the bottom edge), n (name inside, above the edge), color}]}
+   * Returns {svg, l, r, t, b (middles of the sides), clk: [x, y] (tip of the triangle on the bottom edge), bot(f)}.
+   */
+  FG.reg = (x, y, w, h, name, o = {}) => {
+    const col = o.color || C.ink;
+    let s = BF.box(x, y, w, h, { rx: 5, color: col, width: o.width });
+    if (o.tint) s += BF.area(x + 1, y + 1, w - 2, h - 2, o.tint, o.tintOpacity || 0.12, 4);
+    const two = o.val != null || o.sub;
+    const ns = o.size || 14;
+    const cy = y + h / 2 + (o.dy || 0);
+    if (name) s += S.text(x + w / 2, cy + (two ? -3 : ns * 0.36), name, { size: ns, weight: 700, anchor: 'middle', color: o.nameColor || col });
+    if (o.val != null) s += S.text(x + w / 2, cy + 14, String(o.val), { size: o.valSize || 13.5, weight: 700, mono: true, anchor: 'middle', color: o.valColor || C.acc, raw: true });
+    else if (o.sub) s += S.text(x + w / 2, cy + 14, o.sub, { size: 12, weight: 600, anchor: 'middle', color: o.subColor || C.muted });
+    const fx = o.clk === true ? 0.22 : o.clk;
+    if (o.clk) s += S.path('M' + r1(x + w * fx - 7) + ',' + r1(y + h) + ' l7,-10 l7,10', { color: col, width: 1.7 });
+    (o.pins || []).forEach((p) => (s += S.text(x + w * p.at, y + h - 6, p.n, { size: 12, weight: 700, anchor: 'middle', color: p.color || C.muted })));
+    return { svg: s, x, y, w, h, l: [x, y + h / 2], r: [x + w, y + h / 2], t: [x + w / 2, y], b: [x + w / 2, y + h], clk: [x + w * (fx || 0.22), y + h], bot: (f) => [r1(x + w * f), y + h], top: (f) => [r1(x + w * f), y] };
+  };
+
+  /**
+   * A multiplexer drawn across a vertical data flow: its n inputs on the wide top edge and the output at the bottom
+   * (o.up: inputs on the wide bottom edge, output on top). (x, y) = top-left corner of the bounding box.
+   * o: {n (2), labels (inside, at the inputs; false = none), title (inside, beside the labels), color, sel (index of
+   *     the chosen input: its path through the symbol is drawn in o.selColor or the accent color)}
+   * Returns {svg, ins: [[x, y]…], out, left, right (middles of the slanted sides, for the select input)}.
+   */
+  FG.muxV = (x, y, w, h, o = {}) => {
+    const n = o.n || 2;
+    const d = Math.min(w * 0.16, h * 0.7);
+    const yw = o.up ? y + h : y;
+    const yn = o.up ? y : y + h;
+    const col = o.color || C.ink;
+    let s = '<polygon points="' + [[x, yw], [x + w, yw], [x + w - d, yn], [x + d, yn]].map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ') + '" style="fill:' + C.panel + ';stroke:' + col + ';stroke-width:2.2;stroke-linejoin:round"/>';
+    const ins = [];
+    for (let i = 0; i < n; i++) ins.push([r1(x + d * 0.6 + ((w - d * 1.2) * (i + 0.5)) / n), yw]);
+    const out = [x + w / 2, yn];
+    if (o.sel != null) s += S.line(ins[o.sel][0], yw + (o.up ? -2 : 2), out[0], yn + (o.up ? 2 : -2), { color: o.selColor || C.acc, width: 2.6 });
+    if (o.labels !== false) {
+      ins.forEach((p, i) => {
+        const t = o.labels ? o.labels[i] : String(i);
+        if (t == null || t === '') return;
+        const lit = o.sel === i;
+        s += S.text(p[0] + (o.sel != null ? (i < n / 2 ? -9 : 9) : 0), o.up ? yw - 6 : yw + 14, t, { size: 12, weight: lit ? 700 : 600, anchor: 'middle', color: lit ? o.selColor || C.acc : C.muted, raw: true });
+      });
     }
-    let s = '<polygon points="' + pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ') + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.col || 'var(--c-ink)') + ';stroke-width:1.6;stroke-linejoin:round"/>';
-    if (o.label) s += S.text(f1(x + w / 2), f1(y + h / 2 + 4), o.label, { anchor: 'middle', size: o.size || 10.5, w: 700, col: o.labelCol || 'var(--c-ink)' });
-    (o.inLabels || []).forEach((l, i) => {
-      if (!l) return;
-      const p = ins[i];
-      if (dir === 'down') s += S.text(p[0], p[1] + 11, l, { anchor: 'middle', size: 9, w: 600, col: 'var(--c-muted)' });
-      else if (dir === 'up') s += S.text(p[0], p[1] - 4, l, { anchor: 'middle', size: 9, w: 600, col: 'var(--c-muted)' });
-      else s += S.text(p[0] + 3, p[1] + 3.5, l, { size: 9, w: 600, col: 'var(--c-muted)' });
-    });
-    return { svg: s, ins, out, side };
+    if (o.title) s += S.text(x + w / 2, o.up ? y + 15 : y + h - 6, o.title, { size: 12.5, weight: 700, anchor: 'middle', color: col });
+    return { svg: s, ins, out, left: [r1(x + d / 2), y + h / 2], right: [r1(x + w - d / 2), y + h / 2], x, y, w, h };
   };
-  /** ALU symbol pointing down. Returns {svg, a, b, out, left, right}. */
-  SV.alu = function (x, y, w, h, o = {}) {
-    const d = w * 0.2, n = w * 0.12;
-    const pts = [[x, y], [x + w / 2 - n, y], [x + w / 2, y + h * 0.28], [x + w / 2 + n, y], [x + w, y], [x + w - d, y + h], [x + d, y + h]];
-    let s = '<polygon points="' + pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ') + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.col || 'var(--c-ink)') + ';stroke-width:1.8;stroke-linejoin:round"/>';
-    if (o.label) s += S.text(f1(x + w / 2), f1(y + h * 0.66), o.label, { anchor: 'middle', size: o.size || 13, w: 700, col: o.labelCol || 'var(--c-ink)' });
-    return { svg: s, a: [f1(x + (w / 2 - n) / 2), y], b: [f1(x + w - (w / 2 - n) / 2), y], out: [f1(x + w / 2), y + h], left: [f1(x + d / 2), f1(y + h / 2)], right: [f1(x + w - d / 2), f1(y + h / 2)] };
+
+  /**
+   * The ALU shape (a trapezoid with a notch between its two inputs), data flowing down. (x, y) = top-left corner.
+   * o: {label ('ALU'), size, color, tint}. Returns {svg, a, b (the two inputs on top), out, left, right}.
+   */
+  FG.alu = (x, y, w, h, o = {}) => {
+    const d = w * 0.18;
+    const n = w * 0.1;
+    const col = o.color || C.ink;
+    const pts = [[x, y], [x + w / 2 - n, y], [x + w / 2, y + h * 0.3], [x + w / 2 + n, y], [x + w, y], [x + w - d, y + h], [x + d, y + h]];
+    let s = '<polygon points="' + pts.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ') + '" style="fill:' + C.panel + ';stroke:' + col + ';stroke-width:2.2;stroke-linejoin:round"/>';
+    if (o.tint) s += '<polygon points="' + pts.map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ') + '" style="fill:' + o.tint + ';fill-opacity:0.12"/>';
+    if (o.label !== false) s += S.text(x + w / 2, y + h * 0.72, o.label || 'ALU', { size: o.size || 14.5, weight: 700, anchor: 'middle', color: o.labelColor || col });
+    return { svg: s, a: [r1(x + (w / 2 - n) / 2), y], b: [r1(x + w - (w / 2 - n) / 2), y], out: [x + w / 2, y + h], left: [r1(x + d / 2), y + h / 2], right: [r1(x + w - d / 2), y + h / 2] };
   };
-  /** Bus-width slash on a vertical (or horizontal) wire. */
-  SV.slash = function (x, y, n, o = {}) {
-    let s = o.horiz ? S.line([[x - 4, y + 6], [x + 4, y - 6]], { w: 1.3, col: 'var(--c-muted)' }) : S.line([[x - 6, y + 4], [x + 6, y - 4]], { w: 1.3, col: 'var(--c-muted)' });
-    if (n != null) s += o.horiz ? S.text(x, y - 9, String(n), { anchor: 'middle', size: 9.5, w: 600, col: 'var(--c-muted)' }) : S.text(x + 8, y + 3.5, String(n), { size: 9.5, w: 600, col: 'var(--c-muted)' });
-    return s;
-  };
-  /** Tri-state buffer pointing dir with its tip at (x, y); returns {svg, base, en}. */
-  SV.tri = function (x, y, s, dir, o = {}) {
-    const ang = { up: -Math.PI / 2, down: Math.PI / 2, right: 0, left: Math.PI }[dir || 'up'];
+
+  /**
+   * A tri-state buffer: a triangle with its tip at (x, y), pointing dir ('down', 'up', 'right', 'left').
+   * o: {s (length, 20), color, on (true: soft fill of the color; false: dashed outline, the driver is off)}
+   * Returns {svg, base: [x, y] (middle of the input side), en: [x, y] (on the slanted side, for the enable)}.
+   */
+  FG.tri = (x, y, dir, o = {}) => {
+    const sz = o.s || 20;
+    const ang = { up: -Math.PI / 2, down: Math.PI / 2, right: 0, left: Math.PI }[dir || 'down'];
     const ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-    const W2 = s * 0.62;
-    const base = [f1(x - ux * s), f1(y - uy * s)];
-    const p1 = [f1(base[0] + px * W2), f1(base[1] + py * W2)], p2 = [f1(base[0] - px * W2), f1(base[1] - py * W2)];
-    const svg = '<polygon points="' + x + ',' + y + ' ' + p1.join(',') + ' ' + p2.join(',') + '" style="fill:' + (o.fill || 'var(--c-panel)') + ';stroke:' + (o.col || 'var(--c-ink)') + ';stroke-width:1.6;stroke-linejoin:round"/>';
-    return { svg, base, en: [f1(base[0] + ux * s * 0.5 + px * W2 * 0.5), f1(base[1] + uy * s * 0.5 + py * W2 * 0.5)] };
+    const W2 = sz * 0.6;
+    const base = [r1(x - ux * sz), r1(y - uy * sz)];
+    const p1 = [r1(base[0] + px * W2), r1(base[1] + py * W2)], p2 = [r1(base[0] - px * W2), r1(base[1] - py * W2)];
+    const col = o.color || C.ink;
+    const svg = '<polygon points="' + r1(x) + ',' + r1(y) + ' ' + p1.join(',') + ' ' + p2.join(',') + '" style="fill:' + (o.on ? col : C.panel) + ';fill-opacity:' + (o.on ? 0.18 : 1) + ';stroke:' + col + ';stroke-width:2;stroke-linejoin:round' + (o.on === false ? ';stroke-dasharray:4 3' : '') + '"/>';
+    return { svg, base, en: [r1(base[0] + ux * sz * 0.5 - px * W2 * 0.5), r1(base[1] + uy * sz * 0.5 - py * W2 * 0.5)], en2: [r1(base[0] + ux * sz * 0.5 + px * W2 * 0.5), r1(base[1] + uy * sz * 0.5 + py * W2 * 0.5)] };
+  };
+
+  /**
+   * The name of a signal. Single letters with subscripts (S_1S_0, K_1, Q_i, c_{i+1}) are set like the formulas of the
+   * text; words (LD, CLK, OE_2, FN) upright and bold. o: {anchor, size (14), color (accent: a control signal)}
+   */
+  FG.ctl = (x, y, name, o = {}) => {
+    const size = o.size || 14;
+    const col = o.color || C.acc;
+    if (/^([A-Za-z](_(\{[^}]*\}|\w))?)+$/.test(name) && !/[A-Za-z]{2}/.test(name.replace(/_(\{[^}]*\}|\w)/g, '_'))) return S.fx(x, y, name, { size: size + 1, anchor: o.anchor, color: col });
+    return S.text(x, y, name, { size: size - 0.5, weight: 700, anchor: o.anchor, color: col });
+  };
+  /**
+   * F.timing with upright row names: a row may give `label` (S.text syntax: R1, bus, LD_0) in place of `name`
+   * (which is set like a formula). Everything else as F.timing.
+   */
+  FG.timing = (x, y, rows, o = {}) => {
+    const t = BF.timing(x, y, rows.map((r) => (r.label ? Object.assign({}, r, { name: '' }) : r)), o);
+    rows.forEach((r, i) => {
+      if (r.label) t.svg += S.text(x - 12, t.mid(i) + 4.8, r.label, { size: o.nameSize || 13.5, weight: 700, anchor: 'end', color: r.nameColor || (r.bus ? C.ink : r.color || C.dig) });
+    });
+    return t;
+  };
+
+  /**
+   * A control word (or a microinstruction) as bit cells grouped by field. (x, y) = top-left corner of the cells.
+   * fields: [{name (above), bits ('0111'), color (tint of the field), sub (text below), subColor}]
+   * o: {w (cell width, 22), h (28), gap (between fields, 8), size (15), nameSize (12.5), subSize (12)}
+   * Returns {svg, f: [{x0, x1, mid}…] (one per field), x0, x1, y, h}.
+   */
+  FG.word = (x, y, fields, o = {}) => {
+    const cw = o.w || 22;
+    const h = o.h || 28;
+    const gap = o.gap == null ? 8 : o.gap;
+    let xx = x;
+    let s = '';
+    const f = [];
+    fields.forEach((fd) => {
+      const bits = String(fd.bits).split('');
+      s += BF.cells(xx, y, bits, { w: cw, h, size: o.size || 15, tint: fd.color ? () => fd.color : undefined, color: fd.color ? undefined : (i, v) => (v === '1' ? C.ink : C.muted) }).svg;
+      const mid = xx + (bits.length * cw) / 2;
+      if (fd.name) s += S.text(mid, y - 9, fd.name, { size: o.nameSize || 12.5, weight: 700, anchor: 'middle', color: fd.color || C.muted });
+      if (fd.sub) s += S.text(mid, y + h + 16, fd.sub, { size: o.subSize || 12, weight: 600, anchor: 'middle', color: fd.subColor || fd.color || C.muted });
+      f.push({ x0: xx, x1: xx + bits.length * cw, mid });
+      xx += bits.length * cw + gap;
+    });
+    return { svg: s, f, x0: x, x1: xx - gap, y, h };
+  };
+
+  /* ---- ASM chart boxes (cx = center line of the chart) */
+  /**
+   * State box with its top edge at `top`: the name is written above its left corner and the state code above its
+   * right corner; lines: the register transfers or outputs inside. o: {code, mono (lines in monospace), color, tint}
+   */
+  FG.asmState = (cx, top, w, h, name, lines, o = {}) => {
+    const x = cx - w / 2;
+    const col = o.color || C.ink;
+    let s = BF.box(x, top, w, h, { rx: 2, color: col });
+    if (o.tint) s += BF.area(x + 1, top + 1, w - 2, h - 2, o.tint, 0.12, 1);
+    s += S.text(x, top - 7, name, { size: 13.5, weight: 700, color: o.nameColor || C.acc });
+    if (o.code != null) s += S.text(x + w, top - 7, o.code, { size: 12.5, weight: 600, mono: true, anchor: 'end', color: C.muted, raw: true });
+    (lines || []).forEach((l, i, all) => (s += S.text(cx, top + h / 2 + 4.6 + (i - (all.length - 1) / 2) * 17, l, { size: 12.5, weight: 600, mono: !!o.mono, anchor: 'middle', raw: true })));
+    return { svg: s, top: [cx, top], bot: [cx, top + h], l: [x, top + h / 2], r: [x + w, top + h / 2] };
+  };
+  /** Decision box (a diamond) centered on (cx, cy). */
+  FG.asmDecision = (cx, cy, w, h, cond, o = {}) => {
+    const col = o.color || C.ink;
+    const s = '<polygon points="' + [[cx, cy - h / 2], [cx + w / 2, cy], [cx, cy + h / 2], [cx - w / 2, cy]].map((p) => r1(p[0]) + ',' + r1(p[1])).join(' ') + '" style="fill:' + C.panel + ';stroke:' + col + ';stroke-width:2;stroke-linejoin:round"/>' +
+      S.text(cx, cy + 4.6, cond, { size: 13, weight: 700, anchor: 'middle', color: o.textColor || C.ana, raw: true });
+    return { svg: s, top: [cx, cy - h / 2], bot: [cx, cy + h / 2], l: [cx - w / 2, cy], r: [cx + w / 2, cy] };
+  };
+  /** Conditional output box (rounded ends) centered on (cx, cy). o: {mono, color} */
+  FG.asmCond = (cx, cy, w, h, lines, o = {}) => {
+    let s = BF.box(cx - w / 2, cy - h / 2, w, h, { rx: h / 2, color: o.color || C.ink });
+    (lines || []).forEach((l, i, all) => (s += S.text(cx, cy + 4.6 + (i - (all.length - 1) / 2) * 17, l, { size: 12.5, weight: 600, mono: !!o.mono, anchor: 'middle', raw: true })));
+    return { svg: s, top: [cx, cy - h / 2], bot: [cx, cy + h / 2] };
   };
 })();
