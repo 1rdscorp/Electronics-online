@@ -251,19 +251,21 @@
         const yW = G.yW;
         const xm = (xa + xc) / 2;
         const open = load === 'open';
+        // a click on the switch: open it, or close it onto the lamp
+        const flipLoad = () => segL.pick(load === 'open' ? 'lamp' : 'open');
         // the zinc (−) side is the 0 V; current flows from the copper (+) round to the zinc, right to left
         D.wire(g, [[xa, G.eTop], [xa, yW], [xm - 46, yW]], { v: 0 });
         D.wire(g, [[xm + 46, yW], [xc, yW], [xc, G.eTop]], { v: m.V });
         if (open) {
-          D.switch(g, xm - 46, yW, xm - 6, yW, { closed: false, len: 40, v: -m.V });
+          D.switch(g, xm - 46, yW, xm - 6, yW, { closed: false, len: 40, v: -m.V, toggle: flipLoad });
           D.wire(g, [[xm - 6, yW], [xm + 46, yW]]);
         } else if (load === 'lamp') {
-          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I });
+          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I, toggle: flipLoad });
           D.wire(g, [[xm - 14, yW], [xm + 2, yW]]);
           D.lamp(g, xm + 16, yW, 14, Math.min(1, (m.I / 0.096) * (m.V / 0.96)), { v: -m.V, i: -m.I, ohms: m.R });
           D.wire(g, [[xm + 30, yW], [xm + 46, yW]]);
         } else {
-          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I });
+          D.switch(g, xm - 46, yW, xm - 14, yW, { closed: true, len: 32, i: -m.I, toggle: flipLoad });
           D.resistor(g, xm - 14, yW, xm + 46, yW, { len: 40, ohms: m.R, v: -m.V, i: -m.I });
         }
         if (m.I > 0) D.flow(g, [[xc, G.eTop], [xc, yW], [xa, yW], [xa, G.eTop]], phase, { spacing: 22 });

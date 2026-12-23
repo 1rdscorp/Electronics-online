@@ -475,6 +475,7 @@
       if (same[k] === undefined && hit[k] !== undefined) same[k] = hit[k];
     });
     if (hit.edit) same.edit = true;
+    if (hit.toggle) same.toggle = hit.toggle;
   }
   /* Texts drawn in the same pass: many sims write a part's name and value ("R_1", "4.7 kΩ") beside it
    * with D.label instead of passing them to the part; the part editor and the meter read them there. */
@@ -1274,7 +1275,8 @@
         g.stroke();
       }
     }, o, 0, R ? REAL_GROW : 0);
-    mark(g, 'switch', m, m.b / 2, 12 * m.k, o, { pic: R });
+    // o.toggle: what a click on the switch does (the sim flips its own control); see js/engines/sim.js
+    mark(g, 'switch', m, m.b / 2, 12 * m.k, o, { pic: R, toggle: typeof o.toggle === 'function' ? o.toggle : undefined });
     labelNear(g, m, o, 20);
     return m;
   };

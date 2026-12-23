@@ -151,7 +151,7 @@
         }
         // external wiring
         D.wire(g, [[xt, yT], [xs1, yT]], { v: m.V });
-        D.switch(g, xs1, yT, xs2, yT, { closed: on, len: Math.min(40, xs2 - xs1 - 6), i: m.I, v: on ? 0 : m.V });
+        D.switch(g, xs1, yT, xs2, yT, { closed: on, len: Math.min(40, xs2 - xs1 - 6), i: m.I, v: on ? 0 : m.V, toggle: () => tgOn.flip() });
         D.wire(g, [[xs2, yT], [xr, yT]], { v: on ? m.V : 0 });
         const glowL = on ? hot(m.P) : 0;
         D.resistor(g, xr, yT, xr, yB, { ohms: m.RL, v: on ? m.V : 0, i: m.I, len: 62, label: 'R_{L}', value: U.fmt(m.RL, 'Ω'), labelSide: 1, glow: glowL > 0.05 ? K.alpha(T.warn, Math.min(0.9, 0.25 + glowL)) : null });

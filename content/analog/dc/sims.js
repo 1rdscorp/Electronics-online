@@ -876,7 +876,7 @@
         // load
         const sx = (xO + xL) / 2;
         knock(g, sx, yM, 44, 30, T);
-        D.switch(g, sx - 22, yM, sx + 22, yM, { closed: loaded, i: s.IL, v: loaded ? 0 : s.Vout });
+        D.switch(g, sx - 22, yM, sx + 22, yM, { closed: loaded, i: s.IL, v: loaded ? 0 : s.Vout, toggle: () => ldTg.flip() });
         if (loaded) {
           const cl = (yM + yB) / 2;
           knock(g, xL, cl, 24, 60, T);

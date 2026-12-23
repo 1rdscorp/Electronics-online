@@ -347,6 +347,8 @@
     wrap.set = (v) => {
       inp.checked = !!v;
     };
+    /** Switch it over as a click would (onChange runs). */
+    wrap.flip = () => inp.click();
     return wrap;
   };
 
@@ -373,6 +375,11 @@
     wrap.set = (v) => {
       value = v;
       btns.forEach((x, k) => x.setAttribute('aria-pressed', String(String(opts.options[k][0]) === String(v))));
+    };
+    /** Choose an option as a click on its button would (onChange runs). */
+    wrap.pick = (v) => {
+      const k = opts.options.findIndex((o) => String(o[0]) === String(v));
+      if (k >= 0 && !btns[k].disabled) btns[k].click();
     };
     return wrap;
   };

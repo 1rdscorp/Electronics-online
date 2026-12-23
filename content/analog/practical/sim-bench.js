@@ -154,7 +154,7 @@
         D.wire(g, [[300, 330], [354, 330], [354, 384], [xR, 384], [xR, yB + 8]]);
         D.ground(g, 400, 384);
         if (!short) {
-          D.switch(g, xR, yB + 8, xR, yB - 34, { closed: connected, v: connected ? 0 : -m.V, i: connected ? -m.I : 0 });
+          D.switch(g, xR, yB + 8, xR, yB - 34, { closed: connected, v: connected ? 0 : -m.V, i: connected ? -m.I : 0, toggle: () => tgC.flip() });
           D.resistor(g, xR, yT + 18, xR, yB - 34, { ohms: m.RL, v: connected && on ? m.V : 0, i: connected ? m.I : 0, label: 'R_L', value: U.fmt(m.RL, 'Ω'), len: 52 });
         } else {
           D.wire(g, [[xR, yT + 18], [xR, yB + 8]], { color: T.bad });

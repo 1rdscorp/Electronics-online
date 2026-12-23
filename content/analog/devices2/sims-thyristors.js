@@ -180,7 +180,7 @@
         // potentials above the supply's − terminal; the lamp side of the reset switch sits at V_AK + I_A·R_L
         const vLamp = op.VAK + op.IA * RL;
         D.wire(g, [[xT, yT], [xS2, yT]], { v: VAA });
-        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40, v: VAA - vLamp, i: op.IA, iClosed: anodeClosed ? undefined : op.iShut });
+        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40, v: VAA - vLamp, i: op.IA, iClosed: anodeClosed ? undefined : op.iShut, toggle: () => { resetLeft = 0.5; update(); loop.redraw(); } });   // a push, as the Reset button
         D.label(g, 'RESET (N.C.)', xS2 + 22, yT - 24, { align: 'center', size: 10, bold: true, color: anodeClosed ? T.muted : T.bad });
         const yLamp = yT + 48;
         D.wire(g, [[xS2 + 44, yT], [xL, yT], [xL, yLamp - 15]], { v: vLamp });

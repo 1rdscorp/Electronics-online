@@ -180,6 +180,34 @@
       EL.ui.toast('Tip: double-click a resistor, capacitor or power source in a diagram to change its value.', 'info', 6000);
     }
     wrap.addEventListener('dblclick', openPart);
+    // A switch in the diagram opens and closes at a click, where its sim says how (D.switch's `toggle`,
+    // which operates the sim's own control, so the two never disagree).
+    const switchAt = (e) => {
+      const cv = e.target && e.target.closest && e.target.closest('canvas');
+      const hits = cv && cv.__elHits;
+      if (!hits || !hits.length) return null;
+      const r = cv.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      const kx = cv.width / r.width;
+      const px = (e.clientX - r.left) * kx, py = (e.clientY - r.top) * (cv.height / r.height), pad = 7 * kx;
+      return hits.find((t) => {
+        if (t.kind !== 'switch' || typeof t.toggle !== 'function') return false;
+        const dx = px - t.cx, dy = py - t.cy;
+        return Math.abs(dx * t.ux + dy * t.uy) <= t.half + pad && Math.abs(-dx * t.uy + dy * t.ux) <= t.across + pad;
+      }) || null;
+    };
+    let swDown = null;
+    wrap.addEventListener('pointerdown', (e) => {
+      swDown = e.button > 0 || !switchAt(e) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    wrap.addEventListener('pointerup', (e) => {
+      const d = swDown;
+      swDown = null;
+      if (!d || e.pointerId !== d.id || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+      const sw = switchAt(e);   // the switch as it is drawn now (a running sim redraws it every frame)
+      if (!sw) return;
+      try { sw.toggle(); } catch (err) { console.error('Switch:', err); }
+    });
     let lastTap = null;
     wrap.addEventListener('pointerup', (e) => {
       if (e.pointerType !== 'touch') return;
@@ -194,7 +222,7 @@
       const cv = e.target && e.target.closest && e.target.closest('canvas');
       // the hand shows only over a part that can be changed here; a fixed one still opens, to say so
       const at = partAt(e);
-      const on = !!at && EL.partEditor.changeable(at, wrap);
+      const on = (!!at && EL.partEditor.changeable(at, wrap)) || !!switchAt(e);
       if (hot && (hot !== cv || !on)) {
         hot.classList.remove('el-part-hot');
         hot = null;

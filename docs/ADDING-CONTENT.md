@@ -597,6 +597,12 @@ It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). 
 * **Amps** need the meter in series. Dropping a probe on one end of a part opens the circuit there and
   puts the other probe on the part's side. Probes across a part in amps mode give a short-circuit
   warning.
+* **Clicking a switch.** A switch in a diagram opens and closes at a click when its sim says how:
+  `D.switch(g, …, { closed, toggle: () => myToggle.flip() })`. `toggle` should operate the sim's own
+  control, so the control and the drawing never disagree: a toggle control has `flip()`, a segmented one
+  `pick(value)`; a momentary push button calls what its button calls. Leave `toggle` out for a switch the
+  learner does not operate (a transistor drawn as a switch, a relay contact). The pointer turns into a hand
+  over a switch that can be clicked.
 * **Amps across an open switch.** Dropping a probe on an open switch in amps mode puts one probe on each
   of its ends: the meter bridges the switch and reads the current that flows with the switch closed (the
   drawing itself stays as it is: the lamp in it does not light). Across a closed switch it reads zero and

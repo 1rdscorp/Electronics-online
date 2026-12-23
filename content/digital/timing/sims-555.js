@@ -403,7 +403,7 @@
         const y4 = 62;
         D.resistor(g, pin[4][0], rail, pin[4][0], y4, { len: 26, ohms: RR, v: e.iRs * RR, i: e.iRs, color: T.analog });
         D.wire(g, [[pin[4][0], y4], pin[4]], { color: wc, v: resetHeld ? 0 : vcc });
-        D.switch(g, pin[4][0], y4, pin[4][0] + 56, y4, { closed: resetHeld, len: 34, v: resetHeld ? 0 : vcc, i: e.iRs });
+        D.switch(g, pin[4][0], y4, pin[4][0] + 56, y4, { closed: resetHeld, len: 34, v: resetHeld ? 0 : vcc, i: e.iRs, toggle: () => tRes.flip() });
         D.wire(g, [[pin[4][0] + 56, y4], [pin[4][0] + 56, y4 + 2]], { color: wc, v: 0 });
         D.ground(g, pin[4][0] + 56, y4 + 10);
         D.dot(g, pin[4][0], y4, 3);
@@ -447,7 +447,7 @@
           const vt = vtrig();
           D.resistor(g, xt, rail, xt, 140, { len: 40, ohms: RT, v: vcc - vt, i: e.iT, color: T.analog });
           D.wire(g, [[xt, 140], [xt, pin[2][1]], pin[2]], { color: wc, v: vt });
-          D.switch(g, xt, pin[2][1], xt, 396, { closed: trigLow(), len: 34, v: vt, i: e.iT });
+          D.switch(g, xt, pin[2][1], xt, 396, { closed: trigLow(), len: 34, v: vt, i: e.iT, toggle: () => fire() });   // a push: it springs back
           D.ground(g, xt, 404);
           D.dot(g, xt, rail, 3);
           D.dot(g, xt, pin[2][1], 3);

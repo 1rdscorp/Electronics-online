@@ -477,8 +477,10 @@
         // the GFCI (or RCD) box
         K.dashBox(g, 150, 32, 296, 214, K.alpha(T.accent, 0.8), 12);
         D.label(g, devName() + ' (' + rating + ' mA)', 160, 46, { size: 12, bold: true, color: T.accent });
-        D.switch(g, 168, yL, 214, yL, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IL : 0 });
-        D.switch(g, 168, yN, 214, yN, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IN : 0 });
+        // once tripped, a click on a contact resets the device, as its Reset button does
+        const rearm = closed ? undefined : () => { reset(); loop.redraw(); };
+        D.switch(g, 168, yL, 214, yL, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IL : 0, toggle: rearm });
+        D.switch(g, 168, yN, 214, yN, { closed, v: 0, i: 0, vac: 0, iac: closed ? m.IN : 0, toggle: rearm });
         K.dashed(g, 191, yL + (closed ? 2 : -8), 191, yN + 12, T.muted, [3, 3], 1.4);
         // the core (behind the wires)
         const cx = 300, cy = (yL + yN) / 2;

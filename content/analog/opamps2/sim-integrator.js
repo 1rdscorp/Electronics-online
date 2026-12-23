@@ -177,7 +177,7 @@
         // reset switch
         const swl = 30;
         K.knock(g, xm, ySw, swl + 8, 26);
-        D.switch(g, xm - swl / 2, ySw, xm + swl / 2, ySw, { closed: resetLeft > 0, len: swl, color: resetLeft > 0 ? T.bad : T.muted, v: Vc, i: s.iS });
+        D.switch(g, xm - swl / 2, ySw, xm + swl / 2, ySw, { closed: resetLeft > 0, len: swl, color: resetLeft > 0 ? T.bad : T.muted, v: Vc, i: s.iS, toggle: () => { resetLeft = 0.6; changed(); } });   // a push, as the Reset button
         D.label(g, resetLeft > 0 ? 'reset (closed)' : 'reset switch', xm, ySw - 18, { align: 'center', size: fs - 3, bold: true, color: resetLeft > 0 ? T.bad : T.muted });
         // node voltage
         const nodeCol = s.sat ? T.bad : T.good;
