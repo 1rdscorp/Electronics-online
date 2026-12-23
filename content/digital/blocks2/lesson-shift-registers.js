@@ -259,7 +259,7 @@
       });
       pos.forEach((p, i) => {
         const q = pos[(i + 1) % 8];
-        const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+        const dx = q[0] - p[0], dy = q[1] - p[1];
         const m = 0.34;
         s += S.arrow(p[0] + dx * m, p[1] + dy * m, q[0] - dx * m, q[1] - dy * m, { color: col, width: 1.8, head: 7 });
       });
