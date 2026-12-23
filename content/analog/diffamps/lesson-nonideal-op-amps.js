@@ -3,130 +3,363 @@
   'use strict';
   const EL = window.EL;
   const K = EL.diffKit;
-  const S = K.svg;
   const gl = K.gl;
-  const n1 = (v) => Math.round(v * 10) / 10;
 
   /* -------------------------------------------------------------- figures */
+  const fig = K.fig;
+  const C = EL.dcFigs.C;
+  const GP = K.OPAMPS.gp;
+  const dB = (x) => 20 * Math.log10(x);
+  const hz = (f) => (f >= 1e6 ? f / 1e6 + ' M' : f >= 1e3 ? f / 1e3 + ' k' : String(f));
+
   /** A real op-amp drawn as an ideal one plus its DC error sources and limits. */
-  function modelSvg(narrow) {
-    let b = '';
-    const xIn = narrow ? 64 : 30, xOut = narrow ? 384 : 402;
-    b += S.box(96, 18, 262, 190, 'real op-amp');
-    const A = S.opamp(214, 108, { w: 86, h: 82, label: 'ideal' });
-    b += A.s;
-    // − input: I_B− into the pin
-    b += S.wire([[xIn, A.inM[1]], A.inM]) + S.dot(xIn, A.inM[1], 3.5, S.analog);
-    b += S.t(xIn - 6, A.inM[1] + 5, 'V₋', { anchor: 'end', color: S.analog });
-    b += S.arrow(176, A.inM[1] - 30, 176, A.inM[1] - 6, 'var(--c-accent)') + S.t(170, A.inM[1] - 18, 'I_{B−}', { anchor: 'end', size: 12, color: 'var(--c-accent)' });
-    // + input: V_os in series, I_B+ into the pin
-    b += S.wire([[xIn, A.inP[1]], [120, A.inP[1]]]) + S.dot(xIn, A.inP[1], 3.5, S.analog);
-    b += S.t(xIn - 6, A.inP[1] + 5, 'V₊', { anchor: 'end', color: S.analog });
-    b += S.cell(120, A.inP[1], 150, A.inP[1]) + S.wire([[150, A.inP[1]], A.inP]);
-    b += S.t(135, A.inP[1] + 26, 'V_{os}', { size: 12, color: 'var(--c-warn)' });
-    b += S.arrow(184, A.inP[1] + 32, 184, A.inP[1] + 7, 'var(--c-accent)') + S.t(190, A.inP[1] + 26, 'I_{B+}', { anchor: 'start', size: 12, color: 'var(--c-accent)' });
-    // output
-    b += S.wire([A.out, [xOut, A.out[1]]]) + S.dot(xOut, A.out[1], 3.5, S.accent) + S.t(xOut + 4, A.out[1] + 5, 'out', { anchor: 'start', size: 12, color: S.accent });
-    const label = 'A real op-amp modeled as an ideal op-amp with a small offset voltage source in series with the non-inverting input and two bias currents flowing into the inputs; its open-loop gain is finite and falls with frequency, and its output has slew-rate, swing and current limits.';
-    if (narrow) {
-      b += S.t(227, 230, 'also: A_{OL} finite and falling with f,', { size: 11, color: S.muted, weight: 500 });
-      b += S.t(227, 245, 'slew rate, output swing and current', { size: 11, color: S.muted, weight: 500 });
-      return S.svg(382, 254, '<g transform="translate(-36,0)">' + b + '</g>', label);
+  function modelFig() {
+    const b = fig(700, 300, 'A real op-amp modeled as an ideal op-amp with a small offset voltage source in series with the non-inverting input and two bias currents flowing into the inputs; its open-loop gain is finite and falls with frequency, and its output has slew-rate, swing and current limits.');
+    b.box(150, 26, 330, 248, { c: C.muted, dash: '6 5', w: 1.5 });
+    b.text(164, 48, 'a real op-amp', { a: 'l', b: 1, sz: 13, c: C.muted });
+    const A = b.opamp(310, 150, { h: 116, label: 'ideal' });
+    // − input
+    b.line(70, A.inv[1], 310, A.inv[1]);
+    b.term(70, A.inv[1], { c: C.analog });
+    b.text(58, A.inv[1] + 5, 'V_−', { a: 'r', b: 1, c: C.analog });
+    b.flow(262, A.inv[1], 1, 0, C.accent);
+    b.text(262, A.inv[1] - 13, 'I_{B−}', { b: 1, c: C.accent });
+    // + input: V_os in series
+    b.line(70, A.non[1], 196, A.non[1]);
+    b.term(70, A.non[1], { c: C.analog });
+    b.text(58, A.non[1] + 5, 'V_+', { a: 'r', b: 1, c: C.analog });
+    b.bat(196, A.non[1], 236, A.non[1], { c: C.warn });
+    b.line(236, A.non[1], 310, A.non[1]);
+    b.text(216, A.non[1] + 36, 'V_{os}', { b: 1, c: C.warn });
+    b.flow(276, A.non[1], 1, 0, C.accent);
+    b.text(276, A.non[1] + 24, 'I_{B+}', { b: 1, c: C.accent });
+    // output and the limits
+    b.line(A.out[0], 150, 560, 150, { c: C.accent });
+    b.term(560, 150, { c: C.accent });
+    b.text(572, 155, 'out', { a: 'l', b: 1, c: C.accent });
+    b.lines(384, 62, ['gain A_{OL}: large but finite,', 'and it falls with frequency'], { sz: 12.5, c: C.muted, lh: 16 });
+    b.lines(500, 190, ['the output is limited in', 'speed (slew rate),', 'swing (the rails) and', 'current'], { a: 'l', sz: 12.5, c: C.muted, lh: 16 });
+    b.lines(318, 244, ['a small battery in series with one input,', 'and a tiny current into each input'], { sz: 12.5, c: C.muted, lh: 16 });
+    return b.svg();
+  }
+
+  /** The gain an input error sees is the same in both amplifiers. */
+  function noiseGainFig() {
+    const b = fig(740, 300, 'Two panels. Left: an inverting amplifier, signal into R i, signal gain minus R f over R i. Right: a non-inverting amplifier, signal into the plus input, signal gain 1 plus R f over R i. In both, an error voltage e sits in series with the plus input, and for it both circuits are the same non-inverting amplifier with gain 1 plus R f over R i.');
+    const panel = (x, title, inverting) => {
+      b.panel(x, 10, 356, 280, title);
+      const g = b.stage(x + 190, 150, { h: 84, ri: 'R_i', rf: 'R_f' });
+      b.outTerm(g, null, 30);
+      // the error source in series with the + input
+      const xe = x + 112;
+      b.line(x + 190, g.yP, xe + 34, g.yP);
+      b.bat(xe, g.yP, xe + 34, g.yP, { c: C.warn, plus: false });
+      b.text(xe + 17, g.yP + 30, 'error e', { b: 1, sz: 13, c: C.warn });
+      if (inverting) {
+        b.term(g.xl, g.yM, { c: C.analog });
+        b.text(g.xl, g.yM - 12, 'V_{in}', { b: 1, c: C.analog });
+        b.line(xe, g.yP, xe - 22, g.yP);
+        b.drop(xe - 22, g.yP, 14);
+      } else {
+        b.drop(g.xl, g.yM, 0);
+        b.line(xe, g.yP, xe - 44, g.yP, { c: C.analog });
+        b.term(xe - 44, g.yP, { c: C.analog });
+        b.text(xe - 44, g.yP + 22, 'V_{in}', { b: 1, c: C.analog });
+      }
+      b.text(x + 22, 252, 'signal gain: ' + (inverting ? '−R_f / R_i' : '1 + R_f / R_i'), { a: 'l', sz: 13, c: C.analog });
+      b.text(x + 22, 273, 'gain for the error e: 1 + R_f / R_i', { a: 'l', b: 1, sz: 13, c: C.warn });
+    };
+    panel(10, 'Inverting amplifier', true);
+    panel(374, 'Non-inverting amplifier', false);
+    return b.svg();
+  }
+
+  /** Where the bias currents flow with the input grounded, without and with the compensation resistor. */
+  function biasFig() {
+    const b = fig(740, 346, 'Two panels of an inverting amplifier with its input grounded. Left, no compensation: the bias current of the inverting input can only come from the output through R f, so the output sits at I B minus times R f. Right: a resistor equal to R i in parallel with R f in series with the non-inverting input; its bias current drops a voltage that cancels the first error, leaving only the offset current times R f.');
+    const panel = (x, title, comp) => {
+      b.panel(x, 10, 356, 326, title);
+      const g = b.stage(x + 190, 150, { h: 84, ri: 'R_i', rf: 'R_f' });
+      b.outTerm(g, null, 30);
+      b.line(g.xl, g.yM, g.xl - 18, g.yM);
+      b.drop(g.xl - 18, g.yM, 0);
+      // I_B− comes from the output through R_f and goes into the − input
+      b.flow(g.xo - 22, g.yT, -1, 0, C.accent);
+      b.flow(g.xn, g.yM - 36, 0, 1, C.accent);
+      b.flow(g.xn + 17, g.yM, 1, 0, C.accent);
+      b.text(g.xn + 10, g.yM - 32, 'I_{B−}', { a: 'l', b: 1, sz: 13, c: C.accent });
+      b.lines((g.xl + g.xn) / 2 + 6, g.yM + 26, ['0 V across it:', 'no current'], { sz: 12.5, c: C.muted, lh: 15 });
+      const xw = x + 166;
+      b.line(x + 190, g.yP, xw, g.yP);
+      if (comp) {
+        b.res(xw, g.yP, xw, 264, { len: 44 });
+        b.gnd(xw, 264);
+        b.flow(xw, g.yP + 13, 0, -1, C.accent);
+        b.text(xw - 11, g.yP + 18, 'I_{B+}', { a: 'r', b: 1, sz: 13, c: C.accent });
+        b.lines(xw + 18, 222, ['R_{comp}', '= R_i ∥ R_f'], { a: 'l', b: 1, sz: 13, c: C.good, lh: 17 });
+        b.text(x + 22, 320, 'V_{out} = (I_{B−} − I_{B+}) R_f = I_{OS} R_f', { a: 'l', b: 1, sz: 13.5, c: C.good });
+      } else {
+        b.drop(xw, g.yP, 14);
+        b.text(x + 22, 320, 'V_{out} = I_{B−} R_f', { a: 'l', b: 1, sz: 13.5, c: C.bad });
+      }
+    };
+    panel(10, 'No compensation', false);
+    panel(374, 'With a compensation resistor', true);
+    return b.svg();
+  }
+
+  /** Worked example "Adding up the DC errors": the amplifier as given. */
+  function dcErrFig() {
+    const b = fig(560, 250, 'An inverting amplifier with a 10 kilohm input resistor and a 1 megohm feedback resistor; its input is connected to ground. The op-amp has an offset voltage of 1 millivolt, a bias current of 80 nanoamps and an offset current of 20 nanoamps.');
+    const g = b.stage(260, 132, { h: 90, ri: 'R_i', riv: '10 kΩ', rf: 'R_f', rfv: '1 MΩ' });
+    b.outTerm(g, 'V_{out} = ?');
+    b.drop(g.xl, g.yM, 0);
+    b.text(g.xl, g.yM + 40, 'input grounded', { sz: 12.5, c: C.muted });
+    b.wire([[260, g.yP], [236, g.yP]]);
+    b.drop(236, g.yP, 14);
+    b.lines(300, 214, ['op-amp: V_{os} = 1 mV, I_B = 80 nA, I_{OS} = 20 nA'], { sz: 13, c: C.muted });
+    return b.svg();
+  }
+  /** The same example solved: the error budget as stacked bars, drawn to scale. */
+  function dcErrSolved() {
+    const b = fig(700, 232, 'Two stacked bars on a scale from 0 to 200 millivolts. Without a compensation resistor: 101 millivolts from the offset voltage plus 80 millivolts from the bias current, 181 millivolts in all. With a 10 kilohm compensation resistor: 101 millivolts plus 20 millivolts from the offset current, 121 millivolts in all.');
+    const Gn = 1 + 1e6 / 1e4, vos = 1e-3 * Gn * 1e3, ib = 80e-9 * 1e6 * 1e3, ios = 20e-9 * 1e6 * 1e3; // mV
+    const x0 = 196, x1 = 660, X = (mv) => x0 + (mv / 200) * (x1 - x0);
+    for (let v = 0; v <= 200; v += 50) {
+      b.line(X(v), 34, X(v), 178, { c: C.grid, w: 1 });
+      b.text(X(v), 197, v + ' mV', { sz: 12, c: C.muted });
     }
-    // limits written beside the triangle
-    b += S.t(316, 52, 'A_{OL} finite,', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    b += S.t(316, 66, 'falls with f', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    b += S.t(316, 156, 'slew rate,', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    b += S.t(316, 170, 'swing, current', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    return S.svg(440, 222, b, label);
+    b.line(x0, 34, x0, 178, { c: C.ink, w: 1.6 });
+    b.text(x1, 220, 'worst-case output error', { a: 'r', sz: 12.5, c: C.muted });
+    const bar = (y, l1, l2, second, col, name, total) => {
+      b.lines(x0 - 12, y + 16, [l1, l2], { a: 'r', sz: 13, lh: 16 });
+      b.rect(X(0), y, X(vos) - X(0), 40, { c: 'none', fill: C.warn, fop: 0.85 });
+      b.rect(X(vos), y, X(vos + second) - X(vos), 40, { c: 'none', fill: col, fop: 0.85 });
+      b.text((X(0) + X(vos)) / 2, y - 7, 'V_{os} × G_n = ' + vos.toFixed(0) + ' mV', { b: 1, sz: 12.5, c: C.warn });
+      b.text(X(vos) + 4, y - 7, name + ' = ' + second.toFixed(0) + ' mV', { a: 'l', b: 1, sz: 12.5, c: col });
+      b.text(X(vos + second) + 10, y + 25, total + ' mV', { a: 'l', b: 1, sz: 14 });
+    };
+    bar(52, 'no R_{comp}', '', ib, C.accent, 'I_B R_f', (vos + ib).toFixed(0));
+    bar(124, 'with R_{comp}', '= 10 kΩ', ios, C.good, 'I_{OS} R_f', (vos + ios).toFixed(0));
+    return b.svg();
+  }
+
+  /** Nulling removes the offset at one temperature; drift brings it back (general-purpose and precision types). */
+  function driftFig() {
+    const b = fig(680, 300, 'Plot of the size of the input offset voltage against temperature from 0 to 70 degrees Celsius. A general-purpose op-amp, not nulled, has about 1 millivolt, changing by 10 microvolts per degree. Nulled at 25 degrees it is zero there, but 0.45 millivolts have come back at 70 degrees. A precision op-amp stays below 0.04 millivolts everywhere without any trimming.');
+    const P = b.plot({ x: 84, y: 30, w: 560, h: 210, x0: 0, x1: 70, y0: 0, y1: 1.6 });
+    P.xticks([0, 10, 20, 25, 30, 40, 50, 60, 70], (v) => v + (v === 70 ? ' °C' : ''));
+    P.yticks([0, 0.4, 0.8, 1.2, 1.6], (v) => (v ? v.toFixed(1) + ' mV' : '0'));
+    P.axes();
+    const gp = K.OPAMPS.gp, pr = K.OPAMPS.prec;
+    const raw = (T) => (gp.Vos + gp.drift * (T - 25)) * 1e3;
+    const nulled = (T) => Math.abs(gp.drift * (T - 25)) * 1e3;
+    const prec = (T) => (pr.Vos + pr.drift * Math.abs(T - 25)) * 1e3;
+    P.curve(raw, 0, 70, { c: C.warn, w: 2.6 });
+    P.curve(nulled, 0, 70, { c: C.accent, w: 2.6 });
+    P.curve(prec, 0, 70, { c: C.good, w: 2.6 });
+    b.line(P.X(25), 30, P.X(25), 240, { c: C.muted, w: 1.2, dash: '5 4' });
+    b.ring(P.X(25), P.Y(0), { c: C.accent });
+    b.mark(P.X(70), P.Y(nulled(70)), { c: C.accent });
+    b.text(P.X(25) + 8, P.Y(0.84), 'nulled here', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(69.5), P.Y(1.5), 'general-purpose, not nulled: 1 mV at 25 °C, drift 10 µV/°C', { a: 'r', b: 1, sz: 12.5, c: C.warn });
+    b.text(P.X(66), P.Y(0.56), 'nulled at 25 °C: ' + nulled(70).toFixed(2) + ' mV is back at 70 °C', { a: 'r', b: 1, sz: 12.5, c: C.accent });
+    b.text(P.X(69.5), P.Y(0.085), 'precision type, never trimmed', { a: 'r', b: 1, sz: 12.5, c: C.good });
+    b.vtext(22, 135, 'size of the input offset');
+    b.text(644, 284, 'temperature', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
   /** Bode plot: open-loop gain with three closed-loop gains (GBW = 1 MHz, A_OL = 200 000). */
-  function bodeSvg(narrow) {
-    const W = narrow ? 330 : 470, H = 274;
-    const x0 = 46, y0 = 30, pw = W - x0 - 14, ph = H - 70;
-    const X = (f) => x0 + (Math.log10(f) / 7) * pw; // 1 Hz … 10 MHz
-    const Y = (db) => y0 + ((120 - db) / 140) * ph; // 120 dB … −20 dB
-    let b = '';
-    for (let e = 0; e <= 7; e++) {
-      const x = X(Math.pow(10, e));
-      b += S.line(x, y0, x, y0 + ph, 'var(--c-line)', 1);
-      if (!narrow || e % 2 === 0) b += S.t(x, y0 + ph + 16, ['1', '10', '100', '1k', '10k', '100k', '1M', '10M'][e], { size: 10.5, color: S.muted, weight: 500 });
-    }
-    for (let d = -20; d <= 120; d += 20) {
-      const y = Y(d);
-      b += S.line(x0, y, x0 + pw, y, d === 0 ? 'var(--c-muted)' : 'var(--c-line)', 1);
-      if (!narrow || d % 40 === 0) b += S.t(x0 - 6, y + 4, String(d), { anchor: 'end', size: 10.5, color: S.muted, weight: 500 });
-    }
-    b += S.t(x0 + pw, y0 + ph + 34, 'frequency (Hz)', { anchor: 'end', size: 11, color: S.muted, weight: 500 });
-    b += S.t(x0 - 40, y0 - 14, 'gain (dB)', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    const GBW = 1e6, AOL = 2e5;
-    const ol = (f) => 20 * Math.log10(AOL / Math.sqrt(1 + Math.pow(f / (GBW / AOL), 2)));
-    const pts = (fn) => { const p = []; for (let i = 0; i <= 140; i++) { const f = Math.pow(10, (7 * i) / 140); p.push([X(f), Y(fn(f))]); } return p; };
-    b += S.poly(pts(ol), 'var(--c-muted)', 2.4);
-    b += S.t(X(30), Y(112), 'open-loop A_{OL}', { anchor: 'start', size: 11.5, color: S.muted });
-    [[100, 'G = 100'], [10, 'G = 10'], [1, 'G = 1']].forEach(([G, lab], k) => {
-      const fc = GBW / G;
-      const cl = (f) => 20 * Math.log10(G / Math.sqrt(1 + Math.pow(f / fc, 2)));
-      b += S.poly(pts(cl), S.accent, 2.4);
-      b += S.dot(X(fc), Y(20 * Math.log10(G) - 3), 4, 'var(--c-warn)');
-      if (!narrow || k !== 1) b += S.t(X(3), Y(20 * Math.log10(G)) - 6, lab, { anchor: 'start', size: 11, color: S.accent });
-      b += S.t(X(fc) + 6, Y(20 * Math.log10(G)) - 8, 'f_c = ' + ['10k', '100k', '1M'][k], { anchor: 'start', size: 10.5, color: 'var(--c-warn)' });
+  function bodeFig() {
+    const b = fig(720, 400, 'Bode plot of an op-amp with a gain-bandwidth product of 1 megahertz. The open-loop gain is about 106 decibels up to 5 hertz, then falls at 20 decibels per decade to 0 decibels at 1 megahertz. Closed-loop gains of 100, 10 and 1 are flat until they meet the open-loop line: their minus 3 decibel points are at 10 kilohertz, 100 kilohertz and 1 megahertz.');
+    const P = b.plot({ x: 78, y: 30, w: 610, h: 300, x0: 1, x1: 1e7, y0: -20, y1: 120, log: true });
+    P.xticks([1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], hz);
+    P.yticks([-20, 0, 20, 40, 60, 80, 100, 120], (v) => (v < 0 ? '−' + -v : v) + ' dB');
+    P.axes();
+    b.line(78, P.Y(0), 688, P.Y(0), { c: C.muted, w: 1.2 });
+    const GBW = GP.GBW, AOL = GP.Aol, fp = GBW / AOL;
+    const ol = (f) => dB(AOL / Math.sqrt(1 + (f / fp) * (f / fp)));
+    P.curve(ol, 1, 1e7, { c: C.muted, w: 2.6 });
+    [[100, '10 kHz'], [10, '100 kHz'], [1, '1 MHz']].forEach(([G, lab]) => {
+      const fc = GBW / G + fp; // exact corner of the single-pole loop
+      const cl = (f) => dB((AOL / (1 + AOL / G)) / Math.sqrt(1 + (f / fc) * (f / fc)));
+      P.curve(cl, 1, 1e7, { c: C.accent, w: 2.6 });
+      b.line(P.X(fc), P.Y(cl(fc)), P.X(fc), 330, { c: C.warn, w: 1.4, dash: '5 4' });
+      b.mark(P.X(fc), P.Y(cl(fc)), { c: C.warn });
+      b.text(P.X(1.6), P.Y(dB(G)) - 8, 'closed-loop gain ' + G + (G > 1 ? ' (' + dB(G) + ' dB)' : ' (0 dB)'), { a: 'l', b: 1, sz: 12.5, c: C.accent, halo: 1 });
+      b.text(P.X(fc) + 9, P.Y(dB(G)) - 9, 'f_c = ' + lab, { a: 'l', b: 1, sz: 12.5, c: C.warn, halo: 1 });
     });
-    b += S.t(X(2e3), Y(70) - 4, '−20 dB/decade', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    return S.svg(W, H, b, 'Bode plot of an op-amp with a gain-bandwidth product of 1 megahertz. The open-loop gain is about 106 decibels up to 5 hertz, then falls at 20 decibels per decade to 0 decibels at 1 megahertz. Closed-loop gains of 100, 10 and 1 are flat until they meet the open-loop line, at 10 kilohertz, 100 kilohertz and 1 megahertz.');
+    b.text(P.X(12), P.Y(112), 'open-loop gain A_{OL} = 200,000 (106 dB)', { a: 'l', b: 1, sz: 12.5, c: C.muted, halo: 1 });
+    b.ring(P.X(1e3), P.Y(ol(1e3)), { c: C.muted });
+    b.lines(P.X(1e3) + 10, P.Y(ol(1e3)) - 22, ['on the slope, gain × frequency = GBW:', '1000 × 1 kHz = 1 MHz'], { a: 'l', sz: 12.5, c: C.muted, lh: 16, halo: 1 });
+    b.text(P.X(2.2), P.Y(72), '−20 dB per decade', { a: 'l', sz: 12.5, c: C.muted, halo: 1 });
+    b.text(688, 372, 'frequency (Hz)', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(78, 20, 'gain', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
-  /** Slew-rate limiting: square input → ramps; fast sine → triangle-like output. */
-  function slewSvg(narrow) {
-    const pw = narrow ? 280 : 224, ph = 120;
-    const panel = (ox, oy, title, draw) => {
-      let s = S.rect(ox, oy, pw, ph + 34, 'var(--c-panel)', 'var(--c-line)');
-      s += S.t(ox + 10, oy + 18, title, { anchor: 'start', size: 11.5, color: S.ink });
-      s += S.line(ox + 10, oy + 26 + ph / 2, ox + pw - 10, oy + 26 + ph / 2, 'var(--c-line)', 1);
-      return s + draw(ox + 10, oy + 26, pw - 20, ph);
+  /** Worked example "Gain against bandwidth" solved: one stage of 100 against two stages of 10 (GBW = 1 MHz). */
+  function twoStageFig() {
+    const b = fig(700, 340, 'Gain in decibels against frequency from 1 kilohertz to 1 megahertz. One stage with a gain of 100 is 3 decibels down at 10 kilohertz and 7 decibels down at 20 kilohertz. Two stages with a gain of 10 each stay within 0.3 decibels of 40 decibels at 20 kilohertz and are 3 decibels down at 64 kilohertz.');
+    const P = b.plot({ x: 78, y: 30, w: 590, h: 240, x0: 1e3, x1: 1e6, y0: 20, y1: 44, log: true });
+    P.xticks([1e3, 1e4, 1e5, 1e6], hz);
+    P.yticks([20, 25, 30, 35, 40], (v) => v + ' dB');
+    P.axes();
+    const GBW = 1e6;
+    const one = (f) => dB(100 / Math.sqrt(1 + Math.pow(f / (GBW / 100), 2)));
+    const two = (f) => dB(100 / (1 + Math.pow(f / (GBW / 10), 2)));
+    const f2 = (GBW / 10) * Math.sqrt(Math.SQRT2 - 1); // two equal poles: −3 dB at 0.644 f_c
+    b.line(78, P.Y(37), 668, P.Y(37), { c: C.muted, w: 1.2, dash: '5 4' });
+    b.text(664, P.Y(37) - 6, '−3 dB', { a: 'r', sz: 12.5, c: C.muted });
+    b.line(P.X(2e4), 30, P.X(2e4), 270, { c: C.good, w: 1.6, dash: '5 4' });
+    b.text(P.X(2e4), 22, '20 kHz: flat to here', { b: 1, sz: 12.5, c: C.good });
+    P.curve(one, 1e3, 1e4 * Math.sqrt(99), { c: C.warn, w: 2.6 }); // down to 20 dB, the bottom of the plot
+    P.curve(two, 1e3, 1e5 * 3, { c: C.accent, w: 2.6 });
+    b.mark(P.X(1e4), P.Y(one(1e4)), { c: C.warn });
+    b.mark(P.X(f2), P.Y(two(f2)), { c: C.accent });
+    b.mark(P.X(2e4), P.Y(one(2e4)), { c: C.warn, r: 4 });
+    b.mark(P.X(2e4), P.Y(two(2e4)), { c: C.accent, r: 4 });
+    b.text(P.X(1e4) - 10, P.Y(one(1e4)) + 20, '−3 dB at 10 kHz', { a: 'r', b: 1, sz: 12.5, c: C.warn, halo: 1 });
+    b.text(P.X(2e4) + 10, P.Y(one(2e4)) + 6, (one(2e4) - 40).toFixed(0).replace('-', '−') + ' dB at 20 kHz', { a: 'l', b: 1, sz: 12.5, c: C.warn, halo: 1 });
+    b.text(P.X(f2) + 10, P.Y(two(f2)) - 4, '−3 dB at ' + (f2 / 1e3).toFixed(0) + ' kHz', { a: 'l', b: 1, sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P.X(1.3e3), P.Y(40) - 10, 'both start at 40 dB (gain 100)', { a: 'l', sz: 12.5, c: C.muted, halo: 1 });
+    b.text(P.X(1.3e3), P.Y(26.5), 'one stage, gain 100', { a: 'l', b: 1, sz: 13, c: C.warn });
+    b.text(P.X(1.3e3), P.Y(23.5), 'two stages, gain 10 each', { a: 'l', b: 1, sz: 13, c: C.accent });
+    b.text(668, 312, 'frequency (Hz)', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Slew-rate limiting of a follower with SR = 0.5 V/µs, computed with the time-domain op-amp model of the kit. */
+  function slewFig() {
+    const b = fig(740, 290, 'Three scope-like panels for a voltage follower with a slew rate of 0.5 volts per microsecond. A 10 kilohertz square wave of plus and minus 5 volts comes out with sloping edges that take 20 microseconds. A 5 volt peak sine at 10 kilohertz, below the full-power bandwidth of 15.9 kilohertz, comes out clean. The same sine at 40 kilohertz comes out as a smaller, delayed triangle of about 3.1 volts peak.');
+    const panel = (x, title, wave, f, note, extra) => {
+      b.panel(x, 10, 236, 270, title);
+      const r = { x: x + 52, y: 52, w: 170, h: 170 };
+      b.rect(r.x, r.y, r.w, r.h, { c: C.line, w: 1.2, r: 6, fill: C.panel });
+      [[5, '+5 V'], [0, '0'], [-5, '−5 V']].forEach(([v, lab]) => {
+        const yy = r.y + r.h * (1 - (v + 6.5) / 13);
+        b.line(r.x, yy, r.x + r.w, yy, { c: C.grid, w: 1 });
+        b.text(r.x - 7, yy + 4, lab, { a: 'r', sz: 12, c: C.muted });
+      });
+      const run = K.runAmp({ m: GP, Gn: 1, wave, f, Vp: 5, keep: 2 });
+      const N = run.t.length;
+      const at = (arr) => (u) => arr[Math.min(N - 1, Math.round(u * (N - 1)))];
+      b.wave(r, at(run.vin), { lo: -6.5, hi: 6.5, c: C.analog, w: 1.8, dash: '5 4', n: 480 });
+      b.wave(r, at(run.vout), { lo: -6.5, hi: 6.5, c: C.accent, w: 2.6, n: 480 });
+      b.text(r.x + r.w / 2, 242, (2 / f * 1e6).toFixed(0) + ' µs across', { sz: 12, c: C.muted });
+      b.text(x + 118, 266, note, { b: 1, sz: 12.5, c: extra || C.accent });
+      return r;
     };
-    // panel 1: square input, output ramps at SR
-    const sq = (x, y, w, h) => {
-      const A = h * 0.36, mid = y + h / 2;
-      const T = w / 2, ramp = T * 0.32;
-      const inp = [[x, mid + A], [x + T * 0.25, mid + A], [x + T * 0.25, mid - A], [x + T * 1.25, mid - A], [x + T * 1.25, mid + A], [x + w, mid + A]];
-      const out = [[x, mid + A], [x + T * 0.25, mid + A], [x + T * 0.25 + ramp, mid - A], [x + T * 1.25, mid - A], [x + T * 1.25 + ramp, mid + A], [x + w, mid + A]];
-      let s = S.poly(inp, 'var(--c-trace1)', 1.8, '5 4') + S.poly(out, 'var(--c-accent)', 2.6);
-      s += S.t(x + T * 0.25 + ramp + 6, mid + 4, 'slope = SR', { anchor: 'start', size: 10.5, color: S.accent });
-      return s;
+    panel(10, 'Square wave, 10 kHz', 'square', 1e4, 'edges take 10 V ÷ 0.5 V/µs = 20 µs');
+    panel(252, 'Sine, 5 V peak, 10 kHz', 'sine', 1e4, 'below 15.9 kHz: clean', C.good);
+    panel(494, 'Sine, 5 V peak, 40 kHz', 'sine', 4e4, 'a 3.1 V triangle, late', C.bad);
+    return b.svg();
+  }
+
+  /** Worked example "Full-power bandwidth" solved: the largest clean sine against frequency, on log axes. */
+  function fpbwFig() {
+    const b = fig(700, 340, 'Largest undistorted peak output against frequency on logarithmic axes, the line V p equals slew rate over 2 pi f. For 0.5 volts per microsecond the line passes through 10 volts at 7.96 kilohertz; for 1.26 volts per microsecond it passes through 10 volts at 20 kilohertz. Below a line the sine is clean; above it the output slews.');
+    const lg = (v) => Math.log10(v);
+    const P = b.plot({ x: 78, y: 30, w: 590, h: 240, x0: 1e3, x1: 1e5, y0: lg(1), y1: lg(30), log: true });
+    P.xticks([1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5], hz);
+    [1, 2, 5, 10, 20].forEach((v) => {
+      b.line(78, P.Y(lg(v)), 668, P.Y(lg(v)), { c: C.grid, w: 1 });
+      b.line(73, P.Y(lg(v)), 78, P.Y(lg(v)), { c: C.ink, w: 1.4 });
+      b.text(69, P.Y(lg(v)) + 4, v + ' V', { a: 'r', sz: 12, c: C.muted });
+    });
+    P.axes();
+    // each line is drawn only where it is inside the plot: between 30 V at the top and 1 V at the bottom
+    const span = (SR) => [Math.max(1e3, SR / (2 * Math.PI * 30)), Math.min(1e5, SR / (2 * Math.PI * 1))];
+    const line = (SR, col) => P.curve((f) => lg(SR / (2 * Math.PI * f)), span(SR)[0], span(SR)[1], { c: col, w: 2.6 });
+    const [fa, fb] = span(0.5e6);
+    b.area([[P.X(1e3), 270], [P.X(1e3), 30], [P.X(fa), 30], [P.X(fb), 270]], { c: C.good, op: 0.1 });
+    line(0.5e6, C.accent);
+    line(1.26e6, C.analog);
+    b.line(78, P.Y(lg(10)), 668, P.Y(lg(10)), { c: C.muted, w: 1.2, dash: '5 4' });
+    const f1 = 0.5e6 / (2 * Math.PI * 10);
+    b.line(P.X(f1), P.Y(lg(10)), P.X(f1), 270, { c: C.accent, w: 1.4, dash: '5 4' });
+    b.line(P.X(2e4), P.Y(lg(10)), P.X(2e4), 270, { c: C.analog, w: 1.4, dash: '5 4' });
+    b.mark(P.X(f1), P.Y(lg(10)), { c: C.accent });
+    b.mark(P.X(2e4), P.Y(lg(10)), { c: C.analog });
+    b.text(P.X(f1) - 8, P.Y(lg(10)) + 19, (f1 / 1e3).toFixed(2) + ' kHz', { a: 'r', b: 1, sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P.X(2e4) + 8, P.Y(lg(10)) - 9, '20 kHz', { a: 'l', b: 1, sz: 12.5, c: C.analog, halo: 1 });
+    b.text(P.X(1.15e3), P.Y(lg(10)) - 7, '10 V peak', { a: 'l', sz: 12.5, c: C.muted, halo: 1 });
+    b.text(P.X(1.6e3), P.Y(lg(2.2)), 'clean sine', { a: 'l', b: 1, sz: 13, c: C.good });
+    b.text(P.X(5.2e4), P.Y(lg(13)), 'the output slews', { b: 1, sz: 13, c: C.bad });
+    b.text(P.X(1.9e4), P.Y(lg(3)), 'SR = 0.5 V/µs', { a: 'r', b: 1, sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P.X(5.6e4), P.Y(lg(4.4)), 'SR = 1.26 V/µs', { a: 'l', b: 1, sz: 12.5, c: C.analog, halo: 1 });
+    b.vtext(22, 150, 'largest clean peak output');
+    b.text(668, 312, 'frequency (Hz)', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** What stops the output: the rails, the current limit, and the small range on a single 5 V supply. */
+  function limitsFig() {
+    const b = fig(740, 300, 'Three panels of clipped sine waves. On plus and minus 15 volt supplies a classic op-amp output clips at plus and minus 13.5 volts. Into a 100 ohm load a 25 milliamp current limit clips the output at plus and minus 2.5 volts. On a single 5 volt supply a classic op-amp can swing only from 1.5 to 3.5 volts, while a rail-to-rail type uses almost the whole 0 to 5 volts.');
+    const s2 = (u) => Math.sin(4 * Math.PI * u);
+    const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const panel = (x, title, sc, draw, note) => {
+      b.panel(x, 10, 236, 280, title);
+      const r = { x: x + 62, y: 52, w: 160, h: 176 };
+      b.rect(r.x, r.y, r.w, r.h, { c: C.line, w: 1.2, r: 6, fill: C.panel });
+      sc.ticks.forEach(([v, lab, col]) => {
+        const yy = r.y + r.h * (1 - (v - sc.lo) / (sc.hi - sc.lo));
+        b.line(r.x, yy, r.x + r.w, yy, { c: col || C.grid, w: col ? 1.4 : 1, dash: col ? '5 4' : null });
+        b.text(r.x - 7, yy + 4, lab, { a: 'r', sz: 12, c: col || C.muted });
+      });
+      draw(r, sc);
+      b.lines(x + 118, 250, note, { sz: 12.5, c: C.muted, lh: 16 });
     };
-    // panel 2: sine whose ideal slope exceeds SR
-    const sine = (x, y, w, h) => {
-      const A = h * 0.38, mid = y + h / 2;
-      const N = 400, cyc = 2, sr = 0.55; // slew limit as a fraction of the sine's peak slope
-      const ideal = [], real = [];
-      let v = 0;
-      const dt = (2 * Math.PI * (cyc + 1)) / N;
-      for (let i = 0; i <= N; i++) {
-        const t = i * dt;
-        const target = Math.sin(t);
-        const dv = K.clamp(target - v, -sr * dt, sr * dt);
-        v += dv;
-        if (t >= 2 * Math.PI) {
-          const xx = x + ((t - 2 * Math.PI) / (2 * Math.PI * cyc)) * w;
-          ideal.push([xx, mid - target * A]);
-          real.push([xx, mid - v * A]);
-        }
-      }
-      return S.poly(ideal, 'var(--c-trace1)', 1.8, '5 4') + S.poly(real, 'var(--c-accent)', 2.6);
-    };
-    let b = '';
-    if (!narrow) {
-      b += panel(8, 8, 'Square wave', sq) + panel(248, 8, 'Large, fast sine', sine);
-      b += S.line(10, 182, 30, 182, 'var(--c-trace1)', 1.8, '5 4') + S.t(36, 186, 'ideal output (gain × input)', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-      b += S.line(250, 182, 270, 182, 'var(--c-accent)', 2.6) + S.t(276, 186, 'real output', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-      return S.svg(480, 196, b, 'Slew-rate limiting. Left: for a square wave the output cannot jump, it ramps at the slew rate. Right: for a large fast sine whose steepest slope exceeds the slew rate, the output becomes a smaller, delayed, triangle-like wave.');
-    }
-    b += panel(8, 8, 'Square wave', sq) + panel(8, 174, 'Large, fast sine', sine);
-    b += S.line(10, 348, 30, 348, 'var(--c-trace1)', 1.8, '5 4') + S.t(36, 352, 'ideal output', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    b += S.line(150, 348, 170, 348, 'var(--c-accent)', 2.6) + S.t(176, 352, 'real output', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    return S.svg(296, 362, b, 'Slew-rate limiting. Top: for a square wave the output ramps at the slew rate instead of jumping. Bottom: a large fast sine becomes a smaller, delayed, triangle-like wave.');
+    panel(10, 'Swing: ±15 V supplies', { lo: -18, hi: 18, ticks: [[15, '+15 V', C.pos], [13.5, ''], [0, '0'], [-13.5, ''], [-15, '−15 V', C.neg]] }, (r, sc) => {
+      b.wave(r, (u) => 16.5 * s2(u), { lo: sc.lo, hi: sc.hi, c: C.analog, w: 1.8, dash: '5 4' });
+      b.wave(r, (u) => clip(16.5 * s2(u), -(K.VSUP - GP.head), K.VSUP - GP.head), { lo: sc.lo, hi: sc.hi });
+    }, ['dashed: what the gain asks for;', 'solid: it clips at ±13.5 V']);
+    panel(252, 'Current: 100 Ω load', { lo: -6, hi: 6, ticks: [[5, '+5 V'], [2.5, '+2.5 V'], [0, '0'], [-2.5, '−2.5 V'], [-5, '−5 V']] }, (r, sc) => {
+      const lim = GP.Ilim * 100;
+      b.wave(r, (u) => 5 * s2(u), { lo: sc.lo, hi: sc.hi, c: C.analog, w: 1.8, dash: '5 4' });
+      b.wave(r, (u) => clip(5 * s2(u), -lim, lim), { lo: sc.lo, hi: sc.hi });
+    }, ['25 mA × 100 Ω = 2.5 V:', 'it clips there, far from the rails']);
+    panel(494, 'Single 5 V supply', { lo: -0.5, hi: 5.5, ticks: [[5, '5 V', C.pos], [3.5, '3.5 V'], [2.5, '2.5 V'], [1.5, '1.5 V'], [0, '0 V', C.neg]] }, (r, sc) => {
+      b.wave(r, (u) => 2.5 + 2.45 * s2(u), { lo: sc.lo, hi: sc.hi, c: C.good });
+      b.wave(r, (u) => 2.5 + 1.0 * s2(u), { lo: sc.lo, hi: sc.hi });
+    }, ['classic: 1.5 V to 3.5 V (blue);', 'rail-to-rail: almost 0 to 5 V (green)']);
+    return b.svg();
+  }
+
+  /** Every error at the input is lifted by the same noise gain: the lesson's numbers on a logarithmic scale. */
+  function ladderFig() {
+    const b = fig(700, 300, 'A logarithmic voltage scale from 0.1 microvolts to 1 volt with three input errors and what they become at the output of an amplifier with a noise gain of 101. Supply ripple of 10 millivolts through 90 decibels of PSRR: 0.32 microvolts at the input, 32 microvolts at the output. Noise of 20 nanovolts per root hertz over 10 kilohertz: 2 microvolts rms, 0.2 millivolts at the output. Offset voltage: 1 millivolt, 101 millivolts at the output.');
+    const x0 = 250, x1 = 660, lo = -7, hi = 0;
+    const X = (v) => x0 + ((Math.log10(v) - lo) / (hi - lo)) * (x1 - x0);
+    ['0.1 µV', '1 µV', '10 µV', '100 µV', '1 mV', '10 mV', '100 mV', '1 V'].forEach((lab, k) => {
+      const x = x0 + (k / 7) * (x1 - x0);
+      b.line(x, 44, x, 232, { c: C.grid, w: 1 });
+      b.text(x, 251, lab, { sz: 12, c: C.muted });
+    });
+    b.line(x0, 232, x1, 232, { c: C.ink, w: 1.6 });
+    const Gn = 101;
+    const rows = [
+      ['offset voltage', 'V_{os} = 1 mV', 1e-3, C.warn],
+      ['noise, 20 nV/√Hz', 'over 10 kHz: 2 µV rms', 20e-9 * Math.sqrt(1e4), C.accent],
+      ['supply ripple, 10 mV', 'PSRR 90 dB: 0.32 µV', 10e-3 / Math.pow(10, 90 / 20), C.good],
+    ];
+    const fmtV = (v) => (v >= 1e-3 ? (v * 1e3).toFixed(0) + ' mV' : v >= 1e-4 ? (v * 1e3).toFixed(1) + ' mV rms' : (v * 1e6).toFixed(0) + ' µV');
+    rows.forEach(([l1, l2, v, col], k) => {
+      const y = 72 + k * 58;
+      b.text(x0 - 16, y - 3, l1, { a: 'r', b: 1, sz: 13, c: col });
+      b.text(x0 - 16, y + 14, l2, { a: 'r', sz: 12.5, c: C.muted });
+      b.ring(X(v), y, { c: col });
+      b.arrow(X(v) + 7, y, X(v * Gn) - 7, y, { c: col, w: 2.2 });
+      b.mark(X(v * Gn), y, { c: col });
+      b.text((X(v) + X(v * Gn)) / 2, y - 10, '× 101', { sz: 12.5, c: col });
+      b.text(X(v * Gn) + 10, y + 5, fmtV(v * Gn), { a: 'l', b: 1, sz: 13, c: col });
+    });
+    b.ring(x0 + 6, 280, { c: C.muted });
+    b.text(x0 + 18, 284, 'at the input', { a: 'l', sz: 12.5, c: C.muted });
+    b.mark(x0 + 130, 280, { c: C.muted });
+    b.text(x0 + 142, 284, 'at the output (noise gain 101)', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
   /* -------------------------------------------------------------- lesson */
@@ -162,7 +395,7 @@
           'The ideal-op-amp rules — infinite gain, no input current, both inputs at the same voltage, unlimited speed — let you design ' + K.lessonLink('inverting-noninverting', 'inverting and non-inverting amplifiers') + ' in a few lines. Most of the time the answers are right to within a percent. This lesson is about the times they are not.\n\n' +
           'A useful picture: a **real op-amp is an ideal one with a few small gremlins attached**. A tiny battery sits in series with one input. Two tiny currents leak into the inputs. The gain, huge at DC, falls away as the frequency rises. The output can only move so fast, only so close to the supply rails, and only with so much current. Each gremlin is harmless on its own — until the circuit happens to magnify it.',
       },
-      { type: 'figure', svg: modelSvg(false), svgNarrow: modelSvg(true), caption: 'A model of a real op-amp: an ideal op-amp plus an input offset voltage $V_{os}$, two input bias currents $I_{B+}$ and $I_{B-}$, a finite open-loop gain that falls with frequency, and limits on how fast, how far and how hard the output can drive.' },
+      { type: 'figure', svg: modelFig(), caption: 'A model of a real op-amp: an ideal op-amp plus an input offset voltage $V_{os}$, two input bias currents $I_{B+}$ and $I_{B-}$, a finite open-loop gain that falls with frequency, and limits on how fast, how far and how hard the output can drive.' },
       {
         type: 'text',
         md:
@@ -175,6 +408,7 @@
         caption: 'Noise gain — the gain for anything appearing at the op-amp’s input. For a non-inverting amplifier it equals the signal gain; for an inverting amplifier with gain $-R_f/R_i$ it is one more than the size of the signal gain.',
         where: [['G_n', 'noise gain (no unit)'], ['R_f', 'feedback resistor (Ω)'], ['R_i', 'resistor from the inverting input to the signal or to ground (Ω)']],
       },
+      { type: 'figure', svg: noiseGainFig(), caption: 'An error voltage $e$ at the op-amp’s input (here in series with the + input) cannot tell the two amplifiers apart. Replace the signal source by a short circuit and both are the same circuit: a non-inverting amplifier for $e$, with gain $1 + R_f/R_i$.' },
       {
         type: 'text',
         md:
@@ -206,6 +440,7 @@
         caption: 'Output error from bias current; the [[bias-compensation resistor]]; the remaining error with it fitted',
         where: [['I_B', 'input bias current (A)'], ['I_{OS}', 'input offset current, $|I_{B+} - I_{B-}|$ (A)'], ['R_{comp}', 'resistor in series with the non-inverting input (Ω)']],
       },
+      { type: 'figure', svg: biasFig(), caption: 'Left: with both ends of $R_i$ at 0 V, the bias current of the − input can only come from the output, through $R_f$. Right: the same current in the + input, flowing through $R_{comp}$, pulls that input slightly negative, and the amplifier turns this into an equal and opposite output error. Only the difference of the two currents is left.' },
       {
         type: 'example',
         title: 'Adding up the DC errors',
@@ -218,6 +453,8 @@
           'With compensation the worst case is about 101 + 20 ≈ **121 mV**. Now $V_{os}$ dominates — the next step is nulling, or a precision op-amp.',
         ],
         answer: 'About 181 mV uncompensated, about 121 mV with a 10 kΩ compensation resistor.',
+        figure: { svg: dcErrFig(), caption: 'The amplifier as given, with its input grounded.' },
+        solved: { svg: dcErrSolved(), caption: 'The error budget to scale. The compensation resistor shrinks the bias-current part to a quarter; the offset-voltage part is untouched and now makes up most of the error.' },
       },
       {
         type: 'check',
@@ -237,6 +474,7 @@
           '## Nulling and drift\n\n' +
           'Many single op-amps have two **null pins**: a small potentiometer between them, with its wiper to a supply, unbalances the input pair on purpose until the output reads zero. That is [[offset nulling]]. It works — at the temperature where you did it. $V_{os}$ changes with temperature by a few µV/°C, and bias currents change too (those of a JFET input double every 10 °C or so). This [[offset drift]] cannot be trimmed out once and for all. If drift matters, choose a precision op-amp, or a chopper-stabilized (auto-zero) type that measures and cancels its own offset many times a second.',
       },
+      { type: 'figure', svg: driftFig(), caption: 'Offset against temperature for the general-purpose and precision types of the table below. Nulling moves the whole line down so that it passes through zero at 25 °C, but the slope (the drift) stays: at 70 °C almost half a millivolt is back. The precision type starts forty times lower and hardly moves.' },
       {
         type: 'callout',
         kind: 'tip',
@@ -263,7 +501,7 @@
           'Inside almost every op-amp is a small **compensation capacitor** (the $C_c$ of the ' + K.lessonLink('differential-amplifier', 'block diagram') + '). It deliberately makes the open-loop gain start to fall at a few hertz and keep falling at 20 dB per decade, so that the amplifier stays stable whatever feedback you apply. This is [[frequency compensation]].\n\n' +
           'Along that slope, every tenfold rise in frequency cuts the gain tenfold, so **gain × frequency stays constant**. That constant is the [[gain-bandwidth product]] (GBW). It is also the [[unity-gain frequency]], where the open-loop gain has fallen to 1. A closed-loop amplifier is flat until its gain line meets the open-loop line, and then it follows it down:',
       },
-      { type: 'figure', svg: bodeSvg(false), svgNarrow: bodeSvg(true), caption: 'Bode plot of an op-amp with GBW = 1 MHz. Each closed-loop gain (blue) stays flat until it meets the falling open-loop line (gray); its −3 dB point (orange) is at $f_c = GBW/G_n$. Trade gain for bandwidth, decade for decade.' },
+      { type: 'figure', svg: bodeFig(), caption: 'Bode plot of an op-amp with GBW = 1 MHz. Each closed-loop gain (blue) stays flat until it meets the falling open-loop line (gray); its −3 dB point (orange) is at $f_c = GBW/G_n$, read off on the frequency axis. Trade gain for bandwidth, decade for decade.' },
       {
         type: 'formula',
         tex: 'f_c = \\frac{GBW}{G_n} \\quad GBW = A_{OL} f_{OL} = f_{unity}',
@@ -280,6 +518,7 @@
           'Alternatively, a single stage with an op-amp of GBW ≥ 100 × 20 kHz = 2 MHz (better, 5–10 MHz for margin).',
         ],
         answer: 'One 1 MHz stage gives only 10 kHz; two gain-of-10 stages give about 64 kHz.',
+        solved: { svg: twoStageFig(), caption: 'Both amplifiers start at 40 dB. The single stage has already lost 7 dB at 20 kHz; the two-stage amplifier has lost only 0.3 dB there and reaches −3 dB at 64 kHz.' },
       },
       {
         type: 'sim',
@@ -306,7 +545,7 @@
           'The compensation capacitor has a second effect. When a large, fast change arrives, the input stage switches fully to one side (the ±4$V_T$ limit of the ' + K.lessonLink('differential-amplifier', 'differential pair') + ') and can only push its tail current into $C_c$. A fixed current into a capacitor gives a fixed rate of voltage change: the output cannot move faster than the [[slew rate]] SR, typically 0.5 V/µs for an old general-purpose op-amp and hundreds or thousands of V/µs for fast ones.\n\n' +
           'A square wave comes out with sloping edges. A sine wave is harder to spot: its steepest slope, at the zero crossings, is $2\\pi fV_p$. When that exceeds SR the output cannot keep up and turns into a smaller, lagging, triangle-like wave. The highest frequency for an undistorted sine of a given amplitude is the [[full-power bandwidth]]:',
       },
-      { type: 'figure', svg: slewSvg(false), svgNarrow: slewSvg(true), caption: 'Slew-rate limiting. Dashed: what the gain says the output should do. Solid: what an op-amp with a limited slew rate actually delivers.' },
+      { type: 'figure', svg: slewFig(), caption: 'Slew-rate limiting in a voltage follower with SR = 0.5 V/µs. Dashed: the input, which is what the output should be. Solid: what the op-amp delivers. The square wave gets sloping edges; the 10 kHz sine is slow enough to pass; the 40 kHz sine needs 1.26 V/µs at its zero crossings and comes out as a triangle.' },
       {
         type: 'formula',
         tex: 'f_{max} = \\frac{SR}{2\\pi V_p} \\quad t_{slew} = \\frac{\\Delta V}{SR}',
@@ -322,6 +561,7 @@
           'For 20 kHz: $SR = 2\\pi fV_p = 2\\pi \\times 20,000 \\times 10$ ≈ 1.26 × 10⁶ V/s = **1.26 V/µs**; in practice choose at least twice that.',
         ],
         answer: 'About 8 kHz; at least 1.26 V/µs for 20 kHz.',
+        solved: { svg: fpbwFig(), caption: 'The largest clean sine against frequency, $V_p = SR/(2\\pi f)$, on logarithmic axes. Each slew rate is a straight line; the 10 V level meets the 0.5 V/µs line at 7.96 kHz and the 1.26 V/µs line at 20 kHz. Halve the amplitude and the frequency limit doubles.' },
       },
       {
         type: 'sim',
@@ -344,6 +584,7 @@
           '## Input and output impedance\n\n' +
           'Negative feedback does more than set the gain. In a non-inverting amplifier the feedback keeps the voltage across the op-amp’s own input resistance almost zero, so the source sees it multiplied by the loop gain; and the output resistance is divided by the same factor. In an inverting amplifier the input impedance is simply $R_i$, because the inverting input is a virtual ground.',
       },
+      { type: 'figure', svg: limitsFig(), caption: 'What stops the output. Left: a classic output stage clips 1.5 V short of each rail. Middle: into 100 Ω the current limit clips at 2.5 V, long before the rails matter. Right: on a single 5 V supply the same 1.5 V of headroom at each end leaves a classic op-amp only 2 V of swing, where a rail-to-rail type has nearly 5 V.' },
       {
         type: 'formula',
         tex: 'Z_{in(NI)} \\approx Z_{in}(1 + A\\beta) \\quad Z_{out(CL)} \\approx \\frac{Z_{out}}{1 + A\\beta} \\quad Z_{in(INV)} \\approx R_i',
@@ -359,6 +600,7 @@
           '* The [[power-supply rejection ratio|PSRR]] says how much supply ripple leaks in. With 90 dB, 10 mV of ripple acts like about 0.3 µV at the input — then, like any input error, it is multiplied by the noise gain.\n' +
           '* **Noise.** Every op-amp adds a little random voltage at its input, quoted as a density in nV/√Hz. Over a bandwidth $B$ the input noise is about $e_n\\sqrt{B}$: 20 nV/√Hz over 10 kHz is 2 µV rms, which a noise gain of 101 lifts to 0.2 mV rms at the output. Low-noise op-amps reach 1–5 nV/√Hz; resistor values and bandwidth matter as much as the part.',
       },
+      { type: 'figure', svg: ladderFig(), caption: 'The three input errors of this section and of the offset example, on a logarithmic scale. Whatever its cause, an error at the input is lifted by the same noise gain, here 101 (40 dB): the arrows all have the same length.' },
       {
         type: 'table',
         caption: 'Representative figures for four op-amp families (typical values chosen for this course, not those of any particular part).',

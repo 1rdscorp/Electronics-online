@@ -4,7 +4,8 @@
  *            four invented-but-realistic op-amp types and a time-domain op-amp with a single pole,
  *            slew-rate limit, output swing and current limit;
  *   drawing: scope with dashed reference traces, Bode axes, value lists;
- *   figures: an SVG op-amp triangle and current source on top of EL.ampKit.svg.
+ *   figures: K.fig, the lesson-figure builder (EL.dcFigs plus a transistor, capacitor, diode, supply rail,
+ *            block-diagram stages, an op-amp stage with its two resistors, and waveform strips).
  */
 (function () {
   'use strict';
@@ -305,55 +306,239 @@
   /** Short time label: 0.2 ms, 5 µs… */
   K.tLabel = (s) => EL.util.fmt(s, 's', { notation: 'engineering', digits: 2 });
 
-  /* ================================================================ SVG figure kit
-   * Adds to EL.ampKit.svg (F): op-amp triangle, current source, battery, labeled boxes.
+  /* ================================================================ lesson figures (builder)
+   * K.fig(width, height, ariaLabel) -> the builder of EL.dcFigs (content/analog/dc/figs.js: wire, line, res, bat,
+   * isrc, acsrc, meter, dot, term, gnd, opamp, text, arrow, flow, loop, box, panel, plot, raw, svg) with the parts
+   * this folder needs, so that its figures look like those of the DC, semiconductor and device lessons. One unit
+   * is one pixel at the natural width; every color is a CSS variable (b.C).
+   *   b.text(x, y, s, q)              as in EL.dcFigs, plus q.halo (a page-colored outline, for labels on a plot)
+   *   b.path(d, q), b.rect(x, y, w, h, q), b.circle(x, y, r, q), b.poly(points, q)
+   *                                   q: {c stroke ('none' for none), w, fill, dash, op, fop, r (corner), cap}
+   *   b.trace(points, q)              a curve through [x, y] points (accent, 2.4 px unless q says otherwise)
+   *   b.area(points, q)               filled region; q: {c, op}
+   *   b.cap(x1, y1, x2, y2, q)        capacitor between two points
+   *   b.diode(x1, y1, x2, y2, q)      diode, anode -> cathode
+   *   b.npn(x, y, q) -> {b, c, e}     transistor centered at (x, y); q: {s size, mirror (base lead to the right),
+   *                                   pnp, flip (emitter on top), lead}
+   *   b.rail(x1, x2, y, label, q)     supply rail with its label; q: {c, a: 'l' | 'r' (label at that end), below}
+   *   b.cur(x1, y1, x2, y2, q)        current arrow (analog color)
+   *   b.mark(x, y, q), b.ring(x, y, q)   filled / open point on a plot; q: {c, r}
+   *   b.block(x, y, w, h, title, sub, q)   a stage of a block diagram; q: {c, fill, tc, sz}
+   *   b.dim(x1, y1, x2, y2, label, q) a dimension line with arrowheads at both ends and a label; q: {c, off, sz, b}
+   *   b.lines(x, y, [text, …], q)     several lines of text; q as for b.text plus lh (line height)
+   *   b.vtext(x, y, s, q)             plain text turned to read upward, centered on (x, y): a y-axis title
+   *   b.wave(r, fn, q) -> {X, Y}      fn(u), u = 0…1, drawn across the rectangle r {x, y, w, h} on the scale
+   *                                   q.lo…q.hi; q: {c, w, dash, n, clip (default true)}
+   *   b.strip(x, y, w, h, title, sc, q)   one strip of a waveform figure: frame, title, labeled levels;
+   *                                   sc: {lo, hi, ticks: [[value, label, dashed]]}; returns {x, y, w, h, lo, hi}
+   *   b.stage(x, y, o) -> g           op-amp with R_i into its − input and R_f over the top; o: {h, ri, riv, rf,
+   *                                   rfv, label, lenI}; g: {A, xn (− node), xl (left end of R_i), xo, yT, yM, yP, y}
+   *   b.named(x, y, name, value)      a part's name with its value beside it
+   *   b.outTerm(g, label, len), b.drop(x, y, dy)   output terminal of a stage; a wire down to a ground symbol
    */
-  const F = AMP.svg;
-  const S = (K.svg = Object.create(F));
-  const n1 = (v) => Math.round(v * 10) / 10;
-  /** Op-amp triangle; (x, y) = middle of the left edge. o: {w, h, flip (+ on top), label}. */
-  S.opamp = function (x, y, o) {
-    o = o || {};
-    const w = o.w || 70, h = o.h || 70;
-    const yM = o.flip ? y + h / 4 : y - h / 4, yP = o.flip ? y - h / 4 : y + h / 4;
-    let s = '<polygon points="' + n1(x) + ',' + n1(y - h / 2) + ' ' + n1(x + w) + ',' + n1(y) + ' ' + n1(x) + ',' + n1(y + h / 2) + '" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:2.2;stroke-linejoin:round"/>';
-    s += F.t(x + 10, yM + 5, '−', { size: 16, color: 'var(--c-neg)' });
-    s += F.t(x + 10, yP + 5, '+', { size: 15, color: 'var(--c-pos)' });
-    if (o.label) s += F.t(x + w * 0.4, y + 4, o.label, { size: 11, color: F.muted, weight: 500 });
-    return { s, inM: [x, yM], inP: [x, yP], out: [x + w, y] };
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  K.fig = function (W, H, aria) {
+    const b = EL.dcFigs.start(W, H, aria);
+    const C = b.C;
+    const style = (q, dflt) =>
+      'fill:' + (q.fill || 'none') + ';stroke:' + (q.c || dflt || C.ink) + ';stroke-width:' + (q.w == null ? 2 : q.w) +
+      ';stroke-linejoin:round;stroke-linecap:' + (q.cap || 'round') + (q.dash ? ';stroke-dasharray:' + q.dash : '') +
+      (q.op != null ? ';opacity:' + q.op : '') + (q.fop != null ? ';fill-opacity:' + q.fop : '');
+    const pt = (p) => f1(p[0]) + ',' + f1(p[1]);
+    b.path = (d, q) => b.raw('<path d="' + d + '" style="' + style(q || {}) + '"/>');
+    b.rect = (x, y, w, h, q) => {
+      q = q || {};
+      b.raw('<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" rx="' + (q.r || 0) + '" style="' + style(q) + '"/>');
+    };
+    b.circle = (x, y, r, q) => b.raw('<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r) + '" style="' + style(q || {}) + '"/>');
+    b.poly = (pts, q) => b.path('M' + pts.map(pt).join('L') + 'Z', q);
+    b.trace = (pts, q) => b.path('M' + pts.map(pt).join('L'), Object.assign({ c: C.accent, w: 2.4 }, q || {}));
+    b.area = (pts, q) => b.poly(pts, { fill: (q && q.c) || C.accent, c: 'none', w: 0, fop: q && q.op != null ? q.op : 0.1 });
+    // the text of EL.dcFigs with one more option, q.halo
+    b.text = (x, y, s, q) => {
+      q = q || {};
+      const sz = q.sz || 14;
+      const ssz = Math.max(sz * 0.78, Math.min(sz, 11.5));
+      let body = '';
+      let down = false;
+      String(s).replace(/([^_]+)|_\{([^}]*)\}|_(.)/g, (m, a, sub1, sub2) => {
+        if (a) {
+          body += down ? '<tspan dy="-' + f1(sz * 0.28) + '">' + esc(a) + '</tspan>' : esc(a);
+          down = false;
+        } else {
+          body += '<tspan dy="' + f1(sz * 0.28) + '" style="font-size:' + f1(ssz) + 'px">' + esc(sub1 || sub2) + '</tspan>';
+          down = true;
+        }
+        return m;
+      });
+      const font = (q.it ? 'italic ' : '') + (q.b ? '600 ' : '') + sz + 'px ' + (q.mono ? 'var(--font-mono)' : 'var(--font-body)');
+      b.raw('<text x="' + f1(x) + '" y="' + f1(y) + '" text-anchor="' + ({ l: 'start', r: 'end', start: 'start', end: 'end' }[q.a] || 'middle') + '" style="font:' + font + ';fill:' + (q.c || C.ink) +
+        (q.halo ? ';paint-order:stroke;stroke:' + C.bg + ';stroke-width:4px;stroke-linejoin:round' : '') + '">' + body + '</text>');
+    };
+    const geo = (x1, y1, x2, y2) => {
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      return { L, ux, uy, nx: -uy, ny: ux, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+    };
+    // leads from both ends up to a part of length len in the middle; returns the part's two ends
+    const leads = (x1, y1, x2, y2, len, c) => {
+      const g = geo(x1, y1, x2, y2);
+      const s = Math.max(0, (g.L - len) / 2);
+      const A = [x1 + g.ux * s, y1 + g.uy * s];
+      const B = [x2 - g.ux * s, y2 - g.uy * s];
+      if (s > 0) {
+        b.line(x1, y1, A[0], A[1], { c });
+        b.line(B[0], B[1], x2, y2, { c });
+      }
+      return { g, A, B };
+    };
+    b.cap = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const { g, A, B } = leads(x1, y1, x2, y2, 8, q.lead);
+      const c = q.c || C.ink;
+      b.line(A[0] - g.nx * 12, A[1] - g.ny * 12, A[0] + g.nx * 12, A[1] + g.ny * 12, { c, w: 2.6 });
+      b.line(B[0] - g.nx * 12, B[1] - g.ny * 12, B[0] + g.nx * 12, B[1] + g.ny * 12, { c, w: 2.6 });
+    };
+    b.diode = (x1, y1, x2, y2, q) => {
+      q = q || {};
+      const s = q.s || 10;
+      const c = q.c || C.ink;
+      const { g, A, B } = leads(x1, y1, x2, y2, s * 1.8, q.lead);
+      b.poly([[A[0] + g.nx * s, A[1] + g.ny * s], [A[0] - g.nx * s, A[1] - g.ny * s], B], { fill: q.fill || C.bg, c, w: 2 });
+      b.wire([[B[0] + g.nx * s, B[1] + g.ny * s], [B[0] - g.nx * s, B[1] - g.ny * s]], { c, w: 2.8 });
+    };
+    b.npn = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22, c = q.c || C.ink, ld = q.lead == null ? 12 : q.lead;
+      const sx = q.mirror ? -1 : 1, sy = q.flip ? -1 : 1;
+      const P = (px, py) => [x + sx * px, y + sy * py];
+      const bx = -s * 0.3, cx = s * 0.45;
+      b.circle(x, y, s, { fill: C.bg, c: C.line, w: 1.5 });
+      b.wire([P(-s - ld, 0), P(bx, 0)], { c: q.wire });
+      b.wire([P(bx, -s * 0.55), P(bx, s * 0.55)], { c, w: 4, cap: 'butt' });
+      b.wire([P(bx, -s * 0.2), P(cx, -s * 0.68), P(cx, -s - ld)], { c: q.wire });
+      const e0 = P(bx, s * 0.2), e1 = P(cx, s * 0.68);
+      b.line(e1[0], e1[1], P(cx, s + ld)[0], P(cx, s + ld)[1], { c: q.wire });
+      if (q.pnp) {
+        b.line(e0[0], e0[1], e1[0], e1[1], { c: q.wire });
+        const g = geo(e1[0], e1[1], e0[0], e0[1]);
+        b.arrow(e0[0] - g.ux * 11, e0[1] - g.uy * 11, e0[0] - g.ux * 1.5, e0[1] - g.uy * 1.5, { c, w: 2, head: 9 });
+      } else b.arrow(e0[0], e0[1], e1[0], e1[1], { c, w: 2, head: 9 });
+      return { b: P(-s - ld, 0), c: P(cx, -s - ld), e: P(cx, s + ld) };
+    };
+    b.rail = (x1, x2, y, label, q) => {
+      q = q || {};
+      b.line(x1, y, x2, y, { c: C.ink, w: 2.6 });
+      if (!label) return;
+      const col = q.c || (/^[−-]/.test(label) ? C.neg : C.pos);
+      if (q.a === 'l') b.text(x1 - 8, y + 4.5, label, { a: 'r', sz: 13, b: 1, c: col });
+      else if (q.a === 'r') b.text(x2 + 8, y + 4.5, label, { a: 'l', sz: 13, b: 1, c: col });
+      else b.text((x1 + x2) / 2, q.below ? y + 19 : y - 9, label, { sz: 13, b: 1, c: col });
+    };
+    b.cur = (x1, y1, x2, y2, q) => b.arrow(x1, y1, x2, y2, Object.assign({ c: C.analog, w: 2, head: 8 }, q || {}));
+    b.mark = (x, y, q) => b.circle(x, y, (q && q.r) || 5, { fill: (q && q.c) || C.accent, c: C.bg, w: 1.5 });
+    b.ring = (x, y, q) => b.circle(x, y, (q && q.r) || 4.5, { fill: C.bg, c: (q && q.c) || C.accent, w: 2 });
+    b.block = (x, y, w, h, title, sub, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { c: q.c || C.ink, fill: q.fill || C.panel, r: 8, w: q.w || 2 });
+      const lines = String(title).split('\n');
+      const subs = sub ? String(sub).split('\n') : [];
+      const lh = 16, total = lines.length * lh + subs.length * 15;
+      let ty = y + h / 2 - total / 2 + 12;
+      lines.forEach((ln) => {
+        b.text(x + w / 2, ty, ln, { sz: q.sz || 13.5, b: 1, c: q.tc || C.ink });
+        ty += lh;
+      });
+      subs.forEach((ln) => {
+        b.text(x + w / 2, ty, ln, { sz: 12, c: C.muted });
+        ty += 15;
+      });
+    };
+    b.dim = (x1, y1, x2, y2, label, q) => {
+      q = q || {};
+      const c = q.c || C.muted;
+      b.arrow(x1, y1, x2, y2, { c, w: q.w || 1.4, head: q.head || 6, both: true });
+      if (label == null) return;
+      const g = geo(x1, y1, x2, y2);
+      const off = q.off == null ? 9 : q.off;
+      if (Math.abs(g.ux) > Math.abs(g.uy)) b.text(g.mx, g.my - off + (off < 0 ? 9 : 0), label, { sz: q.sz || 12, c: q.tc || c, b: q.b, halo: q.halo });
+      else b.text(g.mx + off, g.my + 4, label, { sz: q.sz || 12, c: q.tc || c, a: off < 0 ? 'r' : 'l', b: q.b, halo: q.halo });
+    };
+    b.lines = (x, y, list, q) => {
+      const lh = (q && q.lh) || 16;
+      list.forEach((t, i) => b.text(x, y + i * lh, t, q));
+    };
+    b.vtext = (x, y, t, q) => {
+      q = q || {};
+      b.raw('<text x="' + f1(x) + '" y="' + f1(y) + '" text-anchor="middle" transform="rotate(-90 ' + f1(x) + ' ' + f1(y) + ')" style="font:' + (q.b ? '600 ' : '') + (q.sz || 12) + 'px var(--font-body);fill:' + (q.c || C.muted) + '">' + esc(t) + '</text>');
+    };
+    b.strip = (x, y, w, h, title, sc, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { c: C.line, w: 1.2, r: 6, fill: C.panel });
+      if (title) b.text(x, y - 8, title, { a: 'l', b: 1, sz: 13, c: q.c || C.ink });
+      (sc.ticks || []).forEach(([v, lab, dash]) => {
+        const yy = y + h * (1 - (v - sc.lo) / (sc.hi - sc.lo));
+        b.line(x, yy, x + w, yy, { c: dash ? C.muted : C.grid, w: 1, dash: dash ? '4 4' : null });
+        if (lab) b.text(x - 8, yy + 4, lab, { a: 'r', sz: 12, c: C.muted });
+      });
+      return { x, y, w, h, lo: sc.lo, hi: sc.hi };
+    };
+    b.wave = (r, fn, q) => {
+      q = Object.assign({ lo: r.lo, hi: r.hi }, q || {});
+      const n = q.n || 240;
+      const X = (u) => r.x + u * r.w;
+      const Y = (v) => r.y + r.h - ((v - q.lo) / (q.hi - q.lo)) * r.h;
+      const pts = [];
+      for (let k = 0; k <= n; k++) {
+        const u = k / n;
+        let v = fn(u);
+        if (q.clip !== false) v = Math.max(q.lo, Math.min(q.hi, v));
+        pts.push([X(u), Y(v)]);
+      }
+      b.trace(pts, { c: q.c || C.accent, w: q.w || 2.4, dash: q.dash });
+      return { X, Y };
+    };
+    /* An op-amp with R_i into its − input and R_f over the top; (x, y) is the middle of the triangle's left edge.
+     * o: {h, ri, riv, rf, rfv (names and values), label, lenI (length of R_i with its leads)}. Returns the
+     * points to connect and label. */
+    b.stage = (x, y, o) => {
+      o = o || {};
+      const h = o.h || 84;
+      const A = b.opamp(x, y, { h, label: o.label });
+      const xn = x - 30, xl = xn - (o.lenI || 92), xo = A.out[0] + 30, yT = y - h / 2 - 30;
+      b.res(xl, A.inv[1], xn, A.inv[1]);
+      b.line(xn, A.inv[1], x, A.inv[1]);
+      b.dot(xn, A.inv[1]);
+      b.line(xn, A.inv[1], xn, yT);
+      b.res(xn, yT, xo, yT);
+      b.line(xo, yT, xo, y);
+      b.line(A.out[0], y, xo, y);
+      b.dot(xo, y);
+      if (o.ri) b.named((xl + xn) / 2, A.inv[1] - 14, o.ri, o.riv);
+      if (o.rf) b.named((xn + xo) / 2, yT - 14, o.rf, o.rfv);
+      return { A, xn, xl, xo, yT, yM: A.inv[1], yP: A.non[1], y };
+    };
+    /* A part's name, or its name and value side by side, centered on x. */
+    b.named = (x, y, name, value) => {
+      if (value) {
+        b.text(x - 3, y, name, { a: 'r', b: 1, sz: 13.5 });
+        b.text(x + 3, y, value, { a: 'l', sz: 12.5, c: C.muted });
+      } else b.text(x, y, name, { b: 1, sz: 13.5 });
+    };
+    /* Output terminal of a stage g (from b.stage); returns its x. */
+    b.outTerm = (g, label, len) => {
+      const xe = g.xo + (len || 34);
+      b.line(g.xo, g.y, xe, g.y, { c: C.accent });
+      b.term(xe, g.y, { c: C.accent });
+      if (label) b.text(xe + 10, g.y + 5, label, { a: 'l', b: 1, c: C.accent });
+      return xe;
+    };
+    /* A wire dropping dy from (x, y) to a ground symbol. */
+    b.drop = (x, y, dy) => {
+      b.line(x, y, x, y + (dy || 0));
+      b.gnd(x, y + (dy || 0));
+    };
+    return b;
   };
-  /** Current source circle between two points, arrow from (x1,y1) to (x2,y2). */
-  S.isrc = function (x1, y1, x2, y2, o) {
-    o = o || {};
-    const r = o.r || 13;
-    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
-    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-    let s = F.wire([[x1, y1], [cx - ux * r, cy - uy * r]]) + F.wire([[cx + ux * r, cy + uy * r], [x2, y2]]);
-    s += '<circle cx="' + n1(cx) + '" cy="' + n1(cy) + '" r="' + r + '" style="fill:var(--c-sim-bg);stroke:var(--c-wire);stroke-width:2"/>';
-    s += F.arrow(cx - ux * r * 0.6, cy - uy * r * 0.6, cx + ux * r * 0.65, cy + uy * r * 0.65, F.ink, 2);
-    return s;
-  };
-  /** Small battery (long plate = +) between two points. */
-  S.cell = function (x1, y1, x2, y2, o) {
-    o = o || {};
-    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
-    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, gp = 4;
-    const nx = -uy, ny = ux;
-    const a = [cx - ux * gp, cy - uy * gp], b = [cx + ux * gp, cy + uy * gp];
-    let s = F.wire([[x1, y1], a], o.color) + F.wire([b, [x2, y2]], o.color);
-    // plate nearer (x1,y1) is long (+) unless o.flip
-    const lp = o.flip ? b : a, sp = o.flip ? a : b;
-    s += F.line(lp[0] - nx * 11, lp[1] - ny * 11, lp[0] + nx * 11, lp[1] + ny * 11, o.color || F.ink, 2.4);
-    s += F.line(sp[0] - nx * 6, sp[1] - ny * 6, sp[0] + nx * 6, sp[1] + ny * 6, o.color || F.ink, 3.6);
-    return s;
-  };
-  /** Dashed rounded box with a caption. */
-  S.box = (x, y, w, h, cap) =>
-    '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" rx="10" style="fill:none;stroke:var(--c-line);stroke-width:1.5;stroke-dasharray:5 4"/>' +
-    (cap ? F.t(x + 8, y + h - 8, cap, { anchor: 'start', size: 11, color: F.muted, weight: 500 }) : '');
-  S.rect = (x, y, w, h, fill, stroke) =>
-    '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" rx="8" style="fill:' + (fill || 'var(--c-panel)') + ';stroke:' + (stroke || 'var(--c-line)') + ';stroke-width:1.5"/>';
-  /** Polyline through sampled points [[x,y]…]. */
-  S.poly = (pts, col, w, dash) =>
-    F.path('M' + pts.map((p) => n1(p[0]) + ' ' + n1(p[1])).join(' L'), col, w, null, dash);
 })();

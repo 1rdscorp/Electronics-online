@@ -3,109 +3,491 @@
   'use strict';
   const R = String.raw;
   const F = EL.famKit;
-  const S = F.svg;
-  const MUT = 'var(--c-muted)', ACC = 'var(--c-accent)', GOOD = 'var(--c-good)', BAD = 'var(--c-bad)', WARN = 'var(--c-warn)';
+
+  /* Half-splitting along a chain of eight stages, with the suspects left after each test. */
+  function splitFig() {
+    const b = F.fig(760, 312, 'A chain of eight stages with a fault in stage 6. Test 1 at the output of stage 4 is good, so the fault is in stages 5 to 8. Test 2 at the output of stage 6 is bad, so it is in stage 5 or 6. Test 3 at the output of stage 5 is good, so stage 6 is faulty. Bars under the chain show the suspects shrinking from eight stages to four, two and one.');
+    const C = b.C;
+    const bx = (i) => 150 + i * 68;
+    const bw = 44;
+    b.arrow(112, 82, bx(0), 82, { c: C.wire, w: 2, head: 7 });
+    b.note(106, 86.5, 'signal in', { a: 'r' });
+    for (let i = 0; i < 8; i++) {
+      const bad = i === 5;
+      b.rect(bx(i), 60, bw, 44, { r: 6, c: bad ? C.bad : C.ink, w: 2, fill: bad ? C.bad : C.panel, fop: bad ? 0.14 : 1 });
+      b.t(bx(i) + bw / 2, 87, String(i + 1), { b: 2, sz: 15, c: bad ? C.bad : C.ink });
+      if (i < 7) b.arrow(bx(i) + bw, 82, bx(i + 1), 82, { c: C.wire, w: 2, head: 7 });
+    }
+    b.arrow(bx(7) + bw, 82, bx(7) + bw + 28, 82, { c: C.wire, w: 2, head: 7 });
+    b.t(bx(5) + bw / 2, 48, 'the fault', { b: 2, c: C.bad, sz: 12.5 });
+    const test = (n, after, ok) => {
+      const x = bx(after) + bw + 12;
+      const col = ok ? C.good : C.bad;
+      b.line(x, 84, x, 122, { c: col, w: 2, dash: '4 3' });
+      b.circle(x, 136, 13, { fill: col, c: col, w: 1 });
+      b.t(x, 141, String(n), { b: 2, c: C.bg, sz: 14 });
+      b.t(x, 168, ok ? 'good' : 'bad', { b: 2, c: col, sz: 12.5 });
+    };
+    test(1, 3, true);
+    test(2, 5, false);
+    test(3, 4, true);
+    [['suspects at first', 0, 7], ['after test 1', 4, 7], ['after test 2', 4, 5], ['after test 3', 5, 5]].forEach(([lab, a, z], k) => {
+      const y = 196 + k * 27;
+      b.note(138, y + 13, lab, { a: 'r' });
+      b.rect(bx(a), y, bx(z) + bw - bx(a), 17, { r: 4, fill: C.bad, fop: k === 3 ? 0.5 : 0.2, c: C.bad, w: 1.5 });
+      b.t(bx(z) + bw + 10, y + 13, z - a + 1 === 1 ? 'stage 6' : z - a + 1 + ' stages', { a: 'l', sz: 12.5, c: C.bad, b: 2 });
+    });
+    return b.svg();
+  }
+
+  /* The worked example: twenty stages, the suspects after each of the five tests (worst case). */
+  function split20Fig() {
+    const b = F.fig(740, 266, 'Twenty stages in a row, drawn six times. At the start all twenty are suspects. A test after stage 10 leaves ten suspects, a test after stage 15 leaves five, a test after stage 13 leaves three, a test after stage 12 leaves two, and a test after stage 11 leaves one: stage 12. Five tests, against nineteen when testing stage by stage.');
+    const C = b.C;
+    const x0 = 150, cw = 25;
+    // [test after stage, result good?, first suspect, last suspect]
+    const rows = [[0, null, 1, 20], [10, true, 11, 20], [15, false, 11, 15], [13, false, 11, 13], [12, false, 11, 12], [11, true, 12, 12]];
+    rows.forEach(([after, good, a, z], k) => {
+      const y = 44 + k * 36;
+      b.note(x0 - 12, y + 16, k ? 'test ' + k + ': ' + (good ? 'good' : 'bad') : 'start', { a: 'r', c: k ? (good ? C.good : C.bad) : C.muted, b: k ? 2 : 1 });
+      for (let i = 1; i <= 20; i++) {
+        const s = i >= a && i <= z;
+        b.rect(x0 + (i - 1) * cw, y, cw - 3, 22, { r: 3, fill: s ? C.bad : C.panel, fop: s ? 0.22 : 1, c: s ? C.bad : C.line, w: 1.4 });
+        if (k === 0 || s) b.t(x0 + (i - 1) * cw + (cw - 3) / 2, y + 15.5, String(i), { sz: 11.5, c: s ? C.ink : C.muted, b: 1 });
+      }
+      if (after) {
+        const x = x0 + after * cw - 1.5;
+        b.path('M' + (x - 6) + ',' + (y - 9) + ' L' + (x + 6) + ',' + (y - 9) + ' L' + x + ',' + (y - 1) + 'Z', { fill: good ? C.good : C.bad, c: 'none', w: 0 });
+      }
+      b.t(x0 + 20 * cw + 8, y + 16, z - a + 1 + (z === a ? ' suspect' : ' suspects'), { a: 'l', sz: 12.5, c: C.muted });
+    });
+    b.note(x0 + 10 * cw, 24, 'each test (▼) is made in the middle of the stages still suspected');
+    return b.svg();
+  }
 
   /* What a logic probe shows for four kinds of node. */
   function probeFig() {
-    let s = S.open(640, 196, 'Four kinds of node and what a logic probe shows on each. A steady valid HIGH lights the HIGH lamp. A steady valid LOW lights the LOW lamp. A pulsing signal flashes the PULSE lamp, along with whichever level lamps the pulses reach. A voltage between the thresholds, or an open node, lights nothing.');
+    const b = F.fig(760, 262, 'Four kinds of node and what the three lamps of a logic probe show on each. A steady voltage above 2.0 volts lights the HIGH lamp. A steady voltage below 0.8 volts lights the LOW lamp. A pulsing signal flashes the PULSE lamp and lights both level lamps. A voltage between 0.8 and 2.0 volts, or an open node, lights no lamp at all.');
+    const C = b.C;
     const cases = [
-      { t: 'valid HIGH', wave: (x) => 0.85, lamps: [1, 0, 0], note: '≥ 2.0 V' },
-      { t: 'valid LOW', wave: (x) => 0.08, lamps: [0, 1, 0], note: '≤ 0.8 V' },
-      { t: 'pulsing', wave: (x) => (Math.floor(x / 14) % 2 ? 0.85 : 0.08), lamps: [1, 1, 1], note: 'PULSE flashes' },
-      { t: 'bad level / open', wave: (x) => 0.3, lamps: [0, 0, 0], note: '0.8–2.0 V: no lamp' },
+      { t: 'Valid HIGH', wave: () => 3.4, lamps: [1, 0, 0], note: 'above 2.0 V' },
+      { t: 'Valid LOW', wave: () => 0.25, lamps: [0, 1, 0], note: 'below 0.8 V' },
+      { t: 'Pulsing', wave: (x) => (Math.floor(x / 17) % 2 ? 3.4 : 0.25), lamps: [1, 1, 1], note: 'PULSE flashes' },
+      { t: 'Bad level or open', wave: () => 1.5, lamps: [0, 0, 0], note: '0.8 V to 2.0 V: no lamp' },
     ];
-    const names = ['HI', 'LO', 'PULSE'];
-    const cols = [BAD, GOOD, WARN];
+    const names = ['HIGH', 'LOW', 'PULSE'];
+    const cols = [C.bad, C.good, C.warn];
     cases.forEach((c, i) => {
-      const x0 = 10 + i * 158;
-      s += S.rect(x0, 10, 146, 176, { r: 8 });
-      s += S.text(x0 + 73, 30, c.t, { anchor: 'middle', size: 12, w: 700, col: ACC });
-      // the waveform at the node, with the thresholds
-      const Y = (v) => 108 - v * 64;
-      s += S.line(x0 + 12, Y(0.4), x0 + 134, Y(0.4), { col: MUT, w: 1, dash: '3 3' }) + S.line(x0 + 12, Y(0.16), x0 + 134, Y(0.16), { col: MUT, w: 1, dash: '3 3' });
-      const pts = [];
-      for (let x = 0; x <= 122; x += 1) pts.push([x0 + 12 + x, Y(c.wave(x))]);
-      const st = [pts[0]];
-      for (let k = 1; k < pts.length; k++) {
-        if (pts[k][1] !== pts[k - 1][1]) st.push([pts[k][0], pts[k - 1][1]]);
-        st.push(pts[k]);
-      }
-      s += S.poly(st, { col: 'var(--c-analog)', w: 2 });
-      // the probe's three lamps
-      c.lamps.forEach((on, k) => {
-        const lx = x0 + 30 + k * 43;
-        s += '<circle cx="' + lx + '" cy="140" r="8" style="fill:' + (on ? cols[k] : 'var(--c-panel)') + ';stroke:' + (on ? cols[k] : MUT) + ';stroke-width:1.6' + (on ? '' : ';stroke-dasharray:2 2') + '"/>';
-        s += S.text(lx, 162, names[k], { anchor: 'middle', size: 9.5, col: on ? 'var(--c-ink)' : MUT, w: 700 });
+      const x0 = 6 + i * 188;
+      b.panel(x0, 8, 182, 246, c.t);
+      const Y = (v) => 130 - v * 22;
+      const xa = x0 + 44, xb = x0 + 168;
+      [[2.0, '2.0 V'], [0.8, '0.8 V']].forEach(([v, lab]) => {
+        b.line(xa, Y(v), xb, Y(v), { c: C.muted, w: 1.2, dash: '4 4' });
+        b.t(xa - 5, Y(v) + 4, lab, { a: 'r', sz: 11.5, c: C.muted });
       });
-      s += S.text(x0 + 73, 180, c.note, { anchor: 'middle', size: 10.5, col: MUT, w: 500 });
+      const pts = [];
+      let prev = null;
+      for (let x = 0; x <= xb - xa; x++) {
+        const y = Y(c.wave(x));
+        if (prev != null && prev !== y) pts.push([xa + x, prev]);
+        pts.push([xa + x, y]);
+        prev = y;
+      }
+      b.wire(pts, { c: C.analog, w: 2.4 });
+      c.lamps.forEach((on, k) => {
+        const lx = x0 + 36 + k * 55;
+        b.lamp(lx, 174, on, cols[k]);
+        b.t(lx, 203, names[k], { sz: 11.5, b: 2, c: on ? C.ink : C.muted });
+      });
+      b.note(x0 + 91, 238, c.note);
     });
-    return s + S.close();
+    return b.svg();
   }
 
-  /* Half-splitting along a chain of eight stages. */
-  function splitFig() {
-    let s = S.open(640, 178, 'A chain of eight stages, with a fault in stage 6. Test 1 at the output of stage 4 is good, so the fault is in stages 5 to 8. Test 2 at the output of stage 6 is bad, so it is in stage 5 or 6. Test 3 at the output of stage 5 is good, so stage 6 is faulty: three tests for eight stages.');
-    const bx = (i) => 18 + i * 76;
-    for (let i = 0; i < 8; i++) {
-      const bad = i === 5;
-      s += S.rect(bx(i), 64, 50, 36, { r: 5, col: bad ? BAD : 'var(--c-line)', w: bad ? 2 : 1.4 });
-      s += S.text(bx(i) + 25, 87, String(i + 1), { anchor: 'middle', size: 13, w: 700, col: bad ? BAD : 'var(--c-ink)' });
-      if (i < 7) s += S.arrow(bx(i) + 50, 82, bx(i + 1), 82, { col: 'var(--c-wire)', head: 6 });
-    }
-    s += S.text(18, 50, 'signal in →', { size: 11, col: MUT, w: 500 });
-    const test = (n, after, ok) => {
-      const x = bx(after) + 63;
-      let t = S.line(x, 100, x, 122 + (n - 1) * 0, { col: ok ? GOOD : BAD, w: 1.6, dash: '3 2' });
-      t += '<circle cx="' + x + '" cy="134" r="11" style="fill:' + (ok ? GOOD : BAD) + ';stroke:none"/>';
-      t += S.text(x, 138, String(n), { anchor: 'middle', size: 12, w: 700, col: 'var(--c-panel)' });
-      t += S.text(x, 162, ok ? 'good' : 'bad', { anchor: 'middle', size: 11, w: 700, col: ok ? GOOD : BAD });
-      return t;
+  /* Pulser and current tracer on a node that is shorted inside one of the loads. */
+  function tracerFig() {
+    const b = F.fig(740, 318, 'A node driven by gate U3 and feeding inputs of U4, U5 and U6. The input of U5 is shorted to ground inside the chip, so the whole node is stuck LOW. A pulser on the trace forces current pulses into the node; they flow along the trace to the shorted pin of U5. The current tracer lights brightly anywhere along that path and stays dark at the output of U3 and on the branches to U4 and U6.');
+    const C = b.C;
+    const yn = 160, xb = 520;
+    b.flow([[290, yn], [xb, yn], [600, yn]], { heads: [0], at: 0.5 });
+    const d = b.gate('nand', 70, yn, { h: 44 });
+    d.ins.forEach((p) => b.wire([[50, p[1]], p]));
+    b.t(92, yn + 44, 'U3', { b: 2 });
+    b.wire([d.out, [xb, yn]]);
+    b.wire([[xb, 76], [xb, 244]]);
+    b.dot(xb, yn);
+    [[76, 'U4'], [yn, 'U5'], [244, 'U6']].forEach(([y, n]) => {
+      const g = b.gate('nand', 600, y + 9, { h: 36 });
+      b.wire([[xb, y], g.ins[0]]);
+      b.wire([[580, g.ins[1][1]], g.ins[1]]);
+      b.wire([g.out, [g.out[0] + 22, g.out[1]]]);
+      b.t(684, y + 14, n, { a: 'l', b: 2 });
+    });
+    // the short inside U5
+    b.wire([[592, yn], [592, 196]], { c: C.bad, w: 2.4 });
+    b.gnd(592, 196, { c: C.bad });
+    b.t(608, 207, 'shorted to ground', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
+    b.t(608, 223, 'inside U5', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
+    // the pulser
+    b.path('M290,' + (yn - 3) + ' L281,' + (yn - 30) + ' L299,' + (yn - 30) + 'Z', { fill: C.accent, c: C.accent, w: 1.5 });
+    b.rect(279, yn - 78, 22, 48, { r: 4, fill: C.accent, fop: 0.18, c: C.accent, w: 1.8 });
+    b.t(290, yn - 88, 'pulser', { b: 2, c: C.accent });
+    // tracer readings
+    const lamp = (x, y, on, side) => {
+      b.lamp(x, y, on, C.warn, { r: 8 });
+      const q = { sz: 12.5, b: 2, c: on ? C.warn : C.muted };
+      if (side === 'l') b.t(x - 16, y + 4.5, on ? 'bright' : 'dark', Object.assign({ a: 'r' }, q));
+      else b.t(x, y + 28, on ? 'bright' : 'dark', q);
     };
-    s += test(1, 3, true) + test(2, 5, false) + test(3, 4, true);
-    s += S.text(bx(5) + 25, 50, 'fault', { anchor: 'middle', size: 11, w: 700, col: BAD });
-    s += S.text(bx(7) + 50, 24, 'tests: 1 → 2 → 3', { anchor: 'end', size: 11, col: MUT, w: 600 });
-    return s + S.close();
+    lamp(190, yn + 26, false);
+    lamp(410, yn + 26, true);
+    lamp(xb - 22, 112, false, 'l');
+    lamp(xb - 22, 208, false, 'l');
+    b.note(190, yn + 72, 'tracer');
+    b.note(240, 290, 'the probe reads LOW everywhere on this node, so the driver U3 looks faulty;', { a: 'l' });
+    b.note(240, 307, 'the tracer shows that the pulse current goes to U5', { a: 'l' });
+    b.t(40, 290, 'What the tools say:', { a: 'l', b: 2 });
+    return b.svg();
+  }
+
+  /* An IC package with one gate inside and a bond from a pin to the gate; returns the pin positions. */
+  function pkg(b, x, y, name, type) {
+    const C = b.C;
+    b.rect(x, y, 96, 84, { r: 6, c: C.muted, w: 1.6, dash: '5 4' });
+    b.t(x + 48, y + 100, name, { b: 2 });
+    const g = b.gate(type || 'nand', x + 34, y + 42, { h: 34 });
+    return { g, pinA: [x, g.ins[0][1]], pinB: [x, g.ins[1][1]], pinY: [x + 96, y + 42] };
+  }
+  const cross = (b, x, y) => {
+    b.line(x - 6, y - 6, x + 6, y + 6, { c: b.C.bad, w: 2.6 });
+    b.line(x - 6, y + 6, x + 6, y - 6, { c: b.C.bad, w: 2.6 });
+  };
+
+  /* Three faults inside a chip and where their symptoms show. */
+  function insideFig() {
+    const b = F.fig(760, 344, 'Three faults inside a chip. Input open inside U2: the trace from U1 still carries the normal signal, but it never reaches the gate, which behaves as if that input were HIGH. Output open inside U1: nothing drives the trace, so the TTL inputs on it float near 1.5 volts and the probe shows no lamp. Input of U2 shorted to ground inside the chip: the whole trace is stuck LOW, including the output pin of the healthy driver U1.');
+    const C = b.C;
+    const sq = (p) => b.rect(p[0] - 4, p[1] - 4, 8, 8, { r: 1, fill: C.wire, c: C.wire, w: 1 });
+    const scene = (X0, title, kind) => {
+      b.panel(X0, 8, 244, 328, title);
+      const u1 = pkg(b, X0 + 14, 62, 'U1');
+      const u2 = pkg(b, X0 + 136, 62, 'U2');
+      const col = kind === 'short' ? C.bad : kind === 'outOpen' ? C.warn : C.good;
+      // U1: gate to its output pin
+      if (kind === 'outOpen') {
+        b.wire([u1.g.out, [u1.g.out[0] + 5, u1.g.out[1]]]);
+        cross(b, u1.pinY[0] - 9, u1.pinY[1]);
+      } else b.wire([u1.g.out, u1.pinY]);
+      u1.g.ins.forEach((p) => b.wire([[X0 + 14, p[1]], p]));
+      // the trace between the chips
+      b.wire([u1.pinY, [X0 + 123, 104], [X0 + 123, u2.pinB[1]], u2.pinB], { c: col, w: 2.6 });
+      sq(u1.pinY);
+      sq(u2.pinB);
+      // U2: the pin to its gate
+      if (kind === 'inOpen') {
+        b.wire([[u2.g.ins[1][0] - 6, u2.pinB[1]], u2.g.ins[1]]);
+        cross(b, u2.pinB[0] + 14, u2.pinB[1]);
+      } else b.wire([u2.pinB, u2.g.ins[1]]);
+      b.wire([u2.pinA, u2.g.ins[0]]);
+      b.wire([u2.g.out, u2.pinY]);
+      if (kind === 'short') {
+        b.wire([[u2.pinB[0] + 12, u2.pinB[1]], [u2.pinB[0] + 12, 122]], { c: C.bad, w: 2.4 });
+        b.gnd(u2.pinB[0] + 12, 118, { c: C.bad });
+      }
+      const lines = kind === 'inOpen'
+        ? [['on the trace: the normal signal', C.good], ['inside U2 it never arrives:', C.ink], ['the gate acts as if this', C.ink], ['input were always HIGH', C.ink]]
+        : kind === 'outOpen'
+          ? [['on the trace: no driver at all', C.warn], ['the TTL input on it floats', C.ink], ['near 1.5 V: the probe', C.ink], ['lights no lamp', C.ink]]
+          : [['on the trace: stuck LOW', C.bad], ['every pin on the node reads', C.ink], ['LOW, the good output', C.ink], ['of U1 included', C.ink]];
+      lines.forEach(([t, c], i) => b.t(X0 + 122, 204 + i * 19 + (i ? 8 : 0), t, { c, b: i ? 1 : 2, sz: i ? 12.5 : 13 }));
+      b.note(X0 + 122, 316, kind === 'inOpen' ? 'found by: the output ignores it' : kind === 'outOpen' ? 'found by: probe and pulser' : 'found by: pulser and tracer');
+    };
+    scene(6, 'Input open inside', 'inOpen');
+    scene(258, 'Output open inside', 'outOpen');
+    scene(510, 'Pin shorted to ground', 'short');
+    return b.svg();
+  }
+
+  /* A solder bridge between two signals: right when they agree, a bad level when they differ. */
+  function bridgeFig() {
+    const b = F.fig(740, 300, 'Two gate outputs X and Y whose traces are joined by a solder bridge. A timing diagram shows what X should be, what Y should be, and the voltage actually measured on the bridged traces: a valid LOW where both should be LOW, a valid HIGH where both should be HIGH, and a level between the 0.8 volt and 2.0 volt thresholds wherever one should be HIGH and the other LOW.');
+    const C = b.C;
+    // the circuit
+    const g1 = b.gate('nand', 46, 96, { h: 38 }), g2 = b.gate('nand', 46, 196, { h: 38 });
+    [g1, g2].forEach((g) => g.ins.forEach((p) => b.wire([[28, p[1]], p])));
+    b.wire([g1.out, [190, 96]]);
+    b.wire([g2.out, [190, 196]]);
+    b.t(180, 84, 'X', { b: 2, sz: 14 });
+    b.t(180, 222, 'Y', { b: 2, sz: 14 });
+    b.wire([[136, 96], [136, 196]], { c: C.bad, w: 5 });
+    b.t(126, 142, 'solder', { a: 'r', b: 2, c: C.bad, sz: 12.5 });
+    b.t(126, 158, 'bridge', { a: 'r', b: 2, c: C.bad, sz: 12.5 });
+    // the timing diagram
+    const x0 = 300, sw = 62;
+    const X = [0, 1, 1, 0, 1, 0], Yv = [0, 0, 1, 1, 1, 0];
+    b.t(x0 - 12, 64, 'X should be', { a: 'r', b: 2 });
+    b.t(x0 - 12, 122, 'Y should be', { a: 'r', b: 2 });
+    b.t(x0 - 12, 196, 'measured', { a: 'r', b: 2 });
+    b.t(x0 - 12, 213, 'on both', { a: 'r', b: 2 });
+    b.wave(x0, sw, 78, 48, X, { color: C.accent, width: 2.4 });
+    b.wave(x0, sw, 136, 106, Yv, { color: C.accent, width: 2.4 });
+    const V = (v) => 244 - v * 20;
+    [[2.0, '2.0 V'], [0.8, '0.8 V']].forEach(([v, lab]) => {
+      b.line(x0, V(v), x0 + 6 * sw, V(v), { c: C.muted, w: 1.2, dash: '4 4' });
+      b.t(x0 + 6 * sw + 6, V(v) + 4, lab, { a: 'l', sz: 12, c: C.muted });
+    });
+    const lv = X.map((x, i) => (x === Yv[i] ? (x ? 3.4 : 0.25) : 1.4));
+    const pts = [];
+    lv.forEach((v, i) => {
+      pts.push([x0 + i * sw, V(v)], [x0 + (i + 1) * sw, V(v)]);
+      if (v === 1.4) {
+        b.rect(x0 + i * sw + 1, V(2.0), sw - 2, V(0.8) - V(2.0), { r: 0, fill: C.bad, fop: 0.14, c: 'none', w: 0 });
+        b.t(x0 + (i + 0.5) * sw, V(1.4) - 8, 'fight', { sz: 12, b: 2, c: C.bad });
+      }
+    });
+    b.wire(pts, { c: C.analog, w: 2.6 });
+    for (let i = 1; i < 6; i++) b.line(x0 + i * sw, 40, x0 + i * sw, 248, { c: C.grid, w: 1 });
+    b.note(x0 + 3 * sw, 282, 'right when X and Y agree, a bad level whenever they differ');
+    return b.svg();
+  }
+
+  /* An open input: TTL against CMOS. */
+  function openInputFig() {
+    const b = F.fig(740, 330, 'An open input on TTL and on CMOS. TTL: the base resistor of the input transistor still supplies current, and since none can leave through the open emitter it flows on into the gate, which behaves as if the input were HIGH; the pin itself sits at about 1.4 to 1.8 volts, where a probe lights no lamp. CMOS: the pin leads only to the gates of two MOSFETs, with no path to set its voltage; it drifts to a middle level where both transistors partly conduct, so current flows from the supply to ground and the output is unpredictable.');
+    const C = b.C;
+    const G = b.G;
+    // TTL
+    b.panel(8, 8, 356, 314, 'TTL: acts HIGH, but floats');
+    b.flow([[196, 66], [196, 150], [222, 176], [270, 176]], { heads: [0, 2], at: { 0: 0.8, 2: 0.5 }, w: 7 });
+    b.vcc(196, 66, '+5 V', { sz: 12.5 });
+    const q1 = b.npn(196, 167.9, { s: 18, lead: 10, rot: 90 });
+    b.res(196, 66, q1.b[0], q1.b[1], { len: 38 });
+    b.t(210, 100, 'R_{1}', { a: 'l', b: 2 });
+    b.wire([q1.e[0], [110, 176]]);
+    b.circle(104, 176, 5, { fill: C.bg, c: C.warn, w: 2 });
+    b.t(92, 181, 'open', { a: 'r', b: 2, c: C.warn });
+    b.wire([q1.c, [272, 176]]);
+    b.note(304, 180.5, 'to Q_{2}');
+    b.t(104, 208, 'about 1.4 V to 1.8 V', { c: C.warn, sz: 12.5, b: 2 });
+    b.note(104, 225, 'probe: no lamp');
+    b.note(186, 278, 'no current can leave by the pin, so it flows');
+    b.note(186, 296, 'on into the gate, just as for a HIGH input');
+    // CMOS
+    b.panel(376, 8, 356, 314, 'CMOS: undefined');
+    const xm = 580;
+    b.flow([[xm, 66], [xm, 258]], { heads: [], w: 7 });
+    b.raw(G.vdd(xm, 66, { label: 'V_{DD}' }));
+    const p = G.mos('p', xm, 108, { lead: 30 });
+    const n = G.mos('n', xm, 204, { lead: 30 });
+    b.raw(p.svg + n.svg);
+    b.wire([[xm, 66], p.top]);
+    b.wire([p.bot, n.top]);
+    b.wire([n.bot, [xm, 258]]);
+    b.raw(G.gnd(xm, 258));
+    b.wire([p.g, [p.g[0], n.g[1]]]);
+    b.wire([[470, 156], [p.g[0], 156]]);
+    b.dot(p.g[0], 156);
+    b.circle(464, 156, 5, { fill: C.bg, c: C.warn, w: 2 });
+    b.t(452, 161, 'open', { a: 'r', b: 2, c: C.warn });
+    b.wire([[xm, 156], [650, 156]]);
+    b.dot(xm, 156);
+    b.t(660, 161, 'Y = ?', { a: 'l', b: 2, c: C.warn });
+    b.t(516, 186, 'drifts to mid-supply', { a: 'r', c: C.warn, sz: 12.5, b: 2 });
+    b.t(xm + 16, 112, 'partly on', { a: 'l', sz: 12.5, c: C.analog, b: 2 });
+    b.t(xm + 16, 208, 'partly on', { a: 'l', sz: 12.5, c: C.analog, b: 2 });
+    b.note(554, 290, 'nothing sets the gate voltage: both transistors');
+    b.note(554, 308, 'conduct a little and current flows straight through');
+    return b.svg();
   }
 
   /* Timing mode against state mode on a logic analyzer. */
-  function analyserFig() {
-    let s = S.open(640, 250, 'Four channels on a logic analyzer. In timing mode the analyzer samples every channel at its own fast rate, shown by the tick marks, so it can show where edges fall and catch a narrow glitch on Y. In state mode it samples only on the rising edges of the circuit’s clock, shown by the dots, and lists one word per clock. A dashed line marks the trigger point, where the pattern A = 1, B = 0 first appears.');
-    const x0 = 70, x1 = 610, rows = [['CLK', 40], ['A', 80], ['B', 120], ['Y', 160]];
-    const hi = 12;
-    const per = 60;
-    const clk = (x) => (Math.floor((x - x0) / (per / 2)) % 2 === 0 ? 1 : 0);
-    const A = (x) => (x > x0 + 2 * per + 8 && x < x0 + 6 * per + 8 ? 1 : 0);
-    const B = (x) => (x > x0 + 4 * per + 8 && x < x0 + 8 * per + 8 ? 1 : 0);
-    const Y = (x) => (A(x) && !B(x) ? 1 : 0) || (x > x0 + 8 * per + 8 && x < x0 + 8 * per + 14 ? 1 : 0);
-    const fns = [clk, A, B, Y];
-    rows.forEach(([name, y], i) => {
-      s += S.text(x0 - 12, y + 4, name, { anchor: 'end', size: 12, w: 700 });
-      let pts = [];
+  function analyzerFig() {
+    const b = F.fig(760, 338, 'Four channels of a logic analyzer: the clock and the signals A, B and Y. A dashed line marks the trigger, the moment A is 1 and B is 0. In timing mode the analyzer samples at its own fast rate, shown by a row of close tick marks, and so shows the edges where they really are and catches a narrow glitch on Y. In state mode it samples only on the rising edges of the clock, shown by dots, and lists one word per clock: 000, 000, 101, 101, 110, 110, 010, 010, 000; the glitch falls between two clock edges and is missed.');
+    const C = b.C;
+    const x0 = 86, per = 54, n = 9, x1 = x0 + n * per;
+    const hi = 13;
+    const clk = (x) => ((x - x0) % per < per / 2 ? 1 : 0);
+    const A = (x) => (x >= x0 + 2 * per + 8 && x < x0 + 6 * per + 8 ? 1 : 0);
+    const B = (x) => (x >= x0 + 4 * per + 8 && x < x0 + 8 * per + 8 ? 1 : 0);
+    const gl = (x) => x >= x0 + 8 * per + 8 && x < x0 + 8 * per + 15;
+    const Yf = (x) => ((A(x) && !B(x)) || gl(x) ? 1 : 0);
+    const rows = [['CLK', 52, clk, C.ink], ['A', 100, A, C.accent], ['B', 148, B, C.accent], ['Y', 196, Yf, C.analog]];
+    rows.forEach(([name, y, fn, col]) => {
+      b.t(x0 - 12, y + 5, name, { a: 'r', b: 2, sz: 14 });
+      const pts = [];
       let prev = null;
-      for (let x = x0; x <= x1; x += 1) {
-        const v = fns[i](x);
-        const yy = y + (v ? -hi : hi);
+      for (let x = x0; x <= x1; x++) {
+        const yy = y + (fn(x) ? -hi : hi);
         if (prev != null && prev !== yy) pts.push([x, prev]);
         pts.push([x, yy]);
         prev = yy;
       }
-      s += S.poly(pts, { col: i === 0 ? 'var(--c-trace1)' : i === 3 ? 'var(--c-trace3)' : 'var(--c-trace2)', w: 1.8 });
+      b.wire(pts, { c: col, w: 2.2 });
     });
-    // glitch highlight
-    const gx = x0 + 8 * per + 11;
-    s += '<ellipse cx="' + gx + '" cy="160" rx="13" ry="20" style="fill:none;stroke:' + BAD + ';stroke-width:1.6"/>';
-    s += S.text(gx - 18, 192, 'glitch', { anchor: 'end', size: 11, w: 700, col: BAD });
-    // trigger
+    const gx = x0 + 8 * per + 11.5;
+    b.raw('<ellipse cx="' + gx + '" cy="196" rx="14" ry="23" style="fill:none;stroke:' + C.bad + ';stroke-width:2"/>');
+    b.t(gx - 20, 232, 'glitch', { a: 'r', b: 2, c: C.bad });
     const tx = x0 + 2 * per + 8;
-    s += S.line(tx, 18, tx, 182, { col: ACC, w: 1.4, dash: '5 4' }) + S.text(tx + 4, 14, 'trigger: A = 1, B = 0', { size: 11, w: 700, col: ACC });
-    // timing-mode sample ticks
-    for (let x = x0; x <= x1; x += 6) s += S.line(x, 204, x, 210, { col: MUT, w: 1 });
-    s += S.text(x0 - 12, 211, 'timing', { anchor: 'end', size: 10.5, w: 600, col: MUT });
-    // state-mode samples on rising clock edges
-    for (let k = 1; k * per + x0 <= x1; k++) s += S.dot(x0 + k * per, 230, { r: 3.6, col: 'var(--c-trace1)' });
-    s += S.text(x0 - 12, 234, 'state', { anchor: 'end', size: 10.5, w: 600, col: MUT });
-    return s + S.close();
+    b.line(tx, 26, tx, 222, { c: C.good, w: 1.6, dash: '6 4' });
+    b.t(tx + 6, 24, 'trigger: A = 1 and B = 0', { a: 'l', b: 2, c: C.good, sz: 12.5 });
+    for (let x = x0; x <= x1; x += 6) b.line(x, 256, x, 264, { c: C.muted, w: 1.2 });
+    b.t(x0 - 12, 265, 'timing', { a: 'r', b: 2, sz: 12.5 });
+    b.note(x0, 284, 'timing mode: its own fast clock, every tick a sample', { a: 'l' });
+    for (let k = 1; k <= n; k++) b.circle(x0 + k * per, 304, 4.5, { fill: C.ink, c: 'none', w: 0 });
+    b.t(x0 - 12, 309, 'state', { a: 'r', b: 2, sz: 12.5 });
+    b.note(x0, 328, 'state mode: one sample at each rising clock edge', { a: 'l' });
+    // the state listing
+    const tx0 = 628;
+    b.t(tx0 + 54, 40, 'state listing', { b: 2 });
+    ['clock', 'A', 'B', 'Y'].forEach((h, i) => b.t(tx0 + [10, 52, 78, 104][i], 62, h, { sz: 12.5, c: C.muted, b: 2 }));
+    b.line(tx0 - 14, 70, tx0 + 118, 70, { c: C.line, w: 1.4 });
+    for (let k = 1; k <= n; k++) {
+      const x = x0 + k * per - 1;
+      const y = 70 + k * 19;
+      b.t(tx0 + 10, y, String(k), { sz: 12.5, c: C.muted, mono: 1 });
+      [A(x), B(x), Yf(x)].forEach((v, i) => b.t(tx0 + [52, 78, 104][i], y, String(v), { sz: 13, mono: 1, c: i === 2 ? C.analog : C.accent, b: 2 }));
+    }
+    b.note(tx0 + 54, 264, 'no glitch here:', { sz: 12 });
+    b.note(tx0 + 54, 280, 'it fell between', { sz: 12 });
+    b.note(tx0 + 54, 296, 'two clock edges', { sz: 12 });
+    return b.svg();
+  }
+
+  /* The same node on a logic analyzer and on an oscilloscope. */
+  function scopeFig() {
+    const b = F.fig(740, 342, 'The same signal seen two ways. The logic analyzer shows only ones and zeros: two clean pulses and a narrow one between them. The oscilloscope shows the real voltage on a 0 to 4 volt scale with the 0.8 volt and 2.0 volt thresholds: the first pulse overshoots and rings after each edge, the narrow pulse is a runt that reaches only about 1.7 volts, and the last rising edge is slow, spending a long time between the thresholds.');
+    const C = b.C;
+    const x0 = 110, w = 590;
+    const X = (t) => x0 + (t / 100) * w;
+    // the real voltage: steps with ringing, a runt, a slow edge (each piece is an RC or damped-cosine response)
+    const ring = (t, t0, v0, v1) => v1 + (v0 - v1) * Math.exp(-(t - t0) / 2.2) * Math.cos((2 * Math.PI * (t - t0)) / 3.6);
+    const v = (t) => {
+      if (t < 8) return 0.2;
+      if (t < 34) return ring(t, 8, 0.2, 3.6);
+      if (t < 52) return ring(t, 34, ring(34, 8, 0.2, 3.6), 0.2);
+      if (t < 55) return 3.6 + (0.2 - 3.6) * Math.exp(-(t - 52) / 5);
+      if (t < 74) return 0.2 + (3.6 + (0.2 - 3.6) * Math.exp(-3 / 5) - 0.2) * Math.exp(-(t - 55) / 2.5);
+      return 3.6 + (0.2 - 3.6) * Math.exp(-(t - 74) / 9);
+    };
+    // analyzer row
+    b.t(x0 - 14, 52, 'logic', { a: 'r', b: 2 });
+    b.t(x0 - 14, 69, 'analyzer', { a: 'r', b: 2 });
+    const pts = [];
+    let prev = null;
+    for (let t = 0; t <= 100; t += 0.125) {
+      const y = v(t) > 1.4 ? 42 : 72;
+      if (prev != null && prev !== y) pts.push([X(t), prev]);
+      pts.push([X(t), y]);
+      prev = y;
+    }
+    b.wire(pts, { c: C.accent, w: 2.4 });
+    b.note(x0 + w, 28, 'sees only 1 or 0 (threshold 1.4 V)', { a: 'r' });
+    // scope
+    const ys = 104, hs = 200;
+    const Y = (u) => ys + hs - 14 - ((u + 0.6) / 5) * (hs - 20);
+    b.t(x0 - 14, ys + hs / 2 - 4, 'oscillo-', { a: 'r', b: 2 });
+    b.t(x0 - 14, ys + hs / 2 + 13, 'scope', { a: 'r', b: 2 });
+    b.rect(x0, ys, w, hs, { r: 8, fill: 'var(--c-scope-bg)', c: C.line, w: 1.4 });
+    for (let u = 0; u <= 4; u++) {
+      b.line(x0, Y(u), x0 + w, Y(u), { c: 'var(--c-scope-grid)', w: 1 });
+      b.t(x0 + 8, Y(u) - 4, u + ' V', { a: 'l', sz: 11.5, c: 'var(--c-scope-text)', b: 0 });
+    }
+    for (let t = 10; t < 100; t += 10) b.line(X(t), ys, X(t), ys + hs, { c: 'var(--c-scope-grid)', w: 1 });
+    [[2.0, 'V_{IH} 2.0 V'], [0.8, 'V_{IL} 0.8 V']].forEach(([u, lab]) => {
+      b.line(x0, Y(u), x0 + w, Y(u), { c: 'var(--c-trace2)', w: 1.3, dash: '6 5' });
+      b.t(x0 + w - 8, Y(u) - 5, lab, { a: 'r', sz: 11.5, c: 'var(--c-trace2)' });
+    });
+    const sp = [];
+    for (let t = 0; t <= 100; t += 0.125) sp.push([X(t), Y(v(t))]);
+    b.wire(sp, { c: 'var(--c-trace1)', w: 2.2 });
+    const tag = (t, u, lab, dy) => b.t(X(t), Y(u) + (dy || 0), lab, { sz: 12, b: 2, c: 'var(--c-trace4)' });
+    tag(21, 4.25, 'ringing');
+    tag(55, 2.5, 'runt pulse');
+    tag(88, 0.2, 'slow edge', 4);
+    b.note(x0 + w / 2, ys + hs + 24, 'time');
+    return b.svg();
+  }
+
+  /* The counter that skips: what the LEDs show under the count they should show; solved: the bits. */
+  function counterFig(solved) {
+    const b = F.fig(740, solved ? 250 : 150, solved
+      ? 'The sixteen counts 0 to 15 written in binary as rows Q3, Q2, Q1 and Q0, with the value the LEDs show underneath. The Q2 row is marked: wherever it should be 1, in counts 4 to 7 and 12 to 15, the LED stays dark, and the value shown is 4 less than the count.'
+      : 'Two rows of sixteen values. The count as it should be: 0 to 15. What the LEDs show: 0, 1, 2, 3, 0, 1, 2, 3, 8, 9, 10, 11, 8, 9, 10, 11.');
+    const C = b.C;
+    const x0 = 196, cw = 32;
+    const shown = (k) => k & ~4;
+    const row = (y, lab, f, o) => {
+      b.t(x0 - 14, y + 17, lab, { a: 'r', b: 2, c: (o && o.lc) || C.ink });
+      for (let k = 0; k < 16; k++) {
+        const q = f(k);
+        b.rect(x0 + k * cw, y, cw - 3, 25, { r: 4, fill: q.fill || C.panel, fop: q.fop == null ? 1 : q.fop, c: q.stroke || C.line, w: 1.4 });
+        b.t(x0 + k * cw + (cw - 3) / 2, y + 17.5, q.t, { mono: 1, sz: 13, b: 2, c: q.c || C.ink });
+      }
+    };
+    row(26, 'count should be', (k) => ({ t: String(k) }));
+    if (!solved) {
+      row(76, 'the LEDs show', (k) => ({ t: String(shown(k)), c: shown(k) === k ? C.ink : C.bad, stroke: shown(k) === k ? C.line : C.bad, fill: shown(k) === k ? C.panel : C.bad, fop: shown(k) === k ? 1 : 0.12 }));
+      b.note(x0 + 8 * cw, 132, 'the values in red are wrong');
+      return b.svg();
+    }
+    [3, 2, 1, 0].forEach((bit, i) => {
+      const isQ2 = bit === 2;
+      row(64 + i * 30, 'Q_{' + bit + '}', (k) => {
+        const v = (k >> bit) & 1;
+        if (isQ2 && v) return { t: '1', c: C.bad, stroke: C.bad, fill: C.bad, fop: 0.14 };
+        return { t: String(v), c: v ? C.ink : C.muted };
+      }, { lc: isQ2 ? C.bad : C.ink });
+    });
+    row(196, 'the LEDs show', (k) => ({ t: String(shown(k)), c: shown(k) === k ? C.ink : C.bad }));
+    b.note(x0 + 8 * cw, 242, 'every red 1 of Q_{2} is missing on the display, and the value shown is 4 too small there');
+    return b.svg();
+  }
+
+  /* Memory test patterns: walking ones, checkerboard, and what an address fault does. */
+  function memFig() {
+    const b = F.fig(760, 322, 'Three memory tests. Walking ones: eight words, each with a single 1 that moves one bit position per word, from 0000 0001 to 1000 0000. Checkerboard: a grid of cells filled with alternating 0s and 1s, so that every cell differs from its neighbors. Address test: addresses 02 hex and 0A hex differ only in address bit A3; with A3 stuck LOW both select the same cell, so the value written last, AA hex, is read back at both addresses.');
+    const C = b.C;
+    const grid = (xg, yg, rows, cols, f, cs) => {
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const v = f(r, c);
+        b.rect(xg + c * cs, yg + r * cs, cs - 2, cs - 2, { r: 3, fill: v ? C.accent : C.panel, fop: v ? 0.22 : 1, c: v ? C.accent : C.line, w: 1.3 });
+        b.t(xg + c * cs + (cs - 2) / 2, yg + r * cs + cs / 2 + 3.5, String(v), { mono: 1, sz: 12, b: v ? 2 : 1, c: v ? C.accent : C.muted });
+      }
+    };
+    b.panel(6, 8, 244, 306, 'Walking ones');
+    grid(44, 50, 8, 8, (r, c) => (7 - c === r ? 1 : 0), 22);
+    b.note(128, 250, 'one 1 steps through every bit:');
+    b.note(128, 268, 'a stuck or shorted data line');
+    b.note(128, 286, 'shows up at once');
+    ['D7', 'D0'].forEach((t, i) => b.t(44 + (i ? 7 : 0) * 22 + 10, 44, t, { sz: 11.5, c: C.muted }));
+    b.panel(258, 8, 244, 306, 'Checkerboard');
+    grid(296, 50, 8, 8, (r, c) => (r + c) % 2, 22);
+    b.note(380, 250, 'every cell differs from its');
+    b.note(380, 268, 'neighbors: a short between');
+    b.note(380, 286, 'two cells breaks the pattern');
+    b.panel(510, 8, 244, 306, 'Address test');
+    // two addresses that differ in A3 reach one cell
+    const bits = (v) => v.toString(2).padStart(4, '0').split('');
+    [[2, 66, '02h'], [10, 126, '0Ah']].forEach(([a, y, name]) => {
+      b.t(530, y + 16, name, { a: 'l', b: 2, mono: 1 });
+      bits(a).forEach((d, i) => {
+        const hit = i === 0;
+        b.rect(572 + i * 22, y, 20, 24, { r: 3, fill: hit ? C.bad : C.panel, fop: hit ? 0.14 : 1, c: hit ? C.bad : C.line, w: 1.3 });
+        b.t(582 + i * 22, y + 17, d, { mono: 1, sz: 13, b: 2, c: hit ? C.bad : C.ink });
+      });
+      b.arrow(664, y + 12, 694, 108 + (y < 100 ? -4 : 4), { c: C.wire, w: 1.8, head: 7 });
+    });
+    b.t(582, 58, 'A3', { sz: 11.5, c: C.bad, b: 2 });
+    b.rect(696, 92, 44, 32, { r: 4, fill: C.panel, c: C.ink, w: 1.8 });
+    b.t(718, 113, 'AAh', { mono: 1, sz: 13, b: 2 });
+    b.note(718, 142, 'one cell', { sz: 12 });
+    b.t(632, 190, 'write 55h to 02h, then AAh to 0Ah', { sz: 12 });
+    b.t(632, 208, 'read 02h: AAh comes back', { sz: 12, c: C.bad, b: 2 });
+    b.note(632, 250, 'with A3 stuck LOW both');
+    b.note(632, 268, 'addresses select the same cell:');
+    b.note(632, 286, 'the line in which they differ');
+    return b.svg();
   }
 
   EL.lesson({
@@ -148,7 +530,7 @@
           { title: 'Repair, then verify', md: 'Fix the fault, then test the whole circuit again under the conditions in which it failed. Note what you found: the same fault often comes back on other boards.' },
         ],
       },
-      { type: 'figure', svg: splitFig(), caption: '[[Half-splitting]] along a chain of eight stages. Each test halves the suspect region, so three tests find the faulty stage among eight.' },
+      { type: 'figure', svg: splitFig(), caption: '[[Half-splitting]] along a chain of eight stages. Each test is made in the middle of the stages still suspected and halves them, so three tests find the faulty stage among eight.' },
       {
         type: 'formula',
         tex: R`m = \lceil \log_2 N \rceil`,
@@ -168,6 +550,7 @@
           'Half-splitting: $\\log_2 20 = 4.32$, rounded up gives **5** measurements (20 → 10 → 5 → 3 → 2 → 1 suspects).',
         ],
         answer: '19 measurements stage by stage; 5 by half-splitting.',
+        solved: { svg: split20Fig(), caption: 'The worst case for twenty stages: after every test the larger half is left. Five tests end at a single stage, here stage 12.' },
       },
       { type: 'keys', calc: 'log(20)/log(2)', title: 'log₂ 20 on the calculator', caption: 'Then round up to the next whole number.' },
       {
@@ -187,7 +570,7 @@
         md:
           'A **[[Logic probe|logic probe]]** clips to the circuit’s own supply and has a tip you touch on a node. It lights one lamp for a valid HIGH, another for a valid LOW and a third that flashes for pulses — even single pulses only nanoseconds wide, which it stretches so you can see them. Crucially, it lights **nothing** for a voltage between the thresholds: a floating TTL input, two outputs fighting, or a node with no driver at all. A meter would show you a number there; the probe tells you directly that the level is not a valid logic level.',
       },
-      { type: 'figure', svg: probeFig(), caption: 'What a logic probe shows. The dashed lines are the TTL thresholds 0.8 V and 2.0 V; many probes have a switch to use CMOS thresholds instead.' },
+      { type: 'figure', svg: probeFig(), caption: 'What a logic probe shows. The dashed lines are the TTL thresholds 0.8 V and 2.0 V; many probes have a switch to use CMOS thresholds instead. The last case is the telling one: no lamp at all.' },
       {
         type: 'compare',
         items: [
@@ -195,6 +578,7 @@
           { title: 'Current tracer', md: 'A **[[Current tracer|current tracer]]** senses the magnetic field of current pulses through a trace or pin, without contact. With the pulser driving a shorted node, the tracer lights strongly along the path to the short and goes dark past it — it finds **which** pin or trace on a node takes the current.' },
         ],
       },
+      { type: 'figure', svg: tracerFig(), caption: 'Pulser and tracer on a node that is stuck LOW. The probe cannot tell which chip is at fault, because every pin on the node reads the same. The tracer can: it is bright only along the way from the pulser to the pin that swallows the current.' },
       {
         type: 'callout',
         kind: 'safety',
@@ -219,6 +603,7 @@
         md:
           'Two points are easy to miss. First, a **short on a node affects every pin on it**: when an input of U4 is shorted to ground, the output of U3 that drives it reads LOW too, and U3 looks guilty. Only the tracer (or lifting pins one at a time) tells the two apart. Second, an **open input does not show on the node at all** — the signal is there on the pin; it just never gets into the chip. You find it by noticing that the output ignores that input.',
       },
+      { type: 'figure', svg: insideFig(), caption: 'Three internal faults and where their symptoms appear. An open input leaves the trace looking healthy; an open output leaves it with no driver; a short puts the same wrong level on every pin of the node, so the chip that looks guilty may be the good one.' },
       { type: 'text', md: '## Faults outside ICs' },
       {
         type: 'text',
@@ -232,6 +617,8 @@
           '* **[[Bus contention]]** — two tri-state drivers enabled together: hot chips and bad levels on the bus (see [Gate outputs and interfacing](#lesson-gate-outputs-interfacing)).\n' +
           '* **Too slow or too heavily loaded signals** — fan-out exceeded, long lines, clock edges too slow.',
       },
+      { type: 'figure', svg: bridgeFig(), caption: 'A solder bridge between two signals. The fault hides whenever X and Y happen to agree and shows as a level between the thresholds (no lamp on the probe) whenever they differ, so test with input combinations that make the two signals different.' },
+      { type: 'figure', svg: openInputFig(), caption: 'Why an open input behaves differently in the two technologies. A TTL input supplies its own current and acts as a HIGH, though the pin sits at a bad level; a CMOS input has nothing to hold it, and the gate may do anything, including drawing extra supply current.' },
       {
         type: 'sim',
         id: 'logic-fault-bench',
@@ -262,7 +649,8 @@
           '* **State mode** (synchronous): it samples on the edges of a clock taken *from the circuit under test* and lists one word per clock, like a table of what the circuit saw. Use it to follow a counter, a state machine or the data on a processor bus.\n\n' +
           'Because memory is limited, the **trigger** decides what is recorded: a word on several channels, an edge, a sequence of events, or a glitch. The analyzer can also keep data from *before* the trigger, so you can see what led up to a fault. It shows only logic levels, though: for slow edges, ringing or a bad level, use an oscilloscope (see [Using the oscilloscope](#lesson-oscilloscope)).',
       },
-      { type: 'figure', svg: analyserFig(), caption: 'Timing mode samples continuously (ticks) and can catch the short glitch on Y; state mode samples only on the circuit’s rising clock edges (dots) and would miss it. The dashed line is the trigger.' },
+      { type: 'figure', svg: analyzerFig(), caption: 'Timing mode samples continuously (ticks) and can catch the short glitch on Y; state mode samples only on the circuit’s rising clock edges (dots) and lists one word per clock, so the glitch never appears in its listing. The dashed line is the trigger.' },
+      { type: 'figure', svg: scopeFig(), caption: 'What the analyzer cannot show. It turns every sample into a 1 or a 0, so ringing, a runt pulse that never reaches a valid HIGH, and a slow edge all look like clean logic. When the levels themselves are in doubt, look at the same node with an oscilloscope.' },
       { type: 'text', md: '## Sequential, arithmetic and memory circuits' },
       {
         type: 'text',
@@ -274,12 +662,14 @@
         type: 'example',
         title: 'A counter that skips',
         problem: 'A synchronous 4-bit counter drives four LEDs. They show 0, 1, 2, 3, 0, 1, 2, 3, 8, 9, 10, 11, 8, 9, 10, 11, then 0 again. What does this tell you, and what do you measure next?',
+        figure: { svg: counterFig(false), caption: 'What the LEDs show, under the count they should show.' },
         steps: [
           'The pattern is the correct count with the weight-4 bit ($Q_2$) always 0: 4–7 appear as 0–3 and 12–15 as 8–11.',
           'The counter still reaches 8 after 7, and the counter’s own logic needs $Q_2$ to get there, so the count inside the chip is right. The fault is between the chip’s internal $Q_2$ and the LED.',
           'Probe the $Q_2$ pin: if it pulses (at one eighth of the clock rate), the fault is after it — the LED, its resistor or the trace. If it is a steady LOW, the output stage or something on that node is shorted to ground; use the pulser and tracer to find which.',
         ],
         answer: 'Bit $Q_2$ never reaches the display; probe the $Q_2$ pin to tell a chip fault from a display-path fault.',
+        solved: { svg: counterFig(true), caption: 'The same sixteen counts in binary. The wrong values are exactly those where $Q_2$ should be 1, and each is 4 too small: the weight of the missing bit.' },
       },
       {
         type: 'text',
@@ -290,6 +680,7 @@
           '* **Address test** — write a different value to every address, then read them all. If two addresses return the same value, an address line is stuck or open: the two addresses differ only in that line, so they reach the same cell.\n' +
           '* **ROMs** are checked by reading every location and comparing a checksum (or the whole contents) with the known-good data.',
       },
+      { type: 'figure', svg: memFig(), caption: 'Three test patterns. Walking ones exercises each data line on its own; the checkerboard makes every cell differ from its neighbors; the address test catches two addresses that land on the same cell, and the bit in which those addresses differ names the faulty line.' },
       {
         type: 'check',
         question: {

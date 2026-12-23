@@ -3,138 +3,270 @@
   'use strict';
   const R = String.raw;
   const O = EL.optKit;
-  const S = EL.logic2Kit.svg;
+  const FG = O.fig;
+  const G = FG.S;
+  const L = FG.L;
+  const C = FG.C;
 
   /* ------------------------------------------------------------------ figures */
-  const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-
-  /** State diagram of a one-input Moore machine as an SVG string. */
-  function machineSvg(M, W, H, o = {}) {
-    const pos = o.pos || M.pos;
-    const hints = o.hints || M.hints || {};
-    const mx = o.mx || 34;
-    const my = o.my || 30;
-    const states = {};
-    M.states.forEach((s) => {
-      const [px, py] = pos[s];
-      states[s] = { x: mx + px * (W - 2 * mx), y: my + py * (H - 2 * my), label: (o.names && o.names[s]) || s, sub: o.subs ? o.subs[s] : undefined, double: M.out[s] === '1', initial: s === M.states[0] ? Math.PI : undefined };
-    });
-    const edges = [];
-    const seen = {};
-    M.states.forEach((a) =>
-      M.next[a].forEach((b, w) => {
-        const k = a + '>' + b;
-        if (seen[k]) {
-          seen[k].label += ',' + w;
-          return;
-        }
-        const e = { from: a, to: b, label: String(w) };
-        seen[k] = e;
-        edges.push(e);
-      })
-    );
-    edges.forEach((e) => {
-      if (e.from === e.to) {
-        const A = states[e.from];
-        e.loop = o.loops && o.loops[e.from] != null ? o.loops[e.from] : Math.atan2(A.y - H / 2, A.x - W / 2);
-        return;
-      }
-      if (seen[e.to + '>' + e.from]) e.bend = 0.14;
-      const hh = hints[e.from + '>' + e.to];
-      if (hh && hh.bend != null) e.bend = hh.bend;
-      if (hh && hh.side) e.side = hh.side;
-    });
-    return O.fsmSvg(W, H, { states, edges }, { r: o.r || 19, label: o.label });
-  }
-
-  /** Several SVG panels side by side (wide) or stacked (narrow), each with a title. */
-  function panels(list, nar, label) {
-    const gap = 14;
-    const th = 22;
-    const W = nar ? Math.max(...list.map((p) => p.w)) : list.reduce((s, p) => s + p.w, 0) + gap * (list.length - 1);
-    const H = nar ? list.reduce((s, p) => s + p.h + th, 0) + gap * (list.length - 1) : Math.max(...list.map((p) => p.h)) + th;
-    let s = S.open(W, H, label);
-    let x = 0;
-    let y = 0;
-    list.forEach((p) => {
-      s += S.text(x + 4, y + 15, p.title, { size: 12.5, weight: 700, color: p.color || 'var(--c-ink)' });
-      s += '<g transform="translate(' + x + ',' + (y + th) + ')">' + inner(p.svg) + '</g>';
-      if (nar) y += p.h + th + gap;
-      else x += p.w + gap;
-    });
-    return s + S.close();
-  }
-
   const PAIRS = O.MACHINES.pairs;
   const pairsSteps = O.partition(PAIRS);
   const pairsMin = O.merge(PAIRS, pairsSteps[pairsSteps.length - 1].blocks);
+  /** The equal-pair detector before and after minimization; the states that merge share a color. */
   function pairsFig(nar) {
-    const subs = { A: 'start', B: 'saw 0', C: 'saw 1', D: '00', E: '01', F: '10', G: '11' };
-    const a = machineSvg(PAIRS, 430, 260, { r: 23, mx: 50, subs, loops: { D: -Math.PI / 2, G: 0 }, label: 'Seven-state detector' });
-    const b = machineSvg(pairsMin, 370, 260, { r: 23, mx: 40, pos: PAIRS.minPos, hints: PAIRS.minHints, names: { B: 'BF', C: 'CE' }, subs: { A: 'start', B: 'last 0', C: 'last 1', D: '00', G: '11' }, loops: { D: 0, G: 0 }, label: 'Five-state detector' });
-    return panels(
+    const tint = { B: C.acc, F: C.acc, C: C.ana, E: C.ana };
+    const a = FG.machine(PAIRS, 442, 300, {
+      r: 27, mx: 54, mxR: 78, my: 44,
+      pos: { A: [0, 0.5], B: [0.25, 0.14], C: [0.25, 0.86], D: [0.5, 0.5], E: [0.72, 0], F: [0.72, 1], G: [1, 0.5] },
+      hints: { 'C>G': { bend: -0.07, t: 0.16 }, 'B>E': { bend: -0.12 }, 'C>F': { bend: 0.12 }, 'D>E': { t: 0.42 }, 'F>D': { t: 0.42 }, 'E>F': { off: 10 }, 'F>E': { off: 10 } },
+      subs: { A: 'start', B: 'saw 0', C: 'saw 1', D: '00', E: '01', F: '10', G: '11' }, loops: { D: -Math.PI / 2, G: 0 }, tint,
+    });
+    const b = FG.machine(pairsMin, 306, 300, {
+      r: 27, mx: 54, mxR: 36, my: 84,
+      pos: { A: [0, 0.5], B: [0.5, 0], C: [0.5, 1], D: [1, 0], G: [1, 1] }, hints: { 'D>C': { bend: 0.14, t: 0.26 }, 'G>B': { bend: 0.14, t: 0.26 }, 'B>D': { side: -1 } },
+      names: { B: 'BF', C: 'CE' }, subs: { A: 'start', B: 'last 0', C: 'last 1', D: '00', G: '11' }, loops: { D: -Math.PI / 2, G: Math.PI / 2 }, tint,
+    });
+    return FG.panels(
       [
-        { svg: a, w: 430, h: 260, title: 'Written straight from the specification: 7 states' },
-        { svg: b, w: 370, h: 260, title: 'After minimization: 5 states', color: 'var(--c-accent)' },
+        { svg: a, w: 442, h: 300, title: 'Written straight from the specification: 7 states' },
+        { svg: b, w: 306, h: 300, title: 'After minimization: 5 states', color: C.acc },
       ],
-      nar,
-      'Two state diagrams of a detector whose output is 1 when the last two input bits were equal. The first has seven states, one for every history of up to two bits; the second has five, because the states that saw 0 and 10 were merged, and so were the states that saw 1 and 01.'
+      'Two state diagrams of a detector whose output is 1 when the last two input bits were equal. The first has seven states, one for every history of up to two bits; the second has five, because the states that saw 0 and 10 were merged, and so were the states that saw 1 and 01.',
+      { gap: 4, pad: 4, stack: nar }
+    );
+  }
+
+  /** The one-step test for equivalence: the outputs now, and the pair of next states for each input value. */
+  function testFig() {
+    const W = 620;
+    const H = 300;
+    const xs = [84, 300, 506];
+    const ya = 100;
+    const yb = 208;
+    const r = 24;
+    let s = G.open(W, H, 'The test for equivalent states. Two states S i and S j are drawn one above the other. Test 1: their outputs must be equal. From each state an arrow labeled 0 leads to its next state for input 0, and an arrow labeled 1 to its next state for input 1. Test 2: the two next states for input 0 must be equivalent. Test 3: the two next states for input 1 must be equivalent.');
+    ['the pair', 'next states for w = 0', 'next states for w = 1'].forEach((t, i) => (s += L.note(xs[i], 18, t)));
+    const pill = (x, y, t) => G.rect(x - 50, y - 16, 100, 32, { rx: 16, color: C.ink, width: 1.8 }) + G.text(x, y + 5, t, { size: 13.5, weight: 700, anchor: 'middle' });
+    [[ya, 'S_i', -1], [yb, 'S_j', 1]].forEach(([y, name, up]) => {
+      // input 0: straight; input 1: an arc that clears the first pill
+      s += G.arrow(xs[0] + r, y, xs[1] - 50, y, { color: C.wire, width: 1.8, head: 9 });
+      s += G.text((xs[0] + r + xs[1] - 50) / 2, y - 7, '0', { size: 13, weight: 700, mono: true, anchor: 'middle', raw: true });
+      const x1 = xs[0] + r * Math.cos(0.5);
+      const y1 = y + up * r * Math.sin(0.5);
+      const x2 = xs[2] - 50 + 6;
+      const y2 = y + up * 13;
+      const cx = (x1 + x2) / 2;
+      const cy = y + up * 78;
+      s += G.path('M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + cx.toFixed(1) + ',' + cy + ' ' + x2.toFixed(1) + ',' + y2, { color: C.wire, width: 1.8 });
+      s += G.head(x2 + 3, y2 + up * -2, Math.atan2(y2 - cy, x2 - cx), { color: C.wire, head: 9 });
+      s += G.text(cx, y + up * 53 + 4.5, '1', { size: 13, weight: 700, mono: true, anchor: 'middle', raw: true });
+      s += G.circle(xs[0], y, r, { width: 2 }) + G.text(xs[0], y + 5.4, name, { size: 15, weight: 700, anchor: 'middle' });
+      s += pill(xs[1], y, 'N(' + name + ', 0)') + pill(xs[2], y, 'N(' + name + ', 1)');
+    });
+    [['1', 'same output?', r], ['2', 'equivalent?', 16], ['3', 'equivalent?', 16]].forEach(([n, t, d], i) => {
+      s += G.arrow(xs[i], ya + d + 3, xs[i], yb - d - 3, { color: C.acc, width: 2, both: true, head: 8, dash: i ? '5 4' : undefined });
+      s += G.circle(xs[i] + 22, (ya + yb) / 2, 10, { color: C.acc, width: 1.6, fill: 'none' }) + G.text(xs[i] + 22, (ya + yb) / 2 + 4.6, n, { size: 13, weight: 700, anchor: 'middle', color: C.acc });
+      s += G.text(xs[i] + 37, (ya + yb) / 2 + 4.6, t, { size: 13, weight: 700, color: C.acc });
+    });
+    s += L.note(W / 2, H - 8, 'All three must hold. Tests 2 and 3 ask the same question about another pair of states.');
+    return s + G.close();
+  }
+
+  /* machine M */
+  const M7 = O.MACHINES.m7;
+  const m7Steps = O.partition(M7);
+  const m7Min = O.merge(M7, m7Steps[m7Steps.length - 1].blocks);
+  const IMP = O.implication(M7);
+
+  /** The partitions P1 … P4 of machine M as a tree of blocks, and the minimal machine they give. */
+  function partFig() {
+    const rows = m7Steps.slice(0, -1).map((st) => st.blocks);
+    const bw = (b) => 18 * b.length + 18;
+    const bh = 30;
+    const gap = 16;
+    const x0 = 46;
+    const ys = rows.map((_, i) => 26 + i * 62);
+    // the blocks of the last row stand side by side; every earlier block is centered over the blocks it splits into
+    const box = [];
+    let x = x0;
+    box[rows.length - 1] = rows[rows.length - 1].map((b) => {
+      const q = { b, x, w: bw(b) };
+      x += q.w + gap;
+      return q;
+    });
+    for (let i = rows.length - 2; i >= 0; i--) {
+      box[i] = rows[i].map((b) => {
+        const kids = box[i + 1].filter((k) => b.includes(k.b[0]));
+        const mid = (kids[0].x + kids[kids.length - 1].x + kids[kids.length - 1].w) / 2;
+        kids.forEach((k) => (k.from = b));
+        return { b, x: mid - bw(b) / 2, w: bw(b), kids };
+      });
+    }
+    let s = '';
+    const why = [['all states in one block'], ['split by the output z'], ['A, D → (1, 1)', 'C, F → (2, 1)'], ['B → (3, 2)', 'E, G → (3, 1)']];
+    const xr = x + 4;
+    rows.forEach((row, i) => {
+      s += G.text(x0 - 12, ys[i] + bh / 2 + 5, 'P_' + (i + 1), { size: 14, weight: 700, anchor: 'end' });
+      box[i].forEach((q) => {
+        const split = q.kids && q.kids.length > 1;
+        (q.kids || []).forEach((k) => (s += G.line(q.x + q.w / 2, ys[i] + bh, k.x + k.w / 2, ys[i + 1], { color: split ? C.acc : C.line, width: split ? 2 : 1.6 })));
+        const fresh = i && q.from && q.from.length !== q.b.length;
+        s += G.rect(q.x, ys[i], q.w, bh, { rx: 8, color: fresh ? C.acc : C.ink, width: 1.8 });
+        s += G.text(q.x + q.w / 2, ys[i] + bh / 2 + 5, q.b.join(''), { size: 14, weight: 700, mono: true, anchor: 'middle', color: fresh ? C.acc : C.ink, raw: true });
+      });
+      why[i].forEach((t, k) => (s += G.text(xr + k * 104, ys[i] + bh / 2 + 4.5, t, { size: 12.5, weight: 600, color: C.muted })));
+    });
+    const yEnd = ys[rows.length - 1] + bh + 28;
+    s += G.text(x0, yEnd, 'The next step splits nothing: P_5 = P_4. Stop.', { size: 13.5, weight: 700, color: C.good });
+    const wTree = xr + 196;
+    const hTree = yEnd + 10;
+    const sub = {};
+    m7Min.blocks.forEach((b) => (sub[b[0]] = b.length > 1 ? b.join(', ') : undefined));
+    const m = FG.machine(m7Min, 236, 250, { r: 26, mx: 66, mxR: 44, my: 78, myB: 44, pos: { A: [0, 0], E: [1, 0], C: [0, 1], B: [1, 1] }, subs: sub, loops: { A: -Math.PI / 2, E: -Math.PI / 2 }, hints: { 'E>A': { bend: 0 } } });
+    return FG.panels(
+      [
+        { svg: s, w: wTree, h: hTree, title: 'The partitions of machine M' },
+        { svg: m, w: 236, h: 250, title: 'One state per block: 4 states', color: C.acc },
+      ],
+      'Left: the partitions of machine M drawn as a tree. P1 is the single block ABCDEFG. P2 splits it by output into ACDF and BEG. P3 splits ACDF into AD and CF. P4 splits BEG into B and EG. Right: the minimal machine with the four states A (for A and D), B, C (for C and F) and E (for E and G); B and E have output 1.',
+      { gap: 20, pad: 4 }
     );
   }
 
   /** The finished implication chart of machine M. */
-  const M7 = O.MACHINES.m7;
-  const IMP = O.implication(M7);
-  function chartFig(nar) {
+  function chartFig() {
     const S7 = M7.states;
-    const cw = 62;
-    const ch = 46;
-    const x0 = 30;
+    const cw = 76;
+    const ch = 50;
+    const x0 = 34;
     const y0 = 8;
     const gw = cw * (S7.length - 1);
     const gh = ch * (S7.length - 1);
-    const W = nar ? x0 + gw + 8 : x0 + gw + 236;
-    const H = y0 + gh + 26 + (nar ? 112 : 0);
+    const W = x0 + gw + 56;
+    const H = y0 + gh + 28;
     const passOf = {};
     IMP.passes.forEach((ks, p) => ks.forEach((k) => (passOf[k] = p)));
-    const col = ['var(--c-muted)', 'var(--c-warn)', 'var(--c-bad)'];
-    let s = S.open(W, H, 'Implication chart of machine M: a triangle of cells, one for each pair of states. Twelve cells are crossed in the first pass because the outputs differ, four more in the second pass and two in the third. Cells A-D, C-F and E-G stay open: those pairs are equivalent.');
+    const col = [C.muted, C.warn, C.bad];
+    const dash = (a) => a[0] + '–' + a[1];
+    let s = G.open(W, H, 'Implication chart of machine M: a triangle of cells, one for each pair of states. Twelve cells are crossed in the first pass because the outputs differ, four more in the second pass and two in the third. Cells A-D, C-F and E-G stay open: those pairs are equivalent.');
+    const xMark = (x, y, c, w, d) => G.line(x - d, y - d, x + d, y + d, { color: c, width: w }) + G.line(x - d, y + d, x + d, y - d, { color: c, width: w });
     for (let i = 1; i < S7.length; i++) {
-      s += S.text(x0 - 8, y0 + (i - 1) * ch + ch / 2 + 4, S7[i], { anchor: 'end', size: 13, weight: 700 });
+      s += G.text(x0 - 10, y0 + (i - 1) * ch + ch / 2 + 5, S7[i], { anchor: 'end', size: 14, weight: 700 });
       for (let j = 0; j < i; j++) {
         const k = O.pairKey(S7[i], S7[j]);
         const c = IMP.cell[k];
         const x = x0 + j * cw;
         const y = y0 + (i - 1) * ch;
         const eq = !IMP.crossed.has(k);
-        s += S.rect(x, y, cw, ch, { rx: 0, fill: eq ? 'var(--c-good);fill-opacity:0.16' : 'var(--c-panel)', color: 'var(--c-line)', width: 1 });
-        if (!eq) {
-          const p = passOf[k];
-          const st = { color: col[p], width: p ? 2.2 : 1.4 };
-          s += '<g style="opacity:' + (c.out ? 0.7 : 0.9) + '">' + S.line(x + 6, y + 5, x + cw - 6, y + ch - 5, st) + S.line(x + cw - 6, y + 5, x + 6, y + ch - 5, st) + '</g>';
+        const p = passOf[k];
+        s += G.rect(x, y, cw, ch, { rx: 0, fill: eq ? C.good : p ? col[p] : C.panel, fillOpacity: eq ? 0.16 : p ? 0.13 : 1, color: C.line, width: 1.2 });
+        if (c.out) {
+          s += '<g style="opacity:.55">' + G.line(x + 12, y + 9, x + cw - 12, y + ch - 9, { color: C.muted, width: 1.5 }) + G.line(x + cw - 12, y + 9, x + 12, y + ch - 9, { color: C.muted, width: 1.5 }) + '</g>';
+          continue;
         }
-        if (!c.out) {
-          // implied pairs on top of the cross, with a halo in the cell color so they stay readable
-          const lines = c.implied.length ? c.implied.map((q) => q[0] + '–' + q[1]) : ['✓'];
-          const halo = ';paint-order:stroke;stroke:var(--c-panel);stroke-width:4px;stroke-linejoin:round';
-          lines.forEach((txt, n) => {
-            const ty = y + ch / 2 + 4 + (n - (lines.length - 1) / 2) * 13;
-            s += S.text(x + cw / 2, ty, txt, { anchor: 'middle', size: 11, mono: true, weight: 700, color: (eq ? 'var(--c-good)' : 'var(--c-ink)') + (eq ? '' : halo) });
-          });
-        }
+        if (!eq) s += xMark(x + cw - 11, y + 11, col[p], 2.2, 4.5);
+        const lines = c.implied.length ? c.implied : [null];
+        lines.forEach((q, n) => {
+          const ty = y + ch / 2 + 4.5 + (n - (lines.length - 1) / 2) * 16;
+          const bad = q && !eq && passOf[q] != null && passOf[q] < p; // the implied pair that was already crossed
+          const tc = eq ? C.good : bad ? col[p] : C.muted;
+          s += G.text(x + cw / 2, ty, q ? dash(q) : '✓', { anchor: 'middle', size: q ? 13 : 17, mono: true, weight: 700, color: tc, raw: true });
+          if (bad) s += G.line(x + cw / 2 - 15, ty - 4.5, x + cw / 2 + 15, ty - 4.5, { color: tc, width: 1.6, cap: 'butt' });
+        });
       }
     }
-    for (let j = 0; j < S7.length - 1; j++) s += S.text(x0 + j * cw + cw / 2, y0 + gh + 18, S7[j], { anchor: 'middle', size: 13, weight: 700 });
-    const lx = nar ? x0 + 4 : x0 + gw + 24;
-    const ly = nar ? y0 + gh + 36 : y0 + 20;
-    [['first pass: outputs differ', col[0]], ['crossed in the second pass', col[1]], ['crossed in the third pass', col[2]]].forEach(([t, c], i) => {
-      const yy = ly + i * 24;
-      s += S.line(lx, yy - 6, lx + 12, yy + 6, { color: c, width: 2.2 }) + S.line(lx + 12, yy - 6, lx, yy + 6, { color: c, width: 2.2 });
-      s += S.text(lx + 20, yy + 4, t, { size: 12 });
+    for (let j = 0; j < S7.length - 1; j++) s += G.text(x0 + j * cw + cw / 2, y0 + gh + 20, S7[j], { anchor: 'middle', size: 14, weight: 700 });
+    // legend in the empty corner of the triangle
+    const lx = x0 + 3 * cw + 34;
+    const ly = y0 + 14;
+    const items = [['first pass: outputs differ', 0], ['second pass: it needs the', 1], ['third pass: the same', 2], ['never crossed: equivalent', 3]];
+    let yy = ly;
+    items.forEach(([t, kind]) => {
+      if (kind === 0) s += '<g style="opacity:.7">' + xMark(lx + 9, yy, C.muted, 1.5, 7) + '</g>';
+      else {
+        const cc = kind === 3 ? C.good : col[kind];
+        s += G.rect(lx, yy - 9, 18, 18, { rx: 3, fill: cc, fillOpacity: 0.16, color: cc, width: 1.2 });
+        if (kind !== 3) s += xMark(lx + 9, yy, cc, 2, 4);
+      }
+      s += G.text(lx + 28, yy + 4.5, t, { size: 12.5, weight: 600 });
+      if (kind === 1) {
+        yy += 17;
+        s += G.text(lx + 28, yy + 4.5, 'struck-out pair, already crossed', { size: 12.5, weight: 600 });
+      }
+      yy += 27;
     });
-    s += S.rect(lx, ly + 66, 12, 12, { rx: 2, fill: 'var(--c-good);fill-opacity:0.3', color: 'var(--c-good)', width: 1 });
-    s += S.text(lx + 20, ly + 76, 'never crossed: equivalent', { size: 12 });
-    return s + S.close();
+    return s + G.close();
+  }
+
+  /* state assignment: the five-state detector */
+  const A5 = O.ASSIGN;
+  const CODES = [
+    { name: 'Gray', code: O.ENCODINGS.gray },
+    { name: 'Binary', code: O.ENCODINGS.binary },
+    { name: 'Best of all', code: { A: 0, B: 1, C: 2, D: 5, E: 6 }, best: true },
+  ];
+  /** The five states on a map of the 3-bit codes (laid out like a K-map) for three assignments; the pairs of rule 1 are looped. */
+  function mapsFig(nar) {
+    const pairs = [['B', 'D', C.acc], ['C', 'E', C.ana]];
+    const oneBit = (a, b) => [1, 2, 4].includes(a ^ b);
+    const panel = (enc) => {
+      const at = {};
+      A5.states.forEach((q) => (at[enc.code[q]] = q));
+      const tintOf = {};
+      const loops = [];
+      const notes = [];
+      pairs.forEach(([p, q, col]) => {
+        tintOf[p] = tintOf[q] = col;
+        const adj = oneBit(enc.code[p], enc.code[q]);
+        if (adj) loops.push({ cells: [enc.code[p], enc.code[q]], color: col, width: 3 });
+        else loops.push({ cells: [enc.code[p]], color: col, dash: '5 4', width: 2 }, { cells: [enc.code[q]], color: col, dash: '5 4', width: 2 });
+        notes.push([p + ' and ' + q + ': ' + (adj ? 'one bit apart, one loop' : 'two bits apart'), adj ? C.good : C.bad]);
+      });
+      // the map without its own axis labels: the names of the code bits need subscripts
+      const K = G.kmap(3, (m) => (at[m] ? { text: at[m], color: tintOf[at[m]] || C.ink } : { text: '–', color: C.muted, size: 15 }), { x: 42, y: 40, cs: 44, axis: false, loops, fill1: false });
+      let s = K.svg;
+      s += G.line(K.x0 - 28, K.y0 - 21, K.x0, K.y0, { color: C.muted, width: 1.2 });
+      s += G.text(K.x0 - 2, K.y0 - 30, 'y_1y_0', { size: 13.5, weight: 700, anchor: 'end' }) + G.text(K.x0 - 32, K.y0 - 3, 'y_2', { size: 13.5, weight: 700, anchor: 'middle' });
+      ['00', '01', '11', '10'].forEach((t, c) => (s += G.text(K.x0 + c * K.cs + K.cs / 2, K.y0 - 8, t, { size: 13, mono: true, anchor: 'middle', color: C.muted, raw: true })));
+      ['0', '1'].forEach((t, r) => (s += G.text(K.x0 - 9, K.y0 + r * K.cs + K.cs / 2 + 4.5, t, { size: 13, mono: true, anchor: 'end', color: C.muted, raw: true })));
+      const yb = K.y0 + K.h;
+      notes.forEach(([t, col], n) => (s += G.text(K.x0 + K.w / 2, yb + 22 + n * 19, t, { size: 12.5, weight: 700, anchor: 'middle', color: col })));
+      return { svg: s, w: K.x0 + K.w + 12, h: yb + 48, title: enc.name + ': ' + O.assignCost(enc.code).literals + ' literals', color: enc.best ? C.acc : C.ink };
+    };
+    return FG.panels(
+      CODES.map(panel),
+      'Three maps of the eight 3-bit codes, laid out like Karnaugh maps, each with the five states A to E in the cells of their codes. States B and D, which go to the same next state, and states C and E, which do too, are marked. In the Gray assignment both pairs are two bits apart; in the binary assignment B and D are neighbors but C and E are not; in the best assignment both pairs are neighbors and each pair has one loop.',
+      { gap: 10, pad: 4, stack: nar }
+    );
+  }
+
+  /** The five-state detector with its one-hot codes (the problem of the one-hot example). */
+  const HOT = {};
+  A5.states.forEach((q, i) => (HOT[q] = A5.states.map((_, k) => (k === i ? '1' : '0')).join('')));
+  function oneHotFig() {
+    const W = 440;
+    const H = 268;
+    return G.open(W, H, 'State diagram of the five-state detector. A, the start state, goes to B on input 0 and to C on input 1. B goes to D on 0 and to C on 1. C goes to B on 0 and to E on 1. D stays in D on 0 and goes to C on 1. E goes to B on 0 and stays in E on 1. D and E have output 1. Under each name is its one-hot code: A 10000, B 01000, C 00100, D 00010, E 00001.') +
+      FG.machine(A5, W, H, { r: 28, mx: 62, mxR: 88, my: 50, pos: { A: [0, 0.5], B: [0.5, 0], C: [0.5, 1], D: [1, 0], E: [1, 1] }, hints: { 'D>C': { bend: 0.14, t: 0.3 }, 'E>B': { bend: 0.14, t: 0.3 } }, subs: HOT, loops: { D: 0, E: 0 } }) + G.close();
+  }
+  /** The one-hot next-state logic as gates (the answer of the example). */
+  function oneHotSolvedFig() {
+    const into = (q) => A5.states.filter((p) => A5.next[p].includes(q));
+    const cells = ['B', 'D', 'C', 'E'].map((q) => {
+      const w = A5.next[into(q)[0]].indexOf(q);
+      return FG.net({ out: 'G2', gates: { G1: { type: 'OR', ins: into(q).map((p) => 'y_' + p) }, G2: { type: 'AND', ins: ['G1', w ? 'w' : '~w'] } } }, { outName: 'Y_' + q, colW: 106, size: 14.5, pad: 6 });
+    });
+    const zNet = FG.net({ out: 'G1', gates: { G1: { type: 'OR', ins: A5.states.filter((q) => A5.out[q]).map((q) => 'y_' + q) } } }, { outName: 'z', size: 14.5, pad: 6 });
+    const cw = Math.max(...cells.map((c) => c.W)) + 26;
+    const rh = Math.max(...cells.map((c) => c.H)) + 12;
+    const W = 2 * cw + 8;
+    const H = 3 * rh + 6;
+    let s = G.open(W, H, 'The one-hot next-state logic as gates. Y B is an OR of y A, y C and y E, ANDed with w-bar. Y D is an OR of y B and y D, ANDed with w-bar. Y C is an OR of y A, y B and y D, ANDed with w. Y E is an OR of y C and y E, ANDed with w. The output z is an OR of y D and y E. Y A is 0: state A is only entered by reset.');
+    cells.forEach((c, i) => (s += FG.at(8 + (i % 2) * cw, 4 + Math.floor(i / 2) * rh + (rh - c.H) / 2, c.svg)));
+    s += FG.at(8 + (cells[0].x0 - zNet.x0), 4 + 2 * rh + (rh - zNet.H) / 2, zNet.svg);
+    s += G.fx(8 + cw + 30, 4 + 2.5 * rh + 1, 'Y_A = 0', { size: 15 });
+    s += G.text(8 + cw + 30, 4 + 2.5 * rh + 21, 'no arrow enters A: reset only', { size: 12.5, weight: 600, color: C.muted });
+    return s + G.close();
   }
 
   const M7rows = M7.states.map((q) => [q, M7.next[q][0], M7.next[q][1], M7.out[q]]);
@@ -165,7 +297,7 @@
           'When you write a [[Finite state machine|state machine]] straight from a specification (see the [introduction](#lesson-fsm-intro) and the [design procedure](#lesson-fsm-design)), it is easy to give it more states than it needs. Take a detector whose output $z$ is 1 when the last two input bits were equal. The obvious design remembers the whole history of up to two bits: start, saw 0, saw 1, saw 00, saw 01, saw 10, saw 11 — seven states.\n\n' +
           'But look at what the machine must really know to do its job: only the **last bit**, and whether the bit before it was the same. "Saw 0" and "saw 10" both mean *the last bit was 0 and nothing matched yet*; from either one, a 0 gives a match and a 1 does not. No experiment at the input can ever tell them apart. They are **[[Equivalent states|equivalent states]]**, and so are "saw 1" and "saw 01".',
       },
-      { type: 'figure', svg: pairsFig(false), svgNarrow: pairsFig(true), caption: 'The same detector before and after [[State minimization|state minimization]]. Double circles are states with $z = 1$. Merging B with F and C with E changes nothing that can be observed at the output.' },
+      { type: 'figure', svg: pairsFig(false), svgNarrow: pairsFig(true), caption: 'The same detector before and after [[State minimization|state minimization]]. Double circles are states with $z = 1$; the states that merge have the same color. Merging B with F and C with E changes nothing that can be observed at the output.' },
       {
         type: 'text',
         md:
@@ -190,6 +322,7 @@
           ['\\equiv', 'is equivalent to'],
         ],
       },
+      { type: 'figure', svg: testFig(), caption: 'The test as a picture. Test 1 can be answered at once from the state table. Tests 2 and 3 only pass the question on to two other pairs of states, which is why a pair cannot be decided in one look.' },
       {
         type: 'text',
         md:
@@ -240,6 +373,7 @@
           'Merge each block into one state, named after its first member: A (= A, D), B, C (= C, F), E (= E, G). From the original rows: A: $w = 0$ → D = A, $w = 1$ → F = C. B: → E, → F = C. C: → B, → D = A. E: → G = E, → A.',
         ],
         answer: '4 states instead of 7. Minimal table — A: 0 → A, 1 → C, z = 0; B: 0 → E, 1 → C, z = 1; C: 0 → B, 1 → A, z = 0; E: 0 → E, 1 → A, z = 1.',
+        solved: { svg: partFig(), caption: 'Every row is one partition, and a blue block is one that has just split off. The pairs in parentheses are the successor blocks for ($w = 0$, $w = 1$) that caused the split. The four blocks of $P_4$ become the four states of the minimal machine.' },
       },
       {
         type: 'sim',
@@ -263,7 +397,7 @@
           '3. Make a pass over the chart: cross every cell that lists an implied pair whose own cell is already crossed.\n' +
           '4. Repeat passes until one adds no new cross. Every cell still open is an equivalent pair.',
       },
-      { type: 'figure', svg: chartFig(false), svgNarrow: chartFig(true), caption: 'The finished chart of machine M. Each open cell shows its implied pairs. The second pass crosses A–C, A–F, C–D and D–F because each needs a pair with different outputs (such as B–D); the third pass crosses B–E and B–G because they need A–F. The open cells A–D, C–F and E–G give the same classes as partitioning: (AD)(CF)(EG)(B).' },
+      { type: 'figure', svg: chartFig(), caption: 'The finished chart of machine M. Each cell that survived the first pass shows its implied pairs. The second pass crosses A–C, A–F, C–D and D–F because each needs a pair with different outputs (such as B–D); the third pass crosses B–E and B–G because they need A–F. The green cells A–D, C–F and E–G give the same classes as partitioning: (AD)(CF)(EG)(B).' },
       {
         type: 'text',
         md:
@@ -319,6 +453,7 @@
           ['Best of all 6720: 000, 001, 010, 101, 110', '3', '2 + 1', '7'],
         ],
       },
+      { type: 'figure', svg: mapsFig(false), svgNarrow: mapsFig(true), caption: 'Three of the assignments on a map of the codes $y_2 y_1 y_0$, laid out like a K-map: neighboring cells are codes one bit apart (the first and last columns are neighbors too). B and D (blue) go to the same next state when $w = 1$, and so do C and E (orange) when $w = 0$. The more of these pairs sit side by side, the larger the groups in the next-state K-maps and the fewer the literals.' },
       {
         type: 'text',
         md:
@@ -340,7 +475,7 @@
         title: 'Rules of thumb for good codes',
         md:
           'Try to give **adjacent codes** (one bit apart) to:\n\n' +
-          '1. states that go to the **same next state** for the same input — here B and D both go to C on $w = 1$ (001, 101), and C and E both go to B on $w = 0$ (010, 110);\n' +
+          '1. states that go to the **same next state** for the same input — here B and D both go to C on $w = 1$ (001, 101), and C and E both go to B on $w = 0$ (010, 110): the solid loops in the figure above;\n' +
           '2. the next states of **one** state (the two successors of A);\n' +
           '3. states with the **same output**.\n\n' +
           'Rule 1 matters most. The rules can conflict, so they guide a search rather than replace it; tools try many assignments and keep the cheapest.',
@@ -354,6 +489,7 @@
         type: 'example',
         title: 'One-hot equations by inspection',
         problem: 'Give the one-hot next-state equations of the five-state detector (flip-flops $y_A \\dots y_E$).',
+        figure: { svg: oneHotFig(), caption: 'The detector with its one-hot codes $y_A y_B y_C y_D y_E$ under the state names. For each state, look at the arrows that end on it.' },
         steps: [
           'In a one-hot machine the flip-flop of state X must be 1 after the clock exactly when the machine moves into X. So $Y_X$ is an OR with one term per arrow into X: (present state) · (input condition of the arrow).',
           'Arrows into B (input 0) come from A, C and E: $Y_B = y_A\\overline{w} + y_C\\overline{w} + y_E\\overline{w}$. Into C (input 1) from A, B and D: $Y_C = y_A w + y_B w + y_D w$.',
@@ -361,6 +497,7 @@
           'No arrow enters A, so $Y_A = 0$: A is only ever entered by **reset**, which must set $y_A = 1$ and clear the others. The output is the OR of the states where $z = 1$: $z = y_D + y_E$.',
         ],
         answer: '$Y_A = 0$, $Y_B = (y_A + y_C + y_E)\\,\\overline{w}$, $Y_C = (y_A + y_B + y_D)\\,w$, $Y_D = (y_B + y_D)\\,\\overline{w}$, $Y_E = (y_C + y_E)\\,w$, $z = y_D + y_E$.',
+        solved: { svg: oneHotSolvedFig(), caption: 'The answer as gates. Each OR gate collects the states with an arrow into the state, and the AND gate adds the input value on those arrows. No signal passes through more than two gates.' },
       },
       {
         type: 'compare',

@@ -8,6 +8,8 @@
  *   R.bracket()    a dimension arrow |<-- label -->| for timing diagrams
  *   R.human()      seconds → "3.2 ms", "41 hours", "1.4 × 10⁹ years"
  *   R.ease(), R.bin(), R.sub(), R.sup()
+ *   R.svg          the first set of SVG helpers (still used by EL.fsmKit for its gate symbol)
+ *   R.fig          builders for the lesson figures of this folder, on EL.blocksFigs (see the end of this file)
  */
 (function () {
   'use strict';
@@ -293,5 +295,203 @@
     }
     if (o.label) svg += SV.text(x + w * 0.42, y + h / 2 + 4, o.label, { anchor: 'middle', size: 10, col: 'var(--c-muted)' });
     return { svg, ins, out };
+  };
+
+  /* ================================================================== lesson figures (EL.regKit.fig)
+   * R.fig: every builder of EL.blocksFigs (content/digital/blocks/figs.js: text, signal names, blocks, flip-flop
+   * symbols, timing diagrams, state diagrams, on the gate symbols and bit cells of EL.dlogic.svg) plus what the three
+   * lessons of this folder share, so that their figures look like those of the latch, flip-flop and counter lessons.
+   *   G.bits (a labeled row of bit cells), G.seg (a tinted bar with a text: one share of a timing budget),
+   *   G.axis (a time axis with ticks), G.tag (a small rounded label), G.slash (bus width mark), G.stage (a compact
+   *   D flip-flop that shows its stored bit), G.chain (flip-flops in a row on one clock: a shift register),
+   *   G.path (a register-to-register path: flip-flop, logic, flip-flop, with an optional delay in the clock wire),
+   *   G.xor (a small ⊕ in a circle for bit-by-bit sketches).
+   * Colors are CSS variables only: the figures follow the light, dark and sepia themes. */
+  const BF = EL.blocksFigs;
+  const G = (R.fig = Object.assign({}, BF));
+  const S = BF.S;
+  const C = BF.C;
+  const r1 = (v) => Math.round(v * 10) / 10;
+
+  /**
+   * A row of bit cells with a name on its left. bits: a string ('1011') or an array of cell texts.
+   * o: {label (F.name syntax), labelColor, labelSize, note (muted text right of the row), noteColor, w (30), h (32), size (16),
+   *     tint(i, v) → color or nothing, group, gap, dash(i, v), color(i, v)}
+   * Returns what F.cells returns ({svg, cx, x0, x1, y, h, cw}) plus mid (the y of the middle of the row).
+   */
+  G.bits = (x, y, bits, o = {}) => {
+    const vals = typeof bits === 'string' ? bits.split('') : bits.map(String);
+    const h = o.h || 32;
+    const r = BF.cells(x, y, vals, { w: o.w || 30, h, size: o.size || 16, tint: o.tint, group: o.group, gap: o.gap, dash: o.dash, color: o.color, tintOpacity: o.tintOpacity });
+    r.mid = y + h / 2;
+    if (o.label) r.svg += BF.name(x - 10, y + h / 2 + 5, o.label, { anchor: 'end', color: o.labelColor, size: o.labelSize || 14 });
+    if (o.note) r.svg += S.text(r.x1 + 12, y + h / 2 + 4.5, o.note, { size: 12.5, weight: 600, color: o.noteColor || C.muted });
+    return r;
+  };
+
+  /**
+   * A tinted bar with a centered text: one share of a clock period, a window, a slot of a frame.
+   * o: {size (13), opacity (0.16), dash, rx (4), textColor, mono, weight, raw}
+   */
+  G.seg = (x, y, w, h, text, color, o = {}) => {
+    const col = color || C.ink;
+    let s = '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(Math.max(1, w)) + '" height="' + r1(h) + '" rx="' + (o.rx == null ? 4 : o.rx) + '" style="fill:' + col + ';fill-opacity:' + (o.opacity == null ? 0.16 : o.opacity) +
+      ';stroke:' + col + ';stroke-width:1.5' + (o.dash ? ';stroke-dasharray:' + o.dash : '') + '"/>';
+    if (text) s += S.text(x + w / 2, y + h / 2 + (o.size || 13) * 0.35, text, { size: o.size || 13, weight: o.weight || 700, anchor: 'middle', color: o.textColor || col, mono: o.mono, raw: o.raw });
+    return s;
+  };
+
+  /**
+   * A time axis from x0 to x1 at height y for the times t0…t1, with a tick and a number every `step`.
+   * o: {unit (written after the last number), fmt(t) → text, size (12), minor (step of unlabeled ticks), color}
+   * Returns {svg, X(t)}.
+   */
+  G.axis = (x0, x1, y, t0, t1, step, o = {}) => {
+    const X = (t) => x0 + ((t - t0) / (t1 - t0)) * (x1 - x0);
+    const col = o.color || C.muted;
+    let s = S.line(x0, y, x1, y, { color: col, width: 1.2, cap: 'butt' });
+    if (o.minor) for (let t = t0; t <= t1 + 1e-9; t += o.minor) s += S.line(X(t), y, X(t), y + 3.5, { color: col, width: 1, cap: 'butt' });
+    const n = Math.round((t1 - t0) / step);
+    for (let k = 0; k <= n; k++) {
+      const t = t0 + k * step;
+      const txt = (o.fmt ? o.fmt(t) : String(Math.round(t * 1000) / 1000)) + (k === n && o.unit ? ' ' + o.unit : '');
+      s += S.line(X(t), y, X(t), y + 6, { color: col, width: 1.2, cap: 'butt' });
+      s += S.text(X(t), y + 20, txt, { size: o.size || 12, weight: 600, anchor: 'middle', color: col, raw: true });
+    }
+    return { svg: s, X };
+  };
+
+  /** A small rounded label centered on (x, y). o: {size (12.5), fill (true: soft fill of the color), pad (8)} */
+  G.tag = (x, y, text, color, o = {}) => {
+    const size = o.size || 12.5;
+    const col = color || C.muted;
+    const w = BF.tw(String(text).replace(/_\{([^}]*)\}/g, '$1').replace(/_/g, ''), size) + 2 * (o.pad == null ? 8 : o.pad);
+    const h = size + 9;
+    return '<rect x="' + r1(x - w / 2) + '" y="' + r1(y - h / 2) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(h / 2) + '" style="fill:' + col + ';fill-opacity:' + (o.fill === false ? 0 : 0.13) +
+      ';stroke:' + col + ';stroke-width:1.3"/>' + S.text(x, y + size * 0.35, text, { size, weight: 700, anchor: 'middle', color: col });
+  };
+
+  /** Bus mark: a short slash across a horizontal wire at (x, y) with the number of lines above it. */
+  G.slash = (x, y, n, o = {}) =>
+    S.line(x - 4, y + 6, x + 4, y - 6, { color: o.color || C.wire, width: 1.6 }) + (n == null ? '' : S.text(x + 1, y - 9, String(n), { size: 12, weight: 700, anchor: 'middle', color: o.color || C.muted, raw: true }));
+
+  /** A small XOR sign (a plus in a circle) centered on (x, y), for bit-by-bit sketches. o: {r (9), color} */
+  G.xor = (x, y, o = {}) => {
+    const r = o.r || 9;
+    const col = o.color || C.ink;
+    return '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="' + r + '" style="fill:' + C.bg + ';stroke:' + col + ';stroke-width:1.7"/>' +
+      S.line(x - r, y, x + r, y, { color: col, width: 1.5, cap: 'butt' }) + S.line(x, y - r, x, y + r, { color: col, width: 1.5, cap: 'butt' });
+  };
+
+  /**
+   * A compact D flip-flop: a box with D, Q and the clock triangle, its name above and (optionally) the stored bit.
+   * (x, y) = top-left corner. o: {w (62), h (64), name (text above, S.text syntax), val (stored bit: '0', '1', '?'),
+   *   color (outline), valColor, d (name of the data input, 'D'; '' = none), q ('Q'), tint (soft fill color)}
+   * Returns {svg, d: [x, y], q, clk, top: [x, y] (middle of the top edge), bot, x, y, w, h}.
+   */
+  G.stage = (x, y, o = {}) => {
+    const w = o.w || 62;
+    const h = o.h || 64;
+    const col = o.color || C.ink;
+    const yd = y + Math.round(h * 0.27);
+    const yc = y + Math.round(h * 0.76);
+    let s = BF.box(x, y, w, h, { rx: 5, color: col });
+    if (o.tint) s += BF.area(x + 1, y + 1, w - 2, h - 2, o.tint, 0.1, 4);
+    if (o.d !== '') s += BF.name(x + 6, yd + 4.5, o.d || 'D', { size: 13 });
+    if (o.q !== '') s += BF.name(x + w - 6, yd + 4.5, o.q || 'Q', { size: 13, anchor: 'end' });
+    s += S.path('M' + r1(x) + ',' + (yc - 6) + ' l9,6 l-9,6', { color: col, width: 1.7 });
+    if (o.name) s += S.text(x + w / 2, y - 8, o.name, { size: 14.5, weight: 700, anchor: 'middle', color: o.nameColor || C.muted });
+    if (o.val != null) {
+      const vc = o.valColor || (String(o.val) === '1' ? C.acc : String(o.val) === '?' ? C.warn : C.muted);
+      const bs = 24;
+      const cx = x + w / 2 + 2;
+      const cy = y + h * 0.66;
+      s += '<rect x="' + r1(cx - bs / 2) + '" y="' + r1(cy - bs / 2) + '" width="' + bs + '" height="' + bs + '" rx="5" style="fill:' + vc + ';fill-opacity:' + (String(o.val) === '0' ? 0.06 : 0.14) + ';stroke:' + vc + ';stroke-width:1.4"/>';
+      s += S.text(cx, cy + 5.6, String(o.val), { size: 16, weight: 700, mono: true, anchor: 'middle', color: vc, raw: true });
+    }
+    return { svg: s, d: [x, yd], q: [x + w, yd], clk: [x, yc], top: [x + w / 2, y], bot: [x + w / 2, y + h], x, y, w, h };
+  };
+
+  /**
+   * n flip-flops in a row, each Q wired to the next D, on one clock wire: a shift register. (x, y) = top-left corner
+   * of the first stage.
+   * o: {pitch (112), w, h, names: [text…], vals: [bit…], colors: [outline…], tints: [color…], clk ('CLK': label of the
+   *     common clock wire; false = no clock wire), clkDy (how far below the boxes the clock wire runs, 26), clkColor,
+   *     wire (color of the Q→D wires), link (false = do not draw the Q→D wires)}
+   * Returns {svg, st: [stage…] (see G.stage), yClk, x0, x1 (left and right edge of the row)}.
+   */
+  G.chain = (x, y, n, o = {}) => {
+    const pitch = o.pitch || 112;
+    const st = [];
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      st.push(G.stage(x + i * pitch, y, { w: o.w, h: o.h, name: o.names && o.names[i], val: o.vals ? o.vals[i] : undefined, color: o.colors && o.colors[i], tint: o.tints && o.tints[i] }));
+    }
+    const yClk = st[0].y + st[0].h + (o.clkDy == null ? 26 : o.clkDy);
+    if (o.clk !== false) {
+      const cc = o.clkColor || C.muted;
+      const xs = st.map((f) => f.x - 16);
+      s += S.wire([[xs[0] - 22, yClk], [xs[n - 1], yClk]], { color: cc });
+      st.forEach((f, i) => {
+        s += S.wire([[xs[i], yClk], [xs[i], f.clk[1]], f.clk], { color: cc });
+        if (i < n - 1) s += S.dot(xs[i], yClk, { color: cc });
+      });
+      s += BF.name(xs[0] - 28, yClk + 5, o.clk || 'CLK', { anchor: 'end', color: cc, size: 13.5 });
+    }
+    if (o.link !== false) for (let i = 0; i < n - 1; i++) s += S.wire([st[i].q, st[i + 1].d], { color: o.wire || C.wire, width: 2.2 });
+    st.forEach((f) => (s += f.svg));
+    return { svg: s, st, yClk, x0: st[0].x, x1: st[n - 1].x + st[n - 1].w };
+  };
+
+  /**
+   * A register-to-register path: FF₁, a block of logic (or a plain wire), FF₂, both on one clock wire.
+   * (x, y) = top-left corner of FF₁.
+   * o: {gap (distance between the flip-flops, 330), logic (text in the logic block; false = a direct wire), logicW (130),
+   *     logicColor, l1, lLogic, l2 (labels above FF₁, the logic and FF₂: S.text syntax), c1, cLogic, c2 (their colors),
+   *     names (['FF_1', 'FF_2']; false = none), skew (text beside a delay element in the clock wire to FF₂), skewColor,
+   *     clk ('CLK'), clkDy (30), inStub (true), outStub (true), w, h}
+   * Returns {svg, a, b (the stages), lx0, lx1 (edges of the logic block), yw (y of the data wire), yClk, xDelay}.
+   */
+  G.path = (x, y, o = {}) => {
+    const gap = o.gap || 330;
+    const a = G.stage(x, y, { w: o.w, h: o.h, color: o.c1 && o.ffColor ? o.c1 : undefined });
+    const b = G.stage(x + gap, y, { w: o.w, h: o.h });
+    const yw = a.q[1];
+    const lw = o.logicW || 130;
+    const lx0 = (a.q[0] + b.d[0]) / 2 - lw / 2;
+    const lc = o.logicColor || C.ana;
+    const yClk = a.y + a.h + (o.clkDy == null ? 30 : o.clkDy);
+    const xa = a.x - 18;
+    const xb = b.x - 18;
+    let s = '';
+    if (o.logic === false) s += S.wire([a.q, b.d], { width: 2.4 });
+    else {
+      s += S.wire([a.q, [lx0, yw]], { width: 2.4 }) + S.wire([[lx0 + lw, yw], b.d], { width: 2.4 });
+      s += BF.box(lx0, yw - 24, lw, 48, { rx: 6, color: lc }) + S.text(lx0 + lw / 2, yw + 5, o.logic || 'logic', { size: 13.5, weight: 700, anchor: 'middle', color: lc });
+    }
+    if (o.inStub !== false) s += S.wire([[a.d[0] - 26, a.d[1]], a.d]);
+    if (o.outStub !== false) s += S.wire([b.q, [b.q[0] + 26, b.q[1]]]);
+    // clock wire, with an optional delay element on the way to FF₂
+    s += S.wire([[xa - 24, yClk], [xa, yClk], [xa, a.clk[1]], a.clk], { color: C.muted }) + S.dot(xa, yClk, { color: C.muted });
+    s += BF.name(xa - 30, yClk + 5, o.clk || 'CLK', { anchor: 'end', color: C.muted, size: 13.5 });
+    let xDelay = null;
+    if (o.skew) {
+      const sc = o.skewColor || C.warn;
+      xDelay = (xa + xb) / 2 + 30;
+      const bg = S.gate('buf', xDelay - 14, yClk, { h: 26, color: sc });
+      s += S.wire([[xa, yClk], [xDelay - 14, yClk]], { color: C.muted }) + S.wire([bg.out, [xb, yClk], [xb, b.clk[1]], b.clk], { color: sc }) + bg.svg;
+      s += S.text(xDelay, yClk + 31, o.skew, { size: 14.5, weight: 700, anchor: 'middle', color: sc });
+    } else s += S.wire([[xa, yClk], [xb, yClk], [xb, b.clk[1]], b.clk], { color: C.muted });
+    s += a.svg + b.svg;
+    const names = o.names === false ? null : o.names || ['FF_1', 'FF_2'];
+    const top = (cx, lab, col, nm) => {
+      let t = '';
+      if (lab) t += S.text(cx, y - (nm ? 29 : 10), lab, { size: 14.5, weight: 700, anchor: 'middle', color: col || C.ink });
+      if (nm) t += S.text(cx, y - 9, nm, { size: 14.5, weight: 700, anchor: 'middle', color: C.muted });
+      return t;
+    };
+    s += top(a.x + a.w / 2, o.l1, o.c1 || C.acc, names && names[0]) + top(b.x + b.w / 2, o.l2, o.c2 || C.good, names && names[1]);
+    if (o.lLogic) s += S.text((a.q[0] + b.d[0]) / 2, yw - (o.logic === false ? 12 : 34), o.lLogic, { size: 14.5, weight: 700, anchor: 'middle', color: o.cLogic || lc });
+    return { svg: s, a, b, lx0, lx1: lx0 + lw, yw, yClk, xDelay };
   };
 })();

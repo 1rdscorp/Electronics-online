@@ -3,170 +3,482 @@
   'use strict';
   const R = String.raw;
   const F = EL.famKit;
-  const S = F.svg;
-  const W = 'var(--c-wire)', INK = 'var(--c-ink)', MUT = 'var(--c-muted)', ACC = 'var(--c-accent)', AN = 'var(--c-analog)';
+  const FAM = F.FAM;
 
   /* RTL NOR and DTL NAND side by side: the two ancestors of TTL. */
   function ancestorsFig() {
-    let s = S.open(640, 290, 'Two early bipolar logic gates. Left, a resistor–transistor logic NOR gate: each input drives the base of its own transistor through a resistor, and the collectors share one load resistor. Right, a diode–transistor logic NAND gate: input diodes pull a node low, two series diodes and a resistor set the base of one output transistor.');
+    const b = F.fig(720, 330, 'Two early bipolar logic gates. Left, a resistor–transistor logic NOR gate: each input drives the base of its own transistor through a resistor, and the collectors share one load resistor. Right, a diode–transistor logic NAND gate: two input diodes can pull a node low; two series diodes lead from that node to the base of one output transistor, which has a resistor to ground.');
+    const C = b.C;
+    b.panel(8, 8, 346, 314, 'RTL NOR');
+    b.panel(366, 8, 346, 314, 'DTL NAND');
     // ---------------- RTL NOR
-    s += S.text(150, 18, 'RTL NOR', { anchor: 'middle', size: 13, w: 700, col: ACC });
-    s += S.line(60, 40, 300, 40) + S.text(300, 34, '+V_{CC}', { anchor: 'end', size: 11.5 });
-    const qa = S.npn(120, 170, 17), qb = S.npn(250, 170, 17);
-    s += qa.svg + qb.svg;
-    s += S.res(qb.c[0], 40, qb.c[0], 120, { label: 'R_C', lx: qb.c[0] + 10, ly: 84 });
-    s += S.poly([qa.c, [qa.c[0], 120], [qb.c[0], 120], qb.c]) + S.dot(qb.c[0], 120);
-    s += S.poly([[qb.c[0], 120], [296, 120]]) + S.term(300, 120) + S.text(300, 108, 'Y', { size: 12.5, w: 700, anchor: 'middle' });
-    s += S.poly([qa.e[0], [qa.e[0][0], 210]]) + S.ground(qa.e[0][0], 210);
-    s += S.poly([qb.e[0], [qb.e[0][0], 210]]) + S.ground(qb.e[0][0], 210);
-    s += S.res(34, 170, qa.b[0], 170, { label: 'R_B', lx: 52, ly: 160, len: 30 });
-    s += S.term(30, 170) + S.text(20, 174, 'A', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.poly([[34, 240], [170, 240], [170, 170]]);
-    s += S.res(170, 170, qb.b[0], 170, { label: 'R_B', lx: 176, ly: 160, len: 30 });
-    s += S.term(30, 240) + S.text(20, 244, 'B', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.text(160, 278, 'any input HIGH: its transistor pulls Y LOW', { anchor: 'middle', size: 11, col: MUT, w: 500 });
+    b.line(120, 66, 330, 66, { c: C.pos, w: 2.6 });
+    b.t(330, 57, '+V_{CC}', { a: 'r', b: 2, c: C.pos });
+    b.res(277, 66, 277, 146, { len: 40 });
+    b.t(291, 111, 'R_{C}', { a: 'l' });
+    const qa = b.npn(150, 200), qb = b.npn(268, 200);
+    b.wire([qa.c, [qa.c[0], 146], [277, 146], qb.c]);
+    b.wire([[277, 146], [316, 146]]);
+    b.dot(277, 146);
+    b.term(321, 146);
+    b.t(332, 151, 'Y', { a: 'l', b: 2, sz: 14 });
+    b.gnd(qa.e[0][0], qa.e[0][1]);
+    b.gnd(qb.e[0][0], qb.e[0][1]);
+    b.res(45, 200, qa.b[0], 200, { len: 36 });
+    b.term(40, 200);
+    b.t(28, 205, 'A', { a: 'r', b: 2, sz: 14 });
+    b.t(82, 183, 'R_{B}');
+    b.wire([[45, 270], [192, 270], [192, 200]]);
+    b.res(192, 200, qb.b[0], 200, { len: 30 });
+    b.term(40, 270);
+    b.t(28, 275, 'B', { a: 'r', b: 2, sz: 14 });
+    b.t(214, 183, 'R_{B}');
+    b.note(181, 306, 'any input HIGH: its transistor pulls Y LOW');
     // ---------------- DTL NAND
-    const o = 330;
-    s += S.text(o + 150, 18, 'DTL NAND', { anchor: 'middle', size: 13, w: 700, col: ACC });
-    s += S.line(o + 40, 40, o + 300, 40) + S.text(o + 300, 34, '+V_{CC}', { anchor: 'end', size: 11.5 });
-    s += S.res(o + 110, 40, o + 110, 104, { label: 'R_1', lx: o + 120, ly: 72 });
-    s += S.diode(o + 110, 104, o + 44, 104) + S.term(o + 40, 104) + S.text(o + 30, 108, 'A', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.poly([[o + 100, 104], [o + 100, 140]]) + S.dot(o + 100, 104);
-    s += S.diode(o + 100, 140, o + 44, 140) + S.term(o + 40, 140) + S.text(o + 30, 144, 'B', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.dot(o + 110, 104);
-    s += S.diode(o + 110, 104, o + 110, 150) + S.diode(o + 110, 150, o + 110, 196);
-    const q = S.npn(o + 210, 196, 17);
-    s += q.svg + S.poly([[o + 110, 196], q.b]);
-    s += S.res(o + 150, 196, o + 150, 240, { label: 'R_2', lx: o + 160, ly: 224, len: 28 }) + S.dot(o + 150, 196) + S.ground(o + 150, 240);
-    s += S.res(q.c[0], 40, q.c[0], 140, { label: 'R_C', lx: q.c[0] + 10, ly: 92 }) + S.poly([[q.c[0], 140], q.c]);
-    s += S.poly([[q.c[0], 150], [o + 286, 150]]) + S.dot(q.c[0], 150) + S.term(o + 290, 150) + S.text(o + 290, 138, 'Y', { size: 12.5, w: 700, anchor: 'middle' });
-    s += S.poly([q.e[0], [q.e[0][0], 240]]) + S.ground(q.e[0][0], 240);
-    s += S.text(o + 160, 278, 'any input LOW: base current diverted, Y HIGH', { anchor: 'middle', size: 11, col: MUT, w: 500 });
-    return s + S.close();
+    b.line(440, 66, 690, 66, { c: C.pos, w: 2.6 });
+    b.t(690, 57, '+V_{CC}', { a: 'r', b: 2, c: C.pos });
+    b.res(480, 66, 480, 132, { len: 40 });
+    b.t(494, 104, 'R_{1}', { a: 'l' });
+    b.wire([[480, 132], [480, 216]]);
+    b.diode(480, 152, 418, 152, { s: 9 });
+    b.diode(480, 216, 418, 216, { s: 9 });
+    b.dot(480, 152);
+    b.term(413, 152);
+    b.term(413, 216);
+    b.t(400, 157, 'A', { a: 'r', b: 2, sz: 14 });
+    b.t(400, 221, 'B', { a: 'r', b: 2, sz: 14 });
+    b.diode(480, 184, 536, 184, { s: 9 });
+    b.diode(536, 184, 592, 184, { s: 9 });
+    b.dot(480, 184);
+    const q = b.npn(638, 184);
+    b.wire([[592, 184], q.b]);
+    b.dot(596, 184);
+    b.res(596, 184, 596, 262, { len: 36 });
+    b.gnd(596, 262);
+    b.t(582, 232, 'R_{2}', { a: 'r' });
+    b.res(q.c[0], 66, q.c[0], 138, { len: 40 });
+    b.wire([[q.c[0], 138], q.c]);
+    b.t(q.c[0] - 14, 104, 'R_{C}', { a: 'r' });
+    b.wire([[q.c[0], 144], [686, 144]]);
+    b.dot(q.c[0], 144);
+    b.term(691, 144);
+    b.t(691, 131, 'Y', { b: 2, sz: 14 });
+    b.wire([q.e[0], [q.e[0][0], 262]]);
+    b.gnd(q.e[0][0], 262);
+    b.note(539, 306, 'any input LOW takes the base current: Y HIGH');
+    return b.svg();
   }
 
-  /* The standard TTL NAND gate (one gate of a 7400). */
+  /* The standard TTL NAND gate (one gate of a 7400), with its three stages named. */
   function nandFig() {
-    let s = S.open(600, 330, 'The standard TTL NAND gate: a two-emitter input transistor Q1 with R1 to the supply, the phase splitter Q2 with R2 in its collector and R4 in its emitter, and the totem-pole output made of Q3, the diode D3 and Q4, with R3 limiting the current from the supply.');
-    s += S.line(70, 30, 470, 30) + S.text(64, 34, '+5 V', { anchor: 'end', size: 12, w: 700, col: 'var(--c-pos)' });
-    s += S.line(170, 304, 470, 304) + S.ground(380, 304);
-    const q1 = S.npn(150, 140, 18, { rot: 90, emitters: 2 });
-    s += q1.svg;
-    s += S.res(q1.b[0], 30, q1.b[0], 104, { label: 'R_1 4 kΩ', lx: q1.b[0] + 10, ly: 70 }) + S.poly([[q1.b[0], 104], q1.b]);
-    // inputs
-    s += S.poly([q1.e[1], [104, q1.e[1][1]], [104, 112], [70, 112]]) + S.term(66, 112) + S.text(54, 116, 'A', { size: 13, w: 700, anchor: 'end' });
-    s += S.poly([q1.e[0], [92, q1.e[0][1]], [92, 176], [70, 176]]) + S.term(66, 176) + S.text(54, 180, 'B', { size: 13, w: 700, anchor: 'end' });
-    s += S.text(118, 98, 'Q_1', { size: 12, w: 700 });
-    // Q2
-    const q2 = S.npn(250, 170, 18);
-    s += q2.svg + S.poly([q1.c, [204, q1.c[1]], [204, 170], q2.b]);
-    s += S.res(q2.c[0], 30, q2.c[0], 100, { label: 'R_2 1.6 kΩ', lx: q2.c[0] + 10, ly: 64 });
-    s += S.poly([[q2.c[0], 100], q2.c]);
-    s += S.res(q2.e[0][0], 240, q2.e[0][0], 304, { label: 'R_4 1 kΩ', lx: q2.e[0][0] + 10, ly: 276 });
-    s += S.poly([q2.e[0], [q2.e[0][0], 240]]);
-    s += S.text(232, 214, 'Q_2', { size: 12, w: 700, anchor: 'end' });
+    const b = F.fig(720, 424, 'The standard TTL NAND gate in three stages. Input stage: a two-emitter transistor Q1 whose base goes to the 5 volt supply through R1, 4 kilohms, with inputs A and B on the emitters. Phase splitter: Q2 with R2, 1.6 kilohms, in its collector and R4, 1 kilohm, in its emitter. Totem-pole output: Q3 with R3, 130 ohms, to the supply, the diode D3, and Q4 to ground; the output Y is taken between D3 and Q4.');
+    const C = b.C;
+    b.rail(120, 640, 52, '+5 V');
+    b.line(180, 372, 640, 372, { c: C.wire, w: 2.2 });
+    b.gnd(640, 372);
+    // input stage
+    const q1 = b.npn(196, 178, { s: 27, rot: 90, emitters: 2 });
+    b.res(196, 52, q1.b[0], q1.b[1], { len: 40 });
+    b.wire([[89, 156], [134, 156], [134, q1.e[1][1]], q1.e[1]]);
+    b.wire([[89, 212], [146, 212], [146, q1.e[0][1]], q1.e[0]]);
+    b.term(84, 156);
+    b.term(84, 212);
+    b.t(71, 161, 'A', { a: 'r', b: 2, sz: 14 });
+    b.t(71, 217, 'B', { a: 'r', b: 2, sz: 14 });
+    b.t(228, 162, 'Q_{1}', { a: 'l', b: 2 });
+    b.t(210, 88, 'R_{1}', { a: 'l', b: 2 });
+    b.note(210, 105, '4 kΩ', { a: 'l' });
+    // phase splitter
+    const q2 = b.npn(338, 206);
+    b.wire([q1.c, [268, q1.c[1]], [268, 206], q2.b]);
+    b.res(q2.c[0], 52, q2.c[0], 132, { len: 40 });
+    b.wire([[q2.c[0], 132], q2.c]);
+    b.wire([q2.e[0], [q2.e[0][0], 290]]);
+    b.res(q2.e[0][0], 290, q2.e[0][0], 372, { len: 40 });
+    b.t(366, 211, 'Q_{2}', { a: 'l', b: 2 });
+    b.t(361, 88, 'R_{2}', { a: 'l', b: 2 });
+    b.note(361, 105, '1.6 kΩ', { a: 'l' });
+    b.t(361, 328, 'R_{4}', { a: 'l', b: 2 });
+    b.note(361, 345, '1 kΩ', { a: 'l' });
     // totem pole
-    const q3 = S.npn(380, 118, 18), q4 = S.npn(380, 246, 18);
-    s += q3.svg + q4.svg;
-    s += S.poly([[q2.c[0], 118], q3.b]) + S.dot(q2.c[0], 118);
-    s += S.poly([[q2.e[0][0], 246], q4.b]) + S.dot(q2.e[0][0], 246);
-    s += S.res(q3.c[0], 30, q3.c[0], 86, { label: 'R_3 130 Ω', lx: q3.c[0] + 10, ly: 62, len: 30 }) + S.poly([[q3.c[0], 86], q3.c]);
-    s += S.diode(q3.e[0][0], q3.e[0][1], q3.e[0][0], 196) + S.text(q3.e[0][0] + 14, 180, 'D_3', { size: 12, w: 700 });
-    s += S.poly([[q3.e[0][0], 196], q4.c]);
-    s += S.poly([q4.e[0], [q4.e[0][0], 304]]);
-    s += S.text(360, 104, 'Q_3', { size: 12, w: 700, anchor: 'end' });
-    s += S.text(360, 232, 'Q_4', { size: 12, w: 700, anchor: 'end' });
-    s += S.poly([[q3.e[0][0], 204], [520, 204]]) + S.dot(q3.e[0][0], 204) + S.term(524, 204) + S.text(536, 208, 'Y', { size: 13, w: 700 });
-    s += S.rect(340, 70, 120, 214, { fill: 'none', col: MUT, dash: '4 4', r: 8 });
-    s += S.text(470, 282, 'totem-pole', { size: 11, col: MUT, w: 500 }) + S.text(470, 296, 'output', { size: 11, col: MUT, w: 500 });
-    return s + S.close();
+    const q3 = b.npn(506, 146), q4 = b.npn(506, 290);
+    b.wire([[q2.c[0], 146], q3.b]);
+    b.dot(q2.c[0], 146);
+    b.wire([[q2.e[0][0], 290], q4.b]);
+    b.dot(q2.e[0][0], 290);
+    b.res(q3.c[0], 52, q3.c[0], q3.c[1], { len: 34 });
+    b.diode(q3.e[0][0], q3.e[0][1], q3.e[0][0], 228, { s: 9 });
+    b.wire([[q3.e[0][0], 228], q4.c]);
+    b.wire([q4.e[0], [q4.e[0][0], 372]]);
+    b.wire([[q3.e[0][0], 242], [636, 242]]);
+    b.dot(q3.e[0][0], 242);
+    b.term(641, 242);
+    b.t(654, 247, 'Y', { a: 'l', b: 2, sz: 14 });
+    b.t(534, 151, 'Q_{3}', { a: 'l', b: 2 });
+    b.t(534, 295, 'Q_{4}', { a: 'l', b: 2 });
+    b.t(532, 208, 'D_{3}', { a: 'l', b: 2 });
+    b.t(529, 80, 'R_{3}', { a: 'l', b: 2 });
+    b.note(529, 97, '130 Ω', { a: 'l' });
+    // the three stages
+    [[120, 286, 'input stage'], [298, 430, 'phase splitter'], [446, 612, 'totem-pole output']].forEach(([x1, x2, name]) => {
+      b.raw(b.G.bracket(x1, x2, 388, { depth: 7, color: C.accent, width: 1.8 }));
+      b.t((x1 + x2) / 2, 413, name, { c: C.accent, b: 2 });
+    });
+    return b.svg();
   }
 
-  /* Which way the current flows between a TTL output and the inputs it drives. */
-  function sinkSourceFig() {
-    let s = S.open(620, 214, 'Current directions. With the output LOW, each driven TTL input pushes up to 1.6 milliamps into the driving output, which sinks the sum to ground. With the output HIGH, the output sources a small current, up to 40 microamps per input, into the inputs.');
-    const panel = (x, title, low) => {
-      let t = S.rect(x, 6, 296, 200, { fill: 'var(--c-panel)', col: 'var(--c-line)', r: 10 });
-      t += S.text(x + 148, 28, title, { anchor: 'middle', size: 12.5, w: 700, col: low ? INK : INK });
-      const gd = S.gate('nand', x + 26, 110, 46, 40);
-      t += gd.svg;
-      t += S.text(x + 50, 150, 'driver', { anchor: 'middle', size: 11, col: MUT, w: 500 });
-      t += S.poly([gd.out, [x + 140, gd.out[1]]]) + S.dot(x + 140, gd.out[1]);
-      t += S.poly([[x + 140, 61.6], [x + 140, 161.6]]);
-      [70, 120, 170].forEach((yy, i) => {
-        const lg = S.gate('nand', x + 200, yy, 36, 30);
-        t += lg.svg + S.poly([[x + 140, lg.ins[0][1]], lg.ins[0]]) + S.dot(x + 140, lg.ins[0][1]);
-        t += S.text(x + 252, yy + 4, i === 2 ? '…' : '', { size: 12, col: MUT });
-      });
+  /* One totem-pole column: R3, Q3, D3, Q4 between the supply (at yTop) and ground. Returns the output node. */
+  function totem(b, xc, yTop, o) {
+    const C = b.C;
+    const dim = (on) => (on ? {} : { c: C.muted, lead: C.muted });
+    b.line(xc - 34, yTop, xc + 34, yTop, { c: C.pos, w: 2.6 });
+    b.res(xc, yTop, xc, yTop + 40, Object.assign({ len: 28 }, dim(o.up)));
+    const q3 = b.npn(xc - 8.1, yTop + 68, { s: 18, lead: 10, on: o.up, off: !o.up });
+    b.diode(xc, yTop + 96, xc, yTop + 128, Object.assign({ s: 8 }, dim(o.up)));
+    b.wire([[xc, yTop + 128], [xc, yTop + 134]], { c: C.wire });
+    const q4 = b.npn(xc - 8.1, yTop + 162, { s: 18, lead: 10, on: o.down, off: !o.down });
+    b.gnd(xc, yTop + 190);
+    return { out: [xc, yTop + 134], top: [xc, yTop], bot: [xc, yTop + 190], q3, q4 };
+  }
+
+  /* The price of the totem pole: the spike at each change, and two outputs joined. */
+  function priceFig() {
+    const b = F.fig(720, 332, 'Two drawings of the totem-pole output. Left: while the output changes, Q3 and Q4 conduct together for a few nanoseconds and a spike of tens of milliamps flows from the 5 volt supply through R3, Q3, D3 and Q4 to ground; a 0.1 microfarad capacitor at the supply pins delivers it. Right: two totem-pole outputs joined, the first driving HIGH and the second LOW; a continuous current flows from the supply through R3, Q3 and D3 of the first gate into Q4 of the second.');
+    const C = b.C;
+    const yT = 88, yO = yT + 134, yB = yT + 190;
+    b.panel(8, 8, 344, 316, 'While the output changes');
+    b.panel(364, 8, 348, 316, 'Two outputs joined: one HIGH, one LOW');
+    b.note(22, 49, 'both transistors conduct for a few ns', { a: 'l' });
+    b.note(378, 49, 'a fight that does not end', { a: 'l' });
+    // left: the spike
+    b.flow([[160, yT], [160, yB]], { heads: [] });
+    totem(b, 160, yT, { up: true, down: true });
+    b.wire([[160, yO], [204, yO]]);
+    b.dot(160, yO);
+    b.term(209, yO);
+    b.t(220, yO + 5, 'Y', { a: 'l', b: 2, sz: 14 });
+    b.t(160, yT - 9, '+5 V', { b: 2, c: C.pos });
+    b.note(174, yT + 25, '130 Ω', { a: 'l' });
+    b.t(182, yT + 73, 'Q_{3} on', { a: 'l', b: 2, c: C.analog });
+    b.t(182, yT + 167, 'Q_{4} on', { a: 'l', b: 2, c: C.analog });
+    b.arrow(132, yT + 92, 132, yT + 142, { c: C.analog, w: 2.4 });
+    b.t(120, yT + 112, 'spike:', { a: 'r', c: C.analog, b: 2 });
+    b.t(120, yT + 129, 'tens of mA', { a: 'r', c: C.analog, b: 2 });
+    b.wire([[194, yT], [300, yT]], { c: C.pos, w: 2.6 });
+    b.cap(300, yT, 300, yB);
+    b.wire([[160, yB], [300, yB]]);
+    b.t(284, 150, '0.1 µF', { a: 'r', b: 2 });
+    b.note(284, 168, 'at the', { a: 'r' });
+    b.note(284, 184, 'supply', { a: 'r' });
+    b.note(284, 200, 'pins', { a: 'r' });
+    // right: two outputs joined
+    b.flow([[440, yT], [440, yO], [630, yO], [630, yB]], { heads: [1], at: 0.62 });
+    totem(b, 440, yT, { up: true, down: false });
+    totem(b, 630, yT, { up: false, down: true });
+    b.wire([[440, yO], [630, yO]], { c: C.bad, w: 2.4 });
+    b.dot(440, yO);
+    b.dot(630, yO);
+    b.t(440, yT - 9, '+5 V', { b: 2, c: C.pos });
+    b.t(630, yT - 9, '+5 V', { b: 2, c: C.pos });
+    b.t(462, yT + 73, 'Q_{3} on', { a: 'l', b: 2, c: C.analog });
+    b.t(652, yT + 167, 'Q_{4} on', { a: 'l', b: 2, c: C.analog });
+    b.t(535, yO - 10, 'joined', { c: C.bad, b: 2 });
+    b.note(440, 314, 'gate 1 drives HIGH');
+    b.note(630, 314, 'gate 2 drives LOW');
+    return b.svg();
+  }
+
+  /* Where the four currents flow: one driving output and one driven input, LOW and HIGH. */
+  function currentsFig() {
+    const b = F.fig(720, 362, 'Current between a TTL output and a TTL input it drives, at transistor level. Left, output LOW: current flows from the 5 volt supply of the driven chip through its 4 kilohm base resistor, out of its input pin and into Q4 of the driving output, which sinks it to ground: up to 1.6 milliamps per input, and the output can sink 16 milliamps. Right, output HIGH: Q3 of the driver sources a small leakage current, up to 40 microamps per input, into the reverse-biased input; the output can source 0.4 milliamps.');
+    const C = b.C;
+    const panel = (X0, low) => {
+      b.panel(X0, 8, 348, 346, low ? 'Output LOW: the driver sinks' : 'Output HIGH: the driver sources');
+      const xc = X0 + 92, xi = X0 + 262, yo = 218;
+      b.note(xc, 56, 'driving output');
+      b.note(xi, 56, 'driven input');
+      if (low) b.flow([[xi, 84], [xi, yo - 22], [xi - 22, yo], [xc, yo], [xc, 274]], { heads: [0, 2], at: { 0: 0.8, 2: 0.5 } });
+      else b.flow([[xc, 84], [xc, yo], [xi - 30, yo]], { w: 5, heads: [1], at: 0.55, head: 9 });
+      b.t(xc, 75, '+5 V', { b: 2, c: C.pos, sz: 12.5 });
+      const t = totem(b, xc, 84, { up: !low, down: low });
+      // the driven input: R1 and Q1 (one emitter shown)
+      b.line(xi - 30, 84, xi + 30, 84, { c: C.pos, w: 2.6 });
+      b.t(xi, 75, '+5 V', { b: 2, c: C.pos, sz: 12.5 });
+      const q1 = b.npn(xi, yo - 8.1, { s: 18, lead: 10, rot: 90 });
+      b.res(xi, 84, q1.b[0], q1.b[1], { len: 40 });
+      b.t(xi + 14, 128, 'R_{1}', { a: 'l', b: 2 });
+      b.note(xi + 14, 145, '4 kΩ', { a: 'l' });
+      b.wire([t.out, q1.e[0]]);
+      b.dot(t.out[0], t.out[1]);
+      b.wire([q1.c, [xi + 52, q1.c[1]]]);
+      b.note(xi + 42, yo + 24, 'to Q_{2}');
+      b.t(xi + 26, yo - 26, 'Q_{1}', { a: 'l', b: 2 });
+      b.t((xc + xi) / 2 - 4, yo - 11, low ? '1.6 mA' : '40 µA', { b: 2, c: C.analog });
+      b.t(xc + 22, low ? 251 : 157, low ? 'Q_{4} on' : 'Q_{3} on', { a: 'l', b: 2, c: C.analog });
       if (low) {
-        [70, 120, 170].forEach((yy) => (t += S.arrow(x + 188, yy - 10, x + 152, yy - 2, { col: AN, w: 1.8, head: 6 })));
-        t += S.arrow(x + 132, gd.out[1] - 10, x + 92, gd.out[1] - 10, { col: AN, w: 2.4, head: 7 });
-        t += S.text(x + 112, gd.out[1] - 18, 'N·I_{IL}', { anchor: 'middle', size: 11.5, col: AN, w: 700 });
-        t += S.text(x + 170, 196, 'output sinks: up to I_{OL}', { anchor: 'middle', size: 11, col: MUT, w: 500 });
+        b.t(X0 + 174, 316, 'I_{IL}: up to 1.6 mA comes out of each input', { c: C.analog });
+        b.t(X0 + 174, 337, 'I_{OL}: the output can sink 16 mA', { c: C.analog });
       } else {
-        [70, 120, 170].forEach((yy) => (t += S.arrow(x + 152, yy - 2, x + 188, yy - 10, { col: AN, w: 1.8, head: 6 })));
-        t += S.arrow(x + 92, gd.out[1] - 10, x + 132, gd.out[1] - 10, { col: AN, w: 2.4, head: 7 });
-        t += S.text(x + 112, gd.out[1] - 18, 'N·I_{IH}', { anchor: 'middle', size: 11.5, col: AN, w: 700 });
-        t += S.text(x + 170, 196, 'output sources: up to I_{OH}', { anchor: 'middle', size: 11, col: MUT, w: 500 });
+        b.t(X0 + 174, 316, 'I_{IH}: up to 40 µA leaks into each input', { c: C.analog });
+        b.t(X0 + 174, 337, 'I_{OH}: the output can source 0.4 mA', { c: C.analog });
       }
-      return t;
     };
-    s += panel(6, 'Output LOW', true) + panel(318, 'Output HIGH', false);
-    return s + S.close();
+    panel(8, true);
+    panel(364, false);
+    return b.svg();
+  }
+
+  /* Output levels of a driver beside the input levels of a receiver: standard TTL and 74HC. */
+  function ladderFig() {
+    const s = FAM.std, h = FAM.hc;
+    const b = F.fig(760, 330, 'Two level ladders on a 0 to 5 volt scale. Standard TTL driving standard TTL: the output is guaranteed above 2.4 volts for a HIGH and below 0.4 volts for a LOW; the input accepts anything above 2.0 volts as HIGH and below 0.8 volts as LOW; both noise margins are 0.4 volts. 74HC driving 74HC at 4.5 volts: output 3.84 and 0.33 volts, input 3.15 and 1.35 volts; the noise margins are 0.69 volts HIGH and 1.02 volts LOW.');
+    b.ladder({ x: 86, y: 84, h: 226, vmax: 5, title: 'Standard TTL into standard TTL', drv: { name: '74', VOH: s.VOH, VOL: s.VOL, top: 5 }, rcv: { name: '74', VIH: s.VIH, VIL: s.VIL, top: 5 } });
+    b.ladder({ x: 460, y: 84, h: 226, vmax: 5, title: '74HC into 74HC (supply 4.5 V)', drv: { name: '74HC', VOH: h.VOH, VOL: h.VOL, top: 4.5 }, rcv: { name: '74HC', VIH: h.VIH, VIL: h.VIL, top: 4.5 } });
+    return b.svg();
+  }
+
+  /* The mixed-load example: the circuit as given, and the two current budgets with the answer. */
+  function mixedFig() {
+    const b = F.fig(600, 250, 'A 74LS00 NAND gate output drives a line with two standard 74 inputs and an unknown number of 74LS inputs. The output can sink 8 milliamps and source 0.4 milliamps. A standard input takes 1.6 milliamps LOW and 40 microamps HIGH; a 74LS input takes 0.4 milliamps LOW and 20 microamps HIGH.');
+    const C = b.C;
+    const g = b.gate('nand', 70, 130, { h: 46 });
+    b.wire([[50, g.ins[0][1]], g.ins[0]]);
+    b.wire([[50, g.ins[1][1]], g.ins[1]]);
+    b.t(96, 180, '74LS00', { b: 2 });
+    b.t(96, 199, 'sinks 8 mA', { c: C.analog, sz: 12.5 });
+    b.t(96, 216, 'sources 0.4 mA', { c: C.analog, sz: 12.5 });
+    b.wire([g.out, [250, 130]]);
+    b.wire([[250, 44], [250, 208]]);
+    b.dot(250, 130);
+    const load = (y, lab, dotIt) => {
+      const l = b.gate('nand', 320, y + 8, { h: 32 });
+      b.wire([[250, l.ins[0][1]], l.ins[0]]);
+      b.wire([[300, l.ins[1][1]], l.ins[1]]);
+      if (dotIt) b.dot(250, l.ins[0][1]);
+      b.t(338, y + 12.5, lab, { sz: 12, b: 2 });
+    };
+    load(44, '74', false);
+    load(88, '74', true);
+    load(156, 'LS', true);
+    load(208, 'LS', false);
+    b.t(337, 196, '⋮', { sz: 16, c: C.muted });
+    b.t(398, 66, 'two standard 74 inputs', { a: 'l', b: 2 });
+    b.note(398, 84, '1.6 mA each when LOW,', { a: 'l' });
+    b.note(398, 101, '40 µA each when HIGH', { a: 'l' });
+    b.t(398, 178, 'how many 74LS inputs?', { a: 'l', b: 2, c: C.accent });
+    b.note(398, 196, '0.4 mA each when LOW,', { a: 'l' });
+    b.note(398, 213, '20 µA each when HIGH', { a: 'l' });
+    return b.svg();
+  }
+  function mixedSolvedFig() {
+    const b = F.fig(660, 232, 'The two current budgets of the 74LS output as bars. LOW state: of the 8 milliamps the output can sink, the two standard inputs use 3.2 milliamps and twelve 74LS inputs use the remaining 4.8 milliamps: the bar is full. HIGH state: of the 400 microamps the output can source, the two standard inputs use 80 microamps and twelve 74LS inputs 240 microamps, leaving 80 microamps unused.');
+    const C = b.C;
+    const x0 = 150, w = 430;
+    const bar = (y, total, first, each, unit, name) => {
+      const k = w / total;
+      b.t(x0 - 14, y + 21, name, { a: 'r', b: 2 });
+      b.rect(x0, y, first * k, 32, { fill: C.muted, fop: 0.3, c: C.muted, w: 1.5, r: 3 });
+      for (let i = 0; i < 12; i++) b.rect(x0 + (first + i * each) * k, y, each * k, 32, { fill: C.accent, fop: 0.22, c: C.accent, w: 1.3, r: 2 });
+      const used = first + 12 * each;
+      if (used < total - 1e-9) b.rect(x0 + used * k, y, (total - used) * k, 32, { c: C.muted, w: 1.3, dash: '4 3', r: 3 });
+      b.rect(x0, y, w, 32, { c: C.ink, w: 1.8, r: 3 });
+      return { k, used };
+    };
+    const lo = bar(40, 8, 3.2, 0.4, 'mA', 'LOW state');
+    b.t(x0 + 1.6 * lo.k, 30, 'two 74: 2 × 1.6 = 3.2 mA', { sz: 12.5, c: C.muted });
+    b.t(x0 + 5.6 * lo.k, 30, 'twelve 74LS: 12 × 0.4 = 4.8 mA', { sz: 12.5, c: C.accent });
+    b.t(x0 + 430, 92, 'I_{OL} = 8 mA: full', { a: 'r', b: 2, c: C.analog });
+    const hi = bar(140, 400, 80, 20, 'µA', 'HIGH state');
+    b.t(x0 + 40 * hi.k, 130, '2 × 40 = 80 µA', { sz: 12.5, c: C.muted });
+    b.t(x0 + 200 * hi.k, 130, 'twelve 74LS: 12 × 20 = 240 µA', { sz: 12.5, c: C.accent });
+    b.t(x0 + 360 * hi.k, 130, '80 µA spare', { sz: 12.5, c: C.muted });
+    b.t(x0 + 430, 192, 'I_{OH} = 400 µA: room for 16', { a: 'r', b: 2, c: C.analog });
+    b.note(330, 222, 'the LOW state fills up first, so it sets the limit: 12 more 74LS inputs');
+    return b.svg();
   }
 
   /* A Schottky diode from base to collector keeps a transistor out of saturation. */
   function schottkyFig() {
-    let s = S.open(470, 150, 'Left, an NPN transistor with a Schottky diode connected from base to collector. Right, the same thing drawn as a single Schottky transistor symbol, with the base bar bent into an S-shaped hook.');
-    const q = S.npn(110, 82, 22);
-    s += q.svg;
-    s += S.poly([q.b, [40, 82]]) + S.text(34, 86, 'B', { size: 12, w: 700, anchor: 'end' });
-    s += S.poly([q.c, [q.c[0], 22]]) + S.text(q.c[0] + 8, 26, 'C', { size: 12, w: 700 });
-    s += S.poly([q.e[0], [q.e[0][0], 138]]) + S.text(q.e[0][0] + 8, 136, 'E', { size: 12, w: 700 });
-    s += S.poly([[62, 82], [62, 34]]) + S.dot(62, 82);
-    s += S.diode(62, 34, q.c[0], 34, { schottky: true });
-    s += S.dot(q.c[0], 34);
-    s += S.text(118, 20, 'Schottky diode', { anchor: 'end', size: 10.5, col: MUT, w: 500 });
-    s += S.text(232, 86, '=', { anchor: 'middle', size: 22, w: 700, col: MUT });
-    const q2 = S.npn(350, 82, 22);
-    s += q2.svg;
-    // the hooked base bar of the Schottky symbol
-    s += S.poly([[343.4, 70.6], [343.4, 66], [348, 66], [348, 70]], { w: 2.2 }) + S.poly([[343.4, 93.4], [343.4, 98], [338.8, 98], [338.8, 94]], { w: 2.2 });
-    s += S.poly([q2.b, [290, 82]]) + S.poly([q2.c, [q2.c[0], 22]]) + S.poly([q2.e[0], [q2.e[0][0], 138]]);
-    s += S.text(420, 86, 'Schottky', { size: 11, col: MUT, w: 500 }) + S.text(420, 100, 'transistor', { size: 11, col: MUT, w: 500 });
-    return s + S.close();
+    const b = F.fig(660, 240, 'Left, an NPN transistor with a Schottky diode connected from its base to its collector. Right, the same thing drawn as one symbol, the Schottky transistor, whose base bar has two small hooks.');
+    const C = b.C;
+    const q = b.npn(160, 134, { s: 26, lead: 14 });
+    b.wire([q.b, [66, 134]]);
+    b.wire([q.c, [q.c[0], 44]]);
+    b.wire([q.e[0], [q.e[0][0], 222]]);
+    b.wire([[92, 134], [92, 70]]);
+    b.sdiode(92, 70, q.c[0], 70);
+    b.dot(92, 134);
+    b.dot(q.c[0], 70);
+    b.t(54, 139, 'B', { a: 'r', b: 2, sz: 14 });
+    b.t(q.c[0] + 10, 52, 'C', { a: 'l', b: 2, sz: 14 });
+    b.t(q.c[0] + 10, 222, 'E', { a: 'l', b: 2, sz: 14 });
+    b.t(158, 50, 'Schottky diode', { a: 'r', b: 2, c: C.accent });
+    b.t(128, 98, '0.3 V', { c: C.analog, sz: 12.5 });
+    b.t(202, 126, 'V_{BE} = 0.7 V', { a: 'l', c: C.analog, sz: 12.5 });
+    b.t(202, 146, 'V_{CE} = 0.4 V', { a: 'l', c: C.analog, sz: 12.5 });
+    b.t(330, 143, '=', { sz: 26, c: C.muted, b: 2 });
+    const q2 = b.npn(420, 134, { s: 26, lead: 14, schottky: true });
+    b.wire([q2.b, [366, 134]]);
+    b.wire([q2.c, [q2.c[0], 44]]);
+    b.wire([q2.e[0], [q2.e[0][0], 222]]);
+    b.t(476, 110, 'Schottky transistor', { a: 'l', b: 2, c: C.accent });
+    b.note(476, 130, 'the diode takes the extra', { a: 'l' });
+    b.note(476, 147, 'base current, so the', { a: 'l' });
+    b.note(476, 164, 'transistor never saturates', { a: 'l' });
+    return b.svg();
+  }
+
+  /* Power of one gate against switching frequency: CMOS from P = (Cpd + CL)·V²·f, TTL as its constant level. */
+  function freqFig() {
+    const b = F.fig(680, 366, 'Plot of the power of one gate against its switching frequency, both on logarithmic scales, from 0.1 to 100 megahertz. The 74HC line rises in proportion to frequency: 0.93 milliwatts at 1 megahertz and 46 milliwatts at 50 megahertz. The 74LVC line at 3.3 volts runs lower: 0.27 milliwatts at 1 megahertz. Dashed horizontal lines mark the constant 2 milliwatts of a 74LS gate and 10 milliwatts of a standard 74 gate; the 74HC line crosses them at about 2.2 and 10.8 megahertz.');
+    const C = b.C;
+    const P = b.plot({ x: 84, y: 26, w: 440, h: 256, x0: 0.1, x1: 100, y0: 0.01, y1: 100, xlog: true, ylog: true });
+    const fmt = (v) => String(v).replace('-', '−');
+    b.raw(P.xticks([0.1, 1, 10, 100], fmt) + P.yticks([0.01, 0.1, 1, 10, 100], fmt) + P.frame());
+    b.raw(P.xlabel('switching frequency (MHz)') + P.ylabel('power of one gate (mW)', 56));
+    const cmos = (fam) => (f) => F.power(fam, f * 1e6) * 1e3;
+    [[FAM.std, '74: 10 mW'], [FAM.ls, '74LS: 2 mW']].forEach(([fam, lab]) => {
+      b.raw(P.curve(() => fam.P * 1e3, { color: C.analog, width: 2, dash: '7 5' }));
+      b.t(P.X(100) + 8, P.Y(fam.P * 1e3) + 4.5, lab, { a: 'l', b: 2, c: C.analog });
+    });
+    b.raw(P.curve(cmos(FAM.hc), { color: C.accent, width: 2.6 }) + P.curve(cmos(FAM.lvc), { color: C.good, width: 2.6 }));
+    b.t(P.X(100) + 8, P.Y(cmos(FAM.hc)(100)) + 12, '74HC at 5 V', { a: 'l', b: 2, c: C.accent });
+    b.t(P.X(100) + 8, P.Y(cmos(FAM.lvc)(100)) + 6, '74LVC at 3.3 V', { a: 'l', b: 2, c: C.good });
+    [1, 50].forEach((f) => {
+      const p = cmos(FAM.hc)(f);
+      b.raw(P.point(f, p, { color: C.accent }));
+      b.t(P.X(f) - 9, P.Y(p) - 8, (p < 10 ? p.toFixed(2) : p.toFixed(0)) + ' mW', { a: 'r', b: 2, c: C.accent, sz: 12.5, halo: 1 });
+    });
+    b.note(P.X(0.1) + 10, P.Y(40), 'TTL: the same power, switching or idle', { a: 'l', c: C.analog });
+    b.note(P.X(1.6), P.Y(0.04), 'CMOS: next to nothing when idle,', { a: 'l', c: C.accent });
+    b.note(P.X(1.6), P.Y(0.04) + 17, 'rising with the frequency', { a: 'l', c: C.accent });
+    return b.svg();
+  }
+
+  /* The comparison table as a map: delay against power, lines of equal speed–power product. */
+  function mapFig() {
+    const b = F.fig(720, 412, 'Map of the logic families: propagation delay on the horizontal axis from 0.5 to 20 nanoseconds and power per gate on the vertical axis from 0.1 to 100 milliwatts, both logarithmic. Dashed diagonal lines join points with the same speed–power product: 1, 10 and 100 picojoules. Bipolar TTL: 74 at 10 nanoseconds and 10 milliwatts, 74S at 3 nanoseconds and 19 milliwatts, 74LS at 9.5 nanoseconds and 2 milliwatts, 74ALS at 4 nanoseconds and 1.2 milliwatts, 74F at 3.5 nanoseconds and 4 milliwatts. CMOS at 1 megahertz sits near 1 milliwatt or below: 74HC, 74HCT, 74AC, 74ACT, and 74LVC lowest at 3 nanoseconds and 0.27 milliwatts. ECL is fastest and hungriest: 10K at 2 nanoseconds and 25 milliwatts, 100K at 0.75 nanoseconds and 40 milliwatts.');
+    const C = b.C;
+    const P = b.plot({ x: 80, y: 26, w: 500, h: 300, x0: 0.5, x1: 20, y0: 0.1, y1: 100, xlog: true, ylog: true });
+    b.raw(P.xticks([0.5, 1, 2, 5, 10, 20]) + P.yticks([0.1, 1, 10, 100]) + P.frame());
+    b.raw(P.xlabel('propagation delay (ns)') + P.ylabel('power per gate (mW)', 50));
+    [1, 10, 100].forEach((E) => {
+      const a = Math.max(0.5, E / 100), z = Math.min(20, E / 0.1);
+      b.raw(P.curve((t) => E / t, { from: a, to: z, color: C.muted, width: 1.5, dash: '6 5' }));
+      const tl = E === 1 ? 0.62 : E === 10 ? 0.62 : 1.25;
+      b.t(P.X(tl) + 4, P.Y(E / tl) - 7, E + ' pJ', { a: 'l', c: C.muted, sz: 12.5, halo: 1 });
+    });
+    // label position of each family: [dx, dy, anchor]
+    const where = { std: [8, -8, 'l'], s: [9, 4.5, 'l'], ls: [9, 4.5, 'l'], als: [-8, -8, 'r'], f: [9, -6, 'l'], hc: [0, 21, 'm'], hct: [9, 4.5, 'l'], ac: [0, 21, 'm'], act: [0, 37, 'm'], lvc: [-8, 17, 'r'] };
+    F.FAM_ORDER.forEach((id) => {
+      const f = FAM[id];
+      const col = f.tech === 'TTL' ? C.analog : C.accent;
+      const t = f.tpd * 1e9, p = F.power(f) * 1e3;
+      b.raw(P.point(t, p, { color: col, r: 5 }));
+      const w = where[id];
+      b.t(P.X(t) + w[0], P.Y(p) + w[1], f.short, { a: w[2], b: 2, c: col, sz: 12.5 });
+    });
+    [['ECL 10K', 2, 25], ['ECL 100K', 0.75, 40]].forEach(([n, t, p]) => {
+      b.raw(P.point(t, p, { color: C.field, r: 5 }));
+      b.t(P.X(t) + (t > 1 ? 0 : 9), P.Y(p) + (t > 1 ? -11 : 4.5), n, { a: t > 1 ? 'm' : 'l', b: 2, c: C.field, sz: 12.5 });
+    });
+    // legend
+    [['bipolar TTL', C.analog], ['CMOS at 1 MHz', C.accent], ['ECL', C.field]].forEach(([n, col], i) => {
+      b.circle(604, 60 + i * 22, 5, { fill: col, c: 'none', w: 0 });
+      b.t(616, 64.5 + i * 22, n, { a: 'l', sz: 12.5, c: col, b: 2 });
+    });
+    b.arrow(P.X(13), P.Y(42), P.X(8.2), P.Y(18), { c: C.good, w: 2 });
+    b.t(P.X(13) - 4, P.Y(42) - 22, 'better: faster', { c: C.good, b: 2, sz: 12.5 });
+    b.t(P.X(13) - 4, P.Y(42) - 7, 'and less power', { c: C.good, b: 2, sz: 12.5 });
+    return b.svg();
   }
 
   /* ECL OR/NOR gate: a differential pair against a reference, emitter-follower outputs. */
   function eclFig() {
-    let s = S.open(600, 300, 'An emitter-coupled logic OR/NOR gate. Input transistors QA and QB in parallel form a differential pair with the reference transistor QR, whose base sits at minus 1.3 volts. A shared emitter resistor to minus 5.2 volts sets a constant current that is steered to one side or the other. Two emitter followers deliver the NOR output from the input side and the OR output from the reference side.');
-    s += S.line(70, 30, 540, 30) + S.text(64, 34, '0 V (V_{CC})', { anchor: 'end', size: 11.5, w: 700 });
-    s += S.line(70, 280, 540, 280) + S.text(64, 284, '−5.2 V (V_{EE})', { anchor: 'end', size: 11.5, w: 700 });
-    const qa = S.npn(150, 160, 17), qb = S.npn(220, 160, 17), qr = S.npn(370, 160, 17);
-    s += qa.svg + qb.svg + qr.svg;
-    s += S.text(150, 136, 'Q_A', { size: 11, w: 700, anchor: 'end', col: MUT }) + S.text(213, 136, 'Q_B', { size: 11, w: 700, anchor: 'end', col: MUT }) + S.text(395, 168, 'Q_R', { size: 11, w: 700, col: MUT });
-    // collectors and their resistors
-    s += S.poly([qa.c, [qa.c[0], 110], [qb.c[0], 110], qb.c]) + S.dot(qb.c[0], 110);
-    s += S.res(qb.c[0], 30, qb.c[0], 110, { label: 'R_{C1}', lx: qb.c[0] + 10, ly: 66, len: 30 });
-    s += S.res(qr.c[0], 30, qr.c[0], 110, { label: 'R_{C2}', lx: qr.c[0] + 10, ly: 66, len: 30 }) + S.poly([[qr.c[0], 110], qr.c]);
-    // shared emitter resistor
-    s += S.poly([qa.e[0], [qa.e[0][0], 210], [qr.e[0][0], 210], qr.e[0]]) + S.poly([qb.e[0], [qb.e[0][0], 210]]) + S.dot(qb.e[0][0], 210) + S.dot(290, 210);
-    s += S.res(290, 210, 290, 280, { label: 'R_E', lx: 300, ly: 250, len: 30 });
-    s += S.text(300, 232, 'constant current', { size: 10.5, col: MUT, w: 500 });
-    // inputs and reference
-    s += S.poly([qa.b, [104, 160]]) + S.term(100, 160) + S.text(90, 164, 'A', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.poly([qb.b, [qb.b[0], 190], [104, 190]]) + S.term(100, 190) + S.text(90, 194, 'B', { size: 12.5, w: 700, anchor: 'end' });
-    s += S.poly([qr.b, [qr.b[0] - 6, 160]]) + S.text(qr.b[0] - 10, 164, 'V_{BB} = −1.3 V', { anchor: 'end', size: 11, col: ACC, w: 700 });
-    // emitter followers (open-emitter outputs: the pull-down or 50 Ω termination is outside the chip)
-    const f1 = S.npn(290, 80, 15), f2 = S.npn(450, 80, 15);
-    s += f1.svg + f2.svg;
-    s += S.poly([[qb.c[0], 96], [252, 96], [252, 80], f1.b]) + S.dot(qb.c[0], 96);
-    s += S.poly([[qr.c[0], 96], [412, 96], [412, 80], f2.b]) + S.dot(qr.c[0], 96);
-    s += S.poly([f1.c, [f1.c[0], 30]]) + S.poly([f2.c, [f2.c[0], 30]]);
-    s += S.poly([f1.e[0], [f1.e[0][0], 126]]) + S.term(f1.e[0][0], 130) + S.text(f1.e[0][0] + 10, 134, 'NOR', { size: 12, w: 700, col: ACC });
-    s += S.poly([f2.e[0], [f2.e[0][0], 126]]) + S.term(f2.e[0][0], 130) + S.text(f2.e[0][0] + 10, 134, 'OR', { size: 12, w: 700, col: ACC });
-    s += S.text(185, 262, 'differential pair: never saturates', { anchor: 'middle', size: 10.5, col: MUT, w: 500 });
-    return s + S.close();
+    const b = F.fig(720, 392, 'An emitter-coupled logic OR/NOR gate. Input transistors QA and QB in parallel form a differential pair with the reference transistor QR, whose base is held at minus 1.3 volts. Their emitters share one resistor RE to the minus 5.2 volt supply, which sets a nearly constant current. The input side has the collector resistor RC1 and the reference side RC2, both to the 0 volt rail. Two emitter followers take the NOR output from the input side and the OR output from the reference side.');
+    const C = b.C;
+    b.rail(180, 664, 52, 'V_{CC} = 0 V', { c: C.wire });
+    b.rail(180, 664, 356, 'V_{EE} = −5.2 V', { c: C.neg });
+    const qa = b.npn(220, 214), qb = b.npn(300, 214), qr = b.npn(520, 214);
+    b.wire([qa.c, [qa.c[0], 150], [qb.c[0], 150], qb.c]);
+    b.res(qb.c[0], 52, qb.c[0], 150, { len: 40 });
+    b.dot(qb.c[0], 150);
+    b.res(qr.c[0], 52, qr.c[0], 150, { len: 40 });
+    b.wire([[qr.c[0], 150], qr.c]);
+    b.wire([qa.e[0], [qa.e[0][0], 272], [qr.e[0][0], 272], qr.e[0]]);
+    b.wire([qb.e[0], [qb.e[0][0], 272]]);
+    b.dot(qb.e[0][0], 272);
+    b.dot(419, 272);
+    b.res(419, 272, 419, 356, { len: 40 });
+    b.t(433, 312, 'R_{E}', { a: 'l', b: 2 });
+    b.note(433, 329, 'sets a constant current', { a: 'l' });
+    // inputs and the reference
+    b.wire([[155, 214], qa.b]);
+    b.term(150, 214);
+    b.t(138, 219, 'A', { a: 'r', b: 2, sz: 14 });
+    b.wire([[155, 258], [256, 258], [256, 214], qb.b]);
+    b.term(150, 258);
+    b.t(138, 263, 'B', { a: 'r', b: 2, sz: 14 });
+    b.wire([[474, 214], qr.b]);
+    b.t(468, 219, 'V_{BB} = −1.3 V', { a: 'r', b: 2, c: C.accent });
+    b.t(197, 191, 'Q_{A}', { a: 'r', b: 2 });
+    b.t(277, 191, 'Q_{B}', { a: 'r', b: 2 });
+    b.t(548, 219, 'Q_{R}', { a: 'l', b: 2 });
+    b.t(qb.c[0] + 14, 84, 'R_{C1}', { a: 'l', b: 2 });
+    b.t(qr.c[0] - 14, 84, 'R_{C2}', { a: 'r', b: 2 });
+    // emitter followers
+    const f1 = b.npn(380, 136, { s: 18, lead: 10 }), f2 = b.npn(596, 136, { s: 18, lead: 10 });
+    b.wire([[qb.c[0], 136], f1.b]);
+    b.dot(qb.c[0], 136);
+    b.wire([[qr.c[0], 162], [562, 162], [562, 136], f2.b]);
+    b.dot(qr.c[0], 162);
+    b.wire([f1.c, [f1.c[0], 52]]);
+    b.wire([f2.c, [f2.c[0], 52]]);
+    b.wire([f1.e[0], [f1.e[0][0], 178]]);
+    b.wire([f2.e[0], [f2.e[0][0], 178]]);
+    b.term(f1.e[0][0], 183);
+    b.term(f2.e[0][0], 183);
+    b.t(f1.e[0][0] + 12, 188, 'NOR', { a: 'l', b: 2, c: C.accent });
+    b.t(f2.e[0][0] + 12, 188, 'OR', { a: 'l', b: 2, c: C.accent });
+    b.note(398, 306, 'differential pair: the current goes', { a: 'r' });
+    b.note(398, 323, 'to one side or the other', { a: 'r' });
+    return b.svg();
+  }
+
+  /* Current steering in the ECL pair: one input, LOW and HIGH. */
+  function eclSteerFig() {
+    const b = F.fig(720, 340, 'The ECL differential pair with one input, in its two states. Input LOW at minus 1.75 volts, below the reference: the constant current flows through the reference transistor QR and its collector resistor, so the OR output is LOW at minus 1.75 volts and the NOR output HIGH at minus 0.9 volts. Input HIGH at minus 0.9 volts, above the reference: the same current flows through the input transistor QA instead, so the NOR output is LOW and the OR output HIGH.');
+    const C = b.C;
+    const panel = (X0, high) => {
+      b.panel(X0, 8, 348, 324, high ? 'Input HIGH: above the reference' : 'Input LOW: below the reference');
+      const xl = X0 + 148, xr = X0 + 232, xm = (xl + xr) / 2;
+      b.flow([[high ? xl : xr, 76], [high ? xl : xr, 232], [xm, 232], [xm, 290]], { heads: [0, 1], at: { 0: 0.45, 1: 0.6 } });
+      b.line(X0 + 100, 76, X0 + 280, 76, { c: C.wire, w: 2.6 });
+      b.t(X0 + 92, 80.5, '0 V', { a: 'r', b: 2, sz: 12.5 });
+      b.line(X0 + 100, 290, X0 + 280, 290, { c: C.neg, w: 2.6 });
+      b.t(X0 + 92, 294.5, '−5.2 V', { a: 'r', b: 2, c: C.neg, sz: 12.5 });
+      const qa = b.npn(xl - 8.1, 186, { s: 18, lead: 10, on: high, off: !high });
+      const qr = b.npn(xr + 8.1, 186, { s: 18, lead: 10, flip: true, on: !high, off: high });
+      b.res(xl, 76, xl, qa.c[1], { len: 36 });
+      b.res(xr, 76, xr, qr.c[1], { len: 36 });
+      b.wire([qa.e[0], [xl, 232], [xr, 232], qr.e[0]]);
+      b.res(xm, 232, xm, 290, { len: 30 });
+      b.dot(xm, 232);
+      b.wire([[X0 + 104, 186], qa.b]);
+      b.t(X0 + 98, 181, 'A', { a: 'r', b: 2, sz: 14 });
+      b.t(X0 + 98, 198, high ? '−0.9 V' : '−1.75 V', { a: 'r', b: 2, c: C.accent, sz: 12.5 });
+      b.wire([qr.b, [X0 + 276, 186]]);
+      b.t(X0 + 282, 181, 'V_{BB}', { a: 'l', b: 2 });
+      b.t(X0 + 282, 198, '−1.3 V', { a: 'l', b: 2, c: C.accent, sz: 12.5 });
+      b.t(xl - 14, 108, 'NOR: ' + (high ? 'LOW' : 'HIGH'), { a: 'r', b: 2, sz: 12.5 });
+      b.note(xl - 14, 125, high ? '−1.75 V' : '−0.9 V', { a: 'r' });
+      b.t(xr + 14, 108, 'OR: ' + (high ? 'HIGH' : 'LOW'), { a: 'l', b: 2, sz: 12.5 });
+      b.note(xr + 14, 125, high ? '−0.9 V' : '−1.75 V', { a: 'l' });
+      b.t(X0 + 174, 318, high ? 'the current switches to Q_{A}' : 'the current flows through Q_{R}', { c: C.analog });
+    };
+    panel(8, false);
+    panel(364, true);
+    return b.svg();
   }
 
   /* ----- the comparison table, computed from the family data in the kit */
@@ -234,7 +546,7 @@
           '* **Q2, the phase splitter**, delivers two opposite signals: its collector goes LOW and its emitter goes HIGH when it turns on.\n' +
           '* **Q3, D3 and Q4, the [[Totem-pole output|totem-pole output]]**: Q3 pulls the output up, Q4 pulls it down, and only one of them is meant to conduct at a time.',
       },
-      { type: 'figure', svg: nandFig(), caption: 'One gate of a 7400. The resistor values are the classic ones; later subfamilies changed them, and added Schottky diodes, but kept the same three stages.' },
+      { type: 'figure', svg: nandFig(), caption: 'One gate of a 7400, with its three stages marked. The resistor values are the classic ones; later subfamilies changed them, and added Schottky diodes, but kept the same three stages.' },
       {
         type: 'steps',
         title: 'How the gate decides',
@@ -262,6 +574,7 @@
         md:
           'The totem pole has a price. For a few nanoseconds while the output changes, Q3 and Q4 are both on, and a current spike of tens of milliamps flows from $V_{CC}$ to ground through $R_3$, whose job is to limit it. A chip with many switching outputs draws a train of these spikes, which is why every TTL chip needs a **[[Decoupling capacitor|decoupling capacitor]]** (typically 0.1 µF) right at its supply pins. And two totem-pole outputs must **never** be connected together: if one drives HIGH while the other drives LOW, the same path carries a continuous current that can destroy both.',
       },
+      { type: 'figure', svg: priceFig(), caption: 'The two costs of a totem pole. Left: at every change of the output both transistors are on for a moment, and the capacitor next to the chip supplies the spike. Right: joined outputs that disagree make the same path permanent, with only $R_3$ to limit the current.' },
       { type: 'text', md: '## Reading the datasheet: levels and currents' },
       {
         type: 'text',
@@ -283,7 +596,7 @@
           ['$I_{OL}$', 'current the output can **sink** while LOW', '16 mA'],
         ],
       },
-      { type: 'figure', svg: sinkSourceFig(), caption: 'With the output LOW the driver is **[[Current sinking|sinking]]** current: every driven input pushes its $I_{IL}$ into it. With the output HIGH it is **[[Current sourcing|sourcing]]**: only the small $I_{IH}$ of each input flows outward.' },
+      { type: 'figure', svg: currentsFig(), caption: 'Follow the orange path. With the output LOW the driver is **[[Current sinking|sinking]]** current: it comes from the supply of the *driven* chip, through $R_1$ and out of the input pin, and Q4 takes it to ground. With the output HIGH the driver is **[[Current sourcing|sourcing]]**: Q3 feeds only the small leakage of a reverse-biased junction.' },
       {
         type: 'text',
         md:
@@ -301,6 +614,7 @@
           ['V_{IH(min)}, V_{IL(max)}', 'the receiver’s input thresholds'],
         ],
       },
+      { type: 'figure', svg: ladderFig(), caption: 'The four voltage levels as a ladder: what the output guarantees on the left, what the input accepts on the right, and the two noise margins between them. Standard TTL leaves 0.4 V either way; 74HC, with its thresholds near 30 % and 70 % of the supply and outputs close to the rails, leaves more.' },
       {
         type: 'formula',
         tex: R`N = \min\left( \frac{I_{OH}}{I_{IH}},\; \frac{I_{OL}}{I_{IL}} \right)`,
@@ -320,6 +634,7 @@
         type: 'example',
         title: 'A 74LS output driving mixed loads',
         problem: 'A 74LS00 output already drives two standard 74 inputs. How many 74LS inputs can be added to the same output? Use $I_{OH}$ = 0.4 mA, $I_{OL}$ = 8 mA for the 74LS output; 40 µA / 1.6 mA for a 74 input and 20 µA / 0.4 mA for a 74LS input.',
+        figure: { svg: mixedFig(), caption: 'The node of the example: one 74LS output, two standard inputs already on it, and room for some 74LS inputs.' },
         steps: [
           'LOW state: the two standard inputs push $2 \\times 1.6 = 3.2\\text{ mA}$ into the output. That leaves $8 - 3.2 = 4.8\\text{ mA}$, enough for $4.8 / 0.4 = 12$ more 74LS inputs.',
           'HIGH state: the two standard inputs draw $2 \\times 40 = 80\\text{ µA}$, leaving $400 - 80 = 320\\text{ µA}$, enough for $320 / 20 = 16$ more 74LS inputs.',
@@ -327,6 +642,7 @@
           'In unit loads: the output offers 5 UL in the LOW state; the standard inputs use 2 UL and each 74LS input 0.25 UL, so $(5 - 2) / 0.25 = 12$ — the same answer.',
         ],
         answer: '12 more 74LS inputs (limited by the LOW state).',
+        solved: { svg: mixedSolvedFig(), caption: 'The two budgets as bars. Twelve 74LS inputs use up the LOW-state current exactly, while the HIGH state still has 80 µA to spare.' },
       },
       {
         type: 'keys',
@@ -357,7 +673,7 @@
         md:
           'Standard TTL is slowed down by **saturation**: a saturated transistor is flooded with stored charge that must be removed before it can turn off. The fix was a **[[Schottky diode|Schottky diode]]** from base to collector. It conducts at about 0.3 V, before the collector–base junction can become forward biased, and so diverts the excess base current and keeps the transistor just short of saturation. All the fast TTL subfamilies use these **Schottky transistors**.',
       },
-      { type: 'figure', svg: schottkyFig(), caption: 'A Schottky clamp (left) and its symbol (right). The clamp limits $V_{CE}$ to about 0.4 V, so the transistor never saturates deeply and switches off quickly.' },
+      { type: 'figure', svg: schottkyFig(), caption: 'A Schottky clamp (left) and its symbol (right). The diode holds the collector 0.3 V below the base, so $V_{CE}$ stops at about 0.4 V: the transistor never saturates deeply and switches off quickly.' },
       {
         type: 'text',
         md:
@@ -411,6 +727,7 @@
           '* **74LVC** — 3.3 V CMOS with **5 V-tolerant inputs** and 24 mA outputs: the usual bridge between 5 V and 3.3 V logic.\n\n' +
           'A CMOS gate draws almost no current while it is idle; its power grows with frequency, $P = (C_{pd} + C_L) V_{CC}^2 f$ (see [Propagation delay, fan-out and noise margins](#lesson-gate-timing)). The table below therefore quotes CMOS power at 1 MHz with a 15 pF load; at 50 MHz the same gate takes 50 times as much.',
       },
+      { type: 'figure', svg: freqFig(), caption: 'Power of one gate against how often it switches, from the formula with a 15 pF load. A bipolar gate draws its 2 mW or 10 mW all the time; a 74HC gate starts far below, passes the 74LS level near 2 MHz and the standard 74 level near 11 MHz. Lowering the supply to 3.3 V (74LVC) moves the whole line down.' },
       { type: 'text', md: '## ECL: speed without saturation' },
       {
         type: 'text',
@@ -418,6 +735,7 @@
           '**[[Emitter-coupled logic|Emitter-coupled logic]]** attacks the saturation problem at the root: its transistors never saturate. The heart of the gate is a **differential pair** (as in [the long-tailed pair](#lesson-differential-amplifier)): the input transistors and a reference transistor share one emitter resistor that carries an almost constant current. If any input rises above the reference voltage $V_{BB}$ (about −1.3 V), the current switches to the input side; otherwise it flows through the reference transistor. Two emitter followers give **both** the OR and the NOR output.',
       },
       { type: 'figure', svg: eclFig(), caption: 'An ECL OR/NOR gate (10K style). The logic swing is only about 0.8 V (−0.9 V for HIGH, −1.75 V for LOW) and the supply is −5.2 V with $V_{CC}$ at ground, which keeps supply noise out of the signals.' },
+      { type: 'figure', svg: eclSteerFig(), caption: 'Current steering, with one input shown. The same current flows in both states; the input only decides which collector resistor it passes through. That side drops to a LOW, the other side stays HIGH, and no transistor ever saturates.' },
       {
         type: 'compare',
         items: [
@@ -440,6 +758,7 @@
         head: ['Family', 'Supply', '$t_{pd}$', 'Power', 'Speed–power', '$NM_H$ / $NM_L$', '$I_{OL}$'],
         rows: famRows,
       },
+      { type: 'figure', svg: mapFig(), caption: 'The table as a map. Left is faster, down is less power, and each dashed line joins points with the same speed–power product. The TTL subfamilies moved toward the lower left over the years; CMOS (at 1 MHz) sits lower still, and ECL buys its speed with power.' },
       {
         type: 'callout',
         kind: 'key',

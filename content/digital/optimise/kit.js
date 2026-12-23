@@ -7,7 +7,7 @@
  *   - the asynchronous "quiz buzzer" used to show races (excitation tables for two assignments)
  *   - gate netlists: fan-in limits, cost metrics (gates, literals, gate inputs, levels, delay),
  *     automatic layout, and an SVG renderer for lesson figures
- *   - SVG state diagrams for lesson figures
+ *   - SVG state diagrams for lesson figures (O.fsmSvg, older) and the lesson-figure builders O.fig
  * Pure functions (no DOM) wherever possible, so they can be checked outside the browser.
  */
 (function () {
@@ -968,6 +968,415 @@
       if (p.sub != null) s += S.text(fx(p.x), fx(p.y + 12), p.sub, { anchor: 'middle', size: 9.5, mono: true, color: 'var(--c-muted)' });
     });
     return s + S.close();
+  };
+})();
+
+/* ================================================================ lesson figures (O.fig)
+ * Builders for the lesson figures of this folder. They sit on EL.dlogic.svg (content/digital/logic/common.js) and
+ * EL.logic2Kit.fig (content/digital/logic2/kit.js), so gates, expressions and maps look like those of the logic
+ * lessons. Colors are CSS variables only. Everything returns an SVG fragment (place it with F.at) unless it says
+ * "whole <svg>".
+ *   F.S (= EL.dlogic.svg), F.L (= EL.logic2Kit.fig), F.C (color names), F.at, F.halo, F.panels (titled panels side by side),
+ *   F.fsm / F.machine (state diagrams), F.net (gate circuit from a netlist), F.grid (flow and excitation tables),
+ *   F.trace (a logic waveform from timed changes), F.timing (a stack of labeled traces)
+ */
+(function () {
+  'use strict';
+  const EL = window.EL;
+  const O = EL.optKit;
+  const G = EL.dlogic.svg;
+  const L = EL.logic2Kit.fig;
+  const C = L.C;
+  const F = (O.fig = {});
+  const r1 = (v) => Math.round(v * 10) / 10;
+  F.S = G;
+  F.L = L;
+  F.C = C;
+  /** Background of a figure card: text that sits on a line gets a halo of this color. */
+  F.BG = 'var(--c-sim-bg)';
+  /** A text color with a halo in the background color (pass it as the `color` of S.text, not of S.fx). */
+  F.halo = (col, w) => (col || C.ink) + ';paint-order:stroke;stroke:' + F.BG + ';stroke-width:' + (w || 4) + 'px;stroke-linejoin:round';
+  /** A fragment moved to (x, y). */
+  F.at = (x, y, inner) => '<g transform="translate(' + r1(x) + ',' + r1(y) + ')">' + inner + '</g>';
+
+  /**
+   * Titled panels side by side, as a whole <svg>. list: [{title, color (of the title), svg (fragment drawn from 0,0), w, h}].
+   * o: {gap (30), pad (6), valign: 'top' | 'middle' (default), arrows: [text between panel i and i + 1, or null],
+   *     stack (true: the panels one under the other, for svgNarrow)}
+   */
+  F.panels = function (list, label, o = {}) {
+    const gap = o.gap == null ? 30 : o.gap;
+    const pad = o.pad == null ? 6 : o.pad;
+    const th = 30;
+    const hMax = Math.max(...list.map((p) => p.h));
+    if (o.stack) {
+      // phone layout: the panels one under the other
+      const Ws = Math.max(...list.map((p) => p.w)) + 2 * pad;
+      let ys = 0;
+      let body = '';
+      list.forEach((p) => {
+        if (p.title) body += L.title(Ws / 2, ys + 17, p.title, { color: p.color || C.ink });
+        body += F.at((Ws - p.w) / 2, ys + th, p.svg);
+        ys += th + p.h + 10;
+      });
+      return G.open(Math.ceil(Ws), Math.ceil(ys), label) + body + G.close();
+    }
+    const W = list.reduce((a, p) => a + p.w, 0) + gap * (list.length - 1) + 2 * pad;
+    const H = th + hMax + pad;
+    let s = G.open(Math.ceil(W), Math.ceil(H), label);
+    let x = pad;
+    list.forEach((p, i) => {
+      if (p.title) s += L.title(x + p.w / 2, 17, p.title, { color: p.color || C.ink });
+      s += F.at(x, th + (o.valign === 'top' ? 0 : (hMax - p.h) / 2), p.svg);
+      x += p.w;
+      const ar = o.arrows && o.arrows[i];
+      if (ar && i < list.length - 1) {
+        const ym = th + hMax / 2 + (o.arrowDy || 0);
+        s += G.arrow(x + 5, ym, x + gap - 5, ym, { color: C.acc, width: 2.2 });
+        [].concat(ar).forEach((t, k) => (s += G.text(x + gap / 2, ym + (k ? 20 : -10), t, { size: 12.5, weight: 700, anchor: 'middle', color: C.acc })));
+      }
+      x += gap;
+    });
+    return s + G.close();
+  };
+
+  /* ---------------------------------------------------------------- state diagrams */
+  /**
+   * State diagram. fsm: {states: {id: {x, y, label, sub (small text under the name), double (output 1), initial (angle of the
+   *   start arrow, radians), tint (color)}}, edges: [{from, to, label, bend, loop (angle of a self-loop), side, off, color, width,
+   *   dash, labelColor}]}. o: {r (26)}
+   */
+  F.fsm = function (fsm, o = {}) {
+    const r = o.r || 26;
+    const pts = fsm.states;
+    let s = '';
+    (fsm.edges || []).forEach((e) => {
+      const a = pts[e.from];
+      const b = pts[e.to];
+      const col = e.color || C.wire;
+      const st = { color: col, width: e.width || 1.8, dash: e.dash };
+      const lab = (x, y) => (e.label == null ? '' : G.text(x, y + 4.6, e.label, { size: 13, weight: 700, mono: true, anchor: 'middle', color: F.halo(e.labelColor || e.color || C.ink), raw: true }));
+      if (e.from === e.to) {
+        const ang = e.loop == null ? -Math.PI / 2 : e.loop;
+        const p0 = [a.x + Math.cos(ang - 0.44) * r, a.y + Math.sin(ang - 0.44) * r];
+        const p3 = [a.x + Math.cos(ang + 0.44) * (r + 5), a.y + Math.sin(ang + 0.44) * (r + 5)];
+        const k = r * 2.5;
+        const c1 = [a.x + Math.cos(ang - 0.62) * k, a.y + Math.sin(ang - 0.62) * k];
+        const c2 = [a.x + Math.cos(ang + 0.62) * k, a.y + Math.sin(ang + 0.62) * k];
+        s += G.path('M' + p0.map(r1).join(',') + ' C' + c1.map(r1).join(',') + ' ' + c2.map(r1).join(',') + ' ' + p3.map(r1).join(','), st);
+        const tip = [a.x + Math.cos(ang + 0.44) * r, a.y + Math.sin(ang + 0.44) * r];
+        s += G.head(tip[0], tip[1], Math.atan2(tip[1] - c2[1], tip[0] - c2[0]), { color: col, head: 9 });
+        const apex = (2 * r * Math.cos(0.44) + 6 * k * Math.cos(0.62)) / 8 + 11;
+        s += lab(a.x + Math.cos(ang) * apex, a.y + Math.sin(ang) * apex);
+        return;
+      }
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const Ln = Math.hypot(dx, dy) || 1;
+      const nx = -dy / Ln;
+      const ny = dx / Ln;
+      const bend = e.bend || 0;
+      const cx = (a.x + b.x) / 2 + nx * bend * Ln;
+      const cy = (a.y + b.y) / 2 + ny * bend * Ln;
+      const aa = Math.atan2(cy - a.y, cx - a.x);
+      const ab = Math.atan2(cy - b.y, cx - b.x);
+      const p0 = [a.x + Math.cos(aa) * r, a.y + Math.sin(aa) * r];
+      const p2 = [b.x + Math.cos(ab) * r, b.y + Math.sin(ab) * r];
+      const dir = Math.atan2(p2[1] - cy, p2[0] - cx);
+      const end = [p2[0] - Math.cos(dir) * 6, p2[1] - Math.sin(dir) * 6];
+      s += G.path('M' + p0.map(r1).join(',') + (bend ? ' Q' + r1(cx) + ',' + r1(cy) + ' ' : ' L') + end.map(r1).join(','), st);
+      s += G.head(p2[0], p2[1], dir, { color: col, head: 9 });
+      const t = e.t == null ? 0.5 : e.t;
+      const mx = (1 - t) * (1 - t) * p0[0] + 2 * t * (1 - t) * cx + t * t * p2[0];
+      const my = (1 - t) * (1 - t) * p0[1] + 2 * t * (1 - t) * cy + t * t * p2[1];
+      const side = e.side || (bend ? Math.sign(bend) : 1);
+      const off = e.off == null ? 12 : e.off;
+      s += lab(mx + nx * off * side, my + ny * off * side);
+    });
+    Object.keys(pts).forEach((k) => {
+      const p = pts[k];
+      const col = p.color || C.ink;
+      s += G.circle(r1(p.x), r1(p.y), r, { fill: C.panel, color: col, width: 2, dash: p.dash });
+      if (p.tint) s += '<circle cx="' + r1(p.x) + '" cy="' + r1(p.y) + '" r="' + r + '" style="fill:' + p.tint + ';fill-opacity:.2;stroke:' + p.tint + ';stroke-width:2.2"/>';
+      if (p.double) s += G.circle(r1(p.x), r1(p.y), r - 4.5, { fill: 'none', color: p.tint || col, width: 1.5 });
+      if (p.initial != null) {
+        const ang = p.initial === true ? Math.PI : p.initial;
+        s += G.arrow(p.x + Math.cos(ang) * (r + 24), p.y + Math.sin(ang) * (r + 24), p.x + Math.cos(ang) * (r + 2), p.y + Math.sin(ang) * (r + 2), { color: C.ink, width: 1.8 });
+      }
+      const lab = p.label != null ? p.label : k;
+      if (lab !== '') s += G.text(p.x, p.y + (p.sub != null ? -1.5 : 5.4), lab, { anchor: 'middle', size: p.size || 15, weight: 700, color: col });
+      if (p.sub != null) s += G.text(p.x, p.y + 13.5, p.sub, { anchor: 'middle', size: 11.5, mono: true, color: p.subColor || C.muted, raw: true });
+    });
+    return s;
+  };
+
+  /**
+   * State diagram of a one-input Moore machine of O.MACHINES (or a merged one) in a W × H box.
+   * o: {pos, hints, mx, my (left and top margins), mxR, myB (right and bottom margins, if different), r, names: {state: label}, subs: {state: text}, loops: {state: angle}, tint: {state: color}, initial (angle)}
+   */
+  F.machine = function (M, W, H, o = {}) {
+    const pos = o.pos || M.pos;
+    const hints = o.hints || M.hints || {};
+    const mx = o.mx == null ? 40 : o.mx;
+    const my = o.my == null ? 36 : o.my;
+    const mxR = o.mxR == null ? mx : o.mxR;
+    const myB = o.myB == null ? my : o.myB;
+    const states = {};
+    M.states.forEach((q) => {
+      const [px, py] = pos[q];
+      states[q] = { x: mx + px * (W - mx - mxR), y: my + py * (H - my - myB), label: (o.names && o.names[q]) || q, sub: o.subs ? o.subs[q] : undefined, double: String(M.out[q]) === '1', initial: q === M.states[0] ? (o.initial == null ? Math.PI : o.initial) : undefined, tint: o.tint && o.tint[q] };
+    });
+    const edges = [];
+    const seen = {};
+    M.states.forEach((a) =>
+      M.next[a].forEach((b, w) => {
+        const k = a + '>' + b;
+        if (seen[k]) {
+          seen[k].label += ',' + w;
+          return;
+        }
+        const e = { from: a, to: b, label: String(w) };
+        seen[k] = e;
+        edges.push(e);
+      })
+    );
+    edges.forEach((e) => {
+      if (e.from === e.to) {
+        const A = states[e.from];
+        e.loop = o.loops && o.loops[e.from] != null ? o.loops[e.from] : Math.atan2(A.y - H / 2, A.x - W / 2);
+        return;
+      }
+      if (seen[e.to + '>' + e.from]) e.bend = 0.14;
+      const hh = hints[e.from + '>' + e.to];
+      if (hh) Object.assign(e, hh);
+    });
+    return F.fsm({ states, edges }, { r: o.r });
+  };
+
+  /* ---------------------------------------------------------------- gate circuits */
+  const isGate = (net, x) => Object.prototype.hasOwnProperty.call(net.gates, x);
+  /**
+   * Gate circuit from a netlist {out, gates: {id: {type, ins: [...], tag, col, y}}} (see "gate netlists" above), drawn with
+   * the gate symbols of EL.dlogic.svg. Inputs are written in S.fx syntax ('A', '~A', 'y_A'); the pins keep the order of `ins`.
+   * A gate may fix its column (col, 1 = first) or its center height (y, px).
+   * o: {colW (92), gh (40: height of a 2-input gate), vGap (16), size (15: label size), lead (20), outName ('F'; '' = none),
+   *     outLead (26), hi: {gateId: color} (outline), wire: {gateId: color} (the wires leaving that gate),
+   *     inColor: {label: color}, tags (show gate tags at the outputs), long (false: never lead an input in from the left edge)}
+   * Returns {svg, W, H, gates: {id: {x, y, w, h, top, bot, ins, out, level, type}}, out: [x, y] (end of the output lead),
+   *     lits: [[x, y]…] (pins fed by input variables), inner: [[x, y]…] (pins fed by gates)}.
+   */
+  F.net = function (net, o = {}) {
+    const colW = o.colW || 92;
+    const gh = o.gh || 40;
+    const vGap = o.vGap == null ? 16 : o.vGap;
+    const size = o.size || 15;
+    const lead = o.lead == null ? 20 : o.lead;
+    const ids = Object.keys(net.gates);
+    const lv = {};
+    const level = (x) => {
+      if (!isGate(net, x)) return 0;
+      if (lv[x] != null) return lv[x];
+      const g = net.gates[x];
+      return (lv[x] = g.col || 1 + Math.max(...g.ins.map(level)));
+    };
+    const used = new Set();
+    (function mark(x) {
+      if (!isGate(net, x) || used.has(x)) return;
+      used.add(x);
+      net.gates[x].ins.forEach(mark);
+    })(net.out);
+    const list = ids.filter((id) => used.has(id));
+    list.forEach(level);
+    const hOf = (id) => {
+      const g = net.gates[id];
+      const n = g.ins.length;
+      if (/^(NOT|BUF)$/.test(g.type)) return gh * 0.7;
+      return n <= 2 ? gh : n === 3 ? gh * 1.3 : gh * 0.4 * n;
+    };
+    const pinOff = (id, i) => {
+      const n = net.gates[id].ins.length;
+      const h = hOf(id);
+      const step = n === 2 ? h * 0.5 : n === 3 ? h * 0.3 : h * 0.24;
+      return n === 1 ? 0 : (i - (n - 1) / 2) * step;
+    };
+    // heights: leaves take the next free slot; a gate fed by one gate lines up with it (a straight wire); others sit between their gate inputs
+    const y = {};
+    let cursor = 0;
+    const visit = (x) => {
+      if (!isGate(net, x) || y[x] != null) return;
+      const g = net.gates[x];
+      g.ins.forEach(visit);
+      const kids = g.ins.filter((c) => isGate(net, c));
+      const h = hOf(x);
+      if (g.y != null) y[x] = g.y;
+      else if (!kids.length) {
+        y[x] = cursor + h / 2;
+        cursor += h + vGap;
+      } else if (kids.length === 1) y[x] = y[kids[0]] - pinOff(x, g.ins.indexOf(kids[0]));
+      else y[x] = kids.reduce((a, c) => a + y[c], 0) / kids.length;
+      cursor = Math.max(cursor, y[x] + h / 2 + vGap);
+    };
+    visit(net.out);
+    const Lmax = Math.max(...list.map((id) => lv[id]));
+    for (let l = 1; l <= Lmax; l++) {
+      const col = list.filter((id) => lv[id] === l).sort((a, b) => y[a] - y[b]);
+      for (let i = 1; i < col.length; i++) {
+        const need = y[col[i - 1]] + hOf(col[i - 1]) / 2 + vGap + hOf(col[i]) / 2;
+        if (y[col[i]] < need && net.gates[col[i]].y == null) y[col[i]] = need;
+      }
+    }
+    const top = Math.min(...list.map((id) => y[id] - hOf(id) / 2));
+    const bot = Math.max(...list.map((id) => y[id] + hOf(id) / 2));
+    const pad = o.pad == null ? 12 : o.pad;
+    // left margin: the widest label of the first column
+    let labW = 0;
+    list.forEach((id) => net.gates[id].ins.forEach((x) => !isGate(net, x) && (labW = Math.max(labW, G.fxW(x, size)))));
+    const x0 = (o.left == null ? labW + 8 : o.left) + lead;
+    const gates = {};
+    list.forEach((id) => {
+      const g = net.gates[id];
+      const gg = G.gate(g.type.toLowerCase(), x0 + (lv[id] - 1) * colW, y[id] - top + pad, { h: hOf(id), n: g.ins.length, color: (o.hi && o.hi[id]) || C.ink });
+      gates[id] = { svg: gg.svg, x: gg.x, y: gg.y, w: gg.out[0] - gg.x, h: hOf(id), top: gg.top, bot: gg.bot, ins: gg.ins, out: gg.out, level: lv[id], type: g.type, tag: g.tag };
+    });
+    let wires = '';
+    let labels = '';
+    let dots = '';
+    const lits = [];
+    const inner = [];
+    const turn = {}; // source id → x of the first bend of each of its wires
+    const chan = {}; // level → number of bends already placed in the channel before that column
+    list.forEach((id) => {
+      const g = net.gates[id];
+      const me = gates[id];
+      // wires from other gates: nested bends, so that they do not cross
+      const jog = [];
+      g.ins.forEach((x, i) => {
+        if (!isGate(net, x)) return;
+        const src = gates[x];
+        const pin = me.ins[i];
+        inner.push(pin);
+        (turn[x] = turn[x] || []);
+        if (Math.abs(src.out[1] - pin[1]) < 0.6) {
+          wires += G.wire([src.out, pin], { color: o.wire && o.wire[x] });
+          turn[x].push(Infinity);
+        } else jog.push({ x, src, pin, down: src.out[1] < pin[1] });
+      });
+      const base = me.x - 14 - 9 * (chan[me.level] || 0);
+      const dn = jog.filter((j) => j.down).sort((a, b) => a.src.out[1] - b.src.out[1]);
+      const up = jog.filter((j) => !j.down).sort((a, b) => b.src.out[1] - a.src.out[1]);
+      [dn, up].forEach((grp) => grp.forEach((j, k) => {
+        const xm = Math.max(j.src.out[0] + 8, base - 9 * k);
+        wires += G.wire([j.src.out, [xm, j.src.out[1]], [xm, j.pin[1]], j.pin], { color: o.wire && o.wire[j.x] });
+        turn[j.x].push(xm);
+      }));
+      chan[me.level] = (chan[me.level] || 0) + Math.max(dn.length, up.length);
+      // input variables
+      g.ins.forEach((x, i) => {
+        if (isGate(net, x)) return;
+        const pin = me.ins[i];
+        lits.push(pin);
+        const col = (o.inColor && o.inColor[x]) || C.ink;
+        let xs = me.x - (me.level > 1 ? o.stub || 16 : lead);
+        if (me.level > 1 && o.long !== false) {
+          const blocked = list.some((q) => gates[q].level < me.level && pin[1] > gates[q].top - 7 && pin[1] < gates[q].bot + 7);
+          if (!blocked) xs = x0 - lead;
+        }
+        wires += G.wire([[xs, pin[1]], pin], { color: o.inColor && o.inColor[x] });
+        labels += G.fx(xs - 6, pin[1] + size * 0.33, x, { size, anchor: 'end', color: col });
+      });
+    });
+    Object.keys(turn).forEach((x) => {
+      if (turn[x].length < 2) return;
+      const xm = Math.min(...turn[x]);
+      if (isFinite(xm)) dots += G.dot(xm, gates[x].out[1], { color: (o.wire && o.wire[x]) || C.wire });
+    });
+    let s = wires;
+    list.forEach((id) => (s += gates[id].svg));
+    s += dots + labels;
+    const og = gates[net.out];
+    const outLead = o.outLead == null ? 26 : o.outLead;
+    const outName = o.outName == null ? 'F' : o.outName;
+    const out = [og.out[0] + outLead, og.out[1]];
+    s += G.wire([og.out, out], { color: o.wire && o.wire[net.out] });
+    if (outName) s += G.fx(out[0] + 6, out[1] + size * 0.33, outName, { size });
+    if (o.tags) list.forEach((id) => {
+      const q = gates[id];
+      if (q.tag && id !== net.out) s += G.fx(q.out[0] + 4, q.out[1] - 8, q.tag, { size, color: (o.wire && o.wire[id]) || C.acc });
+    });
+    return { svg: s, W: Math.ceil(out[0] + (outName ? 8 + G.fxW(outName, size) : 2)), H: Math.ceil(bot - top + 2 * pad), gates, out, lits, inner, x0 };
+  };
+
+  /* ---------------------------------------------------------------- tables and waveforms */
+  /**
+   * A table of entries for flow and excitation tables. (x, y) = top-left corner of the whole table (headers included).
+   * o: {cols: [label…], rows: [{name, cells: [text | {t, stable, color, muted}]}], head (text over the column labels), rowHead,
+   *     cw (76), ch (54), rw (width of the row names, 64), mono (true: entries in the mono font)}
+   * A stable entry gets a circle. Returns {svg, cx(c), cy(r), W, H, cw, ch, R (radius of the circles)}.
+   */
+  F.grid = function (x, y, o) {
+    const cw = o.cw || 76;
+    const ch = o.ch || 54;
+    const rw = o.rw == null ? 64 : o.rw;
+    const hh = o.head ? 46 : 26;
+    const R = o.R || 16;
+    const x0 = x + rw;
+    const y0 = y + hh;
+    const nc = o.cols.length;
+    const nr = o.rows.length;
+    let s = '';
+    if (o.head) s += G.text(x0 + (nc * cw) / 2, y + 14, o.head, { size: 13, weight: 700, anchor: 'middle' });
+    if (o.rowHead) s += G.text(x0 - 10, y0 - 8, o.rowHead, { size: 13, weight: 700, anchor: 'end' });
+    o.cols.forEach((c, i) => (s += G.text(x0 + i * cw + cw / 2, y0 - 8, c, { size: 13, mono: true, weight: 600, anchor: 'middle', color: C.muted, raw: true })));
+    s += G.rect(x0, y0, nc * cw, nr * ch, { rx: 0, fill: 'none', color: C.ink, width: 1.5 });
+    for (let i = 1; i < nc; i++) s += G.line(x0 + i * cw, y0, x0 + i * cw, y0 + nr * ch, { color: C.line, width: 1.2 });
+    for (let j = 1; j < nr; j++) s += G.line(x0, y0 + j * ch, x0 + nc * cw, y0 + j * ch, { color: C.line, width: 1.2 });
+    const cx = (c) => x0 + c * cw + cw / 2;
+    const cy = (r) => y0 + r * ch + ch / 2;
+    o.rows.forEach((row, j) => {
+      s += G.text(x0 - 10, cy(j) + 5, row.name, { size: 14, weight: 700, anchor: 'end', color: row.color || C.ink });
+      row.cells.forEach((c, i) => {
+        const k = typeof c === 'object' ? c : { t: c };
+        if (k.stable) s += G.circle(cx(i), cy(j), R, { fill: 'none', color: k.color || C.ink, width: 1.8 });
+        s += G.text(cx(i), cy(j) + 5, k.t, { size: 14, weight: k.stable ? 700 : 600, mono: o.mono !== false, anchor: 'middle', color: k.color || (k.muted ? C.muted : C.ink), raw: true });
+      });
+    });
+    return { svg: s, cx, cy, W: rw + nc * cw, H: hh + nr * ch, cw, ch, R, x0, y0 };
+  };
+
+  /**
+   * A logic waveform from timed changes. X(t) maps time to x; init = level at t0; ch = [[t, level]…]; y0 / y1 = y of 0 and of 1.
+   * o: {color, width}
+   */
+  F.trace = function (X, t0, t1, init, ch, y0, y1, o = {}) {
+    let v = init ? 1 : 0;
+    let d = 'M' + r1(X(t0)) + ',' + r1(v ? y1 : y0);
+    ch.forEach(([t, nv]) => {
+      if ((nv ? 1 : 0) === v) return;
+      v = nv ? 1 : 0;
+      d += ' H' + r1(X(t)) + ' V' + r1(v ? y1 : y0);
+    });
+    return G.path(d + ' H' + r1(X(t1)), { color: o.color || C.dig, width: o.width || 2.2 });
+  };
+  /**
+   * A stack of labeled traces. o: {x, y (top-left of the first trace), w, t0, t1, rowH (40), amp (20), lab (width kept for the names, 60),
+   *   rows: [{name (S.fx syntax), init, ch, color}]}
+   * Returns {svg, X(t), y0(i), y1(i) (levels of row i), H}.
+   */
+  F.timing = function (o) {
+    const rowH = o.rowH || 40;
+    const amp = o.amp || 20;
+    const lab = o.lab == null ? 60 : o.lab;
+    const xa = o.x + lab;
+    const X = (t) => xa + ((t - o.t0) / (o.t1 - o.t0)) * (o.w - lab);
+    const y0 = (i) => o.y + i * rowH + amp + 6;
+    const y1 = (i) => y0(i) - amp;
+    let s = '';
+    o.rows.forEach((row, i) => {
+      s += G.line(xa, y0(i), o.x + o.w, y0(i), { color: C.grid, width: 1 });
+      s += G.fx(xa - 10, y0(i) - amp / 2 + 5, row.name, { size: 15, anchor: 'end', color: row.nameColor || C.ink });
+      s += F.trace(X, o.t0, o.t1, row.init, row.ch, y0(i), y1(i), { color: row.color });
+    });
+    return { svg: s, X, y0, y1, H: o.rows.length * rowH + 8 };
   };
 })();
 

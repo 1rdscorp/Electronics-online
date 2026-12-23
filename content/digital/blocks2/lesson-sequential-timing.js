@@ -2,127 +2,382 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const SV = EL.regKit.svg;
+  const F = EL.regKit.fig;
+  const S = F.S;
+  const C = F.C;
+  const soft = (col, o) => Object.assign({ fill: col, opacity: 0.14, color: col, stroke: col, mono: false, size: 12.5 }, o || {});
+  const plain = { mono: false, size: 12.5, color: C.muted };
 
-  /* The timing budget of one clock period, and the hold check at the same edge. */
-  function budgetSvg(narrow) {
-    const W = narrow ? 360 : 600, H = narrow ? 252 : 236;
-    let s = SV.open(W, H, 'Timing budget: the clock period is split into clock-to-Q delay, the longest logic delay, slack and setup time. Below, the hold check compares the fastest arrival with the hold time after the same edge');
-    const xL = narrow ? 20 : 70, xC = narrow ? 340 : 540, ns = (xC - xL) / 10; // 10 ns period
-    const X = (t) => xL + t * ns;
-    const yS = 58, yH = narrow ? 144 : 130; // tops of the setup and hold bars
-    const seg = (a, b, y, h, fill, label, col) =>
-      SV.rect(X(a), y, X(b) - X(a), h, { r: 3, fill, col: col || 'var(--c-ink)', w: 1.4 }) +
-      (label ? SV.text((X(a) + X(b)) / 2, y + h / 2 + 4, label, { anchor: 'middle', size: 11.5, w: 700, col: col || 'var(--c-ink)' }) : '');
-    // edges
-    [[0, 'launch edge at FF₁', narrow ? 'start' : 'middle'], [10, 'next edge at FF₂', narrow ? 'end' : 'middle']].forEach(([t, l, anchor]) => {
-      s += SV.line([[X(t), 30], [X(t), yH + 66]], { col: 'var(--c-muted)', dash: '5 4' });
-      s += SV.text(X(t) + (narrow ? (t ? 4 : -4) : 0), 22, l, { anchor, size: 11, w: 600, col: 'var(--c-muted)' });
-    });
-    if (narrow) s += SV.text(X(0) + 6, yS - 8, 'setup check', { size: 12, w: 700 });
-    else s += SV.text(14, 76, 'setup', { size: 12, w: 700 }) + SV.text(14, 90, 'check', { size: 12, w: 700 });
-    s += seg(0, 1, yS, 32, 'var(--c-panel)', 't_{cq}');
-    s += seg(1, 7, yS, 32, 'var(--c-digital);fill-opacity:0.16', 'longest logic path', 'var(--c-digital)');
-    s += seg(7, 9, yS, 32, 'var(--c-good);fill-opacity:0.18', 'slack', 'var(--c-good)');
-    s += seg(9, 10, yS, 32, 'var(--c-warn);fill-opacity:0.22', 't_{su}', 'var(--c-warn)');
-    s += SV.arrow(X(5) - 50, 106, X(0) + 2, 106, { col: 'var(--c-ink)', w: 1.3 }) + SV.arrow(X(5) + 50, 106, X(10) - 2, 106, { col: 'var(--c-ink)', w: 1.3 });
-    s += SV.text(X(5), 110, 'clock period T', { anchor: 'middle', size: 11.5, w: 700 });
-    // hold
-    if (narrow) s += SV.text(X(0) + 6, yH - 8, 'hold check', { size: 12, w: 700 });
-    else s += SV.text(14, 148, 'hold', { size: 12, w: 700 }) + SV.text(14, 162, 'check', { size: 12, w: 700 });
-    s += seg(0, 0.5, yH, 32, 'var(--c-warn);fill-opacity:0.22', '', 'var(--c-warn)');
-    s += SV.text(X(0.25), yH + 50, 't_{h}', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-warn)' });
-    s += seg(0.5, narrow ? 3 : 2.6, yH, 32, 'var(--c-good);fill-opacity:0.18', 'hold slack', 'var(--c-good)');
-    const xa = X(narrow ? 3 : 2.6), ar = narrow ? 30 : 60;
-    s += SV.arrow(xa + ar, yH + 16, xa + 3, yH + 16, { col: 'var(--c-accent)', w: 1.6 });
-    s += SV.text(xa + ar + 6, yH + 12, 'earliest new data at FF₂:', { size: 11, w: 600, col: 'var(--c-accent)' });
-    s += SV.text(xa + ar + 6, yH + 27, narrow ? 't_{cq,min} + shortest path' : 't_{cq,min} + shortest logic path', { size: 11, w: 600, col: 'var(--c-accent)' });
-    if (narrow) {
-      s += SV.text(W / 2, H - 26, 'The hold check compares two times after the', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-      s += SV.text(W / 2, H - 11, 'same edge — T does not appear in it.', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-    } else s += SV.text(X(5), 218, 'The hold check compares two times after the same edge — T does not appear in it.', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-    return s + '</svg>';
+  /* The delays of a flip-flop and of the logic behind it, on one clock edge. */
+  function timesSvg() {
+    const W = 740, H = 340;
+    let s = '';
+    const te = 2.4, tsu = 0.9, th = 0.5, cmin = 0.7, cmax = 1.4, lmin = 1.0, lmax = 3.2, T = 9.2;
+    const rows = [
+      { name: 'CLK', ev: [[0, 0], [te, 1]], color: C.ink, h: 52 },
+      { name: 'D', bus: [[0, te - tsu, 'may change', plain], [te - tsu, te + th, 'stable', soft(C.warn)], [te + th, T, 'may change again', plain]], h: 66 },
+      { name: 'Q', bus: [[0, te + cmin, 'old value', plain], [te + cmin, te + cmax, '', soft(C.ana)], [te + cmax, T, 'new value', soft(C.acc)]], h: 84 },
+      { name: '', bus: [[0, te + cmin + lmin, 'old result', plain], [te + cmin + lmin, te + cmax + lmax, 'changing', soft(C.ana)], [te + cmax + lmax, T, 'new result', soft(C.acc)]], h: 84 },
+    ];
+    const tm = F.timing(132, 34, rows, { sw: 63, T, slope: 8, amp: 20 });
+    s += tm.guide(te, 0, 3, { color: C.acc, dy0: -6 });
+    s += tm.svg + tm.edge(0, te, { color: C.ink });
+    s += F.t(tm.X(te), 26, 'the active clock edge', { size: 12.5, color: C.acc, anchor: 'middle' });
+    s += F.note(120, tm.mid(3) - 3, 'logic', { anchor: 'end', size: 13, color: C.ink }) + F.note(120, tm.mid(3) + 13, 'output', { anchor: 'end', size: 13, color: C.ink });
+    // setup and hold under D
+    const yd = tm.mid(1) + 24;
+    s += F.dim(tm.X(te - tsu), tm.X(te), yd, '', { color: C.warn }) + F.dim(tm.X(te), tm.X(te + th), yd, '', { color: C.warn });
+    s += F.t(tm.X(te - tsu / 2), yd + 18, 't_{su}', { size: 14.5, weight: 700, anchor: 'middle', color: C.warn }) + F.t(tm.X(te + th / 2) + 4, yd + 18, 't_h', { size: 14.5, weight: 700, anchor: 'middle', color: C.warn });
+    // clock-to-Q: fastest above the row, slowest below
+    const yq0 = tm.mid(2) - 22, yq1 = tm.mid(2) + 23;
+    s += F.dim(tm.X(te), tm.X(te + cmin), yq0, '', { color: C.ana }) + F.t(tm.X(te + cmin) + 8, yq0 + 5, 't_{cq,min}: Q starts to change', { size: 14.5, weight: 700, color: C.ana });
+    s += F.dim(tm.X(te), tm.X(te + cmax), yq1, '', { color: C.acc }) + F.t(tm.X(te + cmax) + 8, yq1 + 5, 't_{cq,max}: Q is valid', { size: 14.5, weight: 700, color: C.acc });
+    // logic delays
+    const yl0 = tm.mid(3) - 22, yl1 = tm.mid(3) + 23;
+    s += F.dim(tm.X(te + cmin), tm.X(te + cmin + lmin), yl0, '', { color: C.ana }) + F.t(tm.X(te + cmin + lmin) + 8, yl0 + 5, 't_{logic,min}: the fastest path', { size: 14.5, weight: 700, color: C.ana });
+    s += F.dim(tm.X(te + cmax), tm.X(te + cmax + lmax), yl1, '', { color: C.acc }) + F.t(tm.X(te + cmax + lmax) - 8, yl1 + 20, 't_{logic,max}: the slowest path', { size: 14.5, weight: 700, color: C.acc, anchor: 'end' });
+    s += S.line(tm.X(te + cmin), tm.mid(2) + 11, tm.X(te + cmin), yl0 + 4, { color: C.ana, width: 1.2, dash: '3 3', cap: 'butt' }) + S.line(tm.X(te + cmax), tm.mid(2) + 11, tm.X(te + cmax), yl1 + 4, { color: C.acc, width: 1.2, dash: '3 3', cap: 'butt' });
+    return F.fig(W, H, 'Timing around one active clock edge. D must be stable from the setup time before the edge to the hold time after it. Q keeps its old value until the minimum clock-to-Q delay, is changing until the maximum clock-to-Q delay and then holds the new value. The output of the logic behind Q keeps its old result until the fastest logic path has reacted to the first change of Q, and has its new result only after the slowest logic path has followed the valid Q.', s);
   }
 
-  /* Two-flip-flop synchronizer. */
-  function syncSvg(narrow) {
-    const W = narrow ? 360 : 600, H = narrow ? 238 : 178;
-    let s = SV.open(W, H, 'A two-flip-flop synchronizer: the asynchronous input enters flip-flop 1, whose output goes straight into flip-flop 2, whose output feeds the synchronous logic. Both flip-flops share the system clock');
-    const box = (x, name) => {
-      let b = SV.rect(x, 40, 70, 74, { r: 6 });
-      b += SV.text(x + 7, 62, 'D', { size: 12, w: 700 }) + SV.text(x + 63, 62, 'Q', { size: 12, w: 700, anchor: 'end' });
-      b += SV.line([[x, 91], [x + 10, 98], [x, 105]]);
-      b += SV.text(x + 35, 32, name, { anchor: 'middle', size: 12, w: 700, col: 'var(--c-muted)' });
-      return b;
+  /* The register-to-register path and the setup check as a budget of one clock period. */
+  function setupSvg() {
+    const W = 740, H = 348;
+    let s = '';
+    const p = F.path(170, 58, { gap: 340, logic: 'combinational logic', logicW: 170, l1: 't_{cq}', lLogic: 't_{logic,max}', l2: 't_{su}', c2: C.warn });
+    s += p.svg;
+    s += F.note(p.a.x - 30, p.a.d[1] - 22, 'launches', { anchor: 'end', size: 12.5 }) + F.note(p.b.x + p.b.w + 30, p.b.q[1] - 22, 'captures', { anchor: 'start', size: 12.5 });
+    // the period
+    const tcq = 1.2, tl = 5.6, tsu = 1.4, T = 10;
+    const rows = [
+      { name: 'CLK', ev: [[0, 0], [1, 1], [6, 0], [11, 1]], color: C.ink, h: 44 },
+      { name: '', bus: [[1, 1 + tcq, '', soft(C.acc)], [1 + tcq, 1 + tcq + tl, '', soft(C.ana)], [1 + tcq + tl, 11 - tsu, 'slack', soft(C.good, { size: 13 })], [11 - tsu, 11, '', soft(C.warn)]], h: 40 },
+    ];
+    const tm = F.timing(120, 212, rows, { sw: 46, T: 12, amp: 18 });
+    s += tm.guide(1, 0, 1, { color: C.acc, dy0: -10, dy1: 8 }) + tm.guide(11, 0, 1, { color: C.acc, dy0: -10, dy1: 8 });
+    s += tm.svg + tm.edge(0, 1) + tm.edge(0, 11);
+    [[1 + tcq / 2, 't_{cq}', C.acc], [1 + tcq + tl / 2, 'longest logic path: t_{logic,max}', C.ana], [11 - tsu / 2, 't_{su}', C.warn]].forEach(([t, txt, col]) => (s += F.t(tm.X(t), tm.mid(1) + 5, txt, { size: 14.5, weight: 700, anchor: 'middle', color: col })));
+    s += F.dim(tm.X(1), tm.X(11), 204, '', { color: C.acc }) + F.t(tm.X(6), 196, 'clock period T', { anchor: 'middle', color: C.acc });
+    s += F.note(tm.X(1), 316, 'launch edge at FF₁', { size: 12.5 }) + F.note(tm.X(11), 316, 'next edge: FF₂ captures', { size: 12.5 });
+    s += F.note(tm.X(6), 338, 'the three delays must fit into one period; what is left over is the setup slack', { size: 12.5 });
+    return F.fig(W, H, 'Top: a register-to-register path. Flip-flop FF1 launches data, which passes through combinational logic to the D input of flip-flop FF2; both flip-flops are on the same clock. Bottom: one clock period between the launch edge and the next edge, filled in order by the clock-to-Q delay, the longest logic path, the slack that is left over, and the setup time just before the capturing edge.', s);
+  }
+
+  /* The first worked example as given. */
+  function ex1Svg() {
+    const W = 720, H = 186;
+    const p = F.path(150, 62, { gap: 340, logic: 'logic', logicW: 150, l1: 't_{cq} = 0.6 ns', lLogic: 't_{logic,max} = 4.2 ns', l2: 't_{su} = 0.5 ns', c2: C.warn });
+    return F.fig(W, H, 'The path of the problem: flip-flop FF1 with a clock-to-Q delay of 0.6 nanoseconds, logic with a slowest path of 4.2 nanoseconds, and flip-flop FF2 with a setup time of 0.5 nanoseconds, both on the same clock.', p.svg + F.note(W / 2, 176, 'clock: 150 MHz, then 200 MHz', { size: 12.5 }));
+  }
+
+  /* The first worked example solved: the 5.3 ns that the path needs against the two clock periods. */
+  function ex1SolvedSvg() {
+    const W = 740, H = 318;
+    let s = '';
+    const need = 0.6 + 4.2 + 0.5;
+    const T150 = 1000 / 150, T200 = 5;
+    const rows = [
+      { name: '', bus: [[0, 0.6, '0.6', soft(C.acc)], [0.6, 4.8, 'logic: 4.2 ns', soft(C.ana)], [4.8, need, '0.5', soft(C.warn)]], h: 44 },
+      { name: '150 MHz', ev: [[0, 1], [T150 / 2, 0], [T150, 1]], color: C.ink, h: 62 },
+      { name: '200 MHz', ev: [[0, 1], [T200 / 2, 0], [T200, 1]], color: C.ink, h: 62 },
+    ];
+    const tm = F.timing(118, 58, rows, { sw: 78, T: 7.4, amp: 18, nameSize: 13.5 });
+    s += tm.guide(0, 0, 2, { color: C.acc, dy0: -8 }) + tm.guide(need, 0, 2, { color: C.ana, dy0: -8, dy1: 6 });
+    s += tm.band(need, T150, { i0: 1, i1: 1, color: C.good, opacity: 0.14 }) + tm.band(T200, need, { i0: 2, i1: 2, color: C.bad, opacity: 0.16 });
+    s += tm.svg + tm.edge(1, T150) + tm.edge(2, T200);
+    s += F.note(106, tm.mid(0) + 4.5, 'path needs', { anchor: 'end', size: 12.5 });
+    s += F.t(tm.X(0), 40, 'launch edge', { size: 12.5, color: C.acc, anchor: 'middle' }) + F.t(tm.X(need), 40, 'T_{min} = 0.6 + 4.2 + 0.5 = 5.3 ns', { size: 14.5, weight: 700, color: C.ana, anchor: 'middle' });
+    s += F.t(tm.X(need) - 8, tm.mid(1) - 14, 'next edge at 6.67 ns:', { size: 12.5, color: C.good, anchor: 'end' }) + F.t(tm.X(need) - 8, tm.mid(1) + 3, 'slack +1.37 ns', { size: 13, weight: 700, color: C.good, anchor: 'end' });
+    s += F.t(tm.X(T200) - 8, tm.mid(2) - 14, 'next edge at 5 ns:', { size: 12.5, color: C.bad, anchor: 'end' }) + F.t(tm.X(T200) - 8, tm.mid(2) + 3, 'slack −0.3 ns', { size: 13, weight: 700, color: C.bad, anchor: 'end' });
+    const ax = F.axis(tm.X(0), tm.X(7), 244, 0, 7, 1, { unit: 'ns' });
+    s += ax.svg + F.t(W / 2, 304, 'f_{max} = 1 / 5.3 ns ≈ 189 MHz: 150 MHz is below it, 200 MHz above', { size: 14.5, weight: 700, anchor: 'middle' });
+    return F.fig(W, H, 'A time axis in nanoseconds starting at the launch edge. The path needs 0.6 plus 4.2 plus 0.5 = 5.3 nanoseconds. At 150 megahertz the next clock edge comes at 6.67 nanoseconds, 1.37 nanoseconds after the path is ready: positive slack. At 200 megahertz the next edge comes at 5 nanoseconds, 0.3 nanoseconds before the path is ready: negative slack. The maximum frequency is 1 divided by 5.3 nanoseconds, about 189 megahertz.', s);
+  }
+
+  /* Pipelining: one long path split by an extra register. */
+  function pipelineSvg() {
+    const W = 740, H = 300;
+    let s = '';
+    const row = (y, xs, boxes, text, col) => {
+      const st = xs.map((x) => F.stage(x, y, { w: 54, h: 58 }));
+      boxes.forEach(([a, b, label], k) => {
+        const yw = st[0].q[1];
+        s += S.wire([st[k].q, [a, yw]], { width: 2.4 }) + S.wire([[b, yw], st[k + 1].d], { width: 2.4 });
+        s += F.box(a, yw - 20, b - a, 40, { rx: 6, color: C.ana }) + S.text((a + b) / 2, yw + 5, label, { size: 13.5, weight: 700, anchor: 'middle', color: C.ana });
+      });
+      const yc = y + 58 + 20;
+      st.forEach((f, i) => {
+        s += S.wire([[f.x - 14, yc], [f.x - 14, f.clk[1]], f.clk], { color: C.muted });
+        if (i) s += S.wire([[st[i - 1].x - 14, yc], [f.x - 14, yc]], { color: C.muted });
+        if (i < st.length - 1) s += S.dot(f.x - 14, yc, { color: C.muted });
+        s += f.svg;
+      });
+      s += S.wire([[st[0].x - 38, yc], [st[0].x - 14, yc]], { color: C.muted }) + F.name(st[0].x - 44, yc + 5, 'CLK', { anchor: 'end', color: C.muted, size: 13.5 });
+      s += F.t(596, y + 16, text[0], { color: col, size: 14.5 }) + F.t(596, y + 36, text[1], { color: col, size: 14.5, weight: 700 }) + F.note(596, y + 56, text[2], { anchor: 'start', size: 12.5 });
     };
-    const f1 = narrow ? 76 : 160, f2 = narrow ? 226 : 330;
-    const lab = (x, y, a, b2, o) => SV.text(x, y, a, o) + SV.text(x, y + 14, b2, o);
-    s += lab(narrow ? 4 : 14, narrow ? 28 : 52, 'asynchronous', 'input', { size: 11.5, w: 700, col: 'var(--c-analog)' });
-    s += SV.line([[narrow ? 4 : 100, 58], [f1, 58]], { col: 'var(--c-analog)' });
-    s += box(f1, 'FF₁') + box(f2, 'FF₂');
-    s += SV.line([[f1 + 70, 58], [f2, 58]], { col: 'var(--c-warn)' });
-    if (narrow) s += lab((f1 + 70 + f2) / 2, 38, 'may be', 'undecided', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-    else s += SV.text(280, 50, 'may be undecided', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-warn)' });
-    if (narrow) {
-      s += SV.line([[f2 + 70, 58], [318, 58], [318, 150]], { col: 'var(--c-good)' });
-      s += SV.rect(262, 150, 94, 44, { r: 8, fill: 'var(--c-good);fill-opacity:0.12', col: 'var(--c-good)' });
-      s += lab(309, 168, 'synchronous', 'logic', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-good)' });
-    } else {
-      s += SV.line([[400, 58], [462, 58]], { col: 'var(--c-good)' });
-      s += SV.rect(462, 36, 124, 46, { r: 8, fill: 'var(--c-good);fill-opacity:0.12', col: 'var(--c-good)' });
-      s += lab(524, 56, 'synchronous', 'logic', { anchor: 'middle', size: 11.5, w: 700, col: 'var(--c-good)' });
+    s += F.title(100, 28, 'One long path', { anchor: 'start' }) + F.title(100, 158, 'Split by a pipeline register', { anchor: 'start' });
+    row(48, [100, 512], [[180, 486, 'logic: 8 ns']], ['T_{min} = 1 + 8 + 1', '= 10 ns: 100 MHz', 'result after 1 clock'], C.ink);
+    row(178, [100, 306, 512], [[168, 292, 'first half: 4 ns'], [374, 498, 'second half: 4 ns']], ['T_{min} = 1 + 4 + 1', '= 6 ns: 167 MHz', 'result after 2 clocks'], C.acc);
+    s += F.note(W / 2, 288, 'every flip-flop: clock-to-Q 1 ns, setup 1 ns · the extra register costs one clock of latency and buys a much faster clock', { size: 12.5 });
+    return F.fig(W, H, 'Top: two flip-flops with 8 nanoseconds of logic between them; with a clock-to-Q delay and a setup time of 1 nanosecond each, the minimum period is 10 nanoseconds, 100 megahertz, and the result appears after one clock. Bottom: the same logic split into two halves of 4 nanoseconds by an extra flip-flop in the middle; the minimum period is 6 nanoseconds, 167 megahertz, and the result appears after two clocks.', s);
+  }
+
+  /* The hold check: what happens at FF2 just after the edge that also launches new data at FF1. */
+  function holdSvg() {
+    const W = 740, H = 266;
+    let s = '';
+    const te = 2, th = 0.9, cmin = 1.0, lmin = 1.3, T = 8.6;
+    const arr = te + cmin + lmin;
+    const rows = [
+      { name: 'CLK', ev: [[0, 0], [te, 1]], color: C.ink, h: 50 },
+      { name: '', bus: [[0, te + cmin, 'old value', plain], [te + cmin, T, 'new value', soft(C.acc)]], h: 60 },
+      { name: '', bus: [[0, arr, 'old data: what FF₂ has to capture', plain], [arr, T, 'new data: one edge too early for FF₂', soft(C.acc)]], h: 96 },
+    ];
+    const tm = F.timing(138, 40, rows, { sw: 66, T, slope: 8, amp: 20 });
+    s += tm.band(te, te + th, { i0: 2, i1: 2, color: C.warn, opacity: 0.2, pad: -14 });
+    s += tm.guide(te, 0, 2, { color: C.acc, dy0: -6 }) + tm.svg + tm.edge(0, te, { color: C.ink });
+    s += F.t(tm.X(te), 32, 'the same edge at both flip-flops', { size: 12.5, color: C.acc, anchor: 'middle' });
+    s += F.t(126, tm.mid(1) + 4.5, 'Q of FF₁', { anchor: 'end' }) + F.t(126, tm.mid(2) + 4.5, 'D of FF₂', { anchor: 'end' });
+    const y1 = tm.mid(1) + 22;
+    s += F.dim(tm.X(te), tm.X(te + cmin), y1, '', { color: C.ana }) + F.t(tm.X(te + cmin) + 8, y1 + 5, 't_{cq,min}', { size: 14.5, weight: 700, color: C.ana });
+    const y2 = tm.mid(2) - 26, y3 = tm.mid(2) + 28;
+    s += F.dim(tm.X(te + cmin), tm.X(arr), y2, '', { color: C.ana }) + F.t(tm.X(arr) + 8, y2 + 5, 't_{logic,min}: the fastest path', { size: 14.5, weight: 700, color: C.ana });
+    s += S.line(tm.X(te + cmin), tm.mid(1) + 11, tm.X(te + cmin), y2 + 4, { color: C.ana, width: 1.2, dash: '3 3', cap: 'butt' });
+    s += F.dim(tm.X(te), tm.X(te + th), y3, '', { color: C.warn }) + F.t(tm.X(te + th / 2), y3 + 19, 't_h', { size: 14.5, weight: 700, color: C.warn, anchor: 'middle' });
+    s += F.dim(tm.X(te + th), tm.X(arr), y3, '', { color: C.good }) + F.t(tm.X((te + th + arr) / 2), y3 + 19, 'hold slack', { size: 13, weight: 700, color: C.good, anchor: 'middle' });
+    s += F.note(tm.X(arr) + 16, y3 + 19, 'the clock period appears nowhere in this picture', { anchor: 'start', size: 12.5 });
+    return F.fig(W, H, 'Timing just after one clock edge that reaches both flip-flops. The output Q of FF1 changes to the new value after the minimum clock-to-Q delay. The D input of FF2 keeps the old data, which FF2 has to capture, until the fastest logic path has passed the change on. FF2 needs D to stay stable for the hold time after the edge; the time between the end of the hold time and the arrival of the new data is the hold slack.', s);
+  }
+
+  /* Clock skew: the capturing clock arrives late, which helps the setup check and hurts the hold check. */
+  function skewSvg() {
+    const W = 740, H = 440;
+    let s = '';
+    const p = F.path(170, 54, { gap: 340, logic: 'logic', logicW: 130, skew: 'clock delay: t_{skew}', names: ['FF_1', 'FF_2'] });
+    s += p.svg;
+    const T = 7, sk = 0.9, th = 0.6, tsu = 0.9, amin = 1.9, amax = 5.6, e = 1;
+    const rows = [
+      { name: '', ev: [[0, 0], [e, 1], [e + T / 2, 0], [e + T, 1]], color: C.ink, h: 46 },
+      { name: '', ev: [[0, 0], [e + sk, 1], [e + sk + T / 2, 0], [e + sk + T, 1]], color: C.warn, h: 50 },
+      { name: '', bus: [[0, e + amin, 'old', plain], [e + amin, e + amax, 'settling', soft(C.ana)], [e + amax, 10.4, 'new data', soft(C.acc)]], h: 104 },
+    ];
+    const tm = F.timing(138, 196, rows, { sw: 54, T: 10.4, amp: 18 });
+    s += tm.band(e + sk, e + sk + th, { i0: 2, i1: 2, color: C.warn, opacity: 0.22, pad: -18 }) + tm.band(e + sk + T - tsu, e + sk + T, { i0: 2, i1: 2, color: C.warn, opacity: 0.22, pad: -18 });
+    s += tm.guide(e, 0, 1, { color: C.muted }) + tm.guide(e + T, 0, 1, { color: C.muted }) + tm.guide(e + sk, 1, 2, { color: C.warn }) + tm.guide(e + sk + T, 1, 2, { color: C.warn });
+    s += tm.svg + tm.edge(0, e) + tm.edge(0, e + T) + tm.edge(1, e + sk, { color: C.warn }) + tm.edge(1, e + sk + T, { color: C.warn });
+    s += F.t(126, tm.mid(0) + 4.5, 'CLK at FF₁', { anchor: 'end' }) + F.t(126, tm.mid(1) + 4.5, 'CLK at FF₂', { anchor: 'end', color: C.warn }) + F.t(126, tm.mid(2) + 4.5, 'D of FF₂', { anchor: 'end' });
+    // the skew itself
+    const ys = tm.hi(1) - 9;
+    s += F.dim(tm.X(e), tm.X(e + sk), ys, '', { color: C.warn, head: 6 }) + F.t(tm.X(e) - 8, ys + 5, 't_{skew}', { size: 14.5, weight: 700, color: C.warn, anchor: 'end' });
+    s += F.dim(tm.X(e + T), tm.X(e + sk + T), ys, '', { color: C.warn, head: 6 });
+    // hold side
+    const yb = tm.mid(2) + 30;
+    s += F.t(tm.X(e + sk + th / 2), tm.mid(2) - 24, 'hold', { size: 12.5, color: C.warn, anchor: 'middle' });
+    s += F.dim(tm.X(e + sk + th), tm.X(e + amin), yb, '', { color: C.bad, head: 5 });
+    s += F.t(tm.X(e + sk) - 4, yb + 22, 'hold slack: smaller by the skew', { size: 13, weight: 700, color: C.bad });
+    // setup side
+    s += F.t(tm.X(e + sk + T - tsu / 2), tm.mid(2) - 24, 'setup', { size: 12.5, color: C.warn, anchor: 'middle' });
+    s += F.dim(tm.X(e + amax), tm.X(e + sk + T - tsu), yb, '', { color: C.good });
+    s += F.t(tm.X(10.4), yb + 22, 'setup slack: larger by the skew', { size: 13, weight: 700, color: C.good, anchor: 'end' });
+    s += F.note(W / 2, 428, 'a late clock at FF₂ moves both of its windows to the right: away from the slow data, toward the fast data', { size: 12.5 });
+    return F.fig(W, H, 'Top: a register-to-register path in which the clock reaches FF2 through a delay, the clock skew. Bottom: timing with the clock at FF1, the same clock arriving later at FF2, and the D input of FF2, which holds the old data, then settles, then holds the new data. The hold window after the first edge at FF2 has moved closer to the moment the old data ends, so the hold slack is smaller by the skew. The setup window before the next edge at FF2 has moved away from the moment the new data is ready, so the setup slack is larger by the skew.', s);
+  }
+
+  /* The shift-register example as given. */
+  function ex2Svg() {
+    const W = 720, H = 200;
+    const p = F.path(170, 62, { gap: 300, logic: false, l1: 't_{cq,min} = 0.3 ns', lLogic: 'no logic: t_{logic,min} = 0', l2: 't_h = 0.1 ns', c2: C.warn, cLogic: C.ana, skew: 'case 2: clock 0.5 ns later here' });
+    return F.fig(W, H, 'Two flip-flops of a shift register: the output of FF1 drives the D input of FF2 directly, with no logic between them. FF1 has a minimum clock-to-Q delay of 0.3 nanoseconds and FF2 a hold time of 0.1 nanoseconds. In the second case the clock reaches FF2 through a delay of 0.5 nanoseconds.', p.svg);
+  }
+
+  /* The shift-register example solved: the hold check without skew and with 0.5 ns of skew. */
+  function ex2SolvedSvg() {
+    const W = 740, H = 300;
+    let s = '';
+    s += F.title(190, 26, 'No skew: hold slack +0.2 ns', { color: C.good }) + F.title(562, 26, '0.5 ns of skew: hold slack −0.3 ns', { color: C.bad }) + F.divider(376, 14, 376, H - 14);
+    const panel = (x0, sk) => {
+      const rows = [
+        { name: '', ev: [[0, 0], [0.2, 1]], color: C.ink, h: 40 },
+        { name: '', ev: [[0, 0], [0.2 + sk, 1]], color: sk ? C.warn : C.ink, h: 40 },
+        { name: '', bus: [[0, 0.5, 'old bit', plain], [0.5, 1.15, 'new bit', soft(C.acc)]], h: 74 },
+      ];
+      const tm = F.timing(x0, 46, rows, { sw: 220, T: 1.15, amp: 16 });
+      s += tm.band(0.2 + sk, 0.3 + sk, { i0: 2, i1: 2, color: C.warn, opacity: 0.24, pad: -12 });
+      s += tm.guide(0.2, 0, 2, { color: C.muted }) + (sk ? tm.guide(0.2 + sk, 1, 2, { color: C.warn }) : '');
+      s += tm.svg + tm.edge(0, 0.2) + tm.edge(1, 0.2 + sk, { color: sk ? C.warn : C.ink });
+      s += F.t(x0 - 8, tm.mid(0) + 4.5, 'CLK at FF₁', { anchor: 'end' }) + F.t(x0 - 8, tm.mid(1) + 4.5, 'CLK at FF₂', { anchor: 'end', color: sk ? C.warn : C.ink }) + F.t(x0 - 8, tm.mid(2) + 4.5, 'D of FF₂', { anchor: 'end' });
+      const yb = tm.mid(2) + 24;
+      const a = 0.3 + sk, b = 0.5;
+      s += F.dim(tm.X(Math.min(a, b)), tm.X(Math.max(a, b)), yb, '', { color: sk ? C.bad : C.good, head: 6 });
+      s += F.t(tm.X((a + b) / 2), yb + 19, sk ? '−0.3 ns' : '+0.2 ns', { size: 13, weight: 700, color: sk ? C.bad : C.good, anchor: 'middle' });
+      const ax = F.axis(tm.X(0.2), tm.X(1.0), 226, 0, 0.8, 0.2, { unit: 'ns', minor: 0.1 });
+      s += ax.svg;
+      return tm;
+    };
+    panel(118, 0);
+    panel(492, 0.5);
+    s += F.note(190, 270, 'the new bit arrives at 0.3 ns, after the hold') + F.note(190, 287, 'window (0 to 0.1 ns) has closed');
+    s += F.t(562, 270, 'FF₂ still needs the old bit until 0.6 ns,', { size: 12.5, color: C.bad, anchor: 'middle' }) + F.t(562, 287, 'but the new bit is there at 0.3 ns', { size: 12.5, color: C.bad, anchor: 'middle' });
+    return F.fig(W, H, 'Two timing diagrams on a nanosecond axis that starts at the clock edge at FF1. In both, the new bit reaches the D input of FF2 0.3 nanoseconds after that edge. Left, no skew: FF2 sees the edge at 0 and its hold window ends at 0.1 nanoseconds, 0.2 nanoseconds before the new bit arrives: hold slack plus 0.2 nanoseconds. Right, the clock reaches FF2 0.5 nanoseconds late: its hold window lasts from 0.5 to 0.6 nanoseconds, but the new bit has been there since 0.3 nanoseconds: hold slack minus 0.3 nanoseconds.', s);
+  }
+
+  /* Two-flip-flop synchronizer: the circuit and what its two outputs do when the input changes at a bad moment. */
+  function syncSvg() {
+    const W = 740, H = 412;
+    let s = '';
+    const ch = F.chain(236, 52, 2, { pitch: 176, names: ['FF_1', 'FF_2'], clkDy: 24, wire: C.warn });
+    const y = ch.st[0].d[1];
+    s += S.wire([[126, y], ch.st[0].d], { color: C.ana, width: 2.4 }) + F.t(118, y - 4, 'asynchronous', { color: C.ana, anchor: 'end' }) + F.t(118, y + 13, 'input', { color: C.ana, anchor: 'end' });
+    s += S.wire([ch.st[1].q, [548, y]], { color: C.good, width: 2.4 }) + F.box(548, y - 24, 150, 48, { rx: 8, color: C.good }) + F.t(623, y - 3, 'synchronous', { color: C.good, anchor: 'middle' }) + F.t(623, y + 14, 'logic', { color: C.good, anchor: 'middle' });
+    s += ch.svg;
+    s += S.fx(ch.st[0].q[0] + 18, y - 9, 'Q_1', { anchor: 'middle', size: 16, color: C.warn }) + S.fx(ch.st[1].q[0] + 22, y - 9, 'Q_2', { anchor: 'middle', size: 16, color: C.good });
+    s += F.t((ch.st[0].q[0] + ch.st[1].d[0]) / 2 + 10, y - 26, 'no logic here', { size: 12.5, color: C.warn, anchor: 'middle' });
+    // timing
+    const rows = [
+      { name: 'CLK', ev: F.clock(4, { t0: 1, p: 2 }), color: C.ink, h: 44 },
+      { name: '', ev: [[0, 0], [2.93, 1]], color: C.ana, h: 44 },
+      { name: '', ev: [[0, 0]], color: 'none', h: 56, amp: 26 },
+      { name: '', ev: [[0, 0], [5.08, 1]], color: C.good, width: 2.8, h: 50 },
+    ];
+    const tm = F.timing(150, 184, rows, { sw: 62, T: 8.4, amp: 18 });
+    s += tm.band(3 - 0.16, 3 + 0.12, { i0: 0, i1: 1, color: C.bad, opacity: 0.16 });
+    [1, 3, 5, 7].forEach((t) => (s += tm.guide(t, 0, 3, { color: t === 3 || t === 5 ? C.acc : C.line })));
+    s += tm.svg;
+    [1, 3, 5, 7].forEach((t) => (s += tm.edge(0, t)));
+    s += F.note(138, tm.mid(1) + 4.5, 'input', { anchor: 'end', size: 13, color: C.ana });
+    s += S.fx(138, tm.mid(2) + 5, 'Q_1', { anchor: 'end', size: 16, color: C.warn }) + S.fx(138, tm.mid(3) + 5, 'Q_2', { anchor: 'end', size: 16, color: C.good });
+    // Q1: low, then undecided near the middle, then it falls to one side
+    const lo = tm.lo(2), hi = tm.hi(2), mid = (lo + hi) / 2;
+    let d = 'M' + tm.X(0) + ',' + lo + ' H' + tm.X(3.05) + ' L' + tm.X(3.14) + ',' + (mid + 2);
+    const n = 9;
+    for (let k = 1; k <= n; k++) d += ' L' + (tm.X(3.14) + (k * (tm.X(4.0) - tm.X(3.14))) / n).toFixed(1) + ',' + (mid + (k % 2 ? -2.5 : 2.5)).toFixed(1);
+    s += S.path(d, { color: C.warn, width: 2.6 });
+    s += S.path('M' + tm.X(4.0) + ',' + mid + ' C' + tm.X(4.12) + ',' + mid + ' ' + tm.X(4.14) + ',' + hi + ' ' + tm.X(4.3) + ',' + hi + ' H' + tm.X(8.4), { color: C.warn, width: 2.6 });
+    s += S.path('M' + tm.X(4.0) + ',' + mid + ' C' + tm.X(4.12) + ',' + mid + ' ' + tm.X(4.14) + ',' + lo + ' ' + tm.X(4.3) + ',' + lo + ' H' + tm.X(4.9), { color: C.warn, width: 1.8, dash: '5 4' });
+    s += F.t(tm.X(3.6), hi - 8, 'undecided', { size: 12.5, color: C.warn, anchor: 'middle' }) + F.note(tm.X(5.0), lo - 5, 'or back to 0', { anchor: 'start', size: 12 });
+    s += F.t(tm.X(3), 176, 'the input changes inside the setup/hold window of FF₁', { size: 12.5, color: C.bad, anchor: 'middle' });
+    s += F.dim(tm.X(3), tm.X(5), tm.rowBot(2) + 3, '', { color: C.acc }) + F.t(tm.X(4.6), tm.rowBot(3) + 14, 'one clock period to settle: FF₂ samples at the next edge and finds a clean level', { size: 12.5, color: C.acc, anchor: 'middle' });
+    return F.fig(W, H, 'Top: a two-flip-flop synchronizer. The asynchronous input goes to flip-flop FF1, whose output Q1 goes straight to flip-flop FF2; the output Q2 of FF2 feeds the synchronous logic, and both flip-flops share the system clock. Bottom: a timing diagram. The input rises just before a clock edge, inside the setup and hold window of FF1. Q1 hangs between 0 and 1 for part of the clock period and then settles at 1, or possibly back at 0. At the next clock edge FF2 samples the settled Q1, so Q2 changes cleanly.', s);
+  }
+
+  /* The MTBF example as given: how much of the 10 ns clock period is left for resolving. */
+  function mtbfSvg() {
+    const W = 720, H = 216;
+    let s = '';
+    const x0 = 150, sw = 50;
+    const X = (t) => x0 + t * sw;
+    s += F.t(x0 - 14, 71, '(a) one flip-flop', { anchor: 'end' }) + F.t(x0 - 14, 133, '(b) two flip-flops', { anchor: 'end' });
+    s += F.seg(X(0), 52, X(2) - X(0), 32, 't_r = 2 ns', C.acc, { size: 14.5 }) + F.seg(X(2), 52, X(10) - X(2), 32, 'used up by the logic behind the flip-flop', C.muted, { size: 12.5, opacity: 0.08 });
+    s += F.seg(X(0), 114, X(9) - X(0), 32, 't_r = 9 ns: nothing but a wire to the second flip-flop', C.acc, { size: 14.5 }) + F.seg(X(9), 114, X(10) - X(9), 32, '', C.muted, { opacity: 0.08 });
+    s += S.line(X(0), 40, X(0), 158, { color: C.muted, width: 1.2, dash: '4 4', cap: 'butt' }) + S.line(X(10), 40, X(10), 158, { color: C.muted, width: 1.2, dash: '4 4', cap: 'butt' });
+    s += F.note(X(0), 32, 'clock edge', { size: 12.5 }) + F.note(X(10), 32, 'next clock edge', { size: 12.5 });
+    s += F.axis(X(0), X(10), 166, 0, 10, 1, { unit: 'ns' }).svg;
+    s += F.note(W / 2, 208, '100 MHz clock: 10 ns per period · τ = 0.2 ns, T_w = 0.1 ns, 10⁶ input changes per second', { size: 14.5 });
+    return F.fig(W, H, 'One 10 nanosecond clock period for the two cases. Case a, one flip-flop: only the first 2 nanoseconds are resolution time, the rest of the period is used up by the logic behind the flip-flop. Case b, two flip-flops: 9 nanoseconds of the period are resolution time, because only a wire leads to the second flip-flop.', s);
+  }
+
+  /* The MTBF example solved: MTBF against resolution time on a logarithmic scale, computed from the formula. */
+  function mtbfSolvedSvg() {
+    const W = 740, H = 360;
+    let s = '';
+    const tau = 0.2, den = 0.1e-9 * 100e6 * 1e6; // 1e4 per second
+    const lg = (tr) => (tr / tau) * Math.LOG10E - Math.log10(den); // log10 of the MTBF in seconds
+    const x0 = 96, x1 = 560, y0 = 290, y1 = 40, L0 = -4, L1 = 18;
+    const X = (t) => x0 + (t / 10) * (x1 - x0);
+    const Y = (l) => y0 + ((l - L0) / (L1 - L0)) * (y1 - y0);
+    for (let l = -4; l <= 16; l += 4) {
+      s += S.line(x0, Y(l), x1, Y(l), { color: C.grid, width: 1, cap: 'butt' });
+      s += S.text(x0 - 8, Y(l) + 4.5, l === 0 ? '1 s' : '10' + EL.regKit.sup(l) + ' s', { size: 12.5, weight: 600, anchor: 'end', color: C.muted, raw: true });
     }
-    const cx = narrow ? 40 : 100;
-    s += SV.line([[cx, 144], [f2 - 20, 144]], { col: 'var(--c-muted)' }) + SV.text(cx - 4, 148, 'CLK', { anchor: 'end', size: 12, w: 700, col: 'var(--c-muted)' });
-    s += SV.line([[f1 - 20, 144], [f1 - 20, 98], [f1, 98]], { col: 'var(--c-muted)' }) + SV.dot(f1 - 20, 144, { col: 'var(--c-muted)' });
-    s += SV.line([[f2 - 20, 144], [f2 - 20, 98], [f2, 98]], { col: 'var(--c-muted)' });
-    if (narrow) {
-      s += SV.text(W / 2, H - 22, 'FF₂ samples one clock period later. With no logic', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-      s += SV.text(W / 2, H - 7, 'between them, all of that period is settling time.', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-    } else {
-      s += SV.text((f1 + f2) / 2 - 20, 136, '≈ one clock period to settle', { anchor: 'middle', size: 10.5, w: 600, col: 'var(--c-muted)' });
-      s += SV.text(300, 170, 'No logic between FF₁ and FF₂ — every nanosecond of the period is resolution time.', { anchor: 'middle', size: 11, w: 500, col: 'var(--c-muted)' });
-    }
-    return s + '</svg>';
+    s += F.axis(x0, x1, y0, 0, 10, 1, { unit: 'ns' }).svg + S.line(x0, y0, x0, y1 - 6, { color: C.muted, width: 1.2, cap: 'butt' });
+    s += F.note((x0 + x1) / 2, y0 + 40, 'resolution time t_r', { size: 14.5 }) + F.note(x0 - 10, y1 - 14, 'MTBF', { size: 12.5, anchor: 'end' });
+    // landmarks on the right
+    [['1 second', 1], ['1 day', 86400], ['1 year', 3.156e7], ['1 million years', 3.156e13], ['age of the universe', 4.35e17]].forEach(([t, sec]) => {
+      const y = Y(Math.log10(sec));
+      s += S.line(x1, y, x1 + 10, y, { color: C.muted, width: 1.2, cap: 'butt' }) + F.note(x1 + 16, y + 4.5, t, { anchor: 'start', size: 12.5 });
+    });
+    // the line of the formula, from computed points
+    const pts = [];
+    for (let t = 0; t <= 10.001; t += 0.5) pts.push([X(t), Y(lg(t))]);
+    s += S.wire(pts, { color: C.acc, width: 2.6 });
+    const mark = (tr, label1, label2, dx, dy, anchor) => {
+      const px = X(tr), py = Y(lg(tr));
+      s += S.line(px, y0, px, py, { color: C.acc, width: 1.2, dash: '4 4', cap: 'butt' }) + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="5.5" style="fill:' + C.acc + ';stroke:' + C.bg + ';stroke-width:1.5"/>';
+      s += F.t(px + dx, py + dy, label1, { color: C.acc, anchor, size: 13, weight: 700 }) + F.t(px + dx, py + dy + 17, label2, { color: C.acc, anchor, size: 12.5 });
+    };
+    mark(2, '(a) 2 ns: MTBF ≈ 2.2 s', 'a failure every couple of seconds', 12, 22, 'start');
+    mark(9, '(b) 9 ns: MTBF ≈ 3.5 × 10¹⁵ s', 'about a hundred million years', -12, -26, 'end');
+    s += F.note(X(0.3), Y(14.2), 'a straight line on this scale:', { anchor: 'start', size: 12.5 }) + F.note(X(0.3), Y(12.7), 'every 0.2 ns (one τ) more', { anchor: 'start', size: 12.5 }) + F.note(X(0.3), Y(11.2), 'multiplies the MTBF by e ≈ 2.7', { anchor: 'start', size: 12.5 });
+    return F.fig(W, H, 'A plot of the mean time between failures against the resolution time from 0 to 10 nanoseconds, with a logarithmic vertical scale from a ten-thousandth of a second to 10 to the 18 seconds. The formula gives a straight rising line. At 2 nanoseconds, case a, the MTBF is about 2.2 seconds; at 9 nanoseconds, case b, it is about 3.5 times 10 to the 15 seconds, about a hundred million years. Marks on the right show one second, one day, one year, one million years and the age of the universe.', s);
+  }
+
+  /* Why the bits of a changing bus must not be synchronized one by one, and why Gray code is safe. */
+  function busSvg() {
+    const W = 740, H = 268;
+    let s = '';
+    s += F.title(190, 26, 'Binary count: 7 → 8') + F.title(562, 26, 'Gray code: 7 → 8') + F.divider(376, 14, 376, H - 14);
+    const cw = 36;
+    const panel = (x0, oldB, newB, readB, col, l1, l2) => {
+      const ch = (i) => oldB[i] !== newB[i];
+      s += F.bits(x0, 52, oldB, { w: cw, h: 32, tint: (i) => (ch(i) ? C.warn : null) }).svg + F.note(x0 - 12, 73, 'old value', { anchor: 'end', size: 12.5 });
+      s += F.bits(x0, 96, newB, { w: cw, h: 32, tint: (i) => (ch(i) ? C.warn : null) }).svg + F.note(x0 - 12, 117, 'new value', { anchor: 'end', size: 12.5 });
+      s += S.text(x0 + 4 * cw + 12, 73.5, '= 7', { size: 14, weight: 700, mono: true, raw: true }) + S.text(x0 + 4 * cw + 12, 117.5, '= 8', { size: 14, weight: 700, mono: true, raw: true });
+      for (let i = 0; i < 4; i++) s += S.arrow(x0 + i * cw + cw / 2, 131, x0 + i * cw + cw / 2, 153, { color: ch(i) ? C.warn : C.line, width: 1.6, head: 6 });
+      s += F.bits(x0, 158, readB, { w: cw, h: 32, tint: (i) => (ch(i) ? col : null) }).svg + F.note(x0 - 12, 172, 'sampled during', { anchor: 'end', size: 12.5 }) + F.note(x0 - 12, 188, 'the change', { anchor: 'end', size: 12.5 });
+      s += F.t(x0 + 2 * cw, 222, l1, { size: 12.5, color: col, anchor: 'middle' }) + F.t(x0 + 2 * cw, 240, l2, { size: 12.5, color: col, anchor: 'middle' });
+    };
+    panel(140, '0111', '1000', ['?', '?', '?', '?'], C.bad, 'all four bits change: each ? may be old or new,', 'so any value from 0 to 15 can be read, such as 1111');
+    panel(512, '0100', '1100', ['?', '1', '0', '0'], C.good, 'one bit changes: the reading is', '0100 or 1100, the old 7 or the new 8');
+    s += F.note(W / 2, 260, 'orange: the bits that change, each caught by its own synchronizer at a slightly different moment', { size: 12.5 });
+    return F.fig(W, H, 'Left: a binary counter goes from 7, 0111, to 8, 1000. All four bits change, and when each bit is synchronized on its own every bit may be read as old or new, so any 4-bit value can come out, for example 1111. Right: the same step in Gray code, 0100 to 1100. Only one bit changes, so the value read is either the old one or the new one.', s);
+  }
+
+  /* From the bouncing contact to a clean signal: the stages of the debouncer. */
+  function debounceSvg() {
+    const W = 740, H = 196;
+    let s = '';
+    const y = 44, h = 62;
+    const boxes = [
+      [20, 124, ['push-button', 'with pull-up'], C.ana],
+      [196, 150, ['two-flip-flop', 'synchronizer'], C.warn],
+      [398, 160, ['counter: has the input', 'differed for 10 ms?'], C.dig],
+      [610, 110, ['debounced', 'output'], C.good],
+    ];
+    boxes.forEach(([x, w, t, col], k) => {
+      s += F.box(x, y, w, h, { rx: 8, color: col }) + F.t(x + w / 2, y + 28, t[0], { size: 12.5, color: col, anchor: 'middle' }) + F.t(x + w / 2, y + 45, t[1], { size: 12.5, color: col, anchor: 'middle' });
+      if (k) s += S.arrow(boxes[k - 1][0] + boxes[k - 1][1], y + h / 2, x - 1, y + h / 2, { color: C.wire, width: 2.2 });
+    });
+    // the output is compared with the synchronized input
+    s += S.wire([[665, y + h], [665, y + h + 24], [478, y + h + 24]], { color: C.good }) + S.head(478, y + h + 3, -Math.PI / 2, { color: C.good });
+    s += S.wire([[478, y + h + 24], [478, y + h + 4]], { color: C.good }) + F.t(572, y + h + 42, 'compared with the output', { size: 12.5, color: C.good, anchor: 'middle' });
+    const notes = [[82, 'asynchronous,', 'bouncing'], [271, 'on the clock,', 'still bouncing'], [665, 'one change per', 'press or release']];
+    notes.forEach(([x, a, b]) => (s += F.note(x, y + h + (x > 600 ? 64 : 22), a, { size: 12.5 }) + F.note(x, y + h + (x > 600 ? 81 : 39), b, { size: 12.5 })));
+    s += F.note(271, 28, 'CLK', { size: 12.5 }) + F.note(478, 28, 'CLK', { size: 12.5 }) + S.wire([[271, 32], [271, y]], { color: C.muted }) + S.wire([[478, 32], [478, y]], { color: C.muted });
+    return F.fig(W, H, 'Four stages in a row. A push-button with a pull-up resistor gives an asynchronous, bouncing signal. A two-flip-flop synchronizer brings it onto the clock, still bouncing. A counter checks whether the synchronized input has differed from the present output for 10 milliseconds without interruption. Only then does the debounced output change, once per press or release; the output is fed back to the counter stage for the comparison.', s);
   }
 
   /* A bouncing push-button and the debounced signal. */
-  function bounceSvg(narrow) {
-    const W = narrow ? 360 : 600, H = 182;
-    let s = SV.open(W, H, 'Timing diagram of a push button: the raw contact signal bounces for a few milliseconds after it is pressed and released; the debounced output changes once, 10 milliseconds after the bouncing stops');
-    const x0 = narrow ? 14 : 120, x1 = narrow ? 346 : 584, T0 = 0, T1 = 90;
-    const X = (t) => x0 + ((t - T0) / (T1 - T0)) * (x1 - x0);
-    const row = (yHi, yLo, pts, col) => {
-      const p = [];
-      let v = pts[0][1];
-      p.push([X(T0), v ? yHi : yLo]);
-      pts.slice(1).forEach(([t, nv]) => {
-        p.push([X(t), v ? yHi : yLo]);
-        p.push([X(t), nv ? yHi : yLo]);
-        v = nv;
-      });
-      p.push([X(T1), v ? yHi : yLo]);
-      return SV.line(p, { col, w: 2 });
-    };
+  function bounceSvg() {
+    const W = 740, H = 252;
+    let s = '';
     const raw = [[0, 1], [10, 0], [10.6, 1], [11.4, 0], [11.9, 1], [12.7, 0], [13.1, 1], [13.6, 0], [60, 1], [60.5, 0], [61.3, 1], [61.8, 0], [62.4, 1]];
-    // row names: at the left, or inside the low (pressed) part of each trace on narrow screens
-    if (narrow) s += SV.text(X(37), 66, 'switch (pull-up, active low)', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-analog)' });
-    else s += SV.text(14, 52, 'switch', { size: 12, w: 700, col: 'var(--c-analog)' }) + SV.text(14, 67, '(pull-up, active low)', { size: 10.5, w: 500, col: 'var(--c-muted)' });
-    s += row(40, 72, raw, 'var(--c-analog)');
-    s += narrow ? SV.text(X(48), 130, 'debounced', { anchor: 'middle', size: 11, w: 700, col: 'var(--c-digital)' }) : SV.text(14, 120, 'debounced', { size: 12, w: 700, col: 'var(--c-digital)' });
-    s += row(104, 136, [[0, 1], [23.6, 0], [72.4, 1]], 'var(--c-digital)');
-    // brackets
-    const br = (a, b, y, label, col) =>
-      SV.line([[X(a), y - 4], [X(a), y + 4]], { col, w: 1.3 }) + SV.line([[X(b), y - 4], [X(b), y + 4]], { col, w: 1.3 }) + SV.line([[X(a), y], [X(b), y]], { col, w: 1.3 }) +
-      SV.text((X(a) + X(b)) / 2, y - 6, label, { anchor: 'middle', size: 10.5, w: 600, col });
-    s += br(10, 13.6, 30, 'bounce', 'var(--c-analog)');
-    s += br(13.6, 23.6, 92, 'stable for 10 ms', 'var(--c-digital)');
-    s += br(62.4, 72.4, 92, 'stable for 10 ms', 'var(--c-digital)');
-    // axis
-    s += SV.line([[x0, 152], [x1, 152]], { col: 'var(--c-line)', w: 1 });
-    for (let t = 0; t <= 90; t += 10) s += SV.line([[X(t), 149], [X(t), 155]], { col: 'var(--c-muted)', w: 1 }) + SV.text(X(t), 170, String(t), { anchor: 'middle', size: 10, w: 500, col: 'var(--c-muted)' });
-    s += SV.text(x1, 182 - 1, 'ms', { anchor: 'end', size: 10, w: 500, col: 'var(--c-muted)' });
-    return s + '</svg>';
+    const rows = [
+      { name: '', ev: raw, color: C.ana, h: 74, amp: 30 },
+      { name: '', ev: [[0, 1], [23.6, 0], [72.4, 1]], color: C.dig, width: 2.8, h: 78, amp: 30 },
+    ];
+    const tm = F.timing(150, 30, rows, { sw: 6.2, T: 90 });
+    s += tm.band(10, 13.6, { i0: 0, i1: 0, color: C.ana, opacity: 0.14 }) + tm.band(60, 62.4, { i0: 0, i1: 0, color: C.ana, opacity: 0.14 });
+    s += tm.svg;
+    s += F.t(138, tm.mid(0) - 2, 'switch', { color: C.ana, anchor: 'end' }) + F.note(138, tm.mid(0) + 15, '0 = pressed', { anchor: 'end', size: 12.5 });
+    s += F.t(138, tm.mid(1) + 4.5, 'debounced', { color: C.dig, anchor: 'end' });
+    s += F.t(tm.X(11.8), tm.hi(0) - 8, 'bounce', { size: 12.5, color: C.ana, anchor: 'middle' }) + F.t(tm.X(61.2), tm.hi(0) - 8, 'bounce', { size: 12.5, color: C.ana, anchor: 'middle' });
+    s += F.note(tm.X(36), tm.lo(0) - 8, 'held down', { size: 12.5 });
+    const yd = tm.hi(1) - 12;
+    s += F.dim(tm.X(13.6), tm.X(23.6), yd, '', { color: C.dig, head: 6 }) + F.dim(tm.X(62.4), tm.X(72.4), yd, '', { color: C.dig, head: 6 });
+    s += F.t(tm.X(25), yd + 4.5, 'stable for 10 ms', { size: 12.5, color: C.dig }) + F.t(tm.X(74), yd + 4.5, 'stable for 10 ms', { size: 12.5, color: C.dig });
+    s += F.axis(tm.X(0), tm.X(90), 196, 0, 90, 10, { unit: 'ms' }).svg;
+    s += F.note(W / 2 + 40, 244, 'every bounce restarts the 10 ms wait, so the output changes once per press and once per release', { size: 12.5 });
+    return F.fig(W, H, 'Timing diagram of a push-button over 90 milliseconds. The raw switch signal, which is 0 while the button is pressed, bounces between 0 and 1 for a few milliseconds after the press at 10 milliseconds and after the release at 60 milliseconds. The debounced output changes once for each: it falls at 23.6 milliseconds and rises at 72.4 milliseconds, each time 10 milliseconds after the bouncing has stopped.', s);
   }
 
   EL.lesson({
@@ -170,6 +425,11 @@
         type: 'text',
         md: 'Combinational logic also has two delays that matter: the **longest** path $t_{logic,max}$ (the last output to settle — the propagation delay, see [gate timing](#lesson-gate-timing)) and the **shortest** path $t_{logic,min}$ (the first output to start changing — the contamination delay). The setup check uses the maximum delays, the hold check the minimum ones.',
       },
+      {
+        type: 'figure',
+        svg: timesSvg(),
+        caption: 'All five delays on one clock edge. D has to hold still inside the orange window. Q and the logic behind it each have an early time, when the old value starts to go, and a late time, when the new value is finally valid. The late times decide the setup check, the early times the hold check.',
+      },
       { type: 'text', md: '## The setup check: is the clock slow enough?' },
       {
         type: 'text',
@@ -184,9 +444,8 @@
       },
       {
         type: 'figure',
-        svg: budgetSvg(false),
-        svgNarrow: budgetSvg(true),
-        caption: 'One clock period as a budget. The setup check (top) fills the period with $t_{cq}$, the slowest logic path and $t_{su}$; positive slack is left over. The hold check (bottom) looks at the same edge: the fastest new data must arrive after the hold time has ended.',
+        svg: setupSvg(),
+        caption: 'One clock period as a budget. The data leaves FF₁ after $t_{cq}$, crosses the slowest logic path and must then wait $t_{su}$ at FF₂ before the next edge. Whatever is left of the period is the slack; if the three delays do not fit, the slack is negative.',
       },
       {
         type: 'text',
@@ -209,12 +468,25 @@
           'At 200 MHz, $T = 5\\text{ ns}$: slack $= 5 - 5.3 = -0.3\\text{ ns}$ ✗ — the data arrives 0.3 ns too late and FF₂ may capture the old value or go metastable.',
         ],
         answer: '$f_{max} \\approx 189\\text{ MHz}$; slack +1.37 ns at 150 MHz, −0.3 ns (a violation) at 200 MHz.',
+        figure: {
+          svg: ex1Svg(),
+          caption: 'The path of the problem with its three delays.',
+        },
+        solved: {
+          svg: ex1SolvedSvg(),
+          caption: 'The path needs 5.3 ns, whatever the clock does. A 150 MHz clock brings its next edge 1.37 ns later than that (green); a 200 MHz clock brings it 0.3 ns too early (red).',
+        },
       },
       {
         type: 'callout',
         kind: 'tip',
         title: 'Too slow? Pipeline it',
         md: 'If the slowest path cannot be made faster, split it in two with an extra register in the middle. Each half now has a whole clock period, so the clock can almost double. The result appears one clock later (more *latency*), but a new result still comes out every clock — the trick behind every fast processor and FPGA design.',
+      },
+      {
+        type: 'figure',
+        svg: pipelineSvg(),
+        caption: 'Pipelining a path whose logic takes 8 ns. The register in the middle halves the logic that has to fit between two edges, so the minimum period drops from 10 ns to 6 ns. It does not drop to half, because every stage still pays its own clock-to-Q and setup time.',
       },
       { type: 'text', md: '## The hold check: is the fastest path slow enough?' },
       {
@@ -229,6 +501,11 @@
         where: [['t_{cq,min}', 'fastest clock-to-Q delay of the launching flip-flop'], ['t_{logic,min}', 'delay of the fastest logic path'], ['t_h', 'hold time of the capturing flip-flop']],
       },
       {
+        type: 'figure',
+        svg: holdSvg(),
+        caption: 'The hold check at one edge. FF₂ is still taking in the old data during its hold time (orange) while FF₁ is already sending the next value. The new data must not reach FF₂ before the orange window has closed; the gap between the two is the hold slack.',
+      },
+      {
         type: 'callout',
         kind: 'warning',
         title: 'A hold violation cannot be fixed by slowing the clock',
@@ -240,6 +517,11 @@
         md:
           'So far both flip-flops saw the clock edge at the same moment. In reality the clock travels through wires and buffers, and it reaches different flip-flops at slightly different times. The difference is the **[[Clock skew|clock skew]]**; here $t_{skew}$ = (arrival of the clock at the capturing FF₂) − (arrival at the launching FF₁).\n\n' +
           'A **positive** skew moves FF₂’s capturing edge later. That gives the slow path extra time (good for setup) but also keeps FF₂ waiting longer for the hold time to end while the fast data is already coming (bad for hold). A negative skew does the opposite.',
+      },
+      {
+        type: 'figure',
+        svg: skewSvg(),
+        caption: 'Positive skew: the clock reaches FF₂ later than FF₁. Both windows of FF₂ move to the right with its clock. The setup window moves away from the slow data, which gains $t_{skew}$ of slack; the hold window moves toward the fast data, which loses the same amount.',
       },
       {
         type: 'formula',
@@ -263,6 +545,14 @@
           'Fix: route the clock so that it reaches the stages in the opposite order, or add at least 0.3 ns of buffer delay between the stages.',
         ],
         answer: '+0.2 ns without skew (fine); −0.3 ns with 0.5 ns of skew — a hold violation at any clock frequency.',
+        figure: {
+          svg: ex2Svg(),
+          caption: 'Two neighboring stages of the shift register. In the second case the clock reaches FF₂ through a delay.',
+        },
+        solved: {
+          svg: ex2SolvedSvg(),
+          caption: 'Both cases on the same time axis, starting at FF₁’s clock edge. The new bit always arrives at 0.3 ns. Without skew the hold window of FF₂ is long over by then; with the late clock the window has not even begun, so FF₂ captures the new bit instead of the old one.',
+        },
       },
       {
         type: 'check',
@@ -315,9 +605,8 @@
       },
       {
         type: 'figure',
-        svg: syncSvg(false),
-        svgNarrow: syncSvg(true),
-        caption: 'A two-flip-flop synchronizer. FF₁ may go metastable when the input changes near a clock edge; FF₂ samples it a full clock period later, by which time it has almost certainly settled.',
+        svg: syncSvg(),
+        caption: 'A two-flip-flop synchronizer. FF₁ may go metastable when the input changes near a clock edge; FF₂ samples it a full clock period later, by which time it has almost certainly settled. Whether $Q_1$ settles at 1 or falls back to 0, the logic only ever sees a clean $Q_2$, at most one clock later.',
       },
       {
         type: 'example',
@@ -330,6 +619,14 @@
           'The extra 7 ns multiply the MTBF by $e^{7/0.2} = e^{35} \\approx 1.6 \\times 10^{15}$.',
         ],
         answer: 'About 2 seconds with one flip-flop, about a hundred million years with two.',
+        figure: {
+          svg: mtbfSvg(),
+          caption: 'The two cases inside one 10 ns clock period: how much of it is left for a metastable output to settle.',
+        },
+        solved: {
+          svg: mtbfSolvedSvg(),
+          caption: 'The MTBF formula drawn on a logarithmic scale. The extra 7 ns of settling time move the design from the bottom of the chart, a failure every 2 seconds, almost to the top.',
+        },
       },
       {
         type: 'keys',
@@ -355,6 +652,11 @@
         ],
       },
       {
+        type: 'figure',
+        svg: busSvg(),
+        caption: 'Rule 3 in a picture. A binary counter stepping from 7 to 8 changes all four bits, and four separate synchronizers can return any mixture of old and new bits. In Gray code the same step changes a single bit, so the worst that can happen is reading the old value once more.',
+      },
+      {
         type: 'check',
         question: {
           type: 'tf',
@@ -375,8 +677,12 @@
       },
       {
         type: 'figure',
-        svg: bounceSvg(false),
-        svgNarrow: bounceSvg(true),
+        svg: debounceSvg(),
+        caption: 'The debouncer as a chain of stages. The synchronizer comes first, so that the counter only ever sees a signal that belongs to the clock; the counter then removes the bounces.',
+      },
+      {
+        type: 'figure',
+        svg: bounceSvg(),
         caption: 'A push-button with a pull-up resistor reads 0 while pressed. The raw contact bounces for a few milliseconds at each press and release; the debounced output changes once, 10 ms after the bouncing has stopped.',
       },
       {

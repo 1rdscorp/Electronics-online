@@ -3,63 +3,322 @@
   'use strict';
   const EL = window.EL;
   const A = EL.ampKit;
-  const F = A.svg;
+  const fig = A.fig;
 
   /* -------------------------------------------------------------- figures */
-  function csSvg() {
-    let b = '';
-    const yR = 30, yG = 222;
-    const f = F.fet(214, 112, 20, 'jfet');
-    const xd = f.d[0];
-    const yD = 70, yS = 160;
-    b += f.s;
-    b += F.wire([[xd - 40, yR], [xd, yR]]) + F.dot(xd, yR) + F.t(xd - 46, yR + 4, '+V_{DD}', { anchor: 'end', color: 'var(--c-pos)' });
-    b += F.wire([[40, yG], [370, yG]]) + F.gnd(186, yG);
-    // input and gate resistor
-    const yg = f.g[1];
-    b += F.wire([[40, yg], [40, 150]]) + F.src(40, 164, 14) + F.wire([[40, 178], [40, yG]]) + F.t(18, 168, 'v_{in}', { anchor: 'end' });
-    b += F.wire([[40, yg], [82, yg]]) + F.cap(82, yg, 102, yg) + F.wire([[102, yg], f.g]) + F.t(92, yg - 18, 'C_1');
-    b += F.dot(140, yg) + F.res(140, yg, 140, yG) + F.dot(140, yG) + F.t(128, 186, 'R_G', { anchor: 'end' }) + F.t(128, 202, '1 MΩ', { anchor: 'end', size: 11, color: F.muted, weight: 500 });
-    // drain
-    b += F.res(xd, yR, xd, yD) + F.wire([[xd, yD], f.d]) + F.dot(xd, yD) + F.t(xd - 12, 54, 'R_D', { anchor: 'end' });
-    b += F.wire([[xd, yD], [284, yD]]) + F.cap(284, yD, 304, yD) + F.wire([[304, yD], [340, yD]]) + F.dot(340, yD) + F.t(294, yD - 18, 'C_2');
-    b += F.res(340, yD, 340, yG) + F.dot(340, yG) + F.t(352, 150, 'R_L', { anchor: 'start' }) + F.t(340, yD - 18, 'v_{out}', { anchor: 'start', size: 13 });
-    // source with self-bias resistor and bypass
-    b += F.wire([f.src, [xd, yS]]) + F.dot(xd, yS) + F.res(xd, yS, xd, yG) + F.dot(xd, yG) + F.t(xd - 12, 196, 'R_S', { anchor: 'end' });
-    b += F.wire([[xd, yS], [xd + 34, yS]]) + F.cap(xd + 34, yS, xd + 34, yG) + F.dot(xd + 34, yG) + F.t(xd + 48, 196, 'C_S', { anchor: 'start' });
-    return F.svg(400, 244, b, 'Common-source JFET amplifier with self-bias: the gate is held at 0 volts by RG, the source resistor RS sets the gate-source voltage and is bypassed by CS, the drain resistor RD develops the output, and C1 and C2 couple the signal in and out.');
+  // The JFET of this lesson: I_DSS = 12 mA, V_GS(off) = −4 V.
+  const ID = (v) => (v <= -4 ? 0 : 12 * (1 + v / 4) ** 2); // mA
+  const GM = (v) => 6 * (1 + v / 4); // mS
+  const minus = (v) => String(v).replace('-', '−');
+
+  /* Axes for a JFET transfer curve: V_GS runs left from 0 and the I_D axis stands at the right, numbers outside.
+   * r: plot frame; a: {x0, y1, xt, yt}. Returns the scale {X, Y, r}. */
+  function tfAxes(b, r, a) {
+    const C = b.C;
+    const P = b.scale(r, { x0: a.x0, x1: 0, y0: 0, y1: a.y1 });
+    a.xt.forEach((v) => b.line(P.X(v), r.y, P.X(v), r.y + r.h, { c: C.grid, w: 1 }));
+    a.yt.forEach((v) => b.line(r.x, P.Y(v), r.x + r.w, P.Y(v), { c: C.grid, w: 1 }));
+    b.line(r.x, P.Y(0), r.x + r.w, P.Y(0), { c: C.muted, w: 1.5 });
+    b.line(P.X(0), r.y, P.X(0), r.y + r.h, { c: C.muted, w: 1.5 });
+    a.xt.forEach((v) => {
+      b.line(P.X(v), P.Y(0), P.X(v), P.Y(0) + 4, { c: C.muted, w: 1.5 });
+      b.text(P.X(v), P.Y(0) + 17, minus(v), { sz: 11.5, c: C.muted, mono: 1, b: 0 });
+    });
+    a.yt.forEach((v) => {
+      b.line(P.X(0), P.Y(v), P.X(0) + 4, P.Y(v), { c: C.muted, w: 1.5 });
+      b.text(P.X(0) + 8, P.Y(v) + 4, String(v), { a: 'l', sz: 11.5, c: C.muted, mono: 1, b: 0 });
+    });
+    b.text(P.X(0) + 8, P.Y(0) + 17, '0', { a: 'l', sz: 11.5, c: C.muted, mono: 1, b: 0 });
+    b.text(P.X(0) + 6, r.y - 8, 'I_{D}, mA', { a: 'r', sz: 12.5 });
+    b.text(P.X(0), P.Y(0) + 35, 'V_{GS}, V', { a: 'r', sz: 12.5 });
+    return P;
+  }
+  // Tangent to the transfer curve at v0, drawn from v0 − d1 to v0 + d2.
+  function tangent(b, P, v0, d1, d2, c) {
+    const i0 = ID(v0), g = GM(v0);
+    b.line(P.X(v0 - d1), P.Y(i0 - g * d1), P.X(v0 + d2), P.Y(i0 + g * d2), { c: c || b.C.accent, w: 2, dash: '6 4' });
   }
 
   function transferSvg() {
-    let b = '';
-    // JFET: IDSS = 12 mA, VGS(off) = -4 V
-    const X = (v) => 330 + v * 66, Y = (i) => 214 - i * 15; // V, mA
-    const I = (v) => (v <= -4 ? 0 : 12 * (1 + v / 4) ** 2);
-    b += F.line(X(-4.6), Y(0), X(0.4), Y(0), F.muted, 1.6) + F.line(X(0), Y(0), X(0), Y(13.4), F.muted, 1.6);
-    [-4, -3, -2, -1].forEach((v) => (b += F.t(X(v), Y(0) + 16, String(v), { size: 11, color: F.muted, weight: 500 })));
-    b += F.t(X(0) + 6, Y(0) + 16, '0', { anchor: 'start', size: 11, color: F.muted, weight: 500 });
-    b += F.t(X(-4.6), Y(0) + 32, 'V_{GS} (V)', { anchor: 'start', size: 12, color: F.muted, weight: 500 });
-    b += F.t(X(0) + 8, Y(13.4) + 8, 'I_D (mA)', { anchor: 'start', size: 12, color: F.muted, weight: 500 });
-    [4, 8, 12].forEach((i) => (b += F.t(X(0) + 6, Y(i) + 4, String(i), { anchor: 'start', size: 11, color: F.muted, weight: 500 })));
-    let d = '';
-    for (let k = 0; k <= 60; k++) {
-      const v = -4 + (k / 60) * 4;
-      d += (k ? ' L' : 'M') + X(v).toFixed(1) + ' ' + Y(I(v)).toFixed(1);
-    }
-    b += F.path(d, F.analog, 2.6);
-    b += F.dot(X(0), Y(12), 3.5, F.muted) + F.t(X(0) - 8, Y(12) - 6, 'I_{DSS}', { anchor: 'end', size: 12, color: F.muted });
-    b += F.t(X(-4), Y(0) - 10, 'V_{GS(off)}', { size: 12, color: F.muted });
-    // Q at -1.5 V: 4.69 mA, gm = 3.75 mS
-    const vq = -1.5, iq = I(vq), gm = 3.75;
-    b += F.line(X(vq - 1.1), Y(iq - gm * 1.1), X(vq + 1.1), Y(iq + gm * 1.1), F.accent, 2, '6 4');
-    b += F.dot(X(vq), Y(iq), 5, 'var(--c-warn)') + F.t(X(vq) - 10, Y(iq) - 6, 'Q', { anchor: 'end', size: 14, color: 'var(--c-warn)' });
-    // left of the curve, above the tangent (clear of the I_D axis and its tick labels)
-    b += F.t(X(-1.1), Y(7.6) - 2, 'slope = g_m', { anchor: 'end', size: 12, color: F.accent });
-    // swing brackets
-    b += F.line(X(vq - 0.5), Y(0) + 0, X(vq - 0.5), Y(I(vq - 0.5)), F.muted, 1, '3 3') + F.line(X(vq + 0.5), Y(0), X(vq + 0.5), Y(I(vq + 0.5)), F.muted, 1, '3 3');
-    b += F.arrow(X(vq), Y(0) - 10, X(vq + 0.5), Y(0) - 10, F.analog, 1.6) + F.arrow(X(vq), Y(0) - 10, X(vq - 0.5), Y(0) - 10, F.analog, 1.6);
-    b += F.t(X(vq), Y(0) - 16, 'v_{gs}', { size: 12, color: F.analog });
-    return F.svg(380, 252, b, 'JFET transfer curve, drain current against gate-source voltage, rising from zero at V GS off equals minus 4 volts to I DSS equals 12 milliamps at zero volts. At the Q-point, minus 1.5 volts and 4.7 milliamps, a dashed tangent shows the slope g m. A small gate swing either side of Q produces a drain current swing.');
+    const b = fig(680, 320, 'Transfer curve of a JFET: drain current against gate–source voltage, a parabola rising from zero at the cutoff voltage of minus 4 volts to I DSS, 12 milliamps, at zero volts. The tangent at minus 1 volt rises 4.5 milliamps for each volt, a transconductance of 4.5 millisiemens. The tangent at minus 3 volts is flatter, 1.5 millisiemens');
+    const C = b.C;
+    const P = tfAxes(b, { x: 44, y: 46, w: 340, h: 220 }, { x0: -4.6, y1: 13.5, xt: [-4, -3, -2, -1], yt: [4, 8, 12] });
+    b.text(P.X(0) + 30, P.Y(12) + 4, '= I_{DSS}', { a: 'l', sz: 12.5 });
+    b.text(P.X(-4), P.Y(0) + 35, 'V_{GS(off)}', { sz: 12.5 });
+    b.curve(ID, P, -4.6, 0, { c: C.analog, w: 2.8, n: 300 });
+    tangent(b, P, -1, 0.75, 0.62);
+    tangent(b, P, -3, 0.5, 0.75);
+    // slope triangle under the tangent at −1 V: 1 V across, 4.5 mA up
+    b.wire([[P.X(-1.5), P.Y(4.5)], [P.X(-0.5), P.Y(4.5)], [P.X(-0.5), P.Y(9)]], { c: C.accent, w: 1.5 });
+    b.text(P.X(-1), P.Y(4.5) + 16, '1 V', { sz: 12.5, c: C.accent });
+    b.text(P.X(-0.5) - 6, P.Y(4.5) - 8, '4.5 mA', { a: 'r', sz: 12.5, c: C.accent });
+    b.mark(P.X(-1), P.Y(ID(-1)));
+    b.mark(P.X(-3), P.Y(ID(-3)));
+    b.text(P.X(-1) - 12, P.Y(ID(-1)) - 10, '4.5 mS', { a: 'r', sz: 13, c: C.accent });
+    b.text(P.X(-3) - 10, P.Y(ID(-3)) - 12, '1.5 mS', { a: 'r', sz: 13, c: C.accent });
+    const x = 484;
+    b.text(x, 106, 'g_{m} = ΔI_{D} / ΔV_{GS}', { a: 'l', sz: 14.5 });
+    b.text(x, 125, 'the slope of the curve', { a: 'l', sz: 12.5, c: C.muted, b: 0 });
+    b.text(x, 160, 'at V_{GS} = −1 V', { a: 'l', sz: 13 });
+    b.text(x, 179, '4.5 mA per volt: 4.5 mS', { a: 'l', sz: 13, c: C.accent });
+    b.text(x, 208, 'at V_{GS} = −3 V', { a: 'l', sz: 13 });
+    b.text(x, 227, '1.5 mA per volt: 1.5 mS', { a: 'l', sz: 13, c: C.accent });
+    b.lines(x, 262, ['The higher the Q-point sits', 'on the curve, the more drain', 'current each millivolt moves.'], { a: 'l', sz: 12, c: C.muted, b: 0 });
+    return b.svg();
+  }
+
+  /* The self-biased common-source stage from its origin (ox, oy), in a cell about 410 wide and 290 high.
+   * v: value texts {vdd, rd, rg, rs, rl}. Returns its points. */
+  function csCkt(b, ox, oy, v) {
+    v = v || {};
+    const yR = oy + 38, yG = oy + 262, yq = oy + 136, xS = ox + 34, xL = ox + 138;
+    const j = b.jf(ox + 214, yq);
+    const cx = j.d[0], yg = j.g[1], yD = j.d[1] - 8, yS = j.s[1] + 10, xE = cx + 52, xO = cx + 132;
+    b.vcc(cx - 26, cx + 26, yR, v.vdd || '+V_{DD}');
+    b.wire([[xS, yG], [xO, yG]]);
+    b.gnd((xL + cx) / 2, yG);
+    b.line(xS, yg, xS, yg + 37);
+    b.ac(xS, yg + 52);
+    b.line(xS, yg + 67, xS, yG);
+    b.cap(xS, yg, xL, yg);
+    b.text((xS + xL) / 2, yg - 20, 'C_{1}', { sz: 13 });
+    b.res(xL, yg, xL, yG, { len: 40 });
+    b.lab(xL - 13, (yg + yG) / 2, 'R_{G}', v.rg, 'r');
+    b.line(xL, yg, j.g[0], yg);
+    b.dot(xL, yg);
+    b.dot(xL, yG);
+    b.res(cx, yR, cx, yD, { len: 34 });
+    b.lab(cx + 13, (yR + yD) / 2, 'R_{D}', v.rd, 'l');
+    b.line(cx, yD, cx, j.d[1]);
+    b.dot(cx, yD);
+    b.line(cx, yD, cx + 40, yD);
+    b.cap(cx + 40, yD, xO, yD);
+    b.text((cx + 40 + xO) / 2, yD - 20, 'C_{2}', { sz: 13 });
+    b.res(xO, yD, xO, yG, { len: 40 });
+    b.lab(xO + 13, (yD + yG) / 2, 'R_{L}', v.rl, 'l');
+    b.dot(xO, yD);
+    b.line(cx, j.s[1], cx, yS);
+    b.res(cx, yS, cx, yG, { len: 38 });
+    b.lab(cx - 13, (yS + yG) / 2, 'R_{S}', v.rs, 'r');
+    b.wire([[cx, yS], [xE, yS]]);
+    b.cap(xE, yS, xE, yG);
+    b.text(xE + 18, (yS + yG) / 2 + 4, 'C_{S}', { a: 'l', sz: 13 });
+    b.dot(cx, yS);
+    b.dot(cx, yG);
+    b.dot(xE, yG);
+    return { j, cx, xS, xL, xE, xO, yR, yG, yq, yg, yD, yS };
+  }
+
+  function csSvg() {
+    const b = fig(660, 300, 'Common-source JFET amplifier with self-bias: the gate resistor RG holds the gate at 0 volts, the drain current through the source resistor RS lifts the source above ground, so the gate–source voltage is negative. RS is bypassed by the capacitor CS. The drain resistor RD develops the output, and C1 and C2 couple the signal in and out to the load RL');
+    const C = b.C;
+    const k = csCkt(b, 70, 0);
+    b.text(k.xS - 22, k.yg + 57, 'v_{in}', { a: 'r', sz: 13.5 });
+    b.text(k.xO, k.yD - 13, 'v_{out}', { sz: 13.5 });
+    b.node(k.xL, k.yg, '0 V', { a: 'r', dy: -8 });
+    b.node(k.cx, k.yS, '+I_{D} R_{S}', { a: 'r', dy: -5 });
+    const x = 498;
+    b.text(x, 150, 'gate: 0 V, through R_{G}', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(x, 170, 'source: lifted by I_{D} R_{S}', { a: 'l', sz: 12.5, c: C.accent });
+    b.text(x, 198, 'V_{GS} = −I_{D} R_{S}', { a: 'l', sz: 14 });
+    b.text(x, 216, 'negative, as a JFET needs', { a: 'l', sz: 12.5, c: C.muted, b: 0 });
+    return b.svg();
+  }
+
+  // Worked example 1: the stage as given, and solved.
+  function exampleSvg() {
+    const b = fig(560, 300, 'The example stage: a 20 volt supply, a 1.8 kilohm drain resistor, a 1 megohm gate resistor, a bypassed source resistor whose value is to be found, and a 10 kilohm load. The JFET has an I DSS of 12 milliamps and a cutoff voltage of minus 4 volts and is to be biased at a gate–source voltage of minus 1.5 volts');
+    const C = b.C;
+    const k = csCkt(b, 60, 0, { vdd: '+20 V', rd: '1.8 kΩ', rg: '1 MΩ', rs: '= ?', rl: '10 kΩ' });
+    b.text(k.xS - 22, k.yg + 57, 'v_{in}', { a: 'r', sz: 13.5 });
+    b.text(k.xO, k.yD - 13, 'v_{out}', { sz: 13.5 });
+    b.lines(k.cx + 18, k.yq - 12, ['I_{DSS} = 12 mA', 'V_{GS(off)} = −4 V', 'V_{GS} = −1.5 V'], { a: 'l', sz: 12, c: C.muted, lh: 15.5 });
+    return b.svg();
+  }
+  function exampleSolvedSvg() {
+    const VGS = -1.5, I = ID(VGS), g = GM(VGS);
+    const b = fig(760, 340, 'Left: the DC circuit of the example with its results. The gate is at 0 volts, the source at 1.5 volts across a 320 ohm source resistor, the drain current is 4.69 milliamps and the drain is at 11.6 volts. Right: the transfer curve with the Q-point at minus 1.5 volts and 4.69 milliamps; the tangent there has a slope of 3.75 millisiemens, and the gain is minus 3.75 millisiemens times 1.53 kilohms, minus 5.7');
+    const C = b.C;
+    b.panel(4, 4, 300, 332, 'The bias');
+    b.panel(312, 4, 444, 332, 'g_{m} and the gain');
+    const yR = 64, yG = 276, yq = 160, xL = 104;
+    const j = b.jf(180, yq);
+    const cx = j.d[0];
+    b.vcc(cx - 26, cx + 26, yR, '+20 V');
+    b.res(xL, j.g[1], xL, yG, { len: 40 });
+    b.lab(xL - 13, (j.g[1] + yG) / 2 + 6, 'R_{G}', '1 MΩ', 'r');
+    b.gnd(xL, yG);
+    b.line(xL, j.g[1], j.g[0], j.g[1]);
+    b.res(cx, yR, cx, j.d[1], { len: 36 });
+    b.lab(cx + 13, (yR + j.d[1]) / 2 - 6, 'R_{D}', '1.8 kΩ', 'l');
+    b.res(cx, j.s[1], cx, yG, { len: 38 });
+    b.lab(cx + 13, (j.s[1] + yG) / 2 + 10, 'R_{S}', '320 Ω', 'l', { c: C.accent });
+    b.gnd(cx, yG);
+    b.node(xL, j.g[1], '0 V', { a: 'r', dy: -8 });
+    b.node(cx, j.d[1] - 2, 'V_{D} = 11.6 V', { dy: 1 });
+    b.node(cx, j.s[1] + 2, 'V_{S} = 1.5 V', { dy: 9 });
+    b.cur(cx - 13, yR + 12, cx - 13, yR + 40);
+    b.text(cx - 21, yR + 24, 'I_{D}', { a: 'r', sz: 13, c: C.analog });
+    b.text(cx - 21, yR + 40, I.toFixed(2) + ' mA', { a: 'r', sz: 12.5, c: C.analog });
+    b.text(154, 322, 'V_{GS} = 0 − 1.5 = −1.5 V', { sz: 13, c: C.accent });
+    const P = tfAxes(b, { x: 336, y: 58, w: 250, h: 158 }, { x0: -4.6, y1: 13.5, xt: [-4, -3, -2, -1], yt: [4, 8, 12] });
+    b.curve(ID, P, -4.6, 0, { c: C.analog, w: 2.8, n: 300 });
+    tangent(b, P, VGS, 0.9, 0.8);
+    b.wire([[P.X(VGS), P.Y(0)], [P.X(VGS), P.Y(I)], [P.X(0), P.Y(I)]], { c: C.analog, w: 1.3, dash: '3 4' });
+    b.mark(P.X(VGS), P.Y(I), { r: 6 });
+    b.text(P.X(VGS) - 12, P.Y(I) - 10, 'Q: −1.5 V, ' + I.toFixed(2) + ' mA', { a: 'r', sz: 13, halo: 1 });
+    b.text(634, 110, 'tangent at Q:', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(634, 129, 'g_{m} = ' + g.toFixed(2) + ' mS', { a: 'l', sz: 13.5, c: C.accent });
+    const x = 330;
+    b.text(x, 278, 'g_{m} = 6 mS × (1 − 1.5 / 4) = 3.75 mS', { a: 'l', sz: 13 });
+    b.text(x, 299, 'r_{d} = 1.8 kΩ ∥ 10 kΩ = 1.53 kΩ', { a: 'l', sz: 13 });
+    b.text(x, 320, 'A_{v} = −3.75 mS × 1.53 kΩ = −5.7, with Z_{in} = R_{G} = 1 MΩ', { a: 'l', sz: 13, c: C.accent });
+    return b.svg();
+  }
+
+  // Three ways to bias a MOSFET amplifier.
+  function mosBiasSvg() {
+    const b = fig(744, 324, 'Three MOSFET bias circuits. Voltage-divider bias of an enhancement MOSFET: R1 and R2 from the supply set the gate voltage. Drain-feedback bias of an enhancement MOSFET: one large resistor from drain to gate, so the gate–source voltage equals the drain–source voltage. Zero bias of a depletion MOSFET: a resistor from gate to ground holds the gate at 0 volts');
+    const C = b.C;
+    [
+      { t: 'Voltage-divider bias', n: ['V_{GS} = V_{DD} × R_{2} / (R_{1} + R_{2})', 'no gate current: the divider is unloaded'] },
+      { t: 'Drain-feedback bias', n: ['V_{GS} = V_{DS}', 'R_{G} (megohms) carries no current'] },
+      { t: 'Zero bias (depletion type)', n: ['V_{GS} = 0', 'a depletion MOSFET already conducts'] },
+    ].forEach((p, i) => {
+      const px = 4 + i * 248;
+      b.panel(px, 4, 240, 316, p.t);
+      const yR = 62, yG = 236, y = 160, xL = px + 68;
+      const m = b.mos(px + 122, y, { dep: i === 2 });
+      const cx = m.d[0];
+      b.vcc(i === 0 ? xL - 14 : cx - 26, cx + 26, yR, '+V_{DD}', { x: cx });
+      b.line(cx, m.s[1], cx, yG);
+      b.gnd(cx, yG);
+      if (i === 1) {
+        b.res(cx, yR, cx, 112, { len: 30 });
+        b.line(cx, 112, cx, m.d[1]);
+        b.dot(cx, 112);
+        b.res(cx, 112, xL, 112, { len: 36 });
+        b.wire([[xL, 112], [xL, y], m.g]);
+        b.text((cx + xL) / 2, 98, 'R_{G}', { sz: 13 });
+      } else b.res(cx, yR, cx, m.d[1], { len: 34 });
+      b.text(cx + 13, (i === 1 ? 87 : (yR + m.d[1]) / 2) + 4, 'R_{D}', { a: 'l', sz: 13 });
+      if (i === 0) {
+        b.res(xL, yR, xL, y, { len: 36 });
+        b.text(xL - 13, (yR + y) / 2 + 4, 'R_{1}', { a: 'r', sz: 13 });
+        b.res(xL, y, xL, yG, { len: 36 });
+        b.text(xL - 13, (y + yG) / 2 + 4, 'R_{2}', { a: 'r', sz: 13 });
+        b.gnd(xL, yG);
+        b.line(xL, y, m.g[0], y);
+        b.dot(xL, y);
+      }
+      if (i === 2) {
+        b.res(xL, y, xL, yG, { len: 36 });
+        b.text(xL - 13, (y + yG) / 2 + 4, 'R_{G}', { a: 'r', sz: 13 });
+        b.gnd(xL, yG);
+        b.line(xL, y, m.g[0], y);
+        b.node(xL, y, '0 V', { a: 'r', dy: -8 });
+      }
+      b.text(px + 120, 286, p.n[0], { sz: 12.5, c: C.accent });
+      b.text(px + 120, 304, p.n[1], { sz: 12, c: C.muted, b: 0 });
+    });
+    return b.svg();
+  }
+
+  // Worked example 2: the MOSFET as a common-source stage and as a source follower, as given.
+  function mosExampleSvg() {
+    const b = fig(640, 300, 'Two circuits with the same enhancement MOSFET, biased at a gate–source voltage of 4 volts. In the first, a common-source stage, the source is grounded and a 2.7 kilohm drain resistor goes to the supply; the output is at the drain. In the second, a source follower, the drain goes to the supply and a 1 kilohm source resistor goes to ground; the output is at the source');
+    const C = b.C;
+    b.panel(4, 4, 312, 292, '(a) Common source');
+    b.panel(324, 4, 312, 292, '(b) Source follower');
+    const gate = (m) => {
+      b.line(m.g[0] - 30, m.g[1], m.g[0], m.g[1]);
+      b.term(m.g[0] - 34, m.g[1]);
+      b.text(m.g[0] - 44, m.g[1] - 3, 'v_{in}, riding on', { a: 'r', sz: 12.5 });
+      b.text(m.g[0] - 44, m.g[1] + 14, 'V_{GS} = 4 V', { a: 'r', sz: 12.5 });
+    };
+    let m = b.mos(184, 160);
+    let cx = m.d[0];
+    gate(m);
+    b.vcc(cx - 26, cx + 26, 62, '+V_{DD}');
+    b.res(cx, 62, cx, 112, { len: 30 });
+    b.lab(cx + 13, 87, 'R_{D}', '2.7 kΩ', 'l');
+    b.line(cx, 112, cx, m.d[1]);
+    b.dot(cx, 112);
+    b.line(cx, 112, cx + 62, 112);
+    b.term(cx + 66, 112);
+    b.text(cx + 66, 134, 'v_{out}', { sz: 13.5 });
+    b.line(cx, m.s[1], cx, 236);
+    b.gnd(cx, 236);
+    b.text(cx + 14, 164, 'k = 0.8 mA/V^{2}', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(cx + 14, 180, 'V_{T} = 2 V', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(160, 280, 'A_{v} = ?', { sz: 13 });
+    m = b.mos(504, 150);
+    cx = m.d[0];
+    gate(m);
+    b.vcc(cx - 26, cx + 26, 62, '+V_{DD}');
+    b.line(cx, m.d[1], cx, 62);
+    b.line(cx, m.s[1], cx, 198);
+    b.dot(cx, 198);
+    b.res(cx, 198, cx, 250, { len: 30 });
+    b.lab(cx - 13, 224, 'R_{S}', '1 kΩ', 'r');
+    b.gnd(cx, 250);
+    b.line(cx, 198, cx + 62, 198);
+    b.term(cx + 66, 198);
+    b.text(cx + 66, 185, 'v_{out}', { sz: 13.5 });
+    b.text(cx + 14, 148, 'the same', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(cx + 14, 164, 'MOSFET', { a: 'l', sz: 12, c: C.muted, b: 0 });
+    b.text(480, 280, 'A_{v} = ?,  Z_{out} = ?', { sz: 13 });
+    return b.svg();
+  }
+  function mosSolvedSvg() {
+    const K = 0.8, VT = 2, VQ = 4, I = (v) => (v <= VT ? 0 : K * (v - VT) ** 2), g = 2 * K * (VQ - VT);
+    const b = fig(744, 330, 'Left: transfer curve of the enhancement MOSFET, zero up to the threshold of 2 volts and a parabola above it, with the Q-point at 4 volts and 3.2 milliamps and a tangent of 3.2 milliamps per volt. Right: the results. The common-source gain is minus 8.6. For the source follower, the signal sees a divider of 1 over g m, 312.5 ohms, and the 1 kilohm source resistor, giving a gain of 0.76 and an output impedance of 238 ohms');
+    const C = b.C;
+    b.panel(4, 4, 372, 322, 'The MOSFET at its Q-point');
+    b.panel(384, 4, 356, 322, 'The two circuits');
+    const P = b.axes({ x: 54, y: 62, w: 280, h: 202 }, { x0: 0, x1: 5.4, y0: 0, y1: 9, xt: [1, 2, 3, 4, 5], yt: [2, 4, 6, 8], yl: 'I_{D}, mA', xl: 'V_{GS}, V' });
+    b.curve(I, P, 0, 5.3, { c: C.analog, w: 2.8, n: 300 });
+    b.line(P.X(3.2), P.Y(I(VQ) - g * 0.8), P.X(5.1), P.Y(I(VQ) + g * 1.1), { c: C.accent, w: 2, dash: '6 4' });
+    b.wire([[P.X(VQ), P.Y(0)], [P.X(VQ), P.Y(I(VQ))], [P.X(0), P.Y(I(VQ))]], { c: C.analog, w: 1.3, dash: '3 4' });
+    b.mark(P.X(VQ), P.Y(I(VQ)), { r: 6 });
+    b.text(P.X(VQ) - 12, P.Y(I(VQ)) - 10, 'Q: 4 V, 3.2 mA', { a: 'r', sz: 13, halo: 1 });
+    b.text(P.X(0.25), P.Y(7.6), 'tangent at Q:', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(0.25), P.Y(7.6) + 18, '3.2 mA per volt, g_{m} = 3.2 mS', { a: 'l', sz: 13, c: C.accent });
+    b.text(P.X(1.9), P.Y(0) - 9, 'off below V_{T}', { a: 'r', sz: 12, c: C.muted, b: 0 });
+    const x = 402;
+    b.text(x, 58, 'I_{D} = 0.8 × (4 − 2)^{2} = 3.2 mA', { a: 'l', sz: 13 });
+    b.text(x, 80, 'g_{m} = 2 × 0.8 × (4 − 2) = 3.2 mS', { a: 'l', sz: 13 });
+    b.text(x, 108, '(a)  A_{v} = −3.2 mS × 2.7 kΩ = −8.6', { a: 'l', sz: 13, c: C.accent });
+    b.text(x, 136, '(b)  to the signal the follower is a divider:', { a: 'l', sz: 13 });
+    const y = 184;
+    b.term(430, y);
+    b.text(430, y - 13, 'v_{in}', { sz: 13.5 });
+    b.res(434, y, 560, y, { len: 44, c: C.accent });
+    b.text(497, y + 25, '1 / g_{m}', { sz: 13, c: C.accent });
+    b.text(497, y + 41, '312.5 Ω', { sz: 12, c: C.muted, b: 0 });
+    b.dot(560, y);
+    b.line(560, y, 646, y);
+    b.term(650, y);
+    b.text(650, y - 13, 'v_{out}', { sz: 13.5 });
+    b.res(560, y, 560, 258, { len: 38 });
+    b.lab(573, (y + 258) / 2, 'R_{S}', '1 kΩ', 'l');
+    b.gnd(560, 258);
+    b.text(x, 296, 'A_{v} = 1000 / (312.5 + 1000) = 0.76', { a: 'l', sz: 13, c: C.accent });
+    b.text(x, 316, 'Z_{out} = 1 kΩ ∥ 312.5 Ω = 238 Ω', { a: 'l', sz: 13, c: C.accent });
+    return b.svg();
+  }
+
+  function configsSvg() {
+    return A.configsFig({
+      fet: 1,
+      aria: 'The three FET amplifier configurations with their bias parts left out. Common source: the signal goes in at the gate and comes out at the drain, larger and upside down; the source is grounded. Common drain, the source follower: in at the gate, out at the source, a little smaller and the same way up; the drain goes straight to the supply. Common gate: in at the source, out at the drain, larger and the same way up; the gate is grounded',
+      rail: '+V_{DD}', rTop: 'R_{D}', rBot: 'R_{S}',
+      panels: [
+        { title: 'Common source (CS)', notes: ['A_{v} = −g_{m} r_{d}, upside down', 'like the common emitter'] },
+        { title: 'Common drain (CD)', notes: ['gain below 1, Z_{out} ≈ 1 / g_{m}', 'the source follower'] },
+        { title: 'Common gate (CG)', notes: ['A_{v} = g_{m} r_{d}, Z_{in} ≈ 1 / g_{m}', 'like the common base'] },
+      ],
+    });
   }
 
   /* -------------------------------------------------------------- lesson */
@@ -105,7 +364,7 @@
           ['v_{gs}', 'AC gate–source voltage (V)'],
         ],
       },
-      { type: 'figure', svg: transferSvg(), caption: 'Transfer curve of a JFET with $I_{DSS}$ = 12 mA and $V_{GS(off)}$ = −4 V. The steeper the curve at Q, the more drain current a given gate swing produces: $g_m$ is the slope of the tangent.' },
+      { type: 'figure', svg: transferSvg(), caption: 'Transfer curve of a JFET with $I_{DSS}$ = 12 mA and $V_{GS(off)}$ = −4 V. The steeper the curve at the Q-point, the more drain current a given gate swing produces: $g_m$ is the slope of the tangent there, 4.5 mS at −1 V but only 1.5 mS at −3 V.' },
       {
         type: 'text',
         md:
@@ -158,6 +417,7 @@
       {
         type: 'example',
         title: 'A self-biased JFET stage',
+        figure: { svg: exampleSvg(), caption: 'The stage as given.' },
         problem: 'The JFET of the figure ($I_{DSS}$ = 12 mA, $V_{GS(off)}$ = −4 V) is self-biased at $V_{GS}$ = −1.5 V with $V_{DD}$ = 20 V, $R_D$ = 1.8 kΩ, $R_G$ = 1 MΩ and a 10 kΩ load. Find $I_D$, $R_S$, $V_D$, $g_m$ and the voltage gain with $R_S$ bypassed.',
         steps: [
           '$I_D = 12\\text{ mA}\\,(1 - 1.5/4)^2 = 12 \\times 0.391 = 4.69$ mA.',
@@ -167,6 +427,7 @@
           '$r_d = 1.8\\text{ k} \\parallel 10\\text{ k} = 1.53$ kΩ; $A_v = -3.75\\text{ mS} \\times 1.53\\text{ kΩ} = -5.7$.',
         ],
         answer: '$I_D$ ≈ 4.69 mA, $R_S$ ≈ 320 Ω, $V_D$ ≈ 11.6 V, $g_m$ = 3.75 mS, $A_v$ ≈ −5.7 with $Z_{in}$ = 1 MΩ',
+        solved: { svg: exampleSolvedSvg(), caption: 'The bias fixes the Q-point on the transfer curve, the slope there is $g_m$, and $g_m$ times the drain’s AC load is the gain.' },
       },
       {
         type: 'sim',
@@ -185,9 +446,11 @@
         md:
           'An enhancement MOSFET is off at $V_{GS}$ = 0, so self-bias cannot work: the gate must be held **above the threshold** $V_T$. The usual circuits are a voltage divider from $V_{DD}$ to the gate (no gate current, so the divider is unloaded and its resistors can be large) or **drain-feedback bias**, a single large resistor from drain to gate that makes $V_{GS} = V_{DS}$. A depletion MOSFET, which conducts at $V_{GS}$ = 0, can simply be biased with its gate at 0 V. Once biased, every formula above applies with the MOSFET’s $g_m = 2k(V_{GS} - V_T)$.',
       },
+      { type: 'figure', svg: mosBiasSvg(), caption: 'Three ways to bias a MOSFET amplifier. The first two lift the gate of an enhancement MOSFET above its threshold; in the drain-feedback circuit no current flows in $R_G$, so the gate sits at the drain voltage. A depletion MOSFET needs only a resistor that holds its gate at 0 V.' },
       {
         type: 'example',
         title: 'An E-MOSFET stage and its follower',
+        figure: { svg: mosExampleSvg(), caption: 'The two circuits of the example (bias parts left out).' },
         problem: 'An enhancement MOSFET with $k$ = 0.8 mA/V² and $V_T$ = 2 V is biased at $V_{GS}$ = 4 V. (a) With $R_D$ = 2.7 kΩ (no load, source grounded), what is the voltage gain? (b) Used instead as a source follower with $R_S$ = 1 kΩ, what are its gain and output impedance?',
         steps: [
           '$I_D = 0.8 \\times (4 - 2)^2 = 3.2$ mA and $g_m = 2 \\times 0.8 \\times (4 - 2) = 3.2$ mS.',
@@ -196,6 +459,7 @@
           '$Z_{out} = R_S \\parallel \\frac{1}{g_m} = 1000 \\parallel 312.5 = 238$ Ω.',
         ],
         answer: '(a) −8.6; (b) gain 0.76, output impedance about 240 Ω',
+        solved: { svg: mosSolvedSvg(), caption: 'One Q-point serves both circuits. In the follower the signal meets $1/g_m$ in series with $R_S$, the same kind of divider as $r\'_e$ and $r_e$ in an emitter follower, but $1/g_m$ is hundreds of ohms, so the gain is well below 1.' },
       },
       { type: 'text', md: '## Source follower and common gate' },
       {
@@ -213,6 +477,7 @@
         type: 'text',
         md: 'The **common-gate** stage grounds the gate and feeds the source. As with the common-base BJT stage, its gain is $g_m r_d$ without inversion and its input impedance is low, about $1/g_m$. It is used mainly at radio frequencies.',
       },
+      { type: 'figure', svg: configsSvg(), caption: 'The three FET configurations (bias parts left out), each named after the terminal that is grounded for the signal. Gate, drain and source take the places of base, collector and emitter.' },
       {
         type: 'check',
         question: {

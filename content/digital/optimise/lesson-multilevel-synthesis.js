@@ -3,83 +3,260 @@
   'use strict';
   const R = String.raw;
   const O = EL.optKit;
-  const S = EL.logic2Kit.svg;
+  const FG = O.fig;
+  const G = FG.S;
+  const L = FG.L;
+  const C = FG.C;
   const P = O.FACTOR_PRESETS;
 
   /* ------------------------------------------------------------------ figures */
-  const inner = (svg) => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-  const sizeOf = (svg) => {
-    const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
-    return [Number(m[1]), Number(m[2])];
+  const gate = (type, ...ins) => ({ type, ins });
+  /* the running example F = ACE + ADE + BCE + BDE, flat and factored (pins ordered for a tidy drawing) */
+  const FLAT = P.shared.forms[0].net;
+  const FACT = { out: 'G3', gates: { G1: gate('OR', 'A', 'B'), G2: gate('OR', 'C', 'D'), G3: gate('AND', 'G1', 'E', 'G2') } };
+  const counts = (net) => {
+    const m = O.netMetrics(net);
+    return m.gates + ' gates · ' + m.literals + ' literals · ' + m.levels + ' levels · ' + m.delay.toFixed(1) + ' ns';
   };
-  /** Panels side by side (wide) or stacked (narrow), each with a title. */
-  function panels(list, nar, label) {
-    const gap = 18;
-    const th = 22;
-    list.forEach((p) => ([p.w, p.h] = sizeOf(p.svg)));
-    const W = nar ? Math.max(...list.map((p) => p.w)) : list.reduce((s, p) => s + p.w, 0) + gap * (list.length - 1);
-    const H = nar ? list.reduce((s, p) => s + p.h + th, 0) + gap * (list.length - 1) : Math.max(...list.map((p) => p.h)) + th;
-    let s = S.open(W, H, label);
-    let x = 0;
-    let y = 0;
-    list.forEach((p) => {
-      s += S.text(x + 4, y + 15, p.title, { size: 12.5, weight: 700, color: p.color || 'var(--c-ink)' });
-      s += '<g transform="translate(' + x + ',' + (y + th + (nar ? 0 : (H - th - p.h) / 2)) + ')">' + inner(p.svg) + '</g>';
-      if (nar) y += p.h + th + gap;
-      else x += p.w + gap;
-    });
-    return s + S.close();
+  /** A circuit with its expression and its counts under it, as a panel for FG.panels. */
+  function circuitPanel(net, o, expr, title, color) {
+    const N = FG.net(net, o);
+    const w = Math.max(N.W + 40, G.fxW(expr, 15) + 8, 236);
+    let s = FG.at((w - N.W) / 2, 0, N.svg);
+    s += G.fx(w / 2, N.H + 22, expr, { size: 15, anchor: 'middle' });
+    s += L.note(w / 2, N.H + 44, counts(net));
+    return { svg: s, w, h: N.H + 52, title, color };
   }
-  const LO = { colW: 96, stubW: 40, gateW: 42, pinGap: 16, vGap: 14 };
 
   function sharedFig(nar) {
-    const flat = O.netSvg(P.shared.forms[0].net, Object.assign({ label: 'Flat SOP' }, LO));
-    const fac = O.netSvg(P.shared.forms[1].net, Object.assign({ label: 'Factored' }, LO));
-    return panels(
+    return FG.panels(
       [
-        { svg: flat, title: 'Two-level: 5 gates, 12 literals' },
-        { svg: fac, title: 'Factored: 3 gates, 5 literals', color: 'var(--c-accent)' },
+        circuitPanel(FLAT, { colW: 112 }, 'F = ACE + ADE + BCE + BDE', 'Two-level sum of products'),
+        circuitPanel(FACT, { colW: 104, vGap: 26 }, 'F = (A + B)(C + D)E', 'Factored', C.acc),
       ],
-      nar,
-      'Two circuits for the same function. Left: four 3-input AND gates for ACE, ADE, BCE and BDE feeding a 4-input OR gate. Right: an OR of A and B, an OR of C and D, and a 3-input AND of the two OR outputs and E.'
+      'Two circuits for the same function. Left: four 3-input AND gates for ACE, ADE, BCE and BDE feeding a 4-input OR gate: 5 gates, 12 literals. Right: an OR of A and B, an OR of C and D, and a 3-input AND of the two OR outputs and E: 3 gates, 5 literals.',
+      { gap: 50, pad: 6, stack: nar, arrows: nar ? null : ['factor'] }
     );
   }
 
-  /** Decomposition: two small blocks, each a 3-input function. */
-  function decompFig() {
-    const W = 430;
-    const H = 162;
-    let s = S.open(W, H, 'Functional decomposition: a block g computes AB + C from inputs A, B and C; a second block computes F = gD + g-bar E from g, D and E. Each block has three inputs.');
-    const box = (x, y, w, h, title, sub) => S.rect(x, y, w, h, { fill: 'var(--c-panel)', color: 'var(--c-ink)', width: 1.8, rx: 8 }) + S.text(x + w / 2, y + h / 2 - 2, title, { anchor: 'middle', size: 13, weight: 700 }) + S.text(x + w / 2, y + h / 2 + 15, sub, { anchor: 'middle', size: 11, color: 'var(--c-muted)' });
-    s += box(90, 26, 110, 84, 'g = AB + C', '3 inputs');
-    s += box(270, 26, 110, 84, 'F = gD + ḡE', '3 inputs');
-    [['A', 44], ['B', 68], ['C', 92]].forEach(([n, y]) => {
-      s += S.arrow(46, y, 90, y);
-      s += S.text(40, y + 4, n, { anchor: 'end', size: 12.5, weight: 700 });
+  /** How the cost measures are counted, on the flat circuit. */
+  function costFig() {
+    const N = FG.net(FLAT, { colW: 122 });
+    const m = O.netMetrics(FLAT);
+    const ox = 12;
+    const oy = 30;
+    const W = ox + N.W + 326;
+    const H = oy + N.H + 30;
+    let s = G.open(W, H, 'The two-level circuit of F = ACE + ADE + BCE + BDE with its cost measures marked: 12 gate inputs fed by input variables (the literals), 4 gate inputs fed by other gates, 16 gate inputs in all, 5 gates, the 4-input OR gate as the widest gate, and 2 levels.');
+    // level bands behind the two columns of gates
+    const cols = [1, 2].map((l) => Object.values(N.gates).filter((q) => q.level === l));
+    cols.forEach((col, i) => {
+      const x1 = Math.min(...col.map((q) => q.x)) - 12;
+      const x2 = Math.max(...col.map((q) => q.x + q.w)) + 10;
+      s += L.area(ox + x1, oy - 4, x2 - x1, N.H + 8, C.muted, 0.09, 8) + L.note(ox + (x1 + x2) / 2, 18, 'level ' + (i + 1), { size: 12.5 });
     });
-    s += S.arrow(200, 68, 270, 68, { color: 'var(--c-accent)' });
-    s += S.text(235, 61, 'g', { anchor: 'middle', size: 13, weight: 700, color: 'var(--c-accent)' });
-    [['D', 44], ['E', 92]].forEach(([n, y]) => {
-      const yy = y < 68 ? 12 : 126;
-      s += S.poly([[226, yy], [252, yy], [252, y], [262, y]]);
-      s += S.arrow(252, y, 270, y);
-      s += S.text(220, yy + 4.5, n, { anchor: 'end', size: 12.5, weight: 700 });
+    s += FG.at(ox, oy, N.svg);
+    N.lits.forEach((q) => (s += G.dot(ox + q[0], oy + q[1], { color: C.acc, r: 4 })));
+    N.inner.forEach((q) => (s += G.dot(ox + q[0], oy + q[1], { color: C.ana, r: 4 })));
+    const lx = ox + N.W + 34;
+    const rows = [
+      [C.acc, m.literals + ' literals', 'gate inputs fed by an input variable'],
+      [C.ana, m.inputs - m.literals + ' inner connections', 'gate inputs fed by another gate'],
+      [null, m.inputs + ' gate inputs', 'all the dots together: ' + m.literals + ' + ' + (m.inputs - m.literals)],
+      [null, m.gates + ' gates', 'every gate symbol counts once'],
+      [null, 'widest gate: ' + m.maxFanIn + ' inputs', 'the OR gate; it sets the fan-in needed'],
+      [null, m.levels + ' levels', 'gates on the longest path from input to F'],
+    ];
+    rows.forEach(([col, head, sub], i) => {
+      const y = oy + 22 + i * 44;
+      if (col) s += G.dot(lx - 14, y - 4.5, { color: col, r: 4.5 });
+      s += G.text(lx, y, head, { size: 14, weight: 700, color: col || C.ink }) + G.text(lx, y + 18, sub, { size: 12.5, weight: 500, color: C.muted });
     });
-    s += S.arrow(380, 68, 414, 68);
-    s += S.text(418, 72, 'F', { size: 13, weight: 700 });
-    s += S.text(W / 2, H - 4, 'each block fits a 3-input look-up table', { anchor: 'middle', size: 11, color: 'var(--c-muted)', weight: 600 });
-    return s + S.close();
+    return s + G.close();
   }
 
-  /** NAND circuit to analyze. */
-  const NAND_NET = { out: 'G4', gates: { G1: { type: 'NAND', ins: ['A', 'B'], tag: 'P₁' }, G2: { type: 'NAND', ins: ['C', 'D'], tag: 'P₂' }, G3: { type: 'NAND', ins: ['G1', 'E'], tag: 'P₃' }, G4: { type: 'NAND', ins: ['G3', 'G2'], tag: 'F' } } };
-  function analysisFig() {
-    return O.netSvg(NAND_NET, Object.assign({ label: 'A NAND circuit: P1 = NAND(A, B), P2 = NAND(C, D), P3 = NAND(P1, E), F = NAND(P3, P2)', gateLabels: true }, LO, { colW: 104 }));
+  /** An 8-input AND from 2-input gates: balanced tree against chain. */
+  function treeFig() {
+    const wide = P.wide.forms[0].net;
+    const tree = O.limitFanIn(wide, 2);
+    const chain = O.limitFanIn(wide, 2, { chain: true });
+    const mt = O.netMetrics(tree);
+    const mc = O.netMetrics(chain);
+    const T = FG.net(tree, { colW: 96, outName: 'Y', vGap: 14 });
+    const K = FG.net(chain, { colW: 78, outName: 'Y', long: false, stub: 12 });
+    const line = (m) => m.gates + ' gates · ' + m.levels + ' levels · ' + m.delay.toFixed(1) + ' ns';
+    const W = Math.max(T.W + 250, K.W) + 20;
+    const yK = 30 + T.H + 44;
+    const H = yK + K.H + 34;
+    let s = G.open(W, H, 'An 8-input AND built from 2-input AND gates in two ways. Balanced tree: four gates combine A and B, C and D, E and F, G and H; two gates combine their outputs in pairs; one gate gives Y. 7 gates in 3 levels. Chain: the first gate combines A and B, and each of the next six gates adds one more input, C to H. 7 gates in 7 levels.');
+    s += L.title(10, 18, 'Balanced tree: ' + line(mt), { anchor: 'start', color: C.acc });
+    s += FG.at(10, 30, T.svg);
+    const nx = 10 + T.W + 34;
+    ['Every input passes through', mt.levels + ' gates on its way to Y.', '', 'One 8-input gate would take', O.gateDelay('AND', 8).toFixed(1) + ' ns in this model, if the', 'technology offered it.'].forEach((t, i) => t && (s += G.text(nx, 30 + T.H / 2 - 44 + i * 19, t, { size: 13, weight: 600, color: C.muted })));
+    s += L.title(10, yK - 12, 'Chain: ' + line(mc), { anchor: 'start' });
+    s += FG.at(10, yK, K.svg);
+    s += L.note(10, yK + K.H + 22, 'A and B pass through all ' + mc.levels + ' gates; H through one.', { anchor: 'start', size: 13 });
+    return s + G.close();
   }
-  /** The factored function as NOR–NOR. */
-  const NOR_NET = { out: 'G3', gates: { G1: { type: 'NOR', ins: ['A', 'B'] }, G2: { type: 'NOR', ins: ['C', 'D'] }, G3: { type: 'NOR', ins: ['G1', 'G2', '~E'] } } };
-  function norFig() {
-    return O.netSvg(NOR_NET, Object.assign({ label: 'NOR–NOR circuit: NOR of A and B, NOR of C and D, and a 3-input NOR of those two outputs and E-bar' }, LO));
+
+  /** The decomposition chart of F = ABD + CD + A'C'E + B'C'E: columns chosen by A B C, rows by D E. */
+  const MUXF = P.mux.forms[0].net;
+  function chartFig() {
+    const cw = 50;
+    const ch = 32;
+    const x0 = 112;
+    const y0 = 50;
+    const val = (abc, de) => O.evalNet(MUXF, { A: (abc >> 2) & 1, B: (abc >> 1) & 1, C: abc & 1, D: (de >> 1) & 1, E: de & 1 });
+    const pat = (abc) => [0, 1, 2, 3].map((de) => val(abc, de)).join('');
+    const kind = (abc) => (pat(abc) === '0011' ? 'D' : pat(abc) === '0101' ? 'E' : '?');
+    const col = (abc) => (kind(abc) === 'D' ? C.acc : C.ana);
+    const W = x0 + 8 * cw + 228;
+    const H = y0 + 4 * ch + 92;
+    let s = G.open(W, H, 'Truth table of F as a chart with eight columns for A B C = 000 to 111 and four rows for D E = 00, 01, 10, 11. The columns 001, 011, 101, 110 and 111 all read 0, 0, 1, 1 from top to bottom, which is the value of D. The columns 000, 010 and 100 all read 0, 1, 0, 1, which is the value of E. Under the chart, g is 1 for the first kind of column and 0 for the second.');
+    s += G.fx(x0 - 12, y0 - 9, 'ABC', { size: 15, anchor: 'end' }) + G.fx(x0 - 46, y0 + 2 * ch + 5, 'DE', { size: 15, anchor: 'end' });
+    for (let c = 0; c < 8; c++) {
+      const x = x0 + c * cw;
+      s += L.area(x + 2, y0 - 26, cw - 4, 4 * ch + 26 + 78, col(c), 0.13, 6);
+      s += G.text(x + cw / 2, y0 - 9, c.toString(2).padStart(3, '0'), { size: 13, mono: true, weight: 600, anchor: 'middle', color: C.muted, raw: true });
+      for (let r = 0; r < 4; r++) s += G.text(x + cw / 2, y0 + r * ch + ch / 2 + 5.5, String(val(c, r)), { size: 16, mono: true, weight: 700, anchor: 'middle', color: val(c, r) ? C.ink : C.muted, raw: true });
+      s += G.fx(x + cw / 2, y0 + 4 * ch + 26, kind(c), { size: 16, anchor: 'middle', color: col(c) });
+      s += G.text(x + cw / 2, y0 + 4 * ch + 62, kind(c) === 'D' ? '1' : '0', { size: 16, mono: true, weight: 700, anchor: 'middle', color: col(c), raw: true });
+    }
+    for (let r = 0; r < 4; r++) s += G.text(x0 - 12, y0 + r * ch + ch / 2 + 5, r.toString(2).padStart(2, '0'), { size: 13, mono: true, weight: 600, anchor: 'end', color: C.muted, raw: true });
+    s += G.rect(x0, y0, 8 * cw, 4 * ch, { rx: 0, fill: 'none', color: C.ink, width: 1.5 });
+    for (let r = 1; r < 4; r++) s += G.line(x0, y0 + r * ch, x0 + 8 * cw, y0 + r * ch, { color: C.line, width: 1 });
+    s += G.text(x0 - 12, y0 + 4 * ch + 26, 'the column is', { size: 12.5, weight: 600, anchor: 'end', color: C.muted });
+    s += G.fx(x0 - 12, y0 + 4 * ch + 67, 'g =', { size: 16, anchor: 'end' });
+    const lx = x0 + 8 * cw + 26;
+    s += L.area(lx, y0 + 2, 16, 16, C.acc, 0.3, 4) + G.text(lx + 24, y0 + 15, 'reads 0 0 1 1 down the', { size: 13, weight: 600 }) + G.text(lx + 24, y0 + 33, 'column: a copy of D', { size: 13, weight: 600 });
+    s += L.area(lx, y0 + 54, 16, 16, C.ana, 0.3, 4) + G.text(lx + 24, y0 + 67, 'reads 0 1 0 1 down the', { size: 13, weight: 600 }) + G.text(lx + 24, y0 + 85, 'column: a copy of E', { size: 13, weight: 600 });
+    s += G.text(lx, y0 + 4 * ch + 26, 'only two kinds of column:', { size: 13, weight: 600, color: C.muted }) + G.text(lx, y0 + 4 * ch + 44, 'one bit, g, tells which', { size: 13, weight: 600, color: C.muted });
+    s += G.fx(lx, y0 + 4 * ch + 68, 'g = AB + C', { size: 15.5 });
+    return s + G.close();
+  }
+
+  /** The decomposition as two blocks with their gates inside. */
+  function decompFig() {
+    const W = 660;
+    const H = 256;
+    let s = G.open(W, H, 'The decomposed circuit in two dashed blocks. The first block has inputs A, B and C: an AND gate of A and B feeds an OR gate with C, which gives g. The second block has inputs g, D and E: an AND gate of g and D, an inverter for g followed by an AND gate with E, and an OR gate of the two AND outputs, which gives F. Each block has three inputs and one output.');
+    const b1 = [70, 30, 196, 158];
+    const b2 = [342, 12, 250, 206];
+    [b1, b2].forEach((b) => (s += G.rect(b[0], b[1], b[2], b[3], { rx: 12, fill: C.acc, fillOpacity: 0.05, color: C.acc, width: 1.6, dash: '6 5' })));
+    const g1 = G.gate('and', 104, 80, { h: 40 });
+    const g2 = G.gate('or', 186, 90, { h: 40 });
+    const n3 = G.gate('not', 392, 146, { h: 26 });
+    const g4 = G.gate('and', 446, 62, { h: 40 });
+    const g5 = G.gate('and', 446, 156, { h: 40 });
+    const g6 = G.gate('or', 524, 109, { h: 40 });
+    // block 1
+    [['A', g1.ins[0]], ['B', g1.ins[1]]].forEach(([n, p]) => (s += G.wire([[34, p[1]], p]) + G.fx(28, p[1] + 5, n, { size: 15, anchor: 'end' })));
+    s += G.wire([[34, 140], [166, 140], [166, g2.ins[1][1]], g2.ins[1]]) + G.fx(28, 145, 'C', { size: 15, anchor: 'end' });
+    s += G.wire([g1.out, g2.ins[0]]);
+    // g between the blocks, with its two branches
+    const xg = 366;
+    s += G.wire([g2.out, [xg, g2.out[1]], [xg, g4.ins[1][1]], g4.ins[1]], { color: C.acc }) + G.wire([[xg, g2.out[1]], [xg, n3.ins[0][1]], n3.ins[0]], { color: C.acc }) + G.dot(xg, g2.out[1], { color: C.acc });
+    s += G.fx(298, g2.out[1] - 9, 'g', { size: 16, color: C.acc, anchor: 'middle' });
+    s += G.wire([n3.out, g5.ins[0]], { color: C.acc }) + G.fx((n3.out[0] + g5.ins[0][0]) / 2, n3.out[1] - 8, '~g', { size: 14, color: C.acc, anchor: 'middle' });
+    // block 2
+    s += G.wire([[314, g4.ins[0][1]], g4.ins[0]]) + G.fx(308, g4.ins[0][1] + 5, 'D', { size: 15, anchor: 'end' });
+    s += G.wire([[314, g5.ins[1][1]], g5.ins[1]]) + G.fx(308, g5.ins[1][1] + 5, 'E', { size: 15, anchor: 'end' });
+    s += L.route(g4.out, g6.ins[0], 506) + L.route(g5.out, g6.ins[1], 506);
+    s += G.wire([g6.out, [618, g6.out[1]]]) + G.fx(624, g6.out[1] + 5, 'F', { size: 15 });
+    s += g1.svg + g2.svg + n3.svg + g4.svg + g5.svg + g6.svg;
+    s += G.fx(b1[0] + b1[2] / 2, b1[1] + b1[3] - 14, 'g = AB + C', { size: 15, anchor: 'middle' });
+    s += G.fx(b2[0] + b2[2] / 2, b2[1] + b2[3] - 12, 'F = gD + ~gE', { size: 15, anchor: 'middle' });
+    s += L.note(b1[0] + b1[2] / 2, b1[1] + b1[3] + 20, '3 inputs: A, B, C', { size: 12.5, color: C.acc });
+    s += L.note(b2[0] + b2[2] / 2, b2[1] + b2[3] + 20, '3 inputs: g, D, E', { size: 12.5, color: C.acc });
+    s += L.note(b1[0] + b1[2] / 2, b1[1] + b1[3] + 40, 'each dashed block fits', { size: 12.5 }) + L.note(b1[0] + b1[2] / 2, b1[1] + b1[3] + 58, 'one look-up table', { size: 12.5 });
+    return s + G.close();
+  }
+
+  /** The factored function as OR–AND and as NOR–NOR. */
+  const NORNOR = { out: 'G3', gates: { G1: gate('NOR', 'A', 'B'), G2: gate('NOR', 'C', 'D'), G3: gate('NOR', 'G1', '~E', 'G2') } };
+  function norFig(nar) {
+    const o = { colW: 104, vGap: 26 };
+    const panel = (net, expr, title, color) => {
+      const N = FG.net(net, o);
+      const w = Math.max(N.W + 30, G.fxW(expr, 15) + 8);
+      return { svg: FG.at((w - N.W) / 2, 0, N.svg) + G.fx(w / 2, N.H + 24, expr, { size: 15, anchor: 'middle' }), w, h: N.H + 34, title, color };
+    };
+    return FG.panels(
+      [panel(FACT, 'F = (A + B)(C + D)E', 'OR–AND: the factored form'), panel(NORNOR, 'F = ~{~{A + B} + ~{C + D} + ~E}', 'NOR–NOR: 3 NOR gates, 2 levels', C.acc)],
+      'Left: the factored circuit, an OR of A and B and an OR of C and D feeding a 3-input AND gate together with E. Right: the same function with NOR gates only: a NOR of A and B, a NOR of C and D, and a 3-input NOR of those two outputs and E-bar.',
+      { gap: 78, pad: 6, stack: nar, arrows: nar ? null : [['bubble', 'pairs']], arrowDy: -22 }
+    );
+  }
+
+  /** The decomposed multiplexer with NAND gates. */
+  const NANDMUX = { out: 'N6', gates: {
+    N1: gate('NAND', 'A', 'B'), N2: Object.assign(gate('NAND', 'N1', '~C'), { tag: 'g' }), N3: Object.assign(gate('NOT', 'N2'), { tag: '~g', y: 112 }),
+    N4: Object.assign(gate('NAND', 'N2', 'D'), { col: 4 }), N5: gate('NAND', 'N3', 'E'), N6: gate('NAND', 'N4', 'N5'),
+  } };
+  function nandMuxFig() {
+    const N = FG.net(NANDMUX, { colW: 104, tags: true, wire: { N2: C.acc, N3: C.acc }, long: false });
+    const W = N.W + 24;
+    const H = N.H + 44;
+    return G.open(W, H, 'The decomposed function with NAND gates. A NAND of A and B feeds a NAND together with C-bar: its output is g. A NAND of g and D, and a NAND of g-bar (from an inverter) and E, feed the output NAND, which gives F. Five NAND gates and one inverter.') +
+      FG.at(12, 6, N.svg) + L.note(W / 2, H - 8, '5 NAND gates and 1 inverter · C enters complemented · 5 levels') + G.close();
+  }
+
+  /** NAND circuit to analyze, and the same circuit with the expression of every signal. */
+  const NAND_NET = { out: 'G4', gates: { G1: Object.assign(gate('NAND', 'A', 'B'), { tag: 'P_1' }), G2: Object.assign(gate('NAND', 'C', 'D'), { tag: 'P_2' }), G3: Object.assign(gate('NAND', 'G1', 'E'), { tag: 'P_3' }), G4: gate('NAND', 'G3', 'G2') } };
+  function analysisFig(solved) {
+    const N = FG.net(NAND_NET, { colW: solved ? 150 : 112, tags: !solved, long: false, vGap: solved ? 34 : 22, outName: solved ? 'F = ~AE + ~BE + CD' : 'F' });
+    const W = N.W + 24;
+    const H = N.H + (solved ? 30 : 12);
+    let s = G.open(W, H, solved
+      ? 'The NAND circuit with the expression of every signal: P1 is the complement of A B, P2 the complement of C D, P3 = A B + E-bar, and F = A-bar E + B-bar E + C D. The output gate is at level 1, the gates of P3 and P2 at level 2, the gate of P1 at level 3.'
+      : 'A NAND circuit: P1 = NAND(A, B), P2 = NAND(C, D), P3 = NAND(P1, E), F = NAND(P3, P2)');
+    s += FG.at(12, 6, N.svg);
+    if (solved) {
+      const lab = (id, expr, dy) => (s += G.fx(12 + N.gates[id].out[0] + 5, 6 + N.gates[id].out[1] + dy, expr, { size: 15, color: C.acc }));
+      lab('G1', 'P_1 = ~{AB}', -9);
+      lab('G3', 'P_3 = AB + ~E', -9);
+      lab('G2', 'P_2 = ~{CD}', -9);
+      [['G1', 3], ['G3', 2], ['G2', 2], ['G4', 1]].forEach(([id, lv]) => (s += L.note(12 + N.gates[id].x + 22, 6 + N.gates[id].bot + 17, 'level ' + lv, { size: 12.5 })));
+    }
+    return s + G.close();
+  }
+
+  /** Literals against delay for the forms of the two example functions (computed from the netlists). */
+  function tradeFig() {
+    const W = 640;
+    const H = 318;
+    const pl = L.plot({ x: 64, y: 16, w: 372, h: 236, x0: 0, x1: 14, y0: 0, y1: 5 });
+    const series = [
+      { color: C.acc, forms: P.shared.forms, labels: { flat: [6, -11, 'start'], factored: [0, 22, 'middle'] } },
+      { color: C.ana, forms: P.mux.forms, labels: { flat: [2, 23, 'middle'], factored: [10, -9, 'start'], decomposed: [0, -13, 'middle'] } },
+    ];
+    let s = G.open(W, H, 'A plot of the delay of the slowest path against the number of literals. The first function goes from 12 literals and 2.9 ns as a flat sum of products to 5 literals and 2.3 ns factored: smaller and faster. The second goes from 11 literals and 2.9 ns flat, to 8 literals and 4.0 ns factored, to 5 literals and 4.5 ns decomposed: smaller but slower.');
+    s += pl.xticks([0, 2, 4, 6, 8, 10, 12, 14]) + pl.yticks([0, 1, 2, 3, 4, 5]) + pl.frame();
+    s += pl.xlabel('literals (a measure of area)') + pl.ylabel('delay of the slowest path (ns)', 40);
+    series.forEach((sr) => {
+      const pts = sr.forms.map((f) => {
+        const m = O.netMetrics(f.net);
+        return { x: m.literals, y: m.delay, id: f.id, name: f.name };
+      });
+      for (let i = 1; i < pts.length; i++) {
+        const a = [pl.X(pts[i - 1].x), pl.Y(pts[i - 1].y)];
+        const b = [pl.X(pts[i].x), pl.Y(pts[i].y)];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+        s += G.arrow(a[0] + u[0] * 8, a[1] + u[1] * 8, b[0] - u[0] * 8, b[1] - u[1] * 8, { color: sr.color, width: 2 });
+      }
+      pts.forEach((q) => {
+        const lb = sr.labels[q.id];
+        s += pl.point(q.x, q.y, { color: sr.color, r: 5 });
+        s += G.text(pl.X(q.x) + lb[0], pl.Y(q.y) + lb[1], q.name.replace('Flat', 'flat').replace('Factored', 'factored').replace('Decomposed', 'decomposed'), { size: 12.5, weight: 700, anchor: lb[2], color: FG.halo(sr.color, 3) });
+      });
+    });
+    const lx = 458;
+    s += G.line(lx, 34, lx + 22, 34, { color: C.acc, width: 2.4 }) + G.fx(lx, 58, 'F = ACE + ADE', { size: 14 }) + G.fx(lx + 20, 78, '+ BCE + BDE', { size: 14 });
+    s += G.text(lx, 98, 'factoring: smaller and faster', { size: 12.5, weight: 700, color: C.acc });
+    s += G.line(lx, 136, lx + 22, 136, { color: C.ana, width: 2.4 }) + G.fx(lx, 160, 'F = ABD + CD', { size: 14 }) + G.fx(lx + 20, 180, '+ ~A~CE + ~B~CE', { size: 14 });
+    s += G.text(lx, 200, 'smaller, but more levels:', { size: 12.5, weight: 700, color: C.ana }) + G.text(lx, 218, 'slower', { size: 12.5, weight: 700, color: C.ana });
+    return s + G.close();
   }
 
   /* ------------------------------------------------------------------ lesson */
@@ -137,6 +314,7 @@
           '* **gate inputs** — all input pins together, including those fed by other gates; a good estimate of wiring and transistor count;\n' +
           '* **levels** — the largest number of gates on any path from an input to the output, a rough measure of delay.',
       },
+      { type: 'figure', svg: costFig(), caption: 'The four measures counted on the two-level circuit: every dot is one gate input. Count the factored circuit of the figure above in the same way, then compare with the table.' },
       {
         type: 'table',
         caption: 'The function $F$ above in both forms, and the 4-input parity function as a sum of minterms and as a tree of XOR gates. Widest = most inputs on one gate; delay of the slowest path in the model used in this lesson: a gate takes 0.4 ns + 0.3 ns per input, an XOR 1.6 ns, a NOT 0.5 ns.',
@@ -175,6 +353,7 @@
           ['L_{tree}', 'number of levels of a balanced tree'],
         ],
       },
+      { type: 'figure', svg: treeFig(), caption: 'An 8-input AND from 2-input gates, both ways. The gate count is the same; only the arrangement differs, and with it the longest path. The delays use the model of the table above (1.0 ns for a 2-input gate).' },
       {
         type: 'sim',
         id: 'factoring-explorer',
@@ -198,6 +377,7 @@
         md:
           'Write the truth table with $A, B, C$ choosing a column and $D, E$ choosing a row. Each of the eight columns is one of only **two** patterns: either $F = D$ (columns $A\\,B\\,C$ = 001, 011, 101, 110, 111) or $F = E$ (columns 000, 010, 100). So $A$, $B$ and $C$ matter only through *which* pattern they select — one bit of information. Call that bit $g$: it is 1 exactly in the first group of columns, which is $g = A\\,B + C$. Then',
       },
+      { type: 'figure', svg: chartFig(), caption: 'The truth table of $F$ arranged as a chart. Read each column from top to bottom: it is either a copy of $D$ or a copy of $E$, never anything else.' },
       {
         type: 'formula',
         tex: R`g = A\,B + C \qquad F = g\,D + \overline{g}\,E`,
@@ -207,7 +387,7 @@
           ['F', 'now a function of $g$, $D$ and $E$ — a 2-to-1 multiplexer with select $g$'],
         ],
       },
-      { type: 'figure', svg: decompFig(), caption: 'The decomposition as two blocks. Finding such a split by hand is guesswork; synthesis tools search for them systematically.' },
+      { type: 'figure', svg: decompFig(), caption: 'The decomposition as two blocks, with one way to build each from gates. The signal $g$ is made once and used twice. Finding such a split by hand is guesswork; synthesis tools search for them systematically.' },
       {
         type: 'callout',
         kind: 'note',
@@ -222,18 +402,19 @@
           'Real libraries prefer NAND and NOR gates ([universal gates lesson](#lesson-universal-gates)). A two-level AND–OR circuit becomes NAND–NAND, and OR–AND becomes NOR–NOR, by [[Bubble pushing|bubble pushing]]. The same works for any number of levels: if the levels **alternate** AND, OR, AND, OR…, add a bubble pair on every wire between levels and every gate becomes a NAND (or NOR). Where two gates of the same kind follow each other, or an input enters at an odd level, the bubble pair cannot be absorbed and you need an inverter — or the complemented input.\n\n' +
           'The factored $F = (A + B)(C + D)\\,E$ is a product of sums, so it maps straight to NOR–NOR. The single literal $E$ enters the output NOR complemented:',
       },
-      { type: 'figure', svg: norFig(), caption: '$F = \\overline{\\overline{A + B} + \\overline{C + D} + \\overline{E}} = (A + B)(C + D)\\,E$ by De Morgan: three NOR gates, two levels.' },
+      { type: 'figure', svg: norFig(false), svgNarrow: norFig(true), caption: 'A bubble pair on each wire between the levels turns the OR gates into NORs and the AND gate into an OR with inverted inputs, which is a NOR too. The input $E$ has no partner bubble, so it must be supplied as $\\overline{E}$.' },
       {
         type: 'text',
         md: 'For the decomposed multiplexer, $g = A\\,B + C$ becomes $g = \\text{NAND}(\\text{NAND}(A, B), \\overline{C})$ and $F = \\text{NAND}(\\text{NAND}(g, D), \\text{NAND}(\\overline{g}, E))$, with one inverter to make $\\overline{g}$: five NANDs and a NOT.',
       },
+      { type: 'figure', svg: nandMuxFig(), caption: 'The decomposed function mapped onto NAND gates. The shared signal $g$ (blue) feeds one output-side NAND directly and the other through the inverter.' },
 
       { type: 'text', md: '## Analyzing a multilevel circuit' },
       {
         type: 'text',
         md: 'Going the other way — from a circuit back to its function — is a matter of bookkeeping: label every gate output, write each label as an expression of its inputs, working from the inputs toward the output, and simplify at the end.',
       },
-      { type: 'figure', svg: analysisFig(), caption: 'A three-level NAND circuit with its internal signals labeled.' },
+      { type: 'figure', svg: analysisFig(false), caption: 'A three-level NAND circuit with its internal signals labeled.' },
       {
         type: 'example',
         title: 'What does this NAND circuit compute?',
@@ -245,6 +426,7 @@
           'Simplify the first part with De Morgan: $\\overline{A\\,B + \\overline{E}} = \\overline{A\\,B}\\cdot E = (\\overline{A} + \\overline{B})\\,E$.',
         ],
         answer: '$F = \\overline{A}\\,E + \\overline{B}\\,E + C\\,D$ — 4 NAND gates and 3 levels for a function whose two-level form needs 4 gates and 2 levels.',
+        solved: { svg: analysisFig(true), caption: 'The circuit with the expression of every signal, written from the inputs toward the output. The levels are counted from the output, as the shortcut below uses them.' },
       },
       {
         type: 'callout',
@@ -262,6 +444,7 @@
           '* on the critical path, keep few levels and narrow gates — sometimes by *duplicating* logic or flattening it back toward two levels;\n' +
           '* in an FPGA, count LUTs and LUT levels rather than gates: a sub-function with up to $k$ inputs costs one LUT whatever its gate count.',
       },
+      { type: 'figure', svg: tradeFig(), caption: 'Area against delay for the circuits of this lesson, with the numbers of the explorer. Each arrow is one transformation. Factoring the first function was free; the second function gets smaller only by getting slower, and the designer has to choose a point.' },
       {
         type: 'steps',
         title: 'What a synthesis tool does',

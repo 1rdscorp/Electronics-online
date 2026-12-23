@@ -3,125 +3,450 @@
   'use strict';
   const EL = window.EL;
   const K = EL.diffKit;
-  const S = K.svg;
   const gl = K.gl;
 
   /* -------------------------------------------------------------- figures */
-  /** The three-op-amp instrumentation amplifier. */
-  function inampSvg(narrow) {
-    const P = narrow
-      ? { xin: 30, xA: 104, w: 58, h: 56, xN: 86, xF: 180, xR2a: 192, xR2b: 238, xJ: 250, xA3: 266, xO: 340, xEnd: 362, W: 372 }
-      : { xin: 46, xA: 150, w: 70, h: 64, xN: 130, xF: 236, xR2a: 262, xR2b: 316, xJ: 330, xA3: 350, xO: 436, xEnd: 470, W: 500 };
-    const y1 = 72, y2 = 222, yB = 147;
-    let b = '';
-    // stage boxes
-    b += S.box(P.xN - 30, 18, P.xF - P.xN + 44, 270, narrow ? 'stage 1' : 'stage 1: gain 1 + 2R/R_G');
-    b += S.box(P.xF + 18, 54, P.xEnd - P.xF - 14, 234, narrow ? 'stage 2' : 'stage 2: difference, gain 1');
-    const A1 = S.opamp(P.xA, y1, { w: P.w, h: P.h, flip: true, label: 'A1' });
-    const A2 = S.opamp(P.xA, y2, { w: P.w, h: P.h, label: 'A2' });
-    const A3 = S.opamp(P.xA3, yB, { w: P.w, h: P.h, label: 'A3' });
-    b += A1.s + A2.s + A3.s;
-    // inputs
-    b += S.wire([[P.xin, A1.inP[1]], A1.inP]) + S.dot(P.xin, A1.inP[1], 3.5, S.analog) + S.t(P.xin - 6, A1.inP[1] + 5, 'V₋', { anchor: 'end', color: S.analog });
-    b += S.wire([[P.xin, A2.inP[1]], A2.inP]) + S.dot(P.xin, A2.inP[1], 3.5, S.analog) + S.t(P.xin - 6, A2.inP[1] + 5, 'V₊', { anchor: 'end', color: S.analog });
-    // feedback resistors and R_G
-    const yF1 = y1 + 46, yF2 = y2 - 46;
-    b += S.wire([A1.inM, [P.xN, A1.inM[1]], [P.xN, yF1]]) + S.wire([A2.inM, [P.xN, A2.inM[1]], [P.xN, yF2]]);
-    b += S.res(P.xN, yF1, P.xF, yF1) + S.res(P.xN, yF2, P.xF, yF2);
-    b += S.wire([[P.xF, yF1], [P.xF, A1.out[1]], A1.out]) + S.wire([[P.xF, yF2], [P.xF, A2.out[1]], A2.out]);
-    b += S.res(P.xN, yF1, P.xN, yF2, { color: S.accent }) + S.dot(P.xN, yF1) + S.dot(P.xN, yF2);
-    b += S.t(P.xN - 10, yB + 5, 'R_G', { anchor: 'end', color: S.accent });
-    b += S.t((P.xN + P.xF) / 2, yF1 - 11, 'R', { size: 12 }) + S.t((P.xN + P.xF) / 2, yF2 + 22, 'R', { size: 12 });
-    b += S.dot(P.xF, A1.out[1]) + S.dot(P.xF, A2.out[1]);
-    // difference stage
-    const yTop = A3.inM[1] - 40;
-    b += S.wire([[P.xF, A1.out[1]], [P.xR2a, A1.out[1]]]) + S.res(P.xR2a, A1.out[1], P.xR2b, A1.out[1], { len: 30 });
-    b += S.wire([[P.xR2b, A1.out[1]], [P.xJ, A1.out[1]], [P.xJ, A3.inM[1]], A3.inM]);
-    b += S.wire([[P.xF, A2.out[1]], [P.xR2a, A2.out[1]]]) + S.res(P.xR2a, A2.out[1], P.xR2b, A2.out[1], { len: 30 });
-    b += S.wire([[P.xR2b, A2.out[1]], [P.xJ, A2.out[1]], [P.xJ, A3.inP[1]], A3.inP]);
-    b += S.dot(P.xJ, yTop) + S.res(P.xJ, yTop, P.xO, yTop) + S.wire([[P.xO, yTop], [P.xO, yB]]);
-    b += S.wire([A3.out, [P.xEnd, yB]]) + S.dot(P.xO, yB) + S.dot(P.xEnd, yB, 3.5, S.accent);
-    b += S.t(P.xEnd, yB - 10, 'V_{out}', { anchor: 'end', size: 12, color: S.accent });
-    b += S.dot(P.xJ, A2.out[1]) + S.wire([[P.xJ, A2.out[1]], [P.xJ + 14, A2.out[1]]]) + S.res(P.xJ + 14, A2.out[1], P.xJ + 14, 254, { len: 22 }) + S.gnd(P.xJ + 14, 254);
-    b += S.t(P.xJ + 24, 252, 'REF', { anchor: 'start', size: 10.5, color: S.muted, weight: 500 });
-    if (!narrow) {
-      [[(P.xR2a + P.xR2b) / 2, A1.out[1] - 12], [(P.xR2a + P.xR2b) / 2, A2.out[1] + 22], [(P.xJ + P.xO) / 2, yTop - 12]].forEach(([x, y]) => (b += S.t(x, y, 'R_2', { size: 12 })));
-      b += S.t(P.xJ + 4, 244, 'R_2', { anchor: 'end', size: 12 });
-    }
-    return S.svg(P.W, 296, b, 'Three-op-amp instrumentation amplifier. Op-amps A1 and A2 buffer the two inputs; the gain resistor R G connects their inverting inputs and two resistors R connect each inverting input to its own output. A3 with four equal resistors R2 is a unity-gain difference amplifier giving V out.');
+  const fig = K.fig;
+  const C = EL.dcFigs.C;
+  const dB = (x) => 20 * Math.log10(x);
+
+  /**
+   * A quarter bridge drawn as two dividers between the excitation rail and ground; the gauge is the lower
+   * right arm. o: {vex, r (label of the three fixed arms), gauge: [lines], left, right (node labels: [lines])}.
+   */
+  function bridge(b, x, y, o) {
+    const xa = x, xb = x + 150, yT = y, yM = y + 104, yB = y + 208;
+    b.rail(xa - 30, xb + 30, yT, o.vex);
+    b.res(xa, yT, xa, yM);
+    b.res(xa, yM, xa, yB);
+    b.res(xb, yT, xb, yM);
+    b.res(xb, yM, xb, yB, { c: C.analog });
+    b.line(xa - 30, yB, xb + 30, yB, { w: 2.6 });
+    b.gnd((xa + xb) / 2, yB);
+    b.dot(xa, yM, { c: C.accent });
+    b.dot(xb, yM, { c: C.accent });
+    [[xa, yT + 52, 'r'], [xa, yM + 52, 'r'], [xb, yT + 52, 'l']].forEach(([xx, yy, side]) =>
+      b.text(xx + (side === 'r' ? -16 : 16), yy + 5, o.r, { a: side, b: 1, sz: 13.5 }));
+    b.lines(xb + 16, yM + 52 - (o.gauge.length - 1) * 8 + 5, o.gauge, { a: 'l', b: 1, sz: 13, c: C.analog, lh: 16 });
+    b.dim(xa + 9, yM, xb - 9, yM, null, { c: C.accent, w: 1.8, head: 8 });
+    b.text((xa + xb) / 2, yM - 10, o.vd || 'V_d', { b: 1, sz: 13.5, c: C.accent });
+    b.lines(xa - 14, yM + 5 - (o.left.length - 1) * 8, o.left, { a: 'r', b: 1, sz: 13, c: C.accent, lh: 16 });
+    b.lines(xb + 14, yM + 5 - (o.right.length - 1) * 8, o.right, { a: 'l', b: 1, sz: 13, c: C.accent, lh: 16 });
+    return { xa, xb, yT, yM, yB };
   }
 
-  /** Precision half-wave rectifier ("superdiode") and its waveforms. */
-  function rectSvg(narrow) {
-    let b = '';
-    // schematic
-    const A = S.opamp(78, 82, { w: 62, h: 58, flip: true });
-    b += A.s;
-    b += S.wire([[18, A.inP[1]], A.inP]) + S.dot(18, A.inP[1], 3.5, S.analog) + S.t(18, A.inP[1] - 10, 'V_{in}', { color: S.analog, size: 12 });
-    b += S.diode(A.out[0], A.out[1], 196, A.out[1], { color: 'var(--c-analog)' }) + S.dot(196, A.out[1]);
-    b += S.wire([[196, A.out[1]], [244, A.out[1]]]) + S.dot(244, A.out[1], 3.5, S.accent) + S.t(244, A.out[1] - 10, 'V_{out}', { color: S.accent, size: 12 });
-    b += S.wire([[196, A.out[1]], [196, 140], [62, 140], [62, A.inM[1]], A.inM]);
-    b += S.res(226, A.out[1], 226, 160, { len: 30 }) + S.gnd(226, 160) + S.t(236, 136, 'R_L', { anchor: 'start', size: 12 });
-    b += S.t(167, A.out[1] - 14, 'D', { size: 12, color: S.analog });
-    b += S.t(130, 160, 'the diode is inside the loop', { size: 10.5, color: S.muted, weight: 500 });
-    // waveforms
-    const ox = narrow ? 8 : 272, oy = narrow ? 186 : 12, pw = narrow ? 268 : 210, ph = 74;
-    const plot = (y0, fn, col, dash, w) => {
-      const pts = [];
-      for (let i = 0; i <= 100; i++) {
-        const t = (i / 100) * 4 * Math.PI;
-        pts.push([ox + 10 + (i / 100) * (pw - 20), y0 - fn(t) * ph * 0.33]);
-      }
-      return S.poly(pts, col, w || 2.2, dash);
+  /** The measurement problem: a bridge, and what its two output wires carry (10 V excitation, 1 V of hum). */
+  function bridgeFig() {
+    const b = fig(740, 330, 'Left: a Wheatstone bridge drawn as two voltage dividers across the excitation voltage; three fixed resistors R and one strain gauge. Each divider output sits at about half the excitation voltage, and the signal V d is the small difference between them. Right: with 10 volts of excitation both output wires carry 5 volts plus 1 volt of 60 hertz hum and cannot be told apart on a volts scale, while their difference is a signal of only 1 millivolt.');
+    bridge(b, 130, 50, { vex: '+V_{EX}', r: 'R', gauge: ['gauge', 'R + ΔR'], left: ['V_−', '= V_{EX}/2'], right: ['V_+', '≈ V_{EX}/2'] });
+    const x0 = 472, w = 244;
+    const hum = (u) => Math.sin(2 * Math.PI * 3 * u), sig = (u) => Math.sin(Math.PI * u); // 50 ms: three hum cycles, half a signal cycle
+    let r = b.strip(x0, 50, w, 104, 'both output wires: V_+ and V_−', { lo: 3.6, hi: 6.4, ticks: [[6, '6 V'], [5, '5 V', 1], [4, '4 V']] }, { c: C.analog });
+    b.wave(r, (u) => 5 + hum(u) + 0.0005 * sig(u), { c: C.analog });
+    b.wave(r, (u) => 5 + hum(u) - 0.0005 * sig(u), { c: C.analog });
+    b.text(x0 + w / 2, 172, '5 V with 1 V of 60 Hz hum, on both', { sz: 12.5, c: C.muted });
+    r = b.strip(x0, 212, w, 86, 'their difference: V_d', { lo: -0.6, hi: 1.6, ticks: [[1, '1 mV'], [0, '0', 1]] }, { c: C.accent });
+    b.wave(r, sig, {});
+    b.text(x0 + w / 2, 318, 'the signal: five thousand times smaller', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+  /** Worked example "How small is the signal?": the bridge as given, or with its node voltages. */
+  function gaugeFig(solved) {
+    const b = fig(solved ? 660 : 520, 300, solved
+      ? 'The solved bridge: the left divider gives exactly 2.5 volts, the divider with the strained 350.35 ohm gauge gives 2.50125 volts, so the difference is 1.25 millivolts on a common-mode voltage of 2.5 volts; a gain of 800 turns it into 1 volt.'
+      : 'A bridge excited from 5 volts with three fixed 350 ohm resistors and one 350 ohm strain gauge with a gauge factor of 2, strained by 500 microstrain.');
+    const o = solved
+      ? { vex: '+5 V', r: '350 Ω', gauge: ['gauge', '350.35 Ω'], left: ['2.50000 V'], right: ['2.50125 V'], vd: '1.25 mV' }
+      : { vex: '+5 V', r: '350 Ω', gauge: ['gauge, 350 Ω', 'GF = 2, 500 µε'], left: ['V_−'], right: ['V_+'], vd: 'V_d = ?' };
+    bridge(b, solved ? 150 : 170, 44, o);
+    if (solved) b.lines(470, 118, ['V_d = 1.25 mV', 'V_{cm} ≈ 2.5 V:', '2000 times the signal', '', 'gain for 1 V out:', '1 V ÷ 1.25 mV = 800'], { a: 'l', sz: 13, c: C.muted, lh: 18 });
+    return b.svg();
+  }
+
+  /** The single-op-amp difference amplifier and what resistor mismatch does to its CMRR (unity gain). */
+  function diffAmpFig() {
+    const b = fig(740, 340, 'Left: a difference amplifier made of one op-amp and four resistors, with the same common-mode voltage applied to both inputs; the output is zero only if the two resistor ratios are exactly equal. Right: its CMRR at unity gain against resistor mismatch on a logarithmic axis. With one resistor off by 0.01 percent it is 86 decibels, by 0.1 percent 66 decibels, by 1 percent 46 decibels; with all four resistors at their tolerance limits it is 12 decibels lower still, 34 decibels for 1 percent parts.');
+    b.panel(10, 10, 330, 320, 'Difference amplifier');
+    const g = b.stage(196, 142, { h: 84, ri: 'R_1', rf: 'R_2', lenI: 80 });
+    b.outTerm(g, null, 26);
+    b.text(g.xo + 26, g.y - 14, 'V_{out}', { b: 1, sz: 13, c: C.accent });
+    b.res(g.xl, g.yP, g.xn, g.yP);
+    b.line(g.xn, g.yP, 196, g.yP);
+    b.dot(g.xn, g.yP);
+    b.res(g.xn, g.yP, g.xn, 236, { len: 40 });
+    b.gnd(g.xn, 236);
+    b.text((g.xl + g.xn) / 2, g.yP + 24, 'R_3', { b: 1, sz: 13.5 });
+    b.text(g.xn + 15, 207, 'R_4', { a: 'l', b: 1, sz: 13.5 });
+    // the same voltage on both inputs
+    b.wire([[g.xl, g.yM], [g.xl - 22, g.yM], [g.xl - 22, g.yP], [g.xl, g.yP]], { c: C.analog });
+    b.line(g.xl - 22, (g.yM + g.yP) / 2, g.xl - 40, (g.yM + g.yP) / 2, { c: C.analog });
+    b.dot(g.xl - 22, (g.yM + g.yP) / 2, { c: C.analog });
+    b.term(g.xl - 40, (g.yM + g.yP) / 2, { c: C.analog });
+    b.text(g.xl - 40, (g.yM + g.yP) / 2 - 12, 'V_{cm}', { b: 1, sz: 13, c: C.analog });
+    b.lines(26, 286, ['V_{out} = 0 only if R_2/R_1 = R_4/R_3 exactly.', 'One resistor off by δ: V_{out} ≈ V_{cm} × δ/2.'], { a: 'l', sz: 12.5, c: C.muted, lh: 17 });
+    // CMRR against mismatch, unity gain: computed from the circuit's own equations
+    const acm = (r1, r2, r3, r4) => (r4 / (r3 + r4)) * (1 + r2 / r1) - r2 / r1;
+    const ad = (r1, r2, r3, r4) => 0.5 * (r2 / r1 + (r4 / (r3 + r4)) * (1 + r2 / r1));
+    const one = (t) => dB(Math.abs(ad(1, 1 + t / 100, 1, 1) / acm(1, 1 + t / 100, 1, 1)));
+    const worst = (t) => { const d = t / 100; return dB(Math.abs(ad(1 - d, 1 + d, 1 + d, 1 - d) / acm(1 - d, 1 + d, 1 + d, 1 - d))); };
+    const P = b.plot({ x: 418, y: 44, w: 296, h: 226, x0: 0.01, x1: 5, y0: 20, y1: 100, log: true });
+    P.xticks([0.01, 0.1, 1, 5], (v) => v + ' %');
+    P.yticks([20, 40, 60, 80, 100], (v) => v + ' dB');
+    P.axes();
+    const band = [];
+    for (let k = 0; k <= 40; k++) { const t = 0.01 * Math.pow(500, k / 40); band.push([P.X(t), P.Y(one(t))]); }
+    for (let k = 40; k >= 0; k--) { const t = 0.01 * Math.pow(500, k / 40); band.push([P.X(t), P.Y(worst(t))]); }
+    b.area(band, { c: C.accent, op: 0.12 });
+    P.curve(worst, 0.01, 5, { c: C.warn, w: 2.2, dash: '6 4' });
+    P.curve(one, 0.01, 5, { c: C.accent, w: 2.6 });
+    [0.01, 0.1, 1].forEach((t) => {
+      b.mark(P.X(t), P.Y(one(t)), { c: C.accent });
+      b.text(P.X(t) + 9, P.Y(one(t)) - 7, one(t).toFixed(0) + ' dB', { a: 'l', b: 1, sz: 12.5, c: C.accent, halo: 1 });
+    });
+    b.mark(P.X(1), P.Y(worst(1)), { c: C.warn });
+    b.text(P.X(1) - 9, P.Y(worst(1)) + 16, worst(1).toFixed(0) + ' dB', { a: 'r', b: 1, sz: 12.5, c: C.warn, halo: 1 });
+    b.text(418, 30, 'CMRR at unity gain', { a: 'l', b: 1, sz: 13 });
+    b.text(714, 304, 'resistor mismatch', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(P.X(0.25), P.Y(88), 'one resistor off', { a: 'l', b: 1, sz: 12.5, c: C.accent });
+    b.lines(P.X(0.012), P.Y(40), ['all four at their', 'tolerance limit'], { a: 'l', b: 1, sz: 12.5, c: C.warn, lh: 16 });
+    return b.svg();
+  }
+
+  /**
+   * Stage 1 of the in-amp: two op-amps, two resistors R and the gain resistor. Returns its points.
+   * (x, y) is the left edge of A1 at its middle; A2 sits `gap` lower.
+   */
+  function stage1(b, x, y, gap, o) {
+    o = o || {};
+    const h = 84;
+    const A1 = b.opamp(x, y, { h, plusTop: true, label: 'A1' });
+    const A2 = b.opamp(x, y + gap, { h, label: 'A2' });
+    const xn = x - 30, xf = A1.out[0] + 30;
+    const y1 = y + h / 2 + 18, y2 = y + gap - h / 2 - 18;
+    b.wire([A1.inv, [xn, A1.inv[1]], [xn, y1]]);
+    b.wire([A2.inv, [xn, A2.inv[1]], [xn, y2]]);
+    b.res(xn, y1, xf, y1);
+    b.res(xn, y2, xf, y2);
+    b.wire([[xf, y1], [xf, y], A1.out]);
+    b.wire([[xf, y2], [xf, y + gap], A2.out]);
+    b.res(xn, y1, xn, y2, { c: C.accent });
+    b.dot(xn, y1);
+    b.dot(xn, y2);
+    b.dot(xf, y);
+    b.dot(xf, y + gap);
+    b.named((xn + xf) / 2 + 8, y1 + 24, 'R', o.rv);
+    b.named((xn + xf) / 2 + 8, y2 - 14, 'R', o.rv);
+    return { A1, A2, xn, xf, y1, y2, yo1: y, yo2: y + gap };
+  }
+  /** Input terminals of stage 1. */
+  function inTerms(b, s, x, l1, l2) {
+    b.line(x, s.A1.non[1], s.A1.non[0], s.A1.non[1], { c: C.analog });
+    b.line(x, s.A2.non[1], s.A2.non[0], s.A2.non[1], { c: C.analog });
+    b.term(x, s.A1.non[1], { c: C.analog });
+    b.term(x, s.A2.non[1], { c: C.analog });
+    b.text(x - 10, s.A1.non[1] + 5, l1, { a: 'r', b: 1, c: C.analog });
+    b.text(x - 10, s.A2.non[1] + 5, l2, { a: 'r', b: 1, c: C.analog });
+  }
+
+  /** The three-op-amp instrumentation amplifier. */
+  function inampFig() {
+    const b = fig(740, 420, 'Three-op-amp instrumentation amplifier. In stage 1, op-amps A1 and A2 buffer the two inputs; the gain resistor R G connects their inverting inputs and a resistor R connects each inverting input to its own output. In stage 2, A3 with four equal resistors R2 is a unity-gain difference amplifier giving V out; the fourth resistor ends at the REF terminal, which sets the level the output is measured from.');
+    b.box(84, 12, 268, 396, { c: C.muted, dash: '6 5', w: 1.5 });
+    b.box(362, 12, 318, 396, { c: C.muted, dash: '6 5', w: 1.5 });
+    b.text(98, 34, 'Stage 1: gain 1 + 2R/R_G', { a: 'l', b: 1, sz: 13 });
+    b.text(376, 34, 'Stage 2: difference, gain 1', { a: 'l', b: 1, sz: 13 });
+    const s = stage1(b, 190, 104, 216);
+    inTerms(b, s, 56, 'V_−', 'V_+');
+    b.text(s.xn - 16, 217, 'R_G', { a: 'r', b: 1, c: C.accent });
+    // stage 2
+    const A3 = b.opamp(510, 212, { h: 84, label: 'A3' });
+    const xj = 480, xo = A3.out[0] + 30;
+    b.res(s.xf, s.yo1, xj, s.yo1, { len: 48 });
+    b.wire([[xj, s.yo1], [xj, A3.inv[1]], A3.inv]);
+    b.res(s.xf, s.yo2, xj, s.yo2, { len: 48 });
+    b.wire([[xj, s.yo2], [xj, A3.non[1]], A3.non]);
+    b.dot(xj, 150);
+    b.res(xj, 150, xo, 150);
+    b.wire([[xo, 150], [xo, 212]]);
+    b.line(A3.out[0], 212, xo, 212);
+    b.dot(xo, 212);
+    b.line(xo, 212, 706, 212, { c: C.accent });
+    b.term(706, 212, { c: C.accent });
+    b.text(706, 196, 'V_{out}', { b: 1, c: C.accent });
+    b.dot(xj, s.yo2);
+    b.res(xj, s.yo2, 590, s.yo2, { len: 48 });
+    b.line(590, s.yo2, 616, s.yo2);
+    b.term(616, s.yo2);
+    b.text(628, s.yo2 + 5, 'REF', { a: 'l', b: 1, sz: 13 });
+    b.lines(535, s.yo2 + 44, ['REF sets the level the output', 'is measured from (usually ground)'], { sz: 12.5, c: C.muted, lh: 16 });
+    b.text((s.xf + xj) / 2, s.yo1 - 14, 'R_2', { b: 1, sz: 13.5 });
+    b.text((s.xf + xj) / 2, s.yo2 - 14, 'R_2', { b: 1, sz: 13.5 });
+    b.text((xj + xo) / 2, 136, 'R_2', { b: 1, sz: 13.5 });
+    b.text((xj + 590) / 2, s.yo2 - 14, 'R_2', { b: 1, sz: 13.5 });
+    return b.svg();
+  }
+
+  /** Stage 1 with numbers: R = 10 kΩ, R_G = 2 kΩ (gain 11), inputs 2.495 V and 2.505 V. */
+  function stage1Fig() {
+    const b = fig(740, 420, 'Stage 1 with numbers: R is 10 kilohms and R G is 2 kilohms. The inputs are 2.495 and 2.505 volts, so 10 millivolts lie across R G and 5 microamps flow through R, R G and R in series. Each R drops 50 millivolts, so the op-amp outputs are 2.445 and 2.555 volts: their difference is 110 millivolts, eleven times the input difference, while their average is still 2.5 volts.');
+    const s = stage1(b, 250, 86, 250, { rv: '10 kΩ' });
+    inTerms(b, s, 110, '2.495 V', '2.505 V');
+    const ym = (s.y1 + s.y2) / 2;
+    b.lines(s.xn - 16, ym - 12, ['R_G', '2 kΩ'], { a: 'r', b: 1, sz: 13.5, c: C.accent, lh: 17 });
+    b.text(s.xn - 16, ym + 25, '10 mV across it', { a: 'r', sz: 12.5, c: C.accent });
+    // the one current: out of A2, through R, up R_G, through R, into A1
+    b.flow(s.xf - 13, s.y2, -1, 0);
+    b.flow(s.xn, s.y2 - 18, 0, -1);
+    b.flow(s.xf - 13, s.y1, 1, 0);
+    b.text(s.xn + 16, ym - 8, '5 µA', { a: 'l', b: 1, sz: 13.5, c: C.analog });
+    b.text(s.xn + 16, ym + 9, 'one current through', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(s.xn + 16, ym + 25, 'all three resistors', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(s.xn - 9, s.y1 + 5, '2.495 V', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(s.xn - 9, s.y2 + 5, '2.505 V', { a: 'r', sz: 12.5, c: C.muted });
+    // outputs
+    [[s.yo1, '2.445 V', '2.495 V − 50 mV'], [s.yo2, '2.555 V', '2.505 V + 50 mV']].forEach(([yy, v, how]) => {
+      b.line(s.xf, yy, s.xf + 40, yy, { c: C.accent });
+      b.term(s.xf + 40, yy, { c: C.accent });
+      b.text(s.xf + 52, yy + 1, v, { a: 'l', b: 1, c: C.accent });
+      b.text(s.xf + 52, yy + 18, how, { a: 'l', sz: 12.5, c: C.muted });
+    });
+    b.dim(s.xf + 190, s.yo1 + 6, s.xf + 190, s.yo2 - 6, null, { c: C.accent, w: 1.8, head: 8 });
+    b.lines(s.xf + 204, ym - 30, ['difference:', '110 mV = 11 × 10 mV', '', 'common mode:', 'still 2.500 V'], { a: 'l', b: 1, sz: 13, c: C.accent, lh: 17 });
+    return b.svg();
+  }
+
+  /** Worked example "Choosing the gain resistor": an integrated in-amp with its gain resistor. */
+  function chipFig() {
+    const b = fig(560, 250, 'An integrated instrumentation amplifier drawn as a block with two inputs, an output, a REF pin and two R G pins; the gain resistor R G is connected between the R G pins. Inside, each of the two feedback resistors R is 25 kilohms.');
+    b.rect(200, 40, 200, 170, { c: C.ink, fill: C.panel, r: 10, w: 2.2 });
+    b.text(300, 112, 'in-amp', { b: 1, sz: 15 });
+    b.text(300, 134, 'R = 25 kΩ inside', { sz: 13, c: C.muted });
+    b.text(300, 152, 'G = 1 + 2R/R_G', { sz: 13, c: C.muted });
+    [[76, 'IN−'], [174, 'IN+']].forEach(([y, lab]) => {
+      b.line(120, y, 200, y, { c: C.analog });
+      b.term(120, y, { c: C.analog });
+      b.text(210, y + 5, lab, { a: 'l', sz: 12.5, c: C.muted });
+    });
+    b.wire([[200, 108], [150, 108]]);
+    b.wire([[200, 142], [150, 142]]);
+    b.res(150, 108, 150, 142, { c: C.accent, len: 30 });
+    b.text(138, 121, 'R_G', { a: 'r', b: 1, c: C.accent });
+    b.text(138, 139, '= ?', { a: 'r', b: 1, sz: 13, c: C.accent });
+    b.line(400, 108, 470, 108, { c: C.accent });
+    b.term(470, 108, { c: C.accent });
+    b.text(482, 113, 'V_{out}', { a: 'l', b: 1, c: C.accent });
+    b.text(390, 113, 'OUT', { a: 'r', sz: 12.5, c: C.muted });
+    b.line(400, 160, 440, 160);
+    b.drop(440, 160, 12);
+    b.text(390, 165, 'REF', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(300, 236, 'wanted: a gain of 500', { sz: 13, c: C.muted });
+    return b.svg();
+  }
+  /** The same example solved: gain against R_G for R = 25 kΩ, on logarithmic axes. */
+  function gainFig() {
+    const b = fig(700, 330, 'Gain against the gain resistor on logarithmic axes for R equal to 25 kilohms, the curve G equals 1 plus 50 kilohms over R G. At 100 ohms the gain is 501; as R G grows the curve flattens out toward a gain of 1, which is what an open R G gives.');
+    const lg = Math.log10;
+    const P = b.plot({ x: 84, y: 30, w: 580, h: 230, x0: 10, x1: 1e6, y0: lg(0.7), y1: lg(1e4), log: true });
+    P.xticks([10, 100, 1e3, 1e4, 1e5, 1e6], (v) => (v >= 1e6 ? '1 MΩ' : v >= 1e3 ? v / 1e3 + ' kΩ' : v + ' Ω'));
+    [1, 10, 100, 1000, 1e4].forEach((v) => {
+      b.line(84, P.Y(lg(v)), 664, P.Y(lg(v)), { c: C.grid, w: 1 });
+      b.line(79, P.Y(lg(v)), 84, P.Y(lg(v)), { c: C.ink, w: 1.4 });
+      b.text(75, P.Y(lg(v)) + 4, v >= 1e4 ? '10,000' : String(v), { a: 'r', sz: 12, c: C.muted });
+    });
+    P.axes();
+    const G = (rg) => 1 + 50e3 / rg;
+    b.line(84, P.Y(0), 664, P.Y(0), { c: C.muted, w: 1.4, dash: '5 4' });
+    P.curve((rg) => lg(G(rg)), 10, 1e6, { c: C.accent, w: 2.6 });
+    b.line(P.X(100), P.Y(lg(G(100))), P.X(100), 260, { c: C.accent, w: 1.4, dash: '5 4' });
+    b.line(84, P.Y(lg(G(100))), P.X(100), P.Y(lg(G(100))), { c: C.accent, w: 1.4, dash: '5 4' });
+    b.mark(P.X(100), P.Y(lg(G(100))), {});
+    b.text(P.X(100) + 12, P.Y(lg(G(100))) - 8, 'R_G = 100 Ω: G = ' + G(100).toFixed(0), { a: 'l', b: 1, sz: 13, c: C.accent, halo: 1 });
+    b.text(P.X(150), P.Y(lg(14)), 'G = 1 + 50 kΩ / R_G', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(150), P.Y(0) - 7, 'with R_G open: G = 1', { a: 'l', b: 1, sz: 12.5, c: C.muted });
+    b.vtext(22, 145, 'gain G');
+    b.text(664, 304, 'gain resistor R_G', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Why the CMRR rises with gain: the difference and the common mode through the two stages, on a log scale. */
+  function levelsFig() {
+    const b = fig(720, 340, 'A level diagram on a logarithmic voltage scale for a gain of 100. The difference signal is 1 millivolt at the inputs, 100 millivolts after stage 1 and 100 millivolts at the output. The common-mode voltage is 2.5 volts at the inputs and after stage 1, and only 1.25 millivolts at the output. The signal starts 68 decibels below the common mode and ends 38 decibels above it: 106 decibels gained.');
+    const lg = Math.log10;
+    const yA = 40, yB = 262;
+    const Y = (v) => yB - ((lg(v) + 4) / 5) * (yB - yA); // 100 µV … 10 V
+    const xs = [270, 440, 610];
+    ['100 µV', '1 mV', '10 mV', '100 mV', '1 V', '10 V'].forEach((lab, k) => {
+      const yy = yB - (k / 5) * (yB - yA);
+      b.line(96, yy, 690, yy, { c: C.grid, w: 1 });
+      b.text(88, yy + 4, lab, { a: 'r', sz: 12, c: C.muted });
+    });
+    ['at the inputs', 'after stage 1', 'at the output'].forEach((t, k) => {
+      b.line(xs[k], yA - 8, xs[k], yB + 8, { c: C.line, w: 1.4 });
+      b.text(xs[k], yB + 28, t, { b: 1, sz: 13 });
+    });
+    b.text((xs[0] + xs[1]) / 2, yB + 50, 'stage 1: difference × 100, common mode × 1', { sz: 12.5, c: C.muted });
+    b.text((xs[1] + xs[2]) / 2 + 20, yB + 68, 'stage 2: difference × 1, common mode × 0.0005', { sz: 12.5, c: C.muted });
+    const G = 100, acm2 = 0.0005;
+    const sig = [1e-3, 1e-3 * G, 1e-3 * G], cm = [2.5, 2.5, 2.5 * acm2];
+    const track = (vals, col, labs, dy) => {
+      b.trace(vals.map((v, k) => [xs[k], Y(v)]), { c: col, w: 2.6 });
+      vals.forEach((v, k) => {
+        b.mark(xs[k], Y(v), { c: col });
+        b.text(xs[k] + 10, Y(v) + dy[k], labs[k], { a: 'l', b: 1, sz: 13, c: col, halo: 1 });
+      });
     };
-    b += S.rect(ox, oy, pw, 2 * ph + 26, 'var(--c-panel)', 'var(--c-line)');
-    const m1 = oy + 16 + ph / 2, m2 = oy + 22 + ph * 1.5; // traces kept clear of the labels above them
-    b += S.line(ox + 10, m1, ox + pw - 10, m1, 'var(--c-line)', 1) + S.line(ox + 10, m2, ox + pw - 10, m2, 'var(--c-line)', 1);
-    b += plot(m1, (t) => Math.sin(t), 'var(--c-trace1)');
-    b += S.t(ox + pw - 10, oy + 18, 'input, 0.3 V peak', { anchor: 'end', size: 10.5, color: S.muted, weight: 500 });
-    b += plot(m2, () => 0, 'var(--c-muted)', '5 4', 1.8);
-    b += plot(m2, (t) => Math.max(0, Math.sin(t)), S.accent);
-    b += S.t(ox + pw - 10, oy + 26 + ph, 'precision output', { anchor: 'end', size: 10.5, color: S.accent, weight: 500 });
-    b += S.t(ox + pw - 10, m2 + 20, 'plain diode: 0 V', { anchor: 'end', size: 10.5, color: S.muted, weight: 500 });
-    const label = 'Precision half-wave rectifier: the op-amp drives a diode whose cathode is the output, and feedback is taken from the output, so the diode drop is hidden inside the loop. A 0.3 volt peak input gives a clean half-wave output, where a plain diode would give nothing.';
-    return narrow ? S.svg(284, 362, b, label) : S.svg(490, 188, b, label);
+    track(cm, C.analog, ['2.5 V', '2.5 V', '1.25 mV'], [-9, -9, 20]);
+    track(sig, C.accent, ['1 mV', '100 mV', '100 mV'], [20, 20, -9]);
+    b.text(xs[0] - 12, Y(2.5) + 5, 'common mode', { a: 'r', b: 1, sz: 13, c: C.analog });
+    b.text(xs[0] - 12, Y(1e-3) + 5, 'difference', { a: 'r', b: 1, sz: 13, c: C.accent });
+    b.dim(xs[0] - 44, Y(2.5) + 14, xs[0] - 44, Y(1e-3) - 14, dB(2.5 / 1e-3).toFixed(0) + ' dB below', { off: -9, sz: 12.5 });
+    b.dim(xs[2] + 76, Y(sig[2]) + 6, xs[2] + 76, Y(cm[2]) - 6, null, {});
+    b.lines(xs[2] + 62, (Y(sig[2]) + Y(cm[2])) / 2 + 2, [dB(sig[2] / cm[2]).toFixed(0) + ' dB', 'above'], { a: 'r', sz: 12.5, c: C.muted, lh: 15 });
+    return b.svg();
+  }
+
+  /** A multiplier from log and antilog amplifiers: a chain of stages. */
+  function multiplierFig() {
+    const b = fig(720, 210, 'Block diagram of a multiplier: each of the two inputs V x and V y goes through a log amplifier, the two logarithms are added, and an antilog amplifier turns the sum back into a voltage proportional to V x times V y.');
+    b.term(40, 62, { c: C.analog });
+    b.term(40, 148, { c: C.analog });
+    b.text(40, 44, 'V_x', { b: 1, c: C.analog });
+    b.text(40, 130, 'V_y', { b: 1, c: C.analog });
+    b.arrow(46, 62, 118, 62, { c: C.analog });
+    b.arrow(46, 148, 118, 148, { c: C.analog });
+    b.block(120, 36, 110, 52, 'log amp', 'ln V_x');
+    b.block(120, 122, 110, 52, 'log amp', 'ln V_y');
+    b.wire([[230, 62], [300, 62], [300, 86]]);
+    b.wire([[230, 148], [300, 148], [300, 124]]);
+    b.arrow(300, 76, 300, 88, { w: 2 });
+    b.arrow(300, 134, 300, 122, { w: 2 });
+    b.circle(300, 105, 17, { c: C.ink, fill: C.panel, w: 2 });
+    b.text(300, 111, '+', { b: 1, sz: 18 });
+    b.text(277, 110, 'adder', { a: 'r', sz: 12.5, c: C.muted });
+    b.arrow(317, 105, 398, 105, { w: 2 });
+    b.lines(357, 84, ['ln V_x + ln V_y'], { sz: 12.5, c: C.muted });
+    b.text(357, 126, '= ln (V_x V_y)', { sz: 12.5, c: C.muted });
+    b.block(400, 79, 120, 52, 'antilog amp', 'e to that power');
+    b.arrow(520, 105, 596, 105, { c: C.accent });
+    b.term(602, 105, { c: C.accent });
+    b.text(614, 110, '∝ V_x × V_y', { a: 'l', b: 1, c: C.accent });
+    b.text(360, 198, 'adding logarithms multiplies the numbers', { sz: 12.5, c: C.muted });
+    return b.svg();
+  }
+
+  /** Voltage across a diode (I_S = 10 fA) carrying i amps. */
+  const vDiode = (i) => 0.0257 * Math.log(i / 1e-14 + 1);
+  /** Output of a plain diode feeding R_L = 10 kΩ from v volts: solved by bisection. */
+  const plainDiode = (v) => {
+    if (v <= 0) return 0;
+    let lo = 0, hi = v;
+    for (let k = 0; k < 60; k++) {
+      const m = (lo + hi) / 2;
+      if (vDiode(m / 1e4) + m > v) hi = m;
+      else lo = m;
+    }
+    return (lo + hi) / 2;
+  };
+
+  /** Precision half-wave rectifier ("superdiode") and its waveforms for a 0.3 V peak input. */
+  function rectFig() {
+    const b = fig(740, 348, 'Left: a precision half-wave rectifier. The input goes to the non-inverting input of an op-amp, the op-amp drives a diode whose cathode is the output across a load resistor, and feedback is taken from the output, so the diode drop is inside the loop. Right: for a 0.3 volt peak input the output is a clean half wave, where a plain diode would give practically nothing; meanwhile the op-amp’s own output sits one diode drop, about 0.55 volts, above the output during the positive half-cycles and falls toward the negative rail during the negative ones.');
+    const A = b.opamp(130, 150, { h: 90, plusTop: true });
+    b.line(60, A.non[1], 130, A.non[1], { c: C.analog });
+    b.term(60, A.non[1], { c: C.analog });
+    b.text(60, A.non[1] - 13, 'V_{in}', { b: 1, c: C.analog });
+    b.diode(A.out[0], 150, 300, 150, { c: C.analog });
+    b.text(258, 130, 'D', { b: 1, c: C.analog });
+    b.dot(300, 150);
+    b.line(300, 150, 356, 150, { c: C.accent });
+    b.term(356, 150, { c: C.accent });
+    b.text(356, 134, 'V_{out}', { b: 1, c: C.accent });
+    b.wire([[300, 150], [300, 230], [100, 230], [100, A.inv[1]], A.inv]);
+    b.dot(330, 150);
+    b.res(330, 150, 330, 244, { len: 44 });
+    b.gnd(330, 244);
+    b.text(346, 202, 'R_L', { a: 'l', b: 1 });
+    b.text(200, 250, 'feedback from the output:', { sz: 12.5, c: C.muted });
+    b.text(200, 266, 'the diode is inside the loop', { sz: 12.5, c: C.muted });
+    b.text(A.out[0] + 8, 174, 'V_A', { a: 'l', b: 1, sz: 13, c: C.good });
+    // waveforms: two cycles
+    const vin = (u) => 0.3 * Math.sin(4 * Math.PI * u);
+    const x0 = 478, w = 240;
+    let r = b.strip(x0, 36, w, 66, 'input V_{in}', { lo: -0.42, hi: 0.42, ticks: [[0.3, '+0.3 V'], [0, '0'], [-0.3, '−0.3 V']] }, { c: C.analog });
+    b.wave(r, vin, { c: C.analog });
+    r = b.strip(x0, 134, w, 66, 'output V_{out}', { lo: -0.42, hi: 0.42, ticks: [[0.3, '+0.3 V'], [0, '0'], [-0.3, '−0.3 V']] }, { c: C.accent });
+    b.wave(r, (u) => plainDiode(vin(u)), { c: C.muted, w: 2, dash: '5 4' });
+    b.wave(r, (u) => Math.max(0, vin(u)), {});
+    b.text(x0 + w - 6, 134 + 58, 'dashed: a plain diode', { a: 'r', sz: 12, c: C.muted });
+    r = b.strip(x0, 232, w, 86, 'op-amp output V_A', { lo: -0.5, hi: 1.1, ticks: [[0.85, '0.85 V'], [0, '0']] }, { c: C.good });
+    b.wave(r, (u) => (vin(u) > 0 ? vin(u) + vDiode(vin(u) / 1e4) : -13.5), { c: C.good, n: 480 });
+    b.text(x0 + w / 2, 338, 'one diode drop higher, then off to the negative rail', { sz: 12, c: C.muted });
+    return b.svg();
+  }
+
+  /** Full-wave absolute value from a half-wave rectifier and a summing stage. */
+  function absFig() {
+    const b = fig(740, 196, 'Three waveform panels in a row. The input sine; twice the half-wave rectified output; and their combination, twice the half wave minus the input, which is the absolute value of the input: both half-cycles now point upward.');
+    const s2 = (u) => Math.sin(4 * Math.PI * u);
+    const sc = { lo: -1.3, hi: 2.3, ticks: [[2, '2'], [1, '1'], [0, '0', 1], [-1, '−1']] };
+    const panel = (x, title, fn, col) => {
+      const r = b.strip(x, 46, 180, 118, title, sc, { c: col });
+      b.wave(r, fn, { c: col });
+    };
+    panel(48, 'input V_{in}', s2, C.analog);
+    b.text(244 + 16, 110, 'and', { sz: 13, c: C.muted });
+    panel(310, '2 × half-wave output', (u) => 2 * Math.max(0, s2(u)), C.good);
+    b.text(506 + 14, 110, '→', { sz: 20, c: C.muted });
+    panel(552, '2 × half wave − V_{in} = |V_{in}|', (u) => 2 * Math.max(0, s2(u)) - s2(u), C.accent);
+    b.text(370, 186, 'vertical scale: multiples of the input’s peak value', { sz: 12, c: C.muted });
+    return b.svg();
   }
 
   /** An inverting AC amplifier on a single 5 V supply, biased at mid-supply. */
-  function singleSvg() {
-    let b = '';
-    const A = S.opamp(220, 120, { w: 70, h: 64 });
-    b += A.s;
-    // input: source → C_in → R_i → − node
-    b += S.dot(24, A.inM[1], 3.5, S.analog) + S.t(24, A.inM[1] - 12, 'v_{in}', { color: S.analog, size: 12 });
-    b += S.cap(24, A.inM[1], 64, A.inM[1]) + S.res(64, A.inM[1], 158, A.inM[1]) + S.wire([[158, A.inM[1]], A.inM]);
-    b += S.t(44, A.inM[1] + 28, 'C_{in}', { size: 11.5 }) + S.t(111, A.inM[1] - 12, 'R_i', { size: 12 });
-    // feedback
-    b += S.dot(170, A.inM[1]) + S.wire([[170, A.inM[1]], [170, 44], [196, 44]]) + S.res(196, 44, 284, 44) + S.wire([[284, 44], [306, 44], [306, A.out[1]]]);
-    b += S.t(240, 32, 'R_f', { size: 12 });
-    // mid-supply reference: divider + decoupling capacitor
-    const yN = 180;
-    b += S.wire([A.inP, [196, A.inP[1]], [196, yN]]) + S.dot(196, yN);
-    b += S.wire([[196, yN], [140, yN]]) + S.dot(140, yN);
-    b += S.res(140, 150, 140, yN, { len: 22 }) + S.t(140, 144, '+5 V', { size: 11, color: 'var(--c-pos)' });
-    b += S.res(140, yN, 140, 212, { len: 22 }) + S.gnd(140, 212);
-    b += S.cap(196, yN, 196, 212) + S.gnd(196, 212);
-    b += S.t(128, 170, '100k', { anchor: 'end', size: 10.5, color: S.muted, weight: 500 }) + S.t(128, 202, '100k', { anchor: 'end', size: 10.5, color: S.muted, weight: 500 });
-    b += S.t(206, yN + 4, 'V_{ref} = 2.5 V', { anchor: 'start', size: 11.5, color: 'var(--c-warn)' });
-    // output: C_out to the load
-    b += S.wire([A.out, [316, A.out[1]]]) + S.dot(306, A.out[1]) + S.cap(316, A.out[1], 352, A.out[1]) + S.wire([[352, A.out[1]], [380, A.out[1]]]);
-    b += S.dot(380, A.out[1], 3.5, S.accent) + S.t(380, A.out[1] - 12, 'v_{out}', { color: S.accent, size: 12 }) + S.t(334, A.out[1] + 28, 'C_{out}', { size: 11.5 });
-    // output waveform at the op-amp pin, around 2.5 V
-    const wx = 318, wy = 160, ww = 100, wh = 40;
-    b += S.rect(wx, wy, ww, wh + 30, 'var(--c-panel)', 'var(--c-line)');
-    b += S.line(wx + 6, wy + 8, wx + ww - 6, wy + 8, 'var(--c-line)', 1, '3 3') + S.line(wx + 6, wy + 8 + wh, wx + ww - 6, wy + 8 + wh, 'var(--c-line)', 1, '3 3');
-    const pts = [];
-    for (let i = 0; i <= 60; i++) pts.push([wx + 6 + (i / 60) * (ww - 12), wy + 8 + wh / 2 - Math.sin((i / 60) * 4 * Math.PI) * wh * 0.36]);
-    b += S.poly(pts, S.accent, 2);
-    b += S.t(wx + ww / 2, wy + wh + 24, 'op-amp output', { size: 10, color: S.muted, weight: 500 });
-    b += S.t(wx + ww + 4, wy + 12, '5 V', { anchor: 'start', size: 9.5, color: S.muted, weight: 500 }) + S.t(wx + ww + 4, wy + wh + 11, '0 V', { anchor: 'start', size: 9.5, color: S.muted, weight: 500 });
-    b += S.t(24, 238, 'op-amp supply: +5 V and 0 V (ground)', { anchor: 'start', size: 11, color: S.muted, weight: 500 });
-    return S.svg(446, 246, b, 'Single-supply inverting amplifier. The op-amp runs from +5 volts and ground. Two 100 kilohm resistors and a capacitor hold the non-inverting input at 2.5 volts. Coupling capacitors block the DC at the input and output, so the op-amp output swings about 2.5 volts.');
+  function singleFig() {
+    const b = fig(740, 360, 'Single-supply inverting amplifier. The op-amp runs from plus 5 volts and ground. Two 100 kilohm resistors and a capacitor hold the non-inverting input at 2.5 volts. Coupling capacitors block the DC at the input and at the output, so the op-amp output swings about 2.5 volts and the load sees the same signal swinging about 0 volts.');
+    const g = b.stage(250, 136, { h: 90, ri: 'R_i', rf: 'R_f', lenI: 76 });
+    // supply pins
+    b.line(g.A.top[0], g.A.top[1], g.A.top[0], g.A.top[1] - 18, { c: C.muted });
+    b.text(g.A.top[0] + 6, g.A.top[1] - 10, '+5 V', { a: 'l', sz: 12.5, c: C.pos });
+    b.line(g.A.bot[0], g.A.bot[1], g.A.bot[0], g.A.bot[1] + 18, { c: C.muted });
+    b.text(g.A.bot[0] + 6, g.A.bot[1] + 20, '0 V', { a: 'l', sz: 12.5, c: C.neg });
+    // input: source → C_in → R_i
+    b.cap(g.xl - 56, g.yM, g.xl, g.yM);
+    b.term(g.xl - 56, g.yM, { c: C.analog });
+    b.text(g.xl - 56, g.yM - 13, 'v_{in}', { b: 1, c: C.analog });
+    b.text(g.xl - 28, g.yM + 30, 'C_{in}', { b: 1, sz: 13.5 });
+    // mid-supply reference on the + input
+    const xr = 150, yN = 250;
+    b.wire([[250, g.yP], [222, g.yP], [222, yN], [xr, yN]]);
+    b.dot(xr, yN);
+    b.dot(222, yN);
+    b.res(xr, 190, xr, yN, { len: 40 });
+    b.term(xr, 190);
+    b.text(xr, 177, '+5 V', { b: 1, sz: 13, c: C.pos });
+    b.res(xr, yN, xr, 312, { len: 40 });
+    b.gnd(xr, 312);
+    b.cap(222, yN, 222, 312);
+    b.gnd(222, 312);
+    b.text(xr - 15, 225, '100 kΩ', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(xr - 15, 286, '100 kΩ', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(238, yN - 8, 'V_{ref} = 2.5 V', { a: 'l', b: 1, sz: 13, c: C.warn });
+    // output through C_out
+    b.cap(g.xo, g.y, g.xo + 60, g.y);
+    b.line(g.xo + 60, g.y, g.xo + 84, g.y, { c: C.accent });
+    b.term(g.xo + 84, g.y, { c: C.accent });
+    b.text(g.xo + 84, g.y - 13, 'v_{out}', { b: 1, c: C.accent });
+    b.text(g.xo + 30, g.y + 30, 'C_{out}', { b: 1, sz: 13.5 });
+    b.text(g.xo + 4, g.y - 12, 'A', { a: 'l', b: 1, sz: 13, c: C.good });
+    // waveforms at the op-amp output and after C_out
+    const s2 = (u) => Math.sin(4 * Math.PI * u);
+    const x0 = 520, w = 196;
+    let r = b.strip(x0, 60, w, 110, 'at A, the op-amp output', { lo: -0.4, hi: 5.4, ticks: [[5, '5 V'], [2.5, '2.5 V', 1], [0, '0 V']] }, { c: C.good });
+    b.wave(r, (u) => 2.5 - 1.5 * s2(u), { c: C.good });
+    r = b.strip(x0, 214, w, 110, 'at v_{out}, after C_{out}', { lo: -2.9, hi: 2.9, ticks: [[1.5, '+1.5 V'], [0, '0 V', 1], [-1.5, '−1.5 V']] }, { c: C.accent });
+    b.wave(r, (u) => -1.5 * s2(u), {});
+    b.text(x0 + w / 2, 346, 'the same signal, without the 2.5 V', { sz: 12.5, c: C.muted });
+    return b.svg();
   }
 
   /* -------------------------------------------------------------- lesson */
@@ -154,6 +479,7 @@
           'A strain gauge glued to a steel beam, a pressure sensor, a load cell in a kitchen scale: all are resistive sensors in a [[Wheatstone bridge]]. Their useful output is the tiny **difference** between the two sides of the bridge — often a millivolt or less. But both bridge outputs sit at half the excitation voltage, and if the sensor is at the end of a cable they also carry 60 Hz hum from the AC power wiring around it.\n\n' +
           'So the amplifier must do three things at once: amplify a millivolt difference by hundreds or thousands, ignore volts of [[common-mode voltage]], and draw almost no current from the bridge. That is the job of the [[instrumentation amplifier]] (in-amp).',
       },
+      { type: 'figure', svg: bridgeFig(), caption: 'A bridge is two voltage dividers side by side. Each output sits at about half the excitation voltage; the signal $V_d$ is the small difference between them. On a scope the two output wires look identical, hum and all (top right): the signal only shows in their difference (bottom right), on a scale thousands of times finer.' },
       {
         type: 'formula',
         tex: 'V_d \\approx V_{EX}\\,\\frac{GF\\,\\varepsilon}{4} \\quad V_{cm} \\approx \\frac{V_{EX}}{2}',
@@ -170,6 +496,8 @@
           'For 1 V out: gain ≈ 1 V / 1.25 mV = **800**. Even a CMRR of 80 dB (10,000) would let 2.5 V × 800 / 10,000 = 0.2 V of common-mode error through — a fifth of the signal. The amplifier needs well over 100 dB.',
         ],
         answer: '1.25 mV of signal on 2.5 V of common mode; a gain of about 800.',
+        figure: { svg: gaugeFig(false), caption: 'The bridge as given: three fixed 350 Ω arms and the strained gauge.' },
+        solved: { svg: gaugeFig(true), caption: 'The strain raises the gauge to 350.35 Ω, which lifts its divider by 1.25 mV. The two outputs differ only in the fourth decimal place.' },
       },
       {
         type: 'text',
@@ -179,10 +507,16 @@
           '* **Loading.** Its input resistance is only its input resistors, and the two inputs load the bridge differently. A 350 Ω bridge would be pulled off balance by tens-of-kilohm inputs.\n' +
           '* **Matching.** Its CMRR depends entirely on four resistors being in exact ratio. 1 % resistors give only about 40 dB.\n' +
           '* **Gain change.** To change the gain you must change two resistors and keep them matched.\n\n' +
+          'The figure shows the second point: the more exactly the resistors match, the better the rejection, but ordinary parts do not get far.',
+      },
+      { type: 'figure', svg: diffAmpFig(), caption: 'Left: with the same voltage on both inputs, the output of a difference amplifier is zero only if its two resistor ratios are exactly equal. Right: its CMRR at unity gain, computed from the circuit. One resistor 1 % off gives 46 dB, and with all four at their limits it can be as low as 34 dB; to reach 86 dB the resistors must match to 0.01 %.' },
+      {
+        type: 'text',
+        md:
           '## The three-op-amp instrumentation amplifier\n\n' +
           'The in-amp puts a non-inverting buffer in front of each input, and links the two buffers with a single [[gain-setting resistor]] $R_G$:',
       },
-      { type: 'figure', svg: inampSvg(false), svgNarrow: inampSvg(true), caption: 'The three-op-amp instrumentation amplifier. Stage 1 (A1, A2, two resistors $R$ and the gain resistor $R_G$) amplifies the difference; stage 2 (A3 and four equal resistors $R_2$) is a unity-gain difference amplifier that removes the common mode. The REF terminal sets the output’s zero level.' },
+      { type: 'figure', svg: inampFig(), caption: 'The three-op-amp instrumentation amplifier. Stage 1 (A1, A2, two resistors $R$ and the gain resistor $R_G$) amplifies the difference; stage 2 (A3 and four equal resistors $R_2$) is a unity-gain difference amplifier that removes the common mode. The REF terminal sets the output’s zero level.' },
       {
         type: 'steps',
         title: 'How stage 1 works',
@@ -194,6 +528,7 @@
           { title: 'Stage 2 removes the common mode', md: 'A3 subtracts the two outputs. It now gets a large difference and the same common mode as before, so its imperfect rejection matters far less.' },
         ],
       },
+      { type: 'figure', svg: stage1Fig(), caption: 'Stage 1 with numbers: $R$ = 10 kΩ and $R_G$ = 2 kΩ. The 10 mV between the inputs appears across $R_G$ and drives 5 µA through all three resistors; each $R$ adds 50 mV, so the outputs are 110 mV apart, eleven times the input difference. Their average has not moved: the common mode went through at gain 1.' },
       {
         type: 'formula',
         tex: 'G = 1 + \\frac{2R}{R_G} \\quad R_G = \\frac{2R}{G - 1}',
@@ -209,6 +544,8 @@
           'With $R_G$ left open no current flows, so each buffer is a follower: $G$ = **1**.',
         ],
         answer: 'About 100 Ω for a gain of 500; gain 1 with $R_G$ open.',
+        figure: { svg: chipFig(), caption: 'An integrated in-amp: the only part you add is $R_G$, between its two gain pins.' },
+        solved: { svg: gainFig(), caption: 'Gain against $R_G$ for $R$ = 25 kΩ. A small $R_G$ gives a large gain; as $R_G$ grows the curve flattens toward 1, the gain with no resistor at all.' },
       },
       {
         type: 'text',
@@ -216,6 +553,7 @@
           '## Why the CMRR rises with gain\n\n' +
           'Stage 2 is still a difference amplifier with matched resistors; on its own it might only reach 66 dB with 0.1 % parts. But stage 1 has already multiplied the signal by $G$ without touching the common mode, so the ratio of signal to common mode arriving at stage 2 is $G$ times better. Overall, $CMRR \\approx G \\times CMRR_{stage\\,2}$: 20 dB more for every tenfold increase in gain.',
       },
+      { type: 'figure', svg: levelsFig(), caption: 'A 1 mV signal on 2.5 V of common mode through an in-amp with a gain of 100 (difference stage with one resistor 0.1 % off). Stage 1 lifts the signal a hundredfold and leaves the common mode alone; stage 2 passes the signal and cuts the common mode two thousandfold. The signal starts 68 dB below the common mode and ends 38 dB above what is left of it: 106 dB gained.' },
       {
         type: 'table',
         caption: 'CMRR of a three-op-amp in-amp whose difference stage has one resistor 0.1 % off (stage-2 common-mode gain about 0.0005).',
@@ -290,13 +628,15 @@
           'Swap the parts — junction at the input, resistor in the feedback — and the input voltage sets the junction current exponentially: an [[antilog amplifier]] with $V_{out} = -RI_S e^{V_{in}/V_T}$. Every 59 mV more at the input multiplies the output by ten. Exponential converters like this set the pitch in analog music synthesizers (one volt per octave) and give decibel-linear gain controls.\n\n' +
           'Logs turn multiplication into addition: $\\ln x + \\ln y = \\ln xy$. Take the log of two inputs, add them, take the antilog, and you have an [[analog multiplier]]. Integrated multipliers usually work differently, with a **Gilbert cell**: ' + K.lessonLink('differential-amplifier', 'differential pairs') + ' whose tail currents are set by the second input — the gain of a pair is proportional to its tail current, so the output is proportional to the product. A typical multiplier gives $V_{out} = V_xV_y/10\\text{ V}$ and is used for modulators and mixers, power measurement ($V \\times I$), squaring for RMS measurement, and voltage-controlled gain.',
       },
+      { type: 'figure', svg: multiplierFig(), caption: 'A multiplier from parts you already know: two log amplifiers, an adder and an antilog amplifier.' },
       {
         type: 'text',
         md:
           '## Precision rectifiers\n\n' +
           'An ordinary ' + K.lessonLink('rectifiers', 'diode rectifier') + ' ignores everything below about 0.6 V — useless for a 100 mV audio signal or a sensor output. Put the diode **inside** an op-amp’s feedback loop and the op-amp drives its output as far as needed — 0.6 V higher — to make the output follow the input exactly. The diode drop is divided by the open-loop gain. This is the [[precision rectifier]] or “ideal diode”.',
       },
-      { type: 'figure', svg: rectSvg(false), svgNarrow: rectSvg(true), caption: 'A precision half-wave rectifier. While $V_{in}$ is positive the op-amp turns the diode on and $V_{out}$ follows $V_{in}$ exactly; while it is negative the diode is off and $R_L$ holds the output at 0 V. A plain diode would pass nothing from a 0.3 V signal.' },
+      { type: 'figure', svg: rectFig(), caption: 'A precision half-wave rectifier. While $V_{in}$ is positive the op-amp raises its own output $V_A$ one diode drop above the input, so that $V_{out}$ follows $V_{in}$ exactly; while it is negative the diode is off, $R_L$ holds the output at 0 V and $V_A$ runs off to the negative rail. A plain diode (dashed) would pass practically nothing from a 0.3 V signal.' },
+      { type: 'figure', svg: absFig(), caption: 'From half wave to full wave: twice the rectified half-cycles, minus the input itself, leaves every half-cycle pointing upward.' },
       {
         type: 'text',
         md:
@@ -304,7 +644,7 @@
           '## Single-supply operation\n\n' +
           'Battery and USB-powered equipment often has only one supply, say +5 V, and ground. An op-amp does not care — it only knows its two supply pins — but the signal must now swing around a point **between** them. The answer is [[single-supply operation]]: bias the non-inverting input at mid-supply, $V_{CC}/2$, and treat that as the circuit’s “ground”.',
       },
-      { type: 'figure', svg: singleSvg(), caption: 'An inverting AC amplifier on +5 V. A divider and capacitor hold the + input at 2.5 V; feedback holds the − input there too, so the output rests at 2.5 V and swings about it. $C_{in}$ and $C_{out}$ keep the DC bias away from the source and the load.' },
+      { type: 'figure', svg: singleFig(), caption: 'An inverting AC amplifier on +5 V. A divider and capacitor hold the + input at 2.5 V; feedback holds the − input there too, so the op-amp output (point A) rests at 2.5 V and swings about it. $C_{in}$ and $C_{out}$ keep the DC bias away from the source and the load, which sees the signal swinging about 0 V.' },
       {
         type: 'steps',
         title: 'Designing for one supply',

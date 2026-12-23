@@ -2,7 +2,9 @@
  *   models:  a large-signal NPN (Ebers–Moll transport model) and a solver for a common-emitter
  *            stage with voltage-divider bias, coupling and bypass capacitors (quasi-static AC);
  *   drawing: BJT / FET symbols for canvas (any orientation), small plotting helpers;
- *   figures: a tiny SVG schematic kit for theme-aware lesson figures.
+ *   figures: A.fig, the lesson-figure builder of this folder (the look of EL.semiKit.fig and EL.dev2Kit.fig
+ *            with amplifier parts), A.configsFig, and A.svg, an older small SVG schematic kit kept for the
+ *            folders that still build on it.
  */
 (function () {
   'use strict';
@@ -524,6 +526,193 @@
   /** Wrap a figure. */
   F.svg = (w, h, body, label, width) =>
     '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + (width || w) + '" role="img" aria-label="' + label + '">' + body + '</svg>';
+
+  /* ====================================================== lesson figures (builder)
+   * A.fig(width, height, ariaLabel) -> builder b. It is EL.dev2Kit.fig (itself EL.semiKit.fig), so the figures of
+   * this folder look like those of the semiconductor and device lessons (b.wire, line, path, rect, circle, poly,
+   * text, arrow, dot, term, gnd, res, cap, coil, dio, ac, panel, rail, cur, mark, ring, area, lines, axes, curve,
+   * svg: see content/analog/semiconductors/kit.js and content/analog/devices2/kit.js), plus the amplifier parts:
+   *   b.q(x, y, o) -> {b, c, e}      BJT; o: {pnp, up (emitter at the top), mirror (base on the right),
+   *                                  rot: 'down' (base lead down, emitter left, collector right), s, lead, c, lc}
+   *   b.jf(x, y, o) -> {g, d, s}     n-channel JFET with the same placement options (o.p: p-channel)
+   *   b.mos(x, y, o) -> {g, d, s}    n-channel MOSFET, gate lead to the left; o.dep: depletion type (solid channel)
+   *   b.vcc(x1, x2, y, label, o)     supply rail: a bar with its label above (o.below: under it; o.c label color)
+   *   b.lab(x, y, name, value, a)    part label with an optional value under it; a: 'l' | 'r'
+   *   b.node(x, y, text, o)          marked node with its voltage; o: {a, dx, dy, c}
+   *   b.spk(x, y1, y2, o)            loudspeaker between two points on a vertical wire
+   *   b.isrc(x, y1, y2, o)           current source on a vertical wire, arrow from y1 toward y2
+   *   b.box(x, y, w, h, t1, t2, o)   block of a block diagram with one or two lines of text
+   *   b.sig(x, y, w, amp, o)         a short sine as a signal mark; o: {c, n (cycles), inv, w}
+   *   b.scale(r, a) -> {X, Y, r}     plot scale without drawn axes (for b.curve on waveform strips)
+   */
+  A.fig = (W, H, aria) => {
+    const b = EL.dev2Kit.fig(W, H, aria);
+    const C = b.C;
+    const place = (x, y, q) => {
+      if (q.rot === 'down') return (px, py) => [x - py, y - px];
+      const sx = q.mirror ? -1 : 1, sy = q.up ? -1 : 1;
+      return (px, py) => [x + sx * px, y + sy * py];
+    };
+    const L = (p1, p2, o) => b.line(p1[0], p1[1], p2[0], p2[1], o);
+    b.q = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22, c = q.c || C.ink, lc = q.lc || C.wire, ld = q.lead == null ? 12 : q.lead;
+      const T = place(x, y, q);
+      const bx = -s * 0.3, cx = s * 0.45;
+      b.circle(x, y, s, { fill: C.bg, c: C.line, w: 1.5 });
+      L(T(-s - ld, 0), T(bx, 0), { c: lc });
+      L(T(bx, -s * 0.55), T(bx, s * 0.55), { c, w: 4, cap: 'butt' });
+      L(T(bx, -s * 0.2), T(cx, -s * 0.68), { c });
+      L(T(cx, -s * 0.68), T(cx, -s - ld), { c: lc });
+      L(T(cx, s * 0.68), T(cx, s + ld), { c: lc });
+      const e0 = T(bx, s * 0.2), e1 = T(cx, s * 0.68);
+      if (q.pnp) {
+        const d = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]);
+        b.arrow(e1[0], e1[1], e0[0] + ((e1[0] - e0[0]) / d) * 3, e0[1] + ((e1[1] - e0[1]) / d) * 3, { c, w: 2.2, head: 9 });
+      } else b.arrow(e0[0], e0[1], e1[0], e1[1], { c, w: 2.2, head: 9 });
+      return { b: T(-s - ld, 0), c: T(cx, -s - ld), e: T(cx, s + ld) };
+    };
+    b.jf = (x, y, q) => {
+      q = q || {};
+      const s = q.s || 22, c = q.c || C.ink, ld = q.lead == null ? 12 : q.lead;
+      const T = place(x, y, q);
+      const bx = -s * 0.15, cx = s * 0.45, dy = s * 0.4;
+      b.circle(x, y, s, { fill: C.bg, c: C.line, w: 1.5 });
+      L(T(bx, -s * 0.62), T(bx, s * 0.62), { c, w: 4, cap: 'butt' });
+      b.wire([T(bx, -dy), T(cx, -dy), T(cx, -s - ld)], { c });
+      b.wire([T(bx, dy), T(cx, dy), T(cx, s + ld)], { c });
+      const A1 = (p1, p2) => b.arrow(p1[0], p1[1], p2[0], p2[1], { c, w: 2.2, head: 9 });
+      if (q.p) {
+        L(T(bx, dy), T(-s - ld, dy), { c });
+        A1(T(bx - 2, dy), T(bx - 15, dy));
+      } else {
+        L(T(-s - ld, dy), T(bx - 8, dy), { c });
+        A1(T(bx - 16, dy), T(bx - 1, dy));
+      }
+      return { g: T(-s - ld, dy), d: T(cx, -s - ld), s: T(cx, s + ld) };
+    };
+    b.mos = (x, y, q) => {
+      q = q || {};
+      const c = q.c || C.ink, ld = q.lead == null ? 22 : q.lead;
+      b.line(x - 9, y - 19, x - 9, y + 19, { c, w: 2.6 });
+      b.line(x - 9 - ld, y, x - 9, y);
+      (q.dep ? [[-25, 25]] : [[-25, -13], [-6, 6], [13, 25]]).forEach((sg) => b.line(x, y + sg[0], x, y + sg[1], { c, w: 3.6, cap: 'butt' }));
+      b.wire([[x, y - 19], [x + 24, y - 19]], { c });
+      b.line(x + 24, y - 19, x + 24, y - 40);
+      b.wire([[x, y + 19], [x + 24, y + 19]], { c });
+      b.line(x + 24, y + 19, x + 24, y + 40);
+      b.wire([[x + 11, y], [x + 24, y], [x + 24, y + 19]], { c });
+      b.arrow(x + 12, y, x + 2, y, { c, w: 2, head: 10 });
+      b.dot(x + 24, y + 19, { r: 2.8, c });
+      return { g: [x - 9 - ld, y], d: [x + 24, y - 40], s: [x + 24, y + 40] };
+    };
+    b.vcc = (x1, x2, y, label, q) => {
+      q = q || {};
+      b.line(x1, y, x2, y, { w: 2.6, c: C.ink });
+      if (label) b.text(q.x == null ? (x1 + x2) / 2 : q.x, q.below ? y + 18 : y - 9, label, { sz: 13, c: q.c || (q.below ? C.neg : C.pos), a: q.a });
+    };
+    b.lab = (x, y, name, val, a, q) => {
+      b.text(x, val ? y - 3 : y + 4, name, Object.assign({ a, sz: 13 }, q || {}));
+      if (val) b.text(x, y + 13, val, { a, sz: 12, c: C.muted, b: 0 });
+    };
+    b.node = (x, y, text, q) => {
+      q = q || {};
+      const c = q.c || C.accent;
+      b.circle(x, y, 4, { fill: c, c: 'none', w: 0 });
+      if (text) b.text(x + (q.dx == null ? (q.a === 'r' ? -9 : 9) : q.dx), y + (q.dy == null ? 4.5 : q.dy), text, { a: q.a || 'l', sz: q.sz || 13, c, halo: q.halo });
+    };
+    b.spk = (x, y1, y2, q) => {
+      const c = (q && q.c) || C.ink;
+      const y = (y1 + y2) / 2;
+      b.line(x, y1, x, y - 11);
+      b.line(x, y + 11, x, y2);
+      b.rect(x - 6, y - 11, 12, 22, { c, w: 2, fill: C.bg });
+      b.poly([[x + 6, y - 11], [x + 20, y - 23], [x + 20, y + 23], [x + 6, y + 11]], { c, w: 2, fill: C.bg });
+    };
+    b.isrc = (x, y1, y2, q) => {
+      const c = (q && q.c) || C.ink;
+      const y = (y1 + y2) / 2, d = y2 > y1 ? 1 : -1, r = 15;
+      b.line(x, y1, x, y - d * r);
+      b.line(x, y + d * r, x, y2);
+      b.circle(x, y, r, { fill: C.bg, c, w: 2 });
+      b.arrow(x, y - d * 9, x, y + d * 10, { c, w: 2, head: 7 });
+    };
+    b.box = (x, y, w, h, t1, t2, q) => {
+      q = q || {};
+      b.rect(x, y, w, h, { c: q.c || C.ink, w: 2, r: 8, fill: q.fill || C.bg });
+      b.text(x + w / 2, y + h / 2 + (t2 ? -3 : 4.5), t1, { sz: q.sz || 13 });
+      if (t2) b.text(x + w / 2, y + h / 2 + 14, t2, { sz: 12, c: C.muted, b: 0 });
+    };
+    b.sig = (x, y, w, amp, q) => {
+      q = q || {};
+      const n = q.n || 1, N = 24 * n;
+      let d = '';
+      for (let k = 0; k <= N; k++) d += (k ? 'L' : 'M') + (Math.round((x + (k / N) * w) * 10) / 10) + ',' + (Math.round((y - (q.inv ? -1 : 1) * amp * Math.sin((k / N) * n * TAU)) * 10) / 10);
+      b.path(d, { c: q.c || C.analog, w: q.w || 2.2 });
+    };
+    b.scale = (r, a) => ({
+      X: (v) => r.x + ((v - a.x0) / (a.x1 - a.x0)) * r.w,
+      Y: (v) => r.y + r.h - ((v - a.y0) / (a.y1 - a.y0)) * r.h,
+      r, a,
+    });
+    return b;
+  };
+
+  /**
+   * The three amplifier configurations side by side, bias parts left out: where the signal goes in, where it
+   * comes out, and which terminal is grounded for the signal. o: {aria, fet (JFETs), rail, rTop, rBot,
+   * panels: [{title, notes: [line, line]} × 3]} in the order common emitter, common collector, common base
+   * (or common source, common drain, common gate).
+   */
+  A.configsFig = (o) => {
+    const b = A.fig(744, 326, o.aria);
+    const C = b.C;
+    o.panels.forEach((p, i) => {
+      const px = 4 + i * 248;
+      b.panel(px, 4, 240, 318, p.title);
+      const yR = 62, yG = 244, xi = px + 36, xo = px + 204;
+      const d = o.fet ? b.jf(px + 118, 150) : b.q(px + 118, 150);
+      const pin = o.fet ? { i: d.g, t: d.d, m: d.s } : { i: d.b, t: d.c, m: d.e };
+      const cx = pin.t[0], yT = pin.t[1] - 8, yM = pin.m[1] + 8;
+      b.vcc(cx - 26, cx + 26, yR, o.rail);
+      // top terminal: load resistor to the rail (output there), or straight to the rail
+      if (i === 1) b.line(cx, pin.t[1], cx, yR);
+      else {
+        b.res(cx, yR, cx, yT, { len: 30 });
+        b.text(cx - 13, (yR + yT) / 2 + 4, o.rTop, { a: 'r', sz: 13 });
+        b.line(cx, yT, cx, pin.t[1]);
+      }
+      // bottom terminal: straight to ground, or a resistor to ground
+      if (i === 0) b.line(cx, pin.m[1], cx, yG);
+      else {
+        b.line(cx, pin.m[1], cx, yM);
+        b.res(cx, yM, cx, yG, { len: 30 });
+        b.text(cx + 13, (yM + yG) / 2 + 4, o.rBot, { a: 'l', sz: 13 });
+      }
+      b.gnd(cx, yG);
+      // input
+      const yIn = i === 2 ? yM : pin.i[1];
+      if (i === 2) {
+        b.line(pin.i[0], pin.i[1], pin.i[0] - 10, pin.i[1]);
+        b.gnd(pin.i[0] - 10, pin.i[1]);
+        b.line(xi + 4, yM, cx, yM);
+        b.dot(cx, yM);
+      } else b.line(xi + 4, yIn, pin.i[0], yIn);
+      b.term(xi, yIn);
+      b.sig(xi - 14, i === 2 ? yIn + 38 : yIn - 28, 28, 4, { w: 2 });
+      b.text(xi, yIn + 20, 'in', { sz: 13, c: C.analog });
+      // output
+      const yOut = i === 1 ? yM : yT;
+      b.line(cx, yOut, xo - 4, yOut);
+      b.dot(cx, yOut);
+      b.term(xo, yOut);
+      b.sig(xo - 16, yOut - (i === 1 ? 28 : 34), 32, i === 1 ? 4 : 11, { inv: i === 0, c: C.accent, w: 2.2 });
+      b.text(xo, yOut + 20, 'out', { sz: 13, c: C.accent });
+      b.text(px + 120, 288, p.notes[0], { sz: 12.5 });
+      b.text(px + 120, 306, p.notes[1], { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  };
 
   /**
    * Glossary link if the term is registered (another area may define it), plain text otherwise.
