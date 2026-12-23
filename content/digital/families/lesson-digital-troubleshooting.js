@@ -176,8 +176,8 @@
       const col = kind === 'short' ? C.bad : kind === 'outOpen' ? C.warn : C.good;
       // the driver: gate to its output pin
       if (kind === 'outOpen') {
-        b.wire([u1.g.out, [u1.g.out[0] + 5, u1.g.out[1]]]);
-        cross(b, u1.pinY[0] - 9, u1.pinY[1]);
+        b.wire([u1.g.out, [u1.g.out[0] + 2, u1.g.out[1]]]);
+        cross(b, u1.pinY[0] - 7, u1.pinY[1]);
       } else b.wire([u1.g.out, u1.pinY]);
       u1.g.ins.forEach((p) => b.wire([[X0 + 14, p[1]], p]));
       // the trace between the chips
@@ -333,7 +333,7 @@
     b.t(tx + 6, 24, 'trigger: A = 1 and B = 0', { a: 'l', b: 2, c: C.good, sz: 12.5 });
     for (let x = x0; x <= x1; x += 6) b.line(x, 256, x, 264, { c: C.muted, w: 1.2 });
     b.t(x0 - 12, 265, 'timing', { a: 'r', b: 2, sz: 12.5 });
-    b.note(x0, 284, 'timing mode: its own fast clock, every tick a sample', { a: 'l' });
+    b.note(x0, 284, 'timing mode: its own fast clock, a sample at every mark', { a: 'l' });
     for (let k = 1; k <= n; k++) b.circle(x0 + k * per, 304, 4.5, { fill: C.ink, c: 'none', w: 0 });
     b.t(x0 - 12, 309, 'state', { a: 'r', b: 2, sz: 12.5 });
     b.note(x0, 328, 'state mode: one sample at each rising clock edge', { a: 'l' });
