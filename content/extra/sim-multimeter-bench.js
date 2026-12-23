@@ -1,7 +1,7 @@
 /* Extra Materials — Tool: the multimeter bench (multimeter-bench).
  *
  * Two original instruments, a digital handheld (W-60, 6000 counts) and an analog meter (A-20), on a bench in
- * the site's own colors. The bench starts clear. Picking one of nine parts under "On the bench" in the panel
+ * the site's own colors. The bench starts clear. Picking one of twelve parts under "On the bench" in the panel
  * lays that part beside the meter as a schematic tile with the probes on it, and the panel then shows the
  * reading with a note on what it means. The learner turns the dial, moves the red lead between jacks and
  * reads the display or the needle; "Explain the parts" turns the drawing into a labeled diagram of the
@@ -12,7 +12,8 @@
  * colors and fonts; a part's tile stays dark in every theme. Readings are simulated.
  *
  * Opened from Tools (#multimeter) or as #sim-multimeter-bench. Params / set(): {meter: 'w60' | 'a20',
- * guide: true, part: 'nine' | 'aa' | 'outlet' | 'loop' | 'res' | 'sw' | 'led' | 'cap' | 'tc' | null, dial: n}.
+ * guide: true, part: 'nine' | 'aa' | 'outlet' | 'loop' | 'res' | 'sw' | 'led' | 'cap' | 'tc' | 'zener' | 'npn' |
+ * 'fet' | null, pair: 0…2 (which two leads of a transistor or MOSFET the probes are on), dial: n}.
  */
 (function () {
   'use strict';
@@ -76,8 +77,49 @@ const PARTS = {
   led: { name: 'LED', the: 'the LED', spec: 'red, 1.8 V', vf: 1.7624 },
   cap: { name: 'Capacitor', the: 'the capacitor', spec: '470 µF', c: 463.4e-6 },
   tc: { name: 'Thermocouple', the: 'the thermocouple', spec: 'type K, in coffee', r: () => 6.4, tc: t => AMBIENT + 41.6 * Math.exp(-t / 1400) },
+  /* Semiconductors. A two-lead one has vf: its drop with the anode positive (the red probe unless swapped).
+     A three-lead one has leads (as its pads lie on the tile, left to right), pairs (the two leads the probes
+     can be put on; the red probe on the first unless swapped) and j: each junction that conducts, named
+     by its positive lead then its negative lead, with its drop. si marks silicon junctions. */
+  zener: { name: 'Zener diode', the: 'the Zener diode', spec: '5.1 V, 1N4733A', vf: 0.7184, vz: 5.1, si: true },
+  npn: { name: 'Transistor', the: 'the transistor', spec: 'NPN, 2N3904', si: true, leads: ['B', 'E', 'C'], pairs: [['B', 'E'], ['B', 'C'], ['C', 'E']], j: { BE: 0.6893, BC: 0.6842 } },
+  fet: { name: 'MOSFET', the: 'the MOSFET', spec: 'N-channel, 2N7000', si: true, leads: ['G', 'S', 'D'], pairs: [['G', 'S'], ['G', 'D'], ['D', 'S']], j: { SD: 0.5571 }, cgs: 22e-12 },
 };
-const PART_ORDER = ['nine', 'aa', 'outlet', 'loop', 'res', 'sw', 'led', 'cap', 'tc'];
+const PART_ORDER = ['nine', 'aa', 'outlet', 'loop', 'res', 'sw', 'led', 'cap', 'tc', 'zener', 'npn', 'fet'];
+const LEAD_NAME = { B: 'base', E: 'emitter', C: 'collector', G: 'gate', S: 'source', D: 'drain', A: 'anode', K: 'cathode' };
+
+/* ---------- semiconductors ---------- */
+const isJunction = part => !!(part && (part.vf || part.pairs));
+/* the leads under the red and the black probe: [red, black] */
+function probed(S, part) {
+  if (part.pairs) { const p = part.pairs[S.pair] || part.pairs[0]; return S.swap ? [p[1], p[0]] : [p[0], p[1]]; }
+  return S.swap ? ['K', 'A'] : ['A', 'K'];
+}
+/* What a junction test finds across the probes. plus says which probe is the positive one: 'red' on a
+   digital meter's diode test, 'black' on the analog meter's Ω ranges. Returns { drop, note }: the drop
+   of the junction that conducts this way around (Infinity if none does), and what to make of it. */
+function junctionTest(S, part, plus, id) {
+  const [red, blk] = probed(S, part), pos = plus === 'red' ? red : blk, neg = plus === 'red' ? blk : red;
+  const drop = part.pairs ? (part.j[pos + neg] != null ? part.j[pos + neg] : Infinity) : pos === 'A' ? part.vf : Infinity;
+  const P = plus === 'red' ? 'the red probe' : 'the black probe';
+  let note = '';
+  if (id === 'zener') {
+    note = isFinite(drop)
+      ? 'Forward biased: about 0.7 V, like any silicon diode. The meter cannot show the 5.1 V at which this Zener breaks down in reverse. To see that, feed it from a higher supply through a resistor and measure the voltage across it.'
+      : 'Reverse biased, and the meter’s test voltage is below the 5.1 V Zener voltage, so nothing flows. To a meter, a Zener is an ordinary diode. Swap the probes to see it conduct.';
+  } else if (id === 'npn') {
+    if (pos === 'B') note = neg === 'E'
+      ? 'Base to emitter, forward biased. An NPN transistor tests as two diodes that share the base as their anode.'
+      : 'Base to collector, forward biased.' + (plus === 'red' ? ' It reads a few millivolts lower than base to emitter: that is how to tell the collector from the emitter.' : ' The base conducts to both of the other leads, which marks it as the base.');
+    else if (neg === 'B') note = `The ${LEAD_NAME[pos]} to base junction is reverse biased, so nothing flows. With ${P} on the base, both junctions of an NPN conduct; this way around neither does. A PNP is the opposite.`;
+    else note = 'Collector to emitter, with the base left open: the transistor is off, so there is no path either way. A low reading here means a shorted transistor.';
+  } else if (id === 'fet') {
+    if (pos === 'G' || neg === 'G') note = 'The gate is insulated from the rest of the MOSFET by a thin layer of oxide, so nothing flows either way. A reading here means a damaged gate.';
+    else if (pos === 'S') note = 'Source to drain: the body diode built into the MOSFET conducts this way, about 0.56 V on an N-channel part.';
+    else note = 'Drain to source with nothing on the gate: the MOSFET is off. If a real one reads low both ways, its gate may be holding a charge: touch gate and source together and test again.';
+  }
+  return { drop, note };
+}
 
 function modeOf(S, M) { const d = M.dial[S.dial]; return S.alt && d.alt ? d.alt : d.id; }
 
@@ -150,7 +192,8 @@ function measure(S, ctx, M) {
       out.tone = mode === 'cont' && r < 25;
       if (!part) out.hint = mode === 'cont' ? 'Open probes: no beep. Touch them across a path to test it.' : 'Open probes read OL, short for overload: more resistance than the meter can measure.';
       else if (part.c) out.hint = 'The test current charges a capacitor, so its resistance climbs until the display reads OL. Use the capacitance position.';
-      else if (part.vf) out.hint = 'The test voltage is too low to turn an LED on, so it reads OL. Use the diode position.';
+      else if (S.part === 'led') out.hint = 'The test voltage is too low to turn an LED on, so it reads OL. Use the diode position.';
+      else if (isJunction(part)) out.hint = 'The ohms test voltage is too low to turn a silicon junction on, so it reads OL whichever way the probes go. Use the diode position.';
       else if (S.part === 'sw') out.hint = S.sw ? (mode === 'cont' ? 'Contacts closed, so the beeper sounds. Click the switch again to open them.' : 'Closed contacts read a fraction of an ohm, most of it the test leads.') : 'Contacts open: no path, so OL. Click the switch again to close them.';
       else if (S.part === 'res') out.hint = mode === 'cont' ? 'There is a path, but 4.7 kΩ is far above the 25 Ω beeper threshold, so it stays quiet.' : 'Yellow, violet, red, gold: 4.7 kΩ ±5%. This one measures inside tolerance.';
       else if (part.tc) out.hint = 'Thermocouple wire is one closed loop, a few ohms end to end. An open reading here means a broken junction.';
@@ -159,14 +202,16 @@ function measure(S, ctx, M) {
     case 'diode': {
       if (live && !open) { out.kind = 'ol'; out.warn = true; out.hint = 'Diode test drives its own current. Never use it on a live source.'; break; }
       let v = Infinity;
+      const jt = isJunction(part) ? junctionTest(S, part, 'red', S.part) : null;
       if (part && !open) {
-        if (part.vf) v = pol > 0 ? part.vf + jit(0.0006) : Infinity;
+        if (jt) v = jt.drop + (isFinite(jt.drop) ? jit(0.0006) : 0);
         else if (part.r) v = (part.r(S) + 0.14) * 0.001;
       }
       if (!(v <= M.diodeMax)) out.kind = 'ol'; else out.value = v;
       out.tone = v < 0.1;
-      if (part && part.vf && pol > 0) out.led = 1;
+      if (S.part === 'led' && part && pol > 0) out.led = 1;
       if (!part) out.hint = 'Open probes read OL. Touch red to the anode and black to the cathode.';
+      else if (jt && jt.note) out.hint = jt.note;
       else if (part.vf) out.hint = pol > 0 ? 'Forward biased. The meter pushes about 1 mA through the LED, enough for a faint glow, and shows its forward drop.' : 'Reverse biased: no current flows, so OL. That is what a healthy diode does. Swap the probes to see it conduct.';
       else if (part.c) out.hint = 'Not a junction. The capacitor just charges up to the test voltage.';
       else if (S.part === 'res') out.hint = 'Not a junction. Pushing 1 mA through 4.7 kΩ would take 4.7 V, more than this test supplies.';
@@ -177,6 +222,7 @@ function measure(S, ctx, M) {
       if (live && !open) { out.kind = 'ol'; out.warn = true; out.hint = 'Capacitance is measured with the part out of circuit and discharged, never on a live source.'; break; }
       if (part && part.c && !open) { out.value = part.c * (1 + jit(0.0015)); out.hint = 'Rated 470 µF ±20%. The meter charges it with a known current and times the rise, so big values take a second.'; }
       else if (part && part.r && part.r(S) < 1e7 && !open) { out.kind = 'ol'; out.hint = `Not a capacitor: ${the} conducts, so it never charges.`; }
+      else if (part && part.cgs && !open && probed(S, part).includes('G')) { out.value = part.cgs * (1 + jit(0.02)); out.hint = 'The insulated gate is a small capacitor, about 20 pF on this part: too little for this meter to show, so it reads zero.'; }
       else { out.value = Math.abs(0.02e-9 + jit(0.3e-9)); out.hint = part ? `Only stray capacitance on ${the}.` : 'Open probes show only stray capacitance, about zero.'; }
       break;
     }
@@ -289,15 +335,20 @@ function measureAnalog(S, ctx, M) {
   } else {   /* ohms: the meter's own 3 V battery drives the part; zero ohms is full deflection */
     const mid = OHM_MID * pos.mult;
     if (live) { out.warn = true; out.defl = pol > 0 ? -0.2 : 1.4; out.read = ['—', '']; out.hint = 'Never use the Ω ranges on a live source. The outside voltage drives the movement directly and can burn out the range resistors.'; return out; }
-    let r = Infinity;
+    let r = Infinity, jn = null;
     if (part && part.r) r = part.r(S) + 0.14;
-    else if (part && part.vf) {
+    else if (part && S.part === 'led') {
       /* on this meter's Ω ranges the black lead is the positive one */
       if (pol < 0) { const vf = pos.mult === 1 ? 2.0 : pos.mult === 10 ? 1.86 : 1.72, d = (OHM_BATT - vf) / OHM_BATT; r = mid * (1 - d) / d; out.led = pos.mult === 1 ? 1.6 : pos.mult === 10 ? 0.9 : 0.2; }
+    } else if (isJunction(part)) {
+      /* a silicon junction: its drop grows a little with the test current, which is largest on ×1 */
+      jn = junctionTest(S, part, 'black', S.part);
+      if (isFinite(jn.drop)) { const vf = jn.drop + (pos.mult === 1 ? 0.09 : pos.mult === 10 ? 0.03 : -0.05), d = (OHM_BATT - vf) / OHM_BATT; r = mid * (1 - d) / d; }
     } else if (part && part.c) { const d = Math.exp(-(ctx.since || 0) / (mid * part.c)); r = d > 0.004 ? mid * (1 - d) / d : Infinity; }
     out.defl = isFinite(r) ? mid / (r + mid) : 0;
     out.read = ohmText(r);
     if (!part) out.hint = 'Open probes: the needle rests at ∞ on the left. The Ω arc runs backward, with zero at the right.';
+    else if (jn) out.hint = (isFinite(jn.drop) ? 'The needle swings up: this junction conducts. The number on the Ω arc means little for a junction. ' : 'No deflection. ') + jn.note + ' On this meter’s Ω ranges the black lead is the positive one.';
     else if (part.vf) out.hint = pol < 0 ? 'The LED conducts. On this meter’s Ω ranges the black lead is the positive one, and the ×1 range supplies enough current to light an LED properly.' : 'No deflection. On this meter’s Ω ranges the black lead is positive, so the LED is reverse biased this way around. Swap the probes.';
     else if (part.c) out.hint = 'The needle kicks toward zero while the capacitor charges from the meter’s battery, then sinks back to ∞. Slow on ×1k, instant on ×1: the classic quick capacitor check.';
     else if (S.part === 'sw') out.hint = S.sw ? 'Closed contacts: full deflection, zero ohms. Click the switch again to open them.' : 'Open contacts: the needle stays at ∞. Click the switch again to close them.';
@@ -309,7 +360,7 @@ function measureAnalog(S, ctx, M) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { SPEC, PARTS, PART_ORDER, measure, measureAnalog, format, autoRange, modeOf, rangeLabel };
+if (typeof module !== 'undefined') module.exports = { SPEC, PARTS, PART_ORDER, measure, measureAnalog, format, autoRange, modeOf, rangeLabel, junctionTest, probed };
 
 /* ---- meters.js ---- */
 /* ============================================================
@@ -674,7 +725,7 @@ const METERS = { w60: W60, a20: A20 }, METER_ORDER = ['w60', 'a20'];
    The drawing: the meter flat and face-on, the bench parts as
    schematic tiles, and the leads as routed wires. Canvas 2D.
    ============================================================ */
-const REF = { nine: 'BT1', aa: 'BT2', outlet: 'J3', loop: 'LP1', res: 'R1', sw: 'SW1', led: 'D1', cap: 'C1', tc: 'TC1' };
+const REF = { nine: 'BT1', aa: 'BT2', outlet: 'J3', loop: 'LP1', res: 'R1', sw: 'SW1', led: 'D1', cap: 'C1', tc: 'TC1', zener: 'D2', npn: 'Q1', fet: 'Q2' };
 const POLAR = { nine: 1, aa: 1, loop: 1, led: 1, cap: 1, tc: 1 };
 
 function makeFlat(cv, A) {
@@ -786,6 +837,7 @@ function makeFlat(cv, A) {
     c.restore();
     if (r.h > 96) text(P.spec, r.x + 11, r.y + 12 + fs * 2.1, fs * 0.92, SILK_DIM, 'left', 500, r.w - 22);
 
+    if (P.pairs) return drawThree(id, P, r, u, fs);
     const d = cl(r.w * 0.2, 24, 46) * (id === 'nine' || id === 'outlet' ? 0.8 : 1), py = r.y + r.h - 13 * Math.max(u, 0.8);
     const xa = cx + d, xb = cx - d, topPad = (r.h > 96 ? 12 + fs * 2.1 : 9 + fs) + 10, yS = r.y + topPad + (py - 12 - r.y - topPad) * 0.5;
     const Lh = Math.min(20 * u, d - 7);
@@ -812,6 +864,11 @@ function makeFlat(cv, A) {
       c.beginPath(); c.moveTo(cx + k, yS - 9 * u); c.lineTo(cx + k, yS + 9 * u); c.lineTo(cx - k, yS); c.closePath(); c.fill();
       c.lineWidth = 2 * u; line(cx - k, yS - 9 * u, cx - k, yS + 9 * u);
       c.lineWidth = 1.3 * u; for (const o of [0, 7 * u]) { const ax = cx - 3 * u + o, ay = yS - 13 * u; line(ax, ay, ax - 6 * u, ay - 6 * u); line(ax - 6 * u, ay - 6 * u, ax - 2.6 * u, ay - 5.4 * u); line(ax - 6 * u, ay - 6 * u, ax - 5.4 * u, ay - 2.6 * u); }
+    } else if (id === 'zener') {
+      /* anode on the right (the red probe's pad), the Z-shaped bar is the cathode */
+      const k = 8 * u; legs(k);
+      c.beginPath(); c.moveTo(cx + k, yS - 9 * u); c.lineTo(cx + k, yS + 9 * u); c.lineTo(cx - k, yS); c.closePath(); c.fill();
+      c.lineWidth = 2 * u; line(cx - k + 4 * u, yS - 12.5 * u, cx - k, yS - 9 * u, cx - k, yS + 9 * u, cx - k - 4 * u, yS + 12.5 * u);
     } else if (id === 'cap') {
       const k = 4 * u, hh = 11 * u; legs(k);
       c.lineWidth = 2.2 * u; line(cx + k, yS - hh, cx + k, yS + hh);
@@ -833,8 +890,50 @@ function makeFlat(cv, A) {
       const q = rad * 0.7; line(lx - q, yT - q, lx + q, yT + q); line(lx - q, yT + q, lx + q, yT - q);
     }
     if (POLAR[id]) { text('+', xa + 9 * u + 3, py + 4, 13 * Math.max(u, 0.8), SILK, 'left', 700); text('–', xb - 9 * u - 3, py + 3, 13 * Math.max(u, 0.8), SILK, 'right', 700); }
+    if (id === 'zener') { text('A', xa + 9 * u + 3, py + 4, 12 * Math.max(u, 0.8), SILK, 'left', 700); text('K', xb - 9 * u - 3, py + 4, 12 * Math.max(u, 0.8), SILK, 'right', 700); }
     pad(xa, py, Math.max(u, 0.8)); pad(xb, py, Math.max(u, 0.8));
     return { A: [xa, py], B: [xb, py], gy: r.y + r.h };
+  }
+
+  /* A three-lead part: its symbol, with one pad for each lead along the bottom (control lead, common lead,
+     output lead: B E C or G S D). The probes sit on the two leads of the pair chosen in the panel. */
+  function drawThree(id, P, r, u, fs) {
+    const S = A.S, cx = r.x + r.w / 2, u2 = Math.max(u, 0.8), py = r.y + r.h - 13 * u2, pu = u;
+    u = pu * 1.35;      /* the symbol is drawn a little larger than the two-lead ones: it has more in it */
+    const d = cl(r.w * 0.22, 32, 78), xs = [cx - d, cx, cx + d];
+    const topPad = (r.h > 96 ? 12 + fs * 2.1 : 9 + fs) + 12, yS = r.y + topPad + (py - 14 - r.y - topPad) * 0.48;
+    const yT = yS - 23 * u, yB = Math.min(py - 10 * u2, yS + 25 * u), ox = cx + 9 * u;
+    c.strokeStyle = SILK; c.fillStyle = SILK; c.lineWidth = 1.8 * u; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (r.w > 250 && r.h > 96) text('CLICK FOR THE NEXT PAIR OF LEADS', r.x + r.w - 11, r.y + 9 + fs, 10.5, SILK_DIM, 'right', 600);
+    /* the output lead goes over the top to the right pad, the common lead down to the middle one */
+    const outLead = y => line(ox, y, ox, yT, xs[2], yT, xs[2], py), comLead = y => line(ox, y, ox, yB, xs[1], yB, xs[1], py);
+    if (id === 'npn') {
+      const bx = cx - 5 * u;
+      c.lineWidth = 1.3 * u; c.beginPath(); c.arc(cx + 1 * u, yS, 18 * u, 0, 7); c.stroke(); c.lineWidth = 1.8 * u;
+      line(xs[0], py, xs[0], yS, bx, yS);
+      c.lineWidth = 3 * u; line(bx, yS - 9.5 * u, bx, yS + 9.5 * u); c.lineWidth = 1.8 * u;
+      line(bx, yS - 4 * u, ox, yS - 12 * u); outLead(yS - 12 * u);
+      line(bx, yS + 4 * u, ox, yS + 12 * u); comLead(yS + 12 * u);
+      /* the arrow on the emitter points out of an NPN */
+      const ang = Math.atan2(8 * u, 14 * u), ax = ox - 1.5 * u * Math.cos(ang), ay = yS + 12 * u - 1.5 * u * Math.sin(ang), hl = 6.5 * u;
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - hl * Math.cos(ang - 0.45), ay - hl * Math.sin(ang - 0.45)); c.lineTo(ax - hl * Math.cos(ang + 0.45), ay - hl * Math.sin(ang + 0.45)); c.closePath(); c.fill();
+    } else {
+      /* N-channel enhancement MOSFET: gate plate, broken channel, arrow toward the channel, body diode */
+      const gx = cx - 9 * u, chx = cx - 5 * u, dy = 8 * u, dx = cx + 17 * u;
+      line(xs[0], py, xs[0], yS + dy, gx, yS + dy); line(gx, yS - dy - 1.5 * u, gx, yS + dy + 1.5 * u);
+      c.lineWidth = 2.6 * u; for (const o of [-dy, 0, dy]) line(chx, yS + o - 3 * u, chx, yS + o + 3 * u); c.lineWidth = 1.8 * u;
+      line(chx, yS - dy, dx, yS - dy); outLead(yS - dy);
+      line(chx, yS + dy, dx, yS + dy); comLead(yS + dy);
+      line(chx, yS, ox, yS, ox, yS + dy);
+      c.beginPath(); c.moveTo(chx + 1.2 * u, yS); c.lineTo(chx + 7 * u, yS - 3.4 * u); c.lineTo(chx + 7 * u, yS + 3.4 * u); c.closePath(); c.fill();
+      /* the body diode: anode at the source, cathode at the drain */
+      line(dx, yS - dy, dx, yS + dy);
+      c.beginPath(); c.moveTo(dx - 4 * u, yS + 3 * u); c.lineTo(dx + 4 * u, yS + 3 * u); c.lineTo(dx, yS - 3 * u); c.closePath(); c.fill();
+      line(dx - 4 * u, yS - 3 * u, dx + 4 * u, yS - 3 * u);
+    }
+    P.leads.forEach((n, i) => { text(n, xs[i] - 9 * u2 - 3, py + 4, 12 * u2, SILK, 'right', 700); pad(xs[i], py, u2); });
+    const pr = P.pairs[S.pair] || P.pairs[0], at = n => [xs[P.leads.indexOf(n)], py];
+    return { A: at(pr[0]), B: at(pr[1]), gy: r.y + r.h };
   }
 
   function drawDock(r, hov) {
@@ -950,7 +1049,7 @@ function makeFlat(cv, A) {
   /* ---------- leads: routed like schematic wires, round the tiles ---------- */
   function drawLeads(now) {
     const S = A.S, u = Math.max(L.u, 0.8), tgt = (S.part && pads[S.part]) || pads.dock, s = L.s;
-    const key = S.part + '|' + S.swap;
+    const key = S.part + '|' + S.swap + '|' + (S.pair || 0);
     if (key !== leadKey) { if (leadKey !== null) leadT0 = now; leadKey = key; }
     const k = A.calm ? 1 : ease(cl((now - leadT0) / 520, 0, 1)), pl = 32 * u;
     const ends = { red: S.swap ? tgt.B : tgt.A, blk: S.swap ? tgt.A : tgt.B }, sx = { red: L.mx + plugX * s, blk: L.mx + jackX(A.M(), 'com') * s };
@@ -1087,7 +1186,7 @@ function makeFlat(cv, A) {
     },
     panBy(dx, dy) { view.x += dx; view.y += dy; clampView(); },
     /* drag the meter by (dx, dy) CSS pixels on the screen */
-    moveMeter(dx, dy) { if (!L || L.guide || !CW) return; off.x += dx / view.z / CW; off.y += dy / view.z / CH; placeMeter(); leadKey = A.S.part + '|' + A.S.swap; },
+    moveMeter(dx, dy) { if (!L || L.guide || !CW) return; off.x += dx / view.z / CW; off.y += dy / view.z / CH; placeMeter(); leadKey = A.S.part + '|' + A.S.swap + '|' + (A.S.pair || 0); },
     moved: () => Math.abs(off.x) > 0.002 || Math.abs(off.y) > 0.002,
     resetView() { view.z = 1; view.x = view.y = 0; off.x = off.y = 0; placeMeter(); },
     zoom: () => view.z,
@@ -1202,6 +1301,7 @@ button:disabled { cursor: default; opacity: .38; }
 .readout.is-off .flags { opacity: .45; }
 .hint { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--bone); min-height: 4.2em; max-width: 46ch; }
 .hint.is-warn { color: #ffb59a; }
+.pnote { margin: 0; font-size: 13px; line-height: 1.35; color: var(--bone-dim); }
 
 .strip { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-bottom: 1px solid var(--bone-dim); }
 .detent { position: relative; height: 40px; padding: 0 0 9px; border: 0; background: none; color: var(--bone-dim); font: 600 13.5px/1 var(--display); letter-spacing: .01em; display: grid; place-items: center; }
@@ -1347,6 +1447,11 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
         <span class="lbl">Red lead in</span>
         <div class="seg" id="jackSeg" role="group" aria-label="Red lead jack"></div>
       </div>
+      <div class="row" id="pairRow" hidden>
+        <span class="lbl">Probes on</span>
+        <div class="seg" id="pairSeg" role="group" aria-label="Which two leads the probes touch"></div>
+      </div>
+      <p id="pairNote" class="pnote" hidden></p>
       <div class="row">
         <button type="button" id="bSwap" class="ghost">Swap probes</button>
         <button type="button" id="bLift" class="ghost">Lift probes off</button>
@@ -1354,7 +1459,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     </section>
 
     <footer class="foot">
-      <p>Keys: ← → dial · F R M H L buttons · S swap · 1–9 parts · 0 lift · G explain the parts.</p>
+      <p>Keys: ← → dial · F R M H L buttons · S swap · P next pair of leads · 1–9 parts · 0 lift · G explain the parts.</p>
       <p>Original instruments drawn for this page, with simulated readings. Check real work with a real meter.</p>
     </footer>
   </aside>
@@ -1386,7 +1491,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- state ---------- */
-  const S = { meter: 'w60', guide: false, dial: 2, alt: false, range: -1, hold: false, mm: 0, light: false, jack: 'v', swap: false, part: null, sw: true, sound: true };
+  const S = { meter: 'w60', guide: false, dial: 2, alt: false, range: -1, hold: false, mm: 0, light: false, jack: 'v', swap: false, part: null, pair: 0, sw: true, sound: true };
   let M = METERS[S.meter];                       /* the meter on the bench right now */
   let contact = true, plugged = true, contactAt = 0, pluggedAt = 0, settling = false, needs = true;
   const t0 = performance.now();
@@ -1459,7 +1564,9 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   }
   /* the leads take a moment to reach a part; the reading waits for them */
   function moveProbes() { contact = false; settling = true; contactAt = performance.now() + (calm ? 0 : 520); }
-  function selectPart(id) { if (id === S.part) return; S.part = id; moveProbes(); refresh(); }
+  function selectPart(id) { if (id === S.part) return; S.part = id; S.pair = 0; moveProbes(); refresh(); }
+  /* a three-lead part: which two of its leads the probes are on */
+  function setPair(i) { const pp = S.part && PARTS[S.part].pairs; if (!pp) return; i = ((i % pp.length) + pp.length) % pp.length; if (i === S.pair) return; S.pair = i; blip(700, 0.02, 0.04, 'triangle'); moveProbes(); refresh(); }
   function toggleSwap() { S.swap = !S.swap; moveProbes(); refresh(); }
   function toggleSwitch() { S.sw = !S.sw; blip(S.sw ? 900 : 600, 0.025, 0.05, 'triangle'); refresh(); }
 
@@ -1617,6 +1724,22 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     }
     for (const j of M.jacks) if (j.id !== 'com') $('jack-' + j.id).setAttribute('aria-pressed', S.jack === j.id ? 'true' : 'false');
     $('bSwap').setAttribute('aria-pressed', S.swap ? 'true' : 'false'); $('bLift').disabled = !S.part;
+    /* a three-lead part: the pairs of leads to choose from */
+    const pp = S.part ? PARTS[S.part] : null, pairs = pp && pp.pairs, seg = $('pairSeg');
+    $('pairRow').hidden = !pairs; $('pairNote').hidden = !pairs;
+    if (pairs) {
+      if (seg.dataset.part !== S.part) {
+        seg.dataset.part = S.part; seg.innerHTML = '';
+        pairs.forEach((pr, i) => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = pr[0] + '–' + pr[1];
+          b.title = LEAD_NAME[pr[0]] + ' and ' + LEAD_NAME[pr[1]]; b.setAttribute('aria-label', b.title);
+          b.addEventListener('click', () => { audio(); setPair(i); }); seg.appendChild(b);
+        });
+      }
+      Array.from(seg.children).forEach((b, i) => b.setAttribute('aria-pressed', i === S.pair ? 'true' : 'false'));
+      const lr = probed(S, pp);
+      $('pairNote').textContent = `Red probe on the ${LEAD_NAME[lr[0]]}, black on the ${LEAD_NAME[lr[1]]}.`;
+    }
     $('secRead').hidden = !S.part;      /* the reading and its explanation show once a part is being probed */
     PART_ORDER.forEach(id => { $('part-' + id).setAttribute('aria-pressed', S.part === id ? 'true' : 'false'); });
     METER_ORDER.forEach(id => { $('meter-' + id).setAttribute('aria-pressed', S.meter === id ? 'true' : 'false'); });
@@ -1681,7 +1804,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     if (h.kind === 'jack') return JACK_TIP[h.j];
     if (h.kind === 'plugRed') return M.kind === 'analog' ? 'Red lead, in the + terminal' : 'Red lead: click a jack to move it';
     if (h.kind === 'legend') { const d = M.dial[h.i]; return d.name + (d.alt ? ' (FUNC: ' + d.altName.toLowerCase() + ')' : ''); }
-    if (h.kind === 'part') return S.part === h.id ? (h.id === 'sw' ? 'Click to flip the switch' : '') : `${PARTS[h.id].name}: click to probe it`;
+    if (h.kind === 'part') return S.part === h.id ? (h.id === 'sw' ? 'Click to flip the switch' : PARTS[h.id].pairs ? 'Click to move the probes to the next pair of leads' : '') : `${PARTS[h.id].name}: click to probe it`;
     if (h.kind === 'dock') return S.part ? 'Click to lift the probes off' : '';
     return '';
   }
@@ -1692,7 +1815,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     else if (h.kind === 'btn') pressBtn(h.i);
     else if (h.kind === 'jack') setJack(h.j);
     else if (h.kind === 'plugRed') { if (M.kind !== 'analog') flash('Click another jack to move the red lead.'); }
-    else if (h.kind === 'part') { if (S.part === h.id) { if (h.id === 'sw') toggleSwitch(); } else selectPart(h.id); }
+    else if (h.kind === 'part') { if (S.part === h.id) { if (h.id === 'sw') toggleSwitch(); else if (PARTS[h.id].pairs) setPair(S.pair + 1); } else selectPart(h.id); }
     else if (h.kind === 'dock') selectPart(null);
   }
   const tipEl = $('tip');
@@ -1744,7 +1867,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     if (k === 'arrowright') setDial(S.dial + 1); else if (k === 'arrowleft') setDial(S.dial - 1);
     else if (k === 'f') pressBtn(keyIndex('func')); else if (k === 'r') pressBtn(keyIndex('range')); else if (k === 'm') pressBtn(keyIndex('minmax')); else if (k === 'h') pressBtn(keyIndex('hold')); else if (k === 'l') pressBtn(keyIndex('light'));
     else if (k === 'g') setGuide(!S.guide); else if (k === 'escape' && S.guide) setGuide(false);
-    else if (k === 's') toggleSwap(); else if (k === '0') selectPart(null);
+    else if (k === 's') toggleSwap(); else if (k === 'p') setPair(S.pair + 1); else if (k === '0') selectPart(null);
     else if (k >= '1' && k <= '9') selectPart(PART_ORDER[+k - 1]);
     else used = false;
     if (used) { audio(); e.preventDefault(); }
@@ -1799,6 +1922,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     if (saved && saved.S) for (const k of Object.keys(S)) if (k in saved.S) S[k] = saved.S[k];
     /* the bench starts clear: a part comes out only when it is picked (or asked for in the params) */
     if (!(params && typeof params === 'object' && params.part && PARTS[params.part])) S.part = null;
+    if (!(S.part && PARTS[S.part].pairs && PARTS[S.part].pairs[S.pair])) S.pair = 0;
     if (!METERS[S.meter]) S.meter = 'w60';
     M = METERS[S.meter]; if (!M.dial[S.dial]) S.dial = M.start; if (!M.jacks.some(j => j.id === S.jack)) S.jack = 'v';
     contact = !!S.part; knobA = M.angle(S.dial); leverA = S.sw ? -24 : 24;
@@ -1835,7 +1959,7 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
   host.__bench = { S, setDial, pressBtn, setJack, setMeter, setGuide, selectGuide, selectPart, toggleSwap, toggleSwitch, flat: F, needle, get guideSel() { return guideSel; }, get lcd() { return lcd; }, get reading() { return lastM; } };
   return {
     state: () => Object.assign({}, S),
-    set(patch) { if (!patch) return; if (patch.meter && patch.meter !== S.meter && METERS[patch.meter]) setMeter(patch.meter); if ('guide' in patch) setGuide(patch.guide); if ('part' in patch) selectPart(patch.part); if (typeof patch.dial === 'number') setDial(patch.dial); },
+    set(patch) { if (!patch) return; if (patch.meter && patch.meter !== S.meter && METERS[patch.meter]) setMeter(patch.meter); if ('guide' in patch) setGuide(patch.guide); if ('part' in patch) selectPart(patch.part); if (typeof patch.pair === 'number') setPair(patch.pair); if (typeof patch.dial === 'number') setDial(patch.dial); },
     destroy,
   };
 
@@ -1850,14 +1974,15 @@ i.dc { display: inline-block; width: 7px; height: 5px; margin-left: 2px; border-
     kind: 'tool',
     category: 'calculator',
     subcategory: 'reference-tools',
-    description: 'A digital and an analog multimeter to practice on. Turn the dial, put the red lead in the right jack, touch the probes to a battery, an outlet, a resistor, an LED, a capacitor or a thermocouple, and read the display or the needle.',
+    description: 'A digital and an analog multimeter to practice on. Turn the dial, put the red lead in the right jack, touch the probes to a battery, an outlet, a resistor, an LED, a Zener diode, a transistor, a MOSFET, a capacitor or a thermocouple, and read the display or the needle.',
     howto:
       '**Pick a meter:** the W-60 is a digital handheld with auto-ranging; the A-20 is an analog meter with a needle and one range for each dial position.\n\n' +
       '**Measure:** pick a part under *On the bench* in the panel: it is laid beside the meter with the probes on it, and the panel then shows the reading with a note on what it means. Then turn the dial (click a legend, drag the knob, or use the dial strip in the panel). On the digital meter, move the red lead to the **mA** or **10 A** jack for current, and back to **VΩ** for everything else. The note under the display says what the reading means, or what is set up wrong.\n\n' +
       '**Buttons on the digital meter:** FUNC picks the orange alternate function of a dial position, RANGE steps through manual ranges, MIN MAX keeps the highest, lowest and average, HOLD freezes the display, LIGHT is the backlight.\n\n' +
       '**Explain the parts:** turns the drawing into a labeled diagram. Click a label, or the part itself, to read what it does.\n\n' +
       '**Move and zoom:** drag the meter by its case to put it anywhere on the bench. Scroll the mouse wheel over the drawing to zoom in and out, and drag the empty bench to move around. **Reset view** puts everything back.\n\n' +
-      '**Keys:** ← → turn the dial · F R M H L press the buttons · S swaps the probes · 1–9 pick a part · 0 lifts the probes · G explains the parts.\n\n' +
+      '**Keys:** ← → turn the dial · F R M H L press the buttons · S swaps the probes · P moves the probes to the next pair of leads · 1–9 pick a part · 0 lifts the probes · G explains the parts.\n\n' +
+      '**Transistor and MOSFET:** these have three leads, so choose which two the probes touch with **Probes on** in the panel (or click the part), and use **Swap probes** to turn them around. The diode position shows which junctions conduct.\n\n' +
       'The readings are simulated. Check real work with a real meter.',
     defaults: {},
     create(root, params) {

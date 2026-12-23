@@ -476,7 +476,7 @@
       points: ['VHDL and Verilog side by side', 'Waveform viewer with cursor and radix', 'Example designs and testbenches'] },
     { route: 'multimeter', sim: 'multimeter-bench', icon: 'meter', title: 'Multimeter bench',
       blurb: 'Practice with a digital and an analog multimeter: turn the dial, place the probes on a part and read the display or the needle.',
-      points: ['Volts, ohms, amps, continuity, diode, capacitance and temperature', 'Nine bench parts to probe, from a battery to a thermocouple', 'Every dial position, button and jack explained on a labelled diagram'] },
+      points: ['Volts, ohms, amps, continuity, diode, capacitance and temperature', 'Twelve bench parts to probe, from a battery to a transistor', 'Every dial position, button and jack explained on a labeled diagram'] },
   ];
 
   P.tools = function (view) {
