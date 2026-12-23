@@ -164,8 +164,8 @@
     const o1 = S.gate('and', 264, 214, { h: 32 });
     const o2 = S.gate('and', 264, 264, { h: 32 });
     const o3 = S.gate('and', 264, 314, { h: 32 });
-    const ff1 = G.ff(544, g3.out[1] - 0.26 * 84, { ins: ['D'], w: 70, h: 84, len: 16, clk: false, labels: { q: 'Q_1', qn: '~{Q_1}' } });
-    const ff0 = G.ff(544, 154, { ins: ['D'], w: 70, h: 84, len: 16, clk: false, labels: { q: 'Q_0', qn: '~{Q_0}' } });
+    const ff1 = G.ff(566, g3.out[1] - 0.26 * 84, { ins: ['D'], w: 70, h: 84, len: 16, clk: false, labels: { q: 'Q_1', qn: '~{Q_1}' } });
+    const ff0 = G.ff(566, 154, { ins: ['D'], w: 70, h: 84, len: 16, clk: false, labels: { q: 'Q_0', qn: '~{Q_0}' } });
     // rails
     const ends = { q1: o3.ins[0][1], nq1: o2.ins[0][1], q0: o3.ins[1][1], nq0: o1.ins[1][1], st: g2.ins[1][1], ge: g1.ins[1][1] };
     [['q1', 'Q_1'], ['nq1', '~{Q_1}'], ['q0', 'Q_0'], ['nq0', '~{Q_0}']].forEach(([k, nm]) => (s += G.wire([[rail[k], 42], [rail[k], ends[k]]], { width: 1.8 }) + S.fx(rail[k], 32, nm, { size: 14, anchor: 'middle' })));
@@ -179,21 +179,21 @@
     s += G.wire([g2.out, [330, g2.out[1]], [330, g4.ins[1][1]], g4.ins[1]], { width: 1.8 });
     s += G.wire([g4.out, g5.ins[0]], { width: 1.8 });
     s += S.dot(rail.nq0, 154, { r: 3.2 }) + G.wire([[rail.nq0, 154], [428, 154], [428, g5.ins[1][1]], g5.ins[1]], { width: 1.8 });
-    s += G.wire([g3.out, ff1.in[0]], { width: 2 }) + S.fx(486, g3.out[1] - 8, 'D_1', { size: 14, anchor: 'middle', color: C.acc });
-    s += G.wire([g5.out, [500, g5.out[1]], [500, ff0.in[0][1]]], { width: 2 }) + G.hop(500, ff0.in[0][0], ff0.in[0][1], 514, { width: 2 }) + S.fx(492, g5.out[1] - 8, 'D_0', { size: 14, anchor: 'middle', color: C.acc });
+    s += G.wire([g3.out, ff1.in[0]], { width: 2 }) + S.fx(470, g3.out[1] - 8, 'D_1', { size: 14, anchor: 'middle', color: C.acc });
+    s += G.wire([g5.out, [500, g5.out[1]], [500, ff0.in[0][1]]], { width: 2 }) + G.hop(500, ff0.in[0][0], ff0.in[0][1], 534, { width: 2 }) + S.fx(507, 154, 'D_0', { size: 14, color: C.acc });
     // clock
-    s += G.wire([ff1.clk, [514, ff1.clk[1]], [514, 262]], { color: C.muted, width: 1.8 }) + G.wire([[514, ff0.clk[1]], ff0.clk], { color: C.muted, width: 1.8 }) + S.dot(514, ff0.clk[1], { color: C.muted, r: 3.2 });
-    s += S.text(514, 278, 'CLK', { size: 13, weight: 700, anchor: 'middle', color: C.muted });
+    s += G.wire([ff1.clk, [534, ff1.clk[1]], [534, 256]], { color: C.muted, width: 1.8 }) + G.wire([[534, ff0.clk[1]], ff0.clk], { color: C.muted, width: 1.8 }) + S.dot(534, ff0.clk[1], { color: C.muted, r: 3.2 });
+    s += S.text(542, 260, 'CLK', { size: 13, weight: 700, color: C.muted });
     // outputs
-    [[o1, 'nq1', 'nq0', 'Ready'], [o2, 'nq1', 'q0', 'INIT'], [o3, 'q1', 'q0', 'STEP']].forEach(([g, a, b, nm]) => {
+    [[o1, 'nq1', 'nq0', 'Ready', 'to the outside'], [o2, 'nq1', 'q0', 'INIT', 'to the datapath'], [o3, 'q1', 'q0', 'STEP', 'to the datapath']].forEach(([g, a, b, nm, to]) => {
       s += tap(a, g.ins[0][1], g.ins[0][0]) + tap(b, g.ins[1][1], g.ins[1][0]);
       s += G.arrow([g.out, [360, g.out[1]]], { color: C.acc, width: 2.2 }) + S.text(368, g.out[1] + 4.6, nm, { size: 13.5, weight: 700, color: C.acc });
+      s += S.text(420, g.out[1] + 4.6, to, { size: 12.5, weight: 600, color: C.muted });
     });
     s += [g1, g2, g3, g4, g5, o1, o2, o3].map((g) => g.svg).join('') + ff1.svg + ff0.svg;
-    s += S.text(352, 20, 'next-state logic', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted }) + S.text(579, 20, 'state register', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted });
+    s += S.text(352, 20, 'next-state logic', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted }) + S.text(601, 20, 'state register', { size: 12.5, weight: 700, anchor: 'middle', color: C.muted });
     s += S.text(264, 184, 'output logic', { size: 12.5, weight: 700, color: C.muted });
-    s += S.text(430, 268, 'control signals:', { size: 12.5, weight: 600, color: C.muted }) + S.text(430, 286, 'Ready to the outside,', { size: 12.5, weight: 600, color: C.muted }) + S.text(430, 304, 'INIT and STEP to the datapath', { size: 12.5, weight: 600, color: C.muted });
-    return G.fig(690, 340, 'The hardwired controller as a circuit. Six vertical lines carry Q1, not Q1, Q0, not Q0, Start and GE. An AND of Q1 and GE and an OR with Q0 form D1; an AND of not Q1 and Start, an OR with Q1 AND GE, and an AND with not Q0 form D0; two D flip-flops hold Q1 and Q0. Three more AND gates decode the state into Ready, INIT and STEP', s);
+    return G.fig(710, 340, 'The hardwired controller as a circuit. Six vertical lines carry Q1, not Q1, Q0, not Q0, Start and GE. An AND of Q1 and GE and an OR with Q0 form D1; an AND of not Q1 and Start, an OR with Q1 AND GE, and an AND with not Q0 form D0; two D flip-flops hold Q1 and Q0. Three more AND gates decode the state into Ready, INIT and STEP', s);
   }
 
   /** The square-root processor traced clock by clock (four-state controller). o: {nin} */
@@ -211,7 +211,7 @@
       if (st === 0) break;
     }
     const n = seq.length - 1; // number of clock edges
-    const T = n + 0.75;
+    const T = n + 0.9;
     const t0 = (k) => (k === 0 ? 0 : k + d);
     const span = (val, opt) => {
       const out = [];
@@ -238,7 +238,7 @@
       { label: 'Ready', ev: [[0, 1], [1 + d, 0], [n + d, 1]], color: C.acc },
     ];
     // the state row keeps one box per cycle (TEST and STEP alternate anyway)
-    const sw = 46;
+    const sw = 45.5;
     const t = G.timing(74, 40, rows, { sw, T, rh: 32 });
     let s = '';
     for (let k = 1; k <= n; k++) s += t.guide(k, 0, rows.length - 1, { color: C.muted }) + S.text(t.X(k), 28, String(k), { size: 12.5, weight: 700, mono: true, anchor: 'middle', color: C.muted });
@@ -274,8 +274,8 @@
     s += S.text(x0 + 9.5 * bw, 28, '9 cycles = 2R + 3', { size: 13, weight: 700, anchor: 'end', color: C.acc });
     s += row(164, 'Two states: the test and the step share a cycle', [['WAIT', '', C.good], ['LOOP', '10,1,0', C.acc], ['LOOP', '9,3,1', C.acc], ['LOOP', '6,5,2', C.acc], ['LOOP', '1,7,3', null], ['WAIT', '1,7,3', null]], '');
     s += S.text(x0 + 9.5 * bw, 152, '5 cycles = R + 2', { size: 13, weight: 700, anchor: 'end', color: C.acc });
-    s += S.text(x0, 256, 'green: the start values are loaded at the edge that ends the cycle', { size: 12.5, weight: 600, color: C.good }) + S.text(x0 + 9.5 * bw, 256, 'blue: a STEP happens at that edge', { size: 12.5, weight: 600, anchor: 'end', color: C.acc });
-    return G.fig(740, 270, 'Two rows of clock cycles for an input of 10, whose square root is 3. With four states the processor passes WAIT, INIT, then TEST and STEP three times and a last TEST: 9 clock edges. With two states it passes WAIT and four cycles of LOOP, three of which perform a step: 5 clock edges. Under each cycle the contents of N, D and R during that cycle', s);
+    s += S.text(x0, 256, 'green: the start values are loaded at the edge that ends the cycle', { size: 12.5, weight: 600, color: C.good }) + S.text(x0, 274, 'blue: a STEP happens at the edge that ends the cycle', { size: 12.5, weight: 600, color: C.acc });
+    return G.fig(740, 286, 'Two rows of clock cycles for an input of 10, whose square root is 3. With four states the processor passes WAIT, INIT, then TEST and STEP three times and a last TEST: 9 clock edges. With two states it passes WAIT and four cycles of LOOP, three of which perform a step: 5 clock edges. Under each cycle the contents of N, D and R during that cycle', s);
   }
 
   /** Structure of a microprogrammed controller with two-address microinstructions. */
@@ -284,9 +284,8 @@
     let s = G.arrow([car.r, [196, car.r[1]]], { width: 2.4 }) + S.text(164, 87, 'address', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
     s += G.box(196, 36, 420, 120, { rx: 8 }) + S.text(406, 92, 'control memory', { size: 15, weight: 700, anchor: 'middle' });
     s += S.text(406, 114, 'ROM: one microinstruction for every step', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
-    s += G.arrow([[406, 156], [406, 182]], { width: 2.4 });
     const fld = [['READY  INIT  STEP', 196, 180, C.acc], ['COND', 392, 78, C.ana], ['A1', 486, 64, C.ink], ['A0', 566, 64, C.ink]];
-    fld.forEach(([t, x, w, col]) => (s += G.box(x, 182, w, 30, { rx: 4, color: col }) + S.text(x + w / 2, 202, t, { size: 13, weight: 700, anchor: 'middle', color: col })));
+    fld.forEach(([t, x, w, col]) => (s += G.arrow([[x + w / 2, 156], [x + w / 2, 182]], { color: col === C.ink ? C.wire : col, width: 2.2, head: 7 }) + G.box(x, 182, w, 30, { rx: 4, color: col }) + S.text(x + w / 2, 202, t, { size: 13, weight: 700, anchor: 'middle', color: col })));
     s += S.text(644, 194, 'micro-', { size: 12.5, weight: 600, color: C.muted }) + S.text(644, 210, 'instruction', { size: 12.5, weight: 600, color: C.muted });
     s += G.arrow([[286, 212], [286, 296]], { color: C.acc, width: 2.4 }) + S.text(286, 314, 'control signals', { size: 13, weight: 700, anchor: 'middle', color: C.acc }) + S.text(286, 331, 'to the datapath', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
     // condition multiplexer under COND, next-address multiplexer under A1 and A0
@@ -352,16 +351,15 @@
   function compareSvg() {
     const panel = (ox, title, boxes, back, note) => {
       let s = G.title(ox + 182, 22, title);
-      const xs = [ox + 14, ox + 136, ox + 258];
+      const xs = [ox + 10, ox + 131, ox + 252];
       boxes.forEach(([t1, t2, col], k) => {
-        s += G.box(xs[k], 66, 96, 56, { rx: 7, color: col || C.ink }) + S.text(xs[k] + 48, 90, t1, { size: 13, weight: 700, anchor: 'middle', color: col || C.ink }) + S.text(xs[k] + 48, 108, t2, { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
-        if (k < 2) s += G.arrow([[xs[k] + 96, 94], [xs[k + 1], 94]], { width: 2.2 });
+        s += G.box(xs[k], 66, 106, 56, { rx: 7, color: col || C.ink }) + S.text(xs[k] + 53, 90, t1, { size: 13, weight: 700, anchor: 'middle', color: col || C.ink }) + S.text(xs[k] + 53, 108, t2, { size: 12, weight: 600, anchor: 'middle', color: C.muted });
+        if (k < 2) s += G.arrow([[xs[k] + 106, 94], [xs[k + 1], 94]], { width: 2.2, head: 7 });
       });
       s += G.arrow([[xs[0] + 30, 36], [xs[0] + 30, 66]], { color: C.ana, width: 2.2 }) + S.text(xs[0] + 40, 50, 'Start, status', { size: 12.5, weight: 700, color: C.ana });
-      s += G.arrow([[xs[2] + 70, 122], [xs[2] + 70, 168]], { color: C.acc, width: 2.4 }) + S.text(xs[2] + 96, 186, 'control signals', { size: 12.5, weight: 700, anchor: 'end', color: C.acc });
-      const xf = back === 'state' ? xs[1] + 106 : xs[2] + 30;
-      const yf = back === 'state' ? 94 : 122;
-      s += (back === 'state' ? S.dot(xf, yf) : '') + G.arrow([[xf, yf], [xf, 150], [xs[0] + 60, 150], [xs[0] + 60, 122]], { width: 2 });
+      s += G.arrow([[xs[2] + 70, 122], [xs[2] + 70, 168]], { color: C.acc, width: 2.4 }) + S.text(xs[2] + 106, 186, 'control signals', { size: 12.5, weight: 700, anchor: 'end', color: C.acc });
+      const xf = back === 'state' ? xs[1] + 53 : xs[2] + 30;
+      s += G.arrow([[xf, 122], [xf, 150], [xs[0] + 60, 150], [xs[0] + 60, 122]], { width: 2 });
       s += S.text((xf + xs[0] + 60) / 2, 143, back === 'state' ? 'state' : 'condition and address fields', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
       s += G.note(ox + 182, 214, note);
       return s;

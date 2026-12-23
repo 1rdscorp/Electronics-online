@@ -203,7 +203,7 @@
     Q.curve(vin, { c: C.ink, w: 2, n: 500 });
     Q.curve((t) => Math.min(5, vin(t) - 2), { c: C.accent, n: 500 });
     b.text(Q.X(0.4), Q.Y(8.6) - 6, 'input, with its ripple', { a: 'l', sz: 12.5, halo: 1 });
-    b.text(Q.X(0.4), Q.Y(7) + 16, 'minimum input: 7 V', { a: 'l', sz: 12, b: 0, c: C.analog, halo: 1 });
+    b.text(Q.X(24.6), Q.Y(5.5), 'dashed: the 7 V this regulator needs', { a: 'r', sz: 12, b: 0, c: C.analog });
     b.text(Q.X(0.4), Q.Y(5) + 17, 'output', { a: 'l', sz: 12.5, c: C.accent, halo: 1 });
     b.text(Q.X(24.6), Q.Y(3.55), 'in each trough the regulator drops out', { a: 'r', sz: 12, b: 0, c: C.muted });
     b.text(720, 44 + 196 + 35, 'time', { a: 'r', sz: 12.5 });

@@ -111,8 +111,7 @@
     [[xn, A.inv[1]], [xo, A.out[1]], [xP, yN], [X(171), yN + 52]].forEach((p) => b.dot(p[0], p[1]));
     b.named(X(158), A.inv[1] - 14, 'R_{i}', v('Ri'), { vc: vc('Ri') });
     if (o.diodes) {
-      b.named(X(232), yT - 15, 'R_{f}');
-      b.text(X(196), yT - 34, v('Rf'), { sz: 12, b: 0, c: vc('Rf') || C.muted, a: 'r' });
+      b.text(X(254), yT - 16, 'R_{f}: ' + v('Rf'), { sz: 13, c: vc('Rf') || C.ink, a: 'r' });
     } else b.named((xn + xo) / 2, yT - 14, 'R_{f}', v('Rf'), { vc: vc('Rf') });
     b.named(X(300), yN + 26, 'R', v('R'), { c: C.accent, vc: vc('R') });
     b.named(X(234), yN - 19, 'C', v('C'), { c: C.accent, vc: vc('C') });
@@ -192,7 +191,7 @@
 
   /* ------------------------------------------------------------------ RC phase-shift oscillator */
   F.phaseShift = function () {
-    const b = K.fig(744, 262, 'RC phase-shift oscillator: three capacitor-resistor sections feed an inverting amplifier; the phase lead of the three sections is 180 degrees at one frequency');
+    const b = K.fig(744, 280, 'RC phase-shift oscillator: three capacitor-resistor sections feed an inverting amplifier; the phase lead of the three sections is 180 degrees at one frequency');
     const C = b.C;
     const A = b.oa(300, 112);
     const yI = A.inv[1], xn = 274, xo = 400, yT = 48, yB = 200, xs = 30;
@@ -220,8 +219,8 @@
     b.dot(xn, yI);
     b.dot(xo, A.out[1]);
     b.named((xn + xo) / 2, yT - 14, 'R_{f}', '= 29R');
-    b.lines(349, 166, ['amplifier:', '180°, gain 29'], { sz: 12.5, b: 0, c: C.muted, lh: 16 });
-    b.lines(30, 228, ['three RC sections (blue): another 180° at f_{r} = 1/(2π√6·RC),', 'where they pass only 1/29 of the signal'], { a: 'l', sz: 12.5, c: C.accent, lh: 17 });
+    b.lines(30, 228, ['three RC sections (blue): 180° at f_{r} = 1/(2π√6·RC),', 'where they pass only 1/29 of the signal'], { a: 'l', sz: 12.5, c: C.accent, lh: 17 });
+    b.text(30, 266, 'the inverting amplifier adds the other 180° and the gain of 29', { a: 'l', sz: 12.5, b: 0, c: C.muted });
     // phase lead of the ladder: beta = 1 / (1 − 5a² − j(6a − a³)), a = 1/(ωRC) = √6 / x with x = f / f_r
     const lead = (x) => {
       const a = Math.sqrt(6) / x;

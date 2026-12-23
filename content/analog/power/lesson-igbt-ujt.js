@@ -122,7 +122,7 @@
     P.mark(ix, 0.12 * ix, { c: C.ink, r: 4.5 });
     P.text(ix, 0.12 * ix, 'equal at ' + ix.toFixed(1) + ' A', { a: 'l', sz: 12, dx: 8, dy: 17 });
     P.text(22, 0.12 * 22, 'MOSFET: V = I R_{DS(on)}, 120 mΩ', { a: 'r', sz: 12.5, c: C.accent, dx: -10, dy: -6 });
-    P.text(26, 0.7 + 0.028 * 26, 'IGBT: V = 0.7 V + I × 28 mΩ', { a: 'r', sz: 12.5, c: C.analog, dy: 21 });
+    P.text(39.5, 1.8, 'IGBT: V = 0.7 V + I × 28 mΩ', { a: 'r', sz: 12.5, c: C.analog, dy: 31 });
     P.vline(30, { from: 1.54, to: 3.6 });
     P.mark(30, 3.6, { c: C.accent, r: 4 });
     P.mark(30, 1.54, { c: C.analog, r: 4 });
@@ -228,7 +228,7 @@
     P.text(4e4, 330, 'superjunction MOSFET', { sz: 12, c: C.accent });
     P.text(1500, 3200, 'IGBT', { sz: 14, c: C.analog });
     P.text(1500, 3200, 'low on-voltage at high voltage; tail', { sz: 11.5, c: C.muted, dy: 16, b: 0 });
-    P.text(1.6e5, 1050, 'SiC MOSFET', { sz: 12, c: C.good, dy: 4 });
+    P.text(1.6e5, 1300, 'SiC MOSFET', { sz: 12, c: C.good, dy: 4 });
     P.text(130, 140, 'bipolar power', { sz: 12, c: C.muted, a: 'l' });
     P.text(130, 140, 'transistor (older)', { sz: 12, c: C.muted, a: 'l', dy: 15 });
     P.mark(2e4, 650, { c: C.ink, r: 4.5 });
@@ -340,7 +340,7 @@
     P.text(W(d.IV), d.VV, 'valley point', { sz: 12.5, c: C.bad, dy: -10, dx: 8 });
     b.text((P.X(W(d.IP)) + P.X(W(d.IV))) / 2 + 40, P.Y(8.6), 'negative resistance', { sz: 13, c: C.accent });
     b.text((P.X(W(d.IP)) + P.X(W(d.IV))) / 2 + 40, P.Y(8.6) + 16, 'more current, less voltage', { sz: 12, c: C.muted, b: 0 });
-    b.text((P.X(0) + P.X(W(d.IP))) / 2, P.Y(4.4), 'cutoff', { sz: 12.5, c: C.muted });
+    b.text((P.X(0) + P.X(W(d.IP))) / 2 + 22, P.Y(3.4), 'cutoff', { sz: 12.5, c: C.muted });
     b.text((P.X(W(d.IV)) + P.X(1)) / 2, P.Y(6), 'saturation', { sz: 12.5, c: C.muted });
     return b.svg();
   }
@@ -424,7 +424,7 @@
     const d = { VP: 9.9, VV: 2, IP: 5e-6, IV: 4e-3 };
     b.panel(8, 8, 400, 324, 'Is 47 kΩ inside the window?');
     const { P, W, pts, iAt } = ujtCurve(b, { x: 58, y: 62, w: 330, h: 200, vmax: 16 }, d, { shade: true });
-    P.frame({ xt: [], yt: [0, 2, 9.9, 15], fy: (v) => v + ' V', yl: 'v_{E}', xl: 'emitter current (axis compressed)' });
+    P.frame({ xt: [W(d.IP), W(d.IV)], yt: [0, 2, 9.9, 15], fx: (v) => (v < 0.5 ? '5 µA' : '4 mA'), fy: (v) => v + ' V', yl: 'v_{E}', xl: 'emitter current (axis compressed)', grid: false });
     const load = (R, c, w, dash) => {
       const lp = [];
       for (let k = 0; k <= 400; k++) { const i = iAt(k / 400); lp.push([k / 400, 15 - i * R]); }
@@ -436,8 +436,10 @@
     P.path(pts, { c: C.analog, w: 2.8 });
     P.mark(W(d.IP), d.VP, { c: C.bad, r: 4.5 });
     P.mark(W(d.IV), d.VV, { c: C.bad, r: 4.5 });
-    P.text(W(d.IP), d.VP, 'peak: 9.9 V, 5 µA', { a: 'l', sz: 12, c: C.bad, dx: 9, dy: -5 });
-    P.text(W(d.IV), d.VV, 'valley: 2 V, 4 mA', { sz: 12, c: C.bad, dy: 19 });
+    P.vline(W(d.IP), { to: d.VP });
+    P.vline(W(d.IV), { to: d.VV });
+    P.text(W(d.IP), d.VP, 'peak', { a: 'l', sz: 12, c: C.bad, dx: 9, dy: -5 });
+    P.text(W(d.IV), d.VV, 'valley', { a: 'r', sz: 12, c: C.bad, dx: -10, dy: 17 });
     P.text(W(9e-6), 15 - 9e-6 * 1.02e6, '1.02 MΩ', { a: 'r', sz: 11.5, c: C.muted, dx: -6, dy: 4 });
     P.text(W(1.6e-3), 15 - 1.6e-3 * 3250, '3.25 kΩ', { a: 'l', sz: 11.5, c: C.muted, dx: 8, dy: -2 });
     P.text(W(120e-6), 15 - 120e-6 * 47e3, '47 kΩ', { a: 'l', sz: 12.5, c: C.accent, dx: 8, dy: -2 });

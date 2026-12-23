@@ -1,8 +1,8 @@
 /* Op-amp circuits (Stage 3: summing and difference amplifiers, comparators, integrators) —
  * helpers shared by the files of this folder, exposed as EL.oa2Kit.
  *   value lists and list sliders, a small scope / plot kit for the canvas, a deterministic noise source,
- *   and K.svg: theme-aware SVG strings for lesson figures (built on EL.dev2Kit.svg, used read-only)
- *   with an op-amp triangle that matches EL.draw.opamp.
+ *   and K.fig: a builder for the theme-aware SVG figures of the lessons (EL.dcFigs with capacitors, diodes,
+ *   waveform strips and op-amp stages added), so that they look like the figures of the DC and op-amp lessons.
  * Everything that draws reads EL.theme() at draw time.
  */
 (function () {
@@ -271,41 +271,6 @@
     return D.label(g, text, x, y, Object.assign({}, o, { size }));
   };
 
-  /* ------------------------------------------------------------------ SVG figures */
-  const S0 = EL.dev2Kit.svg;
-  const S = (K.svg = Object.assign({}, S0));
-  const f1 = (v) => (Math.round(v * 10) / 10).toString();
-  S.c = { ink: 'var(--c-ink)', muted: 'var(--c-muted)', wire: 'var(--c-wire)', analog: 'var(--c-analog)', accent: 'var(--c-accent)', good: 'var(--c-good)', warn: 'var(--c-warn)', bad: 'var(--c-bad)', field: 'var(--c-field)', pos: 'var(--c-pos)', neg: 'var(--c-neg)', panel: 'var(--c-panel)', bg: 'var(--c-sim-bg)' };
-  /**
-   * Op-amp triangle; (x, y) = middle of the left edge, like EL.draw.opamp. o: {w, h, flip (+ on top), supplies}.
-   * Returns {svg, inM, inP, out}.
-   */
-  S.opamp = function (x, y, o) {
-    o = o || {};
-    const w = o.w || 70, h = o.h || 70;
-    const yTop = y - h / 4, yBot = y + h / 4;
-    const yM = o.flip ? yBot : yTop, yP = o.flip ? yTop : yBot;
-    let svg = '<polygon points="' + f1(x) + ',' + f1(y - h / 2) + ' ' + f1(x + w) + ',' + f1(y) + ' ' + f1(x) + ',' + f1(y + h / 2) + '" style="fill:var(--c-panel);stroke:var(--c-ink);stroke-width:2.2;stroke-linejoin:round"/>';
-    svg += S.t(x + 10, yM + 5, '−', { size: 17, color: S.c.neg, weight: 700 });
-    svg += S.t(x + 10, yP + 5, '+', { size: 16, color: S.c.pos, weight: 700 });
-    if (o.supplies) {
-      const fx = x + 0.42 * w;
-      svg += S.L(fx, y - (h / 2) * 0.58, fx, y - (h / 2) * 0.58 - 12, { w: 1.6 }) + S.L(fx, y + (h / 2) * 0.58, fx, y + (h / 2) * 0.58 + 12, { w: 1.6 });
-    }
-    if (o.label) svg += S.t(x + w * 0.36, y + 4, o.label, { size: 10.5, color: S.c.muted, weight: 600 });
-    return { svg, inM: [x, yM], inP: [x, yP], out: [x + w, y] };
-  };
-  /** Open terminal ring. */
-  S.term = (x, y, col) => S.circ(x, y, 3.6, { color: col || S.c.wire, w: 1.8, fill: S.c.bg });
-  /** Current arrow along a wire with a label. */
-  S.iArrow = (x1, y1, x2, y2, label, col, o) => {
-    o = o || {};
-    const c = col || S.c.analog;
-    let s = S.arrow(x1, y1, x2, y2, { color: c, w: 2, head: 8 });
-    if (label) s += S.t(o.lx != null ? o.lx : (x1 + x2) / 2, o.ly != null ? o.ly : (y1 + y2) / 2 - 8, label, { size: o.size || 12, color: c, anchor: o.anchor || 'middle' });
-    return s;
-  };
-
   /* ------------------------------------------------------------------ lesson figures
    * K.fig(width, height, ariaLabel) -> builder b: EL.dcFigs.start(...) (content/analog/dc/figs.js: wire, line, res,
    * dot, term, gnd, opamp, text, arrow, box, panel, plot, raw, svg) with what the op-amp circuit lessons need, so
@@ -335,6 +300,7 @@
    *                                   g: {A, xn (− node), xl (left end of the input part), xo, yT, yM, yP, y}
    *   b.outTerm(g, label, len)        output terminal of a stage; returns its x
    */
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   K.fig = function (W, H, aria) {
     const b = EL.dcFigs.start(W, H, aria);

@@ -1,4 +1,6 @@
 /* Op-amp circuits III (Stage 3: active filters, oscillators, regulators) — shared helpers, under EL.oa3Kit.
+ *   svg.*        theme-aware SVG schematic pieces (EL.dev2Kit.svg with an op-amp, an inductor, a DC source and block
+ *                boxes), used by the timing-circuit lessons through EL.timingKit
  *   fig(w, h, ariaLabel)   builder for the lesson figures (EL.dev2Kit.fig with an op-amp, a mirrored transistor,
  *                a crystal, chips, block-diagram stages and linear / logarithmic plots); the figures themselves
  *                are in figs-filters.js, figs-oscillators.js and figs-regulators.js (EL.oa3Figs)
@@ -79,6 +81,57 @@
     D.label(g, text, x + w - 6, y + h - 10, { size: 12, bold: true, mono: true, color: T.ink, align: 'right' });
   };
 
+  /* ================================================================== SVG pieces (K.svg)
+   * Kept as they are: content/digital/timing/kit.js builds its figures on this set (EL.timingKit.svg). The figures
+   * of this folder use K.fig, below. */
+  const S = (K.svg = Object.assign({}, DV.svg));
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
+  S.c = { ink: 'var(--c-ink)', muted: 'var(--c-muted)', wire: 'var(--c-wire)', analog: 'var(--c-analog)', accent: 'var(--c-accent)', good: 'var(--c-good)', warn: 'var(--c-warn)', bad: 'var(--c-bad)', field: 'var(--c-field)', pos: 'var(--c-pos)', neg: 'var(--c-neg)', digital: 'var(--c-digital)' };
+
+  /**
+   * Op-amp triangle; (x, y) = middle of the left edge, w × h. o.flip puts + on top.
+   * Returns {svg, inM, inP, out, vPos, vNeg}.
+   */
+  S.opamp = function (x, y, o) {
+    o = o || {};
+    const w = o.w || 64, h = o.h || 60;
+    let svg = S.poly([[x, y - h / 2], [x + w, y], [x, y + h / 2]], { fill: 'var(--c-panel)', color: S.c.ink, w: 2.2 });
+    const yT = y - h / 4, yB = y + h / 4;
+    const yM = o.flip ? yB : yT, yP = o.flip ? yT : yB;
+    svg += S.t(x + 10, yM + 5, '−', { size: 16, color: S.c.neg, weight: 700 });
+    svg += S.t(x + 10, yP + 5, '+', { size: 15, color: S.c.pos, weight: 700 });
+    if (o.label) svg += S.t(x + w * 0.38, y + 4, o.label, { size: 10, color: S.c.muted });
+    return { svg, inM: [x, yM], inP: [x, yP], out: [x + w, y] };
+  };
+  /** Inductor (four bumps) between two points on a horizontal or vertical line. */
+  S.ind = function (x1, y1, x2, y2, o) {
+    o = o || {};
+    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const body = Math.min(40, L * 0.72), lead = (L - body) / 2, r = body / 8;
+    const sx = x1 + ux * lead, sy = y1 + uy * lead;
+    let d = 'M' + f1(x1) + ' ' + f1(y1) + ' L' + f1(sx) + ' ' + f1(sy);
+    for (let i = 1; i <= 4; i++) d += ' A' + f1(r) + ' ' + f1(r) + ' 0 0 1 ' + f1(sx + ux * 2 * r * i) + ' ' + f1(sy + uy * 2 * r * i);
+    d += ' L' + f1(x2) + ' ' + f1(y2);
+    return S.path(d, { color: o.color || S.c.field, w: 2.2 });
+  };
+  /** DC source (battery symbol) on a vertical line, + at the top. */
+  S.dc = function (x, yTop, yBot, o) {
+    o = o || {};
+    const m = (yTop + yBot) / 2;
+    return S.L(x, yTop, x, m - 4) + S.L(x, m + 4, x, yBot) + S.L(x - 13, m - 4, x + 13, m - 4, { w: 2.4 }) + S.L(x - 7, m + 4, x + 7, m + 4, { w: 4 }) +
+      S.t(x - 18, m - 6, '+', { size: 12, color: S.c.pos, weight: 700 }) + (o.label ? S.t(x + 18, m + 4, o.label, { anchor: 'start', size: o.size || 12 }) : '');
+  };
+  /** Rounded block with a title and an optional second line. */
+  S.block = function (x, y, w, h, title, sub, col) {
+    return S.rect(x, y, w, h, { r: 7, color: col || S.c.ink, fill: 'var(--c-panel)', w: 1.8 }) +
+      S.t(x + w / 2, y + (sub ? h / 2 - 3 : h / 2 + 4), title, { size: 12.5, weight: 700, color: col || S.c.ink }) +
+      (sub ? S.t(x + w / 2, y + h / 2 + 13, sub, { size: 11, weight: 500, color: S.c.muted }) : '');
+  };
+  /** Open terminal circle. */
+  S.term = (x, y) => S.circ(x, y, 3.4, { w: 1.6, fill: 'var(--c-sim-bg)' });
+  /** A label with an optional subscript (uses S.t's _{} syntax). */
+  S.lab = (x, y, s, col, anchor, size) => S.t(x, y, s, { color: col || S.c.ink, anchor: anchor || 'middle', size: size || 12.5 });
+
   /* ================================================================== lesson figures (builder)
    * K.fig(width, height, ariaLabel) -> builder b. It is EL.dev2Kit.fig (and so EL.semiKit.fig), which gives the
    * figures of this folder the look of the semiconductor and device lessons: b.wire, line, path, rect, circle,
@@ -106,7 +159,6 @@
    * Colors by meaning: accent for the thing being explained, analog for currents and voltage drops, muted for
    * secondary text; every color is a CSS variable (b.C), so the figures follow the theme.
    */
-  const f1 = (v) => (Math.round(v * 10) / 10).toString();
   K.fig = function (W, H, aria) {
     const b = DV.fig(W, H, aria);
     const C = b.C;

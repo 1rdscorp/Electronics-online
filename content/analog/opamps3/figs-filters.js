@@ -290,12 +290,12 @@
     const C = b.C;
     const P = b.plot({ x: 62, y: 36, w: 380, h: 232, x0: 0.1, x1: 10, y0: -40, y1: 10, logx: true });
     P.frame().xt([0.1, 0.2, 0.5, 1, 2, 5, 10], (v) => (v === 1 ? 'f_{0}' : v === 0.1 || v === 10 ? v + ' f_{0}' : String(v))).yt([10, 0, -10, -20, -30, -40], dBl).xl('frequency');
-    const qs = [[0.5, C.ink, '7 4'], [BW, C.accent, null], [1, C.analog, null], [2, C.bad, null]];
+    const qs = [[0.5, C.ink, '7 4'], [BW, C.accent, null], [1, C.good, null], [2, C.bad, null]];
     P.v(1, { c: C.muted });
     qs.forEach((q) => P.curve((x) => dB(lp2(x, q[0])), { c: q[1], dash: q[2], w: q[0] === BW ? 2.8 : 2.2 }));
     qs.forEach((q) => P.mark(1, dB(q[0]), { c: q[1], r: 4.5 }));
     b.text(470, 58, 'At f_{0} the gain equals Q:', { a: 'l', sz: 13.5 });
-    const rows = [['Q = 2', '+6 dB, a peak', C.bad, null], ['Q = 1', '0 dB', C.analog, null], ['Q = 0.707', '−3 dB, Butterworth:', C.accent, null], ['Q = 0.5', '−6 dB, like two', C.ink, '7 4']];
+    const rows = [['Q = 2', '+6 dB, a peak', C.bad, null], ['Q = 1', '0 dB', C.good, null], ['Q = 0.707', '−3 dB, Butterworth:', C.accent, null], ['Q = 0.5', '−6 dB, like two', C.ink, '7 4']];
     let y = 86;
     rows.forEach((r, i) => {
       b.line(470, y - 4, 496, y - 4, { c: r[2], w: 2.5, dash: r[3] });
@@ -395,7 +395,7 @@
     const f1 = 300, f2 = 3400, fm = Math.sqrt(f1 * f2);
     const P = b.plot({ x: 62, y: 44, w: 290, h: 200, x0: 50, x1: 20000, y0: -40, y1: 6, logx: true });
     P.band(f1, f2, { c: C.accent, op: 0.09 });
-    P.frame().xt([100, 300, 1000, 3400, 10000], hz).yt([0, -10, -20, -30, -40], dBl).xl('frequency');
+    P.frame().xt([100, 300, 1000, 3400, 10000], (v) => (v === 10000 ? '' : hz(v))).yt([0, -10, -20, -30, -40], dBl).xl('frequency');
     P.h(-3.01);
     const wide = (f) => dB(hp2(f / f1, BW) * lp2(f / f2, BW));
     [f1, f2].forEach((f) => P.v(f, { c: C.muted, from: -40, to: -3.01 }));
@@ -405,8 +405,8 @@
     P.ring(f2, wide(f2));
     b.text(P.X(f1) + 8, P.Y(-3) + 18, 'f_{c1}', { a: 'l', sz: 13, halo: 1 });
     b.text(P.X(f2) - 8, P.Y(-3) + 18, 'f_{c2}', { a: 'r', sz: 13, halo: 1 });
-    b.text(P.X(fm), P.Y(-27), 'f_{0} = ' + (fm / 1000).toFixed(2) + ' kHz', { sz: 12.5, c: C.accent, halo: 1 });
-    b.text(P.X(fm), P.Y(-27) + 16, 'geometric mean', { sz: 12, b: 0, c: C.muted, halo: 1 });
+    b.text(P.X(fm) + 7, P.Y(-27), 'f_{0} = ' + (fm / 1000).toFixed(2) + ' kHz', { a: 'l', sz: 12.5, c: C.accent, halo: 1 });
+    b.text(P.X(fm) + 7, P.Y(-27) + 16, 'geometric mean', { a: 'l', sz: 12, b: 0, c: C.muted, halo: 1 });
     b.text(430, 24, 'Narrow: one stage, BW = f_{0}/Q', { a: 'l', sz: 13.5 });
     const N = b.plot({ x: 440, y: 44, w: 286, h: 200, x0: 300, x1: 3000, y0: -30, y1: 10, logx: true });
     N.frame().xt([300, 500, 1000, 2000, 3000], hz).yt([0, -10, -20, -30], dBl).xl('frequency');

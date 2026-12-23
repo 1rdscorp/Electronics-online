@@ -784,12 +784,12 @@
 
   /**
    * The name of a signal. Single letters with subscripts (S_1S_0, K_1, Q_i, c_{i+1}) are set like the formulas of the
-   * text; words (LD, CLK, OE_2, FN) upright and bold. o: {anchor, size (14), color (accent: a control signal)}
+   * text; words and register names (LD, CLK, OE_2, FN, R1, N) upright and bold. o: {anchor, size (14), color (accent: a control signal)}
    */
   FG.ctl = (x, y, name, o = {}) => {
     const size = o.size || 14;
     const col = o.color || C.acc;
-    if (/^([A-Za-z](_(\{[^}]*\}|\w))?)+$/.test(name) && !/[A-Za-z]{2}/.test(name.replace(/_(\{[^}]*\}|\w)/g, '_'))) return S.fx(x, y, name, { size: size + 1, anchor: o.anchor, color: col });
+    if (/_/.test(name) && /^([A-Za-z](_(\{[^}]*\}|\w))?)+$/.test(name) && !/[A-Za-z]{2}/.test(name.replace(/_(\{[^}]*\}|\w)/g, '_'))) return S.fx(x, y, name, { size: size + 1, anchor: o.anchor, color: col });
     return S.text(x, y, name, { size: size - 0.5, weight: 700, anchor: o.anchor, color: col });
   };
   /**
@@ -799,7 +799,7 @@
   FG.timing = (x, y, rows, o = {}) => {
     const t = BF.timing(x, y, rows.map((r) => (r.label ? Object.assign({}, r, { name: '' }) : r)), o);
     rows.forEach((r, i) => {
-      if (r.label) t.svg += S.text(x - 12, t.mid(i) + 4.8, r.label, { size: o.nameSize || 13.5, weight: 700, anchor: 'end', color: r.nameColor || (r.bus ? C.ink : r.color || C.dig) });
+      if (r.label) t.svg += FG.ctl(x - 12, t.mid(i) + 4.8, r.label, { size: o.nameSize || 14, anchor: 'end', color: r.nameColor || (r.bus ? C.ink : r.color || C.dig) });
     });
     return t;
   };
@@ -821,7 +821,7 @@
       const bits = String(fd.bits).split('');
       s += BF.cells(xx, y, bits, { w: cw, h, size: o.size || 15, tint: fd.color ? () => fd.color : undefined, color: fd.color ? undefined : (i, v) => (v === '1' ? C.ink : C.muted) }).svg;
       const mid = xx + (bits.length * cw) / 2;
-      if (fd.name) s += S.text(mid, y - 9, fd.name, { size: o.nameSize || 12.5, weight: 700, anchor: 'middle', color: fd.color || C.muted });
+      if (fd.name) s += FG.ctl(mid, y - 9, fd.name, { size: o.nameSize || 13, anchor: 'middle', color: fd.color || C.muted });
       if (fd.sub) s += S.text(mid, y + h + 16, fd.sub, { size: o.subSize || 12, weight: 600, anchor: 'middle', color: fd.subColor || fd.color || C.muted });
       f.push({ x0: xx, x1: xx + bits.length * cw, mid });
       xx += bits.length * cw + gap;
