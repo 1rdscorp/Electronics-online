@@ -41,7 +41,7 @@
     s += W('K', [[570, 154], [570, 170]], { head: 6 });
     const mb = G.muxV(486, 170, 120, 30, { n: 2, sel: hi ? hi.bk : null });
     s += ctl(480, 190, 'BK');
-    // shifter, then round to the B input of the ALU
+    // shifter, then around to the B input of the ALU
     s += W('mux', [[546, 200], [546, 228]]);
     s += W('sh', [[546, 258], [546, 300], [478, 300], [478, 330]]);
     s += ctl(494, 248, 'SH');
@@ -311,8 +311,8 @@
       ['Logical left (sl)', 'lsl', '0 enters at bit 0; bit 7 is lost'],
       ['Logical right (sr)', 'lsr', '0 enters at bit 7; bit 0 is lost'],
       ['Arithmetic right (asr)', 'asr', 'bit 7 (the sign) is copied'],
-      ['Rotate left (rol)', 'rol', 'bit 7 comes round to bit 0'],
-      ['Rotate right (ror)', 'ror', 'bit 0 comes round to bit 7'],
+      ['Rotate left (rol)', 'rol', 'bit 7 comes around to bit 0'],
+      ['Rotate right (ror)', 'ror', 'bit 0 comes around to bit 7'],
     ];
     let s = '';
     modes.forEach(([title, mode, note], k) => {

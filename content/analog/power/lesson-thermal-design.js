@@ -5,7 +5,6 @@
   const MUTED = 'var(--c-muted)';
   const ACC = 'var(--c-analog)';
   const HOT = 'var(--c-bad)';
-  const BG = 'var(--c-sim-bg)';
 
   const F = EL.powerKit.fig; // the new figures; S (above) still draws the derating curve
   const two = (b, x, y, name, val, q) => {

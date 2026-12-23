@@ -92,7 +92,7 @@
       const r = G.reg(x - 60, 98, 120, 46, k, { clk: 0.2, size: 15.5 });
       s += G.arrow([m.out, r.t], { width: 2.2 });
       s += G.arrow([[x + 86, 121], [x + 60, 121]], { color: C.acc, head: 6, width: 1.8 }) + G.ctl(x + 90, 126, 'LD', { size: 13.5 });
-      // new value: down from the function unit, round the left side, into input 0
+      // new value: down from the function unit, around the left side, into input 0
       const fb = [[x, 226], [x, 248], [x - 84, 248], [x - 84, 30], [m.ins[0][0], 30], m.ins[0]];
       if (i === 1) s += G.wire([[x, 226], [x, 248], [x - 84, 248], [x - 84, 176]]) + S.path('M' + (x - 84) + ',176 A6,6 0 0 1 ' + (x - 84) + ',164', { color: C.wire, width: 2 }) + G.arrow([[x - 84, 164], [x - 84, 30], [m.ins[0][0], 30], m.ins[0]], { head: 7 });
       else s += G.arrow(fb, { head: 7 });

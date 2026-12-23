@@ -148,7 +148,7 @@
     }
     const avg = iw.reduce((a, p) => a + p[1], 0) / iw.length;
     let P = b.plot({ x: 516, y: 62, w: 216, h: 60, x0: 0, x1: 3, y0: 0, y1: 1.15 });
-    P.frame({ xt: [], yt: [], yl: 'voltage across the motor (dashed: average)', ylx: -8 });
+    P.frame({ xt: [], yt: [], yl: 'motor voltage (dashed: its average)', ylx: -8 });
     P.path(vw.reduce((a, p, k) => { if (k && vw[k - 1][1] !== p[1]) a.push([p[0], vw[k - 1][1]]); a.push(p); return a; }, []), { c: C.accent, w: 2.4 });
     P.text(0.3, 1, 'on', { sz: 12, c: C.muted, dy: 16, b: 0 });
     P.text(0.8, 0, 'off', { sz: 12, c: C.muted, dy: -6, b: 0 });
@@ -275,7 +275,7 @@
       else b.wire([[X(0), y], [X(1000), y]], { c: C.good, w: 2.6 });
       if (dead) {
         b.arrow(X(T0), 126, X(t2), 126, { c: C.ink, both: true, w: 1.4, head: 6 });
-        b.text(X(t2) + 8, 130, 'dead time ' + dead + ' ns', { sz: 12, a: 'l' });
+        b.text(X(T0) - 8, 130, 'dead time ' + dead + ' ns', { sz: 12, a: 'r' });
       }
       b.text(X(0), 304, '0', { sz: 11.5, c: C.muted, mono: 1, b: 0 });
       b.text(X(500), 304, '500', { sz: 11.5, c: C.muted, mono: 1, b: 0 });
