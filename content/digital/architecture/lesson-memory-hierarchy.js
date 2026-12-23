@@ -277,7 +277,7 @@
     b.text(xB + 150, 22, 'off.', { a: 'l', sz: 12.5, c: cols[2] });
     b.text(xL, 22, 'line', { a: 'l', sz: 12.5, c: C.muted });
     b.text(xR, 22, 'result', { a: 'l', sz: 12.5, c: C.muted });
-    b.text(xS, 22, 'tags afterwards', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(xS, 22, 'tags afterward', { a: 'l', sz: 12.5, c: C.muted });
     for (let q = 0; q < geo.sets; q++) b.text(xS + q * 32 + 14, 48, String(q), { sz: 12, b: 0, c: C.muted, mono: 1 });
     b.text(xS - 6, 48, 'line', { a: 'r', sz: 12, b: 0, c: C.muted });
     rowsT.forEach((q, k) => {
