@@ -280,11 +280,10 @@
           'Read the remainders from the bottom up: `1001 1100`. Check: 128 + 16 + 8 + 4 = 156.',
         ],
         answer: '$156_{10} = 10011100_2$',
-      },
-      {
-        type: 'figure',
-        svg: divisionSvg(),
-        caption: 'Why the method works. In binary, dividing by 2 just drops the last bit, and the bit that drops off is the remainder. So the bits come out one at a time, least significant first.',
+        solved: {
+          svg: divisionSvg(),
+          caption: 'Why the method works. In binary, dividing by 2 just drops the last bit, and the bit that drops off is the remainder. So the bits come out one at a time, least significant first.',
+        },
       },
       {
         type: 'callout',
@@ -353,11 +352,10 @@
           'Binary → octal: regroup the same bits in threes from the right: `001 110 101 111` → 1, 6, 5, 7.',
         ],
         answer: '$\\text{3AF}_{16} = 0011\\,1010\\,1111_2 = 943_{10} = 1657_8$',
-      },
-      {
-        type: 'figure',
-        svg: groupingSvg(),
-        caption: 'The bits of the example grouped both ways. The bits themselves never change: hex and octal are only two ways of reading the same row in chunks.',
+        solved: {
+          svg: groupingSvg(),
+          caption: 'The bits of the example grouped both ways. The bits themselves never change: hex and octal are only two ways of reading the same row in chunks.',
+        },
       },
       {
         type: 'example',

@@ -689,11 +689,10 @@
           R`Capacity: $2^{18} \times 16 = 2^{22}$ = 4,194,304 bits = **4 Mbit**; divided by 8 that is $2^{19}$ bytes = **512 KB**.`,
         ],
         answer: '18 address lines, 16 data lines, 4 Mbit = 512 KB.',
-      },
-      {
-        type: 'figure',
-        svg: addrBitsFig(),
-        caption: R`The lines of the 256K × 16 chip. Split the size into a power of two times K: the K always costs ten address lines, and the 256 in front of it costs eight more. The 16 has nothing to do with the address: it is the number of data lines.`,
+        solved: {
+          svg: addrBitsFig(),
+          caption: R`The lines of the 256K × 16 chip. Split the size into a power of two times K: the K always costs ten address lines, and the 256 in front of it costs eight more. The 16 has nothing to do with the address: it is the number of data lines.`,
+        },
       },
       {
         type: 'figure',
@@ -806,11 +805,10 @@
           R`Margin: $50 - 4 - 45 = $ **1 ns**. With 3 wait states it would latch at 40 ns, before the data is valid.`,
         ],
         answer: '4 wait states (latch after 5 clock periods = 50 ns), leaving 1 ns of margin.',
-      },
-      {
-        type: 'figure',
-        svg: waitFig(),
-        caption: R`The example drawn to scale. The data becomes valid 45 ns after the address, and the processor's setup window (shaded) opens 4 ns before the edge it latches on. The edge at 40 ns comes too early; the one at 50 ns leaves 1 ns to spare.`,
+        solved: {
+          svg: waitFig(),
+          caption: R`The example drawn to scale. The data becomes valid 45 ns after the address, and the processor's setup window (shaded) opens 4 ns before the edge it latches on. The edge at 40 ns comes too early; the one at 50 ns leaves 1 ns to spare.`,
+        },
       },
       {
         type: 'check',
@@ -857,11 +855,10 @@
           'Every other word is filled the same way — the ROM is just the multiplication table written out. (Load the 2-bit × 2-bit multiplier into the sim above and check word 11.)',
         ],
         answer: 'A 16 × 4 ROM; address 1011 holds 0110 (2 × 3 = 6).',
-      },
-      {
-        type: 'figure',
-        svg: romMulFig(),
-        caption: R`The multiplier ROM of the example. The two halves of the address are the two numbers, so the 16 words are simply the multiplication table, one product per word. Nothing is calculated when you read it: the answer is looked up.`,
+        solved: {
+          svg: romMulFig(),
+          caption: R`The multiplier ROM of the example. The two halves of the address are the two numbers, so the 16 words are simply the multiplication table, one product per word. Nothing is calculated when you read it: the answer is looked up.`,
+        },
       },
       { type: 'text', md: '## The ROM family: from mask ROM to flash' },
       {
@@ -954,11 +951,10 @@
           'Ranges: chip 0 **0000–1FFF**, chip 1 **2000–3FFF**, chip 2 **4000–5FFF**, chip 3 **6000–7FFF**. Addresses 8000–FFFF are free for other devices.',
         ],
         answer: '4 chips; a 2-to-4 decoder on A14 A13, enabled when A15 = 0; ranges 0000–1FFF, 2000–3FFF, 4000–5FFF and 6000–7FFF.',
-      },
-      {
-        type: 'figure',
-        svg: mapFig(),
-        caption: R`The example as a picture. Read an address from the left: the top bit says whether the RAM answers at all, the next two pick the chip, and the last 13 pick the word inside it. That is why each chip's range starts at a round hexadecimal number.`,
+        solved: {
+          svg: mapFig(),
+          caption: R`The example as a picture. Read an address from the left: the top bit says whether the RAM answers at all, the next two pick the chip, and the last 13 pick the word inside it. That is why each chip's range starts at a round hexadecimal number.`,
+        },
       },
       {
         type: 'keys',

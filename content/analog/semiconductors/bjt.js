@@ -58,8 +58,11 @@
   }
 
   // The relay driver of the worked example "Switching a relay from a logic pin".
-  function relaySvg() {
-    const b = K.fig(640, 296, 'A transistor switch: a 5 volt logic output drives the base of an NPN transistor through a 2.7 kilohm resistor. The relay coil, 80 milliamps, is between plus 12 volts and the collector, with a diode across it whose cathode is on the plus 12 volt side. The emitter is grounded');
+  // given: without the base resistor's value and the base current.
+  function relaySvg(given) {
+    const b = K.fig(640, 296, given
+      ? 'A transistor switch: a 5 volt logic output drives the base of an NPN transistor through a base resistor R B. The relay coil, 80 milliamps, is between plus 12 volts and the collector, with a diode across it whose cathode is on the plus 12 volt side. The emitter is grounded'
+      : 'A transistor switch: a 5 volt logic output drives the base of an NPN transistor through a 2.7 kilohm resistor. The relay coil, 80 milliamps, is between plus 12 volts and the collector, with a diode across it whose cathode is on the plus 12 volt side. The emitter is grounded');
     const C = b.C;
     const p = b.bjt(389, 206, { s: 24, lead: 14 }); // collector and emitter leads at x = 400
     const cx = p.c[0];
@@ -87,14 +90,14 @@
     b.line(250, 206, p.b[0], 206);
     b.term(96, 206);
     b.text(100, 184, '5 V logic output', { sz: 13 });
-    b.text(200, 186, 'R_{B} = 2.7 kΩ', { sz: 13 });
+    b.text(200, 186, given ? 'R_{B}' : 'R_{B} = 2.7 kΩ', { sz: 13 });
     b.arrow(270, 222, 330, 222, { c: C.analog, w: 2, head: 8 });
-    b.text(300, 243, 'I_{B} ≈ 1.6 mA', { sz: 13, c: C.analog });
+    b.text(300, 243, given ? 'I_{B}' : 'I_{B} ≈ 1.6 mA', { sz: 13, c: C.analog });
     b.arrow(cx + 14, 150, cx + 14, 178, { c: C.analog, w: 2, head: 8 });
     b.text(cx + 26, 168, 'I_{C} = 80 mA', { a: 'l', sz: 13, c: C.analog });
     b.text(cx + 26, 211, 'saturated:', { a: 'l', sz: 12, c: C.muted, b: 0 });
     b.text(cx + 26, 227, 'V_{CE} ≈ 0.2 V', { a: 'l', sz: 13, c: C.accent });
-    b.text(200, 238, '(5 V − 0.7 V) / 1.6 mA', { sz: 12, c: C.muted, b: 0 });
+    if (!given) b.text(200, 238, '(5 V − 0.7 V) / 1.6 mA', { sz: 12, c: C.muted, b: 0 });
     return b.svg();
   }
 
@@ -280,8 +283,10 @@
           '$R_B = (5 - 0.7)/1.6\\text{ mA}$ = 2.69 kΩ → choose the standard **2.7 kΩ** (or 2.2 kΩ for extra margin).',
           'Remember the diode across the relay coil (cathode to +12 V): when the transistor switches off, the coil’s stored energy would otherwise produce a voltage spike large enough to break down the transistor (more in [protection and transients](#lesson-protection-transients)).',
         ],
-        answer: '$R_B$ ≈ 2.7 kΩ (base current ≈ 1.6 mA).' },
-      { type: 'figure', svg: relaySvg(), caption: 'The circuit of the example. The load goes between the supply and the collector, the emitter goes to ground, and the logic pin only has to supply the small base current. The diode across the coil is reverse-biased while the relay is on; it conducts only for a moment at switch-off, to absorb the coil’s voltage spike.' },
+        answer: '$R_B$ ≈ 2.7 kΩ (base current ≈ 1.6 mA).',
+        figure: { svg: relaySvg(true), caption: 'The circuit as given: the coil current is known, and $R_B$ has to let enough base current through to keep the transistor saturated.' },
+        solved: { svg: relaySvg(),
+          caption: 'The circuit of the example. The load goes between the supply and the collector, the emitter goes to ground, and the logic pin only has to supply the small base current. The diode across the coil is reverse-biased while the relay is on; it conducts only for a moment at switch-off, to absorb the coil’s voltage spike.' } },
       { type: 'check', question: { type: 'numeric',
         q: 'A transistor switch must carry 150 mA when on. Its minimum β is 60 and you want 3× overdrive. What base current should you supply (in mA)?',
         answer: 7.5, unit: 'mA', tolerance: 0.02,

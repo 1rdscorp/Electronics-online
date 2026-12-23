@@ -94,10 +94,12 @@
   }
 
   /* The battery divider of the worked example, with what the ADC reads. */
-  function batteryFig() {
+  function batteryFig(given) { // given: only the divider, without the value of R1 and the readings
     const r1 = 39, r2 = 10, vref = 3.3, steps = 4096;
     const pin = (vb) => (vb * r2) / (r1 + r2);
-    const b = F(720, 300, 'The divider of the example. A 39 kilohm resistor from the battery and a 10 kilohm resistor to ground feed the ADC pin of a 3.3 volt microcontroller. With the battery at 12.0 volts the pin sees 2.45 volts and the 12-bit ADC reads 3040; at 14.4 volts the pin sees 2.94 volts and the ADC reads 3648, still below the 3.3 volt top of its range.');
+    const b = given
+      ? F(400, 260, 'The divider of the example: a resistor R1 from the battery, which is between 12 and 14.4 volts, and a 10 kilohm resistor to ground feed the 12-bit ADC pin of a 3.3 volt microcontroller')
+      : F(720, 300, 'The divider of the example. A 39 kilohm resistor from the battery and a 10 kilohm resistor to ground feed the ADC pin of a 3.3 volt microcontroller. With the battery at 12.0 volts the pin sees 2.45 volts and the 12-bit ADC reads 3040; at 14.4 volts the pin sees 2.94 volts and the ADC reads 3648, still below the 3.3 volt top of its range.');
     const C = b.C;
     const x = 130;
     b.rail(x, 50, 'battery, 12 to 14.4 V', { w: 22 });
@@ -105,13 +107,14 @@
     b.res(x, 140, x, 232, { len: 44 });
     b.gnd(x, 232);
     b.text(x - 16, 92, 'R_{1}', { a: 'r', sz: 15.2 });
-    b.text(x - 16, 109, r1 + ' kΩ', { a: 'r', sz: 12, b: 0, c: C.muted });
+    if (!given) b.text(x - 16, 109, r1 + ' kΩ', { a: 'r', sz: 12, b: 0, c: C.muted });
     b.text(x - 16, 184, 'R_{2}', { a: 'r', sz: 15.2 });
     b.text(x - 16, 201, r2 + ' kΩ', { a: 'r', sz: 12, b: 0, c: C.muted });
     b.wire([[x, 140], [250, 140]]);
     b.dot(x, 140);
     b.block(250, 110, 120, 60, 'MCU, 3.3 V', 'ADC pin, 12 bits', { c: C.digital });
     b.text(190, 130, 'to the pin', { sz: 11.5, b: 0, c: C.muted });
+    if (given) return b.svg();
     b.text(150, 268, 'The pin sees the two resistors in parallel:', { a: 'l', sz: 12, b: 0, c: C.muted });
     b.text(150, 285, '39 kΩ ∥ 10 kΩ ≈ 8 kΩ, under the 10 kΩ limit.', { a: 'l', sz: 12, b: 0, c: C.muted });
     // the ADC's range with the two readings
@@ -638,11 +641,14 @@
           R`The divider is $49$ kΩ in total, so it draws only 0.24 mA from the battery, but the source resistance seen by the pin is $39 \parallel 10 \approx 8$ kΩ — under the 10 kΩ limit.`,
         ],
         answer: 'R₁ = 39 kΩ with 10 kΩ at the bottom; at 12.0 V the ADC reads about 3040.',
-      },
-      {
-        type: 'figure',
-        svg: batteryFig(),
-        caption: 'The divider of the example and what the ADC makes of it. Even at the highest battery voltage the pin stays under 3.3 V, the top of the ADC’s range.',
+        figure: {
+          svg: batteryFig(true),
+          caption: 'The divider as given: $R_1$ has to bring the highest battery voltage down to 3.0 V at the pin.',
+        },
+        solved: {
+          svg: batteryFig(),
+          caption: 'The divider of the example and what the ADC makes of it. Even at the highest battery voltage the pin stays under 3.3 V, the top of the ADC’s range.',
+        },
       },
       {
         type: 'text',
@@ -715,16 +721,15 @@
           'The pin supplies 5.2 mA: well inside its 20 mA rating. Add a 1N4148 or 1N4001 diode across the coil, cathode to +12 V.',
         ],
         answer: '$R_B$ = 820 Ω, drawing about 5.2 mA from the pin, with a flyback diode across the coil.',
+        solved: {
+          svg: flybackFig(),
+          caption: 'The driver of the example, on and just switched off. The coil will not let its current stop at once; the flyback diode gives that current a loop to die away in, and holds the collector one diode drop above the supply.',
+        },
       },
       {
         type: 'keys',
         title: 'Base resistor for the relay driver',
         calc: [{ expr: '12/160', label: 'Coil current', unit: 'A' }, { expr: 'Ans/15', label: 'Base current', unit: 'A' }, { expr: '(5-0.7)/Ans', label: 'Base resistor', unit: 'Ω' }],
-      },
-      {
-        type: 'figure',
-        svg: flybackFig(),
-        caption: 'The driver of the example, on and just switched off. The coil will not let its current stop at once; the flyback diode gives that current a loop to die away in, and holds the collector one diode drop above the supply.',
       },
       {
         type: 'callout',
@@ -832,17 +837,16 @@
           'Datasheets sometimes quote these 8-bit values as “the address”; if a device does not answer, check which form you were given.',
         ],
         answer: 'Read: 91h; write: 90h.',
+        solved: {
+          svg: i2cByteFig(),
+          caption: 'The address byte of the example. The seven address bits move up one place to make room for the R/W bit at the end, which is why the byte is twice the address, plus 1 for a read.',
+        },
       },
       {
         type: 'keys',
         title: 'The read address byte on the calculator',
         calc: { hex: '48+48+1', label: '48h doubled (shifted left one place), plus 1 for read' },
         caption: 'Type a hexadecimal number after 0x and read the answer on the HEX line under the result.',
-      },
-      {
-        type: 'figure',
-        svg: i2cByteFig(),
-        caption: 'The address byte of the example. The seven address bits move up one place to make room for the R/W bit at the end, which is why the byte is twice the address, plus 1 for a read.',
       },
       {
         type: 'check',
@@ -882,11 +886,10 @@
           R`Check: $f = 16\text{ MHz}/(2 \times 256 \times 71) = 440.1$ Hz — 0.03 % sharp, far closer than any ear can tell.`,
         ],
         answer: 'Prescaler 256, OCR = 70, giving 440.1 Hz.',
-      },
-      {
-        type: 'figure',
-        svg: toneFig(),
-        caption: 'Where the 2 in the formula comes from. Each compare match only flips the pin, so one full cycle of the tone needs two ramps of the timer.',
+        solved: {
+          svg: toneFig(),
+          caption: 'Where the 2 in the formula comes from. Each compare match only flips the pin, so one full cycle of the tone needs two ramps of the timer.',
+        },
       },
       {
         type: 'keypoints',

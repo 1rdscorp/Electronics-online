@@ -69,12 +69,15 @@
     return s + S.close();
   }
 
-  /* The majority function before and after simplification (worked example). */
-  function majoritySvg() {
-    const W = 730;
+  /* The majority function before and after simplification (worked example).
+     given: only the circuit of the expression as the problem states it. */
+  function majoritySvg(given) {
+    const W = given ? 330 : 730;
     const H = 336;
     const yc = 168;
-    let s = S.open(W, H, 'The majority circuit before and after simplification. Before: four 3-input AND gates for the terms NOT A B C, A NOT B C, A B NOT C and A B C feed a 4-input OR gate. After: three 2-input AND gates for B C, A C and A B feed a 3-input OR gate. Both give the same output Y.');
+    let s = S.open(W, H, given
+      ? 'The majority expression as a circuit: four 3-input AND gates for the terms NOT A B C, A NOT B C, A B NOT C and A B C feed a 4-input OR gate with output Y'
+      : 'The majority circuit before and after simplification. Before: four 3-input AND gates for the terms NOT A B C, A NOT B C, A B NOT C and A B C feed a 4-input OR gate. After: three 2-input AND gates for B C, A C and A B feed a 3-input OR gate. Both give the same output Y.');
     // before
     const termsB = [['~A', 'B', 'C'], ['A', '~B', 'C'], ['A', 'B', '~C'], ['A', 'B', 'C']];
     const ys = [yc - 102, yc - 34, yc + 34, yc + 102];
@@ -84,8 +87,9 @@
       s += g.svg + route(g.out, orB.ins[i], i === 0 || i === 3 ? 186 : 170);
     });
     s += orB.svg;
-    s += S.text(160, 22, 'Before: 4 terms, 12 literals', { size: 13.5, weight: 700, anchor: 'middle' });
+    s += S.text(160, 22, (given ? '' : 'Before: ') + '4 terms, 12 literals', { size: 13.5, weight: 700, anchor: 'middle' });
     s += cap(160, H - 10, '4 AND gates + 1 OR gate, 16 gate inputs', { weight: 500 });
+    if (given) return s + S.close();
     // arrow
     s += S.arrow(344, yc, 396, yc, { color: ACC, width: 2.4, head: 10 });
     s += cap(370, yc - 12, 'simplify', { color: ACC });
@@ -382,11 +386,14 @@
           'From 4 terms with 12 literals to 3 terms with 6 literals.',
         ],
         answer: '$Y = A\\,B + A\\,C + B\\,C$',
-      },
-      {
-        type: 'figure',
-        svg: majoritySvg(),
-        caption: 'The majority circuit before and after. Both have the same truth table, but the simplified one needs one gate less and 9 gate inputs instead of 16.',
+        figure: {
+          svg: majoritySvg(true),
+          caption: 'The expression as given, built from gates: one AND gate for each term.',
+        },
+        solved: {
+          svg: majoritySvg(),
+          caption: 'The majority circuit before and after. Both have the same truth table, but the simplified one needs one gate less and 9 gate inputs instead of 16.',
+        },
       },
       {
         type: 'example',
@@ -454,11 +461,10 @@
           'Simplify the SOP: $\\overline{A}\\,\\overline{B}\\,C + A\\,\\overline{B}\\,C = \\overline{B}\\,C$ and $A\\,\\overline{B}\\,C + A\\,B\\,C = A\\,C$ (the term $A\\,\\overline{B}\\,C$ is used twice). $\\overline{A}\\,B\\,\\overline{C}$ has no partner.',
         ],
         answer: '$F = \\overline{B}\\,C + A\\,C + \\overline{A}\\,B\\,\\overline{C}$',
-      },
-      {
-        type: 'figure',
-        svg: canonicalSvg(),
-        caption: 'The truth table of the example. Every row contributes to exactly one of the two forms: a 1-row gives a minterm, a 0-row gives a maxterm with the bars the other way around.',
+        solved: {
+          svg: canonicalSvg(),
+          caption: 'The truth table of the example. Every row contributes to exactly one of the two forms: a 1-row gives a minterm, a 0-row gives a maxterm with the bars the other way around.',
+        },
       },
       {
         type: 'check',

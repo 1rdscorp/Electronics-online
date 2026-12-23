@@ -427,9 +427,12 @@
     return b.svg();
   };
 
-  /* The worked example: six 3.6 V, 3.0 Ah, 0.05 Ω cells as a 3S2P pack. */
-  B.pack3s2p = function () {
-    const b = F.start(680, 256, 'A 3S2P pack: three groups in series, each group two cells in parallel. Each pair gives 3.6 volts, 6.0 amp-hours and 0.025 ohms; the pack gives 10.8 volts, 6.0 amp-hours, 0.075 ohms and 64.8 watt-hours');
+  /* The worked example: six 3.6 V, 3.0 Ah, 0.05 Ω cells as a 3S2P pack.
+     given: the pack only, without the values of the pairs and of the pack. */
+  B.pack3s2p = function (given) {
+    const b = F.start(680, given ? 216 : 256, given
+      ? 'A 3S2P pack: three groups in series, each group two cells in parallel; every cell is 3.6 volts, 3.0 amp-hours and 0.05 ohms'
+      : 'A 3S2P pack: three groups in series, each group two cells in parallel. Each pair gives 3.6 volts, 6.0 amp-hours and 0.025 ohms; the pack gives 10.8 volts, 6.0 amp-hours, 0.075 ohms and 64.8 watt-hours');
     const C = b.C;
     const y = 104, gx = [200, 340, 480], xa = 80, xb = 600;
     b.text(340, 26, 'six cells, each 3.6 V, 3.0 Ah and 0.05 Ω', { sz: 12.5, c: C.muted });
@@ -445,6 +448,7 @@
       b.dot(x - 44, y);
       b.dot(x + 44, y);
       b.line(x + 44, y, k < 2 ? gx[k + 1] - 44 : xb, y);
+      if (given) return b.text(x, 182, 'two in parallel', { sz: 12.5, c: C.muted });
       b.text(x, 182, 'pair: 3.6 V, 6.0 Ah', { sz: 12.5, b: 1 });
       b.text(x, 199, '0.05 / 2 = 0.025 Ω', { sz: 12.5, c: C.muted });
     });
@@ -453,6 +457,7 @@
     post(b, xb, y, C.neg);
     b.text(xa, y - 13, '+', { b: 1, sz: 15, c: C.pos });
     b.text(xb, y - 13, '−', { b: 1, sz: 15, c: C.neg });
+    if (given) return b.svg();
     span(b, xa, 220, xb, 220);
     b.text(340, 244, 'three pairs in series: 10.8 V, 6.0 Ah, 0.075 Ω, 64.8 Wh', { b: 1, sz: 14, c: C.accent });
     return b.svg();
@@ -687,13 +692,16 @@
     b.text(xb, y - 13, '−', { b: 1, sz: 15, c: b.C.neg });
   };
 
-  /* The worked example: a 1 mA, 100 Ω movement with a 1.01 Ω shunt reads 100 mA at full scale. */
-  B.shunt = function () {
-    const b = F.start(620, 252, 'An ammeter made from a 1 milliamp, 100 ohm movement with a 1.01 ohm shunt in parallel. At full scale 100 milliamps enters: 1 milliamp goes through the movement and 99 milliamps through the shunt, with 0.1 volts across both');
+  /* The worked example: a 1 mA, 100 Ω movement with a 1.01 Ω shunt reads 100 mA at full scale.
+     given: without the shunt's value and what follows from it. */
+  B.shunt = function (given) {
+    const b = F.start(620, 252, given
+      ? 'An ammeter made from a 1 milliamp, 100 ohm movement with a shunt resistor R s h in parallel. At full scale 100 milliamps enters and 1 milliamp of it goes through the movement'
+      : 'An ammeter made from a 1 milliamp, 100 ohm movement with a 1.01 ohm shunt in parallel. At full scale 100 milliamps enters: 1 milliamp goes through the movement and 99 milliamps through the shunt, with 0.1 volts across both');
     const C = b.C;
     const y = 128, xa = 160, xb = 460, yu = 82, yd = 184, xm = 310;
     b.box(124, 28, 372, 204, { dash: '6 4' });
-    b.text(138, 50, 'the ammeter: about 1 Ω between its terminals', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(138, 50, given ? 'the ammeter' : 'the ammeter: about 1 Ω between its terminals', { a: 'l', sz: 12.5, c: C.muted });
     b.line(44, y, xa, y);
     b.line(xb, y, 576, y);
     b.wire([[xa, yd], [xa, yu], [xm - 18, yu]]);
@@ -710,21 +718,24 @@
     b.flow(222, yu, 1, 0, C.accent);
     b.text(222, yu - 13, '1 mA', { sz: 13, b: 1, c: C.accent });
     b.flow(222, yd, 1, 0);
-    b.text(222, yd - 13, '99 mA', { sz: 13, b: 1, c: C.analog });
+    if (!given) b.text(222, yd - 13, '99 mA', { sz: 13, b: 1, c: C.analog });
     b.text(xm + 28, yu - 5, 'movement', { a: 'l', sz: 12.5, b: 1, c: C.accent });
     b.text(xm + 28, yu + 12, '1 mA, 100 Ω', { a: 'l', sz: 12.5, c: C.muted });
-    b.text(xm + 6, y + 9, '0.1 V across both', { sz: 12.5 });
-    b.text(xm, yd + 27, 'R_{sh} = 1.01 Ω', { sz: 14, b: 1, c: C.analog });
+    if (!given) b.text(xm + 6, y + 9, '0.1 V across both', { sz: 12.5 });
+    b.text(xm, yd + 27, given ? 'R_{sh}' : 'R_{sh} = 1.01 Ω', { sz: 14, b: 1, c: C.analog });
     return b.svg();
   };
 
-  /* The worked example: the same movement with a 9.9 kΩ multiplier reads 10 V at full scale. */
-  B.multiplier = function () {
-    const b = F.start(620, 216, 'A voltmeter made from a 1 milliamp, 100 ohm movement with a 9.9 kilohm multiplier in series. At full scale 1 milliamp flows, with 9.9 volts across the multiplier and 0.1 volts across the movement: 10 volts in all');
+  /* The worked example: the same movement with a 9.9 kΩ multiplier reads 10 V at full scale.
+     given: without the multiplier's value and the two voltages. */
+  B.multiplier = function (given) {
+    const b = F.start(620, 216, given
+      ? 'A voltmeter made from a 1 milliamp, 100 ohm movement with a multiplier resistor R mult in series. At full scale 1 milliamp flows with 10 volts across the two together'
+      : 'A voltmeter made from a 1 milliamp, 100 ohm movement with a 9.9 kilohm multiplier in series. At full scale 1 milliamp flows, with 9.9 volts across the multiplier and 0.1 volts across the movement: 10 volts in all');
     const C = b.C;
     const y = 112, xm = 412;
     b.box(124, 34, 372, 124, { dash: '6 4' });
-    b.text(138, 56, 'the voltmeter: 10 kΩ between its terminals', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(138, 56, given ? 'the voltmeter' : 'the voltmeter: 10 kΩ between its terminals', { a: 'l', sz: 12.5, c: C.muted });
     b.line(44, y, 160, y);
     b.res(160, y, 300, y, { c: C.analog, w: 2.4 });
     b.line(300, y, xm - 18, y);
@@ -733,10 +744,10 @@
     plusMinus(b, 44, 576, y);
     b.flow(96, y, 1, 0);
     b.text(96, y + 24, '1 mA', { sz: 13, b: 1, c: C.analog });
-    b.text(230, y - 17, 'R_{mult} = 9.9 kΩ', { sz: 14, b: 1, c: C.analog });
-    b.text(230, y + 28, '9.9 V', { sz: 13 });
+    b.text(230, y - 17, given ? 'R_{mult}' : 'R_{mult} = 9.9 kΩ', { sz: 14, b: 1, c: C.analog });
+    if (!given) b.text(230, y + 28, '9.9 V', { sz: 13 });
     b.text(xm, y - 27, 'movement: 1 mA, 100 Ω', { sz: 12.5, b: 1, c: C.accent });
-    b.text(xm, y + 36, '0.1 V', { sz: 13 });
+    if (!given) b.text(xm, y + 36, '0.1 V', { sz: 13 });
     span(b, 44, 180, 576, 180);
     b.text(310, 202, '10 V at full scale', { b: 1, sz: 14, c: C.accent });
     return b.svg();

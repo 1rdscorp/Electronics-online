@@ -500,16 +500,15 @@
           R`$R = (5 - 2.0 - 0.1)/0.020 = 145\ \Omega$; use 150 Ω (19.3 mA).`,
         ],
         answer: '2.5 ms per digit at 25 % duty, 20 mA peak per segment, up to 160 mA through each digit transistor; 150 Ω segment resistors.',
+        solved: {
+          svg: muxFig(),
+          caption: 'The display of the example. Every digit sees the same eight segment lines, but only the digit whose transistor is on can light. Each segment therefore gets a 20 mA pulse for a quarter of the time, which the eye reads as a steady 5 mA.',
+        },
       },
       {
         type: 'keys',
         title: 'Peak current and segment resistor',
         calc: [{ expr: '4*5e-3', label: 'Peak segment current', unit: 'A' }, { expr: '(5-2.0-0.1)/Ans', label: 'Segment resistor', unit: 'Ω' }],
-      },
-      {
-        type: 'figure',
-        svg: muxFig(),
-        caption: 'The display of the example. Every digit sees the same eight segment lines, but only the digit whose transistor is on can light. Each segment therefore gets a 20 mA pulse for a quarter of the time, which the eye reads as a steady 5 mA.',
       },
       {
         type: 'sim',

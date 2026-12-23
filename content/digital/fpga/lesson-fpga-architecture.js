@@ -544,9 +544,11 @@
   }
 
   /* Power-up of an SRAM FPGA as a time line: what the chip does, its user pins and DONE. */
-  function configFig() {
+  function configFig(given) { // given: without the loading time that the worked example finds
     const W = 740, H = 280;
-    let s = S.open(W, H, 'Power-up of an SRAM-based FPGA on a time axis that is not to scale. The supply rises. The FPGA first clears its configuration memory, then loads the bitstream from the flash, which takes 0.16 seconds in the example, then checks the CRC and starts up. During all of that the user I/O pins are held inactive and the DONE pin is low. At the end DONE goes high, the pins are driven by the design, and the design runs.');
+    let s = S.open(W, H, given
+      ? 'Power-up of an SRAM-based FPGA on a time axis that is not to scale. The supply rises. The FPGA first clears its configuration memory, then loads the bitstream from the flash, then checks the CRC and starts up. During all of that the user I/O pins are held inactive and the DONE pin is low. At the end DONE goes high, the pins are driven by the design, and the design runs.'
+      : 'Power-up of an SRAM-based FPGA on a time axis that is not to scale. The supply rises. The FPGA first clears its configuration memory, then loads the bitstream from the flash, which takes 0.16 seconds in the example, then checks the CRC and starts up. During all of that the user I/O pins are held inactive and the DONE pin is low. At the end DONE goes high, the pins are driven by the design, and the design runs.');
     const x0 = 150, x1 = 720, hh = 24;
     const ph = [[x0 + 40, 'clear'], [x0 + 100, 'load the bitstream'], [x0 + 324, 'CRC'], [x0 + 374, 'start'], [x0 + 428, 'design runs']];
     const rowY = [34, 84, 162, 212];
@@ -560,7 +562,7 @@
       const last = i === ph.length - 1;
       s += S.span(x, xe, rowY[1], hh, name, { color: last ? C.good : C.acc, fill: last ? C.good : C.acc, textColor: last ? C.good : C.ink, size: 12, plain: true });
     });
-    s += S.dim(ph[1][0], ph[2][0], rowY[1] + hh + 14, '0.16 s in the example (32 Mbit at 200 Mbit/s)', { below: true, color: C.mut, weight: 500, size: 12 });
+    if (!given) s += S.dim(ph[1][0], ph[2][0], rowY[1] + hh + 14, '0.16 s in the example (32 Mbit at 200 Mbit/s)', { below: true, color: C.mut, weight: 500, size: 12 });
     // pins and DONE
     const xd = ph[4][0];
     s += S.span(x0, xd, rowY[2], hh, null) + S.text((x0 + xd) / 2, rowY[2] + hh / 2 + 4.5, 'held inactive', { size: 12, anchor: 'middle', weight: 600 });
@@ -815,11 +817,10 @@
           'The minimum is **3 blocks**, either as 4K × 4 (no wasted width) or as 1K × 18 (6 bits of every word unused, plus a small address decoder to pick the block).',
         ],
         answer: '3 blocks of 18 Kbit',
-      },
-      {
-        type: 'figure',
-        svg: bramFig(),
-        caption: 'The three best candidates of the example, drawn to scale: each outlined rectangle is one 18 Kbit block and the shaded area is the 3000 × 12 buffer. A shape wastes blocks when the buffer leaves much of them empty.',
+        solved: {
+          svg: bramFig(),
+          caption: 'The three best candidates of the example, drawn to scale: each outlined rectangle is one 18 Kbit block and the shaded area is the 3000 × 12 buffer. A shape wastes blocks when the buffer leaves much of them empty.',
+        },
       },
       {
         type: 'text',
@@ -962,11 +963,10 @@
           'Check: $f_{out} = 25 \\cdot 40 / (1 \\cdot 10) = 100$ MHz and $25 \\cdot 40 / (1 \\cdot 25) = 40$ MHz.',
         ],
         answer: 'N = 1, M = 40 (VCO 1000 MHz), O = 10 for 100 MHz and O = 25 for 40 MHz',
-      },
-      {
-        type: 'figure',
-        svg: pllFig(),
-        caption: 'The PLL of the example with its frequencies. Both output dividers hang on the same VCO, so the VCO frequency has to be a multiple of both outputs and lie inside the allowed range. That leaves four candidates, and the example picks 1000 MHz.',
+        solved: {
+          svg: pllFig(),
+          caption: 'The PLL of the example with its frequencies. Both output dividers hang on the same VCO, so the VCO frequency has to be a multiple of both outputs and lie inside the allowed range. That leaves four candidates, and the example picks 1000 MHz.',
+        },
       },
       {
         type: 'callout',
@@ -1000,11 +1000,14 @@
           'For a board that must respond within a few milliseconds of power-up, this matters — one reason to choose a flash-based FPGA.',
         ],
         answer: '0.16 s',
-      },
-      {
-        type: 'figure',
-        svg: configFig(),
-        caption: 'Power-up as a time line. Until DONE goes high the user pins are held inactive, so for that long the circuits around the FPGA get no signals from it.',
+        figure: {
+          svg: configFig(true),
+          caption: 'Power-up as a time line. Until DONE goes high the user pins are held inactive, so for that long the circuits around the FPGA get no signals from it.',
+        },
+        solved: {
+          svg: configFig(),
+          caption: 'The same time line with the loading time: the circuits around the FPGA wait at least 0.16 s for its pins.',
+        },
       },
       {
         type: 'text',
@@ -1027,11 +1030,10 @@
           '$N \\approx$ **52,700 units**. Below that the FPGA is cheaper — and available a year earlier.',
         ],
         answer: 'About 52,700 units',
-      },
-      {
-        type: 'figure',
-        svg: costFig(),
-        caption: 'The two cost lines of the example. The FPGA starts almost at zero but climbs steeply; the ASIC starts two million dollars up and climbs slowly. They cross at the break-even volume.',
+        solved: {
+          svg: costFig(),
+          caption: 'The two cost lines of the example. The FPGA starts almost at zero but climbs steeply; the ASIC starts two million dollars up and climbs slowly. They cross at the break-even volume.',
+        },
       },
       {
         type: 'keypoints',

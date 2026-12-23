@@ -556,16 +556,15 @@
           R`1 ms holds $1\text{ ms} / 4\ \mu\text{s} = 250$ ticks. The timer counts 0 to OCR, which is $OCR + 1$ ticks, so $OCR = 249$.`,
         ],
         answer: '4 µs per tick, 1.024 ms between overflows, a 976.6 Hz PWM at 25 % duty; OCR = 249 gives a 1 ms interrupt.',
+        solved: {
+          svg: timerModesFig(),
+          caption: 'Three ways to set a period, on the timer of the example (4 µs per tick). Overflow gives only the fixed 256 ticks; a compare value or a preload shortens the ramp to any number of ticks, here 100 ticks (0.4 ms) both ways.',
+        },
       },
       {
         type: 'keys',
         title: 'Compare value for a 1 ms interrupt (16 MHz, ÷64)',
         calc: [{ expr: '16e6/(64*1000)', label: 'Ticks in 1 ms' }, { expr: 'Ans-1', label: 'Compare value OCR' }],
-      },
-      {
-        type: 'figure',
-        svg: timerModesFig(),
-        caption: 'Three ways to set a period, on the timer of the example (4 µs per tick). Overflow gives only the fixed 256 ticks; a compare value or a preload shortens the ramp to any number of ticks, here 100 ticks (0.4 ms) both ways.',
       },
       {
         type: 'callout',
@@ -675,17 +674,16 @@
           'Halving the awake time to 5 ms cuts the average to about 15 µA and stretches the life to about 15,000 h (some 625 days, two-thirds longer): the awake current is the larger part, so that is the first place to save.',
         ],
         answer: 'About 25 µA on average, so roughly 9000 hours — a year.',
+        solved: {
+          svg: powerFig(),
+          caption: 'The example to scale. The sensor is awake for only a hundredth of each second, yet that sliver supplies four fifths of the average current, which is why halving the awake time helps far more than a better sleep mode would.',
+        },
       },
       {
         type: 'keys',
         title: 'Battery life of the sensor',
         calc: [{ expr: '2e-3*0.01+5e-6*0.99', label: 'Average current', unit: 'A' }, { expr: '0.225/Ans', label: 'Battery life', unit: 'h', eng: false }],
         caption: 'Capacity in ampere-hours divided by current in amperes gives hours.',
-      },
-      {
-        type: 'figure',
-        svg: powerFig(),
-        caption: 'The example to scale. The sensor is awake for only a hundredth of each second, yet that sliver supplies four fifths of the average current, which is why halving the awake time helps far more than a better sleep mode would.',
       },
       { type: 'text', md: '## Families' },
       {

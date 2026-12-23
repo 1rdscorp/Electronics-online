@@ -413,11 +413,10 @@
           'Layout: LUT 1 = XOR of bits 0–5, LUT 2 = XOR of LUT 1 and bits 6–9 (five inputs).',
         ],
         answer: '3 LUTs in 2 levels (k = 4); 2 LUTs in 2 levels (k = 6)',
-      },
-      {
-        type: 'figure',
-        svg: parityFig(),
-        caption: 'The two layouts of the example. Count the LUTs a signal passes on its way from an input to the output: two at most in both networks. The bigger LUTs save one LUT here, but not a level.',
+        solved: {
+          svg: parityFig(),
+          caption: 'The two layouts of the example. Count the LUTs a signal passes on its way from an input to the output: two at most in both networks. The bigger LUTs save one LUT here, but not a level.',
+        },
       },
       {
         type: 'check',
@@ -578,11 +577,10 @@
           'If this is the worst path: $T_{min} = 4.00 - 1.24 = 2.76$ ns, so $F_{max} = 1/2.76\\text{ ns} \\approx$ **362 MHz**.',
         ],
         answer: 'Slack +1.24 ns; Fmax ≈ 362 MHz',
-      },
-      {
-        type: 'figure',
-        svg: staFig(),
-        caption: 'The example as a time line. The difference between the clock delays to the two flip-flops (1.20 and 1.32 ns) is clock skew, $1.32 - 1.20 = +0.12$ ns; being positive, it moves the required time 0.12 ns later and so helps the setup check.',
+        solved: {
+          svg: staFig(),
+          caption: 'The example as a time line. The difference between the clock delays to the two flip-flops (1.20 and 1.32 ns) is clock skew, $1.32 - 1.20 = +0.12$ ns; being positive, it moves the required time 0.12 ns later and so helps the setup check.',
+        },
       },
       {
         type: 'text',
@@ -639,11 +637,10 @@
           'The total delay through both stages (4.5 ns) is longer than before — pipelining adds a register’s overhead and **one clock of latency**, but the design can now start a new calculation every 2.5 ns.',
         ],
         answer: '250 MHz before, 400 MHz after, with one more clock of latency',
-      },
-      {
-        type: 'figure',
-        svg: pipeFig(),
-        caption: 'The example drawn to scale. The new register cuts the long stretch of logic in two, and each piece gets a clock period of its own.',
+        solved: {
+          svg: pipeFig(),
+          caption: 'The example drawn to scale. The new register cuts the long stretch of logic in two, and each piece gets a clock period of its own.',
+        },
       },
       {
         type: 'figure',

@@ -287,9 +287,9 @@
           'Then $I_1$ = 10 − 6 = **4 mA** and $I_3$ = 5 − 6 = **−1 mA**.',
           'The minus sign is not an error: the real $I_3$ is 1 mA flowing the **other way** — out of node A and into $V_2$’s + terminal. (The larger source is charging the smaller one.)',
         ],
-        answer: '$I_1$ = 4 mA, $I_2$ = 3 mA, $I_3$ = −1 mA (i.e. 1 mA from A toward $V_2$).' },
-      { type: 'figure', svg: circuitSvg('solved'),
-        caption: 'What really flows. $I_1$ and $I_2$ run as guessed. The red arrows show the real 1 mA in the right branch: out of node A and into the + terminal of $V_2$. At node A, 4 mA in equals 3 mA + 1 mA out.' },
+        answer: '$I_1$ = 4 mA, $I_2$ = 3 mA, $I_3$ = −1 mA (i.e. 1 mA from A toward $V_2$).',
+        solved: { svg: circuitSvg('solved'),
+          caption: 'What really flows. $I_1$ and $I_2$ run as guessed. The red arrows show the real 1 mA in the right branch: out of node A and into the + terminal of $V_2$. At node A, 4 mA in equals 3 mA + 1 mA out.' } },
       { type: 'callout', kind: 'tip', title: 'Guess freely', md:
         'You never need to know the real directions in advance. Guess, solve, and let the signs tell you: a negative current just flows opposite to your arrow. Keep the guessed direction in every equation that uses that current.' },
 

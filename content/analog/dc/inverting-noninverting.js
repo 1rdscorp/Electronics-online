@@ -250,9 +250,9 @@
           'So the output follows the sine wave up to **10.5 V** and is flat-topped there (and at −10.5 V on the negative half).',
           'The largest clean input is 10.5 / 11 ≈ **0.95 V peak**. Reduce the input, reduce the gain, or raise the supply.',
         ],
-        answer: 'The output clips at about ±10.5 V; inputs up to about 0.95 V peak stay clean.' },
-      { type: 'figure', svg: clipSvg(),
-        caption: 'The example on a graph. The dashed curve is the 13.2 V peak the gain asks for; the real output (blue) follows it only up to $V_{sat}$ and is flat there, about 1.5 V short of the supply.' },
+        answer: 'The output clips at about ±10.5 V; inputs up to about 0.95 V peak stay clean.',
+        solved: { svg: clipSvg(),
+          caption: 'The example on a graph. The dashed curve is the 13.2 V peak the gain asks for; the real output (blue) follows it only up to $V_{sat}$ and is flat there, about 1.5 V short of the supply.' } },
       { type: 'callout', kind: 'tip', title: 'Try it', md:
         'In either bench above, choose a ±9 V supply and turn the input up. The CLIP lamp lights, the cyan trace flattens and the dashed line shows what the output *should* have been. In the inverting bench, watch the $v_-$ reading as well: on the flat tops it leaves 0 V, because the virtual ground only exists while the output is free to move.' },
 

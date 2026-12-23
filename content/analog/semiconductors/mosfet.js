@@ -154,8 +154,11 @@
   }
 
   // A low-side MOSFET switch, off and on, with the numbers of the worked example.
-  function switchSvg() {
-    const b = K.fig(720, 264, 'A MOSFET switching a load. The load is between the supply and the drain and the source is grounded. With the gate at 0 volts the MOSFET acts as an open switch: no current, and the whole supply voltage across it. With the gate at 10 volts it acts as a 0.04 ohm resistor: 5 amperes flow and only 0.2 volts is lost across it');
+  // given: without the voltage across the switch and the power in it when on.
+  function switchSvg(given) {
+    const b = K.fig(720, 264, given
+      ? 'A MOSFET switching a load. The load is between the supply and the drain and the source is grounded. With the gate at 0 volts the MOSFET acts as an open switch: no current, and the whole supply voltage across it. With the gate at 10 volts it acts as a 0.04 ohm resistor that carries 5 amperes'
+      : 'A MOSFET switching a load. The load is between the supply and the drain and the source is grounded. With the gate at 0 volts the MOSFET acts as an open switch: no current, and the whole supply voltage across it. With the gate at 10 volts it acts as a 0.04 ohm resistor: 5 amperes flow and only 0.2 volts is lost across it');
     const C = b.C;
     const one = (ox, on) => {
       b.text(ox + 204, 22, on ? 'Gate at 10 V: on' : 'Gate at 0 V: off', { sz: 14 });
@@ -186,8 +189,8 @@
       else b.sw(ex, 136, ex, 216, { open: 1, c: C.analog, lead: C.analog });
       b.text(ex + 8, 124, on ? 'R_{DS(on)} = 0.04 Ω' : 'an open switch', { sz: 12.5, c: C.analog });
       b.text(ex + 22, 162, on ? 'I_{D} = 5 A' : 'I_{D} ≈ 0', { a: 'l', sz: 13 });
-      b.text(ex + 22, 182, on ? 'V_{DS} = 0.2 V' : 'V_{DS} = V_{DD}', { a: 'l', sz: 13 });
-      if (on) b.text(ex + 22, 202, 'P = 1.0 W', { a: 'l', sz: 13 });
+      if (!(on && given)) b.text(ex + 22, 182, on ? 'V_{DS} = 0.2 V' : 'V_{DS} = V_{DD}', { a: 'l', sz: 13 });
+      if (on && !given) b.text(ex + 22, 202, 'P = 1.0 W', { a: 'l', sz: 13 });
       if (on) {
         b.arrow(dx - 14, 110, dx - 14, 134, { c: C.analog, w: 2, head: 8 });
         b.text(dx - 22, 127, '5 A', { a: 'r', sz: 13, c: C.analog });
@@ -309,8 +312,9 @@
           '(b) $V_{DS}$ = 1 V < 2 V → **ohmic**. $I_D = 0.5 \\times [2 \\times 2 \\times 1 - 1^2] = 0.5 \\times 3$ = **1.5 mA**.',
           'In (b) the channel acts like a resistance of roughly $V_{DS}/I_D$ = 1 V/1.5 mA ≈ 670 Ω.',
         ],
-        answer: '(a) 2 mA in saturation; (b) 1.5 mA in the ohmic region.' },
-      { type: 'figure', svg: curvesSvg(), caption: 'The two formulas as graphs, for the transistor of the example ($V_T$ = 2 V, $k$ = 0.5 mA/V²). Left: the square law. Right: each curve climbs through the ohmic region, meets the dashed pinch-off line at $V_{DS} = V_{GS} - V_T$ and then stays level at the square-law current. Points (a) and (b) are the two answers of the example.' },
+        answer: '(a) 2 mA in saturation; (b) 1.5 mA in the ohmic region.',
+        solved: { svg: curvesSvg(),
+          caption: 'The two formulas as graphs, for the transistor of the example ($V_T$ = 2 V, $k$ = 0.5 mA/V²). Left: the square law. Right: each curve climbs through the ohmic region, meets the dashed pinch-off line at $V_{DS} = V_{GS} - V_T$ and then stays level at the square-law current. Points (a) and (b) are the two answers of the example.' } },
       { type: 'keys', calc: '0.5e-3*sq(4-2)', unit: 'A', title: 'On the calculator: $I_D = k(V_{GS} - V_T)^2$',
         caption: 'Put the overdrive in parentheses so that it is subtracted first and then squared; 0.5 mA/V² goes in as 0.5 SHIFT m.' },
       { type: 'check', question: { type: 'mcq',
@@ -329,8 +333,10 @@
           '$P = I_D^2 R_{DS(on)} = 25 \\times 0.04$ = **1.0 W**.',
           'A BJT switch carrying 5 A with $V_{CE(sat)}$ = 0.3 V would dissipate 1.5 W — and would need hundreds of milliamps of base current, whereas the MOSFET gate draws none.',
         ],
-        answer: '0.2 V across it and 1.0 W of heat.' },
-      { type: 'figure', svg: switchSvg(), caption: 'The usual way to switch a load: the load goes between the supply and the drain, and the source is grounded. Off, the MOSFET is an open switch and the whole supply voltage appears across it. On, it is the 0.04 Ω resistor of the example. The resistor from gate to ground keeps the gate at 0 V if the drive signal is ever disconnected.' },
+        answer: '0.2 V across it and 1.0 W of heat.',
+        figure: { svg: switchSvg(true), caption: 'The switch as given: off it is an open switch, on it is a 0.04 Ω resistor in series with the 5 A load.' },
+        solved: { svg: switchSvg(),
+          caption: 'The usual way to switch a load: the load goes between the supply and the drain, and the source is grounded. Off, the MOSFET is an open switch and the whole supply voltage appears across it. On, it is the 0.04 Ω resistor of the example. The resistor from gate to ground keeps the gate at 0 V if the drive signal is ever disconnected.' } },
       { type: 'check', question: { type: 'mcq',
         q: 'A power MOSFET with $V_T$ = 3 V is switched on with $V_{GS}$ = 10 V, and its drain–source voltage measures 0.15 V. Which region is it in?',
         choices: ['Ohmic: it is behaving as a small resistance $R_{DS(on)}$', 'Saturation: the channel is pinched off', 'Cutoff: there is no channel', 'Breakdown'], answer: 0,

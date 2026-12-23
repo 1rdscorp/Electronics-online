@@ -197,12 +197,15 @@
   }
 
   // The Zener regulator of the worked example, with the load connected and unplugged.
-  function zenerSvg() {
-    const b = K.fig(720, 262, 'A Zener regulator: 9 volts in, a 150 ohm series resistor, a 5.1 volt Zener diode across the output. With the load connected, 26 milliamps through the resistor splits into 11 milliamps in the Zener and 15 milliamps in the load. With the load unplugged, all 26 milliamps flow in the Zener');
+  // given: the circuit once, with the load connected and without the resistor value and the currents.
+  function zenerSvg(given) {
+    const b = given
+      ? K.fig(380, 214, 'A Zener regulator: 9 volts in, a series resistor R S, a 5.1 volt Zener diode across the output and a load that draws 15 milliamps')
+      : K.fig(720, 262, 'A Zener regulator: 9 volts in, a 150 ohm series resistor, a 5.1 volt Zener diode across the output. With the load connected, 26 milliamps through the resistor splits into 11 milliamps in the Zener and 15 milliamps in the load. With the load unplugged, all 26 milliamps flow in the Zener');
     const C = b.C;
     const one = (ox, title, iz, loaded, note) => {
       const yt = 82, yb = 184;
-      b.text(ox + 170, 22, title, { sz: 14 });
+      if (!given) b.text(ox + 170, 22, title, { sz: 14 });
       b.line(ox + 31, yt, ox + 56, yt);
       b.res(ox + 56, yt, ox + 146, yt);
       b.wire([[ox + 146, yt], [ox + 268, yt]]);
@@ -215,12 +218,15 @@
       b.dot(ox + 100, yb);
       b.gnd(ox + 100, yb);
       b.text(ox + 26, yt - 14, '+9 V', { sz: 13, c: C.pos });
-      b.text(ox + 101, yt - 30, 'R_{S} = 150 Ω', { sz: 12.5 });
-      b.text(ox + 101, yt - 14, 'drops 3.9 V', { sz: 12, c: C.muted, b: 0 });
-      b.arrow(ox + 68, yt + 20, ox + 134, yt + 20, { c: C.analog, w: 2, head: 8 });
-      b.text(ox + 101, yt + 40, '26 mA', { sz: 13, c: C.analog });
-      b.arrow(ox + 166, yt + 26, ox + 166, yb - 26, { c: C.analog, w: 2, head: 8 });
-      b.text(ox + 158, (yt + yb) / 2 + 5, iz, { a: 'r', sz: 13, c: C.analog });
+      if (given) b.text(ox + 101, yt - 14, 'R_{S}', { sz: 12.5 });
+      else {
+        b.text(ox + 101, yt - 30, 'R_{S} = 150 Ω', { sz: 12.5 });
+        b.text(ox + 101, yt - 14, 'drops 3.9 V', { sz: 12, c: C.muted, b: 0 });
+        b.arrow(ox + 68, yt + 20, ox + 134, yt + 20, { c: C.analog, w: 2, head: 8 });
+        b.text(ox + 101, yt + 40, '26 mA', { sz: 13, c: C.analog });
+        b.arrow(ox + 166, yt + 26, ox + 166, yb - 26, { c: C.analog, w: 2, head: 8 });
+        b.text(ox + 158, (yt + yb) / 2 + 5, iz, { a: 'r', sz: 13, c: C.analog });
+      }
       b.text(ox + 204, (yt + yb) / 2 - 3, '5.1 V', { a: 'l', sz: 13, c: C.accent });
       b.text(ox + 204, (yt + yb) / 2 + 13, 'Zener', { a: 'l', sz: 12, c: C.muted, b: 0 });
       if (loaded) {
@@ -236,8 +242,9 @@
         b.text(ox + 284, (yt + yb) / 2 - 3, 'no load:', { a: 'l', sz: 12, c: C.muted, b: 0 });
         b.text(ox + 284, (yt + yb) / 2 + 13, '0 mA', { a: 'l', sz: 13, c: C.analog });
       }
-      b.text(ox + 170, 244, note, { sz: 12.5, c: C.muted, b: 0 });
+      if (!given) b.text(ox + 170, 244, note, { sz: 12.5, c: C.muted, b: 0 });
     };
+    if (given) { one(4, '', '', true, ''); return b.svg(); }
     one(4, 'Load connected', '11 mA', true, 'Zener power: 5.1 V × 11 mA ≈ 0.06 W');
     one(366, 'Load unplugged', '26 mA', false, 'Zener power: 5.1 V × 26 mA ≈ 0.13 W, its worst case');
     return b.svg();
@@ -328,8 +335,9 @@
           '(b) Bridge (center tap unused): $V_{p(out)} = 33.9 - 1.4$ = **32.5 V**; $V_{DC} = 0.637 \\times 32.5$ = **20.7 V**; PIV = $32.5 + 0.7$ = **33.2 V**.',
           'Same diode stress, but the bridge gives twice the voltage from the same winding.',
         ],
-        answer: 'CT: 16.3 V peak, 10.4 V DC. Bridge: 32.5 V peak, 20.7 V DC. PIV ≈ 33 V in both.' },
-      { type: 'figure', svg: ctBridgeSvg(), caption: 'The example frozen at the positive peak, with each voltage measured from ground. Green diodes are conducting; the outlined ones are blocking. The diodes are stressed about equally in the two circuits, but the bridge delivers twice the voltage from the same winding.' },
+        answer: 'CT: 16.3 V peak, 10.4 V DC. Bridge: 32.5 V peak, 20.7 V DC. PIV ≈ 33 V in both.',
+        solved: { svg: ctBridgeSvg(),
+          caption: 'The example frozen at the positive peak, with each voltage measured from ground. Green diodes are conducting; the outlined ones are blocking. The diodes are stressed about equally in the two circuits, but the bridge delivers twice the voltage from the same winding.' } },
       { type: 'check', question: { type: 'numeric',
         q: 'A bridge rectifier is fed from a secondary with a peak of 20 V. Using silicon diodes, what is the peak output voltage?',
         answer: 18.6, unit: 'V', tolerance: 0.01,
@@ -381,8 +389,10 @@
           '$R_S = 3.9 / 0.025$ = 156 Ω; take the standard value **150 Ω**, which passes $3.9/150$ = 26 mA (15 mA to the load, 11 mA to the Zener).',
           'Load unplugged: the current through $R_S$ does not change, so the Zener must now take all 26 mA. Its power is $5.1 \\times 0.026$ ≈ **0.13 W** — fine for a common 0.4 W or 0.5 W part. The resistor dissipates $3.9 \\times 0.026$ ≈ 0.1 W.',
         ],
-        answer: '$R_S$ = 150 Ω; worst-case Zener power ≈ 0.13 W (with no load).' },
-      { type: 'figure', svg: zenerSvg(), caption: 'The regulator of the example. The current through $R_S$ is the same 26 mA either way, because the input and the Zener voltage are both fixed. Whatever the load does not take, the Zener must: with the load unplugged it carries all of it.' },
+        answer: '$R_S$ = 150 Ω; worst-case Zener power ≈ 0.13 W (with no load).',
+        figure: { svg: zenerSvg(true), caption: 'The regulator as given: $R_S$ has to pass the load current and the Zener current together.' },
+        solved: { svg: zenerSvg(),
+          caption: 'The regulator of the example. The current through $R_S$ is the same 26 mA either way, because the input and the Zener voltage are both fixed. Whatever the load does not take, the Zener must: with the load unplugged it carries all of it.' } },
       { type: 'text', md:
         'The no-load check matters: a Zener regulator wastes the same current whether or not the load uses it, and the Zener is stressed most when the load takes nothing. Designing one for a varying input and load, and the other special-purpose diodes, are covered in [Zener, LED and special-purpose diodes](#lesson-special-diodes); regulator circuits and ICs in [voltage regulators](#lesson-voltage-regulators).' },
       { type: 'sim', id: 'diode-iv-tracer', params: { type: 'zener', R: 470 }, title: 'A Zener in breakdown',

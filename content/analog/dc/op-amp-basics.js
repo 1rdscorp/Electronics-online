@@ -63,9 +63,12 @@
     return b.svg();
   }
 
-  /* The threshold detector of the example: its circuit, and the sensor voltage with the output it produces. */
-  function comparatorSvg() {
-    const b = F.start(744, 330, 'Comparator: a divider holds the inverting input at 2.5 volts and a sensor drives the non-inverting input. In the plot the output jumps from minus 13.5 to plus 13.5 volts when the sensor voltage rises through 2.5 volts and back when it falls through it');
+  /* The threshold detector of the example: its circuit, and the sensor voltage with the output it produces.
+     given: the circuit only, as the problem states it. */
+  function comparatorSvg(given) {
+    const b = given
+      ? F.start(400, 330, 'Comparator circuit: a divider holds the inverting input of an op-amp at 2.5 volts and a sensor drives the non-inverting input')
+      : F.start(744, 330, 'Comparator: a divider holds the inverting input at 2.5 volts and a sensor drives the non-inverting input. In the plot the output jumps from minus 13.5 to plus 13.5 volts when the sensor voltage rises through 2.5 volts and back when it falls through it');
     const C = b.C;
     // circuit
     const a = b.opamp(190, 158, { h: 112 });
@@ -90,6 +93,7 @@
     b.line(a.bot[0], a.bot[1], a.bot[0], 224, { c: C.muted });
     b.text(a.top[0] + 8, 96, '+15 V', { a: 'l', sz: 12.5, c: C.muted });
     b.text(a.bot[0] + 8, 230, '−15 V', { a: 'l', sz: 12.5, c: C.muted });
+    if (given) return b.svg();
     // waveforms, computed: the output is at +Vsat whenever the sensor is above the 2.5 V reference
     const sensor = (t) => 2.5 - 0.3 * Math.cos(2 * Math.PI * t);
     const P1 = b.plot({ x: 452, y: 40, w: 262, h: 100, x0: 0, x1: 1, y0: 2.1, y1: 2.9 });
@@ -147,9 +151,12 @@
     return b.svg();
   }
 
-  /* The feedback loop of the example as a block diagram, with the voltages it settles at. */
-  function feedbackSvg() {
-    const b = F.start(724, 262, 'Block diagram of negative feedback: the input of 3.00003 volts minus the fed-back 3.00000 volts leaves 30 microvolts, the amplifier multiplies it by 200,000 to give 6 volts, and the feedback block returns half of the output');
+  /* The feedback loop of the example as a block diagram, with the voltages it settles at.
+     given: the same loop without those voltages. */
+  function feedbackSvg(given) {
+    const b = F.start(724, 262, given
+      ? 'Block diagram of negative feedback: the fed-back voltage is subtracted from the input, the op-amp multiplies the difference V d by 200,000, and the feedback block returns half of the output'
+      : 'Block diagram of negative feedback: the input of 3.00003 volts minus the fed-back 3.00000 volts leaves 30 microvolts, the amplifier multiplies it by 200,000 to give 6 volts, and the feedback block returns half of the output');
     const C = b.C;
     const y = 96, yf = 196, xs = 206, xb = 320, xn = 592;
     b.term(36, y);
@@ -172,13 +179,13 @@
     b.wire([[xb, yf], [xs, yf]], { c: C.accent });
     b.arrow(xs, yf, xs, y + 18, { c: C.accent, head: 9 });
     b.text(112, y - 30, 'V_{in}', { b: 1, sz: 15 });
-    b.text(112, y - 12, '3.00003 V', { sz: 13.5, c: C.muted });
+    if (!given) b.text(112, y - 12, '3.00003 V', { sz: 13.5, c: C.muted });
     b.text((xs + xb) / 2 + 8, y - 30, 'V_d', { b: 1, sz: 15, c: C.analog });
-    b.text((xs + xb) / 2 + 8, y - 12, '30 µV', { sz: 13.5, b: 1, c: C.analog });
+    if (!given) b.text((xs + xb) / 2 + 8, y - 12, '30 µV', { sz: 13.5, b: 1, c: C.analog });
     b.text(640, y - 30, 'V_{out}', { b: 1, sz: 15 });
-    b.text(640, y - 12, '6 V', { sz: 13.5, c: C.muted });
+    if (!given) b.text(640, y - 12, '6 V', { sz: 13.5, c: C.muted });
     b.text((xs + xb) / 2 + 4, yf - 12, 'β × V_{out}', { b: 1, sz: 14, c: C.accent });
-    b.text((xs + xb) / 2 + 4, yf + 22, '3.00000 V', { sz: 13.5, c: C.muted });
+    if (!given) b.text((xs + xb) / 2 + 4, yf + 22, '3.00000 V', { sz: 13.5, c: C.muted });
     b.text(xs - 26, y + 62, 'to the', { a: 'r', sz: 12.5, c: C.muted });
     b.text(xs - 26, y + 78, '− input', { a: 'r', sz: 12.5, c: C.muted });
     return b.svg();
@@ -231,9 +238,9 @@
           '(b) Saturation starts when $A_{OL}V_d$ = 13.5 V: $V_d$ = 13.5 V / 200,000 = **67.5 µV**.',
           'So the whole linear range of the input is about ±70 µV. Any difference bigger than that — less than the noise on a typical wire — slams the output into a rail.',
         ],
-        answer: '(a) 5 V; (b) about 67.5 µV.' },
-      { type: 'figure', svg: transferSvg(),
-        caption: 'The op-amp of the example as a graph: output against input difference. Inside the narrow shaded window the output is 200,000 times $V_d$. Outside it the output is stuck about 1.5 V inside a supply rail, however large the difference becomes.' },
+        answer: '(a) 5 V; (b) about 67.5 µV.',
+        solved: { svg: transferSvg(),
+          caption: 'The op-amp of the example as a graph: output against input difference. Inside the narrow shaded window the output is 200,000 times $V_d$. Outside it the output is stuck about 1.5 V inside a supply rail, however large the difference becomes.' } },
       { type: 'sim', id: 'op-amp-inside', params: { mode: 'open', amp: 1 }, title: 'An op-amp with no feedback',
         caption: 'A slow ±1 mV wave on the + input, the − input held at 0 V. The top trace zooms into the input difference; the shaded band is the tiny linear window. The output spends almost all its time stuck at a rail.' },
       { type: 'check', question: { type: 'numeric',
@@ -248,8 +255,6 @@
         '* $V_+ > V_-$ → output at $+V_{sat}$\n' +
         '* $V_+ < V_-$ → output at $-V_{sat}$\n\n' +
         'Ground the − input and you get a **zero-crossing detector**: a sine wave on the + input becomes a square wave at the output. Put a reference voltage (from a [[voltage divider]], say) on the − input and the output tells you whether a sensor voltage is above or below the threshold. (Purpose-built comparator chips, and the hysteresis that stops a noisy input from making the output chatter, are the subject of [Comparators and Schmitt triggers](#lesson-comparators).)' },
-      { type: 'figure', svg: comparatorSvg(),
-        caption: 'A threshold detector (the example below puts numbers on it). The divider holds the − input at 2.5 V. While the sensor voltage is below that, the output sits at the negative limit; the moment it rises above, the output jumps to the positive limit, and it jumps back when the sensor falls below 2.5 V again.' },
       { type: 'example', title: 'A threshold detector',
         problem: 'A divider puts 2.5 V on the − input of an op-amp powered from ±15 V ($V_{sat}$ ≈ ±13.5 V). A temperature sensor drives the + input. What is the output when the sensor gives 2.6 V? And 2.4 V?',
         steps: [
@@ -257,7 +262,10 @@
           'At 2.4 V: $V_d$ = −0.1 V, so the output saturates **low: about −13.5 V**.',
           'The output flips as the sensor crosses 2.5 V — a two-state signal you could use to switch on a fan.',
         ],
-        answer: '+13.5 V at 2.6 V; −13.5 V at 2.4 V.' },
+        answer: '+13.5 V at 2.6 V; −13.5 V at 2.4 V.',
+        figure: { svg: comparatorSvg(true), caption: 'The threshold detector: the divider holds the − input at 2.5 V and the sensor drives the + input.' },
+        solved: { svg: comparatorSvg(),
+          caption: 'The threshold detector at work. The divider holds the − input at 2.5 V. While the sensor voltage is below that, the output sits at the negative limit; the moment it rises above, the output jumps to the positive limit, and it jumps back when the sensor falls below 2.5 V again.' } },
 
       { type: 'text', md:
         '## The ideal op-amp\n\n' +
@@ -289,9 +297,10 @@
           'The op-amp’s gain halved, yet the circuit’s gain changed by 0.001 %. Both are “2” for any practical purpose — set by the feedback fraction alone.',
           'With $V_{out}$ = 6 V: $V_d = V_{out}/A_{OL}$ = 6 / 200,000 = **30 µV**. The two inputs are within 30 millionths of a volt of each other.',
         ],
-        answer: '$A_{CL}$ ≈ 2 in both cases; $V_d$ = 30 µV.' },
-      { type: 'figure', svg: feedbackSvg(),
-        caption: 'The loop of the example at rest. Half of the 6 V output comes back and is subtracted from the input; only 30 µV is left over, and 30 µV × 200,000 is exactly the 6 V that keeps it so. The input and the fed-back voltage differ only in the fifth decimal place: that is the virtual short.' },
+        answer: '$A_{CL}$ ≈ 2 in both cases; $V_d$ = 30 µV.',
+        figure: { svg: feedbackSvg(true), caption: 'The loop of the example: the op-amp amplifies only the difference between the input and the half of the output that comes back.' },
+        solved: { svg: feedbackSvg(),
+          caption: 'The loop of the example at rest. Half of the 6 V output comes back and is subtracted from the input; only 30 µV is left over, and 30 µV × 200,000 is exactly the 6 V that keeps it so. The input and the fed-back voltage differ only in the fifth decimal place: that is the virtual short.' } },
       { type: 'sim', id: 'op-amp-inside', params: { mode: 'feedback', gain: 2 }, title: 'Closing the loop',
         caption: 'Now the output is fed back to the − input. Watch the error being corrected after each input step: the output settles at gain × input and the input difference shrinks to microvolts.' },
       { type: 'callout', kind: 'key', title: 'The two golden rules (ideal op-amp with negative feedback)', md:

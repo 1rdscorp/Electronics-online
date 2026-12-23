@@ -412,8 +412,11 @@
           'Check: `1001 1010` = 128 + 16 + 8 + 2 = 154, and 14 × 11 = 154. ✓ The 8-bit result fits in 4 + 4 bits.',
         ],
         answer: '`1110` × `1011` = `1001 1010` (154)',
+        solved: {
+          svg: mulPaperSvg,
+          caption: 'The example set out as on paper. Each 1 in the multiplier gives a copy of the multiplicand, moved left to line up under that bit; a 0 gives nothing. The answer is the sum of the copies.',
+        },
       },
-      { type: 'figure', svg: mulPaperSvg, caption: 'The example set out as on paper. Each 1 in the multiplier gives a copy of the multiplicand, moved left to line up under that bit; a 0 gives nothing. The answer is the sum of the copies.' },
       { type: 'text', md: '## Multiplying and dividing by powers of two' },
       {
         type: 'text',
@@ -635,8 +638,11 @@
           'Check in decimal: 1955 + 457 = 2412 = 96C₁₆, and 1458 − 743 = 715 = 2CB₁₆. ✓',
         ],
         answer: '`7A3` + `1C9` = `96C`; `5B2` − `2E7` = `2CB`',
+        solved: {
+          svg: hexColsSvg,
+          caption: 'The example in columns. A carry is worth 16 of the column to its right, and so is a borrow: the small +1 and −1 show which columns passed one on.',
+        },
       },
-      { type: 'figure', svg: hexColsSvg, caption: 'The example in columns. A carry is worth 16 of the column to its right, and so is a borrow: the small +1 and −1 show which columns passed one on.' },
       {
         type: 'keys',
         title: 'Hex arithmetic on the calculator',

@@ -57,9 +57,12 @@
     return b.svg();
   }
 
-  /* The three-branch example solved, and the single resistor that draws the same current. */
-  function solvedSvg() {
-    const b = F.start(748, 292, 'The 12 volt example: 12 milliamps leaves the source, 6, 4 and 2 milliamps turn down the three branches, and a single 1 kilohm resistor would draw the same 12 milliamps');
+  /* The three-branch example solved, and the single resistor that draws the same current.
+     given: only the circuit as the problem states it, without the results. */
+  function solvedSvg(given) {
+    const b = given
+      ? F.start(470, 292, 'The circuit of the example: a 12 volt source with resistors of 2, 3 and 6 kilohms in parallel across it')
+      : F.start(748, 292, 'The 12 volt example: 12 milliamps leaves the source, 6, 4 and 2 milliamps turn down the three branches, and a single 1 kilohm resistor would draw the same 12 milliamps');
     const C = b.C;
     const xS = 62, xs = [172, 282, 392], yT = 84, yB = 234, ym = (yT + yB) / 2;
     b.wire([[xS, ym - 22], [xS, yT], [xs[2], yT], [xs[2], yT + 30]]);
@@ -71,16 +74,18 @@
       if (k < 2) b.line(x, yT, x, yT + 30);
       b.res(x, yT + 30, x, yB, { len: 50 });
       if (k < 2) { b.dot(x, yT); b.dot(x, yB); }
-      b.flow(x, yT + 24, 0, 1);
-      b.text(x + 13, yT + 30, ib[k], { a: 'l', b: 1, sz: 13.5, c: C.analog });
       b.text(x + 16, ym + 20, nm[k], { a: 'l', b: 1, sz: 15 });
       b.text(x + 16, ym + 38, val[k], { a: 'l', sz: 13, c: C.muted });
+      if (given) return;
+      b.flow(x, yT + 24, 0, 1);
+      b.text(x + 13, yT + 30, ib[k], { a: 'l', b: 1, sz: 13.5, c: C.analog });
       const xa = k === 0 ? (xS + x) / 2 : (xs[k - 1] + x) / 2 + 6;
       b.flow(xa, yT, 1, 0, C.accent);
       b.text(xa, yT - 13, rail[k], { b: 1, sz: 13.5, c: C.accent });
       b.flow(xa, yB, -1, 0, C.accent);
       b.text(xa, yB + 24, rail[k], { b: 1, sz: 13.5, c: C.accent });
     });
+    if (given) return b.svg();
     // equivalent
     b.text(497, ym - 4, 'acts on the', { sz: 13, c: C.muted });
     b.text(497, ym + 13, 'source like', { sz: 13, c: C.muted });
@@ -240,9 +245,10 @@
           '$R_T = V_S/I_T$ = 12 V / 12 mA = **1 kΩ** — smaller than the smallest branch (2 kΩ), as it must be.',
           'Check with conductances: 0.5 mS + 0.333 mS + 0.167 mS = 1 mS, and 1 / 1 mS = 1 kΩ ✓.',
         ],
-        answer: 'Branch currents 6, 4 and 2 mA; $I_T$ = 12 mA; $R_T$ = 1 kΩ.' },
-      { type: 'figure', svg: solvedSvg(),
-        caption: 'The example, solved. Follow the 12 mA along the top wire: 6 mA turns down at the first junction and 4 mA at the second, leaving 2 mA for the last branch, and the same currents join up again along the bottom. The source cannot tell the three branches from a single 1 kΩ resistor.' },
+        answer: 'Branch currents 6, 4 and 2 mA; $I_T$ = 12 mA; $R_T$ = 1 kΩ.',
+        figure: { svg: solvedSvg(true), caption: 'The circuit as given: every branch reaches from the top wire to the bottom wire, so each has the full 12 V across it.' },
+        solved: { svg: solvedSvg(),
+          caption: 'The example, solved. Follow the 12 mA along the top wire: 6 mA turns down at the first junction and 4 mA at the second, leaving 2 mA for the last branch, and the same currents join up again along the bottom. The source cannot tell the three branches from a single 1 kΩ resistor.' } },
       { type: 'example', title: 'Product over sum',
         problem: 'What is 4.7 kΩ in parallel with 10 kΩ?',
         steps: [

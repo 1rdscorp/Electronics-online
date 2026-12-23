@@ -121,6 +121,14 @@
           'Meter resistance: $100 \\parallel 1.0101$ = **1.0 Ω** — small, so the meter barely changes the current it measures.',
         ],
         answer: 'R_sh ≈ 1.01 Ω; the ammeter is about 1 Ω.',
+        figure: {
+          svg: G.shunt(true),
+          caption: 'The ammeter as given, at full scale: the movement may carry only 1 mA of the 100 mA, so the shunt has to take the rest.',
+        },
+        solved: {
+          svg: G.shunt(),
+          caption: 'The ammeter of the example at full scale. The shunt and the coil have the same 0.1 V across them, so the 1 Ω shunt takes 99 times the current of the 100 Ω coil.',
+        },
       },
       {
         type: 'keys',
@@ -129,7 +137,6 @@
         title: 'On the calculator: the shunt for the 100 mA range',
         caption: 'Subtract the coil’s 1 mA from the range before dividing. Leaving it out gives 1.000 Ω, which makes the meter read 1 % low.',
       },
-      { type: 'figure', svg: G.shunt(), caption: 'The ammeter of the example at full scale. The shunt and the coil have the same 0.1 V across them, so the 1 Ω shunt takes 99 times the current of the 100 Ω coil.' },
       {
         type: 'text',
         md:
@@ -157,8 +164,15 @@
           'The voltmeter’s resistance is 10 kΩ on this range.',
         ],
         answer: 'R_mult = 9.9 kΩ.',
+        figure: {
+          svg: G.multiplier(true),
+          caption: 'The voltmeter as given, at full scale: 10 V across the two parts must drive exactly 1 mA through them.',
+        },
+        solved: {
+          svg: G.multiplier(),
+          caption: 'The voltmeter of the example at full scale: the same 1 mA through both parts, 9.9 V across the multiplier and 0.1 V across the coil.',
+        },
       },
-      { type: 'figure', svg: G.multiplier(), caption: 'The voltmeter of the example at full scale: the same 1 mA through both parts, 9.9 V across the multiplier and 0.1 V across the coil.' },
       {
         type: 'text',
         md:
@@ -309,8 +323,11 @@
           'Total: ±27 mV, so the true value lies between **4.973 V and 5.027 V**.',
         ],
         answer: '1 mV resolution; 5.000 V ± 0.027 V.',
+        solved: {
+          svg: G.readingBand(),
+          caption: 'The reading of the example and its uncertainty. Nearly all of it comes from the percentage term here; the “digits” term matters most for readings that are small compared with the range.',
+        },
       },
-      { type: 'figure', svg: G.readingBand(), caption: 'The reading of the example and its uncertainty. Nearly all of it comes from the percentage term here; the “digits” term matters most for readings that are small compared with the range.' },
       {
         type: 'check',
         question: {

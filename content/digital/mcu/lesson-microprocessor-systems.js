@@ -426,17 +426,16 @@
           R`With one wait state the ROM gets $4 \times 125 - 70 = 430$ ns. At 4 MHz ($T$ = 250 ns) it would get $750 - 70 = 680$ ns and need none.`,
         ],
         answer: 'No: it gets 305 ns but needs 350 ns, so it needs 1 wait state (then it gets 430 ns).',
+        solved: {
+          svg: waitFig(),
+          caption: 'The example as a time budget. The chip gets what is left of the cycle after the address and decoder delays at the front and the setup time at the end; one more clock period turns 45 ns too little into 80 ns to spare.',
+        },
       },
       {
         type: 'keys',
         title: 'Wait states for the 350 ns ROM at 8 MHz',
         calc: [{ expr: '1000/8', label: 'Clock period T in ns' }, { expr: '(350-(3*Ans-70))/Ans', label: 'Wait states needed', round: 'up' }],
         caption: 'The second line is negative when no wait state is needed.',
-      },
-      {
-        type: 'figure',
-        svg: waitFig(),
-        caption: 'The example as a time budget. The chip gets what is left of the cycle after the address and decoder delays at the front and the setup time at the end; one more clock period turns 45 ns too little into 80 ns to spare.',
       },
       { type: 'text', md: '## The memory map' },
       {
@@ -511,11 +510,10 @@
           'The byte at 3123h is also at 3123h + 8000h = **B123h**.',
         ],
         answer: 'The RAM answers at 3000–3FFF and again at B000–BFFF; 3123h and B123h are the same byte.',
-      },
-      {
-        type: 'figure',
-        svg: aliasFig(),
-        caption: 'The example on the map. The two addresses differ only in the bit that nobody reads, so the whole upper half of the map is a copy of the lower half.',
+        solved: {
+          svg: aliasFig(),
+          caption: 'The example on the map. The two addresses differ only in the bit that nobody reads, so the whole upper half of the map is a copy of the lower half.',
+        },
       },
       {
         type: 'check',

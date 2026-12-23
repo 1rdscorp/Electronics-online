@@ -32,9 +32,12 @@
     return b.svg();
   }
 
-  /* The worked example solved: node potentials on the circuit and the same numbers as a staircase. */
-  function staircaseSvg() {
-    const b = F.start(720, 312, 'The 15 volt example: potentials of 15, 13.5, 10.2 and 0 volts along the resistor string, and a staircase plot of the rise in the source and the three drops');
+  /* The worked example solved: node potentials on the circuit and the same numbers as a staircase.
+     given: only the circuit as the problem states it, without the results. */
+  function staircaseSvg(given) {
+    const b = given
+      ? F.start(300, 312, 'The circuit of the example: a 15 volt source and resistors of 1, 2.2 and 6.8 kilohms in series')
+      : F.start(720, 312, 'The 15 volt example: potentials of 15, 13.5, 10.2 and 0 volts along the resistor string, and a staircase plot of the rise in the source and the three drops');
     const C = b.C;
     // circuit: the string drawn top to bottom
     const xS = 70, xR = 196, yT = 58, yB = 268;
@@ -51,6 +54,7 @@
       b.text(xR - 18, y - 2, names[k], { a: 'r', b: 1, sz: 15 });
       b.text(xR - 18, y + 15, vals[k], { a: 'r', sz: 13, c: C.muted });
     }
+    if (given) return b.svg();
     ys.forEach((y, k) => {
       b.dot(xR, y, { c: C.accent, r: 4.5 });
       b.text(xR + 14, y + 5, pot[k], { a: 'l', b: 1, sz: 14, c: C.accent });
@@ -214,9 +218,10 @@
           'Drops: $V_1$ = 1.5 mA × 1 kΩ = **1.5 V**, $V_2$ = 1.5 mA × 2.2 kΩ = **3.3 V**, $V_3$ = 1.5 mA × 6.8 kΩ = **10.2 V**.',
           'KVL check: 1.5 + 3.3 + 10.2 = 15 V ✓. The largest resistor took the largest share (68 % of the supply, because it is 68 % of $R_T$).',
         ],
-        answer: '$I$ = 1.5 mA; drops 1.5 V, 3.3 V and 10.2 V, adding up to 15 V.' },
-      { type: 'figure', svg: staircaseSvg(),
-        caption: 'The example, solved. Left: the potential at each point of the string, measured from the − terminal. Right: the same numbers as a staircase. The source lifts the charge 15 V and the three resistors bring it back down to 0 V, the biggest step in the biggest resistor.' },
+        answer: '$I$ = 1.5 mA; drops 1.5 V, 3.3 V and 10.2 V, adding up to 15 V.',
+        figure: { svg: staircaseSvg(true), caption: 'The circuit as given: one loop, so one current.' },
+        solved: { svg: staircaseSvg(),
+          caption: 'The example, solved. Left: the potential at each point of the string, measured from the − terminal. Right: the same numbers as a staircase. The source lifts the charge 15 V and the three resistors bring it back down to 0 V, the biggest step in the biggest resistor.' } },
       { type: 'check', question: { type: 'numeric',
         q: 'A 330 Ω and a 470 Ω resistor are in series across 8 V. What current flows?',
         answer: 0.01, unit: 'A', tolerance: 0.02,

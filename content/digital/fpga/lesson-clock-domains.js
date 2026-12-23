@@ -357,11 +357,10 @@
           'But a product ships in thousands: 10,000 boards together see a failure every $490/10,000$ years $\\approx$ 18 days. At this clock rate a fourth stage ($t_r = 4.5$ ns, MTBF $\\approx 7 \\times 10^{10}$ years) or a slower synchronizer clock is the right call.',
         ],
         answer: 'About 111 s with two stages, about 490 years with three',
-      },
-      {
-        type: 'figure',
-        svg: mtbfFig(),
-        caption: 'The example on a logarithmic scale, drawn from the formula. The MTBF is a straight line here because the resolution time sits in an exponent: each extra flip-flop adds 1.5 ns and multiplies the MTBF by about a hundred million.',
+        solved: {
+          svg: mtbfFig(),
+          caption: 'The example on a logarithmic scale, drawn from the formula. The MTBF is a straight line here because the resolution time sits in an exponent: each extra flip-flop adds 1.5 ns and multiplies the MTBF by about a hundred million.',
+        },
       },
       {
         type: 'text',
@@ -569,11 +568,10 @@
           'Add a few words for the pointer synchronization delay and round up to a power of two: **256 words**. At 32 bits per word that is 8 Kbit — one 18 Kbit block RAM.',
         ],
         answer: 'At least 192 words; use 256',
-      },
-      {
-        type: 'figure',
-        svg: fillFig(),
-        caption: 'The example as a plot. The FIFO holds the difference between what has been written and what has been read; that gap grows for as long as the burst lasts and then drains away.',
+        solved: {
+          svg: fillFig(),
+          caption: 'The example as a plot. The FIFO holds the difference between what has been written and what has been read; that gap grows for as long as the burst lasts and then drains away.',
+        },
       },
       { type: 'text', md: '## Resets need synchronizing too' },
       {

@@ -111,7 +111,10 @@
     }, 'small ghost');
     btns.append(next, all);
     el.appendChild(btns);
-    el.appendChild(h('p.ex-try.muted', 'Try it yourself first, then reveal one step at a time.'));
+    const hint = h('p.ex-try.muted', 'Try it yourself first, then reveal one step at a time.');
+    el.appendChild(hint);
+    // once everything is shown the hint has nothing left to say
+    btns.addEventListener('click', () => { if (next.hidden && all.hidden) hint.hidden = true; });
     return el;
   };
 

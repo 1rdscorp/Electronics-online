@@ -513,8 +513,11 @@
           'Now c is the only row left under 2 and 3: it is a secondary essential prime implicant, and the chart is empty.',
         ],
         answer: '$F = ' + N.sopText(D3, true) + '$: three terms instead of the four that a and d would need',
+        solved: {
+          svg: dominanceSvg(),
+          caption: 'The example as charts. Once the essential rows b and e are taken, only two columns are left, and in that small chart row c does everything rows a and d do: they can go.',
+        },
       },
-      { type: 'figure', svg: dominanceSvg(), caption: 'The example as charts. Once the essential rows b and e are taken, only two columns are left, and in that small chart row c does everything rows a and d do: they can go.' },
       {
         type: 'table',
         head: ['Prime implicant'].concat(C2.chart.cols.map(String)),

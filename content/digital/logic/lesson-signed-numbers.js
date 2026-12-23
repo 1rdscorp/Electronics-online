@@ -364,11 +364,10 @@
           'Check with the negative place value: −128 + 64 + 16 + 2 + 1 = −45. ✓',
         ],
         answer: '−45 = `1101 0011`',
-      },
-      {
-        type: 'figure',
-        svg: negateSvg(),
-        caption: 'The example in pictures. The MSB of the result is 1, and its place value of −128 outweighs all the other bits together, so the pattern is negative.',
+        solved: {
+          svg: negateSvg(),
+          caption: 'The example in pictures. The MSB of the result is 1, and its place value of −128 outweighs all the other bits together, so the pattern is negative.',
+        },
       },
       {
         type: 'example',
@@ -437,11 +436,10 @@
           'The MSB is 1, so the result is negative: −128 + 64 + 32 + 16 + 8 + 2 + 1 = −5. ✓',
         ],
         answer: '7 − 12 = `1111 1011` = −5',
-      },
-      {
-        type: 'figure',
-        svg: subtractorSvg(),
-        caption: 'The example as hardware: an ordinary adder, a row of inverters on B and a 1 on the carry input. The inverters and the carry-in together form −B, so no separate subtractor is needed.',
+        solved: {
+          svg: subtractorSvg(),
+          caption: 'The example as hardware: an ordinary adder, a row of inverters on B and a 1 on the carry input. The inverters and the carry-in together form −B, so no separate subtractor is needed.',
+        },
       },
       {
         type: 'sim',
@@ -478,11 +476,10 @@
           '`1011` has MSB 1, so it is negative; inverting gives `0100` = 4, so the result is **−4** ✓.',
         ],
         answer: '6 − 2 = `0100` (after the end-around carry), 2 − 6 = `1011` = −4',
-      },
-      {
-        type: 'figure',
-        svg: endAroundSvg(),
-        caption: 'The first half of the example. The carry that leaves at the left end comes back in at the right end; two’s complement would simply drop it.',
+        solved: {
+          svg: endAroundSvg(),
+          caption: 'The first half of the example. The carry that leaves at the left end comes back in at the right end; two’s complement would simply drop it.',
+        },
       },
       {
         type: 'compare',
@@ -532,11 +529,10 @@
           'Read as **unsigned**, `1001` = 9 is correct — there is no carry out, so no unsigned overflow. The same bits, two different verdicts.',
         ],
         answer: 'Signed overflow (V = 1); the unsigned result 9 is fine.',
-      },
-      {
-        type: 'figure',
-        svg: overflowSvg(),
-        caption: 'The example on the number circle. The adder takes the same three steps in both pictures and ends on `1001`; whether that is an overflow depends on where the range ends for the way the bits are read.',
+        solved: {
+          svg: overflowSvg(),
+          caption: 'The example on the number circle. The adder takes the same three steps in both pictures and ends on `1001`; whether that is an overflow depends on where the range ends for the way the bits are read.',
+        },
       },
       {
         type: 'check',

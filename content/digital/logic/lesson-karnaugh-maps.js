@@ -125,24 +125,28 @@
   /* Five- and six-variable maps, drawn as 4-variable maps side by side. */
   const dblArrow = (x1, y1, x2, y2) => S.arrow(x1, y1, x2, y2, { color: S.MUTED, width: 1.6, dash: '5 4', both: true, head: 8 });
   const ones5 = [0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31];
-  function map5Svg() {
+  /* given: the two maps with their 1s only, without the loops of the answer. */
+  function map5Svg(given) {
     const cs = 60;
     const W = 740;
-    const H = 396;
+    const H = given ? 336 : 396;
     const GOOD = 'var(--c-good)';
     const WARN = 'var(--c-warn)';
     const names = ['B', 'C', 'D', 'E'];
     const ce = { cells: [5, 7, 13, 15], color: ACC };
     const bcd = { cells: [0, 1], color: GOOD };
     const abcd = { cells: [15, 14], color: WARN, ins: 14.5 };
-    let s = S.open(W, H, 'Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only');
+    let s = S.open(W, H, given
+      ? 'The function on a five-variable Karnaugh map, drawn as two four-variable maps for A = 0 and A = 1 with rows BC and columns DE: 1s in cells 0, 1, 5, 7, 13 and 15 of the first map and in cells 16, 17, 21, 23, 29, 30 and 31 of the second'
+      : 'Five-variable Karnaugh map drawn as two four-variable maps for A = 0 and A = 1, with rows BC and columns DE, and three loops: C E covering the same 2 by 2 block on both maps, B-bar C-bar D-bar covering the same pair on both maps, and A B C D covering two cells on the A = 1 map only');
     const cell = (a) => (m) => (ones5.includes(a * 16 + m) ? '1' : '');
-    const k0 = S.kmap(4, cell(0), { x: 0, y: 0, cs, names, index: true, base: 0, title: 'A = 0', loops: [ce, bcd] });
-    const k1 = S.kmap(4, cell(1), { x: 420, y: 0, cs, names, index: true, base: 16, title: 'A = 1', loops: [ce, bcd, abcd] });
+    const k0 = S.kmap(4, cell(0), { x: 0, y: 0, cs, names, index: true, base: 0, title: 'A = 0', loops: given ? [] : [ce, bcd] });
+    const k1 = S.kmap(4, cell(1), { x: 420, y: 0, cs, names, index: true, base: 16, title: 'A = 1', loops: given ? [] : [ce, bcd, abcd] });
     s += k0.svg + k1.svg;
     const ym = k0.y0 + 2 * cs;
     s += dblArrow(k0.x0 + k0.w + 12, ym, k1.x0 - 62, ym);
     s += cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym - 12, 'same position', { weight: 500 }) + cap((k0.x0 + k0.w + k1.x0 - 50) / 2, ym + 22, '= neighbors', { weight: 500 });
+    if (given) return s + S.close();
     const ly = k0.y0 + 4 * cs + 34;
     s += legend(40, ly, ACC, 'CE', '') + cap(74, ly + 20, '8 cells, both maps', { anchor: 'start', weight: 500 });
     s += legend(280, ly, GOOD, '~B~C~D', '') + cap(314, ly + 20, '4 cells, both maps', { anchor: 'start', weight: 500 });
@@ -266,11 +270,10 @@
           'All 1s are covered with two loops.',
         ],
         answer: '$F = \\overline{C} + A\\,\\overline{B}$ (2 terms, 3 literals, instead of 5 terms with 15 literals in canonical form)',
-      },
-      {
-        type: 'figure',
-        svg: ex3Svg(),
-        caption: 'Both loops of the example. The blue group of four is open at the left and right edges because it continues around the back of the map: columns 00 and 10 are neighbors. Try it in the interactive map below.',
+        solved: {
+          svg: ex3Svg(),
+          caption: 'Both loops of the example. The blue group of four is open at the left and right edges because it continues around the back of the map: columns 00 and 10 are neighbors. Try it in the interactive map below.',
+        },
       },
       {
         type: 'sim',
@@ -358,11 +361,10 @@
           'Every 1 is covered; the X cells did not need to be.',
         ],
         answer: '$F = A + B\\,D + B\\,C$ (3 terms, 5 literals)',
-      },
-      {
-        type: 'figure',
-        svg: dontCareSvg(),
-        caption: 'The example both ways. Every loop on the right contains its loop on the left and has grown by swallowing X cells; each doubling removes one literal.',
+        solved: {
+          svg: dontCareSvg(),
+          caption: 'The example both ways. Every loop on the right contains its loop on the left and has grown by swallowing X cells; each doubling removes one literal.',
+        },
       },
       {
         type: 'sim',
@@ -387,11 +389,10 @@
           'De Morgan: $F = \\overline{\\overline{A}\\,C + B\\,C} = (A + \\overline{C})(\\overline{B} + \\overline{C})$.',
         ],
         answer: '$F = (A + \\overline{C})(\\overline{B} + \\overline{C})$ — 2 sums, 4 literals (the SOP had 3 literals, so here SOP is cheaper)',
-      },
-      {
-        type: 'figure',
-        svg: posSvg(),
-        caption: 'The same map with the 0s looped. Read each loop of 0s as a sum: a variable that is 0 in the loop stays plain, a variable that is 1 gets a bar.',
+        solved: {
+          svg: posSvg(),
+          caption: 'The same map with the 0s looped. Read each loop of 0s as a sum: a variable that is 0 in the loop stays plain, a variable that is 1 gets a bar.',
+        },
       },
       {
         type: 'callout',
@@ -409,11 +410,6 @@
           'Beyond six variables these “same place on another map” neighbors become impossible to see reliably. That is where the tabular [Quine–McCluskey method](#lesson-quine-mccluskey) takes over: it finds the same prime implicants by comparing minterms that differ in one bit, without any drawing.',
       },
       {
-        type: 'figure',
-        svg: map5Svg(),
-        caption: '$F(A,B,C,D,E) = \\Sigma m(0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31)$ on two maps. The small numbers are the minterm numbers: the A = 1 map holds minterms 16 to 31.',
-      },
-      {
         type: 'example',
         title: 'A five-variable function',
         problem: 'Find a minimal sum of products for $F(A,B,C,D,E) = \\Sigma m(0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31)$.',
@@ -425,6 +421,14 @@
           'Each of the three loops is the only one covering some 1 (m7, m0 and m30), so all three are essential. The loop m1, 5, 17, 21 ($\\overline{B}\\,\\overline{D}\\,E$) is also a prime implicant, but every one of its cells is already covered.',
         ],
         answer: '$F = C\\,E + \\overline{B}\\,\\overline{C}\\,\\overline{D} + A\\,B\\,C\\,D$ (3 terms, 9 literals)',
+        figure: {
+          svg: map5Svg(true),
+          caption: '$F(A,B,C,D,E) = \\Sigma m(0, 1, 5, 7, 13, 15, 16, 17, 21, 23, 29, 30, 31)$ on two maps. The small numbers are the minterm numbers: the A = 1 map holds minterms 16 to 31.',
+        },
+        solved: {
+          svg: map5Svg(),
+          caption: 'The same two maps with the three loops. $C\\,E$ and $\\overline{B}\\,\\overline{C}\\,\\overline{D}$ lie in the same place on both maps, so A drops out of them; $A\\,B\\,C\\,D$ is on the A = 1 map only.',
+        },
       },
       {
         type: 'figure',

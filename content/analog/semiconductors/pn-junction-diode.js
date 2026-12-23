@@ -159,8 +159,11 @@
   }
 
   // The circuit of the worked example "Does the 0.7 V matter?", with a bar showing how each supply is shared.
-  function dropMattersSvg() {
-    const b = K.fig(700, 250, 'Two series circuits of a supply, a resistor and a silicon diode. With 12 volts and 2.2 kilohms the resistor has 11.3 volts and the diode 0.7 volts, current 5.14 milliamps. With 1.5 volts and 100 ohms the resistor has only 0.8 volts and the diode 0.7 volts, current 8 milliamps');
+  // given: the two circuits only, as the problem states them.
+  function dropMattersSvg(given) {
+    const b = given
+      ? K.fig(700, 186, 'Two series circuits of a supply, a resistor and a silicon diode: 12 volts with 2.2 kilohms, and 1.5 volts with 100 ohms')
+      : K.fig(700, 250, 'Two series circuits of a supply, a resistor and a silicon diode. With 12 volts and 2.2 kilohms the resistor has 11.3 volts and the diode 0.7 volts, current 5.14 milliamps. With 1.5 volts and 100 ohms the resistor has only 0.8 volts and the diode 0.7 volts, current 8 milliamps');
     const C = b.C;
     const one = (ox, title, vs, r, vr, i, frac) => {
       b.text(ox + 150, 22, title, { sz: 14 });
@@ -174,6 +177,7 @@
       b.diode(xr, yt + 16, xr, yb - 16, { s: 11 });
       b.wire([[xr, yb - 16], [xr, yb], [xl, yb]]);
       b.text(ox + 145, yt - 15, r, { sz: 12.5, mono: 1, c: C.muted, b: 0 });
+      if (given) return;
       b.text(ox + 145, yt + 29, vr, { sz: 13, c: C.analog });
       b.text(xr + 22, (yt + yb) / 2 + 5, '0.7 V', { a: 'l', sz: 13, c: C.accent });
       b.arrow(ox + 170, yb - 16, ox + 228, yb - 16, { c: C.ink, w: 2, head: 9 });
@@ -192,8 +196,11 @@
   }
 
   // The LED circuit of the worked example, and how to tell the leads of a new LED apart.
-  function ledSvg() {
-    const b = K.fig(680, 226, 'An LED and its series resistor on a 5 volt supply: 3.0 volts across the 220 ohm resistor, 2.0 volts across the LED, 13.6 milliamps. Beside it a through-hole LED: the longer lead is the anode, and the shorter lead on the flat side of the rim is the cathode');
+  // given: without the resistor value and the voltages and current that follow from it.
+  function ledSvg(given) {
+    const b = K.fig(680, 226, given
+      ? 'An LED that drops 2.0 volts and its series resistor R on a 5 volt supply. Beside it a through-hole LED: the longer lead is the anode, and the shorter lead on the flat side of the rim is the cathode'
+      : 'An LED and its series resistor on a 5 volt supply: 3.0 volts across the 220 ohm resistor, 2.0 volts across the LED, 13.6 milliamps. Beside it a through-hole LED: the longer lead is the anode, and the shorter lead on the flat side of the rim is the cathode');
     const C = b.C;
     const y = 84;
     b.text(36, y - 16, '+5 V', { sz: 13, c: C.pos });
@@ -204,13 +211,15 @@
     b.wire([[286, y], [318, y], [318, y + 42]]);
     b.gnd(318, y + 42);
     b.term(36, y);
-    b.text(125, y - 16, '220 Ω', { sz: 12.5, mono: 1, c: C.muted, b: 0 });
-    b.text(125, y + 30, '3.0 V', { sz: 13, c: C.analog });
+    b.text(125, y - 16, given ? 'R' : '220 Ω', { sz: 12.5, mono: 1, c: C.muted, b: 0 });
     b.text(241, y + 34, '2.0 V', { sz: 13, c: C.accent });
     b.text(286, y - 24, 'red LED', { sz: 12.5, c: C.muted, b: 0, a: 'l' });
-    b.arrow(96, y + 62, 196, y + 62, { c: C.ink, w: 2, head: 9 });
-    b.text(206, y + 66.5, '13.6 mA', { a: 'l', sz: 13 });
-    b.text(178, 204, 'R = (5 V − 2.0 V) / 15 mA = 200 Ω → 220 Ω', { sz: 12.5, c: C.muted, b: 0 });
+    if (!given) {
+      b.text(125, y + 30, '3.0 V', { sz: 13, c: C.analog });
+      b.arrow(96, y + 62, 196, y + 62, { c: C.ink, w: 2, head: 9 });
+      b.text(206, y + 66.5, '13.6 mA', { a: 'l', sz: 13 });
+      b.text(178, 204, 'R = (5 V − 2.0 V) / 15 mA = 200 Ω → 220 Ω', { sz: 12.5, c: C.muted, b: 0 });
+    }
     // the package
     const cx = 520;
     b.path('M' + (cx - 24) + ',104V62A24,24 0 0 1 ' + (cx + 24) + ',62V104Z', { fill: C.hole, fop: 0.22, c: C.hole, w: 2 });
@@ -342,8 +351,10 @@
           'Rule of thumb: when the supply is more than about ten times the diode drop, the ideal model is fine. With low supplies, always include the 0.7 V.',
           'Check the result is sensible: the diode drop must be smaller than the supply, and the current must flow from anode to cathode. If the supply were reversed, $I \\approx 0$.',
         ],
-        answer: '(a) 5.14 mA (ideal: 5.45 mA). (b) 8 mA (ideal: 15 mA).' },
-      { type: 'figure', svg: dropMattersSvg(), caption: 'The two circuits of the example. The bar under each shows how the supply voltage is shared: 0.7 V is a sliver of 12 V but almost half of 1.5 V, which is why leaving it out hardly matters in (a) and nearly doubles the answer in (b).' },
+        answer: '(a) 5.14 mA (ideal: 5.45 mA). (b) 8 mA (ideal: 15 mA).',
+        figure: { svg: dropMattersSvg(true), caption: 'The two circuits as given: the same diode, a large supply voltage in (a) and a small one in (b).' },
+        solved: { svg: dropMattersSvg(),
+          caption: 'The two circuits of the example. The bar under each shows how the supply voltage is shared: 0.7 V is a sliver of 12 V but almost half of 1.5 V, which is why leaving it out hardly matters in (a) and nearly doubles the answer in (b).' } },
       { type: 'check', question: { type: 'mcq',
         q: 'The same silicon diode and a 1 kΩ resistor are in series across 9 V, but the diode is now **reverse-biased**. About what voltage appears across the diode?',
         choices: ['0 V', '0.7 V', '8.3 V', 'About 9 V'], answer: 3, fixedOrder: true,
@@ -363,8 +374,10 @@
           'Actual current: $I = 3.0 / 220$ = 13.6 mA — close enough, and slightly on the safe side.',
           'Resistor power: $P = I^2 R = (0.0136)^2 × 220$ ≈ 41 mW, so a ¼ W resistor is plenty.',
         ],
-        answer: '220 Ω, giving 13.6 mA and about 41 mW in the resistor.' },
-      { type: 'figure', svg: ledSvg(), caption: 'The circuit of the example: the resistor takes up the 3.0 V that the LED does not need, and so sets the current. The LED symbol is a diode with two arrows for the light. On a new through-hole LED the longer lead is the anode, and the rim has a flat on the cathode side.' },
+        answer: '220 Ω, giving 13.6 mA and about 41 mW in the resistor.',
+        figure: { svg: ledSvg(true), caption: 'The circuit as given: the LED needs 2.0 V, and the resistor has to take up the rest of the 5 V.' },
+        solved: { svg: ledSvg(),
+          caption: 'The circuit of the example: the resistor takes up the 3.0 V that the LED does not need, and so sets the current. The LED symbol is a diode with two arrows for the light. On a new through-hole LED the longer lead is the anode, and the rim has a flat on the cathode side.' } },
       { type: 'keys', calc: '(5-2)/15e-3', unit: 'Ω', title: 'On the calculator: $R = (V_S - V_F)/I_F$',
         caption: 'The parentheses make the calculator subtract before it divides. Without them it works out 5 − (2 ÷ 0.015), which is not a resistance at all.' },
       { type: 'check', question: { type: 'numeric',

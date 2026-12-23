@@ -188,10 +188,12 @@
   }
 
   /* Charge sharing of the example as two tanks: width = capacitance, level = voltage, area = charge. */
-  function shareFig() {
+  function shareFig(given) { // given: only the state before the read
     const VDD = 1.2, Cs = 24, CBL = 120, Vc = 1.2;
     const Vf = (Cs * Vc + (CBL * VDD) / 2) / (Cs + CBL); // 0.7 V
-    const b = F(724, 334, 'Charge sharing in the example, drawn as two tanks whose width is the capacitance and whose level is the voltage. Before: the wide bit-line tank of 120 femtofarads stands at 0.6 volts, half of V DD, and the narrow cell tank of 24 femtofarads at 1.2 volts; the word line is off. After the word line turns on, both stand at the same level of 0.7 volts: the bit line has risen by only 100 millivolts and the cell has fallen from 1.2 to 0.7 volts.');
+    const b = given
+      ? F(363, 334, 'The cell and the bit line before the read, drawn as two tanks whose width is the capacitance and whose level is the voltage: the wide bit-line tank of 120 femtofarads stands at 0.6 volts, half of V DD, and the narrow cell tank of 24 femtofarads at 1.2 volts; the word line is off')
+      : F(724, 334, 'Charge sharing in the example, drawn as two tanks whose width is the capacitance and whose level is the voltage. Before: the wide bit-line tank of 120 femtofarads stands at 0.6 volts, half of V DD, and the narrow cell tank of 24 femtofarads at 1.2 volts; the word line is off. After the word line turns on, both stand at the same level of 0.7 volts: the bit line has risen by only 100 millivolts and the cell has fallen from 1.2 to 0.7 volts.');
     const C = b.C;
     const yB = 252, pxV = 132;
     const Y = (v) => yB - v * pxV;
@@ -235,6 +237,7 @@
       }
     };
     panel(8, 'Before: word line off', false);
+    if (given) return b.svg();
     panel(369, 'After: word line on, the charge is shared', true);
     return b.svg();
   }
@@ -532,11 +535,14 @@
           R`Leaked 1 at 0.8 V: $\Delta V = (0.8 - 0.6) \cdot \frac{1}{6} \approx $ **+33 mV** — a third of the signal. Leak a bit more and the sense amplifier can no longer tell it from noise.`,
         ],
         answer: '+100 mV for a 1, −100 mV for a 0, only +33 mV for a 1 that has leaked to 0.8 V.',
-      },
-      {
-        type: 'figure',
-        svg: shareFig(),
-        caption: R`The full 1 of the example as two connected tanks: the width of a tank is its capacitance, the level is its voltage, and the colored area is the charge. The bit-line tank is five times wider, so pouring the cell into it lifts the level by only 100 mV, and the cell itself ends at the same 0.7 V.`,
+        figure: {
+          svg: shareFig(true),
+          caption: 'Before the read, as two tanks: the width of a tank is its capacitance and the level is its voltage. The bit line waits at half the supply; the cell holds a full 1.',
+        },
+        solved: {
+          svg: shareFig(),
+          caption: R`The full 1 of the example as two connected tanks: the width of a tank is its capacitance, the level is its voltage, and the colored area is the charge. The bit-line tank is five times wider, so pouring the cell into it lifts the level by only 100 mV, and the cell itself ends at the same 0.7 V.`,
+        },
       },
       {
         type: 'keys',

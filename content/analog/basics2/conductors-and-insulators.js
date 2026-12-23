@@ -216,8 +216,11 @@
           '18 AWG is not overheating at 4 A (it is rated about 7 A), but the strip would visibly dim at the far end. Low-voltage systems usually need **thicker** wire than the current alone suggests.',
         ],
         answer: '18 AWG drops about 0.84 V (3.3 W wasted); 14 AWG drops about 0.33 V (1.3 W).',
+        solved: {
+          svg: G.cableDrop(),
+          caption: 'The example as a circuit. Both wires are in the loop, so the cable counts twice: the current that goes out through 5 m has to come back through another 5 m.',
+        },
       },
-      { type: 'figure', svg: G.cableDrop(), caption: 'The example as a circuit. Both wires are in the loop, so the cable counts twice: the current that goes out through 5 m has to come back through another 5 m.' },
       {
         type: 'check',
         question: {
@@ -403,8 +406,11 @@
           'Fit it near the battery end of the positive wire.',
         ],
         answer: '5 A time-delay.',
+        solved: {
+          svg: G.fuseChoice(),
+          caption: 'The example on a current scale. The rating has to sit in the green window, above the running current with a margin and no higher than the wire’s rating; the speed is then chosen so that the surge does not blow it.',
+        },
       },
-      { type: 'figure', svg: G.fuseChoice(), caption: 'The example on a current scale. The rating has to sit in the green window, above the running current with a margin and no higher than the wire’s rating; the speed is then chosen so that the surge does not blow it.' },
       {
         type: 'check',
         question: {

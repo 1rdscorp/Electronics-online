@@ -141,8 +141,15 @@
           'Energy: $10.8 \\text{ V} \\times 6.0 \\text{ Ah}$ = **64.8 Wh** — the same as 6 × 3.6 V × 3.0 Ah, as it must be.',
         ],
         answer: '10.8 V, 6.0 Ah, 0.075 Ω, about 65 Wh.',
+        figure: {
+          svg: G.pack3s2p(true),
+          caption: 'What 3S2P means: three groups in series (3S), each of two cells in parallel (2P).',
+        },
+        solved: {
+          svg: G.pack3s2p(),
+          caption: 'The pack of the example. Work from the inside out: first each pair in parallel (capacity doubles, resistance halves), then the three pairs in series (voltage and resistance triple).',
+        },
       },
-      { type: 'figure', svg: G.pack3s2p(), caption: 'The pack of the example. Work from the inside out: first each pair in parallel (capacity doubles, resistance halves), then the three pairs in series (voltage and resistance triple).' },
       {
         type: 'callout',
         kind: 'warning',
@@ -230,8 +237,11 @@
           '$t$ = 20 h × 0.145 = **2.9 h**, so the battery delivers only about 72 Ah at this rate.',
         ],
         answer: 'About 2.9 hours, not 4.',
+        solved: {
+          svg: G.peukert(),
+          caption: 'The example on logarithmic axes, where both rules are straight lines. They agree at the rated 5 A; the further the current is above it, the more the simple estimate overstates the run time.',
+        },
       },
-      { type: 'figure', svg: G.peukert(), caption: 'The example on logarithmic axes, where both rules are straight lines. They agree at the rated 5 A; the further the current is above it, the more the simple estimate overstates the run time.' },
       {
         type: 'table',
         head: ['Chemistry', 'Energy per kg', 'Self-discharge', 'Charging'],
@@ -307,6 +317,10 @@
           'With 10 Ω: $I = 9.40 / (10 + 1.71)$ = 0.803 A, and $V = 0.803 \\times 10$ = **8.03 V**.',
         ],
         answer: 'r ≈ 1.7 Ω; about 8.0 V across a 10 Ω load.',
+        solved: {
+          svg: G.loadLine(),
+          caption: 'The battery of the example as a graph: a straight line that starts at $E$ and falls by $r$ volts for every ampere. Two measured points fix the line; every other load, right down to a short circuit, can then be read off where its own line (dashed) crosses it.',
+        },
       },
       {
         type: 'keys',
@@ -315,7 +329,6 @@
         title: 'On the calculator: internal resistance from the two readings',
         caption: 'Memory A keeps the unrounded current for the second step, so nothing is lost by rounding it to 0.193 on the way.',
       },
-      { type: 'figure', svg: G.loadLine(), caption: 'The battery of the example as a graph: a straight line that starts at $E$ and falls by $r$ volts for every ampere. Two measured points fix the line; every other load, right down to a short circuit, can then be read off where its own line (dashed) crosses it.' },
       {
         type: 'check',
         question: {
@@ -367,8 +380,11 @@
           'The matched load gets the most. Curiously 10 Ω and 250 Ω get the same power: $10 \\times 250 = 50^2$, they sit symmetrically either side of the peak on a log scale.',
         ],
         answer: '11.1 mW, 20 mW (maximum), 11.1 mW.',
+        solved: {
+          svg: G.maxPower(),
+          caption: 'The three loads of the example on the power curve. 10 Ω and 250 Ω receive the same power, but the 250 Ω load wastes far less inside the source to get it.',
+        },
       },
-      { type: 'figure', svg: G.maxPower(), caption: 'The three loads of the example on the power curve. 10 Ω and 250 Ω receive the same power, but the 250 Ω load wastes far less inside the source to get it.' },
       {
         type: 'callout',
         kind: 'key',

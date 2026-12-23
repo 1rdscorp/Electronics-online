@@ -327,9 +327,9 @@
           '1 kΩ load: $R_2 \\parallel R_L$ = 1k ∥ 1k = 500 Ω. $V_{out}$ = 12 × 0.5/(2 + 0.5) = **2.4 V** — 40 % low.',
           '10 kΩ load: 1k ∥ 10k = 909 Ω. $V_{out}$ = 12 × 0.909/(2 + 0.909) = **3.75 V** — about 6 % low.',
         ],
-        answer: '4.0 V unloaded; 2.4 V with 1 kΩ; 3.75 V with 10 kΩ.' },
-      { type: 'figure', svg: loadPlotSvg(),
-        caption: 'The divider of the example with every load from 100 Ω to 100 kΩ. A small load resistance drags the output far below 4 V; in the shaded region, where the load is at least ten times $R_2$, the output is nearly the unloaded value.' },
+        answer: '4.0 V unloaded; 2.4 V with 1 kΩ; 3.75 V with 10 kΩ.',
+        solved: { svg: loadPlotSvg(),
+          caption: 'The divider of the example with every load from 100 Ω to 100 kΩ. A small load resistance drags the output far below 4 V; in the shaded region, where the load is at least ten times $R_2$, the output is nearly the unloaded value.' } },
       { type: 'callout', kind: 'key', title: 'The ten-times rule', md:
         'Keep the load at least **ten times larger** than the bottom resistor ($R_L \\ge 10R_2$) and the output stays within about 10 % of the unloaded value. A divider that holds its voltage like this is called *stiff*. (What the load really works against is $R_1 \\parallel R_2$; that is never more than $R_2$, so the ten-times rule is always on the safe side.) If the load is too small, use smaller divider resistors (more wasted current) or put a buffer — an op-amp [[voltage follower]] — between divider and load.' },
       { type: 'callout', kind: 'note', title: 'Meters load circuits too', md:

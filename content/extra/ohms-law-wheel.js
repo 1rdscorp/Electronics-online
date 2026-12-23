@@ -50,8 +50,10 @@ function figTwelve() {
 }
 
 /* The circuit of the worked example: a 60 W lamp on a 120 V outlet. */
-function figLamp() {
-  const b = F.start(700, 250, 'A 120 V outlet feeding a 60 W lamp. From the voltage and the power: current 0.5 A and hot resistance 240 Ω; the check 0.5 A × 240 Ω gives 120 V.');
+function figLamp(given) {
+  const b = given
+    ? F.start(400, 250, 'A 120 V outlet feeding a 60 W lamp: the current I and the resistance R of the hot filament are to be found')
+    : F.start(700, 250, 'A 120 V outlet feeding a 60 W lamp. From the voltage and the power: current 0.5 A and hot resistance 240 Ω; the check 0.5 A × 240 Ω gives 120 V.');
   const C = b.C;
   // circuit
   b.wire([[120, 114], [120, 62], [270, 62], [270, 82]]);
@@ -59,12 +61,13 @@ function figLamp() {
   b.acsrc(120, 128);
   b.res(270, 82, 270, 182);
   b.flow(195, 62, 1, 0);
-  b.text(195, 46, 'I = 0.5 A', { sz: 13.5, b: 1, c: C.analog });
+  b.text(195, 46, given ? 'I = ?' : 'I = 0.5 A', { sz: 13.5, b: 1, c: C.analog });
   b.text(98, 124, 'E = 120 V', { a: 'r', sz: 13.5, b: 1 });
   b.text(98, 142, 'outlet', { a: 'r', sz: 12, c: C.muted });
   b.text(288, 120, '60 W lamp', { a: 'l', sz: 13.5, b: 1 });
-  b.text(288, 139, 'R = 240 Ω', { a: 'l', sz: 13.5, b: 1, c: C.accent });
+  b.text(288, 139, given ? 'R = ?' : 'R = 240 Ω', { a: 'l', sz: 13.5, b: 1, c: C.accent });
   b.text(288, 156, 'hot filament', { a: 'l', sz: 12, c: C.muted });
+  if (given) return b.svg();
   // from two known values to the other two
   const x = 410;
   b.text(x, 40, 'you know', { a: 'l', sz: 12.5, c: C.muted });
@@ -128,9 +131,10 @@ EL.lesson({
         'Resistance quarter, again from E and P: $R = E^2 / P = 120^2 / 60 = 14,400 / 60 = 240$ Ω.',
         'Check with a third slice: $E = I \\times R = 0.5 \\times 240 = 120$ V. The numbers agree.',
       ],
-      answer: '0.5 A and 240 Ω. A 1500 W heater on the same outlet draws $1500 / 120 = 12.5$ A, most of what a 15 A branch circuit can supply.' },
-    { type: 'figure', svg: figLamp(),
-      caption: 'The example as a circuit. Two values were given, and one slice for each unknown turned them straight into the other two; a third slice checks the pair.' },
+      answer: '0.5 A and 240 Ω. A 1500 W heater on the same outlet draws $1500 / 120 = 12.5$ A, most of what a 15 A branch circuit can supply.',
+      figure: { svg: figLamp(true), caption: 'Two of the four quantities are known: the voltage and the power.' },
+      solved: { svg: figLamp(),
+        caption: 'The example as a circuit. Two values were given, and one slice for each unknown turned them straight into the other two; a third slice checks the pair.' } },
     { type: 'keys', calc: 'sqrt(50*8)', unit: 'V',
       title: 'On the calculator: an 8 Ω speaker driven with 50 W, $E = \\sqrt{P \\times R}$',
       caption: 'Key the whole formula in one go, so nothing is rounded along the way.' },
