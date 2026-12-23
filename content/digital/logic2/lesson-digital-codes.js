@@ -597,11 +597,10 @@
           'Check the second one forward: 1001 → $g$ = 1, 1⊕0 = 1, 0⊕0 = 0, 0⊕1 = 1 → 1101 ✓.',
         ],
         answer: '1011₂ → Gray 1110; Gray 1101 → 1001₂ (= 9)',
-      },
-      {
-        type: 'figure',
-        svg: grayConvFig(),
-        caption: 'The two conversions of the example; each ⊕ is one XOR gate. To Gray code every XOR works on two binary bits side by side. Back to binary each XOR needs the binary bit just found (blue wires), so the result ripples from the left.',
+        solved: {
+          svg: grayConvFig(),
+          caption: 'The two conversions of the example; each ⊕ is one XOR gate. To Gray code every XOR works on two binary bits side by side. Back to binary each XOR needs the binary bit just found (blue wires), so the result ripples from the left.',
+        },
       },
       {
         type: 'text',
@@ -771,6 +770,11 @@
           'Richard Hamming’s idea was to use **several** parity bits, each covering a different, overlapping group of positions. When one bit flips, some checks fail and others pass, and the *pattern* of failed checks — the **syndrome** — is the binary number of the damaged position. The receiver flips that bit back: the code **corrects** single errors. The classic [[Hamming code]] (7,4) protects 4 data bits with 3 check bits; computer memory with ECC uses larger versions of the same idea. Hamming distance, SEC-DED memory, checksums and CRCs are worked out in full in [Error-detecting and error-correcting codes](#lesson-error-correcting-codes).',
       },
       {
+        type: 'figure',
+        svg: hammingFig(),
+        caption: 'A Hamming (7,4) word with one damaged bit. Every position belongs to its own combination of the three groups, so the pattern of failed checks names the damaged position: here checks 4 and 2 fail and check 1 passes, 110 = 6. The box below goes through the same word step by step.',
+      },
+      {
         type: 'reveal',
         title: 'Dig deeper: a Hamming (7,4) word, damaged and repaired',
         md:
@@ -780,11 +784,6 @@
           '* Suppose position 6 flips: the receiver gets `0 1 1 0 0 0 1`.\n' +
           '* Recompute the three checks: group 1 (1, 3, 5, 7) = 0 ⊕ 1 ⊕ 0 ⊕ 1 = 0 ✓; group 2 (2, 3, 6, 7) = 1 ⊕ 1 ⊕ 0 ⊕ 1 = **1** ✗; group 4 (4, 5, 6, 7) = 0 ⊕ 0 ⊕ 0 ⊕ 1 = **1** ✗.\n' +
           '* Reading the failed checks as a binary number $c_4 c_2 c_1$ = 110 = **6** points straight at the damaged position. Flip it back and the data is repaired.',
-      },
-      {
-        type: 'figure',
-        svg: hammingFig(),
-        caption: 'The word of the “dig deeper” example. Every position belongs to its own combination of the three groups, so the pattern of failed checks names the damaged position: here checks 4 and 2 fail and check 1 passes, 110 = 6.',
       },
       {
         type: 'check',

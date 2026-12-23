@@ -188,15 +188,17 @@
     return s + S.close();
   }
 
-  /* Adder/subtractor with the values of the worked example: A = 0110, B = 0010, SUB = 1. */
-  function addSubFig() {
+  /* Adder/subtractor with the values of the worked example: A = 0110, B = 0010, SUB = 1. solved: with the inverted B, the sum and the carry. */
+  function addSubFig(solved) {
     const W = 700;
-    const H = 372;
+    const H = solved ? 372 : 340;
     const bx = 452;
     const A = [0, 1, 1, 0];
     const B = [0, 0, 1, 0];
     const Sum = [0, 1, 0, 0];
-    let s = S.open(W, H, 'An adder that subtracts, with the values of the example. A = 0110 goes straight to the 4-bit adder. Each bit of B = 0010 passes through an XOR gate whose other input is SUB = 1, so the adder receives 1101. SUB is also the carry-in. The adder outputs 0100 with a carry out of 1 that is ignored: 6 − 2 = 4.');
+    let s = S.open(W, H, solved
+      ? 'An adder that subtracts, with the values of the example. A = 0110 goes straight to the 4-bit adder. Each bit of B = 0010 passes through an XOR gate whose other input is SUB = 1, so the adder receives 1101. SUB is also the carry-in. The adder outputs 0100 with a carry out of 1 that is ignored: 6 − 2 = 4.'
+      : 'An adder/subtractor. A = 0110 goes straight to the A inputs of a 4-bit adder. Each bit of B = 0010 passes through an XOR gate on its way to the B inputs; the second input of every XOR gate is the control signal SUB = 1, which is also connected to the carry-in of the adder. The outputs are S3 to S0 and the carry out.');
     s += F.box(bx, 26, 120, 300, { rx: 8 });
     s += S.text(bx + 60, 172, '4-bit', { size: 14, weight: 700, anchor: 'middle' }) + S.text(bx + 60, 190, 'adder', { size: 14, weight: 700, anchor: 'middle' });
     const pin = (x, y, t, end) => S.text(x, y + 5, t, { size: 14.5, anchor: end ? 'end' : 'start', color: C.muted });
@@ -213,21 +215,20 @@
       const g = S.gate('xor', 300, y, { h: 28, color: C.acc });
       s += S.wire([[272, g.ins[0][1]], g.ins[0]]) + S.text(266, g.ins[0][1] + 4, 'B_' + (3 - i) + ' = ' + b, { size: 14.5, weight: 600, anchor: 'end' });
       s += S.wire([[xBus, g.ins[1][1]], g.ins[1]], { color: C.ana }) + S.dot(xBus, g.ins[1][1], { color: C.ana });
-      s += g.svg + S.wire([g.out, [bx, y]]) + val(400, y, b ^ 1, C.acc) + pin(bx + 8, y, 'B_' + (3 - i));
+      s += g.svg + S.wire([g.out, [bx, y]]) + (solved ? val(400, y, b ^ 1, C.acc) : '') + pin(bx + 8, y, 'B_' + (3 - i));
     });
     // SUB: the XOR control line and the carry-in
     const ySub = 310;
     s += S.wire([[150, ySub], [bx, ySub]], { color: C.ana }) + S.wire([[xBus, 168 + 7], [xBus, ySub]], { color: C.ana }) + S.dot(xBus, ySub, { color: C.ana });
     s += S.text(142, ySub + 5, 'SUB = 1', { size: 14.5, weight: 700, anchor: 'end', color: C.ana }) + pin(bx + 8, ySub, 'C_{in}');
-    s += val(400, ySub, 1, C.ana);
-    s += F.note(400, 146, 'B inverted', { color: C.acc });
+    if (solved) s += val(400, ySub, 1, C.ana) + F.note(400, 146, 'B inverted', { color: C.acc });
     // outputs
     Sum.forEach((v, i) => {
       const y = 80 + i * 36;
-      s += S.wire([[bx + 120, y], [bx + 150, y]]) + pin(bx + 112, y, 'S_' + (3 - i), true) + S.text(bx + 158, y + 5, 'S_' + (3 - i) + ' = ' + v, { size: 14.5, weight: 700 });
+      s += S.wire([[bx + 120, y], [bx + 150, y]]) + pin(bx + 112, y, 'S_' + (3 - i), true) + S.text(bx + 158, y + 5, 'S_' + (3 - i) + (solved ? ' = ' + v : ''), { size: 14.5, weight: 700 });
     });
-    s += S.wire([[bx + 120, 270], [bx + 150, 270]]) + pin(bx + 112, 270, 'C_{out}', true) + S.text(bx + 158, 266, 'C_{out} = 1', { size: 14.5, weight: 600, color: C.muted }) + S.text(bx + 158, 283, 'ignored', { size: 12.5, weight: 600, color: C.muted });
-    s += S.text(W / 2, 358, '0110 + 1101 + 1 = 1 0100   →   0100 = 4 = 6 − 2', { size: 14, weight: 700, mono: true, anchor: 'middle', raw: true });
+    s += S.wire([[bx + 120, 270], [bx + 150, 270]]) + pin(bx + 112, 270, 'C_{out}', true) + (solved ? S.text(bx + 158, 266, 'C_{out} = 1', { size: 14.5, weight: 600, color: C.muted }) + S.text(bx + 158, 283, 'ignored', { size: 12.5, weight: 600, color: C.muted }) : S.text(bx + 158, 275, 'C_{out}', { size: 14.5, weight: 600, color: C.muted }));
+    if (solved) s += S.text(W / 2, 358, '0110 + 1101 + 1 = 1 0100   →   0100 = 4 = 6 − 2', { size: 14, weight: 700, mono: true, anchor: 'middle', raw: true });
     return s + S.close();
   }
 
@@ -433,11 +434,10 @@
           R`(b) Otherwise $\overline{B}$ and $\overline{D}$ each need one NAND as an inverter: 5 gates, and the slowest path now passes through 3 gates.`,
         ],
         answer: '(a) 3 NAND gates; (b) 5 NAND gates.',
-      },
-      {
-        type: 'figure',
-        svg: singleLiteralFig(),
-        caption: 'The example as a drawing. D has no AND gate, so the bubble on its OR input (circled) has no partner. Feeding that input with the complement of D restores the function; if only D itself is available, that costs one more NAND used as an inverter.',
+        solved: {
+          svg: singleLiteralFig(),
+          caption: 'The example as a drawing. D has no AND gate, so the bubble on its OR input (circled) has no partner. Feeding that input with the complement of D restores the function; if only D itself is available, that costs one more NAND used as an inverter.',
+        },
       },
       {
         type: 'example',
@@ -448,11 +448,10 @@
           R`A NOR of these two gives $F = \overline{G_1 + G_2} = \overline{G_1}\cdot\overline{G_2} = (A + B)(\overline{B} + \overline{C})$ ✓.`,
         ],
         answer: '3 NOR gates in two levels.',
-      },
-      {
-        type: 'figure',
-        svg: norNorFig(),
-        caption: 'The dual conversion for the example. The OR gates gain output bubbles and become NORs; the AND gate, with a bubble on each input, is a NOR as well.',
+        solved: {
+          svg: norNorFig(),
+          caption: 'The dual conversion for the example. The OR gates gain output bubbles and become NORs; the AND gate, with a bubble on each input, is a NOR as well.',
+        },
       },
       {
         type: 'check',
@@ -524,11 +523,14 @@
           'Ignore the carry out of the 4-bit result: 0100 = **4** = 6 − 2 ✓.',
         ],
         answer: '0100 (= 4)',
-      },
-      {
-        type: 'figure',
-        svg: addSubFig(),
-        caption: 'The example in hardware. The one signal SUB does both jobs of two’s-complement subtraction: it makes the XOR gates invert B, and as the carry-in it adds the 1. With SUB = 0 the XORs pass B unchanged and the circuit adds.',
+        figure: {
+          svg: addSubFig(false),
+          caption: 'The circuit of the problem: one XOR gate in each B line, all controlled by SUB, which also feeds the carry-in of the adder.',
+        },
+        solved: {
+          svg: addSubFig(true),
+          caption: 'The example in hardware. The one signal SUB does both jobs of two’s-complement subtraction: it makes the XOR gates invert B, and as the carry-in it adds the 1. With SUB = 0 the XORs pass B unchanged and the circuit adds.',
+        },
       },
       {
         type: 'text',

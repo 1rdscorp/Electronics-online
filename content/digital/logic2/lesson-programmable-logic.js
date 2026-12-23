@@ -188,17 +188,17 @@
     const H = 268;
     let s = S.open(W, H, 'Left: one logic cell of an FPGA. Four inputs address a look-up table of 16 configuration bits; its output goes to a D flip-flop and, around it, to a multiplexer whose configuration bit chooses the registered or the direct output, which leaves for the routing. Right: a configurable logic block groups several such cells, here four, linked by a carry chain that runs straight from cell to cell.');
     const yM = 120;
-    s += F.title(250, 24, 'One logic cell');
+    s += F.title(256, 24, 'One logic cell');
     ['A', 'B', 'C', 'D'].forEach((n, i) => {
       const y = 78 + i * 28;
-      s += S.wire([[52, y], [86, y]]) + S.fx(46, y + 5, n, { anchor: 'end' });
+      s += S.wire([[44, y], [70, y]]) + S.fx(38, y + 5, n, { anchor: 'end' });
     });
-    s += F.box(86, 58, 104, 124, { rx: 8 }) + S.text(138, 84, '4-input LUT', { size: 13.5, weight: 700, anchor: 'middle' });
-    for (let k = 0; k < 16; k++) s += F.area(100 + (k % 8) * 9.6, 100 + Math.floor(k / 8) * 12, 7.6, 9, C.acc, k % 3 === 0 || k === 7 || k === 13 ? 0.7 : 0.2, 1.5);
-    s += S.text(138, 144, '16 configuration', { size: 12, weight: 600, anchor: 'middle', color: C.acc }) + S.text(138, 159, 'bits: a truth table', { size: 12, weight: 600, anchor: 'middle', color: C.acc });
+    s += F.box(70, 58, 128, 124, { rx: 8 }) + S.text(134, 84, '4-input LUT', { size: 13.5, weight: 700, anchor: 'middle' });
+    for (let k = 0; k < 16; k++) s += F.area(96 + (k % 8) * 9.6, 100 + Math.floor(k / 8) * 12, 7.6, 9, C.acc, k % 3 === 0 || k === 7 || k === 13 ? 0.7 : 0.2, 1.5);
+    s += S.text(134, 144, '16 configuration', { size: 12, weight: 600, anchor: 'middle', color: C.acc }) + S.text(134, 159, 'bits: a truth table', { size: 12, weight: 600, anchor: 'middle', color: C.acc });
     const ff = F.dff(250, yM - 19.2);
     const mx = F.mux(372, yM - 14.4, { h: 60, labels: ['', ''] });
-    s += S.wire([[190, yM], ff.d]) + S.dot(220, yM) + S.wire([[220, yM], [220, 50], [352, 50], [352, mx.ins[0][1]], mx.ins[0]]);
+    s += S.wire([[198, yM], ff.d]) + S.dot(220, yM) + S.wire([[220, yM], [220, 50], [352, 50], [352, mx.ins[0][1]], mx.ins[0]]);
     s += ff.svg + S.wire([ff.q, mx.ins[1]]) + mx.svg;
     s += S.wire([[234, 196], [234, ff.clk[1]], ff.clk]) + S.text(234, 212, 'clock', { size: 12.5, weight: 600, anchor: 'middle', color: C.muted });
     s += F.note(286, 42, 'bypass', { weight: 500 }) + F.note(278, 180, 'flip-flop', { weight: 500 });
@@ -364,11 +364,10 @@
           R`PAL: $F_1$ gets $AB$ and $A\overline{C}$ in its own group, $F_2$ gets a second copy of $AB$ and $BC$ in its group: **4 products**, 8 AND-plane connections; the OR plane is fixed.`,
         ],
         answer: 'PLA: 3 products (one shared). PAL: 4 products, because AB must appear in both output groups.',
-      },
-      {
-        type: 'figure',
-        svg: plaPalFig(),
-        caption: 'The example in both devices; each × is a programmed connection. In the PLA the product line A·B is crossed to both output lines of the OR plane. The PAL has no OR plane to program: every OR gate is wired to its own four product lines, so A·B takes one line in each group.',
+        solved: {
+          svg: plaPalFig(),
+          caption: 'The example in both devices; each × is a programmed connection. In the PLA the product line A·B is crossed to both output lines of the OR plane. The PAL has no OR plane to program: every OR gate is wired to its own four product lines, so A·B takes one line in each group.',
+        },
       },
       {
         type: 'check',
@@ -427,11 +426,10 @@
           'In hexadecimal: **0xF8**.',
         ],
         answer: 'INIT = 1111 1000 = 0xF8',
-      },
-      {
-        type: 'figure',
-        svg: lutInitFig(),
-        caption: 'The example cell by cell. The cell number is the address C B A read as a binary number, and INIT lists the stored bits from cell 7 down to cell 0, so it can be read in hexadecimal four cells at a time.',
+        solved: {
+          svg: lutInitFig(),
+          caption: 'The example cell by cell. The cell number is the address C B A read as a binary number, and INIT lists the stored bits from cell 7 down to cell 0, so it can be read in hexadecimal four cells at a time.',
+        },
       },
       {
         type: 'check',

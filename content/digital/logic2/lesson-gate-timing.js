@@ -383,11 +383,6 @@
           'A real network has many paths from its inputs to its outputs. The outputs are only valid after the **slowest** of them has settled. That slowest path is the **[[Critical path|critical path]]**. To find it, add up the gate delays along every input-to-output path and take the largest sum. Making the circuit faster means shortening *that* path — speeding up any other path changes nothing.',
       },
       {
-        type: 'figure',
-        svg: pathFig(false),
-        caption: 'A small network; each gate is labeled with its worst-case delay. There are three kinds of path to F: from A or B, from C or D, and from E. The example finds the slowest.',
-      },
-      {
         type: 'example',
         title: 'Finding the critical path',
         problem: 'For the circuit in the figure, find the delay from each input to F, the critical path, and the highest rate at which new inputs could be applied if each result must settle before the next input change.',
@@ -399,11 +394,14 @@
           'New inputs at most every 4.7 ns: $f_{max} = 1 / 4.7\\text{ ns} \\approx 213\\text{ MHz}$. (In a clocked system the flip-flop delays and setup time are added to this — see [Setup, hold and metastability](#lesson-sequential-timing).)',
         ],
         answer: 'Critical path C/D → G2 → G3 → G4 = 4.7 ns; about 213 MHz.',
-      },
-      {
-        type: 'figure',
-        svg: pathFig(true),
-        caption: 'The same circuit with the time at which every signal has settled. A gate can only be ready one gate delay after its latest input, so G3 waits for G2, not for G1. The red path is the critical path.',
+        figure: {
+          svg: pathFig(false),
+          caption: 'Each gate is labeled with its worst-case delay. There are three kinds of path to F: from A or B, from C or D, and from E.',
+        },
+        solved: {
+          svg: pathFig(true),
+          caption: 'The same circuit with the time at which every signal has settled. A gate can only be ready one gate delay after its latest input, so G3 waits for G2, not for G1. The red path is the critical path.',
+        },
       },
       {
         type: 'check',
@@ -474,11 +472,10 @@
           'Four loads make this gate almost three times slower — and every gate in a path with high fan-out adds its slowdown.',
         ],
         answer: 'About 1.1 ns at fan-out 1 and 3.2 ns at fan-out 4.',
-      },
-      {
-        type: 'figure',
-        svg: fanoutPlotFig(),
-        caption: 'The rising output of the example, drawn from $v = V_{DD}\\,(1 - e^{-t/R_{on}C_L})$. The curve crosses 50 % after $0.69\\,R_{on}C_L$: almost three times later with four loads than with one, and the whole edge is slower too.',
+        solved: {
+          svg: fanoutPlotFig(),
+          caption: 'The rising output of the example, drawn from $v = V_{DD}\\,(1 - e^{-t/R_{on}C_L})$. The curve crosses 50 % after $0.69\\,R_{on}C_L$: almost three times later with four loads than with one, and the whole edge is slower too.',
+        },
       },
       {
         type: 'check',
@@ -605,11 +602,10 @@
           'The ratio is $(3.3 / 1.2)^2 \\approx 7.6$: lowering the supply is the most effective way to save power — which is why chip core voltages have fallen from 5 V to around 1 V.',
         ],
         answer: '65 mW at 3.3 V, 8.6 mW at 1.2 V.',
-      },
-      {
-        type: 'figure',
-        svg: powerFig(),
-        caption: 'The example as a curve. Capacitance, activity and frequency only scale the parabola; the supply voltage moves you along it, and the lower part of the curve is very flat.',
+        solved: {
+          svg: powerFig(),
+          caption: 'The example as a curve. Capacitance, activity and frequency only scale the parabola; the supply voltage moves you along it, and the lower part of the curve is very flat.',
+        },
       },
       {
         type: 'text',
