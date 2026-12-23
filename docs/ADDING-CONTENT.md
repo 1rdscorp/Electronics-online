@@ -147,7 +147,7 @@ that spot already is the picture.
 * A `viewBox` with a natural `width` of 480–760 px, text of at least 11.5 px, `role="img"` and an `aria-label`.
 * Plots are computed from the formula in the function, not sketched. The caption says what to notice.
 * Builders that give a folder's figures one look: `EL.dcFigs` (`content/analog/dc/figs.js`: schematics, op-amp,
-  panels, plots), the schematic builder in `content/analog/networks/svg.js`, `EL.semiKit.fig(width, height,
+  panels, plots), `EL.semiKit.fig(width, height,
   ariaLabel)` (`content/analog/semiconductors/kit.js`), `EL.dlogic.svg` (`content/digital/logic/common.js`: gate
   symbols, expressions with overbars, bit cells, waveforms, Karnaugh maps with wrap-around loops),
   `EL.calcFigs`, `EL.extraFigs` and `EL.basics2Figs` (each folder's `figs.js`, built on `EL.dcFigs`),
@@ -156,8 +156,9 @@ that spot already is the picture.
   `EL.convKit.fig`, `EL.arithKit.fig`, `EL.optKit.fig`, `EL.famKit.fig`, `EL.regKit.fig`, `EL.ampKit.fig`,
   `EL.diffKit.fig`, `EL.hdlKit.svg` and `EL.hdlKit.fig`, `EL.archKit.fig` and `EL.archKit.pipeFig` (pipeline
   space-time diagrams from the pipeline model), `EL.rtlKit.fig`, `EL.cpuFigs` (EO-8 figures computed from the
-  engine), `EL.oa2Kit.fig`, `EL.oa3Kit.fig`, `EL.powerKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg`
-  helpers of the other kits. Other folders may use a kit through an alias (`content/digital/timing/kit.js` takes
+  engine), `EL.oa2Kit.fig`, `EL.oa3Kit.fig`, `EL.powerKit.fig`, `EL.ac2Figs`, `EL.netSvg.fig`, `EL.fsmKit.fig`,
+  `EL.hdlsimFigs` (testbench figures drawn from the HDL simulator's own runs), the `.svg` set of `EL.fpgaKit`,
+  and the `.svg` helpers of the other kits. Other folders may use a kit through an alias (`content/digital/timing/kit.js` takes
   its helpers from `EL.oa3Kit`): search for the kit's name alone before removing anything from it.
   Use the one of your folder, or add helpers to its kit; a kit may build on one that loads before it
   (`content/manifest.js` gives the pack order).

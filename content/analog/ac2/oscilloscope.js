@@ -252,7 +252,7 @@
         ],
         answer: 'About 6.1 ns and 5.05 ns. For rise-time work, the scope should be three to five times faster than the edge.',
         figure: { svg: FIG.riseExample(false), caption: 'The edge as it really is. Rise time is measured between the 10 % and 90 % levels.' },
-        solved: { svg: FIG.riseExample(true), caption: 'The same edge as the two scopes draw it. The 500 MHz scope’s trace lies almost on top of the real edge; the 100 MHz scope adds its own 3.5 ns and leans the edge over.' },
+        solved: { svg: FIG.riseExample(true), caption: 'The same edge as the two scopes draw it. The 500 MHz scope’s trace lies almost on top of the real edge; the 100 MHz scope, with a 3.5 ns rise time of its own, leans the edge over.' },
       },
       {
         type: 'text',
