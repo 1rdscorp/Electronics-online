@@ -154,7 +154,11 @@ that spot already is the picture.
   `EL.num2Kit.fig`, `EL.mcuKit.fig`, `EL.memKit.fig`, `EL.logic2Kit.fig`, `EL.timingKit.fig`, `EL.dev2Kit.fig`,
   `EL.signalsKit.fig`, `EL.practicalKit.fig`, `EL.basicsFigs`, `EL.acFigs`, `EL.blocksFigs`, `EL.magKit.fig`,
   `EL.convKit.fig`, `EL.arithKit.fig`, `EL.optKit.fig`, `EL.famKit.fig`, `EL.regKit.fig`, `EL.ampKit.fig`,
-  `EL.diffKit.fig`, `EL.hdlKit.svg` and `EL.hdlKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg` helpers of the other kits.
+  `EL.diffKit.fig`, `EL.hdlKit.svg` and `EL.hdlKit.fig`, `EL.archKit.fig` and `EL.archKit.pipeFig` (pipeline
+  space-time diagrams from the pipeline model), `EL.rtlKit.fig`, `EL.cpuFigs` (EO-8 figures computed from the
+  engine), `EL.oa2Kit.fig`, `EL.oa3Kit.fig`, `EL.powerKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg`
+  helpers of the other kits. Other folders may use a kit through an alias (`content/digital/timing/kit.js` takes
+  its helpers from `EL.oa3Kit`): search for the kit's name alone before removing anything from it.
   Use the one of your folder, or add helpers to its kit; a kit may build on one that loads before it
   (`content/manifest.js` gives the pack order).
 * A drawing that shows a worked example's results goes in the example's `solved` field, not in a `figure`

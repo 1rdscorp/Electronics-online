@@ -109,6 +109,37 @@
     return b.svg();
   }
 
+  // Fast-acting and time-lag fuses of the same rating: time to blow against current.
+  function fuseSvg() {
+    const b = F(700, 330, 'Time to blow against current, both on logarithmic axes, for a fast-acting and a time-lag fuse of the same rating. Both carry their rated current indefinitely and both blow, slowly, at about one and a quarter times it. At ten times the rated current the fast-acting fuse blows in about 5 milliseconds and the time-lag fuse in about 100 milliseconds, so an inrush of ten times the rating that lasts 20 milliseconds blows the fast fuse and not the time-lag one');
+    const C = b.C;
+    // the fuse wire warms toward a temperature set by I² with time constant tau, and melts when hot enough:
+    // t = tau · ln(1 / (1 − (Imin/I)²)), with Imin = 1.25 times the rating
+    const blow = (tau) => (m) => tau * Math.log(1 / (1 - (1.25 / m) ** 2));
+    const fast = blow(0.32), slow = blow(6.4);
+    const P = b.plot({ x: 74, y: 40, w: 400, h: 230, x0: 1, x1: 30, y0: 1e-3, y1: 100, logx: true, logy: true });
+    const tn = { '0.001': '1 ms', '0.01': '10 ms', '0.1': '0.1 s', '1': '1 s', '10': '10 s', '100': '100 s' };
+    b.rect(P.X(1), P.Y(100), P.X(1.25) - P.X(1), 230, { fill: C.good, c: 'none', w: 0, fop: 0.14 });
+    P.frame({ xt: [1, 2, 3, 5, 10, 20, 30], yt: [1e-3, 1e-2, 0.1, 1, 10, 100], fx: (v) => v + '×', fy: (v) => tn[String(v)], yl: 'time until the fuse blows', ylx: -44, xl: 'current, as a multiple of the fuse rating' });
+    P.curve(fast, 1.2502, 30, { c: C.analog, w: 2.8, n: 400 });
+    P.curve(slow, 1.2502, 30, { c: C.accent, w: 2.8, n: 400 });
+    P.text(3.2, fast(3.2), 'fast-acting', { a: 'r', sz: 12.5, c: C.analog, dx: -8, dy: 12 });
+    P.text(4.2, slow(4.2), 'time-lag', { a: 'l', sz: 12.5, c: C.accent, dx: 10, dy: -4 });
+    b.text(P.X(1.3), P.Y(0.004), 'green band: the fuse holds', { sz: 12, c: C.good, a: 'l' });
+    P.mark(10, 0.02, { c: C.ink, r: 4.5 });
+    P.vline(10, { from: fast(10), to: slow(10), dash: null, w: 1.1 });
+    P.ring(10, fast(10), { c: C.analog });
+    P.ring(10, slow(10), { c: C.accent });
+    const x = 496;
+    b.mark(x + 5, 62, { c: C.ink, r: 4.5 });
+    b.lines(x + 16, 66, ['an inrush of 10 times'], { a: 'l', sz: 12, c: C.ink });
+    b.lines(x, 84, ['the rating for 20 ms'], { a: 'l', sz: 12, c: C.ink });
+    b.lines(x, 116, ['The fast fuse needs only', '5 ms at that current:', 'it blows.'], { a: 'l', sz: 12, c: C.analog, b: 0, lh: 16 });
+    b.lines(x, 180, ['The time-lag fuse needs', '100 ms: it rides through.'], { a: 'l', sz: 12, c: C.accent, b: 0, lh: 16 });
+    b.lines(x, 232, ['Typical shapes; real curves', 'are on the fuse’s datasheet.'], { a: 'l', sz: 11.5, c: C.muted, b: 0, lh: 15 });
+    return b.svg();
+  }
+
   // Worked example: the capacitor charged through the fuse at switch-on.
   function inrushSvg() {
     const b = F(560, 190, 'A 24 volt supply connected through a switch and a fuse to a 1000 microfarad capacitor; the source, the wiring and the capacitor together have 0.5 ohms of resistance');
@@ -668,6 +699,7 @@
       { type: 'text', md:
         'A [[fuse]] is a deliberately weak link: a short wire or strip that melts when the current is too high for too long, opening the circuit before wiring catches fire or a fault spreads. It protects against **faults**, not spikes — it is far too slow to stop a microsecond transient, and it does not save the part that failed; it stops the failure from becoming a fire.\n\n' +
         'Four numbers matter: the **current rating** (the current it carries indefinitely), the **voltage rating** (the highest voltage it can safely interrupt), the **breaking capacity** (the largest fault current it can clear without exploding) and its **speed**. *Fast-acting* fuses protect sensitive parts; *time-lag* (slow-blow) fuses ride through the inrush of motors, transformers and capacitors that would blow a fast fuse at every switch-on.' },
+      { type: 'figure', svg: fuseSvg(), caption: 'Two fuses of the same current rating. Neither blows at its rated current, and a sustained overload blows both; the difference is how long a large current must last. A brief inrush that melts the fast-acting fuse is over before the time-lag fuse has warmed up.' },
       { type: 'text', md:
         'The speed is captured by [[I²t]] (“I squared t”), the energy-like quantity a current pulse delivers to the fuse wire. A fuse has a *melting* $I^2t$: any pulse with a smaller $I^2t$ will not blow it. For an inrush pulse you can estimate the pulse’s $I^2t$ and choose a fuse whose melting $I^2t$ is comfortably larger. As a starting point, run a fuse at no more than about 75 % of its rating in normal use, since its rating falls as it warms.' },
       { type: 'formula', tex: 'I^2t = \\int i^2\\,dt \\qquad I^2t_{RC} = \\frac{I_{pk}^2\\,\\tau}{2} \\quad (I_{pk} = V/R,\\ \\tau = RC)', caption: 'The $I^2t$ of a pulse, and of the exponential inrush into a capacitor', where: [
