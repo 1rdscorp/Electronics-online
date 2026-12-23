@@ -173,7 +173,7 @@
     const t10 = -Math.log(0.9), t90 = -Math.log(0.1);
     [[0.1, '10 %'], [0.9, '90 %'], [1, 'V_{CC}']].forEach(([lv, lab]) => {
       b.line(P.X(0), P.Y(lv), P.X(4), P.Y(lv), { c: C.muted, w: 1.2, dash: '4 4' });
-      b.t(P.X(0) - 6, P.Y(lv) + 4.5, lab, { a: 'r', sz: 12, c: C.muted });
+      b.t(P.X(0) - 6, P.Y(lv) + (lv === 1 ? 1 : lv === 0.9 ? 9 : 4.5), lab, { a: 'r', sz: 12, c: C.muted });
     });
     b.curve(v, P, 0, 4, { c: C.accent, w: 2.6 });
     b.line(P.X(t10), P.Y(0.1), P.X(t10), P.Y(0) + 4, { c: C.analog, w: 1.4, dash: '3 3' });

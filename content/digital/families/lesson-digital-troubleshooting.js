@@ -107,10 +107,10 @@
 
   /* Pulser and current tracer on a node that is shorted inside one of the loads. */
   function tracerFig() {
-    const b = F.fig(740, 318, 'A node driven by gate U3 and feeding inputs of U4, U5 and U6. The input of U5 is shorted to ground inside the chip, so the whole node is stuck LOW. A pulser on the trace forces current pulses into the node; they flow along the trace to the shorted pin of U5. The current tracer lights brightly anywhere along that path and stays dark at the output of U3 and on the branches to U4 and U6.');
+    const b = F.fig(740, 318, 'A node driven by gate U3 and feeding inputs of U4, U5 and U6. The input of U4 is shorted to ground inside the chip, so the whole node is stuck LOW. A pulser on the trace forces current pulses into the node; they flow along the trace and up the branch to the shorted pin of U4. The current tracer lights brightly anywhere along that path and stays dark at the output of U3 and on the branch to U5 and U6.');
     const C = b.C;
     const yn = 160, xb = 520;
-    b.flow([[290, yn], [xb, yn], [600, yn]], { heads: [0], at: 0.5 });
+    b.flow([[290, yn], [xb, yn], [xb, 76], [600, 76]], { heads: [0, 1], at: { 0: 0.5, 1: 0.6 } });
     const d = b.gate('nand', 70, yn, { h: 44 });
     d.ins.forEach((p) => b.wire([[50, p[1]], p]));
     b.t(92, yn + 44, 'U3', { b: 2 });
@@ -124,11 +124,11 @@
       b.wire([g.out, [g.out[0] + 22, g.out[1]]]);
       b.t(684, y + 14, n, { a: 'l', b: 2 });
     });
-    // the short inside U5
-    b.wire([[592, yn], [592, 196]], { c: C.bad, w: 2.4 });
-    b.gnd(592, 196, { c: C.bad });
-    b.t(608, 207, 'shorted to ground', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
-    b.t(608, 223, 'inside U5', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
+    // the short inside U4
+    b.wire([[592, 76], [592, 112]], { c: C.bad, w: 2.4 });
+    b.gnd(592, 108, { c: C.bad });
+    b.t(608, 122, 'shorted to ground', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
+    b.t(608, 138, 'inside U4', { c: C.bad, b: 2, sz: 12.5, a: 'l' });
     // the pulser
     b.path('M290,' + (yn - 3) + ' L281,' + (yn - 30) + ' L299,' + (yn - 30) + 'Z', { fill: C.accent, c: C.accent, w: 1.5 });
     b.rect(279, yn - 78, 22, 48, { r: 4, fill: C.accent, fop: 0.18, c: C.accent, w: 1.8 });
@@ -142,11 +142,11 @@
     };
     lamp(190, yn + 26, false);
     lamp(410, yn + 26, true);
-    lamp(xb - 22, 112, false, 'l');
-    lamp(xb - 22, 208, false, 'l');
+    lamp(xb - 22, 116, true, 'l');
+    lamp(xb - 22, 206, false, 'l');
     b.note(190, yn + 72, 'tracer');
     b.note(240, 290, 'the probe reads LOW everywhere on this node, so the driver U3 looks faulty;', { a: 'l' });
-    b.note(240, 307, 'the tracer shows that the pulse current goes to U5', { a: 'l' });
+    b.note(240, 307, 'the tracer shows that the pulse current goes to U4', { a: 'l' });
     b.t(40, 290, 'What the tools say:', { a: 'l', b: 2 });
     return b.svg();
   }
@@ -166,15 +166,15 @@
 
   /* Three faults inside a chip and where their symptoms show. */
   function insideFig() {
-    const b = F.fig(760, 344, 'Three faults inside a chip. Input open inside U2: the trace from U1 still carries the normal signal, but it never reaches the gate, which behaves as if that input were HIGH. Output open inside U1: nothing drives the trace, so the TTL inputs on it float near 1.5 volts and the probe shows no lamp. Input of U2 shorted to ground inside the chip: the whole trace is stuck LOW, including the output pin of the healthy driver U1.');
+    const b = F.fig(760, 344, 'Three faults inside a chip, on a trace from the output of U3 to an input of U4. Input open inside U4: the trace still carries the normal signal, but it never reaches the gate, which behaves as if that input were HIGH. Output open inside U3: nothing drives the trace, so the TTL input on it floats near 1.5 volts and the probe shows no lamp. Input of U4 shorted to ground inside the chip: the whole trace is stuck LOW, including the output pin of the healthy driver U3.');
     const C = b.C;
     const sq = (p) => b.rect(p[0] - 4, p[1] - 4, 8, 8, { r: 1, fill: C.wire, c: C.wire, w: 1 });
     const scene = (X0, title, kind) => {
       b.panel(X0, 8, 244, 328, title);
-      const u1 = pkg(b, X0 + 14, 62, 'U1');
-      const u2 = pkg(b, X0 + 136, 62, 'U2');
+      const u1 = pkg(b, X0 + 14, 62, 'U3');
+      const u2 = pkg(b, X0 + 136, 62, 'U4');
       const col = kind === 'short' ? C.bad : kind === 'outOpen' ? C.warn : C.good;
-      // U1: gate to its output pin
+      // the driver: gate to its output pin
       if (kind === 'outOpen') {
         b.wire([u1.g.out, [u1.g.out[0] + 5, u1.g.out[1]]]);
         cross(b, u1.pinY[0] - 9, u1.pinY[1]);
@@ -196,16 +196,16 @@
         b.gnd(u2.pinB[0] + 12, 118, { c: C.bad });
       }
       const lines = kind === 'inOpen'
-        ? [['on the trace: the normal signal', C.good], ['inside U2 it never arrives:', C.ink], ['the gate acts as if this', C.ink], ['input were always HIGH', C.ink]]
+        ? [['on the trace: the normal signal', C.good], ['inside U4 it never arrives:', C.ink], ['the gate acts as if this', C.ink], ['input were always HIGH', C.ink]]
         : kind === 'outOpen'
           ? [['on the trace: no driver at all', C.warn], ['the TTL input on it floats', C.ink], ['near 1.5 V: the probe', C.ink], ['lights no lamp', C.ink]]
-          : [['on the trace: stuck LOW', C.bad], ['every pin on the node reads', C.ink], ['LOW, the good output', C.ink], ['of U1 included', C.ink]];
+          : [['on the trace: stuck LOW', C.bad], ['every pin on the node reads', C.ink], ['LOW, the good output', C.ink], ['of U3 included', C.ink]];
       lines.forEach(([t, c], i) => b.t(X0 + 122, 204 + i * 19 + (i ? 8 : 0), t, { c, b: i ? 1 : 2, sz: i ? 12.5 : 13 }));
       b.note(X0 + 122, 316, kind === 'inOpen' ? 'found by: the output ignores it' : kind === 'outOpen' ? 'found by: probe and pulser' : 'found by: pulser and tracer');
     };
-    scene(6, 'Input open inside', 'inOpen');
-    scene(258, 'Output open inside', 'outOpen');
-    scene(510, 'Pin shorted to ground', 'short');
+    scene(6, 'Input open inside U4', 'inOpen');
+    scene(258, 'Output open inside U3', 'outOpen');
+    scene(510, 'U4 input shorted to ground', 'short');
     return b.svg();
   }
 
@@ -396,7 +396,7 @@
     for (let t = 10; t < 100; t += 10) b.line(X(t), ys, X(t), ys + hs, { c: 'var(--c-scope-grid)', w: 1 });
     [[2.0, 'V_{IH} 2.0 V'], [0.8, 'V_{IL} 0.8 V']].forEach(([u, lab]) => {
       b.line(x0, Y(u), x0 + w, Y(u), { c: 'var(--c-trace2)', w: 1.3, dash: '6 5' });
-      b.t(x0 + w - 8, Y(u) - 5, lab, { a: 'r', sz: 11.5, c: 'var(--c-trace2)' });
+      b.t(x0 + w - 8, Y(u) - 5, lab, { a: 'r', sz: 12.5, c: 'var(--c-trace2)' });
     });
     const sp = [];
     for (let t = 0; t <= 100; t += 0.125) sp.push([X(t), Y(v(t))]);
