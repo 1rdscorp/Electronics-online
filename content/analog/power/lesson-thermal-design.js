@@ -403,7 +403,7 @@
 
   // Worked example: conduction loss of a MOSFET switch.
   function fetSvg() {
-    const b = F(600, 230, 'The worked example as given: a MOSFET switch carries a steady 10 amps through a load. Its on-resistance is 8 milliohms at 25 degrees and about 1.6 times that when hot; on its board copper the junction-to-ambient thermal resistance is 40 degrees per watt and the air is at 40 degrees');
+    const b = F(660, 230, 'The worked example as given: a MOSFET switch carries a steady 10 amps through a load. Its on-resistance is 8 milliohms at 25 degrees and about 1.6 times that when hot; on its board copper the junction-to-ambient thermal resistance is 40 degrees per watt and the air is at 40 degrees');
     const C = b.C, cx = 150;
     b.line(cx - 14, 30, cx + 14, 30, { w: 2.4 });
     b.text(cx - 20, 34, '+V', { sz: 12.5, c: C.pos, a: 'r' });
@@ -417,7 +417,7 @@
     b.text(cx + 26, 104, '10 A', { sz: 12.5, c: C.analog, a: 'l' });
     b.text(m.g[0] - 4, m.g[1] - 8, 'on', { sz: 12, c: C.good, a: 'r' });
     b.lines(cx + 44, 136, ['R_{DS(on)} = 8 mΩ at 25 °C,', '1.6 times that when hot'], { a: 'l', sz: 12.5, lh: 17 });
-    chain(b, 326, 96, { src: ['P', '?'], nodes: [['T_{J}', '?']], res: [['θ_{JA}', '40 °C/W']], rail: 'air at 40 °C', dx: 140 });
+    chain(b, 384, 96, { src: ['P', '?'], nodes: [['T_{J}', '?']], res: [['θ_{JA}', '40 °C/W']], rail: 'air at 40 °C', dx: 140 });
     return b.svg();
   }
   function fetSolvedSvg() {
