@@ -1,170 +1,7 @@
 /* AC networks — lesson: Using the oscilloscope */
 (function () {
   'use strict';
-  const S = EL.ac2Svg;
-  const C = S.c;
-  const SC = { bg: 'var(--c-scope-bg)', grid: 'var(--c-scope-grid)', text: 'var(--c-scope-text)', t1: 'var(--c-trace1)', t2: 'var(--c-trace2)', t3: 'var(--c-trace3)' };
-
-  /** Text with a halo in the screen color, so it stays readable over the graticule and its tick marks. */
-  const halo = (...a) => S.t(...a).replace('<text ', '<text stroke="var(--c-scope-bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke" ');
-
-  /** A scope screen: graticule 10 × 8 divisions of size d at (x, y). Traces: [{fn(divX) → divY, col}] */
-  function screen(x, y, d, traces, labels) {
-    let b = S.rect(x - 8, y - 8, 10 * d + 16, 8 * d + (labels ? 34 : 16), C.line, SC.bg, 8, 1);
-    for (let i = 0; i <= 10; i++) b += S.line(x + i * d, y, x + i * d, y + 8 * d, SC.grid, 1);
-    for (let j = 0; j <= 8; j++) b += S.line(x, y + j * d, x + 10 * d, y + j * d, SC.grid, 1);
-    for (let i = 0; i <= 50; i++) b += S.line(x + (i * d) / 5, y + 4 * d - 3, x + (i * d) / 5, y + 4 * d + 3, SC.text, 0.8);
-    for (let j = 0; j <= 40; j++) b += S.line(x + 5 * d - 3, y + (j * d) / 5, x + 5 * d + 3, y + (j * d) / 5, SC.text, 0.8);
-    (traces || []).forEach((t) => {
-      const pts = [];
-      for (let k = 0; k <= 400; k++) {
-        const dx = (k / 400) * 10;
-        pts.push([x + dx * d, y + 4 * d - t.fn(dx) * d]);
-      }
-      b += S.poly(pts, t.col, 2.4);
-    });
-    (labels || []).forEach((l) => (b += S.t(l.right ? x + 10 * d : x, y + 8 * d + 18, l.text, l.col || SC.text, l.right ? 'end' : 'start', 11.5, 700)));
-    return b;
-  }
-
-  /** Aliasing: a fast sine sampled slightly too slowly looks like a slow sine. */
-  function aliasSvg(nw) {
-    const d = 28, x = 20, y = 20;
-    const fs = 4, f = 4.2; // samples per division, signal cycles per division
-    let b = screen(x, y, d, []);
-    const pts = [];
-    for (let k = 0; k <= 2000; k++) {
-      const dx = (k / 2000) * 10;
-      pts.push([x + dx * d, y + 4 * d - 2.6 * Math.sin(2 * Math.PI * f * dx) * d]);
-    }
-    b += S.poly(pts, C.muted, 0.8);
-    const sp = [];
-    for (let k = 0; k <= 10 * fs; k++) {
-      const dx = k / fs;
-      sp.push([x + dx * d, y + 4 * d - 2.6 * Math.sin(2 * Math.PI * f * dx) * d]);
-    }
-    b += S.poly(sp, SC.t1, 2.6);
-    sp.forEach((p) => (b += S.dot(p[0], p[1], SC.t2, 3.2)));
-    const tx = nw ? 20 : 320, ty = nw ? 270 : 40;
-    const lines = [
-      ['Gray: the real signal, 42 fast cycles', C.muted],
-      ['Dots: the samples, 4 per division', SC.t2],
-      ['Line: what the scope draws through', SC.t1],
-      ['them, 2 slow cycles that are not there', SC.t1],
-      ['Cure: a faster time/div (more samples', C.ink],
-      ['per cycle), more memory, or peak detect', C.ink],
-    ];
-    lines.forEach((l, i) => (b += S.t(tx, ty + i * 24, l[0], l[1], 'start', 13, i < 4 ? 600 : 400)));
-    return nw ? S.svg(340, 420, 'A fast sine wave sampled slightly too slowly: the samples trace out a slow false wave, an alias', b) : S.svg(620, 270, 'A fast sine wave sampled slightly too slowly: the samples trace out a slow false wave, an alias', b);
-  }
-
-  /** Front panel overview. */
-  function panelSvg(nw) {
-    const sine = { fn: (dx) => 2.2 * Math.sin((2 * Math.PI * dx) / 5), col: SC.t1 };
-    const knob = (x, y, r, label, col) => S.circle(x, y, r, C.muted, 1.6, 'var(--c-sim-bg)') + S.line(x, y, x + r * 0.55, y - r * 0.6, col || C.accent, 2.6) + S.t(x, y + r + 15, label, C.ink, 'middle', 10.5, 700);
-    const btn = (x, y, w, text) => S.rect(x, y, w, 18, C.muted, 'var(--c-sim-bg)', 4, 1.2) + S.t(x + w / 2, y + 13, text, C.ink, 'middle', 9.5, 700);
-    const sec = (x, y, w, h, title) => S.rect(x, y, w, h, C.line, 'none', 8, 1.2) + S.t(x + 8, y + 15, title, C.muted, 'start', 10.5, 700);
-    let b = '';
-    if (!nw) {
-      b += S.rect(6, 6, 668, 318, C.line, 'var(--c-panel)', 14, 1.4);
-      b += screen(34, 34, 28, [sine], [{ text: 'CH1 2 V/div DC', col: SC.t1 }, { text: '0.5 ms/div', right: true }]);
-      // vertical
-      b += sec(354, 24, 150, 138, 'VERTICAL (per channel)');
-      b += knob(392, 80, 18, 'VOLTS/DIV', C.analog) + knob(460, 80, 15, 'POSITION', C.analog);
-      b += btn(362, 128, 42, 'DC/AC') + btn(410, 128, 40, 'GND') + btn(456, 128, 40, 'PROBE');
-      // horizontal
-      b += sec(512, 24, 148, 138, 'HORIZONTAL');
-      b += knob(552, 80, 18, 'TIME/DIV') + knob(620, 80, 15, 'POSITION');
-      // trigger
-      b += sec(354, 172, 306, 92, 'TRIGGER');
-      b += knob(392, 216, 16, 'LEVEL', C.warn);
-      b += btn(436, 200, 66, 'SOURCE') + btn(510, 200, 66, 'SLOPE ↑↓') + btn(584, 200, 66, 'AUTO/NORM');
-      b += btn(436, 230, 66, 'CURSORS') + btn(510, 230, 66, 'MEASURE') + btn(584, 230, 66, 'RUN/STOP');
-      // inputs
-      [['CH1', 392, SC.t1], ['CH2', 452, SC.t2]].forEach(([t, x, col]) => (b += S.circle(x, 292, 10, C.muted, 2.2, 'var(--c-sim-bg)') + S.circle(x, 292, 3.5, C.muted, 1.4) + S.t(x + 16, 296, t, C.ink, 'start', 11, 700) + S.rect(x - 14, 276, 6, 6, 'none', col, 1)));
-      b += S.path('M560 300 v-12 h10 v-10 h10 v10 h10 v12', C.ink, 1.6) + S.t(596, 296, 'probe adjust', C.muted, 'start', 10.5, 600);
-      return S.svg(680, 330, 'Oscilloscope front panel: screen with graticule, vertical, horizontal and trigger controls, inputs and probe-adjust terminal', b);
-    }
-    b += S.rect(4, 4, 332, 556, C.line, 'var(--c-panel)', 14, 1.4);
-    b += screen(30, 30, 28, [sine], [{ text: 'CH1 2 V/div DC', col: SC.t1 }, { text: '0.5 ms/div', right: true }]);
-    b += sec(14, 292, 152, 120, 'VERTICAL');
-    b += knob(48, 340, 16, 'V/DIV', C.analog) + knob(112, 340, 14, 'POSITION', C.analog);
-    b += btn(22, 384, 42, 'DC/AC') + btn(70, 384, 38, 'GND') + btn(114, 384, 46, 'PROBE');
-    b += sec(174, 292, 152, 120, 'HORIZONTAL');
-    b += knob(210, 340, 16, 'TIME/DIV') + knob(280, 340, 14, 'POSITION');
-    b += sec(14, 420, 312, 96, 'TRIGGER');
-    b += knob(50, 462, 15, 'LEVEL', C.warn);
-    b += btn(96, 446, 70, 'SOURCE') + btn(172, 446, 70, 'SLOPE ↑↓') + btn(248, 446, 70, 'AUTO/NORM');
-    b += btn(96, 476, 70, 'CURSORS') + btn(172, 476, 70, 'MEASURE') + btn(248, 476, 70, 'RUN/STOP');
-    [['CH1', 40, SC.t1], ['CH2', 110, SC.t2]].forEach(([t, x]) => (b += S.circle(x, 538, 10, C.muted, 2.2, 'var(--c-sim-bg)') + S.circle(x, 538, 3.5, C.muted, 1.4) + S.t(x + 16, 542, t, C.ink, 'start', 11, 700)));
-    b += S.path('M200 546 v-12 h10 v-10 h10 v10 h10 v12', C.ink, 1.6) + S.t(236, 542, 'probe adjust', C.muted, 'start', 10.5, 600);
-    return S.svg(340, 564, 'Oscilloscope front panel: screen with graticule, vertical, horizontal and trigger controls, inputs and probe-adjust terminal', b);
-  }
-
-  /** Reading amplitude and period from the graticule. */
-  function readingSvg(nw) {
-    const d = nw ? 28 : 32;
-    const x = 30, y = 26;
-    const fn = (dx) => 2.2 * Math.sin((2 * Math.PI * (dx - 1)) / 5);
-    let b = screen(x, y, d, [{ fn, col: SC.t1 }], [{ text: 'CH1 2 V/div', col: SC.t1 }, { text: '0.2 ms/div', right: true }]);
-    // p-p bracket at the right of a peak
-    const xp = x + 2.25 * d;
-    b += S.line(xp - 30, y + 4 * d - 2.2 * d, xp + 1.75 * d + 26, y + 4 * d - 2.2 * d, SC.t3, 1.2, '4 3');
-    b += S.line(xp + 1.75 * d - 30, y + 4 * d + 2.2 * d, xp + 1.75 * d + 26, y + 4 * d + 2.2 * d, SC.t3, 1.2, '4 3');
-    b += S.arrow(xp + 1.75 * d + 18, y + 4 * d, xp + 1.75 * d + 18, y + 4 * d - 2.2 * d + 2, SC.t3, 1.6, 7) + S.arrow(xp + 1.75 * d + 18, y + 4 * d, xp + 1.75 * d + 18, y + 4 * d + 2.2 * d - 2, SC.t3, 1.6, 7);
-    b += halo(xp + 1.75 * d + 24, y + 4 * d + 4, '4.4 div', SC.t3, 'start', 12, 700);
-    // period bracket between two rising zero crossings at dx = 1 and dx = 6
-    const yb = y + 7.4 * d;
-    b += S.arrow(x + 3.5 * d, yb, x + 1 * d + 2, yb, SC.t3, 1.6, 7) + S.arrow(x + 3.5 * d, yb, x + 6 * d - 2, yb, SC.t3, 1.6, 7);
-    b += S.line(x + d, y + 4 * d, x + d, yb + 6, SC.t3, 1, '3 3') + S.line(x + 6 * d, y + 4 * d, x + 6 * d, yb + 6, SC.t3, 1, '3 3');
-    b += halo(x + 3.5 * d, yb - 6, '5 div = one period', SC.t3, 'middle', 12, 700);
-    return S.svg(10 * d + 60, 8 * d + 64, 'Reading a sine wave: peak to peak is 4.4 divisions tall and one period is 5 divisions long', b);
-  }
-
-  /** Probe compensation: over, correct and under. */
-  function compSvg(nw) {
-    const sq = (k) => (dx) => {
-      const ph = (dx % 4) / 4;
-      const hi = ph < 0.5;
-      const tt = hi ? ph * 4 : (ph - 0.5) * 4; // divisions since the last edge
-      const base = hi ? 1.5 : -1.5;
-      return base + (hi ? 1 : -1) * k * 1.2 * Math.exp(-tt / 0.35);
-    };
-    const one = (x, y, k, title, col) => {
-      let b = S.rect(x, y, 180, 120, C.line, SC.bg, 8, 1);
-      const pts = [];
-      for (let i = 0; i <= 360; i++) {
-        const dx = 0.2 + (i / 360) * 7.6;
-        pts.push([x + 10 + (dx / 8) * 160, y + 64 - sq(k)(dx) * 16]);
-      }
-      b += S.poly(pts, SC.t1, 2.2);
-      b += S.t(x + 90, y + 140, title, col, 'middle', 12.5, 700);
-      return b;
-    };
-    const items = [[0.5, 'Over-compensated', C.bad], [0, 'Correct: flat tops', C.good], [-0.5, 'Under-compensated', C.warn]];
-    let b = '';
-    items.forEach(([k, t, col], i) => (b += nw ? one(80, 10 + i * 158, k, t, col) : one(10 + i * 200, 10, k, t, col)));
-    return nw ? S.svg(340, 480, 'Square wave from the probe-adjust terminal: overshoot when over-compensated, flat when correct, rounded when under-compensated', b) : S.svg(600, 160, 'Square wave from the probe-adjust terminal: overshoot when over-compensated, flat when correct, rounded when under-compensated', b);
-  }
-
-  /** Phase between two channels. */
-  function phaseSvg(nw) {
-    const d = nw ? 28 : 32;
-    const x = 30, y = 26;
-    const f1 = (dx) => 2.4 * Math.sin((2 * Math.PI * (dx - 1)) / 8);
-    const f2 = (dx) => 1.8 * Math.sin((2 * Math.PI * (dx - 2)) / 8);
-    let b = screen(x, y, d, [{ fn: f1, col: SC.t1 }, { fn: f2, col: SC.t2 }], [{ text: 'CH1', col: SC.t1 }, { text: '125 µs/div', right: true }]);
-    b += S.t(x + 36, y + 8 * d + 18, 'CH2', SC.t2, 'start', 11.5, 700);
-    const yz = y + 4 * d;
-    b += S.line(x + d, yz - 2.8 * d, x + d, yz + 0.6 * d, SC.t3, 1.2, '4 3') + S.line(x + 2 * d, yz - 2.8 * d, x + 2 * d, yz + 0.6 * d, SC.t3, 1.2, '4 3');
-    b += S.arrow(x + 1.5 * d, yz - 2.6 * d, x + d + 1, yz - 2.6 * d, SC.t3, 1.4, 6) + S.arrow(x + 1.5 * d, yz - 2.6 * d, x + 2 * d - 1, yz - 2.6 * d, SC.t3, 1.4, 6);
-    b += halo(x + 1.5 * d, yz - 3.1 * d, 'Δt = 1 div', SC.t3, 'middle', 12, 700);
-    const yb = y + 7.3 * d;
-    b += S.line(x + 9 * d, yz, x + 9 * d, yb + 6, SC.t3, 1, '3 3') + S.line(x + d, yz, x + d, yb + 6, SC.t3, 1, '3 3');
-    b += S.arrow(x + 5 * d, yb, x + d + 2, yb, SC.t3, 1.6, 7) + S.arrow(x + 5 * d, yb, x + 9 * d - 2, yb, SC.t3, 1.6, 7);
-    b += halo(x + 5 * d, yb - 6, 'T = 8 div', SC.t3, 'middle', 12, 700);
-    return S.svg(10 * d + 60, 8 * d + 64, 'Two sine waves of the same frequency; CH2 crosses zero one division after CH1, and one period is eight divisions', b);
-  }
+  const FIG = EL.ac2Figs;
 
   EL.lesson({
     id: 'oscilloscope',
@@ -193,7 +30,7 @@
         md:
           'A multimeter boils a signal down to one number. An [[oscilloscope]] draws the whole thing: voltage up the screen, time across it. With it you can see a waveform’s shape, measure its size and timing, compare two signals, and spot the glitch that a meter would average away. It is the instrument you will use most at the bench, and every one — old analog or modern digital — has the same core controls.',
       },
-      { type: 'figure', svg: panelSvg(false), svgNarrow: panelSvg(true), caption: 'The parts of a typical two-channel scope: the screen with its graticule, the vertical controls for each channel, the horizontal (time base) controls, the trigger, the inputs and the probe-adjust terminal.' },
+      { type: 'figure', svg: FIG.frontPanel(), caption: 'The parts of a typical two-channel scope: the screen with its graticule, the vertical controls for each channel, the horizontal (time base) controls, the trigger, the inputs and the probe-adjust terminal.' },
       { type: 'text', md: '## The screen and the graticule' },
       {
         type: 'text',
@@ -217,7 +54,7 @@
           ['T', 'the time covered, e.g. one period'],
         ],
       },
-      { type: 'figure', svg: readingSvg(false), svgNarrow: readingSvg(true), caption: 'Count divisions, then multiply. Measure peak to peak (the clearest edges) and measure the period between two matching points, such as rising zero crossings.' },
+      { type: 'figure', svg: FIG.reading(false), caption: 'Count divisions, then multiply. Measure peak to peak (the clearest edges) and measure the period between two matching points, such as rising zero crossings.' },
       {
         type: 'example',
         title: 'Reading a sine wave',
@@ -228,6 +65,7 @@
           '$f = 1/T = 1/0.001 = 1000$ Hz = 1 kHz.',
         ],
         answer: '8.8 V p-p (3.11 V rms), T = 1 ms, f = 1 kHz',
+        solved: { svg: FIG.reading(true), caption: 'The same screen with its readings: each count of divisions multiplied by the scale it was measured against.' },
       },
       {
         type: 'callout',
@@ -257,6 +95,11 @@
         type: 'text',
         md:
           'The scope draws the signal sweep after sweep, many times a second, on top of each other. If every sweep started at a random point on the wave, the copies would not line up and the picture would slide sideways and blur: the trace **rolls**. The [[trigger]] prevents that. It watches one signal (the **source**) and starts each sweep only when that signal crosses a chosen **level** in a chosen direction (the **slope**: rising or falling). Every sweep then begins at the same point of the wave, and the copies sit exactly on top of each other.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.trigger(),
+        caption: 'Top: the signal as it arrives, with the sweeps the scope makes of it. Every sweep starts where the wave rises through the trigger level, so each one shows the same piece of the wave. Bottom: what that looks like on the screen with rising slope and with falling slope, and what happens when the scope is not triggered and each sweep starts somewhere else.',
       },
       {
         type: 'table',
@@ -297,6 +140,11 @@
         md:
           '[[Input coupling|DC coupling]] shows the true voltage, steady part and all. **AC coupling** puts a capacitor in series with the input so only the changing part is shown, centered on the screen. That matters when a small AC signal rides on a large DC level — the classic case being the ripple on a power supply. At 5 V/div the ripple on a 15 V supply is a slightly thickened line; at 0.1 V/div with DC coupling the trace would sit 150 divisions above the ground line, far off the top of the screen. With AC coupling you can use 0.1 V/div and see the ripple clearly. The price: AC coupling is a high-pass filter (cutoff a few hertz), so it hides DC levels and distorts very slow signals.',
       },
+      {
+        type: 'figure',
+        svg: FIG.coupling(),
+        caption: 'The supply of the text on both settings. With DC coupling the scale has to be coarse enough to keep 15 V on the screen, and 0.3 V of ripple disappears into the thickness of the trace. With AC coupling the steady 15 V is gone, the trace sits on the 0 V marker, and the scale can be fifty times finer.',
+      },
       { type: 'text', md: '## Probes: ×1, ×10 and compensation' },
       {
         type: 'text',
@@ -304,11 +152,16 @@
           'A scope input looks like about 1 MΩ in parallel with 15–20 pF, and a probe cable adds more capacitance. Connected directly (a **×1** probe), that load can disturb the circuit, especially at high frequencies. A **×10** [[attenuator probe]] has a 9 MΩ resistor in its tip, so the circuit sees 10 MΩ and far less capacitance — at the cost of dividing the signal by ten. The scope must be told: set the channel’s probe factor to ×10 and it multiplies its readings back up. If the probe and the channel setting disagree, **every reading is wrong by a factor of ten**.',
       },
       {
+        type: 'figure',
+        svg: FIG.probe(),
+        caption: 'A ×10 probe and the scope input form a voltage divider. For slow signals the two resistors set the ratio; for fast edges the two capacitances do. The small trimmer in the probe is there to make both ratios the same.',
+      },
+      {
         type: 'text',
         md:
           'To keep the ×10 divider accurate at all frequencies, the probe has a small trimmer capacitor that must match the scope input. This is [[probe compensation]]. Clip the probe to the scope’s probe-adjust terminal, which gives a square wave (often 1 kHz), and turn the trimmer until the tops are flat.',
       },
-      { type: 'figure', svg: compSvg(false), svgNarrow: compSvg(true), caption: 'An over-compensated probe exaggerates sharp edges (overshoot); an under-compensated one rounds them off. Both give wrong amplitudes on fast signals. Compensate each probe on the channel you will use it with.' },
+      { type: 'figure', svg: FIG.compensation(), caption: 'The probe-adjust square wave with the trimmer set too low, right and too high (computed for the divider above). An over-compensated probe exaggerates sharp edges (overshoot); an under-compensated one rounds them off. Both give wrong amplitudes on fast signals. Compensate each probe on the channel you will use it with.' },
       { type: 'text', md: '## Measuring with two channels' },
       {
         type: 'text',
@@ -325,7 +178,7 @@
           ['t_{high}', 'time for which a pulse wave is high in each period'],
         ],
       },
-      { type: 'figure', svg: phaseSvg(false), svgNarrow: phaseSvg(true), caption: 'CH2 crosses zero (rising) one division after CH1, and a period is eight divisions. Since CH2 is later, it lags.' },
+      { type: 'figure', svg: FIG.phase(), caption: 'CH2 crosses zero (rising) one division after CH1, and a period is eight divisions. Since CH2 is later, it lags.' },
       {
         type: 'example',
         title: 'Phase and duty cycle',
@@ -336,6 +189,13 @@
           '(b) Duty cycle $= 2/5 \\times 100\\,\\% = 40\\,\\%$ — the time base setting does not matter for a ratio.',
         ],
         answer: '(a) 1 kHz, CH2 lags by 45°; (b) 40 %',
+        figure: { svg: FIG.phaseExample(false), caption: 'The pulse wave of part (b). Part (a) uses the two-channel screen above.' },
+        solved: { svg: FIG.phaseExample(true), caption: 'Both answers are ratios of two counts of divisions: a delay to a period, and a high time to a period.' },
+      },
+      {
+        type: 'figure',
+        svg: FIG.lissajous(),
+        caption: 'A second way to see a phase difference, without a time axis. In XY mode CH1 moves the spot sideways and CH2 moves it up and down, and two sine waves of the same frequency draw an ellipse, a Lissajous figure. The height at which it crosses the vertical center line, divided by its full height, is $\\sin\\phi$: a straight line means 0° (or 180°), a circle 90°.',
       },
       {
         type: 'text',
@@ -354,6 +214,11 @@
           '* Check that probe and scope voltage and category (CAT) ratings suit the circuit. Line-voltage work needs suitable training and equipment.',
       },
       {
+        type: 'figure',
+        svg: FIG.groundClip(),
+        caption: 'The fault the rule prevents. The scope’s chassis and its ground clip are tied to the safety ground, which is joined to the neutral at the service panel. Clip the lead to a point at line voltage and the red loop closes: the line is shorted through the clip lead and the scope, with nothing but the wiring to limit the current.',
+      },
+      {
         type: 'text',
         md:
           '## Digital scopes: bandwidth, sample rate and record length\n\n' +
@@ -361,6 +226,11 @@
           '* **Bandwidth** — the frequency at which a sine wave is shown 3 dB (about 30 %) too small. Choose 3 to 5 times the highest frequency you care about. For square waves the scope’s own **rise time** matters, and it is set by the bandwidth.\n' +
           '* **Sample rate** — samples per second. It must be comfortably more than twice the bandwidth, typically 2.5 to 5 times, for the trace between samples to be reconstructed.\n' +
           '* **Record length** — samples stored per capture. The screen spans ten divisions, so the sample rate actually used is the record length divided by $10 \\times$ time/div. At slow time bases a short memory forces the sample rate down.',
+      },
+      {
+        type: 'figure',
+        svg: FIG.blocks(),
+        caption: 'Inside a digital scope. The signal path runs along the top, from the input to the display; the trigger and the time base decide when the samples are taken. Every front-panel control belongs to one of these blocks.',
       },
       {
         type: 'formula',
@@ -381,12 +251,14 @@
           '500 MHz: $t_r$ = 0.7 ns, so it shows $\\sqrt{5^2 + 0.7^2}$ = 5.05 ns, within 1 %.',
         ],
         answer: 'About 6.1 ns and 5.05 ns. For rise-time work, the scope should be three to five times faster than the edge.',
+        figure: { svg: FIG.riseExample(false), caption: 'The edge as it really is. Rise time is measured between the 10 % and 90 % levels.' },
+        solved: { svg: FIG.riseExample(true), caption: 'The same edge as the two scopes draw it. The 500 MHz scope’s trace lies almost on top of the real edge; the 100 MHz scope adds its own 3.5 ns and leans the edge over.' },
       },
       {
         type: 'text',
         md: 'If the sample rate falls below twice the signal frequency, the samples can trace out a slow wave that does not exist: [[aliasing]]. Suspect it whenever a trace looks oddly slow or will not trigger steadily. Change the time/div: a real waveform rescales, an alias jumps to a different frequency.',
       },
-      { type: 'figure', svg: aliasSvg(false), svgNarrow: aliasSvg(true), caption: 'A signal of 4.2 cycles per division sampled 4 times per division. The samples are perfectly real, but the line joining them is an alias at 0.2 cycles per division.' },
+      { type: 'figure', svg: FIG.alias(), caption: 'A signal of 4.2 cycles per division sampled 4 times per division. The samples are perfectly real, but the line joining them is an alias at 0.2 cycles per division.' },
       {
         type: 'check',
         question: {

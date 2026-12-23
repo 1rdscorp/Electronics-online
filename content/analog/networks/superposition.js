@@ -114,7 +114,7 @@
       b.panel(px, 10, 365, 240, title);
       b.text(px + 14, 54, sub, { a: 'l', sz: 12.5, c: C.muted });
       const g = two(b, px + 66, 118, Object.assign({ dx: 120, h: 104, lab: 'line', len: 40 }, q));
-      b.tag(g.xA, g.yT - 40, tag);
+      b.tag(g.xA, g.yT - 44, tag);
       b.cur(g.xA - 22, g.yT, c1[0], c1[1], { at: 'below', dx: -32 });
       b.cur(g.xA + 22, g.yT, c3[0], c3[1], { at: 'below', dx: 46 });
       b.cur(g.xA, g.yB - 18, 'd', c2);
@@ -123,7 +123,7 @@
     part(385, 'V_2 alone, V_1 shorted', '9 V into 1 kΩ + 2 kΩ ∥ 1 kΩ = 1.667 kΩ', { v1: false }, 'V_A″ = 3.6 V', ['l', 'I_1″ = −1.8 mA'], ['l', 'I_3″ = 5.4 mA'], 'I_2″ = 3.6 mA');
     b.panel(10, 260, 740, 242, 'Both sources: add the two results, signs included');
     const g = two(b, 76, 362, { dx: 124, h: 104, lab: 'line', len: 40 });
-    b.tag(g.xA, g.yT - 40, 'V_A = 7.2 V', { c: C.good });
+    b.tag(g.xA, g.yT - 44, 'V_A = 7.2 V', { c: C.good });
     b.cur(g.xA - 22, g.yT, 'r', 'I_1 = 5.4 mA', { at: 'below', dx: -34, c: C.good });
     b.cur(g.xA + 22, g.yT, 'l', 'I_3 = 1.8 mA', { at: 'below', dx: 44, c: C.good });
     b.cur(g.xA, g.yB - 18, 'd', 'I_2 = 7.2 mA', { c: C.good });
@@ -158,7 +158,7 @@
       b.panel(px, 10, 365, 240, title);
       b.text(px + 14, 54, sub, { a: 'l', sz: 12.5, c: C.muted });
       const g = mix(b, px + 72, 118, Object.assign({ dx: 124, dx2: 96, h: 104, lab: 'line', len: 40 }, q));
-      b.tag(g.xA, g.yT - 40, tag);
+      b.tag(g.xA, g.yT - 44, tag);
       b.cur(g.xA - 22, g.yT, c1[0], c1[1], { at: 'below', dx: -34 });
       b.cur(g.xA, g.yB - 18, 'd', c2);
       return g;

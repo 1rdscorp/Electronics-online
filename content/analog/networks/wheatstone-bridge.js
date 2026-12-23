@@ -28,7 +28,7 @@
       const a = arms[k];
       const mx = (x1 + x2) / 2;
       const my = (y1 + y2) / 2;
-      b.rl(x1, y1, x2, y2, a[0], a[1], { c: a[2], vc: a[3], w: a[2] ? 2.5 : 2.2, len: 48, at: [mx + sx * 18, my + (sy < 0 ? -14 : 8), sx < 0 ? 'r' : 'l'] });
+      b.rl(x1, y1, x2, y2, a[0], a[1], { c: a[2], vc: a[3], w: a[2] ? 2.5 : 2.2, len: 48, at: [mx + sx * 27, my + (sy < 0 ? -18 : 16), sx < 0 ? 'r' : 'l'] });
     };
     arm(1, xc, yt, xl, ym, -1, -1);
     arm('x', xl, ym, xc, yb, -1, 1);
@@ -94,7 +94,7 @@
     const C = b.C;
     b.panel(10, 10, 365, 310, 'Drawn as a diamond');
     b.panel(385, 10, 365, 310, 'The same circuit as two dividers');
-    diamond(b, 215, 76, MEASURE, { xs: 50, vs: ['V_S', ''], det: 'G' });
+    diamond(b, 218, 76, MEASURE, { xs: 42, vs: ['V_S', ''], det: 'G' });
     const g = dividers(b, 435, 86, MEASURE, { dxA: 90, dxB: 130, h: 190, vs: 'V_S', det: 'G' });
     b.text(g.xA + 10, g.ym - 10, 'A', { a: 'l', b: 1, sz: 15, c: C.field });
     b.text(g.xB - 10, g.ym - 10, 'B', { a: 'r', b: 1, sz: 15, c: C.field });
@@ -108,10 +108,12 @@
     const one = (px, title, r3, lines) => {
       b.panel(px, 10, 365, 306, title);
       const arms = { 1: ['R_1', '1 kΩ'], x: ['R_x', '2 kΩ', C.analog], 2: ['R_2', '5 kΩ'], 3: ['R_3', r3 + ' kΩ', C.accent] };
-      const g = dividers(b, px + 44, 78, arms, { dxA: 80, dxB: 170, h: 160, vs: '10 V', det: 'G' });
+      const g = dividers(b, px + 44, 78, arms, { dxA: 76, dxB: 180, h: 160, vs: '10 V', det: 'G' });
       const vb = (10 * r3) / (5 + r3);
-      b.tag(g.xA + 42, g.ym - 27, 'A  ' + ((10 * 2) / 3).toFixed(2) + ' V');
-      b.tag(g.xB - 42, g.ym - 27, 'B  ' + vb.toFixed(2) + ' V');
+      b.tag(g.xA + 46, g.ym - 27, ((10 * 2) / 3).toFixed(2) + ' V');
+      b.tag(g.xB - 46, g.ym - 27, vb.toFixed(2) + ' V');
+      b.text(g.xA + 10, g.ym + 19, 'A', { a: 'l', b: 1, sz: 15, c: C.field });
+      b.text(g.xB - 10, g.ym + 19, 'B', { a: 'r', b: 1, sz: 15, c: C.field });
       if (r3 === 10) b.text(g.xg, g.ym + 32, 'no current', { b: 1, sz: 12.5, c: C.good });
       else {
         b.cur(g.xg + 40, g.ym, 'r', '');
@@ -190,9 +192,10 @@
       pts.push(k % 2 ? [xb, y] : [xa, y], k % 2 ? [xa, y] : [xb, y]);
     }
     pts.push([96, 199]);
-    b.wire(pts, { c: C.copper, w: 3 });
+    const cu = 'var(--c-copper)';
+    b.wire(pts, { c: cu, w: 3 });
     [94, 199].forEach((y) => {
-      b.box(84, y - 9, 22, 18, { r: 3, c: C.copper, fill: C.copper, op: 0.85, w: 1.2 });
+      b.box(84, y - 9, 22, 18, { r: 3, c: cu, fill: cu, w: 1.2 });
       b.line(84, y, 36, y, { c: C.ink, w: 2 });
     });
     b.text(36, 152, 'leads', { a: 'l', sz: 12.5, c: C.muted });
@@ -203,7 +206,7 @@
     b.text(178, 245, 'strain', { b: 1, sz: 13, c: C.analog });
     b.note(175, 276, ['Stretched along its lines the foil gets', 'longer and thinner: its resistance rises.'], { a: 'm', c: C.ink });
     b.panel(350, 10, 400, 310, 'One gauge in a bridge: a quarter bridge');
-    const g = diamond(b, 562, 76, { 1: ['R_1', 'R'], x: ['gauge', 'R + ΔR', C.warn], 2: ['R_2', 'R'], 3: ['R_3', 'R'] }, { xs: 396, vs: ['V_S', ''], det: 'out' });
+    const g = diamond(b, 580, 76, { 1: ['R_1', 'R'], x: ['gauge', 'R + ΔR', C.warn], 2: ['R_2', 'R'], 3: ['R_3', 'R'] }, { xs: 406, vs: ['V_S', ''], vsLab: 'left', det: 'out' });
     b.text(g.xc, g.ym + 5, 'V_{out}', { b: 1, sz: 14, c: C.field });
     b.text(g.xc - 36, g.ym - 12, '+', { b: 1, sz: 14, c: C.pos });
     b.text(g.xc + 36, g.ym - 12, '−', { b: 1, sz: 14, c: C.muted });
@@ -213,9 +216,9 @@
   /* The strain-gauge example solved. */
   function strainSolvedSvg() {
     const va = (10 * 350.35) / 700.35;
-    const b = N.fig(600, 316, 'The quarter bridge of the example on 10 volts: the gauge at 350.35 ohms lifts node A to 5.0025 volts while node B stays at 5 volts, so the output is 2.499 millivolts');
+    const b = N.fig(660, 316, 'The quarter bridge of the example on 10 volts: the gauge at 350.35 ohms lifts node A to 5.0025 volts while node B stays at 5 volts, so the output is 2.499 millivolts');
     const C = b.C;
-    const g = diamond(b, 300, 62, { 1: ['R_1', '350 Ω'], x: ['gauge', '350.35 Ω', C.warn], 2: ['R_2', '350 Ω'], 3: ['R_3', '350 Ω'] }, { hw: 116, xs: 60, vs: ['V_S', '10 V'], vsLab: 'left', det: 'out', tags: { A: 'A  ' + va.toFixed(4) + ' V', B: 'B  5.0000 V' } });
+    const g = diamond(b, 336, 62, { 1: ['R_1', '350 Ω'], x: ['gauge', '350.35 Ω', C.warn], 2: ['R_2', '350 Ω'], 3: ['R_3', '350 Ω'] }, { hw: 116, xs: 66, vs: ['V_S', '10 V'], vsLab: 'left', det: 'out', tags: { A: 'A  ' + va.toFixed(4) + ' V', B: 'B  5.0000 V' } });
     b.text(g.xc, g.ym - 4, 'V_{out}', { b: 1, sz: 13, c: C.field });
     b.text(g.xc, g.ym + 14, ((va - 5) * 1000).toFixed(3) + ' mV', { b: 1, sz: 12.5, c: C.field });
     return b.svg();
@@ -280,11 +283,11 @@
       if (sub) b.text(px + 14, py + 50, sub, { a: 'l', sz: 12.5, c: C.muted });
     };
     head(10, 10, 365, 250, 1, 'Detector removed: V_{TH}', 'V_A − V_B = ' + va.toFixed(3) + ' V − 5 V = ' + vth.toFixed(3) + ' V');
-    const g = dividers(b, 52, 100, arms, { dxA: 90, dxB: 170, h: 140, vs: '10 V' });
-    b.tag(g.xA + 48, g.ym, 'A  ' + va.toFixed(3) + ' V');
-    b.tag(g.xB - 40, g.ym, 'B  5 V');
-    b.line(g.xA, g.ym, g.xA + 8, g.ym, { c: C.field, w: 1.4 });
-    b.line(g.xB - 12, g.ym, g.xB, g.ym, { c: C.field, w: 1.4 });
+    const g = dividers(b, 46, 100, arms, { dxA: 80, dxB: 190, h: 140, vs: '10 V' });
+    b.line(g.xA, g.ym, g.xA + 14, g.ym, { c: C.field, w: 1.4 });
+    b.line(g.xB - 18, g.ym, g.xB, g.ym, { c: C.field, w: 1.4 });
+    b.tag(g.xA + 56, g.ym, 'A  ' + va.toFixed(3) + ' V');
+    b.tag(g.xB - 46, g.ym, 'B  5 V');
     head(385, 10, 365, 250, 2, 'Source shorted: R_{TH}', '1 kΩ ∥ 1.1 kΩ + 1 kΩ ∥ 1 kΩ = ' + num(rth) + ' Ω');
     const xs = pairs(b, 414, 148, ['1 kΩ', '1.1 kΩ', '1 kΩ', '1 kΩ']);
     b.text((xs[0] + xs[1]) / 2, 242, ((1000 * 1100) / 2100).toFixed(1) + ' Ω', { b: 1, sz: 13 });
@@ -304,8 +307,8 @@
     b.text(330, yT - 13, 'A', { b: 1, sz: 15, c: C.field });
     b.text(330, yB + 24, 'B', { b: 1, sz: 15, c: C.field });
     b.cur(380, yT, 'r', 'I_G');
-    b.note(530, 340, ['I_G = ' + vth.toFixed(3) + ' V / (' + num(rth) + ' Ω + 100 Ω)', '= ' + ig.toFixed(0) + ' µA, from A to B'], { c: C.good, b: 1, sz: 13, lh: 20 });
-    b.text(530, 396, 'more than 4 times the 50 µA full scale', { a: 'l', sz: 12.5, c: C.bad, b: 1 });
+    b.note(500, 340, ['I_G = ' + vth.toFixed(3) + ' V / (' + num(rth) + ' Ω + 100 Ω)', '= ' + ig.toFixed(0) + ' µA, from A to B'], { c: C.good, b: 1, sz: 13, lh: 20 });
+    b.text(500, 396, 'more than 4 times the 50 µA full scale', { a: 'l', sz: 12.5, c: C.bad, b: 1 });
     return b.svg();
   }
 

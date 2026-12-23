@@ -1772,7 +1772,7 @@
     b.dot(P.X(3000), P.Y(-3.01), { c: C.ink, r: 4.5 });
     b.text(P.X(3000) + 9, P.Y(-15), '−3 dB each', { a: 'l', sz: 12.5, b: 1 });
     b.text(P.X(130), P.Y(0) + 20, 'woofer: lows', { a: 'l', sz: 13, b: 1, c: C.accent });
-    b.text(P.X(19000), P.Y(0) + 20, 'tweeter: highs', { a: 'r', sz: 13, b: 1, c: C.analog });
+    b.text(P.X(19000), P.Y(-25), 'tweeter: highs', { a: 'r', sz: 13, b: 1, c: C.analog });
     b.text(P.X(1400), 300, 'frequency, in Hz; the crossover is at 3 kHz', { sz: 12.5, c: C.muted });
     return b.svg();
   };
@@ -1944,6 +1944,539 @@
       b.text(520, 250, 'V_{out} = 0.316 V_{in}: −10 dB', { sz: 13, b: 1, c: C.analog });
       b.text(520, 268, '32.9 Ω of the 104.1 Ω after R_s', { sz: 12.5, c: C.muted });
     }
+    return b.svg();
+  };
+  /* ====================================================================== the oscilloscope */
+
+  /* The front panel of a two-channel scope. */
+  G.frontPanel = function () {
+    const b = start(748, 352, 'The front panel of a two-channel oscilloscope. On the left the screen with its graticule, showing a sine wave, with the settings 2 volts per division and 0.5 milliseconds per division along its bottom edge, and under it the two channel inputs and the probe-adjust terminal. On the right the controls in groups: vertical, with volts per division, position, coupling and probe buttons; horizontal, with time per division and position; trigger, with level, source, slope and mode; and buttons for cursors, automatic measurements and run or stop');
+    const C = b.C;
+    b.box(4, 4, 740, 344, { c: C.line, fill: C.panel, r: 14, w: 1.5 });
+    const S = scope(b, 34, 34, 26, { foot: true });
+    S.trace((x) => 2.2 * Math.sin((TAU * x) / 5), SC.t1);
+    S.foot('CH1  2 V/div  DC', '0.5 ms/div');
+    const knob = (x, y, label, c) => {
+      b.circle(x, y, 17, { fill: C.bg, c: C.muted, w: 1.8 });
+      b.line(x, y, x + 9, y - 11, { c: c || C.accent, w: 3 });
+      b.text(x, y + 36, label, { sz: 12, b: 1 });
+    };
+    const btn = (x, y, w, s) => {
+      b.box(x, y, w, 24, { c: C.muted, fill: C.bg, r: 5, w: 1.2 });
+      b.text(x + w / 2, y + 16.5, s, { sz: 12, b: 1 });
+    };
+    const sec = (x, y, w, h, s) => {
+      b.box(x, y, w, h, { c: C.line, r: 8, w: 1.2, fill: C.bg, op: 0.5 });
+      b.text(x + 10, y + 19, s, { a: 'l', sz: 12.5, b: 1, c: C.muted });
+    };
+    sec(322, 26, 200, 158, 'VERTICAL (each channel)');
+    knob(372, 82, 'VOLTS/DIV', C.analog);
+    knob(470, 82, 'POSITION', C.analog);
+    btn(332, 146, 36, 'DC');
+    btn(374, 146, 36, 'AC');
+    btn(416, 146, 40, 'GND');
+    btn(462, 146, 50, 'PROBE');
+    sec(530, 26, 200, 158, 'HORIZONTAL');
+    knob(580, 82, 'TIME/DIV');
+    knob(678, 82, 'POSITION');
+    b.text(630, 162, 'the time base', { sz: 12, c: C.muted });
+    sec(322, 192, 284, 110, 'TRIGGER');
+    knob(368, 244, 'LEVEL', C.warn);
+    btn(416, 222, 80, 'SOURCE');
+    btn(504, 222, 92, 'SLOPE  ↑ ↓');
+    btn(416, 258, 50, 'AUTO');
+    btn(472, 258, 66, 'NORMAL');
+    btn(544, 258, 54, 'SINGLE');
+    sec(614, 192, 116, 110, '');
+    btn(624, 202, 96, 'CURSORS');
+    btn(624, 235, 96, 'MEASURE');
+    btn(624, 268, 96, 'RUN / STOP');
+    [['CH1', 60], ['CH2', 150]].forEach((m) => {
+      b.circle(m[1], 316, 11, { fill: C.bg, c: C.muted, w: 2.4 });
+      b.circle(m[1], 316, 4, { c: C.muted, w: 1.6 });
+      b.text(m[1] + 18, 320.5, m[0], { a: 'l', sz: 12.5, b: 1 });
+    });
+    b.wire([[248, 324], [248, 310], [258, 310], [258, 324], [268, 324], [268, 310], [278, 310], [278, 324]], { w: 1.8 });
+    b.text(288, 321, 'probe adjust', { a: 'l', sz: 12.5, b: 1 });
+    return b.svg();
+  };
+
+  /* Reading a sine wave from the graticule: 4.4 divisions tall at 2 V/div, 5 divisions per cycle at 0.2 ms/div. */
+  G.reading = function (solved) {
+    const b = start(748, 344, solved
+      ? 'The screen of the example with its readings: 4.4 divisions at 2 volts per division is 8.8 volts peak to peak, 4.4 volts peak and 3.11 volts rms; 5 divisions at 0.2 milliseconds per division is a period of 1 millisecond, a frequency of 1 kilohertz'
+      : 'An oscilloscope screen of 10 by 8 divisions showing a sine wave. The trace is 4.4 divisions tall from its lowest to its highest point, and one cycle, between two rising zero crossings, is 5 divisions long. The settings are 2 volts per division and 0.2 milliseconds per division');
+    const C = b.C;
+    const S = scope(b, 30, 28, 34, { foot: true });
+    S.trace((x) => 2.2 * Math.sin((TAU * (x - 1)) / 5), SC.t1);
+    S.foot('CH1  2 V/div', '0.2 ms/div');
+    S.guide(2.25, 2.2, 4.75, 2.2);
+    S.guide(2.25, -2.2, 4.75, -2.2);
+    S.dim(3.9, -2.2, 3.9, 2.2, '4.4 div', { a: 'l', dx: 8, dy: -30 });
+    S.guide(1, 0, 1, -3.5);
+    S.guide(6, 0, 6, -3.5);
+    S.dim(1, -3.3, 6, -3.3, '5 div');
+    const tx = 404;
+    b.text(tx, 52, 'Settings', { a: 'l', sz: 13.5, b: 1 });
+    b.text(tx, 74, 'vertical: 2 V/div', { a: 'l', sz: 13 });
+    b.text(tx, 94, 'time base: 0.2 ms/div', { a: 'l', sz: 13 });
+    b.text(tx, 132, 'Counted on the screen', { a: 'l', sz: 13.5, b: 1 });
+    b.text(tx, 154, 'bottom to top: 4.4 divisions', { a: 'l', sz: 13 });
+    b.text(tx, 174, 'one cycle: 5 divisions', { a: 'l', sz: 13 });
+    if (solved) {
+      b.text(tx, 212, 'Readings', { a: 'l', sz: 13.5, b: 1, c: C.accent });
+      ['V_{pp} = 4.4 × 2 V = 8.8 V', 'V_p = 4.4 V,  V_{rms} = 3.11 V', 'T = 5 × 0.2 ms = 1 ms', 'f = 1 / T = 1 kHz'].forEach((t, k) => b.text(tx, 234 + k * 21, t, { a: 'l', sz: 13, b: 1 }));
+    } else {
+      b.text(tx, 212, 'Count along the center lines,', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(tx, 229, 'where the small ticks mark', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(tx, 246, 'fifths of a division.', { a: 'l', sz: 12.5, c: C.muted });
+    }
+    return b.svg();
+  };
+
+  /* The trigger: sweeps that start at a rising crossing of the level, and the screens that result. */
+  G.trigger = function () {
+    const b = start(748, 430, 'Top: a sine wave running on in time with a dashed trigger level drawn across it. Each sweep starts where the wave rises through the level and lasts two and a half cycles; rising crossings that come while a sweep is in progress are ignored, and the next sweep starts at the first one after it ends, so every sweep begins at the same point of the wave. Bottom: three screens. Triggered on the rising slope, the sweeps lie exactly on top of each other and the trace stands still, starting on its way up. Triggered on the falling slope, it stands still starting on its way down. Not triggered, each sweep starts at a different point and the screen shows several displaced copies: the trace rolls');
+    const C = b.C;
+    b.panel(8, 8, 732, 178, 'Each sweep waits for the signal to rise through the trigger level');
+    const x0 = 40;
+    const per = 95;
+    const ym = 106;
+    const amp = 40;
+    const ph0 = Math.asin(0.4);
+    const xr = (k) => x0 + (ph0 / TAU + k) * per; // rising crossings of the level
+    [[0, 2.5], [3, 2.5], [6, 0.92]].forEach((m, k) => {
+      b.rect(xr(m[0]), ym - amp - 8, m[1] * per, 2 * amp + 16, { fill: C.accent, op: 0.07 });
+      b.dim(xr(m[0]), ym + amp + 20, xr(m[0]) + m[1] * per, ym + amp + 20, { c: C.accent, head: 6, w: 1.4 });
+      b.text(xr(m[0]) + (m[1] * per) / 2, ym + amp + 16, 'sweep ' + (k + 1), { sz: 12.5, b: 1, c: C.accent });
+    });
+    const pts = [];
+    for (let x = x0; x <= 708; x += 2) pts.push([x, ym - amp * Math.sin((TAU * (x - x0)) / per)]);
+    b.wire(pts, { c: C.ink, w: 2.2 });
+    b.line(x0, ym - 0.4 * amp, 708, ym - 0.4 * amp, { c: C.warn, w: 1.6, dash: '6 4' });
+    b.text(712, ym - 0.4 * amp - 7, 'level', { a: 'r', sz: 12.5, b: 1, c: C.warn });
+    for (let k = 0; k < 7; k++) {
+      if (k % 3 === 0) b.dot(xr(k), ym - 0.4 * amp, { c: C.warn, r: 5 });
+      else b.circle(xr(k), ym - 0.4 * amp, 4.5, { fill: C.bg, c: C.muted, w: 1.6 });
+    }
+    b.dot(430, 46, { c: C.warn, r: 5 });
+    b.text(440, 50.5, 'starts a sweep', { a: 'l', sz: 12.5 });
+    b.circle(556, 46, 4.5, { fill: C.bg, c: C.muted, w: 1.6 });
+    b.text(566, 50.5, 'ignored: a sweep is running', { a: 'l', sz: 12.5 });
+    const lv = 1;
+    const p0 = Math.asin(lv / 2.5);
+    const screens = [
+      { t: 'Triggered, rising slope', n: 'every sweep lands on the last one', ph: [p0], op: null },
+      { t: 'Triggered, falling slope', n: 'still steady, starting on the way down', ph: [Math.PI - p0], op: null },
+      { t: 'Not triggered', n: 'sweeps start anywhere: the trace rolls', ph: [0.3, 1.5, 2.9, 4.1, 5.4], op: 0.55 },
+    ];
+    screens.forEach((s, k) => {
+      const xp = 8 + k * 247;
+      b.panel(xp, 194, 238, 228, s.t);
+      const S = scope(b, xp + 29, 238, 18);
+      if (k < 2) {
+        S.guide(0, lv, 10, lv, SC.t3);
+        b.poly([[S.X(0) - 7, S.Y(lv) - 6], [S.X(0) + 3, S.Y(lv)], [S.X(0) - 7, S.Y(lv) + 6]], { fill: SC.t3 });
+      }
+      s.ph.forEach((p) => S.trace((x) => 2.5 * Math.sin((TAU * x) / 4 + p), SC.t1, { op: s.op, w: s.op ? 1.8 : 2.2 }));
+      b.text(xp + 119, 410, s.n, { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  };
+
+  /* DC against AC coupling: the ripple on a 15 V supply at 5 V/div and at 0.1 V/div. */
+  G.coupling = function () {
+    const b = start(748, 366, 'Two screens showing the same 15 volt supply with 0.3 volts of ripple. DC coupled at 5 volts per division, the trace is a level line three divisions above the 0 volt marker and the ripple cannot be seen. AC coupled at 0.1 volts per division, a capacitor in series with the input blocks the 15 volts, the trace is centered on the 0 volt marker and the ripple fills three divisions');
+    const C = b.C;
+    const T = 1 / 120; // full-wave rectified 60 Hz
+    const Vp = 15.15;
+    const RC = 0.39;
+    const v = (t) => {
+      const u = ((t % T) + T) % T;
+      return Math.max(Vp * Math.exp(-u / RC), Vp * Math.abs(Math.cos(TAU * 60 * u)));
+    };
+    let mean = 0;
+    for (let k = 0; k < 400; k++) mean += v((k / 400) * T) / 400;
+    const one = (x0, title, foot, fn, zero, ac, n1, n2) => {
+      b.panel(x0, 8, 362, 350, title);
+      const S = scope(b, x0 + 61, 46, 24, { foot: true });
+      S.trace(fn, SC.t1, { n: 600 });
+      S.foot(foot, '2 ms/div');
+      b.poly([[S.X(0) - 7, S.Y(zero) - 6], [S.X(0) + 3, S.Y(zero)], [S.X(0) - 7, S.Y(zero) + 6]], { fill: SC.t3 });
+      stext(b, S.X(0) + 8, S.Y(zero) + 16, '0 V', { a: 'l', c: SC.t3 });
+      const y = 296;
+      b.term(x0 + 52, y);
+      if (ac) b.cap(x0 + 56, y, x0 + 190, y, { c: C.accent, wire: C.ink });
+      else b.line(x0 + 56, y, x0 + 190, y);
+      b.arrow(x0 + 190, y, x0 + 214, y, { head: 8 });
+      b.text(x0 + 48, y - 14, 'input', { sz: 12.5, c: C.muted });
+      b.text(x0 + 222, y + 4.5, 'to the amplifier', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(x0 + 181, 328, n1, { sz: 12.5, b: 1 });
+      b.text(x0 + 181, 346, n2, { sz: 12.5, c: C.muted });
+    };
+    one(8, 'DC coupling: everything', 'CH1  5 V/div  DC', (x) => -3 + v(x * 0.002) / 5, -3, false, 'the 15 V level, three divisions up', 'the 0.3 V of ripple is a twentieth of a division: invisible');
+    one(378, 'AC coupling: only what changes', 'CH1  0.1 V/div  AC', (x) => (v(x * 0.002) - mean) / 0.1, 0, true, 'the ripple, three divisions tall', 'a series capacitor has taken the 15 V away');
+    return b.svg();
+  };
+
+  /* The ×10 probe and the scope input as a compensated divider. */
+  G.probe = function () {
+    const b = start(748, 332, 'The circuit of a times-ten probe connected to a scope input. In the probe tip a 9 megohm resistor sits in parallel with a small adjustable capacitor of about 10 picofarads. The cable leads to the scope input, which is 1 megohm to ground in parallel with about 90 picofarads of input and cable capacitance. The resistors divide the signal by ten at low frequencies and the capacitors divide it by ten at high frequencies, provided R 1 times C 1 equals R 2 times C 2; the circuit under test sees 10 megohms');
+    const C = b.C;
+    b.box(96, 44, 230, 160, { c: C.muted, dash: '6 5', w: 1.2, r: 10 });
+    b.text(211, 34, '×10 probe', { sz: 13.5, b: 1 });
+    b.box(412, 44, 250, 206, { c: C.muted, dash: '6 5', w: 1.2, r: 10 });
+    b.text(537, 34, 'scope input', { sz: 13.5, b: 1 });
+    const y = 118;
+    b.term(44, y);
+    b.text(44, y - 16, 'signal', { sz: 12.5, c: C.muted });
+    b.line(48, y, 126, y);
+    b.wire([[126, y], [126, 86], [146, 86]]);
+    b.wire([[126, y], [126, 150], [146, 150]]);
+    b.res(146, 86, 276, 86, { c: C.analog });
+    b.cap(146, 150, 276, 150, { c: C.accent, wire: C.ink });
+    b.arrow(190, 170, 232, 130, { c: C.accent, w: 2, head: 8 });
+    b.wire([[276, 86], [296, 86], [296, y]]);
+    b.wire([[276, 150], [296, 150], [296, y]]);
+    b.dot(126, y);
+    b.dot(296, y);
+    b.line(296, y, 446, y, { w: 2 });
+    b.text(369, y - 12, 'cable', { sz: 12.5, c: C.muted });
+    b.line(446, y, 560, y);
+    b.res(446, y, 446, 216, { c: C.analog });
+    b.cap(540, y, 540, 216, { c: C.accent, wire: C.ink });
+    b.line(446, 216, 540, 216);
+    b.dot(446, y);
+    b.dot(540, y);
+    b.dot(493, 216);
+    b.gnd(493, 216);
+    b.arrow(560, y, 600, y, { head: 8 });
+    b.text(606, y - 4, 'to the', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(606, y + 13, 'amplifier', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(211, 66, 'R_1 = 9 MΩ', { sz: 13.5, b: 1, c: C.analog });
+    b.text(211, 190, 'C_1: trimmer, about 10 pF', { sz: 13, b: 1, c: C.accent });
+    b.text(424, 160, 'R_2 =', { a: 'r', sz: 13.5, b: 1, c: C.analog });
+    b.text(424, 178, '1 MΩ', { a: 'r', sz: 13.5, b: 1, c: C.analog });
+    b.text(558, 166, 'C_2: input and', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(558, 183, 'cable, about', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(558, 200, '90 pF', { a: 'l', sz: 13, b: 1, c: C.accent });
+    b.text(30, 246, 'Slow signals: the resistors divide,', { a: 'l', sz: 12.5 });
+    b.text(30, 264, '1 MΩ / (9 MΩ + 1 MΩ) = 1/10.', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(30, 290, 'Fast edges: the capacitors divide. The two agree when', { a: 'l', sz: 12.5 });
+    b.text(30, 308, 'R_1 C_1 = R_2 C_2,  so  C_1 = C_2 / 9.', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+    b.text(718, 290, 'the circuit under test sees 10 MΩ', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(718, 308, 'and only about 9 pF', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* Probe compensation: the probe-adjust square wave with C_1 too small, correct and too large (9 MΩ, 1 MΩ, C_2 = 90 pF). */
+  G.compensation = function () {
+    const b = start(748, 270, 'The 1 kilohertz probe-adjust square wave seen through a times-ten probe with three settings of its trimmer. Under-compensated, with the trimmer capacitance too small, each edge jumps only part of the way and creeps up to the flat level: rounded corners. Correctly compensated, the tops and bottoms are flat. Over-compensated, with too much capacitance, each edge overshoots and settles back: spikes at the corners');
+    const C = b.C;
+    const list = [
+      { t: 'Under-compensated', c1: 7, c: C.warn, n: 'C_1 too small: rounded corners' },
+      { t: 'Correct', c1: 10, c: C.good, n: 'C_1 = C_2 / 9: flat tops' },
+      { t: 'Over-compensated', c1: 13, c: C.bad, n: 'C_1 too large: overshoot' },
+    ];
+    list.forEach((s, k) => {
+      const x0 = 8 + k * 247;
+      b.panel(x0, 8, 238, 254, s.t, { c: s.c });
+      const S = scope(b, x0 + 19, 44, 20, { foot: true });
+      const k0 = s.c1 / (s.c1 + 90) / 0.1; // the fraction of the step that arrives at once, relative to the final tenth
+      const tau = (0.9e6 * (s.c1 + 90) * 1e-12) / 200e-6; // in divisions at 0.2 ms/div
+      const pts = [];
+      for (let h = 0; h < 4; h++) {
+        const up = h % 2 === 0;
+        const lvl = up ? 1.5 : -1.5;
+        const stp = up ? 3 : -3;
+        for (let j = 0; j <= 50; j++) {
+          const t = (j / 50) * 2.5;
+          pts.push([h * 2.5 + t, lvl + (k0 - 1) * stp * Math.exp(-t / tau)]);
+        }
+      }
+      S.pts(pts, SC.t1);
+      S.foot('CH1  ×10', '0.2 ms/div');
+      b.text(x0 + 119, 250, s.n, { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  };
+
+  /* Two channels: CH2 crosses zero one division after CH1, and a period is eight divisions. */
+  G.phase = function () {
+    const b = start(748, 344, 'An oscilloscope screen with two sine waves of the same frequency. The taller wave, channel 1, crosses zero going up at the first division; the smaller wave, channel 2, crosses zero going up one division later. One period of either wave is eight divisions. The time base is 125 microseconds per division');
+    const C = b.C;
+    const S = scope(b, 30, 28, 34, { foot: true });
+    S.trace((x) => 2.4 * Math.sin((TAU * (x - 1)) / 8), SC.t1);
+    S.trace((x) => 1.8 * Math.sin((TAU * (x - 2)) / 8), SC.t2);
+    S.foot('CH1', '125 µs/div');
+    b.text(S.X(0) + 46, S.Y(-4) + 21, 'CH2', { a: 'l', sz: 12.5, b: 1, c: SC.t2 });
+    S.guide(1, 0, 1, 3.5);
+    S.guide(2, 0, 2, 3.5);
+    S.dim(1, 3.2, 2, 3.2, 'Δt = 1 div', { a: 'l', dx: 24, dy: 4.5 });
+    S.guide(1, 0, 1, -3.5);
+    S.guide(9, 0, 9, -3.5);
+    S.dim(1, -3.3, 9, -3.3, 'T = 8 div');
+    stext(b, S.X(3.3), S.Y(2.55), 'CH1', { c: SC.t1 });
+    stext(b, S.X(6.7), S.Y(-1.25), 'CH2', { c: SC.t2 });
+    const tx = 404;
+    b.text(tx, 52, 'Two channels, one time base', { a: 'l', sz: 13.5, b: 1 });
+    b.text(tx, 74, 'time base: 125 µs/div', { a: 'l', sz: 13 });
+    b.text(tx, 94, 'trigger: CH1, rising slope', { a: 'l', sz: 13 });
+    b.text(tx, 132, 'Counted on the screen', { a: 'l', sz: 13.5, b: 1 });
+    b.text(tx, 154, 'CH2 crosses zero 1 division', { a: 'l', sz: 13 });
+    b.text(tx, 172, 'after CH1 does', { a: 'l', sz: 13 });
+    b.text(tx, 194, 'one period: 8 divisions', { a: 'l', sz: 13 });
+    b.text(tx, 232, 'Compare matching points:', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(tx, 249, 'both crossings going up.', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(tx, 266, 'The later wave lags.', { a: 'l', sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* Worked example, part (b): a pulse wave that is high for 2 divisions of a 5-division period. */
+  G.phaseExample = function (solved) {
+    const b = start(748, 300, solved
+      ? 'The results of the example. Part a: the period is 8 times 125 microseconds, 1 millisecond, so the frequency is 1 kilohertz; the delay of 125 microseconds is an eighth of a period, 45 degrees, and channel 2 lags. Part b: the pulse wave on the screen is high for 2 of every 5 divisions, a duty cycle of 40 percent'
+      : 'An oscilloscope screen showing a pulse wave for part b of the example: in each period of 5 divisions it is high for 2 divisions and low for 3');
+    const C = b.C;
+    const S = scope(b, 30, 28, 28, { foot: true });
+    const pts = [[0, -1.5]];
+    for (let k = 0; k < 2; k++) {
+      const x = 0.5 + k * 5;
+      pts.push([x, -1.5], [x, 1.5], [x + 2, 1.5], [x + 2, -1.5]);
+    }
+    pts.push([10, -1.5]);
+    S.pts(pts, SC.t1);
+    S.foot('CH1', 'part (b)');
+    S.guide(0.5, 1.5, 0.5, 3);
+    S.guide(2.5, 1.5, 2.5, 3);
+    S.dim(0.5, 2.6, 2.5, 2.6, 'high: 2 div');
+    S.guide(0.5, -1.5, 0.5, -3.2);
+    S.guide(5.5, -1.5, 5.5, -3.2);
+    S.dim(0.5, -2.8, 5.5, -2.8, 'T = 5 div');
+    const tx = 344;
+    if (solved) {
+      b.text(tx, 52, '(a) The two sine waves', { a: 'l', sz: 13.5, b: 1, c: C.accent });
+      ['T = 8 × 125 µs = 1 ms,  f = 1 kHz', 'Δt = 1 × 125 µs = 125 µs', 'φ = 125 µs / 1 ms × 360° = 45°', 'CH2 is later, so it lags by 45°'].forEach((t, k) => b.text(tx, 76 + k * 21, t, { a: 'l', sz: 13, b: k < 3 ? 1 : 0, c: k < 3 ? C.ink : C.muted }));
+      b.text(tx, 184, '(b) The pulse wave', { a: 'l', sz: 13.5, b: 1, c: C.accent });
+      b.text(tx, 208, 'duty cycle = 2 div / 5 div = 40 %', { a: 'l', sz: 13, b: 1 });
+      b.text(tx, 229, 'a ratio of two counts: the time base', { a: 'l', sz: 13, c: C.muted });
+      b.text(tx, 247, 'setting cancels out', { a: 'l', sz: 13, c: C.muted });
+    } else {
+      b.text(tx, 52, 'Part (b): a pulse wave', { a: 'l', sz: 13.5, b: 1 });
+      b.text(tx, 76, 'high for 2 divisions', { a: 'l', sz: 13 });
+      b.text(tx, 96, 'in every period of 5 divisions', { a: 'l', sz: 13 });
+      b.text(tx, 134, 'duty cycle = ?', { a: 'l', sz: 13.5, b: 1, c: C.muted });
+    }
+    return b.svg();
+  };
+
+  /* XY mode: Lissajous figures of two equal sine waves 0°, 45°, 90° and 135° apart. */
+  G.lissajous = function () {
+    const b = start(748, 276, 'Four screens in XY mode, where channel 1 moves the spot sideways and channel 2 moves it up and down, for two sine waves of the same frequency and size. In phase they draw a straight line sloping up to the right. At 45 degrees they draw a slanted ellipse that crosses the vertical center line at 0.71 of its full height. At 90 degrees they draw a circle, crossing the center line at its full height. At 135 degrees the ellipse slants the other way');
+    const C = b.C;
+    const list = [
+      { p: 0, t: '0°: a line', n: 'crosses the center at 0' },
+      { p: 45, t: '45°: a slanted ellipse', n: 'sin φ = 2.1 / 3 = 0.71' },
+      { p: 90, t: '90°: a circle', n: 'sin φ = 3 / 3 = 1' },
+      { p: 135, t: '135°: the other slant', n: 'sin φ = 0.71 again' },
+    ];
+    list.forEach((s, k) => {
+      const x0 = 8 + k * 185;
+      b.panel(x0, 8, 177, 260, s.t);
+      const S = scope(b, x0 + 16, 46, 18, { nx: 8, ny: 8 });
+      const pts = [];
+      for (let j = 0; j <= 240; j++) {
+        const th = (j / 240) * TAU;
+        pts.push([4 + 3 * Math.sin(th), 3 * Math.sin(th + s.p * RAD)]);
+      }
+      S.pts(pts, SC.t1);
+      const y0 = 3 * Math.sin(s.p * RAD);
+      if (s.p) {
+        b.dot(S.X(4), S.Y(y0), { c: SC.t3, r: 3.5 });
+        b.dot(S.X(4), S.Y(-y0), { c: SC.t3, r: 3.5 });
+      }
+      if (k === 1) {
+        S.dim(4.5, 0, 4.5, y0, '2.1', { a: 'l', dx: 6, dy: 4.5 });
+        S.guide(4, y0, 4.5, y0);
+        S.dim(7.3, 0, 7.3, 3, '3', { a: 'r', dx: -6, dy: 4.5 });
+        S.guide(4, 3, 7.3, 3);
+      }
+      b.text(x0 + 88, 226, s.n, { sz: 12.5, b: 1 });
+      b.text(x0 + 88, 250, k === 0 ? 'CH1 across, CH2 up' : k === 1 ? 'crossing ÷ full height' : k === 2 ? 'as open as it gets' : '180° − 45°: it leans back', { sz: 12.5, c: C.muted });
+    });
+    return b.svg();
+  };
+
+  /* Why the ground clip must go to ground: clipped to a live point it shorts the line through the scope. */
+  G.groundClip = function () {
+    const b = start(748, 338, 'A drawing of the fault that the ground-clip rule prevents. The power line has a hot wire at 120 volts, a neutral wire and a safety ground wire, with neutral and ground joined at the service panel. A line-powered circuit under test is connected between hot and neutral. The oscilloscope’s chassis, and with it the probe’s ground clip, is connected to the safety ground through its power cord. With the ground clip attached to a point of the circuit at line voltage, a heavy current flows from the hot wire through that point, the clip lead, the scope chassis and the ground wire back to the panel: a short circuit');
+    const C = b.C;
+    const yh = 70;
+    const yn = 190;
+    const yg = 280;
+    // supply and the bond between neutral and ground at the panel
+    b.wire([[60, 116], [60, yh], [300, yh]], { c: C.bad, w: 3 });
+    b.wire([[60, 144], [60, yn], [220, yn]], { w: 2 });
+    b.acsrc(60, 130);
+    b.line(100, yn, 100, yg, { c: C.bad, w: 3 });
+    b.dot(100, yn);
+    b.dot(100, yg, { c: C.bad });
+    b.text(112, 240, 'joined at', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(112, 257, 'the panel', { a: 'l', sz: 12.5, c: C.muted });
+    b.line(60, yn, 100, yn, { c: C.bad, w: 3 });
+    b.text(84, 126, '120 V', { a: 'l', sz: 13, b: 1 });
+    b.text(84, 143, '60 Hz', { a: 'l', sz: 13, b: 1 });
+    b.text(150, yh - 10, 'hot', { sz: 13, b: 1, c: C.bad });
+    b.text(170, yn - 10, 'neutral', { sz: 13, b: 1 });
+    b.text(330, yg + 21, 'safety ground: the third prong of every plug', { sz: 13, b: 1, c: C.good });
+    // the circuit under test
+    b.box(220, 36, 180, 184, { c: C.muted, dash: '6 5', w: 1.2, r: 10 });
+    b.text(310, 28, 'line-powered circuit under test', { sz: 13, b: 1 });
+    b.res(300, yh, 300, yn, { len: 48 });
+    b.line(220, yn, 300, yn, { w: 2 });
+    b.dot(300, yh, { c: C.bad, r: 5 });
+    b.text(288, 134, 'load', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(310, yh + 22, 'a point at', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(310, yh + 39, 'line voltage', { a: 'l', sz: 12.5, c: C.muted });
+    // the scope
+    b.box(540, 60, 180, 150, { c: C.ink, w: 2, fill: C.panel, r: 10 });
+    b.text(630, 96, 'oscilloscope', { sz: 13.5, b: 1 });
+    b.text(630, 116, 'chassis and ground clip', { sz: 12.5, c: C.muted });
+    b.text(630, 133, 'are tied to ground', { sz: 12.5, c: C.muted });
+    b.wire([[300, yh], [440, yh], [540, 160]], { c: C.bad, w: 3 });
+    b.wire([[540, 160], [630, 160], [630, 210]], { c: C.bad, w: 3, dash: '2 6' });
+    b.wire([[630, 210], [630, yg], [100, yg]], { c: C.bad, w: 3 });
+    b.line(100, yg, 40, yg, { c: C.good, w: 2.4 });
+    b.gnd(40, yg, { c: C.good });
+    b.flow(200, yh, 1, 0, C.bad);
+    b.flow(380, yh, 1, 0, C.bad);
+    b.flow(480, yg, -1, 0, C.bad);
+    b.flow(220, yg, -1, 0, C.bad);
+    b.text(458, 60, 'ground clip lead', { sz: 13, b: 1, c: C.bad });
+    b.text(646, 250, 'power cord', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(374, 326, 'Red: the path of the fault current. Nothing in it limits the current except the wiring itself.', { sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  /* Block diagram of a digital storage oscilloscope. */
+  G.blocks = function () {
+    const b = start(748, 268, 'Block diagram of a digital storage oscilloscope. The signal passes from the input and probe through the attenuator and coupling, set by volts per division, and the vertical amplifier to the analog-to-digital converter, usually 8 bits, which fills the memory with samples; the display draws the trace from the memory. A second path taps the amplified signal for the trigger, which compares it with the level and slope and tells the time base, set by time per division, when to start; the time base supplies the sample clock to the converter and the memory');
+    const C = b.C;
+    const w = 104;
+    const gap = 20;
+    const X = (k) => 14 + k * (w + gap);
+    const box = (x, y, s1, s2, c) => {
+      b.box(x, y, w, 58, { c: c || C.ink, w: 2, fill: C.panel, r: 8 });
+      b.text(x + w / 2, y + 25, s1, { sz: 13.5, b: 1 });
+      b.text(x + w / 2, y + 44, s2, { sz: 12, c: C.muted });
+    };
+    const top = [['input', 'probe ×1, ×10'], ['attenuator', 'VOLTS/DIV'], ['amplifier', 'vertical'], ['ADC', 'usually 8 bits'], ['memory', 'the record'], ['display', 'draws the trace']];
+    top.forEach((m, k) => {
+      box(X(k), 44, m[0], m[1]);
+      if (k) b.arrow(X(k) - gap, 73, X(k), 73, { c: C.accent, w: 2.4, head: 8 });
+    });
+    b.text(X(0), 30, 'the signal path', { a: 'l', sz: 12.5, b: 1, c: C.accent });
+    const xg = X(2) - 20; // the trigger box
+    const xb = X(3) + 50; // the time-base box
+    box(xg, 176, 'trigger', 'level, slope', C.analog);
+    box(xb, 176, 'time base', 'TIME/DIV', C.analog);
+    const xt = X(3) - gap / 2;
+    b.dot(xt, 73, { c: C.accent, r: 4 });
+    b.wire([[xt, 73], [xt, 146], [xg + w / 2, 146]], { c: C.analog, w: 2.2 });
+    b.arrow(xg + w / 2, 146, xg + w / 2, 176, { c: C.analog, w: 2.2, head: 8 });
+    b.arrow(xg + w, 205, xb, 205, { c: C.analog, w: 2.2, head: 8 });
+    const xa = X(3) + 70;
+    b.arrow(xa, 176, xa, 102, { c: C.analog, w: 2.2, head: 8 });
+    const xm = X(4) + 20;
+    b.arrow(xm, 176, xm, 102, { c: C.analog, w: 2.2, head: 8 });
+    b.text((xg + w + xb) / 2, 196, 'start', { sz: 12.5, b: 1, c: C.analog });
+    b.text(xa + 8, 144, 'sample', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(xa + 8, 161, 'clock', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(X(0), 196, 'the timing path:', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(X(0), 213, 'when to start and', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(X(0), 230, 'how fast to sample', { a: 'l', sz: 12.5, b: 1, c: C.analog });
+    b.text(X(5) + w, 196, 'sample rate used =', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(X(5) + w, 213, 'record length', { a: 'r', sz: 12.5, c: C.muted });
+    b.text(X(5) + w, 230, '÷ (10 × time/div)', { a: 'r', sz: 12.5, c: C.muted });
+    return b.svg();
+  };
+
+  const erf = (x) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(x));
+    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return x < 0 ? -y : y;
+  };
+
+  /* Worked example: a 5 ns edge as shown by a 100 MHz and a 500 MHz scope (Gaussian edges, rise times add in squares). */
+  G.riseExample = function (solved) {
+    const b = start(720, 340, solved
+      ? 'The edge of the example as three curves against time. The true edge rises from 10 to 90 percent in 5 nanoseconds. Through a 500 megahertz scope it is shown with a rise time of 5.05 nanoseconds, almost on top of the true edge. Through a 100 megahertz scope it is visibly slower, with a rise time of 6.1 nanoseconds'
+      : 'A rising edge plotted against time, with its 10 percent and 90 percent levels marked: it takes 5 nanoseconds to get from one to the other');
+    const C = b.C;
+    const P = b.plot({ x: 80, y: 36, w: 460, h: 240, x0: 0, x1: 20, y0: -0.08, y1: 1.12 });
+    P.xticks([0, 5, 10, 15, 20], (v) => (v === 20 ? '20 ns' : String(v)));
+    P.yticks([0, 0.1, 0.5, 0.9, 1], (v) => (v === 0 ? '0' : v * 100 + ' %'));
+    P.axes();
+    const edge = (tr) => (t) => 0.5 * (1 + erf((t - 10) / ((tr / 2.563) * Math.SQRT2)));
+    b.line(P.X(0), P.Y(0.1), P.X(20), P.Y(0.1), { c: C.muted, w: 1.2, dash: '4 4' });
+    b.line(P.X(0), P.Y(0.9), P.X(20), P.Y(0.9), { c: C.muted, w: 1.2, dash: '4 4' });
+    if (solved) {
+      P.curve(edge(6.103), 0, 20, { c: C.analog, w: 2.6 });
+      P.curve(edge(5.049), 0, 20, { c: C.accent, w: 2.6 });
+    }
+    P.curve(edge(5), 0, 20, { c: C.ink, w: solved ? 1.8 : 2.6, dash: solved ? '6 4' : null });
+    b.dim(P.X(7.5), P.Y(0.1) + 16, P.X(12.5), P.Y(0.1) + 16, { c: C.ink, w: 1.4, head: 6 });
+    b.line(P.X(7.5), P.Y(0.1), P.X(7.5), P.Y(0.1) + 22, { c: C.ink, w: 1.2 });
+    b.line(P.X(12.5), P.Y(0.9), P.X(12.5), P.Y(0.1) + 22, { c: C.ink, w: 1.2, dash: '3 4' });
+    b.text(P.X(13), P.Y(0.1) + 20, 'true rise time: 5 ns', { a: 'l', sz: 13, b: 1 });
+    b.text(80, 24, 'height of the edge', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(P.X(10), 332, 'time', { sz: 12.5, c: C.muted });
+    const tx = 558;
+    const leg = (y, c, s1, s2, dash) => {
+      b.line(tx, y - 5, tx + 26, y - 5, { c, w: 2.6, dash });
+      b.text(tx + 34, y, s1, { a: 'l', sz: 13, b: 1, c });
+      b.text(tx, y + 18, s2, { a: 'l', sz: 12.5, c: C.muted });
+    };
+    leg(70, C.ink, 'the real edge', 't_r = 5 ns', solved ? '6 4' : null);
+    if (solved) {
+      leg(130, C.accent, '500 MHz scope', 'shows 5.05 ns: within 1 %');
+      leg(190, C.analog, '100 MHz scope', 'shows 6.1 ns: 22 % slow');
+    } else {
+      b.text(tx, 130, 'What will a 100 MHz', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(tx, 147, 'and a 500 MHz scope', { a: 'l', sz: 12.5, c: C.muted });
+      b.text(tx, 164, 'show?', { a: 'l', sz: 12.5, c: C.muted });
+    }
+    return b.svg();
+  };
+
+  /* Aliasing: 4.2 cycles per division sampled 4 times per division looks like 0.2 cycles per division. */
+  G.alias = function () {
+    const b = start(748, 300, 'An oscilloscope screen showing a fast sine wave of 4.2 cycles per division as a faint line, the samples taken from it 4 times per division as dots, and the line the scope draws through the samples: a slow sine wave of only 0.2 cycles per division that is not really there, an alias');
+    const C = b.C;
+    const S = scope(b, 30, 28, 30);
+    const f = 4.2;
+    const fs = 4;
+    S.trace((x) => 2.6 * Math.sin(TAU * f * x), SC.text, { n: 2400, w: 1, op: 0.55 });
+    const sp = [];
+    for (let k = 0; k <= 10 * fs; k++) sp.push([k / fs, 2.6 * Math.sin((TAU * f * k) / fs)]);
+    S.pts(sp, SC.t1, { w: 2.6 });
+    sp.forEach((p) => b.dot(S.X(p[0]), S.Y(p[1]), { c: SC.t2, r: 3.5 }));
+    const tx = 364;
+    const chip = (y, draw) => {
+      b.rect(tx, y - 13, 40, 18, { fill: SC.bg, r: 4 });
+      draw(tx, y - 4);
+    };
+    chip(60, (x, y) => b.wire([[x + 5, y + 4], [x + 9, y - 5], [x + 13, y + 5], [x + 17, y - 5], [x + 21, y + 5], [x + 25, y - 5], [x + 29, y + 5], [x + 33, y - 5]], { c: SC.text, w: 1, op: 0.8 }));
+    b.text(tx + 50, 60, 'the real signal: 4.2 cycles per division', { a: 'l', sz: 13, b: 1 });
+    chip(96, (x, y) => [10, 20, 30].forEach((d) => b.dot(x + d, y, { c: SC.t2, r: 3.5 })));
+    b.text(tx + 50, 96, 'the samples: only 4 per division', { a: 'l', sz: 13, b: 1 });
+    chip(132, (x, y) => b.line(x + 6, y, x + 34, y, { c: SC.t1, w: 2.6 }));
+    b.text(tx + 50, 132, 'what the scope draws through them:', { a: 'l', sz: 13, b: 1 });
+    b.text(tx + 50, 150, '0.2 cycles per division, a wave that is not there', { a: 'l', sz: 13, b: 1 });
+    b.text(tx, 196, 'Every sample is a true reading. The mistake is in', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(tx, 213, 'joining them: there are fewer than two per cycle.', { a: 'l', sz: 12.5, c: C.muted });
+    b.text(tx, 246, 'Cure: a faster time/div (more samples per cycle),', { a: 'l', sz: 12.5 });
+    b.text(tx, 263, 'more memory, or peak detect.', { a: 'l', sz: 12.5 });
     return b.svg();
   };
 })(); // EL.ac2Figs
