@@ -8,4 +8,5 @@ EL.include([
   'resistor-colour-chart.js',     // its lesson and glossary term
   'sim-eng-calculator.js', // the programmable engineering calculator tool (styles in css/extra.css)
   'eng-calculator.js',     // its lesson
+  'breadboard-bench.js',   // entry for the breadboard bench (the bench itself: content/analog/breadboard/)
 ], 'content/extra/');

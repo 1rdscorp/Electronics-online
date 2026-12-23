@@ -10,7 +10,7 @@
    * Routes are plain hashes (#lesson-ohms-law) so links work everywhere,
    * including hosts that only pass simple #names through. */
   const PREFIXES = ['lesson', 'lab', 'test', 'practice', 'sim', 'cat', 'sub', 'studio'];
-  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', builder: 'Logic circuit builder', circuits: 'Analog circuit builder', tools: 'Tools', cpu: 'CPU simulator', hdl: 'HDL simulator', multimeter: 'Multimeter bench', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
+  const TITLES = { home: 'Home', learn: 'Courses', labs: 'Guided labs', practice: 'Practice', tests: 'Tests', sims: 'Simulators', builder: 'Logic circuit builder', circuits: 'Analog circuit builder', tools: 'Tools', cpu: 'CPU simulator', hdl: 'HDL simulator', multimeter: 'Multimeter bench', breadboard: 'Breadboard bench', glossary: 'Glossary', progress: 'My progress', studio: 'Content Studio', prefs: 'Settings', about: 'About & roadmap', search: 'Search' };
 
   function parse(hash) {
     const raw = decodeURIComponent(String(hash || '').replace(/^#/, '')) || 'home';
@@ -71,7 +71,7 @@
     ['tools', 'Tools', 'tools'],
     ['glossary', 'Glossary', 'list'],
   ];
-  const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice', builder: 'tools', circuits: 'tools', cpu: 'tools', hdl: 'tools', multimeter: 'tools' };
+  const NAV_GROUP = { cat: 'learn', sub: 'learn', lesson: 'learn', lab: 'labs', test: 'tests', sim: 'sims', practice: 'practice', builder: 'tools', circuits: 'tools', cpu: 'tools', hdl: 'tools', multimeter: 'tools', breadboard: 'tools' };
   EL.router.groups = NAV_GROUP;
 
   function logo() {
@@ -223,7 +223,7 @@
         if (ar.top < sr.top || ar.bottom > sr.bottom) act.scrollIntoView({ block: 'center' });
       }
     }
-    const hideSide = ['home', 'studio', 'lab', 'test', 'sim', 'circuits', 'builder', 'cpu', 'hdl'].includes(r.page); // workbenches need the room
+    const hideSide = ['home', 'studio', 'lab', 'test', 'sim', 'circuits', 'builder', 'cpu', 'hdl', 'breadboard'].includes(r.page); // workbenches need the room
     document.body.classList.toggle('wide-view', hideSide);
   }
 
@@ -267,6 +267,10 @@
       // alternative names count too, so an older or British spelling (analyser, colour, earth) still finds the term
       const s = score(g.term, 9) + score((g.aliases || []).join(' '), 7) + score(g.def, 1);
       if (s) out.push({ kind: 'Term', title: g.term, href: 'glossary', s, sub: g.def, term: g.term });
+    });
+    if (EL.components) EL.components.all.forEach((c) => {
+      const s = score(c.name, 6) + score(c.does, 1);
+      if (s) out.push({ kind: 'Component', title: c.name, href: 'component-' + c.id, s, sub: c.does });
     });
     return out.sort((a, b) => b.s - a.s);
   };

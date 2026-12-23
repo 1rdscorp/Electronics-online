@@ -53,6 +53,8 @@
     fire: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8a7 7 0 0 0 7 7z"/>',
     arrowRight: '<path d="M4 12h16M14 6l6 6-6 6"/>',
     shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+    board: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 12h19M6 8.5h.01M10 8.5h.01M14 8.5h.01M18 8.5h.01M6 15.5h.01M10 15.5h.01M14 15.5h.01M18 15.5h.01"/>',
+    part: '<path d="M1.5 12H6M18 12h4.5"/><rect x="6" y="7.5" width="12" height="9" rx="2.5"/><path d="M9.5 7.5v9M12.5 7.5v9"/>',
     external: '<path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
   };
   EL.icons = P;   // modules may add icons: EL.icons.name = '<path .../>' (24×24, stroked)

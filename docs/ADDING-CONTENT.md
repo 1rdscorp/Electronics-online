@@ -574,6 +574,17 @@ pair, and `junctionTest` says what either meter finds across it. It is one
 self-contained file listed in `content/manifest.js` after the Extra Materials pack, and does not use the
 site meter described next. Params and `set()`: `{meter: 'w60' | 'a20', guide, part, dial}`.
 
+**The breadboard bench** (`content/analog/breadboard/`, sim id `breadboard-bench`, route `#breadboard`) is a virtual
+breadboard with a circuit solver (`core.js`), guided builds and faulty boards (`projects.js`) and the bench itself
+(`bench.js`). Embed it with `params: {mode: 'free' | 'build' | 'fix' | 'map', project, fault, lock, chooser: false, parts}`;
+labs can check `on`, `V`, `ohms`, `Iled` (mA), `nLit`, `trip`, `pressed` and the other keys listed at the top of `bench.js`.
+`EL.bb.figure({parts, net, crop, …})` returns a still picture of a board for figures and questions. A fault needs an
+`ok(board)` test that fails on its `parts` and passes on `fix(parts)`.
+
+**The component gallery** (`content/extra/components/`, sim id `component-gallery`, route `#components`, one component at
+`#component-<id>`) draws every part and symbol as SVG with the small kit in `draw.js`. To add a component, copy an
+`add(…)` entry in the `parts-*.js` file of its category.
+
 **The multimeter.** Every sim that draws a circuit part also shows a **Meter** button in its header.
 It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). Using it:
 

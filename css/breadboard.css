@@ -1,0 +1,48 @@
+/* The breadboard bench and its lesson (content/analog/breadboard/). */
+.bb-scroll { overflow-x: auto; border-radius: 10px; }
+.bb-svg { display: block; width: 100%; min-width: 720px; height: auto; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; outline: none; }
+.bb-svg:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); border-radius: 10px; }
+.bb-svg .g-net, .bb-svg .g-volt, .bb-svg .g-ghost, .bb-svg .bb-glow, .bb-svg .bb-core { pointer-events: none; }
+.bb-part, .bb-cap, .bb-supply { cursor: pointer; }
+.bb-probe, .bb-end { cursor: grab; touch-action: none; }
+.bb-cap { touch-action: none; }
+.bb-target { animation: bb-pulse 1.4s ease-in-out infinite; }
+@keyframes bb-pulse { 50% { opacity: .25; } }
+.bb-status { min-height: 1.6em; padding: 8px 6px 2px; color: var(--muted); font-size: .94rem; }
+.bb-status.good { color: var(--good); font-weight: 600; }
+.bb-status.bad { color: var(--bad); font-weight: 600; }
+.bb-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; padding: 8px 2px 4px; }
+.bb-palette button { display: grid; justify-items: center; gap: 2px; padding: 7px 3px 5px; min-height: 58px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--ink); font: 500 .78rem/1.2 var(--font-body); cursor: pointer; }
+.bb-palette button:hover { border-color: var(--accent); }
+.bb-palette button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.bb-palette svg { width: 44px; height: 30px; }
+.bb-panel { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 18px; margin: 6px 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.bb-panel[hidden], .bb-holds[hidden], .bb-card[hidden] { display: none; }
+.bb-ptext { display: grid; }
+.bb-live { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.bb-pctl { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
+.bb-holds { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 6px 4px; }
+.bb-card { padding: 6px 8px 12px; }
+.bb-pick { margin-bottom: 10px; }
+.bb-main { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: flex-start; }
+.bb-text { flex: 1 1 320px; }
+.bb-title { font: 600 1.12rem/1.3 var(--font-head); }
+.bb-text p { margin: 6px 0 10px; }
+.bb-text .btn-row { margin-top: 6px; }
+.bb-dots { display: flex; gap: 5px; margin: 7px 0 9px; }
+.bb-dots span { flex: 0 1 34px; height: 6px; border-radius: 3px; background: var(--line); }
+.bb-dots .done { background: var(--good); }
+.bb-dots .now { background: var(--analog); }
+.bb-good { padding: 2px 12px; border-radius: 10px; background: var(--good-soft); }
+.bb-sch { flex: 0 1 270px; color: var(--ink); }
+.bb-schem { display: block; width: 100%; max-height: 250px; margin: 0 auto; }
+.bb-clip { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.bb-clip svg { flex: 1 1 340px; max-width: 520px; width: 100%; }
+.bb-verdict { flex: 1 1 220px; padding: 12px 16px; border-radius: 10px; background: var(--panel); }
+.bb-verdict b { font: 600 1.15rem var(--font-head); }
+.bb-verdict p { margin: 4px 0 0; }
+.bb-verdict.good { background: var(--good-soft); } .bb-verdict.good b { color: var(--good); }
+.bb-verdict.warn { background: var(--warn-soft); } .bb-verdict.warn b { color: var(--warn); }
+.bb-verdict.bad { background: var(--bad-soft); } .bb-verdict.bad b { color: var(--bad); }
+.sim-maxed .bb-svg { max-height: 74vh; }
+@media (prefers-reduced-motion: reduce) { .bb-target { animation: none; } }
