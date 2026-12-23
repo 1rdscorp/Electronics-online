@@ -64,6 +64,7 @@ EL.manifest = [
   // Extra Materials: reference tools (the Ohm's law wheel), and calculator skills for the
   // site's engineering calculator (stage 7)
   'content/extra/pack.js',
+  'content/extra/sim-multimeter-bench.js',   // Tools: the multimeter bench (#multimeter)
   'content/calculator/pack.js',
 
   // Tests (draw questions from the lessons above)

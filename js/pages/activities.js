@@ -460,7 +460,7 @@
   };
 
   /* --------------------------------------------------------------- tools */
-  /** The big workbenches, each with its own route (#circuits, #builder, #cpu, #hdl) and a card on #tools. */
+  /** The big workbenches, each with its own route (#circuits, #builder, #cpu, #hdl, #multimeter) and a card on #tools. */
   const WORKBENCHES = [
     { route: 'circuits', sim: 'analog-builder', icon: 'wave', title: 'Analog circuit builder',
       blurb: 'Place resistors, capacitors, diodes, transistors, op-amps and sources on a grid, wire them up and watch the voltages and currents.',
@@ -474,6 +474,9 @@
     { route: 'hdl', sim: 'hdl-sim', icon: 'code', title: 'HDL simulator',
       blurb: 'Write VHDL or Verilog and a testbench, run the simulation and read the waveforms.',
       points: ['VHDL and Verilog side by side', 'Waveform viewer with cursor and radix', 'Example designs and testbenches'] },
+    { route: 'multimeter', sim: 'multimeter-bench', icon: 'meter', title: 'Multimeter bench',
+      blurb: 'Practice with a digital and an analog multimeter: turn the dial, place the probes on a part and read the display or the needle.',
+      points: ['Volts, ohms, amps, continuity, diode, capacitance and temperature', 'Nine bench parts to probe, from a battery to a thermocouple', 'Every dial position, button and jack explained on a labelled diagram'] },
   ];
 
   P.tools = function (view) {
@@ -499,7 +502,7 @@
   };
 
   WORKBENCHES.forEach((w) => {
-    /* #circuits, #builder, #cpu, #hdl: the workbench as a full page (same as #sim-<id>, filed under Tools). */
+    /* #circuits, #builder, #cpu, #hdl, #multimeter: the workbench as a full page (same as #sim-<id>, filed under Tools). */
     P[w.route] = function (view) {
       P.sim(view, w.sim, { crumb: ['#tools', 'Tools'] });
     };

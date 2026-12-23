@@ -105,6 +105,7 @@ async function autoplayLab(page) {
         .concat(info.sims.includes('analog-builder') ? ['circuits'] : [])
         .concat(info.sims.includes('cpu-sim') ? ['cpu'] : [])
         .concat(info.sims.includes('hdl-sim') ? ['hdl'] : [])
+        .concat(info.sims.includes('multimeter-bench') ? ['multimeter'] : [])
         .concat(info.lessons.map((x) => 'lesson-' + x))
         .concat(info.labs.map((x) => 'lab-' + x))
         .concat(info.sims.map((x) => 'sim-' + x))

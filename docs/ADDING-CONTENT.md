@@ -554,6 +554,12 @@ So that your parts can be edited: make controls with `ctx.slider` / `ctx.select`
 inputs), put the part's name in the control's label, and label the part on the canvas with the same name or its
 value. A slider's `fmt` should show the unit ("4.7 kΩ", "9 V"), as the editor reads it.
 
+**The multimeter bench** (`content/extra/sim-multimeter-bench.js`, sim id `multimeter-bench`, route
+`#multimeter`, a card on `#tools`) is a separate tool for learning the instrument itself: a digital and an
+analog meter drawn on one canvas inside a shadow root, with its own measurement model. It is one
+self-contained file listed in `content/manifest.js` after the Extra Materials pack, and does not use the
+site meter described next. Params and `set()`: `{meter: 'w60' | 'a20', guide, part, dial}`.
+
 **The multimeter.** Every sim that draws a circuit part also shows a **Meter** button in its header.
 It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). Using it:
 
