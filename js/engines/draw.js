@@ -422,7 +422,9 @@
    *   __elHits   every part: a box centered on (cx, cy), `half` long along the unit vector (ux, uy) and
    *              `across` wide on each side, its terminals a and b (where its wires meet it), its label,
    *              value and electrical values (v, i, vac, iac). edit: true for the parts a learner can
-   *              double-click in real mode to change (resistors and sources, js/engines/parts.js).
+   *              double-click to change, in either drawing mode (resistors, capacitors, inductors and
+   *              sources, js/engines/parts.js). A switch may carry iClosed / iacClosed: the current it
+   *              would carry if closed, which the multimeter reads when laid across it while open.
    *   __elWires  every wire drawn with D.wire: {pts, v, vac}
    *   __elGnds   ground symbols: {x, y, x2, y2} (the stem)
    *   __elLabels texts drawn with D.label, so a part can be named from the text beside it
@@ -461,6 +463,7 @@
       half: half * sc, across: across * sc, scale: sc, label: o.label, value: o.value, ohms: typeof o.ohms === 'number' && o.ohms >= 0 ? o.ohms : undefined, volts: num(o.volts), amps: num(o.amps),
       a: m.x1 != null ? at(m.x1, m.y1) : null, b: m.x1 != null ? at(m.x2, m.y2) : null,
       v: num(o.v), i: num(o.i), vac: num(o.vac), iac: num(o.iac), flip: !!o.flip, closed: !!o.closed,
+      iClosed: num(o.iClosed), iacClosed: num(o.iacClosed),
     }, extra || {});
     // A part drawn again in the same place (a colored overlay clipped over it, say) is the same part:
     // keep one record and fill in what the first drawing left out.
@@ -468,7 +471,7 @@
     const same = c.__elHits.find((t) => t.kind === hit.kind && near(t.a, hit.a) && near(t.b, hit.b) &&
       Math.abs(t.cx - hit.cx) < 1 && Math.abs(t.cy - hit.cy) < 1);
     if (!same) return void c.__elHits.push(hit);
-    ['label', 'value', 'ohms', 'volts', 'amps', 'v', 'i', 'vac', 'iac'].forEach((k) => {
+    ['label', 'value', 'ohms', 'volts', 'amps', 'v', 'i', 'vac', 'iac', 'iClosed', 'iacClosed'].forEach((k) => {
       if (same[k] === undefined && hit[k] !== undefined) same[k] = hit[k];
     });
     if (hit.edit) same.edit = true;
@@ -562,7 +565,7 @@
   function valueOf(v, unit) {
     if (typeof v === 'number') return v;
     if (typeof v !== 'string' || !/\d/.test(v)) return NaN;
-    const u = unit === 'Ω' ? '[ΩΩ]' : unit;
+    const u = unit === 'Ω' ? '[ΩΩ]' : unit === 'H' ? 'H(?!z)' : unit;
     let m = v.match(new RegExp('(\\d+(?:[.,]\\d+)?(?:\\s*×\\s*10[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?\\s*[pnuµμmkKMG]?\\s*)' + u));
     if (!m && unit === 'Ω') {
       // resistor code such as 4k7 or 2R2
@@ -1146,7 +1149,7 @@
       g.lineTo(b, 0);
       g.stroke();
     }, o, 0, R ? REAL_GROW : 0);
-    mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10 * m.k, o, { edit: R, pic: R });
+    mark(g, 'resistor', m, R ? m.b * 0.42 : m.b / 2, 10 * m.k, o, { edit: true, pic: R });
     labelNear(g, m, o, 20);
     return m;
   };
@@ -1180,7 +1183,7 @@
         }
       }
     }, o, 0, R ? REAL_GROW : 0);
-    mark(g, 'capacitor', m, Math.max(6, m.b / 2), R ? 12 * m.k : o.plate || 15, o, { pic: R });
+    mark(g, 'capacitor', m, Math.max(6, m.b / 2), R ? 12 * m.k : o.plate || 15, o, { edit: true, pic: R });
     labelNear(g, m, o, 24);
     return m;
   };
@@ -1204,7 +1207,7 @@
         g.stroke();
       }
     }, o, 0, R ? REAL_GROW : 0);
-    mark(g, 'inductor', m, m.b / 2, 10 * m.k, o, { pic: R });
+    mark(g, 'inductor', m, m.b / 2, 10 * m.k, o, { edit: true, pic: R });
     labelNear(g, m, o, 22);
     return m;
   };
@@ -1303,7 +1306,7 @@
       g.fillText('+', flip ? b + 9 : -9, -15);
     }, o, R ? ext + 6 : 0);
     if (R) mark(g, 'source', Object.assign({}, m, { ang: 0 }), SUPPLY.hw, SUPPLY.hh, o, { type: 'dc', edit: true });
-    else mark(g, 'source', m, Math.max(9, m.b / 2), 17, o, { type: 'dc' });
+    else mark(g, 'source', m, Math.max(9, m.b / 2), 17, o, { type: 'dc', edit: true });
     labelNear(g, m, o, 30);
     return m;
   };
@@ -1331,7 +1334,7 @@
       g.stroke();
     }, o);
     if (R) mark(g, 'source', Object.assign({}, m, { ang: 0 }), r + 7, r + 2, o, { type: 'ac', edit: true });
-    else mark(g, 'source', m, r, r, o, { type: 'ac' });
+    else mark(g, 'source', m, r, r, o, { type: 'ac', edit: true });
     labelNear(g, m, o, R ? r + 20 : r + 14);     // the real instrument is wider than the symbol
     return m;
   };
@@ -1362,7 +1365,7 @@
       g.closePath();
       g.fill();
     }, o);
-    mark(g, 'source', m, r, r, o, { type: 'current', edit: R });
+    mark(g, 'source', m, r, r, o, { type: 'current', edit: true });
     labelNear(g, m, o, r + 14);
     return m;
   };

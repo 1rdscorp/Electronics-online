@@ -153,13 +153,16 @@
     });
     const syncParts = () => partBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === EL.settings.get('parts'))));
     syncParts();
-    wrap.addEventListener('el-parts', () => (parts.hidden = false));
+    wrap.addEventListener('el-parts', () => {
+      parts.hidden = false;
+      setTimeout(partsTip, 1500);
+    });
 
-    // real components: double-click (double-tap) a resistor or a source to change it (js/engines/parts.js)
-    const isReal = () => EL.settings.get('parts') === 'real' && EL.partEditor;
+    // double-click (double-tap) a resistor, capacitor, inductor or source to change its value, in
+    // either drawing mode (js/engines/parts.js)
     const partAt = (e) => {
       const cv = e.target && e.target.closest && e.target.closest('canvas');
-      return cv && isReal() ? EL.partEditor.hitAt(cv, e.clientX, e.clientY) : null;
+      return cv && EL.partEditor ? EL.partEditor.hitAt(cv, e.clientX, e.clientY) : null;
     };
     const openPart = (e) => {
       const hit = partAt(e);
@@ -168,11 +171,13 @@
       EL.partEditor.open(hit, wrap);
       return true;
     };
+    // shown once, on the first diagram that has a part with a control behind it
     function partsTip() {
-      if (!isReal() || EL.store.get('partsTip')) return;
-      if (!Array.from(wrap.querySelectorAll('canvas')).some((c) => (c.__elHits || []).some((t) => t.edit))) return;
-      EL.store.set('partsTip', 1);
-      EL.ui.toast('Tip: double-click a resistor or a power source to change its value.', 'info', 5000);
+      if (!EL.partEditor || EL.store.get('partsTip2') || !wrap.isConnected) return;
+      const can = Array.from(wrap.querySelectorAll('canvas')).some((c) => (c.__elHits || []).some((t) => t.edit && EL.partEditor.changeable(t, wrap)));
+      if (!can) return;
+      EL.store.set('partsTip2', 1);
+      EL.ui.toast('Tip: double-click a resistor, capacitor or power source in a diagram to change its value.', 'info', 6000);
     }
     wrap.addEventListener('dblclick', openPart);
     let lastTap = null;
@@ -187,7 +192,9 @@
     wrap.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
       const cv = e.target && e.target.closest && e.target.closest('canvas');
-      const on = !!partAt(e);
+      // the hand shows only over a part that can be changed here; a fixed one still opens, to say so
+      const at = partAt(e);
+      const on = !!at && EL.partEditor.changeable(at, wrap);
       if (hot && (hot !== cv || !on)) {
         hot.classList.remove('el-part-hot');
         hot = null;

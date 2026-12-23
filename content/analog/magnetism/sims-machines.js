@@ -356,7 +356,8 @@
         const vC = coilV();
         // the coil itself (drawn above as a winding), for the multimeter: top lead to bottom lead
         D.meterPart(g, 'inductor', ...P(106, 100), ...P(98, 164), { v: vC, i, ohms: R_COIL });
-        D.switch(g, X(190), Y(230), X(240), Y(230), closed ? { closed, len: 50 * s, i: -i } : { closed, len: 50 * s, v: vC - Vs });
+        // iClosed: an ammeter across the open S1 completes the coil circuit; it settles at V_s / R_coil
+        D.switch(g, X(190), Y(230), X(240), Y(230), closed ? { closed, len: 50 * s, i: -i } : { closed, len: 50 * s, v: vC - Vs, iClosed: -Vs / R_COIL });
         D.battery(g, X(290), Y(230), X(290), Y(285), { volts: Vs, i: closed ? -i : 0 });
         D.label(g, 'S1', X(215), Y(212), { align: 'center', size: fs(11.5), bold: true, color: T.ink });
         D.label(g, 'V_s = ' + EL.util.sig(Vs, 3) + ' V', X(304), Y(258), { size: fs(11.5), bold: true, color: T.ink });

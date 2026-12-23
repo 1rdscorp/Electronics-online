@@ -505,7 +505,7 @@
         const [pA] = P(300, 0), [lx] = P(342, 0);
         const ylT = P(0, 116)[1], ylB = P(0, 174)[1];
         D.wire(g, [[bx, byT], [bx, yA], [swA, yA]]);
-        D.switch(g, swA, yA, swB, yA, { closed: s0.on, v: s0.on ? 0 : VIN, i: s0.IF, label: mode === 'pulsed' ? 'input (2 kHz)' : 'input' });
+        D.switch(g, swA, yA, swB, yA, { closed: s0.on, v: s0.on ? 0 : VIN, i: s0.IF, iClosed: mode === 'steady' && !s0.on ? IF : undefined, label: mode === 'pulsed' ? 'input (2 kHz)' : 'input' });
         D.wire(g, [[swB, yA], [rA, yA]]);
         D.resistor(g, rA, yA, rB, yA, { ohms: R1(), v: s0.IF * R1(), i: s0.IF, label: 'R_1 = ' + K.eng(R1(), 'Ω') });
         D.wire(g, [[rB, yA], [pA, yA], [lx, yA], [lx, ylT]]);

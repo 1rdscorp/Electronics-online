@@ -386,6 +386,147 @@
     return pot;
   }
 
+  /* ------------------------------------------- an ammeter across an open switch */
+  /** Solve A·x = b in place (Gaussian elimination with partial pivoting); null if singular. */
+  function solve(A, b) {
+    const n = b.length;
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+      if (Math.abs(A[piv][c]) < 1e-15) return null;
+      if (piv !== c) {
+        [A[piv], A[c]] = [A[c], A[piv]];
+        [b[piv], b[c]] = [b[c], b[piv]];
+      }
+      for (let r = c + 1; r < n; r++) {
+        const f = A[r][c] / A[c][c];
+        if (!f) continue;
+        for (let k = c; k < n; k++) A[r][k] -= f * A[c][k];
+        b[r] -= f * b[c];
+      }
+    }
+    const x = new Array(n);
+    for (let r = n - 1; r >= 0; r--) {
+      let sum = b[r];
+      for (let k = r + 1; k < n; k++) sum -= A[r][k] * x[k];
+      x[r] = sum / A[r][r];
+    }
+    return x;
+  }
+
+  /**
+   * The current through a meter laid across the open switch `pi`, from its first end to its second: an
+   * ammeter has almost no resistance, so it completes the circuit there. undefined when it cannot be told.
+   *  1. The sim says so: the switch's own iClosed (iacClosed for AC).
+   *  2. Otherwise the meter works it out, for a circuit it can see whole and that is linear and steady:
+   *     resistors, lamps, switches, fuses, meters and sources of known value. It gives up where the circuit
+   *     holds a diode, capacitor, inductor or a device it cannot see (D.meterPin), and where its own answer
+   *     for the open circuit disagrees with a voltage the sim gave (the switch's v, a wire's potential),
+   *     which shows that something is hidden from it.
+   */
+  function bridgeCurrent(net, pi, ac) {
+    const sw = net.parts[pi];
+    const given = ac ? sw.iacClosed : sw.iClosed;
+    if (typeof given === 'number' && isFinite(given)) return given;
+    const tn = net.termNode[pi];
+    if (!tn || tn[0] < 0 || tn[1] < 0 || tn[0] === tn[1]) return undefined;
+    // the piece of the circuit the switch is in
+    const uf = UF(net.nNodes);
+    net.termNode.forEach((t) => t && t[0] >= 0 && t[1] >= 0 && uf.union(t[0], t[1]));
+    const piece = uf.find(tn[0]);
+    const inPiece = (n) => n >= 0 && uf.find(n) === piece;
+    if (net.pins.some((pn) => inPiece(pn.node))) return undefined;
+    const R = [], V = [], I = []; // [a, b, ohms], [a, b, volts, part], [a, b, amps]
+    let acSources = 0;
+    for (let k = 0; k < net.parts.length; k++) {
+      const t = net.termNode[k], p = net.parts[k], e = net.E[k];
+      if (!t || !inPiece(t[0]) || t[0] === t[1]) continue;
+      const res = (ohms) => {
+        if (ohms === Infinity) return true;
+        if (!(ohms >= 0)) return false;
+        if (ohms < 1e-9) V.push([t[0], t[1], 0, k]);
+        else R.push([t[0], t[1], ohms]);
+        return true;
+      };
+      let ok = true;
+      switch (p.kind) {
+        case 'resistor': case 'lamp': ok = res(e.ohms); break;
+        case 'fuse': ok = res(!p.closed ? Infinity : e.ohms !== undefined ? e.ohms : 0); break;
+        case 'switch': ok = res(k === pi || p.closed ? 0 : Infinity); break;
+        case 'meter': ok = res(resistanceOf(p, e)); break;
+        case 'source':
+          if (p.type === 'current') {
+            const a = ac ? e.iac : e.i;
+            if (a === undefined) ok = false;
+            else if (a) I.push([t[0], t[1], a]);
+          } else if ((p.type === 'ac') === ac) {
+            const v = ac ? e.vac : e.v;
+            if (v === undefined || (ac && ++acSources > 1)) ok = false;
+            else V.push([t[0], t[1], v, k]);
+          } else V.push([t[0], t[1], 0, k]); // a DC source is a short to AC, and an AC source to DC
+          break;
+        default: ok = false;
+      }
+      if (!ok) return undefined;
+    }
+    const ref = inPiece(net.gnd) ? net.gnd : tn[1];
+    const idx = new Map();
+    for (let n = 0; n < net.nNodes; n++) if (inPiece(n) && n !== ref) idx.set(n, idx.size);
+    const nN = idx.size;
+    const run = (bridged) => {
+      const vs = V.filter((v) => bridged || v[3] !== pi);
+      const n = nN + vs.length;
+      const A = Array.from({ length: n }, () => new Array(n).fill(0)), b = new Array(n).fill(0);
+      const at = (node) => (node === ref ? -1 : idx.get(node));
+      for (let k = 0; k < nN; k++) A[k][k] += 1e-12; // a floating node rests at the reference
+      R.forEach(([a, c, ohms]) => {
+        const g = 1 / ohms, i = at(a), j = at(c);
+        if (i >= 0) A[i][i] += g;
+        if (j >= 0) A[j][j] += g;
+        if (i >= 0 && j >= 0) { A[i][j] -= g; A[j][i] -= g; }
+      });
+      I.forEach(([a, c, amps]) => {
+        // the source drives `amps` from a to b through itself
+        const i = at(a), j = at(c);
+        if (i >= 0) b[i] -= amps;
+        if (j >= 0) b[j] += amps;
+      });
+      vs.forEach(([a, c, volts], m) => {
+        // V(a) − V(b) = volts; its unknown is the current from a through the part to b
+        const i = at(a), j = at(c), row = nN + m;
+        if (i >= 0) { A[row][i] = 1; A[i][row] = 1; }
+        if (j >= 0) { A[row][j] = -1; A[j][row] = -1; }
+        b[row] = volts;
+      });
+      const x = solve(A, b);
+      if (!x || x.some((q) => !isFinite(q))) return null;
+      return { volt: (node) => (node === ref ? 0 : x[idx.get(node)]), amps: (part) => x[nN + vs.findIndex((v) => v[3] === part)] };
+    };
+    // the open circuit as the meter models it must agree with what the sim says of it
+    const open = run(false);
+    if (!open) return undefined;
+    const agree = (mine, theirs) => Math.abs(mine - theirs) <= 0.002 + 0.02 * Math.max(Math.abs(mine), Math.abs(theirs));
+    const key = ac ? 'vac' : 'v';
+    const sv = net.E[pi][key];
+    const voc = open.volt(tn[0]) - open.volt(tn[1]);
+    if (sv !== undefined && !agree(ac ? Math.abs(voc) : voc, ac ? Math.abs(sv) : sv)) return undefined;
+    if (ref === net.gnd) {
+      // (only where a conducting path ties the point to ground: a point left floating has no set potential)
+      const tied = UF(net.nNodes);
+      R.forEach(([a, c]) => tied.union(a, c));
+      V.forEach(([a, c, , k]) => k !== pi && tied.union(a, c));
+      for (const an of net.anchors) {
+        if (!inPiece(an.node) || an[key] === undefined || tied.find(an.node) !== tied.find(ref)) continue;
+        const mine = open.volt(an.node);
+        if (!agree(ac ? Math.abs(mine) : mine, ac ? Math.abs(an[key]) : an[key])) return undefined;
+      }
+    }
+    const shut = run(true);
+    if (!shut) return undefined;
+    const q = shut.amps(pi);
+    return isFinite(q) ? q : undefined;
+  }
+
   /* ------------------------------------------------------------ probing */
   /** Where a probe dropped at (x, y) (device px) lands: on the end of a part, on a wire, or nowhere. */
   function snapAt(net, x, y, preferEnds) {
@@ -482,6 +623,18 @@
     if (R.node < 0 || B.node < 0) return { val: mode === 'ohm' ? Infinity : 0, msg: amps ? 'freeA' : 'free' };
     const same = R.node === B.node;
     const onePart = R.pi != null && R.pi === B.pi;
+    // the part between the two probes: the one both are on, else one whose ends are the two nodes
+    let pi = -1, sign = 1;
+    if (onePart && R.end !== B.end) {
+      pi = R.pi;
+      sign = R.end === 0 ? 1 : -1;
+    } else if (!same) {
+      net.termNode.forEach((tn, i) => {
+        if (pi >= 0 || !tn || (amps && net.parts[i].kind !== 'switch')) return;
+        if (tn[0] === R.node && tn[1] === B.node) { pi = i; sign = 1; }
+        else if (tn[1] === R.node && tn[0] === B.node) { pi = i; sign = -1; }
+      });
+    }
     if (amps) {
       if (onePart && R.end === B.end && R.side && B.side && R.side !== B.side) {
         const q = mode === 'adc' ? net.E[R.pi].i : net.E[R.pi].iac;
@@ -490,19 +643,14 @@
         return { val: mode === 'aac' ? Math.abs(q) : R.side < 0 ? into : -into, msg: 'series', pi: R.pi };
       }
       if (same) return { val: 0, msg: 'wireA' };
+      // across a switch: an open one is bridged by the meter, which then carries the circuit's current
+      if (pi >= 0 && net.parts[pi].kind === 'switch') {
+        if (net.parts[pi].closed) return { val: 0, msg: 'swClosed', pi };
+        const q = bridgeCurrent(net, pi, mode === 'aac');
+        if (q === undefined) return { val: null, msg: 'swNoData', pi };
+        return { val: mode === 'aac' ? Math.abs(q) : sign * q, msg: 'swBridge', pi };
+      }
       return { err: true, msg: 'short' };
-    }
-    // the part between the two probes: the one both are on, else one whose ends are the two nodes
-    let pi = -1, sign = 1;
-    if (onePart && R.end !== B.end) {
-      pi = R.pi;
-      sign = R.end === 0 ? 1 : -1;
-    } else if (!same) {
-      net.termNode.forEach((tn, i) => {
-        if (pi >= 0 || !tn) return;
-        if (tn[0] === R.node && tn[1] === B.node) { pi = i; sign = 1; }
-        else if (tn[1] === R.node && tn[0] === B.node) { pi = i; sign = -1; }
-      });
     }
     if (mode === 'ohm') {
       if (pi >= 0) {
@@ -552,7 +700,10 @@
   const MSG = {
     off: () => 'The meter is off. Turn the dial to V, A or Ω.',
     free: () => 'Touch both probes to the circuit.',
-    freeA: () => 'To measure current, drop a probe on one end of a part: the meter goes in series with it.',
+    freeA: () => 'For current, drop a probe on one end of a part: the meter goes in series with it. On an open switch, the meter bridges the switch. The red lead is now in the A jack.',
+    swBridge: (n) => 'Across the open switch' + (/^the /.test(n) ? '' : ' ' + n) + ': the meter completes the circuit, so it reads the current that flows with the switch closed.',
+    swClosed: (n) => 'The switch' + (/^the /.test(n) ? '' : ' ' + n) + ' is closed, so the current takes the switch, not the meter. Open the switch to read the current across it.',
+    swNoData: () => 'No reading here: this diagram does not say what flows when the meter bridges this switch.',
     across: (n) => 'Across ' + n + ': the voltage between its two ends.',
     nodes: () => 'The voltage between the two points the probes touch.',
     wireV: () => 'Both probes touch the same wire, so there is no voltage between them.',
@@ -566,7 +717,7 @@
     wireA: () => 'Both probes are on one wire, so no current goes through the meter. To measure current, drop a probe on one end of a part.',
     short: () => 'Careful! An ammeter has almost no resistance, so across a part it makes a short circuit (a real meter would blow its fuse). Drop a probe on one end of a part to put the meter in series.',
   };
-  const HINT = { free: 'Drag the probes onto the circuit', freeA: 'Drop a probe on the end of a part', short: 'Short circuit! Open me to see why', nodata: 'No reading here', ohmNodes: 'Probes on one part’s ends', ohmSource: 'Power source: no Ω reading', off: 'Off: open me to turn the dial' };
+  const HINT = { swClosed: 'Open the switch first', swNoData: 'No reading here', free: 'Drag the probes onto the circuit', freeA: 'Drop a probe on the end of a part', short: 'Short circuit! Open me to see why', nodata: 'No reading here', ohmNodes: 'Probes on one part’s ends', ohmSource: 'Power source: no Ω reading', off: 'Off: open me to turn the dial' };
 
   /* ------------------------------------------------------------------ UI */
   const svgEl = (tag, attrs) => {
@@ -602,6 +753,7 @@
       bx: null, by: null, sx: null, sy: null,
       red: { at: null, ref: null }, black: { at: null, ref: null },
       drag: null, last: null, lcdAt: 0, dirty: true, touched: false, lastAria: 0,
+      jackMix: saved === 'adc' || saved === 'aac' ? 1 : 0, // where the red plug is: 0 in VΩ, 1 in A
     };
 
     const layer = h('div.mm-layer');
@@ -611,7 +763,16 @@
     const leads = [svgEl('path', { class: 'mm-lead mm-lead-red' }), svgEl('path', { class: 'mm-lead mm-lead-black' })];
     const target = svgEl('circle', { class: 'mm-target', r: 8 });
     const dots = [svgEl('circle', { class: 'mm-touch mm-touch-red', r: 3.2 }), svgEl('circle', { class: 'mm-touch mm-touch-black', r: 3.2 })];
-    svg.append(gBreak, leadOutline[0], leadOutline[1], leads[0], leads[1], dots[0], dots[1], target);
+    svg.append(gBreak, dots[0], dots[1], target);
+    // The leads lie over the meter, so that each is seen plugged into its jack: a plug on the jack, a short
+    // strain relief, then the cable.
+    const svgTop = svgEl('svg', { class: 'mm-svg mm-svg-top', 'aria-hidden': 'true' });
+    const plugs = ['red', 'black'].map((c) => {
+      const g = svgEl('g', { class: 'mm-plug mm-plug-' + c });
+      g.append(svgEl('path', { class: 'mm-plug-boot' }), svgEl('circle', { class: 'mm-plug-cap' }), svgEl('circle', { class: 'mm-plug-dot' }));
+      return g;
+    });
+    svgTop.append(leadOutline[0], leadOutline[1], leads[0], leads[1], plugs[0], plugs[1]);
     const probes = {
       red: h('div.mm-probe.mm-probe-red', { role: 'img', 'aria-label': 'Red probe (+)', title: 'Red probe: drag it onto the circuit' }),
       black: h('div.mm-probe.mm-probe-black', { role: 'img', 'aria-label': 'Black probe (COM)', title: 'Black probe: drag it onto the circuit' }),
@@ -653,7 +814,8 @@
       if (!st.net || !st.net.ends[pi]) return;
       const kind = st.net.parts[pi].kind;
       const at = (end, side) => ({ ref: { pi, kind, end, side, last: st.net.ends[pi][end] }, at: null });
-      const amps = st.mode === 'adc' || st.mode === 'aac';
+      // for amps: in series at the part's first end, but across an open switch (the meter bridges it)
+      const amps = (st.mode === 'adc' || st.mode === 'aac') && !(kind === 'switch' && !st.net.parts[pi].closed);
       const put = (flip) => {
         Object.assign(st.red, amps ? at(0, flip ? 1 : -1) : at(flip ? 1 : 0, 0));
         Object.assign(st.black, amps ? at(0, flip ? -1 : 1) : at(flip ? 0 : 1, 0));
@@ -674,14 +836,17 @@
     });
     const shrink = h('button.mm-shrink', { type: 'button', 'aria-label': 'Make the meter small again', title: 'Make the meter small again' }, '×');
     shrink.addEventListener('click', () => toggleBig(false));
-    const jackR = h('span.mm-jack.mm-jack-red', { title: 'VΩA' });
-    const jackB = h('span.mm-jack.mm-jack-black', { title: 'COM' });
+    // three jacks, as on a real meter: the black lead stays in COM; the red one is in VΩ for volts and
+    // ohms and in A for current (it moves there by itself when the dial is turned to amps)
+    const jackA = h('span.mm-jack.mm-jack-red', { title: 'A: the red lead goes here to measure current' });
+    const jackR = h('span.mm-jack.mm-jack-red', { title: 'VΩ: the red lead goes here to measure voltage and resistance' });
+    const jackB = h('span.mm-jack.mm-jack-black', { title: 'COM: the black lead' });
     const body = h('div.mm-body', { tabindex: '0', role: 'group', 'aria-roledescription': 'multimeter', title: 'Double-click to enlarge and turn the dial' },
       h('div.mm-brand', h('span', 'DMM'), shrink),
       lcd, modeLine, status, dial, connectRow,
-      h('div.mm-jacks', h('span.mm-jack-wrap', jackB, h('small', 'COM')), h('span.mm-jack-wrap', jackR, h('small', 'VΩA'))));
+      h('div.mm-jacks', h('span.mm-jack-wrap', jackA, h('small', 'A')), h('span.mm-jack-wrap', jackB, h('small', 'COM')), h('span.mm-jack-wrap', jackR, h('small', 'VΩ'))));
     const hint = h('div.mm-hint');
-    layer.append(svg, probes.black, probes.red, body, hint);
+    layer.append(svg, body, svgTop, probes.black, probes.red, hint);
     stage.appendChild(layer);
     // The meter can leave the drawing only if nothing between the drawing and the sim's frame would cut it
     // off there (a scrolling pane of a circuit builder does); the frame itself lets it out (.sim-has-meter).
@@ -772,9 +937,11 @@
         layer.__t = top;
         lw = W;
         lh = H;
-        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-        svg.setAttribute('width', W);
-        svg.setAttribute('height', H);
+        [svg, svgTop].forEach((sv) => {
+          sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+          sv.setAttribute('width', W);
+          sv.setAttribute('height', H);
+        });
       }
       // The meter can be moved off the drawing, anywhere on the page (see limits). Where it has to stay
       // on the drawing, the big meter is scaled down to fit a drawing smaller than itself.
@@ -815,8 +982,33 @@
     }
     const jackPos = (j) => {
       const lr = layer.getBoundingClientRect(), r = j.getBoundingClientRect();
-      return [r.left - lr.left + r.width / 2, r.top - lr.top + r.height / 2];
+      return [r.left - lr.left + r.width / 2, r.top - lr.top + r.height / 2, r.width / 2];
     };
+    /* A lead from its plug at (jx, jy) (jack radius r) to the back end of its probe at (tx, ty). It leaves
+     * the jack downward. When the probe is up beside or above the meter, it goes around the nearer side of
+     * the meter instead of across its face. Also places the plug. */
+    function leadPath(plug, jx, jy, r, tx, ty) {
+      const boot = r * 1.9, y0 = jy + boot;
+      plug.children[0].setAttribute('d', 'M' + jx.toFixed(1) + ' ' + jy.toFixed(1) + 'V' + y0.toFixed(1));
+      plug.children[0].setAttribute('stroke-width', (r * 1.25).toFixed(1));
+      [[1, r * 1.12], [2, r * 0.42]].forEach(([i, rr]) => {
+        plug.children[i].setAttribute('cx', jx.toFixed(1));
+        plug.children[i].setAttribute('cy', jy.toFixed(1));
+        plug.children[i].setAttribute('r', rr.toFixed(1));
+      });
+      const f = (n) => n.toFixed(1);
+      const br = body.getBoundingClientRect(), lr = layer.getBoundingClientRect();
+      const L = br.left - lr.left, Rt = br.right - lr.left, Bt = br.bottom - lr.top;
+      if (ty < Bt - 4) {
+        // up the outside of the meter, a little beyond the probe, then over into the probe's back end
+        const sx = tx < (L + Rt) / 2 ? Math.min(L - 16, tx - 24) : Math.max(Rt + 16, tx + 24), wy = Bt - 6;
+        const s1 = Bt - y0 + 26, s2 = Math.min(70, 26 + Math.abs(wy - ty) * 0.3);
+        return 'M' + f(jx) + ' ' + f(y0) + ' C' + f(jx) + ' ' + f(y0 + s1) + ' ' + f(sx) + ' ' + f(wy + s1) + ' ' + f(sx) + ' ' + f(wy) +
+          ' C' + f(sx) + ' ' + f(wy - s2) + ' ' + f(tx) + ' ' + f(ty - s2) + ' ' + f(tx) + ' ' + f(ty);
+      }
+      const sag = Math.min(90, 30 + Math.abs(ty - y0) * 0.25 + Math.abs(tx - jx) * 0.15);
+      return 'M' + f(jx) + ' ' + f(y0) + ' C' + f(jx) + ' ' + f(y0 + sag) + ' ' + f(tx) + ' ' + f(ty - sag) + ' ' + f(tx) + ' ' + f(ty);
+    }
 
     /* ------------------------------------------------------ each frame */
     let raf = 0, dead = false;
@@ -844,17 +1036,24 @@
       const B = st.drag && st.drag.which === 'black' ? dragPos('black', net) : resolve(st.black, net, cv);
       // probes and leads (CSS px); the probes lean apart, more when their tips are close together
       const close = Math.hypot(R.x - B.x, R.y - B.y) / k < 34;
-      [['red', R, 0, jackR], ['black', B, 1, jackB]].forEach(([which, P, i, jack]) => {
+      // the red plug: in VΩ, or in A for the amps ranges (it slides across when the dial is turned)
+      const ampsMode = st.mode === 'adc' || st.mode === 'aac';
+      st.jackMix += ((ampsMode ? 1 : 0) - st.jackMix) * 0.22;
+      if (Math.abs((ampsMode ? 1 : 0) - st.jackMix) < 0.01) st.jackMix = ampsMode ? 1 : 0;
+      const pv = jackPos(jackR), pa = jackPos(jackA), mix = st.jackMix;
+      const redJack = [pv[0] + (pa[0] - pv[0]) * mix, pv[1] + (pa[1] - pv[1]) * mix, pv[2]];
+      jackA.classList.toggle('mm-jack-used', ampsMode);
+      jackR.classList.toggle('mm-jack-used', !ampsMode);
+      [['red', R, 0, redJack], ['black', B, 1, jackPos(jackB)]].forEach(([which, P, i, jack]) => {
         const x = P.x / k, y = P.y / k;
         const el = probes[which];
         const lean = (which === 'red' ? 1 : -1) * (close ? 34 : 12);
         el.style.transform = 'translate(' + (x - TIP.x).toFixed(1) + 'px,' + (y - TIP.y).toFixed(1) + 'px) rotate(' + lean + 'deg)';
         el.classList.toggle('mm-on', P.node >= 0);
-        const [jx, jy] = jackPos(jack);
+        const [jx, jy, jr] = jack;
         const a = (lean * Math.PI) / 180, back = TIP.y - 3;
         const tx = x + Math.sin(a) * back, ty = y - Math.cos(a) * back;
-        const sag = Math.min(90, 30 + Math.abs(ty - jy) * 0.25 + Math.abs(tx - jx) * 0.15);
-        const d = 'M' + jx.toFixed(1) + ' ' + jy.toFixed(1) + ' C' + jx.toFixed(1) + ' ' + (jy + sag).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + (ty - sag).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1);
+        const d = leadPath(plugs[i], jx, jy, jr, tx, ty);
         leads[i].setAttribute('d', d);
         leadOutline[i].setAttribute('d', d);
         dots[i].setAttribute('cx', x.toFixed(1));
@@ -969,7 +1168,12 @@
       if (s.ref) {
         const amps = st.mode === 'adc' || st.mode === 'aac';
         pr.ref = s.ref;
-        if (amps) {
+        const sw = net.parts[s.ref.pi];
+        if (amps && sw && sw.kind === 'switch' && !sw.closed && net.ends[s.ref.pi]) {
+          // an open switch: the meter bridges it, one probe on each end
+          pr.ref.side = 0;
+          other.ref = { pi: s.ref.pi, kind: 'switch', end: 1 - s.ref.end, side: 0, last: net.ends[s.ref.pi][1 - s.ref.end] };
+        } else if (amps) {
           // in series: this probe on the wire's side of the break, the other on the part's side
           pr.ref.side = -1;
           other.ref = Object.assign({}, s.ref, { side: 1, last: s.ref.last });
@@ -1093,5 +1297,5 @@
   };
 
   // for tests
-  MM._ = { topology, circuit, measure, snapAt, resolve, display, nameIn, elec, partInfo, potentials, kindName, namePlain };
+  MM._ = { bridgeCurrent, topology, circuit, measure, snapAt, resolve, display, nameIn, elec, partInfo, potentials, kindName, namePlain };
 })();

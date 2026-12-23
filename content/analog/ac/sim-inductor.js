@@ -183,7 +183,8 @@
         D.wire(g, [[cg.cx, cg.bot], [cg.cx, yB], [xb, yB], [xb, bBot]], { color: wcol, v: 0 });
         D.battery(g, xb, bTop, xb, bBot, { label: Vs + ' V', labelSide: -1, volts: Vs, i: closed ? -i : 0 });
         D.resistor(g, r1, yT, r2, yT, { len: Math.min(56, r2 - r1 - 10), label: 'R', value: EL.util.ohm(R), ohms: R, v: i * R, i });
-        D.switch(g, s1, yT, s2, yT, closed ? { closed, len: s2 - s1, i } : { closed, len: s2 - s1, v: Vs - vN });
+        // iClosed: an ammeter across the open switch completes the circuit; it settles at V_s / R
+        D.switch(g, s1, yT, s2, yT, closed ? { closed, len: s2 - s1, i } : { closed, len: s2 - s1, v: Vs - vN, iClosed: Vs / R });
         D.label(g, closed ? 'switch closed' : 'switch open', (s1 + s2) / 2, yT + 18, { align: 'center', size: 10.5, color: T.muted });
         let diodeOn = false;
         if (diode) {

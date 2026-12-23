@@ -139,7 +139,9 @@
         const conducting = latched || (triggered && IAon > 0);
         const IA = conducting ? IAon : 0;
         const VAK = !anodeClosed ? 0 : conducting ? VT0 + IA * RON : VAA;
-        op = { IG, IA, VAK, state: latched ? 'latched' : conducting ? 'gated' : 'off', gateOn };
+        // iShut: what an ammeter across the open reset switch reads (the SCR conducts only while its gate is driven)
+        const iShut = !anodeClosed && triggered && VAA > VT0 ? (VAA - VT0) / (RL + RON) : 0;
+        op = { IG, IA, VAK, state: latched ? 'latched' : conducting ? 'gated' : 'off', gateOn, iShut };
         ctx.emit(state());
       }
       const state = () => ({
@@ -178,7 +180,7 @@
         // potentials above the supply's − terminal; the lamp side of the reset switch sits at V_AK + I_A·R_L
         const vLamp = op.VAK + op.IA * RL;
         D.wire(g, [[xT, yT], [xS2, yT]], { v: VAA });
-        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40, v: VAA - vLamp, i: op.IA });
+        D.switch(g, xS2, yT, xS2 + 44, yT, { closed: anodeClosed, len: 40, v: VAA - vLamp, i: op.IA, iClosed: anodeClosed ? undefined : op.iShut });
         D.label(g, 'RESET (N.C.)', xS2 + 22, yT - 24, { align: 'center', size: 10, bold: true, color: anodeClosed ? T.muted : T.bad });
         const yLamp = yT + 48;
         D.wire(g, [[xS2 + 44, yT], [xL, yT], [xL, yLamp - 15]], { v: vLamp });

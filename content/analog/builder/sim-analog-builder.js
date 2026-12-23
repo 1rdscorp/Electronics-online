@@ -542,6 +542,7 @@
         if (n > 2 || p.type === 'RAIL') o.pins = run.pins(p.id);
         if (p.type === 'NE555') o.info = run.info(p.id);
         if (p.type === 'VM' || p.type === 'AM') o.reading = run.meters[p.id];
+        if ((p.type === 'SW' || p.type === 'PB') && !p.closed) o.iClosed = run.ifClosed(p.id);
         return o;
       }
       function draw() {

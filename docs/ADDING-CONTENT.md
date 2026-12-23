@@ -493,8 +493,8 @@ Drawing kit (`EL.draw`): `grid`, `label` (see *Canvas text* below), `fillMono`, 
 path), `arrow` (`D.arrow(g, x1, y1, x2, y2, {color, width, head, dash})`: four numbers, not two points),
 `resistor`, `capacitor`, `inductor`, `diode` (`led`, `zener`), `switch`, `battery`, `acSource`, `currentSource`,
 `pot` (a potentiometer: `D.pot(g, x1, y1, x2, y2, {pos, side, ohms, label})`, `pos` 0…1 from the first
-terminal; returns the part with `wiper`, the end of its wiper lead; not editable by double-click in real
-mode, the `voltage-divider` sim adds that itself),
+terminal; returns the part with `wiper`, the end of its wiper lead; not editable by double-click,
+the `voltage-divider` sim adds that itself),
 `transistor` (`D.transistor(g, x, y, {type, u, swap, flip, rot, label, on, i, v})`: `type` is `'npn'`, `'pnp'`,
 `'nmos'`, `'pmos'`, `'njf'` or `'pjf'`; (x, y) is the end of the base or gate lead and the other two leads end
 at (x + 2u, y ∓ 2u) with `u` 20 px unless given, collector or drain on top unless `swap`; returns the lead
@@ -531,14 +531,18 @@ gates and `led` stay as they are. Your sim needs no code for this:
   `D.partValue(text, 'Ω')` reads a value from a label ("4k7", "R1 = 2.2 kΩ"), `D.bandColors` holds the band
   colors, and `D.paintResistor(g, {x1, y1, x2, y2, len}, {bands, tolColor})` paints a banded body.
 
-**Changing a part's value by double-clicking.** In real mode the learner can double-click (or double-tap) a
-resistor, a power source, an AC source or a current source. A resistor opens a color-code picker (four band
-rows, or a typed value such as "4k7"); a source opens a voltage or current picker. *Apply* moves the sim's own
-control, so the sim redraws and its readouts update as if the learner had moved it. The editor
+**Changing a part's value by double-clicking.** In either drawing mode the learner can double-click (or
+double-tap) a resistor, a capacitor, an inductor, a power source, an AC source or a current source. It opens
+the part's value: a slider over the values the diagram offers, a box to type one ("4.7k", "100n", "9") and,
+for a short list, the values as buttons. In real mode a resistor opens a color-code picker instead (four band
+rows, or a typed value such as "4k7"). *Apply* moves the sim's own
+control, so the sim redraws and its readouts update as if the learner had moved it. The pointer turns into a
+hand over a part that can be changed; the first such diagram a learner meets shows a one-time tip. The editor
 (`js/engines/parts.js`, `EL.partEditor`) works this out from what your sim draws and the controls it makes:
 
 * Each part the kit draws records where it is (in both drawing modes; the multimeter uses it too). The labels you draw with `D.label` near a part give
-  it a name (`R_1`, `V_S`, `I`) and maybe a value.
+  it a name (`R_1`, `C_1`, `L`, `V_S`, `I`) and maybe a value. A capacitor's or inductor's name needs a subscript
+  or digits, or is the bare letter (`C_1`, `L2`, `C`); resistor and source names may run on in letters (`Rf`, `Vin`).
 * A part is linked to a control whose label names it (`'$R_1$'`, "Resistance R", "Supply V_S"), else to the
   control whose current value matches the part's value, else, when the sim has one part of that kind and one
   control in its unit, to that control. Sliders, selects and segmented controls all work; the picker offers only
@@ -563,10 +567,27 @@ It puts a multimeter over the diagram (`js/engines/meter.js`, `EL.multimeter`). 
   with its sim when the page scrolls. The sim's frame gets the class `sim-has-meter` (no clipping) while
   the meter is out. The meter stays on the drawing only where a box between the drawing and the sim's
   frame clips its content (`overflow` other than `visible`), and inside a maximized sim it stays in the frame.
+* **Jacks and leads.** The meter has three jacks: A, COM and VΩ. Each lead is drawn plugged into its
+  jack and lies over the meter; a lead whose probe is higher than the meter's bottom edge goes around
+  the meter's side, not across its face. The black lead stays in COM. The red lead is in VΩ, and moves
+  to A by itself when the dial is turned to an amps range.
 * **Volts** are read between any two points.
 * **Amps** need the meter in series. Dropping a probe on one end of a part opens the circuit there and
   puts the other probe on the part's side. Probes across a part in amps mode give a short-circuit
   warning.
+* **Amps across an open switch.** Dropping a probe on an open switch in amps mode puts one probe on each
+  of its ends: the meter bridges the switch and reads the current that flows with the switch closed (the
+  drawing itself stays as it is: the lamp in it does not light). Across a closed switch it reads zero and
+  says to open the switch. Where the value comes from, in this order:
+  1. your sim: `D.switch(g, …, { closed, v, i, iClosed })`, `iClosed` in amps with the sign `i` would have
+     (`iacClosed` for AC). Give it whenever the circuit holds a diode, transistor, capacitor, inductor or
+     anything the kit does not draw; a settling circuit gives its final value (`V_s / R`).
+  2. the meter itself, for a circuit it sees whole that is linear and steady: resistors, lamps, switches,
+     fuses, meters and sources of known value. It solves that circuit with the switch closed. It gives no
+     reading where its own answer for the open circuit disagrees with a voltage your sim gave (the
+     switch's `v`, a wire's `v`), since that shows a part hidden from it.
+  The analog circuit builder gives `iClosed` from its own solver (the operating point with that switch
+  closed).
 * **Ohms** read the resistance of the part between the probes, as if it were lifted out of the circuit
   with the power off.
 

@@ -176,7 +176,7 @@
         break;
       }
       case 'SW': case 'PB':
-        D.switch(g, a[0], a[1], b[0], b[1], Object.assign(kit, { closed: !!p.closed }));
+        D.switch(g, a[0], a[1], b[0], b[1], Object.assign(kit, { closed: !!p.closed, iClosed: p.closed ? undefined : o.iClosed }));
         if (p.type === 'PB' && !real) {
           const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
           g.save();

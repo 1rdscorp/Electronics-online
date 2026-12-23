@@ -154,7 +154,8 @@ EL.sim('zener-regulator', {
       const sw0 = yT + span * 0.08, sw1 = yT + span * 0.26;
       const vLoad = op.IL * RL; // the load side of the switch: 0 V when it is open
       D.wire(g, [[xL, yT], [xL, sw0]], { v: op.Vout });
-      D.switch(g, xL, sw0, xL, sw1, { closed: load, len: Math.min(30, sw1 - sw0), v: op.Vout - vLoad, i: op.IL });
+      // iClosed: what an ammeter laid across the open switch reads (it connects the load)
+      D.switch(g, xL, sw0, xL, sw1, { closed: load, len: Math.min(30, sw1 - sw0), v: op.Vout - vLoad, i: op.IL, iClosed: load ? undefined : solve(Vin, RS, RL).IL });
       const lm = yT + span * 0.4;
       D.wire(g, [[xL, sw1], [xL, lm - 13]], { v: vLoad });
       SK.meter(g, xL, lm, 'mA', T, 13);

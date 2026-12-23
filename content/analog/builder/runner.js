@@ -170,6 +170,7 @@
     let topo = null;
     let lagScore = 0;
     let statusCache = { at: -1e9, list: [] };
+    const shut = new Map();         // switch id → amps if it were closed (run.ifClosed)
 
     const nodeOf = (id, pin) => (nl ? nl.pinNode[id + '.' + pin] : null);
     const pinNames = (p) => T[p.type].pins.map((q) => q[0]);
@@ -450,6 +451,7 @@
       o = o || {};
       const old = o.carry && run.ok && sim ? sim : null;
       circ = run.circ = c;
+      shut.clear();
       partById = new Map(c.parts.map((p) => [p.id, p]));
       nl = run.nl = AB.netlist(c);
       const opts = { ground: nl.ground };
@@ -504,6 +506,7 @@
     };
     /** A value of this part changed (not its wiring). Returns false when the engine had to be rebuilt. */
     run.param = function (p, rebuild) {
+      shut.clear();
       if (!run.ok || !sim) return false;
       const el = AB.element(p);
       if (!el) return true;
@@ -548,6 +551,22 @@
         i: sim.i(p.id),
         p: sim.p(p.id),
       };
+    };
+    /* The steady current through an open switch if it were closed (what an ammeter laid across it reads):
+     * the operating point of a copy of the circuit with that switch closed. Kept until the circuit changes. */
+    run.ifClosed = function (id) {
+      if (shut.has(id)) return shut.get(id);
+      let amps;
+      try {
+        const c2 = Object.assign({}, circ, { parts: circ.parts.map((q) => (q.id === id ? Object.assign({}, q, { closed: true }) : q)) });
+        const nl2 = AB.netlist(c2);
+        const s2 = S.create({ elements: nl2.elements }, { ground: nl2.ground });
+        const r = s2.ok ? s2.dc() : null;
+        const a = r && r.ok ? r.i(id) : undefined;
+        if (typeof a === 'number' && isFinite(a)) amps = a;
+      } catch (e) { /* no reading */ }
+      shut.set(id, amps);
+      return amps;
     };
     run.pins = (id) => (run.ok ? sim.pins(id) || {} : {});
     run.info = (id) => (run.ok ? sim.info(id) || {} : {});

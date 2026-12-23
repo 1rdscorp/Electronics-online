@@ -1,13 +1,14 @@
-/* Electronics Online — change a part by double-clicking it (real-components mode).
+/* Electronics Online — change a part's value by double-clicking it.
  *
- * In real-components mode (setting `parts: 'real'`) a double-click (or double-tap) on a resistor opens
- * the resistor color code, and one on a power source opens its voltage (a current source: its current).
+ * A double-click (or double-tap) on a resistor, capacitor, inductor or source in a sim's diagram opens
+ * its value: a slider over the values the diagram offers, and a box to type one. In real-components
+ * mode (setting `parts: 'real'`) a resistor opens the resistor color code instead.
  * Apply moves the sim's own control for that part, so the sim, its readouts and any lab step see an
  * ordinary change of that control.
  *
- * Which control? The drawing kit records every resistor and source it draws with its label and value
- * (js/engines/draw.js, mark()). This file looks among the sim's sliders for one of the same name (R₁, R_L,
- * V_S, …), or else one showing the same value, or else the only one of that kind. A part with no such
+ * Which control? The drawing kit records these parts with their label and value (js/engines/draw.js,
+ * mark()). This file looks among the sim's sliders for one of the same name (R₁, R_L, C_1, V_S, …), or
+ * else one showing the same value, or else the only one of that kind. A part with no such
  * control is fixed in its diagram: the dialog then shows its value and has no Apply.
  * A slider is read through what EL.ui.slider keeps on it (fmt, labelText), so index-based sliders over a
  * list of values work like plain ones.
@@ -22,13 +23,15 @@
   const SUBS = '₀₁₂₃₄₅₆₇₈₉ₐₑₒₓₕₖₗₘₙₚₛₜ';
   // short words that start like a name (R…, V…, I…) but are words
   const STOP = new Set(['rate', 'real', 'ramp', 'run', 'rise', 'view', 'vary', 'volt', 'into', 'ring', 'rail', 'read', 'row', 'rows', 'roll', 'is', 'in', 'it', 'if', 'vs', 'ice']);
-  const NAME_RE = new RegExp('(?:^|[^A-Za-z0-9])([RVI](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|[A-Za-z0-9]*))', 'g');
+  // R, V and I names may run on in letters (Rf, Vin); C and L names only with a subscript or digits
+  // (C_1, L2, C), since so many words start with those letters
+  const NAME_RE = new RegExp('(?:^|[^A-Za-z0-9])([RVI](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|[A-Za-z0-9]*)|[CL](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|\\d*)(?![A-Za-z0-9]))', 'g');
   // controls with a voltage or current that never belong to a source
   const NOT_SOURCE = /div|scale|range|meter|threshold|zener|ripple|offset|noise|hyster|trigger|drop|gain|slew|limit|knee|forward/i;
   // a control for two parts at once (a ratio) is no single part's
   const SHARED = /ratio|\//i;
   // what a control's label says when it sets this kind of value (for the last-resort match)
-  const ABOUT = { 'Ω': /resist|load|ohm|\bR/i, V: /volt|suppl|source|batter|amplitude|mains|emf|input|reference|excitation|\bV/i, A: /current|\bI/ };
+  const ABOUT = { 'Ω': /resist|load|ohm|\bR/i, V: /volt|suppl|source|batter|amplitude|mains|emf|input|reference|excitation|\bV/i, A: /current|\bI/, F: /capacit|\bC\b/i, H: /induct|\bL\b/i };
   const SUPPLY_HINT = /suppl|source|batter|emf|\bV_?\{?(s|in|cc|dd|bb|ee|ref|supply)\}?\b|^\s*voltage\b/i;
 
   const canon = (s) => String(s).replace(/./g, (c) => SUB[c] || c).replace(/[_{}$\s]/g, '').toLowerCase();
@@ -46,8 +49,8 @@
   /** The name a part's label starts with ("R_1 = 4.7 kΩ" → "R_1"), or ''. */
   function partName(label) {
     const s = String(label || '').trim();
-    if (!/^[RVI]/.test(s)) return '';
-    const m = s.match(new RegExp('^([RVI](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|[A-Za-z0-9]*))'));
+    if (!/^[RVICL]/.test(s)) return '';
+    const m = s.match(new RegExp('^([RVI](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|[A-Za-z0-9]*)|[CL](?:_\\{[^}]*\\}|_[A-Za-z0-9]+|[' + SUBS + ']+|\\d*)(?![A-Za-z0-9]))'));
     if (!m) return '';
     const w = m[1];
     const marked = /_/.test(w) || new RegExp('[' + SUBS + ']').test(w);
@@ -58,7 +61,8 @@
 
   const parse = (text, unit) => D.partValue(String(text == null ? '' : text), unit);
   const close = (a, b) => Math.abs(a - b) <= 1e-12 + 0.006 * Math.max(Math.abs(a), Math.abs(b));
-  const unitOf = (hit) => (hit.kind === 'resistor' ? 'Ω' : hit.type === 'current' ? 'A' : 'V');
+  const unitOf = (hit) => (hit.kind === 'resistor' ? 'Ω' : hit.kind === 'capacitor' ? 'F' : hit.kind === 'inductor' ? 'H' : hit.type === 'current' ? 'A' : 'V');
+  const isReal = () => !!(EL.settings && EL.settings.get('parts') === 'real');
 
   function hitValue(hit, unit) {
     const own = unit === 'Ω' ? hit.ohms : unit === 'A' ? hit.amps : hit.volts;
@@ -117,7 +121,7 @@
         c.text = on ? on.textContent : '';
       }
       c.cur = parse(c.text, unit);
-      if (isFinite(c.cur) && !/\//.test(c.text) && !SHARED.test(c.label) && !(unit !== 'Ω' && NOT_SOURCE.test(c.label))) out.push(c);
+      if (isFinite(c.cur) && !/\//.test(c.text) && !SHARED.test(c.label) && !((unit === 'V' || unit === 'A') && NOT_SOURCE.test(c.label))) out.push(c);
     });
     return out;
   }
@@ -154,7 +158,7 @@
     const res = hits.map(({ t }, k) => {
       if (!t.edit) return null;
       const unit = unitOf(t);
-      const lead = unit === 'Ω' ? /^R/ : unit === 'A' ? /^I/ : /^[VE]/;
+      const lead = unit === 'Ω' ? /^R/ : unit === 'F' ? /^C/ : unit === 'H' ? /^L/ : unit === 'A' ? /^I/ : /^[VE]/;
       const texts = (t.label ? [{ text: String(t.label) }] : []).concat(near[k].sort((a, b) => a.d - b.d));
       let name = '';
       let value = hitValue(t, unit);
@@ -452,17 +456,24 @@
     return m;
   }
 
-  /* ------------------------------------------------------------ sources */
+  /* ------------------------------------------- a value: sources, and passive parts as symbols */
   const PRESETS = [1.5, 3, 4.5, 5, 6, 9, 12, 15, 24];
+  const WHAT = { 'Ω': 'resistance', F: 'capacitance', H: 'inductance', A: 'current', V: 'voltage' };
+  const EG = { 'Ω': 'e.g. 4.7k, 330', F: 'e.g. 100n, 4.7u', H: 'e.g. 10m, 470u', A: 'e.g. 2m, 0.5', V: 'e.g. 9, 1.5, 500m' };
+  const SUCH = { 'Ω': '4.7k for 4.7 kΩ.', F: '100n for 100 nF.', H: '10m for 10 mH.', A: '2m for 2 mA.', V: '9 or 1.5.' };
 
-  function sourceDialog(r) {
+  function valueDialog(r) {
     const hit = r.hit;
     const unit = r.unit;
     const ctl = r.ctl;
     const pr = ctl ? probe(ctl, unit) : null;
     const known = r.value;
-    const what = unit === 'A' ? 'current' : 'voltage';
-    const title = hit.type === 'current' ? 'Current source' : hit.type === 'ac' ? 'AC source' : 'Power source';
+    const what = WHAT[unit];
+    const source = hit.kind === 'source';
+    const log = !source; // resistances, capacitances and inductances are compared by ratio
+    const title = hit.kind === 'resistor' ? 'Resistor' : hit.kind === 'capacitor' ? 'Capacitor' : hit.kind === 'inductor' ? 'Inductor'
+      : hit.type === 'current' ? 'Current source' : hit.type === 'ac' ? 'AC source' : 'Power source';
+    const thing = source ? 'source' : title.toLowerCase();
     const name = r.name;
     const body = h('div.pe');
     if (name) body.appendChild(h('p.pe-part', { html: title + ' <b>' + nameHtml(name) + '</b> in this diagram' }));
@@ -470,11 +481,11 @@
 
     if (!ctl || !pr || !pr.vals.length) {
       body.appendChild(h('p.pe-fixed', isFinite(known)
-        ? 'This source has a fixed ' + what + ' in this diagram: ' + U.fmt(known, unit) + '.'
-        : 'This source has a fixed ' + what + ' in this diagram, so it can’t be changed here.'));
+        ? 'This ' + thing + ' has a fixed ' + what + ' in this diagram: ' + U.fmt(known, unit) + '.'
+        : 'This ' + thing + ' has a fixed ' + what + ' in this diagram, so it can’t be changed here.'));
     } else {
       const vals = pr.vals;
-      const cur = nearest(vals, ctl.cur, false);
+      const cur = nearest(vals, ctl.cur, log);
       let idx = Math.max(0, vals.indexOf(cur));
       const out = h('output.pe-src-value', { 'aria-live': 'polite' });
       const range = h('input.pe-range', { type: 'range', min: 0, max: vals.length - 1, step: 1, value: idx, 'aria-label': what.charAt(0).toUpperCase() + what.slice(1) });
@@ -491,15 +502,16 @@
       plus.addEventListener('click', () => set(idx + 1));
       body.append(h('div.pe-src', h('span.pe-src-label', what.charAt(0).toUpperCase() + what.slice(1)), out), h('div.pe-src-row', minus, range, plus));
 
-      const typed = h('input.pe-input', { type: 'text', inputmode: 'decimal', placeholder: unit === 'A' ? 'e.g. 2m, 0.5' : 'e.g. 9, 1.5, 500m', 'aria-label': 'Type a ' + what });
+      const typed = h('input.pe-input', { type: 'text', inputmode: 'decimal', placeholder: EG[unit], 'aria-label': 'Type a ' + what });
       const note = h('span.pe-note');
       typed.addEventListener('change', () => {
-        const v = U.parseNum(typed.value.trim(), unit);
-        if (!isFinite(v)) {
-          note.textContent = 'Type a number, such as ' + (unit === 'A' ? '2m for 2 mA.' : '9 or 1.5.');
+        let v = U.parseNum(typed.value.trim(), unit);
+        if (!isFinite(v)) v = parse(typed.value.trim() + (unit === 'Ω' ? ' Ω' : ''), unit); // 4k7, "4.7 kΩ"
+        if (!isFinite(v) || (!source && !(v > 0))) {
+          note.textContent = 'Type a number, such as ' + SUCH[unit];
           return;
         }
-        const e = nearest(vals, v, false);
+        const e = nearest(vals, v, log);
         set(vals.indexOf(e));
         note.textContent = close(e.v, v) ? '' : 'Nearest it offers: ' + U.fmt(e.v, unit) + '.';
       });
@@ -512,6 +524,10 @@
           chips.appendChild(h('button.chip', { type: 'button', onclick: () => { const e = nearest(vals, v, false); set(vals.indexOf(e)); } }, U.fmt(v, 'V')));
         });
         if (chips.children.length) body.append(h('p.pe-chips-label', 'Common values:'), chips);
+      } else if (!source && vals.length <= 24) {
+        const chips = h('div.pe-chips', { role: 'group', 'aria-label': 'Values this diagram offers' });
+        vals.forEach((e, k) => chips.appendChild(h('button.chip', { type: 'button', onclick: () => set(k) }, U.fmt(e.v, unit))));
+        body.append(h('p.pe-chips-label', 'Values it offers:'), chips);
       }
       body.appendChild(h('p.pe-ctl', { html: 'Changes <b>' + ctlHtml(ctl) + '</b> in this diagram (' + U.esc(U.fmt(vals[0].v, unit)) + ' to ' + U.esc(U.fmt(vals[vals.length - 1].v, unit)) + ').' }));
       set(idx);
@@ -535,7 +551,7 @@
     P.open.busy = true;
     try {
       const r = analyse(wrap).find((x) => x.hit === hit) || { hit, unit: unitOf(hit), name: partName(hit.label), value: hitValue(hit, unitOf(hit)), ctl: null };
-      return hit.kind === 'resistor' ? resistorDialog(r) : sourceDialog(r);
+      return hit.kind === 'resistor' && isReal() ? resistorDialog(r) : valueDialog(r);
     } catch (e) {
       P.open.busy = false;
       console.error('Part editor:', e);
@@ -543,6 +559,22 @@
     }
   };
   P.open.busy = false;
+
+  /** Is this part (from P.hitAt) one the sim has a control for? Worked out for the whole sim at most
+   *  a few times a second, since a hover asks on every pointer move. */
+  P.changeable = function (hit, wrap) {
+    if (!hit || !wrap) return false;
+    const now = Date.now();
+    let c = wrap.__peCan;
+    if (!c || now - c.at > 400) {
+      const set = new Set();
+      try {
+        analyse(wrap).forEach((r) => r.ctl && set.add(r.hit.kind + ':' + Math.round(r.hit.cx) + ':' + Math.round(r.hit.cy)));
+      } catch (e) { /* nothing changeable */ }
+      c = wrap.__peCan = { at: now, set };
+    }
+    return c.set.has(hit.kind + ':' + Math.round(hit.cx) + ':' + Math.round(hit.cy));
+  };
 
   // for tests and the console
   P._ = { namesIn, partName, analyse, probe, controls };
