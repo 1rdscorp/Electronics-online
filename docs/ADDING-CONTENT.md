@@ -151,7 +151,8 @@ that spot already is the picture.
   ariaLabel)` (`content/analog/semiconductors/kit.js`), `EL.dlogic.svg` (`content/digital/logic/common.js`: gate
   symbols, expressions with overbars, bit cells, waveforms, Karnaugh maps with wrap-around loops),
   `EL.calcFigs`, `EL.extraFigs` and `EL.basics2Figs` (each folder's `figs.js`, built on `EL.dcFigs`),
-  `EL.num2Kit.fig`, `EL.mcuKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg` helpers of the other kits.
+  `EL.num2Kit.fig`, `EL.mcuKit.fig`, `EL.memKit.fig`, `EL.logic2Kit.fig`, `EL.timingKit.fig`, `EL.dev2Kit.fig`,
+  `EL.signalsKit.fig`, `EL.practicalKit.fig`, the `.svg` set of `EL.fpgaKit`, and the `.svg` helpers of the other kits.
   Use the one of your folder, or add helpers to its kit; a kit may build on one that loads before it
   (`content/manifest.js` gives the pack order).
 * A drawing that shows a worked example's results goes in the example's `solved` field, not in a `figure`

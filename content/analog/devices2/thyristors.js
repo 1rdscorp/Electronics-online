@@ -158,24 +158,25 @@
     const C = b.C;
     b.panel(4, 4, 200, 384, 'Half-wave control');
     b.panel(212, 4, 528, 384, 'Load voltage at three firing angles');
-    // circuit
-    const xs = 46, xr = 150, yT = 70, yB = 268;
-    b.ac(xs, 170);
-    b.wire([[xs, 155], [xs, yT], [xr, yT], [xr, 84]]);
-    b.wire([[xs, 185], [xs, yB], [xr, yB]]);
-    const s = b.scr(xr, 84, xr, 160, { side: 1, glen: 6 });
-    b.rect(xr - 30, 176, 60, 34, { fill: C.panel, c: C.ink, w: 1.6, r: 6 });
-    b.line(xr, 160, xr, 176);
-    b.text(xr, 198, 'load', { sz: 13 });
-    b.line(xr, 210, xr, yB);
-    b.rect(72, s.g[1] + 14, 52, 34, { fill: C.bg, c: C.accent, w: 1.6, r: 6 });
-    b.text(98, s.g[1] + 29, 'trigger', { sz: 12, c: C.accent });
-    b.text(98, s.g[1] + 43, 'at α', { sz: 12, c: C.accent });
-    b.wire([s.g, [98, s.g[1]], [98, s.g[1] + 14]], { c: C.accent });
-    b.text((xs + xr) / 2, yT - 10, '120 V, 60 Hz', { sz: 12.5 });
-    b.text(xr + 14, 100, 'A', { a: 'l', sz: 12.5 });
-    b.text(xr + 14, 158, 'K', { a: 'l', sz: 12.5 });
-    b.lines(104, 306, ['α: the firing angle, counted', 'from the zero crossing.', 'Conduction angle = 180° − α'], { sz: 12, c: C.muted, b: 0, lh: 17 });
+    // circuit: source, load, SCR in one loop; the trigger circuit drives the gate
+    const xs = 44, xr = 160, yT = 86, yB = 262;
+    b.ac(xs, 174);
+    b.wire([[xs, 159], [xs, yT], [84, yT]]);
+    b.rect(84, yT - 17, 56, 34, { fill: C.panel, c: C.ink, w: 1.6, r: 6 });
+    b.text(112, yT + 5, 'load', { sz: 13 });
+    b.wire([[140, yT], [xr, yT], [xr, 104]]);
+    b.wire([[xs, 189], [xs, yB], [xr, yB]]);
+    const s = b.scr(xr, 104, xr, 200, { side: 1, glen: 4 });
+    b.line(xr, 200, xr, yB);
+    b.rect(78, 196, 54, 36, { fill: C.bg, c: C.accent, w: 1.6, r: 6 });
+    b.text(105, 211, 'trigger', { sz: 12, c: C.accent });
+    b.text(105, 226, 'at α', { sz: 12, c: C.accent });
+    b.wire([s.g, [105, s.g[1]], [105, 196]], { c: C.accent });
+    b.text(102, 58, '120 V, 60 Hz line', { sz: 12.5 });
+    b.text(xr + 14, 122, 'A', { a: 'l', sz: 12.5 });
+    b.text(xr + 14, 192, 'K', { a: 'l', sz: 12.5 });
+    b.text(s.g[0] - 2, s.g[1] - 8, 'G', { a: 'r', sz: 12.5 });
+    b.lines(104, 310, ['α: the firing angle, counted', 'from the zero crossing.', 'Conduction angle = 180° − α'], { sz: 12, c: C.muted, b: 0, lh: 17 });
     // waveforms: two cycles, 33.3 ms
     const x0 = 262, w = 446;
     const X = (deg) => x0 + (deg / 720) * w;
@@ -194,7 +195,7 @@
         b.area(seg.concat([[X(o + 180), yc]]), { c: C.analog, op: 0.22 });
         b.wire(seg, { c: C.analog, w: 2.6 });
         b.line(X(o + al), yc + 3, X(o + al), yc + 20, { c: C.accent, w: 1.6 });
-        if (!o) b.text(X(al) + (al > 90 ? -6 : 6), yc + 17, 'fired at ' + al + '°', { a: al > 90 ? 'r' : 'l', sz: 12, c: C.accent });
+        if (!o) b.text(X(al) + (al > 90 ? -6 : 6), yc + 17, 'fired', { a: al > 90 ? 'r' : 'l', sz: 12, c: C.accent });
       });
       b.line(x0, Y(avg), x0 + w, Y(avg), { c: C.good, w: 1.6, dash: '7 4' });
       b.text(x0 - 6, Y(VM) + 4, '170 V', { a: 'r', sz: 11.5, c: C.muted, b: 0, mono: 1 });
@@ -221,7 +222,7 @@
     // two SCRs in inverse parallel
     const xa = 74, xb = 138, yT = 84, yB = 240, xm = (xa + xb) / 2;
     const s1 = b.scr(xa, yT, xa, yB, { side: 1, glen: 8 });
-    const s2 = b.scr(xb, yB, xb, yT, { side: 1, glen: 8 });
+    const s2 = b.scr(xb, yB, xb, yT, { side: -1, glen: 2 });
     b.wire([[xa, yT], [xb, yT]]);
     b.wire([[xa, yB], [xb, yB]]);
     b.dot(xm, yT);
@@ -232,11 +233,11 @@
     b.line(xm, yB, xm, 262);
     b.term(xm, 266);
     b.text(xm + 12, 271, 'MT1', { a: 'l', sz: 13 });
-    b.wire([s1.g, [s1.g[0], 214], [s2.g[0], 214], s2.g], { c: C.accent, w: 1.8 });
-    b.wire([[s1.g[0], 214], [28, 214]], { c: C.accent, w: 1.8 });
-    b.dot(s1.g[0], 214, { c: C.accent, r: 3 });
-    b.term(24, 214);
-    b.text(24, 203, 'G', { sz: 13, c: C.accent });
+    b.wire([s2.g, [s2.g[0], 216], [28, 216]], { c: C.accent, w: 1.8 });
+    b.wire([s1.g, [s1.g[0], 216]], { c: C.accent, w: 1.8 });
+    b.dot(s1.g[0], 216, { c: C.accent, r: 3 });
+    b.term(24, 216);
+    b.text(24, 205, 'G', { sz: 13, c: C.accent });
     b.text(196, 168, '=', { sz: 22 });
     const t = b.triac(266, 84, 266, 240, { side: 1, glen: 12 });
     b.line(266, 84, 266, 64);
@@ -252,7 +253,8 @@
     // characteristic
     const R = { x: 362, y: 50, w: 358, h: 236 };
     const P = b.axes(R, { x0: -10.4, x1: 10.4, y0: -10.4, y1: 10.4, xt: [], yt: [], grid: false });
-    b.text(R.x + R.w, P.Y(0) - 8, 'V (MT2 to MT1)', { a: 'r', sz: 12.5 });
+    b.text(R.x + R.w, P.Y(0) - 8, 'V', { a: 'r', sz: 13 });
+    b.text(R.x, R.y + R.h + 26, 'V: MT2 measured from MT1', { a: 'l', sz: 12, c: C.muted, b: 0 });
     b.text(P.X(0) - 8, R.y + 8, 'I', { a: 'r', sz: 13 });
     [1, -1].forEach((sg) => {
       const g1 = thPaths(P, 3.6, sg), g0 = thPaths(P, 8, sg);
@@ -283,7 +285,7 @@
       return (VM / Math.sqrt(1 + x * x)) * (Math.sin(W * t - phi) + Math.sin(phi) * Math.exp(-t / tau));
     };
     const fire = (tau) => { let d = 0; while (d < 180 && vc(tau)(d) < VBO) d += 0.1; return d; };
-    const b = F(744, 392, 'Left: the diac symbol, two terminals and no gate, and its characteristic, the same in both directions: almost no current until the breakover voltage of about 32 volts, then the voltage snaps back by several volts while the current rises. Right: one cycle of a 120 volt dimmer for two knob settings. The capacitor voltage rises behind the line voltage; when it reaches plus or minus 32 volts the diac fires the triac, and the lamp gets the rest of the half-cycle. With 20 kilohms the diac fires at about 35 degrees; with 200 kilohms the capacitor charges more slowly and it fires at about 127 degrees');
+    const b = F(744, 392, 'Left: the diac symbol, two terminals and no gate, and its characteristic, the same in both directions: almost no current until the breakover voltage of about 32 volts, then the voltage snaps back by several volts while the current rises. Right: one cycle of a 120 volt dimmer for two knob settings. The capacitor voltage rises behind the line voltage; when it reaches plus or minus 32 volts the diac fires the triac, and the lamp gets the rest of the half-cycle. With 20 kilohms the diac fires at about 35 degrees; with 200 kilohms the capacitor charges more slowly and it fires at about 126 degrees');
     const C = b.C;
     b.panel(4, 4, 250, 384, 'The diac');
     b.panel(262, 4, 478, 384, 'Timing the gate pulse: one cycle at two knob settings');
@@ -295,7 +297,7 @@
     // characteristic: leakage up to breakover, snap back by 6 V, then a steep on-state line (volts, mA)
     const R = { x: 24, y: 166, w: 214, h: 176 };
     const P = b.axes(R, { x0: -44, x1: 44, y0: -22, y1: 22, xt: [], yt: [], grid: false });
-    b.text(R.x + R.w, P.Y(0) + 16, 'V', { a: 'r', sz: 13 });
+    b.text(R.x + R.w, P.Y(0) - 8, 'V', { a: 'r', sz: 13 });
     b.text(P.X(0) + 8, R.y + 8, 'I', { a: 'l', sz: 13 });
     [1, -1].forEach((sg) => {
       const pts = [[0, 0], [VBO, 0.8]].map((p) => [P.X(sg * p[0]), P.Y(sg * p[1])]);
@@ -350,8 +352,8 @@
       });
     });
     b.text(x0, 372, 'dashed: line voltage', { a: 'l', sz: 12, c: C.muted, b: 0 });
-    b.text(x0 + 142, 372, 'blue: capacitor voltage', { a: 'l', sz: 12, c: C.accent, b: 0 });
-    b.text(x0 + w, 372, 'orange: lamp voltage', { a: 'r', sz: 12, c: C.analog, b: 0 });
+    b.text(x0 + 150, 372, 'blue: capacitor', { a: 'l', sz: 12, c: C.accent, b: 0 });
+    b.text(x0 + w, 372, 'orange: lamp', { a: 'r', sz: 12, c: C.analog, b: 0 });
     return b.svg();
   }
 
@@ -480,7 +482,7 @@
         '## Triacs: conducting both ways\n\n' +
         'An SCR wastes the negative half-cycles. A **triac** is, in effect, two SCRs connected in inverse parallel on one chip, with a single gate. Its main terminals are called **MT1** and **MT2** (not anode and cathode, because current flows both ways), and the gate is referred to MT1. A gate pulse of either polarity fires it in either direction, so one triac controls both half-cycles: **full-wave phase control**. Like the SCR, it turns off by itself whenever the current passes through zero.\n\n' +
         'A lamp or heater does not care about the average voltage of a symmetrical waveform (it is zero); it cares about the [[RMS value]], which sets the power.' },
-      { type: 'figure', svg: triacSvg(), caption: 'A triac behaves like two SCRs in inverse parallel sharing one gate, so its characteristic is the SCR’s forward curve repeated in both directions. Either way round, a gate pulse switches it on and it stays on until the current falls to zero.' },
+      { type: 'figure', svg: triacSvg(), caption: 'A triac behaves like two SCRs in inverse parallel sharing one gate, so its characteristic is the SCR’s forward curve repeated in both directions. In either direction, a gate pulse switches it on and it stays on until the current falls to zero.' },
       { type: 'formula', tex: 'P = P_{full} \\left( 1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi} \\right) \\qquad V_{rms(load)} = V_{rms}\\sqrt{1 - \\frac{\\alpha}{\\pi} + \\frac{\\sin 2\\alpha}{2\\pi}}', caption: 'Power in a resistive load with full-wave (triac) phase control; α in radians', where: [['P', 'power delivered to the load (W)'], ['P_{full}', 'power with the load connected directly to the AC line, $V_{rms}^2/R$ (W)'], ['\\alpha', 'firing angle in radians (π rad = 180°)'], ['V_{rms(load)}', 'RMS voltage across the load (V)']] },
       { type: 'sim', id: 'phase-control', caption: 'Phase control. Drag the firing angle and watch the shaded part of each half-cycle — that is what reaches the lamp. Switch between triac (full-wave) and SCR (half-wave), and try the dimmer-knob mode, where a pot and capacitor delay the trigger.' },
       { type: 'example', title: 'Dimming a lamp', problem: 'A triac dimmer controls a 60 W, 120 V lamp (assume its resistance stays at $120^2/60 = 240\\ \\Omega$). Find the lamp power at α = 90° and α = 120°.', steps: [

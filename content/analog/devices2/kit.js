@@ -1,8 +1,10 @@
 /* More semiconductor devices (Stage 2) — shared helpers for this folder, under EL.dev2Kit.
  *   svg.*      a small schematic kit that writes theme-aware SVG strings for lesson figures
+ *   fig(w, h, ariaLabel)   figure builder in the look of the semiconductor lessons (EL.semiKit.fig) with this
+ *              folder's parts: all kinds of diode, SCR, triac, diac, JFET, lamp, AC source, plot marks
  *   canvas helpers: meter boxes, SCR / triac / diac symbols, relay, strip charts, wavelength color
  *   models: Zener diode, LED colors
- * EL.semiKit (content/analog/semiconductors/kit.js) is used read-only for the diode and BJT models.
+ * EL.semiKit (content/analog/semiconductors/kit.js) is used read-only for the diode and BJT models and its figure builder.
  */
 (function () {
   'use strict';
