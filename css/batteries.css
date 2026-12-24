@@ -1,0 +1,67 @@
+/* Connecting batteries: the chain, table, pair, wiring and verdict simulators (content/analog/batteries/). */
+.bt-scroll { overflow-x: auto; border-radius: 10px; }
+.bt-svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.bt-pairpic .bt-svg { max-width: 560px !important; margin: 0 auto; }
+.bt-cell { cursor: pointer; }
+.bt-probe { cursor: grab; touch-action: none; }
+.bt-t { cursor: crosshair; touch-action: none; }
+.bt-mov { cursor: move; touch-action: none; }
+.bt-wire { cursor: pointer; }
+.bt-wire:hover path:last-child { opacity: .5; }
+.bt-t:hover .dot, .bt-t.on .dot { stroke: var(--warn); stroke-width: 4; r: 9.5px; }
+.bt-t:focus-visible, .bt-cell:focus-visible, .bt-probe:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.bt-flow, .bt-smoke { pointer-events: none; }
+.bt-ledger { padding: 4px 10px; min-height: 1.4em; }
+.bt-ledger p { margin: 4px 0; }
+.bt-ledger ol { margin: 4px 0 6px; padding-left: 1.4em; }
+.bt-ledger li { margin: 2px 0; }
+.bt-ledger:empty { display: none; }
+.bt-sum { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bt-table { overflow-x: auto; margin: 6px 0; }
+.bt-table table { width: 100%; border-collapse: collapse; }
+.bt-table th { text-align: left; font-weight: 600; font-size: .9rem; color: var(--muted); padding: 6px 10px; vertical-align: bottom; }
+.bt-table td { padding: 5px 10px; border-top: 1px solid var(--line); }
+.bt-table .bt-r, .bt-table .bt-k { white-space: nowrap; font-weight: 700; font-size: 1.05rem; }
+.bt-table .bt-r::before, .bt-table .bt-k::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 5px; margin-right: 8px; background: #d03a2b; }
+.bt-table .bt-k::before { background: #20242c; box-shadow: 0 0 0 1.5px var(--muted); }
+.bt-in span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bt-in input { width: 5.2em; min-height: 40px; padding: 4px 8px; font: 600 1.05rem var(--font-mono); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 8px; }
+.bt-in input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.bt-sign { min-width: 40px; min-height: 40px; font: 600 1.15rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.bt-res { text-align: right; }
+.bt-mark { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-weight: 600; font-size: .95rem; text-align: left; }
+.bt-mark svg { flex: none; width: 18px; height: 18px; }
+.bt-table tr.good .bt-mark { color: var(--good); } .bt-table tr.good input { border-color: var(--good); }
+.bt-table tr.bad .bt-mark { color: var(--bad); } .bt-table tr.bad input { border-color: var(--bad); }
+.bt-table tr.on td { background: var(--panel); }
+.bt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bt-pairrow { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.bt-pairpic { flex: 1 1 380px; min-width: 0; }
+.bt-verdict { flex: 1 1 230px; padding: 12px 16px; border-radius: 10px; background: var(--panel); }
+.bt-verdict b { font: 600 1.12rem/1.3 var(--font-head); }
+.bt-verdict p b, .bt-verdict p strong { font: inherit; font-weight: 700; color: inherit; }
+.bt-verdict p { margin: 4px 0 0; }
+.bt-verdict.good { background: var(--good-soft); } .bt-verdict.good > b { color: var(--good); }
+.bt-verdict.warn { background: var(--warn-soft); } .bt-verdict.warn > b { color: var(--warn); }
+.bt-verdict.bad { background: var(--bad-soft); } .bt-verdict.bad > b { color: var(--bad); }
+.bt-goal { padding: 6px 6px 10px; }
+.bt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.bt-card { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.bt-card > svg { width: 100%; }
+.bt-card.ok { border-color: var(--good); }
+.bt-card.no { border-color: var(--bad); }
+.bt-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+.bt-choose .btn { justify-content: center; min-height: 42px; padding-inline: 6px; }
+.bt-why { font-size: .95rem; outline: none; }
+.bt-why > b { display: flex; gap: 6px; align-items: center; }
+.bt-why > b svg { width: 18px; height: 18px; flex: none; }
+.bt-why p { margin: 4px 0 0; }
+.bt-figrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+@media (max-width: 620px) {
+  .bt-table tr { display: grid; grid-template-columns: 68px 72px 1fr auto; align-items: center; border-top: 1px solid var(--line); padding: 6px 0; }
+  .bt-table th, .bt-table td { padding: 2px 4px; border: 0; }
+  .bt-table .bt-res { display: contents; }
+  .bt-res .btn { order: 1; }
+  .bt-res .bt-mark { order: 2; grid-column: 1 / -1; margin: 0; padding-left: 4px; }
+  .bt-in input { width: 4.2em; }
+}

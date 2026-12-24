@@ -121,9 +121,9 @@ EL.noteRoom = window.__noNoteRoom ? {} : {
   ],
   "code-to-hardware": [
     "Each condition becomes a multiplexer in front of the flip-flop: **en** chooses d or the old q (feedback, so the value holds), **rst** forces 0. The reset is checked first, so it wins. Reset and enable are only looked at on the rising edge: this is a **synchronous** reset. Edges: **0**.",
+    "Here a missing else is right: between clock edges q **should** hold, and that is exactly what a flip-flop does. rising_edge(clk) makes it edge-triggered — no latch. Rising edges so far: **0**.",
     "Here a missing else is right: between clock edges q **should** hold, and that is exactly what a flip-flop does. posedge clk makes it edge-triggered — no latch. Rising edges so far: **0**.",
-    "With the else branch q is defined for every input: q <= d when en = '1', else '0'. That is just an **AND gate**. A combinational description must give every output a value on every path.",
-    "Here a missing else is right: between clock edges q **should** hold, and that is exactly what a flip-flop does. rising_edge(clk) makes it edge-triggered — no latch. Rising edges so far: **0**."
+    "With the else branch q is defined for every input: q <= d when en = '1', else '0'. That is just an **AND gate**. A combinational description must give every output a value on every path."
   ],
   "counter-gate": [
     "The reciprocal counter starts and stops on input edges and counts its 10 MHz clock in between, about $f_{clock}T_{gate}$ = 10000000 ticks. Its ±1 count is on the clock, so it gives about **7 digits** whatever the input frequency."

@@ -33,6 +33,7 @@ EL.manifest = [
   // Analog, stage 8 (more from the books: practical skills, power, signals and sensors)
   'content/analog/practical/pack.js',
   'content/analog/breadboard/pack.js',       // How to use a breadboard: lesson, bench (#breadboard), lab
+  'content/analog/batteries/pack.js',        // Connecting batteries: chains, ground, series and parallel, wiring packs
   'content/analog/power/pack.js',
   'content/analog/signals/pack.js',
   // Analog, stage 9 (the analog circuit builder)

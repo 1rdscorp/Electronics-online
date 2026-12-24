@@ -57,6 +57,8 @@ content/
                          (pictures and texts by category), its page and its Extra Materials entry
   analog/breadboard/pack.js       How to use a breadboard: board and solver (EL.bb), guided builds, the bench
                          (#breadboard), the lesson's sims, the lesson with its lab (styles: css/breadboard.css)
+  analog/batteries/pack.js       Connecting batteries: drawings and pack solver (EL.batt), five sims, the lesson
+                         with its two labs (styles: css/batteries.css)
   calculator/pack.js     Extra Materials: the calculator lessons (the site's engineering calculator)
   tests/tests.js         test definitions
 tools/
