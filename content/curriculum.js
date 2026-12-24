@@ -25,6 +25,7 @@ EL.curriculum({
             { id: 'power-and-energy', title: 'Electric power and energy', stage: 1 },
             { id: 'conductors-and-insulators', title: 'Conductors, insulators, switches and fuses', stage: 2 },
             { id: 'batteries-and-sources', title: 'Batteries, cells and internal resistance', stage: 2 },
+            { id: 'connecting-batteries', title: 'Connecting batteries: polarity, ground and packs', stage: 9 },
           ],
         },
         {
