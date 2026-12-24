@@ -219,7 +219,7 @@
     };
   };
 
-  /* ---------------------------------------------------------------- the circuits of the two worksheets */
+  /* ---------------------------------------------------------------- the lesson's circuits */
   const c = (v, rev) => ({ v, rev: !!rev });
   BT.chains = {
     w1: { n: 'Circuit 1', cells: [c(10), c(8), c(5, 1), c(12)], gnd: null, rows: ['AB', 'AC', 'AD', 'AE', 'BD', 'CE', 'BA', 'CA', 'DA', 'EA', 'DB', 'EC'] },

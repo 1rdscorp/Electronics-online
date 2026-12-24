@@ -1,7 +1,7 @@
 /* Electronics Online — question renderer, quiz runner and exercise generators.
  *
  * Question shapes (all accept: q (markdown), explain (markdown), hint, figure (inline SVG string);
- * numeric and text also take placeholder, the gray example text in the empty answer box):
+ * numeric and text also take placeholder, the form of the answer, shown under the empty answer box):
  *   {type:'mcq',     choices:[...], answer: 1}
  *   {type:'multi',   choices:[...], answer: [0,2]}
  *   {type:'tf',      answer: true}
@@ -197,20 +197,16 @@
       if (q.type === 'multi') body.appendChild(h('p.q-help', 'Select all that apply.'));
     } else if (q.type === 'numeric' || q.type === 'text') {
       const id = U.uid('qi');
-      // the placeholder shows the form of an answer; a leading "e.g." is dropped, the gray text says enough
-      // (an answer asked for in mA, kΩ, %, dB, bits… is a plain number in that unit: say so instead)
-      const plainUnit = q.type === 'numeric' && q.unit && (U.unitScale(q.unit) || !/^(Ω|V|A|W|F|H|Hz|s|C|J|S|Wh|VA)$/.test(String(q.unit).trim()));
+      // The answer box is empty and plain: no example text inside it. What a question says about the form
+      // of its answer (`placeholder`) is shown under the box instead.
       // a count ("How many gates…"): exact, no unit, a whole-number answer
       const count = q.type === 'numeric' && !q.unit && q.tolerance === 0 && Number.isInteger(Number(q.answer));
-      const numHint = count ? 'whole number' : plainUnit && String(q.unit).trim().length <= 5 ? 'number in ' + String(q.unit).trim() : plainUnit ? 'a number' : '4.7k or 0.0047';
-      const hint = q.placeholder != null ? String(q.placeholder).replace(/^\s*e\.g\.,?\s*/i, '') : q.type === 'numeric' ? numHint : 'Type your answer';
-      const inp = h('input.q-input' + (q.type === 'numeric' ? '.q-num' : ''), {
+      const inp = h('input.q-input' + (q.type === 'numeric' ? '.q-number' : ''), {
         id,
         type: 'text',
         inputmode: q.type === 'numeric' ? 'decimal' : 'text',
         autocomplete: 'off',
         spellcheck: 'false',
-        placeholder: hint,
         'aria-label': 'Your answer',
       });
       inp.addEventListener('input', () => {
@@ -223,6 +219,14 @@
       const row = h('div.q-input-row', inp, q.unit ? h('span.q-unit', q.unit) : null);
       body.appendChild(row);
       if (q.type === 'numeric') body.appendChild(h('p.q-help', { html: count ? 'Type a whole number.' : 'Prefixes work: <code>4.7k</code>, <code>2.5m</code>, <code>10u</code>, <code>3e-3</code>.' + tolHelp(q.tolerance) }));
+      // the form of the answer, where the question gives one: an example ("e.g. 3F", "1011 0010") or a
+      // description ("4 bits", "name of the gate")
+      const form = q.placeholder == null ? '' : String(q.placeholder).trim();
+      const plain = form.replace(/^e\.g\.,?\s*/i, '');
+      if (plain && !(count && /whole number/i.test(plain))) {
+        const example = plain !== form || !/[a-z]{3,}/.test(plain);
+        body.appendChild(example ? h('p.q-help', 'Write it like ', h('code', plain), '.') : h('p.q-help', 'Expected: ' + plain.replace(/\.$/, '') + '.'));
+      }
     } else if (q.type === 'order') {
       let items = rng.shuffle(q.items.slice());
       if (items.join() === q.items.join() && items.length > 1) items = items.slice(1).concat(items[0]);

@@ -1,5 +1,5 @@
 /* Lesson: Connecting batteries: polarity, ground and packs — with its figures, two labs, five exercises and
- * glossary terms. The circuits follow two classroom worksheets, "Multiple DC Voltage" and "Connecting Batteries". */
+ * glossary terms. First half: voltages along a chain of batteries; second half: connecting batteries into packs. */
 (function () {
   'use strict';
   const EL = window.EL, BT = EL.batt;
@@ -48,7 +48,7 @@
     };
     return BT.wrap(720, 284, 'Two 3 volt batteries in parallel seen as a loop: plus to plus they cancel to 0 volts, plus to minus they add to 6 volts around the loop', one(180, false, 'Good: + to +', '= 0 V', 'var(--c-good)') + one(540, true, 'Never: + to −', '= 6 V', 'var(--c-bad)'));
   }
-  /* 3 V packs of the worksheet, as a schematic */
+  /* the lesson's 3 V packs, as a schematic */
   function packFig() {
     const n = 6, x0 = 70, st = 118, yt = 44, yb = 250;
     let s = L(`M${x0 - 34} ${yt}H${x0 + st * (n - 1) + 34}M${x0 - 34} ${yb}H${x0 + st * (n - 1) + 34}`);
@@ -90,11 +90,11 @@
       { book: 'floyd', where: 'Chapter 2, 2–6 The Electric Circuit (reference ground); Chapter 4, 4–5 Voltage Sources in Series' },
       { book: 'scherz', where: 'Chapter 2, Theory (2.10 Grounds; 2.17 Kirchhoff’s Laws); Chapter 3, 3.2 Batteries' },
     ],
-    tags: ['battery', 'polarity', 'reference', 'ground', 'series-aiding', 'series-opposing', 'parallel batteries', 'multimeter', 'split supply', 'battery pack', 'worksheet'],
+    tags: ['battery', 'polarity', 'reference', 'ground', 'series-aiding', 'series-opposing', 'parallel batteries', 'multimeter', 'split supply', 'battery pack'],
     blocks: [
       { type: 'text', md:
         'Put four AA cells in a toy and turn one of them around by mistake. The toy doesn’t get three quarters of its voltage. It gets **half**. Put the same mistake into a pack with cells side by side, and something gets hot.\n\n' +
-        'Both results follow from one habit: **follow the path and watch the signs**. This lesson trains that habit. The first half is about measuring, the second about connecting. It covers two classroom worksheets, *Worksheet 2: Multiple DC Voltage* and *Worksheet 3: Connecting Batteries*, with every table and task made interactive.\n\n' +
+        'Both results follow from one habit: **follow the path and watch the signs**. This lesson trains that habit. The first half is about measuring, the second about connecting. Every table and task is interactive and checks itself.\n\n' +
         'You should know what [voltage](#lesson-charge-voltage-current) is. How a cell works inside, and why its voltage sags under load, is in [Batteries, cells and internal resistance](#lesson-batteries-and-sources).' },
 
       { type: 'text', md:
@@ -130,7 +130,7 @@
         '* A battery that is turned around costs you **twice** its voltage: you lose its step up and get a step down instead. That is why one reversed AA of four leaves 3 V of 6 V.\n' +
         '* When you move the **black** lead, all the numbers change but the shape stays. Nothing in the circuit has changed.' },
 
-      { type: 'text', md: '## Worksheet 2: the first table\n\nNow without the staircase. The batteries are 10 V, 8 V, 5 V and 12 V, and the 5 V one is turned around. The first six rows have the reference lead on the right-hand point. The last six measure the **same pairs** with the leads swapped, so you can check yourself.' },
+      { type: 'text', md: '## Practice: the first table\n\nNow without the staircase. The batteries are 10 V, 8 V, 5 V and 12 V, and the 5 V one is turned around. The first six rows have the reference lead on the right-hand point. The last six measure the **same pairs** with the leads swapped, so you can check yourself.' },
       { type: 'sim', id: 'battery-table', params: { chain: 'w1' }, title: 'Fill in the readings: circuit 1', caption: 'Type each reading with its sign and press **Check**. **Show** puts the leads on the drawing and lists the steps. When all twelve are right, press **New circuit** for a fresh one.' },
       { type: 'reveal', title: 'All answers for circuit 1', md:
         'Counting from A = 0 V, the landings are B = 10, C = 18, D = 13 and E = 25 V. Every reading is red minus black.\n\n' +
@@ -149,7 +149,7 @@
       { type: 'figure', svg: groundFig(), caption: 'The same two 9 V batteries three times. Only the ground moved. Across both batteries you always measure 18 V.' },
       { type: 'callout', kind: 'note', title: 'Three meanings of one word', md: 'In a battery-powered circuit, ground is just the **reference point**. In a metal case it may be the **chassis**. In a wall outlet it is a real connection to the **earth**, for safety. They are often joined, but not always: see [electrical safety](#lesson-electrical-safety).' },
       { type: 'sim', id: 'battery-chain', params: { chain: 'w2', red: 'E', black: 'C' }, title: 'Move the ground', caption: 'Circuit 2 has its ground at C. The staircase now counts from there. Change **Ground at** and watch the numbers at all points change together, while the reading between the two leads stays the same.' },
-      { type: 'text', md: '## Worksheet 2: the table with ground\n\nThe batteries are 2 V, 4 V, 6 V and 8 V. The 6 V one is turned around and **C is ground**. Watch out for the rows where GND is on the *red* lead: there you ask how much higher **ground** is than the other point.' },
+      { type: 'text', md: '## Practice: the table with ground\n\nThe batteries are 2 V, 4 V, 6 V and 8 V. The 6 V one is turned around and **C is ground**. Watch out for the rows where GND is on the *red* lead: there you ask how much higher **ground** is than the other point.' },
       { type: 'sim', id: 'battery-table', params: { chain: 'w2' }, title: 'Fill in the readings: circuit 2', caption: 'Three kinds of rows: a point against ground, ground against a point, and two points where ground plays no part.' },
       { type: 'reveal', title: 'All answers for circuit 2', md:
         'Counting from ground (C = 0 V): B = −4, A = −6, D = −6 and E = +2 V.\n\n' +
@@ -171,7 +171,7 @@
 
       { type: 'text', md:
         '## Why parallel needs equal voltages\n\n' +
-        'Here is the idea that explains every “not allowed” on the worksheet. Two batteries in parallel form a **closed loop**, even before you connect anything to them. Walk around that loop with the path method and add up:' },
+        'Here is the idea that explains every “not allowed” in this lesson. Two batteries in parallel form a **closed loop**, even before you connect anything to them. Walk around that loop with the path method and add up:' },
       { type: 'figure', svg: loopFig(), caption: 'The arrows show which way each battery pushes. Left, they push against each other around the loop and cancel. Right, both push the same way around.' },
       { type: 'formula', tex: 'I_{circ} = \\frac{V_{loop}}{r_1 + r_2}', caption: 'The **[[circulating current]]** in a loop of batteries. The internal resistances are tiny, so even a small leftover voltage gives a large current.', where: [['V_{loop}', 'sum of the battery voltages around the loop, with signs'], ['r_1, r_2', 'internal resistances of the batteries, about 0.15 Ω for a fresh AA cell']] },
       { type: 'example', title: 'An 8 V and a 2 V battery side by side', problem: 'Someone connects an 8 V and a 2 V battery in parallel, + to + and − to −. Each has 0.15 Ω inside. What current flows, and what does a voltmeter across them show?', figure: { svg: BT.pairSvg({ t: 'p', b: [[{ v: 8 }], [{ v: 2 }]] }), caption: 'The polarity is right. Is that enough?' }, steps: [
@@ -181,7 +181,7 @@
         'The meter: 8 V minus the loss inside the first battery, 8 − 20 × 0.15 = **5 V**. The same from the other side: 2 + 20 × 0.15 = 5 V.',
         'Heat: 20² × 0.30 = 120 W, inside two small batteries.',
       ], answer: 'About 20 A goes around and around, and the meter shows 5 V. Not allowed.' },
-      { type: 'callout', kind: 'note', title: 'The words on the worksheet', md: 'The worksheet calls the good connection *parallel opposing* and the bad one *parallel aiding*. That sounds upside down until you look at the loop: in a good parallel pair the two batteries **oppose** each other around the loop, so nothing circulates. In the bad one they **aid** each other, straight into a short circuit. Many books avoid these names and just say “+ to +”.' },
+      { type: 'callout', kind: 'note', title: 'Two names you may meet', md: 'Some courses call the good connection *parallel opposing* and the bad one *parallel aiding*. That sounds upside down until you look at the loop: in a good parallel pair the two batteries **oppose** each other around the loop, so nothing circulates. In the bad one they **aid** each other, straight into a short circuit. Many books avoid these names and just say “+ to +”.' },
       { type: 'callout', kind: 'safety', title: 'What a short circuit does to a battery', md:
         '* An **alkaline** cell gets hot, leaks or bursts. A **9 V** battery in a pocket with keys has started fires: cover its terminals.\n' +
         '* A **lithium-ion** cell can push out tens of amperes and catch fire within seconds. Never build lithium packs without matched cells and a protection circuit.\n' +
@@ -189,12 +189,12 @@
         '* If something gets hot or smells, disconnect it if you can do so safely, and keep your distance.' },
       { type: 'check', question: { type: 'numeric', q: 'Two 12 V batteries with 0.02 Ω inside each are joined in parallel, but one is reversed. How large is the current?', answer: 600, unit: 'A', tolerance: 0.01, calc: '(12+12)/(0.02+0.02)', explain: 'Reversed, they add around the loop: 24 V. 24 / 0.04 = **600 A**. This is what happens when jumper cables are clipped on the wrong way around.' } },
 
-      { type: 'text', md: '## Worksheet 3: allowed or not?\n\nThe first round has the six connections from the worksheet. The second round is harder. For each card, ask two questions:\n\n1. Is there a **closed loop** without a load in it?\n2. If so, do the voltages around it add up to **zero**?\n\nNo loop, or zero: allowed. Anything else: not allowed.' },
+      { type: 'text', md: '## Allowed or not?\n\nThe first round has six basic connections. The second round is harder. For each card, ask two questions:\n\n1. Is there a **closed loop** without a load in it?\n2. If so, do the voltages around it add up to **zero**?\n\nNo loop, or zero: allowed. Anything else: not allowed.' },
       { type: 'sim', id: 'battery-verdicts', title: 'Allowed or not?', caption: 'Decide before you press. Every card then shows the output voltage, or the current that would flow.' },
       { type: 'text', md: '“Allowed” doesn’t mean “useful”. Two equal batteries that oppose each other in series are harmless and give nothing. Two unequal ones give the difference, but as soon as a load draws current, it runs **backward** through the smaller one. For a rechargeable battery that is charging. An ordinary one can leak.' },
 
       { type: 'text', md:
-        '## Worksheet 3: build it yourself\n\n' +
+        '## Build it yourself\n\n' +
         'Every pack is planned in the same order:\n\n' +
         '1. **Voltage first.** Put batteries in series until one string has the voltage you want.\n' +
         '2. **Then current.** Put more strings with the *same* voltage in parallel.\n' +
@@ -289,7 +289,7 @@
   const sl = (k, n) => { const w = BT.solution(k).wires; return n ? w.slice(0, n) : w; };
   EL.lab({
     id: 'battery-pack-lab', subcategory: 'basics', lesson: 'connecting-batteries', title: 'Wire up battery packs', level: 'beginner', minutes: 35,
-    intro: 'You wire batteries terminal by terminal: first a string, then two strings side by side. You make the classic mistake once on purpose, where it costs nothing, and then solve the tasks of the worksheet and build two packs that people really use.',
+    intro: 'You wire batteries terminal by terminal: first a string, then two strings side by side. You make the classic mistake once on purpose, where it costs nothing, and then solve two design tasks and build two packs that people really use.',
     objectives: ['Build series strings and parallel strings', 'Recognize a circulating current', 'Get the most voltage or the most current from a set of batteries', 'Make a split supply'],
     equipment: ['1.5 V, 3 V, 6 V, 8 V, 9 V and 10 V batteries', 'Two output bars, − and +', 'Wires', 'Voltmeter across the output (built in)'],
     sim: { id: 'battery-wiring', params: { task: 's2p2' } },
@@ -299,14 +299,14 @@
       { title: 'A second string', md: 'Connect the **lower two cells** in the same way, between the same two bars.', check: { all: [is('task', 's2p2'), near('V', 3), near('Imax', 2)] }, apply: { task: 's2p2', solve: true }, record: [{ key: 'b', label: 'Current the pack can give', unit: 'A', expect: (s) => s.Imax, tolerance: 0.02 }] },
       { title: 'The mistake', md: '**Double-click one cell** to turn it around. The wires stay where they are, as they would in a battery holder.', latch: true, check: { all: [is('task', 's2p2'), { key: 'idle', op: 'gte', value: 1 }] }, apply: { task: 's2p2', solve: true, turn: 2 }, record: [{ key: 'c', label: 'Current with nothing connected', unit: 'A', expect: (s) => s.idle, tolerance: 0.05 }],
         question: { type: 'numeric', q: 'Check it: one string now gives 0 V, the other 3 V. Four cells with 0.15 Ω each lie in the loop. What current is that?', answer: 5, unit: 'A', tolerance: 0.01, calc: '3/(4*0.15)', explain: '3 V / 0.60 Ω = **5 A**, day and night, until the cells are dead or leaking.' } },
-      { title: 'Worksheet task 1: 3 V, most current', md: 'Choose **3 V, as much current as possible**. Use **all eight** batteries. The goal is 6 A.', check: { all: [is('task', 'max3'), near('V', 3), near('Imax', 6, 0.05)] }, apply: { task: 'max3', solve: true }, record: [{ key: 'd', label: 'Current the pack can give', unit: 'A', expect: (s) => s.Imax, tolerance: 0.02 }],
+      { title: 'Design task 1: 3 V, most current', md: 'Choose **3 V, as much current as possible**. Use **all eight** batteries. The goal is 6 A.', check: { all: [is('task', 'max3'), near('V', 3), near('Imax', 6, 0.05)] }, apply: { task: 'max3', solve: true }, record: [{ key: 'd', label: 'Current the pack can give', unit: 'A', expect: (s) => s.Imax, tolerance: 0.02 }],
         question: { type: 'mcq', q: 'Why may a single 1.5 V cell not lie directly beside a 3 V battery?', choices: ['1.5 V would be left over in the loop and drive a current backward through the cell', 'It would raise the output to 4.5 V', 'It would do nothing at all', 'The cells have different sizes'], answer: 0, explain: '3 − 1.5 = 1.5 V remains around the loop, with only the internal resistance to limit the current.' } },
-      { title: 'Worksheet task 2: most voltage', md: 'Choose **As much voltage as possible** and get everything out of the four batteries.', check: { all: [is('task', 'maxV'), near('V', 27)] }, apply: { task: 'maxV', solve: true }, record: [{ key: 'e', label: 'Highest voltage', unit: 'V', expect: (s) => s.V, tolerance: 0.02 }] },
+      { title: 'Design task 2: most voltage', md: 'Choose **As much voltage as possible** and get everything out of the four batteries.', check: { all: [is('task', 'maxV'), near('V', 27)] }, apply: { task: 'maxV', solve: true }, record: [{ key: 'e', label: 'Highest voltage', unit: 'V', expect: (s) => s.V, tolerance: 0.02 }] },
       { title: 'A split supply', md: 'Choose **+9 V and −9 V from two batteries**. Put them in series and connect the middle to the green **0 V post**.', check: { all: [is('task', 'split'), near('Vp', 9), near('Vn', -9)] }, apply: { task: 'split', solve: true }, record: [{ key: 'f', label: '− bar, measured from the 0 V post', unit: 'V', expect: (s) => s.Vn, tolerance: 0.02 }],
         question: { type: 'mcq', q: 'What do you measure from the − bar to the + bar?', choices: ['18 V', '0 V', '9 V', '−9 V'], answer: 0, explain: '+9 − (−9) = 18 V. The 0 V post only gave the middle a name.' } },
       { title: 'A 12 V bank', md: 'Choose **12 V bank from four 6 V batteries**. One battery lies the wrong way around: watch your signs.', check: { all: [is('task', 'bank'), near('V', 12), near('Imax', 200, 2)] }, apply: { task: 'bank', solve: true }, record: [{ key: 'g', label: 'Bank voltage', unit: 'V', expect: (s) => s.V, tolerance: 0.02 }] },
     ],
-    conclusion: 'Series strings set the voltage, equal strings side by side set the current. One cell turned around in a finished pack sent 5 A in circles with nothing connected. The worksheet’s answers are 3 V from six branches, and 27 V from a chain of four.',
+    conclusion: 'Series strings set the voltage, equal strings side by side set the current. One cell turned around in a finished pack sent 5 A in circles with nothing connected. The two design tasks come out at 3 V from six branches, and 27 V from a chain of four.',
   });
 
   /* ====================================================================== exercises */

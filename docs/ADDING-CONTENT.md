@@ -242,16 +242,16 @@ red and the smoke test reports it.
 ## 4. Questions (quizzes, quick checks, tests)
 
 Every question has `q` (markdown), and should have `explain` (markdown shown after answering).
-Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the gray
-example in the empty answer box, e.g. `placeholder: '1011 0010'`; a leading "e.g." is dropped. Without
-one a text box shows "Type your answer" and a numeric box shows "4.7k or 0.0047", or "number in mA" when
-the answer is asked for in a prefixed or non-SI unit (mA, kΩ, dB, %), or "whole number" for a count (no
+Optional: `hint`, `figure` (inline SVG), and for `numeric` and `text` questions `placeholder`, the form
+of the answer, e.g. `placeholder: 'e.g. 1011 0010'` or `placeholder: '4 bits'`. The answer box itself is
+always empty and plain; the form is shown in a line under it ("Write it like `1011 0010`." for an example,
+"Expected: 4 bits." for a description). A numeric box has the line "Prefixes work: …" under it, or "Type a
+whole number." for a count (no
 unit, `tolerance: 0`, an integer answer). Typed answers may use prefixes and the shorthand on parts
 ("4.7k", "4k7", "2.5 mA", "3e-3"). Text after the number must be a unit (the question's own, another known
 unit, a unit spelled out such as "12 volts", or one with rms, pp or dc); anything else ("4.7 kΩzz") is not
 read as a number. Plain words are allowed only after a count with no unit ("3 flip-flops"). Numeric answer boxes are half the width of
-text ones, so keep a numeric placeholder to about 14 characters. Template exercises take
-`placeholder` in `template` too.
+text ones. Template exercises take `placeholder` in `template` too.
 
 ```js
 { type: 'mcq',     q: '...', choices: ['A', 'B', 'C', 'D'], answer: 2, explain: '...' }
