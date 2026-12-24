@@ -13,7 +13,8 @@
  *                                 restartPauses: Restart also pauses a running animation
  *   ctx.slider / toggle / select / segmented / button   controls added to the control row
  *   ctx.readout(label)            live value display  -> .set(text)
- *   ctx.note(md)                  narration text under the stage (markdown)
+ *   ctx.note(md, also)            narration text under the stage (markdown); its box keeps the height of the
+ *                                 tallest text shown, and of the texts in `also` (ones it may show next)
  *   ctx.theme()                   palette read from CSS (updates with the theme: light, dark, sepia)
  *   ctx.flow()                    +1 conventional current, −1 electron flow (learner setting)
  *   ctx.emit(state)               tell listeners (guided labs) the state changed; the emitted object
@@ -236,6 +237,43 @@
     if (opts.hideHead) head.style.display = 'none';
     const stage = h('div.sim-stage');
     const note = h('div.sim-note');
+    let noteMd = null, noteMin = 0, noteW = 0, noteAt = 0, noteAlso = null, noteList = null;   // see ctx.note
+    /* Give the note's box the height of the tallest text it has shown at this width, and of the texts it
+     * may show next (noteList). When its width changes, or the web fonts arrive, the count starts again. */
+    function fitNote(alsoKey) {
+      if (!noteMd || !note.isConnected) return;
+      const w = note.clientWidth;
+      if (!w) return;
+      if (w !== noteW) {
+        noteW = w;
+        noteMin = 0;
+        noteAlso = null;
+      }
+      note.style.minHeight = '';
+      let tall = note.offsetHeight;
+      if (alsoKey !== noteAlso) {
+        noteAlso = alsoKey;
+        if (noteList) {
+          const html = note.innerHTML;
+          noteList.forEach((t) => {
+            note.innerHTML = EL.md(t);
+            tall = Math.max(tall, note.offsetHeight);
+          });
+          note.innerHTML = html;
+        }
+      }
+      noteMin = Math.max(noteMin, tall);
+      note.style.minHeight = noteMin + 'px';
+    }
+    const refitNote = () => {
+      noteW = 0;   // forget the heights measured with the old width or the fallback font
+      fitNote(noteList ? noteList.join('\u0001') : '');
+    };
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => { if (note.clientWidth && note.clientWidth !== noteW) refitNote(); });
+      ro.observe(note);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitNote).catch(() => {});
     const readouts = h('div.sim-readouts');
     const controls = h('div.sim-controls');
     wrap.append(head, stage, note, readouts, controls);
@@ -454,9 +492,30 @@
         };
         return r;
       },
-      note(md) {
-        note.innerHTML = md ? EL.md(md) : '';
-        note.style.display = md ? '' : 'none';
+      /* The narration under the stage. The box never gets shorter while it keeps its width: it holds the
+       * tallest text it has shown, so the controls and the page below it do not jump when a short text
+       * follows a long one. `also` lists other texts the note may show next (the other position of a
+       * switch, say): room is kept for the tallest of them from the start, so there is no first jump. */
+      note(md, also) {
+        md = md || '';
+        const changed = md !== noteMd;
+        if (changed) {
+          note.innerHTML = md ? EL.md(md) : '';
+          note.style.display = md ? '' : 'none';
+          noteMd = md;
+        }
+        if (!md) {
+          noteMin = 0;
+          note.style.minHeight = '';
+          return;
+        }
+        const alsoKey = also && also.length ? also.join('\u0001') : '';
+        const now = performance.now();
+        // measuring forces a layout: at most a few times a second for a note rewritten on every frame
+        if ((!changed && alsoKey === noteAlso) || (now - noteAt < 120 && alsoKey === noteAlso)) return;
+        noteAt = now;
+        noteList = also && also.length ? also.slice() : null;
+        fitNote(alsoKey);
       },
       emit(state, eo) {
         // the emitted state replaces the last one, so keys of an earlier mode do not linger;

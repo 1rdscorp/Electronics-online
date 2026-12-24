@@ -618,7 +618,7 @@
       let Rpot = params.Rpot, wiper = params.wiper;
       let s = null;
       const ph = [0, 0, 0];
-      let lastNote = '';
+      let lastNote = '', lastOther = '';
 
       const par = (a, b) => (a * b) / (a + b);
       function solve() {
@@ -660,17 +660,18 @@
       roUn.querySelector('span').innerHTML = 'V<sub>out</sub>, no load';
       roLd.querySelector('span').innerHTML = 'V<sub>out</sub> with R<sub>L</sub>';
 
-      function writeNote() {
+      /** The note for the circuit as it is, with the load switch closed (ld) or open. */
+      function noteText(ld) {
         const f = ctx.fmt;
         const pot = mode === 'pot';
         let md;
         if (!(Vin > 0)) {
           md = '**The input is at 0 V**, so there is nothing to divide: every point of the circuit sits at 0 V. Turn the input voltage up.';
         } else if (pot && s.r2 === 0) {
-          md = '**Wiper at the bottom:** the output is joined straight to ground, so $V_{out}$ = **0 V**' + (loaded ? ' with or without the load' : '') + '. The whole input is dropped across the track above the wiper.';
+          md = '**Wiper at the bottom:** the output is joined straight to ground, so $V_{out}$ = **0 V**' + (ld ? ' with or without the load' : '') + '. The whole input is dropped across the track above the wiper.';
         } else if (pot && s.r1 === 0) {
-          md = '**Wiper at the top:** the output is joined straight to the input, so $V_{out}$ = **' + f(Vin, 'V') + '**' + (loaded ? ', and the load cannot pull it down' : '') + '. The whole track now lies below the wiper.';
-        } else if (!loaded) {
+          md = '**Wiper at the top:** the output is joined straight to the input, so $V_{out}$ = **' + f(Vin, 'V') + '**' + (ld ? ', and the load cannot pull it down' : '') + '. The whole track now lies below the wiper.';
+        } else if (!ld) {
           md = '**No load:** the same current flows through both ' + (pot ? 'parts of the track' : 'resistors') + ', so the input divides in proportion to resistance. ' +
             (pot ? 'The wiper is ' + Math.round(wiper * 100) + ' % of the way up: the track below it is $R_2$ = ' + ohm(s.r2) + ' and the track above it is $R_1$ = ' + ohm(s.r1) + '. ' : '') +
             '$V_{out} = V_{in}\\,R_2/(R_1+R_2)$ = **' + f(s.Vun, 'V') + '**.';
@@ -682,9 +683,16 @@
           else if (e < 5) md += 'Here $R_L$ is less than $10\\,R_2$, yet the sag is small: what the load really works against is $R_1 \\parallel R_2$ = ' + ohm(par(s.r1, s.r2)) + ', the resistance the divider shows at its output. $R_L \\ge 10\\,R_2$ is the safe shortcut, because $R_1 \\parallel R_2$ is never more than $R_2$.';
           else md += 'Here $R_L$ is less than $10\\,R_2$, so the divider is ' + (e >= 25 ? 'badly' : 'noticeably') + ' loaded. Aim for $R_L \\ge 10\\,R_2$.';
         }
-        if (md !== lastNote) {
+        return md;
+      }
+      function writeNote() {
+        // room is kept for the text of the switch's other position too, so that a click on the switch
+        // (or on Connect load) never moves the controls under the note
+        const md = noteText(loaded), other = noteText(!loaded);
+        if (md !== lastNote || other !== lastOther) {
           lastNote = md;
-          ctx.note(md);
+          lastOther = other;
+          ctx.note(md, [other]);
         }
       }
 
@@ -1019,7 +1027,7 @@
         for (let i = 0; i < 3; i++) ph[i] += dt * speeds[i];
       });
       ctx.playbar(loop, { reset: () => { ph[0] = ph[1] = ph[2] = 0; } });
-      ctx.onSettings(() => { lastNote = ''; writeNote(); });
+      ctx.onSettings(() => { lastNote = lastOther = ''; writeNote(); });
       update();
 
       return {

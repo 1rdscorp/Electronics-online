@@ -449,6 +449,8 @@ EL.sim('capacitor-charging', {
     });
     ctx.playbar(loop, { reset: () => {} });    // play/pause/step/restart/speed (options below)
     ctx.note('Narration text (markdown) shown under the stage.');
+    // The note's box keeps the height of the tallest text it has shown, so the controls under it do not
+    // jump. ctx.note(md, [otherMd]) also keeps room for texts it may show next (a switch's other position).
     return {
       state: () => ({ R, I: 5 / R }),           // read by labs
       set: (p) => { if (p.R != null) R = p.R; loop.redraw(); },   // used by labs' "Do it for me"
