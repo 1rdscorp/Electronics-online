@@ -47,6 +47,7 @@ content/
   glossary.js            core glossary terms
   roadmap.js             the stages shown on the About page
   sims/core.js           site-level animations
+  sims/note-room.js      written by tools/note-room.js: the tallest note texts of each sim (do not edit)
   analog/<area>/pack.js  each area's pack lists its own files with EL.include([...], 'folder/')
   digital/<area>/pack.js
   extra/pack.js          Extra Materials: reference tools (the Ohm's law wheel, the resistor color code chart,
@@ -61,6 +62,8 @@ content/
 tools/
   smoke-test.js          headless browser check of every route (node tools/smoke-test.js [routes])
   meter-check.js         lists what the multimeter sees in each circuit sim and warns of inconsistent values
+  note-room.js           records the room each sim's note needs (writes content/sims/note-room.js);
+                         --check lists the sims whose note still grows when their controls are used
   calc-check.js          lists numeric questions without calculator keys and every calc that gives the wrong answer
   us-check.js            lists British spellings and 230 V / 50 Hz examples in learner-facing text (--fix for the safe ones)
   gen-hdl-examples.js    rebuilds the HDL simulator's examples from tools/hdl-examples/
@@ -449,8 +452,10 @@ EL.sim('capacitor-charging', {
     });
     ctx.playbar(loop, { reset: () => {} });    // play/pause/step/restart/speed (options below)
     ctx.note('Narration text (markdown) shown under the stage.');
-    // The note's box keeps the height of the tallest text it has shown, so the controls under it do not
-    // jump. ctx.note(md, [otherMd]) also keeps room for texts it may show next (a switch's other position).
+    // The note's box never gets shorter, so the controls under it do not jump: it has the height of the
+    // tallest text it has shown, of the texts passed as ctx.note(md, [otherMd]) (a switch's other position)
+    // and of the texts recorded by `node tools/note-room.js`, which tries every sim's controls and writes
+    // content/sims/note-room.js. Run that tool after adding a sim or changing a sim's note texts.
     return {
       state: () => ({ R, I: 5 / R }),           // read by labs
       set: (p) => { if (p.R != null) R = p.R; loop.redraw(); },   // used by labs' "Do it for me"

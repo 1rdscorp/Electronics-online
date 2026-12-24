@@ -10,6 +10,7 @@ EL.manifest = [
   'content/curriculum.js',
   'content/roadmap.js',
   'content/glossary.js',
+  'content/sims/note-room.js',   // written by tools/note-room.js: the room each sim's note needs
   'content/sims/core.js',
 
   // Analog track

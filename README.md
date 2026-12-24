@@ -69,6 +69,7 @@ manifest.webmanifest    app name, colors and icons (assets/icons/) for installin
 tools/smoke-test.js     headless browser test of every page
 tools/calc-check.js     lists numeric questions without calculator keys and any keys that give the wrong answer
 tools/meter-check.js    checks that a circuit sim's multimeter readings agree with Kirchhoff's laws
+tools/note-room.js      records the room each sim's note needs, so the page under it never jumps
 tools/us-check.js       lists British spellings and 230 V / 50 Hz examples (the course uses US English, 120 V / 60 Hz)
 tools/analog-sim-check.js  checks the analog circuit builder's solver and presets against known results
 tools/gen-hdl-examples.js  builds the HDL simulator's example list from tools/hdl-examples/

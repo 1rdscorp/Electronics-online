@@ -237,37 +237,48 @@
     if (opts.hideHead) head.style.display = 'none';
     const stage = h('div.sim-stage');
     const note = h('div.sim-note');
-    let noteMd = null, noteMin = 0, noteW = 0, noteAt = 0, noteAlso = null, noteList = null;   // see ctx.note
-    /* Give the note's box the height of the tallest text it has shown at this width, and of the texts it
-     * may show next (noteList). When its width changes, or the web fonts arrive, the count starts again. */
-    function fitNote(alsoKey) {
-      if (!noteMd || !note.isConnected) return;
+    /* The note under the stage (ctx.note). Its box never gets shorter while it keeps its width, so the
+     * controls and the page below it do not jump when the text changes: it has the height of the tallest
+     * text it has shown, of the texts its sim says may come next (ctx.note's `also`), and of the tallest
+     * texts tools/note-room.js found by trying the sim's controls (EL.noteRoom, content/sims/note-room.js).
+     * A note that goes empty keeps its room too. Measured again when the width changes or the fonts arrive. */
+    const noteRoom = (EL.noteRoom && EL.noteRoom[id]) || null;
+    let noteMd = null, noteSeen = false, noteMin = 0, noteW = 0, noteAt = 0, noteKey = null, noteList = null, noteLater = 0;
+    function fitNote() {
+      if (!note.isConnected || note.style.display === 'none') return;
       const w = note.clientWidth;
       if (!w) return;
+      const key = noteList ? noteList.join('\u0001') : '';
       if (w !== noteW) {
         noteW = w;
         noteMin = 0;
-        noteAlso = null;
+        noteKey = null;
       }
       note.style.minHeight = '';
-      let tall = note.offsetHeight;
-      if (alsoKey !== noteAlso) {
-        noteAlso = alsoKey;
+      let tall = note.offsetHeight, from = noteMd;
+      if (key !== noteKey) {
+        noteKey = key;
         if (noteList) {
           const html = note.innerHTML;
           noteList.forEach((t) => {
             note.innerHTML = EL.md(t);
-            tall = Math.max(tall, note.offsetHeight);
+            if (note.offsetHeight > tall) {
+              tall = note.offsetHeight;
+              from = t;
+            }
           });
           note.innerHTML = html;
         }
       }
-      noteMin = Math.max(noteMin, tall);
+      if (tall > noteMin) {
+        noteMin = tall;
+        note.__tallMd = from;   // the text that set the height: tools/note-room.js collects these
+      }
       note.style.minHeight = noteMin + 'px';
     }
     const refitNote = () => {
-      noteW = 0;   // forget the heights measured with the old width or the fallback font
-      fitNote(noteList ? noteList.join('\u0001') : '');
+      noteW = 0;   // forget the heights measured at the old width or with the fallback font
+      fitNote();
     };
     if ('ResizeObserver' in window) {
       const ro = new ResizeObserver(() => { if (note.clientWidth && note.clientWidth !== noteW) refitNote(); });
@@ -492,30 +503,33 @@
         };
         return r;
       },
-      /* The narration under the stage. The box never gets shorter while it keeps its width: it holds the
-       * tallest text it has shown, so the controls and the page below it do not jump when a short text
-       * follows a long one. `also` lists other texts the note may show next (the other position of a
-       * switch, say): room is kept for the tallest of them from the start, so there is no first jump. */
+      /* The narration under the stage. `also` lists other texts the note may show next (the other position
+       * of a switch, say), so that room is kept for them from the start; see fitNote above. */
       note(md, also) {
         md = md || '';
         const changed = md !== noteMd;
         if (changed) {
           note.innerHTML = md ? EL.md(md) : '';
-          note.style.display = md ? '' : 'none';
           noteMd = md;
+          if (md) noteSeen = true;
+          // for tools/note-room.js: the longest text shown, which is the tallest at any width
+          if (window.__noteProbe && note.textContent.length > ((note.__long || {}).len || 0)) note.__long = { md, len: note.textContent.length };
+          // an empty note takes no room only in a sim that has shown none yet and has none on record
+          note.style.display = md || noteSeen || noteRoom ? '' : 'none';
         }
-        if (!md) {
-          noteMin = 0;
-          note.style.minHeight = '';
+        const list = (also || []).concat(noteRoom || []);
+        const same = list.length === (noteList ? noteList.length : 0) && list.every((t, i) => t === noteList[i]);
+        if (!changed && same) return;
+        if (!same) noteList = list.length ? list : null;
+        const now = performance.now();
+        // measuring forces a layout: at most a few times a second for a note rewritten on every frame,
+        // with one more measurement after the last change
+        if (same && now - noteAt < 120) {
+          if (!noteLater) noteLater = setTimeout(() => { noteLater = 0; noteAt = performance.now(); fitNote(); }, 130);
           return;
         }
-        const alsoKey = also && also.length ? also.join('\u0001') : '';
-        const now = performance.now();
-        // measuring forces a layout: at most a few times a second for a note rewritten on every frame
-        if ((!changed && alsoKey === noteAlso) || (now - noteAt < 120 && alsoKey === noteAlso)) return;
         noteAt = now;
-        noteList = also && also.length ? also.slice() : null;
-        fitNote(alsoKey);
+        fitNote();
       },
       emit(state, eo) {
         // the emitted state replaces the last one, so keys of an earlier mode do not linger;
@@ -540,6 +554,9 @@
       stage.innerHTML = '<div class="sim-missing-box">' + EL.icon('warn') + '<div><b>This interactive could not start.</b><br><span class="muted">' + EL.util.esc(e.message) + '</span></div></div>';
       inst = {};
     }
+    // a sim whose note is empty at the start but has texts on record keeps their room from the start
+    if (noteRoom && noteMd === null) ctx.note('');
+    cleanups.push(() => clearTimeout(noteLater));
     // redraw paused loops on theme / settings change
     const offT = EL.on('theme', () => sim.loops.forEach((l) => !l.running && l.redraw()));
     const offS = EL.on('settings', () => sim.loops.forEach((l) => !l.running && l.redraw()));
